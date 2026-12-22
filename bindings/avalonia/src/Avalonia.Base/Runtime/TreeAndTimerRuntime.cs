@@ -1,92 +1,45 @@
 #nullable enable
-using Avalonia.Rendering;
+using Avalonia.Media.Imaging;
 
 namespace Avalonia.Rendering.Composition
 {
     public abstract partial class CompositionObject
     {
-        private Compositor? _compositor;
-        public Compositor Compositor
-        {
-            get => _compositor ??= new Compositor(null!);
-            internal set => _compositor = value;
-        }
+        public Compositor Compositor { get => field ??= new Compositor(null!); internal set; }
     }
 
-    internal sealed class FerroElementCompositionVisual : CompositionContainerVisual
+    /// <summary>The composition visual of an element. FerroUI composes the elements itself.</summary>
+    internal sealed class FerroElementVisual : CompositionContainerVisual
     {
-        public Visual OwnerVisual { get; }
-        public FerroElementCompositionVisual(Visual visual, Compositor compositor)
-        {
-            OwnerVisual = visual;
-            Compositor = compositor;
-        }
+        private static readonly Compositor s_compositor = new(null!);
+        public Visual Element { get; }
+        public CompositionVisual? Child { get; set; }
+        public FerroElementVisual(Visual element) => (Element, Compositor) = (element, s_compositor);
     }
 
     public partial class Compositor
     {
-        public System.Threading.Tasks.Task<Avalonia.Media.Imaging.Bitmap> CreateCompositionVisualSnapshot(CompositionVisual visual, double scaling)
+        /// <summary>A picture of an element. A visual that is no element's has no content here.</summary>
+        public Task<Bitmap> CreateCompositionVisualSnapshot(CompositionVisual visual, double scaling)
         {
-            if (visual is null) throw new ArgumentNullException(nameof(visual));
-            if (scaling <= 0) scaling = 1.0;
-
-            double w = 100, h = 100;
-            if (visual is FerroElementCompositionVisual fev)
-            {
-                var b = fev.OwnerVisual.Bounds;
-                if (b.Width > 0 && b.Height > 0)
-                {
-                    w = b.Width;
-                    h = b.Height;
-                }
-                else if (fev.OwnerVisual is Avalonia.Layout.Layoutable lay && lay.DesiredSize.Width > 0 && lay.DesiredSize.Height > 0)
-                {
-                    w = lay.DesiredSize.Width;
-                    h = lay.DesiredSize.Height;
-                }
-            }
-            else if (visual.Size.X > 0 && visual.Size.Y > 0)
-            {
-                w = visual.Size.X;
-                h = visual.Size.Y;
-            }
-
-            var pxW = Math.Max(1, (int)Math.Round(w * scaling));
-            var pxH = Math.Max(1, (int)Math.Round(h * scaling));
-            var bmp = new Avalonia.Media.Imaging.WriteableBitmap(
-                new PixelSize(pxW, pxH),
-                new Vector(96.0 * scaling, 96.0 * scaling),
-                Avalonia.Platform.PixelFormats.Bgra8888,
-                Avalonia.Platform.AlphaFormat.Premul);
-            return System.Threading.Tasks.Task.FromResult<Avalonia.Media.Imaging.Bitmap>(bmp);
+            ArgumentNullException.ThrowIfNull(visual);
+            if (scaling <= 0) scaling = 1;
+            var element = (visual as FerroElementVisual)?.Element;
+            var size = PixelSize.FromSize(element?.Bounds.Size ?? new Size(visual.Size.X, visual.Size.Y), scaling);
+            var bitmap = new RenderTargetBitmap(new PixelSize(Math.Max(1, size.Width), Math.Max(1, size.Height)), new Vector(96, 96) * scaling);
+            if (element != null) bitmap.Render(element);
+            return Task.FromResult<Bitmap>(bitmap);
         }
     }
 
     public static partial class ElementComposition
     {
-        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Visual, CompositionVisual> s_visuals = new();
-        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Visual, CompositionVisual> s_childVisuals = new();
-        private static readonly Compositor s_defaultCompositor = new(null!);
+        private static readonly ConditionalWeakTable<Visual, FerroElementVisual> s_visuals = new();
 
-        public static CompositionVisual? GetElementVisual(Visual visual)
-        {
-            if (visual is null) return null;
-            return s_visuals.GetValue(visual, v => new FerroElementCompositionVisual(v, s_defaultCompositor));
-        }
+        private static FerroElementVisual Of(Visual visual) => s_visuals.GetValue(visual, static visual => new FerroElementVisual(visual));
 
-        public static CompositionVisual? GetElementChildVisual(Visual visual)
-        {
-            if (visual is null) return null;
-            return s_childVisuals.TryGetValue(visual, out var cv) ? cv : null;
-        }
-
-        public static void SetElementChildVisual(Visual visual, CompositionVisual? compositionVisual)
-        {
-            if (visual is null) return;
-            s_childVisuals.Remove(visual);
-            if (compositionVisual != null)
-                s_childVisuals.Add(visual, compositionVisual);
-        }
+        public static CompositionVisual? GetElementVisual(Visual visual) => visual is null ? null : Of(visual);
+        public static CompositionVisual? GetElementChildVisual(Visual visual) => visual is null ? null : Of(visual).Child;
+        public static void SetElementChildVisual(Visual visual, CompositionVisual? compositionVisual) { if (visual != null) Of(visual).Child = compositionVisual; }
     }
 }
-

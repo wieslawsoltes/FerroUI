@@ -35,6 +35,7 @@ mod managed_pages;
 mod managed_range;
 pub mod managed_hits;
 mod managed_input;
+mod managed_jobs;
 mod managed_lists;
 pub mod managed_media;
 mod managed_platform;
@@ -193,6 +194,7 @@ mod tests {
         managed::tests::the_second_object_of_an_element_stays_when_the_first_is_released();
         records::tests::a_record_goes_with_the_last_handle();
         records::tests::what_a_value_has_an_effect_on_outlives_the_record();
+        managed_jobs::tests::a_job_that_fails_ends_who_runs_the_jobs_and_the_others_keep_their_places();
         // The rest shows a window and draws.
         #[cfg(all(feature = "headless", feature = "skia"))]
         {

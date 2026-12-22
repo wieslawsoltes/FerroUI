@@ -6,77 +6,29 @@ using FerroUI.Avalonia.Interop;
 
 namespace FerroUI.Avalonia.Crates;
 
-/// <summary>
-/// Zero-boxing handle wrapper for any native Rust control or object instantiated from any
-/// of the FerroUI workspace crates (`ferroui-treedatagrid`, `ferrodock-*`, `ferroui-charts`,
-/// `ferroui-livecharts`, `ferroedit-*`, `ferroui-webview`, `ferroui-pdf`, `ferroui-inking`,
-/// `ferroui-motion`, `ferroui-media3d`, `ferroui-pretext`, `ferroui-protranslate`, etc.).
-/// </summary>
+/// <summary>An object of a crate of FerroUI that has no class in .NET. Its properties go by their names.</summary>
 public readonly struct FerroCrateObjectHandle : IDisposable
 {
     public ulong Handle { get; }
     public string TypeName { get; }
     public bool IsValid => Handle != 0;
 
-    internal FerroCrateObjectHandle(ulong handle, string typeName)
-    {
-        Handle = handle;
-        TypeName = typeName;
-    }
+    internal FerroCrateObjectHandle(ulong handle, string typeName) => (Handle, TypeName) = (handle, typeName);
 
-    public void SetDouble(string propertyName, double value)
-    {
-        if (Handle == 0 || !FerroNative.IsAvailable) return;
-        var pid = FerroNative.ResolvePropertyId(propertyName);
-        if (pid > 0) FerroNative.SetF64(Handle, pid, value);
-    }
+    private bool Has(string property, out long number) => (number = Handle == 0 ? 0 : FerroNative.ResolvePropertyId(property)) > 0;
 
-    public void SetInt64(string propertyName, long value)
-    {
-        if (Handle == 0 || !FerroNative.IsAvailable) return;
-        var pid = FerroNative.ResolvePropertyId(propertyName);
-        if (pid > 0) FerroNative.SetI64(Handle, pid, value);
-    }
+    public void SetDouble(string propertyName, double value) { if (Has(propertyName, out long number)) FerroNative.SetF64(Handle, number, value); }
+    public void SetInt64(string propertyName, long value) { if (Has(propertyName, out long number)) FerroNative.SetI64(Handle, number, value); }
+    public void SetBool(string propertyName, bool value) { if (Has(propertyName, out long number)) FerroNative.SetBool(Handle, number, value); }
+    public void SetString(string propertyName, string value) { if (Has(propertyName, out long number)) FerroNative.SetStr16(Handle, number, value); }
+    public string GetString(string propertyName) => Has(propertyName, out long number) ? FerroNative.GetString(Handle, number) : string.Empty;
 
-    public void SetBool(string propertyName, bool value)
-    {
-        if (Handle == 0 || !FerroNative.IsAvailable) return;
-        var pid = FerroNative.ResolvePropertyId(propertyName);
-        if (pid > 0) FerroNative.SetBool(Handle, pid, value);
-    }
+    public void AddChild(FerroCrateObjectHandle child) { if (IsValid && child.IsValid) FerroElementBridge.AddChild(Handle, child.Handle); }
 
-    public void SetString(string propertyName, string value)
-    {
-        if (Handle == 0 || !FerroNative.IsAvailable) return;
-        var pid = FerroNative.ResolvePropertyId(propertyName);
-        if (pid > 0) FerroNative.SetStr16(Handle, pid, value);
-    }
-
-    public string GetString(string propertyName)
-    {
-        if (Handle == 0 || !FerroNative.IsAvailable) return string.Empty;
-        var pid = FerroNative.ResolvePropertyId(propertyName);
-        return pid > 0 ? FerroNative.GetString(Handle, pid) : string.Empty;
-    }
-
-    public void AddChild(FerroCrateObjectHandle child)
-    {
-        if (Handle != 0 && child.Handle != 0 && FerroNative.IsAvailable)
-            FerroElementBridge.AddChild(Handle, child.Handle);
-    }
-
-    public void Dispose()
-    {
-        if (Handle != 0)
-            FerroHandleRegistry.ScheduleRelease(Handle);
-    }
+    public void Dispose() => FerroHandleRegistry.ScheduleRelease(Handle);
 }
 
-/// <summary>
-/// Unified .NET 11 entry point to query, inspect, and instantiate controls/services across
-/// All FerroUI Rust workspace crates, with their public types and functions.
-/// Forward-compatible with ongoing FerroUI C ABI crate-expansion epics (#2089-#2177, #2231-#2234).
-/// </summary>
+/// <summary>The crates of FerroUI, with their public types and functions, and objects of all types FerroUI has registered.</summary>
 public static class FerroWorkspace
 {
     public static int TotalCrates => FerroCratesCatalog.CrateCount;
@@ -84,68 +36,47 @@ public static class FerroWorkspace
     public static int TotalPublicFunctions => FerroCratesCatalog.TotalPublicFunctions;
     public static string CatalogFingerprint => FerroCratesCatalog.CatalogFingerprint;
     public static long NativeRegisteredTypes => FerroBackendHost.RegisteredTypeCount;
-
     public static IReadOnlyList<FerroCrateDescriptor> AllCrates => FerroCratesCatalog.All;
 
-    public static FerroCrateDescriptor? FindCrate(string crateName)
-        => FerroCratesCatalog.ByName.TryGetValue(crateName, out var desc) ? desc : null;
+    private static IReadOnlyList<FerroCrateDescriptor> All(Func<FerroCrateDescriptor, bool> fits) => FerroCratesCatalog.All.Where(fits).ToList();
+    private static IReadOnlyList<FerroCrateDescriptor> Named(params string[] parts) => All(crate => parts.Any(part => crate.CrateName.Contains(part, StringComparison.OrdinalIgnoreCase)));
 
-    public static IReadOnlyList<FerroCrateDescriptor> FindCratesByPrefix(string prefix)
-        => FerroCratesCatalog.All.Where(c => c.CrateName.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)).ToList();
+    public static FerroCrateDescriptor? FindCrate(string crateName) => FerroCratesCatalog.ByName.GetValueOrDefault(crateName);
+    public static IReadOnlyList<FerroCrateDescriptor> FindCratesByPrefix(string prefix) => All(crate => crate.CrateName.StartsWith(prefix, StringComparison.OrdinalIgnoreCase));
+    public static IReadOnlyList<FerroCrateDescriptor> FindCratesByCategory(string category) => All(crate => string.Equals(crate.Category, category, StringComparison.OrdinalIgnoreCase));
+    public static IReadOnlyList<FerroCrateDescriptor> FindCratesContainingType(string typeName) => All(crate => crate.SampleTypes.Contains(typeName, StringComparer.OrdinalIgnoreCase));
 
-    public static IReadOnlyList<FerroCrateDescriptor> FindCratesByCategory(string category)
-        => FerroCratesCatalog.All.Where(c => string.Equals(c.Category, category, StringComparison.OrdinalIgnoreCase)).ToList();
+    public static IReadOnlyList<FerroCrateDescriptor> DockCrates => [.. FindCratesByPrefix("ferrodock"), .. FindCratesByPrefix("ferroui-dock")];
+    public static IReadOnlyList<FerroCrateDescriptor> EditorCrates => FindCratesByCategory("editor");
+    public static IReadOnlyList<FerroCrateDescriptor> TreeDataGridCrates => Named("treedatagrid");
+    public static IReadOnlyList<FerroCrateDescriptor> ChartCrates => Named("chart");
+    public static IReadOnlyList<FerroCrateDescriptor> ThemeCrates => FindCratesByPrefix("ferroui-themes");
+    public static IReadOnlyList<FerroCrateDescriptor> RenderingCrates => FindCratesByCategory("rendering-backend");
+    public static IReadOnlyList<FerroCrateDescriptor> PlatformCrates => FindCratesByCategory("windowing-backend");
+    public static IReadOnlyList<FerroCrateDescriptor> ReactiveCrates => Named("reactive", "dynamic");
+    public static IReadOnlyList<FerroCrateDescriptor> DiagnosticsCrates => FindCratesByCategory("tooling-and-diagnostics");
 
-    public static IReadOnlyList<FerroCrateDescriptor> FindCratesContainingType(string typeName)
-        => FerroCratesCatalog.All.Where(c => c.SampleTypes.Any(t => string.Equals(t, typeName, StringComparison.OrdinalIgnoreCase))).ToList();
-
-    /// <summary>
-    /// Instantiates any registered native FerroUI type by name (covering core controls plus
-    /// every dynamically registered crate type exposed through FerroUI's C ABI / MarkupType registry).
-    /// </summary>
+    /// <summary>Makes an object of a type by its name: a control of FerroUI, or what a crate has registered.</summary>
     public static FerroCrateObjectHandle CreateNativeObject(string typeName)
     {
-        if (!FerroNative.IsAvailable) return default;
         FerroNative.EnsureUiInitialized();
-        var handle = FerroNative.CreateByName(typeName);
-        return new FerroCrateObjectHandle(handle, typeName);
+        return FerroNative.IsAvailable ? new(FerroNative.CreateByName(typeName), typeName) : default;
     }
 
-    /// <summary>
-    /// Instantiates a batch of native FerroUI objects in one C ABI call (`ferro_avalonia_batch_create`).
-    /// </summary>
-    public static unsafe ulong[] BatchCreate(ReadOnlySpan<long> typeIds)
+    /// <summary>Makes an object of each of the types with one call.</summary>
+    public static ulong[] BatchCreate(ReadOnlySpan<long> typeIds)
     {
-        if (typeIds.IsEmpty || !FerroNative.IsAvailable) return Array.Empty<ulong>();
         FerroNative.EnsureUiInitialized();
+        if (typeIds.IsEmpty || !FerroNative.IsAvailable) return [];
         var handles = new ulong[typeIds.Length];
-        fixed (long* tp = typeIds)
-        fixed (ulong* hp = handles)
-        {
-            FerroNative.Api->BatchCreate(tp, typeIds.Length, hp);
-        }
+        FerroNative.BatchCreate(typeIds, handles);
         return handles;
     }
 
-    /// <summary>
-    /// Loads a native FerroUI XAML/markup subtree directly in Rust (`ferro_markup_load`).
-    /// </summary>
+    /// <summary>Loads markup of FerroUI, without the classes of .NET.</summary>
     public static FerroCrateObjectHandle LoadNativeMarkup(string xaml)
     {
-        if (!FerroNative.IsAvailable) return default;
         FerroNative.EnsureUiInitialized();
-        var h = FerroBackendHost.LoadMarkup(xaml);
-        return new FerroCrateObjectHandle(h, "MarkupRoot");
+        return FerroNative.IsAvailable ? new(FerroNative.LoadMarkup(xaml), "MarkupRoot") : default;
     }
-
-    // Domain crate groups for discoverability across all FerroUI crates
-    public static IReadOnlyList<FerroCrateDescriptor> DockCrates => FerroCratesCatalog.All.Where(c => c.CrateName.StartsWith("ferrodock", StringComparison.OrdinalIgnoreCase) || c.CrateName.StartsWith("ferroui-dock", StringComparison.OrdinalIgnoreCase)).ToList();
-    public static IReadOnlyList<FerroCrateDescriptor> EditorCrates => FindCratesByCategory("editor");
-    public static IReadOnlyList<FerroCrateDescriptor> TreeDataGridCrates => FerroCratesCatalog.All.Where(c => c.CrateName.Contains("treedatagrid", StringComparison.OrdinalIgnoreCase)).ToList();
-    public static IReadOnlyList<FerroCrateDescriptor> ChartCrates => FerroCratesCatalog.All.Where(c => c.CrateName.Contains("chart", StringComparison.OrdinalIgnoreCase)).ToList();
-    public static IReadOnlyList<FerroCrateDescriptor> ThemeCrates => FindCratesByPrefix("ferroui-themes");
-    public static IReadOnlyList<FerroCrateDescriptor> RenderingCrates => FerroCratesCatalog.All.Where(c => c.Category == "rendering-backend").ToList();
-    public static IReadOnlyList<FerroCrateDescriptor> PlatformCrates => FerroCratesCatalog.All.Where(c => c.Category == "windowing-backend").ToList();
-    public static IReadOnlyList<FerroCrateDescriptor> ReactiveCrates => FerroCratesCatalog.All.Where(c => c.CrateName.Contains("reactive", StringComparison.OrdinalIgnoreCase) || c.CrateName.Contains("dynamic", StringComparison.OrdinalIgnoreCase)).ToList();
-    public static IReadOnlyList<FerroCrateDescriptor> DiagnosticsCrates => FindCratesByCategory("tooling-and-diagnostics");
 }

@@ -7,7 +7,7 @@ public interface IFerroOwned
 }
 
 /// <summary>An event FerroUI raises: it is asked for it when somebody listens for the first time, and knows the object weakly.</summary>
-public sealed unsafe class FerroEvent
+public sealed unsafe partial class FerroEvent
 {
     private readonly object _owner;
     /// <summary>The subscription, which ends with the object.</summary>
@@ -20,19 +20,12 @@ public sealed unsafe class FerroEvent
     {
         ulong subscription;
         _owner = owner;
-        FerroNative.Check(subscribe(handle, (delegate* unmanaged[Cdecl]<nint, void>)&OnRaised, (void*)GCHandle.ToIntPtr(GCHandle.Alloc(this, GCHandleType.Weak)), (delegate* unmanaged[Cdecl]<nint, void>)&OnReleased, &subscription));
+        FerroNative.Check(subscribe(handle, (delegate* unmanaged[Cdecl]<void*, void>)&OnRaised, (void*)GCHandle.ToIntPtr(GCHandle.Alloc(this, GCHandleType.Weak)), (delegate* unmanaged[Cdecl]<void*, void>)&OnReleased, &subscription));
         _subscription = new(subscription);
     }
 
     public static FerroEvent Of(ref FerroEvent? held, object owner, ulong handle, delegate*<ulong, void*, void*, void*, ulong*, int> subscribe) => held ??= new(owner, handle, subscribe);
 
-    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static void OnRaised(nint data)
-    {
-        try { if (GCHandle.FromIntPtr(data).Target is FerroEvent known) known.Raised?.Invoke(known._owner, EventArgs.Empty); }
-        catch (Exception e) { FerroElementBridge.Failed(e); }
-    }
-
-    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static void OnReleased(nint data) => GCHandle.FromIntPtr(data).Free();
+    private void Raise() => Raised?.Invoke(_owner, EventArgs.Empty);
+    private static void Release(void* data) => GCHandle.FromIntPtr((nint)data).Free();
 }

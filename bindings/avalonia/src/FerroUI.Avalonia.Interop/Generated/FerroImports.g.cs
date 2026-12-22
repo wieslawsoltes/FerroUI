@@ -420,6 +420,60 @@ public unsafe struct FrameSetter
     public long HasAnimator;
 }
 
+/// <summary>Shared-memory command ring exposed directly to .NET 11 (<c>Span&lt;byte></c> + <c>Unsafe</c>).
+/// Pinned for the lifetime of the process; all fields are safe to read/write according to the UI-thread
+/// flush protocol.</summary>
+public unsafe struct FerroAvaloniaRingNative
+{
+    public uint Layout;
+    public uint Capacity;
+    public byte* Buffer;
+    public uint* WritePos;
+    public ulong* AppliedCount;
+    public ulong* ErrorCount;
+    public int* LastStatus;
+}
+
+/// <summary>The start of every record of a drawing; the numbers of the call follow it.</summary>
+public unsafe struct FerroDrawRecord
+{
+    public ulong Header;
+    public long Token;
+    public ulong Object;
+    public FerroPaint Fill;
+    public FerroStroke Stroke;
+}
+
+/// <summary>Zero-copy shared-memory framebuffer descriptor returned to .NET 11. <c>data</c> points to
+/// <c>len</c> pixel bytes (<c>format</c>: <c>1 = BGRA8888</c>, <c>2 = RGBA8888</c>) owned by the library and
+/// remains valid until the next capture call on the UI thread.</summary>
+public unsafe struct FerroAvaloniaFramebufferNative
+{
+    public uint Width;
+    public uint Height;
+    public uint Stride;
+    public uint Format;
+    public ulong Generation;
+    public byte* Data;
+    public nuint Len;
+    public ulong NonBlankPixels;
+    public ulong Checksum;
+}
+
+/// <summary>The signal table of the process (docs/c-abi.md, section 14): arrays the library allocates once,
+/// which stay at their addresses until the process ends. <c>capacity</c> is a multiple of 64; <c>dirty</c>
+/// and <c>changed</c> have <c>capacity / 64</c> words.</summary>
+public unsafe struct FerroSignalTableNative
+{
+    public uint Layout;
+    public uint Capacity;
+    public ulong* Values;
+    public ulong* Versions;
+    public ulong* Dirty;
+    public ulong* Changed;
+    public uint* Kinds;
+}
+
 /// <summary>What the property of FerroUI beside one of .NET gets for an object of .NET.</summary>
 public unsafe struct Counterpart
 {
@@ -782,12 +836,6 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_platform_handle")]
     public static partial void* PlatformHandle(ulong element, delegate* unmanaged[Cdecl]<void*, byte*, long, void> write, void* state);
 
-    /// <summary>Gives a job of .NET its place among those of FerroUI: <c>run</c> is called with
-    /// <c>priority</c> when the jobs of this priority queued before are done. Any thread. Nothing is queued
-    /// before there is a UI thread.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_post_job")]
-    public static partial int PostJob(int priority, delegate* unmanaged[Cdecl]<int, void> run);
-
     /// <summary>Has FerroUI tell .NET when the screens a window may be on change (<c>made</c>, 6). Once for
     /// a window; UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_watch_screens")]
@@ -869,6 +917,38 @@ public static unsafe partial class FerroImports
     /// read, or a number. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_own_value")]
     public static partial int OwnValue(ulong element, long id, FerroValue* value);
+
+    /// <summary>The type of the class of FerroUI with the type ID <c>id</c>, null for none; 0 is the class
+    /// of all objects. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_type")]
+    public static partial void* Type(long id);
+
+    /// <summary>Makes the class <c>name</c> of .NET a type of FerroUI that derives from <c>parent</c>. UI
+    /// thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_class")]
+    public static partial void* Class(byte* name, int length, void* parent);
+
+    /// <summary>Has the objects of a class of .NET take the theme of the class <c>key</c>. UI thread
+    /// only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_class_style_key")]
+    public static partial void ClassStyleKey(void* @class, void* key);
+
+    /// <summary>The members the objects of a class of .NET override (<c>HOOK_…</c>), for all that are made
+    /// from now on. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_class_hooks")]
+    public static partial void ClassHooks(void* @class, uint hooks);
+
+    /// <summary>Makes <c>count</c> objects of FerroUI for objects of .NET whose class is <c>class</c>, and
+    /// writes where they are to <c>made</c>: how many there are, fewer for a failure. .NET writes the weak
+    /// <c>GCHandle</c> of its object into the record when it takes one. The object of a class that can not
+    /// be made is one of the nearest class above it that can. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_make")]
+    public static partial int Make(void* @class, int count, FerroMade* made);
+
+    /// <summary>An element has all its first values: it is initialized, as by the end of its markup. UI
+    /// thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_initialized")]
+    public static partial int Initialized(void* @object);
 
     /// <summary>Where .NET reads what the layout knows of an element.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_layout_places")]
@@ -970,18 +1050,17 @@ public static unsafe partial class FerroImports
     public static partial int ModelSource(ulong model, int count);
 
     /// <summary>Tells a model of an application how its items changed, as
-    /// <c>ferro_avalonia_items_changed</c>(crate::managed::ferro_avalonia_items_changed). UI thread
-    /// only.</summary>
+    /// <c>ferro_avalonia_items_changed</c>. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_model_items")]
     public static partial int ModelItems(ulong model, int change, int index, int count, int target);
 
-    /// <summary>The ranges of the selected indexes of a model, pairs of a first and a last one: how many,
-    /// which are written where there is room for them. UI thread only.</summary>
+    /// <summary>The ranges of the selected indexes of a model, pairs of a first and a last one: how many
+    /// numbers, which are written where there is room for them. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_model_ranges")]
     public static partial int ModelRanges(ulong model, int* ranges, int capacity);
 
-    /// <summary>The ranges of the selected indexes of a model, pairs of a first and a last one: how many,
-    /// which are written where there is room for them. UI thread only.</summary>
+    /// <summary>The ranges of the selected indexes of a model, pairs of a first and a last one: how many
+    /// numbers, which are written where there is room for them. UI thread only.</summary>
     public static int ModelRanges(ulong model, Span<int> ranges)
     {
         fixed (int* __ranges = &MemoryMarshal.GetReference(ranges)) return ModelRanges(model, __ranges, ranges.Length);
@@ -1542,21 +1621,6 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_animation_clock_attach")]
     public static partial int AnimationClockAttach(ulong @object, [MarshalAs(UnmanagedType.U1)] bool attach);
 
-    /// <summary>Starts a timer on the UI thread: <c>function(token, elapsed)</c> is called every
-    /// <c>interval</c> milliseconds (at least 1), on the UI thread, with the time since the previous tick
-    /// (or since the start, for the first) in microseconds as <c>elapsed</c>. It returns <c>0</c> to go on
-    /// ticking; any other result stops the timer. Returns a positive timer ID for <c>ferro_timer_stop</c>,
-    /// or a negative status. Timers tick while the main loop of <c>ferro_app_run</c>(crate::ferro_app_run)
-    /// runs, or in <c>ferro_run_jobs</c>(crate::ferro_run_jobs) once they are due. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_timer_start")]
-    public static partial long TimerStart(long interval, delegate* unmanaged[Cdecl]<long, long, long> function, long token);
-
-    /// <summary>Stops the timer <c>timer</c> (<c>ferro_timer_start</c>): its function is not called again.
-    /// <c>FERRO_NOT_FOUND</c> for an ID that is not a running timer (one that stopped itself is gone after
-    /// its last tick). It may be called from the function of the timer itself. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_timer_stop")]
-    public static partial int TimerStop(long timer);
-
     /// <summary>Opens <c>uri</c> (UTF-8, <c>length</c> bytes, negative for NUL-terminated; an absolute URI:
     /// <c>https:</c>, <c>mailto:</c>, a scheme of an application) with the application the platform
     /// associates with it, from the window of <c>element</c>: an asynchronous operation whose integer result
@@ -1654,10 +1718,9 @@ public static unsafe partial class FerroImports
 
     /// <summary>Reads the text on the clipboard of the window of <c>element</c>: an asynchronous operation
     /// (docs/c-abi.md, section 21) whose result is one text item, or no item when the clipboard holds no
-    /// text (<c>ferro_operation_count</c>(crate::ferro_operation_count)). It ends with
-    /// <c>FERRO_NOT_SUPPORTED</c> where the platform has no clipboard and <c>FERRO_ACCESS_DENIED</c> where
-    /// the platform refuses the read. A negative status at once for an element that is not in a window
-    /// (<c>FERRO_INVALID_STATE</c>). UI thread only.</summary>
+    /// text (<c>ferro_operation_count</c>). It ends with <c>FERRO_NOT_SUPPORTED</c> where the platform has
+    /// no clipboard and <c>FERRO_ACCESS_DENIED</c> where the platform refuses the read. A negative status at
+    /// once for an element that is not in a window (<c>FERRO_INVALID_STATE</c>). UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_clipboard_get_text")]
     public static partial long ClipboardGetText(ulong element);
 
@@ -1695,6 +1758,49 @@ public static unsafe partial class FerroImports
     /// negative status at once for an element that is not in a window. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_clipboard_clear")]
     public static partial long ClipboardClear(ulong element);
+
+    /// <summary>Gives a job of .NET its place among those of FerroUI: .NET hears of its turn when the jobs
+    /// of this priority queued before are done. Nothing is queued before there is a UI thread. Any
+    /// thread.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_post_job")]
+    public static partial int PostJob(int priority);
+
+    /// <summary>The highest priority a job waits with, one below the lowest where none does. UI thread
+    /// only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_next_job")]
+    public static partial int NextJob();
+
+    /// <summary>Runs the jobs of both sides down to the priority <c>least</c>. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_run_jobs")]
+    public static partial int RunJobs(int least);
+
+    /// <summary>Whether the platform can run a loop inside its own. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_has_loops")]
+    [return: MarshalAs(UnmanagedType.U1)]
+    public static partial bool HasLoops();
+
+    /// <summary>Runs the loop of the platform until <c>ferro_avalonia_end_jobs_loop</c> is called with its
+    /// number. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_run_jobs_loop")]
+    public static partial int RunJobsLoop(long number);
+
+    /// <summary>Ends the loop <c>number</c>, on the UI thread, before any other job. Any thread.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_end_jobs_loop")]
+    public static partial void EndJobsLoop(long number);
+
+    /// <summary>Has FerroUI call .NET once after <c>milliseconds</c>, instead of what it was asked for
+    /// before; negative for never. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_job_timer")]
+    public static partial int JobTimer(long milliseconds);
+
+    /// <summary>Returns the static versioned function-pointer table owned by the library for the lifetime of
+    /// the process. Never fails. Any thread.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_api_table")]
+    public static partial FerroAvaloniaApiTableNative* ApiTable();
+
+    /// <summary>The table, or NULL for code generated for another one.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_bound")]
+    public static partial nint* Bound(ulong fingerprint);
 
     /// <summary>Names the property <c>own</c> FerroUI has beside one of .NET with the same meaning and
     /// values of another form. A style that has a value for one of them gives it to both, so .NET does not
@@ -1749,7 +1855,7 @@ public static unsafe partial class FerroImports
     /// longer valid), and after a lock that could write the generation is raised and what shows the content
     /// is invalidated, so the next frame draws the new pixels. The token is not valid afterwards
     /// (<c>FERRO_NOT_FOUND</c>). UI thread only; another thread posts the release with
-    /// <c>ferro_post</c>(crate::ferro_post).</summary>
+    /// <c>ferro_post</c>.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_buffer_release")]
     public static partial int BufferRelease(long @lock);
 }

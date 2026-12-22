@@ -63,6 +63,8 @@
     "Avalonia.Base/Styling/Style.cs": {"only": {"Style": "_selector new() new(Func<Selector?,Selector>) ToString()"}},
     "Avalonia.Base/Styling/Styles.cs": {"only": {"Styles": "_resources CollectionChanged ICollection<IStyle>.IsReadOnly"}},
     "Avalonia.Base/Styling/ThemeVariant.cs": {"only": {"ThemeVariant": "new(object,ThemeVariant?) Key InheritVariant Equals(ThemeVariant?) GetHashCode() ToString()"}},
+    "Avalonia.Base/Threading/Dispatcher.Queue.cs": {},
+    "Avalonia.Base/Threading/DispatcherOperation.cs": {},
     "Avalonia.Base/Visual.cs": {"only": {"Visual": "Render(DrawingContext) OnAttachedToVisualTree(VisualTreeAttachmentEventArgs) OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs) GetFlowDirection(Visual) SetFlowDirection(Visual,FlowDirection)"}}
   },
   "Avalonia.Controls": {
@@ -125,6 +127,11 @@
   "Avalonia.Skia": {
     "Skia/Avalonia.Skia/Helpers/DrawingContextHelper.cs": {"only": {"DrawingContextHelper": "TryCreateDashEffect(IPen?,SKPathEffect?)"}},
     "Skia/Avalonia.Skia/SkiaPlatform.cs": {"only": {"SkiaPlatform": "DefaultDpi"}}
+  },
+  "Avalonia.Headless": {
+    "Headless/Avalonia.Headless/HeadlessWindowExtensions.cs": {"replace": {
+      "AvaloniaLocator.Current.GetService<IPlatformRenderInterface>() is HeadlessPlatformRenderInterface": "FerroUI.Avalonia.Interop.FerroBackendHost.ActiveRenderer == FerroUI.Avalonia.Interop.FerroRenderingBackend.HeadlessStub",
+      "TopLevel.PlatformImpl is IHeadlessWindow": "TopLevel.FerroHandle != 0"}}
   },
   "Avalonia.Markup.Xaml": {
     "Markup/Avalonia.Markup.Xaml/MarkupExtensions/CompiledBindings/PropertyInfoAccessorFactory.cs": {"replace": {"WeakEvents.AvaloniaPropertyChanged.Subscribe(reference, this);": "reference.AddPropertyListener(this, _property);", "WeakEvents.AvaloniaPropertyChanged.Unsubscribe(reference, this);": "reference.RemovePropertyListener(this);"}},

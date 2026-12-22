@@ -1,364 +1,139 @@
-using System.Buffers;
 using System.IO;
 using System.Reflection;
 
 namespace FerroUI.Avalonia.Interop;
 
-/// <summary>
-/// Exception raised when a FerroUI native C ABI call returns a negative status code.
-/// </summary>
-public sealed class FerroInteropException : Exception
+/// <summary>A call of FerroUI failed, with its status (<see cref="FerroStatus"/>).</summary>
+public sealed class FerroInteropException(int status, string message) : Exception(message)
 {
-    public FerroInteropException(int status, string message) : base(message)
-    {
-        Status = status;
-    }
-
-    public int Status { get; }
+    public int Status { get; } = status;
 }
 
-[StructLayout(LayoutKind.Sequential)]
-public unsafe struct FerroSignalTableNative
-{
-    public uint Layout;
-    public uint Capacity;
-    public ulong* Values;
-    public ulong* Versions;
-    public ulong* Dirty;
-    public ulong* Changed;
-    public uint* Kinds;
-}
-
-[StructLayout(LayoutKind.Sequential)]
-public unsafe struct FerroAvaloniaRingNative
-{
-    public uint Layout;
-    public uint Capacity;
-    public byte* Buffer;
-    public uint* WritePos;
-    public ulong* AppliedCount;
-    public ulong* ErrorCount;
-    public int* LastStatus;
-}
-
-[StructLayout(LayoutKind.Sequential)]
-public unsafe struct FerroAvaloniaFramebufferNative
-{
-    public uint Width;
-    public uint Height;
-    public uint Stride;
-    public uint Format;
-    public ulong Generation;
-    public byte* Data;
-    public nuint Length;
-    public ulong NonBlankPixels;
-    public ulong Checksum;
-
-    public readonly ReadOnlySpan<byte> AsBytes() =>
-        Data == null || Length == 0 ? ReadOnlySpan<byte>.Empty : new ReadOnlySpan<byte>(Data, (int)Length);
-}
-
-/// <summary>
-/// Primary native bridge loader and fast-path entry point for `libferroui_avalonia`.
-/// </summary>
+/// <summary>The library of FerroUI: where it is, the thread it has, and what its calls answer.</summary>
 public static unsafe partial class FerroNative
 {
     public const string LibraryName = "ferroui_avalonia";
     public const int FerroOk = 0;
-    private const int Panicked = -15;
-    public const int FerroBufferTooSmall = -14;
-    /// <summary>A handler of .NET threw below a write (<c>FERRO_AVALONIA_THROWN</c>).</summary>
-    private const int Thrown = -100;
 
-    private static readonly Lock s_loadLock = new();
-    private static nint _apiPtr;
-    private static volatile bool _attemptedLoad;
-    private static string? _loadedLibraryPath;
-    [ThreadStatic]
-    private static byte t_isUiThread;
-
-    [LibraryImport(LibraryName, EntryPoint = "ferro_avalonia_api_table")]
-    private static partial FerroAvaloniaApiTableNative* ferro_avalonia_api_table();
-
-#pragma warning disable CA2255
-    [ModuleInitializer]
-    internal static void RegisterResolver()
+    /// <summary>The functions of the library, from its first use on. Null: there is none this assembly was made for.</summary>
+    private static class Library
     {
-        NativeLibrary.SetDllImportResolver(typeof(FerroNative).Assembly, ResolveLibrary);
-    }
-#pragma warning restore CA2255
+        public static readonly FerroAvaloniaApiTableNative* Table = Load();
+        public static string? OtherBuild;
 
-    private static IntPtr ResolveLibrary(string libraryName, Assembly assembly, DllImportSearchPath? searchPath)
-    {
-        if (libraryName != LibraryName)
-            return IntPtr.Zero;
-
-        // 1. Explicit environment override
-        var env = Environment.GetEnvironmentVariable("FERROUI_AVALONIA_LIBRARY")
-                  ?? Environment.GetEnvironmentVariable("FERROUI_LIBRARY");
-        if (!string.IsNullOrEmpty(env) && File.Exists(env) && NativeLibrary.TryLoad(env, out var handle))
+        private static FerroAvaloniaApiTableNative* Load()
         {
-            _loadedLibraryPath = env;
-            return handle;
-        }
-
-        // 2. Static-linked NativeAOT / iOS / Browser WASM (__Internal main program symbol)
-        try
-        {
-            var mainProgram = NativeLibrary.GetMainProgramHandle();
-            if (mainProgram != IntPtr.Zero && NativeLibrary.TryGetExport(mainProgram, "ferro_avalonia_api_table", out _))
+            try
             {
-                _loadedLibraryPath = "__Internal";
-                return mainProgram;
+                var table = FerroImports.ApiTable();
+                if (table == null || table->Version != FerroAvaloniaApiTableNative.Expected || table->StructSize != sizeof(FerroAvaloniaApiTableNative)) return null;
+                // The numbers of the types, properties and events are of one build: with another one, values go to other properties without any error.
+                long fingerprint = table->ApiFingerprint();
+                if (fingerprint == FerroIds.Fingerprint) return table;
+                OtherBuild = $"The native library '{LibraryName}' and the managed assemblies are of different builds of FerroUI (API fingerprint {fingerprint}, expected {FerroIds.Fingerprint}). Use packages of the same version.";
             }
-        }
-        catch
-        {
-            // GetMainProgramHandle may not be supported on some hosts
-        }
-
-        var fileName = OperatingSystem.IsWindows() ? "ferroui_avalonia.dll"
-            : OperatingSystem.IsMacOS() ? "libferroui_avalonia.dylib"
-            : "libferroui_avalonia.so";
-
-        var rid = RuntimeInformation.RuntimeIdentifier;
-        var portableRid = CurrentPortableRid;
-
-        // 3. Packaged NuGet runtimes/<rid>/native & app output directory (plus macOS .app Frameworks)
-        var baseDir = AppContext.BaseDirectory;
-        var cwd = Environment.CurrentDirectory;
-        var macFrameworks = OperatingSystem.IsMacOS()
-            ? Path.GetFullPath(Path.Combine(baseDir, "..", "Frameworks", fileName))
-            : string.Empty;
-
-        ReadOnlySpan<string> candidates =
-        [
-            Path.Combine(baseDir, fileName),
-            Path.Combine(baseDir, "runtimes", rid, "native", fileName),
-            Path.Combine(baseDir, "runtimes", portableRid, "native", fileName),
-            macFrameworks,
-            Path.Combine(cwd, fileName),
-            Path.Combine(cwd, "runtimes", rid, "native", fileName),
-            Path.Combine(cwd, "runtimes", portableRid, "native", fileName),
-        ];
-
-        foreach (var candidate in candidates)
-        {
-            if (!string.IsNullOrEmpty(candidate) && File.Exists(candidate) && NativeLibrary.TryLoad(candidate, out handle))
+            catch (Exception)
             {
-                _loadedLibraryPath = candidate;
-                return handle;
+                // What only reads the assembly has no library.
             }
-        }
-
-        // 4. Default OS / APK / @rpath loader (Android APK lib/<abi>/, system LD_LIBRARY_PATH, DYLD_LIBRARY_PATH, PATH)
-        if (NativeLibrary.TryLoad(fileName, assembly, searchPath, out handle))
-        {
-            _loadedLibraryPath = fileName;
-            return handle;
-        }
-        if (NativeLibrary.TryLoad(libraryName, assembly, searchPath, out handle))
-        {
-            _loadedLibraryPath = libraryName;
-            return handle;
-        }
-
-        // 5. Developer workspace target/{release-unwind,release,dist,debug} fallback
-        var dir = new DirectoryInfo(baseDir);
-        for (int depth = 0; depth < 10 && dir != null; depth++, dir = dir.Parent)
-        {
-            foreach (var profile in new[] { "release-unwind", "release", "dist", "debug" })
-            {
-                var p = Path.Combine(dir.FullName, "target", profile, fileName);
-                if (File.Exists(p) && NativeLibrary.TryLoad(p, out handle))
-                {
-                    _loadedLibraryPath = p;
-                    return handle;
-                }
-            }
-        }
-
-        return IntPtr.Zero;
-    }
-
-    /// <summary>What FerroUI calls once: it is kept until then by the handle that is its number.</summary>
-    private static T Taken<T>(long number) where T : class
-    {
-        var kept = GCHandle.FromIntPtr((nint)number);
-        var called = (T)kept.Target!;
-        kept.Free();
-        return called;
-    }
-
-    private static long Kept(Delegate called) => GCHandle.ToIntPtr(GCHandle.Alloc(called));
-
-    /// <summary>FerroUI has not taken what it was to call: it never calls it.</summary>
-    private static void Drop(int status, long kept) { if (status != FerroOk) GCHandle.FromIntPtr((nint)kept).Free(); }
-
-    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static void OnFrame(long number, long ticks)
-    {
-        var callback = Taken<Action<TimeSpan>>(number);
-        try
-        {
-            FerroSharedRing.FlushIfPending();
-            FerroHandleRegistry.DrainPendingReleases();
-            callback(TimeSpan.FromTicks(ticks));
-        }
-        catch (Exception ex) { Console.Error.WriteLine($"FerroUI.Avalonia animation frame error: {ex}"); }
-    }
-
-    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static long OnPost(long number)
-    {
-        var callback = Taken<Action>(number);
-        try { callback(); }
-        catch (Exception ex)
-        {
-            if (PostFailed is { } failed) failed(ex);
-            else Console.Error.WriteLine($"FerroUI.Avalonia post callback error: {ex}");
-        }
-        return 0;
-    }
-
-    /// <summary>Returns the canonical portable .NET RID for the current process (e.g. linux-x64, win-arm64, osx-arm64, android-arm64, ios-arm64, iossimulator-arm64, browser-wasm).</summary>
-    public static string CurrentPortableRid
-    {
-        get
-        {
-            if (OperatingSystem.IsBrowser())
-                return "browser-wasm";
-
-            var arch = RuntimeInformation.ProcessArchitecture switch
-            {
-                Architecture.X64 => "x64",
-                Architecture.Arm64 => "arm64",
-                Architecture.Wasm => "wasm",
-                _ => "x64",
-            };
-
-            if (OperatingSystem.IsWindows()) return $"win-{arch}";
-            if (OperatingSystem.IsMacOS()) return $"osx-{arch}";
-            if (OperatingSystem.IsAndroid()) return $"android-{arch}";
-            if (OperatingSystem.IsIOS())
-            {
-                var rid = RuntimeInformation.RuntimeIdentifier;
-                if (!string.IsNullOrEmpty(rid) && rid.StartsWith("iossimulator", StringComparison.OrdinalIgnoreCase))
-                    return $"iossimulator-{arch}";
-                return $"ios-{arch}";
-            }
-            return $"linux-{arch}";
+            return null;
         }
     }
 
-    public static string? LoadedLibraryPath => _loadedLibraryPath;
+    public static string? LoadedLibraryPath { get; private set; }
 
-    public static bool IsAvailable
-    {
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        get
-        {
-            if (Volatile.Read(ref _apiPtr) != 0) return true;
-            if (_attemptedLoad) return false;
-            return TryEnsureLoaded();
-        }
-    }
+    public static bool IsAvailable => Library.Table != null || TryEnsureLoaded();
 
     public static FerroAvaloniaApiTableNative* Api
     {
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         get
         {
-            var ptr = Volatile.Read(ref _apiPtr);
-            if (ptr != 0) return (FerroAvaloniaApiTableNative*)ptr;
-            EnsureLoaded();
-            return (FerroAvaloniaApiTableNative*)Volatile.Read(ref _apiPtr);
+            if (Library.Table == null) EnsureLoaded();
+            return Library.Table;
         }
     }
 
-    /// <summary>The version of the table this assembly is written for (<c>FERRO_AVALONIA_API_TABLE_VERSION</c>).</summary>
-    private const uint ApiTableVersion = 16;
-
-    public static bool TryEnsureLoaded()
-    {
-        if (Volatile.Read(ref _apiPtr) != 0) return true;
-        lock (s_loadLock)
-        {
-            if (Volatile.Read(ref _apiPtr) != 0) return true;
-            if (_attemptedLoad) return false;
-            long fingerprint = FerroIds.Fingerprint;
-            try
-            {
-                var table = ferro_avalonia_api_table();
-                if (table != null && table->Version == ApiTableVersion && table->StructSize == (uint)sizeof(FerroAvaloniaApiTableNative))
-                {
-                    fingerprint = table->ApiFingerprint();
-                    if (fingerprint == FerroIds.Fingerprint)
-                    {
-                        Volatile.Write(ref _apiPtr, (nint)table);
-                        _attemptedLoad = true;
-                        return true;
-                    }
-                }
-            }
-            catch
-            {
-                // Native library not present in compile/metadata-only contexts
-            }
-            // The numbers of the types, properties and events belong to one build of the library:
-            // with another one, values would go to other properties without any error.
-            if (fingerprint != FerroIds.Fingerprint)
-            {
-                throw new InvalidOperationException(
-                    $"The native library '{LibraryName}' and the managed assemblies are of different builds of FerroUI " +
-                    $"(API fingerprint {fingerprint}, expected {FerroIds.Fingerprint}). Use packages of the same version.");
-            }
-            _attemptedLoad = true;
-            return false;
-        }
-    }
+    public static bool TryEnsureLoaded() => Library.Table != null || (Library.OtherBuild is { } failure ? throw new InvalidOperationException(failure) : false);
 
     public static void EnsureLoaded()
     {
-        if (!TryEnsureLoaded())
-        {
-            var rid = CurrentPortableRid;
-            throw new DllNotFoundException(
-                $"Failed to load native FerroUI library '{LibraryName}' for RID '{rid}'. " +
-                $"Install NuGet package 'FerroUI.Avalonia.Native.{rid}' (or umbrella 'FerroUI.Avalonia.Native') " +
-                $"or set FERROUI_AVALONIA_LIBRARY to the native binary path.");
-        }
+        if (TryEnsureLoaded()) return;
+        var rid = RuntimeInformation.RuntimeIdentifier;
+        throw new DllNotFoundException(
+            $"Failed to load native FerroUI library '{LibraryName}' for RID '{rid}'. Install NuGet package 'FerroUI.Avalonia.Native.{rid}' (or umbrella 'FerroUI.Avalonia.Native') or set FERROUI_AVALONIA_LIBRARY to the native binary path.");
     }
+
+    private const string InProgram = "__Internal";
+    private static nint s_library;
+
+#pragma warning disable CA2255 // the first call of the library may be anywhere
+    // The runtime asks for each function anew: all are of the library that was found first.
+    [ModuleInitializer]
+    internal static void Resolve() => NativeLibrary.SetDllImportResolver(typeof(FerroNative).Assembly, static (name, assembly, search) => name != LibraryName ? 0 : s_library != 0 ? s_library : s_library = Find(assembly, search));
+#pragma warning restore CA2255
+
+    private static nint Find(Assembly assembly, DllImportSearchPath? search)
+    {
+        foreach (var place in Places())
+        {
+            nint library = 0;
+            if (place == InProgram ? !IsInProgram(out library) : Path.IsPathRooted(place) ? !File.Exists(place) || !NativeLibrary.TryLoad(place, out library) : !NativeLibrary.TryLoad(place, assembly, search, out library)) continue;
+            LoadedLibraryPath = place;
+            return library;
+        }
+        return 0;
+    }
+
+    private static bool IsInProgram(out nint library)
+    {
+        library = 0;
+        try { library = NativeLibrary.GetMainProgramHandle(); }
+        catch (PlatformNotSupportedException) { }
+        return library != 0 && NativeLibrary.TryGetExport(library, "ferro_avalonia_api_table", out _);
+    }
+
+    /// <summary>Where the library may be, the first place first: the one that is given, the application itself, as on iOS and in a browser, its
+    /// folders, and where the platform looks for a name.</summary>
+    private static IEnumerable<string> Places()
+    {
+        var file = OperatingSystem.IsWindows() ? $"{LibraryName}.dll" : OperatingSystem.IsMacOS() ? $"lib{LibraryName}.dylib" : $"lib{LibraryName}.so";
+        if ((Environment.GetEnvironmentVariable("FERROUI_AVALONIA_LIBRARY") ?? Environment.GetEnvironmentVariable("FERROUI_LIBRARY")) is { Length: > 0 } given) yield return Path.GetFullPath(given);
+        yield return InProgram;
+        var application = AppContext.BaseDirectory;
+        foreach (var folder in (string[])[application, Environment.CurrentDirectory])
+        {
+            yield return Path.Combine(folder, file);
+            yield return Path.Combine(folder, "runtimes", RuntimeInformation.RuntimeIdentifier, "native", file);
+        }
+        if (OperatingSystem.IsMacOS()) yield return Path.GetFullPath(Path.Combine(application, "..", "Frameworks", file));
+        yield return file;
+        yield return LibraryName;
+        // The application may be in the folder of a build of FerroUI.
+        for (var folder = new DirectoryInfo(application); folder != null; folder = folder.Parent)
+            foreach (var profile in (string[])["release-unwind", "release", "dist", "debug"]) yield return Path.Combine(folder.FullName, "target", profile, file);
+    }
+
+    [ThreadStatic] private static bool t_isUiThread, t_isReady;
 
     public static bool IsUiThread
     {
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        get
-        {
-            if (t_isUiThread != 0) return true;
-            var ptr = Volatile.Read(ref _apiPtr);
-            if (ptr == 0 && !TryEnsureLoaded()) return false;
-            ptr = Volatile.Read(ref _apiPtr);
-            if (ptr != 0 && ((FerroAvaloniaApiTableNative*)ptr)->IsUiThread() != 0)
-            {
-                t_isUiThread = 1;
-                return true;
-            }
-            return false;
-        }
+        get => t_isUiThread || IsAvailable && (t_isUiThread = Library.Table->IsUiThread() != 0);
     }
 
+    /// <summary>Gives FerroUI this thread, unless it has it, and what it calls of .NET.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void EnsureUiInitialized()
     {
-        if (t_isUiThread != 0) return;
+        if (!t_isReady) MakeReady();
+    }
+
+    private static void MakeReady()
+    {
         if (!IsAvailable) return;
-        var api = Api;
-        if (api->IsUiThread() == 0)
-        {
-            Check(api->Init());
-        }
-        t_isUiThread = 1;
+        if (!IsUiThread) Check(Library.Table->Init());
+        t_isUiThread = t_isReady = true;
         FerroElementBridge.Register();
         Start();
     }
@@ -383,62 +158,72 @@ public static unsafe partial class FerroNative
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void Check(int status)
     {
-        if (status != FerroOk)
-            ThrowError(status);
+        if (status != 0) Throw(status);
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private static void ThrowError(int status)
+    private static void Throw(int status)
     {
-        if (status == Thrown) { FerroElementBridge.ThrowPending(); return; }
-        var ptr = Volatile.Read(ref _apiPtr);
-        var msg = ptr != 0 ? Marshal.PtrToStringUTF8((IntPtr)((FerroAvaloniaApiTableNative*)ptr)->LastError()) : null;
+        if (Failure(status) is { } failure) throw failure;
+    }
+
+    /// <summary>What a status other than 0 is in .NET. What a handler of .NET threw below the call is thrown here.</summary>
+    internal static Exception? Failure(int status)
+    {
+        if (status == (int)FerroStatus.Thrown)
+        {
+            FerroElementBridge.ThrowPending();
+            return null;
+        }
+        var message = Marshal.PtrToStringUTF8((nint)Api->LastError());
         // FerroUI refuses what an object cannot do now with a panic.
         const string Refused = "the framework panicked: ";
-        if (status == Panicked && msg?.StartsWith(Refused, StringComparison.Ordinal) == true) throw new InvalidOperationException(msg[Refused.Length..]);
-        throw new FerroInteropException(status, $"{msg ?? "FerroUI C ABI error"} [status {status}]");
+        return status == (int)FerroStatus.Panic && message?.StartsWith(Refused, StringComparison.Ordinal) == true
+            ? new InvalidOperationException(message[Refused.Length..])
+            : new FerroInteropException(status, $"{message ?? "FerroUI C ABI error"} [status {status}]");
     }
 
-    public static string GetString(ulong handle, long propertyId)
+    // What FerroUI calls once is kept until then by the handle that is its number.
+    private static long Kept(Delegate called) => GCHandle.ToIntPtr(GCHandle.Alloc(called));
+
+    private static T Taken<T>(long number) where T : class
     {
-        var api = Api;
-        byte* stack = stackalloc byte[256];
-        long len = 0;
-        var st = api->GetStr(handle, propertyId, stack, 256, &len);
-        if (st == FerroBufferTooSmall && len > 0)
-        {
-            var rented = ArrayPool<byte>.Shared.Rent((int)len + 1);
-            try
-            {
-                fixed (byte* ptr = rented)
-                {
-                    st = api->GetStr(handle, propertyId, ptr, rented.Length, &len);
-                    return st == FerroOk ? Encoding.UTF8.GetString(ptr, (int)len) : string.Empty;
-                }
-            }
-            finally
-            {
-                ArrayPool<byte>.Shared.Return(rented);
-            }
-        }
-        return st == FerroOk ? Encoding.UTF8.GetString(stack, (int)len) : string.Empty;
+        var kept = GCHandle.FromIntPtr((nint)number);
+        var called = (T)kept.Target!;
+        kept.Free();
+        return called;
     }
 
-    public static void RequestAnimationFrame(ulong topLevelHandle, Action<TimeSpan> callback)
+    public static void RequestAnimationFrame(ulong topLevel, Action<TimeSpan> callback)
     {
-        if (topLevelHandle == 0 || callback is null || !IsAvailable) return;
+        if (topLevel == 0 || !IsAvailable) return;
         long kept = Kept(callback);
-        Drop(Api->RequestAnimationFrame(topLevelHandle, (void*)(delegate* unmanaged[Cdecl]<long, long, void>)&OnFrame, kept), kept);
+        if (Api->RequestAnimationFrame(topLevel, (void*)(delegate* unmanaged[Cdecl]<long, long, void>)&OnFrame, kept) != 0) Taken<Delegate>(kept);
     }
+
+    private static void Frame(long number, long ticks)
+    {
+        var callback = Taken<Action<TimeSpan>>(number);
+        FerroChanges.TakeIfPending();
+        FerroHandleRegistry.DrainPendingReleases();
+        callback(TimeSpan.FromTicks(ticks));
+    }
+
+    public static void PostToUiThread(Action callback)
+    {
+        if (!IsAvailable) return;
+        long kept = Kept(callback);
+        if (Api->Post((void*)(delegate* unmanaged[Cdecl]<long, long>)&OnPost, kept) != 0) Taken<Delegate>(kept);
+    }
+
+    private static void Posted(long number) => Taken<Action>(number)();
 
     /// <summary>What becomes of an exception of a posted callback: the dispatcher throws it as one of a job.</summary>
     public static Action<Exception>? PostFailed { get; set; }
 
-    public static void PostToUiThread(Action callback)
+    private static void PostedFailed(Exception e)
     {
-        if (callback is null || !IsAvailable) return;
-        long kept = Kept(callback);
-        Drop(Api->Post((void*)(delegate* unmanaged[Cdecl]<long, long>)&OnPost, kept), kept);
+        if (PostFailed is { } failed) failed(e);
+        else Console.Error.WriteLine($"FerroUI.Avalonia post callback error: {e}");
     }
-
 }

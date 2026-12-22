@@ -4,7 +4,7 @@ namespace FerroUI.Avalonia.Interop;
 
 /// <summary>FerroUI writes and reads numbers and dates as .NET does. It gets the conventions themselves: those of a region may have
 /// another language, and a user changes them.</summary>
-public static unsafe class FerroCulture
+public static class FerroCulture
 {
     private const char Values = '\u001f', Parts = '\u001e';
     private static CultureInfo? s_formatting, s_language;
@@ -16,16 +16,12 @@ public static unsafe class FerroCulture
         var (formatting, language) = (CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture);
         if (ReferenceEquals(formatting, s_formatting) && ReferenceEquals(language, s_language)) return;
         (s_formatting, s_language) = (formatting, language);
-        var bytes = Encoding.UTF8.GetBytes(Describe(formatting, language));
-        fixed (byte* text = bytes) FerroImports.SetCulture(text, bytes.Length);
+        FerroImports.SetCulture(Encoding.UTF8.GetBytes(Describe(formatting, language)));
     }
 
     /// <summary>Gives a property of an object the conventions for numbers.</summary>
     public static void Give(ulong target, long property, NumberFormatInfo numbers)
-    {
-        var bytes = Encoding.UTF8.GetBytes(string.Join(Values, Numbers(numbers)));
-        fixed (byte* text = bytes) FerroNative.Check(FerroImports.SetNumberFormat(target, property, text, bytes.Length));
-    }
+        => FerroNative.Check(FerroImports.SetNumberFormat(target, property, Encoding.UTF8.GetBytes(string.Join(Values, Numbers(numbers)))));
 
     private static string Text(int value) => value.ToString(CultureInfo.InvariantCulture);
 

@@ -5,46 +5,23 @@ using FerroAbi = FerroUI.Abi.FerroUI_Avalonia_Interop.FerroAbi;
 namespace FerroUI.Avalonia.Interop;
 
 /// <summary>What the generated calls of the C ABI share: the table of the functions, the failures, and texts.</summary>
-public static unsafe partial class FerroBound
+public static unsafe class FerroBound
 {
-    private const int TooSmall = -14;
-
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_bound")]
-    private static partial nint* Bound(ulong fingerprint);
-
     /// <summary>The functions the generated code calls, in its order. The library has those of its own version only.</summary>
     public static nint* Table(ulong fingerprint)
     {
         FerroNative.EnsureLoaded();
-        var table = Bound(fingerprint);
+        var table = FerroImports.Bound(fingerprint);
         return table != null ? table : throw new InvalidOperationException("The library of FerroUI is not the one FerroUI.Avalonia was generated for.");
     }
 
-    [MethodImpl(MethodImplOptions.NoInlining)]
     public static void Throw(int status) => FerroNative.Check(status);
 
     /// <summary>A text that cannot be read is an error of its format.</summary>
-    [MethodImpl(MethodImplOptions.NoInlining)]
-    public static void ThrowFormat(int status)
-    {
-        try { FerroNative.Check(status); }
-        catch (Exception e) when (e is FerroInteropException or InvalidOperationException) { throw new FormatException(e.Message); }
-    }
-
-    [MethodImpl(MethodImplOptions.NoInlining)]
-    public static void ThrowArgument(int status)
-    {
-        try { FerroNative.Check(status); }
-        catch (Exception e) when (e is FerroInteropException or InvalidOperationException) { throw new ArgumentException(e.Message); }
-    }
-
+    public static void ThrowFormat(int status) { if (FerroNative.Failure(status) is { } failure) throw new FormatException(failure.Message); }
+    public static void ThrowArgument(int status) { if (FerroNative.Failure(status) is { } failure) throw new ArgumentException(failure.Message); }
     /// <summary>What an object refuses to do in the state it is in.</summary>
-    [MethodImpl(MethodImplOptions.NoInlining)]
-    public static void ThrowOperation(int status)
-    {
-        try { FerroNative.Check(status); }
-        catch (Exception e) when (e is FerroInteropException or InvalidOperationException) { throw new InvalidOperationException(e.Message); }
-    }
+    public static void ThrowOperation(int status) { if (FerroNative.Failure(status) is { } failure) throw new InvalidOperationException(failure.Message); }
 
     [ThreadStatic] private static CultureInfo? s_culture;
     [ThreadStatic] private static ulong s_cultureHandle;
@@ -76,34 +53,6 @@ public static unsafe partial class FerroBound
         return room;
     }
 
-    /// <summary>The room for a text FerroUI writes. It grows when the text says it is longer.</summary>
-    public ref struct Text(byte* room, long size)
-    {
-        private void* _own;
-        private long _length;
-        public byte* Room = room;
-        public long Size = size;
-        public long* Length => (long*)Unsafe.AsPointer(ref _length);
-
-        /// <summary>Whether to call again: the text did not fit.</summary>
-        public bool Grow(int status)
-        {
-            if (status != TooSmall) return false;
-            NativeMemory.Free(_own);
-            Size = _length + 1;
-            _own = NativeMemory.Alloc((nuint)Size);
-            Room = (byte*)_own;
-            return true;
-        }
-
-        public string Take()
-        {
-            var text = Encoding.UTF8.GetString(Room, (int)_length);
-            NativeMemory.Free(_own);
-            return text;
-        }
-    }
-
     /// <summary>The room for a list FerroUI writes. It grows when the number of the items says so.</summary>
     public ref struct List<T>(T* room, long size) where T : unmanaged
     {
@@ -113,21 +62,23 @@ public static unsafe partial class FerroBound
         public long Size = size;
         public long* Count => (long*)Unsafe.AsPointer(ref _count);
 
-        /// <summary>Whether to call again: the items did not fit.</summary>
+        /// <summary>Whether to call again: the items did not fit. There is room for the end of a text too.</summary>
         public bool Grow(int status)
         {
-            if (status != TooSmall) return false;
+            if (status != (int)FerroStatus.BufferTooSmall) return false;
             NativeMemory.Free(_own);
-            Size = _count;
-            _own = NativeMemory.Alloc((nuint)Size, (nuint)sizeof(T));
-            Room = (T*)_own;
+            Size = _count + 1;
+            Room = (T*)(_own = NativeMemory.Alloc((nuint)Size, (nuint)sizeof(T)));
             return true;
         }
 
+        public readonly ReadOnlySpan<T> Items => new(Room, (int)_count);
+        public readonly void Free() => NativeMemory.Free(_own);
+
         public T[] Take()
         {
-            var items = new ReadOnlySpan<T>(Room, (int)_count).ToArray();
-            NativeMemory.Free(_own);
+            var items = Items.ToArray();
+            Free();
             return items;
         }
 
@@ -135,8 +86,26 @@ public static unsafe partial class FerroBound
         {
             var items = new TItem[_count];
             for (int i = 0; i < items.Length; i++) items[i] = make(Room[i]);
-            NativeMemory.Free(_own);
+            Free();
             return items;
+        }
+    }
+
+    /// <summary>The room for a text FerroUI writes.</summary>
+    public ref struct Text(byte* room, long size)
+    {
+        private List<byte> _bytes = new(room, size);
+        public readonly byte* Room => _bytes.Room;
+        public readonly long Size => _bytes.Size;
+        public long* Length => _bytes.Count;
+
+        public bool Grow(int status) => _bytes.Grow(status);
+
+        public readonly string Take()
+        {
+            var text = Encoding.UTF8.GetString(_bytes.Items);
+            _bytes.Free();
+            return text;
         }
     }
 

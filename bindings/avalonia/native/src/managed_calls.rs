@@ -135,6 +135,10 @@ pub struct ManagedCallbacks {
     /// FerroUI changed the values a template reads of the control (1), its content (2), a list it fills of
     /// elements that are no children (4) or the screens (6).
     pub made: unsafe extern "C" fn(*mut c_void, what: i32),
+    /// The turn of a job of .NET has come (`managed_jobs`): the first of its priority.
+    pub turn: unsafe extern "C" fn(*mut c_void, priority: i32) -> FerroStatus,
+    /// The time .NET gave its dispatcher is over (`managed_jobs`).
+    pub timer: unsafe extern "C" fn(*mut c_void) -> FerroStatus,
 }
 
 #[cfg(test)]
@@ -210,6 +214,12 @@ impl ManagedCallbacks {
             0
         }
         unsafe extern "C" fn made(_: *mut c_void, _: i32) {}
+        unsafe extern "C" fn turn(_: *mut c_void, _: i32) -> FerroStatus {
+            FERRO_OK
+        }
+        unsafe extern "C" fn timer(_: *mut c_void) -> FerroStatus {
+            FERRO_OK
+        }
         Self {
             measure,
             arrange,
@@ -249,6 +259,8 @@ impl ManagedCallbacks {
             class_changed,
             search,
             made,
+            turn,
+            timer,
         }
     }
 }

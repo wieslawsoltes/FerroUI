@@ -8,6 +8,8 @@ namespace FerroUI.Avalonia.Interop;
 [StructLayout(LayoutKind.Sequential)]
 public unsafe struct FerroAvaloniaApiTableNative
 {
+    /// <summary>The version of the table this assembly is written for (`FERRO_AVALONIA_API_TABLE_VERSION`).</summary>
+    internal const uint Expected = 16;
     public uint Version;
     public uint StructSize;
     public delegate* unmanaged[Cdecl]<int> Init;

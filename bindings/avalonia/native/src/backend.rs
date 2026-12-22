@@ -263,16 +263,19 @@ pub extern "C" fn ferro_avalonia_capabilities() -> u64 {
     caps
 }
 
+/// The windowing backend the application runs on (`FERRO_WINDOWING_*`). Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_active_windowing() -> i32 {
     ACTIVE_WINDOWING.load(Ordering::Relaxed)
 }
 
+/// The rendering backend its windows are drawn with (`FERRO_RENDERER_*`). Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_active_renderer() -> i32 {
     ACTIVE_RENDERER.load(Ordering::Relaxed)
 }
 
+/// The theme of FerroUI it has (`FERRO_THEME_*`). Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_active_theme() -> i32 {
     ACTIVE_THEME.load(Ordering::Relaxed)

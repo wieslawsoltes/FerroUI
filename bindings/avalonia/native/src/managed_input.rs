@@ -1059,11 +1059,10 @@ fn direction(value: i32) -> Option<NavigationDirection> {
 /// `out` points to two values.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_point_from_root(element: FerroHandle, x: f64, y: f64, out: *mut f64) -> FerroStatus {
-    let Some(visual) = object_of(element).and_then(|object| object.cast::<Visual>()) else {
-        return FERRO_BAD_HANDLE;
-    };
+    let visual = object_of(element).and_then(|object| object.cast::<Visual>());
     let point = Point::new(x, y);
-    let result = visual.visual_root().and_then(|root| root.translate_point(point, &visual)).unwrap_or(point);
+    // An element without a root has the position as it is.
+    let result = visual.and_then(|visual| visual.visual_root()?.translate_point(point, &visual)).unwrap_or(point);
     // SAFETY: the caller's.
     unsafe {
         *out = result.x;

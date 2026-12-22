@@ -160,7 +160,8 @@ const RESET: i32 = 3;
 /// The selection changed: the numbers of ranges that joined it, of ranges that left it and of items that left both, and these.
 const SELECTION: i32 = 4;
 
-type ModelEvent = unsafe extern "C" fn(*mut c_void, i32, *const i32, i32);
+/// What .NET hears of a model, with the values of the event.
+type ModelEvent = unsafe extern "C" fn(owner: *mut c_void, what: i32, values: *const i32, count: i32);
 
 /// The indexes as pairs: the first and the last of each range.
 fn push_ranges(indexes: impl Iterator<Item = i32>, ranges: &mut Vec<i32>) -> i32 {
@@ -233,7 +234,7 @@ impl IDisposable for Ending {
 /// # Safety
 /// `model` is writable; `event` may be called with `data` until [`ferro_avalonia_model_forget`].
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_model_new(data: *mut c_void, event: unsafe extern "C" fn(*mut c_void, i32, *const i32, i32), model: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_avalonia_model_new(data: *mut c_void, event: ModelEvent, model: *mut FerroHandle) -> FerroStatus {
     if model.is_null() {
         return FERRO_NULL_POINTER;
     }
@@ -250,7 +251,7 @@ pub unsafe extern "C" fn ferro_avalonia_model_new(data: *mut c_void, event: unsa
 /// # Safety
 /// As for [`ferro_avalonia_model_new`].
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_model_of(control: FerroHandle, data: *mut c_void, event: unsafe extern "C" fn(*mut c_void, i32, *const i32, i32), model: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_avalonia_model_of(control: FerroHandle, data: *mut c_void, event: ModelEvent, model: *mut FerroHandle) -> FerroStatus {
     let Some(control) = control_of(control) else {
         return FERRO_BAD_HANDLE;
     };
@@ -339,18 +340,19 @@ pub extern "C" fn ferro_avalonia_model_items(model: FerroHandle, change: i32, in
     crate::managed::apply_change(address_of_model(&model), change, index, count, target)
 }
 
-/// The ranges of the selected indexes of a model, pairs of a first and a last one: how many, which are written where there is room
-/// for them. UI thread only.
+/// The ranges of the selected indexes of a model, pairs of a first and a last one: how many numbers, which are written where there is
+/// room for them. UI thread only.
 ///
 /// # Safety
-/// `ranges` has room for `capacity` pairs.
+/// `ranges` has room for `capacity` numbers.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_model_ranges(model: FerroHandle, ranges: *mut i32, capacity: i32) -> i32 {
     let Some(model) = model_of(model) else {
         return 0;
     };
     let mut found = Vec::new();
-    let count = push_ranges(model.selected_indexes().iter(), &mut found);
+    push_ranges(model.selected_indexes().iter(), &mut found);
+    let count = found.len() as i32;
     if count <= capacity && !ranges.is_null() {
         // SAFETY: the caller's.
         unsafe { std::ptr::copy_nonoverlapping(found.as_ptr(), ranges, found.len()) };
@@ -389,13 +391,13 @@ pub extern "C" fn ferro_avalonia_model_give(control: FerroHandle, model: FerroHa
 /// them. UI thread only.
 ///
 /// # Safety
-/// `ranges` has `count` pairs.
+/// `ranges` has `count` numbers, two for each range.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_model_set(model: FerroHandle, ranges: *const i32, count: i32, selected_index: i32, anchor: i32) -> FerroStatus {
     let Some(model) = model_of(model) else {
         return FERRO_BAD_HANDLE;
     };
-    let length = usize::try_from(count).map_or(0, |count| count * 2);
+    let length = usize::try_from(count).unwrap_or(0);
     // SAFETY: the caller's.
     let ranges = if length == 0 { &[] } else { unsafe { std::slice::from_raw_parts(ranges, length) } };
     status_of(|| {
