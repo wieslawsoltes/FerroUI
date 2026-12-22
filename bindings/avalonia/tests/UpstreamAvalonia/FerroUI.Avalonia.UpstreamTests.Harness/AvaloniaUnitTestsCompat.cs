@@ -63,8 +63,8 @@ namespace Avalonia.UnitTests
             }
             if (!FerroNative.IsAvailable) return;
             FerroBackendHost.Initialize(FerroWindowingBackend.Headless, FerroRenderingBackend.Skia, FerroThemeKind.None);
-            // FerroUI has an application for all tests: what the one of the test before had goes with this.
-            _ = new Application();
+            // FerroUI has an application for all tests: what the one of the test before had goes with this. A test with a dispatcher of its own thread has none.
+            if (FerroNative.IsUiThread) _ = new Application();
         }
 
         public virtual void Dispose()

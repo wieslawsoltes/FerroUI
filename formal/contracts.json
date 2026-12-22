@@ -61152,7 +61152,7 @@
     {
       "id": "avalonia.direct_properties.second_store",
       "file": "bindings/avalonia/src/Avalonia.Base/Runtime/AvaloniaObjectRuntime.cs",
-      "pattern": "SetDirectStoreValue<T>\\(DirectPropertyBase<T> property, T value\\) => Kept<T>\\(property\\) = value;",
+      "pattern": "internal ref T Kept<T>\\(AvaloniaProperty property, T initial = default!\\)",
       "law": "FerroLean.Bindings.Avalonia.BoundaryRules.breaches_are_the_named_debts"
     },
     {

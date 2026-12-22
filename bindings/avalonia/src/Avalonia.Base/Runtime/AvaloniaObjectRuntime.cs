@@ -273,6 +273,8 @@ namespace Avalonia
             bool isHeard = AvaloniaProperty.IsTold(answer) || record->IsHeard(slot.Id);
             ulong* room = stackalloc ulong[4];
             StyledProperty<T>.ToSlot(value, room);
+            // One FerroUI changes too gets the value at once.
+            if (property.NeedsSync && !TakesSync(property)) return false;
             // A number that is no member of an enumeration of FerroUI, which the answer has the count of, is refused there.
             if (typeof(T).IsEnum && slot.Kind == 1 && *room >= (ulong)answer >> 40) return false;
             if (at >= 0)
@@ -288,6 +290,7 @@ namespace Avalonia
             }
             else return false;
             FerroSlots.Changed(_address, record, (uint)answer & 0xff);
+            if (property.NeedsSync) SyncPropertyToFerro(property, old, value);
             if (isHeard) Tell(property, old, value, answer);
             return true;
         }

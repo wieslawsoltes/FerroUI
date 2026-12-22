@@ -289,7 +289,7 @@ A direct property has its value in a field of its class. A dictionary in .NET an
 - **Form:** a field, a dictionary of objects, and the property of FerroUI.
 - **Planned:** the field of the class; call; .NET has it.
 - **Laws:** none yet.
-- **Code:** [`SetAndRaise`](../bindings/avalonia/src/Avalonia.Base/Generated/Originals/AvaloniaObject.g.cs), [`SetDirectStoreValue`](../bindings/avalonia/src/Avalonia.Base/Runtime/AvaloniaObjectRuntime.cs).
+- **Code:** [`SetAndRaise`](../bindings/avalonia/src/Avalonia.Base/Generated/Originals/AvaloniaObject.g.cs), [`Kept`](../bindings/avalonia/src/Avalonia.Base/Runtime/AvaloniaObjectRuntime.cs).
 - **Tests:** [`TestPropertySystem`](../bindings/avalonia/tests/FerroUI.Avalonia.Tests/Program.cs), [`TestControlsAndLayout`](../bindings/avalonia/tests/FerroUI.Avalonia.Tests/Program.cs).
 - **Source contracts:** `avalonia.direct_properties.second_store` in [contracts.json](../formal/contracts.json).
 - **Open:** one store, a reason to cross.
