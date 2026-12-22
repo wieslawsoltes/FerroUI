@@ -40,7 +40,8 @@
         "ferro_avalonia_kind_color", "ferro_avalonia_kind_decimal", "ferro_avalonia_kind_f32", "ferro_avalonia_kind_hsl_color",
         "ferro_avalonia_kind_hsv_color", "ferro_avalonia_kind_i16", "ferro_avalonia_kind_maybe_bool", "ferro_avalonia_kind_maybe_decimal",
         "ferro_avalonia_kind_point", "ferro_avalonia_kind_rect", "ferro_avalonia_kind_relative_point", "ferro_avalonia_kind_size",
-        "ferro_avalonia_kind_u16", "ferro_avalonia_kind_u32", "ferro_avalonia_kind_u64", "ferro_avalonia_kind_u8", "ferro_avalonia_kind_vector",
+        "ferro_avalonia_kind_u16", "ferro_avalonia_kind_u32", "ferro_avalonia_kind_u64",
+        "ferro_avalonia_kind_date", "ferro_avalonia_kind_date_offset", "ferro_avalonia_kind_duration", "ferro_avalonia_kind_maybe_date", "ferro_avalonia_kind_maybe_date_offset", "ferro_avalonia_kind_maybe_time", "ferro_avalonia_kind_time", "ferro_avalonia_kind_u8", "ferro_avalonia_kind_vector",
         "ferro_avalonia_layout_events", "ferro_avalonia_layout_places", "ferro_avalonia_make", "ferro_avalonia_mixin_pressed",
         "ferro_avalonia_mixin_selectable", "ferro_avalonia_registered_type_count", "ferro_avalonia_registry_find_registered",
         "ferro_avalonia_registry_find_registered_direct", "ferro_avalonia_registry_free", "ferro_avalonia_registry_get_registered",
@@ -431,7 +432,8 @@
       "ferro_avalonia_wayland_platform_options", "ferro_avalonia_win32_platform_options", "ferro_avalonia_x11_platform_options"
     ],
     "takes a function of the other side, in which nothing but null can be wrong": [
-      "ferro_avalonia_platform_own", "ferro_avalonia_top_level_hit_tester"
+      "ferro_avalonia_platform_own", "ferro_avalonia_top_level_hit_tester",
+      "ferro_avalonia_top_level_window_styles_callback", "ferro_avalonia_top_level_wnd_proc_hook_callback"
     ],
     "answers a call of the library, with the place that call gave": [
       "ferro_avalonia_font_faces_give", "ferro_avalonia_immediate_flush", "ferro_avalonia_immediate_lease", "ferro_avalonia_immediate_lease_end",

@@ -13,7 +13,7 @@ use ferroui_base::input::{Cursor, InputElement, PointerPressedEventArgs};
 use ferroui_base::media::Color;
 use ferroui_base::platform::IOptionalFeatureProvider;
 use ferroui_base::reactive::IDisposable;
-use ferroui_base::{Rect, Ref, Thickness, Upcast, WeakRef};
+use ferroui_base::{FerroObject, Rect, Ref, Thickness, Upcast, WeakRef};
 use ferroui_capi::shim::{self, Outcome};
 use ferroui_capi::{FerroHandle, FerroStatus};
 use ferroui_base::platform::IPlatformHandle;
@@ -21,7 +21,7 @@ use ferroui_capi_base::{opaque, FerroBasePixelPoint, FerroBaseRect, FerroBaseSiz
 use ferroui_capi_controls::enums;
 use ferroui_controls::language_binding::{self, GivenPlatform};
 use ferroui_controls::platform::{
-    IInputPane, IInsetsManager, ITopLevelImpl, IWindowBaseImpl, IWindowImpl, InputPaneBase, InputPaneState, InputPaneStateEventArgs, InsetsManagerBase, PlatformRequestedDrawnDecoration, SafeAreaChangedArgs,
+    CustomWindowStylesCallback, CustomWndProcHookCallback, IInputPane, IInsetsManager, ITopLevelImpl, IWin32OptionsTopLevelImpl, IWindowBaseImpl, IWindowImpl, InputPaneBase, InputPaneState, InputPaneStateEventArgs, InsetsManagerBase, PlatformRequestedDrawnDecoration, SafeAreaChangedArgs,
 };
 use ferroui_controls::embedding::{EmbeddableControlRoot, EmbeddableControlRootImplExt};
 use ferroui_controls::{FeedbackAction, PlatformFeedbackExtensions, TopLevel, Window, WindowBase};
@@ -160,6 +160,58 @@ impl IInputPane for NetInputPane {
     fn state_changed(&self, handler: Rc<dyn Fn(&InputPaneStateEventArgs)>) -> Rc<dyn IDisposable> {
         self.own.state_changed(handler)
     }
+}
+
+/// What .NET makes of the styles of a window: `styles` has the two numbers, and gets those the window is to have.
+type StylesCall = Option<unsafe extern "C" fn(window: *const FerroObject, style: u32, ex_style: u32, styles: *mut u32)>;
+
+/// What .NET does with a message of a window: what it answers, and whether the window has nothing left to do for it.
+type MessageCall = Option<unsafe extern "C" fn(window: *const FerroObject, handle: isize, message: u32, w: isize, l: isize, is_handled: *mut bool) -> isize>;
+
+/// Gives a window something of its platform that only Windows has: nothing happens on another one.
+fn with_win32(object: FerroHandle, give: impl FnOnce(WeakRef<TopLevel>, &dyn IWin32OptionsTopLevelImpl)) -> FerroStatus {
+    shim::run(|| {
+        let window = shim::object::<TopLevel>(object)?;
+        if let Some(platform) = window.platform_impl() {
+            if let Some(options) = platform.as_win32_options_top_level_impl() {
+                give(window.downgrade(), options);
+            }
+        }
+        Ok(())
+    })
+}
+
+/// Has a window ask .NET for its styles, or no more where there is no function. UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_top_level_window_styles_callback(object: FerroHandle, asks: StylesCall) -> FerroStatus {
+    with_win32(object, |window, options| {
+        options.set_window_styles_callback(asks.map(|asks| -> CustomWindowStylesCallback {
+            Rc::new(move |style, ex_style| {
+                let mut styles = [style, ex_style];
+                if let Some(window) = window.upgrade() {
+                    let object: &FerroObject = (*window).upcast();
+                    // SAFETY: .NET gave the function; the window and the two numbers live through the call.
+                    unsafe { asks(object, style, ex_style, styles.as_mut_ptr()) };
+                }
+                (styles[0], styles[1])
+            })
+        }));
+    })
+}
+
+/// Has a window show .NET its messages, or no more where there is no function. UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_top_level_wnd_proc_hook_callback(object: FerroHandle, tells: MessageCall) -> FerroStatus {
+    with_win32(object, |window, options| {
+        options.set_wnd_proc_hook_callback(tells.map(|tells| -> CustomWndProcHookCallback {
+            Rc::new(move |handle, message, w, l, is_handled| {
+                let Some(window) = window.upgrade() else { return 0 };
+                let object: &FerroObject = (*window).upcast();
+                // SAFETY: .NET gave the function; the window and the mark live through the call.
+                unsafe { tells(object, handle, message, w, l, is_handled) }
+            })
+        }));
+    })
 }
 
 /// Says that a window has a platform in .NET, and whether that has insets and an input pane. UI thread only.
