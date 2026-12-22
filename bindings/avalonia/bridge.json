@@ -3033,6 +3033,14 @@
         "filter": "Counts(Func<Visual, bool>, Visual?)"
       }
     ],
+    "Avalonia.Platform.NativeAssets": [
+      "managed_assets.rs",
+      {
+        "find": "Find(string, void*, void*) quiet",
+        "found": "Found(Assembly?, void*, string, nint, long)",
+        "release": "GCHandle.Free()"
+      }
+    ],
     "Avalonia.Media.Fonts.FontAssets": [
       "managed_fonts.rs",
       {
@@ -3372,6 +3380,7 @@
       "ferro_avalonia_pointer_of",
       "ferro_avalonia_event_text"
     ],
+    "bindings/avalonia/native/src/managed_assets.rs": [],
     "bindings/avalonia/native/src/managed_fonts.rs": [],
     "bindings/avalonia/native/src/managed_frames.rs": [],
     "bindings/avalonia/native/src/managed_palette.rs": [],

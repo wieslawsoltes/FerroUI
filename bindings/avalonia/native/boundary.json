@@ -374,7 +374,7 @@
   },
   "left": {
     "takes a path, an address or the name of a file, or something reached by one": [
-      "ferro_avalonia_asset_give", "ferro_avalonia_assets", "ferro_avalonia_document", "ferro_avalonia_i_storage_folder_create_file",
+      "ferro_avalonia_asset_find", "ferro_avalonia_asset_give", "ferro_avalonia_assets", "ferro_avalonia_assets_forget", "ferro_avalonia_document", "ferro_avalonia_i_storage_folder_create_file",
       "ferro_avalonia_i_storage_folder_create_folder", "ferro_avalonia_i_storage_folder_get_file", "ferro_avalonia_i_storage_folder_get_folder",
       "ferro_avalonia_i_storage_folder_get_items", "ferro_avalonia_i_storage_item_delete", "ferro_avalonia_i_storage_item_get_basic_properties",
       "ferro_avalonia_i_storage_item_get_parent", "ferro_avalonia_i_storage_item_move", "ferro_avalonia_i_storage_item_name",
@@ -420,7 +420,7 @@
       "ferro_avalonia_canvas_render", "ferro_avalonia_gl_address", "ferro_avalonia_skia_api_table"
     ],
     "hands the functions or the memory of the other side over, once, when a program starts": [
-      "ferro_avalonia_animation_calls", "ferro_avalonia_binding_calls", "ferro_avalonia_bound", "ferro_avalonia_clipboard_calls",
+      "ferro_avalonia_animation_calls", "ferro_avalonia_assembly_calls", "ferro_avalonia_binding_calls", "ferro_avalonia_bound", "ferro_avalonia_clipboard_calls",
       "ferro_avalonia_command_calls", "ferro_avalonia_composition_calls", "ferro_avalonia_content_calls", "ferro_avalonia_custom_draw_calls",
       "ferro_avalonia_element_calls", "ferro_avalonia_font_calls", "ferro_avalonia_heard", "ferro_avalonia_linked", "ferro_avalonia_managed_attach",
       "ferro_avalonia_managed_callbacks", "ferro_avalonia_managed_data", "ferro_avalonia_palette_calls", "ferro_avalonia_peer_calls",
@@ -441,7 +441,7 @@
       "ferro_avalonia_top_level_window_styles_callback", "ferro_avalonia_top_level_wnd_proc_hook_callback"
     ],
     "answers a call of the library, with the place that call gave": [
-      "ferro_avalonia_font_faces_give", "ferro_avalonia_immediate_flush", "ferro_avalonia_immediate_lease", "ferro_avalonia_immediate_lease_end",
+      "ferro_avalonia_assembly_is", "ferro_avalonia_font_faces_give", "ferro_avalonia_immediate_flush", "ferro_avalonia_immediate_lease", "ferro_avalonia_immediate_lease_end",
       "ferro_avalonia_immediate_lends", "ferro_avalonia_transition_start"
     ],
     "takes a dispatcher or a timer by an address that .NET alone has, and gives back itself": [

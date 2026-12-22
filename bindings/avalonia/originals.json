@@ -768,13 +768,6 @@
         "\n            .Bind<IAssetLoader>().ToConstant(new StandardAssetLoader(assembly));": ".HaveAssets(assembly);"
       }
     },
-    "Avalonia.Base/Platform/Internal/AssetDescriptor.cs": {},
-    "Avalonia.Base/Platform/Internal/AssemblyDescriptor.cs": {
-      "replace": {
-        "        Name = assembly.GetName().Name;": "        AvaloniaResources = Resources.Where(static one => one.Key.StartsWith('/')).ToDictionary();\n        Name = assembly.GetName().Name;",
-        "            AvaloniaResources = index.ToDictionary(GetPathRooted, r => (IAssetDescriptor)\n                new AvaloniaResourceDescriptor(assembly, baseOffset + r.Offset, r.Size));": "            foreach (var r in index) AvaloniaResources[GetPathRooted(r)] = new AvaloniaResourceDescriptor(assembly, baseOffset + r.Offset, r.Size);"
-      }
-    },
     "Avalonia.Base/Utilities/IWeakEventSubscriber.cs": {},
     "Avalonia.Base/Media/TextLeadingPrefixTrimming.cs": {},
     "Avalonia.Base/Media/TextPathSegmentTrimming.cs": {},
