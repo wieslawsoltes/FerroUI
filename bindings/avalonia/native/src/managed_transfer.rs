@@ -390,7 +390,7 @@ pub extern "C" fn ferro_avalonia_headless_drag(window: FerroHandle, kind: i32, x
     #[cfg(not(feature = "headless"))]
     {
         let _ = (window, kind, x, y, data, effects, modifiers);
-        FERRO_NOT_SUPPORTED
+        crate::managed::not_supported(crate::managed::NO_HEADLESS)
     }
     #[cfg(feature = "headless")]
     {
@@ -408,7 +408,7 @@ pub extern "C" fn ferro_avalonia_headless_drag(window: FerroHandle, kind: i32, x
             return FERRO_BAD_HANDLE;
         };
         let Some(transfer) = transfer_of(data) else {
-            return FERRO_NOT_SUPPORTED;
+            return crate::managed::not_supported("the data can not be dragged");
         };
         let (effects, modifiers) = (DragDropEffects::from_bits_truncate(effects), RawInputModifiers::from_bits_truncate(modifiers));
         ferroui_capi::call(|| top.drag_drop(ferroui_base::Point::new(x, y), kind, transfer, effects, modifiers))

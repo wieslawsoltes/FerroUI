@@ -3,6 +3,9 @@
 //! setters, zero-copy headless framebuffer capture, and input simulation for
 //! `FerroUI.Avalonia`.
 
+use crate::managed::not_supported;
+#[cfg(not(feature = "headless"))]
+use crate::managed::NO_HEADLESS;
 use ferroui_base::layout::Layoutable;
 use ferroui_base::media::immutable::ImmutableSolidColorBrush;
 use ferroui_base::media::IBrush;
@@ -12,7 +15,7 @@ use ferroui_base::threading::Dispatcher;
 use ferroui_base::{Rect, Ref, Size, TypeInfo, Visual};
 use ferroui_capi::{
     call, ferro_init, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_INVALID_STATE,
-    FERRO_NOT_SUPPORTED, FERRO_NULL_POINTER, FERRO_OK, FERRO_TYPE_MISMATCH,
+    FERRO_NULL_POINTER, FERRO_OK, FERRO_TYPE_MISMATCH,
 };
 use ferroui_controls::documents::{Inline, InlineCollection, Run, Span};
 use ferroui_controls::{
@@ -350,7 +353,7 @@ pub extern "C" fn ferro_avalonia_set_theme(theme: i32) -> FerroStatus {
         return FERRO_INVALID_STATE;
     };
     if theme != FERRO_THEME_NONE && theme_class(theme).is_none() {
-        return FERRO_NOT_SUPPORTED;
+        return not_supported("this library has no such theme");
     }
     call(|| give_theme(&app, theme))
 }
@@ -518,7 +521,7 @@ pub extern "C" fn ferro_avalonia_init_backend(
             #[cfg(not(feature = "headless"))]
             {
                 let _ = headless_options;
-                return FERRO_NOT_SUPPORTED;
+                return not_supported(NO_HEADLESS);
             }
         }
         #[cfg(all(target_os = "linux", feature = "wayland"))]
@@ -532,7 +535,7 @@ pub extern "C" fn ferro_avalonia_init_backend(
             use ferroui_linuxframebuffer::output::FbdevOutput;
             use ferroui_linuxframebuffer::LinuxFramebufferPlatformExtensions;
             let Ok(output) = FbdevOutput::with_format(None, None) else {
-                return FERRO_NOT_SUPPORTED;
+                return not_supported("there is no frame buffer to show the application in");
             };
             let lifetime = builder.use_linux_framebuffer(output, None);
             LINUXFB_LIFETIME.with(|slot| *slot.borrow_mut() = Some(lifetime));
@@ -585,7 +588,7 @@ pub extern "C" fn ferro_avalonia_init_backend(
                 active_win = FERRO_WINDOWING_HEADLESS;
             }
             #[cfg(not(feature = "headless"))]
-            return FERRO_NOT_SUPPORTED;
+            return not_supported("this library has no platform for this system");
         }
     }
 
@@ -607,7 +610,7 @@ pub extern "C" fn ferro_avalonia_init_backend(
                 active_ren = FERRO_RENDERER_VELLO_CPU;
             }
             #[cfg(all(not(feature = "skia"), not(feature = "vello")))]
-            return FERRO_NOT_SUPPORTED;
+            return not_supported("this library has no renderer");
         }
         FERRO_RENDERER_VELLO_CPU | FERRO_RENDERER_VELLO_HYBRID | FERRO_RENDERER_VELLO_GPU => {
             #[cfg(feature = "vello")]
@@ -617,7 +620,7 @@ pub extern "C" fn ferro_avalonia_init_backend(
                 active_ren = chosen_ren;
             }
             #[cfg(not(feature = "vello"))]
-            return FERRO_NOT_SUPPORTED;
+            return not_supported("this library has no Vello");
         }
         FERRO_RENDERER_PROGPU => {
             #[cfg(feature = "progpu")]
@@ -627,7 +630,7 @@ pub extern "C" fn ferro_avalonia_init_backend(
                 active_ren = FERRO_RENDERER_PROGPU;
             }
             #[cfg(not(feature = "progpu"))]
-            return FERRO_NOT_SUPPORTED;
+            return not_supported("this library has no ProGPU");
         }
         FERRO_RENDERER_PROGPU_RUST => {
             #[cfg(feature = "progpu-rust")]
@@ -637,7 +640,7 @@ pub extern "C" fn ferro_avalonia_init_backend(
                 active_ren = FERRO_RENDERER_PROGPU_RUST;
             }
             #[cfg(not(feature = "progpu-rust"))]
-            return FERRO_NOT_SUPPORTED;
+            return not_supported("this library has no ProGPU in Rust");
         }
         #[cfg(all(any(target_os = "macos", target_os = "ios"), feature = "quartz"))]
         FERRO_RENDERER_QUARTZ => {
@@ -670,7 +673,7 @@ pub extern "C" fn ferro_avalonia_init_backend(
                 active_ren = FERRO_RENDERER_VELLO_CPU;
             }
             #[cfg(all(not(feature = "skia"), not(feature = "vello")))]
-            return FERRO_NOT_SUPPORTED;
+            return not_supported("this library has no renderer");
         }
     }
 
@@ -949,7 +952,7 @@ unsafe fn render_capture_impl(
     #[cfg(not(feature = "headless"))]
     {
         let _ = (window, compute_stats);
-        return FERRO_NOT_SUPPORTED;
+        return not_supported(NO_HEADLESS);
     }
     #[cfg(feature = "headless")]
     {
@@ -1057,7 +1060,7 @@ pub extern "C" fn ferro_avalonia_headless_wheel(window: FerroHandle, x: f64, y: 
     #[cfg(not(feature = "headless"))]
     {
         let _ = (window, x, y, dx, dy, modifiers);
-        FERRO_NOT_SUPPORTED
+        not_supported(NO_HEADLESS)
     }
     #[cfg(feature = "headless")]
     {
@@ -1079,7 +1082,7 @@ pub extern "C" fn ferro_avalonia_headless_touch(window: FerroHandle, action: i32
     #[cfg(not(feature = "headless"))]
     {
         let _ = (window, action, contact, x, y, modifiers);
-        FERRO_NOT_SUPPORTED
+        not_supported(NO_HEADLESS)
     }
     #[cfg(feature = "headless")]
     {
@@ -1127,7 +1130,7 @@ pub unsafe extern "C" fn ferro_avalonia_headless_key(
     #[cfg(not(feature = "headless"))]
     {
         let _ = (window, down, key, physical_key, modifiers, symbol, length);
-        FERRO_NOT_SUPPORTED
+        not_supported(NO_HEADLESS)
     }
     #[cfg(feature = "headless")]
     {
@@ -1171,7 +1174,7 @@ pub extern "C" fn ferro_avalonia_headless_mouse(
     #[cfg(not(feature = "headless"))]
     {
         let _ = (window, kind, x, y, button, modifiers);
-        return FERRO_NOT_SUPPORTED;
+        return not_supported(NO_HEADLESS);
     }
     #[cfg(feature = "headless")]
     {
@@ -1222,7 +1225,7 @@ pub unsafe extern "C" fn ferro_avalonia_headless_text_input(
     #[cfg(not(feature = "headless"))]
     {
         let _ = (window, length);
-        return FERRO_NOT_SUPPORTED;
+        return not_supported(NO_HEADLESS);
     }
     #[cfg(feature = "headless")]
     {

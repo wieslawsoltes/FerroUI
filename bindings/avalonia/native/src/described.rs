@@ -12,7 +12,7 @@ use crate::managed_media::give;
 use ferroui_base::media::effects::Effect;
 use ferroui_base::media::{Color, IBrush, IEffect, ITransform};
 use ferroui_base::{Matrix, RelativePoint, RelativeUnit};
-use ferroui_capi::{object_of, property_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_NOT_FOUND, FERRO_NOT_SUPPORTED};
+use ferroui_capi::{object_of, property_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_NOT_FOUND};
 use ferroui_capi_base::FerroSlice;
 use std::any::TypeId;
 use std::ffi::c_char;
@@ -115,7 +115,7 @@ pub unsafe extern "C" fn ferro_avalonia_describe(object: FerroHandle, property: 
         })
     };
     let Some(numbers) = numbers else {
-        return FERRO_NOT_SUPPORTED;
+        return crate::managed::not_supported("the value has no description in numbers");
     };
     // SAFETY: the caller's.
     unsafe { give(numbers, out) }

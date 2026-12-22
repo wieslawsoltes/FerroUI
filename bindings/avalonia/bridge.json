@@ -469,7 +469,8 @@
     "src/FerroUI.CApi/value_types.rs": ["FerroStr", "FerroPoint", "FerroSize", "FerroRect", "FerroThickness", "FerroBufferView", "FerroValueData", "FerroValue"],
     "src/FerroUI.CApi.Base/memory.rs": ["FerroSlice"],
     "bindings/avalonia/native/src/managed_released.rs": [],
-    "src/FerroUI.CApi/buffers.rs": ["ferro_buffer_lock", "ferro_buffer_release"]
+    "src/FerroUI.CApi/buffers.rs": ["ferro_buffer_lock", "ferro_buffer_release"],
+    "src/FerroUI.CApi/error.rs": ["ferro_last_error_code"]
   },
   "guarded": {
     "animation_frame": "operation", "animation_run": "operation", "animation_set": "operation", "animation_setter": "operation",
