@@ -408,14 +408,21 @@ pub struct GraphiteGrContext {
     /// GPU's work ([`retire`](Self::retire)), and its disposal waits for the GPU.
     #[cfg(feature = "graphite-vulkan")]
     vulkan: bool,
+    /// The context draws with a Dawn / WebGPU device (#2416).
+    #[cfg(feature = "graphite-dawn")]
+    dawn: bool,
+    /// Whether this context permits blocking `submit_and_wait` / `SyncToCpu::kYes` calls.
+    /// `true` on native Dawn (`TimedWaitAny`); `false` on non-yielding browser WebGPU.
+    #[cfg(feature = "graphite-dawn")]
+    yielding: bool,
     /// What the layers let go of since the last flush and the GPU may still use: moved into
     /// `retired_in_flight` on the next flush and dropped non-blockingly once GPU work completes
-    /// (Vulkan only).
-    #[cfg(feature = "graphite-vulkan")]
+    /// (Vulkan and Dawn).
+    #[cfg(any(feature = "graphite-vulkan", feature = "graphite-dawn"))]
     retired: RefCell<Vec<Box<dyn Any>>>,
-    /// Retired Vulkan layer images whose final GPU uses have already been submitted and are
+    /// Retired Vulkan/Dawn layer images whose final GPU uses have already been submitted and are
     /// awaiting asynchronous GPU completion before being dropped.
-    #[cfg(feature = "graphite-vulkan")]
+    #[cfg(any(feature = "graphite-vulkan", feature = "graphite-dawn"))]
     retired_in_flight: RefCell<Vec<Box<dyn Any>>>,
     /// The window surface the next flush leaves in a given state (Vulkan only).
     #[cfg(feature = "graphite-vulkan")]
@@ -500,9 +507,13 @@ impl GraphiteGrContext {
             last_flush_end: Cell::new(None),
             #[cfg(feature = "graphite-vulkan")]
             vulkan: false,
-            #[cfg(feature = "graphite-vulkan")]
+            #[cfg(feature = "graphite-dawn")]
+            dawn: false,
+            #[cfg(feature = "graphite-dawn")]
+            yielding: true,
+            #[cfg(any(feature = "graphite-vulkan", feature = "graphite-dawn"))]
             retired: RefCell::new(Vec::new()),
-            #[cfg(feature = "graphite-vulkan")]
+            #[cfg(any(feature = "graphite-vulkan", feature = "graphite-dawn"))]
             retired_in_flight: RefCell::new(Vec::new()),
             #[cfg(feature = "graphite-vulkan")]
             frame_target: RefCell::new(None),
@@ -528,17 +539,117 @@ impl GraphiteGrContext {
         Some(this)
     }
 
-    /// Keeps what a layer let go of, which the GPU may still use (the image of a layer on Vulkan),
-    /// until the next flush has submitted the last use and waited for the GPU. Dropped at once when
-    /// the context has been disposed (its disposal waited for the GPU).
+    /// Wraps a Graphite context of a Dawn / WebGPU device (#2416) with an explicit GPU budget and
+    /// yielding mode (`true` on native Dawn with `TimedWaitAny`, `false` on non-yielding browser
+    /// WebGPU where blocking `submit_and_wait` calls are forbidden).
+    #[cfg(feature = "graphite-dawn")]
+    pub(crate) fn on_dawn_with_budget(
+        context: graphite::Context,
+        max_gpu_bytes: usize,
+        is_yielding: bool,
+    ) -> Option<Self> {
+        let mut this = Self::new_with_budget(context, max_gpu_bytes)?;
+        this.dawn = true;
+        this.yielding = is_yielding;
+        if let Some(state) = this.state.get_mut().as_mut() {
+            state.bands.forbid_shared_target();
+        }
+        Some(this)
+    }
+
+    /// Whether this Graphite context is backed by Dawn / WebGPU.
+    #[cfg(feature = "graphite-dawn")]
+    pub fn is_dawn(&self) -> bool {
+        self.dawn
+    }
+
+    /// Whether this Dawn Graphite context supports yielding waits (`submit_and_wait`).
+    #[cfg(feature = "graphite-dawn")]
+    pub fn is_yielding(&self) -> bool {
+        self.yielding
+    }
+
+    /// Whether any deferred layer resources are awaiting retirement on the next flush.
+    #[cfg(feature = "graphite-dawn")]
+    pub(crate) fn has_pending_retired(&self) -> bool {
+        !self.retired.borrow().is_empty()
+    }
+
+    /// Polls completed async GPU submissions on the underlying Graphite context without blocking.
+    #[cfg(feature = "graphite-dawn")]
+    pub fn poll_async_work(&self) {
+        let Ok(state) = self.state.try_borrow() else { return };
+        let Some(state) = state.as_ref() else { return };
+        if let Some(mut context) = state.context.try_lock() {
+            if !context.is_device_lost() {
+                check_async_work_completion(&mut context);
+            }
+        };
+    }
+
+    /// Whether the underlying Graphite context still has submitted GPU work in flight.
+    #[cfg(feature = "graphite-dawn")]
+    pub fn has_unfinished_gpu_work(&self) -> bool {
+        let Ok(state) = self.state.try_borrow() else {
+            return false;
+        };
+        let Some(state) = state.as_ref() else {
+            return false;
+        };
+        let result = if let Some(context) = state.context.try_lock() {
+            if context.is_device_lost() {
+                false
+            } else {
+                has_unfinished_gpu_work(&context)
+            }
+        } else {
+            true
+        };
+        result
+    }
+
+    /// Enqueues a non-yielding asynchronous pixel readback (`C_Context_asyncReadPixels`) after
+    /// flushing pending draws, then submits non-blocking work so the transfer executes on the GPU.
+    ///
+    /// Safe on both native Dawn and non-yielding Emscripten/WebGPU contexts. Callers pump
+    /// [`poll_async_work`](Self::poll_async_work) and `IDawnPlatformGraphicsContext::tick` until
+    /// `on_complete` fires.
+    #[cfg(feature = "graphite-dawn")]
+    pub fn async_read_pixels(
+        &self,
+        surface: &mut Surface,
+        info: &ImageInfo,
+        src_origin: (i32, i32),
+        on_complete: impl FnOnce(Option<crate::gpu::dawn::AsyncReadPixelsResult>) + 'static,
+    ) {
+        self.with_state(|state| {
+            self.flush_now(state);
+            let mut context = state.context.lock();
+            crate::gpu::dawn::context_async_read_pixels(&mut context, surface, info, src_origin, on_complete);
+            let _ = context.submit(None);
+        });
+    }
+
+    /// Whether this context permits blocking `submit_and_wait` / `SyncToCpu::kYes` calls.
+    fn allows_blocking_sync(&self) -> bool {
+        #[cfg(feature = "graphite-dawn")]
+        if self.dawn && !self.yielding {
+            return false;
+        }
+        true
+    }
+
+    /// Keeps what a layer let go of, which the GPU may still use (the image of a layer on Vulkan or
+    /// native Dawn), until the next flush has submitted the last use and waited for the GPU.
+    /// Dropped at once when the context has been disposed.
     pub(super) fn retire(&self, value: Box<dyn Any>) {
         if self.is_disposed() {
             return;
         }
-        #[cfg(feature = "graphite-vulkan")]
+        #[cfg(any(feature = "graphite-vulkan", feature = "graphite-dawn"))]
         self.retired.borrow_mut().push(value);
-        // Only a Vulkan image is retired (Metal's textures are held by the GPU's work).
-        #[cfg(not(feature = "graphite-vulkan"))]
+        // Only Vulkan and Dawn images are retired (Metal's textures are held by the GPU's work).
+        #[cfg(not(any(feature = "graphite-vulkan", feature = "graphite-dawn")))]
         drop(value);
     }
 
@@ -648,19 +759,34 @@ impl GraphiteGrContext {
         crate::scene3d::release_context(self.frame_context_id);
         let mut state = self.state.borrow_mut();
         if let Some(state) = state.as_mut() {
-            self.flush_now(state);
+            if self.allows_blocking_sync() {
+                self.flush_now(state);
+            }
             #[cfg(feature = "graphite-vulkan")]
             if self.vulkan {
                 // The disposal of the GPU waits for it: no image of FerroUI that Graphite drew on (a layer's, a
                 // window's) is destroyed while the GPU uses it.
                 let _ = state.context.lock().submit_and_wait();
             }
+            #[cfg(feature = "graphite-dawn")]
+            if self.dawn {
+                if self.yielding {
+                    let _ = state.context.lock().submit_and_wait();
+                } else {
+                    // On non-yielding Dawn (`fNeverYieldToWebGPU`), never submit a spurious empty
+                    // frame during disposal (that would create new unfinished GPU work right
+                    // before destroying `QueueManager`). Only drain any already-submitted work.
+                    let mut context = state.context.lock();
+                    check_async_work_completion(&mut context);
+                    perform_deferred_cleanup_ms(&mut context, &mut state.recorder, 0);
+                }
+            }
         }
         *state = None;
         drop(state);
         #[cfg(ferro_memory_diagnostics)]
         crate::memory_counters::remove_graphite(self.frame_context_id);
-        #[cfg(feature = "graphite-vulkan")]
+        #[cfg(any(feature = "graphite-vulkan", feature = "graphite-dawn"))]
         {
             self.retired.borrow_mut().clear();
             self.retired_in_flight.borrow_mut().clear();
@@ -673,7 +799,7 @@ impl GraphiteGrContext {
     }
 
     /// Flushes the recorder and notes when the flush ended.
-    #[cfg(not(feature = "graphite-vulkan"))]
+    #[cfg(not(any(feature = "graphite-vulkan", feature = "graphite-dawn")))]
     fn flush_now(&self, state: &mut GraphiteState) {
         Self::flush_state(state, self.layer_blit.take(), None);
         #[cfg(ferro_memory_diagnostics)]
@@ -683,10 +809,10 @@ impl GraphiteGrContext {
     }
 
     /// Flushes the recorder and notes when the flush ended; on Vulkan with the frame target, and
-    /// with retired layer images reclaimed asynchronously once the GPU finishes earlier work
-    /// (never blocking ordinary frames or single resizes; only draining if > 8 retired images
-    /// pile up during an extreme resize burst).
-    #[cfg(feature = "graphite-vulkan")]
+    /// on Vulkan / Dawn with retired layer images reclaimed asynchronously once the GPU finishes
+    /// earlier work (never blocking ordinary frames or non-yielding WebGPU contexts; only draining
+    /// on yielding backends if > 8 retired images pile up during an extreme resize burst).
+    #[cfg(any(feature = "graphite-vulkan", feature = "graphite-dawn"))]
     fn flush_now(&self, state: &mut GraphiteState) {
         // First reclaim previously-submitted retired images if prior GPU work has completed.
         if !self.retired_in_flight.borrow().is_empty() {
@@ -702,7 +828,10 @@ impl GraphiteGrContext {
             }
         }
         let retiring = std::mem::take(&mut *self.retired.borrow_mut());
+        #[cfg(feature = "graphite-vulkan")]
         let target = self.frame_target.borrow_mut().take();
+        #[cfg(not(feature = "graphite-vulkan"))]
+        let target: Option<FrameTarget> = None;
         Self::flush_state(state, self.layer_blit.take(), target.as_ref());
         #[cfg(ferro_memory_diagnostics)]
         Self::report_memory(self.frame_context_id, state);
@@ -710,18 +839,24 @@ impl GraphiteGrContext {
         if !retiring.is_empty() {
             let mut in_flight = self.retired_in_flight.borrow_mut();
             in_flight.extend(retiring);
-            // If we have portable `has_unfinished_gpu_work` shims, keep retired images alive
-            // asynchronously across frames (zero per-resize stall) unless an extreme resize burst
-            // accumulates > 8 in-flight layer images. Without shims, fall back to a bounded wait.
-            #[cfg(ferro_skia_graphite_shims)]
-            let must_drain = in_flight.len() > 8;
-            #[cfg(not(ferro_skia_graphite_shims))]
-            let must_drain = true;
-            if must_drain {
-                // Bounded backpressure wait during sustained resize bursts or unpatched bindings so
-                // retired Vulkan layer images cannot grow VRAM unboundedly; never runs on steady frames.
-                let _ = state.context.lock().submit_and_wait();
-                in_flight.clear();
+            if self.allows_blocking_sync() {
+                // If we have portable `has_unfinished_gpu_work` shims, keep retired images alive
+                // asynchronously across frames (zero per-resize stall) unless an extreme resize
+                // burst accumulates > 8 in-flight layer images. Without shims, fall back to a
+                // bounded wait.
+                #[cfg(ferro_skia_graphite_shims)]
+                let must_drain = in_flight.len() > 8;
+                #[cfg(not(ferro_skia_graphite_shims))]
+                let must_drain = true;
+                if must_drain {
+                    // Bounded backpressure wait during sustained resize bursts or unpatched
+                    // bindings so retired layer images cannot grow VRAM unboundedly.
+                    let _ = state.context.lock().submit_and_wait();
+                    in_flight.clear();
+                }
+            } else {
+                let mut context = state.context.lock();
+                check_async_work_completion(&mut context);
             }
         }
         drop(target);
@@ -1175,6 +1310,9 @@ impl ISkiaGrContext for GraphiteGrContext {
     }
 
     fn snapshot_to_raster(&self, surface: &mut Surface) -> Option<Image> {
+        if !self.allows_blocking_sync() {
+            return None;
+        }
         self.with_state(|state| {
             // The readback does not see work that is still on the recorder.
             self.flush_now(state);
@@ -1355,7 +1493,9 @@ impl ISkiaGrContext for GraphiteGrContext {
                 state.purge_countdown = 0;
                 state.bands.trim_memory(true);
                 let mut context = state.context.lock();
-                let _ = context.submit_and_wait();
+                if self.allows_blocking_sync() {
+                    let _ = context.submit_and_wait();
+                }
                 check_async_work_completion(&mut context);
                 perform_deferred_cleanup_ms(&mut context, &mut state.recorder, 0);
                 free_graphite_gpu_resources(&mut context, &mut state.recorder);

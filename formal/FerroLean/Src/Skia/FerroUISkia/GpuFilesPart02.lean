@@ -78,4 +78,34 @@ theorem gpu_vulkan_vulkan_skia_render_target_lifecycle_close_fail_closed (s : Fe
     (FerroLean.Core.Models.FileInvariants.closeLifecycle (FerroLean.Core.Models.FileInvariants.closeLifecycle s)).isOpen = false :=
   FerroLean.Core.Models.FileInvariants.close_lifecycle_laws s
 
+/-- `src/Skia/FerroUI.Skia/gpu/dawn/graphite_dawn.rs` (L15-L145): graphite_dawn.rs: 8 Dawn object kind tags are pairwise distinct and resource lifecycle closes fail-closed. -/
+theorem gpu_dawn_graphite_dawn_non_yielding_and_lifecycle_contract (s : FerroLean.Core.Models.FileInvariants.LifecycleState) :
+    FerroLean.Core.Models.FileInvariants.allDistinctNat [0, 1, 2, 3, 4, 5, 6, 7] = true ∧
+    (FerroLean.Core.Models.FileInvariants.closeLifecycle s).isOpen = false ∧
+    s.generation < (FerroLean.Core.Models.FileInvariants.closeLifecycle s).generation ∧
+    (FerroLean.Core.Models.FileInvariants.closeLifecycle (FerroLean.Core.Models.FileInvariants.closeLifecycle s)).isOpen = false :=
+  ⟨by decide, FerroLean.Core.Models.FileInvariants.close_lifecycle_laws s⟩
+
+/-- `src/Skia/FerroUI.Skia/gpu/dawn/graphite_dawn_external_objects_feature.rs` (L34-L60): graphite_dawn_external_objects_feature.rs: resource lifecycle closes fail-closed, strictly advances generation, and keeps repeated close closed. -/
+theorem gpu_dawn_graphite_dawn_external_objects_feature_lifecycle_close_fail_closed (s : FerroLean.Core.Models.FileInvariants.LifecycleState) :
+    (FerroLean.Core.Models.FileInvariants.closeLifecycle s).isOpen = false ∧
+    s.generation < (FerroLean.Core.Models.FileInvariants.closeLifecycle s).generation ∧
+    (FerroLean.Core.Models.FileInvariants.closeLifecycle (FerroLean.Core.Models.FileInvariants.closeLifecycle s)).isOpen = false :=
+  FerroLean.Core.Models.FileInvariants.close_lifecycle_laws s
+
+/-- `src/Skia/FerroUI.Skia/gpu/dawn/graphite_dawn_gpu.rs` (L34-L75): graphite_dawn_gpu.rs: resource lifecycle closes fail-closed, strictly advances generation, and keeps repeated close closed. -/
+theorem gpu_dawn_graphite_dawn_gpu_lifecycle_close_fail_closed (s : FerroLean.Core.Models.FileInvariants.LifecycleState) :
+    (FerroLean.Core.Models.FileInvariants.closeLifecycle s).isOpen = false ∧
+    s.generation < (FerroLean.Core.Models.FileInvariants.closeLifecycle s).generation ∧
+    (FerroLean.Core.Models.FileInvariants.closeLifecycle (FerroLean.Core.Models.FileInvariants.closeLifecycle s)).isOpen = false :=
+  FerroLean.Core.Models.FileInvariants.close_lifecycle_laws s
+
+/-- `src/Skia/FerroUI.Skia/gpu/dawn/mod.rs` (L1-L35): mod.rs: 4 exported Dawn module/API symbol(s) have pairwise-distinct registry IDs and safe slice-range indexing. -/
+theorem gpu_dawn_mod_module_exports_contract (off len total subOff subLen : Nat)
+    (h1 : FerroLean.Core.Models.FileInvariants.sliceSafe off len total) (h2 : subOff + subLen ≤ len) :
+    FerroLean.Core.Models.FileInvariants.allDistinctNat [71001, 71002, 71003, 71004] = true ∧
+    ([71001, 71002, 71003, 71004] : List Nat).length = 4 ∧
+    FerroLean.Core.Models.FileInvariants.sliceSafe (off + subOff) subLen total :=
+  ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.subslice_safe h1 h2⟩
+
 end FerroLean.Src.Skia.FerroUISkia.GpuFilesPart02

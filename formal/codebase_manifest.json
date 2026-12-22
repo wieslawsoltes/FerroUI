@@ -433,6 +433,12 @@
       "primaryLaw": "FerroLean.Src.FerroUIControlsWizard.Root.controls_wizard_backward_always_allowed"
     },
     {
+      "path": "src/FerroUI.Dawn",
+      "domain": "graphicsAndGpu",
+      "fileCount": 15,
+      "primaryLaw": "FerroLean.Src.FerroUIDawn.Root.dawn_yielding_mode_forbids_blocking_sync"
+    },
+    {
       "path": "src/FerroUI.DependencyInjection",
       "domain": "dataReactiveDi",
       "fileCount": 8,
@@ -1095,7 +1101,7 @@
     {
       "path": "src/Skia/FerroUI.Skia",
       "domain": "graphicsAndGpu",
-      "fileCount": 156,
+      "fileCount": 161,
       "primaryLaw": "FerroLean.Src.Skia.FerroUISkia.Root.skia_two_level_cache_bounded"
     },
     {
@@ -1189,5 +1195,5 @@
       "primaryLaw": "FerroLean.Src.FerroUIPrinting.RootFilesPart01.assets_module_exports_contract"
     }
   ],
-  "totalUnits": 186
+  "totalUnits": 187
 }

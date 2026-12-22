@@ -4,6 +4,8 @@
 //! and surfaces. Its Skia GPU context is exposed through [`ISkiaGrContext`],
 //! which hides whether Skia runs on Graphite or Ganesh.
 
+#[cfg(feature = "dawn-interop")]
+pub mod dawn;
 #[cfg(any(ferro_skia_ganesh_gl, ferro_skia_vulkan))]
 pub mod ganesh;
 #[cfg(ferro_skia_graphite)]

@@ -88,3 +88,47 @@ soak before removing this patch or changing the pinned Skia revision.
      is unchanged. Whether patched bindings ship in the published crates follows the owner's
      decision on #622.
 
+## Graphite Dawn (WebGPU) backend
+
+The opt-in `dawn` feature (requiring `graphite`) enables Skia Graphite's Dawn / WebGPU backend
+(`skia_use_dawn = true`) across native platforms and Emscripten (`--use-port=emdawnwebgpu`) while
+leaving default builds (without `dawn`) completely unchanged (#2414):
+
+- **Opaque C FFI shims** live in dedicated files `src/graphite_dawn.h` (pure opaque `void*` C
+  declarations parsed by `bindgen` so `bindgen` never parses `webgpu_cpp.h` or `dawn_native.h`)
+  and `src/graphite_dawn.cpp` (`C_Dawn_SetNativeProcs`, `C_Dawn_GetNativeProcs`,
+  `C_Graphite_MakeDawnContext`, `C_Graphite_MakeDawnContextWithTick`, `C_BackendTextures_MakeDawn`,
+  `C_BackendTextures_MakeDawnWithInfo`, `C_BackendTextures_MakeDawnTextureView`,
+  `C_TextureInfos_MakeDawn`, `C_Context_asyncReadPixels`, `C_Dawn_DeviceTick`,
+  `C_Dawn_InstanceProcessEvents`, `C_Dawn_InstanceWaitAny`, `C_Dawn_ReleaseObject`, plus the
+  shared native Dawn runtime bridge: `C_Dawn_NativeCreateDevice`, `C_Dawn_NativeDeviceIsLost`,
+  `C_Dawn_NativeCreateOffscreenTexture`, `C_Dawn_NativeCreateSurface{MetalLayer,Win32Hwnd,Xlib,Wayland,Android}`,
+  `C_Dawn_NativeSurface{Configure,GetCurrentTexture,Present,Unconfigure}`).
+- **Pinned Skia & Dawn patches** under `patches/` are applied idempotently by
+  `build_support/graphite_dawn.rs` only when `skia_use_dawn=true`:
+  - `patches/dawn-windows-md.patch`: Windows `/MD` CRT consistency (`dawn_msvc_crt_static`),
+    removes `/WHOLEARCHIVE:dawn_combined.lib` and static `libcpmt.lib` under `/MD`, and disables
+    built DXC (`-DDAWN_USE_BUILT_DXC=OFF`).
+  - `patches/dawn-ios-frameworks.patch`: splits `Cocoa.framework` and `IOKit.framework` to macOS
+    only, maps `ios` in `cmake_utils.py`, and wires iOS SDK / simulator flags and macOS deployment
+    target into `build_dawn.py`.
+  - `patches/dawn-linux-wayland-gl.patch`: enables Linux Wayland, X11, OpenGLES, and optional
+    Desktop GL toggles, enables Android Vulkan + OpenGLES defaults, and makes `swiftshader` and
+    `glslang` optional when disabled.
+  - `patches/dawn-emscripten-port.patch`: guards native `libdawn_combined.a` under `if (!is_wasm)`,
+    exports `--use-port=${dawn_emscripten_port}` (`emdawnwebgpu`), and updates legacy
+    `-sUSE_WEBGPU` `#if defined(__EMSCRIPTEN__)` sites in `src/gpu/graphite/dawn/*.cpp` while
+    preserving non-yielding WASM safety without Asyncify.
+  - `patches/dawn-symbol-prefix.patch`: prefixes Dawn's generated C proc definitions in
+    `generator/templates/dawn_proc.cpp` as `skdawn_wgpu*` and emits `static inline` forwarding
+    wrappers in `generator/templates/api.h`, so `libdawn_combined` exports zero unprefixed `wgpu*`
+    C symbols and can safely co-link with `ferroui-progpu` (`wgpu-native`) in the same binary.
+- **External dependency sync & symbol verification**: `scripts/release/sync_dawn_deps.py` clones
+  Dawn `f91da75afe31d4d6f47a6da307e1fbabd1b1691a` and its 10 required transitive externals
+  (with `swiftshader` and `glslang` opt-in) and provides `--verify-symbols` to enforce zero
+  unprefixed `wgpu*` symbol leaks via `llvm-nm`.
+- When built with `dawn`, `build.rs` emits `cargo:graphite_dawn=1` (read by dependent crates as
+  `DEP_SKIA_GRAPHITE_DAWN=1`) and links `dawn_combined` plus platform graphics frameworks on
+  native targets.
+
+

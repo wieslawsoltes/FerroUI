@@ -72,7 +72,15 @@ impl FrameCounters {
     };
 }
 
-#[cfg_attr(not(any(ferro_skia_ganesh_gl, ferro_skia_vulkan, all(target_vendor = "apple", not(ferro_skia_apple_ganesh), feature = "metal"))), allow(dead_code))]
+#[cfg_attr(
+    not(any(
+        ferro_skia_ganesh_gl,
+        ferro_skia_vulkan,
+        feature = "graphite-dawn",
+        all(target_vendor = "apple", not(ferro_skia_apple_ganesh), feature = "metal")
+    )),
+    allow(dead_code)
+)]
 fn count(change: impl FnOnce(&mut FrameCounters)) {
     COUNTERS.with(|counters| {
         let mut value = counters.get();
@@ -149,7 +157,8 @@ pub(crate) fn clear_outputs() {
 #[cfg_attr(
     not(any(
         all(target_vendor = "apple", not(ferro_skia_apple_ganesh), feature = "metal"),
-        feature = "graphite-vulkan"
+        feature = "graphite-vulkan",
+        feature = "graphite-dawn"
     )),
     allow(dead_code)
 )]
@@ -158,9 +167,12 @@ pub(crate) fn release_context(context_id: u64) {
     graphite::release(context_id);
     #[cfg(feature = "graphite-vulkan")]
     graphite_vk::release(context_id);
+    #[cfg(feature = "graphite-dawn")]
+    graphite_dawn::release(context_id);
     #[cfg(not(any(
         all(target_vendor = "apple", not(ferro_skia_apple_ganesh), feature = "metal"),
-        feature = "graphite-vulkan"
+        feature = "graphite-vulkan",
+        feature = "graphite-dawn"
     )))]
     let _ = context_id;
 }
@@ -304,9 +316,33 @@ pub(crate) fn draw_scene_3d(
             return true;
         }
     }
+    #[cfg(feature = "graphite-dawn")]
+    if let (Some(gr_context), Some(gpu)) = (gr_context, gpu) {
+        match graphite_dawn::scene_image(gr_context, gpu, &frame.scene, size, antialiased) {
+            graphite_dawn::SceneImage::Drawn { image, size } => {
+                gr_context.note_direct_only_draw();
+                let source = sk::Rect::from_wh(size.0 as f32, size.1 as f32);
+                canvas.draw_image_rect_with_sampling_options(
+                    &image,
+                    Some((&source, sk::canvas::SrcRectConstraint::Strict)),
+                    to_sk_rect(bounds),
+                    sampling,
+                    &paint,
+                );
+                SkPaintCache::return_reset(paint);
+                return true;
+            }
+            graphite_dawn::SceneImage::Skipped => {
+                SkPaintCache::return_reset(paint);
+                return true;
+            }
+            graphite_dawn::SceneImage::OnCpu => {}
+        }
+    }
     #[cfg(not(any(
         ferro_skia_ganesh_gl,
         ferro_skia_vulkan,
+        feature = "graphite-dawn",
         all(target_vendor = "apple", not(ferro_skia_apple_ganesh), feature = "metal")
     )))]
     let _ = gpu;
@@ -1987,5 +2023,130 @@ mod graphite_vk {
                 }
             }
         })
+    }
+}
+
+/// The Graphite Dawn (WebGPU) 3D scene route (`#2416`): routes `DrawScene3D` to an
+/// [`ferroui_dawn::scene3d::IDawnScene3DExecutor`] exposed by the Dawn GPU/device when present,
+/// wrapping its output `WGPUTexture` directly into Skia Graphite with zero CPU rasterization.
+#[cfg(feature = "graphite-dawn")]
+mod graphite_dawn {
+    use super::count;
+    use crate::gpu::dawn::graphite_backend_texture;
+    use crate::gpu::graphite::{GraphiteGrContext, GraphitePrewarmContext};
+    use crate::gpu::{ISkiaGpu, ISkiaGrContext};
+    use ferroui_base::platform::IOptionalFeatureProvider;
+    use ferroui_base::rendering::scene3d::Scene3DSnapshot;
+    use ferroui_base::PixelSize;
+    use ferroui_dawn::scene3d::{DawnScene3DTargetDesc, IDawnScene3DExecutor};
+    use ferroui_dawn::DawnTextureFormat;
+    use skia_safe as sk;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    use std::sync::Arc;
+
+    pub(super) enum SceneImage {
+        Drawn { image: sk::Image, size: (u32, u32) },
+        Skipped,
+        OnCpu,
+    }
+
+    struct ContextExecutor {
+        context_id: u64,
+        executor: Rc<dyn IDawnScene3DExecutor>,
+    }
+
+    ferroui_base::ferro_thread_local! {
+        static CONTEXTS: RefCell<Vec<ContextExecutor>> = const { RefCell::new(Vec::new()) };
+    }
+
+    pub(super) fn release(context_id: u64) {
+        let removed = CONTEXTS.try_with(|contexts| {
+            let mut contexts = contexts.borrow_mut();
+            let index = contexts.iter().position(|entry| entry.context_id == context_id);
+            index.map(|index| contexts.swap_remove(index))
+        });
+        if let Ok(Some(entry)) = removed {
+            entry.executor.dispose();
+        }
+    }
+
+    pub(super) fn scene_image(
+        gr_context: &Rc<dyn ISkiaGrContext>,
+        gpu: &Rc<dyn ISkiaGpu>,
+        scene: &Arc<Scene3DSnapshot>,
+        size: PixelSize,
+        antialiased: bool,
+    ) -> SceneImage {
+        let any = gr_context.as_any();
+        if any.is::<GraphitePrewarmContext>() {
+            return SceneImage::Skipped;
+        }
+        let Some(graphite) = any.downcast_ref::<GraphiteGrContext>() else {
+            return SceneImage::OnCpu;
+        };
+        if !graphite.is_dawn() || graphite.is_disposed() {
+            return SceneImage::OnCpu;
+        }
+        let Some(context_id) = graphite.frame_context_id() else {
+            return SceneImage::OnCpu;
+        };
+
+        let executor = CONTEXTS.with(|contexts| {
+            let mut contexts = contexts.borrow_mut();
+            if let Some(entry) = contexts.iter().find(|entry| entry.context_id == context_id) {
+                return Some(entry.executor.clone());
+            }
+            let gpu_features: &dyn IOptionalFeatureProvider = &**gpu;
+            let found = gpu_features
+                .try_get::<dyn IDawnScene3DExecutor>()
+                .or_else(|| {
+                    gpu.platform_graphics_context().and_then(|platform| {
+                        let features: &dyn IOptionalFeatureProvider = &*platform;
+                        features.try_get::<dyn IDawnScene3DExecutor>()
+                    })
+                })?;
+            contexts.push(ContextExecutor {
+                context_id,
+                executor: found.clone(),
+            });
+            Some(found)
+        });
+        let Some(executor) = executor else {
+            return SceneImage::OnCpu;
+        };
+
+        let pixel_size = PixelSize::new(size.width.max(1), size.height.max(1));
+        let target = DawnScene3DTargetDesc::new(
+            pixel_size,
+            DawnTextureFormat::Rgba8Unorm,
+            if antialiased { 4 } else { 1 },
+        );
+        let Ok(tex_info) = executor.render_scene(scene, target) else {
+            return SceneImage::OnCpu;
+        };
+        if !tex_info.is_valid() {
+            return SceneImage::OnCpu;
+        }
+        let backend = graphite_backend_texture(&tex_info);
+        let image = graphite.with_recorder(|recorder| {
+            sk::gpu::graphite::images::wrap_texture(
+                recorder,
+                &backend,
+                sk::ColorType::RGBA8888,
+                sk::AlphaType::Premul,
+                None,
+            )
+        });
+        let Some(image) = image else {
+            return SceneImage::OnCpu;
+        };
+        count(|counters| {
+            counters.scenes_drawn_on_gpu += 1;
+        });
+        SceneImage::Drawn {
+            image,
+            size: (pixel_size.width as u32, pixel_size.height as u32),
+        }
     }
 }

@@ -281,6 +281,17 @@ enum LayerTextureKind {
         #[allow(dead_code)]
         image: ferroui_vulkan::VulkanOffscreenImage,
     },
+    /// An offscreen 2D texture of `ferroui-dawn` and the Graphite backend texture describing it
+    /// (`#2416`). Retired through [`GraphiteGrContext::retire`] so the GPU finishes using the
+    /// texture before its `WGPUTexture` is released. Declared with `texture` first so the Graphite
+    /// wrapper drops before `offscreen`.
+    #[cfg(feature = "graphite-dawn")]
+    Dawn {
+        texture: graphite::BackendTexture,
+        /// Held for its lifetime: the offscreen Dawn texture `texture` describes.
+        #[allow(dead_code)]
+        offscreen: ferroui_dawn::DawnOffscreenTexture,
+    },
 }
 
 // SAFETY: on Metal the pointer is an `id<MTLTexture>`, an object Metal lets
@@ -336,6 +347,31 @@ impl LayerTexture {
         Some(Self(LayerTextureKind::Vulkan { texture, image }))
     }
 
+    /// An offscreen 2D texture of `dawn` with Graphite's required render-attachment, sampled, and
+    /// copy usages (`#2416`); `None` when the device cannot allocate the texture.
+    #[cfg(feature = "graphite-dawn")]
+    pub(crate) fn dawn(
+        dawn: &dyn ferroui_dawn::IDawnPlatformGraphicsContext,
+        width: i32,
+        height: i32,
+        rgba: bool,
+    ) -> Option<Self> {
+        let format = if rgba {
+            ferroui_dawn::DawnTextureFormat::Rgba8Unorm
+        } else {
+            ferroui_dawn::DawnTextureFormat::Bgra8Unorm
+        };
+        let offscreen = dawn
+            .create_offscreen_texture(
+                PixelSize::new(width, height),
+                format,
+                ferroui_dawn::DawnTextureUsage::GRAPHITE_DEFAULT,
+            )
+            .ok()?;
+        let texture = crate::gpu::dawn::graphite_backend_texture(&offscreen.texture_info());
+        Some(Self(LayerTextureKind::Dawn { texture, offscreen }))
+    }
+
     /// The Graphite backend texture of the texture, of the given size, for a
     /// wrap or for its description.
     fn backend_texture(&self, size: (i32, i32)) -> graphite::BackendTexture {
@@ -351,18 +387,25 @@ impl LayerTexture {
                 let _ = size;
                 graphite::BackendTexture::from_backend_texture(texture)
             }
+            #[cfg(feature = "graphite-dawn")]
+            LayerTextureKind::Dawn { texture, .. } => {
+                let _ = size;
+                graphite::BackendTexture::from_backend_texture(texture)
+            }
         }
     }
 
     /// Whether the GPU's work keeps the texture alive by itself (Metal): a
-    /// Vulkan image is destroyed when the value goes, so the layer lets the
-    /// context keep it until the GPU has finished with it.
+    /// Vulkan or Dawn image is destroyed when the value goes, so the layer lets
+    /// the context keep it until the GPU has finished with it.
     fn is_held_by_the_gpu(&self) -> bool {
         match &self.0 {
             #[cfg(target_vendor = "apple")]
             LayerTextureKind::Metal(_) => true,
             #[cfg(feature = "graphite-vulkan")]
             LayerTextureKind::Vulkan { .. } => false,
+            #[cfg(feature = "graphite-dawn")]
+            LayerTextureKind::Dawn { .. } => false,
         }
     }
 }
@@ -375,9 +418,11 @@ impl Drop for LayerTexture {
             // its one reference is given back exactly once, here.
             #[cfg(target_vendor = "apple")]
             LayerTextureKind::Metal(texture) => unsafe { ferro_skia_layer_texture_release(*texture) },
-            // The fields go by themselves: the backend texture, then the image.
+            // The fields go by themselves: the backend texture, then the image/offscreen texture.
             #[cfg(feature = "graphite-vulkan")]
             LayerTextureKind::Vulkan { .. } => {}
+            #[cfg(feature = "graphite-dawn")]
+            LayerTextureKind::Dawn { .. } => {}
         }
     }
 }
