@@ -2345,11 +2345,8 @@ that is in the list when the invalidation starts, once.
 it after each (`PaintWrapper::dispose`), which is a destruction and a construction of a
 `SkPaint`. A solid colour fill sets two things on the paint, the anti-aliasing and the colour,
 and every fill sets both before anything else. So the paint of a solid fill goes back
-unreset (`PaintWrapper::release_fill`) and the next fill starts from it. The wrapper knows
-that it is still such a paint because its paint is private: `paint_mut`, the only way to
-configure it further, clears the mark, and a fill with a shader, a stroke, a blend mode or
-anything else is reset as before. The one other user of the kept paint, the acrylic material
-rectangle, resets what it takes. No Skia behaviour is replaced and no Skia call is made that
+unreset and the next fill starts from it; a fill with a shader, a stroke, a blend mode or
+anything else is reset as before (since section 9.115 such a fill has a paint of its own). No Skia behaviour is replaced and no Skia call is made that
 was not made before; one call is left out where its result is already there.
 
 What it measures (M3 Pro, gauntlet at tier 16, Graphite stage on its own threads, the same
@@ -8986,5 +8983,24 @@ number says all of it: how many items after its own its clip cuts.
 What is observable is what section 9.42 says for an element that draws: the composition tree has no
 visual for it until it is asked for. The scenes `wall`, `moves`, `recolor` and `grow` of the frame
 benchmarks and the start `tiles` have tiles that clip.
+
+Not measured yet.
+
+### 9.115 The paints of solid draws stay where they are
+
+The Skia drawing context keeps one paint for solid fills and one for solid strokes and sets only the
+values that differ from the draw before (section 9.31). Each draw still took the paint out of the
+context, put it into a wrapper with room for three things to release, and brought it back: about 200
+bytes moved twice and three optional closures looked at, for a rectangle of one colour. In a profile
+of the patchwork (tier 20, Rust) that was 7.5 % of the render thread's own time (`create_paint` 3.6,
+`release_fill` 2.4, the wrapper's end 1.5), a third of what the thread spends in the drawing context.
+
+A solid draw now sets the values on the kept paint where it is (`KeptPaint`) and draws with a
+reference to it. Only a draw with a shader or dashes has a paint of its own (`DrawPaint::Own`), from
+the cache of paints and back to it, reset. A kept paint never has anything but the values of a solid
+draw, so nothing has to be reset or remembered as unknown between two of them.
+
+No call of Skia is added; the values and their order are the same. Tests: those of section 9.31 and
+`kept_paints_draw_what_fresh_paints_draw_through_solid_gradient_dashed_and_option_changes`.
 
 Not measured yet.
