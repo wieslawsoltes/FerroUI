@@ -974,6 +974,9 @@ namespace Avalonia.Data.Core.ExpressionNodes.Reflection
 
 namespace Avalonia.Data.Core.Parsers
 {
+    internal partial class BindingExpressionVisitor<TIn> : global::System.Linq.Expressions.ExpressionVisitor
+    {
+    }
 }
 
 namespace Avalonia.Data.Core.Plugins
@@ -7255,7 +7258,6 @@ namespace Avalonia.Platform.Storage
 {
     public sealed partial class FilePickerFileType
     {
-        public FilePickerFileType(string? name) { }
         public global::System.Collections.Generic.IReadOnlyList<string>? AppleUniformTypeIdentifiers { get; set; }
         public global::System.Collections.Generic.IReadOnlyList<string>? MimeTypes { get; set; }
         public global::System.Collections.Generic.IReadOnlyList<string>? Patterns { get; set; }

@@ -3,7 +3,7 @@
 
 use ferroui_base::collections::FerroList;
 use ferroui_base::reactive::{Disposable, IDisposable};
-use ferroui_base::{FerroLocator, LocatorExtensions};
+use ferroui_base::FerroLocator;
 use ferroui_capi::shim;
 use ferroui_capi::{object_of, FerroHandle, FerroStatus};
 use ferroui_controls::platform::{IMountedVolumeInfoProvider, MountedVolumeInfo};

@@ -7034,7 +7034,6 @@ namespace Avalonia.Platform
     }
     public partial class PlatformScreen : global::Avalonia.Platform.Screen
     {
-        public PlatformScreen(global::Avalonia.Platform.IPlatformHandle platformHandle) { }
     }
     public abstract partial class Screen : global::System.IEquatable<global::Avalonia.Platform.Screen>
     {
@@ -7060,7 +7059,6 @@ namespace Avalonia.Platform
     }
     public abstract partial class ScreensBase<TKey, TScreen> : global::Avalonia.Platform.IScreenImpl where TKey : notnull where TScreen : global::Avalonia.Platform.PlatformScreen
     {
-        protected ScreensBase(global::System.Collections.Generic.IEqualityComparer<TKey>? screenKeyComparer) { }
     }
 }
 
