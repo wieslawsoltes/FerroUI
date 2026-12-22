@@ -265,7 +265,6 @@ namespace Avalonia.Data
     internal partial class ObservableStreamPathElement : IStronglyTypedStreamElement
     {
         public static readonly ObservableStreamPathElement Instance = new ObservableStreamPathElement();
-        public IStreamPlugin CreatePlugin() => new ObservableStreamPlugin();
     }
 
     internal partial class SelfPathElement : ICompiledBindingPathElement, IControlSourceBindingPathElement

@@ -6,7 +6,6 @@ use crate::managed_binding::{ManagedBinding, ManagedConverter};
 use crate::managed_commands::ManagedCommand;
 use crate::managed_media::{guarded, slice, transitions_of};
 use crate::managed_object::{Form, ManagedObject};
-use crate::managed_resources::text_value;
 use crate::members_bitmaps::bitmap_of;
 use crate::slots::Counterpart;
 use ferroui_base::animation::IPageTransition;

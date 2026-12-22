@@ -2882,7 +2882,7 @@ impl Visual {
                     .changed()
                     .add_class_effect::<T>(4 | 0x80, |sender, e| {
                         let visual: &Visual = sender.upcast();
-                        visual.update_affects_render_subscription(e);
+                        visual.follow_value(e.property(), e.new_value());
                         visual.invalidate_visual();
                     })
                     .detach();
@@ -2900,8 +2900,7 @@ impl Visual {
 
     /// Moves the invalidation subscription of a render-affecting property
     /// from its old value to its new value.
-    fn update_affects_render_subscription(&self, e: &FerroPropertyChangedEventArgs<'_>) {
-        let property = e.property();
+    pub(crate) fn follow_value(&self, property: &'static FerroProperty, new_value: &dyn std::any::Any) {
         let old = self.change_subscriptions(|subscriptions| {
             let position = subscriptions.affects_render.iter().position(|(p, _)| *p == property);
             position.map(|position| subscriptions.affects_render.swap_remove(position))
@@ -2914,7 +2913,6 @@ impl Visual {
         // brush, the common value of a brush property, has nothing to
         // subscribe to. A media object with a list of its own takes the one
         // handler of the visual, with no allocation for the value.
-        let new_value = e.new_value();
         if let Some((object, list)) = crate::media::invalidation_list_of_value(new_value) {
             let token = list.add(self.invalidate_handler());
             let subscription = RenderSubscription::Listed(object.to_weak(), token);
@@ -2924,6 +2922,12 @@ impl Visual {
         let Some(source) = affects_render_source(new_value) else { return };
         let subscription = RenderSubscription::Disposable(source.invalidated(self.invalidate_handler()));
         self.with_subscriptions(|subscriptions| subscriptions.affects_render.push((property, subscription)));
+    }
+
+    /// Whether a visual listens to a value of a render-affecting property ([`follow_value`](Self::follow_value)): one that can change itself.
+    #[cfg(feature = "language-binding")]
+    pub(crate) fn is_followed(value: &dyn std::any::Any) -> bool {
+        crate::media::invalidation_list_of_value(value).is_some() || affects_render_source(value).is_some()
     }
 
     /// The handler that invalidates the visual, made once.
