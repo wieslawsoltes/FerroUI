@@ -498,7 +498,7 @@ impl TabControl {
 
     /// Gives a container what it has from its tab control: the placement of the tabs, the indicator and, for the
     /// selected one, the place of its content.
-    fn prepare_tab(&self, element: &Ref<Control>, index: i32) {
+    pub fn prepare_tab(&self, element: &Ref<Control>, index: i32) {
         if let Some(tab_item) = element.downcast_ref::<TabItem>() {
             tab_item.set_tab_strip_placement(Some(self.tab_strip_placement()));
 

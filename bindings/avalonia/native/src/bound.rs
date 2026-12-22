@@ -8,7 +8,7 @@ pub struct Bound(*const ());
 // SAFETY: the addresses of functions, which are the same on every thread.
 unsafe impl Sync for Bound {}
 
-static TABLE: [Bound; 1066] = [
+static TABLE: [Bound; 1069] = [
     #[cfg(not(feature = "color-picker"))]
     Bound(absent::ferro_accent_color_converter_get_accent as *const ()),
     #[cfg(feature = "color-picker")]
@@ -196,6 +196,8 @@ static TABLE: [Bound; 1066] = [
     Bound(crate::members::ferro_avalonia_path_markup_parser_parse as *const ()),
     Bound(crate::members::ferro_avalonia_path_segment_to_string as *const ()),
     Bound(crate::members::ferro_avalonia_pointer_point_properties_based_on as *const ()),
+    Bound(crate::members_shown::ferro_avalonia_popup_flyout_base_hide_core as *const ()),
+    Bound(crate::members_shown::ferro_avalonia_popup_flyout_base_show_at_core as *const ()),
     Bound(crate::members::ferro_avalonia_quadratic_ease_in_out_ease as *const ()),
     Bound(crate::members::ferro_avalonia_quartic_ease_in_out_ease as *const ()),
     Bound(crate::members::ferro_avalonia_quintic_ease_in_out_ease as *const ()),
@@ -314,6 +316,7 @@ static TABLE: [Bound; 1066] = [
     Bound(crate::members_windows::ferro_avalonia_window_base_handle_deactivated as *const ()),
     Bound(crate::members_windows::ferro_avalonia_window_base_handle_position_changed as *const ()),
     Bound(crate::members_shown::ferro_avalonia_window_base_hide as *const ()),
+    Bound(crate::members_shown::ferro_avalonia_window_base_show as *const ()),
     Bound(crate::members_windows::ferro_avalonia_window_begin_move_drag as *const ()),
     Bound(crate::members_windows::ferro_avalonia_window_begin_resize_drag as *const ()),
     Bound(crate::members_windows::ferro_avalonia_window_handle_allowed_window_actions_changed as *const ()),
@@ -1824,7 +1827,7 @@ mod absent {
 }
 
 /// A number that differs when the functions, or what they take, do.
-pub const FINGERPRINT: u64 = 15252106995416568389;
+pub const FINGERPRINT: u64 = 10485471409589151407;
 
 /// The table, or NULL for code generated for another one.
 #[no_mangle]
