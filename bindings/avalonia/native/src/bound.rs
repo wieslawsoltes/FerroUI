@@ -14,7 +14,7 @@ extern "C" fn not_here() -> ferroui_capi::FerroStatus {
     crate::managed::not_supported("this library was built without it")
 }
 
-static TABLE: [Bound; 1087] = [
+static TABLE: [Bound; 1091] = [
     #[cfg(feature = "color-picker")]
     Bound(ferroui_capi_controls_extra::color_picker::ferro_accent_color_converter_get_accent as *const ()),
     #[cfg(not(feature = "color-picker"))]
@@ -205,6 +205,7 @@ static TABLE: [Bound; 1087] = [
     Bound(crate::members::ferro_avalonia_quartic_ease_in_out_ease as *const ()),
     Bound(crate::members::ferro_avalonia_quintic_ease_in_out_ease as *const ()),
     Bound(crate::members::ferro_avalonia_quintic_ease_out_ease as *const ()),
+    Bound(crate::members_controls::ferro_avalonia_refresh_completion_deferral_get as *const ()),
     Bound(crate::members::ferro_avalonia_render_target_bitmap_create_drawing_context as *const ()),
     Bound(crate::members::ferro_avalonia_render_target_bitmap_render as *const ()),
     Bound(crate::members::ferro_avalonia_shape_create_defining_geometry as *const ()),
@@ -1107,6 +1108,7 @@ static TABLE: [Bound; 1087] = [
     Bound(ferroui_capi_base::ferro_ltrb_rect_contains as *const ()),
     Bound(ferroui_capi_base::ferro_ltrb_rect_to_string as *const ()),
     Bound(ferroui_capi_base::ferro_ltrb_rect_union as *const ()),
+    Bound(ferroui_capi_controls::ferro_managed_popup_positioner_place_by_value as *const ()),
     Bound(ferroui_capi_controls::ferro_masked_text_box_mask_completed as *const ()),
     Bound(ferroui_capi_controls::ferro_masked_text_box_mask_full as *const ()),
     #[cfg(feature = "color-picker")]
@@ -1246,6 +1248,8 @@ static TABLE: [Bound; 1087] = [
     Bound(ferroui_capi_controls::ferro_radio_button_automation_peer_is_selected as *const ()),
     Bound(ferroui_capi_base::ferro_rect_parse as *const ()),
     Bound(ferroui_capi_base::ferro_rect_to_string as *const ()),
+    Bound(ferroui_capi_controls::ferro_refresh_completion_deferral_complete as *const ()),
+    Bound(ferroui_capi_controls::ferro_refresh_completion_deferral_new as *const ()),
     Bound(ferroui_capi_controls::ferro_refresh_visualizer_refresh_visualizer_state as *const ()),
     Bound(ferroui_capi_base::ferro_relative_point_parse as *const ()),
     Bound(ferroui_capi_base::ferro_relative_point_to_string as *const ()),
@@ -1542,7 +1546,7 @@ static TABLE: [Bound; 1087] = [
 /// The table, or NULL for code generated for another one.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_bound(fingerprint: u64) -> *const Bound {
-    if fingerprint == 15659372776694004338 {
+    if fingerprint == 11135266530754618630 {
         TABLE.as_ptr()
     } else {
         std::ptr::null()

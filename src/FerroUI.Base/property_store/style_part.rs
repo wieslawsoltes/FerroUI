@@ -667,6 +667,7 @@ impl ValueStore {
         let extra = extra.as_mut()?;
         extra.resources.retain(|known| known.strong_count() > 0);
         extra.resources.push(Rc::downgrade(&entry));
+        element.hear_resources();
         Some(entry)
     }
 
@@ -687,6 +688,12 @@ impl ValueStore {
                 entry.look_up(element, resources.is_some());
             }
         }
+    }
+
+    /// Whether a value of the element follows a resource.
+    #[cfg(all(feature = "language-binding", debug_assertions))]
+    pub(crate) fn style_hears_resources(&self) -> bool {
+        self.rare.get().is_some_and(|rare| rare.style_extra.borrow().as_ref().is_some_and(|extra| extra.resources.iter().any(|entry| entry.strong_count() > 0)))
     }
 
     /// The entry of a rule that the element made for itself, if it did.

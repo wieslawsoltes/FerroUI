@@ -91,11 +91,6 @@ impl<T: Clone> Shared<T> {
     pub fn get(&self) -> T {
         self.0.lock().unwrap().clone()
     }
-
-    /// Replaces the value.
-    pub fn set(&self, value: T) {
-        *self.0.lock().unwrap() = value;
-    }
 }
 
 /// The path measure cached by a geometry.

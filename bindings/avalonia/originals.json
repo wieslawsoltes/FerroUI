@@ -999,6 +999,15 @@
       "only": {
         "Screen": "Scaling Equals(object?) ToString() OnRemoved()"
       }
+    },
+    "Avalonia.Controls/PullToRefresh/RefreshRequestedEventArgs.cs": {
+      "without": [
+        "RefreshRequestedEventArgs.IncrementCount",
+        "RefreshRequestedEventArgs.DecrementCount"
+      ],
+      "replace": {
+        "private RefreshCompletionDeferral _": "internal RefreshCompletionDeferral _"
+      }
     }
   },
   "Avalonia.Skia": {

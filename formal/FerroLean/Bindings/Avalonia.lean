@@ -41,5 +41,6 @@ import FerroLean.Bindings.Avalonia.TakenObjects
 import FerroLean.Bindings.Avalonia.ValuesGivenBack
 import FerroLean.Bindings.Avalonia.PeerTables
 import FerroLean.Bindings.Avalonia.WayInBlocks
+import FerroLean.Bindings.Avalonia.WaitingTexts
 import FerroLean.Bindings.Avalonia.WindowTable
 import FerroLean.Bindings.Avalonia.WindowTableLaws

@@ -162,28 +162,6 @@ pub struct GeometryImplBase {
     weak_self: Mutex<Option<Weak<dyn GeometryImpl>>>,
 }
 
-/// A value of a geometry that the UI thread and the render thread both read:
-/// readers take a copy under a lock; a copy of a path shares its elements.
-#[derive(Default)]
-pub struct Shared<T>(Mutex<T>);
-
-impl<T: Clone> Shared<T> {
-    /// Wraps `value`.
-    pub fn new(value: T) -> Self {
-        Self(Mutex::new(value))
-    }
-
-    /// A copy of the value.
-    pub fn get(&self) -> T {
-        self.0.lock().unwrap().clone()
-    }
-
-    /// Replaces the value.
-    pub fn set(&self, value: T) {
-        *self.0.lock().unwrap() = value;
-    }
-}
-
 impl GeometryImplBase {
     /// Creates the state of a new geometry.
     pub fn new() -> Self {
