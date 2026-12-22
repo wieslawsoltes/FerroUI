@@ -27,7 +27,7 @@ namespace Avalonia.Controls.Selection
             return FerroImports.SelectionNew();
         }
 
-        private protected override void OnNativeObjectCreated(ulong handle) => FerroElementBridge.Attach(handle, Weak, 0);
+        protected override void OnNativeHandleCreated(ulong handle) => FerroElementBridge.Attach(handle, Weak, 0);
 
         internal override void ElementSelectionChanged(int what, ReadOnlySpan<int> joined, int joinedRanges, ReadOnlySpan<int> left, int leftRanges, int flags)
             => owner.Told((FerroSelected)what, MemoryMarshal.Cast<int, IndexRange>(joined), MemoryMarshal.Cast<int, IndexRange>(left), (FerroChange)flags);
