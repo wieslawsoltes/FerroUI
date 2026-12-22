@@ -61062,7 +61062,7 @@
     {
       "id": "avalonia.jobs.joined_at_the_same_priority",
       "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroJobs.cs",
-      "pattern": "seen >> 24 == \\(uint\\)\\(priority - places\\.First \\+ 1\\)",
+      "pattern": "\\(seen >> 24 & 0x7F\\) == \\(uint\\)\\(priority - places\\.First \\+ 1\\)",
       "law": "FerroLean.Bindings.Avalonia.JoinedTurns.the_same_jobs_run"
     },
     {
@@ -61070,6 +61070,18 @@
       "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroJobs.cs",
       "pattern": "Interlocked\\.CompareExchange\\(ref last, seen \\+ 1, seen\\);\\s*if \\(now == seen\\) return;",
       "law": "FerroLean.Bindings.Avalonia.JoinedTurns.one_call_for_a_row"
+    },
+    {
+      "id": "avalonia.jobs.next_one_at_once",
+      "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroJobs.cs",
+      "pattern": "uint first = 1u << 31 \\| \\(uint\\)\\(priority - places\\.First \\+ 1\\) << 24;\\s*for \\(uint seen = Volatile\\.Read\\(ref last\\); seen >= first \\+ 2",
+      "law": "FerroLean.Bindings.Avalonia.JoinedTurns.one_less_is_the_next_turn"
+    },
+    {
+      "id": "avalonia.jobs.first_of_its_priority",
+      "file": "src/FerroUI.Base/threading/dispatcher_priority_queue.rs",
+      "pattern": "if self\\.priority_chains\\[chain\\]\\.count == 1 \\{ IS_FIRST \\} else \\{ 0 \\}",
+      "law": "FerroLean.Bindings.Avalonia.JoinedTurns.one_less_is_the_next_turn"
     },
     {
       "id": "avalonia.values.told_back",

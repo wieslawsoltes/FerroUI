@@ -175,6 +175,7 @@ impl Dispatcher {
         }
 
         self.has_shutdown_started.store(true, Ordering::SeqCst);
+        self.end_row();
 
         let has_frames = !self.lock().frames.is_empty();
         if has_frames {
