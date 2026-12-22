@@ -613,25 +613,6 @@ public static unsafe partial class FerroElementBridge
         FerroChanges.TakeIfPending();
         int count; var first = FerroImports.SelectionRanges((void*)@object, &count); return new(first, count);
     }
-
-    /// <summary>What the class of FerroUI a panel is of has for a member, by its number: a handle or an
-    /// index. A member takes the container or the element it is asked with as <c>of</c>. UI thread
-    /// only.</summary>
-    public static long OwnPanel(nint panel, int member, int value, nint of, bool wrap)
-    {
-        FerroChanges.TakeIfPending();
-        return FerroImports.PanelOwn((void*)panel, member, value, (void*)of, wrap);
-    }
-
-    /// <summary>The next control of a panel in a direction from another one, or from none, whether the focus
-    /// can go there or not: its handle, or 0. UI thread only.</summary>
-    public static ulong NextControl(nint panel, int direction, nint from, bool wrap)
-    {
-        FerroElementBridge.Enter();
-        ulong result = FerroImports.NextControl((void*)panel, direction, (void*)from, wrap);
-        FerroElementBridge.Leave();
-        return result;
-    }
 }
 
 unsafe partial class FerroNative

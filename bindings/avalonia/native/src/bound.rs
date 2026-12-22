@@ -8,7 +8,7 @@ pub struct Bound(*const ());
 // SAFETY: the addresses of functions, which are the same on every thread.
 unsafe impl Sync for Bound {}
 
-static TABLE: [Bound; 1062] = [
+static TABLE: [Bound; 1067] = [
     #[cfg(not(feature = "color-picker"))]
     Bound(absent::ferro_accent_color_converter_get_accent as *const ()),
     #[cfg(feature = "color-picker")]
@@ -191,6 +191,7 @@ static TABLE: [Bound; 1062] = [
     Bound(crate::members_controls::ferro_avalonia_native_menu_raise_needs_update as *const ()),
     Bound(crate::members_controls::ferro_avalonia_native_menu_raise_opening as *const ()),
     Bound(crate::members::ferro_avalonia_page_slide_get_visual_parent as *const ()),
+    Bound(crate::members_items::ferro_avalonia_panel_i_navigable_container_get_control as *const ()),
     Bound(crate::members::ferro_avalonia_path_markup_parser_parse as *const ()),
     Bound(crate::members::ferro_avalonia_path_segment_to_string as *const ()),
     Bound(crate::members::ferro_avalonia_pointer_point_properties_based_on as *const ()),
@@ -308,6 +309,9 @@ static TABLE: [Bound; 1062] = [
     Bound(crate::members_windows::ferro_avalonia_top_level_try_get_platform_handle as *const ()),
     Bound(crate::members::ferro_avalonia_transform_group_value as *const ()),
     Bound(crate::members_controls::ferro_avalonia_tray_icon_clicked as *const ()),
+    Bound(crate::members_items::ferro_avalonia_virtualizing_panel_get_control as *const ()),
+    Bound(crate::members_items::ferro_avalonia_virtualizing_panel_get_realized_containers as *const ()),
+    Bound(crate::members_items::ferro_avalonia_virtualizing_panel_index_from_container as *const ()),
     Bound(crate::members_windows::ferro_avalonia_window_base_handle_activated as *const ()),
     Bound(crate::members_windows::ferro_avalonia_window_base_handle_deactivated as *const ()),
     Bound(crate::members_windows::ferro_avalonia_window_base_handle_position_changed as *const ()),
@@ -1049,6 +1053,7 @@ static TABLE: [Bound; 1062] = [
     Bound(ferroui_capi_controls::ferro_items_control_items_control_from_item_container as *const ()),
     Bound(ferroui_capi_controls::ferro_items_control_refresh_containers as *const ()),
     Bound(ferroui_capi_controls::ferro_items_control_scroll_into_view as *const ()),
+    Bound(ferroui_capi_controls::ferro_items_presenter_panel as *const ()),
     Bound(ferroui_capi_base::ferro_iteration_count_infinite_by_value as *const ()),
     Bound(ferroui_capi_base::ferro_iteration_count_is_infinite_by_value as *const ()),
     Bound(ferroui_capi_base::ferro_iteration_count_new_by_value as *const ()),
@@ -1820,7 +1825,7 @@ mod absent {
 }
 
 /// A number that differs when the functions, or what they take, do.
-pub const FINGERPRINT: u64 = 2247933467053150469;
+pub const FINGERPRINT: u64 = 8101141870643812209;
 
 /// The table, or NULL for code generated for another one.
 #[no_mangle]

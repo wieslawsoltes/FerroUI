@@ -50,8 +50,8 @@ namespace Avalonia
         /// <summary>A container is prepared and in the panel.</summary>
         internal virtual void ElementContainerPrepared(nint container, int index) { }
 
-        /// <summary>A panel that virtualizes shows the items of another control, or of none.</summary>
-        internal virtual void ElementPanelHosted(nint control) { }
+        /// <summary>A panel that virtualizes shows the items of another control than <c>before</c>, or of none.</summary>
+        internal virtual void ElementPanelHosted(nint before) { }
 
         /// <summary>The item of a container has another index.</summary>
         internal virtual void ElementContainerIndexChanged(nint container, int oldIndex, int newIndex) { }
@@ -323,9 +323,9 @@ namespace Avalonia
         }
 
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-        private static void OnPanelHosted(void* data, void* control)
+        private static void OnPanelHosted(void* data, void* before)
         {
-            try { Of(data)?.ElementPanelHosted((nint)control); }
+            try { Of(data)?.ElementPanelHosted((nint)before); }
             catch (Exception e) { Failed(e); }
         }
 

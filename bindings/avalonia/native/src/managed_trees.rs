@@ -14,7 +14,7 @@ use ferroui_base::{FerroObject, FerroPropertyChangedEventArgs, ObjectType, Ref, 
 use ferroui_capi::{handle_of, FerroHandle, FerroStatus, FERRO_INVALID_VALUE, FERRO_TYPE_MISMATCH};
 use ferroui_controls::documents::{InlineCollection, Span};
 use ferroui_controls::presenters::ContentPresenter;
-use ferroui_controls::{Control, Grid, ItemsControl, Panel, TableView, TextBlock, TopLevel};
+use ferroui_controls::{Control, Grid, ItemsControl, Panel, TableView, TextBlock, TopLevel, VirtualizingPanel};
 use std::cell::Cell;
 use std::ffi::c_void;
 use std::rc::Rc;
@@ -32,6 +32,8 @@ const INTERACTIVE_PARENT: i32 = 6;
 // What an items control shows its items with.
 const ITEMS_PRESENTER: i32 = 7;
 const ITEMS_PANEL: i32 = 8;
+// Whose items a panel shows that makes only the containers that are seen.
+const ITEMS_CONTROL: i32 = 9;
 
 // The lists of what is below it (`FerroBelow` in .NET, to the last below).
 const LOGICAL_CHILDREN: i32 = 0;
@@ -136,6 +138,7 @@ fn above(object: &FerroObject, what: i32) -> Option<Ref<FerroObject>> {
         INTERACTIVE_PARENT => object.downcast_ref::<Interactive>()?.interactive_parent().map(Ref::upcast),
         ITEMS_PRESENTER => object.downcast_ref::<ItemsControl>()?.presenter().map(Ref::upcast),
         ITEMS_PANEL => object.downcast_ref::<ItemsControl>()?.items_panel_root().map(Ref::upcast),
+        ITEMS_CONTROL => object.downcast_ref::<VirtualizingPanel>()?.items_control().map(Ref::upcast),
         _ => None,
     }
 }
@@ -153,7 +156,7 @@ fn data_or_unknown(object: &FerroObject) -> isize {
 }
 
 /// The address of what an element has above it for .NET, null for none. .NET asks for what is no word of the element: 3 whose values it
-/// inherits, 5 the root of its visual tree, 6 where its events go next, 7 and 8 what an items control shows its items with. It reads, and
+/// inherits, 5 the root of its visual tree, 6 where its events go next, 7 and 8 what an items control shows its items with, 9 whose items a panel shows. It reads, and
 /// calls nobody; UI thread only.
 ///
 /// # Safety

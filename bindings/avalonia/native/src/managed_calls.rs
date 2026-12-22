@@ -89,8 +89,8 @@ pub struct ManagedCallbacks {
     pub prepare_container: unsafe extern "C" fn(*mut c_void, container: *const c_void, index: i32),
     /// A container is prepared and in the panel.
     pub container_prepared: unsafe extern "C" fn(*mut c_void, container: *const c_void, index: i32),
-    /// A panel that virtualizes shows the items of another control, or of none.
-    pub panel_hosted: unsafe extern "C" fn(*mut c_void, control: *const c_void),
+    /// A panel that virtualizes shows the items of another control than `before`, or of none.
+    pub panel_hosted: unsafe extern "C" fn(*mut c_void, before: *const c_void),
     /// The item of a container has another index.
     pub container_index_changed: unsafe extern "C" fn(*mut c_void, container: *const c_void, old_index: i32, new_index: i32),
     /// A container shows its item no longer.

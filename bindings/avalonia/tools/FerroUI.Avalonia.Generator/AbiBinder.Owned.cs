@@ -106,6 +106,9 @@ internal sealed partial class AbiBinder
         return IsOwned(t) ? $"({handle} == 0 ? default({format(t)}) : new {format(t)}({handle}))" : null;
     }
 
+    /// <summary>An element FerroUI gives back: the object it has, or one of its class.</summary>
+    public string Taken(Type of) => IsPeer(of) ? $"({format(of)})global::Avalonia.Automation.Peers.AutomationPeer.Take({{0}})!" : $"FerroObjects.Take<{format(of)}>({{0}})!";
+
     /// <summary>The body of a member that is one function of FerroUI (<c>fed</c>).</summary>
     public string? Fed(Type owner, MethodInfo m)
     {

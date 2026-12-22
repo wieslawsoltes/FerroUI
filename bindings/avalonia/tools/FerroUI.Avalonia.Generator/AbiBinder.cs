@@ -885,7 +885,8 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
             w.Before.Add($"ulong {held};");
             if (Made(want, held) is { } made) value = made;
             else if (want.FullName == "System.Object") return No("object has no handle yet");
-            else if (FormOf(want).Form is Form.Owned or Form.Interface or Form.Element) return No($"{want.Name} has no handle yet");
+            else if (FormOf(want).Form == Form.Element) value = string.Format(System.Globalization.CultureInfo.InvariantCulture, Taken(want), held);
+            else if (FormOf(want).Form is Form.Owned or Form.Interface) return No($"{want.Name} has no handle yet");
             else return No($"{t.Name} from a handle");
             if (inner != null) value = $"({held} == 0 ? null : {value})";
         }

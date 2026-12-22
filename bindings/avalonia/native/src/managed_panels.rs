@@ -1,16 +1,13 @@
 //! Panels of an application that make the containers of the items themselves: FerroUI asks one for its containers by the numbers of the members in
-//! `asked` of `bridge.json`, and has them in its own panels (`ferro_avalonia_panel_own`), also for a class of an application that derives from one.
+//! `asked` of `bridge.json`. What its own panels have for these members is in [`crate::members_items`].
 
-use crate::managed::{control_of, managed_of, original, original_table, status_of};
-use crate::managed_media::give;
+use crate::managed::{control_of, managed_of, original_table};
 use ferroui_base::input::{InputElement, InputElementImpl, NavigationDirection};
 use ferroui_base::interactivity::InteractiveImpl;
 use ferroui_base::layout::LayoutableImpl;
 use ferroui_base::{FerroObject, FerroObjectImpl, ObjectType, Ref, StyledElementImpl, Upcast, VisualImpl};
-use ferroui_capi::{handle_of, object_of, FerroHandle, FerroStatus, FERRO_OK, FERRO_TYPE_MISMATCH};
-use ferroui_capi_base::enums::navigation_direction_from;
-use ferroui_capi_base::FerroSlice;
-use ferroui_controls::{as_navigable_container, Control, ControlImpl, ItemsChangedEventArgs, ItemsSourceView, Panel, PanelImpl, VirtualizingPanel, VirtualizingPanelImpl};
+use ferroui_capi::{handle_of, object_of, FerroHandle};
+use ferroui_controls::{Control, ControlImpl, ItemsChangedEventArgs, ItemsSourceView, PanelImpl, VirtualizingPanel, VirtualizingPanelImpl};
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -103,21 +100,6 @@ pub(crate) fn patch(table: &mut <VirtualizingPanel as ObjectType>::VTable) {
     table.on_items_changed = items_changed;
 }
 
-/// The next control of a panel in a direction from another one, or from none, whether the focus can go there or not: its handle, or 0. UI thread only.
-///
-/// # Safety
-/// `panel` is the address of an object, `from` that of an object or null.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_next_control(panel: *const FerroObject, direction: i32, from: *const FerroObject, wrap: bool) -> FerroHandle {
-    // SAFETY: the caller's.
-    let (panel, from) = unsafe { ((*panel).to_ref().cast::<Panel>(), from.as_ref()) };
-    let from = from.and_then(|from| from.to_ref().cast::<InputElement>());
-    let (Some(panel), Ok(direction)) = (panel, navigation_direction_from(direction)) else { return 0 };
-    let mut next = None;
-    status_of(|| next = as_navigable_container(&panel).and_then(|container| container.get_control(direction, from.as_ref(), wrap)));
-    next.and_then(|next| handle_of(next.upcast())).unwrap_or_default()
-}
-
 /// The containers a panel of .NET answers with. UI thread only.
 ///
 /// # Safety
@@ -128,54 +110,4 @@ pub unsafe extern "C" fn ferro_avalonia_panel_give(containers: *const FerroHandl
     // SAFETY: the caller's.
     let given = (0..count).filter_map(|at| object_of(unsafe { *containers.add(at) })?.cast::<Control>()).collect();
     GIVEN.with(|room| room.replace(given));
-}
-
-/// The containers the class of FerroUI a panel is of has made: their handles, which are the caller's. UI thread only.
-///
-/// # Safety
-/// `panel` is the address of an object, and `out` is valid for writes.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_panel_containers(panel: *const FerroObject, out: *mut FerroSlice) -> FerroStatus {
-    // SAFETY: the caller's.
-    let Some(panel) = unsafe { &*panel }.downcast_ref::<VirtualizingPanel>() else { return FERRO_TYPE_MISMATCH };
-    let mut handles = Vec::new();
-    let status = status_of(|| {
-        let containers = (original(panel).get_realized_containers)(panel).unwrap_or_default();
-        handles = containers.into_iter().filter_map(|container| handle_of(container.upcast())).collect();
-    });
-    if status != FERRO_OK {
-        return status;
-    }
-    // SAFETY: the caller's.
-    unsafe { give::<FerroHandle>(handles, out) }
-}
-
-/// What the class of FerroUI a panel is of has for a member, by its number: a handle or an index. A member takes the container or the element it is
-/// asked with as `of`. UI thread only.
-///
-/// # Safety
-/// `panel` is the address of an object, `of` that of an object or null.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_panel_own(panel: *const FerroObject, member: i32, value: i32, of: *const FerroObject, wrap: bool) -> i64 {
-    // SAFETY: the caller's.
-    let Some(panel) = unsafe { &*panel }.downcast_ref::<VirtualizingPanel>() else { return 0 };
-    let table = original(panel);
-    // SAFETY: the caller's.
-    let element = || unsafe { of.as_ref() }.map(FerroObject::to_ref);
-    let handle = |control: Option<Ref<Control>>| control.and_then(|control| handle_of(control.upcast())).unwrap_or_default() as i64;
-    let mut result = 0;
-    status_of(|| {
-        result = match member {
-            SCROLL_INTO_VIEW => handle((table.scroll_into_view)(panel, value)),
-            CONTAINER_FROM_INDEX => handle((table.container_from_index)(panel, value)),
-            INDEX_FROM_CONTAINER => element().and_then(|container| container.cast::<Control>()).map_or(-1, |container| (table.index_from_container)(panel, &container).into()),
-            CONTROL => {
-                let from = element().and_then(|from| from.cast::<InputElement>());
-                let next = navigation_direction_from(value).ok().and_then(|direction| (table.get_control_in_direction)(panel, direction, from.as_ref(), wrap));
-                handle(next.and_then(|next| next.cast::<Control>()))
-            }
-            _ => 0,
-        };
-    });
-    result
 }

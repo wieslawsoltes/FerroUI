@@ -474,7 +474,7 @@ internal sealed partial class ShimEmitter
         if (!isStatic && !isInterface && !isStruct && !hasParameterlessCtor && (!inKernel || FirstParts(t).Length > 0) && !(owned && t.IsSealed) && t.BaseType?.FullName != "System.Exception" && !IsClosed(t.BaseType))
         {
             var baseCall = FormatBaseCtorCall(t.BaseType);
-            sb.AppendLine($"{mIndent}protected internal {Esc(bareName)}(){baseCall} {{{FirstParts(t)} }}");
+            sb.AppendLine($"{mIndent}{(t.IsSealed ? "" : "protected ")}internal {Esc(bareName)}(){baseCall} {{{FirstParts(t)} }}");
         }
 
         EmitEntryPoints(sb, t, mIndent);
@@ -1159,6 +1159,13 @@ internal sealed partial class ShimEmitter
             return;
         }
 
+        // What is above an element in a tree is read where FerroUI has it: no handle is made for it.
+        if (_table.Trees.GetValueOrDefault($"{owner.FullName}.{p.Name}") is { } above)
+        {
+            sb.AppendLine($"{indent}{header} => Above(global::FerroUI.Avalonia.Interop.FerroTree.{above}) as {propType.TrimEnd('?')};");
+            return;
+        }
+
         // A class of many objects, as the brushes of the known colors, makes the ones that are asked for.
         if (isStatic && !sVis && known?.StartsWith("new ", StringComparison.Ordinal) == true && !p.PropertyType.IsValueType
             && owner.GetProperties(BindingFlags.Public | BindingFlags.Static).Count(one => _facts.Values.ContainsKey($"{owner.FullName}.{one.Name}")) > 16)
@@ -1675,7 +1682,7 @@ internal sealed partial class ShimEmitter
                 if (!emittedExplicit.Add(expKey)) continue;
                 var (gp, _) = FormatMethodGenericParams(m);
                 _isOverride = true;
-                sb.AppendLine($"{indent}{TypeOf(m.ReturnParameter)} {ifaceName}.{Esc(m.Name)}{gp}({FormatParameters(m.GetParameters(), includeDefaults: false)}) {Binder?.Net(t, m, $"{m.DeclaringType!.FullName}.{m.Name}") ?? Shown(t, m) ?? Forward(t, m)}");
+                sb.AppendLine($"{indent}{TypeOf(m.ReturnParameter)} {ifaceName}.{Esc(m.Name)}{gp}({FormatParameters(m.GetParameters(), includeDefaults: false)}) {Binder?.Net(t, m, $"{m.DeclaringType!.FullName}.{m.Name}") ?? Binder?.Explicit(t, m) ?? Shown(t, m) ?? Forward(t, m)}");
                 _isOverride = false;
             }
         }

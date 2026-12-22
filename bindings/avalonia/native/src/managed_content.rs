@@ -357,6 +357,14 @@ pub(crate) fn copied(target: &FerroObject, values: &[Copied<'_>], write: &mut dy
     }
 }
 
+/// Has what .NET has beside a property of an element follow what it has beside that of a control, whose value FerroUI has bound the property to: it is
+/// read when that value is another one, so both are there by then.
+pub(crate) fn bound(target: &FerroObject, property: &'static FerroProperty, from: &FerroObject) -> Option<Rc<dyn IDisposable>> {
+    let (beside, source) = (beside(property)?, from.to_weak());
+    let values = from.get_binding_observable_untyped_with(property, move |_| source.upgrade().map(|from| from.get_value(beside)).unwrap_or_default());
+    Some(target.bind_value(beside, values, BindingPriority::Template))
+}
+
 /// Gives a container what it shows of an item, as the class of FerroUI does: with the item as .NET has it, which is the data context of the
 /// container for number 0 here, and as FerroUI has it, an element (`element`), a text (`text`, `length` units of UTF-16) or that object. What .NET
 /// has beside the values follows. UI thread only.

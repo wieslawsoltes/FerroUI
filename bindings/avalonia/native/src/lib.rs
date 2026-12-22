@@ -82,6 +82,7 @@ pub mod managed_search;
 pub mod managed_selection;
 pub mod managed_scroll;
 pub mod members_controls;
+pub mod members_items;
 #[cfg(feature = "designer-support")]
 pub mod members_designer;
 #[cfg(feature = "headless")]

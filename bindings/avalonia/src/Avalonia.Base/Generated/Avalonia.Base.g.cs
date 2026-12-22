@@ -1590,7 +1590,7 @@ namespace Avalonia.Controls.Metadata
     public sealed partial class PseudoClassesAttribute : global::System.Attribute
     {
         public PseudoClassesAttribute(params string[] pseudoClasses) : base() { this.PseudoClasses = pseudoClasses; }
-        protected internal PseudoClassesAttribute() { }
+        internal PseudoClassesAttribute() { }
         public global::System.Collections.Generic.IReadOnlyList<string> PseudoClasses { get; }
     }
     [global::System.AttributeUsageAttribute((global::System.AttributeTargets)4, AllowMultiple = true, Inherited = true)]
@@ -1981,7 +1981,7 @@ namespace Avalonia.Data
     internal sealed partial class TypedPropertyElement<TSource, TValue> : global::Avalonia.Data.TypedPropertyElement where TSource : class
     {
         public TypedPropertyElement(global::Avalonia.Data.Core.IPropertyInfo<TSource, TValue> property, global::System.Func<global::System.WeakReference<object?>, global::Avalonia.Data.Core.IPropertyInfo, global::Avalonia.Data.Core.Plugins.IPropertyAccessor> accessorFactory, bool isFirstElement, bool acceptsNull) : base(property, accessorFactory, isFirstElement, acceptsNull) { }
-        protected internal TypedPropertyElement() : base((global::Avalonia.Data.Core.IPropertyInfo)default!, (global::System.Func<global::System.WeakReference<object>, global::Avalonia.Data.Core.IPropertyInfo, global::Avalonia.Data.Core.Plugins.IPropertyAccessor>)default!, (bool)default!, (bool)default!) { }
+        internal TypedPropertyElement() : base((global::Avalonia.Data.Core.IPropertyInfo)default!, (global::System.Func<global::System.WeakReference<object>, global::Avalonia.Data.Core.IPropertyInfo, global::Avalonia.Data.Core.Plugins.IPropertyAccessor>)default!, (bool)default!, (bool)default!) { }
         public override global::Avalonia.Data.BindingExpressionBase CreateExpression(global::Avalonia.AvaloniaObject target, global::Avalonia.AvaloniaProperty? targetProperty, object? anchor, global::Avalonia.Data.BindingMode mode, global::Avalonia.Data.BindingPriority priority) => new global::Avalonia.Data.Core.TypedBindingExpression<TSource, TValue>((global::Avalonia.Data.Core.IPropertyInfo<TSource, TValue>)base.Property, mode, priority);
     }
     public enum UpdateSourceTrigger : int
@@ -2230,7 +2230,7 @@ namespace Avalonia.Diagnostics
     public sealed partial class AvaloniaPropertyValue
     {
         internal AvaloniaPropertyValue(global::Avalonia.AvaloniaProperty property, object? value, global::Avalonia.Data.BindingPriority priority, string? diagnostic, bool isOverriddenCurrentValue) { this.Property = property; this.Value = value; this.Priority = priority; this.Diagnostic = diagnostic; this.IsOverriddenCurrentValue = isOverriddenCurrentValue; }
-        protected internal AvaloniaPropertyValue() { }
+        internal AvaloniaPropertyValue() { }
         public string? Diagnostic { get; }
         public bool IsOverriddenCurrentValue { get; }
         public global::Avalonia.Data.BindingPriority Priority { get; }
@@ -2312,7 +2312,7 @@ namespace Avalonia.Input
     public sealed partial class DataFormat<T> : global::Avalonia.Input.DataFormat where T : class
     {
         internal DataFormat(global::Avalonia.Input.DataFormatKind kind, string identifier) : base(kind, identifier) { }
-        protected internal DataFormat() { }
+        internal DataFormat() { }
     }
     [global::System.ObsoleteAttribute("Use DataFormat instead", true)]
     public static unsafe partial class DataFormats
@@ -3504,7 +3504,7 @@ namespace Avalonia.Input
     public sealed partial class ScrollGestureInertiaStartingEventArgs : global::Avalonia.Interactivity.RoutedEventArgs
     {
         internal ScrollGestureInertiaStartingEventArgs(int id, global::Avalonia.Vector inertia) : base(global::Avalonia.Input.InputElement.ScrollGestureInertiaStartingEvent) { this.Id = id; this.Inertia = inertia; }
-        protected internal ScrollGestureInertiaStartingEventArgs() { }
+        internal ScrollGestureInertiaStartingEventArgs() { }
         public int Id { get; }
         public global::Avalonia.Vector Inertia { get; }
     }
@@ -6635,7 +6635,7 @@ namespace Avalonia.Media
     public sealed partial class TextPathSegmentEllipsis : global::Avalonia.Media.TextFormatting.TextCollapsingProperties
     {
         public TextPathSegmentEllipsis(string ellipsis, double width, global::Avalonia.Media.TextFormatting.TextRunProperties textRunProperties, global::Avalonia.Media.FlowDirection flowDirection) { Width = width; FlowDirection = flowDirection; }
-        protected internal TextPathSegmentEllipsis() { }
+        internal TextPathSegmentEllipsis() { }
         public override global::Avalonia.Media.FlowDirection FlowDirection { get; }
         public override global::Avalonia.Media.TextFormatting.TextRun Symbol { get; }
         public override double Width { get; }
@@ -7349,7 +7349,7 @@ namespace Avalonia.Media.TextFormatting
         public GenericTextParagraphProperties(global::Avalonia.Media.TextFormatting.TextParagraphProperties textParagraphProperties) : this(textParagraphProperties.FlowDirection, textParagraphProperties.TextAlignment, textParagraphProperties.FirstLineInParagraph, textParagraphProperties.AlwaysCollapsible, textParagraphProperties.DefaultTextRunProperties, textParagraphProperties.TextWrapping, textParagraphProperties.LineHeight, textParagraphProperties.Indent, textParagraphProperties.LetterSpacing) { }
         public GenericTextParagraphProperties(global::Avalonia.Media.TextFormatting.TextRunProperties defaultTextRunProperties, global::Avalonia.Media.TextAlignment textAlignment = (global::Avalonia.Media.TextAlignment)0, global::Avalonia.Media.TextWrapping textWrapping = (global::Avalonia.Media.TextWrapping)0, double lineHeight = 0d, double letterSpacing = 0d) : base() { this.DefaultTextRunProperties = defaultTextRunProperties; this.TextAlignment = textAlignment; this.TextWrapping = textWrapping; this.LineHeight = lineHeight; this.LetterSpacing = letterSpacing; }
         public GenericTextParagraphProperties(global::Avalonia.Media.FlowDirection flowDirection, global::Avalonia.Media.TextAlignment textAlignment, bool firstLineInParagraph, bool alwaysCollapsible, global::Avalonia.Media.TextFormatting.TextRunProperties defaultTextRunProperties, global::Avalonia.Media.TextWrapping textWrapping, double lineHeight, double indent, double letterSpacing) : base() { this.FlowDirection = flowDirection; this.TextAlignment = textAlignment; this.FirstLineInParagraph = firstLineInParagraph; this.AlwaysCollapsible = alwaysCollapsible; this.DefaultTextRunProperties = defaultTextRunProperties; this.TextWrapping = textWrapping; this.LineHeight = lineHeight; this.LetterSpacing = letterSpacing; this.Indent = indent; }
-        protected internal GenericTextParagraphProperties() { }
+        internal GenericTextParagraphProperties() { }
         public override bool AlwaysCollapsible { get; }
         public override global::Avalonia.Media.TextFormatting.TextRunProperties DefaultTextRunProperties { get; }
         public override bool FirstLineInParagraph { get; }
@@ -7414,7 +7414,7 @@ namespace Avalonia.Media.TextFormatting
     public sealed partial class ShapedBuffer : global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Media.TextFormatting.GlyphInfo>, global::System.Collections.Generic.IEnumerable<global::Avalonia.Media.TextFormatting.GlyphInfo>, global::System.Collections.IEnumerable, global::System.Collections.Generic.IReadOnlyCollection<global::Avalonia.Media.TextFormatting.GlyphInfo>, global::System.IDisposable
     {
         public ShapedBuffer(global::System.ReadOnlyMemory<char> text, int bufferLength, global::Avalonia.Media.GlyphTypeface glyphTypeface, double fontRenderingEmSize, sbyte bidiLevel) { Text = text; GlyphTypeface = glyphTypeface; FontRenderingEmSize = fontRenderingEmSize; BidiLevel = bidiLevel; }
-        protected internal ShapedBuffer() { }
+        internal ShapedBuffer() { }
         public sbyte BidiLevel { get; }
         public double FontRenderingEmSize { get; }
         public global::System.ReadOnlySpan<ushort> GlyphIndices { get => default!; }
@@ -7432,7 +7432,7 @@ namespace Avalonia.Media.TextFormatting
     public sealed partial class ShapedTextRun : global::Avalonia.Media.TextFormatting.DrawableTextRun, global::System.IDisposable
     {
         public ShapedTextRun(global::Avalonia.Media.TextFormatting.ShapedBuffer shapedBuffer, global::Avalonia.Media.TextFormatting.TextRunProperties properties) { ShapedBuffer = shapedBuffer; Properties = properties; }
-        protected internal ShapedTextRun() { }
+        internal ShapedTextRun() { }
         public override double Baseline { get => default!; }
         public sbyte BidiLevel { get => this.ShapedBuffer.BidiLevel; }
         public global::Avalonia.Media.GlyphRun GlyphRun { get => default!; }
@@ -7457,7 +7457,7 @@ namespace Avalonia.Media.TextFormatting
     public sealed partial class TextBounds
     {
         internal TextBounds(global::Avalonia.Rect bounds, global::Avalonia.Media.FlowDirection flowDirection, global::System.Collections.Generic.IList<global::Avalonia.Media.TextFormatting.TextRunBounds> runBounds) { FlowDirection = flowDirection; Rectangle = bounds; TextRunBounds = runBounds; }
-        protected internal TextBounds() { }
+        internal TextBounds() { }
         public global::Avalonia.Media.FlowDirection FlowDirection { get; }
         public global::Avalonia.Rect Rectangle { get; internal set; }
         public global::System.Collections.Generic.IList<global::Avalonia.Media.TextFormatting.TextRunBounds> TextRunBounds { get; }
@@ -7521,7 +7521,7 @@ namespace Avalonia.Media.TextFormatting
     public sealed partial class TextLeadingPrefixCharacterEllipsis : global::Avalonia.Media.TextFormatting.TextCollapsingProperties
     {
         public TextLeadingPrefixCharacterEllipsis(string ellipsis, int prefixLength, double width, global::Avalonia.Media.TextFormatting.TextRunProperties textRunProperties, global::Avalonia.Media.FlowDirection flowDirection) { Width = width; FlowDirection = flowDirection; }
-        protected internal TextLeadingPrefixCharacterEllipsis() { }
+        internal TextLeadingPrefixCharacterEllipsis() { }
         public override global::Avalonia.Media.FlowDirection FlowDirection { get; }
         public override global::Avalonia.Media.TextFormatting.TextRun Symbol { get; }
         public override double Width { get; }
@@ -7729,7 +7729,7 @@ namespace Avalonia.Media.TextFormatting
     public sealed partial class TextTrailingCharacterEllipsis : global::Avalonia.Media.TextFormatting.TextCollapsingProperties
     {
         public TextTrailingCharacterEllipsis(string ellipsis, double width, global::Avalonia.Media.TextFormatting.TextRunProperties textRunProperties, global::Avalonia.Media.FlowDirection flowDirection) : base() { this.Width = width; this.Symbol = new global::Avalonia.Media.TextFormatting.TextCharacters(ellipsis, textRunProperties); this.FlowDirection = flowDirection; }
-        protected internal TextTrailingCharacterEllipsis() { }
+        internal TextTrailingCharacterEllipsis() { }
         public override global::Avalonia.Media.FlowDirection FlowDirection { get; }
         public override global::Avalonia.Media.TextFormatting.TextRun Symbol { get; }
         public override double Width { get; }
@@ -7738,7 +7738,7 @@ namespace Avalonia.Media.TextFormatting
     public sealed partial class TextTrailingWordEllipsis : global::Avalonia.Media.TextFormatting.TextCollapsingProperties
     {
         public TextTrailingWordEllipsis(string ellipsis, double width, global::Avalonia.Media.TextFormatting.TextRunProperties textRunProperties, global::Avalonia.Media.FlowDirection flowDirection) : base() { this.Width = width; this.Symbol = new global::Avalonia.Media.TextFormatting.TextCharacters(ellipsis, textRunProperties); this.FlowDirection = flowDirection; }
-        protected internal TextTrailingWordEllipsis() { }
+        internal TextTrailingWordEllipsis() { }
         public override global::Avalonia.Media.FlowDirection FlowDirection { get; }
         public override global::Avalonia.Media.TextFormatting.TextRun Symbol { get; }
         public override double Width { get; }
@@ -7748,7 +7748,7 @@ namespace Avalonia.Media.TextFormatting
     {
         public UnshapedTextRun(global::System.ReadOnlyMemory<char> text, global::Avalonia.Media.TextFormatting.TextRunProperties properties, sbyte biDiLevel) { Text = text; Properties = properties; BidiLevel = biDiLevel; }
         internal UnshapedTextRun(global::System.ReadOnlyMemory<char> text, global::Avalonia.Media.TextFormatting.TextRunProperties properties, sbyte biDiLevel, global::Avalonia.Media.TextFormatting.Unicode.Script script) : base() { this.Text = text; this.Properties = properties; this.BidiLevel = biDiLevel; this.Script = script; }
-        protected internal UnshapedTextRun() { }
+        internal UnshapedTextRun() { }
         public sbyte BidiLevel { get; }
         public override int Length { get => base.Length; }
         public override global::Avalonia.Media.TextFormatting.TextRunProperties Properties { get; }
@@ -8356,7 +8356,7 @@ namespace Avalonia.Metadata
     public sealed partial class ConstructorArgumentAttribute : global::System.Attribute
     {
         public ConstructorArgumentAttribute(string name) : base() { this.Name = name; }
-        protected internal ConstructorArgumentAttribute() { }
+        internal ConstructorArgumentAttribute() { }
         public string Name { get; }
     }
     [global::System.AttributeUsageAttribute((global::System.AttributeTargets)128)]
@@ -8378,7 +8378,7 @@ namespace Avalonia.Metadata
     public sealed partial class DependsOnAttribute : global::System.Attribute
     {
         public DependsOnAttribute(string propertyName) : base() { this.Name = propertyName; }
-        protected internal DependsOnAttribute() { }
+        internal DependsOnAttribute() { }
         public string Name { get; }
     }
     public partial interface IAddChild
@@ -8393,14 +8393,14 @@ namespace Avalonia.Metadata
     public sealed partial class InheritDataTypeFromAttribute : global::System.Attribute
     {
         public InheritDataTypeFromAttribute(global::Avalonia.Metadata.InheritDataTypeFromScopeKind scopeKind) : base() { this.ScopeKind = scopeKind; }
-        protected internal InheritDataTypeFromAttribute() { }
+        internal InheritDataTypeFromAttribute() { }
         public global::Avalonia.Metadata.InheritDataTypeFromScopeKind ScopeKind { get; }
     }
     [global::System.AttributeUsageAttribute((global::System.AttributeTargets)128, AllowMultiple = false, Inherited = true)]
     public sealed partial class InheritDataTypeFromItemsAttribute : global::System.Attribute
     {
         public InheritDataTypeFromItemsAttribute(string ancestorItemsProperty) : base() { this.AncestorItemsProperty = ancestorItemsProperty; }
-        protected internal InheritDataTypeFromItemsAttribute() { }
+        internal InheritDataTypeFromItemsAttribute() { }
         public string AncestorItemsProperty { get; }
         public global::System.Type? AncestorType { get; set; }
     }
@@ -8418,7 +8418,7 @@ namespace Avalonia.Metadata
     public sealed partial class MarkupExtensionOptionAttribute : global::System.Attribute
     {
         public MarkupExtensionOptionAttribute(object value) : base() { this.Value = value; }
-        protected internal MarkupExtensionOptionAttribute() { }
+        internal MarkupExtensionOptionAttribute() { }
         public int Priority { get; set; }
         public object Value { get; }
     }
@@ -8464,7 +8464,7 @@ namespace Avalonia.Metadata
     public sealed partial class XmlnsDefinitionAttribute : global::System.Attribute
     {
         public XmlnsDefinitionAttribute(string xmlNamespace, string clrNamespace) : base() { this.XmlNamespace = xmlNamespace; this.ClrNamespace = clrNamespace; }
-        protected internal XmlnsDefinitionAttribute() { }
+        internal XmlnsDefinitionAttribute() { }
         public string ClrNamespace { get; }
         public string XmlNamespace { get; }
     }
@@ -8472,7 +8472,7 @@ namespace Avalonia.Metadata
     public sealed partial class XmlnsPrefixAttribute : global::System.Attribute
     {
         public XmlnsPrefixAttribute(string xmlNamespace, string prefix) : base() { this.XmlNamespace = xmlNamespace ?? throw new global::System.ArgumentNullException("xmlNamespace"); this.Prefix = prefix ?? throw new global::System.ArgumentNullException("prefix"); }
-        protected internal XmlnsPrefixAttribute() { }
+        internal XmlnsPrefixAttribute() { }
         public string Prefix { get; }
         public string XmlNamespace { get; }
     }
@@ -9691,7 +9691,7 @@ namespace Avalonia.Rendering.Composition
     }
     public sealed partial class CompositionCustomVisual : global::Avalonia.Rendering.Composition.CompositionContainerVisual
     {
-        protected internal CompositionCustomVisual() { }
+        internal CompositionCustomVisual() { }
         public void SendHandlerMessage(object message) { }
     }
     public abstract partial class CompositionCustomVisualHandler
@@ -9711,7 +9711,7 @@ namespace Avalonia.Rendering.Composition
     }
     public sealed partial class CompositionDrawingSurface : global::Avalonia.Rendering.Composition.CompositionSurface, global::System.IDisposable
     {
-        protected internal CompositionDrawingSurface() { }
+        internal CompositionDrawingSurface() { }
         public void Dispose() { base.Dispose(); }
         ~CompositionDrawingSurface() { }
         public global::System.Threading.Tasks.Task UpdateAsync(global::Avalonia.Rendering.Composition.ICompositionImportedGpuImage image) { return default!; }
@@ -9780,7 +9780,7 @@ namespace Avalonia.Rendering.Composition
     }
     public sealed partial class CompositionPropertySet : global::Avalonia.Rendering.Composition.CompositionObject
     {
-        protected internal CompositionPropertySet() { }
+        internal CompositionPropertySet() { }
         public void InsertBoolean(string propertyName, bool value) { }
         public void InsertColor(string propertyName, global::Avalonia.Media.Color value) { }
         public void InsertMatrix3x2(string propertyName, global::System.Numerics.Matrix3x2 value) { }
@@ -10105,7 +10105,7 @@ namespace Avalonia.Rendering.Composition.Animations
     }
     public sealed partial class ExpressionAnimation : global::Avalonia.Rendering.Composition.Animations.CompositionAnimation
     {
-        protected internal ExpressionAnimation() { }
+        internal ExpressionAnimation() { }
         public string? Expression { get; set; }
     }
     public partial interface ICompositionAnimationBase
@@ -10113,7 +10113,7 @@ namespace Avalonia.Rendering.Composition.Animations
     }
     public sealed partial class ImplicitAnimationCollection : global::Avalonia.Rendering.Composition.CompositionObject, global::System.Collections.Generic.IDictionary<string, global::Avalonia.Rendering.Composition.Animations.ICompositionAnimationBase>, global::System.Collections.Generic.ICollection<global::System.Collections.Generic.KeyValuePair<string, global::Avalonia.Rendering.Composition.Animations.ICompositionAnimationBase>>, global::System.Collections.Generic.IEnumerable<global::System.Collections.Generic.KeyValuePair<string, global::Avalonia.Rendering.Composition.Animations.ICompositionAnimationBase>>, global::System.Collections.IEnumerable
     {
-        protected internal ImplicitAnimationCollection() { }
+        internal ImplicitAnimationCollection() { }
         public int Count { get => default!; }
         public global::Avalonia.Rendering.Composition.Animations.ICompositionAnimationBase this[string key] { get => default!; set { } }
         public uint Size { get => (uint)this.Count; }
@@ -10272,7 +10272,7 @@ namespace Avalonia.Rendering.Composition.Transport
     }
     public sealed partial class CompositionBatch
     {
-        protected internal CompositionBatch() { }
+        internal CompositionBatch() { }
         public global::System.Threading.Tasks.Task Processed { get => default!; }
         public global::System.Threading.Tasks.Task Rendered { get => default!; }
     }

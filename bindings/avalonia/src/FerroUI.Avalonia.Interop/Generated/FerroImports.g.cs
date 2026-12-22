@@ -1667,10 +1667,24 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_watch_screens")]
     public static partial int WatchScreens(ulong window);
 
-    /// <summary>Writes the screens a window may be on, and the number of the one it is on, or -1: how many
-    /// there are; without room for them nothing is written. UI thread only.</summary>
+    /// <summary>The screens a window may be on, as <c>FerroScreenRow</c>s: the caller gives them back. UI
+    /// thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_screens")]
-    public static partial int Screens(ulong window, FerroScreenRow* rows, int capacity, int* current);
+    public static partial int Screens(ulong window, FerroSlice* @out);
+
+    /// <summary>The screens a window may be on, as <c>FerroScreenRow</c>s: the caller gives them back. UI
+    /// thread only.</summary>
+    public static T[] Screens<T>(ulong window) where T : unmanaged
+    {
+        FerroSlice items;
+        FerroNative.Check(Screens(window, &items));
+        return items.Take<T>();
+    }
+
+    /// <summary>The place of the screen a window is on among those of <c>ferro_avalonia_screens</c>, or -1.
+    /// UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_screen_of")]
+    public static partial int ScreenOf(ulong window);
 
     /// <summary>Serves the page of the previewer at an address, and tells <c>hear</c> where once it does.
     /// Any thread.</summary>
@@ -2054,11 +2068,6 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_container_of")]
     public static partial ulong ContainerOf(ulong control, ulong element);
 
-    /// <summary>The next control of a panel in a direction from another one, or from none, whether the focus
-    /// can go there or not: its handle, or 0. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_next_control")]
-    public static partial ulong NextControl(void* panel, int direction, void* from, [MarshalAs(UnmanagedType.U1)] bool wrap);
-
     /// <summary>The containers a panel of .NET answers with. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_panel_give")]
     public static partial void PanelGive(ulong* containers, int count);
@@ -2068,26 +2077,6 @@ public static unsafe partial class FerroImports
     {
         fixed (ulong* __containers = &MemoryMarshal.GetReference(containers)) PanelGive(__containers, containers.Length);
     }
-
-    /// <summary>The containers the class of FerroUI a panel is of has made: their handles, which are the
-    /// caller's. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_panel_containers")]
-    public static partial int PanelContainers(void* panel, FerroSlice* @out);
-
-    /// <summary>The containers the class of FerroUI a panel is of has made: their handles, which are the
-    /// caller's. UI thread only.</summary>
-    public static T[] PanelContainers<T>(nint panel) where T : unmanaged
-    {
-        FerroSlice items;
-        FerroNative.Check(PanelContainers((void*)panel, &items));
-        return items.Take<T>();
-    }
-
-    /// <summary>What the class of FerroUI a panel is of has for a member, by its number: a handle or an
-    /// index. A member takes the container or the element it is asked with as <c>of</c>. UI thread
-    /// only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_panel_own")]
-    public static partial long PanelOwn(void* panel, int member, int value, void* of, [MarshalAs(UnmanagedType.U1)] bool wrap);
 
     /// <summary>Whether a text matches what is searched for, as a mode of a box says it
     /// (<c>AutoCompleteFilterMode</c>, whose numbers begin with 0 for none).</summary>
@@ -2200,8 +2189,8 @@ public static unsafe partial class FerroImports
 
     /// <summary>The address of what an element has above it for .NET, null for none. .NET asks for what is
     /// no word of the element: 3 whose values it inherits, 5 the root of its visual tree, 6 where its events
-    /// go next, 7 and 8 what an items control shows its items with. It reads, and calls nobody; UI thread
-    /// only.</summary>
+    /// go next, 7 and 8 what an items control shows its items with, 9 whose items a panel shows. It reads,
+    /// and calls nobody; UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_above")]
     [SuppressGCTransition]
     public static partial void* Above(void* @object, int what);
@@ -2324,10 +2313,10 @@ public static unsafe partial class FerroImports
     /// replaces the top by <c>page</c>, 8 inserts <c>page</c> before <c>before</c>, 9 removes <c>page</c>.
     /// With <c>animates</c> the transition is the one of <c>text</c> (the lines of
     /// <c>ferro_avalonia_set_transition</c>), none for an empty one; else it is that of the owner.
-    /// <c>done</c> gets <c>state</c>, the .NET object of the page that was popped, what failed (0 nothing, 1
-    /// the navigation, 2 an argument), and the text of that. UI thread only.</summary>
+    /// <c>ended</c> gets the token, a status, the .NET object of the page that was popped, and the text of
+    /// what failed. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_page_go")]
-    public static partial int PageGo(ulong owner, int what, ulong page, ulong before, [MarshalAs(UnmanagedType.U1)] bool animates, byte* text, long length, ulong parameterNumber, ulong parameterSerial, void* state, delegate* unmanaged[Cdecl]<void*, void*, int, byte*, long, void> done);
+    public static partial int PageGo(ulong owner, int what, ulong page, ulong before, [MarshalAs(UnmanagedType.U1)] bool animates, byte* text, long length, ulong parameterNumber, ulong parameterSerial, delegate* unmanaged[Cdecl]<long, int, long, byte*, long, void> ended, long token);
 
     /// <summary>The texts of the path of a binding, with U+001F between them: <c>1</c> when it names its
     /// source, or nothing, and then what each node is and what it is made of; for the name of a property its
