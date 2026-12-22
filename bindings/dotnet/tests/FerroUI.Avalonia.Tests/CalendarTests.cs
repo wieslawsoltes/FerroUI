@@ -53,7 +53,8 @@ internal static partial class Program
     private static void TestBlackoutDates(Calendar calendar, DateTime day)
     {
         var range = new CalendarDateRange(day.AddDays(8), day.AddDays(5));
-        Assert(range.Start == day.AddDays(5) && range.End == day.AddDays(8), $"a range is from {range.Start} to {range.End}");
+        Assert(range.Start == day.AddDays(8) && range.End == day.AddDays(8), $"a range that ends before it starts is from {range.Start} to {range.End}");
+        range = new CalendarDateRange(day.AddDays(5), day.AddDays(8));
         Assert(new CalendarDateRange(day) is { } one && one.Start == day && one.End == day, "a range of a day is another one");
 
         var blackout = calendar.BlackoutDates;

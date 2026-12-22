@@ -11,6 +11,7 @@ use crate::managed_media::transitions_of;
 use crate::managed_object::ManagedObject;
 use crate::managed_panels::ManagedPanel;
 use crate::managed_range::ManagedRange;
+use crate::managed_top_level::ManagedTopLevel;
 use crate::managed_trees::ChildList;
 use crate::object_parts::{self, PartList, PartsOf};
 use crate::offered::Offered;
@@ -20,7 +21,6 @@ use ferroui_base::interactivity::RoutedEvent;
 use ferroui_base::media::{DrawingGroup, GeometryGroup, GradientBrush, PathFigure, PathGeometry, PolyBezierSegment, PolyLineSegment, PolylineGeometry, TransformGroup};
 use ferroui_base::{BoxedValue, FerroObject, ObjectType, Ref, StyledProperty, TypeIdentity, TypeInfo};
 use ferroui_controls::documents::Span;
-use ferroui_controls::embedding::EmbeddableControlRoot;
 use ferroui_controls::presenters::{ItemsPresenter, ScrollContentPresenter};
 use ferroui_controls::primitives::{FlyoutBase, OverlayPopupHost, Popup, PopupFlyoutBase, RangeBase, SelectingItemsControl, Thumb};
 use ferroui_controls::shapes::{Path, Shape};
@@ -308,8 +308,7 @@ class_parts! {
         events: &[("ToolTipOpening", || ToolTip::tool_tip_opening_event().as_routed_event())],
         object_value: PLACEMENT,
     }
-    // Its platform is that of a control tree in the surface of somebody else: the one .NET has beside it shows it.
-    ferro_avalonia_class_top_level: TopLevel { stand_in: Some(TypeInfo::register_constructor::<EmbeddableControlRoot>) }
+    ferro_avalonia_class_top_level: TopLevel { stand_in: Some(TypeInfo::register_constructor::<ManagedTopLevel>) }
     ferro_avalonia_class_transform_group: TransformGroup { parts: Some(object_parts::transforms_of_group) }
     ferro_avalonia_class_transitioning_content_control: TransitioningContentControl {
         events: &[("TransitionCompleted", || TransitioningContentControl::transition_completed_event().as_routed_event())],

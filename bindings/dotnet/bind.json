@@ -465,7 +465,7 @@
     "Avalonia.Platform.IGeometryContext": "FigureNumbers"
   },
   "fitted": {
-    "Avalonia.Controls.Templates.FuncControlTemplate`2": "",
+    "Avalonia.Controls.Templates.FuncControlTemplate`1": "",
     "Avalonia.Controls.Templates.FuncDataTemplate": "type.IsInstanceOfType({0})",
     "Avalonia.Controls.Templates.FuncDataTemplate`1": "global::Avalonia.Utilities.TypeUtilities.CanCast<T>({0})",
     "Avalonia.Controls.Templates.FuncTreeDataTemplate": "type.IsInstanceOfType({0})",

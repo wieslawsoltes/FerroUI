@@ -187,24 +187,25 @@ internal static partial class Program
         window.KeyPress(Key.J, RawInputModifiers.Control, PhysicalKey.J, null);
         Assert(box.SelectedText is null or "", $"One it takes away does not: '{box.SelectedText}'");
 
-        void Drag()
+        // Each begins elsewhere: a press at the place of the last one is the second of a double tap.
+        void Drag(double y)
         {
-            window.MouseMove(new Point(10, 60));
-            window.MouseDown(new Point(10, 60), MouseButton.Left);
-            window.MouseMove(new Point(80, 60));
-            window.MouseUp(new Point(80, 60), MouseButton.Left);
+            window.MouseMove(new Point(10, y));
+            window.MouseDown(new Point(10, y), MouseButton.Left);
+            window.MouseMove(new Point(80, y));
+            window.MouseUp(new Point(80, y), MouseButton.Left);
         }
 
-        Drag();
+        Drag(60);
         Assert(taps == 0, "A pointer that moves far does not tap");
         var settings = new WideTaps();
         using (AvaloniaLocator.EnterScope())
         {
             AvaloniaLocator.CurrentMutable.Bind<IPlatformSettings>().ToConstant(settings);
-            Drag();
+            Drag(90);
             Assert(taps == 1 && settings.Asked > 0, $"The settings of an application say how far: {taps}, {settings.Asked}");
         }
-        Drag();
+        Drag(120);
         Assert(taps == 1, "Without them those of the platform do");
         window.Close();
     }
