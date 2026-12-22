@@ -1,13 +1,8 @@
 #nullable enable
-using System;
-using System.Collections.Generic;
-using System.Collections.Specialized;
 using Avalonia.Controls.Generators;
-using Avalonia.Input;
 
 namespace Avalonia.Controls.Primitives
 {
-    [global::FerroUI.Avalonia.Interop.FerroHears("Value")]
     public abstract partial class RangeBase
     {
         protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)

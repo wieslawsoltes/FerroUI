@@ -61008,7 +61008,7 @@
     {
       "id": "avalonia.object_values.last_copy_frees",
       "file": "bindings/avalonia/native/src/managed_object.rs",
-      "pattern": "place\\.count\\.set\\(left\\);\\s*if left == 0 \\{\\s*let form = place\\.form;",
+      "pattern": "place\\.count\\.set\\(left\\);\\s*if left == 0 \\{\\s*let form = place\\.form\\.get\\(\\);",
       "law": "FerroLean.Bindings.Avalonia.ObjectPlaceResults.a_copy_finds_its_object"
     },
     {

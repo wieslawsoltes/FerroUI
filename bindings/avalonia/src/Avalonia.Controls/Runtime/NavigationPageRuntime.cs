@@ -1,13 +1,7 @@
 #nullable enable
 // Pages: FerroUI navigates and says what happens to each of them.
-using System;
-using System.Collections.Generic;
-using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
-using System.Text;
-using System.Threading.Tasks;
 using Avalonia.Animation;
-using FerroUI.Avalonia.Interop;
 
 namespace Avalonia.Controls
 {

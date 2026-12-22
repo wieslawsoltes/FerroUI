@@ -1,15 +1,10 @@
 #nullable enable
 using Avalonia.Controls.Shapes;
 using Avalonia.Controls.Templates;
-using Avalonia.Data;
-using Avalonia.Media;
-using Avalonia.VisualTree;
-using FerroUI.Avalonia.Interop;
 
 namespace Avalonia.Controls
 {
     /// <summary>What the box of a combo box shows of the selected item, for a template of .NET. FerroUI does this for its own.</summary>
-    [global::FerroUI.Avalonia.Interop.FerroHears("IsDropDownOpen")]
     public partial class ComboBox
     {
         public static readonly StyledProperty<IDataTemplate?> SelectionBoxItemTemplateProperty = AvaloniaProperty.Register<ComboBox, IDataTemplate?>(

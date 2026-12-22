@@ -1,7 +1,5 @@
 #nullable enable
 // The values properties refuse. Which ones a property refuses is recorded from Avalonia (`refuses` in model/avalonia-properties.json).
-using System;
-using System.Runtime.CompilerServices;
 
 namespace Avalonia
 {

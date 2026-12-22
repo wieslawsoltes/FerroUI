@@ -1,25 +1,10 @@
 #nullable enable
-using System;
-using System.Collections;
 using System.Collections.Concurrent;
-using System.Collections.Generic;
-using System.Collections.Specialized;
-using System.ComponentModel;
-using System.Globalization;
 using System.Reflection;
-using System.Runtime.CompilerServices;
-using System.Runtime.InteropServices;
-using System.Text;
-using Avalonia.Controls;
 using Avalonia.Data.Converters;
 using Avalonia.Data.Core;
 using Avalonia.Data.Core.Plugins;
-using Avalonia.Interactivity;
-using Avalonia.LogicalTree;
 using Avalonia.Reactive;
-using Avalonia.Threading;
-using Avalonia.Utilities;
-using FerroUI.Avalonia.Interop;
 
 namespace Avalonia.Data
 {
@@ -1013,7 +998,7 @@ namespace Avalonia
     public partial class StyledProperty<TValue>
     {
         internal override bool WriteShared(AvaloniaObject owner, object? value) => value is TValue typed && _validate?.Invoke(typed) != false
-            && (HasObjects ? OwnKind == 3 && value is string && owner.WritesBoth(this, typed) : owner.WritesShared(this, typed));
+            && (owner.WritesShared(this, typed) || HasObjects && OwnKind == 3 && value is string && owner.WritesBoth(this, typed));
         internal override unsafe void WriteForm(AvaloniaObject owner, object? value, void* room)
         {
             var allowed = Allowed(owner, value is TValue typed ? typed : default!);

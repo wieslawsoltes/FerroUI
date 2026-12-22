@@ -1,17 +1,6 @@
 #nullable enable
-using System;
-using System.Collections;
-using System.Collections.Generic;
-using System.Collections.Specialized;
-using System.ComponentModel;
-using System.Globalization;
-using System.Linq;
 using System.Reflection;
-using System.Runtime.CompilerServices;
-using Avalonia.Controls;
 using Avalonia.Data.Converters;
-using Avalonia.LogicalTree;
-using FerroUI.Avalonia.Interop;
 
 namespace Avalonia.Controls
 {

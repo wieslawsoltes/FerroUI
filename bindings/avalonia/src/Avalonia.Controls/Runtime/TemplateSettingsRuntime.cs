@@ -1,11 +1,6 @@
 #nullable enable
 // The values a template reads of a control, which FerroUI computes, and the parts of a calendar it fills.
-using System;
 using System.Globalization;
-using System.Linq;
-using Avalonia.Collections;
-using Avalonia.Controls.Primitives;
-using FerroUI.Avalonia.Interop;
 
 namespace Avalonia.Controls.Primitives
 {
@@ -118,7 +113,6 @@ namespace Avalonia.Controls
         }
     }
 
-    [global::FerroUI.Avalonia.Interop.FerroHears("SelectedPageIndex")]
     public partial class PipsPager
     {
         private PipsPagerTemplateSettings? _settings;

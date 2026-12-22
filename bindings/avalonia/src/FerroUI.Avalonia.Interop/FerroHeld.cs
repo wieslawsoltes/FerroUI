@@ -1,7 +1,3 @@
-using System;
-using System.Runtime.CompilerServices;
-using System.Runtime.InteropServices;
-
 namespace FerroUI.Avalonia.Interop;
 
 /// <summary>One that keeps objects of .NET which are values in FerroUI.</summary>
@@ -45,6 +41,17 @@ public unsafe struct FerroHeld
         }
         _places[at] = (value, ++s_serial);
         return FerroObjectForm.Of(holder, at + 1, s_serial);
+    }
+
+    /// <summary>Puts another object where the one of a form is, when that is one of these: the form has the serial of the new one then.</summary>
+    public readonly bool Replace(FerroObjectForm* form, object value, nint self)
+    {
+        if (form->Holder != self || _places is not { } places || form->Place > places.Length) return false;
+        ref var place = ref places[form->Place - 1];
+        if (place.Serial != form->Serial) return false;
+        place = (value, ++s_serial);
+        *form = new(form->Number, s_serial);
+        return true;
     }
 
     /// <summary>The object of a form: one of <paramref name="self"/>, which is the weak handle of the one that has these, or of another.</summary>

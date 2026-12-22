@@ -1,7 +1,4 @@
-using System;
 using System.Numerics;
-using System.Runtime.CompilerServices;
-using System.Runtime.InteropServices;
 using System.Runtime.Intrinsics;
 
 namespace FerroUI.Avalonia.Interop;
@@ -12,7 +9,7 @@ public struct FerroRecord
 {
     /// <summary>The weak handle of the object of .NET.</summary>
     [FieldOffset(8)] public nint Data;
-    /// <summary>The properties whose changes are heard at once: a mark for the lower part of the ID, and one for the upper part.</summary>
+    /// <summary>The properties whose changes FerroUI hears at once: a mark for the lower part of the ID, and one for the upper part.</summary>
     [FieldOffset(16)] public ulong Watch;
     [FieldOffset(36)] public uint WatchHigh;
     /// <summary>The effects of what was written and not taken yet.</summary>
@@ -22,12 +19,14 @@ public struct FerroRecord
     /// <summary>The element left the tree: it may wait for the collector (<see cref="FerroElements"/>).</summary>
     [FieldOffset(49)] public bool HasLeft;
     /// <summary>The number of the class in .NET (<see cref="FerroClasses"/>).</summary>
-    [FieldOffset(52)] public int Class;
-    /// <summary>Those of <see cref="Watch"/> somebody in .NET listens to: FerroUI tells .NET no others.</summary>
+    [FieldOffset(50)] public ushort Class;
+    /// <summary>The properties somebody in .NET listens to, marked as <see cref="Watch"/>: FerroUI tells .NET no others.</summary>
     [FieldOffset(56)] public ulong Heard;
+    [FieldOffset(52)] public uint HeardHigh;
 
-    /// <summary>Whether somebody may hear a property at once: both its marks are set.</summary>
-    public readonly bool Hears(uint id) => (Watch >> (int)id & WatchHigh >> (int)(id >> 6) & 1) != 0;
+    /// <summary>Whether FerroUI may hear a property at once, and whether somebody in .NET does: both its marks are set.</summary>
+    public readonly bool IsWatched(uint id) => (Watch >> (int)id & WatchHigh >> (int)(id >> 6) & 1) != 0;
+    public readonly bool IsHeard(uint id) => (Heard >> (int)id & HeardHigh >> (int)(id >> 6) & 1) != 0;
 }
 
 /// <summary>The object of FerroUI for one of .NET, its record and its handle.</summary>
@@ -79,25 +78,38 @@ public static unsafe partial class FerroChanges
         return true;
     }
 
-    /// <summary>Somebody in .NET hears the properties with these marks. From any thread: FerroUI adds to them on its own.</summary>
+    /// <summary>Somebody in .NET hears the properties with these marks. From any thread.</summary>
     public static void Hear(nint record, ulong low, uint high)
     {
         System.Threading.Interlocked.Or(ref ((FerroRecord*)record)->Heard, low);
-        System.Threading.Interlocked.Or(ref ((FerroRecord*)record)->Watch, low);
-        System.Threading.Interlocked.Or(ref ((FerroRecord*)record)->WatchHigh, high);
+        System.Threading.Interlocked.Or(ref ((FerroRecord*)record)->HeardHigh, high);
+    }
+
+    /// <summary>In an answer of <see cref="Quiet"/>: how many members an enumeration has, whose numbers are all below that.</summary>
+    public static ulong MembersOf(long answer) => (ulong)answer >> 40;
+
+    /// <summary>What an object got in the place of another one has the effects of a write.</summary>
+    public static void Replaced(nint target, nint record, long answer)
+    {
+        FerroSlots.Advance(target);
+        Note((FerroRecord*)record, (uint)answer & 0xff);
     }
 
     /// <summary>The number of the class of an object with a record, 0 without one, and what .NET holds the object by.</summary>
     public static int ClassOf(nint record) => record != 0 ? ((FerroRecord*)record)->Class : 0;
     public static System.Runtime.InteropServices.GCHandle DataOf(nint record) => System.Runtime.InteropServices.GCHandle.FromIntPtr(((FerroRecord*)record)->Data);
 
-    /// <summary>Whether nobody hears the changes of a property on the object with a record, and the number of its class.</summary>
+    /// <summary>Whether FerroUI hears no change of a property on the object with a record itself, and the number of its class.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static bool IsUnheard(nint record, uint id, out int type)
+    public static bool IsUnwatched(nint record, uint id, out int type)
     {
         type = ((FerroRecord*)record)->Class;
-        return !((FerroRecord*)record)->Hears(id);
+        return !((FerroRecord*)record)->IsWatched(id);
     }
+
+    /// <summary>Whether somebody in .NET hears the changes of a property on the object with a record itself.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool IsHeard(nint record, uint id) => ((FerroRecord*)record)->IsHeard(id);
 
     /// <summary>Takes the value of a property that nobody hears out of its slot: false where something else gives one, or FerroUI has to.</summary>
     public static bool Clear(nint target, nint record, uint id, long answer, bool isDefault)
@@ -173,10 +185,31 @@ public static unsafe partial class FerroSlots
             *(ulong*)(store + s_state) = state + 1;
             *(ulong*)(store + s_presence) |= bit;
         }
-        // Never zero: that is a copy that was not read yet.
-        if (++*(uint*)(store + s_generation) == 0) *(uint*)(store + s_generation) = 1;
+        Advance(target);
         isNew = true;
         return true;
+    }
+
+    /// <summary>The values of an object are others than before: what FerroUI has a copy of, it reads again.</summary>
+    internal static void Advance(nint target)
+    {
+        // Never zero: that is a copy that was not read yet.
+        var generation = (uint*)((byte*)target + s_generation);
+        if (++*generation == 0) *generation = 1;
+    }
+
+    /// <summary>The place of the object a slot has, where another one may take it: nobody else has a copy, and nothing came with the object
+    /// (<c>Place</c> in <c>managed_object.rs</c>). Null where not.</summary>
+    public static FerroObjectForm* FindPlace(nint target, uint id)
+    {
+        var store = (byte*)target;
+        if ((*(ulong*)(store + s_presence) & 1UL << (int)(id & 63)) == 0) return null;
+        uint hits = Vector128.Equals(Vector128.Load((ushort*)(store + s_ids)), Vector128.Create((ushort)id)).ExtractMostSignificantBits();
+        if (hits == 0) return null;
+        int slot = BitOperations.TrailingZeroCount(hits);
+        if ((*(ushort*)(store + s_meta + slot * 2) & Borrows) != 0) return null;
+        byte* place = *(byte**)(store + s_payloads + slot * 8);
+        return place != null && *(ulong*)(place + sizeof(FerroObjectForm)) == 1 ? (FerroObjectForm*)place : null;
     }
 
     /// <summary>Whether nothing but its slots gives an object values: no style, source or binding.</summary>
@@ -201,7 +234,7 @@ public static unsafe partial class FerroSlots
         ulong presence = 0;
         for (int i = 0; i < last; i++) presence |= 1UL << (ids[i] & 63);
         *(ulong*)(store + s_presence) = presence;
-        if (++*(uint*)(store + s_generation) == 0) *(uint*)(store + s_generation) = 1;
+        Advance(target);
         return true;
     }
 }

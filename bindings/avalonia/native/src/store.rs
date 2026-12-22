@@ -559,7 +559,7 @@ fn hearing(this: &FerroObject, property: &FerroProperty) -> (i32, Option<&'stati
     }
     let id = property.id();
     // A class of 0 stands for one .NET has not told; without a record .NET has no object.
-    let class = record_of(this).map(|record| if record.heard.load(Ordering::Relaxed) & 1 << (id % 64) == 0 { record.class() } else { 0 });
+    let class = record_of(this).map(|record| if record.is_heard(id) { 0 } else { record.class() });
     KNOWN.with(|known| {
         let known = known.borrow();
         let Some(known) = known.get(id as usize) else { return (0, None, true) };

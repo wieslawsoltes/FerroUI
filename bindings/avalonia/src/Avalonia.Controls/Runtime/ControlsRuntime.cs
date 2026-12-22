@@ -1,19 +1,6 @@
 #nullable enable
-using System;
-using System.Collections;
-using System.Collections.Generic;
-using System.Collections.Specialized;
-using System.Linq;
-using System.Threading.Tasks;
-using Avalonia.Collections;
 using Avalonia.Controls.Documents;
 using Avalonia.Controls.Presenters;
-using Avalonia.Controls.Primitives;
-using Avalonia.Interactivity;
-using Avalonia.Layout;
-using Avalonia.LogicalTree;
-using Avalonia.VisualTree;
-using FerroUI.Avalonia.Interop;
 
 namespace Avalonia.Controls
 {
@@ -506,7 +493,6 @@ namespace Avalonia.Controls
     }
 
     /// <summary>FerroUI scrolls; its offset, extent and viewport are the values of the properties.</summary>
-    [global::FerroUI.Avalonia.Interop.FerroHears("Offset")]
     public partial class ScrollViewer
     {
         protected override void OnNativeHandleCreated(ulong handle)
@@ -1327,7 +1313,6 @@ namespace Avalonia.Controls.Primitives
 namespace Avalonia.Controls.Presenters
 {
     /// <summary>FerroUI measures, places and draws the content; a data template of .NET makes the control it is shown by.</summary>
-    [global::FerroUI.Avalonia.Interop.FerroHears("RecognizesAccessKey")]
     public partial class ContentPresenter
     {
 

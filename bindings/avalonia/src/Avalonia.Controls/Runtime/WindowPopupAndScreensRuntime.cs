@@ -1,10 +1,4 @@
 #nullable enable
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
-using Avalonia.Platform;
-using FerroUI.Avalonia.Interop;
 using FerroAbi = global::FerroUI.Abi.Avalonia_Controls.FerroAbi;
 
 namespace Avalonia.Controls
@@ -155,7 +149,6 @@ namespace Avalonia.Controls.Primitives
     }
 
     /// <summary>FerroUI opens, places and closes the popup.</summary>
-    [global::FerroUI.Avalonia.Interop.FerroHears("IsOpen")]
     public partial class Popup
     {
         static Popup()

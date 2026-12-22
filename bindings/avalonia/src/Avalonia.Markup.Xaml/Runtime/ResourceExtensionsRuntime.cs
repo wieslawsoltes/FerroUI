@@ -1,14 +1,7 @@
 #nullable enable
-using System;
-using System.Collections.Generic;
-using System.Reflection;
-using Avalonia.Controls;
-using Avalonia.Data;
-using Avalonia.Data.Core;
 using Avalonia.Markup.Data;
 using Avalonia.Markup.Xaml.Converters;
 using Avalonia.Markup.Xaml.XamlIl.Runtime;
-using Avalonia.Styling;
 
 namespace Avalonia.Markup.Xaml.MarkupExtensions
 {

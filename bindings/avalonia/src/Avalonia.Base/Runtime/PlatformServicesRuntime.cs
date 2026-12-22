@@ -1,20 +1,9 @@
 #nullable enable
 // The clipboard, drags, pickers and the launcher, which are those of FerroUI. An operation of FerroUI is a task here, and data
 // crosses as text, files and bytes in named formats.
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-using System.Runtime.CompilerServices;
-using System.Runtime.InteropServices;
-using System.Text;
-using System.Threading.Tasks;
-using Avalonia.Input;
 using Avalonia.Input.Platform;
-using Avalonia.Media.Imaging;
 using Avalonia.Platform.Storage;
 using Avalonia.Platform.Storage.FileIO;
-using FerroUI.Avalonia.Interop;
 
 namespace Avalonia.Platform
 {

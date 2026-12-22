@@ -1,9 +1,5 @@
 #nullable enable
-using System;
-using System.Collections.Generic;
 using System.Windows.Input;
-using Avalonia.Input;
-using FerroUI.Avalonia.Interop;
 
 namespace Avalonia.Controls
 {

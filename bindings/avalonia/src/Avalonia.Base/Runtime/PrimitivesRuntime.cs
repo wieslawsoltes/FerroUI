@@ -1,12 +1,4 @@
 #nullable enable
-using System;
-using System.Collections.Generic;
-using System.Globalization;
-using System.Linq;
-using System.Runtime.CompilerServices;
-using Avalonia.Media;
-using Avalonia.Media.Immutable;
-
 namespace Avalonia
 {
     public sealed partial class UnsetValueType { internal static readonly UnsetValueType Instance = new(); }

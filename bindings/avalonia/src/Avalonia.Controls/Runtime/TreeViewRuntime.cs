@@ -1,13 +1,4 @@
 #nullable enable
-using System;
-using System.Collections;
-using System.Collections.Specialized;
-using Avalonia.Controls.Primitives;
-using Avalonia.Input;
-using Avalonia.Interactivity;
-using Avalonia.VisualTree;
-using FerroUI.Avalonia.Interop;
-
 namespace Avalonia.Controls
 {
     /// <summary>FerroUI selects and expands. .NET knows what the items are, and has the lists of them.</summary>
@@ -97,7 +88,6 @@ namespace Avalonia.Controls
         private TreeViewItem? ContainerOf(object? item) => item as TreeViewItem ?? (item is null ? null : TreeContainerFromItem(item) as TreeViewItem);
     }
 
-    [global::FerroUI.Avalonia.Interop.FerroHears("IsExpanded", "IsSelected")]
     public partial class TreeViewItem
     {
         private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)

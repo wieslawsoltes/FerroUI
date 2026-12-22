@@ -1,16 +1,5 @@
 #nullable enable
-using System;
-using System.Collections.Generic;
 using System.Numerics;
-using System.Runtime.CompilerServices;
-using System.Runtime.InteropServices;
-using System.Text;
-using System.Threading;
-using System.Threading.Tasks;
-using Avalonia.Data;
-using Avalonia.Styling;
-using Avalonia.Threading;
-using FerroUI.Avalonia.Interop;
 
 namespace Avalonia.Animation
 {

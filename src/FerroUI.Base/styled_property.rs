@@ -344,6 +344,9 @@ pub(crate) trait StyledCodec {
     /// type that is not kept as one (decided when the function is compiled) and for a value of
     /// another type. One check of the type, where `copy_value` has two.
     fn enum_storage(&'static self, value: &dyn Any) -> Option<EnumValue>;
+    /// Whether some class coerces the values.
+    #[cfg(feature = "language-binding")]
+    fn is_coerced(&'static self) -> bool;
     /// The current value from `value`, a value of the value type; whether it was one.
     fn set_current_value(&'static self, o: &FerroObject, value: &dyn Any) -> bool;
     /// The value of the property on `o` in a box of its own.
@@ -410,6 +413,11 @@ impl<T: StyledValue> StyledCodec for StyledProperty<T> {
         }
         let stored = value.downcast_ref::<T>()?.clone().into_storage();
         (&stored as &dyn Any).downcast_ref::<EnumValue>().cloned()
+    }
+
+    #[cfg(feature = "language-binding")]
+    fn is_coerced(&'static self) -> bool {
+        self.has_any_coercion()
     }
 
     fn set_current_value(&'static self, o: &FerroObject, value: &dyn Any) -> bool {

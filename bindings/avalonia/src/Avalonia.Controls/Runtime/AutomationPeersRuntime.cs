@@ -1,14 +1,6 @@
 #nullable enable
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Runtime.CompilerServices;
 using Avalonia.Automation.Provider;
 using Avalonia.Controls;
-using Avalonia.Controls.Primitives;
-using Avalonia.Interactivity;
-using Avalonia.VisualTree;
-using FerroUI.Avalonia.Interop;
 using FerroAbi = FerroUI.Abi.Avalonia_Controls.FerroAbi;
 
 namespace Avalonia.Controls

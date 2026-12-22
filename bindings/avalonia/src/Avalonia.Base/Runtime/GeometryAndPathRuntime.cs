@@ -1,15 +1,5 @@
 #nullable enable
-using System;
-using System.Collections.Generic;
-using System.Collections.Specialized;
-using System.Globalization;
-using System.IO;
-using System.Linq;
-using Avalonia.Collections;
-using Avalonia.Media.Immutable;
-using Avalonia.Platform;
 using Avalonia.Visuals.Platform;
-using FerroUI.Avalonia.Interop;
 using FerroAbi = FerroUI.Abi.Avalonia_Base.FerroAbi;
 
 namespace Avalonia.Media

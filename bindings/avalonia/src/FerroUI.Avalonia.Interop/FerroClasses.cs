@@ -1,11 +1,3 @@
-using System;
-using System.Collections.Concurrent;
-using System.Runtime.CompilerServices;
-using System.Runtime.InteropServices;
-using System.Linq;
-using System.Text;
-using System.Threading;
-
 namespace FerroUI.Avalonia.Interop;
 
 /// <summary>The types FerroUI knows the classes of .NET by: those of its own classes, and one for each class of .NET that derives from
@@ -89,7 +81,7 @@ public static unsafe partial class FerroClasses
             var weak = GCHandle.FromIntPtr(record->Data);
             weak.Target = target;
             // The look over the elements leaves one alone until then.
-            Volatile.Write(ref record->Class, number);
+            Volatile.Write(ref record->Class, checked((ushort)number));
             return ref made;
         }
 

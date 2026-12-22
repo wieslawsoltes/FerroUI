@@ -1,14 +1,6 @@
 #nullable enable
-using System;
 using System.Collections.Concurrent;
-using System.Collections.Generic;
-using System.Globalization;
-using System.Linq;
-using System.Runtime.InteropServices;
-using Avalonia.Media.Imaging;
 using Avalonia.Media.TextFormatting;
-using Avalonia.Utilities;
-using FerroUI.Avalonia.Interop;
 using FerroAbi = FerroUI.Abi.Avalonia_Base.FerroAbi;
 
 namespace Avalonia.Media.TextFormatting

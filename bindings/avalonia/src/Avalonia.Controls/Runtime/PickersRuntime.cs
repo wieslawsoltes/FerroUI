@@ -1,7 +1,4 @@
 #nullable enable
-using System;
-using FerroUI.Avalonia.Interop;
-
 namespace Avalonia.Controls
 {
     // FerroUI picks; what .NET tells of it follows the property that has it.
@@ -38,7 +35,6 @@ namespace Avalonia.Controls
         }
     }
 
-    [FerroHears("DisplayDate", "DisplayMode")]
     public partial class Calendar
     {
         private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)

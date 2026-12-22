@@ -1,7 +1,3 @@
-using System;
-using System.Runtime.CompilerServices;
-using System.Runtime.InteropServices;
-
 namespace FerroUI.Avalonia.Interop;
 
 /// <summary>What owns the handle of a value of FerroUI, as a font family or a cursor.</summary>

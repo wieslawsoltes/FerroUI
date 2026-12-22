@@ -1,9 +1,4 @@
 #nullable enable
-using System;
-using System.Runtime.InteropServices;
-using Avalonia.Media.Immutable;
-using FerroUI.Avalonia.Interop;
-
 namespace Avalonia.Media
 {
     /// <summary>The object a property of .NET has while the one of FerroUI beside it is animated: its value is read there.</summary>

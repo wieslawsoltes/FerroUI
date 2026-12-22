@@ -1,19 +1,4 @@
 #nullable enable
-using System;
-using System.Collections;
-using System.Collections.Generic;
-using System.Collections.Specialized;
-using System.Linq;
-using System.Runtime.CompilerServices;
-using System.Runtime.InteropServices;
-using System.Text;
-using Avalonia.Collections;
-using Avalonia.Data;
-using Avalonia.Media;
-using Avalonia.Media.Immutable;
-using Avalonia.Styling;
-using FerroUI.Avalonia.Interop;
-
 namespace Avalonia.Controls
 {
     /// <summary>One that is told when its resources, its variant or its owner change.</summary>
@@ -501,7 +486,6 @@ namespace Avalonia.Controls
 
 namespace Avalonia.Styling
 {
-    using Avalonia.Controls;
 
     public sealed partial class ThemeVariant
     {

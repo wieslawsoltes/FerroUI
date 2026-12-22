@@ -1,13 +1,4 @@
 #nullable enable
-using System;
-using System.Collections.Generic;
-using System.Collections.Specialized;
-using System.Runtime.CompilerServices;
-using System.Runtime.InteropServices;
-using System.Threading;
-using System.Threading.Tasks;
-using FerroUI.Avalonia.Interop;
-
 namespace Avalonia.Animation
 {
     internal static class PageTransitions

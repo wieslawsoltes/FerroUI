@@ -137,8 +137,8 @@ public partial interface IFerroElement
     /// <summary>What .NET coerces a value of a property to: whether it replaced the value.</summary>
     bool ElementCoerce(int property, nint value);
 
-    /// <summary>Items joined the selection of an items control, and others left it: their indexes, -1 - n for the n-th that leaves the items too.</summary>
-    void ElementSelectionChanged(ReadOnlySpan<int> indexes, int added, int removed);
+    /// <summary>Items joined the selection of an items control, and others left it: their indexes, -1 - n for the n-th that leaves the items too, and the index of the selected item.</summary>
+    void ElementSelectionChanged(ReadOnlySpan<int> indexes, int added, int removed, int selected);
 
     /// <summary>The same for a tree: the .NET objects of the controls that have the items, and two numbers for each item, that of its control and its index.</summary>
     void ElementTreeSelectionChanged(ReadOnlySpan<nint> owners, ReadOnlySpan<int> places, int added, int removed);
@@ -300,7 +300,7 @@ internal unsafe struct FerroManagedCallbacks
     public delegate* unmanaged[Cdecl]<void*, int, FerroValue*, void*, void> PropertyChanged;
     public delegate* unmanaged[Cdecl]<void*, int, int, int, void*, void> ValueChanged;
     public delegate* unmanaged[Cdecl]<void*, int, void*, byte> Coerce;
-    public delegate* unmanaged[Cdecl]<void*, int*, int, int, void> SelectionChanged;
+    public delegate* unmanaged[Cdecl]<void*, int*, int, int, int, void> SelectionChanged;
     public delegate* unmanaged[Cdecl]<void*, void*, int, int*, int, int, void> TreeSelectionChanged;
     public delegate* unmanaged[Cdecl]<void*, byte*, int, byte, void> ClassChanged;
     public delegate* unmanaged[Cdecl]<void*, int, byte*, int, int*, int, byte*, int, int> Search;
@@ -577,9 +577,9 @@ public static unsafe partial class FerroElementBridge
     }
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static void OnSelectionChanged(void* data, int* indexes, int added, int removed)
+    private static void OnSelectionChanged(void* data, int* indexes, int added, int removed, int selected)
     {
-        try { Of(data)?.ElementSelectionChanged(new ReadOnlySpan<int>(indexes, Math.Max(added + removed, 0)), added, removed); }
+        try { Of(data)?.ElementSelectionChanged(new ReadOnlySpan<int>(indexes, Math.Max(added + removed, 0)), added, removed, selected); }
         catch (Exception e) { Failed(e); }
     }
 

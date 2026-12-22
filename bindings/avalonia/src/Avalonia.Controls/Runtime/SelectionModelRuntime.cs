@@ -1,14 +1,5 @@
 #nullable enable
-using System;
-using System.Collections;
-using System.Collections.Generic;
-using System.Collections.Specialized;
-using System.ComponentModel;
-using Avalonia.Collections;
-using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Selection;
-using Avalonia.VisualTree;
-using FerroUI.Avalonia.Interop;
 using FerroAbi = global::FerroUI.Abi.Avalonia_Controls.FerroAbi;
 
 namespace Avalonia.Controls
@@ -298,7 +289,6 @@ namespace Avalonia.Controls.Primitives
     }
 
     /// <summary>FerroUI has the selection of the control. .NET has the item of an index, its value, and a list an application gives.</summary>
-    [global::FerroUI.Avalonia.Interop.FerroHears("SelectedIndex", "SelectionMode")]
     public partial class SelectingItemsControl
     {
         private SelectionAdapter? _adapter;
@@ -377,8 +367,22 @@ namespace Avalonia.Controls.Primitives
             if (property != SelectedIndexProperty) return false;
             var before = _toldIndex;
             _toldIndex = value;
-            if (before != value) RaisePropertyChanged(SelectedIndexProperty, before, value);
+            if (before == value) return true;
+            // First what the class does, then who listens.
+            if (_updates == 0) FollowIndex(value);
+            RaisePropertyChanged(SelectedIndexProperty, before, value);
             return true;
+        }
+
+        private object? ItemAt(int index) => LeavingItems.At(ItemsView, index >= 0 ? index : int.MaxValue);
+
+        /// <summary>The item at the index FerroUI told, and its value, are the selected ones.</summary>
+        private void FollowIndex(int index)
+        {
+            if (_isFollowing) return;
+            _isFollowing = true;
+            try { ShowSelectedItem(index); }
+            finally { _isFollowing = false; }
         }
 
         /// <summary>While the control is initialized FerroUI waits with the selection. Which of the properties says it, is its decision; which index an item
@@ -446,27 +450,30 @@ namespace Avalonia.Controls.Primitives
             }
         }
 
-        internal override void ElementSelectionChanged(ReadOnlySpan<int> indexes, int added, int removed)
+        internal override void ElementSelectionChanged(ReadOnlySpan<int> indexes, int added, int removed, int selected)
         {
-            var (selected, deselected) = (new object?[added], new object?[removed]);
-            for (int i = 0; i < added; i++) selected[i] = LeavingItems.At(ItemsView, indexes[i]);
-            for (int i = 0; i < removed; i++) deselected[i] = LeavingItems.At(ItemsView, indexes[added + i]);
-            Remember(indexes[..added], selected, removed);
-            Follow(() =>
+            Remember(indexes[..added], removed);
+            // The index may be told after this, or another item may have the same one now.
+            if (!ReferenceEquals(ItemAt(selected), SelectedItem) || SelectedValueBinding != null) FollowIndex(selected);
+            var list = !_isFollowing && _selectedItems is { IsReadOnly: false, IsFixedSize: false } own ? own : null;
+            // What came and went is looked up for those who want it.
+            if (list is null && !SelectionChangedEvent.ReachesAnybody) return;
+            var (joined, left) = (new object?[added], new object?[removed]);
+            for (int i = 0; i < added; i++) joined[i] = LeavingItems.At(ItemsView, indexes[i]);
+            for (int i = 0; i < removed; i++) left[i] = LeavingItems.At(ItemsView, indexes[added + i]);
+            if (list != null) Follow(() =>
             {
-                ShowSelectedItem();
-                if (_selectedItems is not { IsReadOnly: false, IsFixedSize: false } list) return;
-                foreach (var item in deselected) list.Remove(item);
-                foreach (var item in selected) list.Add(item);
+                foreach (var item in left) list.Remove(item);
+                foreach (var item in joined) list.Add(item);
             });
-            RaiseEvent(new SelectionChangedEventArgs(SelectionChangedEvent, deselected, selected) { Source = this });
+            RaiseEvent(new SelectionChangedEventArgs(SelectionChangedEvent, left, joined) { Source = this });
         }
 
         /// <summary>The selected items by their indexes, for the time after a reset, when nothing else has them.</summary>
         private readonly List<object?> _remembered = new();
         private int _last = -1;
 
-        private void Remember(ReadOnlySpan<int> indexes, object?[] selected, int removed)
+        private void Remember(ReadOnlySpan<int> indexes, int removed)
         {
             // Where all that was selected went, what came is the selection: nothing is asked for it. Not after a change of the
             // items, when their indexes are others.
@@ -477,7 +484,7 @@ namespace Avalonia.Controls.Primitives
             }
             bool isBehind = removed == 0 && (indexes.Length == 0 || indexes[0] > _last);
             for (int i = 1; isBehind && i < indexes.Length; i++) isBehind = indexes[i] > indexes[i - 1];
-            if (isBehind) _remembered.AddRange(selected);
+            if (isBehind) foreach (int index in indexes) _remembered.Add(LeavingItems.At(ItemsView, index));
             else
             {
                 _remembered.Clear();
@@ -500,9 +507,10 @@ namespace Avalonia.Controls.Primitives
             base.TellChange(before, isAll, tell);
         }
 
-        private void ShowSelectedItem()
+        private void ShowSelectedItem() => ShowSelectedItem(SelectedIndex);
+        private void ShowSelectedItem(int index)
         {
-            var item = LeavingItems.At(ItemsView, SelectedIndex is >= 0 and var index ? index : int.MaxValue);
+            var item = ItemAt(index);
             SetCurrentValue(SelectedItemProperty, item!);
             SetCurrentValue(SelectedValueProperty, ValueOf(item)!);
         }
@@ -543,8 +551,7 @@ namespace Avalonia.Controls.Primitives
                 else if (change.Property == SelectedValueProperty) _wantedValue = (true, change.NewValue);
                 return;
             }
-            if (change.Property == SelectedIndexProperty) Follow(ShowSelectedItem);
-            else if (change.Property == SelectedItemProperty && HasItems) Follow(() => Select(change.NewValue, null));
+            if (change.Property == SelectedItemProperty && HasItems) Follow(() => Select(change.NewValue, null));
             else if (change.Property == SelectedValueProperty && HasItems) Follow(() => Select(null, change.NewValue));
             else if (change.Property == SelectedValueBindingProperty) Follow(ShowSelectedItem);
         }

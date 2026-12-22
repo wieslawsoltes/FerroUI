@@ -1,11 +1,5 @@
 #nullable enable
 // The messages an application shows over a window: cards in the panel of the manager's template, each closed by FerroUI.
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using Avalonia.Controls.Primitives;
-using Avalonia.Threading;
-using FerroUI.Avalonia.Interop;
 
 namespace Avalonia.Controls.Notifications
 {

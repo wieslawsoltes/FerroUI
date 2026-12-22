@@ -1,9 +1,4 @@
 #nullable enable
-using System;
-using System.Collections.Generic;
-using System.ComponentModel;
-using FerroUI.Avalonia.Interop;
-
 namespace Avalonia.Controls.Primitives
 {
     public partial class ScrollEventArgs

@@ -1,11 +1,5 @@
 #nullable enable
-using System;
 using System.Collections.Concurrent;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading;
-using Avalonia.Data;
-using FerroUI.Avalonia.Interop;
 
 namespace Avalonia
 {
@@ -291,7 +285,9 @@ namespace Avalonia
         private protected long[] _answers = [];
         private protected uint _version;
         private volatile bool _isHeard;
-        private const long Known = 1L << 33, Validated = 1L << 34;
+        private const long Known = 1L << 33, Validated = 1L << 34, Told = 1L << 35;
+        /// <summary>Of an answer that is not negative: whether somebody in .NET hears the change, who is told by the one that writes the value.</summary>
+        internal static bool IsTold(long answer) => (answer & Told) != 0;
         /// <summary>Who hears the changes of the objects of a class: somebody in .NET, or only FerroUI.</summary>
         private const long ByClass = -1, InFerro = -2;
 
@@ -321,9 +317,9 @@ namespace Avalonia
         }
 
         /// <summary>Whether somebody hears a change of the property on the objects of a class, whichever object it is.</summary>
-        internal bool IsHeardByClass(AvaloniaObject target, nint address, int type) => AnswerFor(target, address, type) == ByClass;
+        internal bool IsHeardByClass(AvaloniaObject target, nint address, int type) => AnswerFor(target, address, type) is var answer && (answer == ByClass || answer >= 0 && IsTold(answer));
 
-        /// <summary>What a change has an effect on when nobody hears it, negative when somebody does.</summary>
+        /// <summary>What a change has an effect on, where .NET may write the value itself; negative where FerroUI has to hear it at once.</summary>
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         internal long AnswerFor(AvaloniaObject target, nint address, int type)
         {
@@ -333,9 +329,11 @@ namespace Avalonia
 
         private long Ask(AvaloniaObject target, nint address, int type)
         {
-            long answer = _isHeard || NeedsSync && !_isPaired || IsHeardBy(target) ? ByClass : NeedsSync ? InFerro : !IsDirect && FerroChanges.Quiet(address, Slot.Address, Slot.Kind) is >= 0 and var quiet ? quiet : InFerro;
+            bool isTold = _isHeard || NeedsSync && !_isPaired || IsHeardBy(target);
+            long answer = IsDirect ? -1 : FerroChanges.Quiet(address, Slot.Address, Slot.Kind);
             // What FerroUI refuses, a property of .NET refuses before: one that does not leaves it to FerroUI.
-            if (answer >= 0) answer = (answer & Validated) != 0 && !IsValidated ? InFerro : answer | Known;
+            if (answer < 0 || (answer & Validated) != 0 && !IsValidated) answer = isTold ? ByClass : InFerro;
+            else answer |= isTold ? Known | Told : Known;
             var answers = _answers;
             if (_version != FerroChanges.Version) (_version, answers) = (FerroChanges.Version, []);
             if (answers.Length <= type) Array.Resize(ref answers, type + 16);
@@ -344,7 +342,7 @@ namespace Avalonia
             System.Threading.Interlocked.MemoryBarrier();
             if (!_isHeard) return answer;
             _answers = [];
-            return ByClass;
+            return answer >= 0 ? answer | Told : ByClass;
         }
 
         private protected virtual bool IsValidated => false;

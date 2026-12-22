@@ -1245,11 +1245,12 @@ impl SelectingItemsControl {
         let route = self.build_event_route(Self::selection_changed_event());
 
         if route.has_handlers() {
-            self.raise_event(&SelectionChangedEventArgs::new(
+            let args = SelectionChangedEventArgs::new(
                 Some(Self::selection_changed_event()),
                 removed_items(),
                 added_items(),
-            ));
+            );
+            route.raise_event(&self.to_ref().upcast(), &args);
         }
     }
 

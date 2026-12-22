@@ -1,17 +1,7 @@
 #nullable enable
-using System;
-using System.Collections.Generic;
-using System.ComponentModel;
-using System.Globalization;
-using System.Linq;
 using Avalonia.Animation;
 using Avalonia.Animation.Easings;
-using Avalonia.Collections;
-using Avalonia.Media;
 using Avalonia.Media.Transformation;
-using Avalonia.Styling;
-using Avalonia.Utilities;
-using FerroUI.Avalonia.Interop;
 
 // What markup writes as text: the parsers of the types and the converters the compiler of markup asks.
 

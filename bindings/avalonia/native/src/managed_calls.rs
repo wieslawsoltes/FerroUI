@@ -109,8 +109,8 @@ pub struct ManagedCallbacks {
     /// What .NET coerces a value of a property to: whether it replaced the value.
     pub coerce: unsafe extern "C" fn(*mut c_void, property: i32, value: *const c_void) -> bool,
     /// Items joined the selection of an items control, and others left it: their indexes, -1 - n for the
-    /// n-th that leaves the items too.
-    pub selection_changed: unsafe extern "C" fn(*mut c_void, indexes: *const i32, added: i32, removed: i32),
+    /// n-th that leaves the items too, and the index of the selected item.
+    pub selection_changed: unsafe extern "C" fn(*mut c_void, indexes: *const i32, added: i32, removed: i32, selected: i32),
     /// The same for a tree: the .NET objects of the controls that have the items, and two numbers for each
     /// item, that of its control and its index.
     pub tree_selection_changed: unsafe extern "C" fn(*mut c_void, owners: *const c_void, controls: i32, places: *const i32, added: i32, removed: i32),
@@ -193,7 +193,7 @@ impl ManagedCallbacks {
         unsafe extern "C" fn coerce(_: *mut c_void, _: i32, _: *const c_void) -> bool {
             false
         }
-        unsafe extern "C" fn selection_changed(_: *mut c_void, _: *const i32, _: i32, _: i32) {}
+        unsafe extern "C" fn selection_changed(_: *mut c_void, _: *const i32, _: i32, _: i32, _: i32) {}
         unsafe extern "C" fn tree_selection_changed(_: *mut c_void, _: *const c_void, _: i32, _: *const i32, _: i32, _: i32) {}
         unsafe extern "C" fn class_changed(_: *mut c_void, _: *const u8, _: i32, _: bool) {}
         unsafe extern "C" fn search(_: *mut c_void, _: i32, _: *const u8, _: i32, _: *const i32, _: i32, _: *mut u8, _: i32) -> i32 {

@@ -1,11 +1,4 @@
 #nullable enable
-using System.Linq;
-using Avalonia.Controls.Primitives;
-using Avalonia.Input;
-using Avalonia.Interactivity;
-using Avalonia.VisualTree;
-using FerroUI.Avalonia.Interop;
-
 namespace Avalonia.Controls.Presenters
 {
     /// <summary>FerroUI makes the panel and the containers (<c>ItemsPresenter</c> of its items control).</summary>

@@ -1,13 +1,6 @@
 #nullable enable
-using System;
-using System.Collections.Generic;
-using System.Runtime.CompilerServices;
-using System.Text;
-using Avalonia.Data;
 using Avalonia.Data.Core;
 using Avalonia.Data.Core.Plugins;
-using Avalonia.Input;
-using Avalonia.Media;
 
 // What no application sees but the libraries that the official assemblies name as friends do: the data grid above all.
 // The check `--check-references` of the generator lists what such a library asks for.

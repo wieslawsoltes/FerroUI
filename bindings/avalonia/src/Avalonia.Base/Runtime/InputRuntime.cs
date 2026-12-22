@@ -1,15 +1,4 @@
 #nullable enable
-using System;
-using System.Collections.Generic;
-using System.Globalization;
-using System.Runtime.CompilerServices;
-using System.Text;
-using Avalonia.Controls;
-using Avalonia.Input;
-using Avalonia.Interactivity;
-using Avalonia.Media;
-using FerroUI.Avalonia.Interop;
-
 namespace Avalonia.Interactivity
 {
     public partial class RoutedEvent

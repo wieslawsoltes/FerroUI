@@ -1069,6 +1069,12 @@ impl FerroProperty {
         self
     }
 
+    /// Whether the property refuses some values.
+    #[cfg(feature = "language-binding")]
+    pub(crate) fn validates_values(&self) -> bool {
+        self.validates
+    }
+
     /// The members of the value type, when it is an enumeration kept as an
     /// [`EnumValue`](crate::EnumValue).
     #[inline]

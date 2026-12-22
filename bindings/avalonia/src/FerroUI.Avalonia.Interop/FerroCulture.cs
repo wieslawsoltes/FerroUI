@@ -1,6 +1,4 @@
 using System.Globalization;
-using System.Linq;
-using System.Text;
 
 namespace FerroUI.Avalonia.Interop;
 

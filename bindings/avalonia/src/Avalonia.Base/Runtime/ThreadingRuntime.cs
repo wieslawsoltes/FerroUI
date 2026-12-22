@@ -1,11 +1,6 @@
 #nullable enable
 // The dispatcher of .NET on that of FerroUI. The objects, the waits and the awaits are those of Avalonia, linked; the order, the
 // loops and the clock are FerroUI's: each job has a place among FerroUI's own, by its priority.
-using System;
-using System.Collections.Generic;
-using System.Runtime.CompilerServices;
-using System.Threading;
-using FerroUI.Avalonia.Interop;
 
 namespace Avalonia.Threading
 {

@@ -126,6 +126,10 @@ A window without a screen, as in tests, does not wait.
 | The same | the first frame of the page, started again | 0.51 s | 0.45 s | 1.1x faster |
 | A class of .NET says which inherited changes it hears, so FerroUI asks once instead of telling every element below | the first frame of the wall of 352,000 elements, started again | 1.17 s | 1.09 s | 1.1x faster |
 | A value is cleared without being read before, where an object has nothing but values of its own | clear a local value | 2 calls | 1 call | one call fewer |
+| Only .NET hears a value: .NET writes it in the object and tells the change itself, and FerroUI is not asked | set a value a listener hears | 59 ns | 18 ns | 3.3x faster (2.0x of the official packages, before 0.61x) |
+| An enumeration whose members are numbered from 0 is written by .NET as its number, which is checked against how many there are | set an enumeration | 37 ns | 8 ns | 4.6x faster (4.5x of the official packages, before 0.94x) |
+| An object that is the only copy of a value is replaced where it lies | set a brush | 120 ns | 99 ns | 1.2x faster (0.85x of the official packages) |
+| A change of the selection says which item is the selected one, its event is raised along the way FerroUI has built already, and no arguments are made for an event that nobody hears | select an item of a list | 1,965 ns | 1,508 ns | 1.3x faster (0.24x of the official packages) |
 
 The four lines on the first frame above these are times from the start of the program to its first frame, the median of five starts, without the
 tools of the comparison above; they do not replace the figures of that table.

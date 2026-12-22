@@ -9,4 +9,8 @@
     <FileVersion>$(AvaloniaShimVersion).0</FileVersion>
     <IsAotCompatible>true</IsAotCompatible>
   </PropertyGroup>
+  <!-- What most sources of the project use. -->
+  <ItemGroup>
+    <Using Include="System;System.Collections.Concurrent;System.Collections.Generic;System.Linq;System.Runtime.CompilerServices;System.Runtime.InteropServices;System.Text;System.Threading" />
+  </ItemGroup>
 </Project>

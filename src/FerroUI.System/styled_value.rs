@@ -587,6 +587,13 @@ impl EnumMembers {
         self.find(number)
     }
 
+    /// How many members there are where they are numbered from zero in order, so that every
+    /// smaller number is one; `None` for an enumeration with other numbers.
+    #[inline]
+    pub fn count_in_order(&self) -> Option<u16> {
+        self.sequential().then_some(self.len)
+    }
+
     /// [`index_of`](Self::index_of) for an enumeration whose members are not numbered in order.
     #[inline(never)]
     fn find(&self, number: i64) -> Option<usize> {

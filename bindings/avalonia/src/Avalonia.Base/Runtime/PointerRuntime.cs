@@ -1,9 +1,5 @@
 #nullable enable
-using System;
-using System.Collections.Generic;
-using System.Threading;
 using Avalonia.Input.Raw;
-using Avalonia.Interactivity;
 
 namespace Avalonia.Input
 {

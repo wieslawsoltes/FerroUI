@@ -1,7 +1,3 @@
-using System;
-using System.Runtime.CompilerServices;
-using System.Runtime.InteropServices;
-
 using FerroAbi = FerroUI.Abi.FerroUI_Avalonia_Interop.FerroAbi;
 
 namespace FerroUI.Avalonia.Interop;

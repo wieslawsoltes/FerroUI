@@ -111,6 +111,8 @@ trait Shared: Sized {
     type Form: Copy;
     /// Whether the value of a slot is in its form: .NET reads and writes it there.
     const IS_FORM: bool = true;
+    /// Whether .NET puts another object into the place of the one a slot has ([`ManagedObject`]). It makes no slot for one.
+    const IS_PLACE: bool = false;
     fn of(form: Self::Form) -> Self;
     fn form(&self) -> Self::Form;
 }
@@ -208,8 +210,8 @@ impl Shared for Option<Decimal> {
 
 impl Shared for ManagedObject {
     type Form = Form;
-    /// The place of an object of .NET is counted by its holder: each change is a call.
     const IS_FORM: bool = false;
+    const IS_PLACE: bool = true;
     fn of(form: Form) -> Self {
         Self::new(form)
     }
@@ -311,6 +313,17 @@ impl<T: Clone + 'static> IObservable<BindingValue<T>> for Values<T> {
     }
 }
 
+/// What a change of a property has an effect on, where that is all that happens.
+pub(crate) struct Quiet {
+    pub(crate) effects: u8,
+    /// The meta word of a slot, where .NET may make one.
+    pub(crate) meta: Option<u16>,
+    /// FerroUI refuses some values.
+    pub(crate) is_validated: bool,
+    /// The members of an enumeration, which are numbered from zero, 0 for values of another type.
+    pub(crate) members: u16,
+}
+
 macro_rules! kinds {
     ($($number:literal => $type:ty),* $(,)?) => {
         /// The kind of the values of a property, or 0 for one .NET does not read in memory.
@@ -369,17 +382,23 @@ macro_rules! kinds {
         }
 
         /// What a change of the property has an effect on, where that is all that happens on an object of the class of
-        /// `object`, and the meta word of a slot for it, where .NET may make one, and whether FerroUI refuses some values.
-        pub(crate) fn quiet(object: &FerroObject, property: &'static FerroProperty, kind: u32) -> Option<(u8, Option<u16>, bool)> {
-            use ferroui_base::language_binding::{effects_on, is_validated, slot_meta};
+        /// `object`.
+        pub(crate) fn quiet(object: &FerroObject, property: &'static FerroProperty, kind: u32) -> Option<Quiet> {
+            use ferroui_base::language_binding::{effects_on, is_validated, member_slot, slot_meta};
             match kind {
                 $($number => {
-                    if !<$type as Shared>::IS_FORM {
+                    if !<$type as Shared>::IS_FORM && !<$type as Shared>::IS_PLACE {
                         return None;
                     }
                     let property = property.as_styled::<$type>()?;
-                    Some((effects_on(object, property, crate::managed::is_managed)?, slot_meta(property), is_validated(property)))
+                    let effects = effects_on(object, property, crate::managed::is_managed)?;
+                    let meta = if <$type as Shared>::IS_FORM { slot_meta(property) } else { None };
+                    Some(Quiet { effects, meta, is_validated: is_validated(property), members: 0 })
                 })*
+                ENUMERATION => {
+                    let slot = member_slot(object, property, crate::managed::is_managed)?;
+                    Some(Quiet { effects: slot.effects, meta: Some(slot.meta), is_validated: false, members: slot.count })
+                }
                 _ => None,
             }
         }
@@ -799,16 +818,17 @@ pub struct Counterpart {
 }
 
 /// Writes an object of .NET to the property .NET has for it, and what it is in FerroUI to the property of FerroUI beside it, when the object has
-/// the value now: .NET is not told, for nobody there hears it. UI thread only.
+/// the value now: .NET is not told, for nobody there hears it. With no `value` .NET has written the object itself. UI thread only.
 ///
 /// # Safety
-/// As [`ferro_avalonia_slot_write`], with the form of an object; `own` is what the object is in FerroUI, with a property of its classes.
+/// As [`ferro_avalonia_slot_write`], with the form of an object or null; `own` is what the object is in FerroUI, with a property of its classes.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_slot_write_both(object: *const FerroObject, property: *const FerroProperty, value: *const Form, own: *const Counterpart, current: bool) -> FerroStatus {
     // SAFETY: the caller's; properties live as long as the program.
     let (object, property, own): (&FerroObject, &'static FerroProperty, &Counterpart) = unsafe { (&*object, &*property, &*own) };
     // SAFETY: as above.
-    let (status, has_changed) = crate::store::written(object, property, true, || unsafe { write(object, property, 13, value.cast(), current) });
+    let write = || crate::store::written(object, property, true, || unsafe { write(object, property, 13, value.cast(), current) });
+    let (status, has_changed) = if value.is_null() { (FERRO_OK, true) } else { write() };
     let has = object.value_priority(property);
     // SAFETY: as above.
     let property: &'static FerroProperty = unsafe { &*own.property };

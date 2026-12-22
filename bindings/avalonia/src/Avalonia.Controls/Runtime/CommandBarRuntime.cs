@@ -1,11 +1,6 @@
 #nullable enable
 // The commands of a command bar: .NET has the lists an application fills, FerroUI decides which commands it shows.
-using System;
-using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using System.Collections.Specialized;
-using System.Linq;
-using FerroUI.Avalonia.Interop;
 
 namespace Avalonia.Controls
 {

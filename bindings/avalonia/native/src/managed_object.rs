@@ -23,11 +23,14 @@ pub struct Form {
 /// The bits of the place. An address of a program has no more than 48.
 pub const PLACE_BITS: u32 = 16;
 
-/// .NET reads the form where a slot of a property points to it.
+/// .NET reads the form where a slot of a property points to it. Where the slot has the only copy and nothing came with the object
+/// (`count` is 1 and `extras` 0), .NET puts another object into the place: the number stays, and the serial is another one.
 #[repr(C)]
 struct Place {
-    form: Form,
-    count: Cell<usize>,
+    form: Cell<Form>,
+    count: Cell<u32>,
+    /// 1 as soon as something came with the object (`native`, `text`).
+    extras: Cell<u32>,
     /// What the object is for FerroUI, where a style gives it for both.
     native: OnceCell<BoxedValue>,
     /// The text the object is, on its way from a binding to the property of FerroUI beside the one that gets the object.
@@ -40,7 +43,7 @@ struct Place {
 pub struct ManagedObject(Option<NonNull<Place>>);
 
 // In a slot: a pointer, null for none.
-const _: () = assert!(size_of::<ManagedObject>() == 8 && std::mem::offset_of!(Place, form) == 0);
+const _: () = assert!(size_of::<ManagedObject>() == 8 && std::mem::offset_of!(Place, form) == 0 && std::mem::offset_of!(Place, count) == 16 && std::mem::offset_of!(Place, extras) == 20);
 
 ferroui_base::styled_value!(ManagedObject);
 
@@ -49,11 +52,11 @@ impl ManagedObject {
         if form.number == 0 {
             return Self(None);
         }
-        Self(Some(NonNull::from(Box::leak(Box::new(Place { form, count: Cell::new(1), native: OnceCell::new(), text: Cell::new(None) })))))
+        Self(Some(NonNull::from(Box::leak(Box::new(Place { form: Cell::new(form), count: Cell::new(1), extras: Cell::new(0), native: OnceCell::new(), text: Cell::new(None) })))))
     }
 
     pub fn form(&self) -> Form {
-        self.place().map_or(Form::default(), |place| place.form)
+        self.place().map_or(Form::default(), |place| place.form.get())
     }
 
     /// The object with what it is for FerroUI.
@@ -66,6 +69,7 @@ impl ManagedObject {
     /// Notes what the object is for FerroUI, unless that is known.
     pub fn set_native(&self, native: BoxedValue) {
         if let Some(place) = self.place() {
+            place.extras.set(1);
             let _ = place.native.set(native);
         }
     }
@@ -74,6 +78,7 @@ impl ManagedObject {
     pub fn with_text(form: Form, text: String) -> Self {
         let object = Self::new(form);
         if let Some(place) = object.place() {
+            place.extras.set(1);
             place.text.set(Some(text));
         }
         object
@@ -125,7 +130,7 @@ impl Drop for ManagedObject {
         let left = place.count.get() - 1;
         place.count.set(left);
         if left == 0 {
-            let form = place.form;
+            let form = place.form.get();
             // SAFETY: this was the last copy, and `new` made the box.
             drop(unsafe { Box::from_raw(self.0.take().expect("a place").as_ptr()) });
             free(form);

@@ -1,26 +1,6 @@
 #nullable enable
-using System;
-using System.Collections;
 using System.Collections.Concurrent;
-using System.Collections.Generic;
-using System.Globalization;
-using System.IO;
-using System.Linq;
 using System.Reflection;
-using System.Runtime.CompilerServices;
-using System.Threading;
-using System.Threading.Tasks;
-using Avalonia.Collections;
-using Avalonia.Controls;
-using Avalonia.Data;
-using Avalonia.Interactivity;
-using Avalonia.Layout;
-using Avalonia.LogicalTree;
-using Avalonia.Media;
-using Avalonia.Styling;
-using Avalonia.Utilities;
-using Avalonia.Threading;
-using FerroUI.Avalonia.Interop;
 using FerroAbi = FerroUI.Abi.Avalonia_Base.FerroAbi;
 
 namespace Avalonia
@@ -469,7 +449,6 @@ namespace Avalonia
         void ISetLogicalParent.SetParent(ILogical? parent) => SetLogicalParent(parent as StyledElement);
     }
 
-    [global::FerroUI.Avalonia.Interop.FerroHears("FlowDirection")]
     public partial class Visual
     {
         /// <summary>As the logical children are held.</summary>
@@ -1005,6 +984,7 @@ namespace Avalonia.Interactivity
 
         /// <summary>Whether raising the event reaches anybody.</summary>
         internal bool IsHeard => _hasHandlers || HasRaisedSubscriptions || _routeFinished.HasObservers;
+        internal bool ReachesAnybody => IsHeard || IsHeardInFerro && _inputKind != NotRouted;
         internal void AddsHandler() => _hasHandlers = true;
         public bool HasRaisedSubscriptions => _raised.HasObservers || _own.HasObservers;
 
@@ -1068,7 +1048,7 @@ namespace Avalonia.Interactivity
 
         public void RaiseEvent(RoutedEventArgs e)
         {
-            if (e?.RoutedEvent is { IsHeardInFerro: false, IsHeard: false }) return;
+            if (e?.RoutedEvent is { ReachesAnybody: false }) return;
             // One FerroUI alone listens to has no number yet.
             if (e?.RoutedEvent is { IsHeardInFerro: true } heard) heard.Listen(inClass: false);
             if (e?.RoutedEvent is { } routed)

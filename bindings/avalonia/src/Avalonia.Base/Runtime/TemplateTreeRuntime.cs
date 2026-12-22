@@ -1,8 +1,4 @@
 #nullable enable
-using System;
-using System.Linq;
-using FerroUI.Avalonia.Interop;
-
 namespace Avalonia
 {
     public partial class StyledElement

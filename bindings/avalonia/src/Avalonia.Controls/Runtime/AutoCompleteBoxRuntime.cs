@@ -1,26 +1,12 @@
 #nullable enable
-using System;
 using System.Collections.ObjectModel;
-using System.Collections.Specialized;
-using System.ComponentModel;
-using System.Linq;
-using System.Text;
 using System.Threading;
-using System.Threading.Tasks;
-using Avalonia.Collections;
-using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Templates;
 using Avalonia.Controls.Utils;
-using Avalonia.Data;
-using Avalonia.Input;
-using Avalonia.Interactivity;
-using Avalonia.Threading;
-using FerroUI.Avalonia.Interop;
 
 namespace Avalonia.Controls
 {
     /// <summary>FerroUI searches, opens the list and selects. .NET knows what the items are, and has the functions and the list of an application.</summary>
-    [FerroHears("FilterMode")]
     public partial class AutoCompleteBox
     {
         /// <summary>The filters of FerroUI, by their <see cref="AutoCompleteFilterMode"/>.</summary>
@@ -114,7 +100,7 @@ namespace Avalonia.Controls
             FerroElementBridge.Call(() => FerroImports.SelectItem(FerroHandle, index));
         }
 
-        internal override void ElementSelectionChanged(ReadOnlySpan<int> indexes, int added, int removed)
+        internal override void ElementSelectionChanged(ReadOnlySpan<int> indexes, int added, int removed, int selected)
         {
             var before = _selected;
             _selected = added == 0 ? null : indexes[0] >= 0 ? LeavingItems.At(_itemsView, indexes[0]) : SelectedItem;

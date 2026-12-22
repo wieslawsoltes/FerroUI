@@ -1,16 +1,7 @@
 #nullable enable
 // What shows a tree: its root says it (IPresentationSource), and FerroUI finds what is at a place.
-using System;
-using System.Collections.Generic;
-using System.Runtime.CompilerServices;
-using System.Runtime.InteropServices;
-using Avalonia.Input;
-using Avalonia.Layout;
-using Avalonia.Media;
-using Avalonia.Platform;
 using Avalonia.Rendering;
 using Avalonia.VisualTree;
-using FerroUI.Avalonia.Interop;
 
 namespace Avalonia
 {

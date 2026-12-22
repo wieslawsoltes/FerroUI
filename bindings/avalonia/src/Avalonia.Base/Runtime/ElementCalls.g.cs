@@ -132,9 +132,9 @@ namespace Avalonia
         internal virtual bool ElementCoerce(int property, nint value) => AvaloniaProperty.OfNumber(property).Coerce(this, value);
         bool IFerroElement.ElementCoerce(int property, nint value) => ElementCoerce(property, value);
 
-        /// <summary>Items joined the selection of an items control, and others left it: their indexes, -1 - n for the n-th that leaves the items too.</summary>
-        internal virtual void ElementSelectionChanged(ReadOnlySpan<int> indexes, int added, int removed) { }
-        void IFerroElement.ElementSelectionChanged(ReadOnlySpan<int> indexes, int added, int removed) => ElementSelectionChanged(indexes, added, removed);
+        /// <summary>Items joined the selection of an items control, and others left it: their indexes, -1 - n for the n-th that leaves the items too, and the index of the selected item.</summary>
+        internal virtual void ElementSelectionChanged(ReadOnlySpan<int> indexes, int added, int removed, int selected) { }
+        void IFerroElement.ElementSelectionChanged(ReadOnlySpan<int> indexes, int added, int removed, int selected) => ElementSelectionChanged(indexes, added, removed, selected);
 
         /// <summary>The same for a tree: the .NET objects of the controls that have the items, and two numbers for each item, that of its control and its index.</summary>
         internal virtual void ElementTreeSelectionChanged(ReadOnlySpan<nint> owners, ReadOnlySpan<int> places, int added, int removed) { }

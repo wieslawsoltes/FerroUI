@@ -1,12 +1,4 @@
 #nullable enable
-using System;
-using System.IO;
-using System.Runtime.CompilerServices;
-using System.Runtime.InteropServices;
-using Avalonia.Platform;
-using Avalonia.Threading;
-using FerroUI.Avalonia.Interop;
-
 namespace Avalonia.Media.Imaging
 {
     /// <summary>A bitmap of FerroUI: its pixels, its decoder and its encoder are there.</summary>

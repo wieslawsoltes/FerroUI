@@ -109,12 +109,13 @@ fn report(object: &FerroObject, args: &SelectionChangedEventArgs) {
     };
     let owner = object as *const FerroObject as usize;
     let mut indexes = Vec::new();
-    let likely = object.downcast_ref::<SelectingItemsControl>().map_or([-1; 4], |control| likely_of(&control.selection()));
+    let control = object.downcast_ref::<SelectingItemsControl>();
+    let likely = control.map_or([-1; 4], |control| likely_of(&control.selection()));
     indexes_of(owner, args.added_items(), &likely, &mut indexes);
     let added = indexes.len();
     indexes_of(owner, args.removed_items(), &likely, &mut indexes);
     // SAFETY: .NET gave the function and the data; the indexes live through the call.
-    unsafe { (calls.selection_changed)(data, indexes.as_ptr(), added as i32, (indexes.len() - added) as i32) };
+    unsafe { (calls.selection_changed)(data, indexes.as_ptr(), added as i32, (indexes.len() - added) as i32, control.map_or(-1, |control| control.selected_index())) };
 }
 
 /// The selection of a tree changed: each item has the number of its control among those .NET is told first.

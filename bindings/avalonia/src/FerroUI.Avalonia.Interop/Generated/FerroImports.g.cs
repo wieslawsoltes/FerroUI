@@ -1789,7 +1789,7 @@ public static unsafe partial class FerroImports
 
     /// <summary>Writes an object of .NET to the property .NET has for it, and what it is in FerroUI to the
     /// property of FerroUI beside it, when the object has the value now: .NET is not told, for nobody there
-    /// hears it. UI thread only.</summary>
+    /// hears it. With no <c>value</c> .NET has written the object itself. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_slot_write_both")]
     public static partial int SlotWriteBoth(void* @object, void* property, FerroObjectForm* value, Counterpart* own, [MarshalAs(UnmanagedType.U1)] bool current);
 

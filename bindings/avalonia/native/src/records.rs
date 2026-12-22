@@ -20,8 +20,8 @@ pub struct Record {
     object: Cell<*const FerroObject>,
     /// The weak `GCHandle` of the object of .NET.
     pub(crate) data: Cell<*mut c_void>,
-    /// The properties whose changes must be heard at once, by somebody in FerroUI or in .NET: their lower marks
-    /// (`ferroui_base::language_binding::Marks`). .NET adds to them from any thread.
+    /// The properties whose changes must be heard at once by somebody in FerroUI: their lower marks
+    /// (`ferroui_base::language_binding::Marks`).
     pub(crate) watch: AtomicU64,
     /// What the values .NET wrote since the last look have an effect on.
     pub(crate) dirty: Cell<u32>,
@@ -38,20 +38,28 @@ pub struct Record {
     /// The element left the tree, and may wait for the collector of .NET, which writes this.
     has_left: Cell<bool>,
     /// The number .NET gives the class of its object.
-    class: Cell<u32>,
-    /// Those of `watch` that somebody in .NET listens to: .NET writes them.
-    pub(crate) heard: AtomicU64,
+    class: Cell<u16>,
+    /// The upper marks of those of `heard`.
+    heard_high: AtomicU32,
+    /// The properties somebody in .NET listens to: .NET writes their marks, from any thread.
+    heard: AtomicU64,
 }
 
 const _: () = {
     assert!(size_of::<Record>() == 64 && offset_of!(Record, object) == 0 && offset_of!(Record, data) == 8);
-    assert!(offset_of!(Record, watch) == 16 && offset_of!(Record, dirty) == 24 && offset_of!(Record, hooks) == 28 && offset_of!(Record, watch_high) == 36 && offset_of!(Record, has_left) == 49 && offset_of!(Record, class) == 52 && offset_of!(Record, heard) == 56);
+    assert!(offset_of!(Record, watch) == 16 && offset_of!(Record, dirty) == 24 && offset_of!(Record, hooks) == 28 && offset_of!(Record, watch_high) == 36 && offset_of!(Record, has_left) == 49 && offset_of!(Record, class) == 50 && offset_of!(Record, heard_high) == 52 && offset_of!(Record, heard) == 56);
 };
 
 impl Record {
     #[inline]
     pub(crate) fn class(&self) -> u32 {
-        self.class.get()
+        self.class.get().into()
+    }
+
+    /// Whether somebody in .NET may listen to the property with a number on this object.
+    #[inline]
+    pub(crate) fn is_heard(&self, id: u32) -> bool {
+        Marks { low: self.heard.load(Ordering::Relaxed), high: self.heard_high.load(Ordering::Relaxed) }.have(id)
     }
 
     /// The object, as long as .NET has not released it.
@@ -80,6 +88,7 @@ impl Record {
             is_known: Cell::new(false),
             has_left: Cell::new(false),
             class: Cell::new(0),
+            heard_high: AtomicU32::new(0),
             heard: AtomicU64::new(0),
         }
     }
@@ -167,6 +176,7 @@ pub(crate) fn take_record(object: &FerroObject) {
     record.has_left.set(false);
     record.class.set(0);
     record.heard.store(0, Ordering::Relaxed);
+    record.heard_high.store(0, Ordering::Relaxed);
     RECORDS.with(|records| records.borrow_mut().alive -= 1);
 }
 

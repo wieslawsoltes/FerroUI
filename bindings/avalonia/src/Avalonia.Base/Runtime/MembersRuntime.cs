@@ -1,18 +1,7 @@
 #nullable enable
-using System;
-using System.Collections.Generic;
-using System.Globalization;
-using System.Linq;
 using System.Numerics;
-using System.Threading.Tasks;
-using Avalonia.Controls;
-using Avalonia.Data;
-using Avalonia.Input;
-using Avalonia.Media;
-using Avalonia.Media.Imaging;
 using Avalonia.Reactive;
 using Avalonia.VisualTree;
-using FerroUI.Avalonia.Interop;
 
 namespace Avalonia
 {

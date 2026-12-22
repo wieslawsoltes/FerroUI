@@ -1,6 +1,4 @@
 #nullable enable
-using System;
-
 namespace Avalonia.Controls
 {
     public partial class DrawerClosingEventArgs

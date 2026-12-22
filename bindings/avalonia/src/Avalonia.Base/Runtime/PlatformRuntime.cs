@@ -1,16 +1,5 @@
 #nullable enable
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Runtime.CompilerServices;
-using System.Runtime.InteropServices;
-using System.Text;
-using Avalonia.Input;
 using Avalonia.Input.Platform;
-using Avalonia.Media;
-using Avalonia.Media.Imaging;
-using Avalonia.Threading;
-using FerroUI.Avalonia.Interop;
 
 namespace Avalonia.Platform
 {

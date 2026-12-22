@@ -10,4 +10,8 @@
     <ProjectReference Include="../Avalonia.Controls/Avalonia.Controls.csproj" />
     <ProjectReference Include="../Avalonia.Markup/Avalonia.Markup.csproj" />
   </ItemGroup>
+  <!-- What most sources of the project use. -->
+  <ItemGroup>
+    <Using Include="System;System.Collections.Generic;System.Linq;System.Reflection;System.Runtime.CompilerServices;Avalonia.Controls;Avalonia.Data;Avalonia.Data.Core;Avalonia.Styling" />
+  </ItemGroup>
 </Project>

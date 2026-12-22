@@ -1,8 +1,4 @@
 #nullable enable
-using Avalonia.Data;
-using Avalonia.LogicalTree;
-using Avalonia.VisualTree;
-
 namespace Avalonia.Controls
 {
     public partial class GridSplitter

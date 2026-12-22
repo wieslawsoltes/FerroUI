@@ -130,8 +130,14 @@ fn starts_transitions(object: &FerroObject) -> bool {
 /// hear the change, or may. What the object itself hears is not part of the answer
 /// ([`watched_by`]), and neither is whether FerroUI refuses some values ([`is_validated`]).
 pub fn effects_on<T: StyledValue>(object: &FerroObject, property: &'static StyledProperty<T>, is_own: fn(&TypeInfo) -> bool) -> Option<u8> {
-    let plain: &'static FerroProperty = property.as_property();
-    if plain.is_direct() || plain.inherits() || plain.notifying().is_some() || property.has_any_coercion() {
+    if property.has_any_coercion() {
+        return None;
+    }
+    effects_of(object, property.as_property(), is_own)
+}
+
+fn effects_of(object: &FerroObject, plain: &'static FerroProperty, is_own: fn(&TypeInfo) -> bool) -> Option<u8> {
+    if plain.is_direct() || plain.inherits() || plain.notifying().is_some() {
         return None;
     }
     let class = object.get_type();
@@ -165,6 +171,31 @@ pub fn notify_data_context(object: &FerroObject, property: &'static FerroPropert
 /// Whether the update of the data context of an element that is running is the one of `property`.
 pub fn is_updating_data_context(element: &crate::StyledElement, property: &'static FerroProperty) -> bool {
     element.is_updating_data_context(property)
+}
+
+/// A property with the members of an enumeration that are numbered from zero in order, which the store keeps as numbers of 64 bits.
+#[derive(Clone, Copy, Debug)]
+pub struct MemberSlot {
+    /// What a change has an effect on ([`effects_on`]).
+    pub effects: u8,
+    /// The meta word of a slot with a member.
+    pub meta: u16,
+    /// How many members there are: a binding writes no other number.
+    pub count: u16,
+}
+
+/// [`effects_on`] for a property with the members of an enumeration, whatever type they have. `None` also where the numbers are others, or
+/// the property refuses some members.
+pub fn member_slot(object: &FerroObject, property: &'static FerroProperty, is_own: fn(&TypeInfo) -> bool) -> Option<MemberSlot> {
+    let members = property.members()?;
+    let count = members.count_in_order()?;
+    if property.is_direct() || property.styled_codec().is_coerced() || property.validates_values() {
+        return None;
+    }
+    // Only what the store keeps as a number.
+    property.styled_codec().enum_storage(members.member(0)?)?;
+    let meta = crate::property_store::word_meta::<crate::EnumValue>(property)?;
+    Some(MemberSlot { effects: effects_of(object, property, is_own)?, meta, count })
 }
 
 /// Whether a property refuses some values: a binding writes only what it has checked in the same way.

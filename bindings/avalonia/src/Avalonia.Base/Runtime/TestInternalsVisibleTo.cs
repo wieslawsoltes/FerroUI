@@ -1,5 +1,3 @@
-using System.Runtime.CompilerServices;
-
 [assembly: InternalsVisibleTo("FerroUI.Avalonia.UpstreamTests.Harness, PublicKey=" + global::FerroUI.Avalonia.Interop.FerroPublicKeys.Avalonia)]
 [assembly: InternalsVisibleTo("Avalonia.Base.UnitTests, PublicKey=" + global::FerroUI.Avalonia.Interop.FerroPublicKeys.Avalonia)]
 [assembly: InternalsVisibleTo("FerroUI.Avalonia.Controls.UpstreamTests, PublicKey=" + global::FerroUI.Avalonia.Interop.FerroPublicKeys.Avalonia)]

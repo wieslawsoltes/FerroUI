@@ -1,13 +1,6 @@
 #nullable enable
-using System;
-using System.Collections.Specialized;
-using System.Collections.Generic;
 using System.Globalization;
-using Avalonia.Data;
 using Avalonia.Data.Converters;
-using Avalonia.Input;
-using Avalonia.Media;
-using FerroUI.Avalonia.Interop;
 
 namespace Avalonia.Controls
 {
@@ -116,7 +109,6 @@ namespace Avalonia.Controls.Shapes
 
 namespace Avalonia.Controls.Primitives
 {
-    [global::FerroUI.Avalonia.Interop.FerroHears("IsChecked")]
     public partial class ToggleButton
     {
         static ToggleButton() => IsCheckedChangedEvent.KeepManaged();

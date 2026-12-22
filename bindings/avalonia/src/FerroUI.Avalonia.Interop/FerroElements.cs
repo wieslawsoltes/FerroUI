@@ -1,7 +1,3 @@
-using System;
-using System.Runtime.InteropServices;
-using System.Threading;
-
 namespace FerroUI.Avalonia.Interop;
 
 /// <summary>The objects of .NET FerroUI has an object for. After a collection there is one look over them, and none has a finalizer: the runtime takes

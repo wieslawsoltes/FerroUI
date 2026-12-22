@@ -1,8 +1,5 @@
 #nullable enable
 // Events FerroUI raises whose members .NET calls, and the classes of their arguments.
-using System.Runtime.CompilerServices;
-using Avalonia.Interactivity;
-using FerroUI.Avalonia.Interop;
 
 namespace Avalonia.Controls
 {

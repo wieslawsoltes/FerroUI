@@ -1,13 +1,5 @@
 #nullable enable
-using System;
-using System.Collections.Generic;
-using Avalonia.Controls;
-using Avalonia.Input;
 using Avalonia.Input.GestureRecognizers;
-using Avalonia.Layout;
-using Avalonia.LogicalTree;
-using Avalonia.Media;
-using Avalonia.Styling;
 
 namespace Avalonia
 {
