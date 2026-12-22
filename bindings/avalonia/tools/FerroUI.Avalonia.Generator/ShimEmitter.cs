@@ -1224,6 +1224,7 @@ internal sealed partial class ShimEmitter
         if (IsBound(owner) && (gVis ? Binder!.Getter(owner, p) : "") is { } read && (sVis ? Binder!.Setter(owner, p) : "") is { } write)
         {
             foreach (var kept in Binder!.KeptMembers(owner, p, ref read)) sb.AppendLine(indent + kept);
+            if (sVis && IsTold(owner) && write.StartsWith("{ ", StringComparison.Ordinal)) write = $"{{ if (global::System.Collections.Generic.EqualityComparer<{propType}>.Default.Equals({Esc(p.Name)}, value)) return; {write[2..^2]} {Tells(owner, Esc(p.Name))} }}";
             sb.AppendLine($"{indent}{header} {{ {(gVis ? $"{AccessorPrefix(getter!, propVis)}get {read} " : "")}{(sVis ? $"{AccessorPrefix(setter!, propVis)}{(isInitOnly ? "init" : "set")} {write} " : "")}}}");
             return;
         }

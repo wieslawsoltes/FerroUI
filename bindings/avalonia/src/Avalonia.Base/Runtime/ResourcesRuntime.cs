@@ -22,7 +22,7 @@ namespace Avalonia.Controls
         }
 
         /// <summary>The variant an element has, which is a question like that for a resource.</summary>
-        internal static ThemeVariant VariantOf(StyledElement element)
+        internal static ThemeVariant VariantOf(AvaloniaObject element)
             => ThemeVariant.Of(Answered(element.NativeAddress, 1UL << 62) is not 0 and var known ? (int)known - 1 : FerroImports.VariantOf((void*)element.NativeAddress)) ?? ThemeVariant.Default;
 
         /// <summary>The number of a key, by which FerroUI knows it until another key comes to its place: for the next call, that is, so it is the last argument

@@ -33,6 +33,22 @@ unsafe fn hear<T: ObjectType>(
     })
 }
 
+/// Makes the styles of an application of .NET, which come after those of a theme FerroUI is configured with. Once for each application. UI thread only.
+///
+/// # Safety
+/// `out` can be written.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_application_styles(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        // SAFETY: the caller's.
+        let out = unsafe { shim::out(out) }?;
+        let own = shim::object::<Application>(object)?;
+        let application = crate::managed_resources::application_of((*own).upcast()).unwrap_or_else(|| own.clone());
+        out.set(shim::handle(&crate::managed_resources::make_styles((*own).upcast(), &application))?);
+        Ok(())
+    })
+}
+
 /// Takes the deferral of a refresh once more: the refresh is over when each who took it is done. UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_refresh_completion_deferral_get(this: FerroHandle) -> FerroStatus {

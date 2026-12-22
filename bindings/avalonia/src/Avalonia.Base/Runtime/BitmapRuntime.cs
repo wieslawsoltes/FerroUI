@@ -96,6 +96,7 @@ namespace Avalonia.Media.Imaging
     public unsafe partial class WriteableBitmap
     {
         private WriteableBitmap(Func<ulong> make) : base(make) { }
+        internal static WriteableBitmap? Of(ulong bitmap) => bitmap == 0 ? null : new(() => bitmap);
         public WriteableBitmap(PixelSize size, Vector dpi, PixelFormat? format = null, AlphaFormat? alphaFormat = null) : base(Pixels(format, alphaFormat, 0, size, dpi, 0, writeable: true)) { }
         public WriteableBitmap(PixelFormat format, AlphaFormat alphaFormat, nint data, PixelSize size, Vector dpi, int stride) : base(Pixels(format, alphaFormat, data, size, dpi, stride, writeable: true)) { }
 

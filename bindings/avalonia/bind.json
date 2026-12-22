@@ -159,6 +159,7 @@
     "Avalonia.Controls.SixteenColorPalette",
     "Avalonia.Controls.Primitives.ColorHelper",
     "Avalonia.Input.Platform.KeyGestureFormatInfo",
+    "Avalonia.Headless.AvaloniaHeadlessPlatform",
     "Avalonia.Headless.AvaloniaHeadlessPlatformOptions",
     "Avalonia.DesignerSupport.Remote.HtmlTransport.SimpleWebSocketHttpServer",
     "Avalonia.DesignerSupport.Remote.HtmlTransport.SimpleWebSocketHttpRequest",
@@ -172,6 +173,7 @@
     "Avalonia.Media.FontFamily",
     "Avalonia.Media.Fonts.FamilyNameCollection",
     "Avalonia.Media.Fonts.FontFamilyKey",
+    "Avalonia.Rendering.RendererDiagnostics",
     "Avalonia.Styling.Selector",
     "Avalonia.Styling.Selectors",
     "Avalonia.Media.FormattedText",
@@ -328,6 +330,7 @@
     "Avalonia.Platform.Storage.IStorageItem": "global::Avalonia.Platform.Storage.FerroFiles.Of({0})",
     "Avalonia.Platform.Storage.IStorageFile": "(global::Avalonia.Platform.Storage.IStorageFile)global::Avalonia.Platform.Storage.FerroFiles.Of({0})",
     "Avalonia.Platform.Storage.IStorageFolder": "(global::Avalonia.Platform.Storage.IStorageFolder)global::Avalonia.Platform.Storage.FerroFiles.Of({0})",
+    "Avalonia.Media.Imaging.WriteableBitmap": "global::Avalonia.Media.Imaging.WriteableBitmap.Of({0})",
     "System.Uri": "FerroBound.AddressOf({0})",
     "Avalonia.Automation.Peers.AutomationPeer": "global::Avalonia.Automation.Peers.AutomationPeer.Take({0})!",
     "Avalonia.Media.Typeface": "global::Avalonia.Media.FontManager.TypefaceOf({0})",
@@ -566,7 +569,9 @@
   ],
   "kept": {
     "Avalonia.Input.InputElement.GestureRecognizers": "Extra.GestureRecognizers",
+    "Avalonia.Application.Styles": "_styles",
     "Avalonia.Controls.TopLevel.FocusManager": "field",
+    "Avalonia.Controls.TopLevel.RendererDiagnostics": "field",
     "Avalonia.StyledElement.Name": "field",
     "Avalonia.StyledElement.Styles": "Extra.Styles",
     "Avalonia.Styling.ControlTheme.BasedOn": "field",
@@ -594,23 +599,35 @@
   ],
   "windowing": {
     "Avalonia.Browser": {
-      "Avalonia.Browser.BrowserAppBuilder.UseBrowser": "Browser"
+      "Avalonia.Browser.BrowserAppBuilder.UseBrowser": "windowing Browser"
     },
     "Avalonia.Desktop": {
-      "Avalonia.AppBuilderDesktopExtensions.UsePlatformDetect": "Auto:PlatformDetect"
+      "Avalonia.AppBuilderDesktopExtensions.UsePlatformDetect": "windowing Auto FerroUI.PlatformDetect"
+    },
+    "Avalonia.Fonts.Inter": {
+      "Avalonia.AppBuilderExtension.WithInterFont": "fonts Inter"
+    },
+    "Avalonia.HarfBuzz": {
+      "Avalonia.HarfBuzzApplicationExtensions.UseHarfBuzz": "text HarfBuzz HarfBuzz"
+    },
+    "Avalonia.Headless": {
+      "Avalonia.Headless.AvaloniaHeadlessPlatformExtensions.UseHeadless": "windowing Headless Headless AvaloniaHeadlessPlatformOptions:opts UseHeadlessDrawing:HeadlessStub:VelloCpu"
     },
     "Avalonia.Native": {
-      "Avalonia.AvaloniaNativePlatformExtensions.UseAvaloniaNative": "MacOSNative"
+      "Avalonia.AvaloniaNativePlatformExtensions.UseAvaloniaNative": "windowing MacOSNative"
+    },
+    "Avalonia.Skia": {
+      "Avalonia.SkiaApplicationExtensions.UseSkia": "renderer Skia Skia"
     },
     "Avalonia.Wayland": {
-      "Avalonia.AvaloniaWaylandPlatformExtensions.UseWayland": "Wayland",
-      "Avalonia.AvaloniaWaylandPlatformExtensions.UseWaylandWithFallback": "Wayland"
+      "Avalonia.AvaloniaWaylandPlatformExtensions.UseWayland": "windowing Wayland",
+      "Avalonia.AvaloniaWaylandPlatformExtensions.UseWaylandWithFallback": "windowing Wayland"
     },
     "Avalonia.Win32": {
-      "Avalonia.Win32ApplicationExtensions.UseWin32": "Win32"
+      "Avalonia.Win32ApplicationExtensions.UseWin32": "windowing Win32"
     },
     "Avalonia.X11": {
-      "Avalonia.AvaloniaX11PlatformExtensions.UseX11": "X11"
+      "Avalonia.AvaloniaX11PlatformExtensions.UseX11": "windowing X11"
     }
   },
   "tests": [

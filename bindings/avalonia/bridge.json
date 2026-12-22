@@ -2437,7 +2437,6 @@
       "FerroDrawRecord"
     ],
     "bindings/avalonia/native/src/backend.rs": [
-      "FerroAvaloniaFramebuffer",
       "ferro_avalonia_theme_type"
     ],
     "src/FerroUI.CApi/signals.rs": [
@@ -2477,8 +2476,6 @@
     "animation_run": "operation",
     "animation_set": "operation",
     "animation_setter": "operation",
-    "application": "",
-    "application_variant": "",
     "canvas_render": "",
     "classes_set": "",
     "clear_container": "numbers",
@@ -2753,6 +2750,7 @@
         "members": [
           "Resources",
           "TryGetResource(key,theme,value)",
+          "ActualThemeVariant",
           "ResourcesChanged",
           "ActualThemeVariantChanged"
         ]
@@ -3192,7 +3190,7 @@
         "bindings/avalonia/native/src/backend.rs"
       ],
       "prefix": "FERRO_WINDOWING_",
-      "backend": "SetWindowing",
+      "backend": "UseFerroWindowing",
       "offers": {
         "in": "FerroWindowings",
         "kind": "windowing",
@@ -3210,7 +3208,7 @@
         "bindings/avalonia/native/src/backend.rs"
       ],
       "prefix": "FERRO_RENDERER_",
-      "backend": "SetRenderer",
+      "backend": "UseFerroRenderer",
       "offers": {
         "in": "FerroRenderers",
         "kind": "renderer",
@@ -3494,18 +3492,6 @@
       "window_show"
     ],
     [
-      "HeadlessMouse",
-      "headless_mouse"
-    ],
-    [
-      "HeadlessWheel",
-      "headless_wheel"
-    ],
-    [
-      "HeadlessTouch",
-      "headless_touch"
-    ],
-    [
       "CallInputMember",
       "input_base"
     ],
@@ -3574,14 +3560,6 @@
       "BaseArrange",
       "base_arrange",
       "pair"
-    ],
-    [
-      "HeadlessKey",
-      "headless_key"
-    ],
-    [
-      "HeadlessText",
-      "headless_text_input"
     ],
     [
       "Focus",
@@ -3726,11 +3704,6 @@
           "plain"
         ],
         [
-          "Tick",
-          "headless_tick",
-          "reads"
-        ],
-        [
           "InitBackend",
           "init_backend",
           "plain"
@@ -3740,13 +3713,6 @@
           "set_theme",
           "ignore",
           "plain"
-        ],
-        [
-          "Capture",
-          "window_render_capture",
-          "value",
-          "ignore",
-          "reads"
         ],
         [
           "BatchCreate",

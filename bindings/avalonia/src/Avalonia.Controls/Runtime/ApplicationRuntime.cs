@@ -1,33 +1,24 @@
 #nullable enable
 using Avalonia.Controls;
-using Avalonia.Styling;
 
 namespace Avalonia
 {
-    public unsafe partial class Application
-    {
-        public Application()
-        {
-            FerroCalls.Application((void*)NativeAddress);
-            Name = "Avalonia Application";
-        }
-
-        /// <summary>The styles of the application, which FerroUI has after those of its theme.</summary>
-        public Styles Styles => _styles ??= FerroObjects.Take<Styles>(FerroImports.ApplicationStyles((void*)NativeAddress), static () => new Styles())!;
-
-        public ThemeVariant ActualThemeVariant => ThemeVariant.Of(FerroImports.VariantOf((void*)NativeAddress)) ?? ThemeVariant.Of(FerroCalls.ApplicationVariant((void*)NativeAddress)) ?? ThemeVariant.Light;
-        public Platform.IPlatformSettings PlatformSettings => Platform.DefaultPlatformSettings.Current;
-    }
-
     internal static class FerroPlatform
     {
         /// <summary>FerroUI as the platform of an application, with its own drawing and text where the application names none.</summary>
-        public static AppBuilder UseFerroWindowing(this AppBuilder builder, FerroWindowingBackend windowing, string name)
+        public static AppBuilder UseFerroWindowing(this AppBuilder builder, FerroWindowingBackend windowing, string name, FerroOwned? headless = null, FerroRenderingBackend? renderer = null)
         {
-            FerroBackendHost.ConfiguredWindowing = windowing;
+            (FerroBackendHost.ConfiguredWindowing, FerroBackendHost.HeadlessOptions, FerroBackendHost.ConfiguredRenderer) = (windowing, headless ?? FerroBackendHost.HeadlessOptions, renderer ?? FerroBackendHost.ConfiguredRenderer);
             if (builder.RenderingSubsystemInitializer is null) builder.UseRenderingSubsystem(static () => { }, "FerroUI.AutoRenderer");
             if (builder.TextShapingSubsystemInitializer is null) builder.UseTextShapingSubsystem(static () => { }, "HarfBuzz");
             return builder.UseStandardRuntimePlatformSubsystem().UseWindowingSubsystem(() => Start(windowing), name);
+        }
+
+        /// <summary>A renderer of FerroUI, which draws from the start of the application on.</summary>
+        public static AppBuilder UseFerroRenderer(this AppBuilder builder, FerroRenderingBackend renderer, string name)
+        {
+            FerroBackendHost.ConfiguredRenderer = renderer;
+            return builder.UseRenderingSubsystem(() => FerroBackendHost.Initialize(renderer: renderer), name);
         }
 
         private static void Start(FerroWindowingBackend windowing)
@@ -39,4 +30,3 @@ namespace Avalonia
         }
     }
 }
-

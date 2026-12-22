@@ -1,19 +1,16 @@
 //! Multi-backend windowing & rendering router, desktop event loop, animation-frame
-//! scheduling, custom font loading, direct native brush/transform/layout/bitmap/inline
-//! setters, zero-copy headless framebuffer capture, and input simulation for
-//! `FerroUI.Avalonia`.
+//! scheduling, custom font loading, and direct native brush/transform/layout/bitmap/inline
+//! setters for `FerroUI.Avalonia`.
 
 use crate::managed::not_supported;
 use crate::offered::{Renderer, Theme, Wanted, FONTS, RENDERERS, THEMES, WINDOWING};
-#[cfg(not(feature = "headless"))]
-use crate::managed::NO_HEADLESS;
 use ferroui_base::layout::Layoutable;
 use ferroui_base::media::immutable::ImmutableSolidColorBrush;
 use ferroui_base::media::IBrush;
-use ferroui_base::platform::PixelFormat;
 use ferroui_base::styling::{IStyle, Styles};
+#[cfg(feature = "headless")]
 use ferroui_base::threading::Dispatcher;
-use ferroui_base::{Rect, Ref, Size, TypeInfo, Visual};
+use ferroui_base::{Rect, Size, TypeInfo, Visual};
 use ferroui_capi::{
     call, ferro_init, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_INVALID_STATE,
     FERRO_NULL_POINTER, FERRO_OK, FERRO_TYPE_MISMATCH,
@@ -24,9 +21,8 @@ use ferroui_controls::{
 };
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
-use std::ffi::c_char;
 use std::rc::Rc;
-use std::sync::atomic::{AtomicBool, AtomicI32, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicI32, Ordering};
 
 // Windowing backend identifiers
 pub const FERRO_WINDOWING_AUTO: i32 = 0;
@@ -98,7 +94,6 @@ pub const FERRO_CAP_BROWSER: u64 = 1 << 28;
 static ACTIVE_WINDOWING: AtomicI32 = AtomicI32::new(FERRO_WINDOWING_AUTO);
 static ACTIVE_RENDERER: AtomicI32 = AtomicI32::new(FERRO_RENDERER_AUTO);
 static ACTIVE_THEME: AtomicI32 = AtomicI32::new(FERRO_THEME_NONE);
-static FRAME_GEN: AtomicU64 = AtomicU64::new(0);
 static RUNNING: AtomicBool = AtomicBool::new(false);
 
 /// Whether a thread is the UI thread and has its platform (any thread).
@@ -109,41 +104,9 @@ pub(crate) fn is_running() -> bool {
 /// Animation-frame callback signature invoked by FerroUI's native compositor tick.
 pub type FerroAnimFrameFn = Option<unsafe extern "C" fn(token: i64, ticks: i64)>;
 
-/// Zero-copy shared-memory framebuffer descriptor returned to .NET 11.
-/// `data` points to `len` pixel bytes (`format`: `1 = BGRA8888`, `2 = RGBA8888`)
-/// owned by the library and remains valid until the next capture call on the UI thread.
-#[repr(C)]
-pub struct FerroAvaloniaFramebuffer {
-    pub width: u32,
-    pub height: u32,
-    pub stride: u32,
-    pub format: u32,
-    pub generation: u64,
-    pub data: *const u8,
-    pub len: usize,
-    pub non_blank_pixels: u64,
-    pub checksum: u64,
-}
-
 ferroui_base::ferro_thread_local! {
     static INITIALIZED: Cell<bool> = const { Cell::new(false) };
-    static LAST_PIXELS: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };
     static BRUSH_CACHE: RefCell<HashMap<u32, Rc<dyn IBrush>>> = RefCell::new(HashMap::new());
-}
-
-#[inline]
-unsafe fn slice_from_c_str<'a>(ptr: *const c_char, length: i64) -> Option<&'a str> {
-    if ptr.is_null() {
-        return None;
-    }
-    let bytes = if length < 0 {
-        unsafe { std::ffi::CStr::from_ptr(ptr) }.to_bytes()
-    } else if length > i32::MAX as i64 {
-        return None;
-    } else {
-        unsafe { std::slice::from_raw_parts(ptr.cast::<u8>(), length as usize) }
-    };
-    std::str::from_utf8(bytes).ok()
 }
 
 #[inline]
@@ -578,7 +541,8 @@ pub extern "C" fn ferro_avalonia_invalidate(handle: FerroHandle, kind: i32) -> F
 }
 
 /// Runs the jobs that wait, for the caller of an exported function: what they refuse is told to it.
-fn run_jobs() {
+#[cfg(feature = "headless")]
+pub(crate) fn run_jobs() {
     ferroui_base::refusal::for_caller(None, || Dispatcher::ui_thread().run_jobs(None));
 }
 
@@ -685,342 +649,6 @@ pub unsafe extern "C" fn ferro_avalonia_element_bounds(
         *h = b.height;
     }
     FERRO_OK
-}
-
-fn fnv1a_and_non_blank(bytes: &[u8], width: usize, height: usize, stride: usize) -> (u64, u64) {
-    let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
-    let mut non_blank: u64 = 0;
-    let row_bytes = width.saturating_mul(4);
-    for row in 0..height {
-        let start = row.saturating_mul(stride);
-        let end = start.saturating_add(row_bytes);
-        if end > bytes.len() {
-            break;
-        }
-        for chunk in bytes[start..end].as_chunks::<4>().0 {
-            let px = u32::from_le_bytes(*chunk);
-            if px != 0 {
-                non_blank += 1;
-            }
-            hash ^= u64::from(px);
-            hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
-        }
-    }
-    (non_blank, hash)
-}
-
-unsafe fn render_capture_impl(
-    window: FerroHandle,
-    out: *mut FerroAvaloniaFramebuffer,
-    compute_stats: bool,
-) -> FerroStatus {
-    if out.is_null() {
-        return FERRO_NULL_POINTER;
-    }
-    #[cfg(not(feature = "headless"))]
-    {
-        let _ = (window, compute_stats);
-        return not_supported(NO_HEADLESS);
-    }
-    #[cfg(feature = "headless")]
-    {
-        use ferroui_base::platform::ILockedFramebuffer;
-        use ferroui_headless::HeadlessWindowExtensions;
-
-        let Some(obj) = object_of(window) else {
-            return FERRO_BAD_HANDLE;
-        };
-        let Some(top) = obj.cast::<TopLevel>() else {
-            return FERRO_TYPE_MISMATCH;
-        };
-        crate::managed_media::guarded(ferroui_capi::FERRO_ERROR, || {
-            run_jobs();
-            let Some(bitmap) = top.capture_rendered_frame() else {
-                return FERRO_INVALID_STATE;
-            };
-            let locked = bitmap.lock();
-            struct LockedGuard(Rc<dyn ILockedFramebuffer>);
-            impl Drop for LockedGuard {
-                fn drop(&mut self) {
-                    self.0.dispose();
-                }
-            }
-            let locked_guard = LockedGuard(locked);
-            let size = locked_guard.0.size();
-            let stride = locked_guard.0.row_bytes().max(0) as u32;
-            let width = size.width.max(0) as u32;
-            let height = size.height.max(0) as u32;
-            let format: u32 = if locked_guard.0.format() == PixelFormat::RGBA8888 {
-                2 // RGBA8888
-            } else {
-                1 // BGRA8888
-            };
-            let total = (stride as usize).saturating_mul(height as usize);
-            let mut non_blank = 0u64;
-            let mut checksum = 0u64;
-            let mut ptr: *const u8 = std::ptr::null();
-
-            LAST_PIXELS.with(|cell| {
-                let mut dst = cell.borrow_mut();
-                dst.resize(total, 0);
-                locked_guard.0.with_data(&mut |src| {
-                    let n = src.len().min(dst.len());
-                    dst[..n].copy_from_slice(&src[..n]);
-                });
-                if compute_stats {
-                    let (nb, cs) = fnv1a_and_non_blank(&dst, width as usize, height as usize, stride as usize);
-                    non_blank = nb;
-                    checksum = cs;
-                }
-                ptr = dst.as_ptr();
-            });
-            drop(locked_guard);
-
-            let gen = FRAME_GEN.fetch_add(1, Ordering::Relaxed) + 1;
-            unsafe {
-                *out = FerroAvaloniaFramebuffer {
-                    width,
-                    height,
-                    stride,
-                    format,
-                    generation: gen,
-                    data: ptr,
-                    len: total,
-                    non_blank_pixels: non_blank,
-                    checksum,
-                };
-            }
-            FERRO_OK
-        })
-    }
-}
-
-/// Renders a headless window using FerroUI's active rendering backend, populates `out`
-/// with a direct pointer to the captured pixel buffer (`format`: `1=BGRA8888`, `2=RGBA8888`),
-/// and computes non-blank + checksum stats. UI thread only.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_window_render_capture(
-    window: FerroHandle,
-    out: *mut FerroAvaloniaFramebuffer,
-) -> FerroStatus {
-    unsafe { render_capture_impl(window, out, true) }
-}
-
-/// Fast headless render capture skipping per-pixel FNV-1a checksum scan (benchmark hot path).
-/// UI thread only.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_window_render_fast(
-    window: FerroHandle,
-    out: *mut FerroAvaloniaFramebuffer,
-) -> FerroStatus {
-    unsafe { render_capture_impl(window, out, false) }
-}
-
-#[cfg(feature = "headless")]
-fn headless_top_level(window: FerroHandle) -> Result<Ref<TopLevel>, FerroStatus> {
-    object_of(window).ok_or(FERRO_BAD_HANDLE)?.cast::<TopLevel>().ok_or(FERRO_TYPE_MISMATCH)
-}
-
-/// Turns the wheel over a headless window. UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_headless_wheel(window: FerroHandle, x: f64, y: f64, dx: f64, dy: f64, modifiers: u32) -> FerroStatus {
-    #[cfg(not(feature = "headless"))]
-    {
-        let _ = (window, x, y, dx, dy, modifiers);
-        not_supported(NO_HEADLESS)
-    }
-    #[cfg(feature = "headless")]
-    {
-        use ferroui_base::{input::RawInputModifiers, Point, Vector};
-        use ferroui_headless::HeadlessWindowExtensions;
-        let top = match headless_top_level(window) {
-            Ok(top) => top,
-            Err(status) => return status,
-        };
-        let modifiers = RawInputModifiers::from_bits_truncate(modifiers as i32);
-        ferroui_capi::call(|| top.mouse_wheel(Point::new(x, y), Vector::new(dx, dy), modifiers))
-    }
-}
-
-/// A touch of a headless window: `action` 1 begins the contact with this number, 2 moves it, 3 ends it, 4
-/// cancels it. UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_headless_touch(window: FerroHandle, action: i32, contact: i32, x: f64, y: f64, modifiers: u32) -> FerroStatus {
-    #[cfg(not(feature = "headless"))]
-    {
-        let _ = (window, action, contact, x, y, modifiers);
-        not_supported(NO_HEADLESS)
-    }
-    #[cfg(feature = "headless")]
-    {
-        use ferroui_base::{input::RawInputModifiers, Point};
-        use ferroui_headless::{HeadlessWindowExtensions, IHeadlessTouchPointer};
-        use std::{cell::RefCell, collections::HashMap, rc::Rc};
-        ferroui_base::ferro_thread_local! {
-            static CONTACTS: RefCell<HashMap<i32, Rc<dyn IHeadlessTouchPointer>>> = RefCell::new(HashMap::new());
-        }
-        let top = match headless_top_level(window) {
-            Ok(top) => top,
-            Err(status) => return status,
-        };
-        let modifiers = RawInputModifiers::from_bits_truncate(modifiers as i32);
-        let point = Point::new(x, y);
-        let known = CONTACTS.with(|all| if action == 2 { all.borrow().get(&contact).cloned() } else { all.borrow_mut().remove(&contact) });
-        ferroui_capi::call(|| match (action, known) {
-            (1, _) => {
-                let pointer = top.touch_begin(point, modifiers);
-                CONTACTS.with(|all| all.borrow_mut().insert(contact, pointer));
-            }
-            (2, Some(pointer)) => top.touch_move(&*pointer, point, modifiers),
-            (3, Some(pointer)) => top.touch_end(&*pointer, point, modifiers),
-            (_, Some(pointer)) => pointer.dispose(),
-            (_, None) => {}
-        })
-    }
-}
-
-/// Presses or releases a key in a headless window; `key` 0 with a `physical_key`: the one a keyboard of the
-/// United States has there. UI thread only.
-///
-/// # Safety
-/// `symbol` is null or has `length` bytes of UTF-8.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_headless_key(
-    window: FerroHandle,
-    down: bool,
-    key: i32,
-    physical_key: i32,
-    modifiers: u32,
-    symbol: *const c_char,
-    length: i64,
-) -> FerroStatus {
-    #[cfg(not(feature = "headless"))]
-    {
-        let _ = (window, down, key, physical_key, modifiers, symbol, length);
-        not_supported(NO_HEADLESS)
-    }
-    #[cfg(feature = "headless")]
-    {
-        use ferroui_base::input::{Key, PhysicalKey, RawInputModifiers};
-        use ferroui_headless::HeadlessWindowExtensions;
-        let top = match headless_top_level(window) {
-            Ok(top) => top,
-            Err(status) => return status,
-        };
-        let (Some(key), Some(physical)) = (Key::from_value(key), PhysicalKey::from_value(physical_key)) else {
-            return FERRO_INVALID_ARGUMENT;
-        };
-        let modifiers = RawInputModifiers::from_bits_truncate(modifiers as i32);
-        let symbol = if symbol.is_null() {
-            None
-        } else {
-            // SAFETY: the caller's.
-            let bytes = unsafe { std::slice::from_raw_parts(symbol.cast::<u8>(), usize::try_from(length).unwrap_or(0)) };
-            Some(String::from_utf8_lossy(bytes))
-        };
-        ferroui_capi::call(|| match (key == Key::None, down) {
-            (true, true) => top.key_press_qwerty(physical, modifiers),
-            (true, false) => top.key_release_qwerty(physical, modifiers),
-            (false, true) => top.key_press(key, modifiers, physical, symbol.as_deref()),
-            (false, false) => top.key_release(key, modifiers, physical, symbol.as_deref()),
-        })
-    }
-}
-
-/// Injects a headless mouse press (`kind=1`), move (`kind=2`), or release (`kind=3`)
-/// on a `Window`/`TopLevel` handle. UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_headless_mouse(
-    window: FerroHandle,
-    kind: i32,
-    x: f64,
-    y: f64,
-    button: i32,
-    modifiers: u32,
-) -> FerroStatus {
-    #[cfg(not(feature = "headless"))]
-    {
-        let _ = (window, kind, x, y, button, modifiers);
-        return not_supported(NO_HEADLESS);
-    }
-    #[cfg(feature = "headless")]
-    {
-        use ferroui_base::input::{MouseButton, RawInputModifiers};
-        use ferroui_base::Point;
-        use ferroui_headless::HeadlessWindowExtensions;
-
-        if !x.is_finite() || !y.is_finite() {
-            return FERRO_INVALID_ARGUMENT;
-        }
-        let Some(obj) = object_of(window) else {
-            return FERRO_BAD_HANDLE;
-        };
-        let Some(top) = obj.cast::<TopLevel>() else {
-            return FERRO_TYPE_MISMATCH;
-        };
-        let pt = Point::new(x, y);
-        let btn = match button {
-            0 => MouseButton::None,
-            1 => MouseButton::Left,
-            2 => MouseButton::Right,
-            3 => MouseButton::Middle,
-            4 => MouseButton::XButton1,
-            5 => MouseButton::XButton2,
-            _ => MouseButton::None,
-        };
-        let mods = RawInputModifiers::from_bits_truncate(modifiers as i32);
-        match kind {
-            1 => top.mouse_down(pt, btn, mods),
-            2 => top.mouse_move(pt, mods),
-            3 => top.mouse_up(pt, btn, mods),
-            _ => return FERRO_INVALID_ARGUMENT,
-        }
-        FERRO_OK
-    }
-}
-
-/// Injects headless UTF-8 text input into a `Window`/`TopLevel` handle. UI thread only.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_headless_text_input(
-    window: FerroHandle,
-    text: *const c_char,
-    length: i64,
-) -> FerroStatus {
-    if text.is_null() {
-        return FERRO_NULL_POINTER;
-    }
-    #[cfg(not(feature = "headless"))]
-    {
-        let _ = (window, length);
-        return not_supported(NO_HEADLESS);
-    }
-    #[cfg(feature = "headless")]
-    {
-        use ferroui_headless::HeadlessWindowExtensions;
-
-        let Some(obj) = object_of(window) else {
-            return FERRO_BAD_HANDLE;
-        };
-        let Some(top) = obj.cast::<TopLevel>() else {
-            return FERRO_TYPE_MISMATCH;
-        };
-        let Some(s) = (unsafe { slice_from_c_str(text, length) }) else {
-            return FERRO_INVALID_ARGUMENT;
-        };
-        top.key_text_input(s);
-        FERRO_OK
-    }
-}
-
-/// Forces `count` headless render timer ticks and runs UI dispatcher jobs. UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_headless_tick(count: i32) -> FerroStatus {
-    #[cfg(feature = "headless")]
-    {
-        ferroui_headless::FerroHeadlessPlatform::force_render_timer_tick(count.max(1));
-    }
-    let _ = count;
-    crate::managed::status_of(run_jobs)
 }
 
 #[cfg(all(test, feature = "themes-simple"))]

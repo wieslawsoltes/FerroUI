@@ -26,7 +26,7 @@ namespace Avalonia.Media
             return handle == 0 ? default : new Typeface(new FontFamily(FerroImports.TypefaceTake(handle, look)), (FontStyle)look[0], (FontWeight)look[1], (FontStretch)look[2]);
         }
 
-        public IFontCollection SystemFonts => _systemFonts ??= new FontsOfSystem(FerroImports.SystemFonts());
+        public IFontCollection SystemFonts => _systemFonts ??= new SystemFontCollection(FerroImports.SystemFonts());
 
         public void AddFontCollection(IFontCollection fontCollection)
         {
@@ -120,7 +120,7 @@ namespace Avalonia.Media.Fonts
         public IEnumerator<FontFamily> GetEnumerator() { for (int i = 0; i < Count; i++) yield return this[i]; }
     }
 
-    internal sealed class FontsOfSystem(ulong collection) : FontCollectionBase(collection)
+    internal sealed class SystemFontCollection(ulong collection) : FontCollectionBase(collection)
     {
         public override Uri Key { get; } = new("fonts:SystemFonts");
     }

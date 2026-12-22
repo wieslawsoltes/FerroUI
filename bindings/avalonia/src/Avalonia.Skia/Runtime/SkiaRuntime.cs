@@ -10,22 +10,6 @@ using SkiaSharp;
 
 [assembly: System.Runtime.InteropServices.TypeMap<FerroClassMap>("Avalonia.Skia.ISkiaSharpApiLeaseFeature", typeof(SkiaLeaseClass), typeof(ISkiaSharpApiLeaseFeature))]
 
-namespace Avalonia
-{
-    public static partial class SkiaApplicationExtensions
-    {
-        public static AppBuilder UseSkia(this AppBuilder builder)
-        {
-            FerroBackendHost.ConfiguredRenderer = FerroRenderers.Skia;
-            return builder.UseRenderingSubsystem(static () =>
-            {
-                FerroBackendHost.Initialize(renderer: FerroRenderingBackend.Skia);
-                SkiaPlatform.Initialize();
-            }, "Skia");
-        }
-    }
-}
-
 namespace Avalonia.Skia
 {
     public static unsafe partial class SkiaPlatform

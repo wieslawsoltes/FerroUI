@@ -809,22 +809,6 @@ public unsafe partial struct FerroDrawRecord
     public FerroStroke Stroke;
 }
 
-/// <summary>Zero-copy shared-memory framebuffer descriptor returned to .NET 11. <c>data</c> points to
-/// <c>len</c> pixel bytes (<c>format</c>: <c>1 = BGRA8888</c>, <c>2 = RGBA8888</c>) owned by the library and
-/// remains valid until the next capture call on the UI thread.</summary>
-public unsafe partial struct FerroAvaloniaFramebufferNative
-{
-    public uint Width;
-    public uint Height;
-    public uint Stride;
-    public uint Format;
-    public ulong Generation;
-    public byte* Data;
-    public nuint Len;
-    public ulong NonBlankPixels;
-    public ulong Checksum;
-}
-
 /// <summary>The signal table of the process (docs/c-abi.md, section 14): arrays the library allocates once,
 /// which stay at their addresses until the process ends. <c>capacity</c> is a multiple of 64; <c>dirty</c>
 /// and <c>changed</c> have <c>capacity / 64</c> words.</summary>
@@ -1845,12 +1829,10 @@ public static unsafe partial class FerroImports
     /// scroll bar, and <c>what</c> is 2 for an object of .NET. The <c>what</c> of the result is 8 for no
     /// value, 9 for one of those given, whose place is its <c>value</c>, and 10 for nothing to be done. What
     /// it has lies there until the next call. UI thread only.</summary>
-    public static int Convert(int converter, bool isBack, string? settings, string? values, string? text, ValueForm* result)
+    public static int Convert(int converter, bool isBack, ReadOnlySpan<double> settings, ValueForm* values, int count, string? text, ValueForm* result)
     {
-        long __settingCount = 0;
-        long __count = 0;
         long __textLength = 0;
-        fixed (byte* __settings = settings is null ? default : FerroBound.Utf8(settings, stackalloc byte[256], out __settingCount)) fixed (byte* __values = values is null ? default : FerroBound.Utf8(values, stackalloc byte[256], out __count)) fixed (byte* __text = text is null ? default : FerroBound.Utf8(text, stackalloc byte[256], out __textLength)) return Convert(converter, isBack, __settings, (int)__settingCount, __values, (int)__count, __text, (int)__textLength, result);
+        fixed (double* __settings = &MemoryMarshal.GetReference(settings)) fixed (byte* __text = text is null ? default : FerroBound.Utf8(text, stackalloc byte[256], out __textLength)) return Convert(converter, isBack, __settings, settings.Length, values, count, __text, (int)__textLength, result);
     }
 
     /// <summary>Gives an element the classes .NET has for it, by the numbers of their names: those it has
@@ -2421,11 +2403,10 @@ public static unsafe partial class FerroImports
     /// and the object it sets up, or nothing; the handles of all are this side's. The result is an object of
     /// .NET or a number, or the exception to throw when it fails. On the thread the handle is
     /// from.</summary>
-    public static int MarkupBuild(ulong content, string? texts, string? given, ManagedItem* result)
+    public static int MarkupBuild(ulong content, string? texts, ManagedItem* given, int count, ManagedItem* result)
     {
         long __length = 0;
-        long __count = 0;
-        fixed (byte* __texts = texts is null ? default : FerroBound.Utf8(texts, stackalloc byte[256], out __length)) fixed (byte* __given = given is null ? default : FerroBound.Utf8(given, stackalloc byte[256], out __count)) return MarkupBuild(content, __texts, __length, __given, (int)__count, result);
+        fixed (byte* __texts = texts is null ? default : FerroBound.Utf8(texts, stackalloc byte[256], out __length)) return MarkupBuild(content, __texts, __length, given, count, result);
     }
 
     /// <summary>Gives FerroUI what .NET does for its peers. Once, before the first of them; UI thread
@@ -2528,26 +2509,10 @@ public static unsafe partial class FerroImports
     [SuppressGCTransition]
     public static partial int VariantOf(void* @object);
 
-    /// <summary>The variant of the application, which it takes from the platform with the first question
-    /// where it has none. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_application_variant")]
-    public static partial int ApplicationVariant(void* @object);
-
     /// <summary>Asks for a variant for an element and what is in it, or for the application; 0 for the one
     /// around it. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_variant_request")]
     public static partial int VariantRequest(void* @object, int number);
-
-    /// <summary>Takes an object of .NET as the application; what the one before it had goes. UI thread
-    /// only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_application")]
-    public static partial int Application(void* @object);
-
-    /// <summary>Makes the styles of an application of .NET, which come after those of a theme FerroUI is
-    /// configured with: a handle of them, 0 for a failure. Once for each application. UI thread
-    /// only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_application_styles")]
-    public static partial ulong ApplicationStyles(void* @object);
 
     /// <summary>Gives an element, a style, a list of styles or the application its dictionary. UI thread
     /// only.</summary>
@@ -3613,32 +3578,12 @@ public static unsafe class FerroCalls
         return result;
     }
 
-    /// <summary>The variant of the application, which it takes from the platform with the first question
-    /// where it has none. UI thread only.</summary>
-    public static int ApplicationVariant(void* @object)
-    {
-        FerroElementBridge.Enter();
-        int result = FerroImports.ApplicationVariant(@object);
-        FerroElementBridge.Leave();
-        return result;
-    }
-
     /// <summary>Asks for a variant for an element and what is in it, or for the application; 0 for the one
     /// around it. UI thread only.</summary>
     public static void VariantRequest(void* @object, int number)
     {
         FerroElementBridge.Enter();
         int result = FerroImports.VariantRequest(@object, number);
-        FerroElementBridge.Leave();
-        FerroNative.Check(result);
-    }
-
-    /// <summary>Takes an object of .NET as the application; what the one before it had goes. UI thread
-    /// only.</summary>
-    public static void Application(void* @object)
-    {
-        FerroElementBridge.Enter();
-        int result = FerroImports.Application(@object);
         FerroElementBridge.Leave();
         FerroNative.Check(result);
     }

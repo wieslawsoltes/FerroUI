@@ -9,27 +9,32 @@ namespace FerroUI.Avalonia.Backends;
 
 public static partial class FerroBackendAppBuilderExtensions
 {
-    public static AppBuilder UseFerroHeadless(this AppBuilder builder) => SetWindowing(builder, FerroWindowings.Headless);
-    public static AppBuilder UseFerroX11(this AppBuilder builder) => SetWindowing(builder, FerroWindowings.X11);
-    public static AppBuilder UseFerroWayland(this AppBuilder builder) => SetWindowing(builder, FerroWindowings.Wayland);
-    public static AppBuilder UseFerroWin32(this AppBuilder builder) => SetWindowing(builder, FerroWindowings.Win32);
-    public static AppBuilder UseFerroMacOSNative(this AppBuilder builder) => SetWindowing(builder, FerroWindowings.MacOSNative);
-    public static AppBuilder UseFerroAndroid(this AppBuilder builder) => SetWindowing(builder, FerroWindowings.Android);
-    public static AppBuilder UseFerroIOS(this AppBuilder builder) => SetWindowing(builder, FerroWindowings.IOS);
-    public static AppBuilder UseFerroBrowser(this AppBuilder builder) => SetWindowing(builder, FerroWindowings.Browser);
-    public static AppBuilder UseFerroLinuxFramebuffer(this AppBuilder builder) => SetWindowing(builder, FerroWindowings.LinuxFramebuffer);
-    public static AppBuilder UseFerroHeadlessVnc(this AppBuilder builder) => SetWindowing(builder, FerroWindowings.HeadlessVnc);
-    public static AppBuilder UseFerroWinUI(this AppBuilder builder) => SetWindowing(builder, FerroWindowings.WinUI);
-    public static AppBuilder UseFerroSkia(this AppBuilder builder) => SetRenderer(builder, FerroRenderers.Skia);
-    public static AppBuilder UseFerroVelloCpu(this AppBuilder builder) => SetRenderer(builder, FerroRenderers.VelloCpu);
-    public static AppBuilder UseFerroVelloHybrid(this AppBuilder builder) => SetRenderer(builder, FerroRenderers.VelloHybrid);
-    public static AppBuilder UseFerroVelloGpu(this AppBuilder builder) => SetRenderer(builder, FerroRenderers.VelloGpu);
-    public static AppBuilder UseFerroProGPU(this AppBuilder builder) => SetRenderer(builder, FerroRenderers.ProGPU);
-    public static AppBuilder UseFerroProGPURust(this AppBuilder builder) => SetRenderer(builder, FerroRenderers.ProGPURust);
-    public static AppBuilder UseFerroQuartz(this AppBuilder builder) => SetRenderer(builder, FerroRenderers.Quartz);
-    public static AppBuilder UseFerroDirect2D(this AppBuilder builder) => SetRenderer(builder, FerroRenderers.Direct2D);
-    public static AppBuilder UseFerroVulkan(this AppBuilder builder) => SetRenderer(builder, FerroRenderers.Vulkan);
-    public static AppBuilder UseFerroMetal(this AppBuilder builder) => SetRenderer(builder, FerroRenderers.Metal);
-    public static AppBuilder UseFerroOpenGL(this AppBuilder builder) => SetRenderer(builder, FerroRenderers.OpenGL);
-    public static AppBuilder UseFerroHeadlessStub(this AppBuilder builder) => SetRenderer(builder, FerroRenderers.HeadlessStub);
+    public static AppBuilder UseFerroHeadless(this AppBuilder builder) => builder.UseFerroWindowing(FerroWindowings.Headless, "FerroUI.Headless");
+    public static AppBuilder UseFerroX11(this AppBuilder builder) => builder.UseFerroWindowing(FerroWindowings.X11, "FerroUI.X11");
+    public static AppBuilder UseFerroWayland(this AppBuilder builder) => builder.UseFerroWindowing(FerroWindowings.Wayland, "FerroUI.Wayland");
+    public static AppBuilder UseFerroWin32(this AppBuilder builder) => builder.UseFerroWindowing(FerroWindowings.Win32, "FerroUI.Win32");
+    public static AppBuilder UseFerroMacOSNative(this AppBuilder builder) => builder.UseFerroWindowing(FerroWindowings.MacOSNative, "FerroUI.MacOSNative");
+    public static AppBuilder UseFerroAndroid(this AppBuilder builder) => builder.UseFerroWindowing(FerroWindowings.Android, "FerroUI.Android");
+    public static AppBuilder UseFerroIOS(this AppBuilder builder) => builder.UseFerroWindowing(FerroWindowings.IOS, "FerroUI.IOS");
+    public static AppBuilder UseFerroBrowser(this AppBuilder builder) => builder.UseFerroWindowing(FerroWindowings.Browser, "FerroUI.Browser");
+    public static AppBuilder UseFerroLinuxFramebuffer(this AppBuilder builder) => builder.UseFerroWindowing(FerroWindowings.LinuxFramebuffer, "FerroUI.LinuxFramebuffer");
+    public static AppBuilder UseFerroHeadlessVnc(this AppBuilder builder) => builder.UseFerroWindowing(FerroWindowings.HeadlessVnc, "FerroUI.HeadlessVnc");
+    public static AppBuilder UseFerroWinUI(this AppBuilder builder) => builder.UseFerroWindowing(FerroWindowings.WinUI, "FerroUI.WinUI");
+    public static AppBuilder UseFerroSkia(this AppBuilder builder) => builder.UseFerroRenderer(FerroRenderers.Skia, "FerroUI.Skia");
+    public static AppBuilder UseFerroVelloCpu(this AppBuilder builder) => builder.UseFerroRenderer(FerroRenderers.VelloCpu, "FerroUI.VelloCpu");
+    public static AppBuilder UseFerroVelloHybrid(this AppBuilder builder) => builder.UseFerroRenderer(FerroRenderers.VelloHybrid, "FerroUI.VelloHybrid");
+    public static AppBuilder UseFerroVelloGpu(this AppBuilder builder) => builder.UseFerroRenderer(FerroRenderers.VelloGpu, "FerroUI.VelloGpu");
+    public static AppBuilder UseFerroProGPU(this AppBuilder builder) => builder.UseFerroRenderer(FerroRenderers.ProGPU, "FerroUI.ProGPU");
+    public static AppBuilder UseFerroProGPURust(this AppBuilder builder) => builder.UseFerroRenderer(FerroRenderers.ProGPURust, "FerroUI.ProGPURust");
+    public static AppBuilder UseFerroQuartz(this AppBuilder builder) => builder.UseFerroRenderer(FerroRenderers.Quartz, "FerroUI.Quartz");
+    public static AppBuilder UseFerroDirect2D(this AppBuilder builder) => builder.UseFerroRenderer(FerroRenderers.Direct2D, "FerroUI.Direct2D");
+    public static AppBuilder UseFerroVulkan(this AppBuilder builder) => builder.UseFerroRenderer(FerroRenderers.Vulkan, "FerroUI.Vulkan");
+    public static AppBuilder UseFerroMetal(this AppBuilder builder) => builder.UseFerroRenderer(FerroRenderers.Metal, "FerroUI.Metal");
+    public static AppBuilder UseFerroOpenGL(this AppBuilder builder) => builder.UseFerroRenderer(FerroRenderers.OpenGL, "FerroUI.OpenGL");
+    public static AppBuilder UseFerroHeadlessStub(this AppBuilder builder) => builder.UseFerroRenderer(FerroRenderers.HeadlessStub, "FerroUI.HeadlessStub");
+
+    public static FerroCapabilities Capabilities => FerroBackendHost.Capabilities;
+    public static FerroWindowingBackend ActiveWindowing => FerroBackendHost.ActiveWindowing;
+    public static FerroRenderingBackend ActiveRenderer => FerroBackendHost.ActiveRenderer;
+    public static FerroThemeKind ActiveTheme => FerroBackendHost.ActiveTheme;
 }
