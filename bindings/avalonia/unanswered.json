@@ -3,6 +3,7 @@
     "Avalonia.Controls.Primitives.PopupPositioning.PopupPositionRequest.*": "It has no constructor an application can call: it is what a popup asks the positioner of its platform for, and FerroUI places its popups itself.",
     "Avalonia.Controls.ResourceProvider.OnAddOwner(owner)": "FerroUI tells the owner of its new resources itself, after the call that adds it.",
     "Avalonia.Controls.ResourceProvider.OnRemoveOwner(owner)": "FerroUI tells the owner that the resources are gone itself, after the call that takes it away.",
+    "uncalled Avalonia.Controls.TopLevel.OpenedPopups": "The official packages do not ask it either: a popup asks for its place to be drawn with the member of `Popup`. Only an application reads this one, and FerroUI answers it.",
     "Avalonia.Media.*Brush.OnUnreferencedFromCompositor(c)": "The compositor of FerroUI has no brush of .NET to release: a picture names the brushes it is drawn with, and they go with it.",
     "Avalonia.Media.DrawingContext.DrawGeometryCore(brush, pen, geometry)": "The class has no constructor an application can call. The one that draws has all its members.",
     "Avalonia.Media.DrawingContext.DrawText(text, origin)": "The class has no constructor an application can call. The one that draws has all its members.",

@@ -1,5 +1,5 @@
 //! What a binding of another language hears of the selections of its controls (docs/c-abi.md): the feature `language-binding`. What a content
-//! presenter leaves to it is in [`content`].
+//! presenter leaves to it is in [`content`], and the handler of the input of a menu in [`menus`].
 //!
 //! The items of a binding are its own, and FerroUI knows them by their places. So a binding is told a change of a selection in one call, by
 //! the ranges of the indexes that joined it and left it: neither a list of items nor the arguments of an event are made for it. The selection
@@ -7,15 +7,19 @@
 //!
 //! A binding keeps the list of the selected items an application asks for, the value of the selected item, and what is selected
 //! when the items are others ([`InternalSelectionModel::leave_items`](crate::selection::InternalSelectionModel)).
+//!
+//! A window of a binding can have a platform the binding has for it, beside the one FerroUI made: [`GivenPlatform`].
 
 pub mod content;
+pub mod menus;
 
 use crate::presenters::ScrollContentPresenter;
 use crate::primitives::SelectingItemsControl;
 use crate::selection::{ISelectionModel, IndexRange, InternalSelectionModel, SelectionModel};
-use crate::{ContentControl, Control, ItemsSource, ScrollViewer, SelectionMode, TableViewColumn, TableViewColumnHeader, TextBlock, TreeView, VirtualizingCarouselPanel, VirtualizingStackPanel};
+use crate::{ContentControl, Control, ItemsSource, ScrollViewer, SelectionMode, TableViewColumn, TableViewColumnHeader, TextBlock, TopLevel, TreeView, VirtualizingCarouselPanel, VirtualizingStackPanel};
 use ferroui_base::data::model::INotifyPropertyChanged;
 use ferroui_base::data::BindingBase;
+use ferroui_base::input::{Cursor, InputElement};
 use ferroui_base::language_binding::is_own;
 use ferroui_base::reactive::IDisposable;
 use ferroui_base::{BoxedValue, FerroObject, FerroProperty, Ref, Size, StyledElement};
@@ -314,4 +318,31 @@ pub fn follow(model: &SelectionModel<BoxedValue>, tell: Rc<dyn Fn(SelectionChang
 /// Has the binding be told every property of a model, and the indexes that are others.
 pub fn watch(model: &InternalSelectionModel, is_watched: bool) {
     model.watch(is_watched);
+}
+
+/// The platform a binding has for a window. FerroUI's own shows the window; this one is told what a platform is told and offers features, which come before
+/// those of the own one.
+pub trait GivenPlatform: ferroui_base::platform::IOptionalFeatureProvider {
+    /// The window shows a cursor, the default one for `None`. It is that of `element` where that has one of its name.
+    fn set_cursor(&self, cursor: Option<&Cursor>, element: Option<&Ref<InputElement>>);
+
+    /// The platform as the binding knows it.
+    fn as_any(&self) -> &dyn std::any::Any;
+}
+
+/// Gives a window the platform a binding has for it; the first one stays.
+pub fn give_platform(window: &TopLevel, platform: Rc<dyn GivenPlatform>) {
+    window.set_given_platform(platform);
+}
+
+/// The platform a binding gave a window.
+pub fn given_platform(window: &TopLevel) -> Option<&Rc<dyn GivenPlatform>> {
+    window.given_platform()
+}
+
+/// Tells the platform a binding gave the window `root` is, which cursor that shows.
+pub(crate) fn show_cursor(root: &InputElement, cursor: Option<&Cursor>, element: Option<&Ref<InputElement>>) {
+    if let Some(platform) = root.downcast_ref::<TopLevel>().and_then(TopLevel::given_platform) {
+        platform.set_cursor(cursor, element);
+    }
 }

@@ -546,8 +546,9 @@ def csharp_called(classes: dict, calls: list) -> list:
 
 
 def is_slot(member: dict) -> bool:
-    """Whether a class of .NET can override the member; others are only called, are events FerroUI raises (`signal`) or answer (`asks`)."""
-    return not member.get("call") and not member.get("signal") and "asks" not in member
+    """Whether a class of .NET can override the member; others are only called, are events FerroUI raises (`signal`) or answer (`asks`), or are what FerroUI
+    tells or asks an object by, which is no member of its class there (`told`)."""
+    return not member.get("call") and not member.get("signal") and "asks" not in member and "told" not in member
 
 
 def hook_of(member: dict) -> str:
@@ -591,6 +592,8 @@ LAID = {
     "PlatformHandle": ("std::rc::Rc<dyn ferroui_base::platform::IPlatformHandle>", "global::Avalonia.Platform.IPlatformHandle", 4, "HandleAt({0})", "PutHandle({0}, {1});"),
     "Size": ("ferroui_base::Size", "global::Avalonia.Size", 2),
     "Rect": ("ferroui_base::Rect", "global::Avalonia.Rect", 4),
+    "Thickness": ("ferroui_base::Thickness", "global::Avalonia.Thickness", 4),
+    "Color": ("ferroui_base::media::Color", "global::Avalonia.Media.Color", 1),
     "ValidSpinDirections": ("ferroui_controls::ValidSpinDirections", "global::Avalonia.Controls.ValidSpinDirections", 1),
     "NavigationDirection": ("ferroui_base::input::NavigationDirection", "global::Avalonia.Input.NavigationDirection", 1),
     "text": ("String", "string?", 2, "global::System.Text.Encoding.UTF8.GetString(*(byte**){0}, (int)*(long*)({0} + 1))",
@@ -615,6 +618,8 @@ LAID |= {f"{name}?": (f"Option<{rust}>", f"{net.rstrip('?')}?", numbers + 1, f"*
 LENT = {f"&{name}{mark}": (name + mark, *ways) for name, whole, part in (("text", "str", "str"), ("Control", LAID["Control"][0], ""), ("IInputElement", LAID["IInputElement"][0], ""))
         for mark, ways in (("", (f"&{whole}", "{0}.to_owned()" if part else "{0}.clone()", "&{0}")),
                            ("?", (f"Option<&{whole}>", "{0}.map(str::to_owned)" if part else "{0}.cloned()", "{0}.as_deref()" if part else "{0}.as_ref()")))}
+# One the member takes as the object itself.
+LENT["&&Control"] = ("Control", "&ferroui_controls::Control", "{0}.to_ref()", "&{0}")
 LENT["&DrawingContext"] = ("DrawingContext", "&mut ferroui_base::media::DrawingContext<'_>", "{0}", "{0}")
 
 
@@ -719,6 +724,13 @@ def csharp_laid(number: int, member: dict, access: str) -> str:
             f"{written}FerroNative.Check(FerroImports.MemberWith(FerroHandle, {number}, __room));{read} }} }}")
 
 
+def csharp_told(number: int, member: dict) -> str:
+    """FerroUI tells an object something, or asks it: `told` is what that does with what is `given`, by the names in .NET, or gives (`answers`)."""
+    given = "".join(f"var {camel(name)} = {laid_read(kind, room_at(at))}; " for name, kind, at in given_of(member))
+    does = f"{net_type(member['answers'])} __answer = {member['told']}; {laid_write(member['answers'], '__room', '__answer')}" if "answers" in member else f"{member['told']};"
+    return f"                case {number}: unsafe {{ double* __room = (double*)System.Runtime.CompilerServices.Unsafe.AsPointer(ref values[0]); {given}{does} }} break;"
+
+
 def csharp_laid_call(number: int, member: dict) -> str:
     """FerroUI calls the member of the class of an application."""
     kept = "".join(f"{net_type(kind)} __{camel(name)} = {laid_read(kind, room_at(at))}; " for name, kind, at in given_of(member) if is_ref(kind))
@@ -777,6 +789,9 @@ def rust_members(table: dict) -> list:
     """The members of `members` on the side of FerroUI: the slot .NET answers in, and what runs for `base.`, which is the member of the FerroUI class or the
     function of `base`. What `around` says is done before .NET answers and after."""
     out = [f"pub const MEMBER_{upper(m['class'])}_{m['slot'].upper()}: i32 = {i};" for i, m in enumerate(table["members"])] + [""]
+    for name, handler in table["handlers"].items():
+        out += [f"/// The number of the first member of a handler (`{name}` of `handlers`), above those of `members`.", f"pub const HANDLER: i32 = {HANDLER};"]
+        out += [f"pub const HANDLER_{snake(member).upper()}: i32 = {i};" for i, member in handler_numbers(handler).items()] + [""]
     for m in table["members"]:
         if not is_slot(m):
             continue
@@ -872,6 +887,8 @@ def rust_members(table: dict) -> list:
     out += ["/// Runs a member that changes a value in its place, as [`call_member`].", "///", "/// # Safety", "/// `_value` is a value of the type the member takes, or the room of the call ([`crate::managed_input::ROOM`]) what it takes and answers lies in.",
             "pub(crate) unsafe fn call_member_with(_object: &FerroObject, member: i32, _value: *mut c_void) -> bool {", "    match member {"]
     for m in table["members"]:
+        if "told" in m:
+            continue
         if is_laid(m):
             given = given_of(m)
             names = "".join(f"{'mut ' if is_ref(kind) else ''}{name}, " for name, kind, _ in given).strip()
@@ -1014,18 +1031,66 @@ def csharp_members(table: dict, package: str = "") -> str:
     out += csharp_called(table["called"], [Call(entry) for entry in table["calls"]])
     out += csharp_asked(table["asked"])
     out += csharp_happens(table["happens"])
-    out += csharp_member_classes(table, "")
+    out += csharp_member_classes(table, "") + csharp_handlers(table)
     return "\n".join(out)
 
 
-def csharp_with_values(members: list) -> list:
+# The number of the first member of a handler an element has (`handlers`), above those of `members`.
+HANDLER = 0x4000
+
+
+def handler_numbers(handler: dict) -> dict:
+    """The members of a handler of `handlers` by their numbers: those with an event FerroUI routes (`events`), whose places are the bits that say a class
+    overrides them, then the others (`members`), the functions it was given (`given`), and what its interface is called for with the element (`calls`)."""
+    return dict(enumerate([*handler["events"], *handler["members"], *handler["given"], *handler["calls"]], HANDLER))
+
+
+def handler_of(table: dict, name: str) -> dict:
+    """What an element does for the members of its handler, where one of `handlers` is `of` it: `event`, `calls` and `given` have the cases of the three calls."""
+    for kind, handler in table["handlers"].items():
+        element, held = handler["of"].split(".")
+        if element != name:
+            continue
+        numbers = {member: number for number, member in handler_numbers(handler).items()}
+        its = f"({held} as global::{handler['in']}.{kind})"
+        return {"event": [f"                case >= {HANDLER}: return {its}?.ByEvent(what, of, e) == true;"],
+                "calls": [f"                case {numbers[member]}: {its}?.{member}({given}); break;" for member, (_, given, _) in handler["members"].items() if given]
+                + [f"                case {numbers[member]}: {held}.{member}(this); break;" for member in handler["calls"]],
+                "given": [f"                case {numbers[member]}: {{ var given = System.Runtime.InteropServices.MemoryMarshal.Cast<double, long>(values); {its}?.On{member}({', '.join(f'({one.split()[0]})given[{at}]' for at, one in enumerate(taken.split(', ')))}); break; }}"
+                          for member, (taken, _) in handler["given"].items()]}
+    return {}
+
+
+def csharp_handlers(table: dict) -> list:
+    """The classes of `handlers`: FerroUI has the handler, and asks the object of .NET for what its class overrides."""
+    out = []
+    for name, handler in table["handlers"].items():
+        numbers = {member: number for number, member in handler_numbers(handler).items()}
+        asked = {member: entry.split()[0] for member, entry in handler["events"].items()} | {member: "System.EventArgs" for member, (_, given, _) in handler["members"].items() if given}
+        out += [f"namespace {handler['in']}", "{", f"    public partial class {name}", "    {",
+                "        /// <summary>What a class of an application overrides, a bit for each member.</summary>",
+                f"        private uint Overridden => GetType() == typeof({name}) ? 0 :", " |\n".join(f"            (AvaloniaObject.IsOfApplication((System.Action<object?, {args}>){member}) ? {1 << numbers[member] - HANDLER}u : 0)" for member, args in asked.items()) + ";", ""]
+        for member, entry in handler["events"].items():
+            args, event = entry.split()
+            out.append(f"        protected internal virtual void {member}(object? sender, {args} e) {{ InputElement.ByEvent(FerroHandle, sender as Visual, e, FerroByEvent.Member + {numbers[member]}, {event}); System.GC.KeepAlive(_ferro); }}")
+        out += [f"        protected internal virtual void {member}({taken}) {{ FerroCalls.HandlerBase(FerroHandle, {numbers[member]}, {value}); System.GC.KeepAlive(_ferro); }}" for member, (taken, _, value) in handler["members"].items()]
+        out += [f"        internal void On{member}({taken}) => {member}({given});" for member, (taken, given) in handler["given"].items()]
+        out += [f"        public void {member}({handler['of'].split('.')[0]} menu) {{ FerroCalls.Handler{member}(FerroHandle, menu.FerroHandle); System.GC.KeepAlive(_ferro); }}" for member in handler["calls"]]
+        out += ["", "        /// <summary>A member FerroUI calls by an event, which the class overrides.</summary>",
+                "        internal bool ByEvent(FerroByEvent what, Visual sender, RoutedEventArgs e)", "        {", "            switch (what - FerroByEvent.Member)", "            {",
+                *(f"                case {numbers[member]}: {member}(sender, {'' if entry.startswith('RoutedEventArgs ') else f'({entry.split()[0]})'}e); return true;" for member, entry in handler["events"].items()),
+                "                default: return false;", "            }", "        }", "    }", "}", ""]
+    return out
+
+
+def csharp_with_values(members: list, others: list = []) -> list:
     """The members of a class that take more than their number: values both sides have in the same form (`changes`, `values`), or one number (`parameters`)."""
     out = ["        internal override void ElementMemberWith(int member, System.Span<double> values)", "        {"]
     out += ["            long value = System.BitConverter.DoubleToInt64Bits(values[0]);"] if any("parameters" in m for _, m in members) else []
     out += ["            switch (member)", "            {"]
     for i, m in members:
         if is_laid(m):
-            out.append(csharp_laid_call(i, m))
+            out.append(csharp_told(i, m) if "told" in m else csharp_laid_call(i, m))
             continue
         if "parameters" in m:
             out.append(f"                case {i}: {m['name']}({m.get('args', '')}); {m['after'] + '; ' if 'after' in m else ''}break;")
@@ -1042,7 +1107,7 @@ def csharp_with_values(members: list) -> list:
             continue
         arguments = f"new {m['args']}({', '.join(f'given[{at}]' for at in range(len(m['values']) - 1))})"
         out.append(f"                case {i}: {{ var given = {given}; {f'{handlers_of(m)}?.Invoke(this, {arguments})' if m['signal'] is True else f'{m["signal"]}({arguments})'}; break; }}")
-    return out + ["                default: base.ElementMemberWith(member, values); break;", "            }", "        }"]
+    return out + [*others, "                default: base.ElementMemberWith(member, values); break;", "            }", "        }"]
 
 
 def handlers_of(member: dict) -> str:
@@ -1079,7 +1144,7 @@ def member_hooks(table: dict, name: str) -> list:
     members = [m for m in table["members"] if m["class"] == name]
     own, of_its_own = [], {}
     for m in members:
-        if m.get("signal") or m.get("call") or "asks" in m or "parameters" in m and "declared" not in m:
+        if m.get("signal") or m.get("call") or "asks" in m or "told" in m or "parameters" in m and "declared" not in m:
             continue
         colors = "global::Avalonia." + KIND_TYPES[m["changes"]] if "changes" in m else ""
         delegate = (laid_delegate(m) if is_laid(m) else declared_delegate(m) if "routed" in m or "declared" in m else f"System.Func<{colors}, {colors}>" if colors
@@ -1107,9 +1172,9 @@ def csharp_member_classes(table: dict, package: str) -> list:
         called = [(i, m) for i, m in enumerate(table["members"]) if m["class"] == name and m.get("call")]
         out += [f"namespace {table['classes'][name][1]}", "{", f"    public partial class {name}", "    {"]
         out += [f"        {access_of(table['members'][i])} void {member}({f'{taken}? e' if taken else ''}){'' if 'abstract' in access_of(table['members'][i]) else f' => FerroElementBridge.CallMember(FerroHandle, {i})'};" for i, member, taken in members]
-        out += [csharp_laid(i, m, access_of(m)) for i, m in with_values if is_laid(m)]
+        out += [csharp_laid(i, m, access_of(m)) for i, m in with_values if is_laid(m) and is_slot(m)]
         out += [laid_declared(m) for _, m in with_values if back_of(m)]
-        out += [f"        {access_of(m)} void {m['name']}({m['args']} {m.get('taken', 'e')}) => ByEvent(this, this, {m.get('taken', 'e')}, FerroByEvent.Member + {i}, {m['routed']});" for i, m in routed if not m.get("signal")]
+        out += [f"        {access_of(m)} void {m['name']}({m['args']} {m.get('taken', 'e')}) => ByEvent(FerroHandle, this, {m.get('taken', 'e')}, FerroByEvent.Member + {i}, {m['routed']});" for i, m in routed if not m.get("signal")]
         out += [f"        {access_of(m)} void {m['name']}({m['declared']}) => FerroElementBridge.CallMember(FerroHandle, {i});" for i, m in declared]
         out += [f"        {'' if '.' in m['name'] else 'public '}{m['call'] + ' ' if m['call'] is not True else ''}void {m['name']}({m.get('declared', '')}) => FerroElementBridge.CallMember(FerroHandle, {i});" for i, m in called]
         for i, m in changed:
@@ -1122,13 +1187,14 @@ def csharp_member_classes(table: dict, package: str) -> list:
         if not members and not signals and not with_values and not routed and not declared:
             out += ["    }", "}", ""]
             continue
+        handler = handler_of(table, name)
         if (hooks := member_hooks(table, name)) and not has_overrides(table, name) and name != "InputElement":
             out += ["", "        private protected override FerroHooks OverriddenMembers() =>", f"            base.OverriddenMembers() | {' | '.join(hooks)};"]
-        out += [""] + csharp_with_values(with_values) if with_values else []
+        out += [""] + csharp_with_values(with_values, handler.get("given", [])) if with_values or handler else []
         if routed:
             out += ["", "        internal override bool ByEvent(FerroByEvent what, Visual of, RoutedEventArgs e)", "        {", "            switch (what - FerroByEvent.Member)", "            {",
                     *(f"                case {i}: {handlers_of(m) + '?.Invoke(this, ' if m.get('signal') else m['name'] + '('}{'' if m['args'] == 'RoutedEventArgs' else '(' + m['args'] + ')'}e); return true;" for i, m in routed),
-                    "                default: return base.ByEvent(what, of, e);", "            }", "        }"]
+                    *handler.get("event", []), "                default: return base.ByEvent(what, of, e);", "            }", "        }"]
         signals = [(i, m) for i, m in signals if "values" not in m and "routed" not in m]
         declared = [(i, m) for i, m in declared if "parameters" not in m and "changed" not in m]
         if not members and not signals and not declared:
@@ -1138,10 +1204,10 @@ def csharp_member_classes(table: dict, package: str) -> list:
         out += [f"                case {i}: {member}({'null' if taken else ''}); break;" for i, member, taken in members]
         out += [f"                case {i}: {m['name']}({m['args']}); break;" for i, m in declared]
         out += [f"                case {i}: {f'{handlers_of(m)}?.Invoke(this, {m.get("args", "System.EventArgs.Empty")})' if m['signal'] is True else f"{m['signal']}({m.get('args', '')})"}; break;" for i, m in signals]
-        out += ["                default: base.ElementMember(member); break;", "            }", "        }", "    }", "}", ""]
+        out += [*handler.get("calls", []), "                default: base.ElementMember(member); break;", "            }", "        }", "    }", "}", ""]
     for i, m in enumerate(table["members"]):
         for name in m.get("overrides", []) if package_of(table, m["class"]) == package else []:
-            access = m["access"].replace("abstract", "override")
+            access = re.sub("abstract|virtual", "override", m["access"])
             out += [f"namespace {table['classes'][name][1]}", "{", f"    public partial class {name}", "    {",
                     csharp_laid(i, m, access) if is_laid(m) else f"        {access} void {m['name']}() => FerroElementBridge.CallMember(FerroHandle, {i});", "    }", "}", ""]
     return out
@@ -1773,11 +1839,12 @@ def lent(rust: str, entries: dict) -> dict | None:
 
 def csharp_lent(form: str, entry: dict) -> list:
     """The part of a class whose object has for one call the values of a struct that lies in FerroUI (`lent`): what makes the object of them, and what writes
-    those back that the class lets others set. A property is `Type Name`, and its place the field with that name. An element is there as its address."""
+    those back that the class lets others set. A property is `Type Name`, and its place the field with that name. An element is there as its address, and `record`
+    says that the original is one."""
     space, _, name = entry["class"].rpartition(".")
     gets, sets = ([one.split(" ") for one in entry[key].split(", ")] for key in ("gets", "sets"))
     read = lambda kind, of: f"(AvaloniaObject.At((nint)form->{of}) as {kind})!" if kind in entry.get("elements", "").split(", ") else f"*({kind}*)&form->{of}"
-    return [f"namespace {space}", "{", f"    public unsafe partial class {name}", "    {", "        /// <summary>The object of what lies there for a call.</summary>",
+    return [f"namespace {space}", "{", f"    public unsafe partial {'record' if entry.get('record') else 'class'} {name}", "    {", "        /// <summary>The object of what lies there for a call.</summary>",
             f"        internal {name}({form}* form) => ({', '.join(of for _, of in gets + sets)}) = ({', '.join(read(kind, of) for kind, of in gets + sets)});", "",
             "        /// <summary>Puts there what was set.</summary>",
             f"        internal void Into({form}* form) => ({', '.join(f'*({kind}*)&form->{of}' for kind, of in sets)}) = ({', '.join(of for _, of in sets)});", "    }", "}", ""]

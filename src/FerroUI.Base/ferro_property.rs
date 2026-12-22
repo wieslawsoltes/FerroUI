@@ -1,8 +1,9 @@
-use crate::data::{BindingMode, BindingPriority, BindingValue};
+use crate::data::{BindingMode, BindingValue};
+use crate::direct_property::DirectInput;
 use crate::ferro_property_metadata::{CoerceValueCallback, Coercion};
-use crate::property_store::{EffectiveValue, EffectiveValueDyn, IValueEntry};
+use crate::property_store::{EffectiveValue, EffectiveValueDyn};
 use crate::styled_property::{StoredProperty, ValueForm};
-use crate::reactive::{Disposable, IDisposable, IObservable, Subscription};
+use crate::reactive::{Disposable, Subscription};
 use crate::utilities::HandlerList;
 use crate::type_system::{ChangeHandlerLayer, InheritedReaction};
 use crate::{
@@ -301,34 +302,7 @@ pub(crate) type InheritedValueChanged = fn(
     Option<&dyn EffectiveValueDyn>,
 );
 
-/// Only the payload copy depends on T. Keep implicit conversion lookup and
-/// the converted box's ownership in one cold implementation (the `TryConvert`
-/// of the property, see
-/// [`ValueTypes::try_convert_implicit`](crate::data::core::ValueTypes::try_convert_implicit)).
-pub(crate) fn convert_property_value<T: PropertyValue>(property: &FerroProperty, value: &dyn Any) -> Option<T> {
-    let mut typed = None::<T>;
-    copy_converted_property_value(property, value, &mut typed);
-    typed
-}
-
-/// The typed destination of an untyped value: `Option<T>`, which takes a copy of
-/// the payload when it is a `T`. The one typed operation of the untyped routes
-/// of a property (conversion, binding values, notifications), shared by all of
-/// them: one implementation per value type.
-pub(crate) trait PayloadSlot {
-    /// Stores a copy of `value` if it is of the type of the slot (and nothing
-    /// otherwise); whether it was.
-    fn copy_payload(&mut self, value: &dyn Any) -> bool;
-}
-
-impl<T: Clone + 'static> PayloadSlot for Option<T> {
-    fn copy_payload(&mut self, value: &dyn Any) -> bool {
-        *self = value.downcast_ref::<T>().cloned();
-        self.is_some()
-    }
-}
-
-/// The untyped destination of an untyped value: a box of its own, which takes
+/// The destination of an untyped value: a box of its own, which takes
 /// a copy of the payload when it is of the property's value type. The slot of
 /// the type-erased binding observers, which keep their values boxed; the copy
 /// is the [`route_box_value`](PropertyRoutes::route_box_value) of the
@@ -349,10 +323,10 @@ impl BoxedPayloadSlot {
     pub(crate) fn into_value(self) -> Option<BoxedValue> {
         self.value
     }
-}
 
-impl PayloadSlot for BoxedPayloadSlot {
-    fn copy_payload(&mut self, value: &dyn Any) -> bool {
+    /// Stores a copy of `value` if it is of the value type of the property (and nothing
+    /// otherwise); whether it was.
+    pub(crate) fn copy_payload(&mut self, value: &dyn Any) -> bool {
         self.value = self.routes.route_box_value(value);
         self.value.is_some()
     }
@@ -400,11 +374,13 @@ pub(crate) fn unpack_binding_value<T: PropertyValue>(value: &dyn Any) -> Option<
     Some(BindingValue::from_notification_parts(value.value_type(), payload, value.error().cloned()))
 }
 
+/// Copies `value`, converted to the value type of `property`: the implicit conversion (the `TryConvert` of the property, see
+/// [`ValueTypes::try_convert_implicit`](crate::data::core::ValueTypes::try_convert_implicit)) and what becomes of its box, once.
 #[inline(never)]
 pub(crate) fn copy_converted_property_value(
     property: &FerroProperty,
     value: &dyn Any,
-    copy_value: &mut dyn PayloadSlot,
+    copy_value: &mut BoxedPayloadSlot,
 ) -> bool {
     let Some(converted) = crate::data::core::ValueTypes::try_convert_implicit(value, property.property_type()) else {
         return false;
@@ -416,28 +392,13 @@ pub(crate) fn copy_converted_property_value(
     copied
 }
 
-/// Untyped operations that a property routes to its typed implementation.
+/// Untyped operations that a property routes to its typed implementation: only what depends on the value type. What the untyped access to a
+/// property does beside them is written once, for the styled properties and for the direct ones (`crate::direct_property`).
 pub(crate) trait PropertyRoutes {
-    fn route_clear_value(&'static self, o: &FerroObject);
-    fn route_coerce_default_value(&'static self, o: &FerroObject);
     fn route_get_value(&'static self, o: &FerroObject) -> BoxedValue;
-    fn route_get_base_value(&'static self, o: &FerroObject) -> BoxedValue;
     fn route_get_default_value(&'static self, type_: &'static TypeInfo) -> BoxedValue;
-    fn route_set_value(&'static self, o: &FerroObject, value: &dyn Any, priority: BindingPriority)
-        -> Option<Rc<dyn IDisposable>>;
-    fn route_set_current_value(&'static self, o: &FerroObject, value: &dyn Any);
-    fn route_set_direct_value_unchecked(&'static self, o: &FerroObject, entry: &dyn IValueEntry);
-    fn route_bind(
-        &'static self,
-        o: &FerroObject,
-        source: Rc<dyn IObservable<BoxedValue>>,
-        priority: BindingPriority,
-    ) -> Rc<dyn IDisposable>;
     fn route_get_metadata(&'static self, type_: &'static TypeInfo) -> FerroPropertyMetadata;
     fn route_unregister(&'static self, type_: &'static TypeInfo);
-    fn route_is_valid_value(&'static self, value: &dyn Any) -> bool;
-    /// The typed property behind the routes, for downcasting.
-    fn as_any(&'static self) -> &'static dyn Any;
     /// Clones `value`, which must hold exactly the property's value type `T`,
     /// into `out`, which must be an `&mut Option<S>`: `S` is the type the value
     /// store keeps values of `T` as ([`StyledValue::Storage`](crate::StyledValue::Storage)),
@@ -473,12 +434,10 @@ pub(crate) trait PropertyRoutes {
     fn route_set_local_value(&'static self, _o: &FerroObject, _value: BoxedValue) {
         crate::refuse!(NotSupported, return, "not supported for direct properties");
     }
-    /// Sets a direct property from an untyped binding value whose value, if
-    /// any, holds exactly the property's value type: the typed
-    /// `set_direct_value_unchecked` of an untyped direct binding. Only
-    /// supported by direct properties.
-    fn route_set_direct_binding_value(&'static self, _o: &FerroObject, _value: BindingValue<BoxedValue>) {
-        crate::refuse!(NotSupported, return, "not supported for styled properties");
+    /// Calls the setter of a direct property with what `input` names; `false` where that has no value of the value type of the property, and
+    /// nothing is done. Only supported by direct properties.
+    fn route_write_direct(&'static self, _o: &FerroObject, _input: DirectInput<'_>) -> bool {
+        crate::refuse!(NotSupported, return false, "not supported for styled properties");
     }
 }
 
@@ -1533,11 +1492,11 @@ impl FerroProperty {
     /// value type and accepted by its validation callback.
     pub fn is_valid_value(&self, value: &dyn Any) -> bool {
         // Without a validation callback a value is valid when it is of the value type, which is
-        // what the routes would answer.
+        // what the codec would answer.
         if !self.validates {
             return value.type_id() == self.property_type;
         }
-        self.routes().route_is_valid_value(value)
+        self.styled_codec().is_valid_value(value)
     }
 
     /// The property as a styled (or attached) property with value type `T`:
@@ -1556,7 +1515,12 @@ impl FerroProperty {
     /// without boxing. `None` for styled properties and when `T` is not the property's value
     /// type.
     pub fn as_direct<T: crate::PropertyValue>(&'static self) -> Option<&'static crate::DirectPropertyBase<T>> {
-        self.routes.get().and_then(|routes| routes.as_any().downcast_ref::<crate::DirectPropertyBase<T>>())
+        if !self.is_direct || self.property_type != TypeId::of::<T>() {
+            return None;
+        }
+        let property = *self.routes.get()? as *const dyn PropertyRoutes;
+        // SAFETY: the routes of a direct property are the property itself (`DirectPropertyBase::leak`), and its value type is `T`.
+        Some(unsafe { &*property.cast::<crate::DirectPropertyBase<T>>() })
     }
 
     /// The marker value that represents an unset property value.
@@ -1632,9 +1596,7 @@ impl FerroProperty {
         setter: Option<fn(&TOwner, TValue)>,
         metadata: DirectPropertyMetadata<TValue>,
     ) -> &'static DirectProperty<TOwner, TValue> {
-        let result = DirectProperty::create(name, getter, setter, metadata);
-        FerroPropertyRegistry::instance().register(TOwner::TYPE, result);
-        result
+        DirectProperty::register(name, getter, setter, metadata)
     }
 }
 
@@ -1674,10 +1636,10 @@ fn publish_styled(
     let registry = FerroPropertyRegistry::instance();
     if let Some(host_type) = attached_to {
         property.host_type.set(Some(host_type));
-        registry.register_core(owner_type, property, None);
+        registry.register_core(owner_type, property);
         registry.register_attached_core(host_type, property);
     } else {
-        registry.register_core(owner_type, property, None);
+        registry.register_core(owner_type, property);
     }
 }
 

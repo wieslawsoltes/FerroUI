@@ -42,15 +42,30 @@ impl ImmediateValueFrame {
         entry
     }
 
-    /// Adds a value of `property`, as the store keeps it (`S` is the storage type of the value
-    /// type of the property).
+    /// An entry of the frame for a value of `property`, as the store keeps it (`S` is the storage type of the value
+    /// type of the property), which [`add_entry`](Self::add_entry) puts in.
+    pub(crate) fn new_value<S: StyledValue>(
+        &self,
+        property: &'static FerroProperty,
+        value: S,
+    ) -> Rc<ImmediateValueEntry<S>> {
+        Rc::new(ImmediateValueEntry { owner: self.this.clone(), property, value })
+    }
+
+    /// Puts in an entry made by [`new_value`](Self::new_value).
+    pub(crate) fn add_entry(&self, entry: Rc<dyn IValueEntry>) {
+        self.base.add(entry);
+    }
+
+    /// Adds a value of `property`, as the store keeps it.
+    #[cfg(test)]
     pub(crate) fn add_value<S: StyledValue>(
         &self,
         property: &'static FerroProperty,
         value: S,
     ) -> Rc<ImmediateValueEntry<S>> {
-        let entry = Rc::new(ImmediateValueEntry { owner: self.this.clone(), property, value });
-        self.base.add(entry.clone());
+        let entry = self.new_value(property, value);
+        self.add_entry(entry.clone());
         entry
     }
 
