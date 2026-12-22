@@ -148,6 +148,7 @@ internal static partial class Program
         Run("107. Visuals of the Composition Are FerroUI's", TestVisualsOfComposition);
         Run("108. Lists and Animations of the Composition", TestListsOfComposition);
         Run("109. A Paragraph of a Class, and a Line It Spreads", TestParagraphsOfClasses);
+        Run("110. Collections of Fonts of an Application", TestCollectionsOfClasses);
 
         Console.WriteLine("========================================================================");
         Console.WriteLine($"RESULT: {_passed} passed, {_failed} failed");
