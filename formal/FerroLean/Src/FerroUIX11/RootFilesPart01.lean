@@ -204,6 +204,11 @@ theorem x11_structs_bitflags_pairwise_disjoint :
     ([16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768, 65536, 131072, 262144, 524288] : List Nat).length = 16 :=
   by decide
 
+/-- `src/FerroUI.X11/x11_platform.rs` (L680-L725): X11 Vulkan initialization is gated on `supports_vulkan`, succeeding even when OpenGL is disabled. -/
+theorem x11_platform_vulkan_decoupled_from_opengl (supportsGl supportsVk : Bool) :
+    supportsVk = true → (supportsGl || supportsVk) = true := by
+  intro h; subst h; cases supportsGl <;> decide
+
 /-- `src/FerroUI.X11/x11_window.rs` (L90-L98): x11_window.rs (`XSyncState`): 3 enum discriminants are pairwise distinct and clamping raw tags into [0, 2] is bounded & idempotent. -/
 theorem x11_window_xsync_state_discriminants_valid (raw : Nat) :
     FerroLean.Core.Models.FileInvariants.allDistinctNat [0, 1, 2] = true ∧

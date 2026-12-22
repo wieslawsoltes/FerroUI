@@ -39,6 +39,8 @@ namespace Avalonia.Interactivity
         public Type OwnerType { get; }
         public RoutingStrategies RoutingStrategies { get; }
         public bool HasRaisedSubscriptions => _raised.HasObservers;
+        public IObservable<(object, RoutedEventArgs)> Raised => Listen(2)._raised;
+        public IObservable<RoutedEventArgs> RouteFinished => Listen(4)._routeFinished;
 
         public static RoutedEvent<TEventArgs> Register<TOwner, TEventArgs>(string name, RoutingStrategies routingStrategy)
             where TEventArgs : RoutedEventArgs

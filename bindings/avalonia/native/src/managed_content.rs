@@ -4,7 +4,7 @@
 
 use crate::managed::{managed_of, template_numbered, ManagedTemplate};
 use crate::managed_calls::HOOK_PRESENTERS;
-use crate::managed_object::{Form, ManagedObject};
+use crate::managed_object::{Form, ManagedObject, ObjectData};
 use crate::managed_resources::{application_of, write, ValueForm};
 use crate::managed_trees::{ferro_avalonia_owner_of, is_of_net};
 use crate::records::record_of;
@@ -52,7 +52,7 @@ pub struct ShownForm {
 pub struct ContentCalls {
     /// Asks a template, by its weak handle: 0 when it does not match the data, 1 when it does or has built, 3 for one that takes the
     /// control it built before.
-    pub show: unsafe extern "C" fn(*mut c_void, *mut ShownForm) -> u8,
+    pub show: unsafe extern "C" fn(ObjectData, *mut ShownForm) -> i32,
     /// Writes the text of an object as UTF-8 where there is room for it, and returns how many bytes it has.
     pub text: unsafe extern "C" fn(*const Form, *mut u8, i32) -> i32,
 }
@@ -348,7 +348,7 @@ pub(crate) mod tests {
     }
 
     /// A template of 8 matches nothing; one of 16 takes the control it built before.
-    unsafe extern "C" fn show(template: *mut c_void, form: *mut ShownForm) -> u8 {
+    unsafe extern "C" fn show(template: *mut c_void, form: *mut ShownForm) -> i32 {
         // SAFETY: the form lives through the call.
         let form = unsafe { &mut *form };
         ASKED.with(|asked| asked.borrow_mut().push((template as usize, form.steps, !form.before.is_null())));

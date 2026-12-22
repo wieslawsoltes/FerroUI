@@ -704,6 +704,7 @@ impl VulkanDisplay {
         // The slot's fence now belongs to this frame: the next frame takes the other slot.
         self.frame_ring.set(self.frame_ring.get().advanced());
 
+        self.platform_surface.on_before_present();
         let (call_result, result) = self.context.device_api().vk_queue_present_khr(
             self.context.main_queue_handle(),
             render_finished.handle(),
@@ -711,15 +712,31 @@ impl VulkanDisplay {
             self.next_image.get(),
         );
         match SwapchainResult::of_present(call_result, result) {
-            SwapchainResult::Success => Ok(()),
-            // Presented (suboptimal), or not presented because the swap chain is out of date: the
-            // frame is not a failure, and the swap chain is looked at before the next one.
-            outcome @ (SwapchainResult::Suboptimal | SwapchainResult::OutOfDate) => {
-                self.state.set(self.state.get().after(outcome));
+            SwapchainResult::Success => {
+                self.platform_surface.on_after_present();
                 Ok(())
             }
-            SwapchainResult::SurfaceLost => vk::Result::ERROR_SURFACE_LOST_KHR.throw_on_error("vkQueuePresentKHR"),
-            SwapchainResult::Failed(result) => result.throw_on_error("vkQueuePresentKHR"),
+            // Presented (suboptimal): the swap chain is looked at before the next frame.
+            SwapchainResult::Suboptimal => {
+                self.platform_surface.on_after_present();
+                self.state.set(self.state.get().after(SwapchainResult::Suboptimal));
+                Ok(())
+            }
+            // Not presented because the swap chain is out of date: roll back staged surface
+            // state and recreate the swap chain before the next frame.
+            SwapchainResult::OutOfDate => {
+                self.platform_surface.on_present_aborted();
+                self.state.set(self.state.get().after(SwapchainResult::OutOfDate));
+                Ok(())
+            }
+            SwapchainResult::SurfaceLost => {
+                self.platform_surface.on_present_aborted();
+                vk::Result::ERROR_SURFACE_LOST_KHR.throw_on_error("vkQueuePresentKHR")
+            }
+            SwapchainResult::Failed(result) => {
+                self.platform_surface.on_present_aborted();
+                result.throw_on_error("vkQueuePresentKHR")
+            }
         }
     }
 

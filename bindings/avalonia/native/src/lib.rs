@@ -53,6 +53,7 @@ pub mod managed_trees;
 mod managed_typefaces;
 mod markup_nodes;
 mod markup_types;
+pub mod members;
 pub mod managed_popups;
 mod managed_released;
 pub mod managed_reports;
@@ -204,6 +205,8 @@ mod tests {
         managed_jobs::tests::a_job_that_fails_ends_who_runs_the_jobs_and_the_others_keep_their_places();
         managed_resources::tests::an_answer_is_given_again_until_a_resource_changes();
         managed_reports::tests::an_element_has_the_classes_of_dotnet();
+        #[cfg(feature = "themes-simple")]
+        backend::tests::a_theme_works_where_it_is();
         // The rest shows a window and draws.
         #[cfg(all(feature = "headless", feature = "skia"))]
         {

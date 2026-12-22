@@ -133,7 +133,10 @@ pub(super) const HEIGHT: f64 = 800.0;
 ///   (the compositor is created with the graphics of that device, so the
 ///   backend makes its GPU context over it: Graphite for Skia, `wgpu` for
 ///   Vello). Each frame waits until the device has drawn it, so that the
-///   times hold the work of the device. Anything else, and no value: the
+///   times hold the work of the device.
+/// - `FERROUI_BENCH_SURFACE=vulkan`: a cross-platform `VK_EXT_headless_surface`
+///   Vulkan swapchain not on screen, waiting on a queue fence after each frame
+///   so frame timings include GPU work. Anything else, and no value: the
 ///   raster framebuffer.
 /// - `FERROUI_BENCH_SCALING=<n>`: the scaling of the window (1): at 2 the
 ///   surface has four times the pixels, as on a display of high density.
@@ -148,6 +151,24 @@ enum BenchSurfaceKind {
     Raster(Arc<RasterSurface>),
     #[cfg(target_os = "macos")]
     Metal(Arc<ferroui_vello::gpu::metal_offscreen::OffscreenMetalSurface>),
+    Vulkan(Arc<ferroui_vulkan::offscreen::OffscreenVulkanSurface>),
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum RequestedBenchSurface {
+    Raster,
+    #[cfg(target_os = "macos")]
+    Metal,
+    Vulkan,
+}
+
+fn requested_bench_surface() -> RequestedBenchSurface {
+    match std::env::var("FERROUI_BENCH_SURFACE").ok().as_deref().map(str::trim) {
+        #[cfg(target_os = "macos")]
+        Some("metal") => RequestedBenchSurface::Metal,
+        Some("vulkan") => RequestedBenchSurface::Vulkan,
+        _ => RequestedBenchSurface::Raster,
+    }
 }
 
 /// The scaling of the windows of the benches.
@@ -159,16 +180,26 @@ pub(super) fn bench_scaling() -> f64 {
         .unwrap_or(1.0)
 }
 
-/// The graphics of the Metal device of the benches, when the environment
-/// asks for the Metal surface and the machine has a device.
+/// The graphics of the Metal or Vulkan device of the benches, when the
+/// environment asks for a GPU surface.
 fn bench_graphics() -> Option<Arc<dyn ferroui_base::platform::IPlatformGraphics>> {
-    #[cfg(target_os = "macos")]
-    if std::env::var("FERROUI_BENCH_SURFACE").is_ok_and(|value| value == "metal") {
-        let graphics = ferroui_vello::gpu::metal_offscreen::OffscreenMetalGraphics::try_new()
-            .expect("FERROUI_BENCH_SURFACE=metal needs a Metal device");
-        return Some(graphics);
+    match requested_bench_surface() {
+        #[cfg(target_os = "macos")]
+        RequestedBenchSurface::Metal => {
+            let graphics = ferroui_vello::gpu::metal_offscreen::OffscreenMetalGraphics::try_new()
+                .expect("FERROUI_BENCH_SURFACE=metal needs a Metal device");
+            Some(graphics)
+        }
+        RequestedBenchSurface::Vulkan => {
+            let graphics = ferroui_vulkan::offscreen::OffscreenVulkanGraphics::try_new_with_reason().unwrap_or_else(
+                |reason| {
+                    panic!("FERROUI_BENCH_SURFACE=vulkan needs a Vulkan device with VK_EXT_headless_surface: {reason}")
+                },
+            );
+            Some(graphics)
+        }
+        RequestedBenchSurface::Raster => None,
     }
-    None
 }
 
 impl BenchSurface {
@@ -203,18 +234,37 @@ impl BenchSurface {
         window_impl.render_scaling.set(scaling);
         window_impl.desktop_scaling.set(scaling);
 
-        #[cfg(target_os = "macos")]
-        if bench_graphics().is_some() {
-            use ferroui_vello::gpu::metal_offscreen::{OffscreenFramePresentation, OffscreenMetalSurface};
+        match requested_bench_surface() {
+            #[cfg(target_os = "macos")]
+            RequestedBenchSurface::Metal => {
+                use ferroui_vello::gpu::metal_offscreen::{OffscreenFramePresentation, OffscreenMetalSurface};
 
-            let size = PixelSize::new((WIDTH * scaling) as i32, (HEIGHT * scaling) as i32);
-            // The Vello backend draws with a command queue of its own.
-            let renderer_wait: Option<Arc<dyn Fn() + Send + Sync>> = test_renderer()
-                .vello_mode()
-                .map(|_| Arc::new(ferroui_vello::gpu::VelloWgpuDevice::wait_for_shared_device) as Arc<dyn Fn() + Send + Sync>);
-            let surface = OffscreenMetalSurface::new(size, scaling, OffscreenFramePresentation::Drawn, renderer_wait);
-            window_impl.setup_surfaces(vec![surface.clone() as Arc<dyn IPlatformRenderSurface>]);
-            return BenchSurface { surface: BenchSurfaceKind::Metal(surface), compositor };
+                let size = PixelSize::new((WIDTH * scaling) as i32, (HEIGHT * scaling) as i32);
+                // The Vello backend draws with a command queue of its own.
+                let renderer_wait: Option<Arc<dyn Fn() + Send + Sync>> = test_renderer().vello_mode().map(|_| {
+                    Arc::new(ferroui_vello::gpu::VelloWgpuDevice::wait_for_shared_device) as Arc<dyn Fn() + Send + Sync>
+                });
+                let surface = OffscreenMetalSurface::new(size, scaling, OffscreenFramePresentation::Drawn, renderer_wait);
+                window_impl.setup_surfaces(vec![surface.clone() as Arc<dyn IPlatformRenderSurface>]);
+                return BenchSurface { surface: BenchSurfaceKind::Metal(surface), compositor };
+            }
+            RequestedBenchSurface::Vulkan => {
+                use ferroui_vulkan::offscreen::{OffscreenFramePresentation, OffscreenVulkanSurface};
+
+                let size = PixelSize::new((WIDTH * scaling) as i32, (HEIGHT * scaling) as i32);
+                let renderer_wait: Option<Arc<dyn Fn() + Send + Sync>> = test_renderer().vello_mode().map(|_| {
+                    Arc::new(ferroui_vello::gpu::VelloWgpuDevice::wait_for_shared_device) as Arc<dyn Fn() + Send + Sync>
+                });
+                let surface = OffscreenVulkanSurface::with_presentation(
+                    size,
+                    scaling,
+                    OffscreenFramePresentation::Drawn,
+                    renderer_wait,
+                );
+                window_impl.setup_surfaces(vec![surface.clone() as Arc<dyn IPlatformRenderSurface>]);
+                return BenchSurface { surface: BenchSurfaceKind::Vulkan(surface), compositor };
+            }
+            RequestedBenchSurface::Raster => {}
         }
 
         let surface = RasterSurface::new();
@@ -229,6 +279,7 @@ impl BenchSurface {
             BenchSurfaceKind::Raster(_) => Duration::ZERO,
             #[cfg(target_os = "macos")]
             BenchSurfaceKind::Metal(surface) => surface.waited(),
+            BenchSurfaceKind::Vulkan(surface) => surface.waited(),
         }
     }
 
@@ -238,6 +289,7 @@ impl BenchSurface {
             BenchSurfaceKind::Raster(surface) => surface.frames.load(std::sync::atomic::Ordering::SeqCst),
             #[cfg(target_os = "macos")]
             BenchSurfaceKind::Metal(surface) => surface.frames(),
+            BenchSurfaceKind::Vulkan(surface) => surface.frames(),
         }
     }
 
@@ -253,6 +305,7 @@ impl BenchSurface {
             BenchSurfaceKind::Raster(_) => "raster framebuffer",
             #[cfg(target_os = "macos")]
             BenchSurfaceKind::Metal(_) => "Metal surface",
+            BenchSurfaceKind::Vulkan(_) => "Vulkan surface",
         };
         format!(
             "{}, {surface}, {} by {} at a scaling of {}",

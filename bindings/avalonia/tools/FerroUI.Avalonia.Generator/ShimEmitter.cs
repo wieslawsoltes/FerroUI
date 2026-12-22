@@ -360,7 +360,7 @@ internal sealed partial class ShimEmitter
         if (_table.Parts.TryGetValue(t.FullName ?? "", out var collection))
         {
             var type = t.GetProperty(collection)!.PropertyType;
-            sb.AppendLine($"{mIndent}private protected override void OnTaken() {{ base.OnTaken(); var parts = global::Avalonia.Media.MediaParts.Take(this, {collection}Property, new {(type.IsInterface ? "global::Avalonia.Points" : FormatType(type))}()); using (Adopting({collection}Property)) {collection} = parts; }}");
+            sb.AppendLine($"{mIndent}private protected override void OnTaken() {{ base.OnTaken(); var parts = global::Avalonia.Media.MediaParts.Take(this, {collection}Property, new {PartsType(type)}()); Adopt({collection}Property, parts, isLocal: true); }}");
         }
 
         // Index AvaloniaProperty fields and RoutedEvent fields declared on this type for smart property/event wiring
@@ -425,10 +425,10 @@ internal sealed partial class ShimEmitter
 
         // Ensure every non-static class without an accessible parameterless ctor has a protected internal parameterless ctor
         // so derived generated classes can always chain cleanly even when upstream used internal constructors.
-        if (!isStatic && !isInterface && !isStruct && !hasParameterlessCtor && !inKernel && !(owned && t.IsSealed) && t.BaseType?.FullName != "System.Exception")
+        if (!isStatic && !isInterface && !isStruct && !hasParameterlessCtor && (!inKernel || FirstParts(t).Length > 0) && !(owned && t.IsSealed) && t.BaseType?.FullName != "System.Exception")
         {
             var baseCall = FormatBaseCtorCall(t.BaseType);
-            sb.AppendLine($"{mIndent}protected internal {Esc(bareName)}(){baseCall} {{ }}");
+            sb.AppendLine($"{mIndent}protected internal {Esc(bareName)}(){baseCall} {{{FirstParts(t)} }}");
         }
 
         // 4. Properties & Indexers
@@ -663,7 +663,7 @@ internal sealed partial class ShimEmitter
     /// generated reads the property, which keeps the value.</summary>
     private string DirectAccess(Type owner, string name)
     {
-        if (!_kernel.ExplicitMembers.Contains($"{GetTypeKey(owner)}::P:{name}"))
+        if (!_kernel.ExplicitMembers.Contains($"{GetTypeKey(owner)}::P:{name}") && _table.Parts.GetValueOrDefault(owner.FullName ?? "") != name)
             return $"static _ => {(_facts.Values.GetValueOrDefault($"{owner.FullName}.{name}") is { } value && !IsMade(value) ? value : "default!")}, null";
         var property = owner.GetProperty(name, BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly);
         if (property?.GetMethod is null) return "static _ => default!, null";
@@ -714,7 +714,8 @@ internal sealed partial class ShimEmitter
             .Select(pair => (Name: pair.Key[(owner.FullName!.Length + 1)..], pair.Value)).Where(pair => _table.Parts.GetValueOrDefault(owner.FullName!) != pair.Name && owner.GetProperty(pair.Name, BindingFlags.Public | BindingFlags.Instance) is { } p
                 && (p.DeclaringType != owner || IsMade(pair.Value) && p.GetSetMethod() != null && !IsByHand(owner, p) && owner.GetField(pair.Name + "Property", BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly) != null))
             .Select(pair => $" {Esc(pair.Name)} = {pair.Value};"));
-        var carried = set + string.Concat(Carried(owner, c).Select(pair => $" {(pair.Property.Name == pair.Value ? "this." : "")}{Esc(pair.Property.Name)} = {pair.Value};"));
+        var carried = set + string.Concat(Carried(owner, c).Select(pair => pair.Property.GetSetMethod() is null && !IsPlain(owner, pair.Property) && IsAsked(owner) && Binder?.Given(owner, pair.Property, pair.Value) is { } given ? " " + given
+            : $" {(pair.Property.Name == pair.Value ? "this." : "")}{Esc(pair.Property.Name)} = {pair.Value};"));
         if (isStruct)
         {
             sb.AppendLine($"{indent}{vis} {name}({pars}) {Missing(owner, $"new({string.Join(",", c.GetParameters().Select(static p => p.ParameterType.Name))})", $"{{ this = default;{(IsBound(owner) ? "" : carried)} }}")}");
@@ -726,7 +727,10 @@ internal sealed partial class ShimEmitter
         }
     }
 
-    private string FirstParts(Type owner) => _table.Parts.TryGetValue(owner.FullName ?? "", out var parts) && owner.GetProperty(parts) is { PropertyType.IsInterface: false } made && !IsByHand(owner, made) ? $" if (!global::Avalonia.FerroObjects.IsTaking) {parts} = new();" : "";
+    private string FirstParts(Type owner) => _table.Parts.TryGetValue(owner.FullName ?? "", out var parts) && owner.GetProperty(parts) is { } made && !IsByHand(owner, made) ? $" if (!global::Avalonia.FerroObjects.IsTaking) {parts} = new{(made.PropertyType.IsInterface ? " " + PartsType(made.PropertyType) : "")}();" : "";
+
+    /// <summary>The class of the parts of an object: a property that says only that it is a list has points.</summary>
+    private string PartsType(Type property) => property.IsInterface ? "global::Avalonia.Points" : FormatType(property);
 
     private string ConstructorKey(Type owner, ConstructorInfo c)
         => $"{GetTypeKey(owner)}::.ctor({string.Join(",", c.GetParameters().Select(p => RuntimeKernelIndex.NormalizeType(FormatType(p.ParameterType))))})";
@@ -747,6 +751,12 @@ internal sealed partial class ShimEmitter
             if (property is null && own.FirstOrDefault(p => string.Equals(p.Name, parameter.Name, StringComparison.OrdinalIgnoreCase) && IsListOf(p.PropertyType, parameter.ParameterType)) is { } list && !IsByHand(owner, list))
             {
                 yield return (list, $"global::System.Linq.Enumerable.ToArray({Esc(parameter.Name!)} ?? [])");
+                continue;
+            }
+            // Points a list has are in the class of points.
+            if (property is null && own.FirstOrDefault(p => string.Equals(p.Name, parameter.Name, StringComparison.OrdinalIgnoreCase) && p.Name == _table.Parts.GetValueOrDefault(owner.FullName ?? "") && p.PropertyType.IsInterface) is { } points)
+            {
+                yield return (points, $"new {PartsType(points.PropertyType)}({Esc(parameter.Name!)})");
                 continue;
             }
             if (property is null && own.FirstOrDefault(p => string.Equals(p.Name, parameter.Name, StringComparison.OrdinalIgnoreCase) && p.GetSetMethod() != null && !p.PropertyType.IsAbstract

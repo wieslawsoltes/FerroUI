@@ -42,7 +42,7 @@ public static unsafe class FerroElements
     {
         lock (s_lock)
             foreach (ref readonly var made in all)
-                s_young.Add(new Element { Handle = made.Handle, Weak = (nint)((FerroRecord*)made.Record)->Data, Record = (FerroRecord*)made.Record });
+                s_young.Add(new Element { Handle = made.Handle, Weak = (nint)made.Record->Data, Record = made.Record });
     }
 
     /// <summary>Nobody refers to one, so its finalizer runs after each collection that looked at its generation.</summary>
@@ -78,37 +78,50 @@ public static unsafe class FerroElements
             else seen.First[kept++] = element;
         }
         seen.Count = kept;
+        if (left != 0) Interlocked.Add(ref *s_left, -left);
         lock (s_lock)
         {
             seen.AddAll(all);
             all.Count = 0;
             (all, s_empty) = (seen, all);
             s_old.AddAll(grown);
+            kept = s_young.Count + s_old.Count;
         }
         NativeMemory.Free(grown.First);
-        if (left != 0) Interlocked.Add(ref *s_left, -left);
-        Weigh();
+        Looked(areYoung, kept);
     }
 
     // What an element takes in FerroUI, about. The collector sees only the small object of .NET in front of it, and would let many wait that nobody
-    // shows any more. It is told of them when they are an eighth of all there are: a collection looks at every object, so more of them may wait where
-    // there are more, as the collector itself decides it by what it sees.
-    private const int ElementSize = 4096, Least = 1024;
-    private static readonly Lock s_telling = new();
+    // shows any more. So it is asked to come where they take a third of the memory it looks after, and are an eighth of all there are: a collection
+    // looks at every object, so more of them may wait where there are more. The pressure of memory the runtime has for this does not say when it
+    // comes: it leaves five times as long as the last full collection took between two, in which tens of thousands leave.
+    private const int ElementSize = 4096, Least = 4096;
     private static readonly int* s_left = FerroImports.Left();
-    private static int s_told;
+    /// <summary>How many may be in no tree until the collector is asked; how many were in none after the last full collection, as somebody holds them; and
+    /// the collections of more than the newest objects by the last look.</summary>
+    private static int s_most = Least, s_held, s_collections;
+    private static bool s_isFullAsked;
 
-    /// <summary>Tells the collector how many elements are in no tree any more, which FerroUI counts, where that is many more or many fewer than it knows.</summary>
+    /// <summary>Has the collector come where many elements are in no tree any more, which FerroUI counts: at first for those that were made lately, among
+    /// which most of them are.</summary>
     public static void Weigh()
     {
-        int others = Math.Abs(Volatile.Read(ref *s_left) - Volatile.Read(ref s_told));
-        if (others < Least || others < (s_young.Count + s_old.Count) / 8) return;
-        lock (s_telling)
+        // Once until the look after it.
+        if (Volatile.Read(ref *s_left) >= Volatile.Read(ref s_most) && Interlocked.Exchange(ref s_most, int.MaxValue) != int.MaxValue) GC.Collect(1);
+    }
+
+    /// <summary>After a look, with the count of all: those that still wait have been there for long or are held, which a full collection finds out
+    /// beside the program.</summary>
+    private static void Looked(bool areYoung, int count)
+    {
+        int left = Volatile.Read(ref *s_left), room = (int)Math.Clamp(GC.GetTotalMemory(false) / 3 / ElementSize, Math.Max(Least, count / 8), int.MaxValue / 2);
+        bool isDone = s_collections != (s_collections = GC.CollectionCount(1));
+        if (!areYoung) (s_held, s_isFullAsked) = (left, false);
+        else if (isDone && !s_isFullAsked && left - s_held >= room)
         {
-            int more = Volatile.Read(ref *s_left) - s_told;
-            s_told += more;
-            if (more > 0) GC.AddMemoryPressure((long)more * ElementSize);
-            else if (more < 0) GC.RemoveMemoryPressure(-(long)more * ElementSize);
+            s_isFullAsked = true;
+            GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced, blocking: false);
         }
+        Volatile.Write(ref s_most, (s_isFullAsked ? left : Math.Min(left, s_held)) + room);
     }
 }

@@ -8,6 +8,7 @@
 
 use ferroui_base::BoxedValue;
 use std::cell::{Cell, OnceCell};
+use std::mem::offset_of;
 use std::ptr::NonNull;
 use std::sync::atomic::{AtomicU32, Ordering};
 
@@ -34,9 +35,15 @@ struct Place {
     count: Cell<u32>,
     /// 1 as soon as something came with the object (`native`).
     extras: Cell<u32>,
+    /// The color (ARGB) the property of FerroUI beside the one of .NET gets for the object, with [`IS_BESIDE`]: .NET wrote it with the object and
+    /// noted the change (`changes.rs`). 0 where that property has its value.
+    beside: Cell<u64>,
     /// What the object is for FerroUI, where a style gives it for both.
     native: OnceCell<BoxedValue>,
 }
+
+/// The mark of a color that is not given yet.
+const IS_BESIDE: u64 = 1 << 32;
 
 /// An object of .NET, or none.
 #[derive(Debug, Default)]
@@ -44,7 +51,7 @@ struct Place {
 pub struct ManagedObject(Option<NonNull<Place>>);
 
 // In a slot: a pointer, null for none.
-const _: () = assert!(size_of::<ManagedObject>() == 8 && std::mem::offset_of!(Place, form) == 0 && std::mem::offset_of!(Place, count) == 16 && std::mem::offset_of!(Place, extras) == 20);
+const _: () = assert!(size_of::<ManagedObject>() == 8 && offset_of!(Place, form) == 0 && offset_of!(Place, count) == 16 && offset_of!(Place, extras) == 20 && offset_of!(Place, beside) == 24);
 
 ferroui_base::styled_value!(ManagedObject);
 
@@ -53,7 +60,8 @@ impl ManagedObject {
         if form.number == 0 {
             return Self(None);
         }
-        Self(Some(NonNull::from(Box::leak(Box::new(Place { form: Cell::new(form), count: Cell::new(1), extras: Cell::new(0), native: OnceCell::new() })))))
+        let place = Place { form: Cell::new(form), count: Cell::new(1), extras: Cell::new(0), beside: Cell::new(0), native: OnceCell::new() };
+        Self(Some(NonNull::from(Box::leak(Box::new(place)))))
     }
 
     pub fn form(&self) -> Form {
@@ -78,6 +86,21 @@ impl ManagedObject {
     /// What the object is for FerroUI, when that came with it.
     pub fn native(&self) -> Option<BoxedValue> {
         self.place()?.native.get().cloned()
+    }
+
+    /// Takes the color .NET wrote beside the object for the property of FerroUI, if that has not got it yet.
+    pub fn take_beside(&self) -> Option<u32> {
+        let beside = self.place()?.beside.replace(0);
+        (beside & IS_BESIDE != 0).then_some(beside as u32)
+    }
+
+    /// Where the form is, for .NET to put another object there: the store of the value this is a copy of has the only other one, and nothing came
+    /// with the object. Null where not. It is good until FerroUI does something else.
+    pub(crate) fn only_place(self) -> *mut Form {
+        match self.place() {
+            Some(place) if place.count.get() == 2 && place.extras.get() == 0 => place.form.as_ptr(),
+            _ => std::ptr::null_mut(),
+        }
     }
 
     /// The weak handle of the holder.
@@ -198,6 +221,17 @@ mod tests {
         assert_eq!(FREED.with(|freed| unsafe { freed.forms.get().add(before as usize).read() }), form);
         drop(ManagedObject::default());
         assert_eq!(count(), before + 1);
+    }
+
+    #[test]
+    fn the_color_beside_an_object_is_taken_once() {
+        let object = ManagedObject::new(Form { number: 1 << PLACE_BITS | 1, serial: 1 });
+        assert_eq!((object.take_beside(), ManagedObject::default().take_beside()), (None, None));
+        // Transparent black is a color too.
+        for color in [0xff00_8000, 0] {
+            object.place().unwrap().beside.set(IS_BESIDE | u64::from(color));
+            assert_eq!((object.clone().take_beside(), object.take_beside()), (Some(color), None));
+        }
     }
 
     #[test]

@@ -42,27 +42,6 @@ namespace Avalonia.Controls
 
 namespace Avalonia.Controls
 {
-    public partial class CommandBar
-    {
-        private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
-        {
-            base.OnOwnPropertyChanged(change);
-            if (change.Property == PrimaryCommandsProperty)
-            {
-                var (before, now) = change.ValuesOf(PrimaryCommandsProperty);
-                OnPrimaryCommandsChanged(before, now);
-            }
-            if (change.Property == SecondaryCommandsProperty)
-            {
-                var (before, now) = change.ValuesOf(SecondaryCommandsProperty);
-                OnSecondaryCommandsChanged(before, now);
-            }
-        }
-    }
-}
-
-namespace Avalonia.Controls
-{
     public partial class DatePicker
     {
         private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
@@ -72,6 +51,22 @@ namespace Avalonia.Controls
             {
                 var (before, now) = change.ValuesOf(SelectedDateProperty);
                 SelectedDateChanged?.Invoke(this, new DatePickerSelectedValueChangedEventArgs(before, now));
+            }
+        }
+    }
+}
+
+namespace Avalonia.Controls
+{
+    public partial class PipsPager
+    {
+        private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+        {
+            base.OnOwnPropertyChanged(change);
+            if (change.Property == SelectedPageIndexProperty)
+            {
+                var (before, now) = change.ValuesOf(SelectedPageIndexProperty);
+                RaiseEvent(new PipsPagerSelectedIndexChangedEventArgs(before, now));
             }
         }
     }
@@ -100,6 +95,11 @@ namespace Avalonia.Controls
         private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
             base.OnOwnPropertyChanged(change);
+            if (change.Property == IsVisibleProperty)
+            {
+                var (before, now) = change.ValuesOf(IsVisibleProperty);
+                OnIsVisibleChanged(before, now);
+            }
             if (change.Property == OwnerProperty)
             {
                 var (before, now) = change.ValuesOf(OwnerProperty);

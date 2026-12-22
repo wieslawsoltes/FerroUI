@@ -44,6 +44,7 @@ import FerroLean.Src.FerroUIControls.Generators
 import FerroLean.Src.FerroUIControls.GeneratorsFiles
 import FerroLean.Src.FerroUIControls.Hosting
 import FerroLean.Src.FerroUIControls.HostingFiles
+import FerroLean.Src.FerroUIControls.LanguageBinding
 import FerroLean.Src.FerroUIControls.ListView
 import FerroLean.Src.FerroUIControls.ListViewFiles
 import FerroLean.Src.FerroUIControls.MarkupTypes

@@ -8,7 +8,6 @@ namespace Avalonia.Controls.Primitives
 
         internal override bool ElementPopupEvent(int what)
         {
-            TargetProperty.ReadBack(this);
             if (what == 1) OnOpened();
             else if (what == 3) OnClosed();
             return false;

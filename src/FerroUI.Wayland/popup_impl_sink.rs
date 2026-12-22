@@ -58,7 +58,7 @@ impl PopupImplSink {
             FerroWaylandError::new("Cannot create popup: parent surface has not been mapped yet.").throw()
         };
 
-        let handle = client.create_popup_handle(sink_proxy, &parent_proxy);
+        let handle = client.create_popup_handle_with_metrics(sink_proxy, &parent_proxy, parent.base().surface_metrics());
         let surface_proxy = handle.proxy;
         *sink.surface_proxy.borrow_mut() = Some(surface_proxy.clone());
         parent.set_surface(surface_proxy.clone(), handle.render_surfaces);
