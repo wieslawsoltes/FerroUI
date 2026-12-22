@@ -564,19 +564,13 @@ pub fn bind_template_binding(
     line: i32,
     position: i32,
 ) -> Result<(), XamlLoadError> {
-    use ferroui_base::data::TemplateBinding;
     // The binding the statements create provides itself, a binding by its type: the cast of the
     // binding setter cannot fail (so `line`, `position` name no error), and nothing keeps the
     // binding after its expression is made, which copies what it reads from the binding. It is
     // made in place, not shared.
     let _ = (line, position);
     // Nothing asks for the expression: an element of a template that has none follows the templated parent all the same.
-    if target.follow_templated_parent(property, source) {
-        return Ok(());
-    }
-    let binding = TemplateBinding::default();
-    binding.set_property(Some(source));
-    let _ = target.bind_binding(property, &binding);
+    target.bind_to_templated_parent(property, source);
     Ok(())
 }
 

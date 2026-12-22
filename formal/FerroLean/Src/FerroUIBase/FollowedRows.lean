@@ -7,6 +7,10 @@
   When a property of the source changes, the handler looks for the next row of it from the last one on, tells it, and looks again. Whoever hears
   of a value may end all of them, which empties the list.
 
+  They have one place among those that hear the source, as have the values of a template that follow the templated parent
+  (`Hearer` in `src/FerroUI.Base/ferro_object.rs`), which stands for a subscription of each.
+  `one_place_for_many`: whoever has such a place is told as often and in the same order as with a place for each subscription.
+
   `the_same_rows_are_told`: the rows that are told are those that would be told if each had a handler of its own, in the same order, whatever is
   done where one is told, and none after the end.
 -/
@@ -120,6 +124,34 @@ theorem nobody_is_told_after_the_end (tell : Nat → State World → State World
   induction count with
   | zero => intro _; rfl
   | succ count ih => intro row; simpa [each, own] using ih (row + 1)
+
+/-- Who is told of a property: each place has somebody and the properties of its subscriptions, and tells once for each that is the one. -/
+def told (property : Nat) (places : List (Nat × List Nat)) : List Nat :=
+  places.flatMap fun place => (place.2.filter (· == property)).map fun _ => place.1
+
+/-- Who is told with a place for each subscription. -/
+def told_apart (property : Nat) (places : List (Nat × List Nat)) : List Nat :=
+  ((places.flatMap fun place => place.2.map fun own => (place.1, own)).filter (fun one => one.2 == property)).map (fun one => one.1)
+
+theorem one_place (property who : Nat) : ∀ properties : List Nat,
+    (properties.filter (· == property)).map (fun _ => who) =
+      ((properties.map fun own => (who, own)).filter (fun one => one.2 == property)).map (fun one => one.1) := by
+  intro properties
+  induction properties with
+  | nil => rfl
+  | cons own rest more =>
+    by_cases h : (own == property) = true
+    · simp only [List.map_cons, List.filter_cons, h, ite_true, more]
+    · simp only [List.map_cons, List.filter_cons, h, ite_false, more, Bool.false_eq_true]
+
+/-- One place that stands for several subscriptions tells as often and in the order in which places next to each other do. -/
+theorem one_place_for_many (property : Nat) : ∀ places : List (Nat × List Nat), told property places = told_apart property places := by
+  intro places
+  induction places with
+  | nil => rfl
+  | cons place rest more =>
+    simp only [told, told_apart] at more
+    simp only [told, told_apart, List.flatMap_cons, List.filter_append, List.map_append, one_place, more]
 
 /-- Writes down who is told. -/
 def noted (row : Nat) (s : State (List Nat)) : State (List Nat) := ⟨s.rows, s.world ++ [row]⟩

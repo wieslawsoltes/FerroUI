@@ -7,6 +7,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Input.GestureRecognizers;
 using Avalonia.Input.Raw;
+using Avalonia.Interactivity;
 using Avalonia.Rendering;
 using Avalonia.VisualTree;
 using FerroUI.Avalonia.Interop;
@@ -79,6 +80,13 @@ namespace Avalonia.Input
     {
         internal static void PointerMovedInternal(this GestureRecognizer recognizer, PointerEventArgs e) => InputElement.Raise(recognizer.FerroHandle, e);
         internal static void PointerReleasedInternal(this GestureRecognizer recognizer, PointerReleasedEventArgs e) => InputElement.Raise(recognizer.FerroHandle, e);
+    }
+
+    /// <summary>The event of an access key, as the handler of upstream raises it on the elements that have the key.</summary>
+    internal sealed class AccessKeyEventArgs(string key, bool isMultiple) : RoutedEventArgs(InputElement.AccessKey)
+    {
+        public string Key => key;
+        public bool IsMultiple => isMultiple;
     }
 
     internal static class PointerCompat

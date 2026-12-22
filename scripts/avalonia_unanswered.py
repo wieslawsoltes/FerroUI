@@ -16,11 +16,13 @@ What a line says after the name:
     kept        a property that is only a place in .NET which no member of its class reads, where the official one does something with the value
     unset       a property without a setter that nothing gives a value
     base        an override that only calls the member of the class above it, which answers nothing itself
+    uncalled    a member a class of an application can override that nothing of FerroUI.Avalonia calls, where the official packages do: the override is
+                not heard. A name that is called of another type counts as called, so that there can be more of them
 
 A constructor without parameters of a class of the property system is left out: that of its base class makes the object of FerroUI, which sets itself up.
 
-`right` in `bindings/avalonia/unanswered.json` maps a pattern of members to the reason nothing is right there; one that begins with `base ` is only for what
-the last line says.
+`right` in `bindings/avalonia/unanswered.json` maps a pattern of members to the reason nothing is right there; one that begins with `base ` or `uncalled ` is only for
+what the line of that word says.
 """
 
 import argparse
@@ -41,6 +43,9 @@ ASIDE = re.compile(r'//[^\n]*|/\*.*?\*/|\$*"""+.*?"""+|(?:@\$?|\$@)"(?:[^"]|"")*
 MARK = re.compile(r"[(){}\[\];]|=>|=(?!=)")
 TYPE = re.compile(r"\b(class|struct|interface|enum|record)\s+(?:class\s+|struct\s+)?(\w+)")
 NAMESPACE = re.compile(r"^\s*namespace\s+([\w.]+)")
+# The words and the signs of a text, and the words after which a name is no declaration.
+TOKEN = re.compile(r"\w+|=>|[^\w\s]")
+SAYS = {"return", "await", "case", "when", "and", "or", "not", "is", "in", "else", "throw"}
 CALLED = re.compile(r"([\w.]+|operator\s*\S+)\s*(?:<[^()]*>)?\s*$")
 WORDS = {"public", "protected", "internal", "private", "static", "virtual", "override", "abstract", "sealed", "new", "unsafe", "async", "extern", "readonly", "partial", "required", "where", "ref"}
 NOTHING = re.compile(r"(?:default|null|false|0(?:\.0)?[dfu]?)!?|default\([^()]*\)!?|new(?:\s*[\w.:]+)?\s*\(\s*(?:[-+]?0(?:\.0)?[dfu]?\s*(?:,\s*0(?:\.0)?[dfu]?\s*)*)?\)")
@@ -224,6 +229,27 @@ def calls_base(member):
     return "override" in member.words and bool(re.fullmatch(rf"(?:=>|\{{\s*(?:return)?)\s*base\.{member.name}\b(?:\([^()]*\))?\s*;\s*\}}?", does.strip()))
 
 
+def called(text):
+    """The names a text calls or reads: of an object, or alone where it is no declaration. What an override calls of its base is no call."""
+    names = set()
+    before, last = "", ";"
+    tokens = TOKEN.findall(text)
+    for name, sign in zip(tokens, [*tokens[1:], ";"]):
+        if name[0].isalpha() or name[0] == "_":
+            if last == ".":
+                if before != "base":
+                    names.add(name)
+            elif sign in "(;,)}" and (last in SAYS or not (last[-1].isalnum() or last in ("_", ">", "]", "?"))):
+                names.add(name)
+        before, last = last, name
+    return names
+
+
+def is_open(one, member):
+    """Whether a class of an application can override a member of a type."""
+    return one.form == "class" and "sealed" not in one.words[-1] and bool(member.words & {"virtual", "abstract"}) and member.name != "this"
+
+
 def is_place(member):
     """Whether a property only gives and takes the value of one field."""
     got = PLACE.fullmatch(member.does.get("get", "").strip())
@@ -331,8 +357,17 @@ def unanswered():
             name = bases[name][0]
         return name == "AvaloniaObject"
 
+    here = called("\n".join(plain(path.read_text(encoding="utf-8-sig", errors="replace")) for folder in folders for path in sorted(folder.rglob("*.cs")) if not {"bin", "obj"} & set(path.parts)))
+    there = called("\n".join(plain(path.read_text(encoding="utf-8-sig", errors="replace")) for path in sorted(UPSTREAM.rglob("*.cs"))))
     found = {}
     for folder in folders:
+        for name, one in parts[folder.name].items():
+            if not all("public" in words or "protected" in words and "private" not in words for words in one.words):
+                continue
+            for member in one.members:
+                if is_open(one, member) and member.words & {"public", "protected"} and "private" not in member.words and member.name in there and member.name not in here:
+                    shown = f"{name}.{member.name}" + (f"({', '.join(member.parameters)})" if member.form == "method" else "")
+                    found.setdefault(folder.name, {})[shown] = "uncalled", "the official packages call it"
         for one in read([folder / "Generated" / f"{folder.name}.g.cs"]).values():
             if one.form == "interface" or not all("public" in words or "protected" in words and "private" not in words for words in one.words):
                 continue
@@ -360,7 +395,7 @@ def main():
         members = {name: why for name, why in members.items() if options.only.lower() in name.lower()}
         without = {}
         for name, why in members.items():
-            reasons = [pattern for pattern in right if fnmatch.fnmatchcase(f"base {name}" if why[0] == "base" and pattern.startswith("base ") else name, pattern)]
+            reasons = [pattern for pattern in right if fnmatch.fnmatchcase(f"{why[0]} {name}" if pattern.startswith(("base ", "uncalled ")) else name, pattern) and (why[0] != "uncalled" or pattern.startswith("uncalled "))]
             used.update(reasons)
             if not reasons:
                 without[name] = why

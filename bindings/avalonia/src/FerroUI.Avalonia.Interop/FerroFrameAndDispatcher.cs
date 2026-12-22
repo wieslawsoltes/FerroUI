@@ -44,38 +44,26 @@ public sealed unsafe partial class FerroSharedFrameBuffer(int initialCapacity = 
     }
 }
 
-/// <summary>The events of FerroUI by the number of who hears them: one function takes all of them, and none needs a handle of its own.</summary>
-public static unsafe partial class FerroDispatcher
+/// <summary>The events of FerroUI by their numbers, for a handler that gets the sender and the value.</summary>
+public static unsafe class FerroDispatcher
 {
-    private static readonly ConcurrentDictionary<long, Action<ulong, long>> s_handlers = new();
-    private static long s_last;
-
-    private static void Raise(long number, ulong sender, long value)
-    {
-        if (s_handlers.TryGetValue(number, out var handler)) handler(sender, value);
-    }
-
+    /// <summary>FerroUI has the handler until the subscription ends, with its object at the latest.</summary>
     public static FerroEventSubscription Subscribe(ulong handle, long eventId, Action<ulong, long> handler)
     {
         FerroNative.EnsureUiInitialized();
-        long number = Interlocked.Increment(ref s_last);
-        s_handlers[number] = handler;
-        long subscription = FerroNative.Api->SubscribeDispatch(handle, eventId, number);
-        if (subscription > 0) return new(subscription, number);
-        s_handlers.TryRemove(number, out _);
-        throw FerroNative.Failure((int)subscription)!;
+        long subscription = FerroNative.Api->Subscribe(handle, eventId, FerroEvent.Heard, (void*)GCHandle.ToIntPtr(GCHandle.Alloc(handler)), FerroEvent.Released);
+        return subscription > 0 ? new(subscription) : throw FerroNative.Failure((int)subscription)!;
     }
 
-    /// <summary>Ends a subscription, once. Any thread: the handler hears nothing more from now on.</summary>
-    internal static void Unsubscribe(long subscription, long number)
+    /// <summary>Ends a subscription. No other gets its number, so that it ends once. Any thread.</summary>
+    internal static void Unsubscribe(long subscription)
     {
-        if (!s_handlers.TryRemove(number, out _)) return;
         if (FerroNative.IsUiThread) FerroNative.Api->Unsubscribe(subscription);
-        else FerroNative.PostToUiThread(() => FerroNative.Api->Unsubscribe(subscription));
+        else FerroNative.PostToUiThread(() => Unsubscribe(subscription));
     }
 }
 
-public readonly struct FerroEventSubscription(long subscription, long number) : IDisposable
+public readonly struct FerroEventSubscription(long subscription) : IDisposable
 {
-    public void Dispose() => FerroDispatcher.Unsubscribe(subscription, number);
+    public void Dispose() => FerroDispatcher.Unsubscribe(subscription);
 }
