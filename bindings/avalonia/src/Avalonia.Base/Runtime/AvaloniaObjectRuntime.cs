@@ -723,7 +723,7 @@ namespace Avalonia.PropertyStore
                     var value = NativeResources.Read(&form->Value);
                     if (form->What >= 0) frames.Add(new AppliedFrame(value, (IValueFrameDiagnostic.FrameType)form->What, form->IsActive, (BindingPriority)form->Priority, form->Number == 0 ? values = [] : Setters((StyleBase)value!)));
                     else if ((form->Number != 0 ? AvaloniaProperty.OfNumber(form->Number) : AvaloniaPropertyRegistry.Instance.FindRegistered(FerroClasses.ClassOf((nint)form->Class) ?? owner.GetType(), Encoding.UTF8.GetString(form->Name, form->Length))) is { } property)
-                        values.Add(new(property, TypeUtilities.TryConvert(property.PropertyType, value, CultureInfo.InvariantCulture, out var made) ? made : value));
+                        values.Add(new(property, NativeResources.TryTake(property.PropertyType, value, out var made) ? made : value));
                 }
             return new(frames);
 

@@ -256,7 +256,7 @@ namespace Avalonia
     {
         /// <summary>The value of an element FerroUI made: what FerroUI gave it, where .NET gave it none.</summary>
         internal TValue OfFerro(AvaloniaObject target)
-            => FerroPropertyId > 0 && TypeUtilities.TryConvert(typeof(TValue), NativeResources.Own(target, FerroPropertyId), CultureInfo.InvariantCulture, out var value)
+            => FerroPropertyId > 0 && NativeResources.TryTake(typeof(TValue), NativeResources.Own(target, FerroPropertyId), out var value)
                 && value is TValue own ? own : GetDefaultValue(target);
     }
 
