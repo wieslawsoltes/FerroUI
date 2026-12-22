@@ -50,6 +50,8 @@ pub unsafe extern "C" fn ferro_avalonia_managed_dialogs(is_directory_allowed: bo
         let mut options = ManagedFileDialogOptions::new();
         options.set_allow_directory_selection(is_directory_allowed);
         if has_volumes {
+            // Those of a provider before are not those of this one.
+            VOLUMES.with(|volumes| volumes.mounted.take());
             options.set_custom_volume_info_provider(Some(Rc::new(ManagedVolumes(VOLUMES.with(Rc::clone)))));
         }
         if !owner.is_null() {

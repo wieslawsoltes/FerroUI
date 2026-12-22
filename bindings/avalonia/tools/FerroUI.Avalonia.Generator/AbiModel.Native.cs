@@ -16,8 +16,8 @@ internal sealed partial class AbiModel
     public const string AnyObject = "handle";
 
     /// <param name="crate">The path of the file in Rust: <see cref="Own"/>, or one that begins with it.</param>
-    /// <param name="feature">The feature of the library the file needs.</param>
-    private void ReadNative(string text, string crate, string? feature)
+    /// <param name="need">What the file is there with only, as `cfg` has it.</param>
+    private void ReadNative(string text, string crate, string? need)
     {
         var types = TypesByName.Values.Select(static same => same.MinBy(static t => t.Path.Length)!).ToDictionary(static t => t, static t => Snake(t.Name) + "_");
         // A macro writes the same function for several types: `curves! { ferro_avalonia_… Type; }`.
@@ -46,7 +46,7 @@ internal sealed partial class AbiModel
             }
             Functions[function] = declared;
             CrateOf[function] = crate;
-            if (feature != null) FeatureOf[function] = feature;
+            if (need != null) NeedOf[function] = need;
             if (!Members.TryGetValue(type.Path, out var members)) Members[type.Path] = members = [];
             members.Insert(0, new AbiItem(isOf ? "method" : "static_method", Named(name[types[type].Length..]), type.Path, function, function, isOf ? "&self" : null, [.. takes], at < declared.Length && declared[at].Type == "FerroHandle*" ? "option<handle>" : ""));
         }

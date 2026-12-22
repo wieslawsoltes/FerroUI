@@ -54,9 +54,7 @@ namespace Avalonia.Layout
         internal override void ElementMeasure(double width, double height, out double measuredWidth, out double measuredHeight) => (measuredWidth, measuredHeight) = MeasureOverride(new Size(width, height));
         internal override void ElementArrange(double width, double height, out double arrangedWidth, out double arrangedHeight) => (arrangedWidth, arrangedHeight) = ArrangeOverride(new Size(width, height));
         internal override void ElementMeasureInvalidated() => OnMeasureInvalidated();
-        internal override void ElementLayoutUpdated() => _extra?.LayoutUpdated?.Invoke(this, EventArgs.Empty);
         internal override void ElementEffectiveViewportChanged(in FerroRect viewport) => _extra?.EffectiveViewportChanged?.Invoke(this, new EffectiveViewportChangedEventArgs(RectOf(viewport)));
-        protected sealed override void OnVisualParentChanged(Visual? oldParent, Visual? newParent) => base.OnVisualParentChanged(oldParent, newParent);
     }
 
     /// <summary>The layout manager of a root as .NET sees it: that of the FerroUI window the root is.</summary>

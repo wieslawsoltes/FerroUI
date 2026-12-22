@@ -1030,6 +1030,56 @@ internal static partial class Program
         Assert(new RawPointerPoint { Position = new(3, 4) } is { Pressure: 0.5f, ContactRect: { X: 3, Y: 4, Width: 0 } } && new RawSizeEventArgs(3, 4).Size == new Size(3, 4), "Raw events");
     }
 
+    /// <summary>An element whose class says itself whether it is enabled, and whether it is mirrored.</summary>
+    private sealed class Asked : Button
+    {
+        internal int Times;
+        internal bool? Says;
+        protected override bool IsEnabledCore { get { Times++; return Says ?? base.IsEnabledCore; } }
+        protected override bool BypassFlowDirectionPolicies => Says ?? base.BypassFlowDirectionPolicies;
+        internal void Ask() => UpdateIsEffectivelyEnabled();
+        internal new void InvalidateMirrorTransform() => base.InvalidateMirrorTransform();
+    }
+
+    /// <summary>FerroUI asks an override that answers, and a move has all its points.</summary>
+    private static void TestAskedMembersAndPoints()
+    {
+        bool can = false;
+        var command = new InputCommand(() => { }, () => can);
+        var (inner, asked) = (new Border { Width = 20, Height = 20 }, new Asked { Width = 60, Height = 60 });
+        asked.Content = inner;
+        var outer = new Canvas { Background = Brushes.Red, Children = { asked } };
+        var window = new Window { Width = 100, Height = 100, Content = outer, FlowDirection = FlowDirection.RightToLeft };
+        window.Show();
+        Assert(asked is { IsEffectivelyEnabled: true, Times: > 0 } && inner.IsEffectivelyEnabled && asked.HasMirrorTransform == outer.HasMirrorTransform, "An override is asked, and says what its class does");
+        asked.Says = false;
+        asked.Ask();
+        Assert(!asked.IsEffectivelyEnabled && !inner.IsEffectivelyEnabled && asked.IsEnabled, "What an override says is so for the element and what is in it");
+        asked.Says = true;
+        asked.Ask();
+        asked.InvalidateMirrorTransform();
+        Assert(asked.IsEffectivelyEnabled && inner.IsEffectivelyEnabled && asked.HasMirrorTransform != outer.HasMirrorTransform, "It says another thing later");
+        (asked.Says, asked.Command) = (null, command);
+        Assert(!asked.IsEffectivelyEnabled, "A button is as its command where its class does not say another thing");
+        can = true;
+        command.Changed();
+        Assert(asked.IsEffectivelyEnabled, "The command can run now");
+        asked.InvalidateMirrorTransform();
+        Assert(asked.HasMirrorTransform == outer.HasMirrorTransform, "The override asks its class again");
+
+        PointerEventArgs? last = null;
+        (Point Place, PointerPoint Current, IReadOnlyList<PointerPoint> All) moved = default;
+        Canvas.SetLeft(asked, 10);
+        window.UpdateLayout();
+        outer.PointerMoved += (_, e) => (last, moved) = (e, (e.GetPosition(asked), e.GetCurrentPoint(asked), e.GetIntermediatePoints(asked)));
+        window.MouseMove(new Point(40, 30));
+        Assert(moved.All is [.., var end] && end.Position == moved.Place && end.Properties == moved.Current.Properties && end.Pointer == moved.Current.Pointer, $"The last point of a move is the one of the event: {string.Join("; ", moved.All.Select(static point => point.Position))}, {moved.Place}");
+        Assert(last!.GetIntermediatePoints(asked) is [{ } only] && only.Position == moved.Place, "After the route the one of the event is left");
+        var made = new PointerEventArgs(InputElement.PointerMovedEvent, outer, new Pointer(79, PointerType.Touch, true), window, new Point(3, 4), 5, PointerPointProperties.None, KeyModifiers.None);
+        Assert(made.GetIntermediatePoints(null) is [{ Position: { X: 3, Y: 4 } }], "Arguments an application makes have their own point");
+        window.Close();
+    }
+
     private static void Refuses<T>(Action action, string what) where T : Exception
     {
         try { action(); }

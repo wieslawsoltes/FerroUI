@@ -54,13 +54,9 @@ namespace Avalonia.Controls
             try
             {
                 var wanted = items.Cast<object?>().ToArray();
-                if (others is null) UnselectAll();
                 foreach (var item in others ?? Array.Empty<object>()) if (ContainerOf(item) is { } container) container.IsSelected = false;
-                foreach (var item in wanted)
-                {
-                    if (ContainerOf(item) is { } container) container.IsSelected = true;
-                    if (!SelectedItems.Contains(item)) SelectedItems.Add(item);
-                }
+                FerroCalls.TreeSelect(FerroHandle, wanted.Select(ContainerOf).OfType<TreeViewItem>().Select(static row => row.FerroHandle).ToArray(), others is null);
+                foreach (var item in wanted) if (!SelectedItems.Contains(item)) SelectedItems.Add(item);
                 ShowSelectedItem();
             }
             finally { _isFollowing = false; }

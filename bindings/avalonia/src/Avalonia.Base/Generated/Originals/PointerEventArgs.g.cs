@@ -81,6 +81,12 @@ namespace Avalonia.Input
         public PointerPoint GetCurrentPoint(Visual? relativeTo) => new PointerPoint(Pointer, GetPosition(relativeTo), _properties);
         public IReadOnlyList<PointerPoint> GetIntermediatePoints(Visual? relativeTo)
         {
+            if (Sequence > 0)
+            {
+                FerroChanges.TakeIfPending();
+                return Array.ConvertAll(FerroImports.PointerPoints<FerroPointerPoint>(Sequence, relativeTo?.FerroHandle ?? 0), point => new PointerPoint(Pointer, new Point(point.X, point.Y), Unsafe.BitCast<FerroBasePointerPointProperties, PointerPointProperties>(point.Properties)));
+            }
+
             var previousPoints = _previousPoints?.Value;
             if (previousPoints == null || previousPoints.Count == 0)
                 return new[]

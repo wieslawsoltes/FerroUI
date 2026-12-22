@@ -19,6 +19,8 @@ namespace Avalonia.Animation
             var calls = new AnimationCalls { Prepare = &PrepareCalled, Step = &StepCalled, Ease = &EaseCalled, Ended = &EndedCalled };
             FerroImports.AnimationCalls(&calls);
         }
+        /// <summary>FerroUI has the functions of the class from now on.</summary>
+        internal static void Start() { }
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
         private static ulong PrepareCalled(FerroObjectForm* p0, void* p1)
         {
@@ -104,6 +106,8 @@ namespace Avalonia.Data
             var calls = new BindingCalls { Follow = &FollowCalled, End = &DisposeCalled, Convert = &ConvertCalled };
             FerroImports.BindingCalls(&calls);
         }
+        /// <summary>FerroUI has the functions of the class from now on.</summary>
+        internal static void Start() { }
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
         private static void FollowCalled(FerroObjectForm* p0, void* p1, int p2, long p3, Followed* p4)
         {

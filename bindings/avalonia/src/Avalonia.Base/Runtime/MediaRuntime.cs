@@ -89,26 +89,10 @@ namespace Avalonia.Media
         }
 
         private AvaloniaProperty? Property { get; } = property;
-        private bool _isBack;
 
         private void OnChanged(object? sender, NotifyCollectionChangedEventArgs e)
         {
-            if (_isBack || !_owner.TryGetTarget(out var owner)) return;
-            try { Tell(owner, sender, e); }
-            catch when (Property is null && sender is IList parts)
-            {
-                // FerroUI refused what came: the list is what it was.
-                _isBack = true;
-                for (int i = e.NewItems?.Count ?? 0; i-- > 0;)
-                    if (i < (e.OldItems?.Count ?? 0)) parts[e.NewStartingIndex + i] = e.OldItems![i];
-                    else parts.RemoveAt(e.NewStartingIndex + i);
-                _isBack = false;
-                throw;
-            }
-        }
-
-        private void Tell(AvaloniaObject owner, object? sender, NotifyCollectionChangedEventArgs e)
-        {
+            if (!_owner.TryGetTarget(out var owner)) return;
             if (AreNumbers(sender) || e.Action is NotifyCollectionChangedAction.Reset or NotifyCollectionChangedAction.Move) Send(owner, 0, -1, (IEnumerable)sender!, isChange: true);
             else Send(owner, e.Action == NotifyCollectionChangedAction.Remove ? e.OldStartingIndex : e.NewStartingIndex, e.OldItems?.Count ?? 0, e.NewItems, isChange: true);
         }
@@ -126,9 +110,14 @@ namespace Avalonia.Media
         private void Send(AvaloniaObject owner, int index, int removed, IEnumerable? parts, bool isChange)
         {
             FerroChanges.TakeIfPending();
-            int status = AreNumbers(parts) ? FerroImports.SetNumbers(owner.FerroHandle, Property!.FerroPropertyId, NumbersOf(parts), isChange)
-                : FerroImports.SetParts(owner.FerroHandle, index, removed, parts?.Cast<object>().Select(NativeMedia.HandleOf).ToArray() ?? []);
-            if (Property is null) FerroNative.Check(status);
+            if (AreNumbers(parts)) FerroImports.SetNumbers(owner.FerroHandle, Property!.FerroPropertyId, NumbersOf(parts), isChange);
+            else FerroImports.SetParts(owner.FerroHandle, index, removed, parts?.Cast<object>().Select(NativeMedia.HandleOf).ToArray() ?? []);
+        }
+
+        /// <summary>What FerroUI does not take, as an item another menu has, is refused before the list has it.</summary>
+        internal sealed class Taking<T>(AvaloniaObject owner) : Collections.IAvaloniaListItemValidator<T>
+        {
+            public void Validate(T item) => FerroNative.Check(FerroImports.PartAllowed(owner.FerroHandle, NativeMedia.HandleOf(item)));
         }
     }
 
