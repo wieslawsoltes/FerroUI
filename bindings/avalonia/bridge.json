@@ -3279,16 +3279,17 @@
     "bindings/avalonia/native/src/managed_raw.rs": [
       "ferro_avalonia_device_process"
     ],
+    "bindings/avalonia/native/src/managed_events.rs": [
+      "ferro_avalonia_member_*"
+    ],
     "bindings/avalonia/native/src/managed_input.rs": [
       "ferro_avalonia_focus_options",
       "ferro_avalonia_event_of",
       "ferro_avalonia_listen",
       "ferro_avalonia_hears",
-      "ferro_avalonia_member_with",
       "FerroRoutedEvent",
       "ferro_avalonia_pointer_points",
       "FerroPointerPoint",
-      "ferro_avalonia_member_is",
       "ferro_avalonia_pointer_of",
       "ferro_avalonia_event_text"
     ],
@@ -4540,21 +4541,39 @@
       "name": "OnRaised",
       "type": "FerroPostDataFn",
       "object": "FerroEvent",
-      "calls": "Raise"
+      "calls": "Raise",
+      "of": "Of",
+      "raises": {
+        "Raised": "EventHandler: _owner, EventArgs.Empty",
+        "RaisedWith": "EventHandler<EventArgs>: _owner, EventArgs.Empty"
+      }
     },
     {
       "in": "FerroEvent",
       "name": "OnNamed",
       "type": "unsafe extern \"C\" fn(user_data: *mut c_void, name: *const u8, length: i64)",
       "object": "FerroEvent",
-      "calls": "Raise"
+      "calls": "Raise",
+      "as": {
+        "name": "Encoding.UTF8.GetString"
+      },
+      "takes": "string name",
+      "of": "OfNames",
+      "raises": {
+        "Named": "System.ComponentModel.PropertyChangedEventHandler: _owner, new(name)"
+      }
     },
     {
       "in": "FerroEvent",
       "name": "OnPlaced",
       "type": "unsafe extern \"C\" fn(user_data: *mut c_void, at: i32, removed: i32, added: i32)",
       "object": "FerroEvent",
-      "calls": "Raise"
+      "calls": "Raise",
+      "takes": "int at, int removed, int added",
+      "of": "OfPlaces",
+      "raises": {
+        "Placed": "Action<int, int, int>: at, removed, added"
+      }
     },
     {
       "in": "FerroEvent",
@@ -4623,18 +4642,9 @@
       "input_base"
     ],
     [
-      "CallMember",
-      "member"
-    ],
-    [
       "HearSignal",
       "hear_signal",
       "plain"
-    ],
-    [
-      "AskMember",
-      "member_is",
-      "reads"
     ],
     [
       "WatchClasses",

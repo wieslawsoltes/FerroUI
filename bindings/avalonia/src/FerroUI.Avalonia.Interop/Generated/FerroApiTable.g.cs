@@ -12,7 +12,7 @@ namespace FerroUI.Avalonia.Interop;
 public unsafe struct FerroAvaloniaApiTableNative
 {
     /// <summary>The version of the table this assembly is written for (`FERRO_AVALONIA_API_TABLE_VERSION`).</summary>
-    internal const uint Expected = 26;
+    internal const uint Expected = 27;
     public readonly uint Version;
     public readonly uint StructSize;
     private readonly delegate* unmanaged[Cdecl]<int> _init;
@@ -80,7 +80,6 @@ public unsafe struct FerroAvaloniaApiTableNative
     private readonly delegate* unmanaged[Cdecl]<ulong, double, int> _windowSetScaling;
     private readonly delegate* unmanaged[Cdecl]<ulong, int, long, byte, byte> _inputBase;
     private readonly delegate* unmanaged[Cdecl]<ulong, FerroInputEvent*, ulong, int> _inputRaise;
-    private readonly delegate* unmanaged[Cdecl]<ulong, int, int> _member;
     private readonly delegate* unmanaged[Cdecl]<ulong, int> _watchClasses;
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)] public int Init() => FerroAbi.IsLinked ? Linked.ferro_init() : _init();
@@ -148,7 +147,6 @@ public unsafe struct FerroAvaloniaApiTableNative
     [MethodImpl(MethodImplOptions.AggressiveInlining)] public int WindowSetScaling(ulong a0, double a1) => FerroAbi.IsLinked ? Linked.ferro_avalonia_window_set_scaling(a0, a1) : _windowSetScaling(a0, a1);
     [MethodImpl(MethodImplOptions.AggressiveInlining)] public byte InputBase(ulong a0, int a1, long a2, byte a3) => FerroAbi.IsLinked ? Linked.ferro_avalonia_input_base(a0, a1, a2, a3) : _inputBase(a0, a1, a2, a3);
     [MethodImpl(MethodImplOptions.AggressiveInlining)] public int InputRaise(ulong a0, FerroInputEvent* a1, ulong a2) => FerroAbi.IsLinked ? Linked.ferro_avalonia_input_raise(a0, a1, a2) : _inputRaise(a0, a1, a2);
-    [MethodImpl(MethodImplOptions.AggressiveInlining)] public int Member(ulong a0, int a1) => FerroAbi.IsLinked ? Linked.ferro_avalonia_member(a0, a1) : _member(a0, a1);
     [MethodImpl(MethodImplOptions.AggressiveInlining)] public int WatchClasses(ulong a0) => FerroAbi.IsLinked ? Linked.ferro_avalonia_watch_classes(a0) : _watchClasses(a0);
 
     private static class Linked
@@ -218,7 +216,6 @@ public unsafe struct FerroAvaloniaApiTableNative
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_avalonia_window_set_scaling(ulong a0, double a1);
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern byte ferro_avalonia_input_base(ulong a0, int a1, long a2, byte a3);
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_avalonia_input_raise(ulong a0, FerroInputEvent* a1, ulong a2);
-        [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_avalonia_member(ulong a0, int a1);
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_avalonia_watch_classes(ulong a0);
     }
 

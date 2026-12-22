@@ -138,7 +138,9 @@ internal sealed partial class ShimEmitter
         foreach (var ca in SafeCustomAttributes(asm))
         {
             var fn = ca.AttributeType.FullName;
-            if (fn is "Avalonia.Metadata.XmlnsDefinitionAttribute" or "Avalonia.Metadata.XmlnsPrefixAttribute")
+            // The assembly of the proxies of a test sees what it sees in the original: a test stands in for an internal interface.
+            if (fn is "Avalonia.Metadata.XmlnsDefinitionAttribute" or "Avalonia.Metadata.XmlnsPrefixAttribute"
+                || fn is "System.Runtime.CompilerServices.InternalsVisibleToAttribute" && ca.ConstructorArguments[0].Value is string friend && friend.StartsWith("DynamicProxyGenAssembly2,"))
             {
                 var args = string.Join(", ", ca.ConstructorArguments.Select(FormatAttrArg));
                 sb.AppendLine($"[assembly: global::{fn}({args})]");
@@ -734,7 +736,7 @@ internal sealed partial class ShimEmitter
             return $$"""
                 namespace {{type[..^(name.Length + 1)]}}
                 {
-                    public partial class {{name}}
+                    public partial {{(IsRecordHere(assembly.GetType(type)!) ? "record class" : "class")}} {{name}}
                     {
                         static {{name}}()
                         {
@@ -795,7 +797,8 @@ internal sealed partial class ShimEmitter
         if (genName == "StyledProperty" && ft.IsGenericType && !isStaticOwner)
         {
             var valType = FormatType(ft.GetGenericArguments()[0]);
-            return $"global::Avalonia.AvaloniaProperty.Register<{ownerType}, {valType}>(\"{propName}\"{known})";
+            var registered = $"global::Avalonia.AvaloniaProperty.Register<{ownerType}, {valType}>(\"{propName}\"{known})";
+            return _table.Brought.TryGetValue(ft.GetGenericArguments()[0].FullName ?? "", out var brought) ? $"{brought}({registered})" : registered;
         }
         if (genName == "DirectProperty" && ft.IsGenericType && ft.GetGenericArguments().Length == 2)
         {
@@ -1564,7 +1567,7 @@ internal sealed partial class ShimEmitter
             return;
         }
 
-        if ((Shaped(owner, m) ?? Drawn(owner, m) ?? Numbered(owner, m) ?? Binder?.Net(owner, m) ?? OfTable(owner, m) ?? AtPlace(m) ?? TableMethod(owner, m) ?? Binder?.Fed(owner, m)) is { } net)
+        if ((Shaped(owner, m) ?? Turned(owner, m) ?? Drawn(owner, m) ?? Numbered(owner, m) ?? Binder?.Net(owner, m) ?? OfTable(owner, m) ?? AtPlace(m) ?? TableMethod(owner, m) ?? Binder?.Fed(owner, m)) is { } net)
         {
             sb.AppendLine($"{indent}{sig} {net}");
             return;

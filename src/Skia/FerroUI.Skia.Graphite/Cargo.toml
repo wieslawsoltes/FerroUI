@@ -1,0 +1,59 @@
+[package]
+name = "ferroui-skia-graphite"
+description = "Skia Graphite GPU backend for FerroUI (core Graphite runtime, Metal, and Vulkan)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+build = "build.rs"
+
+[lib]
+path = "lib.rs"
+
+[dependencies]
+ferroui-base.workspace = true
+ferroui-controls = { workspace = true, optional = true }
+ferroui-skia-core.workspace = true
+skia-safe = { workspace = true, features = ["graphite"] }
+# Direct native Graphite options & backend texture helpers (matching FerroUI's patched binding).
+skia-bindings = { version = "=0.153.3", default-features = false }
+ferroui-metal = { workspace = true, optional = true }
+ferroui-vulkan = { workspace = true, optional = true }
+ferroui-render3d = { workspace = true, optional = true }
+
+[dev-dependencies]
+ferroui-base = { workspace = true, features = ["memory-diagnostics"] }
+ferroui-controls = { workspace = true, features = ["testing"] }
+ferroui-fonts-inter.workspace = true
+ferroui-harfbuzz.workspace = true
+
+[build-dependencies]
+cc.workspace = true
+
+[[test]]
+name = "graphite_vulkan"
+path = "vulkan/graphite_vulkan_test.rs"
+required-features = ["vulkan"]
+
+[features]
+default = ["app-builder"]
+# Enables the `AppBuilder` extension (`ferroui-controls`). Disable with `default-features = false`
+# to use the driver standalone, without `ferroui-controls`.
+app-builder = ["dep:ferroui-controls"]
+# Apple Metal Graphite GPU driver (`GraphiteMetalSkiaGpu`, precompiled `.fmz` shader libraries,
+# `.fpr` pipeline records, pipelined band layers).
+metal = ["dep:ferroui-metal", "skia-safe/metal"]
+# Vulkan Graphite GPU driver (`GraphiteVulkanSkiaGpu`, `GraphiteVulkanContext`, pipelined band layers).
+vulkan = ["dep:ferroui-vulkan", "skia-safe/vulkan"]
+# 3D scenes on Graphite Metal and Graphite Vulkan (`Viewport3D`, #608).
+media3d = ["ferroui-skia-core/media3d", "dep:ferroui-render3d", "ferroui-metal?/scene3d", "ferroui-vulkan?/scene3d"]
+# Development-only independent native GPU fixtures.
+native-frame-tests = []
+
+[package.metadata.release]
+group = "rendering"

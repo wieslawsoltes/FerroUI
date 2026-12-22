@@ -50,6 +50,9 @@ internal sealed partial class AbiModel
             // A function that begins with no type of FerroUI is no member: `bridge.json` names it (`imports`).
             if (types.Where(t => name.StartsWith(t.Value, StringComparison.Ordinal)).Select(static t => t.Key).MaxBy(t => types[t].Length) is not { } type) continue;
             bool isOf = declared is [{ Name: "object" or "this" }, ..];
+            // The function itself says which object need not be there, by how it reads the handle.
+            int start = m.Index + m.Length, end = text.IndexOf("extern \"C\" fn", start, StringComparison.Ordinal);
+            string body = end < 0 ? text[start..] : text[start..end];
             var takes = new List<AbiValue>();
             int at = isOf ? 1 : 0;
             for (; at < declared.Length; at++)
@@ -64,7 +67,7 @@ internal sealed partial class AbiModel
                 var given = isOptional ? declared[at].Name : p.Name;
                 // A text or a list that need not be there has its length after it too.
                 if (isOptional && at + 1 < declared.Length && (declared[at + 1].Name == given + "_length" || declared[at + 1].Name == given + "_count")) at++;
-                takes.Add(new(Named(given), isOptional ? "option<>" : p.Type == "FerroHandle" ? AnyObject : p.Type));
+                takes.Add(new(Named(given), isOptional || p.Type == "FerroHandle" && Regex.IsMatch(body, $@"\boptional_\w+(::<[^()]*>)?\({p.Name}\)") ? "option<>" : p.Type == "FerroHandle" ? AnyObject : p.Type));
             }
             Functions[function] = declared;
             CrateOf[function] = crate;
