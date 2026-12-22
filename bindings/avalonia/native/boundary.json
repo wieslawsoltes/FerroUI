@@ -481,7 +481,12 @@
       "ferro_avalonia_fbdev_output_dispose", "ferro_avalonia_fbdev_output_id", "ferro_avalonia_fbdev_output_lock", "ferro_avalonia_fbdev_output_new",
       "ferro_avalonia_fbdev_output_new_format", "ferro_avalonia_fbdev_output_new_options", "ferro_avalonia_fbdev_output_pixel_size",
       "ferro_avalonia_fbdev_output_scaling", "ferro_avalonia_fbdev_output_set_scaling", "ferro_avalonia_lib_input_backend_new",
-      "ferro_avalonia_lib_input_backend_new_options", "ferro_avalonia_linux_framebuffer_top_level", "ferro_avalonia_null_input_backend_new"
+      "ferro_avalonia_lib_input_backend_new_options", "ferro_avalonia_linux_framebuffer_lifetime_exit",
+      "ferro_avalonia_linux_framebuffer_lifetime_exit_code", "ferro_avalonia_linux_framebuffer_lifetime_main_view",
+      "ferro_avalonia_linux_framebuffer_lifetime_new", "ferro_avalonia_linux_framebuffer_lifetime_set_main_view",
+      "ferro_avalonia_linux_framebuffer_lifetime_shutdown", "ferro_avalonia_linux_framebuffer_lifetime_start",
+      "ferro_avalonia_linux_framebuffer_lifetime_startup", "ferro_avalonia_linux_framebuffer_lifetime_top_level",
+      "ferro_avalonia_null_input_backend_new"
     ],
     "hands an object of the other side over, which the library keeps": [
       "ferro_avalonia_font_collection_add"

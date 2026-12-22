@@ -1492,16 +1492,16 @@
       }
     },
     "Linux/Avalonia.LinuxFramebuffer/LinuxFramebufferPlatform.cs": {
-      "without": [
-        "LinuxFramebufferIconLoaderStub",
-        "LinuxFramebufferPlatform"
-      ],
+      "only": {
+        "LinuxFramebufferLifetime": "_cts Token IScreenInfoProvider.ScaledSize",
+        "LinuxFramebufferPlatformExtensions": "StartLinuxDirect"
+      },
       "replace": {
-        "var lifetime = LinuxFramebufferPlatform.Initialize(builder, outputBackend, inputBackend);": "var output = outputBackend switch { FbdevOutput one => one._ferro, DrmOutput one => one._ferro, _ => throw new NotSupportedException(\"FerroUI draws on the output itself: it has none of .NET.\") };\n        builder.UseFerroWindowing(FerroUI.Avalonia.Interop.FerroWindowings.LinuxFramebuffer, \"fbdev\", output);\n        var lifetime = new LinuxFramebufferLifetime(outputBackend, inputBackend);",
-        "private void EnsureTopLevel()": "private unsafe void EnsureTopLevel()",
-        "var tl = new EmbeddableControlRoot(…focusManager.SetFocusScope(scope);\n            }": "ulong top;\n            // What an input of the application says goes to its devices; FerroUI reads one of the package itself.\n            var input = inputBackend as FerroUI.Avalonia.Interop.IFerroOwned ?? new Input.NullInput.NullInputBackend();\n            FerroUI.Avalonia.Interop.FerroNative.Check(FerroUI.Avalonia.Interop.FerroImports.LinuxFramebufferTopLevel(input.FerroHandle, &top));\n            GC.KeepAlive(input);\n            _topLevel = FerroObjects.Take<EmbeddableControlRoot>(top)!;\n            if (ReferenceEquals(input, inputBackend)) return;\n            inputBackend.Initialize(this, static e => Dispatcher.UIThread.Post(() => e.Device.ProcessRawEvent(e), DispatcherPriority.Send));\n            inputBackend.SetInputRoot(_topLevel.PresentationSource);",
         "ISingleTopLevelApplicationLifetime\n": "ISingleTopLevelApplicationLifetime, IScreenInfoProvider\n",
-        "        public int ExitCode { get; private set; }": "        Size IScreenInfoProvider.ScaledSize => _fb.PixelSize.ToSize(_fb.Scaling);\n\n        public int ExitCode { get; private set; }"
+        "private readonly CancellationTokenSource _cts": "internal readonly CancellationTokenSource _cts",
+        "public CancellationToken Token => _cts.Token;": "public CancellationToken Token => _cts.Token;\n        // The size an input of the application has its positions in.\n        Size IScreenInfoProvider.ScaledSize => TopLevel!.ClientSize;",
+        "var lifetime = LinuxFramebufferPlatform.Initialize(builder, outputBackend, inputBackend);": "// FerroUI reads an input of the package itself. What one of the application says goes to its devices.\n        var own = inputBackend is FerroUI.Avalonia.Interop.IFerroOwned ? null : inputBackend;\n        var lifetime = new LinuxFramebufferLifetime(outputBackend, own is null ? inputBackend : new Avalonia.LinuxFramebuffer.Input.NullInput.NullInputBackend());\n        builder.UseFerroWindowing(FerroUI.Avalonia.Interop.FerroWindowings.LinuxFramebuffer, \"fbdev\", lifetime._ferro);",
+        "lifetime.Start(args);": "own?.Initialize(lifetime, static e => Dispatcher.UIThread.Post(() => e.Device.ProcessRawEvent(e), DispatcherPriority.Send));\n        own?.SetInputRoot(lifetime.TopLevel!.PresentationSource);\n        lifetime.Exit += (_, _) => lifetime._cts.Cancel();\n        lifetime.Start(args);"
       }
     }
   },
