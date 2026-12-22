@@ -31,7 +31,7 @@ def placesOf : Area → Places
         ``SecondHalves.without_the_order_the_older_value_is_heard_last, ``SecondHalves.an_unmarked_change_undoes_the_correction,
         ``CellsInPlace.what_was_put_is_read, ``CellsInPlace.others_stay, ``CellsInPlace.a_remembered_box_is_old, ``CellsInPlace.a_member_of_two_cells_has_no_place]
       costs := [``OperationLaws.read_costs_no_call, ``OperationLaws.unheard_change_never_crosses, ``AnswerRecords.a_write_makes_no_callback]
-      contracts := ["told_back", "write_is_a_call", "read_in_place", "filter_then_compare", "number_below_unused", "last_slot_fills_the_gap", "promotion_calls_nobody",
+      contracts := ["told_back", "write_is_a_call", "given_presence_stays", "read_in_place", "filter_then_compare", "number_below_unused", "last_slot_fills_the_gap", "promotion_calls_nobody",
         "new_slot_is_asked_for", "borrowed_value_is_not_written",
         "seen_by_the_same_holder", "default_is_of_the_class", "inherited_is_not_given", "same_value_from_another_giver", "waits_after_the_last_listener", "told_before_the_next",
         "both_before_the_event", "marked_as_given", "told_before_a_correction", "nobody_else_follows", "first_element_waits", "outer_writes_tell_first", "member_only_reads_its_cell", "box_is_read_each_time"] }

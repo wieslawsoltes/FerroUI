@@ -2340,9 +2340,39 @@
     },
     {
       "id": "src.ferro_ui_open_gl.gl_external_objects_fd_extension_gating_balanced",
-      "file": "src/FerroUI.OpenGL/features/external_objects_open_gl_extension_feature.rs",
+      "file": "src/FerroUI.OpenGL/features/external_object_imports.rs",
       "law": "FerroLean.Src.FerroUIOpenGL.Features.gl_external_objects_fd_extension_gating_balanced",
-      "pattern": "if\\ has\\(\"GL_EXT_memory_object_fd\"\\)\\ \\&\\&\\ has\\(\"GL_EXT_semaphore_fd\"\\)\\ \\{"
+      "pattern": "let has_file_descriptors = has\\(\"GL_EXT_memory_object_fd\"\\) && has\\(\"GL_EXT_semaphore_fd\"\\);"
+    },
+    {
+      "id": "src.ferro_ui_open_gl.a_refused_switch_restores",
+      "file": "src/FerroUI.OpenGL/egl/egl_current.rs",
+      "pattern": "old\\.restore\\(egl\\);\\s*Err\\(error\\)",
+      "law": "FerroLean.Src.FerroUIOpenGL.EglSwitch.refused_changes_nothing"
+    },
+    {
+      "id": "src.ferro_ui_open_gl.a_failed_import_deletes",
+      "file": "src/FerroUI.OpenGL/features/external_object_imports.rs",
+      "pattern": "if err != 0 \\{\\s*gl\\.delete_texture\\(texture\\);\\s*self\\.delete_memory_object\\(memory_object\\);\\s*return Err",
+      "law": "FerroLean.Src.FerroUIOpenGL.ImportedObjects.a_failure_leaves_nothing"
+    },
+    {
+      "id": "src.ferro_ui_open_gl.a_failed_dma_buf_is_destroyed",
+      "file": "src/FerroUI.OpenGL/features/external_object_imports.rs",
+      "pattern": "if let Err\\(error\\) = bound \\{\\s*self\\.gl\\.delete_texture\\(texture\\);\\s*dma_buf\\.destroy_image\\(image\\);",
+      "law": "FerroLean.Src.FerroUIOpenGL.ImportedObjects.a_failure_leaves_nothing"
+    },
+    {
+      "id": "src.ferro_ui_open_gl.an_image_ends_once",
+      "file": "src/FerroUI.OpenGL/features/external_object_imports.rs",
+      "pattern": "let Some\\(image\\) = self\\.image\\.take\\(\\) else \\{\\s*return;\\s*\\};",
+      "law": "FerroLean.Src.FerroUIOpenGL.ImportedObjects.ended_once"
+    },
+    {
+      "id": "src.ferro_ui_open_gl.an_image_has_an_importer",
+      "file": "src/FerroUI.OpenGL/features/external_objects_open_gl_extension_feature.rs",
+      "pattern": "Ok\\(ImportedImageTexture::new\\(self\\.context\\.clone\\(\\), self\\.imports\\.clone\\(\\), image, properties\\)\\)",
+      "law": "FerroLean.Src.FerroUIOpenGL.ImportedObjects.nothing_is_left"
     },
     {
       "id": "src.ferro_ui_rendering3_d.float3_dot_symm_nonneg_and_saturate_idempotent",
@@ -41710,7 +41740,7 @@
       "id": "src.ferro_ui_open_gl.egl_egl_external_objects_feature_drm_lifecycle_close_fail_closed",
       "file": "src/FerroUI.OpenGL/egl/egl_external_objects_feature_drm.rs",
       "law": "FerroLean.Src.FerroUIOpenGL.EglFiles.egl_egl_external_objects_feature_drm_lifecycle_close_fail_closed",
-      "pattern": "pub\\(super\\)\\ struct\\ DmaBufImport\\ \\{"
+      "pattern": "pub struct DmaBufImports \\{"
     },
     {
       "id": "src.ferro_ui_open_gl.egl_egl_gl_platform_image_surface_base_discriminants_valid",

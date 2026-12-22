@@ -216,7 +216,8 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Src.FerroUIBase.PlatformAccessibility.winui_curve_vectors" "Base/OsSettings" "src/FerroUI.Base/platform/i_platform_settings.rs" "L241-L248" "Body text at 2.25 grows by more than half and less than the factor, small text grows more than large text, 800 px keeps its size and 0.5 px scales as 1 px.",
   LawEntry.mk "FerroLean.Src.FerroUIBase.PlatformPickers.picker_kind_codes_roundtrip" "Base/Pickers" "src/FerroUI.Base/platform/i_platform_picker_impl.rs" "L12-L25" "The five PlatformPickerKind members have the values 0..4 without a gap, each is found again from its value, and no larger value names one.",
   LawEntry.mk "FerroLean.Src.FerroUIIdentMacros.InPlace.in_place_it_is_the_same_object" "coreFramework" "src/FerroUI.Ident.Macros/in_place.rs" "L94-L118" "A constructor that writes to where the object stays leaves the object that the one with a result gives.",
-  LawEntry.mk "FerroLean.Src.FerroUIIdentMacros.InPlace.nothing_beside_it_is_written" "coreFramework" "src/FerroUI.Ident.Macros/in_place.rs" "L94-L118" "It writes nothing beside the object."
+  LawEntry.mk "FerroLean.Src.FerroUIIdentMacros.InPlace.nothing_beside_it_is_written" "coreFramework" "src/FerroUI.Ident.Macros/in_place.rs" "L94-L118" "It writes nothing beside the object.",
+  LawEntry.mk "FerroLean.Src.FerroUIBase.CompactSlotSteps.what_is_given_stays_seen" "coreFramework" "src/FerroUI.Base/property_store/value_store.rs" "L599-L620" "A value of the style or of the template is seen whatever values of its own the element had and has."
 ]
 
 end FerroLean.Registry.CoreFrameworkPart06
