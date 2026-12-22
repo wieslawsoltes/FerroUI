@@ -2151,7 +2151,9 @@
         "prepare": "Prepare(Animation, AvaloniaObject)",
         "step": "Step(IAnimator, int, double, nint, nint, nint)",
         "ease": "Ease(Easings.Easing, double) else 1",
-        "ended": "Ended(long)"
+        "ended": "Ended(long)",
+        "begin": "Begin(TransitionBase, nint, object?, object?)",
+        "made": "Made(double*, long, FerroObjectForm*)"
       }
     ],
     "Avalonia.Animation.OwnTransitions": [
@@ -2519,6 +2521,7 @@
     "styled_element_apply_styling": "",
     "theme_dictionary": "operation",
     "transition_run": "operation",
+    "transitions_set": "",
     "transition_update": "operation",
     "tree_change": "",
     "tree_move": "",

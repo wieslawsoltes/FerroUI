@@ -594,6 +594,23 @@ public unsafe partial struct AnimationCalls
     public delegate* unmanaged[Cdecl]<void*, double, double> Ease;
     /// <summary>A run is over, by its number, or was ended.</summary>
     public delegate* unmanaged[Cdecl]<long, void> Ended;
+    /// <summary>Has a transition, by its weak handle, say what it is now, with
+    /// <c>ferro_avalonia_transition_start</c> for the second. For a property only .NET has the last two are
+    /// the values it goes from and to, else none.</summary>
+    public delegate* unmanaged[Cdecl]<void*, void*, FerroObjectForm*, FerroObjectForm*, void> Begin;
+    /// <summary>Makes an object of a value FerroUI found between two of .NET, which is given as numbers
+    /// (<c>described.rs</c>).</summary>
+    public delegate* unmanaged[Cdecl]<double*, long, FerroObjectForm*, void> Made;
+}
+
+/// <summary>A transition of .NET in a list of them.</summary>
+public unsafe partial struct TransitionForm
+{
+    /// <summary>Its weak handle.</summary>
+    public void* Own;
+    /// <summary>The property it moves: that of FerroUI beside one of .NET whose values are
+    /// objects.</summary>
+    public void* Property;
 }
 
 /// <summary>The records of the objects with an effect that is not taken yet: .NET adds one behind the
@@ -2272,9 +2289,10 @@ public static unsafe partial class FerroImports
     /// number as a run of an animation (<c>ferro_avalonia_animation_run</c>): the end is told and it is
     /// cancelled in the same way. <c>text</c> has the lines of <c>ferro_avalonia_set_transition</c>. UI
     /// thread only.</summary>
-    public static int TransitionRun(ReadOnlySpan<byte> text, ulong from, ulong to, bool forward, long number)
+    public static int TransitionRun(string? text, ulong from, ulong to, bool forward, long number)
     {
-        fixed (byte* __text = &MemoryMarshal.GetReference(text)) return TransitionRun(__text, text.Length, from, to, forward, number);
+        long __length = 0;
+        fixed (byte* __text = text is null ? default : FerroBound.Utf8(text, stackalloc byte[256], out __length)) return TransitionRun(__text, __length, from, to, forward, number);
     }
 
     /// <summary>Puts elements where a transition of FerroUI has them at a progress. <c>numbers</c> are the
@@ -2286,9 +2304,10 @@ public static unsafe partial class FerroImports
     /// <summary>Puts elements where a transition of FerroUI has them at a progress. <c>numbers</c> are the
     /// progress and the length of a page, then the index and the offset from the center of each of
     /// <c>pages</c>. Without numbers <c>from</c> is given back as it was. UI thread only.</summary>
-    public static int TransitionUpdate(ReadOnlySpan<byte> text, ulong from, ulong to, bool forward, ReadOnlySpan<ulong> pages, ReadOnlySpan<double> numbers)
+    public static int TransitionUpdate(string? text, ulong from, ulong to, bool forward, ReadOnlySpan<ulong> pages, ReadOnlySpan<double> numbers)
     {
-        fixed (byte* __text = &MemoryMarshal.GetReference(text)) fixed (ulong* __pages = &MemoryMarshal.GetReference(pages)) fixed (double* __numbers = &MemoryMarshal.GetReference(numbers)) return TransitionUpdate(__text, text.Length, from, to, forward, __pages, pages.Length, __numbers, numbers.Length);
+        long __length = 0;
+        fixed (byte* __text = text is null ? default : FerroBound.Utf8(text, stackalloc byte[256], out __length)) fixed (ulong* __pages = &MemoryMarshal.GetReference(pages)) fixed (double* __numbers = &MemoryMarshal.GetReference(numbers)) return TransitionUpdate(__text, __length, from, to, forward, __pages, pages.Length, __numbers, numbers.Length);
     }
 
     /// <summary>Answers a question of <c>FerroPageEvent</c>, whether the page stays, or says that a
@@ -2306,6 +2325,19 @@ public static unsafe partial class FerroImports
     /// the navigation, 2 an argument), and the text of that. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_page_go")]
     public static partial int PageGo(ulong owner, int what, ulong page, ulong before, [MarshalAs(UnmanagedType.U1)] bool animates, byte* text, long length, ulong parameterNumber, ulong parameterSerial, void* state, delegate* unmanaged[Cdecl]<void*, void*, int, byte*, long, void> done);
+
+    /// <summary>Navigates. <c>what</c>: 0 pushes <c>page</c>, 1 pops, 2 pops to the root, 3 pops to
+    /// <c>page</c>, 4 pushes <c>page</c> over all, 5 pops the top one from there, 6 pops all from there, 7
+    /// replaces the top by <c>page</c>, 8 inserts <c>page</c> before <c>before</c>, 9 removes <c>page</c>.
+    /// With <c>animates</c> the transition is the one of <c>text</c> (the lines of
+    /// <c>ferro_avalonia_set_transition</c>), none for an empty one; else it is that of the owner.
+    /// <c>done</c> gets <c>state</c>, the .NET object of the page that was popped, what failed (0 nothing, 1
+    /// the navigation, 2 an argument), and the text of that. UI thread only.</summary>
+    public static int PageGo(ulong owner, int what, ulong page, ulong before, bool animates, string? text, ulong parameterNumber, ulong parameterSerial, void* state, delegate* unmanaged[Cdecl]<void*, void*, int, byte*, long, void> done)
+    {
+        long __length = 0;
+        fixed (byte* __text = text is null ? default : FerroBound.Utf8(text, stackalloc byte[256], out __length)) return PageGo(owner, what, page, before, animates, __text, __length, parameterNumber, parameterSerial, state, done);
+    }
 
     /// <summary>The texts of the path of a binding, with U+001F between them: <c>1</c> when it names its
     /// source, or nothing, and then what each node is and what it is made of; for the name of a property its
@@ -2736,6 +2768,28 @@ public static unsafe partial class FerroImports
     /// that of the UI it ends when that gets to it.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_animation_cancel")]
     public static partial void AnimationCancel(long number);
+
+    /// <summary>Gives a list of transitions those the one of .NET has now, and returns its handle: that of a
+    /// new one for 0. One that stays goes on. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_transitions_set")]
+    public static partial ulong TransitionsSet(ulong list, TransitionForm* items, long count);
+
+    /// <summary>Says what a transition that starts is now: its time in ticks of 100 nanoseconds, its curve
+    /// by its name, and what finds the values between two others, where .NET does, or else what the two
+    /// values it was asked with are in FerroUI. <c>start</c> is what it was asked with. UI thread
+    /// only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_transition_start")]
+    public static partial int TransitionStart(void* start, long duration, long delay, byte* easing, long easingLength, FerroObjectForm* own, ulong oldValue, ulong newValue);
+
+    /// <summary>Says what a transition that starts is now: its time in ticks of 100 nanoseconds, its curve
+    /// by its name, and what finds the values between two others, where .NET does, or else what the two
+    /// values it was asked with are in FerroUI. <c>start</c> is what it was asked with. UI thread
+    /// only.</summary>
+    public static int TransitionStart(void* start, long duration, long delay, string? easing, FerroObjectForm* own, ulong oldValue, ulong newValue)
+    {
+        long __easingLength = 0;
+        fixed (byte* __easing = easing is null ? default : FerroBound.Utf8(easing, stackalloc byte[256], out __easingLength)) return TransitionStart(start, duration, delay, __easing, __easingLength, own, oldValue, newValue);
+    }
 
     /// <summary>Gives the value a property of FerroUI has now as numbers: what an animation gives it, which
     /// no handle of .NET stands for; none for one that is not among those above. UI thread only.</summary>
@@ -3526,11 +3580,12 @@ public static unsafe class FerroCalls
     /// number as a run of an animation (<c>ferro_avalonia_animation_run</c>): the end is told and it is
     /// cancelled in the same way. <c>text</c> has the lines of <c>ferro_avalonia_set_transition</c>. UI
     /// thread only.</summary>
-    public static void TransitionRun(ReadOnlySpan<byte> text, ulong from, ulong to, bool forward, long number)
+    public static void TransitionRun(string? text, ulong from, ulong to, bool forward, long number)
     {
+        long __length = 0;
         FerroElementBridge.Enter();
         int result;
-        fixed (byte* __text = &MemoryMarshal.GetReference(text)) result = FerroImports.TransitionRun(__text, text.Length, from, to, forward, number);
+        fixed (byte* __text = text is null ? default : FerroBound.Utf8(text, stackalloc byte[256], out __length)) result = FerroImports.TransitionRun(__text, __length, from, to, forward, number);
         FerroElementBridge.Leave();
         if (result != 0) FerroBound.ThrowOperation(result);
     }
@@ -3538,11 +3593,12 @@ public static unsafe class FerroCalls
     /// <summary>Puts elements where a transition of FerroUI has them at a progress. <c>numbers</c> are the
     /// progress and the length of a page, then the index and the offset from the center of each of
     /// <c>pages</c>. Without numbers <c>from</c> is given back as it was. UI thread only.</summary>
-    public static void TransitionUpdate(ReadOnlySpan<byte> text, ulong from, ulong to, bool forward, ReadOnlySpan<ulong> pages, ReadOnlySpan<double> numbers)
+    public static void TransitionUpdate(string? text, ulong from, ulong to, bool forward, ReadOnlySpan<ulong> pages, ReadOnlySpan<double> numbers)
     {
+        long __length = 0;
         FerroElementBridge.Enter();
         int result;
-        fixed (byte* __text = &MemoryMarshal.GetReference(text)) fixed (ulong* __pages = &MemoryMarshal.GetReference(pages)) fixed (double* __numbers = &MemoryMarshal.GetReference(numbers)) result = FerroImports.TransitionUpdate(__text, text.Length, from, to, forward, __pages, pages.Length, __numbers, numbers.Length);
+        fixed (byte* __text = text is null ? default : FerroBound.Utf8(text, stackalloc byte[256], out __length)) fixed (ulong* __pages = &MemoryMarshal.GetReference(pages)) fixed (double* __numbers = &MemoryMarshal.GetReference(numbers)) result = FerroImports.TransitionUpdate(__text, __length, from, to, forward, __pages, pages.Length, __numbers, numbers.Length);
         FerroElementBridge.Leave();
         if (result != 0) FerroBound.ThrowOperation(result);
     }
@@ -3810,5 +3866,15 @@ public static unsafe class FerroCalls
         int result = FerroImports.AnimationRun(animation, target, number);
         FerroElementBridge.Leave();
         if (result != 0) FerroBound.ThrowOperation(result);
+    }
+
+    /// <summary>Gives a list of transitions those the one of .NET has now, and returns its handle: that of a
+    /// new one for 0. One that stays goes on. UI thread only.</summary>
+    public static ulong TransitionsSet(ulong list, TransitionForm* items, long count)
+    {
+        FerroElementBridge.Enter();
+        ulong result = FerroImports.TransitionsSet(list, items, count);
+        FerroElementBridge.Leave();
+        return result;
     }
 }

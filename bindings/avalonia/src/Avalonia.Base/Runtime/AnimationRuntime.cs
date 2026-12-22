@@ -3,29 +3,60 @@ using Avalonia.Animation.Animators;
 
 namespace Avalonia.Animation
 {
-    /// <summary>What finds the values between two others in .NET, for FerroUI at each step: an animator of an application, or one for numbers FerroUI has no property of.</summary>
+    /// <summary>What finds the values between two others in .NET, for FerroUI at each step: an animator or a transition of an application.</summary>
     internal interface IAnimator
     {
         /// <summary>The values lie in the form they cross in, and there is room for the result.</summary>
         void Step(AvaloniaProperty property, double progress, nint old, nint next, nint result);
     }
 
+    internal unsafe interface IAnimator<T> : IAnimator
+    {
+        T Interpolate(double progress, T oldValue, T newValue);
+
+        void IAnimator.Step(AvaloniaProperty property, double progress, nint old, nint next, nint result)
+        {
+            var (values, of) = (NativeStyles.Values, (StyledProperty<T>)property);
+            of.WriteGiven(values, Interpolate(progress, values.FromForm(of, (void*)old), values.FromForm(of, (void*)next)), (void*)result);
+        }
+    }
+
+    public abstract partial class InterpolatingTransitionBase<T> : IAnimator<T>
+    {
+        T IAnimator<T>.Interpolate(double progress, T oldValue, T newValue) => Interpolate(progress, oldValue, newValue);
+    }
+
+    /// <summary>FerroUI has the same list: it gets what is in it at every change, and asks a transition that starts what that is.</summary>
+    public sealed unsafe partial class Transitions : IFerroOwned
+    {
+        private FerroOwned? _own;
+
+        ulong IFerroOwned.FerroHandle
+        {
+            get
+            {
+                if (_own is not null) return _own.Handle;
+                NativeAnimations.Start();
+                _own = new(Give(0));
+                CollectionChanged += (_, _) => Give(_own.Handle);
+                return _own.Handle;
+            }
+        }
+
+        private ulong Give(ulong own)
+        {
+            var forms = this.Cast<TransitionBase>().Select(static one => new TransitionForm { Own = (void*)one.WeakHandle, Property = MovedBy(one) }).ToArray();
+            fixed (TransitionForm* first = forms) return FerroCalls.TransitionsSet(own, first, forms.Length);
+        }
+
+        /// <summary>The property of FerroUI beside one of .NET whose values are objects, unless they are found here.</summary>
+        private static void* MovedBy(TransitionBase one) => one.Property!.Slot.Address is var at && one is not IAnimator && one.Property.Place.Own is var own && own != null ? own : at;
+    }
+
     /// <summary>FerroUI runs the animation: it gets the time and the key frames when one starts.</summary>
     public sealed partial class Animation
     {
         private static readonly List<(Func<AvaloniaProperty, bool> Condition, Type Animator, Func<IAnimator> Factory)> Animators = [];
-
-        /// <summary>What FerroUI does not animate itself.</summary>
-        static Animation()
-        {
-            RegisterAnimator<float, FloatAnimator>();
-            RegisterAnimator<decimal, DecimalAnimator>();
-            RegisterAnimator<byte, ByteAnimator>();
-            RegisterAnimator<short, Int16Animator>();
-            RegisterAnimator<ushort, UInt16Animator>();
-            RegisterAnimator<uint, UInt32Animator>();
-            RegisterAnimator<ulong, UInt64Animator>();
-        }
 
         internal IDisposable Apply(Animatable control, IClock? clock, IObservable<bool> match, Action? onComplete, bool isManuallyStarted = false) => NativeAnimations.Run(this, control, onComplete);
 
@@ -110,6 +141,15 @@ namespace Avalonia.Animation
             return true;
         }
 
+        /// <summary>Says what a transition that starts is now. One of an application finds the values itself; between two objects of a property only .NET has FerroUI does.</summary>
+        private static void Begin(TransitionBase transition, nint start, object? old, object? next)
+        {
+            var own = transition is IAnimator ? transition.KeepValue(transition) : default;
+            FerroNative.Check(FerroImports.TransitionStart((void*)start, transition.Duration.Ticks, transition.Delay.Ticks, transition.Easing.FerroName, &own, Media.NativeMedia.HandleOf(old), Media.NativeMedia.HandleOf(next)));
+        }
+
+        private static void Made(double* numbers, long count, FerroObjectForm* form) => *form = NativeStyles.Keep(Media.Described.Read(new(numbers, (int)count))!);
+
         private static double Ease(Easings.Easing easing, double progress) => easing.Ease(progress);
         private static void Ended(long number) { if (s_runs.Remove(number, out var ended)) ended?.Invoke(); }
     }
@@ -117,8 +157,6 @@ namespace Avalonia.Animation
     /// <summary>The transition of FerroUI of the same kind as lines of text. One an application writes runs here when FerroUI starts it.</summary>
     internal static class PageTransitions
     {
-        internal static byte[] Of(IPageTransition? transition) => transition is null ? [] : Encoding.UTF8.GetBytes(TextOf(transition));
-
         internal static string TextOf(IPageTransition transition)
             => OwnAssemblies.Contains(transition.GetType()) ? KindOf(transition) : $"{(transition is IProgressPageTransition ? "progress" : "own")} {OwnTransitions.NumberOf(transition)}\n";
 
@@ -131,23 +169,20 @@ namespace Avalonia.Animation
             _ => "",
         };
 
-        /// <summary>The same for a call now: what was written to the elements is there first.</summary>
-        private static byte[] Sent(IPageTransition transition) { FerroSharedRing.FlushIfPending(); return Encoding.UTF8.GetBytes(KindOf(transition)); }
-
         // The members of the transitions of these packages: a call each, for who calls them without a control that has the transition.
         internal static async Task Start(IPageTransition transition, Visual? from, Visual? to, CancellationToken cancellationToken, bool forward = true)
         {
             if (cancellationToken.IsCancellationRequested) return;
             var over = new TaskCompletionSource();
-            var run = NativeAnimations.Run(number => FerroCalls.TransitionRun(Sent(transition), from?.FerroHandle ?? 0, to?.FerroHandle ?? 0, forward, number), over.SetResult);
+            var run = NativeAnimations.Run(number => FerroCalls.TransitionRun(KindOf(transition), from?.FerroHandle ?? 0, to?.FerroHandle ?? 0, forward, number), over.SetResult);
             using var cancellation = cancellationToken.Register(run.Dispose);
             await over.Task;
         }
 
-        internal static void Reset(IPageTransition transition, Visual visual) => FerroCalls.TransitionUpdate(Sent(transition), visual.FerroHandle, 0, false, null, null);
+        internal static void Reset(IPageTransition transition, Visual visual) => FerroCalls.TransitionUpdate(KindOf(transition), visual.FerroHandle, 0, false, null, null);
 
         internal static void Update(IPageTransition transition, double progress, Visual? from, Visual? to, bool forward, double pageLength, IReadOnlyList<PageTransitionItem> visibleItems)
-            => FerroCalls.TransitionUpdate(Sent(transition), from?.FerroHandle ?? 0, to?.FerroHandle ?? 0, forward, visibleItems.Select(static item => item.Visual.FerroHandle).ToArray(),
+            => FerroCalls.TransitionUpdate(KindOf(transition), from?.FerroHandle ?? 0, to?.FerroHandle ?? 0, forward, visibleItems.Select(static item => item.Visual.FerroHandle).ToArray(),
                 [progress, pageLength, .. visibleItems.SelectMany(static item => (double[])[item.Index, item.ViewportCenterOffset])]);
     }
 
@@ -226,14 +261,8 @@ namespace Avalonia.Animation.Easings
 namespace Avalonia.Animation.Animators
 {
     /// <summary>What the animators of the original are here: FerroUI has the key frames and the time, and asks for each step.</summary>
-    internal abstract unsafe class Animator<T> : IAnimator
+    internal abstract class Animator<T> : IAnimator<T>
     {
         public abstract T Interpolate(double progress, T oldValue, T newValue);
-
-        void IAnimator.Step(AvaloniaProperty property, double progress, nint old, nint next, nint result)
-        {
-            var (values, of) = (NativeStyles.Values, (StyledProperty<T>)property);
-            of.WriteGiven(values, Interpolate(progress, values.FromForm(of, (void*)old), values.FromForm(of, (void*)next)), (void*)result);
-        }
     }
 }

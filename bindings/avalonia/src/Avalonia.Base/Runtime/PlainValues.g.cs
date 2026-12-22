@@ -26,6 +26,7 @@ namespace Avalonia
             19 => *(RelativePoint*)at,
             21 => *(HsvColor*)at,
             22 => *(HslColor*)at,
+            23 => *(float*)at,
             _ => null,
         };
 
@@ -50,6 +51,7 @@ namespace Avalonia
                 case RelativePoint known: *(RelativePoint*)to = known; return 19;
                 case HsvColor known: *(HsvColor*)to = known; return 21;
                 case HslColor known: *(HslColor*)to = known; return 22;
+                case float known: *(float*)to = known; return 23;
                 default: return 0;
             }
         }

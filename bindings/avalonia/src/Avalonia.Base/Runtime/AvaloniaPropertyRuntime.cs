@@ -238,7 +238,7 @@ namespace Avalonia
             get => ValueKind<TValue>.Of == FerroSlots.Object;
         }
 
-        /// <summary>The bytes of a value in a slot, for one that is no object: an enumeration is a number in 64 bits.</summary>
+        /// <summary>The bytes of a value in a slot, for one that is no object: an enumeration and a number of another size are one in 64 bits.</summary>
         internal static int SlotSize
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -249,7 +249,7 @@ namespace Avalonia
         internal static void ToSlot(TValue value, void* room)
         {
             if (ValueKind<TValue>.Of != ValueKind<TValue>.Number) Unsafe.WriteUnaligned(room, value);
-            else *(long*)room = Unsafe.SizeOf<TValue>() switch { 1 => Unsafe.As<TValue, byte>(ref value), 2 => Unsafe.As<TValue, short>(ref value), 4 => Unsafe.As<TValue, int>(ref value), _ => Unsafe.As<TValue, long>(ref value) };
+            else *(long*)room = Unsafe.SizeOf<TValue>() switch { 1 => Unsafe.As<TValue, byte>(ref value), 2 when typeof(TValue) == typeof(ushort) => Unsafe.As<TValue, ushort>(ref value), 2 => Unsafe.As<TValue, short>(ref value), 4 when typeof(TValue) == typeof(uint) => Unsafe.As<TValue, uint>(ref value), 4 => Unsafe.As<TValue, int>(ref value), _ => Unsafe.As<TValue, long>(ref value) };
         }
 
         /// <summary>Writes a value in the form FerroUI keeps it: <paramref name="holder"/> keeps what is an object.</summary>

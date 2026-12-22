@@ -14,7 +14,7 @@ use ferroui_capi::{object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_
 use ferroui_controls::{INavigation, NavigationPage, NavigationType, Page};
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
-use std::ffi::c_void;
+use std::ffi::{c_char, c_void};
 use std::fmt::Display;
 use std::future::{poll_fn, Future};
 use std::rc::Rc;
@@ -213,7 +213,7 @@ fn visual_of(handle: FerroHandle) -> Option<Ref<Visual>> {
 /// # Safety
 /// `text` has `length` bytes.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_transition_run(text: *const u8, length: i64, from: FerroHandle, to: FerroHandle, forward: bool, number: i64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_avalonia_transition_run(text: *const c_char, length: i64, from: FerroHandle, to: FerroHandle, forward: bool, number: i64) -> FerroStatus {
     // SAFETY: the caller's.
     let Some(transition) = (unsafe { transition_from(text, length) }) else {
         return FERRO_INVALID_ARGUMENT;
@@ -239,7 +239,7 @@ pub unsafe extern "C" fn ferro_avalonia_transition_run(text: *const u8, length: 
 #[no_mangle]
 #[allow(clippy::too_many_arguments)]
 pub unsafe extern "C" fn ferro_avalonia_transition_update(
-    text: *const u8,
+    text: *const c_char,
     length: i64,
     from: FerroHandle,
     to: FerroHandle,
@@ -359,7 +359,7 @@ pub unsafe extern "C" fn ferro_avalonia_page_go(
     page: FerroHandle,
     before: FerroHandle,
     animates: bool,
-    text: *const u8,
+    text: *const c_char,
     length: i64,
     parameter_number: u64,
     parameter_serial: u64,

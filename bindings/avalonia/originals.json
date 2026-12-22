@@ -3,10 +3,10 @@
   "Avalonia.Base": {
     "Avalonia.Base/Animation/Animation.AnimatorRegistry.cs": {
       "without": [
-        "Animation.static"
+        "Animation.static",
+        "Animation.RegisterAnimator"
       ],
       "replace": {
-        "(prop => typeof(T).IsAssignableFrom(prop.PropertyType), typeof(TAnimator)": "(static prop => prop is StyledProperty<T>, typeof(TAnimator)",
         "(prop => typeof(T).IsAssignableFrom(prop.PropertyType),\n            typeof(InterpolatingAnimator<T>.AnimatorWrapper)": "(static prop => prop is StyledProperty<T>,\n            typeof(InterpolatingAnimator<T>.AnimatorWrapper)"
       }
     },

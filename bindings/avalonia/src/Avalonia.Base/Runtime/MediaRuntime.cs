@@ -62,7 +62,7 @@ namespace Avalonia.Media
         {
             if (typeof(T).IsValueType || typeof(T) == typeof(string)) return false;
             var (before, parts) = (old as INotifyCollectionChanged, value as IEnumerable);
-            return (AreNumbers(parts) || owner is not StyledElement && (parts ?? before as object) is INotifyCollectionChanged) && GiveParts(owner, property, old, before, parts);
+            return (AreNumbers(parts) || owner is not StyledElement && (parts ?? before as object) is INotifyCollectionChanged and not IFerroOwned) && GiveParts(owner, property, old, before, parts);
         }
 
         /// <summary>Apart from the question before it, which every object that is a value is asked: what a function here captures is made for this alone.</summary>

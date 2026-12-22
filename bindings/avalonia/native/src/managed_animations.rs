@@ -1,25 +1,37 @@
 //! The animations of .NET. FerroUI runs them: an `Animation` of .NET gives its time and its key frames to the one FerroUI has for
 //! it, one after the other, when that starts on an object, and .NET is called at the end. An animator or an easing an application writes is asked for each step.
+//!
+//! The transitions of an object are a list FerroUI has beside the one of .NET. When one starts, .NET says what it is then, and the class FerroUI has
+//! for values of the type of its property moves them.
 
+use crate::described::describe;
 use crate::managed::managed_of;
 use crate::managed_binding::BoundValues;
 use crate::managed_media::{easing_of, slice};
 use crate::managed_object::{Form, ManagedObject};
-use crate::managed_styles::SetterForm;
-use crate::slots::{animator as animator_of, take};
+use crate::managed_styles::{native_of, SetterForm};
+use crate::slots::{animator as animator_of, stepped, take};
 use crate::store::call;
 use crate::values::opaque_value;
 use ferroui_base::animation::easings::{Easing, IEasing, SharedEasing};
 use ferroui_base::animation::{
-    Animatable, Animation, AnimationTask, Cue, FillMode, IAnimation, IAnimationSetter, IClock, InterpolatingAnimator, IterationCount, KeyFrame, KeySpline, PlaybackBehavior, PlaybackDirection,
-    SignedDuration,
+    Animatable, Animation, AnimationTask, BoolTransition, BoxShadowsTransition, BrushTransition, ColorTransition, CornerRadiusTransition, Cue, DoubleTransition, EffectTransition, FillMode,
+    FloatTransition, FontVariationSettingsTransition, IAnimation, IAnimationSetter, IClock, ITransition, IntegerTransition, InterpolatingAnimator, IterationCount, KeyFrame, KeySpline,
+    PlaybackBehavior, PlaybackDirection, PointTransition, RelativePointTransition, SignedDuration, SizeTransition, ThicknessTransition, TransformOperationsTransition, Transition, TransitionBase,
+    TransitionInstance, TransitionObservableBase, Transitions, VectorTransition,
 };
-use ferroui_base::reactive::{Disposable, IDisposable, IObservable, Observable};
+use ferroui_base::data::core::ValueType;
+use ferroui_base::data::BindingPriority;
+use ferroui_base::media::effects::IEffect;
+use ferroui_base::media::{BoxShadows, Color, FontVariationSettings, IBrush, ITransform};
+use ferroui_base::reactive::{Disposable, IDisposable, IObservable, Observable, ObservableExt};
 use ferroui_base::styling::{Setter, SetterValue};
 use ferroui_base::threading::{CancellationToken, Dispatcher, DispatcherPriority};
-use ferroui_base::{BoxedValue, FerroObject, FerroProperty, Ref, Upcast};
-use ferroui_capi::{object_of, on_ui_thread, property_of, value_of_object, value_of_text, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_TYPE_MISMATCH};
+use ferroui_base::utilities::Decimal;
+use ferroui_base::{BoxedValue, CornerRadius, FerroObject, FerroProperty, Point, Ref, RelativePoint, Size, StyledValue, Thickness, Upcast, Vector};
+use ferroui_capi::{object_of, on_ui_thread, property_of, value_of_object, value_of_text, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_OK, FERRO_TYPE_MISMATCH};
 use ferroui_capi_base::opaque;
+use std::any::TypeId;
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::ffi::{c_char, c_void};
@@ -38,6 +50,11 @@ pub struct AnimationCalls {
     pub ease: unsafe extern "C" fn(*mut c_void, f64) -> f64,
     /// A run is over, by its number, or was ended.
     pub ended: unsafe extern "C" fn(i64),
+    /// Has a transition, by its weak handle, say what it is now, with [`ferro_avalonia_transition_start`] for the second. For a property only .NET has
+    /// the last two are the values it goes from and to, else none.
+    pub begin: unsafe extern "C" fn(*mut c_void, *mut c_void, *const Form, *const Form),
+    /// Makes an object of a value FerroUI found between two of .NET, which is given as numbers (`described.rs`).
+    pub made: unsafe extern "C" fn(*const f64, i64, *mut Form),
 }
 
 ferroui_base::ferro_thread_local! {
@@ -54,6 +71,20 @@ ferroui_base::ferro_thread_local! {
 pub unsafe extern "C" fn ferro_avalonia_animation_calls(calls: *const AnimationCalls) {
     // SAFETY: the caller's.
     CALLS.with(|slot| slot.set(Some(unsafe { *calls })));
+    Animation::register_custom_animator::<Decimals>();
+}
+
+/// The numbers FerroUI has no animator of.
+#[derive(Default)]
+struct Decimals;
+
+impl InterpolatingAnimator for Decimals {
+    type Value = Decimal;
+
+    fn interpolate(&self, progress: f64, old_value: &Decimal, new_value: &Decimal) -> Decimal {
+        let way = || new_value.checked_sub(*old_value)?.checked_mul(Decimal::try_from_f64(progress)?)?.checked_add(*old_value);
+        way().unwrap_or(*new_value)
+    }
 }
 
 /// Asks an animator of .NET for a step: whether it wrote a value to `out`.
@@ -352,4 +383,166 @@ impl IAnimation for StyleAnimation {
     fn run_async(&self, control: &Animatable, clock: Option<Rc<dyn IClock>>, cancellation_token: CancellationToken) -> AnimationTask {
         self.prepared(control).map_or_else(AnimationTask::completed, |animation| animation.run_async_with_clock(control, clock, cancellation_token))
     }
+}
+
+// ---- transitions ------------------------------------------------------------------------------------------------------
+
+/// A transition of .NET in a list of them.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct TransitionForm {
+    /// Its weak handle.
+    pub own: *mut c_void,
+    /// The property it moves: that of FerroUI beside one of .NET whose values are objects.
+    pub property: *const FerroProperty,
+}
+
+/// What a transition of .NET is when it starts.
+struct Start {
+    duration: SignedDuration,
+    delay: SignedDuration,
+    easing: Easing,
+    /// What finds the values between two others in .NET, none where FerroUI does.
+    own: ManagedObject,
+    /// What the two values are in FerroUI, for a property only .NET has.
+    old_value: FerroHandle,
+    new_value: FerroHandle,
+}
+
+/// A transition of .NET, by its weak handle, for a property.
+struct PropertyTransition {
+    own: usize,
+    property: &'static FerroProperty,
+}
+
+/// The transition FerroUI has for values of the type of a property.
+fn transition_of(property: &'static FerroProperty) -> Option<Ref<TransitionBase>> {
+    macro_rules! first_of {
+        ($($class:ident: $value:ty),* $(,)?) => {
+            $(if property.property_type() == TypeId::of::<$value>() {
+                return Some($class::with_property(property, SignedDuration::ZERO).upcast());
+            })*
+        };
+    }
+    first_of! {
+        DoubleTransition: f64, BrushTransition: Option<Rc<dyn IBrush>>, TransformOperationsTransition: Option<Rc<dyn ITransform>>, ThicknessTransition: Thickness,
+        CornerRadiusTransition: CornerRadius, ColorTransition: Color, BoxShadowsTransition: BoxShadows, EffectTransition: Option<Rc<dyn IEffect>>, BoolTransition: bool,
+        IntegerTransition: i32, FloatTransition: f32, PointTransition: Point, RelativePointTransition: RelativePoint, SizeTransition: Size, VectorTransition: Vector,
+        FontVariationSettingsTransition: Option<FontVariationSettings>,
+    }
+    None
+}
+
+/// The object .NET makes of a value FerroUI found between two others.
+fn made(numbers: &[f64]) -> BoxedValue {
+    let mut form = Form::default();
+    if let Some(calls) = CALLS.with(Cell::get) {
+        // SAFETY: .NET gave the function; the numbers and the form live through the call.
+        unsafe { (calls.made)(numbers.as_ptr(), numbers.len() as i64, &mut form) };
+    }
+    Rc::new(ManagedObject::new(form))
+}
+
+/// The values between two brushes, effects or transforms of .NET, for a property only .NET has: those FerroUI finds, each as an object of .NET.
+fn objects_between(start: &Start, progress: Rc<dyn IObservable<f64>>, last: &BoxedValue) -> Option<Rc<dyn IObservable<BoxedValue>>> {
+    fn values<C: Transition<T>, T: StyledValue>(transition: Ref<C>, start: &Start, progress: &Rc<dyn IObservable<f64>>, last: &BoxedValue) -> Option<Rc<dyn IObservable<BoxedValue>>> {
+        let of = |handle| (*native_of(ValueType::of::<T>(), handle)?).as_any().downcast_ref::<T>().cloned();
+        let (old_value, new_value, last) = (of(start.old_value)?, of(start.new_value)?, last.clone());
+        Upcast::<TransitionBase>::upcast(&*transition).set_easing(start.easing.clone());
+        // One with a picture has no numbers: the last one is there at once.
+        Some(C::do_transition(&transition, progress.clone(), old_value, new_value).select(move |value| describe(&value).map_or_else(|| last.clone(), |numbers| made(&numbers))))
+    }
+    if start.old_value == 0 && start.new_value == 0 {
+        return None;
+    }
+    values(BrushTransition::new(), start, &progress, last)
+        .or_else(|| values(EffectTransition::new(), start, &progress, last))
+        .or_else(|| values(TransformOperationsTransition::new(), start, &progress, last))
+}
+
+impl ITransition for PropertyTransition {
+    fn apply(&self, control: &Animatable, clock: Rc<dyn IClock>, old_value: &BoxedValue, new_value: &BoxedValue) -> Rc<dyn IDisposable> {
+        let mut start: Option<Start> = None;
+        let form = |value: &BoxedValue| (**value).as_any().downcast_ref::<ManagedObject>().map_or(Form::default(), ManagedObject::form);
+        if let Some(calls) = CALLS.with(Cell::get) {
+            // SAFETY: .NET gave the function and the handle, which it has as long as the transition is in its list; the rest lives through the call.
+            unsafe { (calls.begin)(self.own as *mut c_void, (&raw mut start).cast(), &form(old_value), &form(new_value)) };
+        }
+        let Some(start) = start else { return Disposable::empty() };
+        let property = self.property;
+        let progress = || TransitionInstance::new(clock.clone(), start.delay, start.duration);
+        let values: Rc<dyn IObservable<BoxedValue>> = if start.own.form() != Form::default() {
+            let (own, old_value, new_value) = (start.own.clone(), old_value.clone(), new_value.clone());
+            TransitionObservableBase::new(progress(), start.easing.clone(), move |progress| stepped(property, &own, progress, &old_value, &new_value))
+        } else if let Some(transition) = transition_of(property) {
+            transition.set_duration(start.duration);
+            transition.set_delay(start.delay);
+            transition.set_easing(start.easing);
+            return transition.apply(control, clock, old_value, new_value);
+        } else if let Some(values) = objects_between(&start, progress(), new_value) {
+            values
+        } else {
+            return Disposable::empty();
+        };
+        control.bind_property_untyped(property, values, BindingPriority::Animation)
+    }
+
+    fn property(&self) -> &'static FerroProperty {
+        self.property
+    }
+
+    /// The list of .NET is given again for another one.
+    fn set_property(&self, _: &'static FerroProperty) {}
+
+    fn reference_id(&self) -> *const () {
+        self.own as *const ()
+    }
+}
+
+/// Gives a list of transitions those the one of .NET has now, and returns its handle: that of a new one for 0. One that stays goes on. UI thread only.
+///
+/// # Safety
+/// `items` has `count` transitions, whose handles are good as long as they are in the list.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_transitions_set(list: FerroHandle, items: *const TransitionForm, count: i64) -> FerroHandle {
+    let known = opaque::clone_value::<Transitions>(list).unwrap_or_default();
+    // SAFETY: the caller's.
+    let items = unsafe { slice(items, count) };
+    let is = |known: &Rc<dyn ITransition>, item: &TransitionForm| known.reference_id() == item.own.cast_const().cast() && std::ptr::eq(known.property(), item.property);
+    call(|| {
+        for at in (0..known.count()).rev().filter(|at| !items.iter().any(|item| is(&known.get(*at), item))) {
+            known.remove_at(at);
+        }
+        for (at, item) in items.iter().enumerate() {
+            // SAFETY: the caller's; a property lives as long as the program.
+            let property: &'static FerroProperty = unsafe { &*item.property };
+            if !known.snapshot().iter().any(|one| is(one, item)) {
+                known.insert(at.min(known.count()), Rc::new(PropertyTransition { own: item.own as usize, property }));
+            }
+        }
+    });
+    if list == 0 { opaque::insert(known) } else { list }
+}
+
+/// Says what a transition that starts is now: its time in ticks of 100 nanoseconds, its curve by its name, and what finds the values between two others,
+/// where .NET does, or else what the two values it was asked with are in FerroUI. `start` is what it was asked with. UI thread only.
+///
+/// # Safety
+/// `start` comes from the call this is an answer to, `easing` has as many bytes as said, and `own` is the form of an object.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_transition_start(
+    start: *mut c_void,
+    duration: i64,
+    delay: i64,
+    easing: *const c_char,
+    easing_length: i64,
+    own: *const Form,
+    old_value: FerroHandle,
+    new_value: FerroHandle,
+) -> FerroStatus {
+    // SAFETY: the caller's.
+    let (start, easing, own) = unsafe { (&mut *start.cast::<Option<Start>>(), slice(easing.cast(), easing_length), *own) };
+    let easing = std::str::from_utf8(easing).ok().and_then(easing_of).unwrap_or_default();
+    *start = Some(Start { duration: SignedDuration::from_ticks(duration), delay: SignedDuration::from_ticks(delay), easing, own: ManagedObject::new(own), old_value, new_value });
+    FERRO_OK
 }

@@ -40,7 +40,7 @@ static NO_CHANGE: i32 = 0;
 /// The place of an object of .NET.
 const OBJECT: u32 = 13;
 /// The first kind of flags (`flags!`), which come last: .NET has their types from the property.
-pub(crate) const FLAGS: u32 = 23;
+pub(crate) const FLAGS: u32 = 24;
 /// The kind of an element, as the child of a decorator.
 pub(crate) const ELEMENT: u32 = 16;
 
@@ -147,7 +147,7 @@ macro_rules! plain {
     };
 }
 
-plain!(f64 bool i32 Thickness CornerRadius Rect Point Size Vector Color HsvColor HslColor i64);
+plain!(f64 f32 bool i32 Thickness CornerRadius Rect Point Size Vector Color HsvColor HslColor i64);
 
 /// Flags: .NET has the same bits, and reads and writes them as the number of an enumeration, in 64 bits. Above them the word of a slot has zeros.
 macro_rules! flags {
@@ -674,7 +674,7 @@ kinds! {
     9 => Size,
     10 => Vector,
     11 => Color,
-    // A number of .NET: an enumeration FerroUI does not know.
+    // A number of .NET: an enumeration FerroUI does not know, or one of another size.
     12 => i64,
     // The place of an object of .NET.
     13 => ManagedObject,
@@ -688,8 +688,23 @@ kinds! {
     20 => Option<bool>,
     21 => HsvColor,
     22 => HslColor,
-    23 => SelectionMode,
-    24 => XYFocusNavigationModes,
+    23 => f32,
+    24 => SelectionMode,
+    25 => XYFocusNavigationModes,
+}
+
+/// The value of a property at a progress between two others, as .NET finds it (`own`): the old one where that failed.
+pub(crate) fn stepped(property: &'static FerroProperty, own: &ManagedObject, progress: f64, old_value: &BoxedValue, new_value: &BoxedValue) -> BoxedValue {
+    let kind = kind_of(property);
+    let (mut old, mut new, mut room): (Room, Room, Room) = ([0; 8], [0; 8], [0; 8]);
+    let out: *mut c_void = room.as_mut_ptr().cast();
+    // SAFETY: the rooms take a value of every kind, and .NET writes one of the property.
+    let made = unsafe {
+        let are_given = give(property, kind, (**old_value).as_any(), old.as_mut_ptr().cast()) && give(property, kind, (**new_value).as_any(), new.as_mut_ptr().cast());
+        let is_made = are_given && crate::managed_animations::step(own, number_of(property), progress, old.as_ptr().cast(), new.as_ptr().cast(), out);
+        is_made.then(|| take(property, kind, out)).flatten()
+    };
+    made.unwrap_or_else(|| old_value.clone())
 }
 
 /// The values of a source for an enumeration, which the store takes as members: each replaces the one before at the priority.

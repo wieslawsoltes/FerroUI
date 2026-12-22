@@ -40,11 +40,10 @@ namespace Avalonia.Controls
         {
             FerroChanges.TakeIfPending();
             var result = new TaskCompletionSource<Page?>();
-            var (text, form) = (animates ? PageTransitions.Of(transition) : [], parameter is null ? default : ((IFerroHolder)this).Held.Keep(parameter, GCHandle.ToIntPtr(Weak)));
+            var form = parameter is null ? default : ((IFerroHolder)this).Held.Keep(parameter, GCHandle.ToIntPtr(Weak));
             // The page that comes, and a transition an application wrote, are known to FerroUI by a weak handle only.
             var state = GCHandle.Alloc((this, result, page, transition));
-            fixed (byte* first = text)
-                FerroNative.Check(FerroImports.PageGo(FerroHandle, way, page?.FerroHandle ?? 0, before?.FerroHandle ?? 0, animates, first, text.Length, form.Number, form.Serial, (void*)GCHandle.ToIntPtr(state), &DoneCalled));
+            FerroNative.Check(FerroImports.PageGo(FerroHandle, way, page?.FerroHandle ?? 0, before?.FerroHandle ?? 0, animates, animates && transition is not null ? PageTransitions.TextOf(transition) : null, form.Number, form.Serial, (void*)GCHandle.ToIntPtr(state), &DoneCalled));
             return result.Task;
         }
 

@@ -16,7 +16,7 @@ namespace Avalonia.Animation
     {
         static NativeAnimations()
         {
-            var calls = new AnimationCalls { Prepare = &PrepareCalled, Step = &StepCalled, Ease = &EaseCalled, Ended = &EndedCalled };
+            var calls = new AnimationCalls { Prepare = &PrepareCalled, Step = &StepCalled, Ease = &EaseCalled, Ended = &EndedCalled, Begin = &BeginCalled, Made = &MadeCalled };
             FerroImports.AnimationCalls(&calls);
             Started();
         }
@@ -45,6 +45,18 @@ namespace Avalonia.Animation
         private static void EndedCalled(long p0)
         {
             try { Ended(p0); }
+            catch (Exception e) { FerroElementBridge.Failed(e); }
+        }
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static void BeginCalled(void* p0, void* p1, FerroObjectForm* p2, FerroObjectForm* p3)
+        {
+            try { if (FerroReceivers.At((nint)p0) is TransitionBase o0) Begin(o0, (nint)p1, default(FerroHeld).Read(in *p2, 0) as object, default(FerroHeld).Read(in *p3, 0) as object); }
+            catch (Exception e) { FerroElementBridge.Failed(e); }
+        }
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static void MadeCalled(double* p0, long p1, FerroObjectForm* p2)
+        {
+            try { Made(p0, p1, p2); }
             catch (Exception e) { FerroElementBridge.Failed(e); }
         }
     }
