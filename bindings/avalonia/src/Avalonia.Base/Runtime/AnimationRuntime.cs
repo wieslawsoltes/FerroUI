@@ -1,14 +1,59 @@
 #nullable enable
 using System.Diagnostics.CodeAnalysis;
 using Avalonia.Animation.Animators;
+using Avalonia.Media;
 
 namespace Avalonia.Animation
 {
-    /// <summary>What finds the values between two others in .NET, for FerroUI at each step: an animator of an application.</summary>
+    /// <summary>What finds the values between two others in .NET, for FerroUI at each step: an animator or a transition of an application.</summary>
     internal interface IAnimator
     {
         /// <summary>The values lie in the form they cross in, and there is room for the result, which is there for true.</summary>
         bool Step(int property, double progress, nint old, nint next, nint result);
+    }
+
+    internal unsafe interface IAnimator<T> : IAnimator
+    {
+        T Interpolate(double progress, T oldValue, T newValue);
+
+        bool IAnimator.Step(int property, double progress, nint old, nint next, nint result)
+        {
+            var (values, of) = (NativeStyles.Values, (StyledProperty<T>)AvaloniaProperty.OfNumber(property));
+            of.WriteGiven(values, Interpolate(progress, values.FromForm(of, (void*)old), values.FromForm(of, (void*)next)), (void*)result);
+            return true;
+        }
+    }
+
+    public abstract partial class InterpolatingTransitionBase<T> : IAnimator<T>
+    {
+        T IAnimator<T>.Interpolate(double progress, T oldValue, T newValue) => Interpolate(progress, oldValue, newValue);
+    }
+
+    /// <summary>FerroUI has the same list: it gets what is in it at every change, and asks a transition that starts what that is.</summary>
+    public sealed unsafe partial class Transitions : IFerroOwned
+    {
+        private FerroOwned? _own;
+
+        ulong IFerroOwned.FerroHandle
+        {
+            get
+            {
+                if (_own is not null) return _own.Handle;
+                NativeAnimations.Start();
+                _own = new(Give(0));
+                CollectionChanged += (_, _) => Give(_own.Handle);
+                return _own.Handle;
+            }
+        }
+
+        private ulong Give(ulong own)
+        {
+            var forms = this.Cast<TransitionBase>().Select(static one => new TransitionForm { Own = (void*)one.WeakHandle, Property = MovedBy(one) }).ToArray();
+            fixed (TransitionForm* first = forms) return FerroCalls.TransitionsSet(own, first, forms.Length);
+        }
+
+        /// <summary>The property of FerroUI beside one of .NET whose values are objects, unless they are found here.</summary>
+        private static void* MovedBy(TransitionBase one) => one.Property!.Slot.Address is var at && one is not IAnimator && one.Property.Place.Own is var own && own != null ? own : at;
     }
 
     /// <summary>FerroUI runs the animation: it gets the time and the key frames when one starts.</summary>
@@ -19,7 +64,11 @@ namespace Avalonia.Animation
         internal IDisposable Apply(Animatable control, IClock? clock, IObservable<bool> match, Action? onComplete, bool isManuallyStarted = false) => NativeAnimations.Run(this, control, onComplete);
 
         /// <summary>The animator of .NET for a setter, if it has one.</summary>
-        internal static IAnimator? AnimatorOf(IAnimationSetter setter, AvaloniaProperty property) => (GetAnimator(setter) ?? GetAnimatorType(property))?.Factory();
+        internal static IAnimator? AnimatorOf(IAnimationSetter setter, AvaloniaProperty property) => (GetAnimator(setter) ?? GetAnimatorType(property))?.Factory() ?? Between(property);
+
+        /// <summary>What has FerroUI find the values between two objects, for a property only .NET has.</summary>
+        internal static IAnimator? Between(AvaloniaProperty property) => property.FerroPropertyId > 0 ? null
+            : property switch { StyledProperty<IBrush?> => new ObjectAnimator<IBrush>(), StyledProperty<IEffect?> => new ObjectAnimator<IEffect>(), StyledProperty<ITransform?> => new ObjectAnimator<ITransform>(), _ => null };
     }
 
     /// <summary>What FerroUI asks .NET for its animations (<c>managed_animations.rs</c>).</summary>
@@ -61,7 +110,7 @@ namespace Avalonia.Animation
             else
             {
                 if (value is BindingBase binding) value = ValueOf(binding, target, property);
-                (form.Second, form.Value) = ((ulong)property.FerroPropertyId, Media.NativeMedia.HandleOf(value));
+                (form.Second, form.Value) = ((ulong)property.FerroPropertyId, NativeMedia.HandleOf(value));
                 if (form.Value == 0 && value is not null) text = AvaloniaObject.TextOf(value) ?? throw new InvalidOperationException($"{value} is no value {property} is animated to.");
                 form.What = text is null ? 5u : 6u;
                 // The value of .NET is that of FerroUI while it animates it.
@@ -92,14 +141,19 @@ namespace Avalonia.Animation
             return Reactive.Disposable.Create(number, FerroImports.AnimationCancel);
         }
 
+        /// <summary>Says what a transition that starts is now. One of an application finds the values itself.</summary>
+        private static void Begin(TransitionBase transition, nint start)
+        {
+            var own = (transition as IAnimator ?? Animation.Between(transition.Property!)) is { } found ? transition.KeepValue(found) : default;
+            FerroNative.Check(FerroImports.TransitionStart((void*)start, transition.Duration.Ticks, transition.Delay.Ticks, OwnTransitions.WordsOf(transition.Easing), &own));
+        }
+
         private static void Ended(long number) { if (s_runs.Remove(number, out var ended)) ended?.Invoke(); }
     }
 
     /// <summary>The members of the transitions of these packages: a call each, for who calls them without a control that has the transition.</summary>
     internal static class PageTransitions
     {
-        internal static byte[] Of(IPageTransition? transition) => Encoding.UTF8.GetBytes(OwnTransitions.WordsOf(transition) ?? "");
-
         /// <summary>What the transition is without what a class of an application adds to it, which calls it. What was written to the elements is there first.</summary>
         private static string Now(IPageTransition transition) { FerroSharedRing.FlushIfPending(); return ((IFerroWords)transition).Words; }
 
@@ -182,15 +236,15 @@ namespace Avalonia.Animation
 namespace Avalonia.Animation.Animators
 {
     /// <summary>What the animators of the original are here: FerroUI has the key frames and the time, and asks for each step.</summary>
-    internal abstract unsafe class Animator<T> : IAnimator
+    internal abstract class Animator<T> : IAnimator<T>
     {
         public abstract T Interpolate(double progress, T oldValue, T newValue);
+    }
 
-        bool IAnimator.Step(int property, double progress, nint old, nint next, nint result)
-        {
-            var (values, of) = (NativeStyles.Values, (StyledProperty<T>)AvaloniaProperty.OfNumber(property));
-            of.WriteGiven(values, Interpolate(progress, values.FromForm(of, (void*)old), values.FromForm(of, (void*)next)), (void*)result);
-            return true;
-        }
+    /// <summary>The values between two objects as FerroUI finds them. One without numbers, as a brush with a picture, is there from the middle on.</summary>
+    internal sealed class ObjectAnimator<T> : Animator<T?> where T : class
+    {
+        public override T? Interpolate(double progress, T? oldValue, T? newValue)
+            => Described.Read(FerroImports.Between<double>(NativeMedia.HandleOf(oldValue), NativeMedia.HandleOf(newValue), progress)) as T ?? (progress < 0.5 ? oldValue : newValue);
     }
 }

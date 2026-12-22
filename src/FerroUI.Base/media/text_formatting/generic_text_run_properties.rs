@@ -20,6 +20,8 @@ pub struct GenericTextRunProperties {
     baseline_alignment: BaselineAlignment,
     culture_info: Option<Locale>,
     cached_glyph_typeface: OnceCell<Rc<GlyphTypeface>>,
+    #[cfg(feature = "language-binding")]
+    source_number: i32,
 }
 
 impl GenericTextRunProperties {
@@ -61,8 +63,18 @@ impl GenericTextRunProperties {
             baseline_alignment,
             culture_info,
             cached_glyph_typeface: OnceCell::new(),
+            #[cfg(feature = "language-binding")]
+            source_number: -1,
         }
     }
+
+    /// The properties with the number a language binding knows them by.
+    #[cfg(feature = "language-binding")]
+    pub fn with_source_number(mut self, number: i32) -> Self {
+        self.source_number = number;
+        self
+    }
+
     pub(crate) fn with_font_scale(mut self, scale: f64) -> Self {
         self.font_scale = scale;
         self
@@ -73,9 +85,13 @@ impl GenericTextRunProperties {
         self
     }
 
-    /// Fallback changes the glyph typeface while retaining the source family.
-    pub(crate) fn with_requested_font_family(mut self, font_family: FontFamily) -> Self {
-        self.requested_font_family = Some(font_family);
+    /// The properties as those made from others: fallback changes the glyph typeface while retaining the source family.
+    pub(crate) fn made_from(mut self, source: &dyn TextRunProperties) -> Self {
+        self.requested_font_family = Some(source.requested_font_family().clone());
+        #[cfg(feature = "language-binding")]
+        {
+            self.source_number = source.source_number();
+        }
         self
     }
 }
@@ -119,6 +135,11 @@ impl TextRunProperties for GenericTextRunProperties {
 
     fn culture_info(&self) -> Option<&Locale> {
         self.culture_info.as_ref()
+    }
+
+    #[cfg(feature = "language-binding")]
+    fn source_number(&self) -> i32 {
+        self.source_number
     }
 
     fn cached_glyph_typeface(&self) -> Rc<GlyphTypeface> {

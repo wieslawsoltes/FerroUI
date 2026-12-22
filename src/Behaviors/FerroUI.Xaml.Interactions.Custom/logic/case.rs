@@ -162,7 +162,7 @@ impl Case {
 #[derive(Clone, PartialEq)]
 pub struct CaseCollection(FerroList<Ref<Case>>);
 
-ferroui_base::styled_value!(CaseCollection);
+ferroui_base::styled_value!(shared CaseCollection);
 
 impl CaseCollection {
     /// Creates an empty collection.

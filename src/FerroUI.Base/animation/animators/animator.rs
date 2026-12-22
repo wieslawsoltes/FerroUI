@@ -1,13 +1,13 @@
 use crate::animation::{
     Animatable, Animation, AnimationError, AnimationInstance, AnimatorKeyFrame, Clock,
-    DisposeAnimationInstanceSubject, IAnimator, IClock, KeySpline,
+    DisposeAnimationInstanceSubject, IAnimator, IClock,
 };
 use crate::data::BindingPriority;
 use crate::reactive::{
     CompositeDisposable, Disposable, IDisposable, IObservable, IObserver, LightweightSubject,
     ObservableError,
 };
-use crate::{AnyValue, BoxedValue, FerroProperty, FerroPropertyRegistry, PropertyValue, Ref, StyledProperty, Visual};
+use crate::{AnyValue, BoxedValue, FerroProperty, FerroPropertyRegistry, Ref, StyledProperty, StyledValue, Visual};
 use std::any::TypeId;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -61,27 +61,38 @@ impl AnimatorBase {
     /// when the animator has no property or the property has another type,
     /// which [`Animator::apply`] checks first with
     /// [`try_styled_property`](Self::try_styled_property).
-    pub fn styled_property<T: PropertyValue>(&self) -> &'static StyledProperty<T> {
-        match self.try_styled_property::<T>() {
-            Ok(property) => property,
-            Err(error) => panic!("{error}"),
+    pub fn styled_property<T: StyledValue>(&self) -> &'static StyledProperty<T> {
+        match self.property.get().and_then(FerroProperty::as_styled::<T>) {
+            Some(property) => property,
+            None => self.refuse_property(std::any::type_name::<T>()),
         }
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn refuse_property(&self, type_name: &str) -> ! {
+        panic!("{}", self.no_styled_property(type_name))
     }
 
     /// The target property as a styled property of value type `T`; an error
     /// when the animator has no property or the property has another type
     /// (#567).
-    pub fn try_styled_property<T: PropertyValue>(&self) -> Result<&'static StyledProperty<T>, AnimationError> {
-        let Some(property) = self.property.get() else {
-            return Err(AnimationError(NO_PROPERTY.to_owned()));
-        };
-        property.as_styled::<T>().ok_or_else(|| {
-            AnimationError(format!(
+    pub fn try_styled_property<T: StyledValue>(&self) -> Result<&'static StyledProperty<T>, AnimationError> {
+        self.property.get().and_then(FerroProperty::as_styled::<T>).ok_or_else(|| self.no_styled_property(std::any::type_name::<T>()))
+    }
+
+    /// The rejection of [`try_styled_property`](Self::try_styled_property).
+    #[cold]
+    #[inline(never)]
+    fn no_styled_property(&self, type_name: &str) -> AnimationError {
+        AnimationError(match self.property.get() {
+            None => NO_PROPERTY.to_owned(),
+            Some(property) => format!(
                 "Unable to animate property '{}' of type {} as {}.",
                 property,
                 property.property_type_name(),
-                std::any::type_name::<T>()
-            ))
+                type_name
+            ),
         })
     }
 }
@@ -191,8 +202,31 @@ pub(crate) fn apply_with_visual<A: Animator>(
     should_pause_on_invisible: bool,
     visual_target: Option<Ref<Visual>>,
 ) -> Rc<dyn IDisposable> {
-    let subject = Rc::new(DisposeAnimationInstanceSubject::new(
+    apply_run(
         animator.clone(),
+        animation,
+        control,
+        clock,
+        match_,
+        on_complete,
+        should_pause_on_invisible,
+        visual_target,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+fn apply_run(
+    animator: Rc<dyn StartRun>,
+    animation: &Animation,
+    control: &Animatable,
+    clock: Option<Rc<dyn IClock>>,
+    match_: Rc<dyn IObservable<bool>>,
+    on_complete: Option<Rc<dyn Fn()>>,
+    should_pause_on_invisible: bool,
+    visual_target: Option<Ref<Visual>>,
+) -> Rc<dyn IDisposable> {
+    let subject = Rc::new(DisposeAnimationInstanceSubject::new(
+        animator,
         animation.to_ref(),
         control.to_ref(),
         clock,
@@ -208,10 +242,60 @@ pub(crate) fn apply_with_visual<A: Animator>(
     ]))
 }
 
-/// Runs the animation once: creates the instance that produces the values
-/// and binds it to the control.
-pub(crate) fn run<A: Animator>(
-    animator: &Rc<A>,
+/// Starts runs of an animator: what the code that is the same for every value type calls.
+pub(crate) trait StartRun {
+    /// Creates the instance that produces the values and binds it to the control.
+    fn start(
+        self: Rc<Self>,
+        animation: &Ref<Animation>,
+        control: &Ref<Animatable>,
+        base_clock: Rc<dyn IClock>,
+        on_complete: Option<Rc<dyn Fn()>>,
+        should_pause_on_invisible: bool,
+        visual_target: Option<&Ref<Visual>>,
+    ) -> Rc<dyn IDisposable>;
+}
+
+impl<A: Animator> StartRun for A {
+    fn start(
+        self: Rc<Self>,
+        animation: &Ref<Animation>,
+        control: &Ref<Animatable>,
+        base_clock: Rc<dyn IClock>,
+        on_complete: Option<Rc<dyn Fn()>>,
+        should_pause_on_invisible: bool,
+        visual_target: Option<&Ref<Visual>>,
+    ) -> Rc<dyn IDisposable> {
+        let instance = AnimationInstance::new(
+            animation.clone(),
+            control,
+            self.clone(),
+            base_clock,
+            on_complete,
+            should_pause_on_invisible,
+            visual_target,
+        );
+        if !animation.keeps_fill_at_animation_priority() {
+            return self.bind_animation(control, instance);
+        }
+        // Value-store frames stop hidden bindings. Keep the scoped animation clock running
+        // and replay its latest value when the binding becomes visible again.
+        let values = Rc::new(ScopedAnimationValue {
+            value: RefCell::new(None),
+            subject: LightweightSubject::new(),
+            complete: Cell::new(false),
+            error: RefCell::new(None),
+        });
+        let producer = instance.subscribe(values.clone());
+        animation.retain_preview_subscription(&producer);
+        let binding = self.bind_animation(control, values);
+        Rc::new(CompositeDisposable::from_disposables([producer, binding]))
+    }
+}
+
+/// Runs the animation once, unless its clock runs none.
+pub(crate) fn run(
+    animator: &Rc<dyn StartRun>,
     animation: &Ref<Animation>,
     control: &Ref<Animatable>,
     clock: Option<Rc<dyn IClock>>,
@@ -225,31 +309,14 @@ pub(crate) fn run<A: Animator>(
     if !base_clock.runs_animations() {
         return Disposable::empty();
     }
-    let instance = AnimationInstance::new(
-        animation.clone(),
+    animator.clone().start(
+        animation,
         control,
-        animator.clone(),
         base_clock,
         on_complete,
         should_pause_on_invisible,
         visual_target,
-    );
-    if animation.keeps_fill_at_animation_priority() {
-        // Value-store frames stop hidden bindings. Keep the scoped animation clock running
-        // and replay its latest value when the binding becomes visible again.
-        let values = Rc::new(ScopedAnimationValue {
-            value: RefCell::new(None),
-            subject: LightweightSubject::new(),
-            complete: Cell::new(false),
-            error: RefCell::new(None),
-        });
-        let producer = instance.subscribe(values.clone());
-        animation.retain_preview_subscription(&producer);
-        let binding = animator.bind_animation(control, values);
-        Rc::new(CompositeDisposable::from_disposables([producer, binding]))
-    } else {
-        animator.bind_animation(control, instance)
-    }
+    )
 }
 
 struct ScopedAnimationValue<T> {
@@ -295,35 +362,11 @@ impl<T: Clone> IObserver<T> for ScopedAnimationValue<T> {
     }
 }
 
-struct KeyFrameInfo<T> {
-    time: f64,
-    value: T,
-    key_spline: Option<Ref<KeySpline>>,
-}
-
-impl<T: Clone> KeyFrameInfo<T> {
-    fn from_key_frame<A: Animator<Value = T>>(
-        animator: &A,
-        source: &AnimatorKeyFrame,
-        neutral_value: &T,
-    ) -> Self {
-        Self {
-            time: source.cue().cue_value(),
-            value: get_typed_value(animator, source, neutral_value),
-            key_spline: source.key_spline().cloned(),
-        }
-    }
-}
-
+/// The value of a key frame; `None` when it has none that `animator` can animate, in which case
+/// the neutral value takes its place.
 #[inline]
-fn get_typed_value<A: Animator>(
-    animator: &A,
-    frame: &AnimatorKeyFrame,
-    neutral_value: &A::Value,
-) -> A::Value {
-    frame
-        .with_value(|value| value.and_then(|value| animator.typed_value(value)))
-        .unwrap_or_else(|| neutral_value.clone())
+pub(crate) fn value_of_frame<A: Animator>(animator: &A, frame: &AnimatorKeyFrame) -> Option<A::Value> {
+    frame.with_value(|value| value.and_then(|value| animator.typed_value(value)))
 }
 
 /// Computes the value of the animation at `animation_time`, the eased
@@ -334,101 +377,65 @@ pub(crate) fn interpolation_handler<A: Animator>(
     animation_time: f64,
     neutral_value: &A::Value,
 ) -> A::Value {
-    let (from, to) = {
+    let (from, to, progress) = {
         let key_frames = animator.base().key_frames.borrow();
-        if key_frames.is_empty() {
+        let Some(segment) = Segment::at(&key_frames, animation_time) else {
             return neutral_value.clone();
-        }
-        get_key_frames(animator, &key_frames, animation_time, neutral_value)
+        };
+        let value_of = |frame: Option<usize>| {
+            frame
+                .and_then(|frame| value_of_frame(animator, &key_frames[frame]))
+                .unwrap_or_else(|| neutral_value.clone())
+        };
+        (value_of(segment.from), value_of(segment.to), segment.progress)
     };
-
-    let mut progress = (animation_time - from.time) / (to.time - from.time);
-
-    if let Some(key_spline) = &to.key_spline {
-        progress = key_spline.get_spline_progress(progress);
-    }
-
-    animator.interpolate(progress, &from.value, &to.value)
+    animator.interpolate(progress, &from, &to)
 }
 
-fn get_key_frames<A: Animator>(
-    animator: &A,
-    key_frames: &[Ref<AnimatorKeyFrame>],
-    time: f64,
-    neutral_value: &A::Value,
-) -> (KeyFrameInfo<A::Value>, KeyFrameInfo<A::Value>) {
-    debug_assert!(!key_frames.is_empty());
-    let count = key_frames.len();
+/// The part of an iteration between two key frames that a time falls into. It names the key
+/// frames whose values are its ends; `None` is the neutral value.
+struct Segment {
+    from: Option<usize>,
+    to: Option<usize>,
+    /// How far the time is between the ends, with the key spline of the key frame that ends the
+    /// part.
+    progress: f64,
+}
 
-    // Before or right at the first frame which isn't at time 0.0: interpolate between 0.0 and the first frame.
-    let first_frame = &key_frames[0];
-    let first_time = first_frame.cue().cue_value();
-    if time <= first_time && first_time > 0.0 {
-        let before_value = if first_frame.fill_before() {
-            get_typed_value(animator, first_frame, neutral_value)
+impl Segment {
+    /// `None` when there are no key frames.
+    fn at(key_frames: &[Ref<AnimatorKeyFrame>], time: f64) -> Option<Self> {
+        let time_of = |frame: usize| key_frames[frame].cue().cue_value();
+        let first_time = key_frames.first()?.cue().cue_value();
+        let last = key_frames.len() - 1;
+
+        let (from, from_time, to, to_time, ends) = if time <= first_time && first_time > 0.0 {
+            // Before or right at the first frame which isn't at time 0.0: interpolate between 0.0
+            // and the first frame.
+            (key_frames[0].fill_before().then_some(0), 0.0, Some(0), first_time, 0)
+        } else if let Some(next) = (1..=last).find(|&frame| time <= time_of(frame)) {
+            // Between two frames: interpolate between the previous frame and the next frame.
+            (Some(next - 1), time_of(next - 1), Some(next), time_of(next), next)
+        } else if time_of(last) >= 1.0 {
+            // Past the last frame which is at time 1.0: interpolate between the last two frames,
+            // or between 0.0 and the only one.
+            match last.checked_sub(1) {
+                Some(previous) => (Some(previous), time_of(previous), Some(last), time_of(last), last),
+                None => (key_frames[0].fill_before().then_some(0), 0.0, Some(0), first_time, 0),
+            }
         } else {
-            neutral_value.clone()
+            // Past the last frame which isn't at time 1.0: interpolate between the last frame and
+            // 1.0.
+            (Some(last), time_of(last), key_frames[last].fill_after().then_some(last), 1.0, last)
         };
-        return (
-            KeyFrameInfo {
-                time: 0.0,
-                value: before_value,
-                key_spline: first_frame.key_spline().cloned(),
-            },
-            KeyFrameInfo::from_key_frame(animator, first_frame, neutral_value),
-        );
+
+        let progress = (time - from_time) / (to_time - from_time);
+        let progress = match key_frames[ends].key_spline() {
+            Some(key_spline) => key_spline.get_spline_progress(progress),
+            None => progress,
+        };
+        Some(Self { from, to, progress })
     }
-
-    // Between two frames: interpolate between the previous frame and the next frame.
-    for i in 1..count {
-        let frame = &key_frames[i];
-        if time <= frame.cue().cue_value() {
-            return (
-                KeyFrameInfo::from_key_frame(animator, &key_frames[i - 1], neutral_value),
-                KeyFrameInfo::from_key_frame(animator, frame, neutral_value),
-            );
-        }
-    }
-
-    // Past the last frame which is at time 1.0: interpolate between the last two frames.
-    let last_frame = &key_frames[count - 1];
-    if last_frame.cue().cue_value() >= 1.0 {
-        if count == 1 {
-            let before_value = if last_frame.fill_before() {
-                get_typed_value(animator, last_frame, neutral_value)
-            } else {
-                neutral_value.clone()
-            };
-            return (
-                KeyFrameInfo {
-                    time: 0.0,
-                    value: before_value,
-                    key_spline: last_frame.key_spline().cloned(),
-                },
-                KeyFrameInfo::from_key_frame(animator, last_frame, neutral_value),
-            );
-        }
-
-        return (
-            KeyFrameInfo::from_key_frame(animator, &key_frames[count - 2], neutral_value),
-            KeyFrameInfo::from_key_frame(animator, last_frame, neutral_value),
-        );
-    }
-
-    // Past the last frame which isn't at time 1.0: interpolate between the last frame and 1.0.
-    let after_value = if last_frame.fill_after() {
-        get_typed_value(animator, last_frame, neutral_value)
-    } else {
-        neutral_value.clone()
-    };
-    (
-        KeyFrameInfo::from_key_frame(animator, last_frame, neutral_value),
-        KeyFrameInfo {
-            time: 1.0,
-            value: after_value,
-            key_spline: last_frame.key_spline().cloned(),
-        },
-    )
 }
 
 impl<A: Animator> IAnimator for A {

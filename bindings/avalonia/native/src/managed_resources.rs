@@ -17,7 +17,7 @@ use ferroui_base::controls::{
 use ferroui_base::data::core::{ValueType, ValueTypes};
 use ferroui_base::data::{BindingBase, BindingPriority};
 use ferroui_base::language_binding::ClassesChange;
-use ferroui_base::media::IBrush;
+use ferroui_base::media::{IBrush, ITransform};
 use ferroui_base::metadata::{from_markup_value, IServiceProvider};
 use ferroui_base::reactive::{IDisposable, Subscription, Disposable};
 use ferroui_base::styling::{ControlTheme, Setter, SetterValue, StyleBase, StyleHostRef, Styles, ThemeVariant};
@@ -508,6 +508,17 @@ pub(crate) fn write_kept(value: ResourceValue, out: &mut ValueForm) -> bool {
     is_written
 }
 
+/// Writes a transform for .NET: its object, or for one that has none the text of its matrix, which .NET reads one from.
+pub(crate) fn write_transform(transform: Option<&dyn ITransform>, out: &mut ValueForm) -> bool {
+    let Some(transform) = transform else { return true };
+    if let Some(handle) = transform.as_object().and_then(|object| handle_of(object.to_ref())) {
+        (out.what, out.value) = (4, handle);
+        return true;
+    }
+    let m = transform.value();
+    write_kept(Some(Rc::new(format!("matrix({},{},{},{},{},{})", m.m11, m.m12, m.m21, m.m22, m.m31, m.m32))), out)
+}
+
 /// Writes a resource for .NET: whether it has a form there.
 pub(crate) fn write(value: &ResourceValue, out: &mut ValueForm) -> bool {
     let Some(value) = value else { return true };
@@ -676,6 +687,20 @@ fn own_application() -> Option<Ref<Application>> {
     application_of(&object)
 }
 
+/// The application of FerroUI that runs has the data templates of the one of .NET, whose own are what .NET says. Without one that runs its
+/// services would not say where the templates are.
+pub(crate) fn share_templates(object: &FerroObject) {
+    let Some(own) = object.downcast_ref::<Application>().filter(|own| own.is_data_templates_initialized()) else { return };
+    match Application::current() {
+        Some(application) if is_own(object) && !std::ptr::eq(&*application, own) => {
+            application.data_templates().clear();
+            application.data_templates().add_range(own.data_templates().snapshot().iter().cloned());
+        }
+        Some(_) => {}
+        None => FerroLocator::current_mutable().bind::<dyn IGlobalDataTemplates>().to_constant(own.as_global_data_templates()),
+    }
+}
+
 /// Takes an object of .NET as the application; what the one before it had goes. UI thread only.
 ///
 /// # Safety
@@ -730,9 +755,8 @@ pub(crate) fn adopt() {
         }
         application.set_resources(resources);
     }
-    if let Some(own) = object.as_ref().and_then(|object| object.cast::<Application>()).filter(|own| own.is_data_templates_initialized()) {
-        application.data_templates().clear();
-        application.data_templates().add_range(own.data_templates().snapshot().iter().cloned());
+    if let Some(own) = &object {
+        share_templates(own);
     }
     if let Some(styles) = styles {
         let owner = styles.owner();

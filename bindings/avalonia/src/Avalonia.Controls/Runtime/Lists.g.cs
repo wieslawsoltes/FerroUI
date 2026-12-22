@@ -2,10 +2,46 @@
 #nullable enable
 #pragma warning disable CS1591
 using System.Collections.Generic;
+using System.Collections.Specialized;
+using System.Linq;
 using Avalonia.Collections;
 using Avalonia.Controls.Documents;
 using Avalonia.Controls.Presenters;
 using FerroUI.Avalonia.Interop;
+
+namespace Avalonia.Controls
+{
+    public partial class CommandBar
+    {
+        private void GivePrimaryCommands(object? sender, NotifyCollectionChangedEventArgs? e) => ChangeBelow(FerroBelow.Primary, 0, null, GetValue(PrimaryCommandsProperty)?.ToArray());
+
+        private void GiveSecondaryCommands(object? sender, NotifyCollectionChangedEventArgs? e) => ChangeBelow(FerroBelow.Secondary, 0, null, GetValue(SecondaryCommandsProperty)?.ToArray());
+
+        private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+        {
+            base.OnOwnPropertyChanged(change);
+            if (change.Property == PrimaryCommandsProperty)
+            {
+                if (change.OldValue is INotifyCollectionChanged before) before.CollectionChanged -= GivePrimaryCommands;
+                if (change.NewValue is INotifyCollectionChanged now) now.CollectionChanged += GivePrimaryCommands;
+                GivePrimaryCommands(null, null);
+            }
+            if (change.Property == SecondaryCommandsProperty)
+            {
+                if (change.OldValue is INotifyCollectionChanged before) before.CollectionChanged -= GiveSecondaryCommands;
+                if (change.NewValue is INotifyCollectionChanged now) now.CollectionChanged += GiveSecondaryCommands;
+                GiveSecondaryCommands(null, null);
+            }
+        }
+
+        internal override void ElementChildrenChanged(int which, int at, int removed, int added)
+        {
+            if (which == (int)FerroBelow.Shown) Fill(_visiblePrimaryCommands, FerroBelow.Shown, at, removed, added);
+            if (which == (int)FerroBelow.Overflow) Fill(_overflowItems, FerroBelow.Overflow, at, removed, added);
+            base.ElementChildrenChanged(which, at, removed, added);
+        }
+    }
+}
 
 namespace Avalonia.Controls.Documents
 {

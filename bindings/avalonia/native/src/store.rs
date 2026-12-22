@@ -18,7 +18,7 @@ use ferroui_base::animation::SignedDuration;
 use ferroui_base::data::core::ValueTypes;
 use ferroui_base::data::{BindingExpressionBase, BindingOperations, BindingPriority, BindingValue};
 use ferroui_base::language_binding::{boxed_value, concerns_classes, ends_with_binding, Hears, Marks};
-use ferroui_base::media::IBrush;
+use ferroui_base::media::{Geometry, IBrush, ITransform};
 use ferroui_base::reactive::{Disposable, IDisposable};
 use ferroui_base::utilities::{DateTime, DateTimeOffset};
 use ferroui_base::{AnyValue, BoxedValue, FerroObject, FerroObjectExtensions, FerroProperty, FerroPropertyChangedEventArgs, Ref, StyledProperty, WeakRef};
@@ -41,17 +41,6 @@ pub(crate) trait Takes {
     /// Whether the object that gets the values is gone, for a source the table keeps.
     fn is_over(&self) -> bool {
         false
-    }
-}
-
-/// A value that stays the one it is.
-struct Constant(WeakRef<FerroObject>, &'static FerroProperty);
-
-impl Takes for Constant {
-    fn take(&self, _: Option<BindingValue<*const c_void>>) {}
-
-    fn target(&self) -> Option<(Ref<FerroObject>, &'static FerroProperty)> {
-        Some((self.0.upgrade()?, self.1))
     }
 }
 
@@ -198,11 +187,11 @@ pub(crate) fn pair(property: &'static FerroProperty, own: &'static FerroProperty
 }
 
 /// Whether .NET has to be told what a class of FerroUI gives a property: a text, any object, colors, or what its controls change themselves, as a date
-/// that is picked and the page that is shown. Others .NET reads there, or asks for.
+/// that is picked, the page that is shown, and the transform and the clip of a page that comes and goes. Others .NET reads there, or asks for.
 fn is_told(own: &FerroProperty) -> bool {
     let changing = [
         TypeId::of::<DateTime>(), TypeId::of::<Option<DateTime>>(), TypeId::of::<Option<DateTimeOffset>>(), TypeId::of::<Option<SignedDuration>>(),
-        TypeId::of::<Option<Ref<Page>>>(),
+        TypeId::of::<Option<Ref<Page>>>(), TypeId::of::<Option<Rc<dyn ITransform>>>(), TypeId::of::<Option<Ref<Geometry>>>(),
     ];
     matches!(kind_beside(own), 3 | 8 | 11) || changing.contains(&own.property_type())
 }
@@ -772,30 +761,11 @@ pub unsafe extern "C" fn ferro_avalonia_direct_changed(object: *const FerroObjec
     move_direct(unsafe { &*object }, property)
 }
 
-/// Gives a property a value at a priority other than the local one: the number of what holds it until
+/// Opens a source of values of a property at a priority: an observable, a binding or one value of .NET. Its number until
 /// [`ferro_avalonia_store_end`], 0 for a failure. UI thread only.
 ///
 /// # Safety
-/// The addresses are those of an object and a property of FerroUI, and of a value of the type of `kind`.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_store_set(object: *const FerroObject, property: *const FerroProperty, kind: u32, value: *const c_void, priority: i32) -> i64 {
-    let Some(priority) = priority_of(priority) else { return 0 };
-    let mut lease = None;
-    // SAFETY: the caller's; a property lives as long as the program.
-    let (object, property): (&FerroObject, &'static FerroProperty) = unsafe { (&*object, &*property) };
-    // SAFETY: the caller's.
-    let status = settled(object, property, false, std::ptr::null_mut(), || call(|| lease = unsafe { put(object, property, kind, value, priority) }));
-    match lease {
-        Some(lease) if status == FERRO_OK => keep(Source { next: Rc::new(Constant(object.to_weak(), property)), lease, is_kept: false }),
-        _ => 0,
-    }
-}
-
-/// Opens a source of values of a property: an observable or a binding of .NET. Its number, 0 for a failure. UI thread
-/// only.
-///
-/// # Safety
-/// As [`ferro_avalonia_store_set`].
+/// The addresses are those of an object and a property of FerroUI, whose values have the type of `kind`.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_store_open(object: *const FerroObject, property: *const FerroProperty, kind: u32, priority: i32) -> i64 {
     let Some(priority) = priority_of(priority) else { return 0 };
@@ -864,7 +834,7 @@ fn settle_target(target: Option<(Ref<FerroObject>, &'static FerroProperty)>, tol
 /// The value of a property below an animation, written to `out`: whether it has one. UI thread only.
 ///
 /// # Safety
-/// As [`ferro_avalonia_store_set`]; `out` has room for the value.
+/// As [`ferro_avalonia_store_open`]; `out` has room for the value.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_store_base(object: *const FerroObject, property: *const FerroProperty, kind: u32, out: *mut c_void) -> bool {
     // SAFETY: the caller's.
@@ -881,7 +851,7 @@ pub unsafe extern "C" fn ferro_avalonia_store_base(object: *const FerroObject, p
 /// property is set (512) and has a current value over the one of the priority (1024). UI thread only.
 ///
 /// # Safety
-/// As [`ferro_avalonia_store_set`].
+/// As [`ferro_avalonia_store_open`].
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_store_state(object: *const FerroObject, property: *const FerroProperty) -> i32 {
     // SAFETY: the caller's.
@@ -898,7 +868,7 @@ pub unsafe extern "C" fn ferro_avalonia_store_state(object: *const FerroObject, 
 /// its elements, for which .NET has no object. UI thread only.
 ///
 /// # Safety
-/// As [`ferro_avalonia_store_set`].
+/// As [`ferro_avalonia_store_open`].
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_store_expression(object: *const FerroObject, property: *const FerroProperty) -> i32 {
     // SAFETY: the caller's.
@@ -915,7 +885,7 @@ pub unsafe extern "C" fn ferro_avalonia_store_expression(object: *const FerroObj
 /// Coerces the value of a property again. UI thread only.
 ///
 /// # Safety
-/// As [`ferro_avalonia_store_set`].
+/// As [`ferro_avalonia_store_open`].
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_store_coerce(object: *const FerroObject, property: *const FerroProperty) -> FerroStatus {
     // SAFETY: the caller's.

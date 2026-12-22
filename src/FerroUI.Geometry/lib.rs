@@ -47,9 +47,10 @@ mod styled_value_impls {
     use super::*;
 
     ferroui_system::styled_value!(
-        Point, Rect, Size, Vector, Thickness, CornerRadius, Matrix, PixelPoint, PixelSize,
-        PixelRect, PixelVector, RelativePoint, RelativeRect, RelativeScalar, RoundedRect,
-        Vector3D,
+        Point, Rect, Size, Vector, Thickness, CornerRadius, Matrix, RelativePoint, Vector3D,
+    );
+    ferroui_system::styled_value!(shared
+        PixelPoint, PixelSize, PixelRect, PixelVector, RelativeRect, RelativeScalar, RoundedRect,
     );
 
     ferroui_system::__styled_enum!(RelativeUnit { Relative, Absolute });

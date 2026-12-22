@@ -8,7 +8,7 @@ use std::rc::Rc;
 #[derive(Clone, PartialEq)]
 pub struct OverlayLayerCollection(FerroList<Option<Rc<dyn IOverlayLayer>>>);
 
-ferroui_base::styled_value!(OverlayLayerCollection);
+ferroui_base::styled_value!(shared OverlayLayerCollection);
 impl Default for OverlayLayerCollection {
     fn default() -> Self {
         Self::new()

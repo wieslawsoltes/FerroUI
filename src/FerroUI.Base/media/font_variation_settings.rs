@@ -1,3 +1,4 @@
+use ferroui_system::collections::SharedSort;
 use std::fmt;
 use std::hash::{Hash, Hasher};
 use std::sync::Arc;
@@ -136,7 +137,7 @@ impl FontVariationSettings {
             }
         }
 
-        builder.sort_by_key(|variation| variation.tag.value());
+        builder.sort_shared_by_key(|variation| variation.tag.value());
 
         Self::from_sorted(builder)
     }

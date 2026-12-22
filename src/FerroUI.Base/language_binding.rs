@@ -7,6 +7,7 @@
 //! in bulk ([`apply_effects`]), before anything looks ([`set_hooks`]).
 
 use crate::data::BindingPriority;
+use crate::ferro_property::Settled;
 use crate::input::{input_extensions, InputElement, KeyEventArgs};
 use crate::layout::Layoutable;
 use crate::styling::engine::Change;
@@ -43,6 +44,8 @@ pub const COMPOSE: u8 = 8;
 /// Beside the others: the handler looks at the value as well, to hear when that changes itself ([`follow`]). The last of several values is enough,
 /// and it need not be told at once.
 pub(crate) const FOLLOWED: u8 = 0x80;
+/// A visual takes note of its new bounds, which are the value ([`Visual::is_placed`]).
+pub(crate) const PLACED: u8 = 16;
 
 /// Properties by their numbers, as two marks each: one of 64 for the lower part of the number and one of 32 for the upper part. A property
 /// is one of them where both its marks are set, so that the listener of one property does not make another one heard. With several, one
@@ -339,22 +342,36 @@ pub fn is_own(object: &FerroObject) -> bool {
 ///
 /// Most changes a style makes are of this kind, and so is another brush ([`follow`]). A change that is raised goes through each class
 /// of the object and through the handlers of the property, each of which looks at the property to find that the change does not concern it.
-/// What they would find is the same for all objects of a class, so the property keeps it. `value` is the new one.
+/// What they would find is the same for all objects of a class, so the property keeps it; a class that reacts for some of its objects only
+/// states a question, which the object is asked. `old` and `value` are the one before and the new one.
 #[inline]
-pub(crate) fn settle(object: &FerroObject, property: &'static FerroProperty, value: &dyn std::any::Any) -> bool {
+pub(crate) fn settle(object: &FerroObject, property: &'static FerroProperty, old: Option<&dyn std::any::Any>, value: &dyn std::any::Any) -> bool {
     let Some(hooks) = HOOKS.with(Cell::get) else { return false };
-    let Some(effects) = property.changed().all_effects_on_class(object.get_type(), property, hooks.is_own) else { return false };
-    if object.is_listened_to(property) || starts_transitions(object) || (hooks.hears)(object, property) {
+    let Some(Settled { effects, unless }) = property.changed().settled_on_class(object.get_type(), property, hooks.is_own) else { return false };
+    if unless.is_some_and(|reacts| reacts(object, property)) || object.is_listened_to(property) || starts_transitions(object) || (hooks.hears)(object, property) {
         return false;
     }
     crate::perf_count!(PropertyChangesSettled);
-    if effects & FOLLOWED != 0 {
-        follow(object, property, value);
+    if effects & (FOLLOWED | PLACED) != 0 {
+        look_at_value(object, property, effects, old, value);
     }
     if effects != 0 {
         apply_effects(object, effects);
     }
     true
+}
+
+/// Does what the handlers do that look at the value.
+#[inline(never)]
+fn look_at_value(object: &FerroObject, property: &'static FerroProperty, effects: u8, old: Option<&dyn std::any::Any>, value: &dyn std::any::Any) {
+    if effects & FOLLOWED != 0 {
+        follow(object, property, value);
+    }
+    if effects & PLACED != 0 {
+        if let Some((visual, bounds)) = object.downcast_ref::<Visual>().zip(value.downcast_ref::<crate::Rect>()) {
+            visual.is_placed(old.and_then(|old| old.downcast_ref()).copied(), *bounds);
+        }
+    }
 }
 
 /// Has a visual listen to the new value of a property it draws, where that can change itself, and no more to the one before: what the handler of
@@ -460,8 +477,10 @@ impl KnownQuiet {
             let mut effects = 0;
             // Nobody is told of a value that is the same.
             if change.is_other {
-                let Some(all) = property.changed().all_effects_on_class(class, property, hooks.is_own) else { return LOUD };
-                effects = all;
+                // An edge is for all objects of the class: one is not asked.
+                let settled = property.changed().settled_on_class(class, property, hooks.is_own).filter(|settled| settled.unless.is_none());
+                let Some(settled) = settled else { return LOUD };
+                effects = settled.effects;
                 if effects & FOLLOWED != 0 && !Visual::is_followed(change.old_value().as_any()) && !Visual::is_followed(change.new_value().as_any()) {
                     effects &= !FOLLOWED;
                 }
@@ -580,7 +599,7 @@ pub fn effects_on<T: StyledValue>(object: &FerroObject, property: &'static Style
 /// Whether a change of `property` on an object of the class of `object` may be told later than it was asked for, with the last of several values: it has
 /// effects only, as for [`effects_on`], or a handler that hears when the value changes itself.
 pub fn may_wait<T: StyledValue>(object: &FerroObject, property: &'static StyledProperty<T>, is_own: fn(&TypeInfo) -> bool) -> bool {
-    !property.has_any_coercion() && find_all_effects(object.get_type(), property.as_property(), is_own).is_some()
+    !property.has_any_coercion() && find_settled(object.get_type(), property.as_property(), is_own).is_some_and(|settled| settled.unless.is_none())
 }
 
 fn effects_of(object: &FerroObject, plain: &'static FerroProperty, is_own: fn(&TypeInfo) -> bool) -> Option<u8> {
@@ -589,27 +608,34 @@ fn effects_of(object: &FerroObject, plain: &'static FerroProperty, is_own: fn(&T
 
 /// [`effects_on`] for the objects of a class, whatever the values are.
 pub(crate) fn find_effects(class: &'static TypeInfo, plain: &'static FerroProperty, is_own: fn(&TypeInfo) -> bool) -> Option<u8> {
-    find_all_effects(class, plain, is_own).filter(|effects| effects & FOLLOWED == 0)
+    find_settled(class, plain, is_own).and_then(Settled::plain_effects)
 }
 
-/// [`find_effects`], with [`FOLLOWED`] where a handler looks at the value too.
-pub(crate) fn find_all_effects(class: &'static TypeInfo, plain: &'static FerroProperty, is_own: fn(&TypeInfo) -> bool) -> Option<u8> {
+/// [`find_effects`], also where a handler looks at the value, or a class at the object.
+pub(crate) fn find_settled(class: &'static TypeInfo, plain: &'static FerroProperty, is_own: fn(&TypeInfo) -> bool) -> Option<Settled> {
     if plain.inherits() || plain.notifying().is_some() {
         return None;
     }
     let effects = plain.changed().effects_on(class)?;
     // No class of FerroUI knows a property of the binding ([`concerns_classes`]).
     let mut layer = (!plain.is_foreign()).then_some(class);
+    let mut unless = None;
     while let Some(current) = layer {
         match current.change_handler_layer() {
             ChangeHandlerLayer::Absent => {}
             _ if is_own(current) => {}
-            ChangeHandlerLayer::Stated(reactions) if reactions.never_reacts_to(plain) => {}
-            _ => return None,
+            ChangeHandlerLayer::Stated(reactions) => match reactions.reaction_to_any(plain) {
+                InheritedReaction::Never => {}
+                // The transitions: every object is asked for them (`starts_transitions`).
+                InheritedReaction::While(_) if current.identity().is_some_and(|identity| std::ptr::eq(identity, <crate::animation::Animatable as crate::ObjectType>::IDENTITY)) => {}
+                InheritedReaction::While(question) if unless.is_none() => unless = Some(question),
+                _ => return None,
+            },
+            ChangeHandlerLayer::Unknown => return None,
         }
         layer = current.base_type();
     }
-    Some(effects)
+    Some(Settled { effects, unless })
 }
 
 /// A value of the type of a property as an untyped one; `None`: it is not of that type.
@@ -626,7 +652,7 @@ pub fn put_over<T: StyledValue>(object: &FerroObject, property: &'static StyledP
         return None;
     }
     let value = value.into_storage();
-    let before = object.values().put_local_over(property.as_property(), value.clone(), || Some(property.get_default_value_for(object).into_storage()))?;
+    let before = object.values().put_local_over(property.as_property(), value.clone(), || Some(property.stored().get_default_value_for(object)))?;
     let is_other = !crate::ferro_property::value_equals(&before, &value);
     // SAFETY: the store has values of the property in its storage type.
     Some((unsafe { T::from_storage_trusted(before) }, is_other))
@@ -634,6 +660,8 @@ pub fn put_over<T: StyledValue>(object: &FerroObject, property: &'static StyledP
 
 /// [`put_over`] for a property [`member_slot`] has an answer for, with the numbers of its members.
 pub fn put_member_over(object: &FerroObject, property: &'static FerroProperty, number: i64) -> Option<(i64, bool)> {
+    // The store has numbers of members only.
+    property.members()?.index_of(number)?;
     let default = || property.styled_codec().enum_storage((*default_value(property, object.get_type())).as_any());
     let before = object.values().put_local_over(property, crate::EnumValue::new(number), default)?.value();
     Some((before, before != number))
@@ -673,7 +701,7 @@ pub struct MemberSlot {
 pub fn member_slot(object: &FerroObject, property: &'static FerroProperty, is_own: fn(&TypeInfo) -> bool) -> Option<MemberSlot> {
     let members = property.members()?;
     let count = members.count_in_order()?;
-    if property.is_direct() || property.styled_codec().is_coerced() || property.validates_values() {
+    if property.is_direct() || property.styled_codec().has_coercion() || property.validates_values() {
         return None;
     }
     // Only what the store keeps as a number.

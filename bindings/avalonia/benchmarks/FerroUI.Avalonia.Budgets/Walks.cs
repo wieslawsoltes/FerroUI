@@ -31,6 +31,14 @@ internal static partial class Operations
         return new(run(window, borders), Close(window));
     }
 
+    /// <summary>Reads what controls of a class found out themselves.</summary>
+    private static Case Reading<T>(int n, Action<T> read) where T : Control, new()
+    {
+        var controls = Enumerable.Range(0, n).Select(static _ => new T()).ToArray();
+        var (window, _) = Show(controls);
+        return new(() => { foreach (var control in controls) read(control); }, Close(window));
+    }
+
     /// <summary>A window nobody went through yet, each time another one: a page of controls, whose templates have parts no program made.</summary>
     private static Case InNewWindow(int n, Action<Window> run)
     {
@@ -59,5 +67,9 @@ internal static partial class Operations
         new("walk: effectively visible", static n => InRows(n, static (_, borders) => () => { foreach (var b in borders) if (b.IsEffectivelyVisible) s_sink++; })),
         new("walk: effectively enabled", static n => InRows(n, static (_, borders) => () => { foreach (var b in borders) if (b.IsEffectivelyEnabled) s_sink++; })),
         new("walk: the pointer is over it", static n => InRows(n, static (_, borders) => () => { foreach (var b in borders) if (b.IsPointerOver) s_sink++; })),
+        new("walk: whether the window is above", static n => InRows(n, static (window, borders) => () => { foreach (var b in borders) if (window.IsVisualAncestorOf(b)) s_sink++; })),
+        new("walk: what has two elements in it", static n => InRows(n, static (_, borders) => () => { var last = borders[^1]; foreach (var b in borders) if (b.FindCommonVisualAncestor(last) != null) s_sink++; })),
+        new("read: what a scroll viewer shows", static n => Reading<ScrollViewer>(n, static viewer => { if (viewer.Viewport.Width <= viewer.Extent.Width) s_sink++; })),
+        new("read: whether a button is pressed", static n => Reading<Button>(n, static button => { if (!button.IsPressed) s_sink++; })),
     ];
 }

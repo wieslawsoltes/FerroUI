@@ -180,6 +180,9 @@ public sealed class FerroOwned(ulong handle)
         return value;
     }
 
+    /// <summary>The value is another one now.</summary>
+    public void Forget() => _kept = null;
+
     /// <summary>Releases the handle now; FerroUI knows none after this.</summary>
     public void Release()
     {

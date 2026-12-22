@@ -68,7 +68,7 @@ use std::{
 #[derive(Clone)]
 pub struct HostWindowFactoryValue(pub HostWindowFactory);
 
-ferroui_base::styled_value!(HostWindowFactoryValue);
+ferroui_base::styled_value!(shared HostWindowFactoryValue);
 impl PartialEq for HostWindowFactoryValue {
     fn eq(&self, other: &Self) -> bool {
         Rc::ptr_eq(&self.0, &other.0)

@@ -1268,38 +1268,7 @@ impl Visual {
         // drawing reads its position names the bounds in its own `affects_render`.
         Self::bounds_property()
             .changed()
-            .subscribe(|e| {
-                if let Some(visual) = e.sender().downcast_ref::<Visual>() {
-                    let old = e.get_old_value::<Rect>();
-                    let new = e.get_new_value::<Rect>();
-                    let resized = old.is_none_or(|old| old.size() != new.size());
-                    // The composition visuals below a visual that has none are positioned
-                    // through it (section 9.41).
-                    let state = visual.elided_state.get();
-                    if state & ELIDED_OFFSET_THROUGH != 0 && old.is_none_or(|old| old.position() != new.position()) {
-                        visual.elided_state.set(state | ELIDED_OFFSET_MOVED);
-                    }
-                    // A new size is a new drawing for most visuals. One whose drawing does not
-                    // read its size draws what it drew: its size, and with it the clip to its
-                    // bounds, reaches the compositor as a property (section 9.87). A visual that
-                    // had no size is not asked: it gets its first one (every element of a tree
-                    // that is laid out for the first time), and is drawn.
-                    let redraws = resized
-                        && old.is_none_or(|old| {
-                            let old = old.size();
-                            old.width == 0.0 || old.height == 0.0 || visual.resize_changes_drawing(old, new.size())
-                        });
-                    if redraws {
-                        visual.invalidate_visual();
-                    } else if (visual.elided_state.get() & ELIDED_SEEN == 0)
-                        || visual.own_composition_visual().is_some()
-                        || visual.composition_item().is_some()
-                        || (visual.elided_state.get() & ELIDED_OFFSET_MOVED != 0)
-                    {
-                        visual.invalidate_composition_properties();
-                    }
-                }
-            })
+            .add_class_effect::<Visual>(16, |visual, e| visual.is_placed(e.get_old_value::<Rect>(), e.get_new_value::<Rect>()))
             .detach();
         Self::render_transform_property().changed().subscribe(Self::render_transform_changed).detach();
         // Opacity is a composition property: its change does not record the drawing again.
@@ -1449,6 +1418,36 @@ impl Visual {
             bump_deferred_geometry_version();
         }
         self.set_and_raise_cell(Self::bounds_property(), &self.bounds, value);
+    }
+
+    /// The visual has other bounds: what the compositor reads, or what it draws, is made anew.
+    pub(crate) fn is_placed(&self, old: Option<Rect>, new: Rect) {
+        let resized = old.is_none_or(|old| old.size() != new.size());
+        // The composition visuals below a visual that has none are positioned
+        // through it (section 9.41).
+        let state = self.elided_state.get();
+        if state & ELIDED_OFFSET_THROUGH != 0 && old.is_none_or(|old| old.position() != new.position()) {
+            self.elided_state.set(state | ELIDED_OFFSET_MOVED);
+        }
+        // A new size is a new drawing for most visuals. One whose drawing does not
+        // read its size draws what it drew: its size, and with it the clip to its
+        // bounds, reaches the compositor as a property (section 9.87). A visual that
+        // had no size is not asked: it gets its first one (every element of a tree
+        // that is laid out for the first time), and is drawn.
+        let redraws = resized
+            && old.is_none_or(|old| {
+                let old = old.size();
+                old.width == 0.0 || old.height == 0.0 || self.resize_changes_drawing(old, new.size())
+            });
+        if redraws {
+            self.invalidate_visual();
+        } else if (self.elided_state.get() & ELIDED_SEEN == 0)
+            || self.own_composition_visual().is_some()
+            || self.composition_item().is_some()
+            || (self.elided_state.get() & ELIDED_OFFSET_MOVED != 0)
+        {
+            self.invalidate_composition_properties();
+        }
     }
 
     /// O(1) compositor-only bounds translation for `ScrollContentPresenter` (#757): materializes

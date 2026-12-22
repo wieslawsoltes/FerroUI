@@ -201,7 +201,6 @@
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Rendering/Utilities/TileBrushCalculatorTests.cs" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/SourceGenerators/CrossThreadProxyGeneratorTests.cs" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/StyledPropertyTests.cs" />
-    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Styling/ContainerTests.cs" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Styling/ControlThemeTests.cs" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Styling/SelectorTests_Child.cs" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Styling/SelectorTests_Class.cs" />

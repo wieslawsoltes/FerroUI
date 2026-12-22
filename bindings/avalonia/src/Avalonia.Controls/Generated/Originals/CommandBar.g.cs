@@ -101,5 +101,39 @@ namespace Avalonia.Controls
         {
             RequestDynamicOverflowUpdate();
         }
+
+        private static void RemoveMissingCommands(ObservableCollection<ICommandBarElement> commands, IReadOnlyList<ICommandBarElement> target)
+        {
+            for (var i = commands.Count - 1; i >= 0; i--)
+            {
+                if (IndexOfCommand(target, commands[i], 0) < 0)
+                    commands.RemoveAt(i);
+            }
+        }
+
+        private static void ArrangeCommands(ObservableCollection<ICommandBarElement> commands, IReadOnlyList<ICommandBarElement> target)
+        {
+            for (var i = 0; i < target.Count; i++)
+            {
+                if (i < commands.Count && ReferenceEquals(commands[i], target[i]))
+                    continue;
+                var index = IndexOfCommand(commands, target[i], i + 1);
+                if (index >= 0)
+                    commands.Move(index, i);
+                else
+                    commands.Insert(i, target[i]);
+            }
+        }
+
+        private static int IndexOfCommand(IReadOnlyList<ICommandBarElement> commands, ICommandBarElement command, int startIndex)
+        {
+            for (var i = startIndex; i < commands.Count; i++)
+            {
+                if (ReferenceEquals(commands[i], command))
+                    return i;
+            }
+
+            return -1;
+        }
     }
 }

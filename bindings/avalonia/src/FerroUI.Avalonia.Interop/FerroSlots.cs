@@ -92,10 +92,14 @@ public static unsafe class FerroSlots
     }
 
     /// <summary>The values of an object are others than before: what FerroUI has a copy of, it reads again, and it hears of the effects
-    /// (<see cref="FerroChanges.Note"/>).</summary>
+    /// (<see cref="FerroChanges.Note"/>) that are any: a measure or an arrangement that is not valid does not become it again, and what is in no window is
+    /// not drawn. So an element nobody has laid out yet has none. The lowest four bits of <paramref name="noted"/> are the effects, the first two of which
+    /// are those of the byte of the layout.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void Changed(nint target, FerroRecord* record, uint noted)
     {
+        if ((noted & 3) != 0) noted &= FerroLayout.Valid(target) | ~3u;
+        if ((noted & 12) != 0 && !FerroTrees.IsInVisualTree(target)) noted &= ~12u;
         // Never zero: that is a copy that was not read yet.
         var generation = (uint*)(target + s_generation);
         if (++*generation == 0) *generation = 1;

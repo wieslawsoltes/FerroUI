@@ -53,7 +53,10 @@ impl ControlImpl for RadioButton {
     }
 }
 
-impl FerroObjectImpl for RadioButton {
+ferroui_base::ferro_overrides! { impl FerroObjectImpl for RadioButton {
+    // What the handler below compares with. A name added to the handler is added here.
+    binding_reactions: |property| matches!(property.name(), "IsChecked" | "GroupName").into();
+
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
 
@@ -64,7 +67,7 @@ impl FerroObjectImpl for RadioButton {
             this.on_group_name_changed(old_value.as_deref(), new_value.as_deref());
         }
     }
-}
+} }
 
 impl VisualImpl for RadioButton {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {

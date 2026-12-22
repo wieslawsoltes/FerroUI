@@ -81,7 +81,6 @@ public enum FerroCapabilities : ulong
     ThemeWinUI = 1UL << 18,
     ThemeMaterial = 1UL << 19,
     ThemeMacOS = 1UL << 20,
-    FontsInter = 1UL << 21,
     ColorPicker = 1UL << 22,
     RuntimeMarkup = 1UL << 24,
     SkiaCapi = 1UL << 25,
@@ -128,7 +127,7 @@ public enum FerroSearch
     /// <summary>The same for <c>ItemSelector</c>.</summary>
     ItemSelector = 3,
     /// <summary><c>AsyncPopulator</c> starts to look for the text.</summary>
-    Populate = 4,
+    AsyncPopulator = 4,
     /// <summary>What it looks for is not needed any more.</summary>
     Cancel = 5,
     /// <summary>The events <c>Populating</c> (whether it is cancelled) and <c>Populated</c>.</summary>

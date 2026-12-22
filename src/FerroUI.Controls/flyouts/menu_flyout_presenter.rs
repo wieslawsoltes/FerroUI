@@ -33,14 +33,17 @@ ferro_impl_classes!(
     SelectingItemsControlImpl
 );
 
-impl FerroObjectImpl for MenuFlyoutPresenter {
+ferroui_base::ferro_overrides! { impl FerroObjectImpl for MenuFlyoutPresenter {
+    // What the handler below compares with. A name added to the handler is added here.
+    binding_reactions: |property| matches!(property.name(), "SystemBackdrop").into();
+
     fn on_property_changed(this: &Self, change: &ferroui_base::FerroPropertyChangedEventArgs<'_>) {
         <Self as ferroui_base::FerroObjectImplExt>::parent_on_property_changed(this, change);
         if change.property() == Self::system_backdrop_property().as_property() && this.is_attached_to_visual_tree() {
             this.element_backdrop.connect(this, this.system_backdrop());
         }
     }
-}
+} }
 
 impl VisualImpl for MenuFlyoutPresenter {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {

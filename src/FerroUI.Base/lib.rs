@@ -104,11 +104,11 @@ pub use register_types::register_types;
 pub use register_types::registered_type_list;
 pub use styled_element::{StyledElement, StyledElementImpl, StyledElementImplExt, StyledElementVTable};
 pub use styled_property::{AttachedProperty, StyledProperty};
-pub use ferroui_system::{EnumMembers, EnumValue, StyledValue};
+pub use ferroui_system::{EnumMembers, EnumValue, StoredShared, StyledValue};
 #[doc(no_inline)]
 pub use ferroui_system::{styled_enum, styled_value};
 #[doc(hidden)]
-pub use ferroui_system::{__styled_enum, __styled_enum_variant};
+pub use ferroui_system::{__shared_storage, __styled_enum, __styled_enum_variant};
 pub use element_ref::ElementRef;
 pub use type_system::{
     __change_handler_layer, __forwards_to_parent, __parent_vtable_part, __register_class, __vtable_prefix, cast_this, instantiate, instantiate_in, instantiate_with, parent_vtable, ClassDefaults, DefaultConstructible, IntoRef,
