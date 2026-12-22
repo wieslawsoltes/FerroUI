@@ -792,6 +792,12 @@ pub fn has_default(object: &FerroObject, property: &'static FerroProperty) -> bo
     object.values().get_priority(property) == BindingPriority::Unset
 }
 
+/// The objects with values `object` inherits, the nearest first, which is the object itself where it has one: none where no object has one for `property`.
+pub fn holders(object: &FerroObject, property: &'static FerroProperty) -> impl Iterator<Item = Ref<FerroObject>> {
+    let nearest = if property.holders() == 0 { None } else { object.values().inheritance_ancestor() };
+    std::iter::successors(nearest, |holder| holder.values().holder_above(holder))
+}
+
 /// Does what changes with `effects` have an effect on.
 pub fn apply_effects(object: &FerroObject, effects: u8) {
     if let Some(element) = object.downcast_ref::<Layoutable>() {
