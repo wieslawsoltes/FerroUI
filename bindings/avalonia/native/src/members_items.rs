@@ -45,7 +45,7 @@ pub unsafe extern "C" fn ferro_avalonia_virtualizing_panel_index_from_container(
     shim::run(|| {
         // SAFETY: the caller's.
         let (panel, out) = (shim::object::<VirtualizingPanel>(object)?, unsafe { shim::out(out) }?);
-        out.set((original(&*panel).index_from_container)(&panel, &*shim::object::<Control>(container)?));
+        out.set((original(&*panel).index_from_container)(&panel, &shim::object::<Control>(container)?));
         Ok(())
     })
 }
