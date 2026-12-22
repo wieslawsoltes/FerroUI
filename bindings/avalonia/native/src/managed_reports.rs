@@ -187,8 +187,7 @@ pub(crate) mod tests {
     use crate::managed_calls::ManagedCallbacks;
     use crate::managed_object::{Form, ManagedObject};
     use crate::managed_resources::tests::name;
-    use crate::slots::{ferro_avalonia_property, Counterpart, SlotProperty};
-    use crate::store::{ferro_avalonia_store_name, ferro_avalonia_store_pair};
+    use crate::slots::{ferro_avalonia_property, Counterpart, PropertyForm};
     use crate::values::give_counterpart;
     use ferroui_base::Upcast;
     use ferroui_controls::{ContentControl, TransitioningContentControl};
@@ -248,24 +247,24 @@ pub(crate) mod tests {
         // .NET has not used its property: it gets the value when it does.
         control.set_content(text("early"));
         assert!(told().is_empty());
-        let mut net = std::mem::MaybeUninit::<SlotProperty>::uninit();
-        // SAFETY: the name has its length, the default is a form as the kind says, and there is room for the property.
+        let none = Form::default();
+        // FerroUI has a property of the name, whose values have another form.
+        let form = PropertyForm { class: std::ptr::null(), default: std::ptr::from_ref(&none).cast(), first: std::ptr::null(), kind: 13, flags: 8, number: NUMBER };
+        let mut net = std::mem::MaybeUninit::uninit();
+        // SAFETY: the names have their lengths, the default is a form as the kind says, and there is room for the place.
         let net = unsafe {
-            assert!(ferro_avalonia_property(c"Content".as_ptr(), 7, class, 13, std::ptr::from_ref(&Form::default()).cast(), 0, net.as_mut_ptr()));
+            assert!(ferro_avalonia_property(c"Avalonia.Controls.ContentControl".as_ptr(), 32, c"Content".as_ptr(), 7, &form, net.as_mut_ptr()));
             net.assume_init()
         };
-        // SAFETY: both are properties, and the answers live as long as the program.
-        unsafe {
-            ferro_avalonia_store_pair(net.address, own, false);
-            ferro_avalonia_store_name(net.address, NUMBER, net.answers);
-        }
+        assert!(std::ptr::eq(net.own, own));
+        assert_eq!((net.own_id, net.own_kind, net.paired, net.beside), (own.id(), 8, 0, 1));
         assert_eq!(told(), [(NUMBER, TEXT)]);
         control.set_content(text("later"));
         control.set_content(None);
         assert_eq!(told(), [(NUMBER, TEXT), (NUMBER, 0)]);
         // An object of .NET is there at once, and goes with the value.
         // SAFETY: a property lives as long as the program.
-        let beside = unsafe { &*net.address }.as_styled::<ManagedObject>().unwrap();
+        let beside = unsafe { &*net.slot.address }.as_styled::<ManagedObject>().unwrap();
         let form = Form { number: 3 << 16 | 1, serial: 8 };
         control.set_content(Some(Rc::new(ManagedObject::new(form)) as BoxedValue));
         assert_eq!(element.object.with_value(beside, ManagedObject::form), form);

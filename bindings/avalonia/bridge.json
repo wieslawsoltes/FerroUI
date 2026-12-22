@@ -1894,23 +1894,6 @@
       ]
     }
   },
-  "class_handlers": {
-    "AutoCompleteBox": [
-      "TextChanged"
-    ],
-    "Expander": [
-      "Collapsing",
-      "Collapsed",
-      "Expanding",
-      "Expanded"
-    ],
-    "SplitView": [
-      "PaneClosed",
-      "PaneClosing",
-      "PaneOpened",
-      "PaneOpening"
-    ]
-  },
   "reports": {
     "ScrollViewer": [
       "Offset"
@@ -2288,9 +2271,10 @@
     ],
     "bindings/avalonia/native/src/slots.rs": [
       "Counterpart",
+      "PropertyForm",
+      "PropertyPlace",
       "SlotProperty",
       "ferro_avalonia_slot_write_both",
-      "ferro_avalonia_counterpart_kind",
       "ferro_avalonia_inherited_version",
       "ferro_avalonia_slot_over",
       "ferro_avalonia_property",
@@ -2299,7 +2283,6 @@
       "ferro_avalonia_property_coerce",
       "ferro_avalonia_store_layout",
       "ferro_avalonia_object_address",
-      "ferro_avalonia_slot_property",
       "ferro_avalonia_slot_write",
       "ferro_avalonia_slot_read",
       "ferro_avalonia_slot_clear"

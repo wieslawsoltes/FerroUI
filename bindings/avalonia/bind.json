@@ -194,6 +194,11 @@
     "Avalonia.Platform.Storage.ILauncher": "FerroLauncher",
     "Avalonia.Platform.Storage.IStorageProvider": "BclStorageProvider"
   },
+  "handled": {
+    "Avalonia.Controls.AutoCompleteBox": "TextChanged",
+    "Avalonia.Controls.Expander": "Collapsing Collapsed Expanding Expanded",
+    "Avalonia.Controls.SplitView": "PaneClosed PaneClosing PaneOpened PaneOpening"
+  },
   "told": {
     "Avalonia.Controls.WaylandProperties": "AppId Avalonia.Controls.Platform.IWaylandOptionsToplevelImplFeature SetAppId",
     "Avalonia.Controls.Win32Properties": "WindowCornerPreference Avalonia.Controls.Platform.IWin32OptionsTopLevelImpl SetWindowCornerPreference",
@@ -323,6 +328,7 @@
     "Avalonia.Media.Typeface": "global::Avalonia.Media.FontManager.TypefaceOf({0})",
     "Avalonia.Visual": "global::Avalonia.FerroObjects.Take<global::Avalonia.Visual>({0})!",
     "Avalonia.Media.Geometry": "global::Avalonia.FerroObjects.Take<global::Avalonia.Media.Geometry>({0})!",
+    "Avalonia.Media.Transform": "global::Avalonia.FerroObjects.Take<global::Avalonia.Media.Transform>({0})!",
     "Avalonia.Media.StreamGeometry": "global::Avalonia.FerroObjects.Take<global::Avalonia.Media.StreamGeometry>({0})!",
     "Avalonia.Media.PathGeometry": "global::Avalonia.FerroObjects.Take<global::Avalonia.Media.PathGeometry>({0})!",
     "Avalonia.Styling.Selector": "new global::Avalonia.Styling.KnownSelector({0})",
