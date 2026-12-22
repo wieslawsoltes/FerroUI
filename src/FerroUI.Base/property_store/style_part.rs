@@ -657,8 +657,9 @@ impl ValueStore {
         ended_animations.append(&mut before.animations);
         drop(before);
         ended.iter().for_each(|own: &OwnEntry| own.entry.unsubscribe());
-        // Out of the element before they end: what an animation stops may ask for it.
-        drop(ended_animations);
+        // Out of the element before they end: what an animation stops may ask for it. The strongest ends first, as its frame would: of two that keep
+        // their last value the one of the weaker style stays.
+        ended_animations.into_iter().rev().for_each(drop);
         is_renewed
     }
 
@@ -676,6 +677,8 @@ impl ValueStore {
                     runs.animations.push(RuleAnimations::new(rule, element));
                 }
             }
+            // From the weakest rule to the strongest, also where some went on: they end in that order.
+            runs.animations.sort_by_key(|running| set.rules.iter().position(|rule| Rc::ptr_eq(rule, &running.rule)));
         }
         if set.asks_parent() {
             runs.parent = before.parent.take().or_else(|| {
@@ -891,11 +894,14 @@ impl ValueStore {
         }
     }
 
-    /// Whether a value of the element follows a resource.
-    #[cfg(all(feature = "language-binding", debug_assertions))]
+    /// Whether a style gives the element a value that follows a resource: [`style_resources_changed`](Self::style_resources_changed) is called for it when
+    /// the resources or the theme variant change, also where nobody else hears of that at the element.
     pub(crate) fn style_hears_resources(&self) -> bool {
-        self.style_now().is_some_and(|state| state.set().has_found())
-            || self.rare.get().is_some_and(|rare| rare.style_extra.borrow().as_ref().is_some_and(|extra| extra.entries.iter().any(|own| own.is_resource)))
+        #[cfg(feature = "language-binding")]
+        if self.style_now().is_some_and(|state| state.set().has_found()) {
+            return true;
+        }
+        self.rare.get().is_some_and(|rare| rare.style_extra.borrow().as_ref().is_some_and(|extra| extra.entries.iter().any(|own| own.is_resource)))
     }
 
     /// The entry of a rule that the element made for itself, if it did.
@@ -1011,23 +1017,25 @@ impl ValueStore {
         self.tell_animations(self.rare.state().as_deref());
     }
 
-    /// Tells the animations of the rules whether their rules are on in `state`, where that is not what they were told.
+    /// Tells the animations of the rules whether their rules are on in `state`, where that is not what they were told: in the order in which the instances
+    /// of the styles would tell them. Those of a style that always holds start where it is applied, the others where a look meets it, the strongest first,
+    /// or where its activator is told. The order decides which of two for one property gives it the value, and from which value the other one starts.
     fn tell_animations(&self, state: Option<&StyleState>) {
         // A set without animated rules leaves none at the element: those of the set before ended with it.
-        if !state.is_some_and(|state| state.set().animated) {
-            return;
-        }
+        let Some(state) = state.filter(|state| state.set().animated) else { return };
         let Some(rare) = self.rare.get() else { return };
+        let set = state.set();
         let told: SmallVec<[(crate::reactive::LightweightSubject<bool>, bool); 2]> = {
             let extra = rare.style_extra.borrow();
             let Some(runs) = extra.as_ref().and_then(|extra| extra.runs.as_ref()) else { return };
-            runs.animations
-                .iter()
-                .filter_map(|running| {
-                    let on = state.is_some_and(|state| {
-                        let place = state.set().rules.iter().position(|rule| Rc::ptr_eq(rule, &running.rule));
-                        place.is_some_and(|place| is_on(&state.on, place))
-                    });
+            let always = (0..set.rules.len()).filter(|rule| set.rules[*rule].when.is_none());
+            let others = set.in_told_order().filter(|rule| set.rules[*rule].when.is_some());
+            always
+                .chain(others)
+                .filter(|rule| set.rules[*rule].animations.is_some())
+                .filter_map(|place| {
+                    let running = runs.animations.iter().find(|running| Rc::ptr_eq(&running.rule, &set.rules[place]))?;
+                    let on = is_on(&state.on, place);
                     (running.told.replace(Some(on)) != Some(on)).then(|| (running.trigger.clone(), on))
                 })
                 .collect()
