@@ -212,7 +212,6 @@ namespace Avalonia
 
         public StyledElement? Parent => Above(FerroTree.Parent) as StyledElement;
         ILogical? ILogical.LogicalParent => Parent;
-        internal ILogicalRoot? GetLogicalRoot() => Above(FerroTree.LogicalRoot) as ILogicalRoot;
         public AvaloniaObject? TemplatedParent { get => Above(FerroTree.TemplatedParent); internal set => PutBelow(FerroTree.TemplatedParent, value); }
 
         /// <summary>Gives the element a logical parent, or none.</summary>
@@ -288,7 +287,10 @@ namespace Avalonia
         }
 
         /// <summary>Puts an element among the logical children, or takes it away, without a list of them.</summary>
-        internal void AddLogicalChild(StyledElement child) => ChangeBelow(FerroBelow.Logical, int.MaxValue, null, new[] { child });
+        internal void AddLogicalChild(StyledElement child)
+        {
+            if (child.Parent != this) ChangeBelow(FerroBelow.Logical, int.MaxValue, null, new[] { child });
+        }
         internal void RemoveLogicalChild(StyledElement child) => ChangeBelow(FerroBelow.Logical, -1, new[] { child }, null);
 
         // ---- what happens in the trees ----

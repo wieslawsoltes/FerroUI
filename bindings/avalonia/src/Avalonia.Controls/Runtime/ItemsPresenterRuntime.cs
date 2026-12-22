@@ -4,19 +4,10 @@ namespace Avalonia.Controls.Presenters
     /// <summary>FerroUI makes the panel and the containers (<c>ItemsPresenter</c> of its items control).</summary>
     public partial class ItemsPresenter
     {
-        static ItemsPresenter() => ItemsPanelProperty.OverrideDefaultValue<ItemsPresenter>(new Avalonia.Controls.Templates.FuncTemplate<Panel>(static () => new StackPanel()));
-
-        protected override void OnNativeHandleCreated(ulong handle)
-        {
-            base.OnNativeHandleCreated(handle);
-            if (!FerroObjects.IsTaking) FerroElementBridge.SetPartTemplate(handle, 1, ItemsPanelProperty.GetDefaultValue(GetType()));
-        }
-
         protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
             base.OnPropertyChanged(change);
             if (change.Property == TemplatedParentProperty) (change.NewValue as ItemsControl)?.OnPresenterChanged();
-            else if (change.Property == ItemsPanelProperty) FerroElementBridge.SetPartTemplate(FerroHandle, 1, ItemsPanel);
         }
 
         public Panel? Panel => (TemplatedParent as ItemsControl)?.ItemsPanelRoot;
@@ -27,7 +18,7 @@ namespace Avalonia.Controls.Presenters
 
 namespace Avalonia.Controls
 {
-    public abstract unsafe partial class VirtualizingPanel
+    public abstract partial class VirtualizingPanel
     {
         protected ItemsControl? ItemsControl { get; private set; }
 
@@ -51,9 +42,9 @@ namespace Avalonia.Controls
 
         /// <summary>What the panel of FerroUI has for a member (<see cref="ElementPanel"/>).</summary>
         private protected long Own(int member, int value, object? of = null, bool wrap = false)
-            => FerroElementBridge.OwnPanel((void*)NativeAddress, member, value, (void*)((of as AvaloniaObject)?.NativeAddress ?? 0), wrap);
+            => FerroElementBridge.OwnPanel(NativeAddress, member, value, (of as AvaloniaObject)?.NativeAddress ?? 0, wrap);
 
         private protected IEnumerable<Control> OwnContainers()
-            => Array.ConvertAll(FerroImports.PanelContainers<ulong>((void*)NativeAddress), static container => FerroObjects.Take<Control>(container)!);
+            => Array.ConvertAll(FerroImports.PanelContainers<ulong>(NativeAddress), static container => FerroObjects.Take<Control>(container)!);
     }
 }

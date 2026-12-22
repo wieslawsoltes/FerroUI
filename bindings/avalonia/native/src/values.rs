@@ -19,7 +19,7 @@ use ferroui_capi::{
 };
 use ferroui_capi_base::opaque;
 use ferroui_controls::templates::{IControlTemplate, IDataTemplate, ITemplateOf};
-use ferroui_controls::{AssignedBinding, Control, TickList, WindowIcon};
+use ferroui_controls::{AssignedBinding, Control, Panel, TickList, WindowIcon};
 use std::any::TypeId;
 use std::rc::Rc;
 
@@ -108,7 +108,12 @@ pub(crate) unsafe fn give_counterpart(object: &FerroObject, own: &Counterpart, g
                     }
                     object.set_value(property, template.map(|template| template as Rc<dyn IControlTemplate>));
                 } else if let Some(property) = property.as_styled::<Option<Rc<dyn ITemplateOf<Option<Ref<Control>>>>>>() {
-                    object.set_value(property, template.map(|template| crate::managed::part_template(object, template)));
+                    object.set_value(property, template.map(|template| crate::managed::part_template(object, template) as Rc<dyn ITemplateOf<Option<Ref<Control>>>>));
+                } else if let Some(property) = property.as_styled::<Rc<dyn ITemplateOf<Option<Ref<Panel>>>>>() {
+                    match template {
+                        Some(template) => object.set_value(property, crate::managed::part_template(object, template)),
+                        None => object.clear_value(property),
+                    }
                 }
                 return;
             }

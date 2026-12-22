@@ -347,27 +347,28 @@ pub(crate) fn copied(target: &FerroObject, values: &[Copied<'_>], write: &mut dy
 }
 
 /// Gives a container what it shows of an item, as the class of FerroUI does: with the item as .NET has it, which is the data context of the
-/// container without one here, and as FerroUI has it, an element (`element`), a text (`text`, `length` units of UTF-16) or that object. What .NET
+/// container for number 0 here, and as FerroUI has it, an element (`element`), a text (`text`, `length` units of UTF-16) or that object. What .NET
 /// has beside the values follows. UI thread only.
 ///
 /// # Safety
-/// `control`, `container` and `element` are addresses of objects, the last one null for none; `item` is a form or null.
+/// `control`, `container` and `element` are addresses of objects, the last one null for none.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_prepare_container(
     control: *const FerroObject,
     container: *const FerroObject,
-    item: *const Form,
+    item: Form,
     element: *const FerroObject,
     text: *const u16,
     length: i32,
     index: i32,
 ) -> FerroStatus {
     // SAFETY: the caller's.
-    let (control, container, given, element) = unsafe { (&*control, (*container).to_ref(), item.as_ref(), element.as_ref()) };
+    let (control, container, element) = unsafe { (&*control, (*container).to_ref(), element.as_ref()) };
     let (Some(control), Some(container)) = (control.downcast_ref::<ItemsControl>(), container.cast::<Control>()) else { return FERRO_TYPE_MISMATCH };
-    let known = match given {
-        Some(form) => ManagedObject::new(*form),
-        None => beside(StyledElement::data_context_property().as_property()).map(|context| container.get_value(context)).unwrap_or_default(),
+    let known = if item.number != 0 {
+        ManagedObject::new(item)
+    } else {
+        beside(StyledElement::data_context_property().as_property()).map(|context| container.get_value(context)).unwrap_or_default()
     };
     let own: Option<BoxedValue> = match element {
         Some(element) => element.to_ref().cast::<Control>().map(|element| Rc::new(element) as BoxedValue),
@@ -425,16 +426,16 @@ pub unsafe extern "C" fn ferro_avalonia_container_step(control: *const FerroObje
     })
 }
 
-/// Gives an items control the template that shows a member of each item, by its handle, or none (0). UI thread only.
+/// Gives an items control the template that shows a member of each item, by its handle, or none (0), with the object it is in .NET. UI thread only.
 ///
 /// # Safety
-/// `control` is the address of an object, and `object` the form of the template, or null.
+/// `control` is the address of an object.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_member_template(control: *const FerroObject, template: i64, object: *const Form) -> FerroStatus {
+pub unsafe extern "C" fn ferro_avalonia_member_template(control: *const FerroObject, template: i64, object: Form) -> FerroStatus {
     // SAFETY: the caller's.
-    let (Some(control), object) = (unsafe { (*control).downcast_ref::<ItemsControl>() }, unsafe { object.as_ref() }) else { return FERRO_TYPE_MISMATCH };
+    let Some(control) = (unsafe { (*control).downcast_ref::<ItemsControl>() }) else { return FERRO_TYPE_MISMATCH };
     call(|| {
-        control.set_value(member_template_property(), object.map_or_else(ManagedObject::default, |object| ManagedObject::new(*object)));
+        control.set_value(member_template_property(), if object.number != 0 { ManagedObject::new(object) } else { ManagedObject::default() });
         control.set_item_template(template_numbered(template).map(|template| template as Rc<dyn IDataTemplate>));
     })
 }

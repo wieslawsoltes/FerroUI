@@ -15,16 +15,6 @@ namespace Avalonia.Controls
         private object? _selected;
         private bool _isFollowing;
 
-        static AutoCompleteBox() => TextChangedEvent.AddClassHandler<AutoCompleteBox>(static (box, e) => box.OnTextChanged(e));
-
-        protected override void OnNativeHandleCreated(ulong handle)
-        {
-            base.OnNativeHandleCreated(handle);
-            if (FerroObjects.IsTaking) return;
-            FerroImports.SearchConnect(handle);
-            ShowItems();
-        }
-
         protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
             base.OnPropertyChanged(change);

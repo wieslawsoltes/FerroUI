@@ -6,8 +6,57 @@
 
 namespace Avalonia
 {
-    public static partial class Win32ApplicationExtensions
+    public static unsafe partial class Win32ApplicationExtensions
     {
+    }
+    public enum Win32CompositionMode : int
+    {
+        WinUIComposition = unchecked((int)1),
+        DirectComposition = unchecked((int)2),
+        LowLatencyDxgiSwapChain = unchecked((int)3),
+        RedirectionSurface = unchecked((int)4),
+    }
+    public enum Win32DpiAwareness : int
+    {
+        Unaware = unchecked((int)0),
+        SystemDpiAware = unchecked((int)1),
+        PerMonitorDpiAware = unchecked((int)2),
+    }
+    public partial class Win32PlatformOptions
+    {
+        public Win32PlatformOptions() { }
+        public global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Win32CompositionMode> CompositionMode { get; set; } = new global::Avalonia.Win32CompositionMode[] { global::Avalonia.Win32CompositionMode.WinUIComposition, global::Avalonia.Win32CompositionMode.DirectComposition, global::Avalonia.Win32CompositionMode.RedirectionSurface };
+        public global::Avalonia.Platform.IPlatformGraphics CustomPlatformGraphics { get; set; }
+        public global::Avalonia.Win32DpiAwareness DpiAwareness { get; set; } = global::Avalonia.Win32DpiAwareness.PerMonitorDpiAware;
+        public global::System.Func<global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Platform.PlatformGraphicsDeviceAdapterDescription>, int> GraphicsAdapterSelectionCallback { get; set; }
+        public bool OverlayPopups { get; set; }
+        public global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Win32RenderingMode> RenderingMode { get; set; } = new global::Avalonia.Win32RenderingMode[] { global::Avalonia.Win32RenderingMode.AngleEgl, global::Avalonia.Win32RenderingMode.Software };
+        public bool ShouldRenderOnUIThread { get; set; }
+        public global::System.Nullable<bool> UseCompositionSwapChain { get; set; }
+        public global::System.Collections.Generic.IList<global::Avalonia.OpenGL.GlVersion> WglProfiles { get; set; } = new global::System.Collections.Generic.List<global::Avalonia.OpenGL.GlVersion> { new global::Avalonia.OpenGL.GlVersion(global::Avalonia.OpenGL.GlProfileType.OpenGL, 4, 0), new global::Avalonia.OpenGL.GlVersion(global::Avalonia.OpenGL.GlProfileType.OpenGL, 3, 2) };
+        public global::System.Nullable<float> WinUICompositionBackdropCornerRadius { get; set; }
+    }
+    public enum Win32RenderingMode : int
+    {
+        Software = unchecked((int)1),
+        AngleEgl = unchecked((int)2),
+        Wgl = unchecked((int)3),
+        Vulkan = unchecked((int)4),
+    }
+}
+
+namespace Avalonia.Win32
+{
+    public partial class AngleOptions
+    {
+        public enum PlatformApi : int
+        {
+            DirectX9 = unchecked((int)0),
+            DirectX11 = unchecked((int)1),
+        }
+        public AngleOptions() { }
+        public global::System.Collections.Generic.IList<global::Avalonia.Win32.AngleOptions.PlatformApi> AllowedPlatformApis { get; set; }
+        public global::System.Collections.Generic.IList<global::Avalonia.OpenGL.GlVersion> GlProfiles { get; set; } = new global::System.Collections.Generic.List<global::Avalonia.OpenGL.GlVersion> { new global::Avalonia.OpenGL.GlVersion(global::Avalonia.OpenGL.GlProfileType.OpenGLES, 3, 0), new global::Avalonia.OpenGL.GlVersion(global::Avalonia.OpenGL.GlProfileType.OpenGLES, 2, 0) };
     }
 }
 
@@ -40,13 +89,13 @@ namespace Avalonia.Win32.DirectX
 
 namespace Avalonia.Win32.Input
 {
-    public static partial class KeyInterop
+    public static unsafe partial class KeyInterop
     {
-        public static string GetKeySymbol(int virtualKey, int keyData) { return default!; }
-        public static string GetKeySymbolFromVirtualKey(int virtualKey) { return default!; }
-        public static global::Avalonia.Input.Key KeyFromVirtualKey(int virtualKey, int keyData) { return default!; }
-        public static global::Avalonia.Input.PhysicalKey PhysicalKeyFromVirtualKey(int virtualKey, int keyData) { return default!; }
-        public static int VirtualKeyFromKey(global::Avalonia.Input.Key key) { return default!; }
+        public static string GetKeySymbol(int virtualKey, int keyData) => null;
+        public static string GetKeySymbolFromVirtualKey(int virtualKey) => null;
+        public static global::Avalonia.Input.Key KeyFromVirtualKey(int virtualKey, int keyData) => (global::Avalonia.Input.Key)0;
+        public static global::Avalonia.Input.PhysicalKey PhysicalKeyFromVirtualKey(int virtualKey, int keyData) => (global::Avalonia.Input.PhysicalKey)0;
+        public static int VirtualKeyFromKey(global::Avalonia.Input.Key key) => 0;
     }
 }
 

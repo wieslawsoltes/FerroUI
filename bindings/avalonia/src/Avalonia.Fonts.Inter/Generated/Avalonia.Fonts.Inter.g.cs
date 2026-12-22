@@ -13,5 +13,9 @@ namespace Avalonia
 
 namespace Avalonia.Fonts.Inter
 {
+    public sealed partial class InterFontCollection : global::Avalonia.Media.Fonts.EmbeddedFontCollection
+    {
+        public InterFontCollection() : base(new global::System.Uri("fonts:Inter", (global::System.UriKind)1), new global::System.Uri("avares://Avalonia.Fonts.Inter/Assets", (global::System.UriKind)1)) { }
+    }
 }
 

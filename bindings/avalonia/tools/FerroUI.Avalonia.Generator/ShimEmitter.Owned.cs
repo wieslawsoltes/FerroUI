@@ -55,6 +55,24 @@ internal sealed partial class ShimEmitter
         => m.Name == "GetEnumerator" && m.GetParameters().Length == 0 && (IsWalker(m.ReturnType) && m.ReturnType.DeclaringType == owner
             || m.ReturnType.IsValueType && m.ReturnType.GetConstructors().Any(c => c.GetParameters() is [var of] && of.ParameterType.IsAssignableFrom(owner))) ? "=> new(this);" : null;
 
+    /// <summary>The generic twin of a method that takes a type and gives an object: `Get&lt;T&gt;()` of `Get(Type)`, or `Get&lt;T&gt;(out T)`, which says whether there is one.</summary>
+    private static string? OfType(System.Type owner, MethodInfo m)
+    {
+        if (!m.IsGenericMethod || m.GetGenericArguments() is not [var asked]) return null;
+        var given = m.GetParameters();
+        bool isExtension = m.IsStatic && HasAttr(m, "System.Runtime.CompilerServices.ExtensionAttribute");
+        if (m.IsStatic && !isExtension) return null;
+        var (self, on) = isExtension ? (given[0].ParameterType, Esc(given[0].Name!)) : (owner, "this");
+        if (isExtension) given = given[1..];
+        var room = given is [.., { IsOut: true } last] && last.ParameterType.GetElementType() == asked && m.ReturnType.FullName == "System.Boolean" ? last : null;
+        if (room == null && m.ReturnType != asked) return null;
+        if (room != null) given = given[..^1];
+        if (!self.GetMethods().Any(o => o.Name == m.Name && !o.IsGenericMethod && o.ReturnType.FullName == "System.Object" && o.GetParameters() is [{ ParameterType.FullName: "System.Type" }, .. var rest]
+            && rest.Select(static p => p.ParameterType).SequenceEqual(given.Select(static p => p.ParameterType)))) return null;
+        var call = $"({asked.Name}){on}.{Esc(m.Name)}({string.Join(", ", given.Select(static p => Esc(p.Name!)).Prepend($"typeof({asked.Name})"))})";
+        return room == null ? $"=> {call};" : $"=> ({Esc(room.Name!)} = {call}) != null;";
+    }
+
     /// <summary>What compares a struct that is nothing but its public fields. Those of a union that lie over each other are compared once.</summary>
     private string? FieldComparison(System.Type owner, MethodInfo m)
     {
@@ -102,8 +120,8 @@ internal sealed partial class ShimEmitter
             && t.GetMembers(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly).All(static m => m.MemberType == MemberTypes.Constructor);
 
     /// <summary>The operators of a type that has an order.</summary>
-    private static string? Order(System.Type owner, MethodInfo m)
+    private string? Order(System.Type owner, MethodInfo m)
         => m.Name is "op_LessThan" or "op_GreaterThan" or "op_LessThanOrEqual" or "op_GreaterThanOrEqual" && m.GetParameters() is [var a, var b] && a.ParameterType == owner && b.ParameterType == owner
             && owner.GetMethods().Any(o => o.Name == "CompareTo" && o.GetParameters() is [var other] && other.ParameterType == owner)
-            ? $"=> {Esc(a.Name!)}.CompareTo({Esc(b.Name!)}) {Operators[m.Name]} 0;" : null;
+            ? IsBound(owner) && Binder!.IsNumber(owner) && Binder.Fields(owner).First().Name is { } number ? $"=> {Esc(a.Name!)}.{number} {Operators[m.Name]} {Esc(b.Name!)}.{number};" : $"=> {Esc(a.Name!)}.CompareTo({Esc(b.Name!)}) {Operators[m.Name]} 0;" : null;
 }

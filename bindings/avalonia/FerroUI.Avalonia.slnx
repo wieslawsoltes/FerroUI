@@ -37,5 +37,4 @@
   <Project Path="tools/FerroUI.Avalonia.ApiCompat/FerroUI.Avalonia.ApiCompat.csproj" />
   <Project Path="tools/FerroUI.Avalonia.Generator/FerroUI.Avalonia.Generator.csproj" />
   <Project Path="tools/FerroUI.Avalonia.Generators/FerroUI.Avalonia.Generators.csproj" />
-  <Project Path="tools/FerroUI.Avalonia.SourceGenerators/FerroUI.Avalonia.SourceGenerators.csproj" />
 </Solution>

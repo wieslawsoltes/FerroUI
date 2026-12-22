@@ -4,15 +4,6 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Selection;
 using Avalonia.Controls.Utils;
 
-namespace Avalonia.Controls
-{
-    public partial class ListBox
-    {
-        /// <summary>The scroll viewer in the template, also in one of FerroUI.</summary>
-        public IScrollable? Scroll => Template is null ? this.FindDescendantOfType<ScrollViewer>() : _scroll;
-    }
-}
-
 namespace Avalonia.Controls.Selection
 {
     /// <summary>What FerroUI tells and asks the one who has a selection.</summary>
@@ -27,6 +18,9 @@ namespace Avalonia.Controls.Selection
     /// <summary>The object of FerroUI with the selection of a model that belongs to no control.</summary>
     internal sealed class SelectionPeer(ISelectionOwner owner) : AvaloniaObject
     {
+        /// <summary>What a model says of its properties, by the number FerroUI has for each.</summary>
+        internal static readonly PropertyChangedEventArgs[] Changes = Array.ConvertAll(Enum.GetNames<FerroSelected>(), static name => new PropertyChangedEventArgs(name));
+
         protected override ulong CreateNativeFerroHandle()
         {
             FerroNative.EnsureUiInitialized();
@@ -41,30 +35,11 @@ namespace Avalonia.Controls.Selection
         internal override int ElementSelectionCall(int what, int first, int last) => owner.Asked((FerroSelect)what, first, last);
     }
 
-    /// <summary>The selection an object of FerroUI has, a control or one of its own.</summary>
-    internal static class FerroSelection
-    {
-        /// <summary>What a model tells to be another one, by its number in FerroUI.</summary>
-        internal static readonly PropertyChangedEventArgs[] Properties = Array.ConvertAll(
-            new[] { nameof(ISelectionModel.SelectedIndex), nameof(ISelectionModel.SelectedItem), nameof(ISelectionModel.AnchorIndex), nameof(ISelectionModel.SelectedIndexes), nameof(ISelectionModel.SelectedItems), nameof(ISelectionModel.SingleSelect), nameof(ISelectionModel.Source) },
-            static name => new PropertyChangedEventArgs(name));
-    }
-
     /// <summary>The indexes in ranges, or what is at them: in those a selection has now, or in those of a change.</summary>
-    internal sealed unsafe class SelectionList<T>(Func<int, T?> item, AvaloniaObject? selection, IndexRange[]? ranges = null) : ReadOnlySelectionListBase<T>
+    internal sealed class SelectionList<T>(Func<int, T?> item, AvaloniaObject? selection, IndexRange[]? ranges = null) : ReadOnlySelectionListBase<T>
     {
         /// <summary>The ranges of a change, or those that are selected, which lie in FerroUI until others are.</summary>
-        private ReadOnlySpan<IndexRange> Ranges
-        {
-            get
-            {
-                if (ranges != null) return ranges;
-                FerroChanges.TakeIfPending();
-                int count;
-                var first = FerroImports.SelectionRanges((void*)selection!.NativeAddress, &count);
-                return new(first, count);
-            }
-        }
+        private ReadOnlySpan<IndexRange> Ranges => ranges is null ? FerroElementBridge.SelectedRanges(selection!.NativeAddress) : ranges;
 
         public override int Count
         {
@@ -99,7 +74,7 @@ namespace Avalonia.Controls.Selection
 
     /// <summary>FerroUI has the ranges, and does to them what a change of the items does. .NET has the items, and the members a class of an application overrides,
     /// which FerroUI asks for.</summary>
-    public abstract unsafe partial class SelectionNodeBase<T> : ISelectionOwner, ICollectionChangedListener
+    public abstract partial class SelectionNodeBase<T> : ISelectionOwner, ICollectionChangedListener
     {
         private static readonly System.Collections.Concurrent.ConcurrentDictionary<Type, int> s_overridden = new();
         private IEnumerable? _source;
@@ -112,14 +87,13 @@ namespace Avalonia.Controls.Selection
         protected SelectionNodeBase()
         {
             At = new SelectionPeer(this);
-            int members = s_overridden.GetOrAdd(GetType(), _ => (IsOverridden(OnSourceReset) ? 1 : 0) | (IsOverridden(OnSelectionRemoved) ? 2 : 0) | (IsOverridden(OnItemsAdded) ? 4 : 0) | (IsOverridden(OnIndexesChanged) ? 8 : 0));
+            int members = s_overridden.GetOrAdd(GetType(), _ => (AvaloniaObject.IsOfApplication(OnSourceReset) ? 1 : 0) | (AvaloniaObject.IsOfApplication(OnSelectionRemoved) ? 2 : 0) | (AvaloniaObject.IsOfApplication(OnItemsAdded) ? 4 : 0) | (AvaloniaObject.IsOfApplication(OnIndexesChanged) ? 8 : 0));
             HearsIndexes = members > 7;
             if ((members & 7) != 0) Do(FerroSelect.Overrides, members & 7);
             if (HearsIndexes) Do(FerroSelect.Watch, 1);
         }
 
         private protected SelectionNodeBase(AvaloniaObject at) => At = at;
-        private static bool IsOverridden(Delegate member) => !OwnAssemblies.Contains(member.Method.DeclaringType!);
 
         AvaloniaObject ISelectionOwner.At => At;
         private protected AvaloniaObject At { get; }
@@ -128,7 +102,7 @@ namespace Avalonia.Controls.Selection
         /// <summary>The change of the items that is under way: FerroUI names those that leave by their places in it.</summary>
         private protected virtual NotifyCollectionChangedEventArgs? Change => _change;
 
-        private protected int Ask(FerroSelect what, int first = 0, int last = 0) => FerroElementBridge.AskSelection((void*)At.NativeAddress, (int)what, first, last);
+        private protected int Ask(FerroSelect what, int first = 0, int last = 0) => FerroElementBridge.AskSelection(At.NativeAddress, (int)what, first, last);
         private protected virtual void Do(FerroSelect what, int first = 0, int last = 0)
         {
             if (At is SelectingItemsControl control) control.Do(what, first, last);
@@ -170,14 +144,7 @@ namespace Avalonia.Controls.Selection
         void ICollectionChangedListener.Changed(INotifyCollectionChanged sender, NotifyCollectionChangedEventArgs e) => OnSourceCollectionChanged(e);
         void ICollectionChangedListener.PostChanged(INotifyCollectionChanged sender, NotifyCollectionChangedEventArgs e) => OnSourceCollectionChangeFinished();
 
-        protected virtual void OnSourceCollectionChanged(NotifyCollectionChangedEventArgs e)
-        {
-            var before = _change;
-            var change = new SelectionItems { Action = (int)e.Action, NewIndex = e.NewStartingIndex, NewCount = e.NewItems?.Count ?? 0, OldIndex = e.OldStartingIndex, OldCount = e.OldItems?.Count ?? 0, Count = ItemsView?.Count ?? 0 };
-            _change = e;
-            try { FerroCalls.SelectionItems(At.FerroHandle, &change); }
-            finally { _change = before; }
-        }
+        protected virtual void OnSourceCollectionChanged(NotifyCollectionChangedEventArgs e) => ItemsControl.Tell(At, ref _change, e, ItemsView?.Count ?? 0);
 
         protected virtual CollectionChangeState OnItemsAdded(int index, IList items) => new() { ShiftIndex = index, ShiftDelta = Ask(FerroSelect.OnItemsAdded, index, items.Count) };
 
@@ -214,7 +181,7 @@ namespace Avalonia.Controls.Selection
 
     /// <summary>A model of an application: FerroUI has what is selected, by the places of the items, and changes it with one call. .NET knows the items, and tells its
     /// events.</summary>
-    public unsafe partial class SelectionModel<T>
+    public partial class SelectionModel<T>
     {
         /// <summary>What is to be selected as soon as there are items.</summary>
         private protected IList? _initSelectedItems;
@@ -299,7 +266,7 @@ namespace Avalonia.Controls.Selection
                 case FerroSelected.Lost: LostSelection?.Invoke(this, EventArgs.Empty); break;
                 default:
                     base.Told(what, joined, left, flags);
-                    if (what >= FerroSelected.Property) Raise(FerroSelection.Properties[what - FerroSelected.Property]);
+                    if (what >= FerroSelected.SelectedIndex) Raise(SelectionPeer.Changes[(int)what]);
                     break;
             }
         }
@@ -380,8 +347,8 @@ namespace Avalonia.Controls.Selection
                 case FerroSelected.Changed:
                     if ((flags & FerroChange.WithProperties) != 0)
                     {
-                        Raise(FerroSelection.Properties[0]);
-                        Raise(FerroSelection.Properties[1]);
+                        Raise(SelectionPeer.Changes[(int)FerroSelected.SelectedIndex]);
+                        Raise(SelectionPeer.Changes[(int)FerroSelected.SelectedItem]);
                     }
                     ResetLists();
                     bool isListed = _writableSelectedItems != null && (flags & FerroChange.Listed) != 0;
@@ -419,10 +386,6 @@ namespace Avalonia.Controls.Primitives
     [global::FerroUI.Avalonia.Interop.FerroHears("SelectedValue", "SelectedValueBinding")]
     public unsafe partial class SelectingItemsControl
     {
-        /// <summary>What an application overrides of selecting by an event.</summary>
-        internal override bool ByEvent(FerroByEvent what, Visual of, RoutedEventArgs e) => what == FerroByEvent.Selects ? UpdateSelectionFromEvent((Control)of, e)
-            : e is KeyEventArgs key ? ShouldTriggerSelection(of, key) : ShouldTriggerSelection(of, (PointerEventArgs)e);
-
         /// <summary>What the properties had that are told to be others.</summary>
         private object? _oldSelectedItem;
         private IList? _oldSelectedItems;
@@ -513,7 +476,7 @@ namespace Avalonia.Controls.Primitives
 
         private void OnGivenPropertyChanged(object? sender, PropertyChangedEventArgs e)
         {
-            if (Array.FindIndex(FerroSelection.Properties, known => known.PropertyName == e.PropertyName) is >= 0 and var number) TellGiven(FerroSelected.Property + number, [], 0);
+            if (Enum.TryParse(e.PropertyName, out FerroSelected what) && what >= FerroSelected.SelectedIndex) TellGiven(what, [], 0);
             OnSelectionModelPropertyChanged(sender, e);
         }
 

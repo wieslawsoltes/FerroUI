@@ -237,6 +237,7 @@ namespace Avalonia
             "SelectableTextBlock" => ["SelectionStart", "SelectionEnd"],
             "AutoCompleteBox" => ["Text", "IsDropDownOpen", "FilterMode"],
             "NumericUpDown" => ["Value", "Text"],
+            "ListBox" => ["Scroll"],
             "ListBoxItem" => ["IsSelected"],
             "TabItem" => ["IsSelected"],
             "TreeViewItem" => ["IsSelected", "IsExpanded"],

@@ -670,6 +670,17 @@ pub(crate) fn overridden_member(object: &FerroObject, member: i32) -> bool {
     true
 }
 
+/// Calls the member of the .NET class that overrides one of `members` that takes something, with a number of that. False: there is no object.
+#[cfg(feature = "opengl")]
+pub(crate) fn overridden_with(object: &FerroObject, member: i32, value: i64) -> bool {
+    let (Some(data), Some(calls)) = (peer_data(object), callbacks()) else {
+        return false;
+    };
+    // SAFETY: .NET gave the function and the data.
+    unsafe { (calls.member_with)(data, member, value) };
+    true
+}
+
 /// Tells .NET an event that has one number, which is above the one of the event.
 pub(crate) fn signal_with(object: &Ref<FerroObject>, member: i32) -> impl Fn(i32) + 'static {
     let weak = object.downgrade();

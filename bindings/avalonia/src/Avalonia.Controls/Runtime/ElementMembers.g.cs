@@ -114,6 +114,14 @@ namespace Avalonia.Controls.Primitives
             | (true ? FerroHooks.DataContext : 0)
             | (true ? FerroHooks.Trees : 0)
             | (IsOfApplication((System.Func<Control, RoutedEventArgs, bool>)UpdateSelectionFromEvent) || IsOfApplication((System.Func<Visual, PointerEventArgs, bool>)ShouldTriggerSelection) || IsOfApplication((System.Func<Visual, KeyEventArgs, bool>)ShouldTriggerSelection) ? FerroHooks.Selecting : 0);
+
+        internal override bool ByEvent(FerroByEvent what, Visual of, RoutedEventArgs e) => (what, e) switch
+        {
+            (FerroByEvent.Selects, RoutedEventArgs args) => UpdateSelectionFromEvent((Control)of, args),
+            (FerroByEvent.Triggers, PointerEventArgs args) => ShouldTriggerSelection((Visual)of, args),
+            (FerroByEvent.Triggers, KeyEventArgs args) => ShouldTriggerSelection((Visual)of, args),
+            _ => false,
+        };
     }
 }
 
@@ -123,6 +131,14 @@ namespace Avalonia.Controls
     {
         private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers()
             | (IsOfApplication((System.Func<Control, RoutedEventArgs, bool>)UpdateSelectionFromEvent) || IsOfApplication((System.Func<Visual, PointerEventArgs, bool>)ShouldTriggerSelection) || IsOfApplication((System.Func<Visual, KeyEventArgs, bool>)ShouldTriggerSelection) ? FerroHooks.Selecting : 0);
+
+        internal override bool ByEvent(FerroByEvent what, Visual of, RoutedEventArgs e) => (what, e) switch
+        {
+            (FerroByEvent.Selects, RoutedEventArgs args) => UpdateSelectionFromEvent((Control)of, args),
+            (FerroByEvent.Triggers, PointerEventArgs args) => ShouldTriggerSelection((Visual)of, args),
+            (FerroByEvent.Triggers, KeyEventArgs args) => ShouldTriggerSelection((Visual)of, args),
+            _ => false,
+        };
     }
 }
 
@@ -714,6 +730,17 @@ namespace Avalonia.Controls
     public partial class ContextMenu
     {
         public override void Close() => CallElementMember(73);
+    }
+}
+
+namespace Avalonia.Controls
+{
+    public partial class AutoCompleteBox
+    {
+        static AutoCompleteBox()
+        {
+            TextChangedEvent.AddClassHandler<AutoCompleteBox>(static (x, e) => x.OnTextChanged(e));
+        }
     }
 }
 

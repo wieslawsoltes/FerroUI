@@ -16,13 +16,11 @@ namespace Avalonia.Controls
 
     public partial class Panel
     {
-        /// <summary>FerroUI puts the children here, not who has the panel.</summary>
-        internal bool IsFilledByFerro { get; set; }
         /// <summary>The next control in a direction, whether the focus can go there or not.</summary>
-        internal unsafe Avalonia.Input.IInputElement? Next(Avalonia.Input.NavigationDirection direction, object? from, bool wrap)
-            => FerroObjects.Take<Avalonia.Input.InputElement>(FerroImports.NextControl((void*)NativeAddress, (int)direction, (void*)((from as AvaloniaObject)?.NativeAddress ?? 0), wrap));
+        internal Avalonia.Input.IInputElement? Next(Avalonia.Input.NavigationDirection direction, object? from, bool wrap)
+            => FerroObjects.Take<Avalonia.Input.InputElement>(FerroElementBridge.NextControl(NativeAddress, (int)direction, (from as AvaloniaObject)?.NativeAddress ?? 0, wrap));
 
-        internal override bool IsOfTemplate => IsFilledByFerro || this is Primitives.DateTimePickerPanel || base.IsOfTemplate;
+        internal override bool IsOfTemplate => this is Primitives.DateTimePickerPanel || base.IsOfTemplate;
     }
 
     public partial class TableViewRow
@@ -37,34 +35,15 @@ namespace Avalonia.Controls
     }
 
     /// <summary>FerroUI makes the containers of the items, places them and uses them again. What an item is, is known here: FerroUI knows the items by their places.</summary>
-    public unsafe partial class ItemsControl
+    public partial class ItemsControl
     {
         private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<object, System.Runtime.CompilerServices.StrongBox<long>> s_recycleKeys = new();
         private static long s_nextRecycleKey;
-        /// <summary>What a template built last for FerroUI, which puts it into the tree next: until then nobody else refers to it.</summary>
-        private static Control? s_built;
-
         /// <summary>The change of the items FerroUI is being told: it names those that leave by their places in it.</summary>
         internal NotifyCollectionChangedEventArgs? Change;
         /// <summary>How many items FerroUI knows of.</summary>
         private int _told;
         private bool _isSourceNew, _isSourceChanging, _isAhead;
-
-        static ItemsControl()
-        {
-            foreach (var (type, build) in new (Type, Func<Panel?>)[]
-            {
-                (typeof(ListBox), static () => new VirtualizingStackPanel()), (typeof(ComboBox), static () => new VirtualizingStackPanel()),
-                (typeof(TabControl), static () => new WrapPanel()), (typeof(TabStrip), static () => new WrapPanel()), (typeof(Carousel), static () => new VirtualizingCarouselPanel()),
-                (typeof(Menu), static () => new StackPanel { Orientation = Orientation.Horizontal }),
-            }) ItemsPanelProperty.OverrideDefaultValue(type, new Templates.FuncTemplate<Panel?>(build)!);
-            FerroElementBridge.PanelBuilder = static template =>
-            {
-                s_built = (template as ITemplate<Panel>)?.Build() ?? (template as ITemplate<Control>)?.Build();
-                if (s_built is Panel { Children.Count: 0 } panel) panel.IsFilledByFerro = true;
-                return s_built?.FerroHandle ?? 0;
-            };
-        }
 
         public int ItemCount => _items.Count;
 
@@ -76,7 +55,6 @@ namespace Avalonia.Controls
         {
             base.OnNativeHandleCreated(handle);
             if (FerroObjects.IsTaking) return;
-            FerroElementBridge.SetPartTemplate(handle, 1, ItemsPanelProperty.GetDefaultValue(GetType()));
             _items.CollectionChanged += OnItemsViewCollectionChanged;
             _items.SourceChanged += (_, _) =>
             {
@@ -95,15 +73,13 @@ namespace Avalonia.Controls
                 try { _items.SetItemsSource(ItemsSource); }
                 finally { _isSourceChanging = false; }
             }
-            else if (change.Property == ItemsPanelProperty) FerroElementBridge.SetPartTemplate(FerroHandle, 1, ItemsPanel);
             else if (change.Property == ItemTemplateProperty || change.Property == DisplayMemberBindingProperty)
             {
                 if (ItemTemplate != null && DisplayMemberBinding != null) throw new InvalidOperationException("Cannot set both DisplayMemberBinding and ItemTemplate.");
                 if (change.Property == ItemTemplateProperty) return;
                 _displayMemberItemTemplate = null;
                 var template = GetEffectiveItemTemplate();
-                var form = KeepValue(template);
-                FerroCalls.MemberTemplate((void*)NativeAddress, FerroElementBridge.TemplateId(template), &form);
+                FerroCalls.MemberTemplate(NativeAddress, FerroElementBridge.TemplateId(template), KeepValue(template));
             }
         }
 
@@ -130,12 +106,12 @@ namespace Avalonia.Controls
             Tell(this, ref Change, EventArgsCache.ResetCollectionChanged, _told);
         }
 
-        /// <summary>Tells FerroUI how the items of a control changed, of which there are <paramref name="count"/> now.</summary>
-        internal static void Tell(Control of, ref NotifyCollectionChangedEventArgs? told, NotifyCollectionChangedEventArgs e, int count)
+        /// <summary>Tells FerroUI how the items of a control or of a selection changed, of which there are <paramref name="count"/> now.</summary>
+        internal static void Tell(AvaloniaObject of, ref NotifyCollectionChangedEventArgs? told, NotifyCollectionChangedEventArgs e, int count)
         {
             var before = told;
             told = e;
-            try { FerroElementBridge.ItemsChanged(of.FerroHandle, FerroItemsChange.Of(e, count)); }
+            try { FerroElementBridge.ItemsChanged(of.FerroHandle, e, count); }
             finally { told = before; }
         }
 
@@ -213,21 +189,15 @@ namespace Avalonia.Controls
         protected internal virtual void PrepareContainerForItemOverride(Control container, object? item, int index)
         {
             var form = ReferenceEquals(item, container) || ReferenceEquals(item, container.DataContext) ? default : KeepValue(item);
-            FerroCalls.PrepareContainer((void*)NativeAddress, (void*)container.NativeAddress, form.Number != 0 ? &form : null, (void*)((item as StyledElement)?.NativeAddress ?? 0), item as string, index);
+            FerroCalls.PrepareContainer(NativeAddress, container.NativeAddress, form, (item as StyledElement)?.NativeAddress ?? 0, item as string, index);
             // An item of an application may have a header without being an element.
             if (item is IHeadered headered and not AvaloniaObject && container is Primitives.HeaderedContentControl known && !known.IsSet(Primitives.HeaderedContentControl.HeaderProperty))
                 known.SetCurrentValue(Primitives.HeaderedContentControl.HeaderProperty, headered.Header);
         }
 
-        /// <summary>A control that is an item is there already.</summary>
-        internal void AddLogicalChild(Control child)
-        {
-            if (child.Parent != this) base.AddLogicalChild(child);
-        }
+        internal void Step(Control container, FerroContainer what, int index = -1, int before = -1) => FerroCalls.ContainerStep(NativeAddress, container.NativeAddress, (int)what, index, before);
 
-        internal void Step(Control container, FerroContainer what, int index = -1, int before = -1) => FerroCalls.ContainerStep((void*)NativeAddress, (void*)container.NativeAddress, (int)what, index, before);
-
-        protected internal virtual void ClearContainerForItemOverride(Control container) => FerroCalls.ClearContainer((void*)NativeAddress, (void*)container.NativeAddress);
+        protected internal virtual void ClearContainerForItemOverride(Control container) => FerroCalls.ClearContainer(NativeAddress, container.NativeAddress);
 
         internal override void ElementContainerPrepared(nint place, int index)
         {
@@ -361,16 +331,6 @@ namespace Avalonia.Controls
             OnClosed(EventArgs.Empty);
             _ended?.Invoke();
         }
-    }
-}
-
-namespace Avalonia.Controls.Generators
-{
-    /// <summary>FerroUI has the steps of a container; which one an item gets is for the control to say.</summary>
-    public partial class ItemContainerGenerator
-    {
-        private readonly ItemsControl _owner;
-        internal ItemContainerGenerator(ItemsControl owner) => _owner = owner;
     }
 }
 

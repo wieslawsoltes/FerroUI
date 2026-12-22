@@ -71,8 +71,6 @@ pub struct ManagedCallbacks {
     /// A content presenter is in the template of the object: whether the content of the object is shown
     /// there.
     pub register_presenter: unsafe extern "C" fn(*mut c_void, presenter: *const c_void) -> bool,
-    /// Builds the panel of an items control: the object is its .NET template (0 for none).
-    pub build_panel: unsafe extern "C" fn(*mut c_void) -> FerroHandle,
     /// Whether item `index` needs a container of its own, and the key it is recycled under (0: never).
     pub needs_container: unsafe extern "C" fn(*mut c_void, index: i32, recycle_key: *mut i64) -> bool,
     /// Makes the container of item `index`.
@@ -158,6 +156,8 @@ pub struct ManagedCallbacks {
     pub timer: unsafe extern "C" fn(*mut c_void) -> FerroStatus,
     /// FerroUI let go of objects of .NET with handles it took back (`managed_released`).
     pub let_go: unsafe extern "C" fn(*mut c_void),
+    /// Calls the member a class overrides, by its number in `members`, with a number of what it takes.
+    pub member_with: unsafe extern "C" fn(*mut c_void, member: i32, value: i64),
 }
 
 #[cfg(test)]
@@ -181,9 +181,6 @@ impl ManagedCallbacks {
         unsafe extern "C" fn template_applied(_: *mut c_void) {}
         unsafe extern "C" fn register_presenter(_: *mut c_void, _: *const c_void) -> bool {
             false
-        }
-        unsafe extern "C" fn build_panel(_: *mut c_void) -> FerroHandle {
-            0
         }
         unsafe extern "C" fn needs_container(_: *mut c_void, _: i32, _: *mut i64) -> bool {
             false
@@ -253,6 +250,7 @@ impl ManagedCallbacks {
             FERRO_OK
         }
         unsafe extern "C" fn let_go(_: *mut c_void) {}
+        unsafe extern "C" fn member_with(_: *mut c_void, _: i32, _: i64) {}
         Self {
             measure,
             arrange,
@@ -263,7 +261,6 @@ impl ManagedCallbacks {
             build_template,
             template_applied,
             register_presenter,
-            build_panel,
             needs_container,
             create_container,
             prepare_container,
@@ -300,6 +297,7 @@ impl ManagedCallbacks {
             turn,
             timer,
             let_go,
+            member_with,
         }
     }
 }

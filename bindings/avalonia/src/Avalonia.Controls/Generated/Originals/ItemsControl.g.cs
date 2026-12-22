@@ -24,8 +24,6 @@ namespace Avalonia.Controls
 {
     public partial class ItemsControl : IChildIndexProvider
     {
-        private static readonly FuncTemplate<Panel?> DefaultPanel = new(() => new StackPanel());
-        public static readonly StyledProperty<ITemplate<Panel?>> ItemsPanelProperty = AvaloniaProperty.Register<ItemsControl, ITemplate<Panel?>>(nameof(ItemsPanel), DefaultPanel);
         private protected readonly ItemCollection _items = new();
         private ItemContainerGenerator? _itemContainerGenerator;
         private EventHandler<ChildIndexChangedEventArgs>? _childIndexChanged;

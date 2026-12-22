@@ -23,10 +23,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 MODEL = ROOT / "bindings/model/ferroui-api.json"
-# The properties of .NET that FerroUI is not given (`kept`): what they are about, only .NET knows.
-TABLE = ROOT / "bindings/avalonia/bridge.json"
 OUT = ROOT / "bindings/avalonia/src/FerroUI.Avalonia.Interop/Generated/FerroIds.g.cs"
 SIZES = ROOT / "bindings/avalonia/native/src/table_sizes.rs"
+BRIDGE = ROOT / "bindings/avalonia/bridge.json"
 
 KINDS = {
     "bool": "Bool", "number": "Number", "integer": "Integer", "string": "String", "enum": "Enum",
@@ -48,6 +47,13 @@ def kind(entry: dict) -> str:
     """The kind of the values of a property, as its first declaration has it."""
     declarations = entry.get("declarations") or [{}]
     return KINDS.get(declarations[0].get("value", {}).get("kind", "parsed"), "Unsupported")
+
+
+def added_classes() -> list:
+    """The classes of the crates that are a feature of the library (`classes` of `bridge.json`): the model does not have them, so their numbers
+    are below 0. Each with its path, its feature and the class above it, which stands for it in a library without the feature."""
+    classes = {name: words for name, words in json.loads(BRIDGE.read_text(encoding="utf-8"))["classes"].items() if len(words) > 2}
+    return [{"name": name, "id": -at, "rust_path": f"{words[0]}::{name}", "feature": words[2], "above": words[4]} for at, (name, words) in enumerate(classes.items(), 1)]
 
 
 def constants(title: str, entries: list) -> list:
@@ -90,7 +96,7 @@ def render(model: dict, kept: list) -> str:
         *constants("Types", types),
         *constants("Properties", properties),
         *constants("Events", events),
-        *lookup("TypeIdByName", "long", types, number), "",
+        *lookup("TypeIdByName", "long", types + added_classes(), number), "",
         *lookup("PropertyByName", "(long Id, FerroPropKind Kind)", [*properties, *({"name": name} for name in kept)],
                 lambda e: f"({e['id']}L, FerroPropKind.{kind(e)})" if "id" in e else "default"), "",
         *lookup("EventIdByName", "long", events, number),
@@ -108,15 +114,26 @@ def render_sizes(model: dict) -> str:
         "use ferroui_base::{ObjectType, StaticType, TypeInfo};",
         "",
         "macro_rules! sizes {",
-        "    ($($class:path,)*) => {",
-        "        &[$((<$class as StaticType>::TYPE, std::mem::size_of::<<$class as ObjectType>::VTable>()),)*]",
+        "    ($($(#[$when:meta])* $class:path,)*) => {",
+        "        &[$($(#[$when])* (<$class as StaticType>::TYPE, std::mem::size_of::<<$class as ObjectType>::VTable>()),)*]",
         "    };",
         "}",
         "",
         "/// The classes and the sizes of their virtual tables.",
         "pub(crate) static SIZES: &[(&TypeInfo, usize)] = sizes!(",
         *(f"    {path}," for path in paths),
+        *(f"    #[cfg(feature = \"{c['feature']}\")]\n    {c['rust_path']}," for c in added_classes()),
         ");",
+        "",
+        "/// The class of a crate that is a feature of the library, by its number: the class above it where the feature is not on.",
+        "pub(crate) fn added_type(id: i64) -> Option<&'static TypeInfo> {",
+        "    Some(match id {",
+        *(line for c in added_classes() for line in (
+            f"        #[cfg(feature = \"{c['feature']}\")]", f"        {c['id']} => {c['rust_path']}::TYPE,",
+            f"        #[cfg(not(feature = \"{c['feature']}\"))]", f"        {c['id']} => {c['above']}::TYPE,")),
+        "        _ => return None,",
+        "    })",
+        "}",
     ]) + "\n"
 
 
@@ -144,7 +161,7 @@ def main() -> int:
         print("functions in the virtual tables of classes that are not public: " + ", ".join(added))
         return 1
     stale = 0
-    for out, text in ((OUT, render(model, json.loads(TABLE.read_text(encoding="utf-8"))["kept"])), (SIZES, render_sizes(model))):
+    for out, text in ((OUT, render(model, json.loads(BRIDGE.read_text(encoding="utf-8"))["properties_of_net"])), (SIZES, render_sizes(model))):
         if out.exists() and out.read_bytes().replace(b"\r\n", b"\n") == text.encode("utf-8"):
             continue
         if options.check:

@@ -49,6 +49,10 @@ internal sealed class BindTable
     /// <summary>What a converter from text makes, where its name does not say it.</summary>
     public Dictionary<string, string> Converters { get; private init; } = new(StringComparer.Ordinal);
 
+    /// <summary>Classes whose state the library of this package has, with the Rust file of the functions that are their members
+    /// (<c>ShimEmitter.Tables.cs</c>).</summary>
+    public Dictionary<string, string> Tables { get; private init; } = new(StringComparer.Ordinal);
+
     /// <summary>The functions the handwritten code of an assembly calls.</summary>
     public Dictionary<string, string[]> Calls { get; private init; } = new(StringComparer.Ordinal);
 
@@ -73,6 +77,9 @@ internal sealed class BindTable
     public Dictionary<string, HashSet<string>> Numbers { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>Internal members and declarations (an interface, an enum, a class that keeps what it is given) that linked source needs.</summary>
     public HashSet<string> Internals { get; private init; } = [];
+
+    /// <summary>Classes whose work FerroUI does itself, with what they say of it: they cannot be made.</summary>
+    public Dictionary<string, string> Absent { get; private init; } = new(StringComparer.Ordinal);
 
     /// <summary>Members of the classes of elements of which the official code says it all, as `Type.Member`.</summary>
     public HashSet<string> Says { get; private init; } = [];
@@ -122,6 +129,6 @@ internal sealed class BindTable
         string[] Names(string name) => doc.RootElement.GetProperty(name).EnumerateArray().Select(static f => f.GetString()!).ToArray();
         var shared = CSharpSyntaxTree.ParseText(File.ReadAllText(Path.Combine(Path.GetDirectoryName(path)!, "src", "FerroUI.Avalonia.Interop", "Generated", "FerroShared.g.cs")));
         var numbers = shared.GetCompilationUnitRoot().DescendantNodes().OfType<EnumDeclarationSyntax>().ToDictionary(static e => e.Identifier.Text, static e => e.Members.Select(static m => m.Identifier.Text).ToHashSet(StringComparer.Ordinal), StringComparer.Ordinal);
-        return new() { Members = Read("members"), Numbered = Read("numbered"), Unchanging = Read("unchanging"), Scopes = Read("scopes"), Numbers = numbers, Net = Read("net"), Idle = [.. Names("idle")], There = [.. Names("there")], Leaves = [.. Names("leaves")], Kept = Read("kept"), Internals = [.. Names("internals")], Says = [.. Names("says")], Converting = Read("converting"), Defaults = Read("defaults"), Containers = Read("containers"), Through = Read("through"), Extends = Read("extends"), Views = Read("views"), Handles = Read("handles"), Made = Read("made"), Backed = Read("backed"), Measured = Read("measured"), Parts = Read("parts"), Temporary = Read("temporary"), Texts = Read("texts"), Converters = Read("converters"), Calls = doc.RootElement.GetProperty("calls").EnumerateObject().ToDictionary(static p => p.Name, static p => p.Value.EnumerateArray().Select(static f => f.GetString()!).ToArray(), StringComparer.Ordinal), Owned = [.. Names("owned")], Inline = [.. Names("inline")], Asked = [.. Names("asked")], Recorded = Read("recorded"), Twins = Read("twins"), TextParts = Read("text_parts"), Kernel = Names("kernel"), Windowing = doc.RootElement.GetProperty("windowing").EnumerateObject().ToDictionary(static p => p.Name, p => Texts(p.Value), StringComparer.Ordinal), Tests = Names("tests"), Formats = [.. Names("formats")], Above = Read("above"), Refused = [.. Names("refused")], Listed = Read("listed"), Features = Read("features") };
+        return new() { Members = Read("members"), Numbered = Read("numbered"), Unchanging = Read("unchanging"), Scopes = Read("scopes"), Numbers = numbers, Net = Read("net"), Idle = [.. Names("idle")], There = [.. Names("there")], Leaves = [.. Names("leaves")], Kept = Read("kept"), Internals = [.. Names("internals")], Absent = Read("absent"), Says = [.. Names("says")], Converting = Read("converting"), Defaults = Read("defaults"), Containers = Read("containers"), Through = Read("through"), Extends = Read("extends"), Views = Read("views"), Handles = Read("handles"), Made = Read("made"), Backed = Read("backed"), Measured = Read("measured"), Parts = Read("parts"), Temporary = Read("temporary"), Texts = Read("texts"), Converters = Read("converters"), Calls = doc.RootElement.GetProperty("calls").EnumerateObject().ToDictionary(static p => p.Name, static p => p.Value.EnumerateArray().Select(static f => f.GetString()!).ToArray(), StringComparer.Ordinal), Owned = [.. Names("owned")], Inline = [.. Names("inline")], Asked = [.. Names("asked")], Recorded = Read("recorded"), Twins = Read("twins"), TextParts = Read("text_parts"), Kernel = Names("kernel"), Windowing = doc.RootElement.GetProperty("windowing").EnumerateObject().ToDictionary(static p => p.Name, p => Texts(p.Value), StringComparer.Ordinal), Tests = Names("tests"), Formats = [.. Names("formats")], Above = Read("above"), Refused = [.. Names("refused")], Listed = Read("listed"), Features = Read("features") };
     }
 }

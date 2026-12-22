@@ -200,7 +200,9 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
             var convention = _leaves.Contains(name) || ps.All(p => p.Type is not ("FerroHandle" or "FerroHandle*" or "const FerroHandle*" or "const char*" or "char*" or "callback")) ? "Cdecl, SuppressGCTransition" : "Cdecl";
             sb.AppendLine($"        internal static int {name}({string.Join(", ", types.Zip(names, static (t, n) => $"{t} {n}"))}) => ((delegate* unmanaged[{convention}]<{string.Concat(types.Select(static t => t + ", "))}int>)s_table[{Index(table, name)}])({string.Join(", ", names)});");
         }
-        return sb.AppendLine("    }").AppendLine("}").ToString();
+        sb.AppendLine("    }");
+        EmitMaths(sb);
+        return sb.AppendLine("}").ToString();
     }
 
     /// <summary>Functions that read a field of an opaque value and call nobody.</summary>
@@ -379,13 +381,22 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
         var ps = m.GetParameters();
         if (IsOwned(owner)) return OwnedComparison(owner, m);
         if (HasOwnEquality(owner) && OwnedComparison(owner, m) is { } compared) return compared;
-        if (m.Name == "Equals" && ps is [var one]) return one.ParameterType == owner ? $"=> {(owner.IsValueType ? "" : $"{Escape(one.Name!)} is not null && ")}{string.Join(" && ", Fields(owner).Select(f => $"{f.Name} == {Escape(one.Name!)}.{f.Name}"))};"
+        // A record finds NaN equal to itself.
+        bool isRecord = ShimEmitter.IsRecord(owner);
+        if (m.Name == "Equals" && ps is [var one]) return one.ParameterType == owner ? $"=> {(owner.IsValueType ? "" : $"{Escape(one.Name!)} is not null && ")}{string.Join(" && ", Fields(owner).Select(f => isRecord ? $"{f.Name}.Equals({Escape(one.Name!)}.{f.Name})" : $"{f.Name} == {Escape(one.Name!)}.{f.Name}"))};"
             : one.ParameterType.FullName == "System.Object" ? $"=> {Escape(one.Name!)} is {format(owner)} other && Equals(other);" : null;
-        if (m.Name != "GetHashCode" || ps.Length > 0) return null;
         var fields = Fields(owner).Select(static f => f.Name).ToArray();
+        // A struct of one number has the order and the hash of the number.
+        if (m.Name == "CompareTo" && ps is [var with] && with.ParameterType == owner && IsNumber(owner)) return $"=> {fields[0]}.CompareTo({Escape(with.Name!)}.{fields[0]});";
+        if (m.Name != "GetHashCode" || ps.Length > 0) return null;
+        if (IsNumber(owner)) return $"=> {fields[0]}.GetHashCode();";
         return fields.Length <= 8 ? $"=> global::System.HashCode.Combine({string.Join(", ", fields)});"
             : $"=> global::System.HashCode.Combine({string.Join(", ", fields.Take(7))}, global::System.HashCode.Combine({string.Join(", ", fields.Skip(7).Take(8))}));";
     }
+
+    /// <summary>Whether a struct with the C layout is one number.</summary>
+    public bool IsNumber(Type owner)
+        => owner.GetFields(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance) is [{ FieldType: { IsPrimitive: true } type }] && Numbers.ContainsKey(type.FullName!) && Fields(owner).Count() == 1;
 
     public static string FieldName(string snake) => "_" + snake;
 
@@ -415,6 +426,9 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
         if (exact.Count + near.Count == 0)
             return No(items.Any(i => names.Contains(i.Name)) ? items.Any(i => names.Contains(i.Name) && i.Function != null) ? "static or not" : "no C function" : "no such member");
         string why = "";
+        if (form == Form.Value || isStatic)
+            foreach (var item in exact.Concat(near))
+                if (InPlace(owner, item, parameters, returns, isConstructor, self) is { } written) return written;
         foreach (var item in exact.Concat(near))
         {
             foreach (var way in new[] { item.ByValue != null ? item with { Function = item.ByValue } : null, item }.OfType<AbiItem>())

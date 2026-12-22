@@ -181,6 +181,9 @@ public partial interface IFerroElement
 
     /// <summary>Something happened to a page (<c>FerroPageEvent</c> in <c>managed_pages</c>): 1 for a page that stays where it is asked, 2 for one that answers later.</summary>
     int ElementPageEvent(nint what);
+
+    /// <summary>Calls the member a class overrides, by its number in <c>members</c>, with a number of what it takes.</summary>
+    void ElementMemberWith(int member, long value);
 }
 
 /// <summary>The events of the input .NET takes part in.</summary>
@@ -298,7 +301,6 @@ internal unsafe struct FerroManagedCallbacks
     public delegate* unmanaged[Cdecl]<void*, void*, long, ulong> BuildTemplate;
     public delegate* unmanaged[Cdecl]<void*, void> TemplateApplied;
     public delegate* unmanaged[Cdecl]<void*, void*, byte> RegisterPresenter;
-    public delegate* unmanaged[Cdecl]<void*, ulong> BuildPanel;
     public delegate* unmanaged[Cdecl]<void*, int, long*, byte> NeedsContainer;
     public delegate* unmanaged[Cdecl]<void*, int, long, ulong> CreateContainer;
     public delegate* unmanaged[Cdecl]<void*, void*, int, void> PrepareContainer;
@@ -335,6 +337,7 @@ internal unsafe struct FerroManagedCallbacks
     public delegate* unmanaged[Cdecl]<void*, int, int> Turn;
     public delegate* unmanaged[Cdecl]<void*, int> Timer;
     public delegate* unmanaged[Cdecl]<void*, void> LetGo;
+    public delegate* unmanaged[Cdecl]<void*, int, long, void> MemberWith;
 }
 
 public static unsafe partial class FerroElementBridge
@@ -353,7 +356,6 @@ public static unsafe partial class FerroElementBridge
             BuildTemplate = &OnBuildTemplate,
             TemplateApplied = &OnTemplateApplied,
             RegisterPresenter = &OnRegisterPresenter,
-            BuildPanel = &OnBuildPanel,
             NeedsContainer = &OnNeedsContainer,
             CreateContainer = &OnCreateContainer,
             PrepareContainer = &OnPrepareContainer,
@@ -390,6 +392,7 @@ public static unsafe partial class FerroElementBridge
             Turn = &OnTurn,
             Timer = &OnTimer,
             LetGo = &OnLetGo,
+            MemberWith = &OnMemberWith,
         };
         FerroNative.Check(FerroNative.Api->ManagedCallbacks(&calls));
     }
@@ -464,13 +467,6 @@ public static unsafe partial class FerroElementBridge
     private static byte OnRegisterPresenter(void* data, void* presenter)
     {
         try { return Of(data)?.ElementRegisterPresenter((nint)presenter) == true ? (byte)1 : (byte)0; }
-        catch (Exception e) { Failed(e); return 0; }
-    }
-
-    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static ulong OnBuildPanel(void* data)
-    {
-        try { return BuildPanel(ObjectOf(data)); }
         catch (Exception e) { Failed(e); return 0; }
     }
 
@@ -730,6 +726,13 @@ public static unsafe partial class FerroElementBridge
         catch (Exception e) { Failed(e); }
     }
 
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static void OnMemberWith(void* data, int member, long value)
+    {
+        try { Of(data)?.ElementMemberWith(member, value); }
+        catch (Exception e) { Failed(e); }
+    }
+
     /// <summary>Runs native <c>Layoutable::measure(Size::new(width, height))</c> on any <c>Layoutable</c>
     /// handle. UI thread only.</summary>
     public static void Measure(ulong handle, double width, double height)
@@ -777,33 +780,49 @@ public static unsafe partial class FerroElementBridge
         finally { FerroElementBridge.Leave(); }
     }
 
-    /// <summary>Tells an items control, or a box that completes what is typed, how the items of .NET
-    /// changed. <c>change</c> is 0 (added at <c>index</c>), 1 (removed from <c>index</c>), 2 (replaced at
-    /// <c>index</c>), 3 (moved from <c>index</c> to <c>target</c>) 4 (all new) or 5 (another list; with a
-    /// count of -1 there are no items to select from). UI thread only.</summary>
-    public static void ItemsChanged(ulong handle, int change, int index, int count, int target)
+    /// <summary>Tells an items control, a box that completes what is typed, or a selection of its own how
+    /// the items of .NET changed (<c>ItemsChange</c>), of which there are <c>count</c> now. UI thread
+    /// only.</summary>
+    public static void ItemsChanged(ulong @object, int action, int newIndex, int newCount, int oldIndex, int oldCount, int count)
     {
         FerroElementBridge.Enter();
-        try { FerroNative.Check(FerroNative.Api->ItemsChanged(handle, change, index, count, target)); }
+        try { FerroNative.Check(FerroNative.Api->ItemsChanged(@object, action, newIndex, newCount, oldIndex, oldCount, count)); }
         finally { FerroElementBridge.Leave(); }
     }
 
     /// <summary>What a selection is, by the numbers above. The two that commit a range to the node, and the
     /// one that moves its indexes for <c>last</c> items that came at <c>first</c>, change nothing else. It
     /// calls nothing. UI thread only.</summary>
-    public static int AskSelection(void* @object, int what, int first, int last)
+    public static int AskSelection(nint @object, int what, int first, int last)
     {
         FerroChanges.TakeIfPending();
-        return (int)FerroImports.SelectionOf(@object, what, first, last);
+        return (int)FerroImports.SelectionOf((void*)@object, what, first, last);
+    }
+
+    /// <summary>The ranges of what is selected: they are there until the selection changes, and <c>count</c>
+    /// gets how many there are. It calls nothing. UI thread only.</summary>
+    public static ReadOnlySpan<IndexRange> SelectedRanges(nint @object)
+    {
+        FerroChanges.TakeIfPending();
+        int count; var first = FerroImports.SelectionRanges((void*)@object, &count); return new(first, count);
     }
 
     /// <summary>What the class of FerroUI a panel is of has for a member, by its number: a handle or an
     /// index. A member takes the container or the element it is asked with as <c>of</c>. UI thread
     /// only.</summary>
-    public static long OwnPanel(void* panel, int member, int value, void* of, bool wrap)
+    public static long OwnPanel(nint panel, int member, int value, nint of, bool wrap)
     {
         FerroChanges.TakeIfPending();
-        return FerroImports.PanelOwn(panel, member, value, of, wrap);
+        return FerroImports.PanelOwn((void*)panel, member, value, (void*)of, wrap);
+    }
+
+    /// <summary>The next control of a panel in a direction from another one, or from none, whether the focus
+    /// can go there or not: its handle, or 0. UI thread only.</summary>
+    public static ulong NextControl(nint panel, int direction, nint from, bool wrap)
+    {
+        FerroElementBridge.Enter();
+        try { return FerroImports.NextControl((void*)panel, direction, (void*)from, wrap); }
+        finally { FerroElementBridge.Leave(); }
     }
 
     /// <summary>Closes a window as its <c>close</c> does: the events tell .NET, which may cancel it. UI
@@ -998,16 +1017,6 @@ public static unsafe partial class FerroElementBridge
         double* pair = stackalloc double[2];
         FerroElementBridge.Enter();
         try { FerroNative.Check(FerroNative.Api->BaseArrange(h, width, height, pair)); return (pair[0], pair[1]); }
-        finally { FerroElementBridge.Leave(); }
-    }
-
-    /// <summary>Sets the template of a templated control (<c>kind</c> 0) or of the panel of an items control
-    /// (<c>kind</c> 1): the handle of one, 0 for none, -1 for the one its theme gives it. UI thread
-    /// only.</summary>
-    public static void SetTemplate(ulong handle, int kind, long template)
-    {
-        FerroElementBridge.Enter();
-        try { FerroNative.Check(FerroNative.Api->SetTemplate(handle, kind, template)); }
         finally { FerroElementBridge.Leave(); }
     }
 

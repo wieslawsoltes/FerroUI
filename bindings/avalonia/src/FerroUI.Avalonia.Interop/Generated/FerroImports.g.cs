@@ -253,20 +253,6 @@ public unsafe partial struct ManagedSelection
 {
 }
 
-/// <summary>A change of the items of a selection of its own, as the arguments of the event of the collection
-/// have it.</summary>
-public unsafe partial struct SelectionItems
-{
-    /// <summary><c>NotifyCollectionChangedAction</c> of .NET.</summary>
-    public int Action;
-    public int NewIndex;
-    public int NewCount;
-    public int OldIndex;
-    public int OldCount;
-    /// <summary>How many items there are now.</summary>
-    public int Count;
-}
-
 /// <summary>An item .NET selects, and what comes of it.</summary>
 public unsafe partial struct Selecting
 {
@@ -900,6 +886,20 @@ public unsafe partial struct FerroSlice
 /// <summary>What .NET calls of FerroUI beside the table of functions.</summary>
 public static unsafe partial class FerroImports
 {
+    /// <summary>The address of the function <c>name</c> of OpenGL in the context FerroUI calls the control
+    /// of .NET with; 0 where the context has none, while no such call runs, and in a library without OpenGL.
+    /// UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_gl_address")]
+    public static partial nint GlAddress(byte* name, int length);
+
+    /// <summary>The address of the function <c>name</c> of OpenGL in the context FerroUI calls the control
+    /// of .NET with; 0 where the context has none, while no such call runs, and in a library without OpenGL.
+    /// UI thread only.</summary>
+    public static nint GlAddress(ReadOnlySpan<byte> name)
+    {
+        fixed (byte* __name = &MemoryMarshal.GetReference(name)) return GlAddress(__name, name.Length);
+    }
+
     /// <summary>A cursor with the picture of a bitmap, whose point <c>x, y</c> points. UI thread
     /// only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_cursor_of")]
@@ -1003,6 +1003,113 @@ public static unsafe partial class FerroImports
     {
         fixed (int* __keys = &MemoryMarshal.GetReference(keys)) fixed (ulong* __typefaces = &MemoryMarshal.GetReference(typefaces)) return FontNearest(__keys, keys.Length, __typefaces, typefaces.Length);
     }
+
+    /// <summary>A new registry, by its number.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_registry_new")]
+    public static partial int RegistryNew();
+
+    /// <summary>.NET has let a registry go.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_registry_free")]
+    public static partial void RegistryFree(int registry);
+
+    /// <summary>Tells what a type derives from, 0 for nothing. The answer is whether that was not
+    /// known.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_registry_type")]
+    [return: MarshalAs(UnmanagedType.U1)]
+    public static partial bool RegistryType(nint type, nint @base);
+
+    /// <summary>A class has a property. The first one it registers with an <c>id</c> stays.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_registry_register")]
+    public static partial void RegistryRegister(int registry, nint type, int number, int id, [MarshalAs(UnmanagedType.U1)] bool isDirect, [MarshalAs(UnmanagedType.U1)] bool inherits, char* name, int length);
+
+    /// <summary>A class has a property. The first one it registers with an <c>id</c> stays.</summary>
+    public static void RegistryRegister(int registry, nint type, int number, int id, bool isDirect, bool inherits, ReadOnlySpan<char> name)
+    {
+        fixed (char* __name = &MemoryMarshal.GetReference(name)) RegistryRegister(registry, type, number, id, isDirect, inherits, __name, name.Length);
+    }
+
+    /// <summary>A class can have a value of an attached property.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_registry_register_attached")]
+    public static partial int RegistryRegisterAttached(int registry, nint type, int number, int id, [MarshalAs(UnmanagedType.U1)] bool isAttached, [MarshalAs(UnmanagedType.U1)] bool inherits, char* name, int length);
+
+    /// <summary>A class can have a value of an attached property.</summary>
+    public static int RegistryRegisterAttached(int registry, nint type, int number, int id, bool isAttached, bool inherits, ReadOnlySpan<char> name)
+    {
+        fixed (char* __name = &MemoryMarshal.GetReference(name)) return RegistryRegisterAttached(registry, type, number, id, isAttached, inherits, __name, name.Length);
+    }
+
+    /// <summary>The properties of all classes, each <c>id</c> once.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_registry_properties")]
+    public static partial int RegistryProperties(int registry, int* numbers, int capacity);
+
+    /// <summary>The properties of all classes, each <c>id</c> once.</summary>
+    public static int RegistryProperties(int registry, Span<int> numbers)
+    {
+        fixed (int* __numbers = &MemoryMarshal.GetReference(numbers)) return RegistryProperties(registry, __numbers, numbers.Length);
+    }
+
+    /// <summary>The properties a class and those it derives from have registered.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_registry_get_registered")]
+    public static partial int RegistryGetRegistered(int registry, nint type, int* numbers, int capacity);
+
+    /// <summary>The properties a class and those it derives from have registered.</summary>
+    public static int RegistryGetRegistered(int registry, nint type, Span<int> numbers)
+    {
+        fixed (int* __numbers = &MemoryMarshal.GetReference(numbers)) return RegistryGetRegistered(registry, type, __numbers, numbers.Length);
+    }
+
+    /// <summary>The attached properties a class can have values of.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_registry_get_registered_attached")]
+    public static partial int RegistryGetRegisteredAttached(int registry, nint type, int* numbers, int capacity);
+
+    /// <summary>The attached properties a class can have values of.</summary>
+    public static int RegistryGetRegisteredAttached(int registry, nint type, Span<int> numbers)
+    {
+        fixed (int* __numbers = &MemoryMarshal.GetReference(numbers)) return RegistryGetRegisteredAttached(registry, type, __numbers, numbers.Length);
+    }
+
+    /// <summary>The direct properties a class and those it derives from have registered.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_registry_get_registered_direct")]
+    public static partial int RegistryGetRegisteredDirect(int registry, nint type, int* numbers, int capacity);
+
+    /// <summary>The direct properties a class and those it derives from have registered.</summary>
+    public static int RegistryGetRegisteredDirect(int registry, nint type, Span<int> numbers)
+    {
+        fixed (int* __numbers = &MemoryMarshal.GetReference(numbers)) return RegistryGetRegisteredDirect(registry, type, __numbers, numbers.Length);
+    }
+
+    /// <summary>The properties of a class that inherit their values: first the ones the classes have
+    /// registered, then the attached ones.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_registry_get_registered_inherited")]
+    public static partial int RegistryGetRegisteredInherited(int registry, nint type, int* numbers, int capacity);
+
+    /// <summary>The properties of a class that inherit their values: first the ones the classes have
+    /// registered, then the attached ones.</summary>
+    public static int RegistryGetRegisteredInherited(int registry, nint type, Span<int> numbers)
+    {
+        fixed (int* __numbers = &MemoryMarshal.GetReference(numbers)) return RegistryGetRegisteredInherited(registry, type, __numbers, numbers.Length);
+    }
+
+    /// <summary>The property of a name a class or one it derives from has registered, 0 for none.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_registry_find_registered")]
+    public static partial int RegistryFindRegistered(int registry, nint type, char* name, int length);
+
+    /// <summary>The property of a name a class or one it derives from has registered, 0 for none.</summary>
+    public static int RegistryFindRegistered(int registry, nint type, ReadOnlySpan<char> name)
+    {
+        fixed (char* __name = &MemoryMarshal.GetReference(name)) return RegistryFindRegistered(registry, type, __name, name.Length);
+    }
+
+    /// <summary>The direct property with an <c>id</c> a class or the nearest it derives from has registered,
+    /// 0 for none. The one asked with is that of its owner, which .NET sees before it asks.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_registry_find_registered_direct")]
+    [SuppressGCTransition]
+    public static partial int RegistryFindRegisteredDirect(int registry, nint type, nint owner, int number, int id);
+
+    /// <summary>Whether a class or one it derives from has a property, or can have a value of it as an
+    /// attached one.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_registry_is_registered")]
+    public static partial int RegistryIsRegistered(int registry, nint type, int id);
 
     /// <summary><c>base.</c> of an override: the member of the FerroUI class, for the event .NET was called
     /// with, and for a lost capture the pointer. UI thread only.</summary>
@@ -1540,11 +1647,20 @@ public static unsafe partial class FerroImports
     public static partial void ContentCalls(ContentCalls* calls);
 
     /// <summary>Gives a container what it shows of an item, as the class of FerroUI does: with the item as
-    /// .NET has it, which is the data context of the container without one here, and as FerroUI has it, an
+    /// .NET has it, which is the data context of the container for number 0 here, and as FerroUI has it, an
     /// element (<c>element</c>), a text (<c>text</c>, <c>length</c> units of UTF-16) or that object. What
     /// .NET has beside the values follows. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_prepare_container")]
-    public static partial int PrepareContainer(void* control, void* container, FerroObjectForm* item, void* element, char* text, int length, int index);
+    public static partial int PrepareContainer(void* control, void* container, FerroObjectForm item, void* element, char* text, int length, int index);
+
+    /// <summary>Gives a container what it shows of an item, as the class of FerroUI does: with the item as
+    /// .NET has it, which is the data context of the container for number 0 here, and as FerroUI has it, an
+    /// element (<c>element</c>), a text (<c>text</c>, <c>length</c> units of UTF-16) or that object. What
+    /// .NET has beside the values follows. UI thread only.</summary>
+    public static int PrepareContainer(void* control, void* container, FerroObjectForm item, void* element, ReadOnlySpan<char> text, int index)
+    {
+        fixed (char* __text = &MemoryMarshal.GetReference(text)) return PrepareContainer(control, container, item, element, __text, text.Length, index);
+    }
 
     /// <summary>Takes away from a container what it shows of an item, as the class of FerroUI does. UI
     /// thread only.</summary>
@@ -1558,9 +1674,9 @@ public static unsafe partial class FerroImports
     public static partial int ContainerStep(void* control, void* container, int what, int index, int before);
 
     /// <summary>Gives an items control the template that shows a member of each item, by its handle, or none
-    /// (0). UI thread only.</summary>
+    /// (0), with the object it is in .NET. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_member_template")]
-    public static partial int MemberTemplate(void* control, long template, FerroObjectForm* @object);
+    public static partial int MemberTemplate(void* control, long template, FerroObjectForm @object);
 
     /// <summary>What the class of FerroUI of a control answers a content presenter in its template: whether
     /// it shows its content there. UI thread only.</summary>
@@ -1620,7 +1736,8 @@ public static unsafe partial class FerroImports
     }
 
     /// <summary>The type of the class of FerroUI with the type ID <c>id</c>, null for none; 0 is the class
-    /// of all objects. UI thread only.</summary>
+    /// of all objects, and one below 0 of a crate that is a feature of the library. UI thread
+    /// only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_type")]
     public static partial void* Type(long id);
 
@@ -1663,9 +1780,9 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_layout_places")]
     public static partial LayoutPlaces LayoutPlaces();
 
-    /// <summary>A handle of a template of .NET, whose weak <c>GCHandle</c> is <c>data</c>: for
-    /// <c>ferro_avalonia_set_template</c> until .NET releases it. The controls that have the template then
-    /// keep it, and the weak handle is used again when none does. UI thread only.</summary>
+    /// <summary>A handle of a template of .NET, whose weak <c>GCHandle</c> is <c>data</c>: for a property
+    /// that has one, until .NET releases it. The controls that have the template then keep it, and the weak
+    /// handle is used again when none does. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_template")]
     public static partial ulong Template(void* data);
 
@@ -1740,12 +1857,6 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_selection_new")]
     public static partial ulong SelectionNew();
 
-    /// <summary>The items of a selection of its own changed: those that are selected get their new indexes,
-    /// and those that left are no longer selected. .NET says before that a change starts and afterwards that
-    /// it is finished (<c>SELECTION_ON_SOURCE_COLLECTION_CHANGE_*</c>). UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_selection_items")]
-    public static partial int SelectionItems(ulong @object, SelectionItems* change);
-
     /// <summary>Selects one item of a control, or none. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_select")]
     public static partial int Select(void* control, Selecting* selecting);
@@ -1800,10 +1911,10 @@ public static unsafe partial class FerroImports
 
     /// <summary>The containers the class of FerroUI a panel is of has made: their handles, which are the
     /// caller's. UI thread only.</summary>
-    public static T[] PanelContainers<T>(void* panel) where T : unmanaged
+    public static T[] PanelContainers<T>(nint panel) where T : unmanaged
     {
         FerroSlice items;
-        FerroNative.Check(PanelContainers(panel, &items));
+        FerroNative.Check(PanelContainers((void*)panel, &items));
         return items.Take<T>();
     }
 
@@ -1812,10 +1923,6 @@ public static unsafe partial class FerroImports
     /// only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_panel_own")]
     public static partial long PanelOwn(void* panel, int member, int value, void* of, [MarshalAs(UnmanagedType.U1)] bool wrap);
-
-    /// <summary>Tells .NET the events of a box. Once for each; UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_search_connect")]
-    public static partial int SearchConnect(ulong control);
 
     /// <summary>Whether a text matches what is searched for, as a mode of a box says it
     /// (<c>AutoCompleteFilterMode</c>, whose numbers begin with 0 for none).</summary>
@@ -2578,6 +2685,50 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_store_name")]
     public static partial void StoreName(void* property, int number, Answers* answers);
 
+    /// <summary>Makes a change of the property <c>number</c> of .NET make the measure (1), the arrangement
+    /// (2) or the drawing (4) of the objects of a class invalid. .NET need not hear the change for that, and
+    /// writes the value itself. <c>owner</c> is the class of FerroUI that has a property <c>name</c> too,
+    /// empty for none; <c>is_direct</c> says that .NET has the values itself, and tells of another one
+    /// (<c>ferro_avalonia_direct_changed</c>). Any thread: a class may say it on another one than that of
+    /// the UI, or before there is one, and it holds for the objects made after it.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_property_affects")]
+    public static partial void PropertyAffects(byte* owner, int ownerLength, byte* name, int nameLength, int number, [MarshalAs(UnmanagedType.U1)] bool isDirect, void* @class, int effects);
+
+    /// <summary>Makes a change of the property <c>number</c> of .NET make the measure (1), the arrangement
+    /// (2) or the drawing (4) of the objects of a class invalid. .NET need not hear the change for that, and
+    /// writes the value itself. <c>owner</c> is the class of FerroUI that has a property <c>name</c> too,
+    /// empty for none; <c>is_direct</c> says that .NET has the values itself, and tells of another one
+    /// (<c>ferro_avalonia_direct_changed</c>). Any thread: a class may say it on another one than that of
+    /// the UI, or before there is one, and it holds for the objects made after it.</summary>
+    public static void PropertyAffects(string? owner, string? name, int number, bool isDirect, void* @class, int effects)
+    {
+        long __ownerLength = 0;
+        long __nameLength = 0;
+        fixed (byte* __owner = owner is null ? default : FerroBound.Utf8(owner, stackalloc byte[256], out __ownerLength)) fixed (byte* __name = name is null ? default : FerroBound.Utf8(name, stackalloc byte[256], out __nameLength)) PropertyAffects(__owner, (int)__ownerLength, __name, (int)__nameLength, number, isDirect, @class, effects);
+    }
+
+    /// <summary>The property of FerroUI beside the direct property <c>name</c> of .NET with this number,
+    /// which has its values itself: a number that another value moves
+    /// (<c>ferro_avalonia_direct_changed</c>), for the selectors and what a change affects. Null where there
+    /// are too many properties. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_direct_property")]
+    public static partial void* DirectProperty(byte* name, int length, int number);
+
+    /// <summary>The property of FerroUI beside the direct property <c>name</c> of .NET with this number,
+    /// which has its values itself: a number that another value moves
+    /// (<c>ferro_avalonia_direct_changed</c>), for the selectors and what a change affects. Null where there
+    /// are too many properties. UI thread only.</summary>
+    public static void* DirectProperty(string? name, int number)
+    {
+        long __length = 0;
+        fixed (byte* __name = name is null ? default : FerroBound.Utf8(name, stackalloc byte[256], out __length)) return DirectProperty(__name, (int)__length, number);
+    }
+
+    /// <summary>The direct property <c>number</c> of .NET has another value on an object: moves the number
+    /// FerroUI has for it. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_direct_changed")]
+    public static partial int DirectChanged(void* @object, int number);
+
     /// <summary>Gives a property a value at a priority other than the local one: the number of what holds it
     /// until <c>ferro_avalonia_store_end</c>, 0 for a failure. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_store_set")]
@@ -2736,8 +2887,8 @@ public static unsafe partial class FerroImports
     public static partial int SlotWriteBoth(void* @object, void* property, FerroObjectForm* value, Counterpart* own);
 
     /// <summary>Whether a property of FerroUI takes what <c>ferro_avalonia_slot_write_both</c> gives it: 1
-    /// for brushes, 3 for texts, 8 for any object and for bindings, 9 for templates of data, of controls and
-    /// of the parts of one, 0 for none of them.</summary>
+    /// for brushes, 3 for texts, 8 for any object and for bindings, 9 for templates of data, of controls, of
+    /// the parts of one and of a panel, 0 for none of them.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_counterpart_kind")]
     public static partial int CounterpartKind(void* property);
 
@@ -2877,41 +3028,41 @@ public static unsafe class FerroCalls
     }
 
     /// <summary>Gives a container what it shows of an item, as the class of FerroUI does: with the item as
-    /// .NET has it, which is the data context of the container without one here, and as FerroUI has it, an
+    /// .NET has it, which is the data context of the container for number 0 here, and as FerroUI has it, an
     /// element (<c>element</c>), a text (<c>text</c>, <c>length</c> units of UTF-16) or that object. What
     /// .NET has beside the values follows. UI thread only.</summary>
-    public static void PrepareContainer(void* control, void* container, FerroObjectForm* item, void* element, ReadOnlySpan<char> text, int index)
+    public static void PrepareContainer(nint control, nint container, FerroObjectForm item, nint element, ReadOnlySpan<char> text, int index)
     {
         FerroElementBridge.Enter();
-        try { fixed (char* __text = &MemoryMarshal.GetReference(text)) FerroNative.Check(FerroImports.PrepareContainer(control, container, item, element, __text, text.Length, index)); }
+        try { fixed (char* __text = &MemoryMarshal.GetReference(text)) FerroNative.Check(FerroImports.PrepareContainer((void*)control, (void*)container, item, (void*)element, __text, text.Length, index)); }
         finally { FerroElementBridge.Leave(); }
     }
 
     /// <summary>Takes away from a container what it shows of an item, as the class of FerroUI does. UI
     /// thread only.</summary>
-    public static void ClearContainer(void* control, void* container)
+    public static void ClearContainer(nint control, nint container)
     {
         FerroElementBridge.Enter();
-        try { FerroNative.Check(FerroImports.ClearContainer(control, container)); }
+        try { FerroNative.Check(FerroImports.ClearContainer((void*)control, (void*)container)); }
         finally { FerroElementBridge.Leave(); }
     }
 
     /// <summary>What the generator of an items control does with a container, for a panel of an application
     /// that makes its own (<c>CONTAINER_…</c>): the members the control overrides and its events come from
     /// there. UI thread only.</summary>
-    public static void ContainerStep(void* control, void* container, int what, int index, int before)
+    public static void ContainerStep(nint control, nint container, int what, int index, int before)
     {
         FerroElementBridge.Enter();
-        try { FerroNative.Check(FerroImports.ContainerStep(control, container, what, index, before)); }
+        try { FerroNative.Check(FerroImports.ContainerStep((void*)control, (void*)container, what, index, before)); }
         finally { FerroElementBridge.Leave(); }
     }
 
     /// <summary>Gives an items control the template that shows a member of each item, by its handle, or none
-    /// (0). UI thread only.</summary>
-    public static void MemberTemplate(void* control, long template, FerroObjectForm* @object)
+    /// (0), with the object it is in .NET. UI thread only.</summary>
+    public static void MemberTemplate(nint control, long template, FerroObjectForm @object)
     {
         FerroElementBridge.Enter();
-        try { FerroNative.Check(FerroImports.MemberTemplate(control, template, @object)); }
+        try { FerroNative.Check(FerroImports.MemberTemplate((void*)control, template, @object)); }
         finally { FerroElementBridge.Leave(); }
     }
 
@@ -2991,16 +3142,6 @@ public static unsafe class FerroCalls
     {
         FerroElementBridge.Enter();
         try { fixed (int* __indexes = &MemoryMarshal.GetReference(indexes)) FerroNative.Check(FerroImports.SelectionTake(control, __indexes, indexes.Length, left, isAll)); }
-        finally { FerroElementBridge.Leave(); }
-    }
-
-    /// <summary>The items of a selection of its own changed: those that are selected get their new indexes,
-    /// and those that left are no longer selected. .NET says before that a change starts and afterwards that
-    /// it is finished (<c>SELECTION_ON_SOURCE_COLLECTION_CHANGE_*</c>). UI thread only.</summary>
-    public static void SelectionItems(ulong @object, SelectionItems* change)
-    {
-        FerroElementBridge.Enter();
-        try { FerroNative.Check(FerroImports.SelectionItems(@object, change)); }
         finally { FerroElementBridge.Leave(); }
     }
 

@@ -35,5 +35,24 @@ namespace Avalonia.Controls
 
             return template;
         }
+
+        protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+        {
+            if (change.Property == ItemTemplateProperty)
+            {
+                CoerceValue(SelectionBoxItemTemplateProperty);
+            }
+            else if (change.Property == DisplayMemberBindingProperty)
+            {
+                base.OnPropertyChanged(change);
+                CoerceValue(SelectionBoxItemTemplateProperty);
+                return;
+            }
+            else
+            {
+            }
+
+            base.OnPropertyChanged(change);
+        }
     }
 }

@@ -285,10 +285,14 @@ public enum FerroSelected
     /// <summary>As many items as the second number says left at the first one, for a class that overrides
     /// what FerroUI does then, with those of them that were selected.</summary>
     Removed = 5,
-    /// <summary>With the number of the property in <c>PROPERTIES</c> added.</summary>
-    Property = 8,
+    SelectedIndex = 6,
+    SelectedItem = 7,
+    AnchorIndex = 8,
+    SelectedIndexes = 9,
+    SelectedItems = 10,
+    SingleSelect = 11,
     /// <summary>The items are those of another source.</summary>
-    Source = 14,
+    Source = 12,
 }
 
 /// <summary>What is said with a change of a selection (<c>managed_selection.rs</c>).</summary>

@@ -7,7 +7,7 @@
 //! items with each change and says what becomes of them. A control that is given one asks that object. A model of a class an application writes
 //! itself is one of .NET, which the control asks by the same numbers ([`ManagedModel`]).
 
-use crate::managed::{address_of, callbacks, items_of, owner_of, peer_data, status_of, wanted_items, wanted_places, ManagedItem};
+use crate::managed::{address_of, callbacks, items_of, owner_of, peer_data, status_of, wanted_items, wanted_places, ItemsChange, ManagedItem};
 use crate::managed_content::{copied, ItemBinding};
 use crate::managed_object::{Form, ManagedObject};
 use ferroui_base::collections::NotifyCollectionChangedAction;
@@ -105,10 +105,15 @@ const TOLD_SOURCE_RESET: i32 = 4;
 /// As many items as the second number says left at the first one, for a class that overrides what FerroUI does then, with those of them that were
 /// selected.
 const TOLD_REMOVED: i32 = 5;
-/// With the number of the property in `PROPERTIES` added.
-const TOLD_PROPERTY: i32 = 8;
+// The property of this name is another one.
+const TOLD_SELECTED_INDEX: i32 = 6;
+const TOLD_SELECTED_ITEM: i32 = 7;
+const TOLD_ANCHOR_INDEX: i32 = 8;
+const TOLD_SELECTED_INDEXES: i32 = 9;
+const TOLD_SELECTED_ITEMS: i32 = 10;
+const TOLD_SINGLE_SELECT: i32 = 11;
 /// The items are those of another source.
-const TOLD_SOURCE: i32 = 14;
+const TOLD_SOURCE: i32 = 12;
 
 /// Those that left are named by their places among the items that leave.
 const CHANGE_LEAVING: i32 = 1;
@@ -119,8 +124,16 @@ const CHANGE_WITH_PROPERTIES: i32 = 4;
 /// The list of the selected items follows it: that did not make the change.
 const CHANGE_LISTED: i32 = 8;
 
-/// The properties of a model by their numbers.
-const PROPERTIES: [&str; 7] = ["SelectedIndex", "SelectedItem", "AnchorIndex", "SelectedIndexes", "SelectedItems", "SingleSelect", "Source"];
+/// The properties of a model with their numbers.
+const PROPERTIES: [(i32, &str); 7] = [
+    (TOLD_SELECTED_INDEX, "SelectedIndex"),
+    (TOLD_SELECTED_ITEM, "SelectedItem"),
+    (TOLD_ANCHOR_INDEX, "AnchorIndex"),
+    (TOLD_SELECTED_INDEXES, "SelectedIndexes"),
+    (TOLD_SELECTED_ITEMS, "SelectedItems"),
+    (TOLD_SINGLE_SELECT, "SingleSelect"),
+    (TOLD_SOURCE, "Source"),
+];
 
 /// No item .NET has.
 const UNKNOWN: i32 = i32::MIN;
@@ -170,8 +183,8 @@ fn tell(object: &FerroObject, change: SelectionChange<'_>) {
             }
         }
         SelectionChange::Property(name) => {
-            if let Some(number) = PROPERTIES.iter().position(|known| *known == name) {
-                send(object, TOLD_PROPERTY + number as i32, &[], &[], 0);
+            if let Some((number, _)) = PROPERTIES.iter().find(|(_, known)| *known == name) {
+                send(object, *number, &[], &[], 0);
             }
         }
         SelectionChange::Indexes { start, delta } => send_numbers(object, TOLD_INDEXES, [start, delta], &[]),
@@ -544,56 +557,34 @@ impl ManagedSelection {
             _ => change(&self.model, what, first, last),
         }
     }
+
+    /// The items changed: those that are selected get their new indexes, and those that left are no longer selected. .NET says before that a change
+    /// starts and afterwards that it is finished (`SELECTION_ON_SOURCE_COLLECTION_CHANGE_*`).
+    pub(crate) fn items_changed(&self, change: ItemsChange) -> FerroStatus {
+        let action = match change.action {
+            0 => NotifyCollectionChangedAction::Add,
+            1 => NotifyCollectionChangedAction::Remove,
+            2 => NotifyCollectionChangedAction::Replace,
+            3 => NotifyCollectionChangedAction::Move,
+            _ => NotifyCollectionChangedAction::Reset,
+        };
+        status_of(|| {
+            self.count.set(usize::try_from(change.count).unwrap_or(0));
+            self.model.base_on_source_collection_changed(&ItemsChangedEventArgs {
+                action,
+                new_items: changed(change.new_count),
+                old_items: changed(change.old_count),
+                new_starting_index: change.new_index,
+                old_starting_index: change.old_index,
+            });
+        })
+    }
 }
 
 /// Makes the selection of a model that belongs to no control: its handle. UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_selection_new() -> FerroHandle {
     handle_of(ManagedSelection::new().upcast()).unwrap_or_default()
-}
-
-/// A change of the items of a selection of its own, as the arguments of the event of the collection have it.
-#[repr(C)]
-pub struct SelectionItems {
-    /// `NotifyCollectionChangedAction` of .NET.
-    pub action: i32,
-    pub new_index: i32,
-    pub new_count: i32,
-    pub old_index: i32,
-    pub old_count: i32,
-    /// How many items there are now.
-    pub count: i32,
-}
-
-/// The items of a selection of its own changed: those that are selected get their new indexes, and those that left are no longer selected. .NET says
-/// before that a change starts and afterwards that it is finished (`SELECTION_ON_SOURCE_COLLECTION_CHANGE_*`). UI thread only.
-///
-/// # Safety
-/// `change` can be read.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_selection_items(object: FerroHandle, change: *const SelectionItems) -> FerroStatus {
-    let Some(selection) = object_of(object).and_then(|object| object.cast::<ManagedSelection>()) else {
-        return FERRO_BAD_HANDLE;
-    };
-    // SAFETY: the caller's.
-    let change = unsafe { &*change };
-    let action = match change.action {
-        0 => NotifyCollectionChangedAction::Add,
-        1 => NotifyCollectionChangedAction::Remove,
-        2 => NotifyCollectionChangedAction::Replace,
-        3 => NotifyCollectionChangedAction::Move,
-        _ => NotifyCollectionChangedAction::Reset,
-    };
-    status_of(|| {
-        selection.count.set(usize::try_from(change.count).unwrap_or(0));
-        selection.model.base_on_source_collection_changed(&ItemsChangedEventArgs {
-            action,
-            new_items: changed(change.new_count),
-            old_items: changed(change.old_count),
-            new_starting_index: change.new_index,
-            old_starting_index: change.old_index,
-        });
-    })
 }
 
 // ---- one item ------------------------------------------------------------------------------------------------------------
@@ -696,7 +687,7 @@ pub unsafe extern "C" fn ferro_avalonia_selection_event(control: FerroHandle, wh
                 }
             }
             _ => {
-                if let Some(name) = usize::try_from(what - TOLD_PROPERTY).ok().and_then(|number| PROPERTIES.get(number)) {
+                if let Some((_, name)) = PROPERTIES.iter().find(|(number, _)| *number == what) {
                     events.changed.raise(name);
                 }
             }

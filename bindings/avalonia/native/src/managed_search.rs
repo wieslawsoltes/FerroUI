@@ -75,13 +75,8 @@ fn index_of(item: Option<&BoxedValue>) -> i32 {
     item.and_then(|item| item.downcast_ref::<ManagedItem>()).and_then(ManagedItem::index).unwrap_or(-1)
 }
 
-/// Tells .NET the events of a box. Once for each; UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_search_connect(control: FerroHandle) -> FerroStatus {
-    let Some(control) = box_of(control) else {
-        return FERRO_BAD_HANDLE;
-    };
-    let object: Ref<FerroObject> = control.clone().upcast();
+/// Tells .NET the events of a box from when it has an object of .NET.
+pub(crate) fn connect(object: &Ref<FerroObject>, control: &AutoCompleteBox) {
     let weak = object.downgrade();
     let tell = move |what: i32, text: Option<&str>| weak.upgrade().is_some_and(|control| ask(&control, what, text, &[], &mut []) != 0);
     let cancelling = tell.clone();
@@ -95,37 +90,35 @@ pub extern "C" fn ferro_avalonia_search_connect(control: FerroHandle) -> FerroSt
     };
     let weak = object.downgrade();
     let selecting = object.downgrade();
-    status_of(|| {
-        control
-            .selection_changed(move |_, args| {
-                let Some((control, calls)) = selecting.upgrade().zip(callbacks()) else { return };
-                let joined = args.added_items().first().map(|item| place_of(item)).map(|place| [place, place]);
-                if let Some(data) = peer_data(&control) {
-                    let joined = joined.as_ref();
-                    // SAFETY: .NET gave the function and the data; the range lives through the call.
-                    unsafe { (calls.selection_changed)(data, 0, joined.map_or(std::ptr::null(), |range| range.as_ptr()), i32::from(joined.is_some()), std::ptr::null(), 0, 0) };
-                }
-            });
-        control
-            .populating(move |args| {
-                if tell(POPULATING, args.parameter()) {
-                    args.set_cancel(true);
-                }
-            })
-            .detach();
-        control
-            .populated(move |args| {
-                let Some(control) = weak.upgrade() else { return };
-                // The list of a template of .NET knows them already.
-                if !control.downcast_ref::<AutoCompleteBox>().and_then(AutoCompleteBox::selection_adapter).is_some_and(|adapter| is_managed(&adapter, &control)) {
-                    tell_view(&control, args.data());
-                }
-                ask(&control, POPULATED, None, &[], &mut []);
-            })
-            .detach();
-        control.drop_down_opening(cancelling(OPENING)).detach();
-        control.drop_down_closing(cancelling(CLOSING)).detach();
-    })
+    control
+        .selection_changed(move |_, args| {
+            let Some((control, calls)) = selecting.upgrade().zip(callbacks()) else { return };
+            let joined = args.added_items().first().map(|item| place_of(item)).map(|place| [place, place]);
+            if let Some(data) = peer_data(&control) {
+                let joined = joined.as_ref();
+                // SAFETY: .NET gave the function and the data; the range lives through the call.
+                unsafe { (calls.selection_changed)(data, 0, joined.map_or(std::ptr::null(), |range| range.as_ptr()), i32::from(joined.is_some()), std::ptr::null(), 0, 0) };
+            }
+        });
+    control
+        .populating(move |args| {
+            if tell(POPULATING, args.parameter()) {
+                args.set_cancel(true);
+            }
+        })
+        .detach();
+    control
+        .populated(move |args| {
+            let Some(control) = weak.upgrade() else { return };
+            // The list of a template of .NET knows them already.
+            if !control.downcast_ref::<AutoCompleteBox>().and_then(AutoCompleteBox::selection_adapter).is_some_and(|adapter| is_managed(&adapter, &control)) {
+                tell_view(&control, args.data());
+            }
+            ask(&control, POPULATED, None, &[], &mut []);
+        })
+        .detach();
+    control.drop_down_opening(cancelling(OPENING)).detach();
+    control.drop_down_closing(cancelling(CLOSING)).detach();
 }
 
 /// Whether a text matches what is searched for, as a mode of a box says it (`AutoCompleteFilterMode`, whose numbers begin with 0 for none).

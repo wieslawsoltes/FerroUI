@@ -206,7 +206,7 @@ namespace Avalonia
         }
 
         /// <summary>Whether a virtual member is one an application wrote. The delegate names it, also where the names of members are not kept (Native AOT).</summary>
-        private protected static bool IsOfApplication(Delegate member) => !OwnAssemblies.Contains(member.Method.DeclaringType!);
+        internal static bool IsOfApplication(Delegate member) => !OwnAssemblies.Contains(member.Method.DeclaringType!);
 
         /// <summary>Whether the class is one of an application that hears the changes of its properties.</summary>
         internal bool HearsInApplication => IsOfApplication((Action<AvaloniaPropertyChangedEventArgs>)OnPropertyChanged) || IsOfApplication((Action<AvaloniaPropertyChangedEventArgs>)OnPropertyChangedCore);
@@ -240,9 +240,10 @@ namespace Avalonia
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal T Here<T>(StyledProperty<T> property, int slot) => FerroSlots.At(_address, slot) is var at && !StyledProperty<T>.HasObjects ? Unsafe.ReadUnaligned<T>(at) : Object(property, *(FerroObjectForm**)at);
 
-        private T Object<T>(StyledProperty<T> property, FerroObjectForm* form)
+        internal T Object<T>(StyledProperty<T> property, FerroObjectForm* form)
         {
-            if (form == null || form->Number == 0) return property.GetDefaultValue(this);
+            // FerroUI may have given its own property a value, of an element it made.
+            if (form == null || form->Number == 0) return _isOfFerro && !property.IsElement ? property.OfFerro(this) : property.GetDefaultValue(this);
             var held = !property.IsElement ? _held.Read(in *form, WeakHandle) : form->Serial != 0 && GCHandle.FromIntPtr((nint)form->Serial).Target is { } known ? known : At((nint)form->Number);
             return held is Media.ValueInFerro ? Media.ValueInFerro.Read<T>(this, property) : held is T typed ? typed : default!;
         }
@@ -774,7 +775,7 @@ namespace Avalonia.PropertyStore
             if (at >= 0 && !(StyledProperty<T>.HasObjects ? property.IsElement : ValueKind<T>.IsApart)) return owner.Here(property, at);
             if (at >= 0 || FerroSlots.HasElsewhere(owner._address, slot.Id)) return Read(property);
             if (slot.Seen != null) return FerroSlots.Inherited(owner._address, in slot) is var seen && seen != null ? owner.FromForm(property, seen) : property.GetDefaultValue(owner);
-            return StyledProperty<T>.HasObjects && owner._isOfFerro ? property.OfFerro(owner) : property.GetDefaultValue(owner);
+            return StyledProperty<T>.HasObjects && owner._isOfFerro ? owner.Object(property, null) : property.GetDefaultValue(owner);
         }
 
         /// <summary>A value FerroUI looks for: one of a style or an animation, one too many for the slots, or one of another form.</summary>

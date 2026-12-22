@@ -125,7 +125,7 @@ internal sealed class RuntimeKernelIndex
             case EventFieldDeclarationSyntax evf:
                 return evf.Declaration.Variables.Select(v => $"{full}::E:{v.Identifier.Text}");
             case EventDeclarationSyntax ev:
-                return [ev.ExplicitInterfaceSpecifier is { } by ? $"{full}::EXPLICIT:E:{NormalizeType(by.Name.ToString())}.{ev.Identifier.Text}" : $"{full}::E:{ev.Identifier.Text}"];
+                return [ev.ExplicitInterfaceSpecifier is { } by ? $"{full}::EXPLICIT:E:{NormalizeType(by.Name.ToString())}.{ev.Identifier.Text}" : $"{full}::E:{ev.Identifier.Text}", $"{full}::ACCESSORS:{ev.Identifier.Text}"];
             case MethodDeclarationSyntax m:
                 var ma = m.TypeParameterList?.Parameters.Count ?? 0;
                 var mp = m.ParameterList.Parameters;

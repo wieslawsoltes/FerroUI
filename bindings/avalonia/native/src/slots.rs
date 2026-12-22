@@ -13,6 +13,7 @@ use crate::managed_object::{Form, ManagedObject};
 use crate::store::{call, number_of, Source, Takes};
 use ferroui_base::animation::{ICustomAnimator, InterpolatingAnimator};
 use ferroui_base::data::{BindingPriority, BindingValue, BindingValueType};
+use ferroui_base::input::XYFocusNavigationModes;
 use ferroui_base::media::{Color, FontWeight, IBrush};
 use ferroui_base::property_store::StoreLayout;
 use ferroui_base::reactive::{IDisposable, IObservable, IObserver, LightweightSubject};
@@ -21,7 +22,7 @@ use ferroui_base::EnumMembers;
 use ferroui_capi::{object_of, property_named, FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_OK};
 use ferroui_base::utilities::Decimal;
 use ferroui_controls::templates::{IControlTemplate, IDataTemplate, ITemplateOf};
-use ferroui_controls::{AssignedBinding, Control, GridLength, GridUnitType};
+use ferroui_controls::{AssignedBinding, Control, GridLength, GridUnitType, Panel, SelectionMode};
 use std::any::{Any, TypeId};
 use std::cell::{Cell, OnceCell, RefCell};
 use std::ffi::{c_char, c_void};
@@ -32,6 +33,12 @@ use std::sync::atomic::AtomicU64;
 
 /// An enumeration: its number, in 64 bits.
 const ENUMERATION: u32 = 1;
+/// A number of 32 bits.
+const NUMBER: u32 = 4;
+/// The number of a direct property nobody has given another value.
+static NO_CHANGE: i32 = 0;
+/// The first kind of flags (`flags!`), which come last: .NET has their types from the property.
+const FLAGS: u32 = 21;
 /// The kind of an element, as the child of a decorator.
 pub(crate) const ELEMENT: u32 = 16;
 
@@ -137,6 +144,25 @@ macro_rules! plain {
 }
 
 plain!(f64 bool i32 Thickness CornerRadius Rect Point Size Vector Color i64);
+
+/// Flags: .NET has the same bits, and reads and writes them as the number of an enumeration, in 64 bits. Above them the word of a slot has zeros.
+macro_rules! flags {
+    ($($type:ty)*) => {
+        $(impl Shared for $type {
+            type Form = i64;
+            #[inline(always)]
+            fn of(form: i64) -> Self {
+                Self::from_bits_retain(form as i32)
+            }
+            #[inline(always)]
+            fn form(&self) -> i64 {
+                i64::from(self.bits())
+            }
+        })*
+    };
+}
+
+flags!(SelectionMode XYFocusNavigationModes);
 
 impl Shared for FontWeight {
     type Form = i32;
@@ -574,10 +600,10 @@ macro_rules! kinds {
             }
         }
 
-        /// The kind of a value, or 0 for one without a form both sides know.
+        /// The kind of a value, or 0 for one without a form both sides know apart from a property.
         pub(crate) fn kind_of_value(value: &dyn ferroui_base::AnyValue) -> u32 {
             let type_ = value.value_type_id();
-            $(if type_ == TypeId::of::<$type>() { return $number; })*
+            $(if $number < FLAGS && type_ == TypeId::of::<$type>() { return $number; })*
             0
         }
 
@@ -656,6 +682,8 @@ kinds! {
     18 => GridLength,
     19 => RelativePoint,
     20 => Option<bool>,
+    21 => SelectionMode,
+    22 => XYFocusNavigationModes,
 }
 
 /// The values of a source for an enumeration, which the store takes as members: each replaces the one before at the priority.
@@ -772,6 +800,28 @@ pub unsafe extern "C" fn ferro_avalonia_property(
     // SAFETY: the caller's.
     unsafe { out.write(SlotProperty::of(property, kind)) };
     true
+}
+
+/// Registers the property of FerroUI beside the direct property `name` of .NET, which has its values itself: a number that another value moves.
+pub(crate) fn register_direct(name: &str) -> Option<&'static FerroProperty> {
+    // SAFETY: the default is a number, which is what the kind says.
+    let property = unsafe { register(name, None, NUMBER, (&raw const NO_CHANGE).cast(), 0) };
+    property.filter(|property| property.id() < u32::from(u16::MAX))
+}
+
+/// Moves the number of an object for a property of [`register_direct`].
+pub(crate) fn move_direct(object: &FerroObject, property: &'static FerroProperty) -> FerroStatus {
+    let change = DIRECT_CHANGES.with(|changes| {
+        changes.set(changes.get().wrapping_add(1));
+        changes.get()
+    });
+    // SAFETY: the value is a number, which is what the kind says.
+    crate::store::settled(object, property, false, || unsafe { write(object, property, NUMBER, (&raw const change).cast(), false) })
+}
+
+ferroui_base::ferro_thread_local! {
+    /// How many changes of direct properties there were.
+    static DIRECT_CHANGES: Cell<i32> = const { Cell::new(0) };
 }
 
 /// Gives the objects of a class another default for a property. UI thread only.
@@ -912,7 +962,7 @@ const GIVEN_OTHERWISE: [&str; 9] = [
 ];
 
 /// Whether a property of FerroUI takes what [`ferro_avalonia_slot_write_both`] gives it: 1 for brushes, 3 for texts, 8 for any object and for
-/// bindings, 9 for templates of data, of controls and of the parts of one, 0 for none of them.
+/// bindings, 9 for templates of data, of controls, of the parts of one and of a panel, 0 for none of them.
 ///
 /// # Safety
 /// `property` is a property of FerroUI.
@@ -932,6 +982,7 @@ pub unsafe extern "C" fn ferro_avalonia_counterpart_kind(property: *const FerroP
     } else if of == TypeId::of::<Option<Rc<dyn IDataTemplate>>>()
         || of == TypeId::of::<Option<Rc<dyn IControlTemplate>>>()
         || of == TypeId::of::<Option<Rc<dyn ITemplateOf<Option<Ref<Control>>>>>>()
+        || of == TypeId::of::<Rc<dyn ITemplateOf<Option<Ref<Panel>>>>>()
     {
         9
     } else {
