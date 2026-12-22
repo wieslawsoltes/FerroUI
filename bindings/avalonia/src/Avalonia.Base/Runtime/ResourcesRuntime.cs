@@ -196,6 +196,14 @@ namespace Avalonia.Controls
         internal static void Change<T>(AvaloniaObject owner, NotifyCollectionChangedEventArgs e, int count, Func<T, ulong> handleOf)
             => FerroCalls.ListChange((void*)owner.NativeAddress, count, e.OldStartingIndex, e.OldItems?.Count ?? 0, e.NewStartingIndex, e.NewItems?.Cast<T>().Select(handleOf).ToArray());
 
+        /// <summary>A dictionary with something for each variant, whose changes FerroUI is told by <paramref name="use"/>: with nothing for a variant that has none any more.</summary>
+        internal static AvaloniaDictionary<ThemeVariant, T> ByVariant<T>(Action<ThemeVariant, T?> use) where T : class
+        {
+            AvaloniaDictionary<ThemeVariant, T> all = new(2);
+            all.ForEachItem(use, (variant, _) => use(variant, null), static () => throw new NotSupportedException("Dictionary reset not supported"));
+            return all;
+        }
+
         internal static void Theme(AvaloniaObject dictionary, ThemeVariant variant, IThemeVariantProvider? provider)
         {
             if (provider is not null) provider.Key = variant;
@@ -353,16 +361,7 @@ namespace Avalonia.Controls
 
         public IList<IResourceProvider> MergedDictionaries => _merged ??= NativeResources.ListOf<IResourceProvider>(this, NativeResources.HandleOf);
 
-        public IDictionary<ThemeVariant, IThemeVariantProvider> ThemeDictionaries
-        {
-            get
-            {
-                if (_themed is not null) return _themed;
-                _themed = new(2);
-                _themed.ForEachItem((variant, themed) => NativeResources.Theme(this, variant, themed), (variant, _) => NativeResources.Theme(this, variant, null), () => throw new NotSupportedException("Dictionary reset not supported"));
-                return _themed;
-            }
-        }
+        public IDictionary<ThemeVariant, IThemeVariantProvider> ThemeDictionaries => _themed ??= NativeResources.ByVariant<IThemeVariantProvider>((variant, themed) => NativeResources.Theme(this, variant, themed));
 
         public int Count => NativeResources.Ask(this, 3);
         public ICollection<object> Keys => NativeResources.KeysOf(this);
