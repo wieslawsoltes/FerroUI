@@ -111,42 +111,6 @@ namespace Avalonia.Controls
             return _displayMemberItemTemplate;
         }
 
-        protected static IInputElement? GetNextControl(INavigableContainer container, NavigationDirection direction, IInputElement? from, bool wrap)
-        {
-            var current = from;
-            for (;;)
-            {
-                var result = container.GetControl(direction, current, wrap);
-                if (result is null)
-                {
-                    return null;
-                }
-
-                if (result.Focusable && result.IsEffectivelyEnabled && result.IsEffectivelyVisible)
-                {
-                    return result;
-                }
-
-                current = result;
-                if (current == from)
-                {
-                    return null;
-                }
-
-                switch (direction)
-                {
-                    case NavigationDirection.First:
-                        direction = NavigationDirection.Down;
-                        from = result;
-                        break;
-                    case NavigationDirection.Last:
-                        direction = NavigationDirection.Up;
-                        from = result;
-                        break;
-                }
-            }
-        }
-
         int IChildIndexProvider.GetChildIndex(ILogical child)
         {
             return child is Control container ? IndexFromContainer(container) : -1;

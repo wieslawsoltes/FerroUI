@@ -7,7 +7,7 @@ namespace Avalonia.Controls
     {
         static AutoCompleteBox()
         {
-            TextFilterProperty = (global::Avalonia.StyledProperty<global::Avalonia.Controls.AutoCompleteFilterPredicate<string>>)global::Avalonia.AvaloniaProperty.Own(typeof(global::Avalonia.StyledProperty<global::Avalonia.Controls.AutoCompleteFilterPredicate<string>>), typeof(global::Avalonia.Controls.AutoCompleteBox), "TextFilter", 0x8001200Du, value: (global::Avalonia.Controls.AutoCompleteFilterPredicate<string>)(FilterOf(global::Avalonia.Controls.AutoCompleteFilterMode.StartsWith)));
+            TextFilterProperty = ((global::Avalonia.StyledProperty<global::Avalonia.Controls.AutoCompleteFilterPredicate<string>>)global::Avalonia.AvaloniaProperty.Own(typeof(global::Avalonia.StyledProperty<global::Avalonia.Controls.AutoCompleteFilterPredicate<string>>), typeof(global::Avalonia.Controls.AutoCompleteBox), "TextFilter", 0x8001200Du, value: (global::Avalonia.Controls.AutoCompleteFilterPredicate<string>)(FilterOf(global::Avalonia.Controls.AutoCompleteFilterMode.StartsWith))))!;
             global::Avalonia.Input.InputElement.FocusableProperty.HasIn(typeof(AutoCompleteBox), 0x80000000u, (bool)(true));
             global::Avalonia.Input.KeyboardNavigation.IsTabStopProperty.HasIn(typeof(AutoCompleteBox), 0x80000000u, (bool)(default(global::System.Boolean)));
         }

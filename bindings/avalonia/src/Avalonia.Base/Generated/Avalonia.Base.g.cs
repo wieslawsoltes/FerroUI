@@ -803,6 +803,7 @@ namespace Avalonia
     {
         internal readonly double _x;
         internal readonly double _y;
+        internal Vector(global::System.Numerics.Vector2 v) : this((double)v.X, (double)v.Y) { }
         public Vector(double x, double y) { this._x = x; this._y = y; }
         public double Length { get => global::System.Math.Sqrt(_x * _x + _y * _y); }
         public static global::Avalonia.Vector One { get => new global::Avalonia.Vector(1.0, 1.0); }
@@ -856,6 +857,7 @@ namespace Avalonia
         internal readonly double _x;
         internal readonly double _y;
         internal readonly double _z;
+        internal Vector3D(global::System.Numerics.Vector3 v) : this((double)v.X, (double)v.Y, (double)v.Z) { }
         public Vector3D(double X, double Y, double Z) { this._x = X; this._y = Y; this._z = Z; }
         public double X { get => _x; init => _x = value; }
         public double Y { get => _y; init => _y = value; }
@@ -5649,8 +5651,8 @@ namespace Avalonia.Media
         protected virtual void DrawGeometryCore(global::Avalonia.Media.IBrush? brush, global::Avalonia.Media.IPen? pen, global::Avalonia.Media.Geometry geometry) { }
         protected abstract void DrawGeometryCore(global::Avalonia.Media.IBrush? brush, global::Avalonia.Media.IPen? pen, global::Avalonia.Platform.IGeometryImpl geometry);
         public abstract void DrawGlyphRun(global::Avalonia.Media.IBrush? foreground, global::Avalonia.Media.GlyphRun glyphRun);
-        public virtual void DrawImage(global::Avalonia.Media.IImage source, global::Avalonia.Rect rect) { }
-        public virtual void DrawImage(global::Avalonia.Media.IImage source, global::Avalonia.Rect sourceRect, global::Avalonia.Rect destRect) { }
+        public virtual void DrawImage(global::Avalonia.Media.IImage source, global::Avalonia.Rect rect) { global::System.ArgumentNullException.ThrowIfNull(source); DrawImage(source, new global::Avalonia.Rect(source.Size), rect); }
+        public virtual void DrawImage(global::Avalonia.Media.IImage source, global::Avalonia.Rect sourceRect, global::Avalonia.Rect destRect) { global::System.ArgumentNullException.ThrowIfNull(source); if (global::Avalonia.Media.NativeMedia.HandleOf(source) == 0) source.Draw(this, sourceRect, destRect); }
         public void DrawLine(global::Avalonia.Media.IPen pen, global::Avalonia.Point p1, global::Avalonia.Point p2) => DrawLineCore(pen, p1, p2);
         protected abstract void DrawLineCore(global::Avalonia.Media.IPen pen, global::Avalonia.Point p1, global::Avalonia.Point p2);
         public void DrawRectangle(global::Avalonia.Media.IPen pen, global::Avalonia.Rect rect, float cornerRadius = 0f) { this.DrawRectangle(null, pen, rect, (double)cornerRadius, (double)cornerRadius, default(global::Avalonia.Media.BoxShadows)); }
@@ -10063,6 +10065,14 @@ namespace Avalonia.Rendering
     [global::Avalonia.Metadata.PrivateApiAttribute()]
     public partial interface IRenderLoop
     {
+        internal bool RunsInBackground { get; }
+    }
+    internal sealed unsafe partial class FerroRenderLoop : global::Avalonia.Rendering.IRenderLoop, global::FerroUI.Avalonia.Interop.IFerroOwned
+    {
+        internal readonly global::FerroUI.Avalonia.Interop.FerroOwned _ferro;
+        internal FerroRenderLoop(ulong ferro) { _ferro = new(ferro); }
+        internal ulong FerroHandle => _ferro.Handle;
+        ulong global::FerroUI.Avalonia.Interop.IFerroOwned.FerroHandle => FerroHandle;
     }
     [global::Avalonia.Metadata.PrivateApiAttribute()]
     public partial interface IRenderTimer
@@ -10073,7 +10083,7 @@ namespace Avalonia.Rendering
     [global::Avalonia.Metadata.PrivateApiAttribute()]
     public static unsafe partial class RenderLoop
     {
-        public static global::Avalonia.Rendering.IRenderLoop FromTimer(global::Avalonia.Rendering.IRenderTimer timer) => throw new global::System.NotSupportedException("FerroUI runs its render loop itself, by the frames of its platform: no timer of .NET drives it.");
+        public static global::Avalonia.Rendering.IRenderLoop FromTimer(global::Avalonia.Rendering.IRenderTimer timer) { global::System.ArgumentNullException.ThrowIfNull(timer); global::System.Action<ulong, long> set = (number, isOn) => timer.Tick = isOn != 0 ? time => global::FerroUI.Avalonia.Interop.FerroImports.RenderTimerTick(number, time.Ticks) : null; ulong made; global::FerroUI.Avalonia.Interop.FerroNative.Check(global::FerroUI.Avalonia.Interop.FerroImports.RenderLoopNew(timer.RunsInBackground, (delegate* unmanaged[Cdecl]<void*, ulong, long, long>)global::FerroUI.Avalonia.Interop.FerroEvent.Heard, (void*)global::System.Runtime.InteropServices.GCHandle.ToIntPtr(global::System.Runtime.InteropServices.GCHandle.Alloc(set)), (delegate* unmanaged[Cdecl]<void*, void>)global::FerroUI.Avalonia.Interop.FerroEvent.Released, &made)); return new global::Avalonia.Rendering.FerroRenderLoop(made); }
     }
     [global::System.Flags]
     public enum RendererDebugOverlays : int
@@ -10412,7 +10422,7 @@ namespace Avalonia.Rendering.Composition
         ulong global::FerroUI.Avalonia.Interop.IFerroOwned.FerroHandle => FerroHandle;
         internal ulong FerroHandle => _ferro.Handle;
         [global::Avalonia.Metadata.PrivateApiAttribute()]
-        public Compositor(global::Avalonia.Platform.IPlatformGraphics? gpu, bool useUiThreadForSynchronousCommits = false) { ulong __result; FerroAbi.Check(FerroAbi.ferro_avalonia_compositor_new((gpu is null ? 0ul : throw new global::System.NotSupportedException("FerroUI finds the graphics it draws with itself.")), (byte)(useUiThreadForSynchronousCommits ? 1 : 0), &__result)); _ferro = global::FerroUI.Avalonia.Interop.FerroKnown.Own(__result, this); }
+        public Compositor(global::Avalonia.Platform.IPlatformGraphics? gpu, bool useUiThreadForSynchronousCommits = false) { if (gpu != null) throw new global::System.NotSupportedException("FerroUI finds the graphics it draws with itself."); var loop = global::Avalonia.AvaloniaLocator.Current.GetService<global::Avalonia.Rendering.IRenderLoop>() as global::Avalonia.Rendering.FerroRenderLoop; ulong __result; FerroAbi.Check(FerroAbi.ferro_avalonia_compositor_new(loop?.FerroHandle ?? 0, (byte)(useUiThreadForSynchronousCommits ? 1 : 0), &__result)); global::System.GC.KeepAlive(loop); _ferro = global::FerroUI.Avalonia.Interop.FerroKnown.Own(__result, this); }
         public global::Avalonia.Rendering.Composition.Animations.CompositionAnimationGroup CreateAnimationGroup() => new global::Avalonia.Rendering.Composition.Animations.CompositionAnimationGroup(this);
         public global::Avalonia.Rendering.Composition.BooleanKeyFrameAnimation CreateBooleanKeyFrameAnimation() => new global::Avalonia.Rendering.Composition.BooleanKeyFrameAnimation(this);
         public global::Avalonia.Rendering.Composition.ColorKeyFrameAnimation CreateColorKeyFrameAnimation() => new global::Avalonia.Rendering.Composition.ColorKeyFrameAnimation(this);
@@ -10447,7 +10457,7 @@ namespace Avalonia.Rendering.Composition
         public void RequestCompositionUpdate(global::System.Action action) { FerroAbi.Check(FerroAbi.ferro_avalonia_compositor_request_composition_update(FerroHandle, global::FerroUI.Avalonia.Interop.FerroEvent.Run, (void*)global::System.Runtime.InteropServices.GCHandle.ToIntPtr(global::System.Runtime.InteropServices.GCHandle.Alloc(action)), global::FerroUI.Avalonia.Interop.FerroEvent.Released)); global::System.GC.KeepAlive(_ferro); }
         public global::System.Threading.Tasks.ValueTask<global::Avalonia.Rendering.Composition.ICompositionGpuInterop?> TryGetCompositionGpuInterop() { var __task = new global::System.Threading.Tasks.TaskCompletionSource<global::Avalonia.Rendering.Composition.ICompositionGpuInterop>(global::System.Threading.Tasks.TaskCreationOptions.RunContinuationsAsynchronously); FerroAbi.Check(FerroAbi.ferro_avalonia_compositor_try_get_composition_gpu_interop(FerroHandle, global::FerroUI.Avalonia.Interop.FerroEvent.Ended, global::FerroUI.Avalonia.Interop.FerroKnown.Ends(__task, static handle => (handle == 0 ? default(global::Avalonia.Rendering.Composition.ICompositionGpuInterop) : new global::Avalonia.Rendering.Composition.FerroGpuInterop(handle))), global::FerroUI.Avalonia.Interop.FerroEvent.Released)); global::System.GC.KeepAlive(_ferro); return new(__task.Task); }
         public static global::Avalonia.Rendering.Composition.Compositor? TryGetDefaultCompositor() { ulong __result; FerroAbi.Check(FerroAbi.ferro_avalonia_compositor_try_get_default_compositor(&__result)); return ((global::Avalonia.Rendering.Composition.Compositor?)global::Avalonia.Rendering.Composition.CompositionObject.Of(__result))!; }
-        public global::System.Threading.Tasks.ValueTask<object?> TryGetRenderInterfaceFeature(global::System.Type featureType) => default;
+        public global::System.Threading.Tasks.ValueTask<object?> TryGetRenderInterfaceFeature(global::System.Type featureType) => featureType != typeof(global::Avalonia.Platform.IExternalObjectsRenderInterfaceContextFeature) ? default : new(TryGetCompositionGpuInterop().AsTask().ContinueWith(static task => (object?)task.GetAwaiter().GetResult(), default, global::System.Threading.Tasks.TaskContinuationOptions.ExecuteSynchronously, global::System.Threading.Tasks.TaskScheduler.Default));
     }
     public unsafe partial class DoubleKeyFrameAnimation : global::Avalonia.Rendering.Composition.Animations.KeyFrameAnimation, global::FerroUI.Avalonia.Interop.IFerroOwned
     {
@@ -10483,7 +10493,7 @@ namespace Avalonia.Rendering.Composition
          global::Avalonia.Rendering.Composition.ICompositionImportedGpuSemaphore ImportSemaphore(global::Avalonia.Platform.IPlatformHandle handle);
          global::Avalonia.Rendering.Composition.ICompositionImportedGpuImage ImportSemaphore(global::Avalonia.Rendering.Composition.ICompositionImportableSharedGpuContextSemaphore image);
     }
-    internal sealed unsafe partial class FerroGpuInterop : global::Avalonia.Rendering.Composition.ICompositionGpuInterop, global::FerroUI.Avalonia.Interop.IFerroOwned
+    internal sealed unsafe partial class FerroGpuInterop : global::Avalonia.Rendering.Composition.ICompositionGpuInterop, global::Avalonia.Platform.IExternalObjectsRenderInterfaceContextFeature, global::FerroUI.Avalonia.Interop.IFerroOwned
     {
         internal readonly global::FerroUI.Avalonia.Interop.FerroOwned _ferro;
         internal FerroGpuInterop(ulong ferro) { _ferro = new(ferro); }
@@ -10500,6 +10510,9 @@ namespace Avalonia.Rendering.Composition
         public global::Avalonia.Rendering.Composition.ICompositionImportedGpuImage ImportImage(global::Avalonia.Rendering.Composition.ICompositionImportableSharedGpuContextImage image) { ulong __result; FerroAbi.Check(FerroAbi.ferro_avalonia_i_composition_gpu_interop_import_shared_image(FerroHandle, FerroBound.HandleOf(image), &__result)); global::System.GC.KeepAlive(image); global::System.GC.KeepAlive(this); return (__result == 0 ? default(global::Avalonia.Rendering.Composition.ICompositionImportedGpuImage) : new global::Avalonia.Rendering.Composition.FerroImportedGpuImage(__result)); }
         [global::System.Runtime.CompilerServices.SkipLocalsInit] public global::Avalonia.Rendering.Composition.ICompositionImportedGpuSemaphore ImportSemaphore(global::Avalonia.Platform.IPlatformHandle handle) { global::System.ArgumentNullException.ThrowIfNull(handle); ulong __result; fixed (byte* handle_0 = FerroBound.Utf8(handle.HandleDescriptor, stackalloc byte[256], out long handle_0_length)) FerroAbi.Check(FerroAbi.ferro_avalonia_i_composition_gpu_interop_import_semaphore(FerroHandle, handle.Handle, (byte)(handle.HandleDescriptor != null ? 1 : 0), handle_0, handle_0_length, &__result)); global::System.GC.KeepAlive(this); return (__result == 0 ? default(global::Avalonia.Rendering.Composition.ICompositionImportedGpuSemaphore) : new global::Avalonia.Rendering.Composition.FerroImportedGpuSemaphore(__result)); }
         public global::Avalonia.Rendering.Composition.ICompositionImportedGpuImage ImportSemaphore(global::Avalonia.Rendering.Composition.ICompositionImportableSharedGpuContextSemaphore image) => throw new global::System.NotSupportedException();
+        global::Avalonia.Platform.IPlatformRenderInterfaceImportedImage global::Avalonia.Platform.IExternalObjectsRenderInterfaceContextFeature.ImportImage(global::Avalonia.Platform.IPlatformHandle handle, global::Avalonia.Platform.PlatformGraphicsExternalImageProperties properties) => throw new global::System.NotSupportedException("FerroUI imports on the thread that renders: ask the compositor for its ICompositionGpuInterop.");
+        global::Avalonia.Platform.IPlatformRenderInterfaceImportedImage global::Avalonia.Platform.IExternalObjectsRenderInterfaceContextFeature.ImportImage(global::Avalonia.Rendering.Composition.ICompositionImportableSharedGpuContextImage image) => throw new global::System.NotSupportedException("FerroUI imports on the thread that renders: ask the compositor for its ICompositionGpuInterop.");
+        global::Avalonia.Platform.IPlatformRenderInterfaceImportedSemaphore global::Avalonia.Platform.IExternalObjectsRenderInterfaceContextFeature.ImportSemaphore(global::Avalonia.Platform.IPlatformHandle handle) => throw new global::System.NotSupportedException("FerroUI imports on the thread that renders: ask the compositor for its ICompositionGpuInterop.");
     }
     [global::Avalonia.Metadata.NotClientImplementableAttribute()]
     public partial interface ICompositionImportableSharedGpuContextImage : global::System.IDisposable
