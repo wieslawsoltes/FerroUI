@@ -353,7 +353,7 @@ public enum FerroScrollMember
     BringIntoView = 10,
     ControlInDirection = 11,
     RaiseInvalidated = 12,
-    /// <summary>FerroUI listens to <c>ScrollInvalidated</c> from now on: .NET calls
+    /// <summary>FerroUI listens to <c>ScrollInvalidated</c> from now on, or no more: .NET calls
     /// <c>ferro_avalonia_scroll_invalidated</c>.</summary>
     Listen = 13,
 }

@@ -524,10 +524,12 @@ namespace Avalonia.Controls
                 case 10: return target is Control element && asked.BringIntoView(element, new Rect(values[0], values[1], values[2], values[3])) ? 1 : 0;
                 case 11: return (long)((asked.GetControlInDirection((Avalonia.Input.NavigationDirection)(int)values[0], target as Control) as Visual)?.FerroHandle ?? 0);
                 case 12: asked.RaiseScrollInvalidated(System.EventArgs.Empty); return 1;
-                case 13: asked.ScrollInvalidated += (_, _) => FerroElementBridge.ScrollInvalidated(FerroHandle); return 1;
+                case 13: if (values[0] != 0) asked.ScrollInvalidated += ToldScrollInvalidated; else asked.ScrollInvalidated -= ToldScrollInvalidated; return 1;
                 default: return 0;
             }
         }
+
+        private void ToldScrollInvalidated(object? sender, System.EventArgs e) => FerroElementBridge.ScrollInvalidated(FerroHandle);
     }
 }
 
