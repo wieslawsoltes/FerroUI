@@ -101,6 +101,8 @@ pub mod members_items;
 pub mod members_designer;
 #[cfg(all(target_os = "linux", feature = "linuxfb"))]
 pub mod members_framebuffer;
+#[cfg(any(feature = "headless", feature = "skia", feature = "vello", feature = "progpu", feature = "progpu-rust"))]
+pub mod members_harfbuzz;
 #[cfg(feature = "headless")]
 pub mod members_headless;
 pub mod members_shown;

@@ -51,7 +51,7 @@ impl FerroWaylandPlatformExtensions for AppBuilder {
             use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
 
             let Some(fallback) = self.windowing_subsystem_initializer() else {
-                panic!("{NO_FALLBACK}");
+                ferroui_base::refuse!(State, return self.clone(), "{NO_FALLBACK}");
             };
 
             self.use_standard_runtime_platform_subsystem().use_windowing_subsystem(

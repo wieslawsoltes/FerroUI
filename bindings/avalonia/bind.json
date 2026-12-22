@@ -271,7 +271,8 @@
     "Avalonia.Rendering.Composition.Animations.ExpressionAnimation",
     "Avalonia.Rendering.Composition.Animations.ImplicitAnimationCollection",
     "Avalonia.Rendering.Composition.Animations.KeyFrameAnimation",
-    "Avalonia.Rendering.Composition.Transport.CompositionBatch"
+    "Avalonia.Rendering.Composition.Transport.CompositionBatch",
+    "Avalonia.Harfbuzz.HarfBuzzTextShaper"
   ],
   "inline": [
     "Avalonia.Input.KeyGesture",
@@ -541,6 +542,7 @@
   "extends": {
     "Avalonia.Headless.HeadlessWindowExtensions": "Avalonia.Controls.TopLevel",
     "Avalonia.Controls.ControlExtensions": "Avalonia.Controls.Control",
+    "Avalonia.Controls.PlatformFeedbackExtensions": "Avalonia.Input.InputElement",
     "Avalonia.Controls.Templates.TemplateExtensions": "Avalonia.Controls.Primitives.TemplatedControl",
     "Avalonia.VisualExtensions": "Avalonia.Visual",
     "Avalonia.VisualTree.VisualExtensions": "Avalonia.Visual",
@@ -711,10 +713,7 @@
   ],
   "idle": [
     "Avalonia.Animation.KeySpline.ControlPointY1",
-    "Avalonia.Animation.KeySpline.ControlPointY2",
-    "Avalonia.Controls.TextBox.CopyGesture",
-    "Avalonia.Controls.TextBox.CutGesture",
-    "Avalonia.Controls.TextBox.PasteGesture"
+    "Avalonia.Animation.KeySpline.ControlPointY2"
   ],
   "kept": {
     "Avalonia.Input.InputElement.GestureRecognizers": "Extra.GestureRecognizers",
@@ -768,7 +767,7 @@
     },
     "Avalonia.Wayland": {
       "Avalonia.AvaloniaWaylandPlatformExtensions.UseWayland": "windowing Wayland",
-      "Avalonia.AvaloniaWaylandPlatformExtensions.UseWaylandWithFallback": "windowing Wayland"
+      "Avalonia.AvaloniaWaylandPlatformExtensions.UseWaylandWithFallback": "windowing Wayland FerroUI.Wayland Linux A fallback windowing backend must be configured before calling UseWaylandWithFallback, e.g. via UseX11 or UsePlatformDetect."
     },
     "Avalonia.Win32": {
       "Avalonia.Win32ApplicationExtensions.UseWin32": "windowing Win32"

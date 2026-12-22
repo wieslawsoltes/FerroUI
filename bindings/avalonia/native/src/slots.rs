@@ -1291,7 +1291,7 @@ pub(crate) fn kind_beside(property: &FerroProperty) -> i32 {
     {
         9
     } else {
-        crate::beside::kind_of_property(of)
+        crate::class_parts::object_value(of).map_or_else(|| crate::beside::kind_of_property(of), |_| 8)
     }
 }
 

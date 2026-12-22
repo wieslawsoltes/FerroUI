@@ -3207,7 +3207,8 @@
       "FerroSignalTable"
     ],
     "bindings/avalonia/native/src/managed_popups.rs": [
-      "ferro_avalonia_layer"
+      "ferro_avalonia_layer",
+      "PlacementForm"
     ],
     "src/FerroUI.CApi/area_types.rs": [
       "FerroBuffer"
@@ -3302,6 +3303,15 @@
   "control_answers": {
     "bindings/avalonia/native/src/managed_content.rs": {
       "ContentCalls": "Avalonia.Controls.Templates.NativeContent"
+    }
+  },
+  "lent": {
+    "PlacementForm": {
+      "class": "Avalonia.Controls.Primitives.PopupPositioning.CustomPopupPlacement",
+      "calls": "CustomPopupPlacementCallback",
+      "gets": "Size PopupSize, Thickness Deflate, Visual Target",
+      "sets": "Rect AnchorRectangle, PopupAnchor Anchor, PopupGravity Gravity, PopupPositionerConstraintAdjustment ConstraintAdjustment, Point Offset",
+      "elements": "Visual"
     }
   },
   "not_plain": [
