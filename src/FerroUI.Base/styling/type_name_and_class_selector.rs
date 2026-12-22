@@ -241,6 +241,8 @@ impl TypeNameAndClassSelector {
 
         let target_name =
             self.own_target_name().or_else(|| SelectorNode::target_type(self).map(TypeInfo::name));
+        #[cfg(feature = "language-binding")]
+        let target_name = target_name.map(name_alone);
         if let Some(target_name) = target_name {
             if self.is_concrete_type() {
                 builder.push_str(target_name);
@@ -265,6 +267,14 @@ impl TypeNameAndClassSelector {
 
         builder
     }
+}
+
+/// The name of a class without what it is in and without its type arguments. A class of a language binding has its whole
+/// name (`Shop.Views+Card`), so that a selector by name does not take it for another class.
+#[cfg(feature = "language-binding")]
+pub(super) fn name_alone(name: &'static str) -> &'static str {
+    let name = name.split('[').next().unwrap_or(name);
+    name.rsplit(['.', '+']).next().unwrap_or(name)
 }
 
 impl SelectorNode for TypeNameAndClassSelector {
