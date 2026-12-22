@@ -459,8 +459,8 @@ namespace Avalonia
 
         private void GivesBeside(AvaloniaProperty property, int kind, ulong bits, string? text, object? value, FerroObjectForm* kept, ulong* told)
         {
-            // No template is not the template of a theme.
-            if (kind == 0 && property.Place.OwnKind == 9 && (kept != null || IsSet(property))) kind = 9;
+            // None that an application gives is not what a theme gives.
+            if (kind == 0 && value is null && (kept != null || IsSet(property))) kind = property.Place.OwnKind == 9 ? 9 : 2;
             FerroObjectForm form;
             // The default of its class is no value of the object.
             if (kind == 8 && kept == null && !IsSet(property)) { form = KeepValue(value); bits = (ulong)&form; }
