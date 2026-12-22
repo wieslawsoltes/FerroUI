@@ -8,7 +8,7 @@ use std::ops::Deref;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct ChartPoints(FerroList<Ref<ChartPoint>>);
-ferroui_base::styled_value!(ChartPoints);
+ferroui_base::styled_value!(shared ChartPoints);
 impl ChartPoints {
     pub fn new() -> Self {
         Self(FerroList::new())
@@ -43,7 +43,7 @@ ferro_markup_type!(class ChartPoints {
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct LiveChartSeriesCollection(FerroList<Ref<ChartSeries>>);
-ferroui_base::styled_value!(LiveChartSeriesCollection);
+ferroui_base::styled_value!(shared LiveChartSeriesCollection);
 impl LiveChartSeriesCollection {
     pub fn new() -> Self {
         Self(FerroList::new())
@@ -78,7 +78,7 @@ ferro_markup_type!(class LiveChartSeriesCollection {
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Axes(FerroList<Ref<LiveAxis>>);
-ferroui_base::styled_value!(Axes);
+ferroui_base::styled_value!(shared Axes);
 impl Axes {
     pub fn new() -> Self {
         Self(FerroList::new())
@@ -113,7 +113,7 @@ ferro_markup_type!(class Axes {
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct SankeyNodes(FerroList<Ref<SankeyNode>>);
-ferroui_base::styled_value!(SankeyNodes);
+ferroui_base::styled_value!(shared SankeyNodes);
 impl SankeyNodes {
     pub fn new() -> Self {
         Self(FerroList::new())
@@ -148,7 +148,7 @@ ferro_markup_type!(class SankeyNodes {
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct SankeyLinks(FerroList<Ref<SankeyLink>>);
-ferroui_base::styled_value!(SankeyLinks);
+ferroui_base::styled_value!(shared SankeyLinks);
 impl SankeyLinks {
     pub fn new() -> Self {
         Self(FerroList::new())
@@ -183,7 +183,7 @@ ferro_markup_type!(class SankeyLinks {
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct TreemapNodes(FerroList<Ref<TreemapNode>>);
-ferroui_base::styled_value!(TreemapNodes);
+ferroui_base::styled_value!(shared TreemapNodes);
 impl TreemapNodes {
     pub fn new() -> Self {
         Self(FerroList::new())
@@ -218,7 +218,7 @@ ferro_markup_type!(class TreemapNodes {
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct HeatLands(FerroList<Ref<HeatLand>>);
-ferroui_base::styled_value!(HeatLands);
+ferroui_base::styled_value!(shared HeatLands);
 impl HeatLands {
     pub fn new() -> Self {
         Self(FerroList::new())
@@ -253,7 +253,7 @@ ferro_markup_type!(class HeatLands {
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct GeoMarkers(FerroList<Ref<GeoMarker>>);
-ferroui_base::styled_value!(GeoMarkers);
+ferroui_base::styled_value!(shared GeoMarkers);
 impl GeoMarkers {
     pub fn new() -> Self {
         Self(FerroList::new())
@@ -288,7 +288,7 @@ ferro_markup_type!(class GeoMarkers {
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct ChartVisualElements(FerroList<Ref<ChartVisualElement>>);
-ferroui_base::styled_value!(ChartVisualElements);
+ferroui_base::styled_value!(shared ChartVisualElements);
 impl ChartVisualElements {
     pub fn new() -> Self {
         Self(FerroList::new())

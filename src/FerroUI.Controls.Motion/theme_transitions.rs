@@ -372,7 +372,7 @@ impl PopupThemeTransition {
 #[derive(Clone, Debug, PartialEq)]
 pub struct TransitionCollection(FerroList<Ref<ThemeTransition>>);
 
-ferroui_base::styled_value!(TransitionCollection);
+ferroui_base::styled_value!(shared TransitionCollection);
 
 impl TransitionCollection {
     /// Creates an empty collection.

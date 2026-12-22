@@ -8,6 +8,7 @@ use ferroui_capi::{handle_of, object_of, FerroHandle, FerroStatus};
 use ferroui_capi_base::opaque;
 use ferroui_controls::{Application, Design, NativeMenu, NativeMenuItem, NativeMenuItemBase, RefreshCompletionDeferral, TrayIcon, TrayIcons};
 use std::ffi::{c_char, c_void};
+use ferroui_controls::documents::Inline;
 
 /// A function that hears an event: it gets its data only.
 pub type Handler = Option<unsafe extern "C" fn(*mut c_void)>;
@@ -214,6 +215,30 @@ pub(crate) fn set_parts(owner: &Ref<FerroObject>, index: i64, removed: i64, part
         icons.remove_range(at, gone);
         icons.insert_range(at, coming::<TrayIcon>(parts));
     }))
+}
+
+/// The text of inlines, one after the other, whether they are in a text block or not: it is not present without any. UI thread only.
+///
+/// # Safety
+/// There are `items_count` handles, `buffer` has room for `capacity` bytes, and `length` and `present` can be written.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_inline_collection_text(
+    items: *const FerroHandle,
+    items_count: i64,
+    buffer: *mut c_char,
+    capacity: i64,
+    length: *mut i64,
+    present: *mut bool,
+) -> FerroStatus {
+    shim::run(|| {
+        // SAFETY: the caller's.
+        let (items, buffer, present) = unsafe { (shim::slice(items, items_count)?, shim::text_out(buffer, capacity, length)?, shim::out(present)?) };
+        let mut text = String::new();
+        for item in items {
+            shim::object::<Inline>(*item)?.append_text(&mut text);
+        }
+        buffer.set_optional((!items.is_empty()).then_some(text.as_str()), Some(present))
+    })
 }
 
 /// Says whether a designer runs the application. UI thread only.

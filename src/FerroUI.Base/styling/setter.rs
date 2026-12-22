@@ -6,7 +6,7 @@ use super::{
 use crate::data::{BindingBase, BindingPriority};
 use crate::property_store::{BoxedBindingEntry, IValueEntry, SetterBindingEntry, ValueFrame};
 use crate::reactive::IObservable;
-use crate::{AnyValue, BoxedValue, FerroProperty, PropertyValue, StyledElement, StyledProperty};
+use crate::{AnyValue, BoxedValue, FerroProperty, StyledElement, StyledProperty, StyledValue};
 use std::any::Any;
 use std::cell::{Cell, OnceCell, RefCell};
 use std::fmt;
@@ -88,7 +88,7 @@ impl Setter {
     }
 
     /// Creates a setter that sets a styled property to a value.
-    pub fn new<T: PropertyValue>(property: &'static StyledProperty<T>, value: T) -> Rc<Self> {
+    pub fn new<T: StyledValue>(property: &'static StyledProperty<T>, value: T) -> Rc<Self> {
         Self::with_value(property, SetterValue::Value(Rc::new(value)))
     }
 

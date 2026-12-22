@@ -144,7 +144,21 @@ ferroui_base::ferro_impl_classes!(TextPresenter: InputElementImpl);
 ferroui_base::ferro_impl_classes!(TextPresenter: ControlImpl);
 ferroui_base::ferro_impl_classes!(TextPresenter: StyledElementImpl);
 
-impl FerroObjectImpl for TextPresenter {
+ferroui_base::ferro_overrides! { impl FerroObjectImpl for TextPresenter {
+    // What the handler below compares with. A name added to the handler is added here.
+    binding_reactions: |property| {
+        (matches!(
+            property.name(),
+            "Text" | "CaretIndex" | "CaretBlinkInterval" | "PreeditText" | "PreeditTextCursorPosition"
+                | "FontFeatures" | "FontSize" | "FontStyle" | "FontWeight" | "FontFamily" | "FontStretch"
+                | "FontVariations" | "LetterSpacing" | "PasswordChar" | "RevealPassword" | "FlowDirection"
+                | "TextStyleOverrides" | "TextParagraphStyles" | "ShowSelectionHighlight"
+                | "DesignTextEnvironment" | "Foreground" | "SelectionForegroundBrush" | "TextAlignment"
+                | "TextWrapping" | "LineHeight" | "SelectionStart" | "SelectionEnd"
+        ) || Typography::is_property(property))
+        .into()
+    };
+
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         let property = change.property();
 
@@ -216,7 +230,7 @@ impl FerroObjectImpl for TextPresenter {
             this.on_preedit_changed(preedit_text.as_deref(), this.preedit_text_cursor_position());
         }
     }
-}
+} }
 
 impl VisualImpl for TextPresenter {
     /// Renders the `TextPresenter` to a drawing context.

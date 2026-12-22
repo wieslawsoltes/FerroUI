@@ -10,8 +10,8 @@ public static unsafe class FerroElements
 
     static FerroElements() => _ = (new AfterCollection(false), new AfterCollection(true));
 
-    /// <summary>FerroUI has an object for one of .NET from now on.</summary>
-    public static void Add(nint weak, ulong handle) => FerroImports.ElementsAdd(handle, weak);
+    /// <summary>FerroUI has an object for one of .NET from now on, at the address this gives.</summary>
+    public static nint Add(nint weak, ulong handle) => (nint)FerroImports.ElementsAdd(handle, weak);
 
     /// <summary>As the other, for objects of .NET that come later: the class in the record of one is 0 until it is there.</summary>
     internal static void Add(FerroMade* all, int count) => FerroImports.ElementsMade(all, count);

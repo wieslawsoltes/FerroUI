@@ -663,6 +663,20 @@ fn own_application() -> Option<Ref<Application>> {
     application_of(&object)
 }
 
+/// The application of FerroUI that runs has the data templates of the one of .NET, whose own are what .NET says. Without one that runs its
+/// services would not say where the templates are.
+pub(crate) fn share_templates(object: &FerroObject) {
+    let Some(own) = object.downcast_ref::<Application>().filter(|own| own.is_data_templates_initialized()) else { return };
+    match Application::current() {
+        Some(application) if is_own(object) && !std::ptr::eq(&*application, own) => {
+            application.data_templates().clear();
+            application.data_templates().add_range(own.data_templates().snapshot().iter().cloned());
+        }
+        Some(_) => {}
+        None => FerroLocator::current_mutable().bind::<dyn IGlobalDataTemplates>().to_constant(own.as_global_data_templates()),
+    }
+}
+
 fn is_own(object: &FerroObject) -> bool {
     OWN.with(|own| own.borrow().object.as_ref().and_then(WeakRef::upgrade).is_some_and(|known| std::ptr::eq(&*known, object)))
 }
@@ -727,9 +741,8 @@ pub(crate) fn adopt() {
         }
         application.set_resources(resources);
     }
-    if let Some(own) = object.as_ref().and_then(|object| object.cast::<Application>()).filter(|own| own.is_data_templates_initialized()) {
-        application.data_templates().clear();
-        application.data_templates().add_range(own.data_templates().snapshot().iter().cloned());
+    if let Some(own) = &object {
+        share_templates(own);
     }
     if let Some(styles) = styles {
         let owner = styles.owner();

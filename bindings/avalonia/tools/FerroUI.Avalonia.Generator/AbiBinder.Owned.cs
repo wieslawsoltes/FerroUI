@@ -236,8 +236,9 @@ internal sealed partial class AbiBinder
             w.Arguments.Add($"{name}_first"); w.Arguments.Add($"{name}.Length");
             return true;
         }
-        bool isWritten = t.Name == "Span`1" && !p.Type.StartsWith("const ", StringComparison.Ordinal);
-        if (bare != "FerroHandle" || !IsOwned(list.Item) || list.IsSpan && !t.IsArray && !isWritten) return Fail($"list of {list.Item.Name}");
+        bool isWritten = t.Name == "Span`1" && !p.Type.StartsWith("const ", StringComparison.Ordinal), areElements = FormOf(list.Item).Form == Form.Element;
+        if (bare != "FerroHandle" || !IsOwned(list.Item) && !areElements || list.IsSpan && !t.IsArray && !isWritten) return Fail($"list of {list.Item.Name}");
+        if (areElements) w.Before.Add("global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending();");
         // The items stay alive until FerroUI has read their handles.
         w.Before.Add($"var {name}_items = {(isWritten ? e : $"FerroBound.Items({e})")}.ToArray(); var {name} = global::System.Array.ConvertAll({name}_items, static item => item.FerroHandle);");
         w.After.Insert(0, $"global::System.GC.KeepAlive({name}_items);");

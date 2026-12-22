@@ -585,13 +585,10 @@ pub extern "C" fn ferro_avalonia_window_show(window: FerroHandle, owner: FerroHa
     })
 }
 
-/// Runs native `Layoutable::measure(Size::new(width, height))` on any `Layoutable` handle.
+/// Runs native `Layoutable::measure(Size::new(width, height))` on any `Layoutable` handle, which refuses a size that is not a number.
 /// UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_element_measure(handle: FerroHandle, width: f64, height: f64) -> FerroStatus {
-    if width.is_nan() || height.is_nan() {
-        return FERRO_INVALID_ARGUMENT;
-    }
     let Some(obj) = object_of(handle) else {
         return FERRO_BAD_HANDLE;
     };
@@ -601,7 +598,7 @@ pub extern "C" fn ferro_avalonia_element_measure(handle: FerroHandle, width: f64
     crate::managed::status_of(|| lay.measure(Size::new(width, height)))
 }
 
-/// Runs native `Layoutable::arrange(Rect::new(x, y, width, height))` on any `Layoutable` handle.
+/// Runs native `Layoutable::arrange(Rect::new(x, y, width, height))` on any `Layoutable` handle, which refuses what is no place.
 /// UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_element_arrange(
@@ -611,9 +608,6 @@ pub extern "C" fn ferro_avalonia_element_arrange(
     width: f64,
     height: f64,
 ) -> FerroStatus {
-    if !x.is_finite() || !y.is_finite() || !width.is_finite() || !height.is_finite() {
-        return FERRO_INVALID_ARGUMENT;
-    }
     let Some(obj) = object_of(handle) else {
         return FERRO_BAD_HANDLE;
     };

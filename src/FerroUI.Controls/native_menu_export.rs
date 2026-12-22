@@ -37,7 +37,7 @@ impl NativeMenuInfo {
 #[derive(Clone)]
 struct NativeMenuInfoRef(Rc<NativeMenuInfo>);
 
-ferroui_base::styled_value!(NativeMenuInfoRef);
+ferroui_base::styled_value!(shared NativeMenuInfoRef);
 
 impl PartialEq for NativeMenuInfoRef {
     fn eq(&self, other: &Self) -> bool {

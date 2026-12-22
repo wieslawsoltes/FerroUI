@@ -421,7 +421,7 @@ fn message(lines: &[&str]) -> Ref<Control> {
 #[derive(Clone)]
 pub struct DesignStyleValue(pub Rc<dyn IStyle>);
 
-ferroui_base::styled_value!(DesignStyleValue);
+ferroui_base::styled_value!(shared DesignStyleValue);
 
 impl PartialEq for DesignStyleValue {
     fn eq(&self, other: &Self) -> bool {

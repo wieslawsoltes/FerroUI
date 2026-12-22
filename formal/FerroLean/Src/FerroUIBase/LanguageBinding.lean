@@ -96,6 +96,52 @@ theorem a_class_that_reacts_gives_no_answer (plain : Bool) (classes : List Nat) 
   have := all c here
   simp [does, foreign_] at this
 
+/-- What a class states of its handler for a property: that it does nothing with a change, that it reacts, or a question that says so for an object. -/
+inductive Reaction where
+  | never
+  | always
+  | asks (question : Nat)
+
+/-- `find_settled`: what an object is asked, nothing where no class states a question; no answer where a class reacts, or two have a question. -/
+def questionOf : List Reaction → Option (Option Nat)
+  | [] => some none
+  | .never :: rest => questionOf rest
+  | .always :: _ => none
+  | .asks q :: rest => match questionOf rest with
+    | some none => some (some q)
+    | _ => none
+
+/-- Whether a class does something with a change of an object that gives these answers. -/
+def reactsWith (answers : Nat → Bool) : Reaction → Bool
+  | .never => false
+  | .always => true
+  | .asks q => answers q
+
+/-- What the object answers is what its classes would do: one question speaks for all of them. -/
+theorem the_question_speaks_for_every_class (classes : List Reaction) (answers : Nat → Bool) (q : Option Nat)
+    (known : questionOf classes = some q) : classes.any (reactsWith answers) = q.any answers := by
+  induction classes generalizing q with
+  | nil =>
+    simp only [questionOf, Option.some.injEq] at known
+    subst known
+    rfl
+  | cons first rest ih =>
+    cases first with
+    | never =>
+      simp only [questionOf] at known
+      simp only [List.any_cons, reactsWith, Bool.false_or]
+      exact ih q known
+    | always => simp [questionOf] at known
+    | asks n =>
+      simp only [questionOf] at known
+      split at known
+      · rename_i nobody
+        simp only [Option.some.injEq] at known
+        subst known
+        have below := ih none nobody
+        simp [reactsWith, below]
+      · cases known
+
 /-- `Marks::low` of `listened_properties`: the bits of the properties somebody was added for, all of them for a listener of every one. -/
 def listened : List (Option Nat) → BitVec 64
   | [] => 0#64

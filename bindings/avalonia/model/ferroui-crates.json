@@ -2,8 +2,8 @@
   "format": 1,
   "generated_by": "scripts/generate_ferroui_crate_catalog.py",
   "crate_count": 189,
-  "total_public_types": 12579,
-  "total_public_functions": 73048,
+  "total_public_types": 12582,
+  "total_public_functions": 73053,
   "categories": {
     "build-and-macros": 5,
     "controls": 1,
@@ -269,7 +269,7 @@
       "nuget_package": "FerroUI.Avalonia.Crates",
       "features": [],
       "rs_files": 240,
-      "source_lines": 28594,
+      "source_lines": 28579,
       "public_type_count": 208,
       "public_fn_count": 358,
       "sample_types": [
@@ -846,9 +846,9 @@
         "ui-profiling"
       ],
       "rs_files": 1786,
-      "source_lines": 493248,
-      "public_type_count": 2501,
-      "public_fn_count": 5367,
+      "source_lines": 494038,
+      "public_type_count": 2502,
+      "public_fn_count": 5369,
       "sample_types": [
         "Absent",
         "AbsentCell",
@@ -1253,7 +1253,7 @@
         "values"
       ],
       "rs_files": 55,
-      "source_lines": 30187,
+      "source_lines": 30188,
       "public_type_count": 56,
       "public_fn_count": 959,
       "sample_types": [
@@ -2125,8 +2125,8 @@
         "testing",
         "text-menu"
       ],
-      "rs_files": 1245,
-      "source_lines": 444966,
+      "rs_files": 1246,
+      "source_lines": 445260,
       "public_type_count": 1148,
       "public_fn_count": 4957,
       "sample_types": [
@@ -2280,8 +2280,8 @@
       "features": [
         "document-assets"
       ],
-      "rs_files": 65,
-      "source_lines": 9453,
+      "rs_files": 66,
+      "source_lines": 9306,
       "public_type_count": 34,
       "public_fn_count": 168,
       "sample_types": [
@@ -4252,7 +4252,7 @@
         "previewer"
       ],
       "rs_files": 31,
-      "source_lines": 8448,
+      "source_lines": 8449,
       "public_type_count": 10,
       "public_fn_count": 22,
       "sample_types": [
@@ -4552,7 +4552,7 @@
       "nuget_package": "FerroUI.Avalonia",
       "features": [],
       "rs_files": 25,
-      "source_lines": 3450,
+      "source_lines": 3451,
       "public_type_count": 18,
       "public_fn_count": 85,
       "sample_types": [
@@ -5177,7 +5177,7 @@
         "styled-value"
       ],
       "rs_files": 24,
-      "source_lines": 7473,
+      "source_lines": 7474,
       "public_type_count": 26,
       "public_fn_count": 163,
       "sample_types": [
@@ -7331,7 +7331,7 @@
       "nuget_package": "FerroUI.Avalonia.Crates",
       "features": [],
       "rs_files": 44,
-      "source_lines": 11163,
+      "source_lines": 11164,
       "public_type_count": 58,
       "public_fn_count": 278,
       "sample_types": [
@@ -7686,7 +7686,7 @@
         "trackpad-scroll"
       ],
       "rs_files": 69,
-      "source_lines": 24430,
+      "source_lines": 24431,
       "public_type_count": 57,
       "public_fn_count": 112,
       "sample_types": [
@@ -9769,10 +9769,10 @@
         "locale",
         "url"
       ],
-      "rs_files": 41,
-      "source_lines": 7934,
-      "public_type_count": 64,
-      "public_fn_count": 151,
+      "rs_files": 42,
+      "source_lines": 8403,
+      "public_type_count": 66,
+      "public_fn_count": 154,
       "sample_types": [
         "AbortHandle",
         "AccessError",
@@ -10060,7 +10060,7 @@
         "embedded-font-assets"
       ],
       "rs_files": 51,
-      "source_lines": 29118,
+      "source_lines": 29121,
       "public_type_count": 91,
       "public_fn_count": 638,
       "sample_types": [
@@ -11722,5 +11722,5 @@
       ]
     }
   ],
-  "catalog_fingerprint": "690fdb6ddea187de"
+  "catalog_fingerprint": "8ebee20be66da35d"
 }
