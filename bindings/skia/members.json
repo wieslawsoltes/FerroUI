@@ -413,8 +413,18 @@
  },
  "own": [
   "font_set_flags",
-  "surface_create"
+  "surface_create",
+  "surface_create_budgeted",
+  "surface_create_target",
+  "surface_create_texture",
+  "surface_create_graphite",
+  "surface_create_graphite_texture"
  ],
+ "limits": {
+  "SKPath.AddRect": {
+   "startIndex": 3
+  }
+ },
  "forwards": {
   "SKCanvas.DrawBitmapLattice": [
    "DrawImageLattice"
