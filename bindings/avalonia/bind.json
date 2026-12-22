@@ -496,7 +496,8 @@
       "ferro_styled_element_apply_styling",
       "ferro_font_manager_current",
       "ferro_visual_set_bounds",
-      "ferro_visual_set_has_mirror_transform"
+      "ferro_visual_set_has_mirror_transform",
+      "ferro_avalonia_cursor_new_bitmap"
     ],
     "Avalonia.Controls": [
       "ferro_popup_child",
