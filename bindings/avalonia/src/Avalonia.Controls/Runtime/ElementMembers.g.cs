@@ -196,12 +196,33 @@ namespace Avalonia.Controls
     public partial class Window
     {
         private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers()
-            | (IsOfApplication((System.Action<WindowClosingEventArgs>)OnClosing) ? FerroHooks.Closing : 0);
+            | (IsOfApplication((System.Action<WindowClosingEventArgs>)OnClosing) || IsOfApplication((System.Action<EventArgs>)OnClosed) ? FerroHooks.Closing : 0);
 
         private System.EventHandler<WindowClosingEventArgs>? _closing;
         public event System.EventHandler<WindowClosingEventArgs>? Closing { add { RequestHooks(FerroHooks.Closing); _closing += value; } remove => _closing -= value; }
 
         protected virtual void OnClosing(WindowClosingEventArgs e) => _closing?.Invoke(this, e);
+
+        internal override void ElementTree(int what, nint one, nint other, nint source)
+        {
+            switch (what)
+            {
+                case 12: KeepOpen(); break;
+                default: base.ElementTree(what, one, other, source); break;
+            }
+        }
+    }
+}
+
+namespace Avalonia.Controls
+{
+    public partial class TopLevel
+    {
+
+        private System.EventHandler? _closed;
+        public event System.EventHandler? Closed { add { RequestHooks(FerroHooks.Closing); _closed += value; } remove => _closed -= value; }
+
+        protected virtual void OnClosed(EventArgs e) => _closed?.Invoke(this, e);
     }
 }
 

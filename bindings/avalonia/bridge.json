@@ -136,7 +136,7 @@
     ],
     [
       "Closing",
-      "Somebody may keep a window from closing: its class overrides `OnClosing`, or an event has a handler."
+      "Somebody may keep a window from closing, or hears that it has closed: its class overrides `OnClosing` or `OnClosed`, an event has a handler, or a dialog waits."
     ],
     [
       "Updating",
@@ -1830,7 +1830,6 @@
         "SelectedTime": "OnSelectedTimeChanged"
       },
       "Avalonia.Controls.Window": {
-        "IsVisible": "OnIsVisibleChanged",
         "Owner": "OnOwnerChanged"
       },
       "Avalonia.Controls.Primitives.RangeBase": {
@@ -1913,7 +1912,7 @@
       "Template": "true"
     },
     "Window": {
-      "Closing": "OnClosing(WindowClosingEventArgs)"
+      "Closing": "OnClosing(WindowClosingEventArgs) OnClosed(EventArgs)"
     },
     "GestureRecognizer": {
       "Gestures": "PointerPressed(PointerPressedEventArgs) PointerMoved(PointerEventArgs) PointerReleased(PointerReleasedEventArgs) PointerCaptureLost(IPointer)"
@@ -1974,6 +1973,12 @@
         "HearContainers()"
       ]
     },
+    "TopLevel": {
+      "Closed": [
+        "",
+        "RequestHooks(FerroHooks.Closing)"
+      ]
+    },
     "Window": {
       "Closing": [
         "WindowClosingEventArgs",
@@ -1998,6 +2003,9 @@
     },
     "Layoutable": {
       "ElementLayoutUpdated": "LayoutUpdated"
+    },
+    "TopLevel": {
+      "OnClosed": "Closed EventArgs"
     },
     "Window": {
       "OnClosing": "Closing WindowClosingEventArgs"
@@ -2027,6 +2035,9 @@
     },
     "SelectingItemsControl": {
       "11": "EndUpdating"
+    },
+    "Window": {
+      "12": "KeepOpen"
     }
   },
   "elements": {
@@ -3535,7 +3546,7 @@
     [
       "CloseWindow",
       "window_close",
-      "ignore"
+      "number"
     ],
     [
       "ScrollInvalidated",

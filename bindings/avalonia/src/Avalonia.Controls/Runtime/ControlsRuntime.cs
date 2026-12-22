@@ -293,10 +293,16 @@ namespace Avalonia.Controls
         {
             if (modal) ArgumentNullException.ThrowIfNull(owner);
             var (before, result) = (_ended, modal ? new TaskCompletionSource<TResult>() : null);
-            if (result != null) _ended = () => result.TrySetResult((TResult)(_dialogResult ?? default(TResult)!));
+            if (result != null)
+            {
+                _ended = () => result.TrySetResult((TResult)(_dialogResult ?? default(TResult)!));
+                RequestHooks(FerroHooks.Closing);
+            }
+            bool isOther = s_open.Add(this);
             try { FerroElementBridge.ShowWindow(FerroHandle, owner?.FerroHandle ?? 0, modal); }
             catch
             {
+                if (isOther) s_open.Remove(this);
                 _ended = before;
                 throw;
             }
@@ -304,10 +310,16 @@ namespace Avalonia.Controls
             return result?.Task;
         }
 
-        /// <summary>However it is shown, as by <see cref="Visual.IsVisible"/>.</summary>
-        private void OnIsVisibleChanged(bool before, bool now)
+        /// <summary>It is shown by something else, as by <see cref="Visual.IsVisible"/>.</summary>
+        private void KeepOpen() => s_open.Add(this);
+
+        internal void CloseCore(WindowCloseReason reason, bool isProgrammatic, bool ignoreCancel)
         {
-            if (now) s_open.Add(this);
+            bool isClosed = false;
+            try { isClosed = FerroElementBridge.CloseWindow(FerroHandle, (int)reason, isProgrammatic, ignoreCancel) != 0; }
+            // A handler may have thrown when it had closed.
+            finally { if (!IsVisible) s_open.Remove(this); }
+            if (isClosed) ElementClosed();
         }
 
         /// <summary>FerroUI takes the owner of a dialog that hides, as with its owner, while the window is still visible: what waits for the dialog

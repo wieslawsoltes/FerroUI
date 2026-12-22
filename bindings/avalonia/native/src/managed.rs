@@ -1062,7 +1062,37 @@ pub extern "C" fn ferro_avalonia_hear_signal(object: FerroHandle, member: i32) -
     status_of(|| hear_signal(&object, member))
 }
 
-/// Tells .NET when a window closes, whoever closes it.
+/// What .NET does to a window itself, by the address of that: the one it shows or closes, and whether that has closed.
+#[derive(Clone, Copy, Default)]
+struct OwnAct {
+    shows: usize,
+    closes: usize,
+    has_closed: bool,
+}
+
+ferroui_base::ferro_thread_local! {
+    static OWN_ACT: Cell<OwnAct> = const { Cell::new(OwnAct { shows: 0, closes: 0, has_closed: false }) };
+}
+
+/// Runs what .NET does to a window, inside of which it may do something to another one. What became of the act.
+fn by_dotnet(act: OwnAct, run: impl FnOnce()) -> OwnAct {
+    struct Before(OwnAct);
+    impl Drop for Before {
+        fn drop(&mut self) {
+            OWN_ACT.with(|act| act.set(self.0));
+        }
+    }
+    let _before = Before(OWN_ACT.with(|own| own.replace(act)));
+    run();
+    OWN_ACT.with(Cell::get)
+}
+
+/// Shows a window for .NET, which knows that it is open and is not told.
+pub(crate) fn shown_by_dotnet(window: &Ref<Window>, show: impl FnOnce()) {
+    by_dotnet(OwnAct { shows: address_of(root(window)), ..OwnAct::default() }, show);
+}
+
+/// Tells .NET what becomes of a window, whoever does it: it keeps the object of an open one. What it does itself, it knows.
 fn connect_window(window: &Ref<Window>) {
     let weak = window.downgrade();
     window
@@ -1081,21 +1111,45 @@ fn connect_window(window: &Ref<Window>) {
     window
         .closed(move || {
             let Some(window) = weak.upgrade() else { return };
-            if let Some((peer, calls)) = managed(root(&window)) {
+            let Some((peer, calls)) = managed(root(&window)) else { return };
+            let act = OWN_ACT.with(Cell::get);
+            if peer.hooks & HOOK_CLOSING == 0 && act.closes == address_of(root(&window)) {
+                // Nobody hears it now: the call that closes the window says so when it returns.
+                OWN_ACT.with(|own| own.set(OwnAct { has_closed: true, ..act }));
+            } else {
                 // SAFETY: as above.
                 unsafe { (calls.closed)(peer.data) };
             }
         })
         .detach();
+    let weak = window.downgrade();
+    window
+        .opened(move || {
+            let Some(window) = weak.upgrade() else { return };
+            if OWN_ACT.with(Cell::get).shows != address_of(root(&window)) {
+                crate::managed_trees::tell(root(&window), crate::managed_trees::OPENED, [std::ptr::null(); 3]);
+            }
+        })
+        .detach();
 }
 
-/// Closes a window as its `close` does: the events tell .NET, which may cancel it. UI thread only.
+/// Closes a window for the reason with a number, as its `close` does: who hears it may cancel it, unless that is to be ignored. 1: it has closed
+/// and .NET, where nobody heard it, was not told; 0: it was told, or the window stays; below 0: it failed. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_window_close(window: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_avalonia_window_close(window: FerroHandle, reason: i32, is_programmatic: bool, ignore_cancel: bool) -> i64 {
+    use ferroui_controls::WindowCloseReason::{ApplicationShutdown, OSShutdown, OwnerWindowClosing, Undefined, WindowClosing};
     let Some(window) = object_of(window).and_then(|object| object.cast::<Window>()) else {
-        return FERRO_BAD_HANDLE;
+        return FERRO_BAD_HANDLE.into();
     };
-    status_of(|| window.close())
+    let Some(reason) = [Undefined, WindowClosing, OwnerWindowClosing, ApplicationShutdown, OSShutdown].into_iter().find(|known| *known as i32 == reason) else {
+        return FERRO_INVALID_ARGUMENT.into();
+    };
+    let mut has_closed = false;
+    let status = status_of(|| {
+        let act = OwnAct { closes: address_of(root(&window)), ..OwnAct::default() };
+        has_closed = by_dotnet(act, || window.close_core(reason, is_programmatic, ignore_cancel)).has_closed;
+    });
+    if status == FERRO_OK { has_closed.into() } else { status.into() }
 }
 
 /// Sets the scaling of a headless window: the layout rounds to its pixels. UI thread only.

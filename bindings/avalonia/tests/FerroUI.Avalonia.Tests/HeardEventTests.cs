@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Threading;
 
 namespace FerroUI.Avalonia.Tests;
 
@@ -123,5 +125,42 @@ internal static partial class Program
         window.Show();
         window.Close();
         Assert(!window.IsVisible, "a window nobody asks about closes");
+
+        // An open window lives without anybody who refers to it, however it was shown, and a closed one does not.
+        var open = new[] { Shown(byProperty: false, thenClosed: false), Shown(byProperty: true, thenClosed: false) };
+        var gone = new[] { Shown(byProperty: false, thenClosed: true), Shown(byProperty: true, thenClosed: true) };
+        for (var i = 0; i < 20 && Array.Exists(gone, static one => one.IsAlive); i++)
+        {
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            Dispatcher.UIThread.RunJobs();
+        }
+
+        Assert(Array.TrueForAll(open, static one => one.IsAlive), "an open window lives");
+        Assert(!Array.Exists(gone, static one => one.IsAlive), "a closed window goes");
+        foreach (var one in open) ((Window?)one.Target)?.Close();
+
+        // A dialog that closes ends its task, after its handlers heard that.
+        var owner = new Window { Width = 200, Height = 200 };
+        owner.Show();
+        var dialog = new Window { Width = 100, Height = 100 };
+        var result = dialog.ShowDialog<int>(owner);
+        dialog.Closed += (_, _) => heard.Add($"dialog {result.IsCompleted} {ReferenceEquals(dialog.Owner, owner)}");
+        dialog.Close(7);
+        Dispatcher.UIThread.RunJobs();
+        Heard("dialog False True", "a dialog that closes");
+        Assert(result.IsCompletedSuccessfully && result.Result == 7, "a dialog gives its result");
+        owner.Close();
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static WeakReference Shown(bool byProperty, bool thenClosed)
+        {
+            var one = new Window { Width = 50, Height = 50 };
+            if (byProperty) one.IsVisible = true;
+            else one.Show();
+            Assert(one.IsVisible, "a window is shown");
+            if (thenClosed) one.Close();
+            return new(one);
+        }
     }
 }
