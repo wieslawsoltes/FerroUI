@@ -203,7 +203,6 @@ public unsafe struct FerroManagedCallbacks
     public delegate* unmanaged[Cdecl]<void*, FerroInputEvent*, int> Input;
     public delegate* unmanaged[Cdecl]<void*, int, void> Member;
     public delegate* unmanaged[Cdecl]<void*, int, double*, void> MemberWith;
-    public delegate* unmanaged[Cdecl]<void*, byte, byte> Command;
     public delegate* unmanaged[Cdecl]<void*, int, byte> PopupEvent;
     public delegate* unmanaged[Cdecl]<void*, int, void*, void*, void*, void> Tree;
     public delegate* unmanaged[Cdecl]<void*, int, int, int, int, void> ChildrenChanged;
@@ -432,15 +431,6 @@ public static unsafe partial class FerroElementBridge
     {
         FerroChanges.TakeIfPending();
         return FerroImports.MemberIs(element, member);
-    }
-
-    /// <summary>Gives an element a command of .NET, or takes it away. With the command it has, the command
-    /// says that whether it can run changed. UI thread only.</summary>
-    public static void SetCommand(ulong element, bool hasCommand)
-    {
-        FerroElementBridge.Enter();
-        FerroNative.Api->Command(element, hasCommand ? (byte)1 : (byte)0);
-        FerroElementBridge.Leave();
     }
 
     /// <summary>Captures a pointer to an element; 0: releases it, and forgets one .NET made. Whether another

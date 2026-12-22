@@ -2194,6 +2194,14 @@
         "release": "Release(nint)"
       }
     ],
+    "Avalonia.Input.NativeCommands": [
+      "managed_commands.rs",
+      {
+        "can_execute": "System.Windows.Input.ICommand.CanExecute(object?)",
+        "execute": "System.Windows.Input.ICommand.Execute(object?)",
+        "hear": "System.Windows.Input.ICommand.CanExecuteChanged += CommandChanged"
+      }
+    ],
     "Avalonia.Platform.DefaultPlatformSettings": [
       "managed_platform.rs",
       {
@@ -2343,6 +2351,7 @@
     "bindings/avalonia/native/src/managed_remote.rs": [],
     "bindings/avalonia/native/src/managed_storage.rs": [],
     "bindings/avalonia/native/src/managed_content.rs": [],
+    "bindings/avalonia/native/src/managed_commands.rs": [],
     "bindings/avalonia/native/src/managed_convert.rs": [],
     "bindings/avalonia/native/src/managed_reports.rs": [
       "ferro_avalonia_classes_set"
@@ -2481,6 +2490,7 @@
     "application_variant": "",
     "canvas_render": "",
     "classes_set": "",
+    "command_changed": "",
     "clear_container": "numbers",
     "by_event": "",
     "container_step": "numbers",
@@ -3000,14 +3010,6 @@
       "doc": "Calls such a member that takes more than its number, which lies in the place of the four numbers: one that changes a value both sides have in the same form (`changes`), an event with some (`values`), or one with a number of what it takes (`parameters`)."
     },
     {
-      "name": "command",
-      "args": [
-        "execute bool"
-      ],
-      "returns": "bool",
-      "doc": "Whether the command of the object can run, or runs it."
-    },
-    {
       "name": "popup_event",
       "args": [
         "what i32"
@@ -3511,11 +3513,6 @@
       "AskMember",
       "member_is",
       "reads"
-    ],
-    [
-      "SetCommand",
-      "command",
-      "ignore"
     ],
     [
       "CapturePointer",

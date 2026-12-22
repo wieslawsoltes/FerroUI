@@ -98,9 +98,6 @@ namespace Avalonia
         /// <summary>Calls such a member that takes more than its number, which lies in the place of the four numbers: one that changes a value both sides have in the same form (<c>changes</c>), an event with some (<c>values</c>), or one with a number of what it takes (<c>parameters</c>).</summary>
         internal virtual void ElementMemberWith(int member, Span<double> values) { }
 
-        /// <summary>Whether the command of the object can run, or runs it.</summary>
-        internal virtual bool ElementCommand(bool execute) { return default; }
-
         /// <summary>A flyout or a context menu opens (0), is open (1), closes (2) or is closed (3): whether .NET cancels it.</summary>
         internal virtual bool ElementPopupEvent(int what) { return default; }
 
@@ -203,7 +200,6 @@ namespace Avalonia
             calls->Input = &OnInput;
             calls->Member = &OnMember;
             calls->MemberWith = &OnMemberWith;
-            calls->Command = &OnCommand;
             calls->PopupEvent = &OnPopupEvent;
             calls->Tree = &OnTree;
             calls->ChildrenChanged = &OnChildrenChanged;
@@ -440,13 +436,6 @@ namespace Avalonia
         {
             try { Of(data)?.ElementMemberWith(member, new Span<double>(values, 4)); }
             catch (Exception e) { Failed(e); }
-        }
-
-        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-        private static byte OnCommand(void* data, byte execute)
-        {
-            try { return Of(data)?.ElementCommand(execute != 0) == true ? (byte)1 : (byte)0; }
-            catch (Exception e) { Failed(e); return 0; }
         }
 
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]

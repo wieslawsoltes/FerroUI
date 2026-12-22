@@ -81,13 +81,6 @@ internal sealed partial class ShimEmitter
     /// <summary>Whether FerroUI is asked by the members of a class that has its properties in .NET: a peer of a control, or an object of the media.</summary>
     private bool IsAsked(Type t) => AbiBinder.IsPeer(t) || _table.Asked.Contains(t.FullName ?? "") || _table.Views.ContainsKey(t.FullName ?? "");
 
-    /// <summary>Whether a class that is no control has a command: controls have one by <c>ICommandSource</c>.</summary>
-    private bool HasCommand(Type t)
-    {
-        const BindingFlags Own = BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly;
-        return _asmName == "Avalonia.Controls" && DerivesFrom(t, "Avalonia.AvaloniaObject") && !DerivesFrom(t, "Avalonia.Controls.Control") && t.GetField("CommandProperty", Own) != null && t.GetField("CommandParameterProperty", Own) != null;
-    }
-
     /// <summary>Whether a static class is one FerroUI has too: its members are calls where they can be.</summary>
     private bool IsCalled(Type t) => t is { IsAbstract: true, IsSealed: true } && Binder?.FormOf(t).Type != null;
 
@@ -381,7 +374,6 @@ internal sealed partial class ShimEmitter
         var constraintClause = genConstraints;
 
         if (Layout(t) is { } layout) sb.AppendLine(indent + layout);
-        if (HasCommand(t)) sb.AppendLine($"{indent}[global::FerroUI.Avalonia.Interop.FerroHears(\"Command\", \"CommandParameter\")]");
         sb.AppendLine($"{indent}{string.Join(" ", mods)} {kindKw} {Esc(StripArity(t.Name))}{genParams}{baseList}{constraintClause}");
         sb.AppendLine($"{indent}{{");
         var mIndent = indent + "    ";
@@ -400,13 +392,6 @@ internal sealed partial class ShimEmitter
         bool derivesAvaloniaObject = DerivesFrom(t, "Avalonia.AvaloniaObject");
         bool derivesInteractive = DerivesFrom(t, "Avalonia.Interactivity.Interactive");
         string bareName = StripArity(t.Name);
-        // A command crosses as itself: FerroUI asks whether it can run, and runs it.
-        if (HasCommand(t))
-        {
-            sb.AppendLine($"{mIndent}private global::Avalonia.Controls.CommandLink _command;");
-            sb.AppendLine($"{mIndent}private protected override void OnOwnPropertyChanged(global::Avalonia.AvaloniaPropertyChangedEventArgs change) {{ base.OnOwnPropertyChanged(change); global::Avalonia.Controls.CommandLink.Changed(this, ref _command, change); }}");
-            sb.AppendLine($"{mIndent}internal override bool ElementCommand(bool execute) => global::Avalonia.Controls.CommandLink.Run(Command, CommandParameter, execute);");
-        }
         if (_table.Parts.TryGetValue(t.FullName ?? "", out var collection) && t.GetField(collection + "Property", BindingFlags.Public | BindingFlags.Static) != null)
         {
             var type = t.GetProperty(collection)!.PropertyType;

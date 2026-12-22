@@ -125,8 +125,6 @@ pub struct ManagedCallbacks {
     /// that changes a value both sides have in the same form (`changes`), an event with some (`values`), or
     /// one with a number of what it takes (`parameters`).
     pub member_with: unsafe extern "C" fn(*mut c_void, member: i32, values: *mut f64),
-    /// Whether the command of the object can run, or runs it.
-    pub command: unsafe extern "C" fn(*mut c_void, execute: bool) -> bool,
     /// A flyout or a context menu opens (0), is open (1), closes (2) or is closed (3): whether .NET cancels
     /// it.
     pub popup_event: unsafe extern "C" fn(*mut c_void, what: i32) -> bool,
@@ -241,9 +239,6 @@ impl ManagedCallbacks {
         }
         unsafe extern "C" fn member(_: *mut c_void, _: i32) {}
         unsafe extern "C" fn member_with(_: *mut c_void, _: i32, _: *mut f64) {}
-        unsafe extern "C" fn command(_: *mut c_void, _: bool) -> bool {
-            false
-        }
         unsafe extern "C" fn popup_event(_: *mut c_void, _: i32) -> bool {
             false
         }
@@ -310,7 +305,6 @@ impl ManagedCallbacks {
             input,
             member,
             member_with,
-            command,
             popup_event,
             tree,
             children_changed,

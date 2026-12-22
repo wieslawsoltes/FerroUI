@@ -246,8 +246,21 @@ public unsafe partial struct ContentCalls
     /// has built, 3 for one that takes the control it built before.</summary>
     public delegate* unmanaged[Cdecl]<void*, ShownForm*, int> Show;
     /// <summary>Writes the text of an object as UTF-8 where there is room for it, and returns how many bytes
-    /// it has.</summary>
-    public delegate* unmanaged[Cdecl]<FerroObjectForm*, byte*, int, int> Text;
+    /// it has. When the second argument says so, only that of a text: -1 for any other object.</summary>
+    public delegate* unmanaged[Cdecl]<FerroObjectForm*, byte, byte*, int, int> Text;
+}
+
+/// <summary>What .NET does with its commands.</summary>
+public unsafe partial struct CommandCalls
+{
+    /// <summary>Whether a command can run with a parameter.</summary>
+    public delegate* unmanaged[Cdecl]<FerroObjectForm*, ValueForm*, byte> CanExecute;
+    /// <summary>Runs it.</summary>
+    public delegate* unmanaged[Cdecl]<FerroObjectForm*, ValueForm*, void> Execute;
+    /// <summary>Adds the listener with a number to the event of a command, which tells it with
+    /// <c>ferro_avalonia_command_changed</c>, or takes it away. .NET has one it took away no longer, whether
+    /// the command is there or not.</summary>
+    public delegate* unmanaged[Cdecl]<FerroObjectForm*, long, byte, void> Hear;
 }
 
 /// <summary>An object made for .NET: where it is, its record, and its handle.</summary>
@@ -1818,6 +1831,15 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_inlines_text")]
     public static partial int InlinesText(ulong* inlines, int count, ValueForm* form);
 
+    /// <summary>Sets what .NET does with its commands. Once, before the first one.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_command_calls")]
+    public static partial void CommandCalls(CommandCalls* calls);
+
+    /// <summary>A command of .NET says that whether it can run changed: to the listener with a number,
+    /// unless that was taken away. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_command_changed")]
+    public static partial int CommandChanged(long number);
+
     /// <summary>Converts with one of the converters FerroUI has. <c>converter</c> is 0 for the mask of a
     /// border with a gap, 1 for the visibility of the buttons that scroll a menu, 2 for the filter of the
     /// radii of corners (which corners, the scale), 3 for the radius of one corner (which), 4 for a margin
@@ -2667,10 +2689,6 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_type_handle")]
     public static partial ulong TypeHandle(void* @class);
 
-    /// <summary>The type a selector is for, null for none. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_selector_target")]
-    public static partial void* SelectorTarget(ulong selector);
-
     /// <summary>The type of a handle of the C ABI, null for 0. The handle ends. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_type_of")]
     [SuppressGCTransition]
@@ -3325,6 +3343,16 @@ public static unsafe class FerroCalls
     {
         FerroElementBridge.Enter();
         int result = FerroImports.DataTemplates(owner, templates, count);
+        FerroElementBridge.Leave();
+        FerroNative.Check(result);
+    }
+
+    /// <summary>A command of .NET says that whether it can run changed: to the listener with a number,
+    /// unless that was taken away. UI thread only.</summary>
+    public static void CommandChanged(long number)
+    {
+        FerroElementBridge.Enter();
+        int result = FerroImports.CommandChanged(number);
         FerroElementBridge.Leave();
         FerroNative.Check(result);
     }

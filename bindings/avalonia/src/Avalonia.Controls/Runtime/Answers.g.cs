@@ -27,11 +27,12 @@ namespace Avalonia.Controls.Templates
         }
 
         /// <summary>Writes the text of an object as UTF-8 where there is room for it, and returns how many
-        /// bytes it has.</summary>
+        /// bytes it has. When the second argument says so, only that of a text: -1 for any other
+        /// object.</summary>
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-        private static int CallText(FerroObjectForm* a0, byte* a1, int a2)
+        private static int CallText(FerroObjectForm* a0, byte a1, byte* a2, int a3)
         {
-            try { return Text(a0, a1, a2); }
+            try { return Text(a0, a1 != 0, a2, a3); }
             catch (Exception e) { FerroElementBridge.Failed(e); return 0; }
         }
     }

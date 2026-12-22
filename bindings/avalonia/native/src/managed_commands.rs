@@ -11,6 +11,7 @@ use ferroui_capi::FerroStatus;
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
+use std::sync::OnceLock;
 
 /// What .NET does with its commands.
 #[repr(C)]
@@ -25,22 +26,23 @@ pub struct CommandCalls {
     pub hear: unsafe extern "C" fn(*const Form, i64, bool),
 }
 
+static CALLS: OnceLock<CommandCalls> = OnceLock::new();
+
 ferroui_base::ferro_thread_local! {
-    static CALLS: Cell<Option<CommandCalls>> = const { Cell::new(None) };
     /// Who hears a command, by the number .NET tells it with.
     static LISTENERS: RefCell<HashMap<i64, Rc<dyn Fn()>>> = RefCell::new(HashMap::new());
     /// The last of the numbers.
     static LAST: Cell<i64> = const { Cell::new(0) };
 }
 
-/// Sets what .NET does with its commands. Once, before the first one. UI thread only.
+/// Sets what .NET does with its commands. Once, before the first one.
 ///
 /// # Safety
 /// `calls` points to a table of functions that live as long as the process.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_command_calls(calls: *const CommandCalls) {
     // SAFETY: the caller's.
-    CALLS.with(|slot| slot.set(Some(unsafe { *calls })));
+    let _ = CALLS.set(unsafe { *calls });
 }
 
 /// A command of .NET says that whether it can run changed: to the listener with a number, unless that was taken away. UI thread only.
@@ -60,14 +62,14 @@ pub(crate) struct ManagedCommand(pub(crate) ManagedObject);
 impl ManagedCommand {
     /// Has .NET do something with the command and a parameter.
     fn with<R>(&self, parameter: Option<&BoxedValue>, ask: impl FnOnce(&CommandCalls, &Form, &mut ValueForm) -> R) -> Option<R> {
-        let calls = CALLS.with(Cell::get)?;
+        let calls = CALLS.get()?;
         let mut given = ValueForm::none();
         write(&parameter.cloned(), &mut given);
-        Some(ask(&calls, &self.0.form(), &mut given))
+        Some(ask(calls, &self.0.form(), &mut given))
     }
 
     fn hear(&self, number: i64, hears: bool) {
-        if let Some(calls) = CALLS.with(Cell::get) {
+        if let Some(calls) = CALLS.get() {
             // SAFETY: .NET gave the function, and the form lives through the call.
             unsafe { (calls.hear)(&self.0.form(), number, hears) };
         }

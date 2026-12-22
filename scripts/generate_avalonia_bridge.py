@@ -1932,7 +1932,7 @@ def received(rust: str, at: int, wanted: str) -> tuple:
 
 def given_table(source: str, name: str, methods: dict) -> list:
     """The constructor of a class that gives FerroUI its functions, where the class has all of a table."""
-    called = {known: re.match(r"(?:get )?([\w.]+)\(", text)[1].rpartition(".")[2] for known, text in methods.items()}
+    called = {known: re.match(r"(?:get )?([\w.]+)(?:\(| \+= )", text)[1].rpartition(".")[2] for known, text in methods.items()}
     for struct, body in re.findall(r"^pub struct (\w+) \{$(.*?)^\}$", source, re.S | re.M):
         giver = re.search(rf'extern "C" fn ferro_avalonia_(\w+)\(\w+: \*const {struct}\)', source)
         if giver and set(re.findall(r"^    pub (\w+): ", body, re.M)) == set(called):
@@ -1986,6 +1986,19 @@ def starter(name: str, declared: tuple, method: str, owner: str) -> list:
             *(["            ulong made;"] if makes else []), "            " + called, *(["            return new(made);"] if makes else []), "        }"]
 
 
+def heard_event(owner: str, event: str, call: str) -> list:
+    """What FerroUI hears of an event of an object: the number it gave goes to the call for as long as FerroUI wants it, on the thread that said so. Neither
+    keeps the object: it has the handler, and FerroUI the number."""
+    return ["        [ThreadStatic] private static Dictionary<long, Action>? t_heard;", "        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]",
+            f"        private static void {event}Called(FerroObjectForm* p0, long p1, byte p2)", "        {", "            try", "            {", "                if (p2 == 0)", "                {",
+            "                    if (t_heard?.Remove(p1, out var end) == true) end();", "                    return;", "                }",
+            f"                if (default(FerroHeld).Read(in *p0, 0) is not {owner} o0) return;",
+            f"                var (of, thread) = (new WeakReference<{owner}>(o0), global::Avalonia.Threading.Dispatcher.UIThread);",
+            f"                EventHandler heard = (_, _) => {{ if (thread.CheckAccess()) FerroCalls.{call}(p1); else thread.Post(() => FerroCalls.{call}(p1)); }};",
+            f"                o0.{event} += heard;", f"                (t_heard ??= [])[p1] = () => {{ if (of.TryGetTarget(out var known)) known.{event} -= heard; }};", "            }",
+            "            catch (Exception e) { FerroElementBridge.Failed(e); }", "        }"]
+
+
 def csharp_receivers(receivers: dict, before: list) -> str:
     """What FerroUI calls in .NET through a function it was given: one that takes what crosses, turns it into what the method of .NET
     takes, and keeps what that throws from crossing back. An object is given by its weak handle or by its form; the method is not called for
@@ -1993,6 +2006,7 @@ def csharp_receivers(receivers: dict, before: list) -> str:
     of FerroUI is the one .NET has for it. `to Type` writes the answer at the last parameter, and after `else` is the number of the argument such a
     call gives back. One that `finds` has a last parameter of its own for what it finds, whose form the object writes when it found something. What the method
     throws is told, or answered with nothing after `quiet`, or given by the method after `throws` to the place of the result, which is the last argument, with -1.
+    `Type.Event += Call` has FerroUI hear an event by the number it gives (`heard_event`).
     A class with all functions of a table gives it to FerroUI before it is used, for which it has a `Start`, and does what its `Started` has to do then."""
     out = []
     for owner, (file, methods) in receivers.items():
@@ -2006,6 +2020,9 @@ def csharp_receivers(receivers: dict, before: list) -> str:
         for known, text in methods.items():
             found = re.search(rf'\b{known}(?::| =)\s*(?:Option<)?(?:unsafe )?extern "C" fn\((.*?)\)(?: -> (\w+))?', source, re.S)
             rust = [re.sub(r"^\s*\w+: ", "", argument).strip() for argument in found[1].split(",") if argument.strip()]
+            if event := re.fullmatch(r"([\w.]+)\.(\w+) \+= (\w+)", text):
+                out += heard_event(*event.groups())
+                continue
             answers = found[2] in ("bool", "u8")
             returned = "byte" if answers else imported(found[2] or "c_void")
             is_read, own, method, wanted, written, other, quiet, throws = re.fullmatch(r"(get )?(?:([\w.]+)\.)?(\w+)\((.*?)\)(?: to ([\w.]+)| else (\d+)| (quiet)| throws (\w+)| finds)?", text).groups()
