@@ -71,7 +71,8 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
         if (IsPeer(t)) return type.Kind == "class" ? (Form.Element, type) : (Form.None, type);
         if (element) return type.Kind == "class" || type.Name == "FerroObject" ? (Form.Element, type) : (Form.None, type);
         if (type.Kind == "class") return (Form.Owned, type);
-        return type.Kind is "struct" or "trait" && type.Handle != null || type.Kind == "enum" ? (Form.Owned, type) : (Form.None, type);
+        // One the C ABI has no handle for has functions of the library of this package.
+        return type.Kind is "struct" or "trait" && type.Handle != null || type.Kind == "enum" || type.Kind == "struct" && table.Owned.Contains(t.FullName ?? "") ? (Form.Owned, type) : (Form.None, type);
     }
 
     /// <summary>Whether a class is an automation peer: each has its object in FerroUI.</summary>
@@ -613,7 +614,8 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
             taken = [.. expanded];
         }
         // The event a method is called for is the one FerroUI is handling, and FerroUI has it.
-        if (taken.Length > item.Parameters.Length && IsOwn(item)) taken = Array.FindAll(taken, p => !IsEvent(p.Type) || item.Parameters.Any(i => i.Name == AbiModel.Snake(p.Name)));
+        // Nor does it get what the original does not even name.
+        if (taken.Length > item.Parameters.Length && IsOwn(item)) taken = Array.FindAll(taken, p => p.Name != "_" && !IsEvent(p.Type) || item.Parameters.Any(i => i.Name == AbiModel.Snake(p.Name)));
         if (taken.Length != item.Parameters.Length) return No("parameters");
         for (int i = 0; i < taken.Length; i++)
             if (!In(w, c, taken[i].Type, item.Parameters[i].Shape, Escape(taken[i].Name))) return null;
@@ -633,7 +635,13 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
             // bool TryGet(…, out T value), or several results: the first is what the method returns.
             bool tries = returns?.FullName == "System.Boolean" && (c.Any(static p => p.Name == "present") || item.Output.Contains("option<", StringComparison.Ordinal));
             string? first = null;
-            if (returns != null && !tries && (first = Out(w, c, returns, null)) == null) return null;
+            // An object made of several values has all but those of the parameters.
+            if (returns != null && !tries && IsOwn(item) && c.Count > results.Length + 1 && Together(w, new(c.SkipLast(results.Length)), returns) is { } together)
+            {
+                first = together;
+                while (c.Count > results.Length) c.Dequeue();
+            }
+            if (returns != null && !tries && first == null && (first = Out(w, c, returns, null)) == null) return null;
             foreach (var result in results)
             {
                 if (Out(w, c, result.Type.GetElementType()!, "present") is not { } value) return null;

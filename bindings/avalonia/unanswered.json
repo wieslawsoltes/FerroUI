@@ -8,6 +8,7 @@
     "Avalonia.Media.DrawingContext.DrawText(text, origin)": "The class has no constructor an application can call. The one that draws has all its members.",
     "Avalonia.Media.Fonts.FontCollectionBase.new()": "The collection of FerroUI is made by the first member that needs it.",
     "Avalonia.Media.UnicodeRange.Default": "The default of the structure is the range of all characters.",
-    "Avalonia.Platform.PlatformColorValues.new()": "The first accent begins with that of FerroUI where the property is."
+    "Avalonia.Platform.PlatformColorValues.new()": "The first accent begins with that of FerroUI where the property is.",
+    "Avalonia.LinuxFramebuffer.FbdevOutput.new()": "It is the finalizer: the handle the object owns has one, which closes the output."
   }
 }
