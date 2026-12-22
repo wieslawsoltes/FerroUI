@@ -60241,7 +60241,7 @@
       "id": "src.ferro_ui_system.handler_list_sparse_tombstone_compaction",
       "file": "src/FerroUI.System/events/handler_list.rs",
       "law": "FerroLean.Src.FerroUISystem.Events.handler_list_strictly_sorted_append_and_remove",
-      "pattern": "enum\\ HandlerState<F:\\ \\?Sized>"
+      "pattern": "const\\ REMOVED:\\ u64\\ =\\ 1\\ <<\\ 63;"
     },
     {
       "id": "src.ferro_ui_base.property_changed_filtered_listener_dispatch",
