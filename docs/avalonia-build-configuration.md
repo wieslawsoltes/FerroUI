@@ -136,7 +136,7 @@ The same command builds for every platform: `--rid` names it, and `--profile` ta
 three things a plain `cargo build` does not:
 
 - `FERROUI_CAPI_FUNCTIONS`: of the C ABI only the functions this library names are compiled.
-- the linker `scripts/avalonia_linker.py`: only the functions the C# imports by name are exported, 271 of them, so that the linker drops
+- the linker `scripts/avalonia_linker.py`: only the functions the C# imports by name are exported, 274 of them with three the tests use, so that the linker drops
   what nothing reaches. The others the C# calls are in a table of addresses. On Windows rustc starts it through
   `scripts/avalonia_linker.bat`; no library has been built there with it yet, so its effect is **not measured**.
 - the flags that strip the library without breaking its layout.

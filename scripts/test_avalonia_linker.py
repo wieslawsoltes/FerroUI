@@ -45,6 +45,9 @@ class Exports(unittest.TestCase):
     def test_a_name_in_a_text_is_an_import(self):
         self.assertEqual(linker.NAME.findall('EntryPoint = "ferro_a" // ferro_b'), ["ferro_a"])
 
+    def test_the_tests_can_check_a_shipped_library(self):
+        self.assertLess({"ferro_avalonia_api_table", "ferro_avalonia_alive"}, linker.called())
+
     def test_the_lists_of_each_system(self):
         names = {"ferro_a"}
         self.assertEqual(linker.narrowed("_ferro_a\n_ferro_b\n_other\n", names), "_ferro_a\n_other\n")

@@ -25,7 +25,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 # With the binding of Skia, which finds its table in this library where the application has both.
-SOURCES = (ROOT / "bindings" / "avalonia" / "src", ROOT / "bindings" / "skia" / "src")
+# The tests and the benchmarks count with two or three of their own what the packages share, so that they can check a library as it is shipped.
+SOURCES = tuple(ROOT / "bindings" / place for place in ("avalonia/src", "skia/src", "avalonia/tests", "avalonia/benchmarks"))
 # An entry point is a text; a name in a comment is none.
 NAME = re.compile(r'"(ferro_[a-z0-9_]+)"')
 LIST = re.compile(r"^(?:-Wl,(?:-exported_symbols_list,|--version-script=)|/DEF:)(.+)$")
