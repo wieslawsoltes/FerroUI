@@ -7,6 +7,7 @@ use crate::managed_trees::{above_in_net, PARENT, TEMPLATED_PARENT, VISUAL_PARENT
 use crate::store::keep_lease;
 use ferroui_base::reactive::{Disposable, Subscription};
 use ferroui_base::{FerroObject, Ref, StyledElement, TypeInfo, Visual, WeakRef};
+use std::cell::Cell;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicPtr, Ordering};
 
@@ -52,6 +53,8 @@ struct Following {
     tree: i32,
     wanted: Wanted,
     level: i32,
+    /// Who asked ended it. An event tells all that heard it when it began, so it may come here after that.
+    is_over: Cell<bool>,
 }
 
 impl Following {
@@ -75,6 +78,9 @@ impl Following {
     }
 
     fn tell(&self, found: Option<Ref<FerroObject>>) {
+        if self.is_over.get() {
+            return;
+        }
         let place = found.as_deref().map_or(std::ptr::null(), std::ptr::from_ref);
         // SAFETY: .NET gave the function; the element lives through the call.
         unsafe { (calls().found)(&self.asked_by.form(), place) };
@@ -113,10 +119,14 @@ pub unsafe extern "C" fn ferro_avalonia_element_follow(element: *const FerroObje
     // SAFETY: the caller's; a type lives as long as the program.
     let (object, class, asked_by) = unsafe { (&*element, class.as_ref(), ManagedObject::new(*asked_by)) };
     let wanted = class.map_or(if asked { Wanted::Asked } else { Wanted::Any }, Wanted::Class);
-    let following = Rc::new(Following { element: object.to_weak(), asked_by, tree, wanted, level });
+    let following = Rc::new(Following { element: object.to_weak(), asked_by, tree, wanted, level, is_over: Cell::new(false) });
     let is_there = tree != VISUAL_PARENT || object.downcast_ref::<Visual>().is_some_and(Visual::is_attached_to_visual_tree);
     let Some(heard) = following.clone().start(object) else { return 0 };
-    let number = keep_lease(object, Disposable::create(move || drop(heard)));
+    let ended = following.clone();
+    let number = keep_lease(object, Disposable::create(move || {
+        ended.is_over.set(true);
+        drop(heard);
+    }));
     crate::managed::status_of(|| following.tell(following.find().filter(|_| is_there)));
     number
 }

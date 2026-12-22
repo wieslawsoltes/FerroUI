@@ -188,6 +188,47 @@ public enum FerroSearch
     Key = 15,
 }
 
+/// <summary>What an element has above it, and what an items control shows its items with.</summary>
+public enum FerroTree
+{
+    Parent = 0,
+    VisualParent = 1,
+    TemplatedParent = 2,
+    InheritanceParent = 3,
+    LogicalRoot = 4,
+    VisualRoot = 5,
+    InteractiveParent = 6,
+    ItemsPresenter = 7,
+    ItemsPanel = 8,
+}
+
+/// <summary>The lists of what an element has: those below it, the children of a panel, which are in both of these, the columns and rows of a grid, and the inlines of a text. Then what FerroUI has of a control beside its children: the commands of a command bar as .NET has them, those it shows and those in its overflow, the popups that are open in a window, and the pages of a navigation page and those over all.</summary>
+public enum FerroBelow
+{
+    Logical = 0,
+    Visual = 1,
+    Panel = 2,
+    Columns = 3,
+    Rows = 4,
+    Inlines = 5,
+    Primary = 6,
+    Secondary = 7,
+    Shown = 8,
+    Overflow = 9,
+    Popups = 10,
+    Pages = 11,
+    Modal = 12,
+}
+
+/// <summary>The ways through the trees.</summary>
+public enum FerroWalk
+{
+    LogicalAncestors = 0,
+    VisualAncestors = 1,
+    LogicalDescendants = 2,
+    VisualDescendants = 3,
+}
+
 /// <summary>What is read of a selection, and done to it (<c>managed_selection.rs</c>).</summary>
 public enum FerroSelect
 {
@@ -274,71 +315,20 @@ public enum FerroScrollMember
     Listen = 13,
 }
 
-/// <summary>What a number in the JSON of a message stands for (<c>FERRO_BSON_*</c>).</summary>
-public enum FerroBson
+/// <summary>What the platform says of itself (<c>FERRO_PLATFORM_*</c>).</summary>
+public enum FerroPlatform
 {
-    /// <summary>The bits of a <c>double</c>.</summary>
-    Double = 1,
-    /// <summary>The place of the 16 bytes of a <c>Guid</c>.</summary>
-    Guid = 3,
-    /// <summary>The place of bytes.</summary>
-    Bytes = 5,
-    /// <summary>The milliseconds since 1970 of a time.</summary>
-    Time = 9,
-    /// <summary>The place of the text of a regular expression: the number of its options, a zero, the
-    /// pattern.</summary>
-    Regex = 11,
-    /// <summary>A <c>long</c>.</summary>
-    Int64 = 18,
-}
-
-/// <summary>What is asked of a file or a folder (<c>FERRO_STORAGE_*</c>).</summary>
-public enum FerroStorage
-{
-    /// <summary>The name of an item.</summary>
-    Name = 0,
-    /// <summary>The address of an item.</summary>
-    Address = 1,
-    /// <summary>The bookmark of an item.</summary>
-    Bookmark = 2,
-    /// <summary>The size of an item, and when it was made and changed: ticks of .NET. Nothing for an item
-    /// that is not there.</summary>
-    Properties = 3,
-    /// <summary>Deletes an item, a folder with all that is in it.</summary>
-    Delete = 4,
-    /// <summary>The folder an item is in.</summary>
-    Parent = 5,
-    /// <summary>Moves an item into the folder of the argument.</summary>
-    Move = 6,
-    /// <summary>The items of a folder, its folders first.</summary>
-    Items = 7,
-    /// <summary>The file of a folder with the name of the argument.</summary>
-    File = 8,
-    /// <summary>The folder of a folder with the name of the argument.</summary>
-    Folder = 9,
-    /// <summary>Makes an empty file in a folder.</summary>
-    NewFile = 10,
-    /// <summary>Makes a folder in a folder.</summary>
-    NewFolder = 11,
-    /// <summary>The item a path is of, when it is there.</summary>
-    Find = 12,
-    /// <summary>The item a bookmark is of, when it is there.</summary>
-    OpenBookmark = 13,
-    /// <summary>The folder of the system with the number of the argument (<c>WellKnownFolder</c>).</summary>
-    KnownFolder = 14,
-}
-
-/// <summary>What an answer about files is: the character before its text (<c>FERRO_FOUND_*</c>).</summary>
-public enum FerroFound
-{
-    /// <summary>The character before the path of a file in an answer.</summary>
-    File = 1,
-    /// <summary>The character before the path of a folder in an answer.</summary>
-    Folder = 2,
-    /// <summary>The character before the message of an error of files in an answer.</summary>
-    Error = 3,
-    /// <summary>The character before the message of an answer to somebody who may not do it.</summary>
-    Denied = 4,
+    /// <summary>The theme, the contrast and the three accent colors (kind 30 of
+    /// <c>crate::described</c>).</summary>
+    Colors = 0,
+    /// <summary>How far a pointer may move in a tap (kind 31).</summary>
+    TapSize = 1,
+    /// <summary>How far apart the taps of a double tap may be (kind 31).</summary>
+    DoubleTapSize = 2,
+    /// <summary>How long after a tap another one makes a double tap (kind 32).</summary>
+    DoubleTapTime = 3,
+    /// <summary>How long a pointer is held for a press that is long (kind 32).</summary>
+    HoldTime = 4,
 }
 
 /// <summary>What a call of the C ABI answers: 0, or why it failed.</summary>
@@ -399,6 +389,54 @@ public enum FerroStatus
     /// <summary>What the file system refuses, with its reason as the last error. For somebody who may not do
     /// it, it is <c>FERRO_ACCESS_DENIED</c>.</summary>
     Io = -101,
+}
+
+/// <summary>What a record of a message is (<c>FERRO_BSON_*</c>).</summary>
+public enum FerroBson
+{
+    /// <summary>Nothing.</summary>
+    Null = 0,
+    /// <summary>No more items or members.</summary>
+    End = 1,
+    /// <summary>A <c>bool</c>, as a <c>long</c>.</summary>
+    Boolean = 3,
+    /// <summary>An <c>int</c>, as a <c>long</c>.</summary>
+    Int32 = 9,
+    /// <summary>A <c>long</c>.</summary>
+    Int64 = 11,
+    /// <summary>A <c>float</c>, as a <c>double</c>.</summary>
+    Single = 13,
+    /// <summary>A <c>double</c>.</summary>
+    Double = 14,
+    /// <summary>The milliseconds since 1970 of a time.</summary>
+    Time = 16,
+    /// <summary>A text.</summary>
+    Text = 18,
+    /// <summary>Bytes behind their number.</summary>
+    Bytes = 20,
+    /// <summary>The 16 bytes of a <c>Guid</c>.</summary>
+    Guid = 21,
+    /// <summary>The text of a regular expression and the number of its options.</summary>
+    Regex = 22,
+    /// <summary>The items of an array.</summary>
+    Array = 23,
+    /// <summary>The members of an object.</summary>
+    Object = 24,
+}
+
+/// <summary>What a file or a folder is found by (<c>FERRO_STORAGE_*</c>).</summary>
+public enum FerroStorage
+{
+    /// <summary>The folder or the file of a path, when it is there.</summary>
+    There = 0,
+    /// <summary>The file of a path, which need not be there.</summary>
+    File = 1,
+    /// <summary>The folder of a path, which need not be there.</summary>
+    Folder = 2,
+    /// <summary>The item a bookmark is of, when it is there.</summary>
+    Bookmark = 3,
+    /// <summary>The first folder of the system: this and the number of a <c>WellKnownFolder</c>.</summary>
+    KnownFolder = 4,
 }
 
 unsafe partial class FerroNative
@@ -606,6 +644,19 @@ sealed unsafe partial class FerroEvent
     }
 }
 
+sealed unsafe partial class FerroEvent
+{
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static void OnRun(void* userData)
+    {
+        try { (GCHandle.FromIntPtr((nint)userData).Target as Action)?.Invoke(); }
+        catch (Exception e) { FerroElementBridge.Failed(e); }
+    }
+
+    /// <summary>The address of <see cref="OnRun"/>.</summary>
+    public static void* Run => (delegate* unmanaged[Cdecl]<void*, void>)&OnRun;
+}
+
 unsafe partial class FerroEvent
 {
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
@@ -614,4 +665,7 @@ unsafe partial class FerroEvent
         try { Release(userData); }
         catch (Exception e) { FerroElementBridge.Failed(e); }
     }
+
+    /// <summary>The address of <see cref="OnReleased"/>.</summary>
+    public static void* Released => (delegate* unmanaged[Cdecl]<void*, void>)&OnReleased;
 }

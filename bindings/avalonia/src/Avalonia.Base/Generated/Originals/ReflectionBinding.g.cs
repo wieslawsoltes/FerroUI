@@ -10,7 +10,6 @@ using Avalonia.Controls;
 using Avalonia.Data.Converters;
 using Avalonia.Data.Core;
 using Avalonia.Data.Core.ExpressionNodes;
-using Avalonia.Data.Core.Parsers;
 using Avalonia.Metadata;
 using Avalonia.Utilities;
 
@@ -55,8 +54,8 @@ namespace Avalonia.Data
             }
 
             if (RelativeSource is not null)
-                return BindingPaths.SourceOf(RelativeSource);
-            return BindingPaths.DataContextOf(targetProperty);
+                return ExpressionNodeFactory.CreateRelativeSource(RelativeSource);
+            return ExpressionNodeFactory.CreateDataContext(targetProperty);
         }
 
         private (BindingMode, UpdateSourceTrigger) ResolveDefaultsFromMetadata(AvaloniaObject target, AvaloniaProperty? targetProperty)

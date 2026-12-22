@@ -29,6 +29,7 @@ use ferroui_capi::{
     handle_of, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_NOT_FOUND, FERRO_INVALID_ARGUMENT,
     FERRO_NULL_POINTER, FERRO_OK, FERRO_TYPE_MISMATCH,
 };
+use ferroui_controls::automation::peers::AutomationPeer;
 use ferroui_controls::generators::RecycleKey;
 use ferroui_controls::shapes::{Path, Shape};
 use ferroui_controls::presenters::{ContentPresenter, ItemsPresenter};
@@ -89,6 +90,7 @@ const MAGIC: usize = 0x4645_5252_4f4d_4754;
 struct Subscriptions {
     viewport: Option<Subscription>,
     layout_updated: Option<Subscription>,
+    peer: Option<Subscription>,
 }
 
 /// A hasher for the addresses of objects and tables: they are distinct and aligned already.
@@ -575,6 +577,7 @@ fn patched(original: *const FerroObjectVTable, size: usize, hooks: u32, class: *
         if hooks & HOOK_MEMBERS != 0 {
             crate::managed_events::patch_members(table, object);
         }
+        crate::managed_events::patch_asked(table, object, hooks);
         if object.is::<PopupFlyoutBase>() && hooks & HOOK_TEMPLATE != 0 {
             (*(table as *mut <PopupFlyoutBase as ObjectType>::VTable)).create_presenter = create_presenter_slot;
         }
@@ -645,6 +648,8 @@ pub struct ManagedClass {
 struct Maker {
     make: fn() -> Ref<FerroObject>,
     table: *const (),
+    /// The memory an object takes, with the counts before it.
+    size: usize,
 }
 
 /// Whether a type is a class of .NET.
@@ -680,7 +685,7 @@ pub extern "C" fn ferro_avalonia_type(id: i64) -> *const TypeInfo {
     if id == 0 {
         return FerroObject::TYPE;
     }
-    ferroui_capi::type_of(id).or_else(|| crate::table_sizes::added_type(id)).map_or(std::ptr::null(), |type_info| type_info as *const TypeInfo)
+    ferroui_capi::type_of(id).or_else(|| crate::beside::added_type(id)).map_or(std::ptr::null(), |type_info| type_info as *const TypeInfo)
 }
 
 /// The class an object of `class` is made as: for one that can not be made and that applications derive from, the simplest that can.
@@ -768,7 +773,7 @@ fn make_first(made_as: &'static TypeInfo, managed: Option<&'static ManagedClass>
     match managed {
         Some(class) if std::ptr::eq(class.made_as, object.get_type()) && give_table(&object, class.hooks.get().unwrap_or(0), class) => {
             let table = FerroObject::vtable_of::<FerroObject>(&object) as *const FerroObjectVTable as *const ();
-            class.maker.set(Some(Maker { make, table }));
+            class.maker.set(Some(Maker { make, table, size: object.memory().len() + 2 * std::mem::size_of::<usize>() }));
         }
         // Its table is not known here: a handler of the object tells its changes.
         _ => drop(object.add_property_changed_handler(Rc::new(|change| crate::store::tell(change.sender(), change)))),
@@ -793,8 +798,11 @@ pub struct Made {
 /// `class` is a type this module gave; `made` has room for `count`.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_make(class: *const TypeInfo, count: i32, made: *mut Made) -> i32 {
-    crate::managed_released::if_waiting();
     let managed = CLASSES.with(|classes| classes.borrow().get(&(class as usize)).copied());
+    match managed.and_then(|class| class.maker.get()) {
+        Some(maker) => crate::managed_released::for_making(maker.size),
+        None => crate::managed_released::if_waiting(),
+    }
     // SAFETY: the caller's.
     let made_as: &'static TypeInfo = managed.map_or_else(|| unsafe { &*class }, |class| class.made_as);
     // What is no part of a tree, a window or a popup does something when it is made.
@@ -976,6 +984,10 @@ fn connect(object: &Ref<FerroObject>) {
         crate::managed_scroll::connect(viewer);
     } else if let Some(settings) = object.downcast_ref::<ferroui_controls::PipsPagerTemplateSettings>() {
         crate::managed_made::connect(object, settings);
+    } else if let Some(peer) = object.cast::<AutomationPeer>() {
+        let told = crate::managed_automation::tell_changes(&peer);
+        hold(object);
+        SUBSCRIPTIONS.with(|all| all.borrow_mut().entry(address_of(object)).or_default().peer = Some(told));
     }
     crate::managed_popups::connect(object);
     if peer_of(object).is_some_and(|peer| peer.hooks & HOOK_SIGNALS != 0) {
@@ -1035,7 +1047,7 @@ pub extern "C" fn ferro_avalonia_window_set_scaling(window: FerroHandle, scaling
 #[cfg(not(feature = "headless"))]
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_window_set_scaling(_window: FerroHandle, _scaling: f64) -> FerroStatus {
-    ferroui_capi::FERRO_NOT_SUPPORTED
+    not_supported(NO_HEADLESS)
 }
 
 /// Hides a window. UI thread only.
@@ -1061,6 +1073,16 @@ fn rect_values(rect: Rect) -> [f64; 4] {
 
 pub(crate) fn status_of(call: impl FnOnce()) -> FerroStatus {
     ferroui_capi::call(call)
+}
+
+/// What a call for a window without a screen is told by a library that has none.
+#[cfg(not(feature = "headless"))]
+pub(crate) const NO_HEADLESS: &str = "this library has no platform without a screen";
+
+/// The status of a call that asks for what there is not: the last error says what that is.
+#[cold]
+pub(crate) fn not_supported(what: &'static str) -> FerroStatus {
+    ferroui_capi::shim::run(|| Err(ferroui_capi::shim::fault(ferroui_capi::FERRO_NOT_SUPPORTED, what)))
 }
 
 fn with_layoutable(handle: FerroHandle, call: impl FnOnce(&Layoutable)) -> FerroStatus {
@@ -1642,7 +1664,7 @@ pub(crate) mod tests {
     pub(crate) struct Element {
         pub(crate) object: Ref<FerroObject>,
         pub(crate) data: usize,
-        handle: FerroHandle,
+        pub(crate) handle: FerroHandle,
     }
 
     impl Element {

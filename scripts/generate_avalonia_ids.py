@@ -56,6 +56,17 @@ def added_classes() -> list:
     return [{"name": name, "id": -at, "rust_path": f"{words[0]}::{name}", "feature": words[2], "above": words[4]} for at, (name, words) in enumerate(classes.items(), 1)]
 
 
+def kept_properties(model: dict) -> list:
+    """The styled properties the crates of the elements keep to themselves, which .NET may declare as well: the model does not have them, so their
+    number here is 0, and .NET asks the library for it."""
+    known = {p["name"] for p in model["properties"]}
+    kinds = {"bool": "bool", "f64": "number", "i32": "integer", "Option<String>": "string", "Option<BoxedValue>": "content"}
+    form = re.compile(r"pub\(crate\) fn \w+_property\(\)\s*->\s*StyledProperty<([^{]*)> \{\s*FerroProperty::register\w*::<(\w+), _>\(\s*\"(\w+)\"")
+    found = {f"{of}.{name}": kinds.get(value, "parsed") for crate in ("src/FerroUI.Base", "src/FerroUI.Controls") for file in sorted((ROOT / crate).rglob("*.rs"))
+             if "tests" not in str(file.relative_to(ROOT)) for value, of, name in form.findall(file.read_text(encoding="utf-8")) if name not in known}
+    return [{"id": 0, "name": name, "declarations": [{"value": {"kind": value}}]} for name, value in found.items()]
+
+
 def constants(title: str, entries: list) -> list:
     rows = sorted(entries, key=lambda e: e["id"])
     return [
@@ -65,24 +76,86 @@ def constants(title: str, entries: list) -> list:
     ]
 
 
-def lookup(title: str, value: str, entries: list, text) -> list:
+def hashed(name: str) -> int:
+    """The number `FerroIds.Find` counts for a name (FNV-1a, 32 bits)."""
+    number = 2166136261
+    for c in name:
+        number = (number ^ ord(c)) * 16777619 & 0xFFFFFFFF
+    return number
+
+
+def lookup(title: str, entries: list, kinds: bool) -> list:
+    """The names, their numbers and the places of a hash table, all as data of the assembly: the program makes nothing of it at its start,
+    and looks a name up without an object."""
     rows = sorted(entries, key=lambda e: e["name"].encode("utf-16-be"))
+    size = 1
+    while size < 2 * len(rows):
+        size *= 2
+    places, starts, text = [0] * size, [0], ""
+    for at, row in enumerate(rows, 1):
+        if not row["name"].isascii():
+            raise SystemExit(f"{row['name']}: a name that is not ASCII")
+        place = hashed(row["name"]) & size - 1
+        while places[place]:
+            place = place + 1 & size - 1
+        places[place] = at
+        text += row["name"]
+        starts.append(len(text))
+    if len(text) > 65535:
+        raise SystemExit(f"{title}: the names are longer than their places can say")
+
+    def data(kind: str, name: str, values: list) -> list:
+        lines = [", ".join(map(str, values[at:at + 32])) for at in range(0, len(values), 32)]
+        return [f"    private static ReadOnlySpan<{kind}> {title}{name} =>", "    [", *(f"        {line}," for line in lines), "    ];"]
+
     return [
-        f"    public static readonly Dictionary<string, {value}> {title} = new(global::System.StringComparer.Ordinal)", "    {",
-        *(f'        ["{e["name"]}"] = {text(e)},' for e in rows),
-        "    };",
+        f"    private static ReadOnlySpan<byte> {title}Names =>",
+        *(f'        "{text[at:at + 150]}"u8{";" if at + 150 >= len(text) else " +"}' for at in range(0, len(text), 150)),
+        *data("ushort", "Starts", starts), *data("ushort", "Places", places), *data("int", "Numbers", [row["id"] for row in rows]),
+        *(data("byte", "Kinds", [list(KINDS.values()).index(kind(row)) + 1 if kind(row) in KINDS.values() else 9 for row in rows]) if kinds else []),
     ]
+
+
+LOOK = """    /// <summary>The number of the class of this name, below 0 for one of a crate that is a feature of the library.</summary>
+    public static bool TryGetType(ReadOnlySpan<char> name, out long id)
+    {
+        int at = Find([], name, TypeNames, TypeStarts, TypePlaces);
+        id = at < 0 ? 0 : TypeNumbers[at];
+        return at >= 0;
+    }
+
+    /// <summary>The number and the kind of the property of this name, or of this one of a class.</summary>
+    public static bool TryGetProperty(ReadOnlySpan<char> owner, ReadOnlySpan<char> name, out long id, out FerroPropKind kind)
+    {
+        int at = Find(owner, name, PropertyNames, PropertyStarts, PropertyPlaces);
+        (id, kind) = at < 0 ? (0, default) : (PropertyNumbers[at], (FerroPropKind)PropertyKinds[at]);
+        return at >= 0;
+    }
+
+    private static int Find(ReadOnlySpan<char> owner, ReadOnlySpan<char> name, ReadOnlySpan<byte> names, ReadOnlySpan<ushort> starts, ReadOnlySpan<ushort> places)
+    {
+        uint hash = 2166136261;
+        foreach (char c in owner) hash = (hash ^ c) * 16777619;
+        int before = owner.Length == 0 ? 0 : owner.Length + 1;
+        if (before != 0) hash = (hash ^ '.') * 16777619;
+        foreach (char c in name) hash = (hash ^ c) * 16777619;
+        for (int place = (int)hash & places.Length - 1; places[place] is not 0 and var at; place = place + 1 & places.Length - 1)
+        {
+            var known = names[starts[at - 1]..starts[at]];
+            if (known.Length == before + name.Length && Ascii.Equals(known[before..], name) && (before == 0 || known[before - 1] == '.' && Ascii.Equals(known[..(before - 1)], owner))) return at - 1;
+        }
+        return -1;
+    }"""
 
 
 def render(model: dict) -> str:
     types, properties, events = model["classes"], model["properties"], model["events"]
-    number = lambda e: f"{e['id']}L"  # noqa: E731
     lines = [
         "// <auto-generated>",
         "// Generated by scripts/generate_avalonia_ids.py from bindings/model/ferroui-api.json.",
         "// </auto-generated>",
         "#nullable enable",
-        "using System.Collections.Generic;",
+        "using System.Text;",
         "",
         "namespace FerroUI.Avalonia.Interop;",
         "",
@@ -96,9 +169,9 @@ def render(model: dict) -> str:
         *constants("Types", types),
         *constants("Properties", properties),
         *constants("Events", events),
-        *lookup("TypeIdByName", "long", types + added_classes(), number), "",
-        *lookup("PropertyByName", "(long Id, FerroPropKind Kind)", properties, lambda e: f"({e['id']}L, FerroPropKind.{kind(e)})"), "",
-        *lookup("EventIdByName", "long", events, number),
+        LOOK, "",
+        *lookup("Type", types + added_classes(), False), "",
+        *lookup("Property", properties + kept_properties(model), True),
         "}",
     ]
     return "\n".join(lines) + "\n"

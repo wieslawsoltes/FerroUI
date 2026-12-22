@@ -7,6 +7,7 @@ use crate::managed_calls::HOOK_ROOT;
 use crate::records::{record_of, Record};
 use ferroui_base::collections::{FerroList, NotifyCollectionChangedAction, NotifyCollectionChangedEventArgs};
 use ferroui_base::interactivity::Interactive;
+use ferroui_base::language_binding::Marks;
 use ferroui_base::logical_tree::LogicalTreeAttachmentEventArgs;
 use ferroui_base::utilities::WeakEventSender;
 use ferroui_base::{FerroObject, FerroPropertyChangedEventArgs, ObjectType, Ref, StyledElement, TypeInfo, Upcast, Visual, VisualTreeAttachmentEventArgs};
@@ -18,7 +19,7 @@ use std::cell::Cell;
 use std::ffi::c_void;
 use std::rc::Rc;
 
-// What an element has above it (`FerroTree` in .NET).
+// What an element has above it (`FerroTree` in .NET, which `enums` in `bridge.json` writes from here to the last).
 pub(crate) const PARENT: i32 = 0;
 pub(crate) const VISUAL_PARENT: i32 = 1;
 pub(crate) const TEMPLATED_PARENT: i32 = 2;
@@ -30,7 +31,7 @@ const INTERACTIVE_PARENT: i32 = 6;
 const ITEMS_PRESENTER: i32 = 7;
 const ITEMS_PANEL: i32 = 8;
 
-// The lists of what is below it.
+// The lists of what is below it (`FerroBelow` in .NET, to the last below).
 const LOGICAL_CHILDREN: i32 = 0;
 pub(crate) const VISUAL_CHILDREN: i32 = 1;
 const PANEL_CHILDREN: i32 = 2;
@@ -229,8 +230,12 @@ pub struct TreeChild {
     pub place: *const c_void,
 }
 
-/// The inlines of a text block or of a span.
+/// The inlines of a text block or of a span, of which .NET knows from now on: a new text takes them away at once.
 fn inlines_of(object: &FerroObject) -> Option<InlineCollection> {
+    if let Some(record) = record_of(object).filter(|_| object.is::<TextBlock>()) {
+        crate::changes::take();
+        record.add_watch(Marks::of(TextBlock::text_property().id()));
+    }
     match object.downcast_ref::<TextBlock>() {
         Some(block) => block.inlines(),
         None => object.downcast_ref::<Span>().map(Span::inlines),
@@ -269,9 +274,11 @@ pub unsafe extern "C" fn ferro_avalonia_tree_children(object: *const FerroObject
     }
 }
 
-// The ways through the trees (`FerroWalk` in .NET): of the visual tree or of the logical one, down or up.
-const WALK_VISUAL: i32 = 1;
-const WALK_DOWN: i32 = 2;
+// The ways through the trees (`FerroWalk` in .NET).
+const WALK_LOGICAL_ANCESTORS: i32 = 0;
+const WALK_VISUAL_ANCESTORS: i32 = 1;
+const WALK_LOGICAL_DESCENDANTS: i32 = 2;
+const WALK_VISUAL_DESCENDANTS: i32 = 3;
 
 /// The child of an element at a place, of one of the two trees.
 fn child_at(object: &FerroObject, is_visual: bool, at: usize) -> Option<Ref<FerroObject>> {
@@ -323,7 +330,7 @@ fn way_to(from: &FerroObject, to: &FerroObject, is_visual: bool) -> Option<Vec<(
 pub unsafe extern "C" fn ferro_avalonia_tree_walk(from: *const FerroObject, after: *const FerroObject, how: i32, class: *const TypeInfo, found: *mut TreeChild, room: i32) -> i32 {
     // SAFETY: the caller's; a type lives as long as the process.
     let (from, after, class) = unsafe { (&*from, after.as_ref(), class.as_ref()) };
-    let is_visual = how & WALK_VISUAL != 0;
+    let is_visual = matches!(how, WALK_VISUAL_ANCESTORS | WALK_VISUAL_DESCENDANTS);
     let mut count = 0;
     // False when there is no room for another.
     let mut give = |object: &FerroObject| {
@@ -337,7 +344,7 @@ pub unsafe extern "C" fn ferro_avalonia_tree_walk(from: *const FerroObject, afte
     if room <= 0 {
         return 0;
     }
-    if how & WALK_DOWN == 0 {
+    if matches!(how, WALK_LOGICAL_ANCESTORS | WALK_VISUAL_ANCESTORS) {
         let mut at = after.unwrap_or(from).to_ref();
         while let Some(next) = parent_in(&at, is_visual) {
             if !give(&next) {

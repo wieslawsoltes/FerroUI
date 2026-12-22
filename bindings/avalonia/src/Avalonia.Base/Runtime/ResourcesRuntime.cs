@@ -1,16 +1,9 @@
 #nullable enable
 namespace Avalonia.Controls
 {
-    /// <summary>One that is told when its resources, its variant or its owner change.</summary>
-    internal interface IResourceListener
-    {
-        void Told(int what, int number);
-    }
-
     /// <summary>The calls about resources (<c>managed_resources.rs</c>): FerroUI has the dictionaries, finds what is in them and tells who uses them.</summary>
     internal static unsafe partial class NativeResources
     {
-        internal const int Changed = 1, Variant = 2, Owner = 4;
         /// <summary>Where a resource is looked for: in a dictionary itself, in what is in a provider, in a host, or in an element and what is around it.</summary>
         internal const int Itself = 0, Provider = 1, Host = 2, Around = 3;
         /// <summary>What an argument that is not valid is answered with: a key that is there already.</summary>
@@ -104,6 +97,7 @@ namespace Avalonia.Controls
             4 => FerroObjects.Take<AvaloniaObject>(form->Value),
             6 => new ImmutableSolidColorBrush(Color.FromUInt32((uint)form->Value), BitConverter.UInt64BitsToDouble(form->Second)),
             7 => FerroElementBridge.ObjectOf((void*)form->Value),
+            11 => new ReadOnlySpan<Color>((void*)form->Value, (int)form->Length).ToArray(),
             _ => null,
         };
 
@@ -136,25 +130,20 @@ namespace Avalonia.Controls
             return false;
         }
 
-        internal static bool Has(AvaloniaObject target) => FerroCalls.HasResources((void*)target.NativeAddress);
-
-        /// <summary>Puts a resource into a dictionary: false when it is to be new and is there.</summary>
-        internal static bool Put(AvaloniaObject dictionary, object key, object? value, bool isNew, bool isShared = true)
+        /// <summary>Puts a resource into a dictionary: one that is to be new has a key of its own.</summary>
+        internal static void Put(AvaloniaObject dictionary, object key, object? value, bool isNew, bool isShared = true)
         {
             ValueForm form;
             if (value is IDeferredContent) form = new() { What = 5, Kind = isShared ? 1 : 0, Object = dictionary.KeepValue(value) };
             else Write(dictionary, value, &form);
             int status = FerroCalls.DictionaryPut((void*)dictionary.NativeAddress, KeyOf(key), &form, isNew);
-            if (status == KeyIsThere) return false;
+            if (status == KeyIsThere) throw new ArgumentException($"An item with the same key has already been added. Key: {key}");
             FerroNative.Check(status);
-            return true;
         }
 
-        internal static int Ask(AvaloniaObject dictionary, int what, object? key = null) => FerroCalls.DictionaryAsk((void*)dictionary.NativeAddress, what, key is null ? 0 : KeyOf(key));
-
-        internal static object[] KeysOf(AvaloniaObject dictionary)
+        internal static object[] KeysOf(ResourceDictionary dictionary)
         {
-            var forms = new KeyForm[Ask(dictionary, 3)];
+            var forms = new KeyForm[dictionary.Count];
             var keys = new object[forms.Length];
             fixed (KeyForm* first = forms)
             {
@@ -164,11 +153,19 @@ namespace Avalonia.Controls
             return keys;
         }
 
-        /// <summary>The providers that are no objects of FerroUI, with one that stands for each.</summary>
+        /// <summary>The styles and providers that are no objects of FerroUI, with one that stands for each.</summary>
         private static readonly ConditionalWeakTable<object, AvaloniaObject> s_others = new();
 
-        internal static ulong HandleOf(IResourceProvider provider) => provider is AvaloniaObject known ? known.FerroHandle : s_others.GetValue(provider, static other =>
-            other is IResourceDictionary ? new ResourceDictionary { MergedDictionaries = { new Other((IResourceProvider)other) } } : new Other((IResourceProvider)other)).FerroHandle;
+        /// <summary>The object of FerroUI for a style or a provider of any class. What another <see cref="IStyle"/> has loaded is in one of its own; one of an application
+        /// answers for its resources itself, what one of this package includes does that.</summary>
+        internal static ulong HandleOf(object one) => one is AvaloniaObject known ? known.FerroHandle : s_others.GetValue(one, static other =>
+        {
+            var provider = other is IResourceProvider own && !(other is IStyle && OwnAssemblies.Contains(other.GetType())) ? new Other(own) : null;
+            if (other is not IStyle style) return other is IResourceDictionary ? new ResourceDictionary { MergedDictionaries = { provider! } } : provider!;
+            Styles styles = [.. style.Children ?? []];
+            if (provider is not null) styles.Resources.MergedDictionaries.Add(provider);
+            return styles;
+        }).FerroHandle;
 
         /// <summary>Stands for a provider of any class.</summary>
         internal sealed class Other(IResourceProvider provider) : ResourceProvider
@@ -179,35 +176,30 @@ namespace Avalonia.Controls
             protected override void OnRemoveOwner(IResourceHost owner) => provider.RemoveOwner(owner);
         }
 
-        /// <summary>A list of .NET whose changes are made in the one FerroUI has for an object; <paramref name="told"/> gets each item that comes or goes.</summary>
-        internal static AvaloniaList<T> ListOf<T>(AvaloniaObject owner, Func<T, ulong> handleOf, Action<T, bool>? told = null) where T : class
+        /// <summary>A list of .NET whose changes are made in the one FerroUI has for an object.</summary>
+        internal static AvaloniaList<T> ListOf<T>(AvaloniaObject owner) where T : class
         {
             AvaloniaList<T> list = new() { ResetBehavior = ResetBehavior.Remove };
-            list.CollectionChanged += (_, e) =>
-            {
-                Change(owner, e, list.Count, handleOf);
-                foreach (T item in e.OldItems ?? Array.Empty<T>()) told?.Invoke(item, false);
-                foreach (T item in e.NewItems ?? Array.Empty<T>()) told?.Invoke(item, true);
-            };
+            list.CollectionChanged += (_, e) => Change(owner, e, list.Count);
             return list;
         }
 
         /// <summary>Makes a change of a list of .NET in the one FerroUI has, with how many it has now: a theme has styles of its own before those.</summary>
-        internal static void Change<T>(AvaloniaObject owner, NotifyCollectionChangedEventArgs e, int count, Func<T, ulong> handleOf)
-            => FerroCalls.ListChange((void*)owner.NativeAddress, count, e.OldStartingIndex, e.OldItems?.Count ?? 0, e.NewStartingIndex, e.NewItems?.Cast<T>().Select(handleOf).ToArray());
+        internal static void Change(AvaloniaObject owner, NotifyCollectionChangedEventArgs e, int count)
+            => FerroCalls.ListChange((void*)owner.NativeAddress, count, e.OldStartingIndex, e.OldItems?.Count ?? 0, e.NewStartingIndex, e.NewItems?.Cast<object>().Select(HandleOf).ToArray());
 
-        /// <summary>A dictionary with something for each variant, whose changes FerroUI is told by <paramref name="use"/>: with nothing for a variant that has none any more.</summary>
-        internal static AvaloniaDictionary<ThemeVariant, T> ByVariant<T>(Action<ThemeVariant, T?> use) where T : class
+        /// <summary>A dictionary with something for each variant, whose changes are made in FerroUI: with nothing for a variant that has none any more.</summary>
+        internal static AvaloniaDictionary<ThemeVariant, T> ByVariant<T>(AvaloniaObject owner) where T : class, IResourceProvider
         {
             AvaloniaDictionary<ThemeVariant, T> all = new(2);
-            all.ForEachItem(use, (variant, _) => use(variant, null), static () => throw new NotSupportedException("Dictionary reset not supported"));
+            all.ForEachItem(Use, (variant, _) => Use(variant, null), static () => throw new NotSupportedException("Dictionary reset not supported"));
             return all;
-        }
 
-        internal static void Theme(AvaloniaObject dictionary, ThemeVariant variant, IThemeVariantProvider? provider)
-        {
-            if (provider is not null) provider.Key = variant;
-            FerroCalls.ThemeDictionary((void*)dictionary.NativeAddress, variant.Number, provider is null ? 0 : HandleOf(provider));
+            void Use(ThemeVariant variant, T? themed)
+            {
+                if (themed is IThemeVariantProvider provider) provider.Key = variant;
+                FerroCalls.ThemeDictionary((void*)owner.NativeAddress, variant.Number, themed is null ? 0 : HandleOf(themed));
+            }
         }
 
         /// <summary>Gives an element, a style or the application its dictionary, which it keeps.</summary>
@@ -218,45 +210,29 @@ namespace Avalonia.Controls
             return dictionary;
         }
 
-        private static IResourceHost? HostOf(OwnerForm* owner) => (owner->IsThere == 0 ? null : owner->Element != null ? ObjectOf(owner->Element) : ObjectAt(&owner->Object)) as IResourceHost;
-
         internal static IResourceHost? OwnerOf(AvaloniaObject provider)
         {
-            OwnerForm owner;
+            ValueForm owner;
             FerroImports.ProviderOwner((void*)provider.NativeAddress, &owner);
-            return HostOf(&owner);
+            return Read(&owner) as IResourceHost;
         }
 
         internal static void SetOwner(AvaloniaObject provider, IResourceHost owner, bool isAdded)
         {
             ArgumentNullException.ThrowIfNull(owner);
             if (!isAdded && !ReferenceEquals(OwnerOf(provider), owner)) return;
-            var form = new OwnerForm { IsThere = isAdded ? 1 : 0 };
             var host = (owner as AvaloniaObject)?.NativeAddress ?? 0;
-            if (isAdded && host == 0) form.Object = provider.KeepValue(owner);
-            FerroCalls.ProviderOwn((void*)provider.NativeAddress, (void*)host, &form);
+            var form = isAdded && host == 0 ? provider.KeepValue(owner) : default;
+            FerroCalls.ProviderOwn((void*)provider.NativeAddress, (void*)host, &form, isAdded);
         }
 
-        internal static void Notify(AvaloniaObject target) => FerroCalls.ResourcesNotify((void*)target.NativeAddress);
-
-        /// <summary>Has FerroUI tell an object of changes, once for each kind of them.</summary>
-        internal static void Watch(AvaloniaObject target, int what, ref int watched)
+        /// <summary>Writes the resource a property follows, for the next call: the number of its key comes last.</summary>
+        internal static bool Follow(object? key, object? place, ThemeVariant? variant, FollowedForm* form)
         {
-            if ((watched & what) != 0) return;
-            watched |= what;
-            FerroCalls.ResourcesWatch((void*)target.NativeAddress, what);
-        }
-
-        private static ulong PlaceOf(object? place) => place switch { IResourceProvider provider => HandleOf(provider), AvaloniaObject known => known.FerroHandle, _ => 0 };
-
-        /// <summary>What a setter has for a resource (<see cref="SetterForm"/>) without a target, else the number of what has a property of that follow the
-        /// resource (<see cref="FerroImports.StoreEnd"/>).</summary>
-        internal static long Follow(AvaloniaObject? target, AvaloniaProperty property, (object Key, object? Place, ThemeVariant? Variant) resource, BindingPriority priority = default, FerroObjectForm* expression = null)
-        {
-            var (place, variant, of) = (PlaceOf(resource.Place), resource.Variant?.Number ?? 0, (nint)property.Slot.Address);
-            return target is null
-                ? (long)FerroImports.ResourceReference((void*)of, KeyOf(resource.Key), variant, place)
-                : FerroCalls.ResourceFollow((void*)target.NativeAddress, (void*)of, KeyOf(resource.Key), variant, place, (int)priority, expression);
+            if (key is null) return false;
+            (form->Variant, form->Place) = (variant?.Number ?? 0, place is AvaloniaObject or IResourceProvider ? HandleOf(place) : 0);
+            form->Key = KeyOf(key);
+            return true;
         }
 
         internal static ThemeVariant VariantOf(int number)
@@ -275,7 +251,7 @@ namespace Avalonia.Controls
             return true;
         }
 
-        private static void Owned(object? provider, OwnerForm* owner, bool isOwned) { if (HostOf(owner) is { } host) (provider as ResourceProvider)?.Owned(host, isOwned); }
+        private static void Owned(object? provider, ValueForm* owner, bool isOwned) { if (Read(owner) is IResourceHost host) (provider as ResourceProvider)?.Owned(host, isOwned); }
 
         private static bool Build(FerroObjectForm* content, ValueForm* made)
         {
@@ -291,14 +267,23 @@ namespace Avalonia.Controls
         private static void Native(FerroObjectForm* resource, ValueForm* native)
         {
             var value = ObjectAt(resource);
-            if (value is ControlTheme theme && FerroHeld.HolderOf(in *resource) is { } holder) Hold((holder as IResourceProvider)?.Owner ?? holder, theme);
-            if (NativeMedia.HandleOf(value) is not 0 and var handle) (native->What, native->Value) = (4, handle);
-            else if (value is not null && AvaloniaObject.TextOf(value) is { } text)
-            {
-                Marshal.FreeCoTaskMem((nint)t_text);
-                (native->What, native->Length) = (3, Encoding.UTF8.GetByteCount(text));
-                native->Text = t_text = (byte*)Marshal.StringToCoTaskMemUTF8(text);
-            }
+            var handle = NativeMedia.HandleOf(value);
+            WriteOwn(handle != 0 || value is null ? null : AvaloniaObject.TextOf(value), native);
+            if (handle == 0) return;
+            (native->What, native->Value) = (4, handle);
+            // The brushes and templates of a theme are those of .NET, and the dictionary does not keep one that is made anew for each question, or was taken out.
+            if (value is ControlTheme && FerroHeld.HolderOf(in *resource) is AvaloniaObject holder) native->Object = ((holder as IResourceProvider)?.Owner as AvaloniaObject ?? holder).KeepValue(value);
+        }
+
+        /// <summary>Writes a value .NET does not keep: a plain one or a text.</summary>
+        internal static void WriteOwn(object? value, ValueForm* form)
+        {
+            *form = default;
+            if (value is null) return;
+            if (value is not string text) { (form->What, form->Kind) = (1, PlainValues.Write(value, &form->Value)); return; }
+            Marshal.FreeCoTaskMem((nint)t_text);
+            (form->What, form->Length) = (3, Encoding.UTF8.GetByteCount(text));
+            form->Text = t_text = (byte*)Marshal.StringToCoTaskMemUTF8(text);
         }
 
         private static byte Adapt(int property, ValueForm* form)
@@ -314,19 +299,6 @@ namespace Avalonia.Controls
 
         private static void Told(object? target, int what, int number) => (target as IResourceListener)?.Told(what, number);
         private static void OwnerTold(FerroObjectForm* owner, int number) => (ObjectAt(owner) as IResourceHost)?.NotifyHostedResourcesChanged(new(number));
-
-        private static readonly ConditionalWeakTable<object, List<ControlTheme>> s_held = new();
-
-        /// <summary>Has the owner of a dictionary keep a theme FerroUI uses from it, as long as FerroUI does: the brushes and templates are those of the theme,
-        /// and the dictionary does not keep one that is made anew for each question, or was taken out.</summary>
-        private static void Hold(object owner, ControlTheme theme)
-        {
-            var themes = s_held.GetOrCreateValue(owner);
-            if (themes.Contains(theme)) return;
-            // Those nobody uses any more go before the list takes more room.
-            if (themes.Count == themes.Capacity) themes.RemoveAll(static known => !FerroImports.IsUsed((void*)known.NativeAddress));
-            themes.Add(theme);
-        }
     }
 
     public abstract partial class ResourceProvider
@@ -336,29 +308,16 @@ namespace Avalonia.Controls
         internal void Owned(IResourceHost owner, bool isOwned) { if (isOwned) OnAddOwner(owner); else OnRemoveOwner(owner); }
     }
 
-    public partial class ResourceDictionary
+    public unsafe partial class ResourceDictionary
     {
-        private AvaloniaList<IResourceProvider>? _merged;
-        private AvaloniaDictionary<ThemeVariant, IThemeVariantProvider>? _themed;
-
-        ThemeVariant? IThemeVariantProvider.Key { get; set; }
-
-        public IList<IResourceProvider> MergedDictionaries => _merged ??= NativeResources.ListOf<IResourceProvider>(this, NativeResources.HandleOf);
-
-        public IDictionary<ThemeVariant, IThemeVariantProvider> ThemeDictionaries => _themed ??= NativeResources.ByVariant<IThemeVariantProvider>((variant, themed) => NativeResources.Theme(this, variant, themed));
-
         public ICollection<object> Keys => NativeResources.KeysOf(this);
         public ICollection<object?> Values => NativeResources.KeysOf(this).Select(key => this[key]).ToArray();
         public object? this[object key] { get => TryGetValue(key, out var value) ? value : null; set => NativeResources.Put(this, key, value, isNew: false); }
 
-        public void Add(object key, object? value)
-        {
-            if (!NativeResources.Put(this, key, value, isNew: true, value is not NotSharedDeferredItem)) throw new ArgumentException($"An item with the same key has already been added. Key: {key}");
-        }
-
+        public void Add(object key, object? value) => NativeResources.Put(this, key, value, isNew: true, value is not NotSharedDeferredItem);
         public void SetItems(IEnumerable<KeyValuePair<object, object?>> values) { foreach (var (key, value) in values) this[key] = value; }
-        public bool ContainsKey(object key) => NativeResources.Ask(this, 0, key ?? throw new ArgumentNullException(nameof(key))) != 0;
-        public bool Remove(object key) => NativeResources.Ask(this, 1, key ?? throw new ArgumentNullException(nameof(key))) != 0;
+        public bool ContainsKey(object key) => FerroCalls.DictionaryAsk((void*)NativeAddress, false, NativeResources.KeyOf(key));
+        public bool Remove(object key) => FerroCalls.DictionaryAsk((void*)NativeAddress, true, NativeResources.KeyOf(key));
         public bool TryGetValue(object key, out object? value) => NativeResources.Find(this, NativeResources.Itself, key, null, out value);
 
         public IEnumerator<KeyValuePair<object, object?>> GetEnumerator() => NativeResources.KeysOf(this).Select(key => new KeyValuePair<object, object?>(key, this[key])).GetEnumerator();
@@ -373,17 +332,14 @@ namespace Avalonia.Styling
     public sealed partial class ThemeVariant
     {
         private static readonly Dictionary<int, ThemeVariant> s_known = new();
-        private int _number;
 
-        /// <summary>The number FerroUI has for the variant.</summary>
+        /// <summary>The number FerroUI has for the variant. The one of its key holds for the next call, and comes last.</summary>
         internal int Number
         {
             get
             {
-                if (_number != 0) return _number;
-                int inherited = InheritVariant?.Number ?? 0;
-                s_known.TryAdd(_number = FerroImports.Variant(NativeResources.KeyOf(Key), inherited), this);
-                return _number;
+                if (field == 0) s_known.TryAdd(field = FerroImports.Variant(InheritVariant?.Number ?? 0, NativeResources.KeyOf(Key)), this);
+                return field;
             }
         }
 

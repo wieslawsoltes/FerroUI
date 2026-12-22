@@ -4,7 +4,6 @@
 using System;
 using System.Runtime.CompilerServices;
 using System.Threading;
-using Avalonia.Collections.Pooled;
 using Avalonia.Threading;
 
 namespace Avalonia.Utilities;

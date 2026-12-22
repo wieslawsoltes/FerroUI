@@ -106,6 +106,32 @@ internal sealed partial class AbiBinder
         return IsOwned(t) ? $"({handle} == 0 ? default({format(t)}) : new {format(t)}({handle}))" : null;
     }
 
+    /// <summary>The body of a member that is one function of FerroUI (<c>fed</c>).</summary>
+    public string? Fed(Type owner, MethodInfo m)
+    {
+        if (!table.Fed.TryGetValue(KeyOf(owner, m.Name, m.GetParameters()), out var text)) return null;
+        var (name, use) = (text[..text.IndexOf('|')], text[(text.IndexOf('|') + 1)..]);
+        var (form, type) = FormOf(owner);
+        var says = m.GetParameters().Select(static p => (Name: Escape(p.Name!), Type: p.ParameterType))
+            .Concat(owner.GetFields(BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly).Select(static f => (f.Name, Type: f.FieldType))).ToArray();
+        foreach (var item in type is null ? [] : (model.Members.GetValueOrDefault(type.Path) ?? []).Where(i => i.Name == name && i.Receiver == null && i.Function != null))
+        {
+            var taken = item.Parameters.Select(i => says.SelectMany(static one => one.Type.GetProperties(), static (one, p) => (one, p)).Where(pair => AbiModel.Snake(pair.p.Name) == i.Name)
+                .Select(static pair => ($"{pair.one.Name}.{pair.p.Name}", pair.p.PropertyType, false)).FirstOrDefault()).ToArray();
+            if (taken.Any(static one => one.PropertyType is null)) continue;
+            foreach (var way in new[] { item.ByValue != null ? item with { Function = item.ByValue } : null, item }.OfType<AbiItem>())
+            {
+                // The answer is of the type one of the values has.
+                var answers = model.Functions.TryGetValue(way.Function!, out var declared) ? taken.Select(static one => one.PropertyType).FirstOrDefault(t => FormOf(t).Type?.Struct + "*" == declared[^1].Type) : null;
+                if (answers is null || Call(owner, form, type!, way, taken, answers, false, null) is not { } body) continue;
+                int at = body.LastIndexOf("return ", StringComparison.Ordinal);
+                Used.Add(way.Function!);
+                return $"{body[..at]}{string.Format(System.Globalization.CultureInfo.InvariantCulture, use, body[(at + "return ".Length)..^"; }".Length])}; }}";
+            }
+        }
+        throw new InvalidOperationException($"{owner.FullName}.{m.Name} is no function of FerroUI: {Why}");
+    }
+
     // ---- Lists -------------------------------------------------------------------------------------------------------------
 
     /// <summary>What a list, an array or a span is of.</summary>
@@ -161,7 +187,8 @@ internal sealed partial class AbiBinder
         {
             "System.ReadOnlySpan`1" or "System.Span`1" or "System.ReadOnlyMemory`1" => (t.GenericTypeArguments[0], true),
             "System.Collections.Generic.IReadOnlyList`1" or "System.Collections.Generic.IEnumerable`1" or "System.Collections.Generic.IList`1" or "System.Collections.Generic.IReadOnlyCollection`1"
-                or "System.Collections.Generic.List`1" or "System.Collections.Generic.IEnumerator`1" or "System.Collections.Immutable.ImmutableArray`1" => (t.GenericTypeArguments[0], false),
+                or "System.Collections.Generic.List`1" or "System.Collections.Generic.IEnumerator`1" or "System.Collections.Immutable.ImmutableArray`1"
+                or "System.Collections.Generic.IAsyncEnumerable`1" => (t.GenericTypeArguments[0], false),
             _ => null,
         };
     }
@@ -193,6 +220,13 @@ internal sealed partial class AbiBinder
             w.Arguments.Add(same == "char" ? $"(ushort*){name}_first" : $"{name}_first"); w.Arguments.Add($"{name}.Length");
             return true;
         }
+        if (FormOf(list.Item) is (Form.Inline, { } inline) && inline.Struct == bare && HasLayout(list.Item))
+        {
+            w.Before.Add($"var {name} = global::System.Array.ConvertAll(FerroBound.Items({e}).ToArray(), static item => item._held);");
+            w.Fixed.Add($"fixed ({LayoutOf(list.Item)}* {name}_first = {name})");
+            w.Arguments.Add($"{name}_first"); w.Arguments.Add($"{name}.Length");
+            return true;
+        }
         if (bare != "FerroHandle" || !IsOwned(list.Item) || list.IsSpan && !t.IsArray) return Fail($"list of {list.Item.Name}");
         // The items stay alive until FerroUI has read their handles.
         w.Before.Add($"var {name}_items = FerroBound.Items({e}).ToArray(); var {name} = global::System.Array.ConvertAll({name}_items, static item => item.FerroHandle);");
@@ -205,9 +239,17 @@ internal sealed partial class AbiBinder
     /// <summary>Takes a list FerroUI writes into the room of the caller.</summary>
     private string? OutList(Writer w, AbiParameter p, Queue<AbiParameter> c, Type t)
     {
+        var bare = p.Type[..^1];
+        if (bare == "int32_t" && !w.Text && ListOf(t) is null && OfMembers(t) is { } members)
+        {
+            c.Dequeue(); c.Dequeue();
+            w.Text = true;
+            w.Before.Add("int* __room = stackalloc int[16]; var __text = new FerroBound.List<int>(__room, 16);");
+            w.Arguments.Add("__text.Room"); w.Arguments.Add("__text.Size"); w.Arguments.Add("__text.Count");
+            return $"new {format(t)}(__text.Take(static number => {members.Made.Replace("= member", $"= ({format(members.Members)})number", StringComparison.Ordinal)}))";
+        }
         if (ListOf(t) is not { } list || w.Text) return No($"{t.Name} from a list");
         c.Dequeue(); c.Dequeue();
-        var bare = p.Type[..^1];
         var same = SameLayout(list.Item, bare);
         if (same == null && (bare != "FerroHandle" || Made(list.Item, "handle") == null)) return No($"list of {list.Item.Name}");
         var of = same ?? "ulong";
@@ -219,6 +261,7 @@ internal sealed partial class AbiBinder
         {
             "System.Collections.Immutable.ImmutableArray`1" => $"global::System.Runtime.InteropServices.ImmutableCollectionsMarshal.AsImmutableArray({array})",
             "System.Collections.Generic.List`1" => $"new({array})",
+            "System.Collections.Generic.IAsyncEnumerable`1" => $"global::System.Linq.AsyncEnumerable.ToAsyncEnumerable({array})",
             "System.Collections.Generic.IEnumerator`1" => $"((global::System.Collections.Generic.IEnumerable<{format(list.Item)}>){array}).GetEnumerator()",
             _ => null,
         } is { } other ? other : array;

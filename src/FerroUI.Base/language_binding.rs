@@ -17,12 +17,27 @@ use std::future::Future;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::Arc;
 
+/// What is different in the classes a host language has for an element (`Classes::change_to`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ClassesChange {
+    Nothing,
+    /// One class is new, which has this place there.
+    Came(usize),
+    /// One class went, which has this place here.
+    Went(usize),
+    /// More than one.
+    Some,
+}
+
 /// A change of the property makes the measure of the element invalid.
 pub const MEASURE: u8 = 1;
 /// It makes the arrangement invalid.
 pub const ARRANGE: u8 = 2;
 /// It makes the drawing invalid.
 pub const RENDER: u8 = 4;
+/// Beside the others: the handler looks at the value as well, to hear when that changes itself. It has to be told, but not at once: the last of
+/// several values is enough.
+pub(crate) const TOLD_LATER: u8 = 0x80;
 
 /// Properties by their numbers, as two marks each: one of 64 for the lower part of the number and one of 32 for the upper part. A property
 /// is one of them where both its marks are set, so that the listener of one property does not make another one heard. With several, one
@@ -148,6 +163,11 @@ pub fn set_hooks(hooks: &'static Hooks) {
     HOOKS.with(|slot| slot.set(Some(hooks)));
 }
 
+/// Whether an object is of a class of the binding.
+pub fn is_own(object: &FerroObject) -> bool {
+    HOOKS.with(Cell::get).is_some_and(|hooks| (hooks.is_own)(object.get_type()))
+}
+
 /// Does what a change of the value of a property has an effect on, where that is all there is to it: neither a class of the object
 /// nor a handler of the property does anything else, and nobody listens to the object. Whether that was so. If not, the change
 /// has to be raised.
@@ -227,12 +247,22 @@ pub fn effects_on<T: StyledValue>(object: &FerroObject, property: &'static Style
     effects_of(object, property.as_property(), is_own)
 }
 
+/// Whether a change of `property` on an object of the class of `object` may be told later than it was asked for, with the last of several values: it has
+/// effects only, as for [`effects_on`], or a handler that hears when the value changes itself.
+pub fn may_wait<T: StyledValue>(object: &FerroObject, property: &'static StyledProperty<T>, is_own: fn(&TypeInfo) -> bool) -> bool {
+    !property.has_any_coercion() && find_all_effects(object.get_type(), property.as_property(), is_own).is_some()
+}
+
 fn effects_of(object: &FerroObject, plain: &'static FerroProperty, is_own: fn(&TypeInfo) -> bool) -> Option<u8> {
     find_effects(object.get_type(), plain, is_own)
 }
 
 /// [`effects_on`] for the objects of a class, whatever the values are.
 pub(crate) fn find_effects(class: &'static TypeInfo, plain: &'static FerroProperty, is_own: fn(&TypeInfo) -> bool) -> Option<u8> {
+    find_all_effects(class, plain, is_own).filter(|effects| effects & TOLD_LATER == 0)
+}
+
+fn find_all_effects(class: &'static TypeInfo, plain: &'static FerroProperty, is_own: fn(&TypeInfo) -> bool) -> Option<u8> {
     if plain.is_direct() || plain.inherits() || plain.notifying().is_some() {
         return None;
     }

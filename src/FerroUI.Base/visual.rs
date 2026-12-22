@@ -2874,7 +2874,7 @@ impl Visual {
             if can_value_affect_render(property.property_type()) {
                 property
                     .changed()
-                    .add_class_handler::<T>(|sender, e| {
+                    .add_class_effect::<T>(4 | 0x80, |sender, e| {
                         let visual: &Visual = sender.upcast();
                         visual.update_affects_render_subscription(e);
                         visual.invalidate_visual();
@@ -3076,6 +3076,10 @@ impl Visual {
             return;
         }
         self.visual_parent.set(value.map(Ref::downgrade));
+        #[cfg(feature = "language-binding")]
+        if let Some(parent) = value.filter(|_| self.may_hear_resources()) {
+            parent.hear_resources();
+        }
         bump_geometry_version();
 
         if let (Some(source), Some(old)) = (self.presentation_source(), &old) {

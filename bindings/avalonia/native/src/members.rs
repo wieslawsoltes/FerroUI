@@ -3,18 +3,33 @@
 //! has the name of the type and of the member in its own; the object comes first, as `object` for one of the object model and as `this` for another.
 
 use crate::custom_draw::begin_drawing;
-use crate::managed_media::slice;
+use crate::managed::original;
+use crate::managed_media::{slice, Figures};
+use ferroui_base::animation::easings::{
+    BackEaseInOut, BounceEaseIn, BounceEaseInOut, BounceEaseOut, CircularEaseInOut, CubicEaseInOut, ElasticEaseInOut, ExponentialEaseIn, ExponentialEaseInOut,
+    ExponentialEaseOut, IEasing, QuadraticEaseInOut, QuarticEaseInOut, QuinticEaseInOut, QuinticEaseOut, SpringEasing,
+};
+use ferroui_base::animation::{Cue, KeySplineSolver};
 use ferroui_base::input::platform::KeyGestureFormatInfo;
 use ferroui_base::input::raw::RawPointerPoint;
 use ferroui_base::input::{Key, PointerPointProperties};
+use ferroui_base::media::fonts::tables::cmap::CharacterToGlyphMap;
 use ferroui_base::media::fonts::{FontCollectionBase, IFontCollectionBase};
 use ferroui_base::media::text_formatting::TextLayout;
-use ferroui_base::media::{Drawing, DrawingGroup, FontFamily, Geometry, GlyphTypeface, IPen, Transform};
+use ferroui_base::media::{
+    Brush, Color, Drawing, DrawingGroup, ExperimentalAcrylicMaterial, FontFamily, FontFeature, FontFeatureCollection, Geometry, GlyphTypeface,
+    IExperimentalAcrylicMaterial, IPen, PathMarkupParser, PathSegment, StreamGeometryContext, SweepDirection, TextDecorationCollection, Transform,
+};
+use ferroui_base::platform::IGeometryContext;
+use ferroui_base::utilities::number_format::try_parse_double_float;
+use ferroui_base::utilities::{CultureInfo, FormatError, SpanStringTokenizer};
 use ferroui_base::Visual;
 use ferroui_capi::images::{invalidate_bitmap, target_of_handle};
-use ferroui_capi::{shim, FerroHandle, FerroStatus, FERRO_BAD_HANDLE};
-use ferroui_capi_base::{opaque, FerroBaseGlyphMetrics, FerroBaseMatrix, FerroBasePoint, FerroBasePointerPointProperties, FerroBaseRect};
+use ferroui_capi::{shim, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_INVALID_STATE, FERRO_INVALID_VALUE};
+use ferroui_capi_base::{memory, opaque, FerroBaseColor, FerroBaseCue, FerroBaseGlyphMetrics, FerroBaseMatrix, FerroBasePoint, FerroBasePointerPointProperties, FerroBaseRect, FerroBaseSize, FerroSlice};
+use ferroui_controls::shapes::Shape;
 use std::ffi::c_char;
+use std::rc::Rc;
 
 // ---- geometries and drawings --------------------------------------------------------------------
 
@@ -305,5 +320,480 @@ pub unsafe extern "C" fn ferro_avalonia_key_gesture_format_info_new(
         let names = has_platform_key_overrides.then(|| names.collect());
         out.set(opaque::insert(KeyGestureFormatInfo::new(names, meta, ctrl, alt, shift)));
         Ok(())
+    })
+}
+
+// ---- curves: functions of numbers alone, which work on every thread ------------------------------
+
+/// The functions of the curves the original computes in more than one step.
+macro_rules! curves {
+    ($($function:ident $curve:ident;)*) => {$(
+        #[doc = concat!("The progress `", stringify!($curve), "` makes of a linear one.")]
+        ///
+        /// # Safety
+        /// `out` can be written.
+        #[no_mangle]
+        pub unsafe extern "C" fn $function(progress: f64, out: *mut f64) -> FerroStatus {
+            shim::run(|| {
+                // SAFETY: the caller's.
+                unsafe { shim::out(out) }?.set($curve.ease(progress));
+                Ok(())
+            })
+        }
+    )*};
+}
+
+curves! {
+    ferro_avalonia_back_ease_in_out_ease BackEaseInOut;
+    ferro_avalonia_bounce_ease_in_ease BounceEaseIn;
+    ferro_avalonia_bounce_ease_in_out_ease BounceEaseInOut;
+    ferro_avalonia_bounce_ease_out_ease BounceEaseOut;
+    ferro_avalonia_circular_ease_in_out_ease CircularEaseInOut;
+    ferro_avalonia_cubic_ease_in_out_ease CubicEaseInOut;
+    ferro_avalonia_elastic_ease_in_out_ease ElasticEaseInOut;
+    ferro_avalonia_exponential_ease_in_ease ExponentialEaseIn;
+    ferro_avalonia_exponential_ease_in_out_ease ExponentialEaseInOut;
+    ferro_avalonia_exponential_ease_out_ease ExponentialEaseOut;
+    ferro_avalonia_quadratic_ease_in_out_ease QuadraticEaseInOut;
+    ferro_avalonia_quartic_ease_in_out_ease QuarticEaseInOut;
+    ferro_avalonia_quintic_ease_in_out_ease QuinticEaseInOut;
+    ferro_avalonia_quintic_ease_out_ease QuinticEaseOut;
+}
+
+/// The progress of a spring.
+///
+/// # Safety
+/// `out` can be written.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_spring_easing_ease(
+    mass: f64,
+    stiffness: f64,
+    damping: f64,
+    initial_velocity: f64,
+    progress: f64,
+    out: *mut f64,
+) -> FerroStatus {
+    shim::run(|| {
+        // SAFETY: the caller's.
+        unsafe { shim::out(out) }?.set(SpringEasing::with_values(mass, stiffness, damping, initial_velocity).ease(progress));
+        Ok(())
+    })
+}
+
+/// The progress of a spline that is a curve.
+///
+/// # Safety
+/// `out` can be written.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_spline_easing_ease(x1: f64, y1: f64, x2: f64, y2: f64, progress: f64, out: *mut f64) -> FerroStatus {
+    shim::run(|| {
+        // SAFETY: the caller's.
+        unsafe { shim::out(out) }?.set(KeySplineSolver::new(x1, y1, x2, y2).get_spline_progress(progress));
+        Ok(())
+    })
+}
+
+/// The progress of a spline.
+///
+/// # Safety
+/// `out` can be written.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_key_spline_get_spline_progress(
+    control_point_x1: f64,
+    control_point_y1: f64,
+    control_point_x2: f64,
+    control_point_y2: f64,
+    linear_progress: f64,
+    out: *mut f64,
+) -> FerroStatus {
+    // SAFETY: the caller's.
+    unsafe { ferro_avalonia_spline_easing_ease(control_point_x1, control_point_y1, control_point_x2, control_point_y2, linear_progress, out) }
+}
+
+/// Whether the control points of a spline are ones it can have.
+///
+/// # Safety
+/// `out` can be written.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_key_spline_is_valid(control_point_x1: f64, control_point_x2: f64, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        // SAFETY: the caller's.
+        unsafe { shim::out(out) }?.set([control_point_x1, control_point_x2].iter().all(|x| (0.0..=1.0).contains(x)));
+        Ok(())
+    })
+}
+
+/// A number by the conventions of a culture, or by those of none for `0`.
+fn number_by(text: &str, culture: Option<&CultureInfo>) -> Option<f64> {
+    let invariant = CultureInfo::invariant_culture();
+    try_parse_double_float(Some(text), &culture.unwrap_or(&invariant).number_format())
+}
+
+/// The four numbers of a spline from a text. A culture whose numbers have a comma in them has a semicolon between them.
+///
+/// # Safety
+/// `value` has `value_length` bytes, and the others can be written.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_key_spline_parse(
+    value: *const c_char,
+    value_length: i64,
+    culture: FerroHandle,
+    x1: *mut f64,
+    y1: *mut f64,
+    x2: *mut f64,
+    y2: *mut f64,
+) -> FerroStatus {
+    shim::run(|| {
+        // SAFETY: the caller's, for each of them.
+        let (text, places) = unsafe { (shim::text(value, value_length)?, [shim::out(x1)?, shim::out(y1)?, shim::out(x2)?, shim::out(y2)?]) };
+        let culture = opaque::optional_clone_value::<CultureInfo>(culture)?;
+        let separator = if culture.as_ref().is_some_and(|culture| culture.number_format().number_decimal_separator().starts_with(',')) { ';' } else { ',' };
+        let mut tokenizer = SpanStringTokenizer::with_separator(text, separator, None);
+        let mut read = || tokenizer.read_span().ok().and_then(|number| number_by(number, culture.as_ref()));
+        let numbers = [read(), read(), read(), read()];
+        let (true, [Some(a), Some(b), Some(c), Some(d)]) = (tokenizer.finish().is_ok(), numbers) else {
+            return Err(shim::failed_display(&FormatError::from_string(format!("Invalid KeySpline string: \"{text}\"."))));
+        };
+        places.into_iter().zip([a, b, c, d]).for_each(|(place, number)| place.set(number));
+        Ok(())
+    })
+}
+
+/// A cue from a text in percent. Without a culture the numbers are those of the current one.
+///
+/// # Safety
+/// `value` has `value_length` bytes and `out` can be written.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_cue_parse(value: *const c_char, value_length: i64, culture: FerroHandle, out: *mut FerroBaseCue) -> FerroStatus {
+    shim::run(|| {
+        // SAFETY: the caller's.
+        let (text, out) = unsafe { (shim::text(value, value_length)?, shim::out(out)?) };
+        let culture = opaque::optional_clone_value::<CultureInfo>(culture)?.unwrap_or_else(CultureInfo::current_formatting);
+        let number = number_by(text.trim_end_matches('%'), Some(&culture))
+            .ok_or_else(|| shim::failed_display(&FormatError::from_string(format!("Invalid Cue string \"{text}\""))))?;
+        let cue = Cue::try_new(number / 100.0)
+            .ok_or_else(|| shim::fault(FERRO_INVALID_ARGUMENT, "This cue object's value should be within or equal to 0.0 and 1.0"))?;
+        out.set(FerroBaseCue::from_rust(&cue));
+        Ok(())
+    })
+}
+
+/// The element two pages lie in, or the one of them that is there. It is an error of the arguments when they lie in different ones.
+///
+/// # Safety
+/// `out` can be written.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_page_slide_get_visual_parent(from: FerroHandle, to: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        // SAFETY: the caller's.
+        let out = unsafe { shim::out(out) }?;
+        let parent_of = |page: FerroHandle| -> shim::Outcome<_> { Ok(shim::optional_object::<Visual>(page)?.and_then(|page| page.visual_parent())) };
+        let (first, last) = (parent_of(if from == 0 { to } else { from })?, parent_of(if to == 0 { from } else { to })?);
+        match (first, last) {
+            (Some(first), Some(last)) if first != last => Err(shim::fault(FERRO_INVALID_ARGUMENT, "Controls for PageSlide must have same parent.")),
+            (Some(parent), _) => {
+                out.set(shim::handle(&parent)?);
+                Ok(())
+            }
+            (None, _) => Err(shim::fault(FERRO_INVALID_STATE, "Cannot determine visual parent.")),
+        }
+    })
+}
+
+// ---- what the classes of FerroUI do for those of .NET over them ------------------------------------
+
+/// The geometry the class of FerroUI makes for a shape: what `base.CreateDefiningGeometry()` is for a class of an application.
+///
+/// # Safety
+/// `out` can be written.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_shape_create_defining_geometry(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        // SAFETY: the caller's.
+        let out = unsafe { shim::out(out) }?;
+        let shape = shim::object::<Shape>(object)?;
+        out.set(shim::optional_handle((original::<Shape>(&shape).create_defining_geometry)(&shape).as_ref())?);
+        Ok(())
+    })
+}
+
+/// The path markup of a segment.
+///
+/// # Safety
+/// `buffer` has room for `capacity` bytes and `length` can be written.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_path_segment_to_string(object: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        // SAFETY: the caller's.
+        let out = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let segment = shim::object::<PathSegment>(object)?;
+        out.set(&(original::<PathSegment>(&segment).to_string)(&segment))
+    })
+}
+
+/// The characters a font has glyphs for, each with its glyph.
+///
+/// # Safety
+/// `pairs` can be written.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_character_to_glyph_map_as_read_only_dictionary(object: FerroHandle, pairs: *mut FerroSlice) -> FerroStatus {
+    shim::run(|| {
+        // SAFETY: the caller's.
+        let pairs = unsafe { shim::out(pairs) }?;
+        let found = opaque::with::<CharacterToGlyphMap, _>(object, |map| Ok(map.as_read_only_dictionary().iter().map(|(character, glyph)| [character, i32::from(glyph)]).collect::<Vec<_>>()))?;
+        memory::view(found, pairs)
+    })
+}
+
+/// The ranges of characters a font has glyphs for: the first and the last of each.
+///
+/// # Safety
+/// `items` can be written.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_character_to_glyph_map_get_mapped_ranges(object: FerroHandle, items: *mut FerroSlice) -> FerroStatus {
+    shim::run(|| {
+        // SAFETY: the caller's.
+        let items = unsafe { shim::out(items) }?;
+        let found = opaque::with::<CharacterToGlyphMap, _>(object, |map| {
+            let (mut all, mut ranges) = (Vec::new(), map.get_mapped_ranges());
+            while ranges.move_next() {
+                all.push([ranges.current().start, ranges.current().end]);
+            }
+            Ok(all)
+        })?;
+        memory::view(found, items)
+    })
+}
+
+// ---- what a class answers through an interface ----------------------------------------------------
+
+/// The tint a material is drawn with: its own one with the opacity in it.
+///
+/// # Safety
+/// `out` can be written.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_experimental_acrylic_material_i_experimental_acrylic_material_tint_color(object: FerroHandle, out: *mut FerroBaseColor) -> FerroStatus {
+    // SAFETY: the caller's.
+    unsafe { material_color_of(object, out, |material| material.tint_color()) }
+}
+
+/// The colour of the material under its tint.
+///
+/// # Safety
+/// `out` can be written.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_experimental_acrylic_material_i_experimental_acrylic_material_material_color(object: FerroHandle, out: *mut FerroBaseColor) -> FerroStatus {
+    // SAFETY: the caller's.
+    unsafe { material_color_of(object, out, |material| material.material_color()) }
+}
+
+/// A colour of a material as the interface of a material has it.
+///
+/// # Safety
+/// `out` can be written.
+unsafe fn material_color_of(object: FerroHandle, out: *mut FerroBaseColor, color: impl FnOnce(&dyn IExperimentalAcrylicMaterial) -> Color) -> FerroStatus {
+    shim::run(|| {
+        // SAFETY: the caller's.
+        let out = unsafe { shim::out(out) }?;
+        let material: Rc<dyn IExperimentalAcrylicMaterial> = (&shim::object::<ExperimentalAcrylicMaterial>(object)?).into();
+        out.set(FerroBaseColor::from_rust(&color(&*material)));
+        Ok(())
+    })
+}
+
+// ---- values from texts ----------------------------------------------------------------------------
+
+/// The colour of the brush a text names.
+///
+/// # Safety
+/// `s` has `s_length` bytes and the last parameter can be written.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_brush_parse(s: *const c_char, s_length: i64, immutable_solid_color_brush_color: *mut FerroBaseColor) -> FerroStatus {
+    // SAFETY: the caller's.
+    unsafe { ferro_avalonia_solid_color_brush_parse(s, s_length, immutable_solid_color_brush_color) }
+}
+
+/// The colour of the brush a text names.
+///
+/// # Safety
+/// `s` has `s_length` bytes and `color` can be written.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_solid_color_brush_parse(s: *const c_char, s_length: i64, color: *mut FerroBaseColor) -> FerroStatus {
+    shim::run(|| {
+        // SAFETY: the caller's.
+        let (text, color) = unsafe { (shim::text(s, s_length)?, shim::out(color)?) };
+        let brush = Brush::parse(text).map_err(|error| shim::failed_display(&error))?;
+        let brush = brush.as_solid_color_brush().ok_or_else(|| shim::fault(FERRO_INVALID_VALUE, "the brush has no colour"))?;
+        color.set(FerroBaseColor::from_rust(&brush.color()));
+        Ok(())
+    })
+}
+
+// ---- figures ------------------------------------------------------------------------------------
+
+/// The figures of a path as numbers ([`crate::managed_media::figure`]). What comes before an error is there too: the original draws while it reads.
+///
+/// # Safety
+/// `path_data` has `path_data_length` bytes and `drawn` can be written.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_path_markup_parser_parse(path_data: *const c_char, path_data_length: i64, drawn: *mut FerroSlice) -> FerroStatus {
+    shim::run(|| {
+        // SAFETY: the caller's.
+        let (text, drawn) = unsafe { (shim::text(path_data, path_data_length)?, shim::out(drawn)?) };
+        let mut figures = Figures::default();
+        let read = PathMarkupParser::new(&mut figures).parse(text);
+        let figures = figures.take();
+        // The caller releases what it is given: nothing after an error that came first.
+        if read.is_ok() || !figures.is_empty() {
+            memory::view(figures, drawn)?;
+        }
+        read.map_err(|error| shim::failed_display(&error))
+    })
+}
+
+/// The curves of an arc from a point to another, as numbers ([`crate::managed_media::figure`]).
+///
+/// # Safety
+/// `drawn` can be written.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_stream_geometry_context_precise_arc_to(
+    at: FerroBasePoint,
+    point: FerroBasePoint,
+    size: FerroBaseSize,
+    rotation_angle: f64,
+    is_large_arc: bool,
+    sweep_direction: i32,
+    drawn: *mut FerroSlice,
+) -> FerroStatus {
+    shim::run(|| {
+        // SAFETY: the caller's.
+        let drawn = unsafe { shim::out(drawn) }?;
+        let figures = Figures::default();
+        #[allow(deprecated)]
+        let mut context = StreamGeometryContext::new(Box::new(figures.clone()));
+        context.begin_figure(at.into_rust()?, true);
+        figures.take();
+        let direction = if sweep_direction != 0 { SweepDirection::Clockwise } else { SweepDirection::CounterClockwise };
+        context.precise_arc_to(point.into_rust()?, size.into_rust()?, rotation_angle, is_large_arc, direction);
+        memory::view(figures.take(), drawn)
+    })
+}
+
+// ---- texts --------------------------------------------------------------------------------------
+
+/// A feature of a font from a text; what is none has an empty tag.
+///
+/// # Safety
+/// `s` has `s_length` bytes, `tag` room for `tag_capacity`, and the others can be written.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_font_feature_parse(
+    s: *const c_char,
+    s_length: i64,
+    tag: *mut c_char,
+    tag_capacity: i64,
+    tag_length: *mut i64,
+    value: *mut i32,
+    start: *mut i32,
+    end: *mut i32,
+) -> FerroStatus {
+    shim::run(|| {
+        // SAFETY: the caller's, for each of them.
+        let (text, tag) = unsafe { (shim::text(s, s_length)?, shim::text_out(tag, tag_capacity, tag_length)?) };
+        // SAFETY: the caller's, for each of them.
+        let (value, start, end) = unsafe { (shim::out(value)?, shim::out(start)?, shim::out(end)?) };
+        let feature = FontFeature::parse(text);
+        value.set(feature.value);
+        start.set(feature.start);
+        end.set(feature.end);
+        tag.set(&feature.tag)
+    })
+}
+
+/// A feature of a font as the text [`ferro_avalonia_font_feature_parse`] reads.
+///
+/// # Safety
+/// `tag` has `tag_length` bytes, `buffer` room for `capacity`, and `length` can be written.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_font_feature_to_string(
+    tag: *const c_char,
+    tag_length: i64,
+    value: i32,
+    start: i32,
+    end: i32,
+    buffer: *mut c_char,
+    capacity: i64,
+    length: *mut i64,
+) -> FerroStatus {
+    shim::run(|| {
+        // SAFETY: the caller's.
+        let (tag, out) = unsafe { (shim::text(tag, tag_length)?, shim::text_out(buffer, capacity, length)?) };
+        out.set(&FontFeature { tag: tag.to_owned(), value, start, end }.to_string())
+    })
+}
+
+/// The places of the lines a text names.
+///
+/// # Safety
+/// `s` has `s_length` bytes, `buffer` room for `capacity` numbers, and `count` can be written.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_text_decoration_collection_parse(
+    s: *const c_char,
+    s_length: i64,
+    buffer: *mut i32,
+    capacity: i64,
+    count: *mut i64,
+) -> FerroStatus {
+    shim::run(|| {
+        // SAFETY: the caller's.
+        let (text, out) = unsafe { (shim::text(s, s_length)?, shim::slice_out(buffer, capacity, count)?) };
+        let lines = TextDecorationCollection::parse(text).map_err(|error| shim::failed_display(&error))?;
+        out.set(lines.iter().map(|line| line.location() as i32).collect::<Vec<_>>().into_iter())
+    })
+}
+
+/// A feature of a font as numbers. The units of its tag in UTF-16 are one after the other in `tag`, none for a text that names no feature.
+#[repr(C)]
+pub struct FontFeatureForm {
+    pub tag: u64,
+    pub value: i32,
+    pub start: i32,
+    pub end: i32,
+}
+
+/// The features of a font a text names, with commas between them. It calls nobody.
+///
+/// # Safety
+/// `text` has `length` bytes and `out` can be written; `ferro_slice_release` gives the features back.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_font_features(text: *const c_char, length: i64, out: *mut FerroSlice) -> FerroStatus {
+    shim::run(|| {
+        // SAFETY: the caller's.
+        let (text, out) = unsafe { (shim::text(text, length)?, shim::out(out)?) };
+        let features = FontFeatureCollection::parse(text).map_err(|error| shim::failed_display(&error))?;
+        let form = |feature: FontFeature| {
+            let tag = feature.tag.encode_utf16().take(4).enumerate().fold(0, |tag, (at, unit)| tag | u64::from(unit) << (16 * at));
+            FontFeatureForm { tag, value: feature.value, start: feature.start, end: feature.end }
+        };
+        memory::view(features.iter().map(form).collect(), out)
+    })
+}
+
+/// The points of a text, two numbers for each with commas or spaces between them. It calls nobody.
+///
+/// # Safety
+/// `text` has `length` bytes and `out` can be written; `ferro_slice_release` gives the points back.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_points(text: *const c_char, length: i64, out: *mut FerroSlice) -> FerroStatus {
+    shim::run(|| {
+        // SAFETY: the caller's.
+        let (text, out) = unsafe { (shim::text(text, length)?, shim::out(out)?) };
+        let points = SpanStringTokenizer::with_message(text, "Invalid PointsList.").scope(|numbers| {
+            let mut points = Vec::new();
+            while let Some(x) = numbers.try_read_double()? {
+                points.push(FerroBasePoint { x, y: numbers.read_double()? });
+            }
+            Ok(points)
+        });
+        memory::view(points.map_err(|error| shim::failed_display(&error))?, out)
     })
 }

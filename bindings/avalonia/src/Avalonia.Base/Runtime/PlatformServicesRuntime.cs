@@ -3,7 +3,6 @@
 // crosses as text, files and bytes in named formats.
 using Avalonia.Input.Platform;
 using Avalonia.Platform.Storage;
-using Avalonia.Platform.Storage.FileIO;
 
 namespace Avalonia.Platform
 {
@@ -30,7 +29,7 @@ namespace Avalonia.Platform
         {
             var input = new FerroInputEvent { Kind = (int)FerroInput.PointerPressed };
             var (text, root) = ((string?)null, (Visual?)null);
-            Interactivity.InputArguments.Of[typeof(PointerPressedEventArgs)].Read(e, ref input, ref text, ref root);
+            Interactivity.InputArguments.Of(typeof(PointerPressedEventArgs))!.Read(e, ref input, ref text, ref root);
             return Run((e.Source as Visual ?? root) is { } element ? FerroImports.Drag(element.FerroHandle, &input, root?.FerroHandle ?? 0, data, (int)effects) : 0);
         }
 
@@ -91,14 +90,14 @@ namespace Avalonia.Platform
             _ => DataFormat.Bitmap,
         };
 
-        /// <summary>What a drag carries, which is there already: the tasks that read it have ended.</summary>
-        internal static IDataTransfer Of(long data) => new AsyncToSyncDataTransfer(Of(0, data).GetAwaiter().GetResult());
+        /// <summary>What a drag carries, which is there already: the tasks that read it have ended. What .NET gave last is that object.</summary>
+        internal static IDataTransfer Of(long data) => data == s_made.Number && s_made.Source.TryGetTarget(out var made) ? made : new AsyncToSyncDataTransfer(Of(0, data).GetAwaiter().GetResult());
 
         internal static async Task<FerroData> Of(ulong element, long data)
         {
             var formats = Array.ConvertAll(await Texts(FerroOperation.Read(element, data, null)), FormatOf);
             var files = formats.Contains(DataFormat.File) ? await Texts(FerroOperation.Read(element, data, DataFormat.File)) : [];
-            return new FerroData(element, data, formats, Array.ConvertAll(files, static path => BclStorageItem.Found(FerroStorage.Find, path) ?? new BclStorageFile(path)));
+            return new FerroData(element, data, formats, Array.ConvertAll(files, static path => FerroFiles.Find(FerroStorage.There, path) ?? FerroFiles.Find(FerroStorage.File, path)!));
         }
 
         /// <summary>A data object of FerroUI with what .NET has, which only takes values of the process where they have a form outside of it.</summary>
@@ -113,7 +112,8 @@ namespace Avalonia.Platform
             return data;
         }
 
-        internal static long Make(IDataTransfer source) => Make((IAsyncDataTransfer)new SyncToAsyncDataTransfer(source)).GetAwaiter().GetResult();
+        private static (long Number, WeakReference<IDataTransfer> Source) s_made;
+        internal static long Make(IDataTransfer source) => (s_made = (Make((IAsyncDataTransfer)new SyncToAsyncDataTransfer(source)).GetAwaiter().GetResult(), new(source))).Number;
     }
 
     /// <summary>The clipboard of the window of an element, which gives the platform the data itself.</summary>
@@ -170,22 +170,22 @@ namespace Avalonia.Platform
         public async Task<IStorageFile?> SaveFilePickerAsync(FilePickerSaveOptions options) => (await SaveFilePickerWithResultAsync(options)).File;
 
         public async Task<OpenFilePickerResult> OpenFilePickerWithResultAsync(FilePickerOpenOptions options)
-            => new() { Files = Array.ConvertAll(await Pick(Open, options, options.FileTypeFilter, options.SuggestedFileType, null, options.AllowMultiple ? 1 : 0), static path => (IStorageFile)new BclStorageFile(path)) };
+            => new() { Files = Array.ConvertAll(await Pick(Open, options, options.FileTypeFilter, options.SuggestedFileType, null, options.AllowMultiple ? 1 : 0), static path => (IStorageFile)FerroFiles.Find(FerroStorage.File, path)!) };
 
         public async Task<SaveFilePickerResult> SaveFilePickerWithResultAsync(FilePickerSaveOptions options)
         {
             int flags = options.ShowOverwritePrompt is { } prompt ? prompt ? 6 : 2 : 0;
-            return new() { File = await Pick(Save, options, options.FileTypeChoices, options.SuggestedFileType, options.DefaultExtension, flags) is [var path, ..] ? new BclStorageFile(path) : null };
+            return new() { File = await Pick(Save, options, options.FileTypeChoices, options.SuggestedFileType, options.DefaultExtension, flags) is [var path, ..] ? FerroFiles.Find(FerroStorage.File, path) as IStorageFile : null };
         }
 
         public async Task<IReadOnlyList<IStorageFolder>> OpenFolderPickerAsync(FolderPickerOpenOptions options)
-            => Array.ConvertAll(await Pick(Folder, options, null, null, null, options.AllowMultiple ? 1 : 0), static path => (IStorageFolder)new BclStorageFolder(path));
+            => Array.ConvertAll(await Pick(Folder, options, null, null, null, options.AllowMultiple ? 1 : 0), static path => (IStorageFolder)FerroFiles.Find(FerroStorage.Folder, path)!);
 
-        public Task<IStorageBookmarkFile?> OpenFileBookmarkAsync(string bookmark) => Task.FromResult(BclStorageItem.Found(FerroStorage.OpenBookmark, bookmark) as IStorageBookmarkFile);
-        public Task<IStorageBookmarkFolder?> OpenFolderBookmarkAsync(string bookmark) => Task.FromResult(BclStorageItem.Found(FerroStorage.OpenBookmark, bookmark) as IStorageBookmarkFolder);
-        public Task<IStorageFile?> TryGetFileFromPathAsync(Uri filePath) => Task.FromResult(filePath.IsAbsoluteUri ? BclStorageItem.Found(FerroStorage.Find, filePath.LocalPath) as IStorageFile : null);
-        public Task<IStorageFolder?> TryGetFolderFromPathAsync(Uri folderPath) => Task.FromResult(folderPath.IsAbsoluteUri ? BclStorageItem.Found(FerroStorage.Find, folderPath.LocalPath) as IStorageFolder : null);
-        public Task<IStorageFolder?> TryGetWellKnownFolderAsync(WellKnownFolder wellKnownFolder) => Task.FromResult(BclStorageItem.Found(FerroStorage.KnownFolder, "", $"{(int)wellKnownFolder}") as IStorageFolder);
+        public Task<IStorageBookmarkFile?> OpenFileBookmarkAsync(string bookmark) => Task.FromResult(FerroFiles.Find(FerroStorage.Bookmark, bookmark) as IStorageBookmarkFile);
+        public Task<IStorageBookmarkFolder?> OpenFolderBookmarkAsync(string bookmark) => Task.FromResult(FerroFiles.Find(FerroStorage.Bookmark, bookmark) as IStorageBookmarkFolder);
+        public Task<IStorageFile?> TryGetFileFromPathAsync(Uri filePath) => Task.FromResult(filePath.IsAbsoluteUri ? FerroFiles.Find(FerroStorage.There, filePath.LocalPath) as IStorageFile : null);
+        public Task<IStorageFolder?> TryGetFolderFromPathAsync(Uri folderPath) => Task.FromResult(folderPath.IsAbsoluteUri ? FerroFiles.Find(FerroStorage.There, folderPath.LocalPath) as IStorageFolder : null);
+        public Task<IStorageFolder?> TryGetWellKnownFolderAsync(WellKnownFolder wellKnownFolder) => Task.FromResult(FerroFiles.Find(FerroStorage.KnownFolder + (int)wellKnownFolder, null) as IStorageFolder);
 
         private Task<string[]> Pick(int kind, PickerOptions options, IReadOnlyList<FilePickerFileType>? types, FilePickerFileType? suggested, string? extension, int flags)
         {
@@ -197,53 +197,27 @@ namespace Avalonia.Platform
     }
 }
 
-namespace Avalonia.Platform.Storage.FileIO
+namespace Avalonia.Platform.Storage
 {
-    /// <summary>A file or a folder: its path. What is asked of it FerroUI does, on any thread.</summary>
-    internal abstract class BclStorageItem(string path) : IStorageBookmarkItem
+    /// <summary>The files and folders FerroUI finds (`managed_storage.rs`). What they do is bound, but for the streams, which are those of .NET.</summary>
+    internal static class FerroFiles
     {
-        internal string LocalPath => path;
-        public string Name => Ask(FerroStorage.Name)[0];
-        public Uri Path => new(Ask(FerroStorage.Address)[0], UriKind.RelativeOrAbsolute);
-        public bool CanBookmark => true;
+        internal static IStorageItem? Of(ulong item) => item == 0 ? null : FerroImports.StorageIsFolder(item) ? new FerroStorageFolder(item) : new FerroStorageFile(item);
 
-        public Task<StorageItemProperties> GetBasicPropertiesAsync()
-            => Task.FromResult(Ask(FerroStorage.Properties) is [var size, var created, var modified] ? new(ulong.Parse(size), new(long.Parse(created), default), new(long.Parse(modified), default)) : new StorageItemProperties());
+        internal static IStorageItem? Find(FerroStorage by, string? path) => Of(FerroImports.StorageFind((int)by, path));
 
-        public Task<string?> SaveBookmarkAsync() => Task.FromResult<string?>(Ask(FerroStorage.Bookmark)[0]);
-        public Task ReleaseBookmarkAsync() => Task.CompletedTask;
-        public Task<IStorageFolder?> GetParentAsync() => Task.FromResult(Find(FerroStorage.Parent) as IStorageFolder);
-        public Task<IStorageItem?> MoveAsync(IStorageFolder destination) => Task.FromResult(destination?.TryGetLocalPath() is { } folder ? Find(FerroStorage.Move, folder) : null);
-        public Task DeleteAsync() => Task.FromResult(Ask(FerroStorage.Delete));
-        public void Dispose() { }
-
-        private string[] Ask(FerroStorage operation, string? argument = null) => Ask(operation, path, this is BclStorageFolder, argument);
-        private protected IStorageItem? Find(FerroStorage operation, string? argument = null) => Items(operation, argument).FirstOrDefault();
-        private protected IStorageItem[] Items(FerroStorage operation, string? argument = null) => Array.ConvertAll(Ask(operation, argument), Of);
-        internal static IStorageItem? Found(FerroStorage operation, string path, string? argument = null) => Ask(operation, path, false, argument) is [var found] ? Of(found) : null;
-        private static IStorageItem Of(string found) => found[0] == (char)FerroFound.Folder ? new BclStorageFolder(found[1..]) : new BclStorageFile(found[1..]);
-
-        private static string[] Ask(FerroStorage operation, string path, bool isFolder, string? argument)
+        internal static string PathOf(IFerroOwned item)
         {
-            var answers = Encoding.UTF8.GetString(FerroImports.Storage<byte>((int)operation, path, isFolder, argument)).Split('\0')[..^1];
-            if (answers is not [[(char)FerroFound.Error or (char)FerroFound.Denied, .. var refused]]) return answers;
-            throw answers[0][0] == (char)FerroFound.Denied ? new UnauthorizedAccessException(refused) : new IOException(refused);
+            var path = FerroImports.StorageFullName<byte>(item.FerroHandle);
+            GC.KeepAlive(item);
+            return Encoding.UTF8.GetString(path);
         }
     }
 
-    internal sealed class BclStorageFile(string path) : BclStorageItem(path), IStorageBookmarkFile
+    internal partial class FerroStorageFile
     {
-        public Task<Stream> OpenReadAsync() => Task.FromResult<Stream>(File.OpenRead(LocalPath));
-        public Task<Stream> OpenWriteAsync() => Task.FromResult<Stream>(new FileStream(LocalPath, FileMode.Create, FileAccess.Write, FileShare.Write));
-    }
-
-    internal sealed class BclStorageFolder(string path) : BclStorageItem(path), IStorageBookmarkFolder
-    {
-        public IAsyncEnumerable<IStorageItem> GetItemsAsync() => Items(FerroStorage.Items).ToAsyncEnumerable();
-        public Task<IStorageFile?> CreateFileAsync(string name) => Task.FromResult(Find(FerroStorage.NewFile, name) as IStorageFile);
-        public Task<IStorageFolder?> CreateFolderAsync(string name) => Task.FromResult(Find(FerroStorage.NewFolder, name) as IStorageFolder);
-        public Task<IStorageFile?> GetFileAsync(string name) => Task.FromResult(Find(FerroStorage.File, name) as IStorageFile);
-        public Task<IStorageFolder?> GetFolderAsync(string name) => Task.FromResult(Find(FerroStorage.Folder, name) as IStorageFolder);
+        public Task<Stream> OpenReadAsync() => Task.FromResult<Stream>(File.OpenRead(FerroFiles.PathOf(this)));
+        public Task<Stream> OpenWriteAsync() => Task.FromResult<Stream>(new FileStream(FerroFiles.PathOf(this), FileMode.Create, FileAccess.Write, FileShare.Write));
     }
 }
 

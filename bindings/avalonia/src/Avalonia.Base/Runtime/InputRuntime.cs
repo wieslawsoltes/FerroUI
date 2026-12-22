@@ -18,7 +18,7 @@ namespace Avalonia.Interactivity
         private FerroRoutedEvent* Find()
         {
             _isKnown = true;
-            if (!InputArguments.Of.TryGetValue(EventArgsType, out _arguments) || !OwnAssemblies.Contains(OwnerType)) return null;
+            if ((_arguments = InputArguments.Of(EventArgsType)) is null || !OwnAssemblies.Contains(OwnerType)) return null;
             FerroNative.EnsureUiInitialized();
             _event = FerroImports.EventOf(Encoding.UTF8.GetBytes(OwnerType.Name), Encoding.UTF8.GetBytes(Name));
             if (_event == null) return null;
@@ -345,7 +345,9 @@ namespace Avalonia
 
         internal override void Adopt(AvaloniaObject target, in FerroValue value)
         {
-            if (TryRead<TValue>(in value, out var result) && !EqualityComparer<TValue>.Default.Equals(target.GetValue(this), result)) target.Adopt(this, result);
+            // An object FerroUI has is read with the property itself.
+            var result = OwnKind > 9 ? OfFerro(target) : TryRead<TValue>(in value, out var read) ? read : target.GetValue(this);
+            if (!EqualityComparer<TValue>.Default.Equals(target.GetValue(this), result)) target.Adopt(this, result);
         }
     }
 

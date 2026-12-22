@@ -59,9 +59,7 @@ namespace Avalonia.Media
         {
             if (typeof(T).IsValueType || typeof(T) == typeof(string)) return false;
             var (before, parts) = (old as INotifyCollectionChanged, value as IEnumerable);
-            bool areNumbers = parts is IEnumerable<double> or IEnumerable<Point>;
-            if (!areNumbers && (owner is StyledElement || (parts ?? before as object) is not INotifyCollectionChanged)) return false;
-            return GiveParts(owner, property, old, before, parts);
+            return (AreNumbers(parts) || owner is not StyledElement && (parts ?? before as object) is INotifyCollectionChanged) && GiveParts(owner, property, old, before, parts);
         }
 
         /// <summary>Apart from the question before it, which every object that is a value is asked: what a function here captures is made for this alone.</summary>
@@ -91,46 +89,37 @@ namespace Avalonia.Media
         }
 
         private AvaloniaProperty? Property { get; } = property;
-        private bool _isBack;
 
         private void OnChanged(object? sender, NotifyCollectionChangedEventArgs e)
         {
-            if (_isBack || !_owner.TryGetTarget(out var owner)) return;
-            try { Tell(owner, sender, e); }
-            catch when (Property is null && sender is IList parts)
-            {
-                // FerroUI refused what came: the list is what it was.
-                _isBack = true;
-                for (int i = e.NewItems?.Count ?? 0; i-- > 0;)
-                    if (i < (e.OldItems?.Count ?? 0)) parts[e.NewStartingIndex + i] = e.OldItems![i];
-                    else parts.RemoveAt(e.NewStartingIndex + i);
-                _isBack = false;
-                throw;
-            }
-        }
-
-        private void Tell(AvaloniaObject owner, object? sender, NotifyCollectionChangedEventArgs e)
-        {
-            if (sender is IEnumerable<double> or IEnumerable<Point> || e.Action is NotifyCollectionChangedAction.Reset or NotifyCollectionChangedAction.Move) Send(owner, 0, -1, (IEnumerable)sender!, isChange: true);
+            if (!_owner.TryGetTarget(out var owner)) return;
+            if (AreNumbers(sender) || e.Action is NotifyCollectionChangedAction.Reset or NotifyCollectionChangedAction.Move) Send(owner, 0, -1, (IEnumerable)sender!, isChange: true);
             else Send(owner, e.Action == NotifyCollectionChangedAction.Remove ? e.OldStartingIndex : e.NewStartingIndex, e.OldItems?.Count ?? 0, e.NewItems, isChange: true);
         }
+
+        private static bool AreNumbers(object? parts) => parts is IEnumerable<double> or IEnumerable<Point> or IEnumerable<Color>;
+
+        private static ReadOnlySpan<double> NumbersOf(object? parts) => parts switch
+        {
+            IEnumerable<Point> points => MemoryMarshal.Cast<Point, double>(points.ToArray()),
+            IEnumerable<Color> colors => colors.Select(static color => (double)color.ToUInt32()).ToArray(),
+            _ => ((IEnumerable<double>)parts!).ToArray(),
+        };
 
         /// <summary>Puts parts in the place of <paramref name="removed"/> others, of all for a negative number.</summary>
         private void Send(AvaloniaObject owner, int index, int removed, IEnumerable? parts, bool isChange)
         {
             FerroChanges.TakeIfPending();
-            if (parts is IEnumerable<double> or IEnumerable<Point>)
-            {
-                var numbers = parts is IEnumerable<Point> points ? MemoryMarshal.Cast<Point, double>(points.ToArray()) : ((IEnumerable<double>)parts).ToArray();
-                FerroImports.SetNumbers(owner.FerroHandle, Property!.FerroPropertyId, numbers, isChange);
-                return;
-            }
-            int status = FerroImports.SetParts(owner.FerroHandle, index, removed, parts?.Cast<object>().Select(NativeMedia.HandleOf).ToArray() ?? []);
-            if (Property is null) FerroNative.Check(status);
+            if (AreNumbers(parts)) FerroImports.SetNumbers(owner.FerroHandle, Property!.FerroPropertyId, NumbersOf(parts), isChange);
+            else FerroImports.SetParts(owner.FerroHandle, index, removed, parts?.Cast<object>().Select(NativeMedia.HandleOf).ToArray() ?? []);
+        }
+
+        /// <summary>What FerroUI does not take, as an item another menu has, is refused before the list has it.</summary>
+        internal sealed class Taking<T>(AvaloniaObject owner) : Collections.IAvaloniaListItemValidator<T>
+        {
+            public void Validate(T item) => FerroNative.Check(FerroImports.PartAllowed(owner.FerroHandle, NativeMedia.HandleOf(item)));
         }
     }
-
-    public partial class DrawingImage { void IImage.Draw(DrawingContext context, Rect sourceRect, Rect destRect) => context.DrawImage(this, sourceRect, destRect); }
 
     public partial class StreamGeometry
     {
@@ -171,6 +160,5 @@ namespace Avalonia.Media.Imaging
     public partial class CroppedBitmap
     {
         public virtual void Dispose() => (Source as IDisposable)?.Dispose();
-        public void Draw(DrawingContext context, Rect sourceRect, Rect destRect) => context.DrawImage(this, sourceRect, destRect);
     }
 }

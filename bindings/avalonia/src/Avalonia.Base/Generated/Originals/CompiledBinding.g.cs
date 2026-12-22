@@ -11,7 +11,6 @@ using Avalonia.Controls;
 using Avalonia.Data.Converters;
 using Avalonia.Data.Core;
 using Avalonia.Data.Core.ExpressionNodes;
-using Avalonia.Data.Core.Parsers;
 using Avalonia.Metadata;
 
 namespace Avalonia.Data;
@@ -98,7 +97,7 @@ public partial class CompiledBinding
         var isRooted = false;
         Path?.BuildExpression(nodes, out isRooted);
         if (Source == AvaloniaProperty.UnsetValue && !isRooted)
-            nodes.Insert(0, BindingPaths.DataContextOf(targetProperty));
+            nodes.Insert(0, ExpressionNodeFactory.CreateDataContext(targetProperty));
         var source = nodes?.Count > 0 && nodes[0] is SourceNode sn ? sn.SelectSource(Source, target, anchor ?? DefaultAnchor?.Target) : Source != AvaloniaProperty.UnsetValue ? Source : target;
         var(mode, trigger) = ResolveDefaultsFromMetadata(target, targetProperty);
         return new BindingExpression(source, nodes, FallbackValue, delay: TimeSpan.FromMilliseconds(Delay), converter: Converter, converterCulture: ConverterCulture, converterParameter: ConverterParameter, enableDataValidation: enableDataValidation, mode: mode, priority: Priority, stringFormat: StringFormat, targetNullValue: TargetNullValue, targetProperty: targetProperty, targetTypeConverter: TargetTypeConverter.GetDefaultConverter(), updateSourceTrigger: trigger);

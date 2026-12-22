@@ -7,6 +7,16 @@ using System.Runtime.InteropServices;
 
 namespace FerroUI.Avalonia.Interop;
 
+/// <summary>A feature of a font as numbers. The units of its tag in UTF-16 are one after the other in
+/// <c>tag</c>, none for a text that names no feature.</summary>
+public unsafe partial struct FontFeatureForm
+{
+    public ulong Tag;
+    public int Value;
+    public int Start;
+    public int End;
+}
+
 /// <summary>An event FerroUI has, for .NET.</summary>
 public unsafe partial struct FerroRoutedEvent
 {
@@ -15,6 +25,27 @@ public unsafe partial struct FerroRoutedEvent
     public uint* Listeners;
     /// <summary>The number of the event.</summary>
     public int Number;
+}
+
+/// <summary>A point a pointer was at.</summary>
+public unsafe partial struct FerroPointerPoint
+{
+    /// <summary>Where, in the element that was asked for.</summary>
+    public double X;
+    public double Y;
+    /// <summary>What the pointer was like there.</summary>
+    public FerroBasePointerPointProperties Properties;
+}
+
+/// <summary>What .NET does for a palette of an application.</summary>
+public unsafe partial struct PaletteCalls
+{
+    /// <summary>The number of its colors.</summary>
+    public delegate* unmanaged[Cdecl]<FerroObjectForm*, int> ColorCount;
+    /// <summary>The number of the shades of each color.</summary>
+    public delegate* unmanaged[Cdecl]<FerroObjectForm*, int> ShadeCount;
+    /// <summary>Writes the color with a number in a shade.</summary>
+    public delegate* unmanaged[Cdecl]<FerroObjectForm*, int, int, void*, void> GetColor;
 }
 
 /// <summary>The recognizer of a class of .NET.</summary>
@@ -158,6 +189,14 @@ public unsafe partial struct FerroTextHit
     public double Y;
     public double Width;
     public double Height;
+}
+
+/// <summary>A part of a text with the number of its look, <c>0</c> for that of the text.</summary>
+public unsafe partial struct FerroTextPart
+{
+    public int Start;
+    public int Length;
+    public int Look;
 }
 
 /// <summary>A screen, with all in pixels.</summary>
@@ -358,6 +397,15 @@ public unsafe partial struct PeerValue
     public int Kind;
 }
 
+/// <summary>What .NET does for its peers. The first argument is the weak handle of one.</summary>
+public unsafe partial struct PeerCalls
+{
+    /// <summary>Answers for a member, by its number: false where the peer is gone, or failed.</summary>
+    public delegate* unmanaged[Cdecl]<void*, int, PeerValue*, byte> Answer;
+    /// <summary>Hears that a property changed, by its number, with both values.</summary>
+    public delegate* unmanaged[Cdecl]<void*, int, PeerValue*, PeerValue*, void> Changed;
+}
+
 /// <summary>What .NET does for the bindings of FerroUI.</summary>
 public unsafe partial struct BindingCalls
 {
@@ -367,9 +415,10 @@ public unsafe partial struct BindingCalls
     public delegate* unmanaged[Cdecl]<FerroObjectForm*, void*, int, long, Followed*, void> Follow;
     /// <summary>Ends an expression.</summary>
     public delegate* unmanaged[Cdecl]<FerroObjectForm*, void> End;
-    /// <summary>Has a converter of .NET convert a value in its place, back when the second argument says so,
-    /// to a text when the last one does: whether it did. A text lives until the next call.</summary>
-    public delegate* unmanaged[Cdecl]<FerroObjectForm*, byte, ConvertedValue*, byte, byte> Convert;
+    /// <summary>Has a converter of .NET convert a text or a number in its place, back when the second
+    /// argument says so, to a text when the last one does: whether it did. A text lives until the next
+    /// call.</summary>
+    public delegate* unmanaged[Cdecl]<FerroObjectForm*, byte, ValueForm*, byte, byte> Convert;
 }
 
 /// <summary>What .NET has for a binding it was asked for: the form of the expression, which the object
@@ -383,16 +432,16 @@ public unsafe partial struct Followed
     public int State;
 }
 
-/// <summary>A value the controls of FerroUI have a converter for: <c>kind</c> is 1 for a text of
-/// <c>length</c> units, 2 for a decimal number of .NET, which lies in <c>bits</c> and <c>more</c>, 0 for
-/// none.</summary>
-public unsafe partial struct ConvertedValue
+/// <summary>What a property follows without .NET: a property of the control its template is for, or, with no
+/// <c>source</c>, the resource with the number <c>key</c> of a key (<c>crate::managed_resources</c>). With
+/// <c>place</c> an object that is no element looks there, and with a variant the resource is one of
+/// that.</summary>
+public unsafe partial struct FollowedForm
 {
-    public long Kind;
-    public char* Text;
-    public long Length;
-    public long Bits;
-    public long More;
+    public void* Source;
+    public ulong Place;
+    public int Key;
+    public int Variant;
 }
 
 /// <summary>The key of a resource: a type, a text (UTF-8), or any other object of .NET with its hash
@@ -409,8 +458,8 @@ public unsafe partial struct KeyForm
 /// <summary>A resource. <c>what</c> is 0 for null, 1 for a value of the type of <c>kind</c> at <c>value</c>,
 /// 2 for an object only .NET knows, 3 for a text, 4 for a handle of an object of FerroUI, 5 for the content
 /// of .NET that makes it (<c>kind</c> is 1 where all get the same), and 6 for a brush of one color that does
-/// not change, with the color and the opacity. What .NET gave has its <c>object</c>, which .NET gets
-/// back.</summary>
+/// not change, with the color and the opacity, and 7 for an element or the application by its weak handle.
+/// What .NET gave has its <c>object</c>, which .NET gets back.</summary>
 public unsafe partial struct ValueForm
 {
     public FerroObjectForm Object;
@@ -424,15 +473,6 @@ public unsafe partial struct ValueForm
     public long Length;
 }
 
-/// <summary>Who has resources: an element or the application by its weak handle, or another object of
-/// .NET.</summary>
-public unsafe partial struct OwnerForm
-{
-    public void* Element;
-    public FerroObjectForm Object;
-    public int IsThere;
-}
-
 /// <summary>What .NET does for resources. An <c>ObjectData</c> is the object it is about.</summary>
 public unsafe partial struct ResourceCalls
 {
@@ -442,11 +482,11 @@ public unsafe partial struct ResourceCalls
     /// has one.</summary>
     public delegate* unmanaged[Cdecl]<void*, KeyForm*, int, ValueForm*, byte> Find;
     /// <summary>A provider of an application got an owner, or lost it.</summary>
-    public delegate* unmanaged[Cdecl]<void*, OwnerForm*, byte, void> Owned;
+    public delegate* unmanaged[Cdecl]<void*, ValueForm*, byte, void> Owned;
     /// <summary>Makes a resource from its content: whether it could.</summary>
     public delegate* unmanaged[Cdecl]<FerroObjectForm*, ValueForm*, byte> Build;
-    /// <summary>What a resource of .NET is for FerroUI: an object, a text, or null for nothing it
-    /// knows.</summary>
+    /// <summary>What a resource of .NET is for FerroUI: an object, a text, or null for nothing it knows. A
+    /// theme of controls comes with the object .NET keeps for as long as FerroUI has a copy of it.</summary>
     public delegate* unmanaged[Cdecl]<FerroObjectForm*, ValueForm*, void> Native;
     /// <summary>Makes a resource a value of a property of .NET, by its number: 0 when it is none, 1 when it
     /// is one as it is, and 2 for the object written in its place.</summary>
@@ -504,9 +544,10 @@ public unsafe partial struct StyleCalls
 
 /// <summary>A setter: <c>what</c> is 0 for a value of the type of <c>kind</c> at <c>value</c>, 1 for a
 /// binding, 2 for a template, 3 for the setter itself when .NET keeps the property, 4 for an animation, and
-/// 5 for a resource by its reference; the form of the object is there. <c>property</c> is null for the last
-/// two. For an object <c>fourth</c> is 1 when <c>third</c> is the handle of what it is for FerroUI, whose
-/// property beside this one gets it too.</summary>
+/// 5 for what the property follows without .NET, which <c>crate::managed_binding::ferro_avalonia_follow</c>
+/// made; the form of the object is there. <c>property</c> is null for 3 and 4. For an object <c>fourth</c>
+/// is 1 when <c>third</c> is the handle of what it is for FerroUI, whose property beside this one gets it
+/// too.</summary>
 public unsafe partial struct SetterForm
 {
     public void* Property;
@@ -540,6 +581,13 @@ public unsafe partial struct Changes
 {
     public uint Count;
     public uint Capacity;
+    /// <summary>The texts .NET wrote beside a value that is one (<c>text</c>), one behind the other:
+    /// UTF-16.</summary>
+    public char* Texts;
+    public uint TextCount;
+    public uint TextRoom;
+    /// <summary>Changes when the texts are taken: one of another time is none any more.</summary>
+    public uint TextTime;
 }
 
 /// <summary>Who in .NET hears the changes of a property, and what a change has an effect on: for each class
@@ -874,6 +922,16 @@ public unsafe partial struct FerroSlice
     public long Token;
 }
 
+/// <summary>A handle of .NET, the weak handle of the object it belongs to, 0 for none, and the record of
+/// that, null where there is none: a list of them is what .NET looks through after a collection, and gives
+/// back as it is.</summary>
+public unsafe partial struct FerroReleased
+{
+    public ulong Handle;
+    public nint Peer;
+    public FerroRecord* Record;
+}
+
 /// <summary>What .NET calls of FerroUI beside the table of functions.</summary>
 public static unsafe partial class FerroImports
 {
@@ -891,24 +949,62 @@ public static unsafe partial class FerroImports
         fixed (byte* __name = &MemoryMarshal.GetReference(name)) return GlAddress(__name, name.Length);
     }
 
-    /// <summary>A cursor with the picture of a bitmap, whose point <c>x, y</c> points. UI thread
-    /// only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_cursor_of")]
-    public static partial ulong CursorOf(ulong bitmap, int x, int y);
+    /// <summary>The features of a font a text names, with commas between them. It calls nobody.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_font_features")]
+    public static partial int FontFeatures(byte* text, long length, FerroSlice* @out);
+
+    /// <summary>The features of a font a text names, with commas between them. It calls nobody.</summary>
+    public static int FontFeatures(string? text, FerroSlice* @out)
+    {
+        long __length = 0;
+        fixed (byte* __text = text is null ? default : FerroBound.Utf8(text, stackalloc byte[256], out __length)) return FontFeatures(__text, __length, @out);
+    }
+
+    /// <summary>The features of a font a text names, with commas between them. It calls nobody.</summary>
+    public static T[] FontFeatures<T>(string? text) where T : unmanaged
+    {
+        long __length = 0;
+        FerroSlice items;
+        fixed (byte* __text = text is null ? default : FerroBound.Utf8(text, stackalloc byte[256], out __length)) FerroNative.Check(FontFeatures(__text, __length, &items));
+        return items.Take<T>();
+    }
+
+    /// <summary>The points of a text, two numbers for each with commas or spaces between them. It calls
+    /// nobody.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_points")]
+    public static partial int Points(byte* text, long length, FerroSlice* @out);
+
+    /// <summary>The points of a text, two numbers for each with commas or spaces between them. It calls
+    /// nobody.</summary>
+    public static int Points(string? text, FerroSlice* @out)
+    {
+        long __length = 0;
+        fixed (byte* __text = text is null ? default : FerroBound.Utf8(text, stackalloc byte[256], out __length)) return Points(__text, __length, @out);
+    }
+
+    /// <summary>The points of a text, two numbers for each with commas or spaces between them. It calls
+    /// nobody.</summary>
+    public static T[] Points<T>(string? text) where T : unmanaged
+    {
+        long __length = 0;
+        FerroSlice items;
+        fixed (byte* __text = text is null ? default : FerroBound.Utf8(text, stackalloc byte[256], out __length)) FerroNative.Check(Points(__text, __length, &items));
+        return items.Take<T>();
+    }
 
     /// <summary>The icon of a window with the picture of a bitmap. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_icon_of")]
     public static partial ulong IconOf(ulong bitmap);
 
-    /// <summary>Gives a property a list of numbers: lengths of dashes, ticks, or points, which are two
-    /// numbers each; or a matrix its nine. With <c>is_change</c> the list it has gets other numbers, as what
-    /// follows it has to know. UI thread only.</summary>
+    /// <summary>Gives a property a list of numbers: lengths of dashes, ticks, colors, or points, which are
+    /// two numbers each; or a matrix its nine. With <c>is_change</c> the list it has gets other numbers, as
+    /// what follows it has to know. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_set_numbers")]
     public static partial int SetNumbers(ulong @object, long property, double* numbers, long count, [MarshalAs(UnmanagedType.U1)] bool isChange);
 
-    /// <summary>Gives a property a list of numbers: lengths of dashes, ticks, or points, which are two
-    /// numbers each; or a matrix its nine. With <c>is_change</c> the list it has gets other numbers, as what
-    /// follows it has to know. UI thread only.</summary>
+    /// <summary>Gives a property a list of numbers: lengths of dashes, ticks, colors, or points, which are
+    /// two numbers each; or a matrix its nine. With <c>is_change</c> the list it has gets other numbers, as
+    /// what follows it has to know. UI thread only.</summary>
     public static int SetNumbers(ulong @object, long property, ReadOnlySpan<double> numbers, bool isChange)
     {
         fixed (double* __numbers = &MemoryMarshal.GetReference(numbers)) return SetNumbers(@object, property, __numbers, numbers.Length, isChange);
@@ -935,6 +1031,38 @@ public static unsafe partial class FerroImports
     /// <summary>Says whether an element has handlers of .NET for an event. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_hears")]
     public static partial int Hears(ulong element, int number, [MarshalAs(UnmanagedType.U1)] bool on);
+
+    /// <summary>What the FerroUI class of an element answers for one of <c>members</c> that answers:
+    /// <c>base.</c> of an override, or the member itself where nothing overrides it. False for an element
+    /// without the member. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_member_is")]
+    [return: MarshalAs(UnmanagedType.U1)]
+    public static partial bool MemberIs(ulong element, int member);
+
+    /// <summary><c>ferro_avalonia_member</c> for a member that changes a value in its place. UI thread
+    /// only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_member_with")]
+    public static partial int MemberWith(ulong element, int member, void* value);
+
+    /// <summary>All points of a pointer since the event before, for the event with the number
+    /// <c>sequence</c> while it is routed: those the platform put together into one event, and the one of
+    /// the event last. They are places in <c>relative_to</c>, for 0 in the root of the event.
+    /// <c>FERRO_NOT_SUPPORTED</c>(ferroui_capi::FERRO_NOT_SUPPORTED): there is no such event of a pointer.
+    /// UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_pointer_points")]
+    public static partial int PointerPoints(long sequence, ulong relativeTo, FerroSlice* @out);
+
+    /// <summary>All points of a pointer since the event before, for the event with the number
+    /// <c>sequence</c> while it is routed: those the platform put together into one event, and the one of
+    /// the event last. They are places in <c>relative_to</c>, for 0 in the root of the event.
+    /// <c>FERRO_NOT_SUPPORTED</c>(ferroui_capi::FERRO_NOT_SUPPORTED): there is no such event of a pointer.
+    /// UI thread only.</summary>
+    public static T[] PointerPoints<T>(long sequence, ulong relativeTo) where T : unmanaged
+    {
+        FerroSlice items;
+        FerroNative.Check(PointerPoints(sequence, relativeTo, &items));
+        return items.Take<T>();
+    }
 
     /// <summary>Makes the options of a search for the next element to focus (<c>FindNextElementOptions</c>),
     /// for one call of the C functions of the focus manager: the element it begins at and its root, 0 for
@@ -993,6 +1121,24 @@ public static unsafe partial class FerroImports
     public static long FontNearest(ReadOnlySpan<int> keys, ReadOnlySpan<ulong> typefaces)
     {
         fixed (int* __keys = &MemoryMarshal.GetReference(keys)) fixed (ulong* __typefaces = &MemoryMarshal.GetReference(typefaces)) return FontNearest(__keys, keys.Length, __typefaces, typefaces.Length);
+    }
+
+    /// <summary>Sets what .NET does for the palettes of applications. Once, before the first view. Any
+    /// thread.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_palette_calls")]
+    public static partial void PaletteCalls(PaletteCalls* calls);
+
+    /// <summary>The number the objects of a class have that the model has not, by its name; 0 for a name
+    /// that is none. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_type_beside")]
+    public static partial long TypeBeside(byte* name, long length);
+
+    /// <summary>The number the objects of a class have that the model has not, by its name; 0 for a name
+    /// that is none. UI thread only.</summary>
+    public static long TypeBeside(string? name)
+    {
+        long __length = 0;
+        fixed (byte* __name = name is null ? default : FerroBound.Utf8(name, stackalloc byte[256], out __length)) return TypeBeside(__name, __length);
     }
 
     /// <summary>A new registry, by its number.</summary>
@@ -1123,6 +1269,11 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_affects")]
     public static partial int Affects(void* @class, void* property, int number, uint what);
 
+    /// <summary>Calls <c>ferroui_base::StyledElement::apply_styling</c> (generated; see
+    /// <c>include/ferroui_base.h</c>). UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_styled_element_apply_styling")]
+    public static partial int StyledElementApplyStyling(ulong @object, bool* @out);
+
     /// <summary>Where the number of the objects FerroUI has let go is, those of all threads. .NET takes
     /// those off it that it has read.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_freed_count")]
@@ -1131,6 +1282,11 @@ public static unsafe partial class FerroImports
     /// <summary>The list of the objects FerroUI has let go. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_freed")]
     public static partial Freed* Freed();
+
+    /// <summary>Whether the collection of an object takes a part: an item of a native menu that is in one is
+    /// refused with what is wrong. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_part_allowed")]
+    public static partial int PartAllowed(ulong owner, ulong part);
 
     /// <summary>Puts parts into the collection of an object in the place of <c>removed</c> others from
     /// <c>index</c>, of all for a negative number: the stops of a gradient, the parts of a group, the
@@ -1236,11 +1392,6 @@ public static unsafe partial class FerroImports
         return items.Take<T>();
     }
 
-    /// <summary>Lets the user move a window by the pointer that is pressed, or resize it by an
-    /// edge.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_window_drag")]
-    public static partial int WindowDrag(ulong window, int edge);
-
     /// <summary>Draws the part of a visual inside a rectangle (<c>x, y, width, height</c>) into a canvas of
     /// Skia a caller has, as that of a document. The operations an application draws itself get a canvas
     /// too. UI thread only.</summary>
@@ -1278,6 +1429,22 @@ public static unsafe partial class FerroImports
     {
         FerroSlice items;
         FerroNative.Check(TextBounds(text, start, length, &items));
+        return items.Take<T>();
+    }
+
+    /// <summary>The whole of a text in parts of one look each, for the looks an application gives ranges of
+    /// it. They begin and end between characters as they are read. The list is the caller's
+    /// (<c>ferro_slice_release</c>). UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_text_parts")]
+    public static partial int TextParts(char* text, long textCount, FerroTextPart* looks, long looksCount, FerroSlice* @out);
+
+    /// <summary>The whole of a text in parts of one look each, for the looks an application gives ranges of
+    /// it. They begin and end between characters as they are read. The list is the caller's
+    /// (<c>ferro_slice_release</c>). UI thread only.</summary>
+    public static T[] TextParts<T>(ReadOnlySpan<char> text, ReadOnlySpan<FerroTextPart> looks) where T : unmanaged
+    {
+        FerroSlice items;
+        fixed (char* __text = &MemoryMarshal.GetReference(text)) fixed (FerroTextPart* __looks = &MemoryMarshal.GetReference(looks)) FerroNative.Check(TextParts(__text, text.Length, __looks, looks.Length, &items));
         return items.Take<T>();
     }
 
@@ -1338,20 +1505,6 @@ public static unsafe partial class FerroImports
         return items.Take<T>();
     }
 
-    /// <summary>The first and the last code point of each range a font has glyphs for, by the handle of its
-    /// map. The list is the caller's (<c>ferro_slice_release</c>).</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_glyph_ranges")]
-    public static partial int GlyphRanges(ulong map, FerroSlice* @out);
-
-    /// <summary>The first and the last code point of each range a font has glyphs for, by the handle of its
-    /// map. The list is the caller's (<c>ferro_slice_release</c>).</summary>
-    public static T[] GlyphRanges<T>(ulong map) where T : unmanaged
-    {
-        FerroSlice items;
-        FerroNative.Check(GlyphRanges(map, &items));
-        return items.Take<T>();
-    }
-
     /// <summary>What a font says of itself, a line for each item: with 0 for <c>what</c> the languages it is
     /// designed for, with 1 those it supports; with 2 its axes (the tag, the name, the least, the usual and
     /// the greatest value, and 1 for a hidden one, with tabs between); with 3 its named instances (the name,
@@ -1378,23 +1531,19 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_typeface_varied")]
     public static partial ulong TypefaceVaried(ulong typeface, ulong settings, int instance);
 
-    /// <summary>A setting of the platform as a number, for the kind of pointer <c>pointer</c> (0 a mouse, 1
-    /// a finger, 2 a pen) where it differs by it: the width (0) and height (1) of a tap, those of a double
-    /// tap (2, 3) and its time in milliseconds (4), and how long a press is held (5).</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_platform_number")]
-    public static partial double PlatformNumber(int setting, int pointer);
+    /// <summary>A setting of the platform (<c>FERRO_PLATFORM_*</c>) as numbers of <c>crate::described</c>,
+    /// for the kind of pointer <c>pointer</c> (0 a mouse, 1 a finger, 2 a pen) where it differs by it. Any
+    /// thread. The list is the caller's (<c>ferro_slice_release</c>).</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_platform_setting")]
+    public static partial int PlatformSetting(int setting, int pointer, FerroSlice* @out);
 
-    /// <summary>The colors of the platform as numbers: 1 for a dark theme, 1 for a high contrast, and the
-    /// three accent colors as ARGB. The list is the caller's (<c>ferro_slice_release</c>).</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_platform_colors")]
-    public static partial int PlatformColors(FerroSlice* @out);
-
-    /// <summary>The colors of the platform as numbers: 1 for a dark theme, 1 for a high contrast, and the
-    /// three accent colors as ARGB. The list is the caller's (<c>ferro_slice_release</c>).</summary>
-    public static T[] PlatformColors<T>() where T : unmanaged
+    /// <summary>A setting of the platform (<c>FERRO_PLATFORM_*</c>) as numbers of <c>crate::described</c>,
+    /// for the kind of pointer <c>pointer</c> (0 a mouse, 1 a finger, 2 a pen) where it differs by it. Any
+    /// thread. The list is the caller's (<c>ferro_slice_release</c>).</summary>
+    public static T[] PlatformSetting<T>(int setting, int pointer) where T : unmanaged
     {
         FerroSlice items;
-        FerroNative.Check(PlatformColors(&items));
+        FerroNative.Check(PlatformSetting(setting, pointer, &items));
         return items.Take<T>();
     }
 
@@ -1436,11 +1585,6 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_platform_watch")]
     public static partial int PlatformWatch(delegate* unmanaged[Cdecl]<void> changed);
 
-    /// <summary>The window of the platform behind the window of <c>element</c>, null for none; <c>write</c>
-    /// is given what it is, as <c>NSWindow</c>. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_platform_handle")]
-    public static partial void* PlatformHandle(ulong element, delegate* unmanaged[Cdecl]<void*, byte*, long, void> write, void* state);
-
     /// <summary>Has FerroUI tell .NET when the screens a window may be on change (<c>made</c>, 6). Once for
     /// a window; UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_watch_screens")]
@@ -1450,15 +1594,6 @@ public static unsafe partial class FerroImports
     /// there are; without room for them nothing is written. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_screens")]
     public static partial int Screens(ulong window, FerroScreenRow* rows, int capacity, int* current);
-
-    /// <summary>Where a window is on the screens, in pixels: x in the lower half and y in the upper one, 0
-    /// for what is no window. It reads, and calls nobody; UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_window_place")]
-    public static partial long WindowPlace(ulong window);
-
-    /// <summary>Moves a window. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_window_move")]
-    public static partial int WindowMove(ulong window, int x, int y);
 
     /// <summary>Serves the page of the previewer at an address, and tells <c>hear</c> where once it does.
     /// Any thread.</summary>
@@ -1475,7 +1610,13 @@ public static unsafe partial class FerroImports
 
     /// <summary>The next frame of the page. Any thread.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_html_transport_frame")]
-    public static partial int HtmlTransportFrame(ulong transport, long number, int* size, double* dpi, byte* data, long count);
+    public static partial int HtmlTransportFrame(ulong transport, long sequenceId, int width, int height, int stride, double dpiX, double dpiY, byte* data, long dataLength);
+
+    /// <summary>The next frame of the page. Any thread.</summary>
+    public static int HtmlTransportFrame(ulong transport, long sequenceId, int width, int height, int stride, double dpiX, double dpiY, ReadOnlySpan<byte> data)
+    {
+        fixed (byte* __data = &MemoryMarshal.GetReference(data)) return HtmlTransportFrame(transport, sequenceId, width, height, stride, dpiX, dpiY, __data, data.Length);
+    }
 
     /// <summary>Tells the application what the page takes, or ends the server and its socket. Any
     /// thread.</summary>
@@ -1501,27 +1642,23 @@ public static unsafe partial class FerroImports
         fixed (byte* __volumes = volumes is null ? default : FerroBound.Utf8(volumes, stackalloc byte[256], out __length)) return MountedVolumes(__volumes, __length);
     }
 
-    /// <summary>The BSON of a message that .NET wrote as <c>json</c>, with its bytes in <c>bytes</c>. Any
-    /// thread.</summary>
+    /// <summary>The BSON of a message .NET wrote as records. Any thread.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_bson_write")]
-    public static partial int BsonWrite(byte* json, long jsonLength, byte* bytes, long bytesLength, FerroSlice* @out);
+    public static partial int BsonWrite(byte* records, long recordsLength, FerroSlice* @out);
 
-    /// <summary>The BSON of a message that .NET wrote as <c>json</c>, with its bytes in <c>bytes</c>. Any
-    /// thread.</summary>
-    public static T[] BsonWrite<T>(ReadOnlySpan<byte> json, ReadOnlySpan<byte> bytes) where T : unmanaged
+    /// <summary>The BSON of a message .NET wrote as records. Any thread.</summary>
+    public static T[] BsonWrite<T>(ReadOnlySpan<byte> records) where T : unmanaged
     {
         FerroSlice items;
-        fixed (byte* __json = &MemoryMarshal.GetReference(json)) fixed (byte* __bytes = &MemoryMarshal.GetReference(bytes)) FerroNative.Check(BsonWrite(__json, json.Length, __bytes, bytes.Length, &items));
+        fixed (byte* __records = &MemoryMarshal.GetReference(records)) FerroNative.Check(BsonWrite(__records, records.Length, &items));
         return items.Take<T>();
     }
 
-    /// <summary>The message of a BSON document: the length of its JSON in the first four bytes, the JSON,
-    /// and the bytes of the message, whose places count from the start of the answer. Any thread.</summary>
+    /// <summary>The records of the message in a BSON document. Any thread.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_bson_read")]
     public static partial int BsonRead(byte* document, long documentLength, FerroSlice* @out);
 
-    /// <summary>The message of a BSON document: the length of its JSON in the first four bytes, the JSON,
-    /// and the bytes of the message, whose places count from the start of the answer. Any thread.</summary>
+    /// <summary>The records of the message in a BSON document. Any thread.</summary>
     public static T[] BsonRead<T>(ReadOnlySpan<byte> document) where T : unmanaged
     {
         FerroSlice items;
@@ -1529,28 +1666,33 @@ public static unsafe partial class FerroImports
         return items.Take<T>();
     }
 
-    /// <summary>Does what <c>operation</c> says with the item of a path (<c>FERRO_STORAGE_*</c>) and gives
-    /// its answers, with a zero after each. Any thread.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_storage")]
-    public static partial int Storage(int operation, byte* path, long pathLength, [MarshalAs(UnmanagedType.U1)] bool isFolder, byte* argument, long argumentLength, FerroSlice* @out);
+    /// <summary>Finds an item by what <c>by</c> says of the text (<c>FERRO_STORAGE_*</c>): a new handle, or
+    /// 0 where there is none. Any thread.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_storage_find")]
+    public static partial ulong StorageFind(int by, byte* path, long pathLength);
 
-    /// <summary>Does what <c>operation</c> says with the item of a path (<c>FERRO_STORAGE_*</c>) and gives
-    /// its answers, with a zero after each. Any thread.</summary>
-    public static int Storage(int operation, string? path, bool isFolder, string? argument, FerroSlice* @out)
+    /// <summary>Finds an item by what <c>by</c> says of the text (<c>FERRO_STORAGE_*</c>): a new handle, or
+    /// 0 where there is none. Any thread.</summary>
+    public static ulong StorageFind(int by, string? path)
     {
         long __pathLength = 0;
-        long __argumentLength = 0;
-        fixed (byte* __path = path is null ? default : FerroBound.Utf8(path, stackalloc byte[256], out __pathLength)) fixed (byte* __argument = argument is null ? default : FerroBound.Utf8(argument, stackalloc byte[256], out __argumentLength)) return Storage(operation, __path, __pathLength, isFolder, __argument, __argumentLength, @out);
+        fixed (byte* __path = path is null ? default : FerroBound.Utf8(path, stackalloc byte[256], out __pathLength)) return StorageFind(by, __path, __pathLength);
     }
 
-    /// <summary>Does what <c>operation</c> says with the item of a path (<c>FERRO_STORAGE_*</c>) and gives
-    /// its answers, with a zero after each. Any thread.</summary>
-    public static T[] Storage<T>(int operation, string? path, bool isFolder, string? argument) where T : unmanaged
+    /// <summary>Whether an item is a folder. Any thread.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_storage_is_folder")]
+    [return: MarshalAs(UnmanagedType.U1)]
+    public static partial bool StorageIsFolder(ulong item);
+
+    /// <summary>The full path of an item. Any thread.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_storage_full_name")]
+    public static partial int StorageFullName(ulong item, FerroSlice* @out);
+
+    /// <summary>The full path of an item. Any thread.</summary>
+    public static T[] StorageFullName<T>(ulong item) where T : unmanaged
     {
-        long __pathLength = 0;
-        long __argumentLength = 0;
         FerroSlice items;
-        fixed (byte* __path = path is null ? default : FerroBound.Utf8(path, stackalloc byte[256], out __pathLength)) fixed (byte* __argument = argument is null ? default : FerroBound.Utf8(argument, stackalloc byte[256], out __argumentLength)) FerroNative.Check(Storage(operation, __path, __pathLength, isFolder, __argument, __argumentLength, &items));
+        FerroNative.Check(StorageFullName(item, &items));
         return items.Take<T>();
     }
 
@@ -1602,6 +1744,12 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_drag")]
     public static partial long Drag(ulong element, FerroInputEvent* @event, ulong root, long data, int effects);
 
+    /// <summary>The data object <c>data</c> as what the functions of the C ABI take for an
+    /// <c>IDataTransfer</c>: an event with it has the number .NET made it by, and it goes as that of the
+    /// last drag does. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_transfer_handle")]
+    public static partial int TransferHandle(long data, ulong* @out);
+
     /// <summary>Opens a picker of the window of <c>element</c>: <c>kind</c> 0 opens files, 1 chooses the
     /// file to write, 2 chooses folders. The texts are UTF-8 and may be empty; <c>types</c> has a line
     /// <c>name|patterns|types of MIME|types of Apple</c> for each file type, <c>suggested</c> the number of
@@ -1631,11 +1779,6 @@ public static unsafe partial class FerroImports
     [return: MarshalAs(UnmanagedType.U1)]
     public static partial bool CanPick(ulong element, int kind);
 
-    /// <summary>Drags the data object <c>data</c> over a headless window: <c>kind</c> 0 enters, 1 moves, 2
-    /// leaves, 3 drops. The data stays the caller's. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_headless_drag")]
-    public static partial int HeadlessDrag(ulong window, int kind, double x, double y, long data, int effects, int modifiers);
-
     /// <summary>Sets what .NET does for content. Once, before the first template. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_content_calls")]
     public static partial void ContentCalls(ContentCalls* calls);
@@ -1651,8 +1794,9 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_data_templates")]
     public static partial int DataTemplates(void* owner, long* templates, int count);
 
-    /// <summary>Reads a content or a data template FerroUI gave an element: whether there is one. The kind
-    /// of the form is 7 for a template of .NET, with its weak handle. UI thread only.</summary>
+    /// <summary>Reads a content or a data template FerroUI gave an element, or the colors of a palette:
+    /// whether there is one. The kind of the form is 7 for a template of .NET, with its weak handle, and 11
+    /// for <c>length</c> colors. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_own_object")]
     public static partial int OwnObject(ulong element, long id, ValueForm* form);
 
@@ -1665,29 +1809,33 @@ public static unsafe partial class FerroImports
     /// border with a gap, 1 for the visibility of the buttons that scroll a menu, 2 for the filter of the
     /// radii of corners (which corners, the scale), 3 for the radius of one corner (which), 4 for a margin
     /// times a number (whether the bottom has it, the number, and whether the left, the right and the top
-    /// have it), and 5 for the indent of an item of a tree. The numbers at <c>settings</c> are what is set
-    /// of the object, in the order of the names of its properties. The form at <c>values</c> after the last
-    /// of the <c>count</c> values is the parameter, unless that is a text, at <c>text</c>, which else is
-    /// null. A value with the kind of an enumeration is the visibility of a scroll bar, and <c>what</c> is 2
-    /// for one FerroUI has no form for. The <c>what</c> of the result is 8 for no value, and 9 for one of
-    /// those given, whose place is its <c>value</c>. UI thread only.</summary>
+    /// have it), and 5 for the indent of an item of a tree. Those after them are of a crate beside the
+    /// controls (<c>beside.rs</c>), and some of them convert back (<c>is_back</c>). The numbers at
+    /// <c>settings</c> are what is set of the object, in the order of the names of its properties. The form
+    /// at <c>values</c> after the last of the <c>count</c> values is the parameter, unless that is a text,
+    /// at <c>text</c>, which else is null. A value with the kind of an enumeration is the visibility of a
+    /// scroll bar, and <c>what</c> is 2 for an object of .NET. The <c>what</c> of the result is 8 for no
+    /// value, 9 for one of those given, whose place is its <c>value</c>, and 10 for nothing to be done. What
+    /// it has lies there until the next call. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_convert")]
-    public static partial int Convert(int converter, double* settings, int settingCount, ValueForm* values, int count, byte* text, int textLength, ValueForm* result);
+    public static partial int Convert(int converter, [MarshalAs(UnmanagedType.U1)] bool isBack, double* settings, int settingCount, ValueForm* values, int count, byte* text, int textLength, ValueForm* result);
 
     /// <summary>Converts with one of the converters FerroUI has. <c>converter</c> is 0 for the mask of a
     /// border with a gap, 1 for the visibility of the buttons that scroll a menu, 2 for the filter of the
     /// radii of corners (which corners, the scale), 3 for the radius of one corner (which), 4 for a margin
     /// times a number (whether the bottom has it, the number, and whether the left, the right and the top
-    /// have it), and 5 for the indent of an item of a tree. The numbers at <c>settings</c> are what is set
-    /// of the object, in the order of the names of its properties. The form at <c>values</c> after the last
-    /// of the <c>count</c> values is the parameter, unless that is a text, at <c>text</c>, which else is
-    /// null. A value with the kind of an enumeration is the visibility of a scroll bar, and <c>what</c> is 2
-    /// for one FerroUI has no form for. The <c>what</c> of the result is 8 for no value, and 9 for one of
-    /// those given, whose place is its <c>value</c>. UI thread only.</summary>
-    public static int Convert(int converter, ReadOnlySpan<double> settings, ValueForm* values, int count, string? text, ValueForm* result)
+    /// have it), and 5 for the indent of an item of a tree. Those after them are of a crate beside the
+    /// controls (<c>beside.rs</c>), and some of them convert back (<c>is_back</c>). The numbers at
+    /// <c>settings</c> are what is set of the object, in the order of the names of its properties. The form
+    /// at <c>values</c> after the last of the <c>count</c> values is the parameter, unless that is a text,
+    /// at <c>text</c>, which else is null. A value with the kind of an enumeration is the visibility of a
+    /// scroll bar, and <c>what</c> is 2 for an object of .NET. The <c>what</c> of the result is 8 for no
+    /// value, 9 for one of those given, whose place is its <c>value</c>, and 10 for nothing to be done. What
+    /// it has lies there until the next call. UI thread only.</summary>
+    public static int Convert(int converter, bool isBack, ReadOnlySpan<double> settings, ValueForm* values, int count, string? text, ValueForm* result)
     {
         long __textLength = 0;
-        fixed (double* __settings = &MemoryMarshal.GetReference(settings)) fixed (byte* __text = text is null ? default : FerroBound.Utf8(text, stackalloc byte[256], out __textLength)) return Convert(converter, __settings, settings.Length, values, count, __text, (int)__textLength, result);
+        fixed (double* __settings = &MemoryMarshal.GetReference(settings)) fixed (byte* __text = text is null ? default : FerroBound.Utf8(text, stackalloc byte[256], out __textLength)) return Convert(converter, isBack, __settings, settings.Length, values, count, __text, (int)__textLength, result);
     }
 
     /// <summary>Has FerroUI tell .NET the changes of the property <c>id</c> of one element under the number
@@ -1795,6 +1943,18 @@ public static unsafe partial class FerroImports
     /// thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_hit_test")]
     public static partial FerroHit* HitTest(ulong visual, double x, double y, ulong geometry, [MarshalAs(UnmanagedType.U1)] bool first, int elements, void* state, delegate* unmanaged[Cdecl]<void*, void*, byte> filter, int* count);
+
+    /// <summary>Selects rows of a tree, instead of all others or beside them: one change, of which .NET is
+    /// told once. A row that is not in the tree yet joins when it comes. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_tree_select")]
+    public static partial int TreeSelect(ulong tree, ulong* rows, int count, [MarshalAs(UnmanagedType.U1)] bool isInstead);
+
+    /// <summary>Selects rows of a tree, instead of all others or beside them: one change, of which .NET is
+    /// told once. A row that is not in the tree yet joins when it comes. UI thread only.</summary>
+    public static int TreeSelect(ulong tree, ReadOnlySpan<ulong> rows, bool isInstead)
+    {
+        fixed (ulong* __rows = &MemoryMarshal.GetReference(rows)) return TreeSelect(tree, __rows, rows.Length, isInstead);
+    }
 
     /// <summary>What the selection of a control is, by the numbers above up to <c>SELECTION_IS_SELECTED</c>.
     /// It calls nothing. UI thread only.</summary>
@@ -2017,6 +2177,36 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_transitions")]
     public static partial void Transitions(delegate* unmanaged[Cdecl]<void*, void*, void*, int, long, int> start, delegate* unmanaged[Cdecl]<long, void> cancel, delegate* unmanaged[Cdecl]<void*, FerroPageProgress*, void> update);
 
+    /// <summary>Runs a transition of FerroUI between two elements for a caller of its own, who knows it by a
+    /// number as a run of an animation (<c>ferro_avalonia_animation_run</c>): the end is told and it is
+    /// cancelled in the same way. <c>text</c> has the lines of <c>ferro_avalonia_set_transition</c>. UI
+    /// thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_transition_run")]
+    public static partial int TransitionRun(byte* text, long length, ulong from, ulong to, [MarshalAs(UnmanagedType.U1)] bool forward, long number);
+
+    /// <summary>Runs a transition of FerroUI between two elements for a caller of its own, who knows it by a
+    /// number as a run of an animation (<c>ferro_avalonia_animation_run</c>): the end is told and it is
+    /// cancelled in the same way. <c>text</c> has the lines of <c>ferro_avalonia_set_transition</c>. UI
+    /// thread only.</summary>
+    public static int TransitionRun(ReadOnlySpan<byte> text, ulong from, ulong to, bool forward, long number)
+    {
+        fixed (byte* __text = &MemoryMarshal.GetReference(text)) return TransitionRun(__text, text.Length, from, to, forward, number);
+    }
+
+    /// <summary>Puts elements where a transition of FerroUI has them at a progress. <c>numbers</c> are the
+    /// progress and the length of a page, then the index and the offset from the center of each of
+    /// <c>pages</c>. Without numbers <c>from</c> is given back as it was. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_transition_update")]
+    public static partial int TransitionUpdate(byte* text, long length, ulong from, ulong to, [MarshalAs(UnmanagedType.U1)] bool forward, ulong* pages, long pageCount, double* numbers, long numberCount);
+
+    /// <summary>Puts elements where a transition of FerroUI has them at a progress. <c>numbers</c> are the
+    /// progress and the length of a page, then the index and the offset from the center of each of
+    /// <c>pages</c>. Without numbers <c>from</c> is given back as it was. UI thread only.</summary>
+    public static int TransitionUpdate(ReadOnlySpan<byte> text, ulong from, ulong to, bool forward, ReadOnlySpan<ulong> pages, ReadOnlySpan<double> numbers)
+    {
+        fixed (byte* __text = &MemoryMarshal.GetReference(text)) fixed (ulong* __pages = &MemoryMarshal.GetReference(pages)) fixed (double* __numbers = &MemoryMarshal.GetReference(numbers)) return TransitionUpdate(__text, text.Length, from, to, forward, __pages, pages.Length, __numbers, numbers.Length);
+    }
+
     /// <summary>Answers a question of <c>FerroPageEvent</c>, whether the page stays, or says that a
     /// transition is over. What waits for it goes on within this call: the scheduler of the task of .NET has
     /// the turn of what comes after it. UI thread only.</summary>
@@ -2033,27 +2223,30 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_page_go")]
     public static partial int PageGo(ulong owner, int what, ulong page, ulong before, [MarshalAs(UnmanagedType.U1)] bool animates, byte* text, long length, ulong parameterNumber, ulong parameterSerial, void* state, delegate* unmanaged[Cdecl]<void*, void*, int, byte*, long, void> done);
 
-    /// <summary>The parts of the path of a binding, or of the name of a property, as one text: what each is,
-    /// and what it names, with U+001E between them and U+001F between the parts. A text that is no path has
-    /// the part <c>error</c> with the column and the message. The bytes are the caller's
-    /// (<c>ferro_slice_release</c>). It calls nobody; any thread.</summary>
+    /// <summary>The texts of the path of a binding, with U+001F between them: <c>1</c> when it names its
+    /// source, or nothing, and then what each node is and what it is made of; for the name of a property its
+    /// namespace, its owner and the name. A text that is no path has the status of an invalid value, and the
+    /// column and the message are there. The bytes are the caller's (<c>ferro_slice_release</c>). It calls
+    /// nobody; any thread.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_path")]
     public static partial int Path(byte* text, long length, [MarshalAs(UnmanagedType.U1)] bool isProperty, FerroSlice* @out);
 
-    /// <summary>The parts of the path of a binding, or of the name of a property, as one text: what each is,
-    /// and what it names, with U+001E between them and U+001F between the parts. A text that is no path has
-    /// the part <c>error</c> with the column and the message. The bytes are the caller's
-    /// (<c>ferro_slice_release</c>). It calls nobody; any thread.</summary>
+    /// <summary>The texts of the path of a binding, with U+001F between them: <c>1</c> when it names its
+    /// source, or nothing, and then what each node is and what it is made of; for the name of a property its
+    /// namespace, its owner and the name. A text that is no path has the status of an invalid value, and the
+    /// column and the message are there. The bytes are the caller's (<c>ferro_slice_release</c>). It calls
+    /// nobody; any thread.</summary>
     public static int Path(string? text, bool isProperty, FerroSlice* @out)
     {
         long __length = 0;
         fixed (byte* __text = text is null ? default : FerroBound.Utf8(text, stackalloc byte[256], out __length)) return Path(__text, __length, isProperty, @out);
     }
 
-    /// <summary>The parts of the path of a binding, or of the name of a property, as one text: what each is,
-    /// and what it names, with U+001E between them and U+001F between the parts. A text that is no path has
-    /// the part <c>error</c> with the column and the message. The bytes are the caller's
-    /// (<c>ferro_slice_release</c>). It calls nobody; any thread.</summary>
+    /// <summary>The texts of the path of a binding, with U+001F between them: <c>1</c> when it names its
+    /// source, or nothing, and then what each node is and what it is made of; for the name of a property its
+    /// namespace, its owner and the name. A text that is no path has the status of an invalid value, and the
+    /// column and the message are there. The bytes are the caller's (<c>ferro_slice_release</c>). It calls
+    /// nobody; any thread.</summary>
     public static T[] Path<T>(string? text, bool isProperty) where T : unmanaged
     {
         long __length = 0;
@@ -2103,20 +2296,20 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_markup_host")]
     public static partial void MarkupHost(MarkupCalls* host);
 
-    /// <summary>Starts a group of documents, which may include each other, and returns its number.
+    /// <summary>Starts a group of documents, which may include each other, and returns its handle.
     /// <c>local</c> is the assembly of names without one; <c>flags</c> are 1 for compiled bindings by
     /// default, 2 for the design mode, 4 for the places of the objects in their documents;
     /// <c>diagnostics</c> is the delegate that is told what is found in the documents, or nothing. Its
     /// handle is this side's.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_markup_group")]
-    public static partial long MarkupGroup(byte* local, long localLength, int flags, ManagedItem* diagnostics);
+    public static partial ulong MarkupGroup(byte* local, long localLength, int flags, ManagedItem* diagnostics);
 
-    /// <summary>Starts a group of documents, which may include each other, and returns its number.
+    /// <summary>Starts a group of documents, which may include each other, and returns its handle.
     /// <c>local</c> is the assembly of names without one; <c>flags</c> are 1 for compiled bindings by
     /// default, 2 for the design mode, 4 for the places of the objects in their documents;
     /// <c>diagnostics</c> is the delegate that is told what is found in the documents, or nothing. Its
     /// handle is this side's.</summary>
-    public static long MarkupGroup(string? local, int flags, ManagedItem* diagnostics)
+    public static ulong MarkupGroup(string? local, int flags, ManagedItem* diagnostics)
     {
         long __localLength = 0;
         fixed (byte* __local = local is null ? default : FerroBound.Utf8(local, stackalloc byte[256], out __localLength)) return MarkupGroup(__local, __localLength, flags, diagnostics);
@@ -2126,12 +2319,12 @@ public static unsafe partial class FerroImports
     /// <c>given</c> are the services around it, and the object it sets up, or nothing for a document that
     /// makes its own; their handles are this side's.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_markup_document")]
-    public static partial int MarkupDocument(long group, byte* text, long textLength, byte* name, long nameLength, byte* baseUri, long baseUriLength, ManagedItem* given);
+    public static partial int MarkupDocument(ulong group, byte* text, long textLength, byte* name, long nameLength, byte* baseUri, long baseUriLength, ManagedItem* given);
 
     /// <summary>Adds a document to a group: its text, its name in diagnostics and its address, each UTF-8.
     /// <c>given</c> are the services around it, and the object it sets up, or nothing for a document that
     /// makes its own; their handles are this side's.</summary>
-    public static int MarkupDocument(long group, string? text, string? name, string? baseUri, ManagedItem* given)
+    public static int MarkupDocument(ulong group, string? text, string? name, string? baseUri, ManagedItem* given)
     {
         long __textLength = 0;
         long __nameLength = 0;
@@ -2143,29 +2336,25 @@ public static unsafe partial class FerroImports
     /// object of each, or sets up the one it was given. The results are the objects in their order, or, when
     /// it fails, the first is the exception to throw.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_markup_load")]
-    public static partial int MarkupLoad(long group, ManagedItem* results, int count);
+    public static partial int MarkupLoad(ulong group, ManagedItem* results, int count);
 
-    /// <summary>Builds content that was left for later, by its number. <c>given</c> are the services it is
+    /// <summary>Builds content that was left for later, by its handle. <c>given</c> are the services it is
     /// built with and the object it sets up, or nothing; their handles are this side's. The result is an
-    /// object of .NET or a number, or the exception to throw when it fails. On the thread the number is
+    /// object of .NET or a number, or the exception to throw when it fails. On the thread the handle is
     /// from.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_markup_build")]
-    public static partial int MarkupBuild(long id, ManagedItem* given, ManagedItem* result);
+    public static partial int MarkupBuild(ulong content, ManagedItem* given, ManagedItem* result);
 
-    /// <summary>Releases content that was left for later, or a group that is not to be loaded, by its
-    /// number. On the thread the number is from.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_markup_free")]
-    public static partial void MarkupFree(long id);
+    /// <summary>Gives FerroUI what .NET does for its peers. Once, before the first of them; UI thread
+    /// only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_peer_calls")]
+    public static partial void PeerCalls(PeerCalls* calls);
 
-    /// <summary>Gives FerroUI the functions of .NET that answer for its peers and hear their
-    /// changes.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_peer_host")]
-    public static partial void PeerHost(delegate* unmanaged[Cdecl]<void*, int, PeerValue*, byte> answer, delegate* unmanaged[Cdecl]<void*, int, PeerValue*, PeerValue*, void> changed);
-
-    /// <summary>Makes a peer of a class (<c>peers!</c>) for a control, or for none: a new handle, or 0 where
-    /// the control is none of the class. UI thread only.</summary>
+    /// <summary>Makes a peer of a class (<c>peers!</c>) for a control, or for none: <c>made</c> gets a new
+    /// handle. A control of another class has no such peer (<c>FERRO_TYPE_MISMATCH</c>). UI thread
+    /// only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_peer_new")]
-    public static partial ulong PeerNew(int kind, ulong owner);
+    public static partial int PeerNew(int kind, ulong owner, ulong* made);
 
     /// <summary>The control of a peer: a new handle, or 0 where it has none, or none any more. UI thread
     /// only.</summary>
@@ -2179,7 +2368,8 @@ public static unsafe partial class FerroImports
     public static partial int PeerBase(ulong handle, int member, PeerValue* value);
 
     /// <summary>Whether the class of FerroUI has a pattern, by its number, which this peer does not have
-    /// now: a menu item without a menu does not expand. UI thread only.</summary>
+    /// now: a menu item without a menu does not expand. A password box has a value for .NET, which is what
+    /// it shows. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_peer_refuses")]
     [return: MarshalAs(UnmanagedType.U1)]
     public static partial bool PeerRefuses(ulong handle, int pattern);
@@ -2207,13 +2397,9 @@ public static unsafe partial class FerroImports
         fixed (ulong* __peers = &MemoryMarshal.GetReference(peers)) return PeerList(__peers, peers.Length);
     }
 
-    /// <summary>Has FerroUI tell .NET the changes of the properties of a peer from now on. Once for a peer;
-    /// UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_peer_listen")]
-    public static partial int PeerListen(ulong handle);
-
     /// <summary>Raises the change of a property of a peer, by its number, which .NET has told its own
-    /// listeners of: the platform hears it. UI thread only.</summary>
+    /// listeners of: the platform hears it. Nothing for a property FerroUI does not know: no platform knows
+    /// one of an application. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_peer_raise")]
     public static partial int PeerRaise(ulong handle, int property, PeerValue* before, PeerValue* after);
 
@@ -2221,30 +2407,12 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_binding_calls")]
     public static partial void BindingCalls(BindingCalls* calls);
 
-    /// <summary>Has a property of an object follow a property of the control its template is for: the number
-    /// of what does, for <c>ferro_avalonia_store_end</c>, 0 for a failure. Both properties have values of
-    /// one type. <c>expression</c> is what .NET has for it, which is kept as long. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_template_follow")]
-    public static partial long TemplateFollow(void* @object, void* property, void* source, FerroObjectForm* expression);
-
-    /// <summary>Gives a property of FerroUI a converter of .NET. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_set_converter")]
-    public static partial int SetConverter(ulong @object, long property, FerroObjectForm* converter);
-
-    /// <summary>Gives a palette a color by the number of its key, as <c>SystemAltHighColor</c>. UI thread
-    /// only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_palette_set")]
-    public static partial int PaletteSet(void* palette, int key, uint argb);
-
-    /// <summary>Gives a theme the palette of its light or dark variant, or takes it away for null. UI thread
-    /// only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_theme_palette")]
-    public static partial int ThemePalette(void* theme, [MarshalAs(UnmanagedType.U1)] bool isDark, void* palette);
-
-    /// <summary>Makes the controls of a theme compact, or as large as they are by themselves. UI thread
-    /// only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_theme_density")]
-    public static partial int ThemeDensity(void* theme, [MarshalAs(UnmanagedType.U1)] bool isCompact);
+    /// <summary>Has a property of an object follow what <c>what</c> says, at a priority: the number of what
+    /// does, for <c>ferro_avalonia_store_end</c>, 0 for a failure. <c>expression</c> is what .NET has for
+    /// it, which is kept as long. With no object it is made for the setter of a style (<c>SetterForm</c>),
+    /// which takes it over: its address comes back. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_follow")]
+    public static partial long Follow(void* @object, void* property, FollowedForm* what, int priority, FerroObjectForm* expression);
 
     /// <summary>Sets what .NET does for resources. Once, before the first provider. UI thread
     /// only.</summary>
@@ -2265,7 +2433,7 @@ public static unsafe partial class FerroImports
     /// number <c>inherited</c> (0 for none) when it is new. The default one is 1, the light one 2, and the
     /// dark one 3. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_variant")]
-    public static partial int Variant(int key, int inherited);
+    public static partial int Variant(int inherited, int key);
 
     /// <summary>The key of a variant, and the number of the one it inherits from. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_variant_key")]
@@ -2305,13 +2473,12 @@ public static unsafe partial class FerroImports
 
     /// <summary>The owner of a provider, a style or a list of styles. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_provider_owner")]
-    public static partial void ProviderOwner(void* provider, OwnerForm* owner);
+    public static partial void ProviderOwner(void* provider, ValueForm* owner);
 
-    /// <summary>Gives a provider, a style or a list of styles an owner, or with <c>is_there</c> 0 takes the
-    /// one it has. The owner is an object of FerroUI by its address, or another one of .NET. UI thread
-    /// only.</summary>
+    /// <summary>Gives a provider, a style or a list of styles an owner, or takes the one it has. The owner
+    /// is an object of FerroUI by its address, or another one of .NET. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_provider_own")]
-    public static partial int ProviderOwn(void* provider, void* host, OwnerForm* owner);
+    public static partial int ProviderOwn(void* provider, void* host, FerroObjectForm* owner, [MarshalAs(UnmanagedType.U1)] bool isAdded);
 
     /// <summary>Puts a resource into a dictionary for the number of a key, in the place of the one there
     /// unless <c>is_new</c>: an argument that is not valid is a key that is there already. UI thread
@@ -2319,21 +2486,21 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_dictionary_put")]
     public static partial int DictionaryPut(void* dictionary, int key, ValueForm* value, [MarshalAs(UnmanagedType.U1)] bool isNew);
 
-    /// <summary>Whether a dictionary has a key of its own (0), takes the resource with it out and says
-    /// whether it was there (1), or says how many there are (3); <c>key</c> is the number of a key for the
-    /// first two. UI thread only.</summary>
+    /// <summary>Whether a dictionary has a key of its own, by the number of the key, whose resource it no
+    /// longer has after that when <c>is_removed</c>. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_dictionary_ask")]
-    public static partial int DictionaryAsk(void* dictionary, int what, int key);
+    [return: MarshalAs(UnmanagedType.U1)]
+    public static partial bool DictionaryAsk(void* dictionary, [MarshalAs(UnmanagedType.U1)] bool isRemoved, int key);
 
     /// <summary>Writes the keys of a dictionary, where there is room for them, and says how many there are.
     /// Their texts live until it changes. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_dictionary_keys")]
     public static partial int DictionaryKeys(void* dictionary, KeyForm* keys, int room);
 
-    /// <summary>Gives a dictionary the provider for a variant, or takes it out for 0. UI thread
-    /// only.</summary>
+    /// <summary>Gives a dictionary the provider for a variant, or the Fluent theme its palette, or takes it
+    /// out for 0. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_theme_dictionary")]
-    public static partial int ThemeDictionary(void* dictionary, int variant, ulong provider);
+    public static partial int ThemeDictionary(void* owner, int variant, ulong provider);
 
     /// <summary>Whether an object has resources: any of those <c>ferro_avalonia_resource_find</c> looks in.
     /// UI thread only.</summary>
@@ -2358,25 +2525,13 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_resource_find")]
     public static partial int ResourceFind(void* @object, int what, int key, int variant, ValueForm* found);
 
-    /// <summary>Makes a reference to a resource for the setter of a style (<c>SetterForm</c>), which takes
-    /// it over: <c>key</c> is the number of its key. With <c>place</c> an object that is no element looks
-    /// there, and with a variant the resource is one of that. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_resource_reference")]
-    public static partial void* ResourceReference(void* property, int key, int variant, ulong place);
-
-    /// <summary>Has a property of an object follow the resource with the number of a key: the number of what
-    /// does, for <c>ferro_avalonia_store_end</c>, 0 for a failure. <c>expression</c> is what .NET has for
-    /// it, which is kept as long. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_resource_follow")]
-    public static partial long ResourceFollow(void* @object, void* property, int key, int variant, ulong place, int priority, FerroObjectForm* expression);
-
     /// <summary>Tells what uses the resources of an object that they changed: an element and what is in it,
     /// the application, or the owner of a provider. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_resources_notify")]
     public static partial int ResourcesNotify(void* @object);
 
     /// <summary>Has .NET told from now on of the changes of the resources (1), of the variant (2) or of the
-    /// owner (4) of an object. Once for each of them. UI thread only.</summary>
+    /// owner (4) of an object: once of each, however often it asks. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_resources_watch")]
     public static partial int ResourcesWatch(void* @object, int what);
 
@@ -2408,15 +2563,6 @@ public static unsafe partial class FerroImports
         fixed (ulong* __added = &MemoryMarshal.GetReference(added)) return ListChange(owner, length, from, removed, to, __added, added.Length);
     }
 
-    /// <summary>Gives a style its selector, 0 for none, as an opaque handle. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_style_selector")]
-    public static partial int StyleSelector(void* style, ulong selector);
-
-    /// <summary>Sets the type a theme is for, null for none, and the theme it is based on, 0 for none. UI
-    /// thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_theme_set")]
-    public static partial int ThemeSet(void* theme, void* @class, ulong basedOn);
-
     /// <summary>Attaches a style to an element whatever collection it is in, as a test of a style does. UI
     /// thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_style_attach")]
@@ -2440,15 +2586,10 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_type_handle")]
     public static partial ulong TypeHandle(void* @class);
 
-    /// <summary>The type a selector is for, null for none. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_selector_target")]
-    public static partial void* SelectorTarget(ulong selector);
-
-    /// <summary>Whether somebody beside .NET has an object: an element has its theme, or a frame. UI thread
-    /// only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_is_used")]
-    [return: MarshalAs(UnmanagedType.U1)]
-    public static partial bool IsUsed(void* @object);
+    /// <summary>The type of a handle of the C ABI, null for 0. The handle ends. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_type_of")]
+    [SuppressGCTransition]
+    public static partial void* TypeOf(ulong handle);
 
     /// <summary>Sets what .NET does for its animations. Once, before the first animation. UI thread
     /// only.</summary>
@@ -2516,12 +2657,12 @@ public static unsafe partial class FerroImports
     public static partial void AnimationCancel(long number);
 
     /// <summary>Gives the value a property of FerroUI has now as numbers: what an animation gives it, which
-    /// no handle of .NET stands for. UI thread only.</summary>
+    /// no handle of .NET stands for; none for one that is not among those above. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_describe")]
     public static partial int Describe(ulong @object, long property, FerroSlice* @out);
 
     /// <summary>Gives the value a property of FerroUI has now as numbers: what an animation gives it, which
-    /// no handle of .NET stands for. UI thread only.</summary>
+    /// no handle of .NET stands for; none for one that is not among those above. UI thread only.</summary>
     public static T[] Describe<T>(ulong @object, long property) where T : unmanaged
     {
         FerroSlice items;
@@ -2529,21 +2670,21 @@ public static unsafe partial class FerroImports
         return items.Take<T>();
     }
 
-    /// <summary>The effect a text names (<c>blur(2)</c>, <c>drop-shadow(1 2 3 red)</c>), as numbers. A text
-    /// that names none is an invalid argument. It calls nobody.</summary>
+    /// <summary>The effect a text names (<c>blur(2)</c>, <c>drop-shadow(1 2 3 red)</c>), as numbers; none
+    /// for a text that names no effect. It calls nobody.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_effect_parse")]
     public static partial int EffectParse(byte* text, long length, FerroSlice* @out);
 
-    /// <summary>The effect a text names (<c>blur(2)</c>, <c>drop-shadow(1 2 3 red)</c>), as numbers. A text
-    /// that names none is an invalid argument. It calls nobody.</summary>
+    /// <summary>The effect a text names (<c>blur(2)</c>, <c>drop-shadow(1 2 3 red)</c>), as numbers; none
+    /// for a text that names no effect. It calls nobody.</summary>
     public static int EffectParse(string? text, FerroSlice* @out)
     {
         long __length = 0;
         fixed (byte* __text = text is null ? default : FerroBound.Utf8(text, stackalloc byte[256], out __length)) return EffectParse(__text, __length, @out);
     }
 
-    /// <summary>The effect a text names (<c>blur(2)</c>, <c>drop-shadow(1 2 3 red)</c>), as numbers. A text
-    /// that names none is an invalid argument. It calls nobody.</summary>
+    /// <summary>The effect a text names (<c>blur(2)</c>, <c>drop-shadow(1 2 3 red)</c>), as numbers; none
+    /// for a text that names no effect. It calls nobody.</summary>
     public static T[] EffectParse<T>(string? text) where T : unmanaged
     {
         long __length = 0;
@@ -2739,10 +2880,10 @@ public static unsafe partial class FerroImports
     /// the meta word of a new slot, with bit 32 set where .NET may make one, and bit 33 in any case. From
     /// bit 40: how many members an enumeration has, which .NET writes as their numbers. Bit 35 says that
     /// somebody in .NET hears the change, and bit 37 that the property of FerroUI beside this one may get
-    /// the color of a brush with the effects (<c>Place</c> in <c>managed_object.rs</c>). The answer stays in
-    /// <c>answers</c> for the class. <c>property</c> is null for one only .NET has; <c>about</c> has 1 where
-    /// the class of .NET hears the property, 2 where .NET refuses what FerroUI does, and 4 where it has to
-    /// be told every change. UI thread only.</summary>
+    /// the color of a brush, or a text, with the effects (<c>Place</c> in <c>managed_object.rs</c>). The
+    /// answer stays in <c>answers</c> for the class. <c>property</c> is null for one only .NET has;
+    /// <c>about</c> has 1 where the class of .NET hears the property, 2 where .NET refuses what FerroUI
+    /// does, and 4 where it has to be told every change. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_quiet")]
     public static partial long Quiet(void* @object, void* property, Answers* answers, uint kind, uint about);
 
@@ -2813,6 +2954,21 @@ public static unsafe partial class FerroImports
         fixed (byte* __owner = owner is null ? default : FerroBound.Utf8(owner, stackalloc byte[256], out __ownerLength)) fixed (byte* __name = name is null ? default : FerroBound.Utf8(name, stackalloc byte[256], out __nameLength)) return SlotProperty(__owner, (int)__ownerLength, __name, (int)__nameLength, isDirect, @out);
     }
 
+    /// <summary>The number the functions of the C ABI take for a property the model does not have, by its
+    /// name with that of its class: one FerroUI keeps to itself, and that .NET declares as well. Any
+    /// thread.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_property_number")]
+    public static partial long PropertyNumber(byte* name, int length);
+
+    /// <summary>The number the functions of the C ABI take for a property the model does not have, by its
+    /// name with that of its class: one FerroUI keeps to itself, and that .NET declares as well. Any
+    /// thread.</summary>
+    public static long PropertyNumber(string? name)
+    {
+        long __length = 0;
+        fixed (byte* __name = name is null ? default : FerroBound.Utf8(name, stackalloc byte[256], out __length)) return PropertyNumber(__name, (int)__length);
+    }
+
     /// <summary>Sets the local value of a property, or its current value. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_slot_write")]
     public static partial int SlotWrite(void* @object, void* property, uint kind, void* value, [MarshalAs(UnmanagedType.U1)] bool current);
@@ -2835,7 +2991,8 @@ public static unsafe partial class FerroImports
 
     /// <summary>Whether a property of FerroUI takes what <c>ferro_avalonia_slot_write_both</c> gives it: 1
     /// for brushes, 3 for texts, 8 for any object, 9 for templates of data, of controls and of the parts of
-    /// one, 0 for none of them.</summary>
+    /// one, 10 for an object FerroUI has or asks, 11 for a list of colors, which .NET gives as numbers, 0
+    /// for none of them.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_counterpart_kind")]
     public static partial int CounterpartKind(void* property);
 
@@ -2929,8 +3086,13 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_release_later")]
     public static partial void ReleaseLater(ulong handle, nint peer);
 
-    /// <summary>Takes the handles that wait back now. Nothing happens on another thread than the UI
-    /// thread.</summary>
+    /// <summary>Releases handles on the UI thread, as <c>ferro_avalonia_release_later</c> each: all that
+    /// went with a collection. Any thread.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_release_all_later")]
+    public static partial void ReleaseAllLater(FerroReleased* released, int count);
+
+    /// <summary>Takes the handles that wait back now, all of them. Nothing happens on another thread than
+    /// the UI thread.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_release_now")]
     public static partial void ReleaseNow();
 
@@ -2964,6 +3126,15 @@ public static unsafe partial class FerroImports
 /// <summary>Those of them that may run code of .NET, whose exceptions they throw.</summary>
 public static unsafe class FerroCalls
 {
+    /// <summary>Calls <c>ferroui_base::StyledElement::apply_styling</c> (generated; see
+    /// <c>include/ferroui_base.h</c>). UI thread only.</summary>
+    public static void StyledElementApplyStyling(ulong @object, bool* @out)
+    {
+        FerroElementBridge.Enter();
+        try { FerroNative.Check(FerroImports.StyledElementApplyStyling(@object, @out)); }
+        finally { FerroElementBridge.Leave(); }
+    }
+
     /// <summary>Draws the part of a visual inside a rectangle (<c>x, y, width, height</c>) into a canvas of
     /// Skia a caller has, as that of a document. The operations an application draws itself get a canvas
     /// too. UI thread only.</summary>
@@ -3024,6 +3195,15 @@ public static unsafe class FerroCalls
         finally { FerroElementBridge.Leave(); }
     }
 
+    /// <summary>Selects rows of a tree, instead of all others or beside them: one change, of which .NET is
+    /// told once. A row that is not in the tree yet joins when it comes. UI thread only.</summary>
+    public static void TreeSelect(ulong tree, ReadOnlySpan<ulong> rows, bool isInstead)
+    {
+        FerroElementBridge.Enter();
+        try { fixed (ulong* __rows = &MemoryMarshal.GetReference(rows)) FerroNative.Check(FerroImports.TreeSelect(tree, __rows, rows.Length, isInstead)); }
+        finally { FerroElementBridge.Leave(); }
+    }
+
     /// <summary>Changes a list of the children of an element as .NET changed its own: at <c>at</c> the
     /// <c>gone</c> go, and then the <c>came</c> come. Where the list has others at that place, those that go
     /// are looked for. A visual child leaves where it was. One that is no child of such a list, or is the
@@ -3062,6 +3242,27 @@ public static unsafe class FerroCalls
         finally { FerroElementBridge.Leave(); }
     }
 
+    /// <summary>Runs a transition of FerroUI between two elements for a caller of its own, who knows it by a
+    /// number as a run of an animation (<c>ferro_avalonia_animation_run</c>): the end is told and it is
+    /// cancelled in the same way. <c>text</c> has the lines of <c>ferro_avalonia_set_transition</c>. UI
+    /// thread only.</summary>
+    public static void TransitionRun(ReadOnlySpan<byte> text, ulong from, ulong to, bool forward, long number)
+    {
+        FerroElementBridge.Enter();
+        try { fixed (byte* __text = &MemoryMarshal.GetReference(text)) if (FerroImports.TransitionRun(__text, text.Length, from, to, forward, number) is not 0 and var status) FerroBound.ThrowOperation(status); }
+        finally { FerroElementBridge.Leave(); }
+    }
+
+    /// <summary>Puts elements where a transition of FerroUI has them at a progress. <c>numbers</c> are the
+    /// progress and the length of a page, then the index and the offset from the center of each of
+    /// <c>pages</c>. Without numbers <c>from</c> is given back as it was. UI thread only.</summary>
+    public static void TransitionUpdate(ReadOnlySpan<byte> text, ulong from, ulong to, bool forward, ReadOnlySpan<ulong> pages, ReadOnlySpan<double> numbers)
+    {
+        FerroElementBridge.Enter();
+        try { fixed (byte* __text = &MemoryMarshal.GetReference(text)) fixed (ulong* __pages = &MemoryMarshal.GetReference(pages)) fixed (double* __numbers = &MemoryMarshal.GetReference(numbers)) if (FerroImports.TransitionUpdate(__text, text.Length, from, to, forward, __pages, pages.Length, __numbers, numbers.Length) is not 0 and var status) FerroBound.ThrowOperation(status); }
+        finally { FerroElementBridge.Leave(); }
+    }
+
     /// <summary>Tells who asks, which the element keeps, the element <c>level</c> elements of a type above
     /// another one in a tree (<c>FerroTree</c> in .NET), or the control its template is for: at once, and
     /// whenever that is another one. An element that is in no tree has none above it there. <c>class</c> is
@@ -3075,6 +3276,16 @@ public static unsafe class FerroCalls
         finally { FerroElementBridge.Leave(); }
     }
 
+    /// <summary>Makes a peer of a class (<c>peers!</c>) for a control, or for none: <c>made</c> gets a new
+    /// handle. A control of another class has no such peer (<c>FERRO_TYPE_MISMATCH</c>). UI thread
+    /// only.</summary>
+    public static void PeerNew(int kind, ulong owner, ulong* made)
+    {
+        FerroElementBridge.Enter();
+        try { FerroNative.Check(FerroImports.PeerNew(kind, owner, made)); }
+        finally { FerroElementBridge.Leave(); }
+    }
+
     /// <summary>Runs the member of a peer that FerroUI has, or one of its patterns, by its number: what a
     /// class of .NET does not override. The value has the arguments, and gets what the member returns. UI
     /// thread only.</summary>
@@ -3085,17 +3296,9 @@ public static unsafe class FerroCalls
         finally { FerroElementBridge.Leave(); }
     }
 
-    /// <summary>Has FerroUI tell .NET the changes of the properties of a peer from now on. Once for a peer;
-    /// UI thread only.</summary>
-    public static void PeerListen(ulong handle)
-    {
-        FerroElementBridge.Enter();
-        try { FerroNative.Check(FerroImports.PeerListen(handle)); }
-        finally { FerroElementBridge.Leave(); }
-    }
-
     /// <summary>Raises the change of a property of a peer, by its number, which .NET has told its own
-    /// listeners of: the platform hears it. UI thread only.</summary>
+    /// listeners of: the platform hears it. Nothing for a property FerroUI does not know: no platform knows
+    /// one of an application. UI thread only.</summary>
     public static void PeerRaise(ulong handle, int property, PeerValue* before, PeerValue* after)
     {
         FerroElementBridge.Enter();
@@ -3103,40 +3306,14 @@ public static unsafe class FerroCalls
         finally { FerroElementBridge.Leave(); }
     }
 
-    /// <summary>Has a property of an object follow a property of the control its template is for: the number
-    /// of what does, for <c>ferro_avalonia_store_end</c>, 0 for a failure. Both properties have values of
-    /// one type. <c>expression</c> is what .NET has for it, which is kept as long. UI thread only.</summary>
-    public static long TemplateFollow(void* @object, void* property, void* source, FerroObjectForm* expression)
+    /// <summary>Has a property of an object follow what <c>what</c> says, at a priority: the number of what
+    /// does, for <c>ferro_avalonia_store_end</c>, 0 for a failure. <c>expression</c> is what .NET has for
+    /// it, which is kept as long. With no object it is made for the setter of a style (<c>SetterForm</c>),
+    /// which takes it over: its address comes back. UI thread only.</summary>
+    public static long Follow(void* @object, void* property, FollowedForm* what, int priority, FerroObjectForm* expression)
     {
         FerroElementBridge.Enter();
-        try { return FerroImports.TemplateFollow(@object, property, source, expression); }
-        finally { FerroElementBridge.Leave(); }
-    }
-
-    /// <summary>Gives a palette a color by the number of its key, as <c>SystemAltHighColor</c>. UI thread
-    /// only.</summary>
-    public static void PaletteSet(void* palette, int key, uint argb)
-    {
-        FerroElementBridge.Enter();
-        try { FerroNative.Check(FerroImports.PaletteSet(palette, key, argb)); }
-        finally { FerroElementBridge.Leave(); }
-    }
-
-    /// <summary>Gives a theme the palette of its light or dark variant, or takes it away for null. UI thread
-    /// only.</summary>
-    public static void ThemePalette(void* theme, bool isDark, void* palette)
-    {
-        FerroElementBridge.Enter();
-        try { FerroNative.Check(FerroImports.ThemePalette(theme, isDark, palette)); }
-        finally { FerroElementBridge.Leave(); }
-    }
-
-    /// <summary>Makes the controls of a theme compact, or as large as they are by themselves. UI thread
-    /// only.</summary>
-    public static void ThemeDensity(void* theme, bool isCompact)
-    {
-        FerroElementBridge.Enter();
-        try { FerroNative.Check(FerroImports.ThemeDensity(theme, isCompact)); }
+        try { return FerroImports.Follow(@object, property, what, priority, expression); }
         finally { FerroElementBridge.Leave(); }
     }
 
@@ -3176,13 +3353,12 @@ public static unsafe class FerroCalls
         finally { FerroElementBridge.Leave(); }
     }
 
-    /// <summary>Gives a provider, a style or a list of styles an owner, or with <c>is_there</c> 0 takes the
-    /// one it has. The owner is an object of FerroUI by its address, or another one of .NET. UI thread
-    /// only.</summary>
-    public static void ProviderOwn(void* provider, void* host, OwnerForm* owner)
+    /// <summary>Gives a provider, a style or a list of styles an owner, or takes the one it has. The owner
+    /// is an object of FerroUI by its address, or another one of .NET. UI thread only.</summary>
+    public static void ProviderOwn(void* provider, void* host, FerroObjectForm* owner, bool isAdded)
     {
         FerroElementBridge.Enter();
-        try { if (FerroImports.ProviderOwn(provider, host, owner) is not 0 and var status) FerroBound.ThrowOperation(status); }
+        try { if (FerroImports.ProviderOwn(provider, host, owner, isAdded) is not 0 and var status) FerroBound.ThrowOperation(status); }
         finally { FerroElementBridge.Leave(); }
     }
 
@@ -3196,22 +3372,21 @@ public static unsafe class FerroCalls
         finally { FerroElementBridge.Leave(); }
     }
 
-    /// <summary>Whether a dictionary has a key of its own (0), takes the resource with it out and says
-    /// whether it was there (1), or says how many there are (3); <c>key</c> is the number of a key for the
-    /// first two. UI thread only.</summary>
-    public static int DictionaryAsk(void* dictionary, int what, int key)
+    /// <summary>Whether a dictionary has a key of its own, by the number of the key, whose resource it no
+    /// longer has after that when <c>is_removed</c>. UI thread only.</summary>
+    public static bool DictionaryAsk(void* dictionary, bool isRemoved, int key)
     {
         FerroElementBridge.Enter();
-        try { return FerroImports.DictionaryAsk(dictionary, what, key); }
+        try { return FerroImports.DictionaryAsk(dictionary, isRemoved, key); }
         finally { FerroElementBridge.Leave(); }
     }
 
-    /// <summary>Gives a dictionary the provider for a variant, or takes it out for 0. UI thread
-    /// only.</summary>
-    public static void ThemeDictionary(void* dictionary, int variant, ulong provider)
+    /// <summary>Gives a dictionary the provider for a variant, or the Fluent theme its palette, or takes it
+    /// out for 0. UI thread only.</summary>
+    public static void ThemeDictionary(void* owner, int variant, ulong provider)
     {
         FerroElementBridge.Enter();
-        try { FerroNative.Check(FerroImports.ThemeDictionary(dictionary, variant, provider)); }
+        try { if (FerroImports.ThemeDictionary(owner, variant, provider) is not 0 and var status) FerroBound.ThrowOperation(status); }
         finally { FerroElementBridge.Leave(); }
     }
 
@@ -3235,16 +3410,6 @@ public static unsafe class FerroCalls
         finally { FerroElementBridge.Leave(); }
     }
 
-    /// <summary>Has a property of an object follow the resource with the number of a key: the number of what
-    /// does, for <c>ferro_avalonia_store_end</c>, 0 for a failure. <c>expression</c> is what .NET has for
-    /// it, which is kept as long. UI thread only.</summary>
-    public static long ResourceFollow(void* @object, void* property, int key, int variant, ulong place, int priority, FerroObjectForm* expression)
-    {
-        FerroElementBridge.Enter();
-        try { return FerroImports.ResourceFollow(@object, property, key, variant, place, priority, expression); }
-        finally { FerroElementBridge.Leave(); }
-    }
-
     /// <summary>Tells what uses the resources of an object that they changed: an element and what is in it,
     /// the application, or the owner of a provider. UI thread only.</summary>
     public static void ResourcesNotify(void* @object)
@@ -3255,7 +3420,7 @@ public static unsafe class FerroCalls
     }
 
     /// <summary>Has .NET told from now on of the changes of the resources (1), of the variant (2) or of the
-    /// owner (4) of an object. Once for each of them. UI thread only.</summary>
+    /// owner (4) of an object: once of each, however often it asks. UI thread only.</summary>
     public static void ResourcesWatch(void* @object, int what)
     {
         FerroElementBridge.Enter();
@@ -3271,23 +3436,6 @@ public static unsafe class FerroCalls
     {
         FerroElementBridge.Enter();
         try { fixed (ulong* __added = &MemoryMarshal.GetReference(added)) if (FerroImports.ListChange(owner, length, from, removed, to, __added, added.Length) is not 0 and var status) FerroBound.ThrowOperation(status); }
-        finally { FerroElementBridge.Leave(); }
-    }
-
-    /// <summary>Gives a style its selector, 0 for none, as an opaque handle. UI thread only.</summary>
-    public static void StyleSelector(void* style, ulong selector)
-    {
-        FerroElementBridge.Enter();
-        try { if (FerroImports.StyleSelector(style, selector) is not 0 and var status) FerroBound.ThrowOperation(status); }
-        finally { FerroElementBridge.Leave(); }
-    }
-
-    /// <summary>Sets the type a theme is for, null for none, and the theme it is based on, 0 for none. UI
-    /// thread only.</summary>
-    public static void ThemeSet(void* theme, void* @class, ulong basedOn)
-    {
-        FerroElementBridge.Enter();
-        try { if (FerroImports.ThemeSet(theme, @class, basedOn) is not 0 and var status) FerroBound.ThrowOperation(status); }
         finally { FerroElementBridge.Leave(); }
     }
 

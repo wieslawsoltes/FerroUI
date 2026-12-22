@@ -7,7 +7,6 @@ using System.Runtime.CompilerServices;
 using Avalonia.Data;
 using Avalonia.PropertyStore;
 using Avalonia.Utilities;
-using static Avalonia.StyledPropertyNonGenericHelper;
 
 namespace Avalonia
 {

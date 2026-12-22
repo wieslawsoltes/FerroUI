@@ -103,9 +103,11 @@ internal static partial class Program
         Run("56. Lengths, Weights, Points and States Are One Value on Both Sides", TestSmallValues);
         Run("57. Keys, Gestures, Their Names & Points", TestKeysAndPoints);
         Run("58. OpenGL Functions & Control", TestOpenGl);
+        Run("59. Members FerroUI Asks, and the Points of a Move", TestAskedMembersAndPoints);
         Run("70. What FerroUI Gave an Element Is Found Beside All Other Values", TestWhatFerroGaveIsFound);
         Run("71. What Properties of an Application Affect", TestWhatPropertiesAffect);
         Run("72. Automation Peers of an Application, and Trees That Change While They Are Read", TestPeersAndWalks);
+        Run("73. The Color Picker: Palettes, Overrides, Events, Converters & XAML", TestColorPicker);
 
         Console.WriteLine("========================================================================");
         Console.WriteLine($"RESULT: {_passed} passed, {_failed} failed");
@@ -391,6 +393,14 @@ internal static partial class Program
         };
         multiTb.Bind(TextBlock.TextProperty, mb);
         Assert(multiTb.Text == "Edited Back:3", $"MultiBinding failed: '{multiTb.Text}'");
+
+        // Both hear that their element comes into a tree: the one the other ends then gives nothing any more.
+        var child = new TextBlock();
+        child.Bind(TextBlock.TextProperty, new Binding("$parent.Name"));
+        var ended = child.Bind(Control.TagProperty, new Binding("$parent.Name"));
+        child.PropertyChanged += (_, e) => { if (e.Property == TextBlock.TextProperty) ended.Dispose(); };
+        _ = new Window { Content = new Border { Name = "around", Child = child } };
+        Assert(child.Text == "around" && child.Tag == null, $"The parent is '{child.Text}', and the binding that ended gave '{child.Tag}'");
     }
 
     private static void TestResourcesAndThemes()
@@ -560,6 +570,18 @@ internal static partial class Program
         _ = new MaterialTheme();
         _ = new MacOSTheme();
         _ = new FluentTheme();
+
+        // FerroUI has the density of a theme and the colors of a palette, and tells their changes.
+        var (dense, palette, told) = (new FluentTheme(), new ColorPaletteResources(), new List<string>());
+        dense.PropertyChanged += (_, e) => told.Add($"{e.Property.Name} {e.OldValue} {e.NewValue}");
+        palette.PropertyChanged += (_, e) => told.Add($"{e.Property.Name} {e.OldValue} {e.NewValue}");
+        (dense.DensityStyle, dense.DensityStyle, palette.Accent, palette.BaseHigh) = (DensityStyle.Compact, DensityStyle.Compact, Colors.Red, Colors.Lime);
+        dense.Palettes[ThemeVariant.Dark] = palette;
+        Assert(dense.DensityStyle == DensityStyle.Compact && palette.Accent == Colors.Red && palette.BaseHigh == Colors.Lime && palette.AltLow == default, "The theme and its palette have what they were given");
+        Assert(told.SequenceEqual(["DensityStyle Normal Compact", $"Accent {default(Color)} {Colors.Red}"]), $"A change is told once, with the value before: {string.Join(", ", told)}");
+        Assert(dense.TryGetResource("SystemBaseHighColor", ThemeVariant.Dark, out var high) && high is Color color && color == Colors.Lime, "The theme has the colors of its palette");
+        palette.BaseHigh = default;
+        Assert(!palette.TryGetResource("SystemBaseHighColor", null, out _) && palette.TryGetResource("SystemAccentColorDark1", null, out _), "A color that is none is taken out, and the shades of the accent are there");
 
         // Exercise ColorPicker assembly
         var cp = new ColorView { Color = Colors.MediumPurple };
@@ -1300,10 +1322,11 @@ internal static partial class Program
         window.Close();
     }
 
-    private sealed class InputCommand(Action run) : System.Windows.Input.ICommand
+    private sealed class InputCommand(Action run, Func<bool>? can = null) : System.Windows.Input.ICommand
     {
-        public event EventHandler? CanExecuteChanged { add { } remove { } }
-        public bool CanExecute(object? parameter) => true;
+        public event EventHandler? CanExecuteChanged;
+        public void Changed() => CanExecuteChanged?.Invoke(this, EventArgs.Empty);
+        public bool CanExecute(object? parameter) => can?.Invoke() ?? true;
         public void Execute(object? parameter) => run();
     }
 

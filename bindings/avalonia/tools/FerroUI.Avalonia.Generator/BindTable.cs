@@ -31,6 +31,8 @@ internal sealed class BindTable
     public Dictionary<string, string> Measured { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>The collection a class of the media is made of, by the class: it is there from the start, and FerroUI gets its changes.</summary>
     public Dictionary<string, string> Parts { get; private init; } = new(StringComparer.Ordinal);
+    /// <summary>The property an object of .NET reads of the one FerroUI made, by its class, with the event after which it reads it again.</summary>
+    public Dictionary<string, string> Taken { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>Classes of the property system whose methods and computed members are calls.</summary>
     public HashSet<string> Asked { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>How the handle of an object is found that may be one of .NET, by its type: <c>Handle({0})</c>.</summary>
@@ -89,15 +91,35 @@ internal sealed class BindTable
     /// with bars between. A handle that is a call is one for the time of a call.</summary>
     public Dictionary<string, string> Views { get; private init; } = new(StringComparer.Ordinal);
 
+    /// <summary>Classes that pass their members on to one object they are given or make, with the type of it.</summary>
+    public Dictionary<string, string> Keeps { get; private init; } = new(StringComparer.Ordinal);
+    /// <summary>What a property takes: the least and the greatest number, with bars between, and what the refusal of another one says. Without that the
+    /// constructor takes the nearest.</summary>
+    public Dictionary<string, string> Ranges { get; private init; } = new(StringComparer.Ordinal);
+    /// <summary>Properties of which an object can have one, with spaces between.</summary>
+    public Dictionary<string, string> Either { get; private init; } = new(StringComparer.Ordinal);
+    /// <summary>What a text is that a class cannot read, where that is not an error of its format: <c>Argument</c>, or <c>Data</c> of a file.</summary>
+    public Dictionary<string, string> Refusals { get; private init; } = new(StringComparer.Ordinal);
+    /// <summary>The values objects of a type are compared by where its constructors do not say it, with spaces between.</summary>
+    public Dictionary<string, string> Compared { get; private init; } = new(StringComparer.Ordinal);
+    /// <summary>The class of the runtime that does the work of an interface for the classes of these packages: its methods take the object, and then
+    /// what the member takes, by the names of the parameters.</summary>
+    public Dictionary<string, string> Served { get; private init; } = new(StringComparer.Ordinal);
+
     /// <summary>Static classes whose methods for an object are those of its class in FerroUI.</summary>
     public Dictionary<string, string> Extends { get; private init; } = new(StringComparer.Ordinal);
 
     /// <summary>Static classes whose methods go through a tree, with the name of the tree.</summary>
     public Dictionary<string, string> Walks { get; private init; } = new(StringComparer.Ordinal);
+    /// <summary>Members that are one function of FerroUI, which takes what the arguments and the fields of the object say, by the names of its parameters: the
+    /// function, and after a bar what happens with its answer {0}.</summary>
+    public Dictionary<string, string> Fed { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>Formats of FerroUI that are providers of formats in .NET.</summary>
     public HashSet<string> Formats { get; private init; } = [];
     /// <summary>What a class gives the class above it for a parameter none of its own constructors has: <c>type=Wheel</c>.</summary>
     public Dictionary<string, string> Above { get; private init; } = [];
+    /// <summary>The interface of the platform a window may have in .NET, by the class of the window: FerroUI's window hears what it says.</summary>
+    public Dictionary<string, string> Heard { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>Attached properties the platform of a window is told each value of, which may be one of .NET, by the class that has them: the name, the interface
     /// of the platform and its method, with bars between.</summary>
     public Dictionary<string, string> Told { get; private init; } = [];
@@ -133,17 +155,21 @@ internal sealed class BindTable
             Asked = [.. Names("asked")],
             Backed = Read("backed"),
             Calls = Table("calls").EnumerateObject().ToDictionary(static p => p.Name, static p => p.Value.EnumerateArray().Select(static f => f.GetString()!).ToArray(), StringComparer.Ordinal),
+            Compared = Read("compared"),
             Containers = Read("containers"),
             Converters = Read("converters"),
             Converting = Read("converting"),
             Defaults = Read("defaults"),
+            Either = Read("either"),
             Extends = Read("extends"),
             Features = Read("features"),
             Formats = [.. Names("formats")],
             Handles = Read("handles"),
+            Heard = Read("heard"),
             Idle = [.. Names("idle")],
             Inline = [.. Names("inline")],
             Internals = [.. Names("internals")],
+            Keeps = Read("keeps"),
             Kept = Read("kept"),
             Kernel = Names("kernel"),
             Leaves = [.. Names("leaves")],
@@ -154,10 +180,14 @@ internal sealed class BindTable
             Net = Read("net"),
             Owned = [.. Names("owned")],
             Parts = Read("parts"),
+            Ranges = Read("ranges"),
             Recorded = Read("recorded"),
+            Refusals = Read("refusals"),
             Refused = [.. Names("refused")],
             Says = [.. Names("says")],
+            Served = Read("served"),
             Tables = Read("tables"),
+            Taken = Read("taken"),
             Temporary = Read("temporary"),
             Tests = Names("tests"),
             TextParts = Read("text_parts"),
@@ -168,6 +198,7 @@ internal sealed class BindTable
             Twins = Read("twins"),
             Views = Read("views"),
             Walks = Read("walks"),
+            Fed = Read("fed"),
             Windowing = Table("windowing").EnumerateObject().ToDictionary(static p => p.Name, p => Texts(p.Value), StringComparer.Ordinal),
         };
         return unread.Count == 0 ? table : throw new InvalidDataException($"bind.json has tables nobody reads: {string.Join(", ", unread)}.");
