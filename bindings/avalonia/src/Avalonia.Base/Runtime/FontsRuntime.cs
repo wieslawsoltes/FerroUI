@@ -1,7 +1,6 @@
 #nullable enable
 using System.Diagnostics.CodeAnalysis;
 using Avalonia.Media.Fonts;
-using FerroAbi = FerroUI.Abi.Avalonia_Base.FerroAbi;
 
 namespace Avalonia.Media
 {
@@ -25,11 +24,14 @@ namespace Avalonia.Media
 
         public void AddFontCollection(IFontCollection fontCollection)
         {
-            var own = FerroBound.NotNull(fontCollection) as FontCollectionBase ?? throw new NotSupportedException($"{fontCollection.GetType()} is no {nameof(FontCollectionBase)}.");
+            FontCollectionBase.Add(FerroBound.NotNull(fontCollection));
             _typefaces.Clear();
-            using var manager = Native();
-            FerroAbi.Check(FerroAbi.ferro_font_manager_add_font_collection(manager.Handle, own.FerroHandle));
-            GC.KeepAlive(own);
+        }
+
+        public void RemoveFontCollection(Uri key)
+        {
+            FerroNative.Check(FerroImports.FontCollectionRemove(FerroBound.NotNull(key).OriginalString));
+            _typefaces.Clear();
         }
 
         /// <summary>A typeface is the same object each time it is asked for.</summary>
@@ -56,15 +58,28 @@ namespace Avalonia.Media.Fonts
         private FerroOwned Made()
         {
             if (_asked is { } known) return known;
-            ulong filled, asked = FerroImports.FontCollection(Key.OriginalString, &filled, OwnAssemblies.Contains(GetType()) ? null : (void*)Animation.OwnTransitions.NumberOf(this), &FindCalled);
+            ulong filled, asked = FerroImports.FontCollection(Key.OriginalString, &filled, OwnAssemblies.Contains(GetType()) ? null : (void*)Animation.OwnTransitions.NumberOf(this));
             if (asked == 0) throw new ArgumentException($"'{Key}' is no key of a collection of fonts.");
             _filled = new(filled);
             return _asked = new(asked);
         }
 
-        /// <summary>Asks a collection of an application for a character.</summary>
-        private static ulong Find(FontCollectionBase own, int codepoint, FontCollectionKey* key, string? family, string? culture)
-            => own.TryMatchCharacterFromPlatform(codepoint, *key, family, culture is null ? null : new(culture), out var found) ? found.FerroHandle : 0;
+        /// <summary>Gives FerroUI a collection, whose object it keeps until the fonts are taken away.</summary>
+        internal static void Add(IFontCollection fonts)
+        {
+            var (own, key) = ((fonts as FontCollectionBase)?.FerroHandle ?? 0, fonts.Key.OriginalString);
+            var kept = Styling.NativeStyles.Keep(fonts);
+            FerroNative.Check(FerroImports.FontCollectionAdd(own, key, (void*)Animation.OwnTransitions.NumberOf(fonts), &kept));
+        }
+
+        private static FontFamily Family(IFontCollection own, int index) => own[index];
+
+        private static void Faces(IFontCollection own, string family, void* into)
+        {
+            if (!own.TryGetFamilyTypefaces(family, out var found)) return;
+            fixed (FerroTypeface* faces = found.Select(static typeface => typeface.Sent).ToArray()) FerroImports.FontFacesGive(into, faces, found.Count);
+            GC.KeepAlive(found);
+        }
 
         protected bool TryGetNearestMatch(IDictionary<FontCollectionKey, GlyphTypeface?> glyphTypefaces, FontCollectionKey key, [NotNullWhen(true)] out GlyphTypeface? glyphTypeface)
         {
@@ -73,9 +88,6 @@ namespace Avalonia.Media.Fonts
             GC.KeepAlive(typefaces);
             return (glyphTypeface = found < 0 ? null : typefaces[found]) != null;
         }
-
-        public virtual bool TryGetFamilyTypefaces(string familyName, [NotNullWhen(true)] out IReadOnlyList<Typeface>? familyTypefaces)
-            => (familyTypefaces = new FontFamily($"{Key.OriginalString}#{familyName}").FamilyTypefaces).Count > 0;
 
         public IEnumerator<FontFamily> GetEnumerator() { for (int i = 0; i < Count; i++) yield return this[i]; }
     }

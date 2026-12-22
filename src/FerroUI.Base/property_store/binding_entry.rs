@@ -96,6 +96,12 @@ impl BindingEntryState {
         }
     }
 
+    /// [`finish`](Self::finish) for an entry that has nobody to listen to.
+    #[cfg(feature = "language-binding")]
+    pub(super) fn go_on(&self) {
+        self.phase.set(SubscriptionPhase::Active);
+    }
+
     pub(super) fn publishes(&self) -> bool {
         matches!(self.phase.get(), SubscriptionPhase::Creating | SubscriptionPhase::Active)
     }

@@ -239,6 +239,11 @@ pub fn is_listed(control: &SelectingItemsControl) -> bool {
     control.known_selection().is_some_and(|model| model.as_internal_selection_model().is_some_and(InternalSelectionModel::is_followed))
 }
 
+/// The inlines of a text block, `None` where nobody asked for them yet: a leaf reads them, and makes nothing.
+pub fn known_inlines(block: &TextBlock) -> Option<crate::documents::InlineCollection> {
+    block.known_inlines()
+}
+
 /// The model a control has.
 pub fn model_of(control: &SelectingItemsControl) -> Option<Rc<dyn ISelectionModel>> {
     control.known_selection()

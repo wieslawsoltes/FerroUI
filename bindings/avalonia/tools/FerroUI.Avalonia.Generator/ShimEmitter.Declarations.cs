@@ -13,6 +13,14 @@ internal sealed partial class ShimEmitter
     /// <summary>The words of the sources that are compiled with the packages: what is internal is written when one of them names it.</summary>
     public HashSet<string> Named { get; init; } = [];
 
+    /// <summary>Whether what is written here names a member of a linked source that nobody else does: it has to be taken from there.</summary>
+    public bool HasNewNames { get; private set; }
+
+    private void Names(MethodBase m)
+    {
+        if (m.DeclaringType is { IsVisible: false } owner && _kernel.LinkedTypes.Contains(GetTypeKey(owner.IsConstructedGenericType ? owner.GetGenericTypeDefinition() : owner))) HasNewNames |= Named.Add(NameOf(m));
+    }
+
     /// <summary>Internal types and members that are named and not written, as the API does not say what they do: whoever needs one takes it from the C ABI.</summary>
     public List<string> Unsure { get; } = [];
 

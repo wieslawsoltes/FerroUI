@@ -2,9 +2,10 @@
 //! child, as for content of its own (`ferroui_controls::language_binding::content`). .NET is called once for each child: whether the template
 //! matches the data, and what it builds for it.
 
-use crate::managed::{managed_of, original_table, status_of, template_numbered, ManagedTemplate};
+use crate::managed::{for_call, managed_of, original_table, status_of, template_numbered, ManagedTemplate};
 use crate::managed_calls::HOOK_PRESENTERS;
 use crate::managed_object::{Form, ManagedObject, ObjectData};
+use crate::managed_popups::PlacementForm;
 use crate::managed_resources::{application_of, write, write_transform, ValueForm};
 use crate::managed_trees::{ferro_avalonia_owner_of, is_of_net};
 use crate::records::record_of;
@@ -69,6 +70,8 @@ pub struct ContentCalls {
     /// Writes the text of an object as UTF-8 where there is room for it, and returns how many bytes it has. When the second argument says so, only
     /// that of a text: -1 for any other object.
     pub text: unsafe extern "C" fn(*const Form, bool, *mut u8, i32) -> i32,
+    /// Has a function of an application say where a popup goes.
+    pub place: unsafe extern "C" fn(*const Form, *mut PlacementForm),
 }
 
 /// The two contents of an event, with their forms.
@@ -143,7 +146,7 @@ pub unsafe extern "C" fn ferro_avalonia_content_calls(calls: *const ContentCalls
 
 /// The text of an object of .NET, with `is_text` only of one that is a text. FerroUI keeps none: it asks when it shows or compares one.
 fn text_of(object: &ManagedObject, is_text: bool) -> Option<String> {
-    let calls = CALLS.with(Cell::get)?;
+    let calls = for_call(CALLS.with(Cell::get))?;
     let mut text = vec![0; 128];
     loop {
         // SAFETY: .NET gave the function; the form and the room live through the call.
@@ -175,9 +178,17 @@ fn keeper_of(presenter: &FerroObject) -> *mut c_void {
     if owner == 1 { std::ptr::null_mut() } else { owner as *mut c_void }
 }
 
+/// Has a function of .NET say where a popup goes: it stays where it is without one.
+pub(crate) fn place(function: &ManagedObject, form: &mut PlacementForm) {
+    if let Some(calls) = for_call(CALLS.with(Cell::get)) {
+        // SAFETY: .NET gave the function, and both live through the call.
+        unsafe { (calls.place)(&function.form(), form) };
+    }
+}
+
 /// Asks a template of .NET. `None`: it does not match.
 fn ask(template: &ManagedTemplate, data: Option<&BoxedValue>, steps: i32, search: Option<&Search>) -> Option<Built> {
-    let calls = CALLS.with(Cell::get)?;
+    let calls = for_call(CALLS.with(Cell::get))?;
     let mut form = ShownForm {
         data: ValueForm::none(),
         keeper: search.map_or(std::ptr::null_mut(), |search| keeper_of((*search.presenter).upcast())),
@@ -253,7 +264,7 @@ impl IDataTemplate for ManagedTemplate {
 
 /// Asks a template of .NET something else than to build: its answer, and the form with it.
 fn tell_template(template: &ManagedTemplate, step: i32, fill: impl FnOnce(&mut ShownForm)) -> Option<(i32, ShownForm)> {
-    let calls = CALLS.with(Cell::get)?;
+    let calls = for_call(CALLS.with(Cell::get))?;
     let mut form = ShownForm {
         data: ValueForm::none(),
         keeper: std::ptr::null_mut(),
@@ -630,7 +641,7 @@ pub(crate) fn write_of(property: &'static FerroProperty, value: BoxedValue, form
     }
     if let Some((class, handle)) = crate::values::owned_value((*value).as_any()) {
         (form.what, form.kind, form.value) = (12, class, handle);
-        return Some(true);
+        return Some((true, None));
     }
     let value = ValueTypes::normalize(value);
     write(&value, form).then_some((true, value))
@@ -712,6 +723,8 @@ pub(crate) mod tests {
         4
     }
 
+    unsafe extern "C" fn place(_: *const Form, _: *mut PlacementForm) {}
+
     fn asked() -> Vec<(usize, i32, bool)> {
         ASKED.with(RefCell::take)
     }
@@ -721,7 +734,7 @@ pub(crate) mod tests {
         crate::managed_trees::tests::start();
         let before = CALLS.with(Cell::get);
         // SAFETY: the functions live as long as the process.
-        unsafe { ferro_avalonia_content_calls(&ContentCalls { show, text }) };
+        unsafe { ferro_avalonia_content_calls(&ContentCalls { show, text, place }) };
         let numbers = [8usize, 16].map(|data| ferro_avalonia_template(data as *mut c_void));
         let (root, presenter) = (make(class("Border", HOOK_ROOT)), ContentPresenter::new());
         // Only one in a tree keeps its child when it gets other content.

@@ -24,37 +24,39 @@ namespace Avalonia.Interactivity
         internal static event Func<Type, string?, InputArguments?>? Others;
 
         /// <summary>What there is to know of a class of arguments: a program compiles the methods of those it uses.</summary>
-        internal static InputArguments? Of(Type type, string? name = null) =>
-            name is "PastingFromClipboard" ? Others?.Invoke(type, name) :
-            type == typeof(RoutedEventArgs) ? OfRoutedEventArgs() :
-            type == typeof(CancelRoutedEventArgs) ? OfCancelRoutedEventArgs() :
-            type == typeof(KeyEventArgs) ? OfKeyEventArgs() :
-            type == typeof(TextInputEventArgs) ? OfTextInputEventArgs() :
-            type == typeof(FocusChangedEventArgs) ? OfFocusChangedEventArgs() :
-            type == typeof(FocusChangingEventArgs) ? OfFocusChangingEventArgs() :
-            type == typeof(PointerPressedEventArgs) ? OfPointerPressedEventArgs() :
-            type == typeof(PointerReleasedEventArgs) ? OfPointerReleasedEventArgs() :
-            type == typeof(PointerWheelEventArgs) ? OfPointerWheelEventArgs() :
-            type == typeof(PointerDeltaEventArgs) ? OfPointerDeltaEventArgs() :
-            type == typeof(PointerEventArgs) ? OfPointerEventArgs() :
-            type == typeof(PointerCaptureLostEventArgs) ? OfPointerCaptureLostEventArgs() :
-            type == typeof(TappedEventArgs) ? OfTappedEventArgs() :
-            type == typeof(HoldingRoutedEventArgs) ? OfHoldingRoutedEventArgs() :
-            type == typeof(ContextRequestedEventArgs) ? OfContextRequestedEventArgs() :
-            type == typeof(VectorEventArgs) ? OfVectorEventArgs() :
-            type == typeof(DragEventArgs) ? OfDragEventArgs() :
-            type == typeof(SwipeGestureEventArgs) ? OfSwipeGestureEventArgs() :
-            type == typeof(SwipeGestureEndedEventArgs) ? OfSwipeGestureEndedEventArgs() :
-            type == typeof(PinchEventArgs) ? OfPinchEventArgs() :
-            type == typeof(PinchEndedEventArgs) ? OfPinchEndedEventArgs() :
-            type == typeof(PullGestureEventArgs) ? OfPullGestureEventArgs() :
-            type == typeof(PullGestureEndedEventArgs) ? OfPullGestureEndedEventArgs() :
-            type == typeof(ScrollGestureEventArgs) ? OfScrollGestureEventArgs() :
-            type == typeof(ScrollGestureEndedEventArgs) ? OfScrollGestureEndedEventArgs() :
-            type == typeof(ScrollGestureInertiaStartingEventArgs) ? OfScrollGestureInertiaStartingEventArgs() :
-            type == typeof(TextInputMethodClientRequestedEventArgs) ? OfTextInputMethodClientRequestedEventArgs() :
-            type == typeof(TextInputMethodClientRequeryRequestedEventArgs) ? OfTextInputMethodClientRequeryRequestedEventArgs() :
-            Others?.Invoke(type, name);
+        internal static InputArguments? Of(Type type, string? name = null)
+        {
+            if (name is "PastingFromClipboard") return Others?.Invoke(type, name);
+            if (type == typeof(RoutedEventArgs)) return OfRoutedEventArgs();
+            if (type == typeof(CancelRoutedEventArgs)) return OfCancelRoutedEventArgs();
+            if (type == typeof(KeyEventArgs)) return OfKeyEventArgs();
+            if (type == typeof(TextInputEventArgs)) return OfTextInputEventArgs();
+            if (type == typeof(FocusChangedEventArgs)) return OfFocusChangedEventArgs();
+            if (type == typeof(FocusChangingEventArgs)) return OfFocusChangingEventArgs();
+            if (type == typeof(PointerPressedEventArgs)) return OfPointerPressedEventArgs();
+            if (type == typeof(PointerReleasedEventArgs)) return OfPointerReleasedEventArgs();
+            if (type == typeof(PointerWheelEventArgs)) return OfPointerWheelEventArgs();
+            if (type == typeof(PointerDeltaEventArgs)) return OfPointerDeltaEventArgs();
+            if (type == typeof(PointerEventArgs)) return OfPointerEventArgs();
+            if (type == typeof(PointerCaptureLostEventArgs)) return OfPointerCaptureLostEventArgs();
+            if (type == typeof(TappedEventArgs)) return OfTappedEventArgs();
+            if (type == typeof(HoldingRoutedEventArgs)) return OfHoldingRoutedEventArgs();
+            if (type == typeof(ContextRequestedEventArgs)) return OfContextRequestedEventArgs();
+            if (type == typeof(VectorEventArgs)) return OfVectorEventArgs();
+            if (type == typeof(DragEventArgs)) return OfDragEventArgs();
+            if (type == typeof(SwipeGestureEventArgs)) return OfSwipeGestureEventArgs();
+            if (type == typeof(SwipeGestureEndedEventArgs)) return OfSwipeGestureEndedEventArgs();
+            if (type == typeof(PinchEventArgs)) return OfPinchEventArgs();
+            if (type == typeof(PinchEndedEventArgs)) return OfPinchEndedEventArgs();
+            if (type == typeof(PullGestureEventArgs)) return OfPullGestureEventArgs();
+            if (type == typeof(PullGestureEndedEventArgs)) return OfPullGestureEndedEventArgs();
+            if (type == typeof(ScrollGestureEventArgs)) return OfScrollGestureEventArgs();
+            if (type == typeof(ScrollGestureEndedEventArgs)) return OfScrollGestureEndedEventArgs();
+            if (type == typeof(ScrollGestureInertiaStartingEventArgs)) return OfScrollGestureInertiaStartingEventArgs();
+            if (type == typeof(TextInputMethodClientRequestedEventArgs)) return OfTextInputMethodClientRequestedEventArgs();
+            if (type == typeof(TextInputMethodClientRequeryRequestedEventArgs)) return OfTextInputMethodClientRequeryRequestedEventArgs();
+            return Others?.Invoke(type, name);
+        }
 
         private static InputArguments OfRoutedEventArgs() => new(
             static (routedEvent, source, in input) => new RoutedEventArgs(routedEvent, (source as Interactive)!),
