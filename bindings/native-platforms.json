@@ -70,6 +70,11 @@
         "Android": "all-android",
         "iOS": "all-ios",
         "Browser": "all-browser"
+      },
+      "linked_features": {
+        "Linux": "linked-linux",
+        "Windows": "linked-windows",
+        "macOS": "linked-macos"
       }
     },
     "standard": {
@@ -114,6 +119,9 @@
       "no_default_features": true,
       "per_os_features": {
         "Windows": "all-windows-direct2d"
+      },
+      "linked_features": {
+        "Windows": "linked-windows-direct2d"
       }
     },
     "quartz": {

@@ -18,6 +18,9 @@ internal sealed partial class AbiBinder
         return false;
     }
 
+    /// <summary>The class that finds the known objects of an assembly: the first of `known` that is in it.</summary>
+    private string? KnownBase(Type t) => table.Known.FirstOrDefault(name => t.Assembly.GetType(name) != null);
+
     /// <summary>What a new object of a class owns: the handle, and one that is known is the one of it from then on.</summary>
     private string Owning(Type t, string handle) => IsKnown(t) ? $"global::FerroUI.Avalonia.Interop.FerroKnown.Own({handle}, this)" : $"new({handle})";
 
@@ -61,7 +64,7 @@ internal sealed partial class AbiBinder
         }
         yield return $"internal {(owner.IsValueType ? "readonly " : "")}global::FerroUI.Avalonia.Interop.FerroOwned _ferro;";
         yield return $"internal {name}(ulong ferro) {{ _ferro = {Owning(owner, "ferro")}; }}";
-        if (table.Known.FirstOrDefault() == owner.FullName)
+        if (KnownBase(owner) == owner.FullName)
         {
             // The class has the number the library has for its name.
             var classes = model.Known.Select(known => (known.Number, Class: owner.Assembly.GetTypes().FirstOrDefault(t => t.Name == known.Name && !t.IsAbstract && IsKnown(t)))).Where(static one => one.Class != null);
@@ -196,7 +199,7 @@ internal sealed partial class AbiBinder
     private string? Made(Type t, string handle)
     {
         if (_given != null) return $"global::Avalonia.Media.NativeMedia.Taken<{format(t)}>({_given}, {handle})!";
-        if (IsKnown(t)) return $"(({format(t)}?)global::{table.Known[0]}.Of({handle}))!";
+        if (IsKnown(t)) return $"(({format(t)}?)global::{KnownBase(t)}.Of({handle}))!";
         if (table.Made.TryGetValue(t.FullName ?? "", out var made)) return string.Format(System.Globalization.CultureInfo.InvariantCulture, made, handle);
         // An interface FerroUI has the objects of: the class that asks them.
         var by = IsOwned(t) ? format(t) : t.IsInterface && table.Backed.TryGetValue(t.FullName ?? "", out var name) ? $"global::{t.Namespace}.{name}" : null;

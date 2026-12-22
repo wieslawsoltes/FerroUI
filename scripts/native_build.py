@@ -357,7 +357,7 @@ def build_one(
 
     cargo = os.environ.get("CARGO", "cargo")
     primary_is_static = plat["primary_artifact"] == "static"
-    crate_types = ["staticlib"] if primary_is_static else (["cdylib", "staticlib"] if include_static else ["cdylib"])
+    crate_type = "staticlib" if primary_is_static else "cdylib"
 
     cmd = [cargo, "rustc", "--locked", "-p", cargo_pkg, "--manifest-path", str(REPO_ROOT / "Cargo.toml"), "--lib"]
     if profile == "release":
@@ -372,7 +372,7 @@ def build_one(
         cmd += ["--features", features]
     # An option of Cargo, not of rustc after the `--`: Cargo optimizes the whole program only when it knows that no rlib is made, which the
     # manifest of the crate names too.
-    cmd += ["--crate-type", ",".join(crate_types)]
+    cmd += ["--crate-type", crate_type]
 
     link_args, rustc_args = ([], []) if primary_is_static else dynamic_link_args(plat, lib_stem)
     cmd += ["--", *rustc_args]
@@ -381,6 +381,13 @@ def build_one(
 
     env = os.environ.copy()
     cmd[2:2] = without_paths(rust_target, env)
+    archive_cmd = None
+    if include_static and not primary_is_static:
+        # The archive a program compiled ahead of time is linked with: it enters the classes it uses itself (docs/binary-size.md, 4.43), so its themes
+        # and tables do not name all of them, as those of a library that is loaded do.
+        archive_cmd = [*cmd[: cmd.index("--crate-type")], "--crate-type", "staticlib"]
+        if crate_key == "dotnet" and (linked := matrix["flavors"][effective_flavor].get("linked_features", {}).get(plat["os_group"])):
+            archive_cmd[archive_cmd.index("--features") + 1] = linked
     if plat["os"] == "android" and not dry_run:
         env = configure_android_env(plat, env)
     if crate_key == "dotnet":
@@ -399,12 +406,16 @@ def build_one(
 
     print(f"[native_build] {crate_key} ({effective_flavor}) -> {plat['rid']} [{rust_target}] profile={profile}")
     print("  + " + " ".join(cmd), flush=True)
+    if archive_cmd:
+        print("  + " + " ".join(archive_cmd), flush=True)
 
     stage_dir = out_stage / crate_key / effective_flavor / plat["rid"]
     if dry_run:
         return stage_dir
 
     subprocess.run(cmd, cwd=REPO_ROOT, env=env, check=True)
+    if archive_cmd:
+        subprocess.run(archive_cmd, cwd=REPO_ROOT, env=env, check=True)
 
     tdir = cargo_target_dir()
     out_dir = (tdir / rust_target / profile_dir_name(profile)) if explicit_target else (tdir / profile_dir_name(profile))
