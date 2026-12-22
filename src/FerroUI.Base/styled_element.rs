@@ -73,6 +73,9 @@ pub struct StyledElement {
     /// collection and not added back since. Avoids a costly quadratic
     /// `contains` check when attaching to the logical tree.
     removed_from_logical_parent: Cell<bool>,
+    /// Somebody at the element or below it may hear that resources changed ([`StyledElement::hear_resources`]).
+    #[cfg(feature = "language-binding")]
+    hears_resources: Cell<bool>,
     _answers: crate::controls::shared_lookups::AnswersOfElement,
 }
 
@@ -407,6 +410,8 @@ impl StyledElement {
         implicit_theme_known: Cell::new(false),
         is_initialized: Cell::new(false),
         removed_from_logical_parent: Cell::new(false),
+        #[cfg(feature = "language-binding")]
+        hears_resources: Cell::new(false),
         _answers: crate::controls::shared_lookups::AnswersOfElement,
     });
 
@@ -488,6 +493,7 @@ impl StyledElement {
     }
 
     fn subscribe_resources_changed(&self, handler: Rc<dyn Fn(&ResourcesChangedEventArgs)>) -> Rc<dyn IDisposable> {
+        self.hear_resources();
         let token = self.resources_changed.add(handler);
         let weak = self.to_ref().downgrade();
         Disposable::create(move || {
@@ -518,6 +524,7 @@ impl StyledElement {
     /// tens of them.
     #[doc(hidden)]
     pub fn add_resources_changed_handler(&self, handler: Rc<dyn Fn(&ResourcesChangedEventArgs)>) -> u64 {
+        self.hear_resources();
         self.resources_changed.add(handler)
     }
 
@@ -967,6 +974,16 @@ impl StyledElement {
         }
 
         self.parent.set(parent.as_ref().map(Ref::downgrade));
+        // Some look for their styles and resources at the logical parent.
+        #[cfg(feature = "language-binding")]
+        self.place_changed();
+        #[cfg(feature = "language-binding")]
+        match (&old, &parent) {
+            (_, Some(parent)) if self.hears_resources.get() => parent.hear_resources(),
+            // It may be in the list of that one still.
+            (Some(old), None) if !self.removed_from_logical_parent.get() => old.hear_resources(),
+            _ => {}
+        }
 
         let this = self.to_ref();
         let old_root = self.logical_root();
@@ -1227,8 +1244,39 @@ impl StyledElement {
             child.removed_from_logical_parent.set(false);
             if child.parent().is_none() {
                 child.set_parent(self.to_ref());
+            } else {
+                // One of another parent does not tell this one who hears below it.
+                self.hear_resources();
             }
         }
+    }
+
+    /// Somebody at the element or below it hears from now on that resources changed: the elements above it, which are told first, pass it on.
+    /// The others keep it for themselves, as nobody below them would hear it: most of a tree. The mark stays where the last one goes.
+    /// Not upstream: there each element is told.
+    #[cfg(feature = "language-binding")]
+    pub(crate) fn hear_resources(&self) {
+        if self.hears_resources.replace(true) {
+            return;
+        }
+        if let Some(parent) = self.parent() {
+            parent.hear_resources();
+        }
+        // A templated control passes it to what its template made, and a visual to its layers.
+        if let Some(parent) = self.downcast_ref::<crate::Visual>().and_then(crate::Visual::visual_parent) {
+            parent.hear_resources();
+        }
+    }
+
+    #[cfg(not(feature = "language-binding"))]
+    #[inline(always)]
+    pub(crate) fn hear_resources(&self) {}
+
+    /// Whether [`StyledElement::hear_resources`] was called for the element.
+    #[cfg(feature = "language-binding")]
+    #[inline]
+    pub(crate) fn may_hear_resources(&self) -> bool {
+        self.hears_resources.get()
     }
 
     fn clear_logical_parent_of(&self, children: &[Ref<StyledElement>]) {
@@ -1604,6 +1652,12 @@ impl StyledElement {
     /// Notifies the element, and with `propagate` its children, that the
     /// resources visible to it have changed.
     pub fn notify_resources_changed(&self, e: ResourcesChangedEventArgs, propagate: bool) {
+        #[cfg(feature = "language-binding")]
+        if !self.hears_resources.get() {
+            #[cfg(debug_assertions)]
+            self.assert_nobody_hears();
+            return;
+        }
         // We already got a notification for this element, ignore.
         if e == self.last_resources_changed_event_args.get() {
             return;
@@ -1620,6 +1674,20 @@ impl StyledElement {
 
         if propagate {
             self.notify_child_resources_changed(e);
+        }
+    }
+
+    /// Nobody at the element or below it hears that resources changed.
+    #[cfg(all(feature = "language-binding", debug_assertions))]
+    fn assert_nobody_hears(&self) {
+        let hears = self.hears_resources.get() || !self.resources_changed.is_empty() || self.values().style_hears_resources();
+        assert!(!hears, "{} hears changed resources, and those above it do not know", self.get_type().name());
+        for child in self.logical_children_snapshot().iter().flat_map(|children| children.iter()) {
+            child.assert_nobody_hears();
+        }
+        let visual = self.downcast_ref::<crate::Visual>().and_then(crate::Visual::visual_children_snapshot);
+        for child in visual.iter().flat_map(|children| children.iter()) {
+            child.assert_nobody_hears();
         }
     }
 

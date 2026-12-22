@@ -10,16 +10,6 @@ using Avalonia.Threading;
 namespace Avalonia.Reactive;
 internal static partial class Observable
 {
-    public static IObservable<TSource> Create<TSource>(Func<IObserver<TSource>, IDisposable> subscribe)
-    {
-        return new CreateWithDisposableObservable<TSource>(subscribe);
-    }
-
-    public static IDisposable Subscribe<T>(this IObservable<T> source, Action<T> action)
-    {
-        return source.Subscribe(new AnonymousObserver<T>(action));
-    }
-
     public static IObservable<TResult> Select<TSource, TResult>(this IObservable<TSource> source, Func<TSource, TResult> selector)
     {
         return Create<TResult>(obs =>
@@ -40,21 +30,6 @@ internal static partial class Observable
                 obs.OnNext(value);
             }, obs.OnError, obs.OnCompleted));
         });
-    }
-
-    public static IObservable<T> Return<T>(T value)
-    {
-        return new ReturnImpl<T>(value);
-    }
-
-    public static IObservable<T> Empty<T>()
-    {
-        return EmptyImpl<T>.Instance;
-    }
-
-    public static IObservable<T> SingleValue<T>(T value)
-    {
-        return new SingleValueImpl<T>(value);
     }
 
     private sealed class SingleValueImpl<T> : IObservable<T>

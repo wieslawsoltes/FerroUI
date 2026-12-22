@@ -101,6 +101,11 @@ impl Style {
         if previous != SelectorBound::Unknown {
             self.structure_changed();
         }
+        // The style of a class of a host language, which has a type of its own, is one of an application's markup.
+        #[cfg(feature = "language-binding")]
+        if !std::ptr::eq(self.get_type(), Self::TYPE) {
+            self.enable_selector_index();
+        }
     }
 
     /// Enables conservative type indexing for a generated selector. Replacing

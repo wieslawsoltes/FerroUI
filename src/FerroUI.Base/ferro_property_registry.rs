@@ -85,6 +85,7 @@ impl FerroPropertyRegistry {
     }
 
     /// Gets every property known to the registry.
+    #[cfg(test)]
     pub(crate) fn properties(&self) -> Vec<&'static FerroProperty> {
         self.inner.borrow().properties.values().copied().collect()
     }

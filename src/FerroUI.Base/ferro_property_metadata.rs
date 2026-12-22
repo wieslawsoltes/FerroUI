@@ -606,7 +606,6 @@ impl<T: Clone + 'static> DirectPropertyMetadata<T> {
 /// Behaviour shared by the typed metadata kinds so that [`MetadataTable`] can
 /// manage them generically.
 pub trait PropertyMetadata: Sized + 'static {
-    fn base(&self) -> &FerroPropertyMetadata;
     fn merge(&mut self, base: &Self);
     fn freeze(&mut self);
     /// Returns metadata that is safe to use for any host type: a copy without
@@ -637,10 +636,6 @@ impl<T: Clone + 'static> FrozenPropertyMetadata for DirectPropertyMetadata<T> {
 }
 
 impl<T: Clone + 'static> PropertyMetadata for StyledPropertyMetadata<T> {
-    fn base(&self) -> &FerroPropertyMetadata {
-        &self.base
-    }
-
     fn merge(&mut self, base: &Self) {
         self.base.merge(&base.base);
         if self.default_value.is_none() {
@@ -670,10 +665,6 @@ impl<T: Clone + 'static> PropertyMetadata for StyledPropertyMetadata<T> {
 }
 
 impl<T: Clone + 'static> PropertyMetadata for DirectPropertyMetadata<T> {
-    fn base(&self) -> &FerroPropertyMetadata {
-        &self.base
-    }
-
     fn merge(&mut self, base: &Self) {
         self.base.merge(&base.base);
         if self.unset_value.is_none() {
@@ -969,7 +960,7 @@ impl<M: PropertyMetadata> MetadataTable<M> {
         Self::from_parts(source.default_metadata.clone(), metadata.map(|m| (owner_type, Rc::new(m))))
     }
 
-    #[inline]
+    #[cfg(test)]
     pub fn default_metadata(&self) -> &Rc<M> {
         &self.default_metadata
     }

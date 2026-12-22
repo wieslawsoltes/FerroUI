@@ -9,7 +9,7 @@ use ferroui_capi_base::FerroBasePointerPointProperties;
 use ferroui_base::{FerroObject, ObjectType, Ref, Upcast};
 use ferroui_base::Visual;
 use ferroui_base::input::DragDrop;
-use ferroui_controls::{AutoCompleteBox, Button, CalendarDatePicker, ComboBox, CommandBar, ContextMenu, Control, DatePicker, DrawerPage, Expander, MenuItem, MultiPage, NotificationCard, RefreshContainer, RefreshVisualizer, ScrollViewer, SelectableTextBlock, Spinner, SplitButton, SplitView, TextBox, TimePicker, ToolTip, TopLevel, TransitioningContentControl, WindowBase, SizeChangedEventArgs};
+use ferroui_controls::{AutoCompleteBox, Button, CalendarDatePicker, ComboBox, CommandBar, ContextMenu, Control, DatePicker, DrawerPage, Expander, MenuItem, MultiPage, NotificationCard, RefreshContainer, RefreshVisualizer, ScrollViewer, SelectableTextBlock, Spinner, SplitButton, SplitView, TextBox, TimePicker, ToolTip, TopLevel, TransitioningContentControl, TreeViewItem, WindowBase, SizeChangedEventArgs};
 use ferroui_controls::date_time_pickers::{DateTimePickerPanel, PickerPresenterBase};
 use ferroui_controls::presenters::{ContentPresenter, TextPresenter};
 use ferroui_controls::primitives::{Popup, ScrollBar, TemplatedControl, Thumb, ToggleButton};
@@ -85,6 +85,8 @@ pub struct InputEvent {
     pub new_focus: *mut c_void,
     /// The content before and the one that came: two `ValueForm`, which live until the next event of the kind.
     pub contents: *mut c_void,
+    /// Whether a handler of .NET threw, which ends the route for .NET.
+    pub threw: i32,
 }
 
 pub const GETTING_FOCUS: i32 = 0;
@@ -490,6 +492,8 @@ pub(crate) fn plain_event(owner: &str, name: &str) -> Option<RoutedEvent> {
         ("TextBox", "TextChanged") => TextBox::text_changed_event().as_routed_event(),
         ("TextBox", "TextChanging") => TextBox::text_changing_event().as_routed_event(),
         ("ToolTip", "ToolTipOpening") => ToolTip::tool_tip_opening_event().as_routed_event(),
+        ("TreeViewItem", "Collapsed") => TreeViewItem::collapsed_event().as_routed_event(),
+        ("TreeViewItem", "Expanded") => TreeViewItem::expanded_event().as_routed_event(),
         _ => return None,
     })
 }
@@ -580,8 +584,8 @@ pub const MEMBER_COLOR_PREVIEWER_COLOR_CHANGED: i32 = 82;
 pub const MEMBER_COLOR_SLIDER_COLOR_CHANGED: i32 = 83;
 pub const MEMBER_COLOR_SPECTRUM_COLOR_CHANGED: i32 = 84;
 pub const MEMBER_COLOR_SPECTRUM_RAISE_COLOR_CHANGED: i32 = 85;
-pub const MEMBER_INPUT_ELEMENT_IS_ENABLED_CORE: i32 = 79;
-pub const MEMBER_VISUAL_BYPASS_FLOW_DIRECTION_POLICIES: i32 = 80;
+pub const MEMBER_INPUT_ELEMENT_IS_ENABLED_CORE: i32 = 86;
+pub const MEMBER_VISUAL_BYPASS_FLOW_DIRECTION_POLICIES: i32 = 87;
 
 fn button_on_click_slot(this: &Button) {
     if !overridden_member(this.upcast(), MEMBER_BUTTON_ON_CLICK) {
@@ -902,18 +906,18 @@ pub(crate) fn connect_signals(object: &Ref<FerroObject>) {
     }
     #[cfg(feature = "color-picker")]
     if let Some(this) = object.downcast_ref::<ColorView>() {
-        this.color_changed({ let tell = crate::managed_input::signal_values(object, MEMBER_COLOR_VIEW_COLOR_CHANGED); move |e| tell([e.old_color(), e.new_color()]) }).detach();
+        let _ = this.color_changed({ let tell = crate::managed_input::signal_values(object, MEMBER_COLOR_VIEW_COLOR_CHANGED); move |e| tell([e.old_color(), e.new_color()]) });
     }
     #[cfg(feature = "color-picker")]
     if let Some(this) = object.downcast_ref::<ColorPreviewer>() {
-        this.color_changed({ let tell = crate::managed_input::signal_values(object, MEMBER_COLOR_PREVIEWER_COLOR_CHANGED); move |e| tell([e.old_color(), e.new_color()]) }).detach();
+        let _ = this.color_changed({ let tell = crate::managed_input::signal_values(object, MEMBER_COLOR_PREVIEWER_COLOR_CHANGED); move |e| tell([e.old_color(), e.new_color()]) });
     }
     #[cfg(feature = "color-picker")]
     if let Some(this) = object.downcast_ref::<ColorSlider>() {
-        this.color_changed({ let tell = crate::managed_input::signal_values(object, MEMBER_COLOR_SLIDER_COLOR_CHANGED); move |e| tell([e.old_color(), e.new_color()]) }).detach();
+        let _ = this.color_changed({ let tell = crate::managed_input::signal_values(object, MEMBER_COLOR_SLIDER_COLOR_CHANGED); move |e| tell([e.old_color(), e.new_color()]) });
     }
     #[cfg(feature = "color-picker")]
     if let Some(this) = object.downcast_ref::<ColorSpectrum>() {
-        this.color_changed({ let tell = crate::managed_input::signal_values(object, MEMBER_COLOR_SPECTRUM_COLOR_CHANGED); move |e| tell([e.old_color(), e.new_color()]) }).detach();
+        let _ = this.color_changed({ let tell = crate::managed_input::signal_values(object, MEMBER_COLOR_SPECTRUM_COLOR_CHANGED); move |e| tell([e.old_color(), e.new_color()]) });
     }
 }

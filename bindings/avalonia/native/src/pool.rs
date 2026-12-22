@@ -31,6 +31,13 @@ unsafe impl Sync for Pool {}
 #[global_allocator]
 static POOL: Pool = Pool::new();
 
+/// Whether a block of a size waits, or none ever does. UI thread only.
+#[inline]
+pub(crate) fn has(size: usize) -> bool {
+    let list = size.wrapping_sub(1) / STEP;
+    list >= LARGEST / STEP || !on_ui_thread() || !POOL.first[list].get().is_null()
+}
+
 /// The list for a block, and the layout all blocks of the list have. None for one that is too large, or lies on a wider border.
 #[inline]
 fn list_of(layout: Layout) -> Option<(usize, Layout)> {

@@ -16,9 +16,6 @@ internal sealed partial class AvaloniaPropertyAccessorNode : ExpressionNode, ISe
         _acceptsNull = acceptsNull;
     }
 
-    public AvaloniaProperty Property { get; }
-    public Type? ValueType => Property.PropertyType;
-
     override public void BuildString(StringBuilder builder)
     {
         if (builder.Length > 0 && builder[builder.Length - 1] != '!')

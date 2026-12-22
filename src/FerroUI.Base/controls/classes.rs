@@ -1,4 +1,6 @@
 use crate::collections::{CollectionChangedHandler, FerroList};
+#[cfg(feature = "language-binding")]
+use crate::language_binding::ClassesChange;
 use crate::styling::engine::{self, Mask};
 use crate::utilities::{HandlerList, OptionCell};
 use crate::{StyledElement, WeakRef};
@@ -245,6 +247,29 @@ impl Classes {
             self.notify_of(name, false);
         }
         index.is_some()
+    }
+
+    /// How the classes `wanted` differ from these. Nothing is made for it.
+    #[cfg(feature = "language-binding")]
+    #[doc(hidden)]
+    pub fn change_to<'a>(&self, wanted: impl Iterator<Item = &'a str> + Clone) -> ClassesChange {
+        let items = self.snapshot();
+        let came = wanted.clone().enumerate().filter(|(_, name)| !items.iter().any(|known| known == name)).map(|(place, _)| ClassesChange::Came(place));
+        let went = items.iter().enumerate().filter(|(_, known)| !wanted.clone().any(|name| *known == name)).map(|(place, _)| ClassesChange::Went(place));
+        let mut all = came.chain(went);
+        match (all.next(), all.next()) {
+            (None, _) => ClassesChange::Nothing,
+            (Some(one), None) => one,
+            _ => ClassesChange::Some,
+        }
+    }
+
+    /// Removes the class at a place, of either kind.
+    #[cfg(feature = "language-binding")]
+    #[doc(hidden)]
+    pub fn take_at(&self, index: usize) {
+        let name = self.0.items.take_at(index);
+        self.notify_of(&name, false);
     }
 
     /// Removes style classes from the collection.
@@ -501,6 +526,26 @@ mod tests {
         target.add_pseudo(":baz");
         target.replace(&["qux"]);
         assert_eq!(*target.snapshot(), vec![":baz".to_string(), "qux".to_string()]);
+    }
+
+    #[cfg(feature = "language-binding")]
+    #[test]
+    fn one_class_that_differs_is_found_without_a_list() {
+        let target = Classes::new();
+        target.add("foo");
+        target.add_pseudo(":bar");
+        let change = |wanted: &[&str]| target.change_to(wanted.iter().copied());
+        assert_eq!(change(&[":bar", "foo"]), ClassesChange::Nothing);
+        assert_eq!(change(&["foo", "more", ":bar"]), ClassesChange::Came(1));
+        assert_eq!(change(&["foo"]), ClassesChange::Went(1));
+        assert_eq!((change(&[]), change(&[":bar", "more"])), (ClassesChange::Some, ClassesChange::Some));
+        let heard = Rc::new(RefCell::new(Vec::new()));
+        let told = heard.clone();
+        target.tell_of(Rc::new(move |name, is_there| told.borrow_mut().push((name.to_string(), is_there))));
+        target.take_at(1);
+        target.add_pseudo(":baz");
+        assert_eq!(*target.snapshot(), ["foo", ":baz"]);
+        assert_eq!(*heard.borrow(), [(":bar".to_string(), false), (":baz".to_string(), true)]);
     }
 
     #[test]

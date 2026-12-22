@@ -25,8 +25,8 @@ use ferroui_base::interactivity::{CancelRoutedEventArgs, IRoutedEventArgs, Inter
 use ferroui_base::reactive::{Disposable, Subscription};
 use ferroui_base::{BoxedValue, FerroObject, Point, Rect, Ref, Size, StyledElement, Upcast, Vector, Visual, WeakRef};
 use ferroui_capi::{known_handle, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_NULL_POINTER, FERRO_OK, FERRO_TYPE_MISMATCH};
-use ferroui_capi_base::{FerroBasePointerPointProperties, FerroBaseRect, FerroSlice};
-use ferroui_controls::{Button, DrawerClosingEventArgs, MenuItem, NativeMenuItem, RequestBringIntoViewEventArgs, SizeChangedEventArgs, SpinDirection, SpinEventArgs, SplitButton, TextChangedEventArgs, TextChangingEventArgs, TransitionCompletedEventArgs, TrayIcon};
+use ferroui_capi_base::{opaque, FerroBasePointerPointProperties, FerroBaseRect, FerroSlice};
+use ferroui_controls::{Button, DrawerClosingEventArgs, MenuItem, NativeMenuItem, RefreshCompletionDeferral, RefreshRequestedEventArgs, RequestBringIntoViewEventArgs, SizeChangedEventArgs, SpinDirection, SpinEventArgs, SplitButton, TextChangedEventArgs, TextChangingEventArgs, TransitionCompletedEventArgs, TrayIcon};
 use std::cell::{Cell, RefCell, UnsafeCell};
 use std::ffi::c_void;
 use std::rc::{Rc, Weak};
@@ -248,6 +248,9 @@ fn read(args: &dyn IRoutedEventArgs, kind: i32, sequence: i64) -> InputEvent {
     } else if let Some(shown) = args.downcast_ref::<TransitionCompletedEventArgs>() {
         event.count = i32::from(shown.has_run_to_completion());
         event.contents = crate::managed_content::contents_of([shown.from(), shown.to()]);
+    } else if let Some(request) = args.downcast_ref::<RefreshRequestedEventArgs>() {
+        // The arguments .NET makes own the handle.
+        event.transfer = opaque::insert_rc(request.deferral().clone()) as i64;
     } else if let Some(drag) = args.downcast_ref::<DragEventArgs>() {
         // The position is one in the target, which is the source.
         if let Some(target) = args.as_routed_event_args().source().and_then(|source| source.cast::<Visual>()) {
@@ -312,12 +315,58 @@ pub(crate) fn active_args(sequence: i64, body: impl FnOnce(&dyn IRoutedEventArgs
     }
 }
 
+/// The number of the event of arguments, by which .NET knows it.
+fn number_of_args(args: &dyn IRoutedEventArgs) -> Option<i32> {
+    let event = args.as_routed_event_args().routed_event()?;
+    (0..PLAIN_EVENTS).map_while(|number| Some((number, event_of(number)?))).find(|(_, known)| *known == event).map(|(number, _)| number)
+}
+
+/// Asks .NET something about an event, which it knows by the time of its route. `None`: .NET does not know such events.
+pub(crate) fn ask<T>(args: &dyn IRoutedEventArgs, body: impl FnOnce(*mut InputEvent) -> T) -> Option<T> {
+    let kind = number_of_args(args)?;
+    let address = address_of_args(args);
+    let count = ACTIVE.with(|all| all.borrow().len());
+    let is_routed = ACTIVE.with(|all| all.borrow().iter().any(|active| active.is(address, kind)));
+    let result = tell(args, kind, if is_routed { ON_ROUTE } else { ONCE }, body);
+    if !is_routed {
+        ACTIVE.with(|all| all.borrow_mut().truncate(count));
+    }
+    Some(result)
+}
+
+/// Gives `body` the arguments of an event of .NET: those of the route it is of, or for one an application made, with a position in the tree of `root`,
+/// arguments of their own. What is handled is taken from the event and written to it.
+///
+/// # Safety
+/// The text of the event has the bytes its length says.
+pub(crate) unsafe fn args_of<T>(event: &mut InputEvent, element: &Ref<Visual>, root: FerroHandle, body: impl FnOnce(&dyn IRoutedEventArgs) -> T) -> Option<T> {
+    let known = ACTIVE.with(|all| all.borrow().iter().rev().find(|active| active.sequence == event.sequence).map(|active| active.args));
+    let made;
+    let args = match known {
+        // SAFETY: the arguments of an event in the list live (`activate`).
+        Some(args) => unsafe { &*args },
+        None => {
+            let source = object_of(event.source as FerroHandle);
+            let root = object_of(root).and_then(|object| object.cast::<Visual>());
+            // SAFETY: the caller's.
+            made = unsafe { args_for(event, &element.cast::<Interactive>()?, root.as_ref()) }?;
+            made.as_routed_event_args().set_source(source);
+            &*made
+        }
+    };
+    let routed = args.as_routed_event_args();
+    routed.set_handled(event.handled & 1 != 0);
+    let result = body(args);
+    event.handled = i32::from(routed.handled());
+    Some(result)
+}
+
 /// Calls .NET for an event outside its route: for a recognizer, which gets those of a pointer it captured without one.
 pub(crate) fn deliver(data: *mut c_void, calls: &ManagedCallbacks, args: &dyn IRoutedEventArgs, kind: i32) {
     let address = address_of_args(args);
     let count = ACTIVE.with(|all| all.borrow().len());
     let is_routed = ACTIVE.with(|all| all.borrow().iter().any(|active| active.is(address, kind)));
-    call(data, calls, args, kind, if is_routed { 1 } else { 3 });
+    call(data, calls, args, kind, if is_routed { ON_ROUTE } else { ONCE });
     if !is_routed {
         ACTIVE.with(|all| all.borrow_mut().truncate(count));
     }
@@ -325,25 +374,35 @@ pub(crate) fn deliver(data: *mut c_void, calls: &ManagedCallbacks, args: &dyn IR
 
 // ---- the route ----------------------------------------------------------------------------------
 
+/// The phase of an event .NET is asked about on its route, that of the end of one, and of an event it is asked about once.
+const ON_ROUTE: i32 = 1;
+const FINISHED: i32 = 2;
+const ONCE: i32 = 3;
+
 fn call(data: *mut c_void, calls: &ManagedCallbacks, args: &dyn IRoutedEventArgs, kind: i32, phase: i32) {
+    // SAFETY: .NET gave the function and the data; the event lives through the call.
+    tell(args, kind, phase, |event| unsafe {
+        // An exception ends the route for .NET. The controls of FerroUI finish theirs.
+        if (*event).threw == 0 || phase >= FINISHED {
+            (*event).threw |= i32::from((calls.input)(data, event) < 0);
+        }
+    });
+}
+
+/// Has `body` give .NET an event, and takes what it changed.
+fn tell<T>(args: &dyn IRoutedEventArgs, kind: i32, phase: i32, body: impl FnOnce(*mut InputEvent) -> T) -> T {
     let event = active(args, kind);
     // SAFETY: the two sides have the event one after the other, on one thread; what is lent here ends before .NET is called.
     let before = unsafe {
         let event = &mut *event.get();
-        // An exception ends the route for .NET. The controls of FerroUI finish theirs.
-        if event.threw != 0 && phase < 2 {
-            return;
-        }
         (event.phase, event.route) = (phase, args.as_routed_event_args().route().bits());
         write(args, event);
         event.handled
     };
-    // SAFETY: .NET gave the function and the data; the event lives through the call.
-    let status = unsafe { (calls.input)(data, event.get()) };
+    let result = body(event.get());
     // SAFETY: as above, after the call.
-    let event = unsafe { &mut *event.get() };
-    event.threw |= i32::from(status < 0);
-    take(args, event, before);
+    take(args, unsafe { &mut *event.get() }, before);
+    result
 }
 
 /// Whether a handler stopped what an event announces; `None` for one that cannot be stopped.
@@ -450,7 +509,7 @@ pub(crate) fn route_finished(args: &dyn IRoutedEventArgs, kind: i32) {
         // SAFETY: nobody has the event now (`call`).
         let source = unsafe { (*active(args, kind).get()).source };
         if !source.is_null() {
-            call(source, &calls, args, kind, 2);
+            call(source, &calls, args, kind, FINISHED);
         }
     }
     ACTIVE.with(|all| {
@@ -969,6 +1028,9 @@ unsafe fn args_for(event: &InputEvent, element: &Ref<Interactive>, root: Option<
     } else if known.event_args_is::<TransitionCompletedEventArgs>() {
         // The contents are in the arguments .NET made, which its handlers get; FerroUI has no handler that reads them.
         Box::new(TransitionCompletedEventArgs::new(None, None, event.count != 0))
+    } else if known.event_args_is::<RefreshRequestedEventArgs>() {
+        let deferral = opaque::get_rc::<RefreshCompletionDeferral>(event.transfer as FerroHandle);
+        Box::new(RefreshRequestedEventArgs::with_deferral(deferral.unwrap_or_else(|_| RefreshCompletionDeferral::from_action(None)), Some(&known)))
     } else if known.event_args_is::<SwipeGestureEventArgs>() {
         Box::new(SwipeGestureEventArgs::new(event.count, delta, place))
     } else if known.event_args_is::<SwipeGestureEndedEventArgs>() {
@@ -1211,7 +1273,7 @@ pub(crate) mod tests {
         // .NET is only for handlers of .NET, which get the arguments it made.
         let others = [events::HOLDING, events::DRAG_ENTER, events::DRAG_OVER, events::DRAG_LEAVE, events::DROP];
         let gestures = ["Pinch", "PinchEnded", "PullGesture", "PullGestureEnded", "ScrollGesture", "ScrollGestureEnded", "ScrollGestureInertiaStarting", "SwipeGesture", "SwipeGestureEnded"];
-        let named = [("SplitView", "PaneClosing"), ("TextBox", "TextChanged"), ("TextBox", "TextChanging"), ("Expander", "Expanding"), ("Button", "Click")];
+        let named = [("SplitView", "PaneClosing"), ("TextBox", "TextChanged"), ("TextBox", "TextChanging"), ("Expander", "Expanding"), ("Button", "Click"), ("RefreshVisualizer", "RefreshRequested")];
         let named = gestures.map(|name| ("InputElement", name)).into_iter().chain(named).map(|(owner, name)| plain_number(owner, name).unwrap_or_else(|| panic!("no {name}")));
         for kind in (0..=events::SIZE_CHANGED).filter(|kind| !others.contains(kind)).chain(named) {
             let known = event_of(kind).unwrap();

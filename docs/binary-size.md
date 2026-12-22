@@ -2457,6 +2457,9 @@ Not measured or not established:
 
 ## 6. The settings applications should use
 
+This section is for applications in Rust. For one in .NET on the packages of FerroUI.Avalonia see
+[avalonia-build-configuration.md](avalonia-build-configuration.md).
+
 - `cargo run --profile fast-release -p <application>` to try an application with optimised code:
   the release optimisation level without link-time optimisation, so the final link takes seconds
   instead of minutes. Its executables are somewhat larger and slower than release; benchmarks use

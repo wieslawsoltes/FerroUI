@@ -22,13 +22,6 @@ namespace Avalonia.Controls
             return AvaloniaProperty.UnsetValue;
         }
 
-        public static bool TryFindResource(this IResourceHost control, object key, out object? value)
-        {
-            control = control ?? throw new ArgumentNullException(nameof(control));
-            key = key ?? throw new ArgumentNullException(nameof(key));
-            return control.TryFindResource(key, null, out value);
-        }
-
         public static object? FindResource(this IResourceHost control, ThemeVariant? theme, object key)
         {
             control = control ?? throw new ArgumentNullException(nameof(control));
@@ -60,34 +53,6 @@ namespace Avalonia.Controls
 
             value = null;
             return false;
-        }
-
-        public static bool TryGetResource(this IResourceHost control, object key, out object? value)
-        {
-            control = control ?? throw new ArgumentNullException(nameof(control));
-            key = key ?? throw new ArgumentNullException(nameof(key));
-            return control.TryGetResource(key, null, out value);
-        }
-
-        public static IObservable<object?> GetResourceObservable(this IResourceHost control, object key, Func<object?, object?>? converter = null)
-        {
-            control = control ?? throw new ArgumentNullException(nameof(control));
-            key = key ?? throw new ArgumentNullException(nameof(key));
-            return new ResourceObservable(control, key, converter);
-        }
-
-        public static IObservable<object?> GetResourceObservable(this IResourceProvider resourceProvider, object key, Func<object?, object?>? converter = null)
-        {
-            resourceProvider = resourceProvider ?? throw new ArgumentNullException(nameof(resourceProvider));
-            key = key ?? throw new ArgumentNullException(nameof(key));
-            return new FloatingResourceObservable(resourceProvider, key, null, converter);
-        }
-
-        public static IObservable<object?> GetResourceObservable(this IResourceProvider resourceProvider, object key, ThemeVariant? defaultThemeVariant, Func<object?, object?>? converter = null)
-        {
-            resourceProvider = resourceProvider ?? throw new ArgumentNullException(nameof(resourceProvider));
-            key = key ?? throw new ArgumentNullException(nameof(key));
-            return new FloatingResourceObservable(resourceProvider, key, defaultThemeVariant, converter);
         }
 
         private class ResourceObservable : LightweightObservableBase<object?>

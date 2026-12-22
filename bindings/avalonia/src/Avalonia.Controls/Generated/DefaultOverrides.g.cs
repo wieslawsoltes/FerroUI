@@ -8,7 +8,7 @@ internal static class DefaultOverrides
 {
     [global::System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => AvaloniaProperty.AddOwnDefaults(typeof(DefaultOverrides).Assembly,
-        ["Avalonia.Automation.AutomationProperties.AccessibilityView", "Avalonia.Automation.AutomationProperties.ControlTypeOverride", "Avalonia.Automation.AutomationProperties.IsOffscreenBehavior", "Avalonia.Controls.Border.Background", "Avalonia.Controls.ContentControl.HorizontalContentAlignment", "Avalonia.Controls.Documents.TextElement.FontStyle", "Avalonia.Controls.Documents.TextElement.FontWeight", "Avalonia.Controls.PlatformFeedback.FeedbackType", "Avalonia.Controls.Primitives.Popup.Placement", "Avalonia.Controls.Primitives.ScrollBar.Orientation", "Avalonia.Controls.Primitives.SelectingItemsControl.IsTextSearchEnabled", "Avalonia.Controls.Primitives.SelectingItemsControl.SelectionMode", "Avalonia.Controls.Shapes.Shape.StrokeThickness", "Avalonia.Controls.TextBlock.Text", "Avalonia.Controls.TopLevel.AutoSafeAreaPadding"], Find);
+        ["Avalonia.Automation.AutomationProperties.AccessibilityView", "Avalonia.Automation.AutomationProperties.ControlTypeOverride", "Avalonia.Automation.AutomationProperties.IsOffscreenBehavior", "Avalonia.Controls.Border.Background", "Avalonia.Controls.ContentControl.HorizontalContentAlignment", "Avalonia.Controls.Documents.TextElement.FontStyle", "Avalonia.Controls.Documents.TextElement.FontWeight", "Avalonia.Controls.ItemsControl.ItemsPanel", "Avalonia.Controls.PlatformFeedback.FeedbackType", "Avalonia.Controls.Primitives.Popup.Placement", "Avalonia.Controls.Primitives.ScrollBar.Orientation", "Avalonia.Controls.Primitives.SelectingItemsControl.IsTextSearchEnabled", "Avalonia.Controls.Primitives.SelectingItemsControl.SelectionMode", "Avalonia.Controls.Shapes.Shape.StrokeThickness", "Avalonia.Controls.TextBlock.Text", "Avalonia.Controls.TopLevel.AutoSafeAreaPadding"], Find);
 
     private static object? Find(string property, string type) => property switch
     {
@@ -58,6 +58,19 @@ internal static class DefaultOverrides
         "Avalonia.Controls.Documents.TextElement.FontWeight" => type switch
         {
             "Avalonia.Controls.Documents.Bold" => global::Avalonia.Media.FontWeight.Bold,
+            _ => AvaloniaProperty.UnsetValue,
+        },
+        "Avalonia.Controls.ItemsControl.ItemsPanel" => type switch
+        {
+            "Avalonia.Controls.Carousel" => new global::Avalonia.Controls.Templates.FuncTemplate<global::Avalonia.Controls.Panel?>(static () => new global::Avalonia.Controls.VirtualizingCarouselPanel()),
+            "Avalonia.Controls.CarouselPage" => new global::Avalonia.Controls.Templates.FuncTemplate<global::Avalonia.Controls.Panel?>(static () => new global::Avalonia.Controls.VirtualizingCarouselPanel()),
+            "Avalonia.Controls.ComboBox" => new global::Avalonia.Controls.Templates.FuncTemplate<global::Avalonia.Controls.Panel?>(static () => new global::Avalonia.Controls.VirtualizingStackPanel()),
+            "Avalonia.Controls.ListBox" => new global::Avalonia.Controls.Templates.FuncTemplate<global::Avalonia.Controls.Panel?>(static () => new global::Avalonia.Controls.VirtualizingStackPanel()),
+            "Avalonia.Controls.Menu" => new global::Avalonia.Controls.Templates.FuncTemplate<global::Avalonia.Controls.Panel?>(static () => new global::Avalonia.Controls.StackPanel { Orientation = global::Avalonia.Layout.Orientation.Horizontal }),
+            "Avalonia.Controls.MenuItem" => new global::Avalonia.Controls.Templates.FuncTemplate<global::Avalonia.Controls.Panel?>(static () => new global::Avalonia.Controls.StackPanel()),
+            "Avalonia.Controls.Primitives.TabStrip" => new global::Avalonia.Controls.Templates.FuncTemplate<global::Avalonia.Controls.Panel?>(static () => new global::Avalonia.Controls.WrapPanel { Orientation = global::Avalonia.Layout.Orientation.Horizontal }),
+            "Avalonia.Controls.TabControl" => new global::Avalonia.Controls.Templates.FuncTemplate<global::Avalonia.Controls.Panel?>(static () => new global::Avalonia.Controls.WrapPanel()),
+            "Avalonia.Controls.TreeViewItem" => new global::Avalonia.Controls.Templates.FuncTemplate<global::Avalonia.Controls.Panel?>(static () => new global::Avalonia.Controls.StackPanel()),
             _ => AvaloniaProperty.UnsetValue,
         },
         "Avalonia.Controls.PlatformFeedback.FeedbackType" => type switch

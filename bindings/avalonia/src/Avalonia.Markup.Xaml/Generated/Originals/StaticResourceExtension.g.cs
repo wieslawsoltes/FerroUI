@@ -15,7 +15,6 @@ namespace Avalonia.Markup.Xaml.MarkupExtensions
 {
     public partial class StaticResourceExtension
     {
-        public object? ProvideValue(IServiceProvider serviceProvider) => ProvideValue(serviceProvider, ResourceKey);
         [MethodImpl(MethodImplOptions.NoInlining)]
         private static object? ProvideValue(IServiceProvider serviceProvider, object? resourceKey)
         {
