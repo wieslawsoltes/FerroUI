@@ -3,6 +3,9 @@
 // </auto-generated>
 #nullable enable annotations
 #pragma warning disable
+using FerroAbi = global::FerroUI.Abi.Avalonia_Win32.FerroAbi;
+using FerroBound = global::FerroUI.Avalonia.Interop.FerroBound;
+using GC = global::System.GC;
 
 namespace Avalonia
 {
@@ -54,7 +57,7 @@ namespace Avalonia.Win32
             DirectX9 = unchecked((int)0),
             DirectX11 = unchecked((int)1),
         }
-        public AngleOptions() { }
+        public AngleOptions() { var made0 = new global::System.Collections.Generic.List<global::Avalonia.OpenGL.GlVersion>(); made0.Add(new global::Avalonia.OpenGL.GlVersion((global::Avalonia.OpenGL.GlProfileType)1, 3, 0)); made0.Add(new global::Avalonia.OpenGL.GlVersion((global::Avalonia.OpenGL.GlProfileType)1, 2, 0)); this.GlProfiles = made0; }
         public global::System.Collections.Generic.IList<global::Avalonia.Win32.AngleOptions.PlatformApi>? AllowedPlatformApis { get; set; }
         public global::System.Collections.Generic.IList<global::Avalonia.OpenGL.GlVersion> GlProfiles { get; set; } = new global::System.Collections.Generic.List<global::Avalonia.OpenGL.GlVersion> { new global::Avalonia.OpenGL.GlVersion(global::Avalonia.OpenGL.GlProfileType.OpenGLES, 3, 0), new global::Avalonia.OpenGL.GlVersion(global::Avalonia.OpenGL.GlProfileType.OpenGLES, 2, 0) };
     }
@@ -93,59 +96,11 @@ namespace Avalonia.Win32.Input
 {
     public static unsafe partial class KeyInterop
     {
-        public static string? GetKeySymbol(int virtualKey, int keyData) { return default!; }
-        public static string? GetKeySymbolFromVirtualKey(int virtualKey) { return default!; }
-        public static global::Avalonia.Input.Key KeyFromVirtualKey(int virtualKey, int keyData) { return default!; }
-        public static global::Avalonia.Input.PhysicalKey PhysicalKeyFromVirtualKey(int virtualKey, int keyData) { return default!; }
-        public static int VirtualKeyFromKey(global::Avalonia.Input.Key key) { return default!; }
-    }
-}
-
-namespace Avalonia.Win32.WinRT
-{
-    internal enum PropertyType : int
-    {
-        Empty = unchecked((int)0),
-        UInt8 = unchecked((int)1),
-        Int16 = unchecked((int)2),
-        UInt16 = unchecked((int)3),
-        Int32 = unchecked((int)4),
-        UInt32 = unchecked((int)5),
-        Int64 = unchecked((int)6),
-        UInt64 = unchecked((int)7),
-        Single = unchecked((int)8),
-        Double = unchecked((int)9),
-        Char16 = unchecked((int)10),
-        Boolean = unchecked((int)11),
-        String = unchecked((int)12),
-        Inspectable = unchecked((int)13),
-        DateTime = unchecked((int)14),
-        TimeSpan = unchecked((int)15),
-        Guid = unchecked((int)16),
-        Point = unchecked((int)17),
-        Size = unchecked((int)18),
-        Rect = unchecked((int)19),
-        OtherType = unchecked((int)20),
-        UInt8Array = unchecked((int)1025),
-        Int16Array = unchecked((int)1026),
-        UInt16Array = unchecked((int)1027),
-        Int32Array = unchecked((int)1028),
-        UInt32Array = unchecked((int)1029),
-        Int64Array = unchecked((int)1030),
-        UInt64Array = unchecked((int)1031),
-        SingleArray = unchecked((int)1032),
-        DoubleArray = unchecked((int)1033),
-        Char16Array = unchecked((int)1034),
-        BooleanArray = unchecked((int)1035),
-        StringArray = unchecked((int)1036),
-        InspectableArray = unchecked((int)1037),
-        DateTimeArray = unchecked((int)1038),
-        TimeSpanArray = unchecked((int)1039),
-        GuidArray = unchecked((int)1040),
-        PointArray = unchecked((int)1041),
-        SizeArray = unchecked((int)1042),
-        RectArray = unchecked((int)1043),
-        OtherTypeArray = unchecked((int)1044),
+        [global::System.Runtime.CompilerServices.SkipLocalsInit] public static string? GetKeySymbol(int virtualKey, int keyData) { byte* __room = stackalloc byte[256]; var __text = new FerroBound.List<byte>(__room, 256); byte __present = 1; int __status; do __status = FerroAbi.ferro_avalonia_key_interop_get_key_symbol(virtualKey, keyData, __text.Room, __text.Size, __text.Count, &__present); while (__text.Grow(__status)); FerroAbi.Check(__status); return __present == 0 ? null! : __text.TakeText(); }
+        [global::System.Runtime.CompilerServices.SkipLocalsInit] public static string? GetKeySymbolFromVirtualKey(int virtualKey) { byte* __room = stackalloc byte[256]; var __text = new FerroBound.List<byte>(__room, 256); byte __present = 1; int __status; do __status = FerroAbi.ferro_avalonia_key_interop_get_key_symbol_from_virtual_key(virtualKey, __text.Room, __text.Size, __text.Count, &__present); while (__text.Grow(__status)); FerroAbi.Check(__status); return __present == 0 ? null! : __text.TakeText(); }
+        public static global::Avalonia.Input.Key KeyFromVirtualKey(int virtualKey, int keyData) { int __result; FerroAbi.Check(FerroAbi.ferro_avalonia_key_interop_key_from_virtual_key(virtualKey, keyData, &__result)); return (global::Avalonia.Input.Key)__result; }
+        public static global::Avalonia.Input.PhysicalKey PhysicalKeyFromVirtualKey(int virtualKey, int keyData) { int __result; FerroAbi.Check(FerroAbi.ferro_avalonia_key_interop_physical_key_from_virtual_key(virtualKey, keyData, &__result)); return (global::Avalonia.Input.PhysicalKey)__result; }
+        public static int VirtualKeyFromKey(global::Avalonia.Input.Key key) { int __result; FerroAbi.Check(FerroAbi.ferro_avalonia_key_interop_virtual_key_from_key((int)key, &__result)); return __result; }
     }
 }
 

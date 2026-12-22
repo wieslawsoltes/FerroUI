@@ -27,6 +27,7 @@ pub mod numerics;
 pub mod platform;
 pub mod reactive;
 pub mod rendering;
+mod stored_call;
 pub mod styling;
 pub mod threading;
 pub mod utilities;

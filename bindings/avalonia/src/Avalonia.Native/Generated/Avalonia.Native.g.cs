@@ -25,7 +25,7 @@ namespace Avalonia
     }
     public partial class MacOSPlatformOptions
     {
-        public MacOSPlatformOptions() { }
+        public MacOSPlatformOptions() { this.ShowInDock = true; }
         public bool DisableAvaloniaAppDelegate { get; set; }
         public bool DisableDefaultApplicationMenuItems { get; set; }
         public bool DisableNativeMenus { get; set; }

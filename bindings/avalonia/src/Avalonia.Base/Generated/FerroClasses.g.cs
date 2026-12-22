@@ -78,6 +78,7 @@
 [assembly: global::System.Runtime.InteropServices.TypeMap<global::FerroUI.Avalonia.Interop.FerroClassMap>("525", typeof(global::FerroUI.Avalonia.Generated.Avalonia_Base_Map.Visual_), typeof(global::Avalonia.Visual))]
 [assembly: global::System.Runtime.InteropServices.TypeMap<global::FerroUI.Avalonia.Interop.FerroClassMap>("526", typeof(global::FerroUI.Avalonia.Generated.Avalonia_Base_Map.VisualBrush_), typeof(global::Avalonia.Media.VisualBrush))]
 
+
 namespace FerroUI.Avalonia.Generated
 {
     internal static class Avalonia_Base_Map
