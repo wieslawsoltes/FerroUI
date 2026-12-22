@@ -199,6 +199,9 @@ internal static class Program
         var originals = new OriginalSource(Path.Combine(avaloniaRoot, "originals.json"), Path.Combine(repoRoot, "third_party", "Avalonia", "src"));
         var words = links.Words(avaloniaRoot, originals.Files);
         var linked = new List<string>();
+        // The numbers of the peers and of their members, which the packages with peers of their own need too.
+        var peers = new RuntimeKernelIndex();
+        peers.Add(Path.Combine(avaloniaRoot, "src", "Avalonia.Controls", "Runtime", "Peers.g.cs"));
         int totalTypes = 0, totalMembers = 0, totalAssemblies = 0;
 
         foreach (var asmName in TargetAssemblies)
@@ -221,7 +224,7 @@ internal static class Program
             var named = asm.GetTypes().Where(t => t.IsVisible || bindTable.Internals.Contains(t.FullName ?? "")).ToArray();
             ShimEmitter Emitter(RuntimeKernelIndex of)
             {
-                var made = new ShimEmitter(asmName, ferroModel, of, facts, bindTable) { Library = Path.Combine(avaloniaRoot, "native", "src"), Named = words };
+                var made = new ShimEmitter(asmName, ferroModel, of, facts, bindTable) { Library = Path.Combine(avaloniaRoot, "native", "src"), Named = words, PeerNumbers = peers };
                 if (abi != null) made.Bind(new AbiBinder(abi, made.FormatType, bindTable));
                 return made;
             }
@@ -256,8 +259,7 @@ internal static class Program
             WriteOrCheck(Path.Combine(genDir, $"{asmName}.g.cs"), typesCode, checkOnly, ref staleCount);
             if (links.Documents(asmName) is { } documents) WriteOrCheck(Path.Combine(genDir, "OwnDocuments.g.cs"), documents, checkOnly, ref staleCount);
             if (asmName is "Avalonia.Base" or "Avalonia.Controls" or "Avalonia.Controls.ColorPicker" && emitter.Binder is { } known) WriteOrCheck(Path.Combine(genDir, "FerroClasses.g.cs"), ElementBinder.EmitClasses(asm, known, ferroModel, emitter.FormatType, kernel.LinkedTypes), checkOnly, ref staleCount);
-            if (emitter.EmitDefaultOverrides() is { } overrides)
-                WriteOrCheck(Path.Combine(genDir, "DefaultOverrides.g.cs"), overrides, checkOnly, ref staleCount);
+            if (emitter.EmitStarts(asm) is { } starts) WriteOrCheck(Path.Combine(genDir, "Starts.g.cs"), starts, checkOnly, ref staleCount);
 
             emitter.Binder?.Used.UnionWith(bindTable.Calls.GetValueOrDefault(asmName, []));
             if (emitter.Binder is { Used.Count: > 0 } binder) binders.Add((asmName, genDir, binder));

@@ -856,6 +856,10 @@ impl FerroObject {
         crate::property_store::StoreLayout::at(std::mem::offset_of!(FerroObject, values))
     }
 
+    /// Where that number is in an object.
+    #[cfg(feature = "language-binding")]
+    pub(crate) const NUMBER_PLACE: usize = std::mem::offset_of!(FerroObject, values) + ValueStore::NUMBER_PLACE;
+
     /// The number of the slot of the object in the table of the handles of the C ABI, 0 for an object without one: what a
     /// language binding keeps of the object is found by it.
     #[doc(hidden)]

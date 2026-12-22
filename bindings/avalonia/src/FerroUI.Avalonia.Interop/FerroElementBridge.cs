@@ -2,11 +2,6 @@ using System.Runtime.ExceptionServices;
 
 namespace FerroUI.Avalonia.Interop;
 
-public unsafe partial struct FerroValue
-{
-    public readonly string Text() => Kind == FerroValueKind.Text ? Encoding.UTF8.GetString(Data.Text.Data, (int)Data.Text.Length) : "";
-}
-
 /// <summary>
 /// The one way between an element of FerroUI and the .NET object that owns it. The layout, the templates and
 /// the items are those of FerroUI; a class of .NET overrides members of it, and FerroUI calls them here.
@@ -15,15 +10,14 @@ public static unsafe partial class FerroElementBridge
 {
     /// <summary>What code of .NET threw below calls into FerroUI, with how many of those were around it: no frame of FerroUI can be unwound, so the innermost returns and throws it again.</summary>
     [ThreadStatic] private static Stack<(int Calls, ExceptionDispatchInfo What)>? s_pending;
+    /// <summary>The calls that are under way, and <see cref="Thrown"/> while there is something to throw at the end of one.</summary>
     [ThreadStatic] private static int s_calls;
-
-    private static IFerroElement? Of(void* data) => ObjectOf(data) as IFerroElement;
+    private const int Thrown = 1 << 30;
 
     /// <summary>The .NET object of an element, where it has one.</summary>
-    public static IFerroElement? ElementOf(ulong handle) => handle != 0 ? Of(FerroNative.Api->ManagedData(handle)) : null;
-
+    public static object? ElementOf(ulong handle) => handle != 0 ? ObjectOf(FerroNative.Api->ManagedData(handle)) : null;
     /// <summary>The object of what <c>managed_trees.rs</c> gives for one; 1 stands for an element without.</summary>
-    public static IFerroElement? ElementOfData(nint data) => data != 1 ? Of((void*)data) : null;
+    public static object? ElementOfData(nint data) => data != 1 ? ObjectOf((void*)data) : null;
 
     /// <summary>Starts a call that may run code of .NET; <see cref="Leave"/> ends it.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -36,30 +30,25 @@ public static unsafe partial class FerroElementBridge
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void Leave()
     {
-        if (s_pending is null) s_calls--; else ThrowPending(s_calls--);
-    }
-
-    /// <summary>The same for a call that is a function.</summary>
-    public static void Call(Func<int> call)
-    {
-        Enter();
-        try { FerroNative.Check(call()); }
-        finally { Leave(); }
+        if (--s_calls >= Thrown) ThrowPending((s_calls & ~Thrown) + 1);
     }
 
     public static void Failed(Exception e)
     {
         // A write of .NET that is under way throws it to who wrote the value.
-        if (!FerroImports.Thrown() && s_calls == 0) FerroNative.Report(e); // FerroUI laid out on its own (a frame).
-        else if (s_pending is null || s_pending.Peek().Calls < s_calls) (s_pending ??= new()).Push((s_calls, ExceptionDispatchInfo.Capture(e)));
+        int calls = s_calls & ~Thrown;
+        if (!FerroImports.Thrown() && calls == 0) { FerroNative.Report(e); return; } // FerroUI laid out on its own (a frame).
+        if (s_pending is not null && s_pending.Peek().Calls >= calls) return;
+        (s_pending ??= new()).Push((calls, ExceptionDispatchInfo.Capture(e)));
+        s_calls |= Thrown;
     }
 
     /// <summary>Throws what code of .NET threw below the call that ends now.</summary>
-    public static void ThrowPending() => ThrowPending(s_calls);
+    public static void ThrowPending() => ThrowPending(s_calls & ~Thrown);
     private static void ThrowPending(int calls)
     {
         if (s_pending is not { } pending || pending.Peek().Calls < calls) return;
-        if (pending.Count == 1) s_pending = null;
+        if (pending.Count == 1) (s_pending, s_calls) = (null, s_calls & ~Thrown);
         pending.Pop().What.Throw();
     }
 
@@ -98,8 +87,9 @@ public static unsafe partial class FerroElementBridge
         {
             (input.Text, input.TextLength) = ((nint)bytes, length);
             Enter();
-            try { return FerroNative.Api->InputRaise(handle, raised, root) >= 0; }
-            finally { Leave(); }
+            int status = FerroNative.Api->InputRaise(handle, raised, root);
+            Leave();
+            return status >= 0;
         }
     }
 }

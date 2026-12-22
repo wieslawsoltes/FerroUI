@@ -343,12 +343,14 @@ def build_one(
     if crate_key == "avalonia":
         # Of the generated functions of the C ABI, the library compiles those its sources name.
         env["FERROUI_CAPI_FUNCTIONS"] = str(REPO_ROOT / "bindings" / "avalonia" / "native" / "src")
-    if crate_key == "avalonia" and not primary_is_static and plat["os"] in ("macos", "linux", "android"):
+    if crate_key == "avalonia" and not primary_is_static and plat["os"] in ("macos", "linux", "android", "windows"):
         # The library exports what the C# of the packages calls; the linker drops what nobody reaches.
         platform_linker = env.get(f"CARGO_TARGET_{rust_target.upper().replace('-', '_')}_LINKER")
         if platform_linker:
             env["FERROUI_LINKER"] = platform_linker
-        cmd += ["-C", f"linker={REPO_ROOT / 'scripts' / 'avalonia_linker.py'}"]
+        # rustc starts a batch file on Windows, but no Python file.
+        env["FERROUI_PYTHON"] = sys.executable
+        cmd += ["-C", f"linker={REPO_ROOT / 'scripts' / ('avalonia_linker.bat' if os.name == 'nt' else 'avalonia_linker.py')}"]
 
     print(f"[native_build] {crate_key} ({effective_flavor}) -> {plat['rid']} [{rust_target}] profile={profile}")
     print("  + " + " ".join(cmd), flush=True)

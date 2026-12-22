@@ -13,7 +13,7 @@ namespace Avalonia.Platform
         /// <summary>The settings of the application.</summary>
         internal static IPlatformSettings Current => AvaloniaLocator.Current.GetService<IPlatformSettings>() ?? (s_current ??= new DefaultPlatformSettings());
 
-        private static T Read<T>(FerroPlatform setting, PointerType type = default) => (T)new DescribedReader(FerroImports.PlatformSetting<double>((int)setting, (int)type)).Value()!;
+        private static T Read<T>(FerroPlatform setting, PointerType type = default) => (T)Described.Read(FerroImports.PlatformSetting<double>((int)setting, (int)type))!;
 
         /// <summary>Whether there is a platform, whose changes are heard from then on.</summary>
         private static bool Watch() => s_isWatched || (s_isWatched = FerroImports.PlatformWatch(&OnChangedCalled) == 0);

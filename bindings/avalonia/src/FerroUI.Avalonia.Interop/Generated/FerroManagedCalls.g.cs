@@ -57,6 +57,10 @@ public enum FerroHooks : uint
     Enabled = 1 << 21,
     /// <summary>The class overrides <c>BypassFlowDirectionPolicies</c>.</summary>
     Mirror = 1 << 22,
+    /// <summary>The class overrides <c>LogicalChildrenCollectionChanged</c>: it hears its children from the first on.</summary>
+    Children = 1 << 23,
+    /// <summary>The class is one of an application, whose properties may have defaults of its own.</summary>
+    Defaults = 1 << 24,
 }
 
 /// <summary>The .NET object of an element: what FerroUI calls where the class of the object overrides a member.</summary>
@@ -76,9 +80,6 @@ public partial interface IFerroElement
 
     /// <summary>The measure of the element is no longer valid.</summary>
     void ElementMeasureInvalidated();
-
-    /// <summary>The update of the data context of the element begins, or ends.</summary>
-    void ElementDataContext(bool isBegin);
 
     /// <summary>Builds the control template <c>template</c> for the object, registers its names in <c>scope</c>, and returns the element of its root (0 for none). Null for <c>template</c>: what it built last is removed. A scope of 0: a part of the object that is not of its template, as an adorner.</summary>
     ulong ElementBuildTemplate(object? template, long scope);
@@ -302,8 +303,6 @@ public struct FerroInputEvent
     public nint NewFocus;
     /// <summary>The content before and the one that came: two <c>ValueForm</c>, which live until the next event of the kind.</summary>
     public nint Contents;
-    /// <summary>Whether a handler of .NET threw, which ends the route for .NET.</summary>
-    public int Threw;
 }
 
 [StructLayout(LayoutKind.Sequential)]
@@ -314,7 +313,6 @@ internal unsafe struct FerroManagedCallbacks
     public delegate* unmanaged[Cdecl]<void*, long, void> Render;
     public delegate* unmanaged[Cdecl]<void*, FerroRect*, FerroRect*, void> BoundsChanged;
     public delegate* unmanaged[Cdecl]<void*, void> MeasureInvalidated;
-    public delegate* unmanaged[Cdecl]<void*, byte, void> DataContext;
     public delegate* unmanaged[Cdecl]<void*, void*, long, ulong> BuildTemplate;
     public delegate* unmanaged[Cdecl]<void*, void> TemplateApplied;
     public delegate* unmanaged[Cdecl]<void*, void*, byte> RegisterPresenter;
@@ -336,7 +334,7 @@ internal unsafe struct FerroManagedCallbacks
     public delegate* unmanaged[Cdecl]<void*, int, byte*, int, int> ItemText;
     public delegate* unmanaged[Cdecl]<void*, int, ulong> ItemControl;
     public delegate* unmanaged[Cdecl]<void*, int, ulong> ValueOf;
-    public delegate* unmanaged[Cdecl]<void*, FerroInputEvent*, int> Input;
+    public delegate* unmanaged[Cdecl]<void*, FerroInputEvent*, void> Input;
     public delegate* unmanaged[Cdecl]<void*, int, void> Member;
     public delegate* unmanaged[Cdecl]<void*, int, double*, void> MemberWith;
     public delegate* unmanaged[Cdecl]<void*, byte, byte> Command;
@@ -372,7 +370,6 @@ public static unsafe partial class FerroElementBridge
             Render = &OnRender,
             BoundsChanged = &OnBoundsChanged,
             MeasureInvalidated = &OnMeasureInvalidated,
-            DataContext = &OnDataContext,
             BuildTemplate = &OnBuildTemplate,
             TemplateApplied = &OnTemplateApplied,
             RegisterPresenter = &OnRegisterPresenter,
@@ -462,13 +459,6 @@ public static unsafe partial class FerroElementBridge
     private static void OnMeasureInvalidated(void* data)
     {
         try { Of(data)?.ElementMeasureInvalidated(); }
-        catch (Exception e) { Failed(e); }
-    }
-
-    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static void OnDataContext(void* data, byte isBegin)
-    {
-        try { Of(data)?.ElementDataContext(isBegin != 0); }
         catch (Exception e) { Failed(e); }
     }
 
@@ -624,14 +614,10 @@ public static unsafe partial class FerroElementBridge
     }
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static int OnInput(void* data, FerroInputEvent* input)
+    private static void OnInput(void* data, FerroInputEvent* input)
     {
-        try
-        {
-            Of(data)?.ElementInput(ref *input);
-            return 0;
-        }
-        catch (Exception e) { Failed(e); return -1; }
+        try { Of(data)?.ElementInput(ref *input); }
+        catch (Exception e) { Failed(e); }
     }
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]

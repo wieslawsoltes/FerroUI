@@ -3,7 +3,8 @@
 //! The original makes an expression for each element and such setter, which listens to the resources and the theme
 //! variant of the element on its own. Here the element keeps the value it found ([`ResourceEntry`]), and the element
 //! tells its store when its resources or its theme variant change (`ValueStore::style_resources_changed`): each value is
-//! looked up again, and one that is another value is told as the expression would tell it.
+//! looked up again, and one that is another value is told as the expression would tell it. With a language binding elements
+//! share what they find (`styling::engine::found`), and only those with resources of their own in great numbers do this.
 
 use super::IValueEntry;
 use crate::controls::ResourcesChangedEventArgs;
@@ -13,14 +14,6 @@ use crate::{BoxedValue, FerroObject, FerroProperty, StyledElement, WeakRef};
 use std::any::Any;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
-
-#[cfg(feature = "language-binding")]
-use crate::controls::shared_lookups::resolve_beside as resolve;
-
-#[cfg(not(feature = "language-binding"))]
-fn resolve(binding: &Rc<dyn BindingBase>, element: &StyledElement, property: &'static FerroProperty, found: &mut ResourceFound) -> Option<Option<BoxedValue>> {
-    (**binding).resolve_resource(element, property, found)
-}
 
 /// The value a setter of a resource gives an element.
 pub(crate) struct ResourceEntry {
@@ -46,7 +39,7 @@ impl ResourceEntry {
     ) -> Option<Rc<Self>> {
         let looked_up_at = ResourcesChangedEventArgs::last_sequence_number();
         let mut found = ResourceFound::default();
-        let value = resolve(binding, element, property, &mut found)?;
+        let value = (**binding).resolve_resource(element, property, &mut found)?;
         Some(Rc::new(Self {
             property,
             binding: binding.clone(),
@@ -75,7 +68,7 @@ impl ResourceEntry {
             return;
         }
         self.looked_up_at.set(ResourcesChangedEventArgs::last_sequence_number());
-        let value = resolve(&self.binding, element, self.property, &mut found);
+        let value = (*self.binding).resolve_resource(element, self.property, &mut found);
         *self.found.borrow_mut() = found;
         let Some(value) = value else { return };
         let is_same = ValueTypes::identity_equals(value.as_ref(), self.value.borrow().as_ref());

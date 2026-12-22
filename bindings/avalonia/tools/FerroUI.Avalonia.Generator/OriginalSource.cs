@@ -89,10 +89,14 @@ internal sealed class OriginalSource
                 PropertyDeclarationSyntax => false,
                 // The values the fields begin with are said there.
                 ConstructorDeclarationSyntax { Initializer.ThisOrBaseKeyword.RawKind: (int)SyntaxKind.ThisKeyword } => true,
-                ConstructorDeclarationSyntax => !of.Members.Any(static one => !one.Modifiers.Any(SyntaxKind.StaticKeyword) && !one.Modifiers.Any(SyntaxKind.ConstKeyword)
-                    && (one is PropertyDeclarationSyntax { Initializer: not null } || one is FieldDeclarationSyntax { Declaration.Variables: var all } && all.Any(static v => v.Initializer != null))),
+                ConstructorDeclarationSyntax => !BeginsWithValues(of),
                 _ => true,
             };
+
+        /// <summary>Whether a constructor gives something a value before its body.</summary>
+        private static bool BeginsWithValues(TypeDeclarationSyntax of)
+            => of.Members.Any(static one => !one.Modifiers.Any(SyntaxKind.StaticKeyword) && !one.Modifiers.Any(SyntaxKind.ConstKeyword)
+                && (one is PropertyDeclarationSyntax { Initializer: not null } || one is FieldDeclarationSyntax { Declaration.Variables: var all } && all.Any(static v => v.Initializer != null)));
 
         /// <summary>The words that say what a derived class has to do with a member.</summary>
         private static IEnumerable<string> InheritedBy(IEnumerable<string> words) => words.Where(static word => word is "abstract" or "override" or "sealed" or "virtual").Order();
@@ -186,6 +190,8 @@ internal sealed class OriginalSource
                 if (given[i] is TypeDeclarationSyntax taken && !kernel.DeclaredTypes.Contains(Full(taken))) kernel.LinkedTypes.Add(Full(taken));
             }
             if (members.Count == 0 && (_only != null || kernel.LeftMembers.Any(name => name.StartsWith(full + "::", StringComparison.Ordinal)))) return null;
+            // The compiler writes the constructor of a class that has none.
+            if (_only == null && original.ParameterList == null && BeginsWithValues(original) && !original.Members.Any(static one => one is ConstructorDeclarationSyntax made && !made.Modifiers.Any(SyntaxKind.StaticKeyword))) kernel.TypesWithCtorParamCounts.Add($"{full}::0");
             // Attributes of a class come with the rest of it, and what it is derived from where only some members are taken.
             type = type.WithMembers(SyntaxFactory.List(members)).WithAttributeLists(isWhole ? type.AttributeLists : default);
             if (!isWhole && _only != null)

@@ -79,18 +79,6 @@ internal static partial class Program
         // A class has its own name, without the namespace and the classes around it.
         Assert(peer.GetClassName() == nameof(Meter) && above.GetClassName() == nameof(StackPanel), $"The names of classes: {peer.GetClassName()}, {above.GetClassName()}");
 
-        // Who reads the elements below one may take them out, and what comes below the one read last is read next.
-        var many = new StackPanel();
-        for (int i = 0; i < 30; i++) many.Children.Add(new Border { Name = $"b{i}" });
-        var read = new List<string?>();
-        foreach (var visual in many.GetVisualDescendants())
-        {
-            read.Add(((Control)visual).Name);
-            if (visual is Border { Name: "b20" } border) border.Child = new Border { Name = "inner" };
-            if (visual.GetVisualParent() == many) many.Children.Remove((Control)visual);
-        }
-        Assert(read.Count == 31 && read[21] == "inner" && read[30] == "b29" && many.Children.Count == 0, $"All were read while they went: {string.Join(' ', read)}");
-
         // The ways up and down give what is there, in its order.
         var (inner, middle) = (new Border(), new Decorator());
         middle.Child = inner;

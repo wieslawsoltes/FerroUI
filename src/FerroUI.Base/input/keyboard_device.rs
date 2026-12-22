@@ -349,6 +349,9 @@ impl IInputDevice for KeyboardDevice {
             ev.set_source(&element);
 
             if key_input.type_() == RawKeyEventType::KeyDown {
+                #[cfg(feature = "language-binding")]
+                crate::language_binding::run_key_bindings(&element, &ev);
+
                 let mut current_handler: Option<Ref<crate::Visual>> = Some(element.clone().upcast());
 
                 while let Some(current) = current_handler {

@@ -28,10 +28,6 @@ namespace Avalonia
         internal virtual void ElementMeasureInvalidated() { }
         void IFerroElement.ElementMeasureInvalidated() => ElementMeasureInvalidated();
 
-        /// <summary>The update of the data context of the element begins, or ends.</summary>
-        internal virtual void ElementDataContext(bool isBegin) { }
-        void IFerroElement.ElementDataContext(bool isBegin) => ElementDataContext(isBegin);
-
         /// <summary>Builds the control template <c>template</c> for the object, registers its names in <c>scope</c>, and returns the element of its root (0 for none). Null for <c>template</c>: what it built last is removed. A scope of 0: a part of the object that is not of its template, as an adorner.</summary>
         internal virtual ulong ElementBuildTemplate(object? template, long scope) { return default; }
         ulong IFerroElement.ElementBuildTemplate(object? template, long scope) => ElementBuildTemplate(template, scope);

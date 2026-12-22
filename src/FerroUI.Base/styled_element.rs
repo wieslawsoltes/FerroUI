@@ -845,6 +845,17 @@ impl StyledElement {
         self.logical_root.is_some()
     }
 
+    /// Where an element has what is above and below it in the logical tree.
+    #[cfg(feature = "language-binding")]
+    pub(crate) const TREE_PLACES: crate::language_binding::TreePlaces = crate::language_binding::TreePlaces {
+        parent: std::mem::offset_of!(StyledElement, parent) as u32,
+        templated_parent: std::mem::offset_of!(StyledElement, templated_parent) as u32,
+        logical_root: std::mem::offset_of!(StyledElement, logical_root) as u32,
+        logical_children: std::mem::offset_of!(StyledElement, logical_children) as u32,
+        is_initialized: std::mem::offset_of!(StyledElement, is_initialized) as u32,
+        ..crate::language_binding::TreePlaces::OF_OBJECT
+    };
+
     /// The styled element's logical parent.
     pub fn parent(&self) -> Option<Ref<StyledElement>> {
         self.parent.upgrade()

@@ -4,7 +4,7 @@
 //! `FerroUI.Avalonia`.
 
 use crate::managed::not_supported;
-use crate::offered::{Renderer, Wanted, FONTS, RENDERERS, THEMES, WINDOWING};
+use crate::offered::{Renderer, Theme, Wanted, FONTS, RENDERERS, THEMES, WINDOWING};
 #[cfg(not(feature = "headless"))]
 use crate::managed::NO_HEADLESS;
 use ferroui_base::layout::Layoutable;
@@ -165,6 +165,7 @@ pub(crate) fn cached_solid_brush(argb: u32) -> Rc<dyn IBrush> {
 /// Never fails. Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_capabilities() -> u64 {
+    let _leaf = crate::managed::leaf();
     let mut caps = FERRO_CAP_SHARED_SIGNALS | FERRO_CAP_SHARED_RING | FERRO_CAP_SHARED_FRAMES | FERRO_CAP_RUNTIME_MARKUP;
     #[cfg(feature = "headless")]
     {
@@ -260,18 +261,20 @@ pub extern "C" fn ferro_avalonia_capabilities() -> u64 {
 /// The windowing backend the application runs on (`FERRO_WINDOWING_*`). Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_active_windowing() -> i32 {
+    let _leaf = crate::managed::leaf();
     ACTIVE_WINDOWING.load(Ordering::Relaxed)
 }
 
 /// The rendering backend its windows are drawn with (`FERRO_RENDERER_*`). Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_active_renderer() -> i32 {
+    let _leaf = crate::managed::leaf();
     ACTIVE_RENDERER.load(Ordering::Relaxed)
 }
 
 /// The class of a theme of FerroUI, which is a list of styles; none where it was not offered.
 fn theme_class(theme: i32) -> Option<&'static TypeInfo> {
-    THEMES.find(|one| one.number == theme).map(|one| one.classes[0])
+    THEMES.find(|one| one.number == theme).map(Theme::class)
 }
 
 /// The type of a class of .NET that only a library with its theme has, by its name: the theme or its palette. Null for any other. Any thread.
@@ -282,7 +285,7 @@ fn theme_class(theme: i32) -> Option<&'static TypeInfo> {
 pub unsafe extern "C" fn ferro_avalonia_theme_type(name: *const u8, length: i32) -> *const TypeInfo {
     // SAFETY: the caller's.
     let name = unsafe { std::slice::from_raw_parts(name, length as usize) };
-    THEMES.all().into_iter().flat_map(|theme| theme.classes).copied().find(|class| class.name().as_bytes() == name).map_or(std::ptr::null(), |class| class as *const TypeInfo)
+    THEMES.all().into_iter().find_map(|theme| theme.class_named(name)).map_or(std::ptr::null(), |class| class as *const TypeInfo)
 }
 
 /// The theme that is asked first of those in a list of styles: the last one.
@@ -493,6 +496,7 @@ pub extern "C" fn ferro_avalonia_request_animation_frame(
 /// Returns the render scaling factor of a `TopLevel` handle (defaults to 1.0). UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_render_scaling(top_level: FerroHandle) -> f64 {
+    let _leaf = crate::managed::leaf();
     let Some(obj) = object_of(top_level) else {
         return 1.0;
     };
@@ -663,6 +667,7 @@ pub unsafe extern "C" fn ferro_avalonia_element_bounds(
     w: *mut f64,
     h: *mut f64,
 ) -> FerroStatus {
+    let _leaf = crate::managed::leaf();
     if x.is_null() || y.is_null() || w.is_null() || h.is_null() {
         return FERRO_NULL_POINTER;
     }

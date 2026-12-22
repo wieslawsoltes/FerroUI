@@ -166,7 +166,7 @@ def render(model: dict, kept: list) -> str:
         f"    public const int AbiVersion = {model['abi_version']};",
         f"    public const long Fingerprint = {model['fingerprint']}L;",
         "",
-        *constants("Types", types),
+        *constants("Types", types), "    /// <summary>The last number of a class.</summary>", f"    public const int LastType = {max(one['id'] for one in types)};", "",
         *constants("Properties", properties),
         *constants("Events", events),
         LOOK, "",
