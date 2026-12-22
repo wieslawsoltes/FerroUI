@@ -569,6 +569,18 @@ internal static partial class Program
         _ = new MacOSTheme();
         _ = new FluentTheme();
 
+        // FerroUI has the density of a theme and the colors of a palette, and tells their changes.
+        var (dense, palette, told) = (new FluentTheme(), new ColorPaletteResources(), new List<string>());
+        dense.PropertyChanged += (_, e) => told.Add($"{e.Property.Name} {e.OldValue} {e.NewValue}");
+        palette.PropertyChanged += (_, e) => told.Add($"{e.Property.Name} {e.OldValue} {e.NewValue}");
+        (dense.DensityStyle, dense.DensityStyle, palette.Accent, palette.BaseHigh) = (DensityStyle.Compact, DensityStyle.Compact, Colors.Red, Colors.Lime);
+        dense.Palettes[ThemeVariant.Dark] = palette;
+        Assert(dense.DensityStyle == DensityStyle.Compact && palette.Accent == Colors.Red && palette.BaseHigh == Colors.Lime && palette.AltLow == default, "The theme and its palette have what they were given");
+        Assert(told.SequenceEqual(["DensityStyle Normal Compact", $"Accent {default(Color)} {Colors.Red}"]), $"A change is told once, with the value before: {string.Join(", ", told)}");
+        Assert(dense.TryGetResource("SystemBaseHighColor", ThemeVariant.Dark, out var high) && high is Color color && color == Colors.Lime, "The theme has the colors of its palette");
+        palette.BaseHigh = default;
+        Assert(!palette.TryGetResource("SystemBaseHighColor", null, out _) && palette.TryGetResource("SystemAccentColorDark1", null, out _), "A color that is none is taken out, and the shades of the accent are there");
+
         // Exercise ColorPicker assembly
         var cp = new ColorView { Color = Colors.MediumPurple };
         Assert(cp.Color == Colors.MediumPurple, "ColorPicker ColorView works");
