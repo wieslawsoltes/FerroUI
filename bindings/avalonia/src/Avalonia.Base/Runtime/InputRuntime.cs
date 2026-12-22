@@ -178,7 +178,7 @@ namespace Avalonia.Input
             routedEvent.Arguments.Take?.Invoke(e, in input);
             bool isEnd = input.Phase >= 2;
             if (isEnd) s_routed.RemoveRange(at, s_routed.Count - at);
-            if (input.Phase == 2) routedEvent.InvokeRouteFinished(e);
+            if (input.Phase == 2) { if (input.Threw == 0) routedEvent.InvokeRouteFinished(e); }
             else if (input.Phase != 0) target.CallInputMember((FerroInput)input.Kind, e);
             else
             {

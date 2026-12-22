@@ -13,8 +13,8 @@ public unsafe partial struct FerroValue
 /// </summary>
 public static unsafe partial class FerroElementBridge
 {
-    /// <summary>What an override threw below a call into FerroUI: no frame of it can be unwound, so the call returns and throws it again.</summary>
-    [ThreadStatic] private static ExceptionDispatchInfo? s_pending;
+    /// <summary>What code of .NET threw below calls into FerroUI, with how many of those were around it: no frame of FerroUI can be unwound, so the innermost returns and throws it again.</summary>
+    [ThreadStatic] private static Stack<(int Calls, ExceptionDispatchInfo What)>? s_pending;
     [ThreadStatic] private static int s_calls;
 
     private static IFerroElement? Of(void* data) => ObjectOf(data) as IFerroElement;
@@ -36,7 +36,7 @@ public static unsafe partial class FerroElementBridge
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void Leave()
     {
-        if (--s_calls == 0 && s_pending is not null) ThrowPending();
+        if (s_pending is null) s_calls--; else ThrowPending(s_calls--);
     }
 
     /// <summary>The same for a call that is a function.</summary>
@@ -50,17 +50,17 @@ public static unsafe partial class FerroElementBridge
     public static void Failed(Exception e)
     {
         // A write of .NET that is under way throws it to who wrote the value.
-        if (FerroImports.Thrown() || s_calls > 0) s_pending ??= ExceptionDispatchInfo.Capture(e);
-        // FerroUI laid out on its own (a frame).
-        else FerroNative.Report(e);
+        if (!FerroImports.Thrown() && s_calls == 0) FerroNative.Report(e); // FerroUI laid out on its own (a frame).
+        else if (s_pending is null || s_pending.Peek().Calls < s_calls) (s_pending ??= new()).Push((s_calls, ExceptionDispatchInfo.Capture(e)));
     }
 
     /// <summary>Throws what code of .NET threw below the call that ends now.</summary>
-    public static void ThrowPending()
+    public static void ThrowPending() => ThrowPending(s_calls);
+    private static void ThrowPending(int calls)
     {
-        var pending = s_pending;
-        s_pending = null;
-        pending?.Throw();
+        if (s_pending is not { } pending || pending.Peek().Calls < calls) return;
+        if (pending.Count == 1) s_pending = null;
+        pending.Pop().What.Throw();
     }
 
     /// <summary>Makes what a weak handle stands for the object of <paramref name="handle"/>, and adds <paramref name="hooks"/> to those it is called for.</summary>

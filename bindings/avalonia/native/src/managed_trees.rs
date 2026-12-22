@@ -459,7 +459,7 @@ pub unsafe extern "C" fn ferro_avalonia_tree_change(object: *const FerroObject, 
         }
         for child in &coming {
             leave_host((**child).upcast());
-            refuse(child);
+            ferroui_base::unless_refused!(refuse(child), return);
         }
         if coming.len() == 1 {
             list.insert(at.min(list.count()), coming.remove(0));
@@ -497,7 +497,7 @@ pub unsafe extern "C" fn ferro_avalonia_tree_change(object: *const FerroObject, 
             // Before the list changes: a panel takes each child into three lists, and would have a refused one in the first of them.
             let refuse = |child: &Ref<Control>| {
                 if let Some(parent) = child.visual_parent() {
-                    panic!("The control {child:?} already has a visual parent {parent:?} while trying to add it as a child of {object:?}.");
+                    ferroui_base::refuse!(State, (), "The control {child:?} already has a visual parent {parent:?} while trying to add it as a child of {object:?}.");
                 }
             };
             Ok(status_of(|| change(&panel.children(), at, gone, coming, refuse)))

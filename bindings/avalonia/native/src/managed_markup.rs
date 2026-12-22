@@ -604,6 +604,7 @@ pub unsafe extern "C" fn ferro_avalonia_markup_load(group: FerroHandle, results:
 
 fn load(documents: Documents, built: &mut Vec<MarkupValue>) -> XamlResult<()> {
     let (markup, Documents { configuration, local, all, given }) = (markup(), documents);
+    markup.types.complete()?;
     let types: Rc<dyn IXamlTypeSystem> = markup.types.clone();
     let group = Rc::new(ForeignGroup::new(&types, &markup.values, markup.back_end.clone(), all, &configuration, local.as_deref())?);
     for (index, (services, root)) in given.into_iter().enumerate() {

@@ -124,7 +124,7 @@ pub extern "C" fn ferro_avalonia_native_menu_item_raise_clicked(object: FerroHan
 /// Refuses an item that is in a menu, as FerroUI refuses what an object cannot do now.
 fn free(menu: &Ref<NativeMenu>, item: &Ref<NativeMenuItemBase>) {
     if let Some(parent) = item.parent() {
-        panic!("The menu item {item:?} already has a parent {parent:?} while trying to add it as a child of {menu:?}.");
+        ferroui_base::refuse!(State, (), "The menu item {item:?} already has a parent {parent:?} while trying to add it as a child of {menu:?}.");
     }
 }
 
@@ -153,7 +153,9 @@ pub(crate) fn set_parts(owner: &Ref<FerroObject>, index: i64, removed: i64, part
             let (items, coming) = (menu.items(), coming::<NativeMenuItemBase>(parts));
             let (at, gone) = range(index, removed, items.count());
             let leaving = items.snapshot()[at..at + gone].to_vec();
-            coming.iter().filter(|item| !leaving.contains(item)).for_each(|item| free(&menu, item));
+            for item in coming.iter().filter(|item| !leaving.contains(item)) {
+                ferroui_base::unless_refused!(free(&menu, item), return);
+            }
             items.remove_range(at, gone);
             items.insert_range(at, coming);
         }));

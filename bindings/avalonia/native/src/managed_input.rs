@@ -330,14 +330,20 @@ fn call(data: *mut c_void, calls: &ManagedCallbacks, args: &dyn IRoutedEventArgs
     // SAFETY: the two sides have the event one after the other, on one thread; what is lent here ends before .NET is called.
     let before = unsafe {
         let event = &mut *event.get();
+        // An exception ends the route for .NET. The controls of FerroUI finish theirs.
+        if event.threw != 0 && phase < 2 {
+            return;
+        }
         (event.phase, event.route) = (phase, args.as_routed_event_args().route().bits());
         write(args, event);
         event.handled
     };
     // SAFETY: .NET gave the function and the data; the event lives through the call.
-    unsafe { (calls.input)(data, event.get()) };
+    let status = unsafe { (calls.input)(data, event.get()) };
     // SAFETY: as above, after the call.
-    take(args, unsafe { &mut *event.get() }, before);
+    let event = unsafe { &mut *event.get() };
+    event.threw |= i32::from(status < 0);
+    take(args, event, before);
 }
 
 /// Whether a handler stopped what an event announces; `None` for one that cannot be stopped.

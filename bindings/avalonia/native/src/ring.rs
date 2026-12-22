@@ -8,6 +8,7 @@
 //! start of the ring.
 
 use crate::drawing::{draw, FerroDrawRecord};
+use crate::managed_media::guarded;
 use ferroui_capi::{FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_INVALID_STATE, FERRO_INVALID_VALUE, FERRO_OK};
 use std::cell::RefCell;
 use std::sync::atomic::{AtomicI32, AtomicU32, AtomicU64, Ordering};
@@ -124,32 +125,25 @@ pub extern "C" fn ferro_avalonia_ring_flush() -> i64 {
     let mut errors = 0u64;
     let mut last_err = FERRO_OK;
 
-    let run_res = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        let buf: &[u8] = unsafe { std::slice::from_raw_parts(scratch.as_ptr().cast::<u8>(), end) };
-        let mut pos = 0usize;
-        while pos + 8 <= end {
-            let op = u16::from_le_bytes([buf[pos], buf[pos + 1]]);
-            let what = u16::from_le_bytes([buf[pos + 2], buf[pos + 3]]);
-            let size = u32::from_le_bytes([buf[pos + 4], buf[pos + 5], buf[pos + 6], buf[pos + 7]]) as usize;
-            if size < 8 || (size & 7) != 0 || size > end - pos {
-                last_err = FERRO_INVALID_ARGUMENT;
-                errors += 1;
-                break;
-            }
-            let rec = &buf[pos..pos + size];
-            let st: FerroStatus = execute_record(op, what, rec);
-            applied += 1;
-            if st != FERRO_OK {
-                errors += 1;
-                last_err = st;
-            }
-            pos += size;
+    let buf: &[u8] = unsafe { std::slice::from_raw_parts(scratch.as_ptr().cast::<u8>(), end) };
+    let mut pos = 0usize;
+    while pos + 8 <= end {
+        let op = u16::from_le_bytes([buf[pos], buf[pos + 1]]);
+        let what = u16::from_le_bytes([buf[pos + 2], buf[pos + 3]]);
+        let size = u32::from_le_bytes([buf[pos + 4], buf[pos + 5], buf[pos + 6], buf[pos + 7]]) as usize;
+        if size < 8 || (size & 7) != 0 || size > end - pos {
+            last_err = FERRO_INVALID_ARGUMENT;
+            errors += 1;
+            break;
         }
-    }));
-
-    if run_res.is_err() {
-        errors += 1;
-        last_err = FERRO_INVALID_ARGUMENT;
+        let rec = &buf[pos..pos + size];
+        let st: FerroStatus = execute_record(op, what, rec);
+        applied += 1;
+        if st != FERRO_OK {
+            errors += 1;
+            last_err = st;
+        }
+        pos += size;
     }
 
     SCRATCH_POOL.with(|pool| {
@@ -174,5 +168,5 @@ fn execute_record(op: u16, what: u16, rec: &[u8]) -> FerroStatus {
     let (start, numbers) = rec.split_at(std::mem::size_of::<FerroDrawRecord>());
     // SAFETY: a record lies at a multiple of 8 and is long enough; the rest are numbers of 8 bytes.
     let (start, numbers) = unsafe { (&*start.as_ptr().cast::<FerroDrawRecord>(), std::slice::from_raw_parts(numbers.as_ptr().cast::<f64>(), numbers.len() / 8)) };
-    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| draw(what, start, numbers))).unwrap_or(FERRO_INVALID_VALUE)
+    guarded(FERRO_INVALID_VALUE, || draw(what, start, numbers))
 }
