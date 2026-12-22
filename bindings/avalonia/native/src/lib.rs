@@ -55,7 +55,9 @@ pub mod managed_trees;
 mod managed_typefaces;
 mod markup_nodes;
 mod markup_types;
+pub mod members;
 pub mod managed_popups;
+mod managed_released;
 pub mod managed_reports;
 pub mod managed_search;
 pub mod managed_selection;
@@ -81,7 +83,6 @@ use ferroui_capi::{
     ferro_create, ferro_is_ui_thread, ferro_type_id, FerroHandle,
     FERRO_INVALID_ARGUMENT, FERRO_NULL_POINTER, FERRO_OK, FERRO_WRONG_THREAD,
 };
-use ferroui_capi_base::opaque::is_opaque;
 use std::ffi::c_char;
 
 /// Creates `count` FerroUI objects in a single C ABI call from `type_ids[0..count]`
@@ -150,20 +151,10 @@ pub unsafe extern "C" fn ferro_avalonia_batch_release(
     if n > max_elems {
         return i64::from(FERRO_INVALID_ARGUMENT);
     }
-    // SAFETY: the caller's.
+    // SAFETY: the caller's, also below: as many of the second as of the first.
     let handles = unsafe { std::slice::from_raw_parts(handles, n) };
-    if !peers.is_null() {
-        // SAFETY: the caller's: as many as there are handles.
-        let peers = unsafe { std::slice::from_raw_parts(peers, n) };
-        for (handle, peer) in handles.iter().zip(peers).filter(|(handle, _)| !is_opaque(**handle)) {
-            ferroui_capi::call(|| managed::forget(*handle, *peer));
-        }
-    }
-    let released = handles.chunk_by(|one, next| is_opaque(*one) == is_opaque(*next)).map(|some| match is_opaque(some[0]) {
-        true => some.iter().filter(|handle| ferroui_capi_base::ferro_opaque_release(**handle) == FERRO_OK).count(),
-        false => ferroui_capi::release_all(some),
-    });
-    released.sum::<usize>() as i64
+    let peers = if !peers.is_null() { unsafe { std::slice::from_raw_parts(peers, n) } } else { &[] };
+    managed_released::release(handles, peers.iter().copied()) as i64
 }
 
 /// Resolves a FerroUI type by UTF-8 name (`length` bytes, negative for NUL-terminated)
@@ -199,6 +190,7 @@ mod tests {
         pool::tests::memory_keeps_what_is_in_it();
         managed::tests::the_second_object_of_an_element_stays_when_the_first_is_released();
         records::tests::a_record_goes_with_the_last_handle();
+        managed_released::tests::what_another_thread_releases_goes_with_the_next_call();
         managed_content::tests::a_child_takes_one_call();
         records::tests::what_a_value_has_an_effect_on_outlives_the_record();
         {
@@ -215,6 +207,8 @@ mod tests {
         managed_jobs::tests::a_job_that_fails_ends_who_runs_the_jobs_and_the_others_keep_their_places();
         managed_resources::tests::an_answer_is_given_again_until_a_resource_changes();
         managed_reports::tests::an_element_has_the_classes_of_dotnet();
+        #[cfg(feature = "themes-simple")]
+        backend::tests::a_theme_works_where_it_is();
         // The rest shows a window and draws.
         #[cfg(all(feature = "headless", feature = "skia"))]
         {

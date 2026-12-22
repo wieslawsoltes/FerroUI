@@ -313,10 +313,7 @@ impl TemplatedControl {
         Self::template_property().changed().add_class_handler::<TemplatedControl>(|x, e| x.on_template_changed(e)).detach();
     }
 
-    /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
-    pub fn construct() -> Self {
-        Self { base: Control::construct(), applied_template: OptionCell::new() }
-    }
+    ferroui_base::ferro_construct!(TemplatedControl { base: Control::construct(), applied_template: OptionCell::new() });
 
     pub fn new() -> Ref<Self> {
         instantiate(Self::construct())

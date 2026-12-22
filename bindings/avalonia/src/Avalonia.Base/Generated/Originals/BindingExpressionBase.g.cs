@@ -7,7 +7,7 @@ using Avalonia.PropertyStore;
 using Avalonia.Styling;
 
 namespace Avalonia.Data;
-public abstract partial class BindingExpressionBase
+public abstract partial class BindingExpressionBase : IValueEntry
 {
     private protected BindingExpressionBase(BindingPriority defaultPriority)
     {

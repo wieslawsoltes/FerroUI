@@ -36,8 +36,9 @@ public static unsafe class FerroClasses
         if (isOwn && FerroIds.TypeIdByName.TryGetValue(type.Name, out var id) && id > 0) return (nint)FerroImports.Type(id);
         // 0 is the class of all objects.
         if (type.BaseType is not { } parent || parent == typeof(object)) return (nint)FerroImports.Type(0);
-        // A class of this package that FerroUI has no counterpart of is its base class there.
-        return isOwn ? Of(parent) : Derive(type, Of(parent));
+        if (!isOwn) return Derive(type, Of(parent));
+        // A theme is one of FerroUI where the library has it, and another class of this package without a counterpart its base class.
+        fixed (byte* name = FerroBound.Utf8(type.Name, stackalloc byte[128], out long length)) return (nint)FerroImports.ThemeType(name, (int)length) is not 0 and var theme ? theme : Of(parent);
     }
 
     private static nint Derive(Type type, nint parent)
@@ -60,11 +61,11 @@ public static unsafe class FerroClasses
 
     /// <summary>A class with objects of FerroUI. One of which many are made has some ready: one call makes them, in the order they are asked for,
     /// and all that needs a lock is done for them at once.</summary>
-    private sealed class Kind(Type of, nint type, int number, bool canWait)
+    private sealed class Kind(Type of, nint type, int number)
     {
-        private const int Most = 64;
         private FerroMade[] _ready = [];
-        private int _next, _asked;
+        /// <summary>FerroUI makes one at a time of a class whose objects do something when they are made.</summary>
+        private int _next, _asked, _most = 64;
 
         public Type Of => of;
         public nint Type => type;
@@ -75,7 +76,7 @@ public static unsafe class FerroClasses
         {
             if (_next == _ready.Length) Fill();
             ref readonly var made = ref _ready[_next++];
-            var record = (FerroRecord*)made.Record;
+            var record = made.Record;
             var weak = GCHandle.FromIntPtr((nint)record->Data);
             weak.Target = target;
             // The look over the elements leaves one alone until then.
@@ -87,9 +88,7 @@ public static unsafe class FerroClasses
         private void Fill()
         {
             // As many as there were, after the first few.
-            int count = canWait && _asked >= 8 ? Math.Min(_asked, Most) : 1;
-            // Who makes many elements in one job lets none of the dispatcher run that releases those nobody has any more.
-            if (((s_count += count) & 63) < count) FerroHandleRegistry.DrainPendingReleases();
+            int count = _asked >= 8 ? Math.Min(_asked, _most) : 1;
             _asked += count;
             if (_ready.Length != count) _ready = new FerroMade[count];
             _next = 0;
@@ -97,23 +96,18 @@ public static unsafe class FerroClasses
             fixed (FerroMade* first = _ready) made = FerroImports.Make((void*)type, count, first);
             if (made != count) Array.Resize(ref _ready, made);
             if (made == 0) throw new InvalidOperationException("FerroUI can not make the object of a class.");
-            Span<nint> handles = stackalloc nint[made];
-            FerroWeak.Take(handles);
-            for (int i = 0; i < made; i++) ((FerroRecord*)_ready[i].Record)->Data = (void*)handles[i];
+            if (made < count) _most = made;
+            foreach (ref readonly var one in _ready.AsSpan())
+                if (one.Record->Data == null) one.Record->Data = (void*)GCHandle.ToIntPtr(GCHandle.Alloc(null, GCHandleType.WeakTrackResurrection));
             FerroElements.Add(_ready);
         }
     }
 
     private static readonly ConcurrentDictionary<Type, Kind> s_made = new();
     private static int s_number;
-    /// <summary>How many were made, about.</summary>
-    private static int s_count;
 
     /// <summary>The objects that are made and not asked for yet.</summary>
     public static int Ready => s_made.Values.Sum(static kind => kind.Ready);
-
-    /// <summary>Whether objects of a class may be made before somebody asks for them: not what is a window, or does something when it is made.</summary>
-    public static Func<Type, bool>? CanWait { get; set; }
 
     /// <summary>The type the objects of a class are made as: one of .NET for each class, also of this package, so that FerroUI tells .NET what
     /// happens to them.</summary>
@@ -123,7 +117,7 @@ public static unsafe class FerroClasses
         if (IsOwn?.Invoke(type) == true) known = Derive(type, known);
         else FerroImports.ClassStyleKey((void*)known, (void*)known);
         // Two threads that meet here leave a number unused.
-        return new Kind(type, known, Interlocked.Increment(ref s_number), CanWait?.Invoke(type) == true);
+        return new Kind(type, known, Interlocked.Increment(ref s_number));
     }
 
     /// <summary>The classes objects were made of last, each at a place its number finds: most elements are of a few.</summary>

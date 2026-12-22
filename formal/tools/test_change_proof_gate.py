@@ -365,6 +365,27 @@ class FerroUiChangeProofGateTests(unittest.TestCase):
             self.assertEqual(code, 1, report)
             self.assertFalse(gate.is_test_or_non_prod_file("src/FerroUI.Alpha/tool/main.rs", repo))
 
+    def test_15_vendored_external_source_file_is_not_a_crate_but_publishable_subcrate_is(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            repo, base = _make_fixture_repo(pathlib.Path(td))
+            # A direct file inside a vendored third-party crate's `src/` (not a workspace crate
+            # nested at `external/<repo>/src/<Crate>/Cargo.toml`) is not misclassified as a crate.
+            _write(repo / "external" / "third-party-bindings" / "src" / "shim.cpp", "extern \"C\" void f() {}\n")
+            _commit_all(repo, "vendored external C++ shim")
+            code, report = gate.check_gate(repo, base_ref=base, head_ref="HEAD")
+            self.assertEqual(code, 0, report)
+            self.assertEqual(report["diffGate"]["shippedFilesAffected"], 0, report)
+            # A brand-new publishable crate nested at `external/<repo>/src/<Crate>/` IS gated.
+            _write(
+                repo / "external" / "NewExt" / "src" / "NewCrate" / "Cargo.toml",
+                '[package]\nname = "new-crate"\nversion = "0.1.0"\n',
+            )
+            _write(repo / "external" / "NewExt" / "src" / "NewCrate" / "lib.rs", "pub fn f() -> u32 { 1 }\n")
+            _commit_all(repo, "brand new publishable external crate without registration")
+            code, report = gate.check_gate(repo, base_ref=base, head_ref="HEAD")
+            self.assertEqual(code, 1, report)
+            self.assertTrue(any("external/NewExt/src/NewCrate" in f for f in report["failures"]), report)
+
 
 if __name__ == "__main__":
     unittest.main()

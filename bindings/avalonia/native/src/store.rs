@@ -5,16 +5,20 @@
 //! number, a struct with the layout of C, or the place of an object of .NET (`managed_object.rs`). .NET is told each
 //! change of an object it made through the table of the class ([`changed_slot`]), with the value before and after.
 
+use crate::backend::cached_solid_brush;
 use crate::changes::Answers;
-use crate::managed::{managed_of, original};
+use crate::managed::{managed_of, original, peer_data};
 use crate::managed_object::ManagedObject;
 use crate::records::record_of;
-use crate::slots::{give, kind_of, open, put, Room};
+use crate::slots::{give, kind_of, open, put, Room, ELEMENT};
+use ferroui_base::data::core::ValueTypes;
 use ferroui_base::data::{BindingExpressionBase, BindingPriority, BindingValue};
-use ferroui_base::language_binding::concerns_classes;
+use ferroui_base::language_binding::{boxed_value, concerns_classes};
+use ferroui_base::media::IBrush;
 use ferroui_base::reactive::{Disposable, IDisposable};
 use ferroui_base::{FerroObject, FerroObjectExtensions, FerroProperty, FerroPropertyChangedEventArgs, Ref, WeakRef};
 use ferroui_capi::{known_handle, FerroStatus, FERRO_OK};
+use std::any::Any;
 use std::cell::{Cell, RefCell};
 use std::ffi::c_void;
 use std::rc::{Rc, Weak};
@@ -164,6 +168,17 @@ pub unsafe extern "C" fn ferro_avalonia_store_pair(property: *const FerroPropert
 /// The property of FerroUI beside one of .NET.
 pub(crate) fn own_beside(property: &FerroProperty) -> Option<&'static FerroProperty> {
     KNOWN.with(|known| known.borrow().get(property.id() as usize).and_then(|known| known.own))
+}
+
+/// Gives the property of FerroUI with an ID the brush whose color .NET wrote beside the object that is the value of its property, unless another
+/// value has come meanwhile: who gave that one has given it to both.
+pub(crate) fn give_beside(this: &FerroObject, own: u32) {
+    let net = KNOWN.with(|known| known.borrow().get(own as usize).and_then(|known| known.net));
+    let own = net.and_then(own_beside).and_then(|own| own.as_styled::<Option<Rc<dyn IBrush>>>());
+    let (Some(own), Some(net)) = (own, net.and_then(|net| net.as_styled::<ManagedObject>())) else { return };
+    if let Some(color) = this.with_value(net, ManagedObject::take_beside) {
+        this.set_value(own, Some(cached_solid_brush(color)));
+    }
 }
 
 /// The property of .NET beside one of FerroUI.
@@ -411,6 +426,16 @@ pub unsafe extern "C" fn ferro_avalonia_store_open(object: *const FerroObject, p
     }
 }
 
+/// What .NET gives a source with a state ([`ferro_avalonia_store_next`]): `None` when there are no more values.
+pub(crate) fn given<T>(state: i32, value: T) -> Option<BindingValue<T>> {
+    match state {
+        0 => Some(BindingValue::unset()),
+        1 => Some(BindingValue::do_nothing()),
+        2 => Some(BindingValue::new(value)),
+        _ => None,
+    }
+}
+
 /// Gives a source its next value: `state` is 0 for none (the property is as without the source), 1 to leave the value as
 /// it is, 2 for `value`, and 3 when there are no more. 1 for a source that ended. UI thread only.
 ///
@@ -421,16 +446,7 @@ pub unsafe extern "C" fn ferro_avalonia_store_next(number: i64, state: i32, valu
     let next = SOURCES.with(|sources| sources.borrow_mut().place(number).and_then(|(_, entry)| entry.as_ref()?.next.upgrade()));
     // The object is gone, or its store ended the source: .NET takes back what it gave.
     let Some(next) = next else { return 1 };
-    let status = settle_target(next.target(), || {
-        call(|| {
-            next.take(match state {
-                0 => Some(BindingValue::unset()),
-                1 => Some(BindingValue::do_nothing()),
-                2 => Some(BindingValue::new(value)),
-                _ => None,
-            });
-        })
-    });
+    let status = settle_target(next.target(), || call(|| next.take(given(state, value))));
     if state == 3 {
         // What ended gives no more; its last value stays where the store keeps it.
         drop(SOURCES.with(|sources| sources.borrow_mut().take(number)));
@@ -557,16 +573,33 @@ pub(crate) fn tell(this: &FerroObject, change: &FerroPropertyChangedEventArgs<'_
     let kind = kind_of(change.property());
     let mut room: Room = [0; 8];
     let (before, after) = room.split_at_mut(4);
+    let is_direct = change.property().is_direct();
     // SAFETY: each half has room for a value of every kind.
-    let had = change.old_value().is_some_and(|old| unsafe { give(change.property(), kind, old, before.as_mut_ptr().cast()) });
-    // SAFETY: as above.
-    if !unsafe { give(change.property(), kind, change.new_value(), after.as_mut_ptr().cast()) } {
+    let had = change.old_value().is_some_and(|old| (!is_direct || kind != ELEMENT) && unsafe { give(change.property(), kind, old, before.as_mut_ptr().cast()) } || is_direct && give_apart(change.property(), old, before));
+    // SAFETY: as above. The value of a direct property .NET asks its object for.
+    if !is_direct && !unsafe { give(change.property(), kind, change.new_value(), after.as_mut_ptr().cast()) } {
         return;
     }
     let is_weaker = !is_given && change.is_effective_value_change() && own.is_some_and(|own| this.value_priority(own) > change.priority());
     let flags = i32::from(change.is_effective_value_change()) | i32::from(had) << 1 | i32::from(is_given) << 2 | if is_weaker { WEAKER } else { 0 };
     // SAFETY: .NET gave the function and the data; the room lives through the call.
     unsafe { (calls.value_changed)(data, number, change.priority() as i32, flags, room.as_ptr().cast()) };
+}
+
+/// Writes a value without a form both sides know, for as long as the value is there: a text as its address and its length, an object as what
+/// .NET has for it and -1. False: it is neither, or .NET has nothing for it.
+fn give_apart(property: &'static FerroProperty, value: &dyn Any, out: &mut [u64]) -> bool {
+    let text = value.downcast_ref::<String>().or_else(|| value.downcast_ref::<Option<String>>()?.as_ref());
+    if let Some(text) = text {
+        out[..2].copy_from_slice(&[text.as_ptr() as u64, text.len() as u64]);
+        return true;
+    }
+    let known = boxed_value(property, value).and_then(|value| ValueTypes::as_object(&*value));
+    let data = known.and_then(|object| peer_data(&object));
+    if let Some(data) = data {
+        out[..2].copy_from_slice(&[data as u64, u64::MAX]);
+    }
+    data.is_some()
 }
 
 /// The sources of values that are not ended.

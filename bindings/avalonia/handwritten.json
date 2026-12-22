@@ -1,19 +1,19 @@
 {
   "total": {
-    "lines": 10138,
+    "lines": 8701,
     "imports": 0,
-    "unsafe": 106
+    "unsafe": 94
   },
   "projects": {
     "Avalonia.Base": {
-      "lines": 5270,
+      "lines": 4760,
       "imports": 0,
-      "unsafe": 59
+      "unsafe": 55
     },
     "Avalonia.Controls": {
-      "lines": 2255,
+      "lines": 1735,
       "imports": 0,
-      "unsafe": 22
+      "unsafe": 13
     },
     "Avalonia.Fonts.Inter": {
       "lines": 8,
@@ -31,22 +31,22 @@
       "unsafe": 1
     },
     "Avalonia.Markup.Xaml": {
-      "lines": 377,
+      "lines": 378,
       "imports": 0,
       "unsafe": 3
     },
     "Avalonia.Skia": {
-      "lines": 91,
+      "lines": 88,
       "imports": 0,
       "unsafe": 3
     },
     "Avalonia.Themes.Fluent": {
-      "lines": 68,
+      "lines": 54,
       "imports": 0,
-      "unsafe": 1
+      "unsafe": 2
     },
     "FerroUI.Avalonia.Backends": {
-      "lines": 46,
+      "lines": 49,
       "imports": 0,
       "unsafe": 0
     },
@@ -56,7 +56,7 @@
       "unsafe": 0
     },
     "FerroUI.Avalonia.Interop": {
-      "lines": 1848,
+      "lines": 1454,
       "imports": 0,
       "unsafe": 17
     }
@@ -113,6 +113,19 @@
         "unsafe": 148
       },
       "because": "a binding between two direct properties of .NET (fields only .NET has) without an expression of FerroUI, 6x fewer instructions; a brush written to both sides in one call"
+    },
+    {
+      "was": {
+        "lines": 10138,
+        "imports": 0,
+        "unsafe": 106
+      },
+      "is": {
+        "lines": 10140,
+        "imports": 0,
+        "unsafe": 106
+      },
+      "because": "a change FerroUI refuses leaves the list of .NET as FerroUI has it"
     }
   ]
 }

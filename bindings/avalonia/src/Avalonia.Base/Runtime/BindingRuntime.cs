@@ -5,6 +5,7 @@ using Avalonia.Data.Core;
 using Avalonia.Data.Core.ExpressionNodes;
 using Avalonia.Data.Core.ExpressionNodes.Reflection;
 using Avalonia.LogicalTree;
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 
 namespace Avalonia.PropertyStore
@@ -171,10 +172,10 @@ namespace Avalonia.Data
 
         internal static void Start() { }
 
-        private static void Follow(BindingBase binding, AvaloniaObject target, int number, long source, FerroObjectForm* kept)
+        private static void Follow(BindingBase binding, AvaloniaObject target, int number, long source, Followed* answer)
         {
             var property = AvaloniaProperty.OfNumber(number);
-            *kept = property.Follow(target, binding.CreateInstance(target, property, null), BindingPriority.Style, source);
+            property.Follow(target, binding.CreateInstance(target, property, null), BindingPriority.Style, source, answer);
         }
 
         private static void End(BindingExpressionBase expression) => expression.Dispose();

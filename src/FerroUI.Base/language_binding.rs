@@ -153,6 +153,12 @@ pub fn watched_by(object: &FerroObject) -> Marks {
     object.listened_properties()
 }
 
+/// [`watched_by`] for an object that was made just now, which has no transitions yet.
+#[inline]
+pub fn watched_when_made(object: &FerroObject) -> Marks {
+    if object.has_listeners() { object.listened_properties() } else { Marks::default() }
+}
+
 /// Whether a class of FerroUI may do something with a change of `property` on an object: with one the binding registered
 /// ([`FerroProperty::mark_foreign`]) only the transitions do. A binding that hears the changes of a class itself asks this before it has
 /// the class hear them.
@@ -199,6 +205,33 @@ pub(crate) fn find_effects(class: &'static TypeInfo, plain: &'static FerroProper
         layer = current.base_type();
     }
     Some(effects)
+}
+
+/// A value of the type of a property as an untyped one; `None`: it is not of that type.
+pub fn boxed_value(property: &'static FerroProperty, value: &dyn std::any::Any) -> Option<crate::BoxedValue> {
+    property.routes().route_box_value(value)
+}
+
+/// Gives an object a local value of a property over the one a style gives, or over the default: the value before, and whether the new one is
+/// another. It is for a property [`effects_on`] has an answer for, on an object that does not hear it ([`watched_by`]): nobody is told, and the
+/// binding gives the effects. `None`, with nothing done, where the object has another value, inherits one, or has one above the local ones: then
+/// [`FerroObject::set_value`] does it.
+pub fn put_over<T: StyledValue>(object: &FerroObject, property: &'static StyledProperty<T>, value: T) -> Option<(T, bool)> {
+    if property.has_any_coercion() {
+        return None;
+    }
+    let value = value.into_storage();
+    let before = object.values().put_local_over(property.as_property(), value.clone(), || Some(property.get_default_value_for(object).into_storage()))?;
+    let is_other = !crate::ferro_property::value_equals(&before, &value);
+    // SAFETY: the store has values of the property in its storage type.
+    Some((unsafe { T::from_storage_trusted(before) }, is_other))
+}
+
+/// [`put_over`] for a property [`member_slot`] has an answer for, with the numbers of its members.
+pub fn put_member_over(object: &FerroObject, property: &'static FerroProperty, number: i64) -> Option<(i64, bool)> {
+    let default = || property.styled_codec().enum_storage((*default_value(property, object.get_type())).as_any());
+    let before = object.values().put_local_over(property, crate::EnumValue::new(number), default)?.value();
+    Some((before, before != number))
 }
 
 /// The member of the enumeration of a property with a number, as an untyped value.

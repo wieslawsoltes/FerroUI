@@ -20,6 +20,36 @@ namespace Avalonia
     public partial class AvaloniaObject : IAvaloniaObjectDebug, INotifyPropertyChanged
     {
         private EventHandler<AvaloniaPropertyChangedEventArgs>? _propertyChanged;
+        public event EventHandler<AvaloniaPropertyChangedEventArgs>? PropertyChanged
+        {
+            add
+            {
+                HearAll();
+                _propertyChanged += value;
+            }
+
+            remove
+            {
+                _propertyChanged -= value;
+                LetGo(value);
+            }
+        }
+
+        event PropertyChangedEventHandler? INotifyPropertyChanged.PropertyChanged
+        {
+            add
+            {
+                HearAll();
+                (_rare ??= new()).Listeners += value;
+            }
+
+            remove
+            {
+                if (_rare is { } rare)
+                    rare.Listeners -= value;
+            }
+        }
+
         public object? this[AvaloniaProperty property]
         {
             get
@@ -285,6 +315,13 @@ namespace Avalonia
         {
         }
 
+        protected void RaisePropertyChanged<T>(DirectPropertyBase<T> property, T oldValue, T newValue)
+        {
+            property.TellSelectors(_address);
+            if (IsHeard(property))
+                RaisePropertyChanged(property, oldValue, newValue, BindingPriority.LocalValue, true);
+        }
+
         internal void RaisePropertyChanged<T>(AvaloniaProperty<T> property, Optional<T> oldValue, BindingValue<T> newValue, BindingPriority priority, bool isEffectiveValue)
         {
             var e = new AvaloniaPropertyChangedEventArgs<T>(this, property, oldValue, newValue, priority, isEffectiveValue);
@@ -292,10 +329,25 @@ namespace Avalonia
             if (isEffectiveValue)
             {
                 property.NotifyChanged(e);
-                _rare?.Hearers.Of(property)?.Invoke(this, e);
+                _rare?.Hearers.Of(property.Id)?.Invoke(this, e);
                 _propertyChanged?.Invoke(this, e);
                 _rare?.Listeners?.Invoke(this, new PropertyChangedEventArgs(property.Name));
             }
+        }
+
+        protected bool SetAndRaise<T>(DirectPropertyBase<T> property, ref T field, T value)
+        {
+            VerifyAccess();
+            if (EqualityComparer<T>.Default.Equals(field, value))
+            {
+                return false;
+            }
+
+            var old = field;
+            field = value;
+            SyncPropertyToFerro(property, old, value);
+            RaisePropertyChanged(property, old, value);
+            return true;
         }
 
         internal void SetDirectValueUnchecked<T>(DirectPropertyBase<T> property, T value)

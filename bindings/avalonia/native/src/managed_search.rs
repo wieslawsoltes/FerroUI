@@ -31,11 +31,9 @@ const CANCEL: i32 = 5;
 /// The events `Populating` (whether it is cancelled) and `Populated`.
 const POPULATING: i32 = 6;
 const POPULATED: i32 = 7;
-/// The events of the list, in the order of `popup_event`.
+/// The list opens, or closes: whether it is cancelled.
 const OPENING: i32 = 8;
-const OPENED: i32 = 9;
 const CLOSING: i32 = 10;
-const CLOSED: i32 = 11;
 /// The items that match, by their indexes.
 const VIEW: i32 = 12;
 /// The place of the selected item of the list in the items that match.
@@ -86,19 +84,13 @@ pub extern "C" fn ferro_avalonia_search_connect(control: FerroHandle) -> FerroSt
     let object: Ref<FerroObject> = control.clone().upcast();
     let weak = object.downgrade();
     let tell = move |what: i32, text: Option<&str>| weak.upgrade().is_some_and(|control| ask(&control, what, text, &[], &mut []) != 0);
-    let (cancelling, plain) = (tell.clone(), tell.clone());
+    let cancelling = tell.clone();
     let cancelling = move |what: i32| {
         let tell = cancelling.clone();
         move |args: &CancelEventArgs| {
             if tell(what, None) {
                 args.set_cancel(true);
             }
-        }
-    };
-    let plain = move |what: i32| {
-        let tell = plain.clone();
-        move || {
-            tell(what, None);
         }
     };
     let weak = object.downgrade();
@@ -132,9 +124,7 @@ pub extern "C" fn ferro_avalonia_search_connect(control: FerroHandle) -> FerroSt
             })
             .detach();
         control.drop_down_opening(cancelling(OPENING)).detach();
-        control.drop_down_opened(plain(OPENED)).detach();
         control.drop_down_closing(cancelling(CLOSING)).detach();
-        control.drop_down_closed(plain(CLOSED)).detach();
     })
 }
 

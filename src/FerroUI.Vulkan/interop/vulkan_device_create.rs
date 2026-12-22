@@ -71,16 +71,14 @@ impl VulkanDevice {
 
         // The import of DMA-BUF frames is optional and off by default (#575): each extension is
         // enabled only where the device has it, as the extensions of the options are.
+        // Request VK_KHR_driver_properties whenever advertised so Skia Graphite can apply
+        // GPU-specific driver workarounds cleanly (#2403).
+        let mut asked_extensions: Vec<String> = options.device_extensions.clone();
+        asked_extensions.push("VK_KHR_driver_properties".to_owned());
         #[cfg(target_os = "linux")]
-        let asked_extensions: Vec<String> = {
-            let mut asked = options.device_extensions.clone();
-            if crate::dma_buf::dma_buf_switched_on() {
-                asked.extend(crate::dma_buf::DMA_BUF_DEVICE_EXTENSIONS.iter().map(|name| (*name).to_owned()));
-            }
-            asked
-        };
-        #[cfg(not(target_os = "linux"))]
-        let asked_extensions = options.device_extensions.clone();
+        if crate::dma_buf::dma_buf_switched_on() {
+            asked_extensions.extend(crate::dma_buf::DMA_BUF_DEVICE_EXTENSIONS.iter().map(|name| (*name).to_owned()));
+        }
         let enabled_extensions = device_extensions(
             &asked_extensions,
             VulkanExternalObjectsFeature::required_device_extensions(),

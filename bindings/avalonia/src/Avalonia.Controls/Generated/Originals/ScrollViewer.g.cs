@@ -12,10 +12,15 @@ using Avalonia.Interactivity;
 
 namespace Avalonia.Controls
 {
-    public partial class ScrollViewer
+    public partial class ScrollViewer : IScrollable
     {
         bool IScrollable.CanHorizontallyScroll => CanHorizontallyScroll;
 
         bool IScrollable.CanVerticallyScroll => CanVerticallyScroll;
+
+        protected virtual void OnScrollChanged(ScrollChangedEventArgs e)
+        {
+            RaiseEvent(e);
+        }
     }
 }

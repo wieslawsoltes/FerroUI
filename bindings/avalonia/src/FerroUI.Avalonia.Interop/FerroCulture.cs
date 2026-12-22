@@ -4,55 +4,38 @@ namespace FerroUI.Avalonia.Interop;
 
 /// <summary>FerroUI writes and reads numbers and dates as .NET does. It gets the conventions themselves: those of a region may have
 /// another language, and a user changes them.</summary>
-public static class FerroCulture
+public static partial class FerroCulture
 {
-    private const char Values = '\u001f', Parts = '\u001e';
-    private static CultureInfo? s_formatting, s_language;
+    [ThreadStatic] private static CultureInfo? t_formatting, t_language;
 
     /// <summary>Sends the culture of this thread if it is another one than before. Controls take it when they are first used, so it
     /// goes before all else; and after each job, which may have changed it.</summary>
     public static void Send()
     {
         var (formatting, language) = (CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture);
-        if (ReferenceEquals(formatting, s_formatting) && ReferenceEquals(language, s_language)) return;
-        (s_formatting, s_language) = (formatting, language);
-        FerroImports.SetCulture(Encoding.UTF8.GetBytes(Describe(formatting, language)));
+        if (ReferenceEquals(formatting, t_formatting) && ReferenceEquals(language, t_language)) return;
+        (t_formatting, t_language) = (formatting, language);
+        object[] dates = formatting.DateTimeFormat is { Calendar: GregorianCalendar } known ? [1, .. ValuesOf(known)] : [0];
+        FerroImports.SetCulture(Text([formatting.Name, language.Name, .. ValuesOf(formatting.NumberFormat), .. dates]));
     }
 
     /// <summary>Gives a property of an object the conventions for numbers.</summary>
-    public static void Give(ulong target, long property, NumberFormatInfo numbers)
-        => FerroNative.Check(FerroImports.SetNumberFormat(target, property, Encoding.UTF8.GetBytes(string.Join(Values, Numbers(numbers)))));
+    public static void Give(ulong target, long property, NumberFormatInfo numbers) => FerroNative.Check(FerroImports.SetNumberFormat(target, property, Text(ValuesOf(numbers))));
 
-    private static string Text(int value) => value.ToString(CultureInfo.InvariantCulture);
-
-    private static string[] Numbers(NumberFormatInfo n)
+    /// <summary>The culture a text is written or read in, for one call; 0 for the one of FerroUI.</summary>
+    internal static ulong Of(IFormatProvider? provider)
     {
-        static string Several(params int[] values) => string.Join(Parts, values.Select(Text));
-        return
-        [
-            n.CurrencyDecimalSeparator, n.CurrencyGroupSeparator, n.CurrencySymbol, n.NaNSymbol, n.NegativeInfinitySymbol, n.NegativeSign,
-            n.NumberDecimalSeparator, n.NumberGroupSeparator, n.PercentDecimalSeparator, n.PercentGroupSeparator, n.PercentSymbol,
-            n.PerMilleSymbol, n.PositiveInfinitySymbol, n.PositiveSign,
-            Text(n.CurrencyDecimalDigits), Text(n.CurrencyNegativePattern), Text(n.CurrencyPositivePattern), Text(n.NumberDecimalDigits),
-            Text(n.NumberNegativePattern), Text(n.PercentDecimalDigits), Text(n.PercentNegativePattern), Text(n.PercentPositivePattern),
-            Several(n.CurrencyGroupSizes), Several(n.NumberGroupSizes), Several(n.PercentGroupSizes),
-        ];
+        if (provider is null) return 0;
+        if (provider is CultureInfo culture && !ReferenceEquals(culture, CultureInfo.CurrentCulture)) return FerroImports.Culture(culture.Name);
+        Send();
+        return FerroImports.Culture(null);
     }
 
-    /// <summary>The values in the order <c>managed_culture.rs</c> reads them.</summary>
-    private static string Describe(CultureInfo formatting, CultureInfo language)
+    private static string Text(object[] values) => string.Join('\u001f', values.Select(static value => value switch
     {
-        var d = formatting.DateTimeFormat;
-        string[] dates = d.Calendar is not GregorianCalendar ? ["0"] :
-        [
-            "1", d.ShortDatePattern, d.LongDatePattern, d.ShortTimePattern, d.LongTimePattern, d.MonthDayPattern, d.YearMonthPattern,
-            d.AMDesignator, d.PMDesignator, d.DateSeparator, d.TimeSeparator, Text((int)d.FirstDayOfWeek), Text((int)d.CalendarWeekRule),
-            .. new[]
-            {
-                d.DayNames, d.AbbreviatedDayNames, d.ShortestDayNames, d.MonthNames, d.AbbreviatedMonthNames, d.MonthGenitiveNames,
-                d.AbbreviatedMonthGenitiveNames,
-            }.Select(static names => string.Join(Parts, names)),
-        ];
-        return string.Join(Values, [formatting.Name, language.Name, .. Numbers(formatting.NumberFormat), .. dates]);
-    }
+        string text => text,
+        string[] names => string.Join('\u001e', names),
+        int[] numbers => string.Join('\u001e', numbers),
+        _ => Convert.ToInt32(value, CultureInfo.InvariantCulture).ToString(CultureInfo.InvariantCulture),
+    }));
 }

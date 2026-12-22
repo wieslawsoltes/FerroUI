@@ -11,7 +11,7 @@ using Avalonia.PropertyStore;
 
 namespace Avalonia.Styling
 {
-    public partial class Styles
+    public partial class Styles : IStyle, IAvaloniaListItemValidator<IStyle>
     {
         private readonly AvaloniaList<IStyle> _styles = new();
         private IResourceDictionary? _resources;

@@ -39,8 +39,7 @@ public sealed partial class OnPlatformExtension<TReturn>
     }
 }
 
-public abstract partial class OnPlatformExtensionBase<TReturn, TOn>
-    where TOn : On<TReturn>
+public abstract partial class OnPlatformExtensionBase<TReturn, TOn> : IAddChild<TOn> where TOn : On<TReturn>
 {
     public object ProvideValue()
     {

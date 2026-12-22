@@ -40,6 +40,10 @@ typedef struct FerroVulkanVulkanImageInfo {
 extern "C" {
 #endif
 
+// Calls `ferroui_vulkan::create_khr_render_target`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_vulkan_create_khr_render_target(FerroHandle surface, FerroHandle context, FerroHandle* out);
+
 // Calls `ferroui_vulkan::IVulkanContextExternalObjectsFeature::get_synchronization_capabilities`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_vulkan_context_external_objects_feature_get_synchronization_capabilities(FerroHandle this, const char* image_handle_type, int64_t image_handle_type_length, int32_t* out);
@@ -147,6 +151,18 @@ FerroStatus ferro_i_vulkan_khr_surface_platform_surface_create_surface(FerroHand
 // Calls `ferroui_vulkan::IVulkanKhrSurfacePlatformSurface::dispose`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_vulkan_khr_surface_platform_surface_dispose(FerroHandle this);
+
+// Calls `ferroui_vulkan::IVulkanKhrSurfacePlatformSurface::on_before_present`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_vulkan_khr_surface_platform_surface_on_before_present(FerroHandle this);
+
+// Calls `ferroui_vulkan::IVulkanKhrSurfacePlatformSurface::on_after_present`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_vulkan_khr_surface_platform_surface_on_after_present(FerroHandle this);
+
+// Calls `ferroui_vulkan::IVulkanKhrSurfacePlatformSurface::on_present_aborted`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_vulkan_khr_surface_platform_surface_on_present_aborted(FerroHandle this);
 
 // Calls `ferroui_vulkan::try_get_vulkan_khr_surface`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.

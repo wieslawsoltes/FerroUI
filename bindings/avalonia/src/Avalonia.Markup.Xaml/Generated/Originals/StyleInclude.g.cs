@@ -9,7 +9,7 @@ using System.Diagnostics.CodeAnalysis;
 
 namespace Avalonia.Markup.Xaml.Styling
 {
-    public partial class StyleInclude
+    public partial class StyleInclude : IStyle, IResourceProvider
     {
         private readonly IServiceProvider? _serviceProvider;
         private readonly Uri? _baseUri;

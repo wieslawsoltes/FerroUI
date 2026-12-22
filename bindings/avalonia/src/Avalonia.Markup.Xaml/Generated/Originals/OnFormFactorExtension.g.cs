@@ -40,8 +40,7 @@ public sealed partial class OnFormFactorExtension<TReturn>
     }
 }
 
-public abstract partial class OnFormFactorExtensionBase<TReturn, TOn>
-    where TOn : On<TReturn>
+public abstract partial class OnFormFactorExtensionBase<TReturn, TOn> : IAddChild<TOn> where TOn : On<TReturn>
 {
     public object ProvideValue()
     {

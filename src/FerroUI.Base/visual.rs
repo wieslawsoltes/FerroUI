@@ -1332,35 +1332,32 @@ impl Visual {
         }).detach();
     }
 
-    /// Creates the class data; see [`crate::FerroObject::construct`].
-    pub fn construct() -> Self {
-        Self {
-            base: StyledElement::construct(),
-            bounds: Cell::new(Rect::default()),
-            presentation_source: OptionCell::new(),
-            visual_parent: OptionCell::new(),
-            has_mirror_transform: Cell::new(false),
-            has_render_transform: Cell::new(false),
-            hot_is_visible: Default::default(),
-            hot_composition_inputs: Default::default(),
-            has_manipulation_transform: Cell::new(false),
-            is_effectively_visible: Cell::new(true),
-            has_non_uniform_z_index_children: Cell::new(false),
-            visual_children: OnceCell::new(),
-            rare_events: OnceCell::new(),
-            render_options: Cell::new(RenderOptions::default()),
-            text_options: Cell::new(TextOptions::default()),
-            composition_visual: OptionCell::new(),
-            composition_item: OptionCell::new(),
-            composition_visual_departed: Cell::new(false),
-            composition_visual_handed_out: Cell::new(false),
-            elided_state: Cell::new(0),
-            child_composition_visual: OptionCell::new(),
-            composition_extras: OnceCell::new(),
-            subscriptions: OptionCell::new(),
-            renderer_sets: Cell::new(0),
-        }
-    }
+    crate::ferro_construct!(Visual {
+        base: StyledElement::construct(),
+        bounds: Cell::new(Rect::default()),
+        presentation_source: OptionCell::new(),
+        visual_parent: OptionCell::new(),
+        has_mirror_transform: Cell::new(false),
+        has_render_transform: Cell::new(false),
+        hot_is_visible: Default::default(),
+        hot_composition_inputs: Default::default(),
+        has_manipulation_transform: Cell::new(false),
+        is_effectively_visible: Cell::new(true),
+        has_non_uniform_z_index_children: Cell::new(false),
+        visual_children: OnceCell::new(),
+        rare_events: OnceCell::new(),
+        render_options: Cell::new(RenderOptions::default()),
+        text_options: Cell::new(TextOptions::default()),
+        composition_visual: OptionCell::new(),
+        composition_item: OptionCell::new(),
+        composition_visual_departed: Cell::new(false),
+        composition_visual_handed_out: Cell::new(false),
+        elided_state: Cell::new(0),
+        child_composition_visual: OptionCell::new(),
+        composition_extras: OnceCell::new(),
+        subscriptions: OptionCell::new(),
+        renderer_sets: Cell::new(0),
+    });
 
     pub fn new() -> Ref<Self> {
         instantiate(Self::construct())

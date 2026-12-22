@@ -1,6 +1,9 @@
 #nullable enable
 using Avalonia.Logging;
 using Avalonia.Markup.Xaml.Converters;
+using Avalonia.Media;
+using Avalonia.Reactive;
+using FerroUI.Avalonia.Interop;
 
 namespace Avalonia.Markup.Xaml.MarkupExtensions
 {
@@ -11,7 +14,7 @@ namespace Avalonia.Markup.Xaml.MarkupExtensions
         bool IFollowedBinding.IsFollowed(AvaloniaProperty property) => ResourceKey is not null;
         long IFollowedBinding.Follow(AvaloniaObject target, AvaloniaProperty property, FerroObjectForm* expression)
             => NativeResources.Follow(target, property, (ResourceKey!, _anchor, _themeVariant), _priority, expression);
-        ulong IFollowedBinding.ReferenceFor(AvaloniaProperty property) => ResourceKey is { } key ? NativeResources.ReferenceTo(property, (key, _anchor, _themeVariant)) : 0;
+        ulong IFollowedBinding.ReferenceFor(AvaloniaProperty property) => ResourceKey is { } key ? (ulong)NativeResources.Follow(null, property, (key, _anchor, _themeVariant)) : 0;
 
         /// <summary>The values of the resource for what is no property of the store.</summary>
         private IObservable<object?> ValuesFor(AvaloniaObject target, AvaloniaProperty? property)

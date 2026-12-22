@@ -1,6 +1,6 @@
 {
-  "lines": 108924,
-  "unexplained": 108924,
+  "lines": 109854,
+  "unexplained": 109854,
   "kept": {
     "Avalonia.Base/taken/BindingExpression": "Walks the objects of the application from node to node and gives the value to the property of .NET; measured in place at 129 ns for a text and 45 ns for a number, a call of FerroUI for each node would be added to that.",
     "Avalonia.Base/taken/UntypedBindingExpressionBase": "The state of an expression whose values are boxed objects of the application: conversion, validation and the write back to the source.",
@@ -9,6 +9,7 @@
     "Avalonia.Base/taken/ExpressionNode": "The base of the nodes that walk objects of the application: it holds the source weakly and hands its value on without a call.",
     "Avalonia.Base/Data/Core/ExpressionNodes/*": "Nodes that read objects of the application: names of a scope of .NET, arrays, streams, methods and functions, and boxed values.",
     "Avalonia.Base/Data/Core/Plugins/*": "Accessors and validators that read objects of the application by reflection, through its interfaces (`INotifyPropertyChanged`, `INotifyDataErrorInfo`), attributes, tasks and observables.",
+    "Avalonia.Base/taken/ReflectionMethodAccessorPlugin": "Finds a method of an object of the application by its name with reflection, and has a delegate made of it.",
     "Avalonia.Base/taken/AvaloniaPropertyAccessorPlugin": "Finds a property of .NET by its name on an object of the application and follows it.",
     "Avalonia.Base/taken/PropertyInfoAccessorFactory": "The accessors of compiled bindings: they call the getters and setters the compiled code of applications has, and listen to its objects.",
     "Avalonia.Markup.Xaml/taken/PropertyInfoAccessorFactory": "Public functions the compiled code of applications names.",
@@ -60,5 +61,10 @@
     "Avalonia.Markup.Xaml/taken/*Template": "Builds a template with the function the compiled code of applications has for it.",
     "Avalonia.Base/taken/KeyBinding": "Answers a key: it asks and runs a command of the application."
   },
-  "more": []
+  "more": [
+    {
+      "lines": 930,
+      "because": "Members of handwritten files that are the original's own, taken from it instead (part of the work that began before the limit)."
+    }
+  ]
 }

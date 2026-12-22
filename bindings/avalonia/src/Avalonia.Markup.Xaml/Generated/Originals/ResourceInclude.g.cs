@@ -8,7 +8,7 @@ using Avalonia.Styling;
 
 namespace Avalonia.Markup.Xaml.Styling
 {
-    public partial class ResourceInclude
+    public partial class ResourceInclude : IResourceProvider, IThemeVariantProvider
     {
         private readonly IServiceProvider? _serviceProvider;
         private readonly Uri? _baseUri;

@@ -17,6 +17,7 @@ fn zeroed<T: Copy>() -> T {
 
 #[test]
 fn generated_functions_0() {
+    assert!(unsafe { ferro_vulkan_create_khr_render_target(0, 0, std::ptr::null_mut()) } < 0, "ferro_vulkan_create_khr_render_target");
     assert!(unsafe { ferro_i_vulkan_context_external_objects_feature_get_synchronization_capabilities(0, std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_i_vulkan_context_external_objects_feature_get_synchronization_capabilities");
     assert!(unsafe { ferro_i_vulkan_context_external_objects_feature_import_image(0, 0, 0, std::ptr::null_mut()) } < 0, "ferro_i_vulkan_context_external_objects_feature_import_image");
     assert!(unsafe { ferro_i_vulkan_context_external_objects_feature_import_semaphore(0, 0, std::ptr::null_mut()) } < 0, "ferro_i_vulkan_context_external_objects_feature_import_semaphore");
@@ -44,6 +45,9 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_i_vulkan_khr_surface_platform_surface_size(0, std::ptr::null_mut()) } < 0, "ferro_i_vulkan_khr_surface_platform_surface_size");
     assert!(unsafe { ferro_i_vulkan_khr_surface_platform_surface_create_surface(0, 0, std::ptr::null_mut()) } < 0, "ferro_i_vulkan_khr_surface_platform_surface_create_surface");
     assert!(ferro_i_vulkan_khr_surface_platform_surface_dispose(0) < 0, "ferro_i_vulkan_khr_surface_platform_surface_dispose");
+    assert!(ferro_i_vulkan_khr_surface_platform_surface_on_before_present(0) < 0, "ferro_i_vulkan_khr_surface_platform_surface_on_before_present");
+    assert!(ferro_i_vulkan_khr_surface_platform_surface_on_after_present(0) < 0, "ferro_i_vulkan_khr_surface_platform_surface_on_after_present");
+    assert!(ferro_i_vulkan_khr_surface_platform_surface_on_present_aborted(0) < 0, "ferro_i_vulkan_khr_surface_platform_surface_on_present_aborted");
     assert!(unsafe { ferro_vulkan_try_get_vulkan_khr_surface(0, std::ptr::null_mut()) } < 0, "ferro_vulkan_try_get_vulkan_khr_surface");
     assert!(unsafe { ferro_i_vulkan_render_target_platform_surface_create_render_target(0, 0, std::ptr::null_mut()) } < 0, "ferro_i_vulkan_render_target_platform_surface_create_render_target");
     assert!(unsafe { ferro_vulkan_try_get_vulkan_render_target_surface(0, std::ptr::null_mut()) } < 0, "ferro_vulkan_try_get_vulkan_render_target_surface");
@@ -77,14 +81,14 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_vulkan_offscreen_image_default_usage(std::ptr::null_mut()) } < 0, "ferro_vulkan_offscreen_image_default_usage");
     assert!(unsafe { ferro_vulkan_offscreen_image_new(0, zeroed(), 0, 0, std::ptr::null_mut()) } < 0, "ferro_vulkan_offscreen_image_new");
     assert!(unsafe { ferro_vulkan_offscreen_image_image_info(0, std::ptr::null_mut()) } < 0, "ferro_vulkan_offscreen_image_image_info");
-    assert!(unsafe { ferro_vulkan_offscreen_image_device(0, std::ptr::null_mut()) } < 0, "ferro_vulkan_offscreen_image_device");
-    assert!(unsafe { ferro_version_new(0, 0, 0, std::ptr::null_mut()) } < 0, "ferro_version_new");
-    assert!(unsafe { ferro_version_to_string(std::ptr::null(), std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_version_to_string");
-    assert!(ferro_vulkan_platform_specific_options_set_khr_surface_factory(0, 0) < 0, "ferro_vulkan_platform_specific_options_set_khr_surface_factory");
 }
 
 #[test]
 fn generated_functions_1() {
+    assert!(unsafe { ferro_vulkan_offscreen_image_device(0, std::ptr::null_mut()) } < 0, "ferro_vulkan_offscreen_image_device");
+    assert!(unsafe { ferro_version_new(0, 0, 0, std::ptr::null_mut()) } < 0, "ferro_version_new");
+    assert!(unsafe { ferro_version_to_string(std::ptr::null(), std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_version_to_string");
+    assert!(ferro_vulkan_platform_specific_options_set_khr_surface_factory(0, 0) < 0, "ferro_vulkan_platform_specific_options_set_khr_surface_factory");
     assert!(unsafe { ferro_vulkan_platform_specific_options_khr_surface_factory(0, std::ptr::null_mut()) } < 0, "ferro_vulkan_platform_specific_options_khr_surface_factory");
     assert!(unsafe { ferro_vulkan_platform_graphics_new(0, 0, std::ptr::null_mut()) } < 0, "ferro_vulkan_platform_graphics_new");
     assert!(unsafe { ferro_vulkan_platform_graphics_try_create(0, 0, std::ptr::null_mut()) } < 0, "ferro_vulkan_platform_graphics_try_create");

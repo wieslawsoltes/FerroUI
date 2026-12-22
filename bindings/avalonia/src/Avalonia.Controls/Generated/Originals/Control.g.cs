@@ -19,7 +19,7 @@ using Avalonia.VisualTree;
 
 namespace Avalonia.Controls
 {
-    public partial class Control
+    public partial class Control : IDataTemplateHost, ISetterValue
     {
         public DataTemplates DataTemplates => _dataTemplates ??= new DataTemplates();
 

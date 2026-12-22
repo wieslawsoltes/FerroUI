@@ -389,3 +389,139 @@ fn graphite_vulkan_virtualized_scroll_clip_culling_and_writeable_bitmap_mutation
     gpu.dispose();
     context.dispose();
 }
+
+#[test]
+fn graphite_vulkan_exposes_vulkan_context_and_external_objects_features() {
+    use ferroui_base::platform::IExternalObjectsRenderInterfaceContextFeature;
+    use ferroui_vulkan::IVulkanContextExternalObjectsFeature;
+
+    let Some(context) = headless_context(PixelSize::new(64, 64)) else { return };
+    let features: &dyn IOptionalFeatureProvider = &*context;
+    let vulkan = features.try_get::<dyn IVulkanPlatformGraphicsContext>().expect("the context is a Vulkan context");
+    let has_vk_external = features.try_get::<dyn IVulkanContextExternalObjectsFeature>().is_some();
+    let Some(gpu) = GraphiteVulkanSkiaGpu::try_new(vulkan.clone(), None) else {
+        return skip("Skia makes no Graphite context for the device");
+    };
+    let gpu_features: &dyn IOptionalFeatureProvider = &*gpu;
+    assert!(
+        gpu_features.try_get::<dyn IVulkanPlatformGraphicsContext>().is_some(),
+        "GraphiteVulkanSkiaGpu must expose IVulkanPlatformGraphicsContext for Vulkan interop and Scene3D"
+    );
+    assert_eq!(
+        gpu_features.try_get::<dyn IExternalObjectsRenderInterfaceContextFeature>().is_some(),
+        has_vk_external,
+        "GraphiteVulkanSkiaGpu must mirror the Vulkan context external-objects feature"
+    );
+    gpu.dispose();
+    context.dispose();
+}
+
+#[cfg(feature = "media3d")]
+#[test]
+fn graphite_vulkan_draws_scene3d_on_gpu() {
+    use ferroui_base::media::immutable::ImmutableSolidColorBrush;
+    use ferroui_base::media::{Color as UiColor, SharedBrush};
+    use ferroui_base::numerics::{Matrix4x4, Vector2, Vector3};
+    use ferroui_base::platform::IDrawingContextImpl;
+    use ferroui_base::rendering::scene3d::{
+        MeshData, Scene3DBounds, Scene3DCamera, Scene3DCameraKind, Scene3DFrame, Scene3DLight,
+        Scene3DMaterialKind, Scene3DMaterialLayer, Scene3DModel, Scene3DSnapshot,
+    };
+    use ferroui_base::{Rect, Vector};
+    use ferroui_skia::{CreateInfo, DrawingContextImpl};
+
+    let Some(context) = headless_context(PixelSize::new(64, 64)) else { return };
+    let features: &dyn IOptionalFeatureProvider = &*context;
+    let vulkan = features.try_get::<dyn IVulkanPlatformGraphicsContext>().expect("the context is a Vulkan context");
+    let Some(gpu) = GraphiteVulkanSkiaGpu::try_new(vulkan.clone(), None) else {
+        return skip("Skia makes no Graphite context for the device");
+    };
+    let skia_gpu: Rc<dyn ISkiaGpu> = gpu.clone();
+    let scoped = gpu.try_get_gr_context().expect("the Graphite context");
+    let gr = scoped.value();
+    let info = skia_safe::ImageInfo::new_n32_premul((64, 64), None);
+    let props = skia_safe::SurfaceProps::default();
+    let mut surface = gr.create_surface(&info, &props).expect("offscreen Graphite surface");
+    surface.canvas().clear(Color::BLACK);
+
+    let positions = vec![
+        Vector3::new(-0.5, -0.5, 0.0),
+        Vector3::new(0.5, -0.5, 0.0),
+        Vector3::new(0.5, 0.5, 0.0),
+        Vector3::new(-0.5, 0.5, 0.0),
+    ];
+    let bounds = Scene3DBounds::of_points(positions.iter().copied());
+    let mesh = Arc::new(MeshData {
+        id: 2403_001,
+        version: 1,
+        positions,
+        normals: vec![Vector3::new(0.0, 0.0, 1.0); 4],
+        normals_generated: false,
+        texture_coordinates: vec![Vector2::new(0.0, 1.0); 4],
+        indices: vec![0, 1, 2, 0, 2, 3],
+        bounds,
+    });
+    let (near, far) = (1.0f32, 10.0f32);
+    let pos = Vector3::new(0.0, 0.0, 5.0);
+    let view = Matrix4x4::create_look_at(pos, Vector3::new(0.0, 0.0, 0.0), Vector3::new(0.0, 1.0, 0.0));
+    let m33 = 1.0 / (near - far);
+    let projection =
+        Matrix4x4::new(1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, m33, 0.0, 0.0, 0.0, near * m33, 1.0);
+    let scene = Arc::new(Scene3DSnapshot {
+        structure_generation: 1,
+        record_generation: 1,
+        camera_generation: 1,
+        viewport: Rect::new(0.0, 0.0, 64.0, 64.0),
+        camera: Some(Scene3DCamera {
+            kind: Scene3DCameraKind::Orthographic,
+            view,
+            projection,
+            position: pos,
+            near_plane_distance: near,
+            far_plane_distance: far,
+        }),
+        models: vec![Scene3DModel {
+            world: Matrix4x4::IDENTITY,
+            world_bounds: mesh.bounds,
+            mesh,
+            front: vec![Scene3DMaterialLayer {
+                kind: Scene3DMaterialKind::Diffuse,
+                color: UiColor::from_argb(255, 255, 255, 255),
+                ambient_color: UiColor::from_argb(255, 255, 255, 255),
+                specular_power: 0.0,
+                brush: SharedBrush::from_brush(&ImmutableSolidColorBrush::new(UiColor::from_argb(255, 220, 40, 20))),
+            }],
+            back: Vec::new(),
+        }],
+        lights: vec![Scene3DLight::Ambient { color: UiColor::from_argb(255, 255, 255, 255) }],
+        bounds: None,
+    });
+
+    let before = ferroui_skia::scene3d_counters();
+    {
+        let mut dc = DrawingContextImpl::new(
+            CreateInfo {
+                surface: Some(surface),
+                dpi: Vector::new(96.0, 96.0),
+                gr_context: Some(gr.clone()),
+                gpu: Some(skia_gpu),
+                ..Default::default()
+            },
+            Vec::new(),
+        );
+        let scenes = dc.as_drawing_context_impl_with_scene_3d().expect("Skia backend supports Scene3D");
+        let frame = Scene3DFrame { scene, bounds: Rect::new(0.0, 0.0, 64.0, 64.0) };
+        assert!(scenes.draw_scene_3d(&frame));
+        dc.dispose();
+    }
+    gr.flush();
+    let after = ferroui_skia::scene3d_counters();
+    assert_eq!(
+        1,
+        after.scenes_drawn_on_gpu - before.scenes_drawn_on_gpu,
+        "Scene3D must draw on the Graphite Vulkan GPU executor, never CPU fallback: {after:?}"
+    );
+    scoped.dispose();
+    gpu.dispose();
+    context.dispose();
+}

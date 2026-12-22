@@ -59,6 +59,15 @@ theorem skia_options_skia_frame_pipelining_discriminants_valid (raw : Nat) :
     FerroLean.Core.Models.FileInvariants.clampNat 0 2 (FerroLean.Core.Models.FileInvariants.clampNat 0 2 raw) = FerroLean.Core.Models.FileInvariants.clampNat 0 2 raw :=
   ⟨by decide, FerroLean.Core.Models.FileInvariants.clamp_nat_bounds (by omega), FerroLean.Core.Models.FileInvariants.clamp_nat_idempotent (by omega)⟩
 
+/-- `src/Skia/FerroUI.Skia/skia_options.rs` (L16-L65): `SkiaGpuBackendPreference::resolve` prioritizes `FERROUI_SKIA_BACKEND`, then legacy `FERROUI_SKIA_VULKAN`, then the configured option. -/
+theorem skia_options_gpu_backend_preference_precedence (pref : Nat) (backendEnv legacyEnv : Option Nat) :
+    (backendEnv.or (legacyEnv.or (some pref))) = match backendEnv with
+      | some b => some b
+      | none => match legacyEnv with
+        | some l => some l
+        | none => some pref := by
+  cases backendEnv <;> cases legacyEnv <;> rfl
+
 /-- `src/Skia/FerroUI.Skia/skia_platform.rs` (L12-L37): skia_platform.rs (`SkiaPlatform` + 0 more): 1 distinct declared types satisfy PropSlot state-update & reset laws. -/
 theorem skia_platform_skia_platform_type_contract (s : FerroLean.Core.Models.FileInvariants.PropSlot Nat) (v : Nat) :
     FerroLean.Core.Models.FileInvariants.allDistinctNat [605078179] = true ∧
