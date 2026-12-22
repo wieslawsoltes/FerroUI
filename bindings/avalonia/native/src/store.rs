@@ -364,6 +364,9 @@ ferroui_base::ferro_thread_local! {
 /// What a write returns when a handler of .NET threw: .NET has the exception, and throws it to who wrote the value.
 pub const FERRO_AVALONIA_THROWN: FerroStatus = -100;
 
+/// What the file system refuses, with its reason as the last error. For somebody who may not do it, it is `FERRO_ACCESS_DENIED`.
+pub const FERRO_AVALONIA_IO: FerroStatus = -101;
+
 /// A write of .NET, which returns [`FERRO_AVALONIA_THROWN`] when a handler below it throws.
 pub(crate) fn call(write: impl FnOnce()) -> FerroStatus {
     WRITES.with(|writes| {
