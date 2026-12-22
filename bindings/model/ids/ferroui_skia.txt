@@ -148,5 +148,10 @@
 147	constructor ferroui_skia::WriteableBitmapImpl::new
 148	trait_method ferroui_skia::gpu::ISkiaGpu::trim_memory
 149	trait_method ferroui_skia::gpu::ISkiaGrContext::trim_memory
-150	static_method ferroui_skia::SkiaPlatform::create_standalone
-151	method ferroui_skia::TextRenderingOverride::to_string
+150	trait_method ferroui_skia::gpu::ISkiaGpuRenderSession::partial_presentation
+151	trait_method ferroui_skia::gpu::ISkiaGpuRenderTarget::properties
+152	trait_method ferroui_skia::gpu::ISkiaGpuRenderTarget::supports_partial_presentation
+153	trait_method ferroui_skia::gpu::ISkiaGpuRenderTarget::required_rotation_for_orientation
+154	static_method ferroui_skia::SkiaPlatform::create_standalone
+155	method ferroui_skia::SkiaTypeface::platform_simulations
+156	method ferroui_skia::TextRenderingOverride::to_string

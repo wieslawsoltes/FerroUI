@@ -8,7 +8,7 @@
 
 namespace ferroviews;
 
-import ferroui::{backgroundSizingName, ferro_raise, flowDirectionName, fontStretchName, fontStyleName, horizontalAlignmentName, orientationName, refreshVisualizerOrientationName, textAlignmentName, textLayoutRoundingPlacementName, textLineBoundsName, textWrappingName, verticalAlignmentName, windowClosingBehaviorName, windowDecorationsName, windowStartupLocationName, windowStateName}
+import ferroui::{backdropEffectBoundsSourceName, backdropEffectCacheName, backgroundSizingName, ferro_raise, flowDirectionName, fontStretchName, fontStyleName, horizontalAlignmentName, orientationName, refreshVisualizerOrientationName, textAlignmentName, textLayoutRoundingPlacementName, textLineBoundsName, textWrappingName, verticalAlignmentName, windowClosingBehaviorName, windowDecorationsName, windowStartupLocationName, windowStateName}
 
 // ---- elements ------------------------------------------------------------------------------
 
@@ -135,8 +135,8 @@ fn horizontalAlignment(value) = AttrText { attrTextProperty: 378, attrTextValue:
 // ContentPresenter, DrawerPage, NumericUpDown, TabControl, TableViewColumn, TextBox).
 fn horizontalContentAlignment(value) = AttrText { attrTextProperty: 381, attrTextValue: horizontalAlignmentName(value: value) }
 // icon(value: string) -> Attr<M>: sets Icon (CommandBarButton, CommandBarToggleButton,
-// MenuItem, NativeMenuItem, NavigationViewItem, Page, SelectorBarItem, TabItem, TrayIcon,
-// Window).
+// MenuItem, NativeMenuItem, NavigationViewItem, Page, SelectorBarItem, TabItem, TabStripItem,
+// TrayIcon, Window).
 fn icon(value) = AttrText { attrTextProperty: 391, attrTextValue: value }
 // inlines(value: string) -> Attr<M>: sets Inlines (Span, TextBlock).
 fn inlines(value) = AttrText { attrTextProperty: 415, attrTextValue: value }
@@ -179,13 +179,15 @@ fn maxHeight(value) = AttrNumber { attrNumberProperty: 593, attrNumberValue: val
 fn maxLength(value) = AttrInteger { attrIntegerProperty: 595, attrIntegerValue: value }
 // maxLines(value: int) -> Attr<M>: sets MaxLines (ContentPresenter, RichTextBlock, TextBox).
 fn maxLines(value) = AttrInteger { attrIntegerProperty: 596, attrIntegerValue: value }
-// maxWidth(value: float) -> Attr<M>: sets MaxWidth (ColumnDefinition, Layoutable).
+// maxWidth(value: float) -> Attr<M>: sets MaxWidth (ColumnDefinition, Layoutable,
+// TableViewColumn).
 fn maxWidth(value) = AttrNumber { attrNumberProperty: 601, attrNumberValue: value }
 // minHeight(value: float) -> Attr<M>: sets MinHeight (Layoutable, RowDefinition).
 fn minHeight(value) = AttrNumber { attrNumberProperty: 613, attrNumberValue: value }
 // minLines(value: int) -> Attr<M>: sets MinLines (TextBox).
 fn minLines(value) = AttrInteger { attrIntegerProperty: 614, attrIntegerValue: value }
-// minWidth(value: float) -> Attr<M>: sets MinWidth (ColumnDefinition, Layoutable).
+// minWidth(value: float) -> Attr<M>: sets MinWidth (ColumnDefinition, Layoutable,
+// TableViewColumn).
 fn minWidth(value) = AttrNumber { attrNumberProperty: 615, attrNumberValue: value }
 // name(value: string) -> Attr<M>: sets Name (Application, StyledElement).
 fn name(value) = AttrText { attrTextProperty: 631, attrTextValue: value }
@@ -307,7 +309,7 @@ fn transparencyLevelHint(value) = AttrText { attrTextProperty: 1041, attrTextVal
 // undoLimit(value: int) -> Attr<M>: sets UndoLimit (RichEditBox, TextBox).
 fn undoLimit(value) = AttrInteger { attrIntegerProperty: 1088, attrIntegerValue: value }
 // useFloatingPlaceholder(value: bool) -> Attr<M>: sets UseFloatingPlaceholder
-// (CalendarDatePicker, TextBox).
+// (AutoCompleteBox, CalendarDatePicker, TextBox).
 fn useFloatingPlaceholder(value) = AttrBool { attrBoolProperty: 1092, attrBoolValue: value }
 // useLayoutRounding(value: bool) -> Attr<M>: sets UseLayoutRounding (Layoutable).
 fn useLayoutRounding(value) = AttrBool { attrBoolProperty: 1093, attrBoolValue: value }
@@ -341,6 +343,17 @@ fn isTextScaleFactorEnabled(value) = AttrBool { attrBoolProperty: 1162, attrBool
 // topLevelAutoInputPanePadding(value: bool) -> Attr<M>: sets TopLevel.AutoInputPanePadding
 // (TopLevel).
 fn topLevelAutoInputPanePadding(value) = AttrBool { attrBoolProperty: 1172, attrBoolValue: value }
+// backdropEffect(value: string) -> Attr<M>: sets BackdropEffect (Visual).
+fn backdropEffect(value) = AttrText { attrTextProperty: 1176, attrTextValue: value }
+// backdropEffectBoundsSource(value: BackdropEffectBoundsSource) -> Attr<M>: sets
+// BackdropEffectBoundsSource (Visual).
+fn backdropEffectBoundsSource(value) = AttrText { attrTextProperty: 1177, attrTextValue: backdropEffectBoundsSourceName(value: value) }
+// backdropEffectCache(value: BackdropEffectCache) -> Attr<M>: sets BackdropEffectCache
+// (Visual).
+fn backdropEffectCache(value) = AttrText { attrTextProperty: 1178, attrTextValue: backdropEffectCacheName(value: value) }
+// fontVariations(value: string) -> Attr<M>: sets FontVariations (RichTextBlock,
+// TemplatedControl, TextBlock).
+fn fontVariations(value) = AttrText { attrTextProperty: 1179, attrTextValue: value }
 
 // ---- attributes of events ------------------------------------------------------------------
 

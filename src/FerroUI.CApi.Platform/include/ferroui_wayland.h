@@ -179,11 +179,15 @@ FerroStatus ferro_iw_surface_event_sink_on_touch_cancel(FerroHandle this, int32_
 
 // Calls `ferroui_wayland::server::persistent::i_w_surface_event_sink::IWSurfaceEventSink::on_key_down`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
-FerroStatus ferro_iw_surface_event_sink_on_key_down(FerroHandle this, uint64_t timestamp, int32_t key, int32_t modifiers, int32_t physical_key, bool has_key_symbol, const char* key_symbol, int64_t key_symbol_length);
+FerroStatus ferro_iw_surface_event_sink_on_key_down(FerroHandle this, uint64_t timestamp, int32_t modifiers, FerroHandle key);
 
 // Calls `ferroui_wayland::server::persistent::i_w_surface_event_sink::IWSurfaceEventSink::on_key_up`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
-FerroStatus ferro_iw_surface_event_sink_on_key_up(FerroHandle this, uint64_t timestamp, int32_t key, int32_t modifiers, int32_t physical_key, bool has_key_symbol, const char* key_symbol, int64_t key_symbol_length);
+FerroStatus ferro_iw_surface_event_sink_on_key_up(FerroHandle this, uint64_t timestamp, int32_t modifiers, FerroHandle key);
+
+// Calls `ferroui_wayland::server::persistent::i_w_surface_event_sink::IWSurfaceEventSink::on_held_key_changed`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_iw_surface_event_sink_on_held_key_changed(FerroHandle this, int32_t modifiers, FerroHandle key);
 
 // Calls `ferroui_wayland::server::persistent::i_w_surface_event_sink::IWSurfaceEventSink::on_keyboard_leave`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -451,11 +455,15 @@ FerroStatus ferro_w_surface_event_sink_proxy_on_touch_cancel(FerroHandle this, i
 
 // Calls `ferroui_wayland::server::persistent::i_w_surface_event_sink::WSurfaceEventSinkProxy::on_key_down`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
-FerroStatus ferro_w_surface_event_sink_proxy_on_key_down(FerroHandle this, uint64_t timestamp, int32_t key, int32_t modifiers, int32_t physical_key, bool has_key_symbol, const char* key_symbol, int64_t key_symbol_length);
+FerroStatus ferro_w_surface_event_sink_proxy_on_key_down(FerroHandle this, uint64_t timestamp, int32_t modifiers, FerroHandle key);
 
 // Calls `ferroui_wayland::server::persistent::i_w_surface_event_sink::WSurfaceEventSinkProxy::on_key_up`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
-FerroStatus ferro_w_surface_event_sink_proxy_on_key_up(FerroHandle this, uint64_t timestamp, int32_t key, int32_t modifiers, int32_t physical_key, bool has_key_symbol, const char* key_symbol, int64_t key_symbol_length);
+FerroStatus ferro_w_surface_event_sink_proxy_on_key_up(FerroHandle this, uint64_t timestamp, int32_t modifiers, FerroHandle key);
+
+// Calls `ferroui_wayland::server::persistent::i_w_surface_event_sink::WSurfaceEventSinkProxy::on_held_key_changed`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_w_surface_event_sink_proxy_on_held_key_changed(FerroHandle this, int32_t modifiers, FerroHandle key);
 
 // Calls `ferroui_wayland::server::persistent::i_w_surface_event_sink::WSurfaceEventSinkProxy::on_keyboard_leave`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -504,6 +512,10 @@ FerroStatus ferro_w_xdg_popup_event_sink_proxy_on_popup_done(FerroHandle this);
 // Calls `ferroui_wayland::server::persistent::w_surface::WSurfaceId::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_w_surface_id_new(FerroHandle* out);
+
+// Calls `ferroui_wayland::server::persistent::wayland_key_info::WaylandKeyInfo::apply_to`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_wayland_key_info_apply_to(FerroHandle this, FerroHandle args);
 
 // Calls `ferroui_wayland::server::persistent::xdg_configure_batch::XdgConfigureBatch::parse_states`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -750,6 +762,10 @@ FerroStatus ferro_xkb_key_transform_key_from_keysym(uint32_t keysym, int32_t* ou
 // Calls `ferroui_wayland::xkb_key_transform::XkbKeyTransform::resolve_key_with_fallback`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_xkb_key_transform_resolve_key_with_fallback(FerroHandle keymap, uint32_t evdev_keycode, int32_t physical_key, int32_t* out, char* buffer, int64_t capacity, int64_t* length, bool* present);
+
+// Calls `ferroui_wayland::xkb_key_transform::XkbKeyTransform::resolve_key_with_text`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_xkb_key_transform_resolve_key_with_text(FerroHandle keymap, uint32_t evdev_keycode, int32_t physical_key, FerroHandle* out);
 
 // Calls `ferroui_wayland::xkb_key_transform::XkbKeyTransform::filter_key_symbol`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

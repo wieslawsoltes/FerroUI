@@ -10,7 +10,7 @@
 namespace ferroui;
 
 // apiFingerprint() -> int: the fingerprint of the API model (ferro_api_fingerprint), format 2.
-fn apiFingerprint() = -7582793884368408517
+fn apiFingerprint() = -2557767658648850763
 // selectionFingerprint() -> int: the fingerprint of the selection of these bindings, which a
 // library built for the same manifest returns (ferro_selection_fingerprint); 0 for every class.
 fn selectionFingerprint() = 0
@@ -566,6 +566,7 @@ fn xamlCompositionBrushBaseTypeId() = 541
 fn xamlLightTypeId() = 542
 fn xamlUiCommandTypeId() = 543
 fn bitmapImageTypeId() = 544
+fn tableViewRowAutomationPeerTypeId() = 545
 fn acceptsExpressionPropertyId() = 1
 fn acceptsReturnPropertyId() = 2
 fn acceptsTabPropertyId() = 3
@@ -1741,6 +1742,11 @@ fn topLevelAutoInputPanePaddingPropertyId() = 1172
 fn platformMenuUseSystemMenuPropertyId() = 1173
 fn autofillGroupPropertyId() = 1174
 fn autofillIsEnabledPropertyId() = 1175
+fn backdropEffectPropertyId() = 1176
+fn backdropEffectBoundsSourcePropertyId() = 1177
+fn backdropEffectCachePropertyId() = 1178
+fn fontVariationsPropertyId() = 1179
+fn textElementFontVariationsPropertyId() = 1180
 fn accessKeyEventId() = 1
 fn accessKeyPressedEventId() = 2
 fn backRequestedEventId() = 3
@@ -4367,6 +4373,27 @@ fn automationLiveSettingName(value) = match value {
     AutomationLiveSettingOff => "Off"
     AutomationLiveSettingPolite => "Polite"
     AutomationLiveSettingAssertive => "Assertive"
+}
+
+// Specifies which bounds of a visual its backdrop effect is limited to
+// (`Visual::backdrop_effect`).
+type BackdropEffectBoundsSource = BackdropEffectBoundsSourceLayout | BackdropEffectBoundsSourceSubtree
+// backdropEffectBoundsSourceName(value: BackdropEffectBoundsSource) -> string: the name of a member, which the ABI sets by name.
+fn backdropEffectBoundsSourceName(value) = match value {
+    BackdropEffectBoundsSourceLayout => "Layout"
+    BackdropEffectBoundsSourceSubtree => "Subtree"
+}
+
+// Selects whether a backdrop effect keeps a snapshot of what is behind the visual, or reads it
+// again on every draw. With `Default` the compositor chooses. FerroUI draws every backdrop
+// effect from the tree behind the visual, on the GPU of each backend, with no read-back of the
+// target: the mode is a hint that the compositor may follow (`docs/porting/DEVIATIONS.md`).
+type BackdropEffectCache = BackdropEffectCacheDefault | BackdropEffectCacheRetained | BackdropEffectCacheVolatile
+// backdropEffectCacheName(value: BackdropEffectCache) -> string: the name of a member, which the ABI sets by name.
+fn backdropEffectCacheName(value) = match value {
+    BackdropEffectCacheDefault => "Default"
+    BackdropEffectCacheRetained => "Retained"
+    BackdropEffectCacheVolatile => "Volatile"
 }
 
 // Defines how a background is drawn relative to its border.

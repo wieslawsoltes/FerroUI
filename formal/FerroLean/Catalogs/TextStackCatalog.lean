@@ -126,7 +126,7 @@ private def textChunk0 : List FerroTextUnit := [
   ⟨"src/FerroUI.Base/media/fonts", .coreFormatting, 83, "FerroLean.Src.FerroUIBase.MediaPart03.pick_nearest_optimal"⟩,
   ⟨"src/FerroUI.Base/media/text_formatting", .coreFormatting, 74, "FerroLean.Src.FerroUIBase.MediaPart02.with_bidi_level_preserves_order"⟩,
   ⟨"src/FerroUI.Base/media/text_formatting/unicode", .coreFormatting, 53, "FerroLean.Src.FerroUIBase.MediaPart03.bidi_x9_removes_boundary_neutral"⟩,
-  ⟨"src/FerroUI.Base/media/text_types", .coreFormatting, 68, "FerroLean.Src.FerroUIBase.MediaPart03.character_hit_boundary_equiv"⟩,
+  ⟨"src/FerroUI.Base/media/text_types", .coreFormatting, 69, "FerroLean.Src.FerroUIBase.MediaPart03.character_hit_boundary_equiv"⟩,
   ⟨"src/FerroUI.Controls/documents", .controlsDocuments, 45, "FerroLean.Src.FerroUIControls.Documents.doc_total_length_append_para"⟩,
   ⟨"src/FerroUI.Controls/presenters/text_presenter", .controlsText, 5, "FerroLean.Src.FerroUIControls.Presenters.line_content_end_reachable"⟩,
   ⟨"src/FerroUI.Controls/rich_text", .controlsRichText, 58, "FerroLean.Src.FerroUIControls.Documents.doc_map_position_monotone"⟩,

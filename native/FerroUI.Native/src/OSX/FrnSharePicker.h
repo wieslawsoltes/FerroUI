@@ -11,5 +11,5 @@
 -(void) beginWithSubject:(nullable NSString*)subject;
 -(void) addItem:(nonnull id)item;
 // Shows the picker; NO when the view has no window or there is nothing to share.
--(BOOL) showAt:(FrnRect)anchor hasAnchor:(bool)hasAnchor events:(nonnull IFrnShareEvents*)events;
+-(BOOL) showAt:(FrnRect)anchor hasAnchor:(bool)hasAnchor events:(const ComPtr<IFrnShareEvents>&)events;
 @end

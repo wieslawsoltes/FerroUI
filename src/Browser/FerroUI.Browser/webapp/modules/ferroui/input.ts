@@ -159,12 +159,18 @@ export class InputHelper {
 
             // Differs from the original, which resolves with the items of the event: they are read
             // after the event, when the browser no longer gives their values (getAsString never
-            // calls back), so the read never completed. The string values are read now; a file
-            // stays an item of the event.
+            // calls back), so the read never completed. The string values are read now, and the
+            // file items move to a copy that stays readable after the event.
             const clipboardData = args.clipboardData;
-            const items: ReadableDataItem[] = this.getDataTransferItems(clipboardData).map((item) => item.kind === "string" && clipboardData != null
-                ? { type: "string", value: clipboardData.getData(item.type), format: item.type }
-                : { type: "dataTransferItem", value: item });
+            const files = clipboardData == null ? null : this.copyFileItems(clipboardData);
+            const strings: ReadableDataItem[] = clipboardData == null
+                ? []
+                : this.getDataTransferItems(clipboardData)
+                    .filter((item) => item.kind === "string")
+                    .map((item) => ({ type: "string", value: clipboardData.getData(item.type), format: item.type }));
+            const fileItems: ReadableDataItem[] = this.getDataTransferItems(files)
+                .map((item) => ({ type: "dataTransferItem", value: item }));
+            const items: ReadableDataItem[] = [...strings, ...fileItems];
             args.preventDefault();
             this.completeClipboardPaste(paste, { result: items });
         });
@@ -177,6 +183,21 @@ export class InputHelper {
 
         this.registerDocumentPasteHandler(globalThis.document);
         this.clipboardHandlerInstalled = true;
+    }
+
+    private static copyFileItems(dataTransfer: DataTransfer): DataTransfer | null {
+        const fileItems = this.getDataTransferItems(dataTransfer).filter((item) => item.kind === "file");
+        if (fileItems.length === 0 || typeof DataTransfer === "undefined") {
+            return null;
+        }
+        const copy = new DataTransfer();
+        for (const item of fileItems) {
+            const file = item.getAsFile();
+            if (file != null) {
+                copy.items.add(file);
+            }
+        }
+        return copy;
     }
 
     private static getDataTransferItems(dataTransfer?: DataTransfer | null): DataTransferItem[] {
@@ -246,6 +267,7 @@ export class InputHelper {
         const clipboard = targetWin.navigator?.clipboard ?? window.navigator?.clipboard;
 
         try {
+            // navigator.clipboard only exists in secure contexts.
             if (clipboard?.read) {
                 const clipboardItems = await clipboard.read();
                 const result: ClipboardResult = { result: clipboardItems.map((item) => ({ type: "clipboardItem", value: item })) };
@@ -299,6 +321,10 @@ export class InputHelper {
     public static async writeClipboard(window: Window, source?: WriteableClipboardSource | null): Promise<string> {
         const targetWin = this.resolveClipboardWindow(window);
         const clipboard = targetWin.navigator?.clipboard ?? window.navigator?.clipboard;
+        // navigator.clipboard only exists in secure contexts.
+        if (!clipboard) {
+            return "denied";
+        }
         try {
             const items = source?.items ?? [];
             if (items.length === 0) {

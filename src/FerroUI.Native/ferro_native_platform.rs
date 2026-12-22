@@ -33,7 +33,7 @@ use crate::window_impl::WindowImpl;
 use ferroui_base::input::platform::{
     Clipboard, IClipboard, IClipboardImpl, IPlatformDragSource, KeyGestureFormatInfo, PlatformHotkeyConfiguration,
 };
-use ferroui_base::input::{IKeyboardDevice, Key, KeyboardDevice};
+use ferroui_base::input::{IKeyboardDevice, KeyboardDevice};
 #[cfg(feature = "image-fetcher")]
 use ferroui_base::media::imaging::{set_platform_image_fetcher, IImageFetcher};
 use ferroui_base::platform::{
@@ -51,7 +51,6 @@ use ferroui_controls::platform::{
 };
 use ferroui_microcom::ComPtr;
 use std::cell::{Cell, RefCell};
-use std::collections::HashMap;
 use std::ffi::{c_char, c_int, c_void, CString};
 use std::rc::Rc;
 use std::sync::Arc;
@@ -310,28 +309,7 @@ impl FerroNativePlatform {
             .bind_to_self(storage_provider_api);
 
         locator.bind_to_self(Rc::new(PlatformHotkeyConfiguration::apple()));
-
-        locator.bind_to_self(Rc::new(KeyGestureFormatInfo::new(
-            Some(HashMap::from([
-                (Key::Back, "⌫".to_string()),
-                (Key::Down, "↓".to_string()),
-                (Key::End, "↘".to_string()),
-                (Key::Escape, "⎋".to_string()),
-                (Key::Home, "↖".to_string()),
-                (Key::Left, "←".to_string()),
-                (Key::Return, "↩".to_string()),
-                (Key::PageDown, "⇟".to_string()),
-                (Key::PageUp, "⇞".to_string()),
-                (Key::Right, "→".to_string()),
-                (Key::Space, "␣".to_string()),
-                (Key::Tab, "⇥".to_string()),
-                (Key::Up, "↑".to_string()),
-            ])),
-            "⌘",
-            "⌃",
-            "⌥",
-            "⇧",
-        )));
+        locator.bind_to_self(Rc::new(KeyGestureFormatInfo::apple()));
 
         let mut open_gl_skipped = false;
         for mode in &options.rendering_mode {

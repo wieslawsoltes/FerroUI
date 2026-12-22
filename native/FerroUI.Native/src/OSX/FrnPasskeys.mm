@@ -83,16 +83,16 @@ static NSString* JsonText(NSDictionary* object)
 }
 
 // The window of a top level, the presentation anchor of the request.
-static NSWindow* WindowOf(IFrnTopLevel* topLevel)
+static NSWindow* WindowOf(const ComPtr<IFrnTopLevel>& topLevel)
 {
-    auto impl = dynamic_cast<TopLevelImpl*>(topLevel);
-    NSWindow* window = impl != nullptr ? impl->View.window : nil;
+    auto impl = topLevel.dynamicCast<TopLevelImpl>();
+    NSWindow* window = impl ? impl->View.window : nil;
     return window != nil ? window : [NSApp keyWindow];
 }
 
 API_AVAILABLE(macos(12.0))
 @interface FrnPasskeyDelegate : NSObject <ASAuthorizationControllerDelegate, ASAuthorizationControllerPresentationContextProviding>
-- (instancetype)initWithEvents:(IFrnPasskeyEvents*)events window:(NSWindow*)window;
+- (instancetype)initWithEvents:(const ComPtr<IFrnPasskeyEvents>&)events window:(NSWindow*)window;
 - (void)perform:(ASAuthorizationRequest*)request;
 - (void)cancel;
 @end
@@ -106,7 +106,7 @@ API_AVAILABLE(macos(12.0))
     ASAuthorizationController* _controller;
 }
 
-- (instancetype)initWithEvents:(IFrnPasskeyEvents*)events window:(NSWindow*)window
+- (instancetype)initWithEvents:(const ComPtr<IFrnPasskeyEvents>&)events window:(NSWindow*)window
 {
     self = [super init];
     if (self != nil)
@@ -253,12 +253,11 @@ public:
 
     virtual void Cancel() override
     {
-        START_COM_CALL;
         [_delegate cancel];
     }
 };
 
-static HRESULT Fail(IFrnPasskeyEvents* events, FrnPasskeyError kind, NSString* message)
+static HRESULT Fail(const ComPtr<IFrnPasskeyEvents>& events, FrnPasskeyError kind, NSString* message)
 {
     events->Failed(kind, message.UTF8String);
     return S_OK;
@@ -285,14 +284,14 @@ static NSArray* Descriptors(id list, Class descriptorClass, bool* valid)
 
 // IFrnPasskeys::CreatePasskey and GetPasskey of the factory (main.mm). The outcome goes to `events`,
 // on the main thread; an error found here is reported at once.
-HRESULT FrnStartPasskeyRequest(bool create, IFrnTopLevel* topLevel, const char* optionsJson,
-                               IFrnPasskeyEvents* events, IFrnPasskeyRequest** ppv)
+HRESULT FrnStartPasskeyRequest(bool create, const ComPtr<IFrnTopLevel>& topLevel, const char* optionsJson,
+                               const ComPtr<IFrnPasskeyEvents>& events, ComPtr<IFrnPasskeyRequest>& ppv)
 {
     @autoreleasepool
     {
-        if (events == nullptr || ppv == nullptr)
+        if (!events)
             return E_INVALIDARG;
-        *ppv = nullptr;
+        ppv = nullptr;
         if (!LoadAuthenticationServices())
             return Fail(events, FrnPasskeyErrorNotSupported, @"AuthenticationServices has no passkeys on this system");
         if (@available(macOS 12.0, *))
@@ -356,7 +355,7 @@ HRESULT FrnStartPasskeyRequest(bool create, IFrnTopLevel* topLevel, const char* 
             }
 
             FrnPasskeyDelegate* delegate = [[FrnPasskeyDelegate alloc] initWithEvents:events window:WindowOf(topLevel)];
-            *ppv = new FrnPasskeyRequest(delegate);
+            ppv = comnew<FrnPasskeyRequest>(delegate);
             [delegate perform:request];
             return S_OK;
         }

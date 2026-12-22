@@ -31,6 +31,7 @@ use crate::platform::android_platform_dialog::{AndroidPlatformDialog, ViewAlertH
 #[cfg(feature = "alerts")]
 use ferroui_controls::platform::IPlatformDialogImpl;
 use crate::platform::android_platform_feedback::{AndroidPlatformFeedback, ViewFeedback};
+use crate::platform::android_drag_drop::AndroidDragDrop;
 #[cfg(feature = "autofill")]
 use crate::platform::android_autofill::{AndroidAutofill, ViewAutofill};
 use crate::platform::android_platform_menu::{AndroidPlatformMenu, ViewMenuHost};
@@ -173,6 +174,8 @@ pub struct TopLevelImpl {
     /// The magnifier of the system over dragged text handles, from API 28 (#1794).
     text_magnifier: Option<Rc<AndroidTextMagnifier>>,
     clipboard: Rc<Clipboard>,
+    /// The drags over the surface view and the drags it starts.
+    drag_drop: RefCell<Option<Rc<AndroidDragDrop>>>,
     storage_provider: Option<Rc<dyn IStorageProvider>>,
     launcher: Option<Rc<AndroidLauncher>>,
     pointer_helper: AndroidMotionEventsHelper,
@@ -199,6 +202,8 @@ pub struct TopLevelImpl {
     surfaces: Vec<Arc<dyn IPlatformRenderSurface>>,
     handle: Rc<dyn IPlatformHandle>,
     input_root: RefCell<Option<Rc<dyn IInputRoot>>>,
+    /// Where the view is on the screen, in pixels, from its last layout.
+    position: Cell<PixelPoint>,
     // The two fields of the surface view class of the reference.
     old_size: Cell<Size>,
     old_scaling: Cell<f64>,
@@ -214,6 +219,12 @@ pub struct TopLevelImpl {
 }
 
 impl TopLevelImpl {
+    /// The view was laid out at `position` on the screen (`getLocationOnScreen`), which the
+    /// conversions between the screen and the client area use.
+    pub(crate) fn set_position_on_screen(&self, position: PixelPoint) {
+        self.position.set(position);
+    }
+
     /// The floating text toolbar of this top level (#1793).
     pub(crate) fn text_menu(&self) -> &Rc<AndroidTextMenu> {
         &self.text_menu
@@ -320,6 +331,7 @@ impl TopLevelImpl {
                 autofill: std::cell::OnceCell::new(),
                 text_magnifier,
                 clipboard,
+                drag_drop: RefCell::new(None),
                 storage_provider,
                 launcher,
                 pointer_helper: AndroidMotionEventsHelper::new(motion_top_level),
@@ -339,6 +351,7 @@ impl TopLevelImpl {
                 transparency_level: Cell::new(WindowTransparencyLevel::none()),
                 surfaces: vec![gl, framebuffer, native_window],
                 input_root: RefCell::new(None),
+                position: Cell::new(PixelPoint::default()),
                 old_size: Cell::new(Size::default()),
                 old_scaling: Cell::new(0.0),
                 focus_change: RefCell::new(None),
@@ -352,7 +365,15 @@ impl TopLevelImpl {
             }
         });
         TOP_LEVELS.with(|top_levels| top_levels.borrow_mut().insert(id, Rc::downgrade(&this)));
+        if let Some(view) = this.view() {
+            *this.drag_drop.borrow_mut() = Some(AndroidDragDrop::new(Rc::downgrade(&this), id, &view, context));
+        }
         this
+    }
+
+    /// The drag and drop of the surface view; `None` once disposed.
+    pub(crate) fn drag_drop(&self) -> Option<Rc<AndroidDragDrop>> {
+        self.drag_drop.borrow().clone()
     }
 
     /// The top-level whose surface view calls back with `handle`.
@@ -648,6 +669,10 @@ impl IDisposable for TopLevelImpl {
         }
         self.system_navigation_manager.dispose();
         self.pointer_helper.dispose();
+        let drag_drop = self.drag_drop.borrow_mut().take();
+        if let Some(drag_drop) = drag_drop {
+            drag_drop.dispose();
+        }
         // The keyboard helper ignores the key events that still arrive after the top level is gone.
         self.keyboard_helper.dispose();
         #[cfg(feature = "system-pickers")]
@@ -724,6 +749,19 @@ impl IOptionalFeatureProvider for TopLevelImpl {
         if feature_type == TypeId::of::<dyn IInputPane>() {
             let input_pane: Rc<dyn IInputPane> = self.insets_manager.clone()?;
             return Some(Rc::new(input_pane));
+        }
+
+        // Printing (#1890, the feature `printing`): the print UI of the system shows over an
+        // activity; created when the print provider of the top level is first asked for.
+        #[cfg(feature = "printing")]
+        if feature_type == TypeId::of::<dyn ferroui_printing::IPrintProvider>() {
+            if !is_instance_of(&self.context, "android/app/Activity") {
+                return None;
+            }
+            let provider: Rc<dyn ferroui_printing::IPrintProvider> = Rc::new(
+                crate::platform::android_print_provider::AndroidPrintProvider::new(self.context.clone()),
+            );
+            return Some(Rc::new(provider));
         }
 
         // Passkeys (#1821) with the `passkeys` feature only: this arm names the credential
@@ -904,15 +942,33 @@ impl ITopLevelImpl for TopLevelImpl {
     }
 
     fn point_to_client(&self, point: PixelPoint) -> Point {
-        point.to_point(self.render_scaling())
+        (point - self.position.get()).to_point(self.render_scaling())
     }
 
     fn point_to_screen(&self, point: Point) -> PixelPoint {
-        PixelPoint::from_point(point, self.render_scaling())
+        self.position.get() + PixelPoint::from_point(point, self.render_scaling())
     }
 
-    fn set_cursor(&self, _cursor: Option<Rc<dyn ICursorImpl>>) {
-        //still not implemented
+    fn set_cursor(&self, cursor: Option<Rc<dyn ICursorImpl>>) {
+        let Some(view) = self.view.borrow().clone() else {
+            return;
+        };
+        // No cursor is the arrow, which is the default icon of the view.
+        let icon = cursor.as_ref().and_then(|cursor| {
+            cursor.as_any().downcast_ref::<crate::cursor_factory::CursorImpl>()?.pointer_icon.clone()
+        });
+        call_static_void(
+            &JavaClass::find(PLATFORM_HELPER),
+            "setPointerIcon",
+            "(Landroid/view/View;Ljava/lang/Object;)V",
+            &[
+                JavaValue::Object(Some(view.view())),
+                JavaValue::Object(match &icon {
+                    Some(icon) => Some(icon),
+                    None => None,
+                }),
+            ],
+        );
     }
 
     fn closed(&self) -> Option<Rc<dyn Fn()>> {

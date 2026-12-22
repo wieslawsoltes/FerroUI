@@ -965,6 +965,15 @@ FerroStatus ferro_opaque_release(FerroHandle handle);
 #define FERRO_BASE_ALIGNMENT_Y_CENTER 1
 #define FERRO_BASE_ALIGNMENT_Y_BOTTOM 2
 
+/* The members of `ferroui_base::media::BackdropEffectBoundsSource`. */
+#define FERRO_BASE_BACKDROP_EFFECT_BOUNDS_SOURCE_LAYOUT 0
+#define FERRO_BASE_BACKDROP_EFFECT_BOUNDS_SOURCE_SUBTREE 1
+
+/* The members of `ferroui_base::media::BackdropEffectCache`. */
+#define FERRO_BASE_BACKDROP_EFFECT_CACHE_DEFAULT 0
+#define FERRO_BASE_BACKDROP_EFFECT_CACHE_RETAINED 1
+#define FERRO_BASE_BACKDROP_EFFECT_CACHE_VOLATILE 2
+
 /* The members of `ferroui_base::media::BackgroundSizing`. */
 #define FERRO_BASE_BACKGROUND_SIZING_INNER_BORDER_EDGE 0
 #define FERRO_BASE_BACKGROUND_SIZING_OUTER_BORDER_EDGE 1
@@ -7343,9 +7352,33 @@ FerroStatus ferro_i_platform_threading_interface_signal_handle(FerroHandle this,
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_platform_threading_interface_current_thread_is_loop_thread(FerroHandle this, bool* out);
 
+// Calls `ferroui_base::platform::IPartialPresentationBuffer::is_valid`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_partial_presentation_buffer_is_valid(FerroHandle this, bool* out);
+
+// Calls `ferroui_base::platform::IPartialPresentationFeature::buffer`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_partial_presentation_feature_buffer(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_base::platform::IPartialPresentationFeature::set_dirty_rects`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_partial_presentation_feature_set_dirty_rects(FerroHandle this, const FerroBasePixelRect* frame_dirty_rects, int64_t frame_dirty_rects_count, const FerroBasePixelRect* buffer_dirty_rects, int64_t buffer_dirty_rects_count, bool* out);
+
+// Calls `ferroui_base::platform::IPartialPresentationFeature::succeeded`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_partial_presentation_feature_succeeded(FerroHandle this);
+
 // Calls `ferroui_base::platform::IRenderTarget::properties`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_render_target_properties(FerroHandle this, FerroBaseRenderTargetProperties* out);
+
+// Calls `ferroui_base::platform::IRenderTarget::supports_partial_presentation`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_render_target_supports_partial_presentation(FerroHandle this, bool* out);
+
+// Calls `ferroui_base::platform::IRenderTarget::required_rotation_for_orientation`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_render_target_required_rotation_for_orientation(FerroHandle this, int32_t* out);
 
 // Calls `ferroui_base::platform::IRenderTarget::create_drawing_context`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -10806,6 +10839,42 @@ FerroStatus ferro_composition_visual_hooks_on_effect_changed(FerroHandle this);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_composition_visual_hooks_on_effect_changing(FerroHandle this);
 
+// Calls `ferroui_base::rendering::composition::generated::CompositionVisualHooks::validate_backdrop_effect_change`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_composition_visual_hooks_validate_backdrop_effect_change(FerroHandle this, FerroHandle old_value_, FerroHandle new_value_);
+
+// Calls `ferroui_base::rendering::composition::generated::CompositionVisualHooks::on_backdrop_effect_changed`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_composition_visual_hooks_on_backdrop_effect_changed(FerroHandle this);
+
+// Calls `ferroui_base::rendering::composition::generated::CompositionVisualHooks::on_backdrop_effect_changing`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_composition_visual_hooks_on_backdrop_effect_changing(FerroHandle this);
+
+// Calls `ferroui_base::rendering::composition::generated::CompositionVisualHooks::validate_backdrop_effect_bounds_source_change`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_composition_visual_hooks_validate_backdrop_effect_bounds_source_change(FerroHandle this, int32_t old_value, int32_t new_value);
+
+// Calls `ferroui_base::rendering::composition::generated::CompositionVisualHooks::on_backdrop_effect_bounds_source_changed`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_composition_visual_hooks_on_backdrop_effect_bounds_source_changed(FerroHandle this);
+
+// Calls `ferroui_base::rendering::composition::generated::CompositionVisualHooks::on_backdrop_effect_bounds_source_changing`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_composition_visual_hooks_on_backdrop_effect_bounds_source_changing(FerroHandle this);
+
+// Calls `ferroui_base::rendering::composition::generated::CompositionVisualHooks::validate_backdrop_effect_cache_change`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_composition_visual_hooks_validate_backdrop_effect_cache_change(FerroHandle this, int32_t old_value, int32_t new_value);
+
+// Calls `ferroui_base::rendering::composition::generated::CompositionVisualHooks::on_backdrop_effect_cache_changed`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_composition_visual_hooks_on_backdrop_effect_cache_changed(FerroHandle this);
+
+// Calls `ferroui_base::rendering::composition::generated::CompositionVisualHooks::on_backdrop_effect_cache_changing`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_composition_visual_hooks_on_backdrop_effect_cache_changing(FerroHandle this);
+
 // Calls `ferroui_base::rendering::composition::generated::CompositionVisualHooks::validate_render_options_change`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_composition_visual_hooks_validate_render_options_change(FerroHandle this, FerroHandle old_value, FerroHandle new_value);
@@ -11017,6 +11086,30 @@ FerroStatus ferro_server_composition_visual_hooks_on_effect_changed(FerroHandle 
 // Calls `ferroui_base::rendering::composition::generated::ServerCompositionVisualHooks::on_effect_changing`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_server_composition_visual_hooks_on_effect_changing(FerroHandle this);
+
+// Calls `ferroui_base::rendering::composition::generated::ServerCompositionVisualHooks::on_backdrop_effect_changed`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_server_composition_visual_hooks_on_backdrop_effect_changed(FerroHandle this);
+
+// Calls `ferroui_base::rendering::composition::generated::ServerCompositionVisualHooks::on_backdrop_effect_changing`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_server_composition_visual_hooks_on_backdrop_effect_changing(FerroHandle this);
+
+// Calls `ferroui_base::rendering::composition::generated::ServerCompositionVisualHooks::on_backdrop_effect_bounds_source_changed`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_server_composition_visual_hooks_on_backdrop_effect_bounds_source_changed(FerroHandle this);
+
+// Calls `ferroui_base::rendering::composition::generated::ServerCompositionVisualHooks::on_backdrop_effect_bounds_source_changing`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_server_composition_visual_hooks_on_backdrop_effect_bounds_source_changing(FerroHandle this);
+
+// Calls `ferroui_base::rendering::composition::generated::ServerCompositionVisualHooks::on_backdrop_effect_cache_changed`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_server_composition_visual_hooks_on_backdrop_effect_cache_changed(FerroHandle this);
+
+// Calls `ferroui_base::rendering::composition::generated::ServerCompositionVisualHooks::on_backdrop_effect_cache_changing`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_server_composition_visual_hooks_on_backdrop_effect_cache_changing(FerroHandle this);
 
 // Calls `ferroui_base::rendering::composition::generated::ServerCompositionVisualHooks::on_render_options_changed`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -13303,6 +13396,10 @@ FerroStatus ferro_custom_effect_animator_new(FerroHandle* out);
 // Calls `ferroui_base::animation::animators::FloatAnimator::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_float_animator_new(FerroHandle* out);
+
+// Calls `ferroui_base::animation::animators::FontVariationSettingsAnimator::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_font_variation_settings_animator_new(FerroHandle* out);
 
 // Calls `ferroui_base::animation::animators::GradientBrushAnimator::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -16370,6 +16467,10 @@ FerroStatus ferro_xy_focus_helpers_find_xy_search_root(FerroHandle visual, bool 
 // ferro_last_error(). Any thread.
 FerroStatus ferro_xy_focus_navigation_modes_disabled(int32_t* out);
 
+// Calls `ferroui_base::input::platform::KeyGestureFormatInfo::apple`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_key_gesture_format_info_apple(FerroHandle* out);
+
 // Calls `ferroui_base::input::platform::KeyGestureFormatInfo::invariant`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_key_gesture_format_info_invariant(FerroHandle* out);
@@ -16653,6 +16754,38 @@ FerroStatus ferro_raw_key_event_args_key_symbol(FerroHandle this, char* buffer, 
 // Calls `ferroui_base::input::raw::RawKeyEventArgs::set_key_symbol`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_raw_key_event_args_set_key_symbol(FerroHandle this, bool has_value, const char* value, int64_t value_length_);
+
+// Calls `ferroui_base::input::raw::RawKeyEventArgs::key_text`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_raw_key_event_args_key_text(FerroHandle this, char* buffer, int64_t capacity, int64_t* length, bool* present);
+
+// Calls `ferroui_base::input::raw::RawKeyEventArgs::set_key_text`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_raw_key_event_args_set_key_text(FerroHandle this, bool has_value, const char* value, int64_t value_length_);
+
+// Calls `ferroui_base::input::raw::RawKeyEventArgs::alternate_key_text`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_raw_key_event_args_alternate_key_text(FerroHandle this, char* buffer, int64_t capacity, int64_t* length, bool* present);
+
+// Calls `ferroui_base::input::raw::RawKeyEventArgs::set_alternate_key_text`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_raw_key_event_args_set_alternate_key_text(FerroHandle this, bool has_value, const char* value, int64_t value_length_);
+
+// Calls `ferroui_base::input::raw::RawKeyEventArgs::consumed_modifiers`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_raw_key_event_args_consumed_modifiers(FerroHandle this, int32_t* out, bool* present);
+
+// Calls `ferroui_base::input::raw::RawKeyEventArgs::set_consumed_modifiers`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_raw_key_event_args_set_consumed_modifiers(FerroHandle this, bool has_value, int32_t value);
+
+// Calls `ferroui_base::input::raw::RawKeyEventArgs::platform_key_info`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_raw_key_event_args_platform_key_info(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_base::input::raw::RawKeyEventArgs::set_platform_key_info`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_raw_key_event_args_set_platform_key_info(FerroHandle this, FerroHandle value);
 
 // Calls `ferroui_base::input::raw::RawMouseWheelEventArgs::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -17995,6 +18128,46 @@ FerroStatus ferro_key_binding_try_handle(FerroHandle object, FerroHandle args);
 // Calls `ferroui_base::input::KeyEventArgs::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_key_event_args_new(FerroHandle* out);
+
+// Calls `ferroui_base::input::KeyEventArgs::unconsumed_modifiers`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only. In a handler of the event.
+FerroStatus ferro_event_key_event_args_unconsumed_modifiers(int32_t* out);
+
+// Win32 keyboard messages. Any thread.
+//
+// Calls `ferroui_base::input::KnownPlatformKeyInfoFormats::WIN32`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_known_platform_key_info_formats_win32(char* buffer, int64_t capacity, int64_t* length);
+
+// X11 key events. Any thread.
+//
+// Calls `ferroui_base::input::KnownPlatformKeyInfoFormats::X11`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_known_platform_key_info_formats_x11(char* buffer, int64_t capacity, int64_t* length);
+
+// Wayland `wl_keyboard` events. Any thread.
+//
+// Calls `ferroui_base::input::KnownPlatformKeyInfoFormats::WAYLAND`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_known_platform_key_info_formats_wayland(char* buffer, int64_t capacity, int64_t* length);
+
+// macOS `NSEvent` key events. Any thread.
+//
+// Calls `ferroui_base::input::KnownPlatformKeyInfoFormats::MACOS`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_known_platform_key_info_formats_macos(char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_base::input::PlatformKeyInfo::with_scan_code`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_platform_key_info_with_scan_code(FerroHandle this, uint32_t scan_code, FerroHandle* out);
+
+// Calls `ferroui_base::input::PlatformKeyInfo::with_virtual_key`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_platform_key_info_with_virtual_key(FerroHandle this, uint32_t virtual_key, FerroHandle* out);
+
+// Calls `ferroui_base::input::PlatformKeyInfo::with_modifiers`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_platform_key_info_with_modifiers(FerroHandle this, uint64_t modifiers, FerroHandle* out);
 
 // Calls `ferroui_base::input::KeyGesture::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -21378,6 +21551,10 @@ FerroStatus ferro_media_context_has_composition_batches_in_flight(FerroHandle th
 // ferro_last_error(). Any thread.
 FerroStatus ferro_media_context_immediate_render_requested(FerroHandle this, FerroHandle compositor);
 
+// Calls `ferroui_base::media::MediaContext::paint_with_render_pass`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_media_context_paint_with_render_pass(FerroHandle this, void (*paint)(void*), void* paint_data, FerroReleaseFn paint_release);
+
 // Calls `ferroui_base::media::MediaContext::commit_and_request_frame`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_media_context_commit_and_request_frame(FerroHandle this, FerroHandle compositor);
@@ -21681,6 +21858,10 @@ FerroStatus ferro_effect_parse(const char* s, int64_t s_length, FerroHandle* out
 // Calls `ferroui_base::media::EffectExtensions::get_effect_output_padding`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_effect_extensions_get_effect_output_padding(FerroHandle effect, FerroBaseThickness* out);
+
+// Calls `ferroui_base::media::EffectExtensions::get_backdrop_sampling_radius`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_effect_extensions_get_backdrop_sampling_radius(FerroHandle effect, double* out);
 
 // Calls `ferroui_base::media::EffectExtensions::to_custom_effect`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -23802,6 +23983,10 @@ FerroStatus ferro_dash_style_invalidated(FerroHandle object, void (*handler)(voi
 // Calls `ferroui_base::media::DashStyle::to_immutable`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_dash_style_to_immutable(FerroHandle object, FerroHandle* out);
+
+// Calls `ferroui_base::media::BackdropEffectCache::parse`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_backdrop_effect_cache_parse(const char* s, int64_t s_length, int32_t* out);
 
 // Calls `ferroui_base::media::EllipseGeometry::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -29513,6 +29698,14 @@ FerroStatus ferro_typeface_new(FerroHandle font_family, FerroHandle* out);
 // Calls `ferroui_base::media::Typeface::with_style`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_typeface_with_style(FerroHandle font_family, int32_t style, FerroBaseFontWeight weight, int32_t stretch, FerroHandle* out);
+
+// Calls `ferroui_base::media::Typeface::with_font_variations`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_typeface_with_font_variations(FerroHandle this, FerroHandle font_variations, FerroHandle* out);
+
+// Calls `ferroui_base::media::Typeface::font_variations`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_typeface_font_variations(FerroHandle this, FerroHandle* out);
 
 // Calls `ferroui_base::media::Typeface::from_name`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -38048,6 +38241,30 @@ FerroStatus ferro_composition_visual_props_effect(FerroHandle this, FerroHandle*
 // ferro_last_error(). Any thread.
 FerroStatus ferro_composition_visual_props_set_effect(FerroHandle this, FerroHandle host, FerroHandle value);
 
+// Calls `ferroui_base::rendering::composition::generated::CompositionVisualProps::backdrop_effect`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_composition_visual_props_backdrop_effect(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_base::rendering::composition::generated::CompositionVisualProps::set_backdrop_effect`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_composition_visual_props_set_backdrop_effect(FerroHandle this, FerroHandle host, FerroHandle value);
+
+// Calls `ferroui_base::rendering::composition::generated::CompositionVisualProps::backdrop_effect_bounds_source`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_composition_visual_props_backdrop_effect_bounds_source(FerroHandle this, int32_t* out);
+
+// Calls `ferroui_base::rendering::composition::generated::CompositionVisualProps::set_backdrop_effect_bounds_source`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_composition_visual_props_set_backdrop_effect_bounds_source(FerroHandle this, FerroHandle host, int32_t value);
+
+// Calls `ferroui_base::rendering::composition::generated::CompositionVisualProps::backdrop_effect_cache`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_composition_visual_props_backdrop_effect_cache(FerroHandle this, int32_t* out);
+
+// Calls `ferroui_base::rendering::composition::generated::CompositionVisualProps::set_backdrop_effect_cache`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_composition_visual_props_set_backdrop_effect_cache(FerroHandle this, FerroHandle host, int32_t value);
+
 // Calls `ferroui_base::rendering::composition::generated::CompositionVisualProps::render_options`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_composition_visual_props_render_options(FerroHandle this, FerroHandle* out);
@@ -38307,6 +38524,30 @@ FerroStatus ferro_server_composition_visual_props_effect(FerroHandle this, Ferro
 // Calls `ferroui_base::rendering::composition::generated::ServerCompositionVisualProps::set_effect`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_server_composition_visual_props_set_effect(FerroHandle this, FerroHandle host, FerroHandle value);
+
+// Calls `ferroui_base::rendering::composition::generated::ServerCompositionVisualProps::backdrop_effect`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_server_composition_visual_props_backdrop_effect(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_base::rendering::composition::generated::ServerCompositionVisualProps::set_backdrop_effect`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_server_composition_visual_props_set_backdrop_effect(FerroHandle this, FerroHandle host, FerroHandle value);
+
+// Calls `ferroui_base::rendering::composition::generated::ServerCompositionVisualProps::backdrop_effect_bounds_source`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_server_composition_visual_props_backdrop_effect_bounds_source(FerroHandle this, int32_t* out);
+
+// Calls `ferroui_base::rendering::composition::generated::ServerCompositionVisualProps::set_backdrop_effect_bounds_source`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_server_composition_visual_props_set_backdrop_effect_bounds_source(FerroHandle this, FerroHandle host, int32_t value);
+
+// Calls `ferroui_base::rendering::composition::generated::ServerCompositionVisualProps::backdrop_effect_cache`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_server_composition_visual_props_backdrop_effect_cache(FerroHandle this, int32_t* out);
+
+// Calls `ferroui_base::rendering::composition::generated::ServerCompositionVisualProps::set_backdrop_effect_cache`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_server_composition_visual_props_set_backdrop_effect_cache(FerroHandle this, FerroHandle host, int32_t value);
 
 // Calls `ferroui_base::rendering::composition::generated::ServerCompositionVisualProps::render_options`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -40112,6 +40353,10 @@ FerroStatus ferro_composition_target_overlays_on_changed(FerroHandle this, int32
 // ferro_last_error(). Any thread.
 FerroStatus ferro_composition_target_overlays_draw(FerroHandle this, FerroHandle target_, FerroHandle target_context, bool has_layer);
 
+// Calls `ferroui_base::rendering::composition::server::CompositionTargetOverlays::draw_with_transform`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_composition_target_overlays_draw_with_transform(FerroHandle this, FerroHandle target_, FerroHandle target_context, bool has_layer, FerroBaseMatrix output_transform);
+
 // Calls `ferroui_base::rendering::composition::server::CompositionTargetOverlays::mark_update_call_start`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_composition_target_overlays_mark_update_call_start(FerroHandle this, FerroHandle target_);
@@ -40688,6 +40933,18 @@ FerroStatus ferro_server_composition_visual_opacity_mask_brush(FerroHandle this,
 // Calls `ferroui_base::rendering::composition::server::ServerCompositionVisual::effect`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_server_composition_visual_effect(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_base::rendering::composition::server::ServerCompositionVisual::backdrop_effect`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_server_composition_visual_backdrop_effect(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_base::rendering::composition::server::ServerCompositionVisual::backdrop_effect_bounds_source`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_server_composition_visual_backdrop_effect_bounds_source(FerroHandle this, int32_t* out);
+
+// Calls `ferroui_base::rendering::composition::server::ServerCompositionVisual::backdrop_effect_cache`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_server_composition_visual_backdrop_effect_cache(FerroHandle this, int32_t* out);
 
 // Calls `ferroui_base::rendering::composition::server::ServerCompositionVisual::render_options`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -41872,6 +42129,10 @@ FerroStatus ferro_composition_custom_visual_handler_render_clip_intersectes(Ferr
 // Calls `ferroui_base::rendering::composition::CompositionDrawListVisual::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_composition_draw_list_visual_new(FerroHandle compositor, FerroHandle visual, FerroHandle* out);
+
+// Calls `ferroui_base::rendering::composition::CompositionDrawListVisual::extension`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_composition_draw_list_visual_extension(FerroHandle this, FerroHandle* out);
 
 // Calls `ferroui_base::rendering::composition::CompositionDrawListVisual::from_visual`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -43421,6 +43682,10 @@ FerroStatus ferro_composition_visual_collection_set(FerroHandle this, int64_t in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_compositor_new(FerroHandle gpu, bool use_ui_thread_for_synchronous_commits, FerroHandle* out);
 
+// Calls `ferroui_base::rendering::composition::Compositor::platform_graphics`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_compositor_platform_graphics(FerroHandle this, FerroHandle* out);
+
 // Calls `ferroui_base::rendering::composition::Compositor::render_loop`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_compositor_render_loop(FerroHandle this, FerroHandle* out);
@@ -43868,6 +44133,10 @@ FerroStatus ferro_layout_pass_timing_new(int32_t pass_counter, int64_t elapsed, 
 // Calls `ferroui_base::rendering::PlatformRenderInterfaceContextManager::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_platform_render_interface_context_manager_new(FerroHandle graphics, FerroHandle* out);
+
+// Calls `ferroui_base::rendering::PlatformRenderInterfaceContextManager::platform_graphics`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_platform_render_interface_context_manager_platform_graphics(FerroHandle this, FerroHandle* out);
 
 // Calls `ferroui_base::rendering::PlatformRenderInterfaceContextManager::capture_platform_render_interface`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -47505,6 +47774,30 @@ FerroStatus ferro_visual_effect(FerroHandle object, FerroHandle* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_set_effect(FerroHandle object, FerroHandle value);
 
+// Calls `ferroui_base::Visual::backdrop_effect`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_visual_backdrop_effect(FerroHandle object, FerroHandle* out);
+
+// Calls `ferroui_base::Visual::set_backdrop_effect`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_visual_set_backdrop_effect(FerroHandle object, FerroHandle value);
+
+// Calls `ferroui_base::Visual::backdrop_effect_bounds_source`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_visual_backdrop_effect_bounds_source(FerroHandle object, int32_t* out);
+
+// Calls `ferroui_base::Visual::set_backdrop_effect_bounds_source`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_visual_set_backdrop_effect_bounds_source(FerroHandle object, int32_t value);
+
+// Calls `ferroui_base::Visual::backdrop_effect_cache`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_visual_backdrop_effect_cache(FerroHandle object, int32_t* out);
+
+// Calls `ferroui_base::Visual::set_backdrop_effect_cache`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_visual_set_backdrop_effect_cache(FerroHandle object, int32_t value);
+
 // Calls `ferroui_base::Visual::opacity_mask`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_opacity_mask(FerroHandle object, FerroHandle* out);
@@ -48254,6 +48547,18 @@ FerroStatus ferro_data_format_value_equals(FerroHandle this, FerroHandle other, 
 // Calls `ferroui_base::input::DataFormat::value_hash`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_data_format_value_hash(FerroHandle this, int32_t* out);
+
+// Calls `ferroui_base::input::PlatformKeyInfo::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_platform_key_info_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroui_base::input::PlatformKeyInfo::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_platform_key_info_value_hash(FerroHandle this, int32_t* out);
+
+// Calls `ferroui_base::input::PlatformKeyInfo::value_default`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_platform_key_info_value_default(FerroHandle* out);
 
 // Calls `ferroui_base::input::KeyGesture::value_equals`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

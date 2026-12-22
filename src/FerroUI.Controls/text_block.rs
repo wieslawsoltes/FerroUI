@@ -12,8 +12,9 @@ use ferroui_base::media::text_formatting::{
     TextRunProperties,
 };
 use ferroui_base::media::{
-    DrawingContext, FlowDirection, FontFamily, FontFeatureCollection, FontManager, FontStretch, FontStyle, FontWeight, IBrush,
-    TextAlignment, TextDecorationCollection, TextLineBounds, TextTrimming, TextWrapping, Typeface,
+    DrawingContext, FlowDirection, FontFamily, FontFeatureCollection, FontManager, FontStretch, FontStyle,
+    FontVariationSettings, FontWeight, IBrush, TextAlignment, TextDecorationCollection, TextLineBounds, TextTrimming,
+    TextWrapping, Typeface,
 };
 use ferroui_base::reactive::Subscription;
 use ferroui_base::utilities::{MathUtilities, OptionCell, ReadOnlyMemory, ValueSpan};
@@ -120,6 +121,7 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for TextBlock {
                     | "FontStyle"
                     | "FontFamily"
                     | "FontStretch"
+                    | "FontVariations"
                     | "FlowDirection"
                     | "LetterSpacing"
                     | "TextDecorations"
@@ -170,8 +172,8 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for TextBlock {
         // A name added here is added to `inherited_reactions` above.
         match change.property().name() {
             // Properties that affect shaping: invalidate the run cache + layout.
-            "FontSize" | "FontWeight" | "FontStyle" | "FontFamily" | "FontStretch" | "FlowDirection"
-            | "LetterSpacing" | "FontFeatures" | "DesignTextEnvironment" => {
+            "FontSize" | "FontWeight" | "FontStyle" | "FontFamily" | "FontStretch" | "FontVariations"
+            | "FlowDirection" | "LetterSpacing" | "FontFeatures" | "DesignTextEnvironment" => {
                 this.invalidate_text_layout();
             }
             // Color-only foreground change on plain text: repaint existing layout without
@@ -1012,6 +1014,14 @@ ferroui_base::ferro_properties! { impl TextBlock, fn __register_properties_after
     );
 
     ferro_property!(
+        /// Defines the `FontVariations` property: the values of the variation axes of a
+        /// variable font ([`TextElement::font_variations_property`]).
+        pub fn font_variations_property() -> StyledProperty<Option<FontVariationSettings>> {
+            TextElement::font_variations_property().add_owner::<TextBlock>()
+        }
+    );
+
+    ferro_property!(
         /// Defines the `IsTextTrimmed` property: whether the layout trimmed the text, read only.
         pub fn is_text_trimmed_property() -> DirectProperty<TextBlock, bool> {
             FerroProperty::register_direct::<TextBlock, _>(
@@ -1402,6 +1412,15 @@ impl TextBlock {
         self.set_value(Self::font_features_property(), value)
     }
 
+    /// The values of the variation axes of a variable font.
+    pub fn font_variations(&self) -> Option<FontVariationSettings> {
+        self.get_value(Self::font_variations_property())
+    }
+
+    pub fn set_font_variations(&self, value: Option<FontVariationSettings>) {
+        self.set_value(Self::font_variations_property(), value)
+    }
+
     /// The inlines.
     pub fn inlines(&self) -> Option<InlineCollection> {
         if !self.inlines_made.get() {
@@ -1651,6 +1670,7 @@ impl TextBlock {
         let environment = DesignTextEnvironment::get(self);
         let (font_size, font_weight) = self.drawn_font_size_and_weight(environment.as_ref());
         let typeface = Typeface::with_style(self.font_family(), self.font_style(), font_weight, self.font_stretch());
+        let typeface = crate::documents::TextElement::with_font_variations_of(typeface, self);
         let properties = shared_run_properties(
             typeface,
             font_size,

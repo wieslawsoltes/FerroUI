@@ -12,6 +12,7 @@
 #include "FrnTextMenu.h"
 #endif
 #include "automation.h"
+#include "FrnString.h"
 #import "WindowInterfaces.h"
 #import "WindowImpl.h"
 
@@ -116,7 +117,7 @@
     [self updateLayer];
 }
 
--(FrnView*)  initWithParent: (TopLevelImpl*) parent
+-(FrnView*)  initWithParent: (const ComPtr<TopLevelImpl>&) parent
 {
     self = [super init];
     [self setWantsLayer:YES];
@@ -246,14 +247,6 @@
 {
     FrnInsidePotentialDeadlock deadlock;
     auto parent = _parent.tryGet();
-    if (parent == nullptr)
-    {
-        return;
-    }
-
-    parent->TopLevelEvents->RunRenderPriorityJobs();
-
-    parent = _parent.tryGet();
     if (parent == nullptr)
     {
         return;
@@ -501,7 +494,7 @@ static void ConvertTilt(NSPoint tilt, float* xTilt, float* yTilt)
         // The phases of a trackpad gesture (#1842), the `trackpad-scroll` feature.
         ComPtr<IFrnTopLevelScrollPhaseEvents> scrollPhaseEvents;
         if(type == Wheel && parent->TopLevelEvents->QueryInterface(
-            &IID_IFrnTopLevelScrollPhaseEvents, reinterpret_cast<void**>(scrollPhaseEvents.getPPV())) == S_OK)
+            &IID_IFrnTopLevelScrollPhaseEvents, reinterpret_cast<void**>(scrollPhaseEvents._microcom_out())) == S_OK)
         {
             FrnVector platformDelta = { [event scrollingDeltaX], [event scrollingDeltaY] };
             scrollPhaseEvents->RawScrollWheelEvent(timestamp, modifiers, point, delta,
@@ -515,7 +508,7 @@ static void ConvertTilt(NSPoint tilt, float* xTilt, float* yTilt)
         else
 #endif
         if(type == Wheel && parent->TopLevelEvents->QueryInterface(
-            &IID_IFrnTopLevelWheelEvents, reinterpret_cast<void**>(wheelEvents.getPPV())) == S_OK)
+            &IID_IFrnTopLevelWheelEvents, reinterpret_cast<void**>(wheelEvents._microcom_out())) == S_OK)
         {
             FrnVector platformDelta = { [event scrollingDeltaX], [event scrollingDeltaY] };
             wheelEvents->RawMouseWheelEvent(timestamp, modifiers, point, delta,
@@ -728,7 +721,14 @@ static void ConvertTilt(NSPoint tilt, float* xTilt, float* yTilt)
     auto timestamp = static_cast<uint64_t>([event timestamp] * 1000);
     auto modifiers = [self getModifiers:[event modifierFlags]];
 
-    parent->TopLevelEvents->RawKeyEvent(type, timestamp, modifiers, key, physicalKey, keySymbolUtf8);
+    FrnKeyEventInfo info = {};
+    info.HasNativeKeyCode = true;
+    info.NativeKeyCode = [event keyCode];
+    info.NativeModifiers = [event modifierFlags];
+
+    // Also called from flagsChanged:, where reading the event's characters throws
+    parent->TopLevelEvents->RawKeyEvent(type, timestamp, modifiers, key, physicalKey, keySymbolUtf8,
+                                        nullptr, nullptr, info);
 }
 
 - (void)setModifiers:(NSEventModifierFlags)modifierFlags
@@ -929,7 +929,24 @@ static bool KeyboardInputSourceComposes(NSString* sourceId)
     // A KeyDown is always raised before the input context sees the event, otherwise the
     // input context silently consumes printable keys (space, letters, digits) and user code
     // never gets a chance to react to them.
-    auto handled = parent->TopLevelEvents->RawKeyEvent(KeyDown, timestamp, modifiers, key, physicalKey, keySymbolUtf8);
+    auto characters = [event characters];
+    ComPtr<IFrnString> keyText;
+    if ([characters length] != 0)
+        keyText = CreateFrnString(characters);
+    // Option counts as Alt here, so a terminal can use it as a Meta key
+    auto alternateSymbol = KeySymbolFromScanCode(scanCode, [event modifierFlags] & ~NSEventModifierFlagOption, true);
+    ComPtr<IFrnString> alternateKeyText;
+    if (alternateSymbol != nullptr)
+        alternateKeyText = CreateFrnString(alternateSymbol);
+
+    FrnKeyEventInfo info = {};
+    info.HasConsumedModifiers = ConsumedModifiersFromScanCode(scanCode, [event modifierFlags], &info.ConsumedModifiers);
+    info.HasNativeKeyCode = true;
+    info.NativeKeyCode = scanCode;
+    info.NativeModifiers = [event modifierFlags];
+
+    auto handled = parent->TopLevelEvents->RawKeyEvent(KeyDown, timestamp, modifiers, key, physicalKey, keySymbolUtf8,
+                                                       keyText, alternateKeyText, info);
 
     if(handled)
     {
@@ -1062,8 +1079,12 @@ static bool KeyboardInputSourceComposes(NSString* sourceId)
     {
         parent->InputMethod->Client->SelectInSurroundingText((int)finalReplacementRange.location, (int)(finalReplacementRange.location + finalReplacementRange.length));
         uint64_t timestamp = static_cast<uint64_t>([NSDate timeIntervalSinceReferenceDate] * 1000);
-        parent->TopLevelEvents->RawKeyEvent(KeyDown, timestamp, FrnInputModifiersNone, FrnKeyBack, FrnPhysicalKeyNone, "\b");
-        parent->TopLevelEvents->RawKeyEvent(KeyUp, timestamp, FrnInputModifiersNone, FrnKeyBack, FrnPhysicalKeyNone, "\b");
+        // Synthesized events: no native data
+        FrnKeyEventInfo info = {};
+        parent->TopLevelEvents->RawKeyEvent(KeyDown, timestamp, FrnInputModifiersNone, FrnKeyBack, FrnPhysicalKeyNone, "\b",
+                                            nullptr, nullptr, info);
+        parent->TopLevelEvents->RawKeyEvent(KeyUp, timestamp, FrnInputModifiersNone, FrnKeyBack, FrnPhysicalKeyNone, "\b",
+                                            nullptr, nullptr, info);
     }
 
     auto markedLocation = [self selectedRange].location;
@@ -1175,7 +1196,7 @@ static bool KeyboardInputSourceComposes(NSString* sourceId)
 
     ComPtr<IFrnTextInputMethodEvents> methodEvents;
     if (fromInputMethod && parent->TopLevelEvents->QueryInterface(
-        &IID_IFrnTextInputMethodEvents, reinterpret_cast<void**>(&methodEvents)) == S_OK)
+        &IID_IFrnTextInputMethodEvents, reinterpret_cast<void**>(methodEvents._microcom_out())) == S_OK)
     {
         methodEvents->RawTextInputMethodCommit(timestamp, inputText);
     }
@@ -1304,7 +1325,7 @@ static bool KeyboardInputSourceComposes(NSString* sourceId)
 
     auto clientPoint = [window convertPointFromScreen:point];
     auto localPoint = [self translateLocalPoint:ToFrnPoint(clientPoint)];
-    ComPtr<IFrnAutomationPeer> hit(peer->RootProvider_GetPeerFromPoint(localPoint), true);
+    ComPtr<IFrnAutomationPeer> hit = peer->RootProvider_GetPeerFromPoint(localPoint);
     return [FrnAccessibilityElement acquire:hit];
 }
 
@@ -1340,7 +1361,7 @@ static bool KeyboardInputSourceComposes(NSString* sourceId)
     {
         return;
     }
-    ComPtr<IFrnAutomationPeerArray> childPeers(peer->GetChildren(), true);
+    ComPtr<IFrnAutomationPeerArray> childPeers = peer->GetChildren();
     auto childCount = childPeers != nullptr ? childPeers->GetCount() : 0;
 
     if (childCount > 0)
@@ -1349,7 +1370,7 @@ static bool KeyboardInputSourceComposes(NSString* sourceId)
         {
             ComPtr<IFrnAutomationPeer> child;
 
-            if (childPeers->Get(i, child.getPPV()) == S_OK)
+            if (childPeers->Get(i, child) == S_OK)
             {
                 id element = [FrnAccessibilityElement acquire:child];
                 if (element != nil)

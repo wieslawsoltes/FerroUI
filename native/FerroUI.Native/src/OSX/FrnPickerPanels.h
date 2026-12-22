@@ -8,8 +8,8 @@
 // panel last is the one told its value when the user closes it. A FerroUI addition.
 @interface FrnPickerPanels : NSObject
 +(nonnull FrnPickerPanels*) shared;
--(void) showColor:(nonnull NSColor*)color showsAlpha:(bool)showsAlpha events:(nonnull IFrnPickerPanelEvents*)events;
--(void) showFontFamily:(nullable NSString*)familyName size:(double)size events:(nonnull IFrnPickerPanelEvents*)events;
+-(void) showColor:(nonnull NSColor*)color showsAlpha:(bool)showsAlpha events:(const ComPtr<IFrnPickerPanelEvents>&)events;
+-(void) showFontFamily:(nullable NSString*)familyName size:(double)size events:(const ComPtr<IFrnPickerPanelEvents>&)events;
 // Closes the panel of the picker without its event.
 -(void) close;
 @end

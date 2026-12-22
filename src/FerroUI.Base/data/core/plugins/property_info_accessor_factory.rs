@@ -78,7 +78,7 @@ impl IndexerAccessor {
     fn remove_handler(&self) {
         if let Some(token) = self.token.take() {
             if let Some(o) = self.inner.reference().upgrade() {
-                if let Some(incc) = ModelTypes::find(&*o).and_then(|m| m.as_notify_collection_changed(&*o)) {
+                if let Some(incc) = ModelTypes::find_notify_collection_changed(&*o) {
                     incc.collection_changed().remove(token);
                 }
             }
@@ -110,7 +110,7 @@ impl IPropertyAccessor for IndexerAccessor {
     fn subscribe(&self, listener: AccessorListener) {
         self.inner.subscribe(listener);
         if let Some(o) = self.inner.reference().upgrade() {
-            if let Some(incc) = ModelTypes::find(&*o).and_then(|m| m.as_notify_collection_changed(&*o)) {
+            if let Some(incc) = ModelTypes::find_notify_collection_changed(&*o) {
                 let weak = self.this.clone();
                 let token = incc.collection_changed().add(Rc::new(move |e: &CollectionChange| {
                     if let Some(this) = weak.upgrade() {

@@ -43,6 +43,7 @@ CSHARP = load("generate_csharp_bindings")
 PYTHON = load("generate_python_bindings")
 SWIFT = load("generate_swift_bindings")
 ZIG = load("generate_zig_bindings")
+LEAN4 = load("generate_lean4_bindings")
 sys.path.insert(0, os.path.join(SCRIPTS, "capi"))
 _collect = importlib.util.spec_from_file_location("collect_manifest", os.path.join(SCRIPTS, "capi", "collect_manifest.py"))
 COLLECT = importlib.util.module_from_spec(_collect)
@@ -199,6 +200,24 @@ class CppTests(unittest.TestCase):
                                     capture_output=True, text=True, check=False)
         self.assertEqual(result.returncode, 0, result.stderr[:2000])
 
+    def test_full_abi_surface_and_lazy_trimming(self):
+        abi_dir = os.path.join(CPP.OUT, "abi")
+        headers = sorted(p for p in os.listdir(abi_dir) if p.endswith(".hpp"))
+        self.assertGreaterEqual(len(headers), 25)
+        parts = []
+        for h in headers:
+            with open(os.path.join(abi_dir, h), encoding="utf-8") as fh:
+                parts.append(fh.read())
+        combined = "\n".join(parts)
+        for fn in self.model["abi"]["functions"]:
+            self.assertIn(fn["name"], combined, f"missing C ABI function {fn['name']} in C++ abi/*.hpp")
+        with open(os.path.join(abi_dir, "drawing.hpp"), encoding="utf-8") as fh:
+            drawing_hpp = fh.read()
+        self.assertIn("resolve_cached<decltype(&::ferro_draw_linear_gradient)>", drawing_hpp)
+        self.assertIn("class SignalTable", self.text)
+        self.assertIn("class BatchScope", self.text)
+        self.assertIn("class FrameEncoder", self.text)
+
 
 class OspreyTests(unittest.TestCase):
     @classmethod
@@ -350,6 +369,43 @@ class OspreyTests(unittest.TestCase):
                                 "an unused handler parameter starts with `_`")
             self.assertNotIn("Success { value } =>", text, "an unused field of a pattern is `_`")
 
+    def test_full_constants_and_signal_helpers(self):
+        header = OSPREY.read_header()
+        expected_constants = OSPREY.header_constants(header)
+        self.assertGreaterEqual(len(expected_constants), 319)
+        self.assertIn("constants.osp", self.text)
+        constants_osp = self.text["constants.osp"]
+        self.assertIn("fn ferroOk() = 0", constants_osp)
+        self.assertIn("fn ferroNotSupported() = -12", constants_osp)
+        self.assertIn("fn ferroWakeNone() = 9223372036854775807", constants_osp)
+        # Selections stay pay-for-use: constants.osp is omitted unless opted in.
+        model, names = OSPREY.load_model()
+        sel_files, _ = OSPREY.outputs({"layers": ["objects"], "classes": ["Window", "Button"]}, model, names, header)
+        self.assertNotIn("constants.osp", dict(sel_files))
+        opt_files, _ = OSPREY.outputs(
+            {"layers": ["objects"], "classes": ["Window", "Button"], "constants": True}, model, names, header
+        )
+        self.assertIn("constants.osp", dict(opt_files))
+        # Runtime equality short-circuiting & lifecycle helpers.
+        core = OSPREY.read_runtime("core.osp")
+        for helper in (
+            "fn signalSetTextIfChanged(",
+            "fn signalSetNumberIfChanged(",
+            "fn signalSetIntegerIfChanged(",
+            "fn signalSetBoolIfChanged(",
+            "fn signalFree(",
+            "fn signalBindId(",
+            "fn signalWatchId(",
+            "fn signalUnbind(",
+            "fn signalTakeChanged(",
+            "fn integerProperty(",
+            "fn boolProperty(",
+        ):
+            self.assertIn(helper, core)
+        runtime = OSPREY.read_runtime("runtime.osp")
+        for helper in ("fn stringKey(", "fn eventNumber(", "fn clearFrame("):
+            self.assertIn(helper, runtime)
+
     def test_the_generated_files_are_up_to_date(self):
         model, names = OSPREY.load_model()
         for directory, manifest_path in OSPREY.targets():
@@ -406,6 +462,16 @@ class GoTests(unittest.TestCase):
                 with open(os.path.join(directory, name), encoding="utf-8") as file:
                     self.assertEqual(file.read(), text, f"{directory}/{name} is stale: python3 scripts/generate_go_bindings.py")
 
+    def test_full_abi_surface_and_pay_for_use_subpackages(self):
+        abi_files = {k: v for k, v in self.files.items() if k.startswith("abi/") and k != "abi/constants/constants.go"}
+        self.assertGreaterEqual(len(abi_files), 25)
+        combined = "\n".join(abi_files.values())
+        for fn in self.model["abi"]["functions"]:
+            self.assertIn(f'"{fn["name"]}"', combined, f"missing C ABI function {fn['name']} in Go abi subpackages")
+        self.assertIn("FERRO_ABI_VERSION int64 = 1", self.files["abi/constants/constants.go"])
+        self.assertIn("type SignalTable struct", self.files["signals.go"])
+        self.assertIn("type FrameEncoder struct", self.files["signals.go"])
+
 
 class DartTests(unittest.TestCase):
     """What can be checked without a Dart SDK; the job of capi.yml analyzes and runs it."""
@@ -459,6 +525,16 @@ class DartTests(unittest.TestCase):
                 self.assertEqual(file.read(), DART.generate(self.model, manifest),
                                  f"{directory} is stale: python3 scripts/generate_dart_bindings.py")
 
+    def test_full_abi_surface_and_lazy_caches(self):
+        for fn in self.model["abi"]["functions"]:
+            self.assertIn(f"'{fn['name']}'", self.text, f"missing C ABI function {fn['name']} in ferroui.dart")
+        self.assertIn("abstract final class FerroAbiCore {", self.text)
+        self.assertIn("abstract final class FerroConstants {", self.text)
+        self.assertIn("static const int FERRO_ABI_VERSION = 1;", self.text)
+        self.assertIn("class FerroSignalTable {", self.text)
+        self.assertIn("class FerroFrameEncoder {", self.text)
+        self.assertIn("static late final _", self.text)
+
 
 def up_to_date(test, backend):
     for directory, manifest_path in backend.targets():
@@ -505,6 +581,24 @@ class PythonTests(unittest.TestCase):
     def test_the_generated_files_are_up_to_date(self):
         up_to_date(self, PYTHON)
 
+    def test_full_abi_surface_and_lazy_submodules(self):
+        abi_dir = os.path.join(PYTHON.OUT, "abi")
+        mods = sorted(p for p in os.listdir(abi_dir) if p.endswith(".py") and p not in ("__init__.py", "constants.py"))
+        self.assertGreaterEqual(len(mods), 25)
+        parts = []
+        for m in mods:
+            with open(os.path.join(abi_dir, m), encoding="utf-8") as fh:
+                parts.append(fh.read())
+        combined = "\n".join(parts)
+        for fn in self.model["abi"]["functions"]:
+            self.assertIn(f'"{fn["name"]}"', combined, f"missing C ABI function {fn['name']} in Python abi/*.py")
+        with open(os.path.join(abi_dir, "constants.py"), encoding="utf-8") as fh:
+            consts = fh.read()
+        self.assertIn("FERRO_ABI_VERSION = 1", consts)
+        self.assertIn("class SignalTable:", self.text)
+        self.assertIn("class BatchScope:", self.text)
+        self.assertIn("class FrameEncoder:", self.text)
+
 
 class SwiftTests(unittest.TestCase):
     """What can be checked without a Swift toolchain; capi.yml builds and runs it."""
@@ -536,6 +630,16 @@ class SwiftTests(unittest.TestCase):
     def test_the_generated_files_are_up_to_date(self):
         up_to_date(self, SWIFT)
 
+    def test_full_abi_surface_and_lazy_caches(self):
+        for fn in self.model["abi"]["functions"]:
+            self.assertIn(f'"{fn["name"]}"', self.text, f"missing C ABI function {fn['name']} in FerroUI.swift")
+        self.assertIn("public enum FerroAbi {", self.text)
+        self.assertIn("public enum FerroConstants {", self.text)
+        self.assertIn("FERRO_ABI_VERSION: Int64 = 1", self.text)
+        self.assertIn("public struct FerroSignalTable {", self.text)
+        self.assertIn("public final class FerroFrameEncoder {", self.text)
+        self.assertIn("enum _Sym { static let fn = Library.optional(", self.text)
+
 
 class ZigTests(unittest.TestCase):
     """What can be checked without a Zig toolchain."""
@@ -563,6 +667,17 @@ class ZigTests(unittest.TestCase):
 
     def test_the_generated_files_are_up_to_date(self):
         up_to_date(self, ZIG)
+
+    def test_full_abi_surface_and_lazy_caches(self):
+        for fn in self.model["abi"]["functions"]:
+            self.assertIn(f'"{fn["name"]}"', self.text, f"missing C ABI function {fn['name']} in ferroui.zig")
+        self.assertIn("pub const abi = struct {", self.text)
+        self.assertIn("pub const constants = struct {", self.text)
+        self.assertIn("pub const FERRO_ABI_VERSION: i64 = 1;", self.text)
+        self.assertIn("pub const SignalTable = struct {", self.text)
+        self.assertIn("pub const BatchScope = struct {", self.text)
+        self.assertIn("pub const FrameEncoder = struct {", self.text)
+        self.assertIn("requireSymbolCached(", self.text)
 
 
 class CSharpTests(unittest.TestCase):
@@ -1117,6 +1232,150 @@ class ModelV2BindingsTests(unittest.TestCase):
         osprey_model, osprey_names = OSPREY.load_model()
         osprey_abi = dict(OSPREY.outputs(None, osprey_model, osprey_names)[0])["abi.osp"]
         self.assertIn("fn hasSelectedSymbol(", osprey_abi)
+
+        lean4_files = LEAN4.generate_files(self.model)
+        self.assertIn("ferroui.json", lean4_files["c/ferro_shim_common.c"])
+        self.assertIn("hasSymbol", lean4_files["FerroUI/Abi/Core.lean"])
+        self.assertIn("structure Operation", lean4_files["FerroUI/Generated.lean"])
+        self.assertIn("structure SliceView", lean4_files["FerroUI/Generated.lean"])
+        self.assertIn("structure OpaqueHandle", lean4_files["FerroUI/Generated.lean"])
+        self.assertIn("structure MemorySpan", lean4_files["FerroUI/Generated.lean"])
+        self.assertIn("ferro_border_set_border_thickness", lean4_files["c/ferro_shim_generated.c"])
+
+
+class Lean4Tests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        with open(LEAN4.MODEL, encoding="utf-8") as file:
+            cls.model = json.load(file)
+        cls.files = LEAN4.generate_files(cls.model)
+
+    def test_names_and_keywords_follow_lean4(self):
+        self.assertEqual(LEAN4.safe_ident("fontSize"), "fontSize")
+        self.assertEqual(LEAN4.safe_ident("match"), "match_")
+        self.assertEqual(LEAN4.safe_ident("2d"), "v2d")
+        self.assertEqual(LEAN4.safe_ctor("def"), "defVal")
+
+    def test_full_package_contains_all_layers(self):
+        for rel in (
+            "lean-toolchain",
+            "lakefile.lean",
+            "c/ferro_shim_common.h",
+            "c/ferro_shim_common.c",
+            "c/ferro_shim_core.c",
+            "c/ferro_shim_frames.c",
+            "c/ferro_shim_signals.c",
+            "c/ferro_shim_controls.c",
+            "c/ferro_shim_drawing.c",
+            "c/ferro_shim_headless.c",
+            "c/ferro_shim_generated.c",
+            "FerroUI.lean",
+            "FerroUI/Abi.lean",
+            "FerroUI/Abi/Types.lean",
+            "FerroUI/Abi/Constants.lean",
+            "FerroUI/Abi/Core.lean",
+            "FerroUI/Abi/Frames.lean",
+            "FerroUI/Abi/Signals.lean",
+            "FerroUI/Abi/Controls.lean",
+            "FerroUI/Abi/Drawing.lean",
+            "FerroUI/Abi/Headless.lean",
+            "FerroUI/Generated.lean",
+            "FerroUI/Enums.lean",
+            "FerroUI/Ids.lean",
+            "FerroUI/Frame.lean",
+            "FerroUI/Signals.lean",
+            "FerroUI/Controls.lean",
+            "FerroUI/Handles.lean",
+            "FerroUI/Builders.lean",
+            "FerroUI/View.lean",
+            "FerroUI/Syntax.lean",
+            "FerroUI/Verified.lean",
+        ):
+            self.assertIn(rel, self.files)
+        self.assertIn("abbrev Handle := UInt64", self.files["FerroUI/Abi/Types.lean"])
+        self.assertIn("def abiVersion : Int32 := 1", self.files["FerroUI/Abi/Types.lean"])
+        self.assertIn("FERRO_ABI_VERSION", self.files["FerroUI/Abi/Constants.lean"])
+        self.assertIn("abbrev Button.build", self.files["FerroUI/Builders.lean"])
+        self.assertIn("abbrev StackPanel := HandleOf ClassIds.StackPanel", self.files["FerroUI/Handles.lean"])
+        self.assertIn("theorem netBalance_eq_zero", self.files["FerroUI/Frame.lean"])
+        self.assertIn("syntax \"rsx!\"", self.files["FerroUI/Syntax.lean"])
+        self.assertIn("syntax \"ui!\"", self.files["FerroUI/Syntax.lean"])
+        # Verify 100% of `abi.functions` (401/401) are covered across per-area C shims with zero global symbol table
+        all_c = "\n".join(v for k, v in self.files.items() if k.startswith("c/ferro_shim_") and k.endswith(".c"))
+        for fn in self.model["abi"]["functions"]:
+            self.assertIn(f'"{fn["name"]}"', all_c, f"missing C ABI wrapper for {fn['name']}")
+        self.assertNotIn("typedef struct {", self.files["c/ferro_shim_common.c"])
+        self.assertIn("-ffunction-sections", self.files["lakefile.lean"])
+        self.assertIn("-Wl,-dead_strip", self.files["lakefile.lean"])
+        self.assertIn("-Wl,--gc-sections", self.files["lakefile.lean"])
+
+    def test_selection_trims_classes_areas_and_registers_entries(self):
+        manifest = {
+            "classes": ["Window", "Button"],
+            "properties": ["Title", "Content"],
+            "events": ["Click"],
+            "abi": ["frames"],
+        }
+        sel = LEAN4.generate_files(self.model, manifest, pkg_name="ferroui_sel")
+        self.assertIn("abbrev Button : ClassId", sel["FerroUI/Ids.lean"])
+        self.assertNotIn("abbrev DataGrid : ClassId", sel["FerroUI/Ids.lean"])
+        self.assertIn('registerTypeEntry "ferro_type_button"', sel["FerroUI/Abi/Core.lean"])
+        self.assertIn("c/ferro_shim_frames.c", sel)
+        self.assertNotIn("c/ferro_shim_headless.c", sel)
+        self.assertNotIn("c/ferro_shim_animations.c", sel)
+        self.assertNotIn("c/ferro_shim_drawing.c", sel)
+        self.assertNotIn("c/ferro_shim_generated.c", sel)
+
+    def test_lean4_manifest_functions_and_generated_areas_filter_generated_surface(self):
+        manifest = {
+            "classes": ["Button", "Border"],
+            "functions": ["ferro_button_click_mode"],
+            "abi": ["frames"],
+        }
+        sel = LEAN4.generate_files(self.model, manifest, pkg_name="ferroui_sel")
+        self.assertIn("FerroUI/Generated.lean", sel)
+        self.assertIn("c/ferro_shim_generated.c", sel)
+        self.assertIn('"ferro_button_click_mode"', sel["c/ferro_shim_generated.c"])
+        self.assertNotIn('"ferro_sharpen_effect_kernel_view"', sel["c/ferro_shim_generated.c"])
+        self.assertIn("buttonClickMode", sel["FerroUI/Generated.lean"])
+
+    def test_collect_manifest_reads_lean4_sources(self):
+        with tempfile.TemporaryDirectory() as td:
+            src = os.path.join(td, "Main.lean")
+            with open(src, "w", encoding="utf-8") as f:
+                f.write("""
+import FerroUI
+open FerroUI
+def view : VNode := rsx! {
+  StackPanel { spacing: 8.0,
+    TextBlock { text: "Hi", fontSize: 16.0 },
+    Button { content: "Go", onClick: (fun _ => pure ()) }
+  }
+}
+""")
+            collected = COLLECT.collect([td])
+            self.assertIn("StackPanel", collected["classes"])
+            self.assertIn("TextBlock", collected["classes"])
+            self.assertIn("Button", collected["classes"])
+            self.assertIn("Spacing", collected["properties"])
+            self.assertIn("FontSize", collected["properties"])
+            self.assertIn("Click", collected["events"])
+            self.assertIn("frames", collected["abi"])
+
+    def test_generated_lean4_bindings_are_up_to_date(self):
+        for directory, manifest_path in LEAN4.targets():
+            manifest = None
+            pkg_name = "ferroui"
+            if manifest_path:
+                with open(manifest_path, encoding="utf-8") as f:
+                    manifest = json.load(f)
+                pkg_name = "ferroui_sel"
+            expected = LEAN4.generate_files(self.model, manifest, pkg_name=pkg_name)
+            for rel, text in expected.items():
+                path = os.path.join(directory, rel)
+                self.assertTrue(os.path.exists(path), f"missing {path}")
+                with open(path, encoding="utf-8") as f:
+                    self.assertEqual(f.read(), text, f"{path} is stale: python3 scripts/generate_lean4_bindings.py")
 
     def test_manifest_functions_and_generated_areas_filter_generated_surface(self):
         manifest = {

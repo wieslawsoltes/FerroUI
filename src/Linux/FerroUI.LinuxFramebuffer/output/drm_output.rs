@@ -11,8 +11,7 @@
 //! output) does what is plain handles: the card, the connector, the mode,
 //! the CRTC, the GBM device and surface. The EGL half (the display on the
 //! GBM device, the window surface, the context, the first frame, the mode
-//! set with it, the objects of the rotation and the initial buffer
-//! swapping) is done, in the reference's order, on the thread that first
+//! set with it and the initial buffer swapping) is done, in the reference's order, on the thread that first
 //! asks the platform graphics for the shared context: the render thread.
 //! The platform graphics still use one shared context, as the reference.
 
@@ -94,43 +93,6 @@ pub(crate) fn rotated_size(orientation: SurfaceOrientation, resolution: PixelSiz
     }
 }
 
-/// The quad that draws the rotated scene onto the screen: per corner the
-/// position and the coordinates in the texture of the scene (x, y, u, v).
-pub(crate) fn rotation_vertices(orientation: SurfaceOrientation) -> [f32; 16] {
-    #[rustfmt::skip]
-    let vertices = match orientation {
-        SurfaceOrientation::Rotation90 => [
-            // 90° clockwise rotation
-            -1.0, -1.0,        1.0, 0.0,  // Bottom-left -> Bottom-right of texture
-             1.0, -1.0,        1.0, 1.0,  // Bottom-right -> Top-right of texture
-             1.0,  1.0,        0.0, 1.0,  // Top-right -> Top-left of texture
-            -1.0,  1.0,        0.0, 0.0,  // Top-left -> Bottom-left of texture
-        ],
-        SurfaceOrientation::Rotation180 => [
-            // 180° rotation
-            -1.0, -1.0,        1.0, 1.0,  // Bottom-left -> Top-right of texture
-             1.0, -1.0,        0.0, 1.0,  // Bottom-right -> Top-left of texture
-             1.0,  1.0,        0.0, 0.0,  // Top-right -> Bottom-left of texture
-            -1.0,  1.0,        1.0, 0.0,  // Top-left -> Bottom-right of texture
-        ],
-        SurfaceOrientation::Rotation270 => [
-            // 270° clockwise (90° counter-clockwise) rotation
-            -1.0, -1.0,        0.0, 1.0,  // Bottom-left -> Top-left of texture
-             1.0, -1.0,        0.0, 0.0,  // Bottom-right -> Bottom-left of texture
-             1.0,  1.0,        1.0, 0.0,  // Top-right -> Bottom-right of texture
-            -1.0,  1.0,        1.0, 1.0,  // Top-left -> Top-right of texture
-        ],
-        SurfaceOrientation::Rotation0 => [
-            // No rotation (shouldn't reach here but fallback)
-            -1.0, -1.0,        0.0, 0.0,
-             1.0, -1.0,        1.0, 0.0,
-             1.0,  1.0,        1.0, 1.0,
-            -1.0,  1.0,        0.0, 1.0,
-        ],
-    };
-    vertices
-}
-
 #[cfg(target_os = "linux")]
 mod imp {
     use super::super::drm::lib_drm::{
@@ -138,19 +100,22 @@ mod imp {
     };
     use super::super::drm_bindings::{DrmCard, DrmConnector, DrmModeInfo, DrmResources};
     use super::super::{IGlOutputBackend, IOutputBackend};
-    use super::{get_crtc, rotated_size, rotation_vertices, select_connector, select_mode};
+    use super::{get_crtc, rotated_size, select_connector, select_mode};
     use crate::DrmOutputOptions;
     use ferroui_base::platform::surfaces::{IPlatformRenderSurface, IPlatformRenderSurfaceRenderTarget};
     use ferroui_base::platform::{
-        IPlatformGraphics, IPlatformGraphicsContext, ISurfaceOrientation, PlatformRenderTargetState,
-        RenderTargetSceneInfo, SurfaceOrientation,
+        IPartialPresentationFeature, IPlatformGraphics, IPlatformGraphicsContext, ISurfaceOrientation,
+        PlatformRenderTargetState, RenderTargetProperties, RenderTargetSceneInfo, SurfaceOrientation,
     };
     use ferroui_base::reactive::IDisposable;
     use ferroui_base::rendering::composition::CompositionTransparencyLevel;
     use ferroui_base::utilities::ThreadBound;
     use ferroui_base::PixelSize;
     use ferroui_opengl::egl::egl_consts::EGL_NONE;
-    use ferroui_opengl::egl::{EglContext, EglDisplay, EglDisplayCreationOptions, EglDisplayOptions, EglInterface, EglSurface};
+    use ferroui_opengl::egl::{
+        EglContext, EglDisplay, EglDisplayCreationOptions, EglDisplayOptions, EglInterface, EglPartialPresentation,
+        EglPartialSession, EglSurface,
+    };
     use ferroui_opengl::gl_consts::*;
     use ferroui_opengl::surfaces::{IGlPlatformSurface, IGlPlatformSurfaceRenderTarget, IGlPlatformSurfaceRenderingSession};
     use ferroui_opengl::{GetProcAddress, IGlContext, OpenGlError};
@@ -258,8 +223,8 @@ mod imp {
 
     /// The handler of the page flip event: the frame is on the screen.
     unsafe extern "C" fn flip_cb(_fd: c_int, _sequence: c_uint, _tv_sec: c_uint, _tv_usec: c_uint, user_data: *mut c_void) {
-        // SAFETY: the user data of the flip is the flag of the session that waits for it, alive
-        // until the event has been handled.
+        // SAFETY: the user data of a flip is the flag of its output, allocated for the life of the
+        // process.
         unsafe { (*user_data.cast::<Cell<bool>>()).set(false) };
     }
 
@@ -287,15 +252,37 @@ mod imp {
         egl_surface: Rc<EglSurface>,
         deferred_context: Rc<EglContext>,
         current_bo: Cell<*mut c_void>,
-        rotation_fbo: i32,
-        rotation_texture: i32,
-        rotated_size: PixelSize,
-        rotation_program: i32,
-        rotation_vbo: i32,
-        rotation_vao: i32,
+        /// The buffer of the flip that is queued, shown after the next vblank.
+        pending_bo: Cell<*mut c_void>,
+        /// Whether a flip of this output is queued. Allocated for the life of the process: a page
+        /// flip event can arrive through another output that shares the descriptor of the card.
+        flip_pending: &'static Cell<bool>,
     }
 
     impl Inner {
+        /// Waits for the flip that is queued, if any, and releases the buffer it replaced.
+        fn wait_for_pending_flip(&self, egl: &EglState) {
+            if egl.pending_bo.get().is_null() {
+                return;
+            }
+
+            let fd = self.card.fd();
+            let mut ctx = DrmEventContext { version: 4, page_flip_handler: Some(flip_cb), ..Default::default() };
+            while egl.flip_pending.get() {
+                let mut pfd = libc::pollfd { events: libc::POLLIN, fd, revents: 0 };
+                // SAFETY: one descriptor, in a structure alive for the call; the context and its
+                // handler are alive for the call.
+                unsafe {
+                    libc::poll(&mut pfd, 1, -1);
+                    self.lib.drm_handle_event(fd, &mut ctx);
+                }
+            }
+
+            // SAFETY: the buffer that was shown until the flip, locked before and released once.
+            unsafe { self.lib.gbm_surface_release_buffer(self.gbm_target_surface.0, egl.current_bo.get()) };
+            egl.current_bo.set(egl.pending_bo.replace(std::ptr::null_mut()));
+        }
+
         fn options(&self) -> std::sync::MutexGuard<'_, DrmOutputOptions> {
             self.output_options.lock().unwrap_or_else(PoisonError::into_inner)
         }
@@ -469,123 +456,13 @@ mod imp {
 
             let current_bo = Cell::new(bo);
 
-            // Initialize FBO for rotation if needed
-            let needs_rotation = options.orientation != SurfaceOrientation::Rotation0;
-            let (mut rotation_fbo, mut rotation_texture, mut rotation_program, mut rotation_vbo, mut rotation_vao) =
-                (0, 0, 0, 0, 0);
-            let rotated_size = if needs_rotation {
-                // For 90/270 rotation, swap width and height
-                let rotated = rotated_size(options.orientation, self.resolution());
-
-                let current = make_current()?;
-                let gl = deferred_context.gl_interface();
-                rotation_fbo = gl.gen_framebuffer();
-                rotation_texture = gl.gen_texture();
-
-                gl.bind_texture(GL_TEXTURE_2D, rotation_texture);
-                // SAFETY: no data: the texture is allocated, not filled.
-                unsafe {
-                    gl.tex_image_2d(
-                        GL_TEXTURE_2D,
-                        0,
-                        GL_RGBA,
-                        rotated.width,
-                        rotated.height,
-                        0,
-                        GL_RGBA,
-                        GL_UNSIGNED_BYTE,
-                        std::ptr::null(),
-                    );
-                }
-                gl.tex_parameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-                gl.tex_parameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-
-                gl.bind_framebuffer(GL_FRAMEBUFFER, rotation_fbo);
-                gl.framebuffer_texture_2d(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, rotation_texture, 0);
-                gl.bind_framebuffer(GL_FRAMEBUFFER, 0);
-
-                // Create shader program for textured quad
-                const VERTEX_SHADER: &str = "
-                        attribute vec2 aPos;
-                        attribute vec2 aTexCoord;
-                        varying vec2 vTexCoord;
-                        void main() {
-                            gl_Position = vec4(aPos, 0.0, 1.0);
-                            vTexCoord = aTexCoord;
-                        }";
-
-                const FRAGMENT_SHADER: &str = "
-                        precision mediump float;
-                        varying vec2 vTexCoord;
-                        uniform sampler2D uTexture;
-                        void main() {
-                            gl_FragColor = texture2D(uTexture, vTexCoord);
-                        }";
-
-                let vs = gl.create_shader(GL_VERTEX_SHADER);
-                gl.shader_source_string(vs, VERTEX_SHADER);
-                gl.compile_shader(vs);
-
-                let fs = gl.create_shader(GL_FRAGMENT_SHADER);
-                gl.shader_source_string(fs, FRAGMENT_SHADER);
-                gl.compile_shader(fs);
-
-                rotation_program = gl.create_program();
-                gl.attach_shader(rotation_program, vs);
-                gl.attach_shader(rotation_program, fs);
-                gl.link_program(rotation_program);
-                gl.delete_shader(vs);
-                gl.delete_shader(fs);
-
-                // Create VBO with quad vertices - texture coords depend on rotation
-                // Format: x, y, u, v
-                let vertices = rotation_vertices(options.orientation);
-
-                rotation_vbo = gl.gen_buffer();
-                rotation_vao = gl.gen_vertex_array();
-
-                gl.bind_vertex_array(rotation_vao);
-                gl.bind_buffer(GL_ARRAY_BUFFER, rotation_vbo);
-
-                let float = std::mem::size_of::<f32>() as i32;
-                // SAFETY: the data is the array of vertices, alive for the call, of the size given;
-                // the attribute pointers are offsets into the bound buffer.
-                unsafe {
-                    gl.buffer_data(
-                        GL_ARRAY_BUFFER,
-                        std::mem::size_of_val(&vertices) as isize,
-                        vertices.as_ptr().cast(),
-                        GL_STATIC_DRAW,
-                    );
-
-                    let pos_attrib = gl.get_attrib_location_string(rotation_program, "aPos");
-                    gl.enable_vertex_attrib_array(pos_attrib);
-                    gl.vertex_attrib_pointer(pos_attrib, 2, GL_FLOAT, 0, 4 * float, std::ptr::null());
-
-                    let tex_attrib = gl.get_attrib_location_string(rotation_program, "aTexCoord");
-                    gl.enable_vertex_attrib_array(tex_attrib);
-                    gl.vertex_attrib_pointer(tex_attrib, 2, GL_FLOAT, 0, 4 * float, (2 * float) as usize as *const c_void);
-                }
-
-                gl.bind_vertex_array(0);
-                current.dispose();
-                rotated
-            } else {
-                // No rotation needed
-                self.resolution()
-            };
-
             let state = Rc::new(EglState {
                 egl_display,
                 egl_surface,
                 deferred_context,
                 current_bo,
-                rotation_fbo,
-                rotation_texture,
-                rotated_size,
-                rotation_program,
-                rotation_vbo,
-                rotation_vao,
+                pending_bo: Cell::new(std::ptr::null_mut()),
+                flip_pending: Box::leak(Box::new(Cell::new(false))),
             });
 
             if options.enable_initial_buffer_swapping {
@@ -593,7 +470,13 @@ mod imp {
                 let scene_info =
                     RenderTargetSceneInfo::new(self.pixel_size(), 1.0, CompositionTransparencyLevel::None);
                 for _ in 0..2 {
-                    let target = RenderTarget { parent: self.this(), egl: state.clone() };
+                    // The swaps of the start present whole frames.
+                    let target = RenderTarget {
+                        parent: self.this(),
+                        egl: state.clone(),
+                        partial_presentation: None,
+                        corrupted: Rc::new(Cell::new(false)),
+                    };
                     let session = target.begin_draw(&scene_info);
                     let gl = state.deferred_context.gl_interface();
                     gl.clear_color(
@@ -614,14 +497,11 @@ mod imp {
             self.this.upgrade().expect("an output that is called is alive")
         }
 
+        /// The size of the scene: the resolution of the screen, its sides exchanged for a
+        /// quarter turn. The compositor turns the scene into the framebuffer
+        /// (`RenderTarget::properties`).
         fn pixel_size(&self) -> PixelSize {
-            let resolution = self.resolution();
-            let orientation = self.orientation();
-            if orientation == SurfaceOrientation::Rotation0 || orientation == SurfaceOrientation::Rotation180 {
-                PixelSize::new(resolution.width, resolution.height)
-            } else {
-                PixelSize::new(resolution.height, resolution.width)
-            }
+            rotated_size(self.orientation(), self.resolution())
         }
     }
 
@@ -782,7 +662,22 @@ mod imp {
         /// platform graphics: the call creates the EGL objects when this
         /// is the first.
         pub fn create_gl_render_target_of_primary_context(&self) -> Rc<dyn IGlPlatformSurfaceRenderTarget> {
-            Rc::new(RenderTarget { parent: self.inner.clone(), egl: self.inner.egl_state() })
+            let egl = self.inner.egl_state();
+            // Partial presentation (upstream 070c3be990): per render target, so a target that
+            // failed and is made again starts from a whole repaint.
+            let use_partial_presentation = self.inner.options().use_partial_presentation.unwrap_or(false)
+                && egl.egl_display.partial_presentation_support().buffer_age;
+            let corrupted = Rc::new(Cell::new(false));
+            let partial_presentation = use_partial_presentation.then(|| {
+                let display = &egl.egl_display;
+                EglPartialPresentation::new(
+                    display.egl_interface().clone(),
+                    display.handle(),
+                    display.partial_presentation_support(),
+                    corrupted.clone(),
+                )
+            });
+            Rc::new(RenderTarget { parent: self.inner.clone(), egl, partial_presentation, corrupted })
         }
 
         /// # Panics
@@ -866,11 +761,18 @@ mod imp {
     struct RenderTarget {
         parent: Arc<Inner>,
         egl: Rc<EglState>,
+        partial_presentation: Option<Rc<EglPartialPresentation>>,
+        /// Set when a declared region or a swap of a partial frame failed.
+        corrupted: Rc<Cell<bool>>,
     }
 
     impl IPlatformRenderSurfaceRenderTarget for RenderTarget {
         fn state(&self) -> PlatformRenderTargetState {
-            PlatformRenderTargetState::READY
+            if self.corrupted.get() {
+                PlatformRenderTargetState::CORRUPTED
+            } else {
+                PlatformRenderTargetState::READY
+            }
         }
     }
 
@@ -885,27 +787,62 @@ mod imp {
             };
             let gl = self.egl.deferred_context.gl_interface();
 
-            if self.parent.orientation() != SurfaceOrientation::Rotation0 {
-                // Bind FBO for rendering when rotation is enabled
-                gl.bind_framebuffer(GL_FRAMEBUFFER, self.egl.rotation_fbo);
-                gl.viewport(0, 0, self.egl.rotated_size.width, self.egl.rotated_size.height);
-            } else {
-                // Render directly to screen when no rotation
-                gl.bind_framebuffer(GL_FRAMEBUFFER, 0);
-                let resolution = self.parent.resolution();
-                gl.viewport(0, 0, resolution.width, resolution.height);
-            }
+            // The framebuffer of the screen: a rotation is drawn by the compositor (upstream
+            // 9b3e9c881b), which turns its layer into it.
+            gl.bind_framebuffer(GL_FRAMEBUFFER, 0);
+            let resolution = self.parent.resolution();
+            gl.viewport(0, 0, resolution.width, resolution.height);
+
+            // The rectangles of partial presentation are in the pixels of the framebuffer, the
+            // compositor rotates them with the scene.
+            let partial = self.partial_presentation.as_ref().and_then(|partial| {
+                match partial.begin_draw(self.egl.egl_surface.dangerous_get_handle(), resolution, false) {
+                    Ok(session) => Some(session),
+                    Err(error) => {
+                        partial.invalidate();
+                        println!("Partial presentation is not used for the frame: {}", error.message());
+                        None
+                    }
+                }
+            });
 
             Rc::new(RenderSession {
                 parent: self.parent.clone(),
                 egl: self.egl.clone(),
                 clear_context,
                 disposed: Cell::new(false),
+                partial,
             })
+        }
+
+        /// The rotation of the screen: the compositor draws the scene into a layer and turns
+        /// it into the framebuffer, overlays included (upstream 9b3e9c881b replaced the
+        /// rotation framebuffer and shaders of the output with it).
+        fn properties(&self) -> RenderTargetProperties {
+            // Direct rendering needs a stencil buffer (the clip of several rectangles) and a
+            // driver that gives back buffers with contents.
+            let supports_partial_presentation = self.partial_presentation.is_some();
+            RenderTargetProperties {
+                is_suitable_for_direct_rendering: supports_partial_presentation
+                    && self.egl.deferred_context.stencil_size() >= 8
+                    && !self.partial_presentation.as_ref().is_some_and(|partial| partial.prefer_retained_layer()),
+                ..RenderTargetProperties::default()
+            }
+        }
+
+        fn supports_partial_presentation(&self) -> bool {
+            self.partial_presentation.is_some()
+        }
+
+        fn required_rotation_for_orientation(&self) -> ferroui_base::platform::SurfaceOrientation {
+            self.parent.orientation()
         }
 
         fn dispose(&self) {
             // We are wrapping GBM buffer chain associated with CRTC, and don't free it on a whim
+            if let Some(partial) = &self.partial_presentation {
+                partial.invalidate();
+            }
         }
     }
 
@@ -914,6 +851,37 @@ mod imp {
         egl: Rc<EglState>,
         clear_context: Rc<dyn IDisposable>,
         disposed: Cell<bool>,
+        partial: Option<Rc<EglPartialSession>>,
+    }
+
+    impl RenderSession {
+        /// Swaps the buffers of the frame; `false` when it was not presented (a partial frame
+        /// that did not succeed, or whose swap failed), so nothing is flipped.
+        fn swap(&self) -> bool {
+            match &self.partial {
+                Some(partial) if partial.is_taken() => {
+                    if !partial.can_present() {
+                        partial.cancel();
+                        return false;
+                    }
+                    match partial.present() {
+                        Ok(presented) => presented,
+                        Err(error) => {
+                            println!("{}", error.message());
+                            false
+                        }
+                    }
+                }
+                Some(untaken) => {
+                    untaken.present_whole(|| self.egl.egl_surface.swap_buffers());
+                    true
+                }
+                None => {
+                    self.egl.egl_surface.swap_buffers();
+                    true
+                }
+            }
+        }
     }
 
     impl IGlPlatformSurfaceRenderingSession for RenderSession {
@@ -921,8 +889,9 @@ mod imp {
             self.egl.deferred_context.clone()
         }
 
+        /// The framebuffer of the screen, in its own orientation.
         fn size(&self) -> PixelSize {
-            self.egl.rotated_size
+            self.parent.resolution()
         }
 
         fn scaling(&self) -> f64 {
@@ -931,6 +900,12 @@ mod imp {
 
         fn is_y_flipped(&self) -> bool {
             false
+        }
+
+        fn partial_presentation(&self) -> Option<Rc<dyn IPartialPresentationFeature>> {
+            let partial = self.partial.as_ref()?;
+            partial.take();
+            Some(partial.clone())
         }
 
         /// # Panics
@@ -945,39 +920,11 @@ mod imp {
             let egl = &self.egl;
             let gl = egl.deferred_context.gl_interface();
 
-            if parent.orientation() != SurfaceOrientation::Rotation0 {
-                // Rotation enabled - blit from FBO to screen
-                // Unbind FBO to render to default framebuffer
-                gl.bind_framebuffer(GL_FRAMEBUFFER, 0);
-                let resolution = parent.resolution();
-                gl.viewport(0, 0, resolution.width, resolution.height);
-
-                // Clear the screen
-                gl.clear_color(0.0, 0.0, 0.0, 1.0);
-                gl.clear(GL_COLOR_BUFFER_BIT);
-
-                // Use the shader program
-                gl.use_program(egl.rotation_program);
-
-                // Bind the FBO texture
-                gl.active_texture(GL_TEXTURE0);
-                gl.bind_texture(GL_TEXTURE_2D, egl.rotation_texture);
-
-                // Set texture uniform (texture unit 0)
-                let tex_loc = gl.get_uniform_location_string(egl.rotation_program, "uTexture");
-                gl.uniform1i(tex_loc, 0);
-
-                // Draw the rotated quad
-                gl.bind_vertex_array(egl.rotation_vao);
-                // SAFETY: the bound vertex array has the four vertices of the quad.
-                unsafe { gl.draw_arrays(GL_TRIANGLE_FAN, 0, 4) };
-                gl.bind_vertex_array(0);
-
-                gl.use_program(0);
-            }
-
             gl.flush();
-            egl.egl_surface.swap_buffers();
+            if !self.swap() {
+                self.clear_context.dispose();
+                return;
+            }
 
             let lib = parent.lib;
             let surface = parent.gbm_target_surface.0;
@@ -991,47 +938,37 @@ mod imp {
                     Ok(fb) => fb,
                     Err(error) => panic!("{error}"),
                 };
-                let waiting_for_flip = Cell::new(true);
+                // Only the flip queued before is waited for, so the next frame can be rendered
+                // while this one waits for vblank.
+                parent.wait_for_pending_flip(&egl);
 
                 let fd = parent.card.fd();
-                // SAFETY: the card's descriptor and numbers; the user data is the flag above,
-                // which outlives the wait for the event that hands it back.
+                egl.flip_pending.set(true);
+                // SAFETY: the card's descriptor and numbers; the user data is the flag of this
+                // output, which lives as long as the process.
                 let ret = unsafe {
                     lib.drm_mode_page_flip(
                         fd,
                         parent.crtc_id,
                         fb,
                         DrmModePageFlip::EVENT,
-                        (&waiting_for_flip as *const Cell<bool>).cast_mut().cast(),
+                        (egl.flip_pending as *const Cell<bool>).cast_mut().cast(),
                     )
                 };
 
-                if ret != 0 {
-                    // The reference does not read the result and would wait for an event that
-                    // does not come; the buffer that was not shown goes back to the surface.
+                if ret == 0 {
+                    egl.pending_bo.set(next_bo);
+
+                    // No buffer is left to render the next frame into: wait for the flip now.
+                    // SAFETY: the surface of the output.
+                    if unsafe { lib.gbm_surface_has_free_buffers(surface) } == 0 {
+                        parent.wait_for_pending_flip(&egl);
+                    }
+                } else {
+                    egl.flip_pending.set(false);
                     println!("drmModePageFlip failed {ret}");
                     // SAFETY: the buffer object locked above, released once.
                     unsafe { lib.gbm_surface_release_buffer(surface, next_bo) };
-                } else {
-                    let mut ctx = DrmEventContext {
-                        version: 4,
-                        page_flip_handler: Some(flip_cb),
-                        ..Default::default()
-                    };
-                    while waiting_for_flip.get() {
-                        let mut pfd = libc::pollfd { events: libc::POLLIN, fd, revents: 0 };
-                        // SAFETY: one descriptor, in a structure alive for the call; the context
-                        // and its handler are alive for the call.
-                        unsafe {
-                            libc::poll(&mut pfd, 1, -1);
-                            lib.drm_handle_event(fd, &mut ctx);
-                        }
-                    }
-
-                    // SAFETY: the buffer object that was shown until the flip, locked before and
-                    // released once.
-                    unsafe { lib.gbm_surface_release_buffer(surface, egl.current_bo.get()) };
-                    egl.current_bo.set(next_bo);
                 }
             }
             self.clear_context.dispose();
@@ -1140,38 +1077,11 @@ mod tests {
     }
 
     #[test]
-    fn a_quarter_turn_exchanges_the_sides_and_the_quad_maps_the_corners() {
+    fn a_quarter_turn_exchanges_the_sides_of_the_scene() {
         let size = PixelSize::new(1024, 768);
         assert_eq!(rotated_size(SurfaceOrientation::Rotation0, size), size);
         assert_eq!(rotated_size(SurfaceOrientation::Rotation180, size), size);
         assert_eq!(rotated_size(SurfaceOrientation::Rotation90, size), PixelSize::new(768, 1024));
         assert_eq!(rotated_size(SurfaceOrientation::Rotation270, size), PixelSize::new(768, 1024));
-
-        // The bottom-left corner of the screen shows, per orientation, this corner of the scene.
-        let corner = |o| {
-            let v = rotation_vertices(o);
-            (v[2], v[3])
-        };
-        assert_eq!(corner(SurfaceOrientation::Rotation0), (0.0, 0.0));
-        assert_eq!(corner(SurfaceOrientation::Rotation90), (1.0, 0.0));
-        assert_eq!(corner(SurfaceOrientation::Rotation180), (1.0, 1.0));
-        assert_eq!(corner(SurfaceOrientation::Rotation270), (0.0, 1.0));
-    }
-
-    #[test]
-    fn the_top_left_corner_of_the_scene_is_turned_clockwise() {
-        // The scene is drawn into the texture with its top row at v = 1 (the session is not
-        // flipped), and the screen's top is y = 1: the corner of the screen whose vertex
-        // samples (0, 1) shows the scene's top-left corner. The smoke example expects its
-        // marker there.
-        let screen_corner = |o| {
-            let v = rotation_vertices(o);
-            let i = (0..4).find(|i| v[i * 4 + 2] == 0.0 && v[i * 4 + 3] == 1.0).unwrap();
-            (v[i * 4], v[i * 4 + 1])
-        };
-        assert_eq!(screen_corner(SurfaceOrientation::Rotation0), (-1.0, 1.0)); // top left
-        assert_eq!(screen_corner(SurfaceOrientation::Rotation90), (1.0, 1.0)); // top right
-        assert_eq!(screen_corner(SurfaceOrientation::Rotation180), (1.0, -1.0)); // bottom right
-        assert_eq!(screen_corner(SurfaceOrientation::Rotation270), (-1.0, -1.0)); // bottom left
     }
 }

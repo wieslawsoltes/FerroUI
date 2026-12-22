@@ -2700,6 +2700,11 @@ pub trait AutoCompleteBoxProps: ElementBuilder {
         self.prop(<ferroui_controls::AutoCompleteBox>::placeholder_foreground_property(), value)
     }
 
+    /// Sets [`AutoCompleteBox::use_floating_placeholder_property`](ferroui_controls::AutoCompleteBox::use_floating_placeholder_property).
+    fn use_floating_placeholder<M>(self, value: impl IntoProp<bool, M>) -> Self {
+        self.prop(<ferroui_controls::AutoCompleteBox>::use_floating_placeholder_property(), value)
+    }
+
     /// Sets [`AutoCompleteBox::minimum_prefix_length_property`](ferroui_controls::AutoCompleteBox::minimum_prefix_length_property).
     fn minimum_prefix_length<M>(self, value: impl IntoProp<i32, M>) -> Self {
         self.prop(<ferroui_controls::AutoCompleteBox>::minimum_prefix_length_property(), value)
@@ -8603,6 +8608,11 @@ pub trait RichTextBlockProps: ElementBuilder {
         self.prop(<ferroui_controls::RichTextBlock>::font_features_property(), value)
     }
 
+    /// Sets [`RichTextBlock::font_variations_property`](ferroui_controls::RichTextBlock::font_variations_property).
+    fn font_variations<M>(self, value: impl IntoProp<Option<ferroui_base::media::FontVariationSettings>, M>) -> Self {
+        self.prop(<ferroui_controls::RichTextBlock>::font_variations_property(), value)
+    }
+
     /// Sets [`RichTextBlock::foreground_property`](ferroui_controls::RichTextBlock::foreground_property).
     ///
     /// Takes a color (`rgb(0x1E293B)`, `Colors::RED`), a gradient (`linear_gradient(..)`), or color text.
@@ -9351,11 +9361,6 @@ pub trait SelectorBarItemProps: ElementBuilder {
     fn text<M>(self, value: impl IntoProp<Option<String>, M>) -> Self {
         self.prop(<ferroui_controls::SelectorBarItem>::text_property(), value)
     }
-
-    /// Sets [`SelectorBarItem::icon_property`](ferroui_controls::SelectorBarItem::icon_property).
-    fn icon<M>(self, value: impl IntoProp<Option<ferroui_base::Ref<ferroui_controls::IconElement>>, M>) -> Self {
-        self.prop(<ferroui_controls::SelectorBarItem>::icon_property(), value)
-    }
 }
 impl<T: ObjectType + Upcast<ferroui_controls::SelectorBarItem>> SelectorBarItemProps for El<T> {}
 
@@ -9967,6 +9972,20 @@ pub trait TabItemProps: ElementBuilder {
 }
 impl<T: ObjectType + Upcast<ferroui_controls::TabItem>> TabItemProps for El<T> {}
 
+/// The properties and routed events of [`TabStripItem`](ferroui_controls::primitives::TabStripItem).
+pub trait TabStripItemProps: ElementBuilder {
+    /// Sets [`TabStripItem::icon_property`](ferroui_controls::primitives::TabStripItem::icon_property).
+    fn icon<M>(self, value: impl IntoProp<Option<ferroui_base::BoxedValue>, M>) -> Self {
+        self.prop(<ferroui_controls::primitives::TabStripItem>::icon_property(), value)
+    }
+
+    /// Sets [`TabStripItem::icon_template_property`](ferroui_controls::primitives::TabStripItem::icon_template_property).
+    fn icon_template<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_controls::templates::IDataTemplate>>, M>) -> Self {
+        self.prop(<ferroui_controls::primitives::TabStripItem>::icon_template_property(), value)
+    }
+}
+impl<T: ObjectType + Upcast<ferroui_controls::primitives::TabStripItem>> TabStripItemProps for El<T> {}
+
 /// The properties and routed events of [`TabView`](ferroui_controls::TabView).
 pub trait TabViewProps: ElementBuilder {
     /// Sets [`TabView::tab_width_mode_property`](ferroui_controls::TabView::tab_width_mode_property).
@@ -10217,6 +10236,16 @@ pub trait TableViewColumnProps: ElementBuilder {
         self.prop(<ferroui_controls::TableViewColumn>::width_property(), value)
     }
 
+    /// Sets [`TableViewColumn::min_width_property`](ferroui_controls::TableViewColumn::min_width_property).
+    fn min_width<M>(self, value: impl IntoProp<f64, M>) -> Self {
+        self.prop(<ferroui_controls::TableViewColumn>::min_width_property(), value)
+    }
+
+    /// Sets [`TableViewColumn::max_width_property`](ferroui_controls::TableViewColumn::max_width_property).
+    fn max_width<M>(self, value: impl IntoProp<f64, M>) -> Self {
+        self.prop(<ferroui_controls::TableViewColumn>::max_width_property(), value)
+    }
+
     /// Sets [`TableViewColumn::cell_theme_property`](ferroui_controls::TableViewColumn::cell_theme_property).
     fn cell_theme<M>(self, value: impl IntoProp<Option<ferroui_base::Ref<ferroui_base::styling::ControlTheme>>, M>) -> Self {
         self.prop(<ferroui_controls::TableViewColumn>::cell_theme_property(), value)
@@ -10336,6 +10365,11 @@ pub trait TemplatedControlProps: ElementBuilder {
     /// Sets [`TemplatedControl::font_features_property`](ferroui_controls::primitives::TemplatedControl::font_features_property).
     fn font_features<M>(self, value: impl IntoProp<Option<ferroui_base::media::FontFeatureCollection>, M>) -> Self {
         self.prop(<ferroui_controls::primitives::TemplatedControl>::font_features_property(), value)
+    }
+
+    /// Sets [`TemplatedControl::font_variations_property`](ferroui_controls::primitives::TemplatedControl::font_variations_property).
+    fn font_variations<M>(self, value: impl IntoProp<Option<ferroui_base::media::FontVariationSettings>, M>) -> Self {
+        self.prop(<ferroui_controls::primitives::TemplatedControl>::font_variations_property(), value)
     }
 
     /// Sets [`TemplatedControl::font_size_property`](ferroui_controls::primitives::TemplatedControl::font_size_property).
@@ -10515,6 +10549,11 @@ pub trait TextBlockProps: ElementBuilder {
     /// Sets [`TextBlock::font_features_property`](ferroui_controls::TextBlock::font_features_property).
     fn font_features<M>(self, value: impl IntoProp<Option<ferroui_base::media::FontFeatureCollection>, M>) -> Self {
         self.prop(<ferroui_controls::TextBlock>::font_features_property(), value)
+    }
+
+    /// Sets [`TextBlock::font_variations_property`](ferroui_controls::TextBlock::font_variations_property).
+    fn font_variations<M>(self, value: impl IntoProp<Option<ferroui_base::media::FontVariationSettings>, M>) -> Self {
+        self.prop(<ferroui_controls::TextBlock>::font_variations_property(), value)
     }
 
     /// Sets [`TextBlock::inlines_property`](ferroui_controls::TextBlock::inlines_property).
@@ -10794,6 +10833,11 @@ pub trait TextElementProps: ElementBuilder {
     /// Sets [`TextElement::font_features_property`](ferroui_controls::documents::TextElement::font_features_property).
     fn font_features<M>(self, value: impl IntoProp<Option<ferroui_base::media::FontFeatureCollection>, M>) -> Self {
         self.prop(<ferroui_controls::documents::TextElement>::font_features_property(), value)
+    }
+
+    /// Sets [`TextElement::font_variations_property`](ferroui_controls::documents::TextElement::font_variations_property).
+    fn font_variations<M>(self, value: impl IntoProp<Option<ferroui_base::media::FontVariationSettings>, M>) -> Self {
+        self.prop(<ferroui_controls::documents::TextElement>::font_variations_property(), value)
     }
 
     /// Sets [`TextElement::font_size_property`](ferroui_controls::documents::TextElement::font_size_property).
@@ -11724,6 +11768,23 @@ pub trait VisualProps: ElementBuilder {
     /// Takes `blur(radius)` or `drop_shadow(x, y, radius, color)`.
     fn effect<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_base::media::IEffect>>, M>) -> Self {
         self.prop(<ferroui_base::Visual>::effect_property(), value)
+    }
+
+    /// Sets [`Visual::backdrop_effect_property`](ferroui_base::Visual::backdrop_effect_property).
+    ///
+    /// Takes `blur(radius)` or `drop_shadow(x, y, radius, color)`.
+    fn backdrop_effect<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_base::media::IEffect>>, M>) -> Self {
+        self.prop(<ferroui_base::Visual>::backdrop_effect_property(), value)
+    }
+
+    /// Sets [`Visual::backdrop_effect_bounds_source_property`](ferroui_base::Visual::backdrop_effect_bounds_source_property).
+    fn backdrop_effect_bounds_source<M>(self, value: impl IntoProp<ferroui_base::media::BackdropEffectBoundsSource, M>) -> Self {
+        self.prop(<ferroui_base::Visual>::backdrop_effect_bounds_source_property(), value)
+    }
+
+    /// Sets [`Visual::backdrop_effect_cache_property`](ferroui_base::Visual::backdrop_effect_cache_property).
+    fn backdrop_effect_cache<M>(self, value: impl IntoProp<ferroui_base::media::BackdropEffectCache, M>) -> Self {
+        self.prop(<ferroui_base::Visual>::backdrop_effect_cache_property(), value)
     }
 
     /// Sets [`Visual::opacity_mask_property`](ferroui_base::Visual::opacity_mask_property).
@@ -12736,6 +12797,11 @@ pub trait AttachedProps: ElementBuilder {
     /// Sets the attached [`TextElement::font_features_property`](ferroui_controls::documents::TextElement::font_features_property).
     fn text_element_font_features<M>(self, value: impl IntoProp<Option<ferroui_base::media::FontFeatureCollection>, M>) -> Self {
         self.prop(<ferroui_controls::documents::TextElement>::font_features_property(), value)
+    }
+
+    /// Sets the attached [`TextElement::font_variations_property`](ferroui_controls::documents::TextElement::font_variations_property).
+    fn text_element_font_variations<M>(self, value: impl IntoProp<Option<ferroui_base::media::FontVariationSettings>, M>) -> Self {
+        self.prop(<ferroui_controls::documents::TextElement>::font_variations_property(), value)
     }
 
     /// Sets the attached [`TextElement::font_size_property`](ferroui_controls::documents::TextElement::font_size_property).

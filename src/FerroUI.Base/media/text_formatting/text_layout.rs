@@ -109,10 +109,6 @@ pub struct TextLayout {
 /// tolerance, so a width within it of a bound may break either way.
 const WIDTH_HOLD_MARGIN: f64 = 0.01;
 
-/// The code units on each side of a line end that the break check reads: the rules of UAX #14 look
-/// at a few units around a break (and across the spaces before it).
-const WIDTH_HOLD_CONTEXT: usize = 32;
-
 impl TextLayout {
     /// Initializes a new instance of the `TextLayout` class.
     ///
@@ -315,11 +311,7 @@ impl TextLayout {
         let shaped_run_rc: Rc<dyn TextRun> = Rc::new(shaped_run);
         let eop: Rc<dyn TextRun> = Rc::new(TextEndOfParagraph::new());
         let text_source_length = bytes.len() as i32 + eop.length();
-        let next_line_break = Some(Rc::new(TextLineBreak::new(
-            Some(eop.clone()),
-            FlowDirection::LeftToRight,
-            false,
-        )));
+        let next_line_break = Some(TextLineBreak::new_rc(Some(eop.clone()), FlowDirection::LeftToRight, false));
 
         let text_line = TextLineImpl::new(
             vec![shaped_run_rc, eop],
@@ -699,7 +691,7 @@ impl TextLayout {
             // than the width) is not held. A line that ends with white space ends at one (the
             // formatter breaks inside a word only where no opportunity fits, and white space
             // before a word is one); the others are checked.
-            if line.trailing_whitespace_length() == 0 && !Self::ends_at_break_opportunity(&run, &next_run) {
+            if line.trailing_whitespace_length() == 0 && !TextFormatterImpl::is_break_after(&*run, Some(&next_run)) {
                 return None;
             }
 
@@ -716,30 +708,6 @@ impl TextLayout {
 
         let (low, high) = (low + WIDTH_HOLD_MARGIN, high - WIDTH_HOLD_MARGIN);
         (low < high).then_some((low, high))
-    }
-
-    /// Whether UAX #14 has a break opportunity between the text of `run` and the text of `next`,
-    /// read from a few code units on each side.
-    fn ends_at_break_opportunity(run: &Rc<dyn TextRun>, next_run: &Rc<dyn TextRun>) -> bool {
-        use crate::media::text_formatting::unicode::LineBreakEnumerator;
-
-        let tail = run.text_span();
-        let head = next_run.text_span();
-        let tail = &tail[tail.len().saturating_sub(WIDTH_HOLD_CONTEXT)..];
-        let head = &head[..head.len().min(WIDTH_HOLD_CONTEXT)];
-        let mut joined = [0u16; 2 * WIDTH_HOLD_CONTEXT];
-        joined[..tail.len()].copy_from_slice(tail);
-        joined[tail.len()..tail.len() + head.len()].copy_from_slice(head);
-        let mut breaks = LineBreakEnumerator::new(&joined[..tail.len() + head.len()]);
-        let mut at_end = false;
-        while let Some(line_break) = breaks.move_next() {
-            let position = line_break.position_wrap() as usize;
-            if position >= tail.len() {
-                at_end = position == tail.len();
-                break;
-            }
-        }
-        at_end
     }
 
     /// Draws the text layout.
@@ -1109,7 +1077,13 @@ impl TextLayout {
 
             let Some(mut line) = candidate else {
                 if previous_line.as_ref().is_none_or(|line| line.new_line_length() > 0) {
-                    let line = TextFormatterImpl::create_empty_text_line(self.text_source_length, width, &properties);
+                    let line_indent = TextFormatterImpl::get_line_indent(&*properties, previous_line_break.as_ref());
+                    let line = TextFormatterImpl::create_indented_empty_text_line(
+                        self.text_source_length,
+                        width,
+                        &properties,
+                        line_indent,
+                    );
                     self.line_placements.push(LinePlacement { origin, width, properties });
                     self.update_metrics(&*line, origin, indent, &mut first);
                     self.metrics.height += after;
@@ -1148,7 +1122,8 @@ impl TextLayout {
             // FerroLean: truncated_line_excluded_from_source_length
             self.text_source_length += line.length();
             if line.has_overflowed() && !self.is_trimming_none() {
-                line = line.collapse(&[self.get_collapsing_properties(width, &properties)]);
+                let collapsed_width = width - Self::formatter_line_indent(&*line);
+                line = line.collapse(&[self.get_collapsing_properties(collapsed_width, &properties)]);
             }
 
             self.line_placements.push(LinePlacement { origin, width, properties });
@@ -1181,7 +1156,11 @@ impl TextLayout {
         result
     }
 
+    // Out of line: the formatted lines and the empty last line update the metrics the same way.
+    #[inline(never)]
     fn update_metrics(&mut self, current_line: &dyn TextLine, origin: Point, indent: f64, first: &mut bool) {
+        // An indented line occupies its indent as well, so a host sized to the layout fits it.
+        let indent = indent + Self::formatter_line_indent(current_line);
         let metrics = &mut self.metrics;
 
         // 1) Accumulate total layout height by adding the line's Height.
@@ -1212,6 +1191,12 @@ impl TextLayout {
     /// `_textTrimming == TextTrimming.None`.
     fn is_trimming_none(&self) -> bool {
         Rc::ptr_eq(&self.text_trimming, &<dyn TextTrimming>::none())
+    }
+
+    /// The indent the formatter gave the line, on top of the one of a paragraph style.
+    #[inline(never)]
+    fn formatter_line_indent(line: &dyn TextLine) -> f64 {
+        line.as_any().downcast_ref::<TextLineImpl>().map_or(0.0, TextLineImpl::line_indent)
     }
 
     /// Gets the `TextCollapsingProperties` for current text trimming mode.

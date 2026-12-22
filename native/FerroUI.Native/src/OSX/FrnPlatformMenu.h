@@ -22,6 +22,6 @@
 -(BOOL) addSeparator:(int)parent;
 -(BOOL) setImage:(nonnull NSImage*)image forItem:(int)itemId;
 // Opens the model on the next turn of the run loop; NO when the view has no window.
--(BOOL) showAt:(FrnRect)anchor events:(nonnull IFrnPlatformMenuEvents*)events;
+-(BOOL) showAt:(FrnRect)anchor events:(const ComPtr<IFrnPlatformMenuEvents>&)events;
 -(void) hide;
 @end

@@ -2034,6 +2034,10 @@ mod composition_custom_effect_tests;
 #[path = "composition_winui_material_tests.rs"]
 mod composition_winui_material_tests;
 
+// The tests of the backdrop effect of a visual use the fixture of this module.
+#[path = "composition_backdrop_effect_tests.rs"]
+mod composition_backdrop_effect_tests;
+
 // The tests of the lighting and the effect graph of the composition port
 // (winui-materials.md) use the fixture of this module.
 #[path = "composition_winui_lighting_tests.rs"]
@@ -5177,7 +5181,7 @@ fn stale_layer_after_draw_ahead_performs_full_redraw_into_replacement() {
     }
     impl IRenderTarget for AheadTarget {
         fn properties(&self) -> RenderTargetProperties {
-            RenderTargetProperties { retains_previous_frame_contents: false, is_suitable_for_direct_rendering: false }
+            RenderTargetProperties::default()
         }
         fn prepare_frame_ahead(&self, _scene_info: &RenderTargetSceneInfo) -> bool {
             true

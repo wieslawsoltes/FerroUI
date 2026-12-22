@@ -58,13 +58,14 @@ PYTHON ?= python3
 SWIFT ?= swift
 SWIFTC ?= swiftc
 ZIG ?= zig
+LAKE ?= lake
 LIBRARY_FILE := $(LIBDIR)/$(if $(filter Darwin,$(shell uname -s)),libferroui_capi.dylib,libferroui_capi.so)
 GO_ENV = CGO_ENABLED=1 CGO_CFLAGS="-I$(INCLUDE)" CGO_LDFLAGS="-L$(LIBDIR) -lferroui_capi -Wl,-rpath,$(LIBDIR) -lpthread"
 WARNINGS := -Wall -Wextra -Werror
 LIBS := -L$(LIBDIR) -lferroui_capi -Wl,-rpath,$(LIBDIR) -lpthread -lm
 
 
-.PHONY: all library test-capture test-capture-window test-headless test-headless-c test-headless-cpp test-headless-python run run-compiled run-gauge run-pixels run-knob run-cpp run-go run-dart run-csharp run-python run-swift run-zig test test-cpp test-go test-dart test-csharp test-csharp-hosted test-python test-swift test-zig test-trimmed-cpp test-trimmed-python test-trimmed-swift test-trimmed-dart test-trimmed-csharp test-trimmed-zig test-trimmed-go bench bench-build bench-cpp bench-csharp bench-csharp-build clean
+.PHONY: all library test-capture test-capture-window test-headless test-headless-c test-headless-cpp test-headless-python run run-compiled run-gauge run-pixels run-knob run-cpp run-go run-dart run-csharp run-python run-swift run-zig run-lean4 test test-cpp test-go test-dart test-csharp test-csharp-hosted test-python test-swift test-zig test-lean4 test-seven-guis-lean4 test-trimmed-cpp test-trimmed-python test-trimmed-swift test-trimmed-dart test-trimmed-csharp test-trimmed-zig test-trimmed-go test-trimmed-lean4 bench bench-build bench-cpp bench-csharp bench-csharp-build bench-lean4 clean
 
 all: $(OUT)/hello_world $(OUT)/gauge $(OUT)/pixels $(OUT)/knob $(OUT)/abi_test $(OUT)/capture_test $(OUT)/capture_window_test $(OUT)/headless_test
 
@@ -199,6 +200,18 @@ run-zig: library
 test-zig: library
 	cd zig/binding_test && $(ZIG) build run -Dlib=$(LIBDIR)
 
+run-lean4: library
+	cd lean4/hello_world && $(LAKE) build && FERROUI_LIBRARY=$(LIBRARY_FILE) ./.lake/build/bin/hello_world
+
+test-lean4: library
+	cd lean4/binding_test && $(LAKE) build && FERROUI_LIBRARY=$(LIBRARY_FILE) ./.lake/build/bin/binding_test
+
+test-seven-guis-lean4: library
+	cd lean4/seven_guis && $(LAKE) build verify_all && ./.lake/build/bin/verify_all && $(LAKE) env leanchecker --fresh SevenGuis
+
+bench-lean4: library
+	cd lean4/call_overhead && $(LAKE) build && FERROUI_LIBRARY=$(LIBRARY_FILE) ./.lake/build/bin/call_overhead
+
 # Trimmed-library tests (#2105): verify bindings load cleanly against a core-only trimmed library
 # (without optional areas or generated area crates) and report FERRO_NOT_SUPPORTED naming
 # ferroui.json for absent symbols.
@@ -228,6 +241,9 @@ test-trimmed-zig: library
 
 test-trimmed-go: library
 	cd go/binding_test && FERROUI_TRIMMED=1 FERROUI_LIBRARY=$(LIBRARY_FILE) $(GO_ENV) $(GO) run .
+
+test-trimmed-lean4: library
+	cd lean4/binding_test && $(LAKE) build && FERROUI_TRIMMED=1 FERROUI_LIBRARY=$(LIBRARY_FILE) ./.lake/build/bin/binding_test
 
 bench-cpp: CXXFLAGS = -std=c++17 -O2
 bench-cpp: $(OUT)/call_overhead_cpp

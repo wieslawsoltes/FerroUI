@@ -15,7 +15,7 @@
 
 namespace ferroviews;
 
-import ferroui::{failure, ferro_frame_begin, ferro_frame_bind, ferro_frame_bool, ferro_frame_close, ferro_frame_commit, ferro_frame_event_text, ferro_frame_f64, ferro_frame_find, ferro_frame_i64, ferro_frame_memo, ferro_frame_on, ferro_frame_open, ferro_frame_reuse, ferro_frame_str, ferro_get_cstr_or, ferro_release, ferro_run_jobs, ferro_set_str, textPropertyId}
+import ferroui::{failure, ferro_frame_begin, ferro_frame_bind, ferro_frame_bool, ferro_frame_clear, ferro_frame_close, ferro_frame_commit, ferro_frame_event_f64, ferro_frame_event_text, ferro_frame_f64, ferro_frame_find, ferro_frame_i64, ferro_frame_key_str, ferro_frame_memo, ferro_frame_on, ferro_frame_open, ferro_frame_reuse, ferro_frame_str, ferro_get_cstr_or, ferro_release, ferro_run_jobs, ferro_set_str, textPropertyId}
 
 // An attribute of an element: a property value, a key, or an event and its message.
 type Attr<M> = AttrText { attrTextProperty: int, attrTextValue: string }
@@ -23,6 +23,7 @@ type Attr<M> = AttrText { attrTextProperty: int, attrTextValue: string }
     | AttrInteger { attrIntegerProperty: int, attrIntegerValue: int }
     | AttrBool { attrBoolProperty: int, attrBoolValue: bool }
     | AttrKey { attrKeyValue: int }
+    | AttrKeyText { attrKeyTextValue: string }
     | AttrOn { attrOnEvent: int, attrOnMessage: M }
     | AttrOnValue { attrValueEvent: int, attrValueProperty: int, attrValueMessage: M }
     | AttrMemo { attrMemoVersion: int }
@@ -34,6 +35,10 @@ type Element<M> = { elementType: int, elementAttrs: List<Attr<M>>, elementChildr
 // The key of an element among its siblings: an element keeps its control while its key stays.
 // key(value: int) -> Attr<M>
 fn key(value) = AttrKey { attrKeyValue: value }
+
+// A text key of an element among its siblings (in place of an integer key).
+// stringKey(value: string) -> Attr<M>
+fn stringKey(value) = AttrKeyText { attrKeyTextValue: value }
 
 // Makes an element with a key a memo element: `version` says what its subtree shows (a
 // revision of the data, a hash of it). While the key and the version stay, the frame writes
@@ -97,6 +102,10 @@ fn writeAttr(attr, tag) = match attr {
         tag
     }
     AttrKey { attrKeyValue: _ } => tag
+    AttrKeyText { attrKeyTextValue } => {
+        let _ = ferro_frame_key_str(text: attrKeyTextValue, length: -1)
+        tag
+    }
     AttrMemo { attrMemoVersion: _ } => tag
     AttrBind { attrBindProperty, attrBindSignal } => {
         let _ = ferro_frame_bind(property: attrBindProperty, slot: attrBindSignal)
@@ -178,6 +187,15 @@ type Seek<M> = SeekNext { seekTag: int } | SeekFound { seekMessage: M }
 // what `update` reads for a message of a value event (`onTextChanged(CelsiusChanged)`).
 // eventText() -> string
 fn eventText() = "${ferro_frame_event_text()}"
+
+// The value of the event being dispatched as a number (e.g. the value of a slider for
+// ValueChanged).
+// eventNumber() -> float
+fn eventNumber() = ferro_frame_event_f64()
+
+// Releases the reconciled frame tree under `root` (`0` for the default window root).
+// clearFrame(root: int) -> int
+fn clearFrame(root) = toInt(ferro_frame_clear(root: root))
 
 // seekAttrs(attrs: List<Attr<M>>, target: int, tag: int) -> Seek<M>
 fn seekAttrs(attrs, target, tag) = match attrs {

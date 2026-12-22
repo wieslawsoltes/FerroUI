@@ -1,9 +1,21 @@
 <Styles xmlns="https://github.com/ferroui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:converters="using:FerroUI.Controls.Converters">
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
   <Styles.Resources>
     <ResourceDictionary>
+
+      <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Default">
+          <SolidColorBrush x:Key="ColorControlLightSelectorBrush" Color="#FFFFFFFF" />
+          <SolidColorBrush x:Key="ColorControlDarkSelectorBrush" Color="#E4000000" />
+          <StaticResource x:Key="ColorControlDefaultSelectorBrush" ResourceKey="ThemeForegroundBrush" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Dark">
+          <SolidColorBrush x:Key="ColorControlLightSelectorBrush" Color="#FFFFFFFF" />
+          <SolidColorBrush x:Key="ColorControlDarkSelectorBrush" Color="#E4000000" />
+          <StaticResource x:Key="ColorControlDefaultSelectorBrush" ResourceKey="ThemeForegroundBrush" />
+        </ResourceDictionary>
+      </ResourceDictionary.ThemeDictionaries>
 
       <!-- Shared Resources -->
       <VisualBrush x:Key="ColorControlCheckeredBackgroundBrush"
@@ -28,24 +40,15 @@
         </VisualBrush.Visual>
       </VisualBrush>
 
-      <!-- TODO: Enable the commented-out resources below once FerroUI supports extending light/dark resource dictionaries -->
-      <SolidColorBrush x:Key="ColorControlLightSelectorBrush" Color="#FFFFFFFF" />
-      <SolidColorBrush x:Key="ColorControlDarkSelectorBrush" Color="#E4000000" />
-      <!--<DynamicResource x:Key="ColorControlDefaultSelectorBrush" ResourceKey="SystemControlForegroundBaseHighBrush" />-->
-      <SolidColorBrush x:Key="ColorViewContentBackgroundBrush" Color="Transparent" />
-      <SolidColorBrush x:Key="ColorViewContentBorderBrush" Color="Transparent" />
-      <!--<DynamicResource x:Key="ColorViewTabBackgroundBrush" ResourceKey="SystemControlBackgroundBaseLowBrush" />-->
-      <SolidColorBrush x:Key="ColorViewTabBorderBrush" Color="Transparent" />
-
       <!-- Shared Converters -->
-      <converters:EnumToBoolConverter x:Key="EnumToBoolConverter" />
-      <converters:ToBrushConverter x:Key="ToBrushConverter" />
-      <converters:CornerRadiusFilterConverter x:Key="LeftCornerRadiusFilterConverter" Filter="TopLeft, BottomLeft"/>
-      <converters:CornerRadiusFilterConverter x:Key="RightCornerRadiusFilterConverter" Filter="TopRight, BottomRight"/>
-      <converters:CornerRadiusFilterConverter x:Key="TopCornerRadiusFilterConverter" Filter="TopLeft, TopRight"/>
-      <converters:CornerRadiusFilterConverter x:Key="BottomCornerRadiusFilterConverter" Filter="BottomLeft, BottomRight"/>
-      <converters:CornerRadiusToDoubleConverter x:Key="TopLeftCornerRadiusConverter" Corner="TopLeft" />
-      <converters:CornerRadiusToDoubleConverter x:Key="BottomRightCornerRadiusConverter" Corner="BottomRight" />
+      <EnumToBoolConverter x:Key="EnumToBoolConverter" />
+      <ToBrushConverter x:Key="ToBrushConverter" />
+      <CornerRadiusFilterConverter x:Key="LeftCornerRadiusFilterConverter" Filter="TopLeft, BottomLeft"/>
+      <CornerRadiusFilterConverter x:Key="RightCornerRadiusFilterConverter" Filter="TopRight, BottomRight"/>
+      <CornerRadiusFilterConverter x:Key="TopCornerRadiusFilterConverter" Filter="TopLeft, TopRight"/>
+      <CornerRadiusFilterConverter x:Key="BottomCornerRadiusFilterConverter" Filter="BottomLeft, BottomRight"/>
+      <CornerRadiusToDoubleConverter x:Key="TopLeftCornerRadiusConverter" Corner="TopLeft" />
+      <CornerRadiusToDoubleConverter x:Key="BottomRightCornerRadiusConverter" Corner="BottomRight" />
 
       <ResourceDictionary.MergedDictionaries>
 

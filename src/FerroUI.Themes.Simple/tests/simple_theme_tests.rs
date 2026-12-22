@@ -36,9 +36,9 @@ fn theme_loads_and_is_added_to_the_styles_of_an_application() {
 
     assert_eq!(1, application.styles().count());
     assert!(application.styles().get(0).as_object().is_some_and(|object| object.downcast_ref::<SimpleTheme>().is_some()));
-    // The theme document: its resources (the accents and the strings, merged) and one style, the
-    // list of the control themes.
-    assert_eq!(1, theme.count());
+    // The theme document: its accents, strings and control themes are merged directly into its
+    // resource dictionary (`MergeResourceInclude`).
+    assert_eq!(0, theme.count());
     assert!(theme.resources().merged_dictionaries().is_empty());
     assert!(theme.resources().contains_key(&ResourceKey::from("ThemeAccentColor")));
     assert!(theme.resources().contains_key(&ResourceKey::from("StringTextFlyoutCopyText")));

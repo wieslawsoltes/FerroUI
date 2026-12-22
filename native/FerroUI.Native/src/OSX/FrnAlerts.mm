@@ -49,7 +49,7 @@
     return YES;
 }
 
-- (BOOL)showWithEvents:(IFrnAlertEvents*)events
+- (BOOL)showWithEvents:(const ComPtr<IFrnAlertEvents>&)events
 {
     FrnView* view = _view;
     NSWindow* window = [view window];

@@ -12,8 +12,8 @@ use ferroui_base::media::text_formatting::{
 };
 use ferroui_base::media::{
     BaselineAlignment, BrushExtensions, Brushes, CharacterHit, Color, DrawingContext, FlowDirection, FontFamily,
-    FontFeatureCollection, FontStretch, FontStyle, FontWeight, IBrush, IImmutableBrush, IPen, TextAlignment,
-    TextWrapping, Typeface,
+    FontFeatureCollection, FontStretch, FontStyle, FontVariationSettings, FontWeight, IBrush, IImmutableBrush, IPen,
+    TextAlignment, TextWrapping, Typeface,
 };
 use ferroui_base::media::{Geometry, StreamGeometry};
 use ferroui_base::platform::{IGeometryContext, SpellingError};
@@ -180,7 +180,7 @@ impl FerroObjectImpl for TextPresenter {
         match property.name() {
             // Properties that affect shaping: invalidate the run cache + layout.
             "PreeditText" | "FontSize" | "FontStyle" | "FontWeight" | "FontFamily" | "FontStretch"
-            | "Text" | "LetterSpacing" | "PasswordChar" | "RevealPassword" | "FlowDirection"
+            | "FontVariations" | "Text" | "LetterSpacing" | "PasswordChar" | "RevealPassword" | "FlowDirection"
             | "FontFeatures" | "TextStyleOverrides" | "TextParagraphStyles"
             | "ShowSelectionHighlight" | "DesignTextEnvironment" => {
                 this.invalidate_text_layout();
@@ -365,6 +365,7 @@ impl TextPresenterImpl for TextPresenter {
         let font_size = environment.as_ref().map_or(font_size, |settings| settings.scale_font(font_size));
         let (font_size, font_weight) = crate::text_scaling::apply(this, font_size, this.font_weight());
         let typeface = Typeface::with_style(this.font_family(), this.font_style(), font_weight, this.font_stretch());
+        let typeface = TextElement::with_font_variations_of(typeface, this);
         let selection_start = this.selection_start();
         let selection_end = this.selection_end();
         let start = selection_start.min(selection_end);
@@ -740,6 +741,15 @@ impl TextPresenter {
 
     pub fn set_font_features(&self, value: Option<FontFeatureCollection>) {
         TextElement::set_font_features_on(self, value)
+    }
+
+    /// The values of the variation axes of a variable font.
+    pub fn font_variations(&self) -> Option<FontVariationSettings> {
+        TextElement::get_font_variations(self)
+    }
+
+    pub fn set_font_variations(&self, value: Option<FontVariationSettings>) {
+        TextElement::set_font_variations_on(self, value)
     }
 
     /// The font size.

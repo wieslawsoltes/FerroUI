@@ -213,6 +213,7 @@ impl Inline {
             self.font_weight(),
         );
         let typeface = Typeface::with_style(self.font_family(), self.font_style(), font_weight, self.font_stretch());
+        let typeface = super::TextElement::with_font_variations_of(typeface, self);
 
         Rc::new(GenericTextRunProperties::with_all(
             typeface,

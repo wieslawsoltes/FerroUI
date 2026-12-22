@@ -47,6 +47,8 @@
     <Compile Include="../../../../../third_party/Avalonia/tests/Avalonia.UnitTests/UnitTestSynchronizationContext.cs" Link="Upstream/UnitTestSynchronizationContext.cs" />
     <Compile Include="../../../../../third_party/Avalonia/tests/Avalonia.UnitTests/TestLogSink.cs" Link="Upstream/TestLogSink.cs" />
     <Compile Include="../../../../../third_party/Avalonia/tests/Avalonia.UnitTests/MockScreen.cs" Link="Upstream/MockScreen.cs" />
+    <Compile Include="../../../../../third_party/Avalonia/tests/Avalonia.UnitTests/MouseTestHelper.cs" Link="Upstream/MouseTestHelper.cs" />
+    <Compile Include="../../../../../third_party/Avalonia/tests/Avalonia.UnitTests/TouchTestHelper.cs" Link="Upstream/TouchTestHelper.cs" />
     <Compile Include="../../../../../third_party/Avalonia/tests/Avalonia.UnitTests/Fonts/BigEndianBuffer.cs" Link="Upstream/Fonts/BigEndianBuffer.cs" />
   </ItemGroup>
 </Project>
