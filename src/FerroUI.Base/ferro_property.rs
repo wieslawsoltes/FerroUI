@@ -242,12 +242,13 @@ impl AnyValue for EnumMemberValue {
 }
 
 /// The member at `index` of the table of an enumeration as an untyped value, a box of the member
-/// itself (see `EnumMemberValue`): the same code for every enumeration. `None` for an index that
-/// is no member.
+/// itself (see `EnumMemberValue`), one for the thread: the same code for every enumeration. `None`
+/// for an index that is no member.
 #[inline(never)]
 pub(crate) fn box_enum_member(members: &'static EnumMembers, index: usize) -> Option<BoxedValue> {
     let index = u32::try_from(index).ok().filter(|&index| (index as usize) < members.len())?;
-    Some(Rc::new(EnumMemberValue { members, index }))
+    let make = || -> BoxedValue { Rc::new(EnumMemberValue { members, index }) };
+    Some(crate::property_store::shared_boxes::enum_member(std::ptr::from_ref(members).cast::<()>().addr(), index, make))
 }
 
 /// Lends the member with `number` of the table of an enumeration to `f` as an untyped value: the
