@@ -502,6 +502,8 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
     private Value Load(MethodBase from, MetadataReader reader, int token, Value self)
     {
         var (owner, field) = FieldOf(from, reader, token);
+        // A field everybody sees, as those of a tuple.
+        if (!self.IsThis && field is { IsPublic: true, IsStatic: false } && IsSeen(owner) && Usable(owner)) return new($"{Atom(self)}.{escape(field.Name)}", field.FieldType);
         if (!self.IsThis || owner != from.DeclaringType) throw new NotPlain();
         if (isNamed(field)) return new($"this.{escape(field.Name)}", field.FieldType);
         if (Held(owner, field.Name, token) is not { } held || from.Name == "get_" + held.Name || held.GetMethod?.IsPublic != true || held.PropertyType != field.FieldType) throw new NotPlain();

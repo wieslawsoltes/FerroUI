@@ -10,7 +10,7 @@ use ferroui_capi::{FerroHandle, FerroStatus};
 use ferroui_capi_base::enums::navigation_direction_from;
 use ferroui_capi_base::opaque;
 use ferroui_controls::primitives::SelectedDatesCollection;
-use ferroui_controls::{as_navigable_container, CalendarBlackoutDatesCollection, Control, Panel, VirtualizingPanel};
+use ferroui_controls::{as_navigable_container, CalendarBlackoutDatesCollection, Control, ItemsControl, Panel, VirtualizingPanel};
 use std::ffi::c_void;
 use std::rc::Rc;
 
@@ -110,6 +110,29 @@ pub unsafe extern "C" fn ferro_avalonia_panel_i_navigable_container_get_control(
         let (panel, out) = (shim::object::<Panel>(object)?, unsafe { shim::out(out) }?);
         let (direction, from) = (navigation_direction_from(direction)?, shim::optional_object::<InputElement>(from)?);
         let next = as_navigable_container(&panel).and_then(|container| container.get_control(direction, from.as_ref(), wrap));
+        out.set(shim::optional_handle(next.as_ref())?);
+        Ok(())
+    })
+}
+
+/// The next element of a panel in a direction (`NavigationDirection`) from another one, or from none, that the focus can go to: its handle, 0 for
+/// none. UI thread only.
+///
+/// # Safety
+/// `out` can be written.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_items_control_get_next_control(
+    container: FerroHandle,
+    direction: i32,
+    from: FerroHandle,
+    wrap: bool,
+    out: *mut FerroHandle,
+) -> FerroStatus {
+    shim::run(|| {
+        // SAFETY: the caller's.
+        let (panel, out) = (shim::object::<Panel>(container)?, unsafe { shim::out(out) }?);
+        let (direction, from) = (navigation_direction_from(direction)?, shim::optional_object::<InputElement>(from)?);
+        let next = as_navigable_container(&panel).and_then(|container| ItemsControl::get_next_control(container, direction, from.as_ref(), wrap));
         out.set(shim::optional_handle(next.as_ref())?);
         Ok(())
     })

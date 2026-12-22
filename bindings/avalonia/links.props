@@ -98,17 +98,9 @@
     <Linked Include="Avalonia.Controls/ItemsSourceView.cs" />
     <Linked Include="Avalonia.Controls/LoggingExtensions.cs" />
     <Linked Include="Avalonia.Controls/Page/PageNavigationExtensions.cs" />
-    <Linked Include="Avalonia.Controls/Platform/ScreenHelper.cs" />
     <Linked Include="Avalonia.Controls/Primitives/PopupPositioning/ManagedPopupPositionerPopupImplHelper.cs" />
     <Linked Include="Avalonia.Controls/SystemFontAppBuilderExtension.cs" />
     <Linked Include="Avalonia.Controls/Templates/DataTemplateExtensions.cs" />
-    <Linked Include="Avalonia.Controls/Templates/FuncControlTemplate.cs" />
-    <Linked Include="Avalonia.Controls/Templates/FuncControlTemplate`2.cs" />
-    <Linked Include="Avalonia.Controls/Templates/FuncDataTemplate.cs" />
-    <Linked Include="Avalonia.Controls/Templates/FuncDataTemplate`1.cs" />
-    <Linked Include="Avalonia.Controls/Templates/FuncTemplate`1.cs" />
-    <Linked Include="Avalonia.Controls/Templates/FuncTemplate`2.cs" />
-    <Linked Include="Avalonia.Controls/Templates/FuncTreeDataTemplate.cs" />
     <Linked Include="Avalonia.Controls/Utils/BindingEvaluator.cs" />
     <Linked Include="Avalonia.Controls/Utils/CollectionChangedEventManager.cs" />
     <Linked Include="Avalonia.Controls/Utils/SelectingItemsControlSelectionAdapter.cs" />

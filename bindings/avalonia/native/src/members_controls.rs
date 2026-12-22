@@ -365,3 +365,19 @@ pub extern "C" fn ferro_avalonia_control_initialize_setter(object: FerroHandle, 
         Ok(())
     })
 }
+
+/// The nearest inline above another one that has a background, 0 for none. UI thread only.
+///
+/// # Safety
+/// `out` can be written.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_inline_find_parent_background(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        // SAFETY: the caller's.
+        let (inline, out) = (shim::object::<Inline>(object)?, unsafe { shim::out(out) }?);
+        let above = |inline: &Inline| inline.parent().and_then(|parent| parent.cast::<Inline>());
+        let found = std::iter::successors(above(&inline), |inline| above(inline)).find(|inline| inline.background().is_some());
+        out.set(shim::optional_handle(found.as_ref())?);
+        Ok(())
+    })
+}
