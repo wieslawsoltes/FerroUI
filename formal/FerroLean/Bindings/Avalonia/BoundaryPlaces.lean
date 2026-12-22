@@ -17,6 +17,7 @@ import FerroLean.Bindings.Avalonia.SlotReading
 import FerroLean.Bindings.Avalonia.SourceTable
 import FerroLean.Src.FerroUIBase.StyleSharing
 import FerroLean.Bindings.Avalonia.TakenObjects
+import FerroLean.Bindings.Avalonia.ValuesGivenBack
 import FerroLean.Bindings.Avalonia.WindowTableLaws
 import FerroLean.Bindings.Avalonia.OperationLaws
 import FerroLean.Src.FerroUIBase.LanguageBinding
@@ -79,12 +80,15 @@ def placesOf : Area → Places
   | .objectValues => {
       code := [native "managed_object" "ManagedObject", native "managed_object" "Freed", interop "FerroHeld" "FerroHeld",
         interop "FerroHeld" "FerroFreed", interop "FerroWeak" "FerroWeak", base "AvaloniaProperty" "NeedsSync", base "AvaloniaObject" "Give",
-        native "values" "ferro_avalonia_set_number", native "values" "ferro_avalonia_set_text", native "values" "ferro_avalonia_set_handle"]
+        native "values" "ferro_avalonia_set_number", native "values" "ferro_avalonia_set_text", native "values" "ferro_avalonia_set_handle",
+        native "store" "give_back"]
       tests := ["TestPropertySystem"]
       laws := [``ObjectPlaceResults.a_copy_finds_its_object, ``ObjectPlaceResults.a_form_never_finds_another_object,
         ``ObjectPlaceResults.a_freed_place_is_not_given_out, ``ObjectPlaceResults.nothing_is_kept_without_a_copy,
-        ``ObjectPlaceResults.a_form_is_freed_once, ``ObjectPlaceResults.every_question_is_defined]
-      contracts := ["last_copy_frees", "serial_is_compared", "list_then_handle", "handles_are_never_given_back", "second_property", "a_handle_of_a_value"] }
+        ``ObjectPlaceResults.a_form_is_freed_once, ``ObjectPlaceResults.every_question_is_defined,
+        ``ValuesGivenBack.both_have_one_value, ``ValuesGivenBack.a_value_of_net_does_not_come_back, ``ValuesGivenBack.a_mark_that_stays_hides_a_handler]
+      contracts := ["last_copy_frees", "serial_is_compared", "list_then_handle", "handles_are_never_given_back", "second_property", "a_handle_of_a_value",
+        "given_back_unless_it_came_from_there", "marked_while_the_second_is_written"] }
   | .directProperties => {
       code := [⟨"bindings/avalonia/src/Avalonia.Base/Generated/Originals/AvaloniaObject.g.cs", "SetAndRaise"⟩, base "AvaloniaObject" "Kept"]
       tests := ["TestPropertySystem", "TestControlsAndLayout"], contracts := ["second_store"] }

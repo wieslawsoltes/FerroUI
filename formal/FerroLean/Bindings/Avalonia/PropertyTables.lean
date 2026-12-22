@@ -1,7 +1,7 @@
 /-!
   # FerroLean.Bindings.Avalonia.PropertyTables
 
-  What FerroUI has of the properties of .NET (`native/src/managed_registry.rs`, `language_binding::affects`): which class has
+  What FerroUI has of the properties of .NET (`native/src/managed_registry.rs`, `native/src/managed_drawn.rs`): which class has
   registered which property, and what a change of one makes invalid.
 
   A thread keeps the answers of the table with the version they are of. A change of the table is a new version, so an
@@ -55,7 +55,7 @@ theorem nothing_kept_is_right (version : Nat) (old : version ≤ t.version) : Ri
 theorem a_kept_answer_is_the_answer (h : Right line t a) (type id : Nat) : (ask line t a type id).1 = nearest t.own id (line type) := by
   unfold ask
   by_cases same : a.version = t.version
-  · simp only [same, if_true]
+  · simp only [same, ite_true]
     cases found : a.known (type, id) with
     | none => rfl
     | some answer => exact h.2 same type id answer found
@@ -65,18 +65,18 @@ theorem a_kept_answer_is_the_answer (h : Right line t a) (type id : Nat) : (ask 
 theorem a_question_keeps_right (h : Right line t a) (type id : Nat) : Right line t (ask line t a type id).2 := by
   unfold ask
   by_cases same : a.version = t.version
-  · simp only [same, if_true]
+  · simp only [same, ite_true]
     cases found : a.known (type, id) with
     | some answer => exact h
     | none =>
-      refine ⟨h.1, fun _ c i answer kept => ?_⟩
+      refine ⟨Nat.le_refl _, fun _ c i answer kept => ?_⟩
       simp only at kept
       split at kept
       · rename_i key
         cases key
         exact (Option.some.inj kept).symm
       · exact h.2 same c i answer kept
-  · simp only [same, if_false]
+  · simp only [same, ite_false]
     refine ⟨Nat.le_refl _, fun _ c i answer kept => ?_⟩
     simp only at kept
     split at kept
@@ -135,49 +135,49 @@ theorem what_is_noted_is_what_they_do (now : Invalid) (handlers : List Invalid) 
 /-- A change that is noted twice before it is done does no more than one: a value may be written often before a frame. -/
 theorem noted_twice_is_noted_once (now one : Invalid) : both (both now one) one = both now one := by
   funext i
-  simp [both, Bool.or_assoc]
+  simp [both]
 
-/-! ## What is told before the property has a place
+/-! ## What a class says before it has an object
 
-A class of .NET says what its properties affect when it is used first, which may be before a property has one of FerroUI and on another thread
-than that of the interface. FerroUI keeps it by the number of the property until that is named. -/
+A class of .NET says what its properties affect when it is used first, which may be before FerroUI has a thread and on another one than that. It
+waits in .NET (`FerroClasses.Declare`), and FerroUI is told before the next class has its first object. -/
 
-/-- One property: whether it is named, what waits for that, and what its changes affect. -/
+/-- One property: whether FerroUI can be told, what waits for that, and what its changes affect. -/
 structure Affected where
-  named : Bool
+  isReady : Bool
   waiting : List Invalid
   handlers : List Invalid
 
-/-- A class tells what a change affects. -/
-def tell (one : Invalid) (p : Affected) : Affected :=
-  if p.named then { p with handlers := one :: p.handlers } else { p with waiting := one :: p.waiting }
+/-- A class says what a change affects. -/
+def say (one : Invalid) (p : Affected) : Affected :=
+  if p.isReady then { p with handlers := one :: p.handlers } else { p with waiting := one :: p.waiting }
 
-/-- The property is named. -/
-def name (p : Affected) : Affected := ⟨true, [], p.waiting ++ p.handlers⟩
+/-- A class gets its first object. -/
+def make (p : Affected) : Affected := ⟨true, [], p.waiting ++ p.handlers⟩
 
-/-- What is told is the effect of a change of a named property, whether it came before the name or after it. -/
-theorem told_before_or_after_the_name (one : Invalid) (p : Affected) :
-    one ∈ (name (tell one p)).handlers ∧ one ∈ (tell one (name p)).handlers := by
+/-- What a class says is an effect of a change on its objects, whether FerroUI could be told at once or not. -/
+theorem said_before_or_after_the_first_object (one : Invalid) (p : Affected) :
+    one ∈ (make (say one p)).handlers ∧ one ∈ (say one (make p)).handlers := by
   constructor
-  · cases named : p.named <;> simp [name, tell, named]
-  · simp [name, tell]
+  · cases ready : p.isReady <;> simp [make, say, ready]
+  · simp [make, say]
 
-/-- Whatever is told later, and however often the property is named, nothing that was told is lost. -/
-theorem nothing_told_is_lost (one other : Invalid) (p : Affected) (known : one ∈ p.waiting ++ p.handlers) :
-    one ∈ (name p).handlers ∧ one ∈ (name (tell other p)).handlers := by
+/-- Whatever is said later, and however many classes get their first object, nothing that was said is lost. -/
+theorem nothing_said_is_lost (one other : Invalid) (p : Affected) (known : one ∈ p.waiting ++ p.handlers) :
+    one ∈ (make p).handlers ∧ one ∈ (make (say other p)).handlers := by
   constructor
-  · simpa [name] using known
-  · cases named : p.named <;> simp [name, tell, named] at known ⊢ <;> cases known <;> simp [*]
+  · simpa [make] using known
+  · cases ready : p.isReady <;> simp [make, say, ready] at known ⊢ <;> cases known <;> simp [*]
 
 /-! ## The value of an element FerroUI made -/
 
-/-- A read: the filter says whether the store may have a value, `none` in the store is no value there. -/
-def read (mayHave : Bool) (given own : Option Nat) (default : Nat) : Nat :=
-  if mayHave then (given.orElse fun _ => own).getD default else own.getD default
+/-- A read: the filter says whether the store may have a value, `none` in the store is no value there: `net` is what .NET gave, and `own` what FerroUI did. -/
+def read (mayHave : Bool) (net own : Option Nat) (default : Nat) : Nat :=
+  if mayHave then (net.orElse fun _ => own).getD default else own.getD default
 
 /-- A filter that says yes for another property changes nothing. -/
-theorem the_filter_changes_no_value (mayHave : Bool) (given own : Option Nat) (default : Nat) (sound : mayHave = false → given = none) :
-    read mayHave given own default = (given.orElse fun _ => own).getD default := by
+theorem the_filter_changes_no_value (mayHave : Bool) (net own : Option Nat) (default : Nat) (sound : mayHave = false → net = none) :
+    read mayHave net own default = (net.orElse fun _ => own).getD default := by
   cases mayHave with
   | true => rfl
   | false => simp [read, sound rfl]

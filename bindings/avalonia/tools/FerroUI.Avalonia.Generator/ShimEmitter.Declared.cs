@@ -104,4 +104,21 @@ internal sealed partial class ShimEmitter
         var given = m.GetParameters();
         return $"=> global::Avalonia.Controls.Templates.NativeContent.Convert({number}, {(given[0].ParameterType.FullName == "System.Object" ? $"[{Esc(given[0].Name!)}]" : Esc(given[0].Name!))}, {Esc(given[2].Name!)}, [{string.Join(", ", settings)}]);";
     }
+
+    /// <summary>`AffectsMeasure` and its neighbours for the classes of elements: FerroUI hears the changes of the properties itself, and is told once what
+    /// they have an effect on (`ferro_avalonia_affects`). A value that may change itself is one more thing it follows.</summary>
+    private static string? Effect(Type owner, MethodInfo m)
+    {
+        if (!m.IsStatic || !m.IsGenericMethodDefinition || m.GetGenericArguments() is not [var of] || m.GetParameters() is not [{ ParameterType: { IsArray: true } array } properties] || array.GetElementType()!.FullName != "Avalonia.AvaloniaProperty"
+            || !DerivesFrom(owner, "Avalonia.Visual")) return null;
+        const string Property = "property";
+        var what = m.Name switch
+        {
+            "AffectsMeasure" => "1", "AffectsArrange" => "2", "AffectsParentMeasure" => "8", "AffectsParentArrange" => "16",
+            "AffectsRender" => $"{Property}.PropertyType.IsValueType || {Property}.PropertyType == typeof(string) ? 4u : 36u",
+            _ => null,
+        };
+        const string Interop = "global::FerroUI.Avalonia.Interop.";
+        return what is null ? null : $"=> {Interop}FerroClasses.Declare(() => {{ foreach (var {Property} in {Esc(properties.Name!)}) {Interop}FerroNative.Check({Interop}FerroImports.Affects((void*){Interop}FerroClasses.Of(typeof({of.Name})), {Property}.Watched, {Property}.Number, {what})); }});";
+    }
 }

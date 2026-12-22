@@ -105,6 +105,7 @@ internal static partial class Program
         Run("58. OpenGL Functions & Control", TestOpenGl);
         Run("70. What FerroUI Gave an Element Is Found Beside All Other Values", TestWhatFerroGaveIsFound);
         Run("71. What Properties of an Application Affect", TestWhatPropertiesAffect);
+        Run("72. Automation Peers of an Application, and Trees That Change While They Are Read", TestPeersAndWalks);
 
         Console.WriteLine("========================================================================");
         Console.WriteLine($"RESULT: {_passed} passed, {_failed} failed");

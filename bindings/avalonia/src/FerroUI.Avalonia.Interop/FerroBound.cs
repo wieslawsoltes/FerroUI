@@ -14,9 +14,10 @@ public static unsafe class FerroBound
     }
 
     public static void Throw(int status) => FerroNative.Check(status);
-    /// <summary>A text that cannot be read is an error of its format.</summary>
-    public static void ThrowFormat(int status) => Throw(status, static message => new FormatException(message));
+    /// <summary>A text that cannot be read is an error of its format. One that says what cannot be is one of the argument.</summary>
+    public static void ThrowFormat(int status) => Throw(status, status == (int)FerroStatus.InvalidArgument ? static message => new ArgumentException(message) : static message => new FormatException(message));
     public static void ThrowArgument(int status) => Throw(status, static message => new ArgumentException(message));
+    public static void ThrowData(int status) => Throw(status, static message => new System.IO.InvalidDataException(message));
     /// <summary>What an object refuses to do in the state it is in.</summary>
     public static void ThrowOperation(int status) => Throw(status, static message => new InvalidOperationException(message));
 

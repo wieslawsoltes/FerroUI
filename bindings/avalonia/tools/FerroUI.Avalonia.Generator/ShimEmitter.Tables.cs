@@ -66,6 +66,8 @@ internal sealed partial class ShimEmitter
     {
         var functions = TableOf(owner, out var prefix)!;
         if (!functions.TryGetValue(AbiModel.Snake(member), out var parameters)) return null;
+        // An overload that takes a number the function has no parameter for is another member.
+        if (given.Any(p => p.ParameterType.IsPrimitive && parameters.All(own => own.Name != p.Name))) return null;
         string? type = null, one = null, room = null;
         foreach (var p in given)
         {

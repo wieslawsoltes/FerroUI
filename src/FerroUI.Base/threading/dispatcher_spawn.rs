@@ -6,7 +6,8 @@
 //! its priority: every wake, from any thread, posts one poll of the task as a job at that
 //! priority (at most one queued poll at a time), so a continuation never runs inside the call
 //! that completed what it awaited, and runs behind the work of its priority that was queued
-//! before the wake. A queued poll that runs while its task is being polled (a nested frame or a
+//! before the wake (but for a binding of another language that has its own scheduler:
+//! `language_binding::go_on`). A queued poll that runs while its task is being polled (a nested frame or a
 //! pumping wait inside the poll) marks the task, which is polled again through its schedule once
 //! that poll has returned. The dispatcher keeps the abort handles of its tasks and aborts them
 //! when it shuts down, which drops their futures; a task spawned after the shutdown is aborted at
@@ -38,6 +39,11 @@ struct DispatcherSchedule {
 
 impl Schedule for DispatcherSchedule {
     fn schedule(&self, poll: Box<dyn FnOnce() + Send>) {
+        #[cfg(feature = "language-binding")]
+        let Some(poll) = (if self.dispatcher.check_access() { crate::language_binding::woken(poll) } else { Some(poll) })
+        else {
+            return;
+        };
         self.dispatcher.post(poll, self.priority);
     }
 

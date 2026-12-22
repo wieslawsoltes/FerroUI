@@ -7,7 +7,7 @@ use ferroui_base::platform::{DefaultPlatformSettings, IPlatformSettings};
 use ferroui_base::reactive::IDisposable;
 use ferroui_base::{FerroLocator, LocatorExtensions, PixelPoint, Size, Upcast, Visual};
 use ferroui_controls::{TopLevel, Window};
-use ferroui_capi::{object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_INVALID_VALUE, FERRO_NOT_SUPPORTED, FERRO_OK};
+use ferroui_capi::{object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_INVALID_VALUE, FERRO_OK};
 use ferroui_capi_base::FerroSlice;
 use std::cell::RefCell;
 use std::ffi::c_void;
@@ -137,7 +137,7 @@ pub unsafe extern "C" fn ferro_avalonia_hotkeys(which: i32, command: i32, select
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_platform_watch(changed: unsafe extern "C" fn()) -> FerroStatus {
     let Some(platform) = FerroLocator::current().get_service::<dyn IPlatformSettings>() else {
-        return FERRO_NOT_SUPPORTED;
+        return crate::managed::not_supported("the platform tells no settings");
     };
     guarded(FERRO_INVALID_VALUE, || {
         // SAFETY: as the caller says.

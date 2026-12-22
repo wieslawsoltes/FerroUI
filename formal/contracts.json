@@ -61468,6 +61468,18 @@
       "law": "FerroLean.Bindings.Avalonia.BoundaryRules.breaches_are_the_named_debts"
     },
     {
+      "id": "avalonia.object_values.given_back_unless_it_came_from_there",
+      "file": "bindings/avalonia/native/src/store.rs",
+      "pattern": "back_of\\(this, own\\)\\.filter\\(\\|_\\| change\\.is_effective_value_change\\(\\) && !takes\\(this, own\\)\\)\\s*\\{\\s*give_to\\(this, net, own\\);",
+      "law": "FerroLean.Bindings.Avalonia.ValuesGivenBack.both_have_one_value"
+    },
+    {
+      "id": "avalonia.object_values.marked_while_the_second_is_written",
+      "file": "bindings/avalonia/native/src/values.rs",
+      "pattern": "Some\\(property\\) => crate::store::taking\\(object, property, write\\),",
+      "law": "FerroLean.Bindings.Avalonia.ValuesGivenBack.a_value_of_net_does_not_come_back"
+    },
+    {
       "id": "avalonia.layout_overrides.told_for_the_next_object",
       "file": "bindings/avalonia/native/src/managed.rs",
       "pattern": "class\\.hooks\\.set\\(Some\\(hooks\\)\\);[\\s\\S]{0,200}?class\\.maker\\.set\\(None\\);",

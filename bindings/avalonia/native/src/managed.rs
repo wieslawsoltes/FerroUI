@@ -541,6 +541,9 @@ fn patched(original: *const FerroObjectVTable, size: usize, hooks: u32, class: *
         if hooks & HOOK_ROOT != 0 {
             crate::managed_trees::patch_root(table, object);
         }
+        if hooks & HOOK_PEER != 0 {
+            crate::managed_automation::patch(table, object);
+        }
         if object.is::<Visual>() && hooks & HOOK_RENDER != 0 {
             (*(table as *mut VisualTable)).render = render_slot;
         }
@@ -791,7 +794,6 @@ pub struct Made {
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_make(class: *const TypeInfo, count: i32, made: *mut Made) -> i32 {
     crate::managed_released::if_waiting();
-    crate::store::if_told();
     let managed = CLASSES.with(|classes| classes.borrow().get(&(class as usize)).copied());
     // SAFETY: the caller's.
     let made_as: &'static TypeInfo = managed.map_or_else(|| unsafe { &*class }, |class| class.made_as);
@@ -1033,7 +1035,7 @@ pub extern "C" fn ferro_avalonia_window_set_scaling(window: FerroHandle, scaling
 #[cfg(not(feature = "headless"))]
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_window_set_scaling(_window: FerroHandle, _scaling: f64) -> FerroStatus {
-    ferroui_capi::FERRO_NOT_SUPPORTED
+    not_supported(NO_HEADLESS)
 }
 
 /// Hides a window. UI thread only.
@@ -1059,6 +1061,16 @@ fn rect_values(rect: Rect) -> [f64; 4] {
 
 pub(crate) fn status_of(call: impl FnOnce()) -> FerroStatus {
     ferroui_capi::call(call)
+}
+
+/// What a call for a window without a screen is told by a library that has none.
+#[cfg(not(feature = "headless"))]
+pub(crate) const NO_HEADLESS: &str = "this library has no platform without a screen";
+
+/// The status of a call that asks for what there is not: the last error says what that is.
+#[cold]
+pub(crate) fn not_supported(what: &'static str) -> FerroStatus {
+    ferroui_capi::shim::run(|| Err(ferroui_capi::shim::fault(ferroui_capi::FERRO_NOT_SUPPORTED, what)))
 }
 
 fn with_layoutable(handle: FerroHandle, call: impl FnOnce(&Layoutable)) -> FerroStatus {
@@ -1640,7 +1652,7 @@ pub(crate) mod tests {
     pub(crate) struct Element {
         pub(crate) object: Ref<FerroObject>,
         pub(crate) data: usize,
-        handle: FerroHandle,
+        pub(crate) handle: FerroHandle,
     }
 
     impl Element {

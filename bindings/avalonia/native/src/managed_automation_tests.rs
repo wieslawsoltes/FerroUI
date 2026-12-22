@@ -1,0 +1,108 @@
+//! The peers as a class of .NET has them. They need the UI thread: `tests::on_the_ui_thread` of the crate calls them.
+
+use super::*;
+use crate::managed::ferro_avalonia_managed_attach;
+use crate::managed::tests::of_ferro;
+use crate::managed_calls::{ManagedCallbacks, HOOK_PEER};
+use ferroui_capi::{ferro_init, ferro_release};
+
+const NAME: i32 = 17;
+const EXPAND: i32 = 43;
+const TOGGLE_STATE: i32 = 68;
+
+/// A class that overrides the name and has one pattern, to toggle.
+unsafe extern "C" fn answer(_: *mut c_void, member: i32, value: *mut PeerValue) -> bool {
+    // SAFETY: the value lives through the call.
+    let value = unsafe { &mut *value };
+    match member {
+        NAME => "A name".to_owned().write(value),
+        HAS_PATTERN => value.whole = (value.whole == 6).into(),
+        TOGGLE_STATE => ToggleState::On.write(value),
+        _ => return false,
+    }
+    true
+}
+
+thread_local! {
+    /// The changes .NET was told, by the property, with the text each has now.
+    static TOLD: RefCell<Vec<(i32, Option<String>)>> = const { RefCell::new(Vec::new()) };
+}
+
+unsafe extern "C" fn changed(_: *mut c_void, property: i32, _: *const PeerValue, after: *const PeerValue) {
+    // SAFETY: the value lives through the call.
+    TOLD.with(|told| told.borrow_mut().push((property, Crossing::read(unsafe { &*after }))));
+}
+
+fn start() {
+    assert_eq!(ferro_init(), FERRO_OK);
+    // SAFETY: the table lives through the call.
+    assert_eq!(unsafe { crate::managed::ferro_avalonia_managed_callbacks(&ManagedCallbacks::none()) }, FERRO_OK);
+    ferro_avalonia_peer_host(answer, changed);
+}
+
+/// A peer of a class (`peers!`) for a new control: its handle, the peer and the control.
+fn peer_of(kind: i32, control: &str) -> (FerroHandle, Ref<AutomationPeer>, Ref<FerroObject>) {
+    let control = of_ferro(control);
+    let owner = handle_of(control.clone()).unwrap();
+    let handle = ferro_avalonia_peer_new(kind, owner);
+    assert_eq!(ferro_release(owner), FERRO_OK);
+    (handle, object_of(handle).unwrap().cast().unwrap(), control)
+}
+
+/// What a class overrides is asked of .NET, and the rest is what the class of FerroUI has; that is also what a call of the base gives.
+pub(crate) fn a_peer_asks_what_a_class_of_net_overrides() {
+    start();
+    let (handle, peer, _control) = peer_of(11, "Border");
+    let kind = peer.get_automation_control_type();
+    assert_eq!(peer.get_name(), None);
+    assert_eq!(ferro_avalonia_managed_attach(handle, 8 as *mut c_void, HOOK_PEER), FERRO_OK);
+    assert_eq!((peer.get_name().as_deref(), peer.get_automation_control_type()), (Some("A name"), kind));
+    assert!(peer.get_provider::<dyn IToggleProvider>().is_some_and(|toggle| toggle.toggle_state() == ToggleState::On));
+    assert!(peer.get_provider::<dyn IInvokeProvider>().is_none());
+    let mut value = PeerValue::NONE;
+    // SAFETY: the value lives through the call.
+    assert_eq!(unsafe { ferro_avalonia_peer_base(handle, NAME, &mut value) }, FERRO_OK);
+    assert_eq!(value.whole, -1, "the class of FerroUI has no name");
+    assert_eq!(ferro_release(handle), FERRO_OK);
+}
+
+/// A pattern a peer refuses now is still one of its class, and says why it does nothing.
+pub(crate) fn a_member_of_a_refused_pattern_says_why() {
+    start();
+    let (handle, peer, _control) = peer_of(21, "MenuItem");
+    assert!(ferro_avalonia_peer_refuses(handle, 1) && peer.get_provider::<dyn IExpandCollapseProvider>().is_none());
+    assert!(!ferro_avalonia_peer_refuses(handle, 0) && !ferro_avalonia_peer_refuses(handle, 3), "it has the first, and its class not the other");
+    let mut value = PeerValue::NONE;
+    // SAFETY: the value lives through the call.
+    assert_eq!(unsafe { ferro_avalonia_peer_base(handle, EXPAND, &mut value) }, FERRO_OK);
+    assert_eq!(value.kind, 4, "an operation that is not valid now");
+    assert_eq!(ferro_release(handle), FERRO_OK);
+}
+
+/// .NET is told what FerroUI changes, and not what it raises itself.
+pub(crate) fn a_change_of_net_is_not_told_to_it_again() {
+    start();
+    let (handle, peer, _control) = peer_of(11, "Border");
+    assert_eq!(ferro_avalonia_managed_attach(handle, 8 as *mut c_void, 0), FERRO_OK);
+    assert_eq!(ferro_avalonia_peer_listen(handle), FERRO_OK);
+    let name = property_of(7).unwrap();
+    let text = |text: &str| Some(Rc::new(text.to_owned()) as BoxedValue);
+    peer.raise_property_changed_event(name, None, text("one"));
+    // SAFETY: the text and the values live through the calls.
+    unsafe {
+        let mut after = *ferro_avalonia_peer_text(c"two".as_ptr(), 3);
+        after.kind = 1;
+        assert_eq!(ferro_avalonia_peer_raise(handle, 7, &PeerValue::NONE, &after), FERRO_OK);
+    }
+    peer.raise_property_changed_event(name, None, text("three"));
+    assert_eq!(TOLD.take(), [(7, Some("one".to_owned())), (7, Some("three".to_owned()))]);
+    assert_eq!(ferro_release(handle), FERRO_OK);
+}
+
+/// The values of a change are two texts at once.
+pub(crate) fn two_texts_cross_at_once() {
+    let (mut before, mut after) = (PeerValue::NONE, PeerValue::NONE);
+    "before".to_owned().write(&mut before);
+    "after".to_owned().write(&mut after);
+    assert_eq!((String::read(&before), String::read(&after)), ("before".to_owned(), "after".to_owned()));
+}

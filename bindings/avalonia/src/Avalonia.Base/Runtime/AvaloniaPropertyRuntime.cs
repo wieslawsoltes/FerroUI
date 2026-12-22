@@ -9,7 +9,7 @@ namespace Avalonia
         private static readonly HashSet<string> s_names = new(StringComparer.Ordinal)
         {
             "Avalonia.Base", "Avalonia.Controls", "Avalonia.Controls.ColorPicker", "Avalonia.Dialogs", "Avalonia.Markup", "Avalonia.Markup.Xaml",
-            "Avalonia.Themes.Fluent", "Avalonia.Themes.Simple", "Avalonia.Desktop", "Avalonia.Headless",
+            "Avalonia.Themes.Fluent", "Avalonia.Themes.Simple", "Avalonia.Desktop", "Avalonia.Headless", "Avalonia.OpenGL",
         };
 
         private static readonly ConcurrentDictionary<System.Reflection.Assembly, bool> s_known = new();
@@ -133,14 +133,6 @@ namespace Avalonia
             IsElement = slot.Kind == ValueKind<object>.Element;
             FerroImports.StoreName(slot.Address, Number, slot.Answers);
             foreach (var type in _metadata.Keys) TellClass(type);
-        }
-
-        /// <summary>Has FerroUI make the measure (1), the arrangement (2) or the drawing (4) of the objects of a class invalid when they have another
-        /// value of one of these properties.</summary>
-        internal static void Affects<T>(AvaloniaProperty[] properties, int effects) where T : Visual
-        {
-            foreach (var property in properties)
-                FerroImports.PropertyAffects(property.FerroPropertyId > 0 ? property.OwnerType.Name : null, property.Name, property.Id, property.IsDirect && !property._isThere && (OfNumber(property.Id)._isWatched = true), (void*)FerroClasses.Of(typeof(T)), effects);
         }
 
         private protected virtual FerroSlotProperty RegisterSlot() => default;

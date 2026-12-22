@@ -2465,6 +2465,37 @@ fn start_local_polls_the_future_inside_the_call_then_from_jobs_of_its_priority()
     assert_eq!(outcome_of(&mut aborted).as_deref(), Some("canceled"));
 }
 
+/// A task that waits for an answer of another language goes on within the call that gives it, and from jobs again after that.
+#[cfg(feature = "language-binding")]
+#[test]
+fn who_waits_for_a_binding_goes_on_within_its_answer() {
+    use crate::language_binding::{go_on, start_at_once};
+    let t = DispatcherTests::new();
+    let run = |is_within: bool| {
+        let order = Rc::new(RefCell::new(Vec::new()));
+        let asked = Rc::new(RefCell::new(None::<std::task::Waker>));
+        let waker = asked.clone();
+        let question = start_at_once(std::future::poll_fn(move |context| {
+            if waker.borrow_mut().replace(context.waker().clone()).is_some() { Poll::Ready(()) } else { Poll::Pending }
+        }));
+        let (d, o) = (t.ui_thread.clone(), order.clone());
+        let task = t.ui_thread.start_local(async move {
+            question.await.unwrap();
+            o.borrow_mut().push("answered".to_string());
+            d.invoke_async_local_with_priority(|| (), DispatcherPriority::NORMAL).await.unwrap();
+            o.borrow_mut().push("next".to_string());
+        });
+        let answer = asked.borrow().clone().unwrap();
+        if is_within { go_on(|| answer.wake()) } else { answer.wake() }
+        order.borrow_mut().push("the call is over".to_string());
+        t.ui_thread.run_jobs(None);
+        assert!(task.is_finished());
+        names(&order)
+    };
+    assert_eq!(run(true), ["answered", "the call is over", "next"]);
+    assert_eq!(run(false), ["the call is over", "answered", "next"]);
+}
+
 // The ordering guarantees that phase C4 of #423 keeps (docs/idiomatic-rust-async.md); a child
 // module, so that it uses the simulated implementation and the helpers above.
 #[path = "dispatcher_ordering_tests.rs"]
