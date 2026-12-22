@@ -58,9 +58,9 @@ tools of the comparison, the median of several second starts:
 
 | Scene | FerroUI.Avalonia | FerroUI in Rust | Factor |
 |---|---:|---:|---|
-| Many animated elements | 0.30 s | 0.24 s | 0.8x |
-| A wall of 352,000 elements | 1.43 s | 0.77 s | 0.5x |
-| A page of pictures, text and a chat | 0.54 s | 0.34 s | 0.6x |
+| Many animated elements | 0.29 s | 0.24 s | 0.8x |
+| A wall of 352,000 elements | 1.17 s | 0.78 s | 0.7x |
+| A page of pictures, text and a chat | 0.47 s | 0.36 s | 0.8x |
 
 Styles, layout and drawing take the same time in both. What .NET adds is the making of the elements: a second
 object for each, the memory it takes from the collector, and the trees, which .NET keeps a second time. On the
@@ -102,10 +102,16 @@ The first two make a running program stop visibly, and the last one brings nothi
 beside the program costs, not that it runs. An application that builds large windows and shows no motion
 can choose `ConcurrentGarbageCollection` for itself; the packages do not.
 
+What the packages do instead (`FerroStart.cs`): the collector waits until the first window has drawn its second
+frame, for at most 220 MB and 5 seconds. A program that opens a window makes objects then and drops nearly none.
+A window without a screen, as in tests, does not wait.
+
 ## Done
 
 | Step | Operation | Before | After | Factor |
 |---|---|---:|---:|---|
+| The collector waits for the second frame of the first window | the first frame of the wall of 352,000 elements, started again | 1.44 s | 1.17 s | 1.2x faster; one step of about 48 ms after it instead of 33 |
+| The same | the first frame of the page of pictures, text and a chat, started again | 0.52 s | 0.47 s | 1.1x faster |
 | The selection is not read again after each selection: 5 calls instead of 14, 552 bytes instead of 1,000 | select an item of a list | 2,456 ns | 2,043 ns | 1.2x faster (0.22x of the official packages) |
 | A change of the selection carries its ranges, and makes lists of them when a handler asks: in FerroUI alone 7,742 instructions instead of 14,937 and 2 blocks of memory instead of 15 | select an item of a list | 2,043 ns | 1,795 ns | 1.1x faster (0.25x of the official packages) |
 | A string for a text goes to FerroUI once, with its characters: one call instead of two, no call back, 96 bytes instead of 176 | a binding to a text, updated | 627 ns | 520 ns | 1.2x faster (0.32x of the official packages) |

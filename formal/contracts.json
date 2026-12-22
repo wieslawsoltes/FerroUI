@@ -61050,7 +61050,7 @@
     {
       "id": "avalonia.classes.sent_as_text",
       "file": "bindings/avalonia/src/Avalonia.Base/Runtime/CollectionsAndDataRuntime.cs",
-      "pattern": "FerroNative\\.StyleClassAdd\\(h, name\\);",
+      "pattern": "FerroNative\\.AddStyleClass\\(h, name\\);",
       "law": "FerroLean.Bindings.Avalonia.BoundaryRules.breaches_are_the_named_debts"
     },
     {
