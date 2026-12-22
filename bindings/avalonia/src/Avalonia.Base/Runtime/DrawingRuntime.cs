@@ -36,17 +36,14 @@ namespace Avalonia.Media
 
     public sealed unsafe partial class ImmediateDrawingContext
     {
-        /// <summary>What a backend lends an operation of an application while it draws, until it is disposed.</summary>
-        internal static readonly Dictionary<Type, Func<ImmediateDrawingContext, IDisposable>> Features = new();
+        /// <summary>What a backend lends an operation of an application while it draws, until it is disposed: null for an interface it does not know.</summary>
+        internal static Func<Type, ImmediateDrawingContext, IDisposable?> Lent { get; set; } = static (_, _) => null;
         [ThreadStatic] private static ImmediateDrawingContext? t_free;
         private IDisposable? _feature;
         internal nint Canvas;
         internal double Opacity;
 
-        /// <summary>What lends it: in a program the library is linked into, that which the program uses.</summary>
-        private static Func<ImmediateDrawingContext, IDisposable>? LenderOf(Type type) => FerroNative.IsLinked ? FerroClassMap.Named(type.FullName) as Func<ImmediateDrawingContext, IDisposable> : Features.GetValueOrDefault(type);
-
-        public object? TryGetFeature(Type type) => Canvas != 0 && type.IsInstanceOfType(_feature ??= LenderOf(type)?.Invoke(this)) ? _feature : null;
+        public object? TryGetFeature(Type type) => Canvas != 0 && type.IsInstanceOfType(_feature ??= Lent(type, this)) ? _feature : null;
 
         private static void Render(ICustomDrawOperation operation, nint canvas, double opacity)
         {

@@ -12154,10 +12154,10 @@ namespace FerroUI.Bindings
         public T As<T>() where T : struct, IFerroObject => Native.Wrap<T>(Handle);
     }
 
-    /// <summary>A vertical list of items (WinUI's `ListView`): a [`ListViewBase`] whose items panel is an [`ItemsStackPanel`] and whose containers are [`ListViewItem`]s.</summary>
+    /// <summary>Where the items of a list are now, for a language binding that reads them there: the first of them, how many there are, and a number that is another one after every change, by which who goes through the list finds that it is no more the one it began with.</summary>
     public interface IListView : IListViewBase { }
 
-    /// <summary>A vertical list of items (WinUI's `ListView`): a [`ListViewBase`] whose items panel is an [`ItemsStackPanel`] and whose containers are [`ListViewItem`]s.</summary>
+    /// <summary>Where the items of a list are now, for a language binding that reads them there: the first of them, how many there are, and a number that is another one after every change, by which who goes through the list finds that it is no more the one it began with.</summary>
     public readonly struct ListView : IListView
     {
         public const long TypeId = 216;

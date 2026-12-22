@@ -190,7 +190,8 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
                 case 0x8D:
                     var item = TypeOf(method, reader, code.ReadInt32());
                     if (stack.Pop().Constant is not int length) throw new NotPlain();
-                    stack.Push(new("", item.MakeArrayType()) { Items = new string[length] });
+                    // One that nothing is put in has the defaults: the compiler leaves out what is zero.
+                    stack.Push(new($"new {format(item)}[{length}]", item.MakeArrayType()) { Items = new string[length] });
                     break;
                 case 0xA2:
                     var (put, index, array) = (stack.Pop(), stack.Pop(), stack.Pop());

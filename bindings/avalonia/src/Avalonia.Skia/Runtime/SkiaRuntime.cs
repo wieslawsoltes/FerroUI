@@ -7,8 +7,6 @@ using FerroUI.Avalonia.Interop;
 using FerroUI.SkiaSharp.Interop;
 using SkiaSharp;
 
-[assembly: System.Runtime.InteropServices.TypeMap<FerroClassMap>("Avalonia.Skia.ISkiaSharpApiLeaseFeature", typeof(SkiaLeaseClass), typeof(ISkiaSharpApiLeaseFeature))]
-
 namespace Avalonia.Skia
 {
     public static unsafe partial class SkiaPlatform
@@ -17,17 +15,10 @@ namespace Avalonia.Skia
         [ModuleInitializer]
         internal static void Register()
         {
-            // A program the library is linked into has both where it uses SkiaSharp.
-            if (FerroNative.IsLinked) return;
-            ImmediateDrawingContext.Features[typeof(ISkiaSharpApiLeaseFeature)] = static context => new SkiaLease(context);
-            if (FerroNative.IsAvailable) FerroSkiaNative.BindApiTable((nint)FerroNative.Api->SkiaApiTable(), "unified:libferroui_avalonia");
+            // A comparison: a program that never names the interface has no lease, and nothing of SkiaSharp.
+            ImmediateDrawingContext.Lent = static (type, context) => type == typeof(ISkiaSharpApiLeaseFeature) ? new SkiaLease(context) : null;
+            if (!FerroNative.IsLinked && FerroNative.IsAvailable) FerroSkiaNative.BindApiTable((nint)FerroNative.Api->SkiaApiTable(), "unified:libferroui_avalonia");
         }
-    }
-
-    /// <summary>The lease in a program the library is linked into, which has it when it asks for one.</summary>
-    internal sealed class SkiaLeaseClass : FerroClass
-    {
-        public override object Make() => (Func<ImmediateDrawingContext, IDisposable>)(static context => new SkiaLease(context));
     }
 
     /// <summary>The canvas of FerroUI for the time an operation draws: none can use it after that.</summary>
