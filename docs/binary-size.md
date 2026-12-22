@@ -2448,6 +2448,13 @@ What changed, in the order of the bytes:
   and what the type of the values has to one function for all. A property with a default value and nothing else, as four in five are, names
   its class, its name and the value; the options are written once for each storage type. The inlined part of an accessor is what it was:
   the read of the cell and a call. Estimated 200 kB.
+- **A place that makes something is a size and a call.** The library has 22,300 of them, 19,200 with a size known when it is compiled. Each
+  had the call of an empty function, the alignment, a look for null and, for 14,800, a call with both numbers for the case without
+  memory: 440 kB. The allocator (`ferroui_system::memory`) never answers a size of its lists with null, so the compiler leaves the look
+  and the case out; it takes the size alone. With whole-program optimization the lists themselves would be written out at each place,
+  about 100 bytes for a new block and 60 for a freed one, 3 MB together. The functions of the allocator are not inlined for that reason. The
+  instructions of a block made and freed are those of the library without that optimization (14.4 against 14.5 billion in the same run).
+  A block above 2,048 bytes can be null as before: a picture with a wrong size is refused, not a fault.
 
 **Exported functions.** 1,754 functions of the C ABI had 1.23 MB of code and their closures 0.24 MB: a function that reads one property had
 1,100 bytes, of which most found the object, gave a handle, or made a text for a failure. These are one function each now (`shim.rs`,
