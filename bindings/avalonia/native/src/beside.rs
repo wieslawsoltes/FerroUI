@@ -12,9 +12,9 @@ use std::any::{Any, TypeId};
 use std::ffi::c_char;
 use std::rc::Rc;
 
-/// The class with one of the numbers below 0 `FerroIds` has for them ([`crate::table_sizes::added_type`]), with its properties.
+/// The class with one of the numbers below 0 `FerroIds` has for them ([`crate::added_types::added_type`]), with its properties.
 pub(crate) fn added_type(id: i64) -> Option<&'static TypeInfo> {
-    let class = crate::table_sizes::added_type(id)?;
+    let class = crate::added_types::added_type(id)?;
     is_known(class.name());
     Some(class)
 }
@@ -22,7 +22,7 @@ pub(crate) fn added_type(id: i64) -> Option<&'static TypeInfo> {
 /// Has FerroUI find a class by its name, with its properties, when it is one of these: whether it is. Without the feature of its crate a
 /// class of the controls stands for it, which is none of them.
 pub(crate) fn is_known(name: &str) -> bool {
-    let is_one = (1..).map_while(|at| crate::table_sizes::added_type(-at)).any(|class| class.name() == name && !class.module_path().starts_with("ferroui_controls::"));
+    let is_one = (1..).map_while(|at| crate::added_types::added_type(-at)).any(|class| class.name() == name && !class.module_path().starts_with("ferroui_controls::"));
     #[cfg(feature = "color-picker")]
     if is_one {
         ferroui_controls_color_picker::register_classes();
