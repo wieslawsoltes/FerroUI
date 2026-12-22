@@ -280,8 +280,7 @@ namespace Avalonia.Controls
 
         /// <summary>What the dictionary has itself, as it is now.</summary>
         private Dictionary<object, object?> _inner => Keys.ToDictionary(static key => key, key => this[key]);
-        bool ICollection<KeyValuePair<object, object?>>.Contains(KeyValuePair<object, object?> item) => TryGetValue(item.Key, out var value) && Equals(value, item.Value);
-        bool ICollection<KeyValuePair<object, object?>>.Remove(KeyValuePair<object, object?> item) => ((ICollection<KeyValuePair<object, object?>>)this).Contains(item) && Remove(item.Key);
+        bool ICollection<KeyValuePair<object, object>>.Remove(KeyValuePair<object, object> item) => ((ICollection<KeyValuePair<object, object>>)this).Contains(item) && Remove(item.Key);
     }
 }
 
