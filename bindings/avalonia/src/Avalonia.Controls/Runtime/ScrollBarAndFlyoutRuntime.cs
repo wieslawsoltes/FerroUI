@@ -22,7 +22,7 @@ namespace Avalonia.Controls.Primitives
         private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
             base.OnOwnPropertyChanged(change);
-            if (change.Property == ThumbProperty || change.Property == DecreaseButtonProperty || change.Property == IncreaseButtonProperty) ChangeChild(change);
+            if (change.Property == ThumbProperty || change.Property == DecreaseButtonProperty || change.Property == IncreaseButtonProperty) ChangeChild(change.OldValue, change.NewValue);
         }
     }
 

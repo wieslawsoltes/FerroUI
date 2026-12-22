@@ -585,7 +585,7 @@ fn style_key_slot(this: &StyledElement) -> &'static TypeInfo {
 
 ferroui_base::ferro_thread_local! {
     /// The classes of .NET by the address of their type.
-    static CLASSES: RefCell<HashMap<usize, &'static ManagedClass>> = RefCell::new(HashMap::new());
+    static CLASSES: RefCell<Addresses<&'static ManagedClass>> = RefCell::new(Addresses::default());
 }
 
 /// The type of the class of FerroUI with the type ID `id`, null for none; 0 is the class of all objects. UI thread only.

@@ -3,7 +3,7 @@
 //! their indexes; one that leaves the items with the same change has the index `-1 - n`, where `n` is its place
 //! among those that leave.
 
-use crate::managed::{callbacks, change_items, forget_items, items_of, leaving_items, new_items, status_of, ManagedItem};
+use crate::managed::{Addresses, callbacks, change_items, forget_items, items_of, leaving_items, new_items, status_of, ManagedItem};
 use crate::managed_input::data_of;
 use ferroui_base::collections::FerroList;
 use ferroui_base::interactivity::{IRoutedEventArgs, Interactive, RoutedEvent, RoutingStrategies};
@@ -23,7 +23,7 @@ ferroui_base::ferro_thread_local! {
     static LISTENING: Cell<bool> = const { Cell::new(false) };
     static LISTENING_TO_BOX: Cell<bool> = const { Cell::new(false) };
     /// What .NET hears of a model ends with its object there, by the address of that.
-    static WATCHED: RefCell<HashMap<usize, Vec<Rc<dyn IDisposable>>>> = RefCell::new(HashMap::new());
+    static WATCHED: RefCell<Addresses<Vec<Rc<dyn IDisposable>>>> = RefCell::new(Addresses::default());
 }
 
 /// No item .NET has.

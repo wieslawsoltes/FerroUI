@@ -229,9 +229,19 @@ impl FocusManager {
         }
     }
 
-    /// Clears the focus if `scope` is the current focus root.
+    /// Clears the focus if `scope`, a window that closes, is the current focus root. An element that has the focus in another
+    /// window keeps it (docs/porting/DEVIATIONS.md, Input).
     pub fn remove_focus_root(&self, scope: &StyledElement) {
-        if self.focus_root().is_some_and(|root| std::ptr::eq::<StyledElement>(&*root, scope)) {
+        if self.focus_root().is_none_or(|root| !std::ptr::eq::<StyledElement>(&*root, scope)) {
+            return;
+        }
+        let is_elsewhere = Self::current()
+            .filter(|current| Self::is_visible(current))
+            .and_then(|current| Self::get_focus_root(&*Self::get_focus_scope(&current)?))
+            .is_some_and(|root| !std::ptr::eq::<StyledElement>(&*root, scope));
+        if is_elsewhere {
+            self.set_focus_root(None);
+        } else {
             self.focus(None, NavigationMethod::Unspecified, KeyModifiers::NONE);
         }
     }

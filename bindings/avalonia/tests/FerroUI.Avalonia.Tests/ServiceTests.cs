@@ -577,6 +577,7 @@ internal static partial class Program
         var window = new Window { Width = 400, Height = 300, Content = panel };
         window.Show();
         int most = 0;
+        long heap = 0;
         for (int row = 0; row < Rows; row++)
         {
             var line = new StackPanel { Orientation = Orientation.Horizontal };
@@ -589,12 +590,14 @@ internal static partial class Program
             panel.Children.Add(line);
             if (row >= Shown) panel.Children.RemoveAt(0);
             if (row % 10 == 0) Dispatcher.UIThread.RunJobs();
-            if (row % 100 == 99) most = Math.Max(most, made.Count(static tile => tile.IsAlive));
+            if (row % 100 == 99) (most, heap) = (Math.Max(most, made.Count(static tile => tile.IsAlive)), Math.Max(heap, GC.GetTotalMemory(false)));
         }
         window.Close();
-        Console.WriteLine($"      at most {most:N0} of {made.Count:N0} tiles lived, {Shown * Columns:N0} were shown");
+        // The collector lets what it was told of, 4 KB for an element, grow to a third of what the program holds.
+        long allowed = Shown * Columns + heap / 3 / 4096 * 5 / 4;
+        Console.WriteLine($"      at most {most:N0} of {made.Count:N0} tiles lived, {Shown * Columns:N0} were shown, {allowed:N0} are allowed with {heap / 1_000_000} MB");
         GC.KeepAlive(held);
-        Assert(most < 28_000, $"{most:N0} tiles lived at a time, where {Shown * Columns:N0} were shown");
+        Assert(most < allowed && allowed < 50_000, $"{most:N0} tiles lived at a time, where {Shown * Columns:N0} were shown");
     }
 
     private static void TestOneQueue()

@@ -3,6 +3,7 @@
 //! `reports` in `bridge.json`) and is told each value it did not set itself: it compares the value with the
 //! one it has, which is the same where the change began there.
 
+use crate::managed::Addresses;
 use crate::managed::callbacks;
 use crate::managed_input::data_of;
 use crate::slots::{give, kind_of, Room};
@@ -14,7 +15,6 @@ use ferroui_capi::{
 };
 use std::any::TypeId;
 use std::cell::RefCell;
-use std::collections::HashMap;
 use std::rc::Rc;
 
 /// A class whose objects report a property.
@@ -29,7 +29,7 @@ struct Report {
 
 ferroui_base::ferro_thread_local! {
     /// The reports of a property, by its address.
-    static REPORTS: RefCell<HashMap<usize, Vec<Report>>> = RefCell::new(HashMap::new());
+    static REPORTS: RefCell<Addresses<Vec<Report>>> = RefCell::new(Addresses::default());
 }
 
 /// Has FerroUI tell .NET the changes of the property `id` of the elements of the class of `element`, or of

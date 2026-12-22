@@ -559,6 +559,9 @@ namespace Avalonia
         }
     }
 
+    /// <summary>The kind of the values of a type that another assembly has (<c>slots.rs</c>): objects, unless it says what they are.</summary>
+    internal static class ValueKind<TValue> { internal static uint Number = FerroSlots.Object; }
+
     public partial class StyledProperty<TValue>
     {
         private Func<TValue, bool>? _validate;
@@ -580,6 +583,7 @@ namespace Avalonia
             8 => typeof(TValue) == typeof(Point), 9 => typeof(TValue) == typeof(Size), 10 => typeof(TValue) == typeof(Vector),
             11 => typeof(TValue) == typeof(Media.Color), 12 => typeof(TValue).IsEnum || typeof(TValue) == typeof(long), FerroSlots.Object => true,
             14 => typeof(TValue) == typeof(decimal), 15 => typeof(TValue) == typeof(decimal?),
+            17 => typeof(TValue) == typeof(Media.FontWeight), 18 => ValueKind<TValue>.Number == 18, 19 => typeof(TValue) == typeof(RelativePoint), 20 => typeof(TValue) == typeof(bool?),
             // .NET keeps these as children. Another property with an element would have to keep it alive.
             FerroSlots.Element => _name == "Child" && _ownerType.Name is "Decorator" or "Popup", _ => false,
         };
@@ -587,8 +591,9 @@ namespace Avalonia
         private static uint KindOfValues => typeof(TValue) == typeof(double) ? 2u : typeof(TValue) == typeof(bool) ? 3u : typeof(TValue) == typeof(int) ? 4u
             : typeof(TValue) == typeof(Thickness) ? 5u : typeof(TValue) == typeof(CornerRadius) ? 6u : typeof(TValue) == typeof(Rect) ? 7u
             : typeof(TValue) == typeof(Point) ? 8u : typeof(TValue) == typeof(Size) ? 9u : typeof(TValue) == typeof(Vector) ? 10u
-            : typeof(TValue) == typeof(Media.Color) ? 11u : typeof(TValue).IsEnum || typeof(TValue) == typeof(long) ? 12u
-            : typeof(TValue) == typeof(decimal) ? 14u : typeof(TValue) == typeof(decimal?) ? 15u : FerroSlots.Object;
+            : typeof(TValue) == typeof(Media.Color) ? 11u : typeof(TValue) == typeof(Media.FontWeight) ? 17u : typeof(TValue).IsEnum || typeof(TValue) == typeof(long) ? 12u
+            : typeof(TValue) == typeof(decimal) ? 14u : typeof(TValue) == typeof(decimal?) ? 15u : typeof(TValue) == typeof(RelativePoint) ? 19u
+            : typeof(TValue) == typeof(bool?) ? 20u : typeof(TValue).IsValueType ? ValueKind<TValue>.Number : FerroSlots.Object;
 
         /// <summary>Whether a value is an object to FerroUI, which has its place: what has no form both sides know.</summary>
         internal static bool HasObjects
@@ -615,7 +620,7 @@ namespace Avalonia
         internal static int SlotSize
         {
             [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-            get => typeof(TValue).IsEnum ? sizeof(long) : System.Runtime.CompilerServices.Unsafe.SizeOf<TValue>();
+            get => typeof(TValue).IsEnum && typeof(TValue) != typeof(Media.FontWeight) ? sizeof(long) : System.Runtime.CompilerServices.Unsafe.SizeOf<TValue>();
         }
 
         /// <summary>The address of a value in the form FerroUI keeps it: an enumeration is a number in 64 bits.</summary>

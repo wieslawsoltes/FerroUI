@@ -13,15 +13,15 @@ use crate::store::{call, number_of, Source, Takes};
 use ferroui_base::animation::{ICustomAnimator, InterpolatingAnimator};
 use ferroui_base::data::{BindingPriority, BindingValue, BindingValueType};
 use ferroui_base::media::immutable::ImmutableSolidColorBrush;
-use ferroui_base::media::{Color, IBrush};
+use ferroui_base::media::{Color, FontWeight, IBrush};
 use ferroui_base::property_store::StoreLayout;
 use ferroui_base::reactive::{IDisposable, IObservable, IObserver, LightweightSubject};
-use ferroui_base::{BoxedValue, CornerRadius, FerroObject, FerroObjectImpl, FerroProperty, FerroPropertyRegistry, Point, Rect, Ref, Size, StyledPropertyMetadata, StyledPropertyOptions, StyledValue, Thickness, TypeInfo, Upcast, Vector, WeakRef};
+use ferroui_base::{BoxedValue, CornerRadius, FerroObject, FerroObjectImpl, FerroProperty, FerroPropertyRegistry, Point, Rect, Ref, RelativePoint, RelativeUnit, Size, StyledPropertyMetadata, StyledPropertyOptions, StyledValue, Thickness, TypeInfo, Upcast, Vector, WeakRef};
 use ferroui_base::EnumMembers;
 use ferroui_capi::{known_handle, object_of, property_named, FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_OK};
 use ferroui_base::utilities::Decimal;
 use crate::values::ferro_avalonia_set_handle;
-use ferroui_controls::Control;
+use ferroui_controls::{Control, GridLength, GridUnitType};
 use std::any::{Any, TypeId};
 use std::cell::{Cell, OnceCell, RefCell};
 use std::ffi::c_void;
@@ -38,6 +38,8 @@ const _: () = {
     assert!(size_of::<CornerRadius>() == 32 && offset_of!(CornerRadius, top_left) == 0 && offset_of!(CornerRadius, bottom_left) == 24);
     assert!(size_of::<Rect>() == 32 && offset_of!(Rect, x) == 0 && offset_of!(Rect, height) == 24);
     assert!(size_of::<MaybeDecimal>() == 24 && offset_of!(MaybeDecimal, value) == 8);
+    assert!(size_of::<FontWeight>() == 4 && size_of::<GridLength>() == size_of::<LengthForm>() && size_of::<RelativePoint>() == size_of::<RelativeForm>());
+    assert!(offset_of!(RelativePoint, unit) == offset_of!(RelativeForm, unit) && offset_of!(RelativePoint, point) == 0);
     assert!(size_of::<Point>() == 16 && size_of::<Size>() == 16 && size_of::<Vector>() == 16 && size_of::<Color>() == 4);
 };
 
@@ -80,6 +82,30 @@ struct MaybeDecimal {
     value: ManagedDecimal,
 }
 
+/// A state of .NET, or none.
+#[repr(C)]
+#[derive(Clone, Copy)]
+struct MaybeState {
+    has: u8,
+    value: u8,
+}
+
+/// The length of a row or a column as .NET has it. The unit is a number: .NET may have one that is none of the units.
+#[repr(C)]
+#[derive(Clone, Copy)]
+struct LengthForm {
+    unit: i32,
+    value: f64,
+}
+
+/// A point with a unit as .NET has it, as [`LengthForm`].
+#[repr(C)]
+#[derive(Clone, Copy)]
+struct RelativeForm {
+    point: Point,
+    unit: i32,
+}
+
 /// A type of values that cross: the form they have on the way.
 trait Shared: Sized {
     type Form: Copy;
@@ -106,6 +132,57 @@ macro_rules! plain {
 }
 
 plain!(f64 bool i32 Thickness CornerRadius Rect Point Size Vector Color i64);
+
+impl Shared for FontWeight {
+    type Form = i32;
+    #[inline(always)]
+    fn of(form: i32) -> Self {
+        Self(form)
+    }
+    #[inline(always)]
+    fn form(&self) -> i32 {
+        self.0
+    }
+}
+
+impl Shared for GridLength {
+    type Form = LengthForm;
+    /// .NET reads it there. What it writes goes through here, for the unit.
+    const IS_FORM: bool = false;
+    fn of(form: LengthForm) -> Self {
+        match form.unit {
+            1 => Self::new(form.value, GridUnitType::Pixel),
+            2 => Self::new(form.value, GridUnitType::Star),
+            _ => Self::AUTO,
+        }
+    }
+    fn form(&self) -> LengthForm {
+        LengthForm { unit: self.grid_unit_type() as i32, value: self.value() }
+    }
+}
+
+impl Shared for RelativePoint {
+    type Form = RelativeForm;
+    /// As the length of a row.
+    const IS_FORM: bool = false;
+    fn of(form: RelativeForm) -> Self {
+        Self::from_point(form.point, if form.unit == 0 { RelativeUnit::Relative } else { RelativeUnit::Absolute })
+    }
+    fn form(&self) -> RelativeForm {
+        RelativeForm { point: self.point, unit: self.unit as i32 }
+    }
+}
+
+impl Shared for Option<bool> {
+    type Form = MaybeState;
+    const IS_FORM: bool = false;
+    fn of(form: MaybeState) -> Self {
+        (form.has != 0).then_some(form.value != 0)
+    }
+    fn form(&self) -> MaybeState {
+        MaybeState { has: u8::from(self.is_some()), value: u8::from(*self == Some(true)) }
+    }
+}
 
 impl Shared for Decimal {
     type Form = ManagedDecimal;
@@ -523,6 +600,10 @@ kinds! {
     15 => Option<Decimal>,
     // An element, as the child of a decorator.
     16 => Option<Ref<Control>>,
+    17 => FontWeight,
+    18 => GridLength,
+    19 => RelativePoint,
+    20 => Option<bool>,
 }
 
 /// The values of a source for an enumeration, which the store takes as members: each replaces the one before at the priority.

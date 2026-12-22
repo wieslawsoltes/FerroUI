@@ -102,9 +102,23 @@ can choose `ConcurrentGarbageCollection` for itself; the packages do not.
 | A text goes past the expression of its binding to both properties with one call | a binding to a text, updated | 370 ns | 253 ns | 1.5x faster (0.66x of the official packages) |
 | An inherited object, as a font family, is given to FerroUI where it is set, not again to every element below, which inherits it there as well | the first frame of the wall of 352,000 elements, started again | 1.97 s | 1.69 s | 1.2x faster |
 | The same | the first frame of the page of pictures, text and a chat, started again | 0.57 s | 0.51 s | 1.1x faster |
+| An element holds its one child itself, and a panel the list the application filled; a list of its own is made when somebody asks for one | the first frame of the wall, started again | 1.69 s | 1.44 s | 1.2x faster |
+| The same | the first frame of the page, started again | 0.51 s | 0.45 s | 1.1x faster |
 
-The last two are times from the start of the program to its first frame, the median of five starts, without the
+The last four are times from the start of the program to its first frame, the median of five starts, without the
 tools of the comparison above; they do not replace the figures of that table.
+
+**A fault that had made one screen look faster.** The height of a row of a grid was a value that no way took to
+FerroUI, so every row had the same share: `56,Auto,2*,*` came out as four equal rows. Columns were right. Now
+lengths, weights of fonts, points with a unit and states that can be none are one value on both sides, without a
+text between them, and own test 56 holds it. The screen of many animated elements shows a list twice as high as
+before, and its first frame takes 0.26 s instead of 0.23 s; the page draws its real rows too, in 0.50 s instead of 0.45 s. The table of whole applications above is from before
+that; it is measured again with the next round.
+
+**Fewer bytes for an element.** A border takes 260 bytes in .NET instead of 292, one with a child 512 instead of
+728: a list of who inherits from an element was written and never read, the arguments of a change were made for a
+child that only its class looks at, and what few elements have has one field. The first frame of the wall does not
+change with it (1.41 s before and after), so the amount of what is allocated is not what limits it.
 
 A text had been kept twice, as the object of .NET and as the text of FerroUI, with a call back to .NET
 between the two. That was taken for half of the time of an update; without it an update takes a sixth

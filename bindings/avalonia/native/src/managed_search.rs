@@ -1,7 +1,7 @@
 //! The box that completes what is typed, with items of .NET. FerroUI searches, opens the list and selects; .NET knows what the items
 //! are, has the filters and the selectors of an application, and the list of a template of its own, an `ISelectionAdapter`.
 
-use crate::managed::{callbacks, new_items, owner_of, peer_data, status_of, ManagedItem};
+use crate::managed::{Addresses, callbacks, new_items, owner_of, peer_data, status_of, ManagedItem};
 use crate::managed_selection::indexes_of;
 use ferroui_base::input::KeyEventArgs;
 use ferroui_base::interactivity::RoutedEventArgs;
@@ -13,7 +13,6 @@ use ferroui_capi::{object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_
 use ferroui_controls::utils::ISelectionAdapter;
 use ferroui_controls::{AutoCompleteAsyncPopulator, AutoCompleteBox, AutoCompleteFilterMode, AutoCompleteFilterPredicate, AutoCompleteSelector, ItemsSource, SelectionChangedEventArgs};
 use std::cell::RefCell;
-use std::collections::HashMap;
 use std::rc::Rc;
 
 // What `search` asks or tells. Numbers: the index of an item, or what is said here.
@@ -48,7 +47,7 @@ const KEY: i32 = 15;
 
 ferroui_base::ferro_thread_local! {
     /// Ends the wait for the `AsyncPopulator` of a box, by the address of that.
-    static WAITING: RefCell<HashMap<usize, CancellationToken>> = RefCell::new(HashMap::new());
+    static WAITING: RefCell<Addresses<CancellationToken>> = RefCell::new(Addresses::default());
 }
 
 fn box_of(handle: FerroHandle) -> Option<Ref<AutoCompleteBox>> {
@@ -264,7 +263,7 @@ struct ManagedAdapter {
 
 ferroui_base::ferro_thread_local! {
     /// The lists of .NET, by the addresses of their boxes.
-    static ADAPTERS: RefCell<HashMap<usize, std::rc::Weak<ManagedAdapter>>> = RefCell::new(HashMap::new());
+    static ADAPTERS: RefCell<Addresses<std::rc::Weak<ManagedAdapter>>> = RefCell::new(Addresses::default());
 }
 
 fn adapter_of(control: &FerroObject) -> Option<Rc<ManagedAdapter>> {

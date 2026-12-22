@@ -100,6 +100,8 @@ internal static partial class Program
         Run("52. The Short Way of a Binding Does What the Long One Does", TestDirectBindings);
         Run("53. Inherited Values Are Those of the Parents, or the Default of the Class", TestInheritedValues);
         Run("54. Who Gives a Value Is the Same on Both Sides", TestWhoGivesAValue);
+        Run("55. What Is Shown Stays Without Holders", TestShownStaysWithoutHolders);
+        Run("56. Lengths, Weights, Points and States Are One Value on Both Sides", TestSmallValues);
 
         Console.WriteLine("========================================================================");
         Console.WriteLine($"RESULT: {_passed} passed, {_failed} failed");

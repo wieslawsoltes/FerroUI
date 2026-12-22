@@ -60,8 +60,8 @@ namespace Avalonia.Input
         private static IInputElement? Hovered(InputElement? at)
         {
             if (at is not { IsPointerOver: true }) return null;
-            foreach (var child in at.KnownVisuals)
-                if (child is InputElement { IsPointerOver: true } inner) return Hovered(inner);
+            for (int i = 0; i < at.VisualCount; i++)
+                if (at.VisualAt(i) is InputElement { IsPointerOver: true } inner) return Hovered(inner);
             return at;
         }
     }

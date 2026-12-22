@@ -42,12 +42,18 @@ namespace Avalonia
         private protected GCHandle Weak => _weak;
         /// <summary>The objects that are values of this one: FerroUI has their places.</summary>
         private FerroHeld _held;
-        private Dictionary<int, object?>? _directStore;
-        private Dictionary<int, IDisposable>? _bindings;
         private AvaloniaObject? _inheritanceParent;
-        private Heirs? _heirs;
-        private int _heirPlace;
-        private PropertyChangedEventHandler? _inpcHandler;
+        private Rare? _rare;
+
+        /// <summary>What few objects have.</summary>
+        private sealed class Rare
+        {
+            public Dictionary<int, object?>? DirectValues;
+            public Dictionary<int, IDisposable>? Bindings;
+            public PropertyChangedEventHandler? Listeners;
+            /// <summary>How many listeners that may outlive who they are for were added since the last of them were taken away.</summary>
+            public int MayOutlive;
+        }
 
         public AvaloniaObject()
         {
@@ -182,54 +188,13 @@ namespace Avalonia
                 VerifyAccess();
         }
 
-        /// <summary>The objects that inherit from one, in the order they came, by the weak handles they have. Each knows its place, so that one among
-        /// many leaves without a search; a place nobody has any more goes when there is no room.</summary>
-        private sealed class Heirs
-        {
-            private nint[] _handles = new nint[2];
-            public int Count;
-
-            /// <summary>The handle of an object that is gone may be that of another one.</summary>
-            public AvaloniaObject? At(AvaloniaObject owner, int place)
-                => _handles[place] is not 0 and var handle && GCHandle.FromIntPtr(handle).Target is AvaloniaObject heir && ReferenceEquals(heir._inheritanceParent, owner) && heir._heirPlace == place ? heir : null;
-
-            public void Add(AvaloniaObject owner, AvaloniaObject heir)
-            {
-                if (Count == _handles.Length) MakeRoom(owner);
-                _handles[Count] = GCHandle.ToIntPtr(heir._weak);
-                heir._heirPlace = Count++;
-            }
-
-            public void Remove(int place)
-            {
-                _handles[place] = 0;
-                while (Count > 0 && _handles[Count - 1] == 0) Count--;
-            }
-
-            private void MakeRoom(AvaloniaObject owner)
-            {
-                int kept = 0;
-                for (int i = 0; i < Count; i++)
-                {
-                    if (At(owner, i) is not { } heir) continue;
-                    _handles[kept] = _handles[i];
-                    heir._heirPlace = kept++;
-                }
-                Array.Clear(_handles, kept, Count - kept);
-                Count = kept;
-                if (kept > _handles.Length / 2) Array.Resize(ref _handles, _handles.Length * 2);
-            }
-        }
-
         protected internal AvaloniaObject? InheritanceParent
         {
             get => _inheritanceParent;
             set
             {
                 if (ReferenceEquals(_inheritanceParent, value)) return;
-                _inheritanceParent?._heirs!.Remove(_heirPlace);
                 _inheritanceParent = value;
-                if (value is not null) (value._heirs ??= new()).Add(value, this);
                 if (_address != 0) FerroNative.Check(FerroSlots.Inherit(_address, value?._address ?? 0));
                 OnInheritanceParentChanged();
             }
@@ -301,23 +266,21 @@ namespace Avalonia
         /// (<paramref name="isLeft"/>) go, which keeps them as many as those of who lives, at a constant cost for each.</summary>
         internal void AddPropertyListener(EventHandler<AvaloniaPropertyChangedEventArgs> handler, AvaloniaProperty property, Func<Delegate, bool> isLeft)
         {
-            if (++_mayOutlive > 4 && System.Numerics.BitOperations.IsPow2(_mayOutlive) && _propertyChanged is { } all)
+            var rare = _rare ??= new();
+            if (++rare.MayOutlive > 4 && System.Numerics.BitOperations.IsPow2(rare.MayOutlive) && _propertyChanged is { } all)
             {
-                _mayOutlive = 1;
+                rare.MayOutlive = 1;
                 foreach (var one in Delegate.EnumerateInvocationList(all))
-                    if (!isLeft(one)) _mayOutlive++;
+                    if (!isLeft(one)) rare.MayOutlive++;
                     else _propertyChanged -= one;
             }
             AddPropertyListener(handler, property);
         }
 
-        /// <summary>How many listeners that may outlive who they are for were added since the last of them were taken away.</summary>
-        private int _mayOutlive;
-
         event PropertyChangedEventHandler? INotifyPropertyChanged.PropertyChanged
         {
-            add { HearAll(); _inpcHandler += value; }
-            remove => _inpcHandler -= value;
+            add { HearAll(); (_rare ??= new()).Listeners += value; }
+            remove { if (_rare is { } rare) rare.Listeners -= value; }
         }
 
         public bool CheckAccess() => Dispatcher.UIThread.CheckAccess();
@@ -328,7 +291,7 @@ namespace Avalonia
 
         internal bool TryGetDirectStoreValue<T>(AvaloniaProperty prop, out T value)
         {
-            if (_directStore != null && _directStore.TryGetValue(prop.Id, out var raw))
+            if (_rare?.DirectValues is { } values && values.TryGetValue(prop.Id, out var raw))
             {
                 value = raw is T tv ? tv : default!;
                 return true;
@@ -339,8 +302,7 @@ namespace Avalonia
 
         internal void SetDirectStoreValue<T>(AvaloniaProperty prop, T value)
         {
-            _directStore ??= new Dictionary<int, object?>(4);
-            _directStore[prop.Id] = value;
+            ((_rare ??= new()).DirectValues ??= new(4))[prop.Id] = value;
         }
 
         // ---- Values ------------------------------------------------------------------------------------------------------
@@ -378,7 +340,7 @@ namespace Avalonia
             if (property is null) throw new ArgumentNullException(nameof(property));
             ref readonly var slot = ref property.Slot;
             byte* value = FerroSlots.Find(_address, slot.Id, out bool elsewhere);
-            if (typeof(T) == typeof(decimal) || typeof(T) == typeof(decimal?)) return ReadElsewhere(property);
+            if (typeof(T) == typeof(decimal) || typeof(T) == typeof(decimal?) || typeof(T) == typeof(bool?)) return ReadElsewhere(property);
             return value != null ? StyledProperty<T>.HasObjects ? property.IsElement ? ReadElsewhere(property) : Object(property, *(FerroObjectForm**)value) : Unsafe.ReadUnaligned<T>(value) : elsewhere || property._inherits && *slot.Holders != 0 ? ReadElsewhere(property, !elsewhere)
                 : StyledProperty<T>.HasObjects && _isMadeInFerro ? property.OfFerro(this) : property.GetDefaultValue(this);
         }
@@ -543,7 +505,7 @@ namespace Avalonia
         internal unsafe bool WritesBoth<T>(StyledProperty<T> property, T value, FerroObjectForm? form = null)
         {
             // Writes that wait in the ring come first.
-            if (_record == 0 || !TakesBeside(property) || _propertyChanged != null || _inpcHandler != null
+            if (_record == 0 || !TakesBeside(property) || _propertyChanged != null || _rare?.Listeners != null
                 || ((FerroRecord*)_record)->Hears(property.Slot.Id) || property.IsHeardBesidesItsOwn(this, ((FerroRecord*)_record)->Class)) return false;
             var kept = form ?? property.FormOf(this, value);
             var own = new Counterpart { Property = (void*)property.Own, Id = property.FerroPropertyId };
@@ -568,6 +530,8 @@ namespace Avalonia
             FerroFreed.Take();
             return true;
         }
+        /// <summary>The element that is the value of a property is another one. False where a class does nothing with that by itself.</summary>
+        private protected virtual bool ChildChanged(object? before, object? now) => false;
         /// <summary>A child was set, and FerroUI has done with it what it does. It tells the change before.</summary>
         private protected virtual void OnElementWritten() { }
 
@@ -620,10 +584,12 @@ namespace Avalonia
             if ((!StyledProperty<T>.HasObjects || isGiven) && _record != 0 && (((FerroRecord*)_record)->Heard & 1UL << (int)(property.Slot.Id & 63)) == 0)
                 property.ComesUnheard(this, _address, ((FerroRecord*)_record)->Class);
             // FerroUI itself may hear the value, as for a binding between two elements: in .NET nobody does.
-            if (!StyledProperty<T>.HasObjects && isEffective && _record != 0 && _propertyChanged == null && _inpcHandler == null
+            if (!StyledProperty<T>.HasObjects && isEffective && _record != 0 && _propertyChanged == null && _rare?.Listeners == null
                 && property.AnswerFor(this, _address, ((FerroRecord*)_record)->Class) >= 0) return;
             if (StyledProperty<T>.HasObjects && EqualityComparer<T>.Default.Equals(old, value)) return;
             if (isEffective && property.NeedsSync && !isGiven) SyncPropertyToFerro(property, old, value);
+            if (property.IsElement && isEffective && ChildChanged(old, value) && _propertyChanged == null && _rare?.Listeners == null && _record != 0
+                && !((FerroRecord*)_record)->Hears(property.Slot.Id) && !property.IsHeardBesidesItsOwn(this, ((FerroRecord*)_record)->Class)) return;
             var args = new AvaloniaPropertyChangedEventArgs<T>(this, property, new Optional<T>(old), new BindingValue<T>(value), priority, isEffective);
             if (isEffective) RaiseChanged(property, args);
             else OnPropertyChangedCore(args);
@@ -733,7 +699,7 @@ namespace Avalonia
 
         /// <summary>Whether somebody hears a change of a property: where nobody does, nothing has to be made to tell it.</summary>
         private protected unsafe bool IsHeard(AvaloniaProperty property)
-            => _propertyChanged != null || _inpcHandler != null || _record == 0 || property.IsHeardByClass(this, _address, ((FerroRecord*)_record)->Class);
+            => _propertyChanged != null || _rare?.Listeners != null || _record == 0 || property.IsHeardByClass(this, _address, ((FerroRecord*)_record)->Class);
 
         protected void RaisePropertyChanged<T>(DirectPropertyBase<T> property, T oldValue, T newValue)
         {
@@ -760,7 +726,7 @@ namespace Avalonia
             OnPropertyChanged(args);
             property.NotifyChanged(args);
             _propertyChanged?.Invoke(this, args);
-            _inpcHandler?.Invoke(this, new PropertyChangedEventArgs(property.Name));
+            _rare?.Listeners?.Invoke(this, new PropertyChangedEventArgs(property.Name));
             // An element the control did not take as its child is shown where FerroUI puts it.
             if (property.HoldsElement && args.NewValue is Visual { VisualParent: null } element) element.WatchAttachment();
         }
@@ -969,14 +935,14 @@ namespace Avalonia
 
         private void AttachBinding(AvaloniaProperty property, IDisposable sub)
         {
-            _bindings ??= new Dictionary<int, IDisposable>(4);
-            if (_bindings.TryGetValue(property.Id, out var old)) old.Dispose();
-            _bindings[property.Id] = sub;
+            var bindings = (_rare ??= new()).Bindings ??= new(4);
+            if (bindings.TryGetValue(property.Id, out var old)) old.Dispose();
+            bindings[property.Id] = sub;
         }
 
         internal Data.BindingExpressionBase? GetBindingExpressionBaseInternal(AvaloniaProperty property)
         {
-            if (_bindings is not null && _bindings.TryGetValue(property.Id, out var bound) && bound is Data.BindingExpressionBase local) return local;
+            if (_rare?.Bindings is { } bindings && bindings.TryGetValue(property.Id, out var bound) && bound is Data.BindingExpressionBase local) return local;
             // Those of styles are kept here for the store.
             FerroFreed.Take();
             return _held.Last<Data.BindingExpressionBase>(known => ReferenceEquals(known.TargetProperty, property));

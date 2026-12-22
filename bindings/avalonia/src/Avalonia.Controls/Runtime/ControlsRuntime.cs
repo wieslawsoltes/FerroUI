@@ -66,24 +66,24 @@ namespace Avalonia.Controls
         internal void AdoptSlotChild(Control child)
         {
             if (child.Parent == null) AdoptLogicalChild(child);
-            if (child.VisualParent == null) using (new AdoptionScope()) VisualChildren.Add(child);
+            if (child.VisualParent == null) AdoptVisualChild(child);
         }
 
         internal void ReleaseSlotChild(Control child)
         {
             ReleaseLogicalChild(child);
-            if (child.VisualParent == this) using (new AdoptionScope()) VisualChildren.Remove(child);
+            if (child.VisualParent == this) ReleaseVisualChild(child);
         }
 
         /// <summary>A property of this control has another element, which is its child in both trees.</summary>
-        private protected void ChangeChild(AvaloniaPropertyChangedEventArgs change)
+        private protected void ChangeChild(object? old, object? value)
         {
-            if (change.OldValue is Control before)
+            if (old is Control before)
             {
                 ReleaseLogicalChild(before);
                 DetachVisualChild(before);
             }
-            if (change.NewValue is Control now)
+            if (value is Control now)
             {
                 AdoptLogicalChild(now);
                 AttachVisualChild(now);
@@ -132,10 +132,10 @@ namespace Avalonia.Controls
 
     public partial class Decorator
     {
-        private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+        private protected override bool ChildChanged(object? before, object? now)
         {
-            base.OnOwnPropertyChanged(change);
-            if (change.Property == ChildProperty) ChangeChild(change);
+            ChangeChild(before, now);
+            return true;
         }
     }
 
@@ -144,7 +144,7 @@ namespace Avalonia.Controls
         private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
             base.OnOwnPropertyChanged(change);
-            if (change.Property == ChildProperty) ChangeChild(change);
+            if (change.Property == ChildProperty) ChangeChild(change.OldValue, change.NewValue);
         }
     }
 
@@ -243,7 +243,7 @@ namespace Avalonia.Controls
                 if (change.OldValue is Control oldC)
                 {
                     ReleaseLogicalChild(oldC);
-                    if (oldC.VisualParent == this) DetachFromVisualTree(oldC);
+                    if (oldC.VisualParent == this) ReleaseVisualChild(oldC);
                 }
                 if (change.NewValue is Control newC)
                 {
@@ -260,16 +260,11 @@ namespace Avalonia.Controls
             {
                 if (Content is Control content)
                 {
-                    if (Template != null && content.VisualParent == this) DetachFromVisualTree(content);
+                    if (Template != null && content.VisualParent == this) ReleaseVisualChild(content);
                     else if (Template == null && content.VisualParent == null) AttachVisualChild(content);
                 }
                 BuildContent();
             }
-        }
-
-        private void DetachFromVisualTree(Control child)
-        {
-            using (new AdoptionScope()) VisualChildren.Remove(child);
         }
 
         private ContentSlot? _contentSlot;
@@ -437,8 +432,8 @@ namespace Avalonia.Controls
             for (int i = 0; i < e.NewItems?.Count; i++)
             {
                 var child = (Control)e.NewItems[i]!;
-                AdoptLogicalChild(child);
-                AttachVisualChild(child);
+                AdoptLogicalChild(child, _children);
+                AttachVisualChild(child, _children);
                 if (isLast) FerroNative.AddChild(handle, child.FerroHandle);
                 else FerroNative.PanelInsertChild(handle, e.NewStartingIndex + i, child.FerroHandle);
             }
@@ -1318,11 +1313,8 @@ namespace Avalonia.Controls.Primitives
             _templateChild = null;
             _templateScope = null;
             ClearTemplatedParentRecursive(child, this);
-            using (new AdoptionScope())
-            {
-                ((ISetLogicalParent)child).SetParent(null);
-                VisualChildren.Remove(child);
-            }
+            using (new AdoptionScope()) ((ISetLogicalParent)child).SetParent(null);
+            ReleaseVisualChild(child);
         }
 
         internal override ulong BuildElementTemplate(object template, long scope)
@@ -1333,11 +1325,8 @@ namespace Avalonia.Controls.Primitives
             _templateChild = child;
             _templateScope = result.NameScope;
             AssignTemplatedParentRecursive(child, this);
-            using (new AdoptionScope())
-            {
-                ((ISetLogicalParent)child).SetParent(this);
-                VisualChildren.Add(child);
-            }
+            using (new AdoptionScope()) ((ISetLogicalParent)child).SetParent(this);
+            AdoptVisualChild(child);
             foreach (var (name, element) in NameScope.NamesOf(result.NameScope))
             {
                 if (element is AvaloniaObject { FerroHandle: not 0 } named) FerroElementBridge.RegisterName(scope, name, named.FerroHandle);
@@ -1364,12 +1353,10 @@ namespace Avalonia.Controls.Primitives
             if (!ReferenceEquals(element.TemplatedParent, owner)) return;
             element.TemplatedParent = null;
             if (element is ContentPresenter or ItemsPresenter) return;
-            var logical = ((ILogical)element).LogicalChildren;
-            for (int i = 0; i < logical.Count; i++)
-                if (logical[i] is StyledElement child) ClearTemplatedParentRecursive(child, owner);
-            if (element is not Visual { HasVisualChildren: true } visual) return;
-            var visuals = visual.KnownVisuals;
-            for (int i = 0; i < visuals.Count; i++) ClearTemplatedParentRecursive(visuals[i], owner);
+            for (int i = 0; i < element.LogicalCount; i++)
+                if (element.LogicalAt(i) is StyledElement child) ClearTemplatedParentRecursive(child, owner);
+            for (int i = 0; i < (element as Visual)?.VisualCount; i++)
+                if (((Visual)element).VisualAt(i) is { } child) ClearTemplatedParentRecursive(child, owner);
         }
 
         protected override void OnAttachedToLogicalTree(LogicalTreeAttachmentEventArgs e)
@@ -1395,12 +1382,10 @@ namespace Avalonia.Controls.Primitives
             if (element is ContentPresenter presenter) owner.RegisterPresenter(presenter);
             // User content hosted by ContentPresenter/ItemsPresenter belongs to the consumer, not the template!
             if (element is ContentPresenter or ItemsPresenter) return;
-            var logical = ((ILogical)element).LogicalChildren;
-            for (int i = 0; i < logical.Count; i++)
-                if (logical[i] is StyledElement child) AssignTemplatedParentRecursive(child, owner);
-            if (element is not Visual { HasVisualChildren: true } visual) return;
-            var visuals = visual.KnownVisuals;
-            for (int i = 0; i < visuals.Count; i++) AssignTemplatedParentRecursive(visuals[i], owner);
+            for (int i = 0; i < element.LogicalCount; i++)
+                if (element.LogicalAt(i) is StyledElement child) AssignTemplatedParentRecursive(child, owner);
+            for (int i = 0; i < (element as Visual)?.VisualCount; i++)
+                if (((Visual)element).VisualAt(i) is { } child) AssignTemplatedParentRecursive(child, owner);
         }
 
         /// <summary>A presenter in the template, which may have no name in its scope.</summary>
@@ -1525,7 +1510,7 @@ namespace Avalonia.Controls.Presenters
         private void Hide()
         {
             if (_presentedChild is not { } before) return;
-            using (new AdoptionScope()) VisualChildren.Remove(before);
+            ReleaseVisualChild(before);
             _presentedBy?.ReleaseLogicalChild(before);
             before.InheritFrom(before.Parent);
         }
@@ -1541,7 +1526,7 @@ namespace Avalonia.Controls.Presenters
                 _presentedBy = Host ?? this;
                 next.InheritFrom(this);
                 if (next.Parent == null) _presentedBy.AdoptLogicalChild(next);
-                using (new AdoptionScope()) VisualChildren.Add(next);
+                AdoptVisualChild(next);
             }
             var h = FerroHandle;
             if (h != 0 && FerroNative.IsAvailable)

@@ -9,6 +9,7 @@ use crate::{Point, Rect, Size};
 
 /// Defines the reference point units of a [`RelativePoint`] or `RelativeRect`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Default)]
+#[repr(i32)]
 pub enum RelativeUnit {
     /// The point is expressed as a fraction of the containing element's size.
     #[default]
@@ -20,6 +21,8 @@ pub enum RelativeUnit {
 
 /// Defines a point that may be defined relative to a containing element.
 #[derive(Clone, Copy, Debug, PartialEq, Default)]
+// Bindings to other languages read it where a property has it.
+#[repr(C)]
 pub struct RelativePoint {
     /// The point.
     pub point: Point,

@@ -23,6 +23,8 @@ pub enum GridUnitType {
 ///
 /// The default value is an auto-sized length with a value of zero.
 #[derive(Clone, Copy, Debug, Default)]
+// Bindings to other languages read it where a property has it.
+#[repr(C)]
 pub struct GridLength {
     type_: GridUnitType,
     value: f64,

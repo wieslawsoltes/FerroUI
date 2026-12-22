@@ -4,6 +4,7 @@
 //! An object of .NET in a dictionary is a [`ManagedResource`]: .NET gets the object back, and FerroUI sees what it is there, for which
 //! .NET is asked once, when FerroUI first uses the resource.
 
+use crate::managed::Addresses;
 use crate::managed::managed_of;
 use crate::managed_object::{Form, ManagedObject};
 use crate::managed_styles::are_equal;
@@ -28,7 +29,6 @@ use ferroui_markup_xaml::data::ResourceAdapter;
 use ferroui_markup_xaml::markup_extensions::DynamicResourceExtension;
 use std::any::Any;
 use std::cell::{Cell, OnceCell, RefCell};
-use std::collections::HashMap;
 use std::ffi::c_void;
 use std::hash::{Hash, Hasher};
 use std::rc::Rc;
@@ -96,9 +96,9 @@ const OWNER: i32 = 4;
 ferroui_base::ferro_thread_local! {
     static CALLS: Cell<Option<ResourceCalls>> = const { Cell::new(None) };
     /// What is watched for an object, by its address.
-    static WATCHED: RefCell<HashMap<usize, Vec<Subscription>>> = RefCell::new(HashMap::new());
+    static WATCHED: RefCell<Addresses<Vec<Subscription>>> = RefCell::new(Addresses::default());
     /// The owners that are no objects of FerroUI, by the address of what they own.
-    static OWNERS: RefCell<HashMap<usize, Rc<ManagedOwner>>> = RefCell::new(HashMap::new());
+    static OWNERS: RefCell<Addresses<Rc<ManagedOwner>>> = RefCell::new(Addresses::default());
     /// The application of .NET: its object, its resources and its styles, and what it watches.
     static OWN: RefCell<Own> = RefCell::new(Own::default());
     /// The variants .NET has numbers for, from 1 on.

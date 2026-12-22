@@ -10,6 +10,8 @@ using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Templates;
 using Avalonia.Data;
+using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Styling;
@@ -379,6 +381,115 @@ internal static partial class Program
             for (var at = panel; at != null; at = at.Parent as LevelPanel)
                 if (values.TryGetValue(at, out var value)) return value;
             return other;
+        }
+    }
+
+    /// <summary>What has the same form on both sides is given once, and what one side does with it the other one sees.</summary>
+    private static void TestSmallValues()
+    {
+        var grid = new Grid { RowDefinitions = new RowDefinitions("56,Auto,2*,*"), ColumnDefinitions = new ColumnDefinitions("Auto,*"), Height = 356, Width = 200 };
+        for (int row = 0; row < 4; row++)
+        {
+            var cell = new Border { MinHeight = 24, MinWidth = 30 };
+            Grid.SetRow(cell, row);
+            Grid.SetColumn(cell, row & 1);
+            grid.Children.Add(cell);
+        }
+        var toggle = new CheckBox { IsThreeState = true };
+        var text = new TextBlock { Text = "weight" };
+        var panel = new StackPanel { Children = { grid, toggle, text } };
+        var window = new Window { Width = 400, Height = 600, Content = panel };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        string Heights() => string.Join(' ', grid.Children.Select(static child => child.Bounds.Height));
+        Console.WriteLine($"      rows {Heights()}, columns {string.Join(' ', grid.Children.Select(static child => child.Bounds.Width))}");
+        Assert(Heights() == "56 24 184 92", "a row in pixels, one of its content and two that share the rest");
+        Assert(grid.Children[0].Bounds.Width == 30 && grid.Children[1].Bounds.Width == 170, "a column of its content and one with the rest");
+        grid.RowDefinitions[0].Height = new GridLength(1, GridUnitType.Star);
+        grid.RowDefinitions[2].Height = GridLength.Auto;
+        Dispatcher.UIThread.RunJobs();
+        Assert(Heights() == "154 24 24 154" && grid.RowDefinitions[2].Height.IsAuto && grid.RowDefinitions[0].Height == new GridLength(1, GridUnitType.Star), "rows with other lengths");
+        grid.RowDefinitions[0].ClearValue(RowDefinition.HeightProperty);
+        Assert(!grid.RowDefinitions[0].IsSet(RowDefinition.HeightProperty) && grid.RowDefinitions[0].Height.IsStar, "the default is a share");
+
+        var states = new List<bool?>();
+        toggle.PropertyChanged += (_, e) => { if (e.Property == ToggleButton.IsCheckedProperty) states.Add((bool?)e.NewValue); };
+        toggle.IsChecked = null;
+        toggle.IsChecked = true;
+        toggle.IsChecked = true;
+        toggle.IsChecked = false;
+        Assert(states.SequenceEqual(new bool?[] { null, true, false }) && toggle.IsChecked == false, "a state that is none, one that is set twice, and the last one");
+
+        window.FontWeight = FontWeight.Bold;
+        Assert(text.FontWeight == FontWeight.Bold && toggle.FontWeight == FontWeight.Bold, "a weight is inherited");
+        text.FontWeight = (FontWeight)350;
+        Assert((int)text.FontWeight == 350 && toggle.FontWeight == FontWeight.Bold, "a weight without a name");
+        text.ClearValue(TextBlock.FontWeightProperty);
+        Assert(text.FontWeight == FontWeight.Bold, "the inherited one is back");
+
+        Assert(text.RenderTransformOrigin == RelativePoint.Center, "the default point is the center");
+        text.RenderTransformOrigin = new RelativePoint(3, 4, RelativeUnit.Absolute);
+        Assert(text.RenderTransformOrigin == new RelativePoint(3, 4, RelativeUnit.Absolute), "a point in pixels");
+        window.Close();
+    }
+
+    /// <summary>A window that is shown and what is open in it stay as they are when no code holds them and the collector runs.</summary>
+    private static void TestShownStaysWithoutHolders()
+    {
+        foreach (var (name, open) in new (string, Func<Panel, (Control Owner, Func<bool> IsOpen)>)[]
+        {
+            ("date picker", static panel => Opened(panel, new DatePicker())), ("time picker", static panel => Opened(panel, new TimePicker())),
+            ("combo box", static panel => { var box = new ComboBox { ItemsSource = new[] { "one", "two" } }; panel.Children.Add(box); box.IsDropDownOpen = true; return (box, () => box.IsDropDownOpen); }),
+        })
+        {
+            var others = Enumerable.Range(0, 4).Select(static _ => new Window { Width = 100, Height = 100, Content = new Button { Content = "other" } }).ToArray();
+            foreach (var other in others) other.Show();
+            ((Button)others[0].Content!).Focus();
+            var (window, inside, isOpen) = Show(open);
+            bool hasFocus = inside.Any(static one => one is IInputElement { IsFocused: true });
+            Console.WriteLine($"      {name}: focus inside {hasFocus}, attached {inside.Count(static one => one.IsAttachedToVisualTree())} of {inside.Length}");
+            for (int round = 0; round < 4; round++)
+            {
+                GC.Collect();
+                GC.WaitForPendingFinalizers();
+                // Another window goes, which was not the active one.
+                others[round].Close();
+                Dispatcher.UIThread.RunJobs();
+                Assert(window.TryGetTarget(out _), $"{name}: the window is there after {round + 1} collections");
+                Assert(isOpen(), $"{name}: it is open after {round + 1} collections");
+                Assert(window.TryGetTarget(out _), $"{name}: the window is there after {round + 1} collections");
+                Assert(inside.Any(static one => one is IInputElement { IsFocused: true }) == hasFocus, $"{name}: the focus is where it was, inside {hasFocus}, after {round + 1} collections");
+                if (hasFocus)
+                {
+                    var before = inside.OfType<InputElement>().First(static one => one.IsFocused);
+                    before.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Tab });
+                    Assert(inside.Any(one => one is IInputElement { IsFocused: true } && one != before), $"{name}: the tab key moves the focus inside, after {round + 1} collections, from {before.GetType().Name} {before.Name}");
+                }
+            }
+            if (window.TryGetTarget(out var shown)) shown.Close();
+        }
+
+        static (Control, Func<bool>) Opened(Panel panel, Control picker)
+        {
+            panel.Children.Add(picker);
+            ((Window)panel.Parent!).UpdateLayout();
+            picker.GetVisualDescendants().OfType<Button>().First().RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            var popup = new WeakReference<Popup>(picker.GetVisualDescendants().OfType<Popup>().First());
+            return (picker, () => popup.TryGetTarget(out var one) && one.IsOpen);
+        }
+
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        static (WeakReference<Window>, Visual[], Func<bool>) Show(Func<Panel, (Control Owner, Func<bool> IsOpen)> open)
+        {
+            var panel = new StackPanel();
+            var window = new Window { Width = 400, Height = 400, Content = panel };
+            window.Show();
+            var (owner, isOpen) = open(panel);
+            Dispatcher.UIThread.RunJobs();
+            var popup = owner.GetVisualDescendants().OfType<Popup>().First();
+            Assert(popup.IsOpen && popup.Child != null, "The popup is open");
+            var inside = popup.Child!.GetSelfAndVisualDescendants().ToArray();
+            return (new(window), inside, isOpen);
         }
     }
 

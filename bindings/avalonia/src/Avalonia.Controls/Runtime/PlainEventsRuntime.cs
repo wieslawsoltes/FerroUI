@@ -11,6 +11,7 @@ namespace Avalonia.Controls
         [ModuleInitializer]
         internal static void Register()
         {
+            ValueKind<GridLength>.Number = 18;
             RoutedEvent.AddPlainArgs(static (routedEvent, source) => new TextChangedEventArgs(routedEvent, source as Interactive));
             RoutedEvent.AddPlainArgs(static (routedEvent, source) =>
             {
