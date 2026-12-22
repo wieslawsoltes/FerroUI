@@ -822,10 +822,7 @@ impl ValueStore {
             self.set_flag(FLAG_REEVALUATION_PENDING, true);
             return;
         }
-        let next = engine::found::find_anew(state, element);
-        if next == *state {
-            return;
-        }
+        let Some(next) = engine::found::find_anew(state, element) else { return };
         if self.flag(FLAG_STYLE_GOING) {
             self.go_on_the_way(element, Some(next), true, None);
         } else {
@@ -1120,7 +1117,7 @@ impl ValueStore {
         #[cfg(feature = "language-binding")]
         let mut quiet = is_shared.then(|| self.quiet_changes(owner, &edge)).flatten();
         #[cfg(feature = "language-binding")]
-        if let Some((quiet, effects)) = quiet.as_ref().and_then(|quiet| quiet.all.map(|effects| (quiet, effects))) {
+        if let Some((quiet, effects)) = quiet.as_ref().and_then(|(quiet, own)| Some((quiet, quiet.all_but(*own)?))) {
             self.rebuild_bloom_mask();
             let set = self.style_now().filter(|_| !turned).map(StyleState::set).filter(|set| !set.is_met.replace(true));
             drop(set.map(SharedAreMet));
@@ -1160,10 +1157,10 @@ impl ValueStore {
                     };
                     next += 1;
                     #[cfg(feature = "language-binding")]
-                    if let Some(quiet) = quiet.as_ref().filter(|quiet| quiet.effects[next - 1] != crate::language_binding::LOUD) {
+                    if let Some((quiet, effects)) = quiet.as_ref().and_then(|(quiet, own)| Some((quiet, quiet.effects_but(next - 1, *own)?))) {
                         going.told.set(next);
                         quiet.follow(owner, next - 1, change);
-                        waiting_effects |= quiet.effects[next - 1];
+                        waiting_effects |= effects;
                         continue;
                     }
                     (change.place, next - 1)
@@ -1205,16 +1202,24 @@ impl ValueStore {
         }
     }
 
-    /// Which of the changes of an edge between two states nobody hears on this element, where it has no value of its own for any of them.
+    /// Which of the changes of an edge between two states nobody hears on this element, but for the properties that this element hears itself or has a
+    /// value of its own for: those are told.
     #[cfg(feature = "language-binding")]
-    fn quiet_changes(&self, owner: &FerroObject, edge: &Edge) -> Option<Rc<crate::language_binding::Quiet>> {
-        let quiet = edge.quiet(owner)?;
+    fn quiet_changes(&self, owner: &FerroObject, edge: &Edge) -> Option<(Rc<crate::language_binding::Quiet>, crate::language_binding::Marks)> {
+        let (quiet, heard) = edge.quiet(owner)?;
+        let own = Cell::new(heard);
+        let has = |id: u32| own.set(own.get().and(crate::language_binding::Marks::of(id)));
         // SAFETY: nothing changes the numbers of the slots while they are read.
         let slots = unsafe { &*self.inline_ids.get() };
-        let has_one = slots[..self.inline_len()].iter().any(|id| quiet.has(u32::from(*id)))
-            || self.template_has_one(|id| quiet.has(id))
-            || self.has_rare_values() && self.rare.get().is_some_and(|rare| rare.effective_values.borrow().iter().any(|(id, _)| quiet.has(*id)));
-        (!has_one).then_some(quiet)
+        slots[..self.inline_len()].iter().for_each(|id| has(u32::from(*id)));
+        self.template_has_one(|id| {
+            has(id);
+            false
+        });
+        if self.has_rare_values() {
+            self.rare.get().into_iter().for_each(|rare| rare.effective_values.borrow().iter().for_each(|(id, _)| has(*id)));
+        }
+        Some((quiet, own.get()))
     }
 
     /// The edge in the order in which the reference tells it to this element, where frames of the element give properties

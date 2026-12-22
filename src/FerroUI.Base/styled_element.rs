@@ -1153,6 +1153,13 @@ impl StyledElement {
         surroundings::get(self.number_above())
     }
 
+    /// Whether `record` is that of the element ([`surroundings`](Self::surroundings)).
+    #[cfg(feature = "language-binding")]
+    #[inline]
+    pub(crate) fn is_in(&self, record: &std::rc::Weak<surroundings::Surroundings>) -> bool {
+        surroundings::is(self.number_above(), record)
+    }
+
     #[cfg(feature = "language-binding")]
     fn find_logical_root(&self) -> Option<Ref<StyledElement>> {
         if self.is_logical_root() {

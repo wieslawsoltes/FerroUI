@@ -15,6 +15,18 @@ pub struct FerroPropertyChangedEventArgs<'a> {
     priority: BindingPriority,
     is_effective_value_change: bool,
     is_inherited_value_change: bool,
+    /// The handlers of the classes of the sender that do something with the change, and how many of them were called, where only those are
+    /// (`language_binding::settle`).
+    #[cfg(feature = "language-binding")]
+    layers: std::cell::Cell<Option<LayersLeft>>,
+}
+
+/// The handlers that were not called yet, the next one first. They live as long as the change is told.
+#[cfg(feature = "language-binding")]
+#[derive(Clone, Copy)]
+struct LayersLeft {
+    next: *const crate::language_binding::Handler,
+    count: usize,
 }
 
 impl<'a> FerroPropertyChangedEventArgs<'a> {
@@ -26,7 +38,49 @@ impl<'a> FerroPropertyChangedEventArgs<'a> {
         priority: BindingPriority,
         is_effective_value_change: bool,
     ) -> Self {
-        Self { sender, property, old_value, new_value, priority, is_effective_value_change, is_inherited_value_change: false }
+        Self {
+            sender,
+            property,
+            old_value,
+            new_value,
+            priority,
+            is_effective_value_change,
+            is_inherited_value_change: false,
+            #[cfg(feature = "language-binding")]
+            layers: std::cell::Cell::new(None),
+        }
+    }
+
+    /// Calls the change handlers of the classes of `object`, the sender, that are in `layers`: the first one, and each next one where the one before
+    /// calls that of its base class ([`next_layer`](Self::next_layer)).
+    #[cfg(feature = "language-binding")]
+    pub(crate) fn tell_layers(&self, object: &FerroObject, layers: &[crate::language_binding::Handler]) {
+        /// Nothing is left of the layers when they were called, also where a handler panics.
+        struct Called<'c>(&'c std::cell::Cell<Option<LayersLeft>>);
+        impl Drop for Called<'_> {
+            fn drop(&mut self) {
+                self.0.set(None);
+            }
+        }
+        self.layers.set(Some(LayersLeft { next: layers.as_ptr(), count: layers.len() }));
+        let _called = Called(&self.layers);
+        self.next_layer(object);
+    }
+
+    /// Calls the next handler of [`tell_layers`](Self::tell_layers), if one is left. `false` where all handlers are called, each of which calls that
+    /// of its base class, and for an object that is not the sender, to which a handler gave the change.
+    #[cfg(feature = "language-binding")]
+    #[inline]
+    pub(crate) fn next_layer(&self, object: &FerroObject) -> bool {
+        let Some(left) = self.layers.get().filter(|_| std::ptr::eq(object, self.sender)) else { return false };
+        if left.count != 0 {
+            // SAFETY: `count` handlers are there from `next` on, for as long as `tell_layers` runs, and the cell is empty after that.
+            let handler = unsafe { *left.next };
+            // SAFETY: the end of the handlers at most.
+            self.layers.set(Some(LayersLeft { next: unsafe { left.next.add(1) }, count: left.count - 1 }));
+            handler(object, self);
+        }
+        true
     }
 
     /// The object that the property changed on.

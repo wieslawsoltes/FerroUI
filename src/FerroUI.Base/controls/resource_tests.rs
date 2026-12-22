@@ -744,7 +744,8 @@ fn elements_at_one_place_find_the_same() {
             }
             for at in (0..COUNT).map(|at| (at + step) % COUNT) {
                 let (place, found) = (shared_lookups::Place::of(&all[at]), find(at));
-                match known.iter().find(|(known, ..)| *known == place) {
+                assert!(place.is_of(&all[at]));
+                match known.iter().find(|(known, ..)| known.is_of(&all[at])) {
                     Some((_, before, known)) => {
                         assert_eq!(found, *known, "seed {seed}, step {step}, element {at}");
                         from_before += usize::from(*before != step);

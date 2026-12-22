@@ -172,9 +172,8 @@ impl LinuxFramebufferPlatform {
 pub struct LinuxFramebufferLifetime {
     this: Weak<LinuxFramebufferLifetime>,
     fb: Arc<dyn IOutputBackend>,
-    input_backend: Option<Rc<dyn IInputBackend>>,
+    input_backend: RefCell<Option<Rc<dyn IInputBackend>>>,
     top_level: RefCell<Option<Ref<EmbeddableControlRoot>>>,
-    main_view: RefCell<Option<Ref<Control>>>,
     cts: CancellationToken,
     exit_code: Cell<i32>,
     startup: HandlerList<dyn Fn(&ControlledApplicationLifetimeStartupEventArgs)>,
@@ -190,9 +189,8 @@ impl LinuxFramebufferLifetime {
         Rc::new_cyclic(|this| Self {
             this: this.clone(),
             fb,
-            input_backend: input,
+            input_backend: RefCell::new(input),
             top_level: RefCell::new(None),
-            main_view: RefCell::new(None),
             cts: CancellationToken::new(),
             exit_code: Cell::new(0),
             startup: HandlerList::new(),
@@ -207,6 +205,19 @@ impl LinuxFramebufferLifetime {
 
     pub fn exit_code(&self) -> i32 {
         self.exit_code.get()
+    }
+
+    /// Whether the window of the application is there.
+    #[doc(hidden)]
+    pub fn has_top_level(&self) -> bool {
+        self.top_level.borrow().is_some()
+    }
+
+    /// Gives the lifetime the input its window is made with, for a caller that opens the
+    /// devices itself. It has no effect once the window is there.
+    #[doc(hidden)]
+    pub fn set_input_backend(&self, input: Rc<dyn IInputBackend>) {
+        *self.input_backend.borrow_mut() = Some(input);
     }
 
     pub fn start(&self, args: &[String]) {
@@ -240,8 +251,9 @@ impl LinuxFramebufferLifetime {
             return top_level;
         }
 
-        let input_backend: Rc<dyn IInputBackend> = match &self.input_backend {
-            Some(input_backend) => input_backend.clone(),
+        let given = self.input_backend.borrow().clone();
+        let input_backend: Rc<dyn IInputBackend> = match given {
+            Some(input_backend) => input_backend,
             None => {
                 if std::env::var("FERROUI_USE_EVDEV").is_ok_and(|value| value == "1") {
                     Rc::new(EvDevBackend::create_from_environment().unwrap_or_else(|error| panic!("{error}")))
@@ -309,13 +321,12 @@ impl IControlledApplicationLifetime for LinuxFramebufferLifetime {
 
 impl ISingleViewApplicationLifetime for LinuxFramebufferLifetime {
     fn main_view(&self) -> Option<Ref<Control>> {
-        self.main_view.borrow().clone()
+        let content = self.top_level.borrow().as_ref()?.content();
+        Control::from_boxed(&content?)
     }
 
     fn set_main_view(&self, value: Option<Ref<Control>>) {
-        let top_level = self.ensure_top_level();
-        *self.main_view.borrow_mut() = value.clone();
-        top_level.set_content(value.map(Control::boxed));
+        self.ensure_top_level().set_content(value.map(Control::boxed));
     }
 }
 

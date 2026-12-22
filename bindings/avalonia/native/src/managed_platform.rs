@@ -39,23 +39,6 @@ fn hotkeys() -> Rc<PlatformHotkeyConfiguration> {
     known.or_else(|| platform().map(|platform| platform.hotkey_configuration())).unwrap_or_default()
 }
 
-/// The one window of an application that is shown in a frame buffer, with the input `input` is the handle of (`members_framebuffer.rs`). The
-/// window is laid out and drawn from now on. UI thread only.
-///
-/// # Safety
-/// `out` can be written.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_linux_framebuffer_top_level(input: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
-    #[cfg(all(target_os = "linux", feature = "linuxfb"))]
-    // SAFETY: the caller's.
-    return unsafe { crate::members_framebuffer::top_level(input, out) };
-    #[cfg(not(all(target_os = "linux", feature = "linuxfb")))]
-    {
-        let _ = (input, out);
-        crate::managed::not_supported("this library was built without the frame buffer of Linux")
-    }
-}
-
 /// The view of an application in an element of the page (`members_browser.rs`), which .NET keeps at the page under the number `element`
 /// (`ferroui_browser::interop::dom_helper::object_of_host`). The caller owns the view. UI thread only.
 ///

@@ -395,6 +395,9 @@ internal sealed partial class NeededSource
                 if (member.AttributeLists.SelectMany(static list => list.Attributes).Any(static one => one.Name.ToString().Contains("ModuleInitializer", StringComparison.Ordinal))) { Words.Add(type.Name); Take(type, member); }
                 else if ((member is DestructorDeclarationSyntax || member is ConstructorDeclarationSyntax && Has(member, SyntaxKind.StaticKeyword)) && IsWritten(type)) Take(type, member);
             }
+        // The fields a body of `net` in bind.json names are those of the source.
+        foreach (var (key, body) in emitter.BodiesOfNet)
+            if (body.Contains('_') && Split(types, key) is (var of, _) && !of.IsEntire) Use(of, OwnField().Matches(body).Select(static one => one.Value).ToHashSet(StringComparer.Ordinal));
         Close();
         foreach (var missing in emitter.Guessed.Concat(emitter.Unsure).Concat(emitter.Binder?.Unbound ?? []).Distinct().ToArray())
         {
@@ -520,6 +523,9 @@ internal sealed partial class NeededSource
         var name = RuntimeKernelIndex.NormalizeType(type.TrimEnd('&').Trim());
         return name.IndexOf('<') is >= 0 and var of ? name[..of] : name;
     }
+
+    [GeneratedRegex(@"\b_[a-z]\w*")]
+    private static partial Regex OwnField();
 
     [GeneratedRegex("^(get|set|add|remove)_")]
     private static partial Regex Accessor();

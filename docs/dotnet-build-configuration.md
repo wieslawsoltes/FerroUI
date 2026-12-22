@@ -66,13 +66,40 @@ An application that uses SkiaSharp as well gets a second native library with Ski
 - The flavor decides more than anything else on the native side: [2.3](#23-features-and-flavors) has the bytes of each.
 - `FerroUI.DotNet.Fonts.Inter` is six font files, 1.88 MB. An application with the fonts of the system or its own needs neither the package nor
   `WithInterFont()`.
-- `PublishTrimmed` drops managed code. That the native side follows what is left is **not built yet**; see
-  [Trimming the native side](#trimming-the-native-side).
+- `PublishTrimmed` drops managed code, and the native library stays as its package has it. With `PublishAot` the native side can follow what is
+  left: [Trimming the native side](#trimming-the-native-side).
 
 #### Trimming the native side
 
-**Not built yet.** To come: which functions a trimmed or ahead-of-time compiled application calls, and how the native library keeps
-only what these reach.
+**State:** written, and no application with all of it has been linked. Its sizes are **not measured yet**.
+
+```xml
+<PublishAot>true</PublishAot>
+<RuntimeIdentifier>osx-arm64</RuntimeIdentifier>
+```
+
+| | The native library | What is left out of it |
+|---|---|---|
+| `PublishAot`, and the package brings the archive | in the file of the application | the window systems, renderers, themes and classes the application does not name |
+| `PublishAot` without the archive | a file beside the application | nothing |
+| `PublishTrimmed` alone | a file beside the application | nothing: there is no linker on that way |
+
+The archive is `static/<rid>/libferroui_avalonia.a` in the native package of the platform, on Windows `ferroui_avalonia.lib`. Nothing else is set: the build finds
+it, the C# then calls the functions themselves, and the linker drops those nothing calls. How it works is in [binary-size.md](binary-size.md), section 4.43.
+
+- **The packages have no archive unless they are packed with it:** `--include-static` of `scripts/native_build.py`, `FERRO_INCLUDE_STATIC_LIB=1` for
+  `scripts/pack_dotnet_packages.sh`, `include_static` in the workflow of the packages.
+- `FerroUIStaticLibrary` names an archive in another place, as one of your own build.
+- `TypeMapEntryAssembly` belongs to these packages here: the compiler begins there to look for the classes in use. The build warns when it is set to
+  something else.
+- A document without a compiled form cannot be loaded in such a program ([1.6](#16-documents-axaml)).
+
+To see what keeps something in the managed part, let the compiler write what it kept and why. The files are in the folder `native` under `obj`:
+
+```xml
+<IlcGenerateMapFile>true</IlcGenerateMapFile>
+<IlcGenerateDgmlFile>true</IlcGenerateDgmlFile>
+```
 
 ### 1.3 The fastest start
 
@@ -282,6 +309,9 @@ that was. It gives rustc the option through a wrapper (`scripts/rustc_without_pa
 crates change, and the one of `skia-bindings` builds Skia. A crate that was compiled before keeps its paths: what is packed is built in a new target
 folder. The manifest of a library has the number of paths left in it, and `native_build.py verify`, which runs before the packages are made,
 refuses one that has any. On Windows the option is given in CI alone.
+
+An archive (`--include-static`, iOS, the browser) is checked for the sources of Rust: one of 22 December, without link-time optimization, names 1,077 of
+them. It also has the objects of C++, which the build scripts compile and the wrapper does not reach. One text there names a folder, a header of Skia.
 
 **State:** the wrapper and the check have tests; no library is built with them yet.
 

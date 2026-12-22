@@ -2622,6 +2622,86 @@ can run where it is made is named with `--without` and is built as before. `crat
 
 It is **not built with the library itself yet**: no bytes of it are known.
 
+### 4.43 An application in .NET has the part of the library it uses
+
+.NET finds the functions of a native library by their names while the program runs, so the library has everything any application could
+ask for (section 3.8). An application compiled ahead of time is linked like one in Rust, and it can have the library in it. That alone gave
+nothing: the C# called the library through a table with the addresses of all functions, and the start of the library named every window
+system, renderer, theme and class.
+
+**The calls, in two forms from one source.** The generator (`AbiBinder.cs`) writes each function of the C ABI as a method with two bodies:
+a call through the table, and a direct import (`FerroAbi.Linked`). `FerroUI.Avalonia.IsLinked` decides between them. It is a property with a
+constant body and a `FeatureSwitchDefinition`: a program .NET compiles while it runs sees `false` and has the table, and the compiler
+ahead of time puts `true` in its place when `FerroUI.DotNet.Deploy.targets` finds the archive (`libferroui_avalonia.a`, `.lib`). Nothing is set
+by the application. What the compiler does not reach has no import, and the linker leaves the function out. Both forms check at the start
+that library and assemblies are of the same list of functions: the table by its fingerprint, the linked form by
+`ferro_avalonia_linked`.
+
+**What needs what.** Each thing the library started with is reached now from the code of the application that needs it. The table of functions
+offers all of them, so a program that loads the library sees no difference.
+
+| What | Is there for | Where it is said |
+| --- | --- | --- |
+| A window system, renderer, theme, the Inter fonts, the color picker | the call that chooses it (`UsePlatformDetect`, `new FluentTheme()`, `WithInterFont()`) | `offered.rs` |
+| A class of FerroUI with its part of the theme (section 3.7) | the use of the .NET class | a type map the generator writes (`FerroClassMap`), one entry for each class |
+| What the binding has for a class: its events, its connection with .NET, its members, its collection of parts | the same entry, with those of the classes above | `class_parts.rs`, `object_parts.rs` |
+| How a kind of value is written, read and coerced | the first property with such values | `BY_USE` and `COERCERS` in `slots.rs` |
+| The parts of collections, the conventions for numbers, the calls of converters | the first property with such values | `brought` in `bind.json` |
+| A table of callbacks (bindings, styles, kept values, resources, input) | the first use of the .NET class that answers them | `receivers` in `bridge.json` |
+
+An entry of the type map is an attribute of itself: the compiler keeps the type of an entry but not the table of its methods, so no object of it
+can be made by its type, while the attributes of a type it keeps are made with their code. The library enters the classes when it is loaded, before
+a theme is made.
+
+**In .NET** a program had code for what no line of it uses for three reasons, and each has one rule now. A chain of `? :` over types keeps every branch, and
+an `if` over `typeof` only those whose type is made. A static field with a delegate keeps what it calls, so it is set by the code that needs
+it. Each generic collection over another type of values is 2 to 4 kB, so types with one representation share one.
+
+**For every library of the C ABI**, linked or loaded: the names of properties are one text and not a table of addresses, which the loader had to
+correct at each start (19 kB), and the table of threads of handles is zero at first and no part of the file (16 kB).
+
+**What is not reached this way.** A document loaded at run time names its classes in a text the compiler does not read, so a program with the library
+linked into it has no loader: `AvaloniaRuntimeXamlLoader`, and `AvaloniaXamlLoader` for a document without a compiled form, throw `XamlLoadException`.
+With `PublishTrimmed` alone the loader is there when the application needs it, and the `Avalonia.*` assemblies and that of the application are then kept
+whole; a class only a document names in another assembly needs a `TrimmerRootAssembly` item for that assembly
+([1.6](dotnet-build-configuration.md#16-documents-axaml)).
+
+A window with a button and a text, computed on the references of an archive without most of these parts (macOS arm64, all but Skia) and on the graph of
+the compiler ahead of time; **an application with all of it has not been linked yet**:
+
+| | Before | Now | The same window in Rust, or no code of ours |
+| --- | ---: | ---: | ---: |
+| The library in the program | all of it | 10.5 MB | 9.5 MB |
+| .NET | 6.2 MB | 4.2 MB | 2.7 MB |
+
+`scripts/avalonia_published.py` publishes the same small application and one with every control, trimmed and compiled ahead, with these packages and
+with the official ones, and compares the sizes of the files. With `--check` it fails where one grew by more than 1 %.
+
+#### Applications that are not compiled ahead
+
+Without a linker on the machine the library stays as the package has it, and only a whole file can stay behind. This is what the parts of the library
+would weigh as files of their own, loaded when the application first names them (macOS arm64, `fast-release` with unwinding; the references of the
+archive, `scripts/archive_graph.py`; the whole is 80.57 MB):
+
+| Part | Its file | Names the library exports for it |
+| --- | ---: | ---: |
+| Theme Material | 7.67 MB | 3,410 (0.43 MB) |
+| Theme WinUI | 4.54 MB | 2,575 (0.33 MB) |
+| Theme macOS | 4.22 MB | 2,520 (0.32 MB) |
+| Theme Fluent | 2.39 MB | 2,097 (0.26 MB) |
+| Theme Simple | 1.88 MB | 1,962 (0.25 MB) |
+| Skia | 3.39 MB | 1,221 (0.08 MB) |
+| Vello | 3.05 MB | 327 (0.03 MB) |
+| XAML at run time | 2.94 MB | 611 (0.06 MB) |
+| The Inter fonts | 1.88 MB | 35 |
+| The color picker | 1.41 MB | 1,141 (0.13 MB) |
+| Dialogs | 0.94 MB | 892 (0.10 MB) |
+
+The proposal, in the order of what it gives: the themes Material, WinUI and macOS as files of their packages (17.38 MB less in the library with
+what only these three share, 0.48 MB of names more), because an application has one theme; then Vello beside Skia (3.05 MB), because an application on a desktop draws with one of them; then the fonts,
+which are data. The rest is smaller than what a second file costs in the packages. A file of this kind is linked against the library of the same build and
+refuses any other (the fingerprint above). **Not built.**
+
 ## 5. What an executable is made of
 
 ### 5.1 Sections (macOS, release, unstripped)

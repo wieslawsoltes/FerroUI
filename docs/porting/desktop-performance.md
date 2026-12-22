@@ -8941,7 +8941,7 @@ The render thread walks the visuals, and the threads of the bands play what it r
 small controls costs most where nothing can be seen: a control clips to its bounds and draws only
 inside, and a caption is a draw of its own. The drawing context of the Skia backend keeps both back
 until a draw needs them. What it keeps back and why the pixels are the same is in
-`docs/avalonia-shim-architecture.md`, "What the Renderer Is Not Told"; the laws are in
+`docs/dotnet-architecture.md`, "What the Renderer Is Not Told"; the laws are in
 `formal/FerroLean/Src/Skia/FerroUISkiaCore/HeldDrawing.lean`.
 
 ### 9.114 A clip around a few drawings is a drawing item
@@ -9274,3 +9274,59 @@ leaves the function as it is.
 | Text block | 46.2 ns, 601 | 24.6 ns, 330 | 1.9x faster |
 | Panel with a list of children | 66.0 ns, 1,073 | 39.3 ns, 665 | 1.7x faster |
 | Button | 82.1 ns, 1,536 | 57.2 ns, 1,122 | 1.4x faster |
+
+### 9.122 A change is told to the classes that react to it
+
+A change of a property that somebody hears went through the handler of every class of the object: nine for a button, each of
+which compares the property with those it knows and calls the next one. A class states what it reacts to beside its handler
+(`inherited_reactions`), which was used where a change concerns none of them. It is used for the others now as well:
+
+- The classes of an object that react to a property are found once for each class and property (`language_binding::find_layers`),
+  as the addresses of their handlers. A change carries them, and `parent_on_property_changed` calls the next one in place of that
+  of the base class. A handler that does something before and after the call of its base class does so at the same places. Another
+  object that a handler gives the change to is told by all its classes, and so is every object of a class that states nothing.
+- Then the handlers of the property are called, and those who listen to the object, as before.
+- A transition concerns its own property. An object with one transition, as every button of the Fluent theme, had all its changes
+  raised. The object is asked with the property now, and only that change is raised. The same goes for a style: of the changes
+  between two states those are told that the element hears itself, and the others are given together (`Quiet::effects_but`).
+- A value that is inherited is settled on the object it is set on, and told to those below as before.
+
+The order of what is heard is the same: `LayersTold.lean` has the two laws, and
+`a_change_is_told_to_the_classes_that_react_as_to_all_of_them` compares what classes, handlers and listeners see of the same
+changes with and without it. It is on with the feature `language-binding`.
+
+### 9.123 What a transition knows of its object is made when it starts
+
+An element that comes into a tree got a state for each of its transitions: the base value of the property in a box, and the cells
+for the instance that runs. With the lists that hold them these were six blocks for a button of the Fluent theme, made each time
+it was attached and freed when it was detached. Most transitions of a page never start.
+
+An element keeps its transitions in place now, beside the subscription to their collection. The state is made with the first
+change of the property: the property had its base value until then, so that is the old value the change tells
+(`Animatable::keep_base_value`). It is kept from the start where the property shows another value than its base value: under an
+animation, with a value set over the one of a style, or with a coercion.
+`a_transition_starts_from_the_value_it_would_have_kept` compares both ways after random histories of values, styles, animations
+and transitions that come and go.
+
+### 9.124 A property that follows others of its own object is one entry
+
+The constructor of `TextBox` bound the visibility of the horizontal scroll bar to two properties of the text box, with an
+observable for each, one that combines them, their observers, handlers and subscriptions, and the entry of the binding. That was
+more than half of the blocks of memory of a new text box, which has 41 before it has a template.
+
+`FerroObject::follow_own` makes an entry that reads its value from the object, and hears the changes of the properties it is told
+to follow through the one place that `follow_unset` has for its rows (section 9.119). It starts, stops and publishes at the
+moments the entry of a binding does; `an_object_follows_itself_as_a_binding_has_it` compares both on random histories.
+
+### 9.125 An element that leaves a tree looks for its resources once
+
+An element that leaves a tree or comes into one is asked for its resources twice: when the theme variant it inherits changes, and
+when it is told that resources did. The second answer is the first. A state of a set with resources now knows for which place,
+theme variant and version all of its resources were looked for last (`StyleState::looked`), and an element that has the state and
+is there stays with it (`found::find_anew`). Only a look for all of them says so: where a class turned a rule on, the resources
+that were known before may be those of another place until the element is told
+(`FoundResources.who_has_the_answer_stays`; builds with debug assertions look anyway and compare).
+
+Whether an element is at a place is asked without making the place, which took two references to the record of what is above it
+(`shared_lookups::Place::is_of`).
+
