@@ -201,7 +201,9 @@
     "Avalonia.AvaloniaX11PlatformExtensions.InitializeX11Platform(X11PlatformOptions)": "{ ((global::Avalonia.IFerroOptions)(options ?? new global::Avalonia.X11PlatformOptions())).Give(); global::Avalonia.FerroPlatform.Start(global::FerroUI.Avalonia.Interop.FerroWindowings.X11); }",
     "Avalonia.X11.XEmbedPlug.set_Content()": "{ ulong root; FerroAbi.Check(FerroAbi.ferro_avalonia_x_embed_plug_root(FerroHandle, &root)); global::System.GC.KeepAlive(_ferro); global::Avalonia.FerroObjects.Take<global::Avalonia.Controls.Embedding.EmbeddableControlRoot>(root)!.Content = value; }",
     "Avalonia.X11.Interop.GtkInteropHelper.RunOnGlibThread(Func`1)": "{ var task = new global::System.Threading.Tasks.TaskCompletionSource<object>(); var done = task.Task.ContinueWith(there => there.Exception is { InnerException: var none } ? throw new global::System.ComponentModel.Win32Exception(none.Message) : cb(), global::System.Threading.CancellationToken.None, global::System.Threading.Tasks.TaskContinuationOptions.ExecuteSynchronously, global::System.Threading.Tasks.TaskScheduler.Default); FerroAbi.Check(FerroAbi.ferro_avalonia_gtk_interop_helper_run_on_glib_thread(global::FerroUI.Avalonia.Interop.FerroEvent.Ended, global::FerroUI.Avalonia.Interop.FerroKnown.Ends(task, static _ => null), global::FerroUI.Avalonia.Interop.FerroEvent.Released)); return done; }",
-    "Avalonia.LinuxFramebuffer.Output.DrmCard.GetResources(Boolean)": "=> new(Fd, connectorsForceProbe);"
+    "Avalonia.LinuxFramebuffer.Output.DrmCard.GetResources(Boolean)": "=> new(Fd, connectorsForceProbe);",
+    "Avalonia.OpenGL.IGlContext.GlInterface()": "{ using (EnsureCurrent()) return new global::Avalonia.OpenGL.GlInterface(Version, name => global::FerroUI.Avalonia.Interop.FerroImports.GlContextAddress(FerroHandle, global::System.Text.Encoding.UTF8.GetBytes(name))); }",
+    "Avalonia.OpenGL.IGlContext.TryGetFeature(Type)": "=> null;"
   },
   "owned": [
     "Avalonia.Controls.FlatColorPalette",
@@ -327,7 +329,11 @@
     "Avalonia.Media.ITextShaperTypeface": "FerroTextShaperTypeface",
     "Avalonia.Rendering.Composition.ICompositionGpuInterop": "FerroGpuInterop",
     "Avalonia.Rendering.Composition.ICompositionImportedGpuImage": "FerroImportedGpuImage",
-    "Avalonia.Rendering.Composition.ICompositionImportedGpuSemaphore": "FerroImportedGpuSemaphore"
+    "Avalonia.Rendering.Composition.ICompositionImportedGpuSemaphore": "FerroImportedGpuSemaphore",
+    "Avalonia.OpenGL.ICompositionGlContext": "FerroCompositionGlContext",
+    "Avalonia.OpenGL.ICompositionGlTexture": "FerroCompositionGlTexture",
+    "Avalonia.OpenGL.ICompositionGlTextureLease": "FerroCompositionGlTextureLease",
+    "Avalonia.OpenGL.IGlContext": "FerroGlContext"
   },
   "told": {
     "Avalonia.Controls.WaylandProperties": "AppId Avalonia.Controls.Platform.IWaylandOptionsToplevelImplFeature SetAppId",
@@ -602,7 +608,8 @@
     "Avalonia.VisualTree.VisualExtensions": "Avalonia.Visual",
     "Avalonia.Input.PhysicalKeyExtensions": "Avalonia.Input.PhysicalKey",
     "Avalonia.Input.PointerUpdateKindExtensions": "Avalonia.Input.PointerUpdateKind",
-    "Avalonia.Input.NavigationDirectionExtensions": "Avalonia.Input.NavigationDirection|Avalonia.Input.Key"
+    "Avalonia.Input.NavigationDirectionExtensions": "Avalonia.Input.NavigationDirection|Avalonia.Input.Key",
+    "Avalonia.OpenGL.OpenGlCompositionInterop": "Avalonia.Rendering.Composition.Compositor"
   },
   "formats": [
     "Avalonia.Input.Platform.KeyGestureFormatInfo"
@@ -659,7 +666,11 @@
     "Avalonia.Rendering.Composition.CompositionObject",
     "Avalonia.Rendering.Composition.Compositor",
     "Avalonia.Rendering.Composition.ElementComposition",
-    "Avalonia.Rendering.Composition.Transport.CompositionBatch"
+    "Avalonia.Rendering.Composition.Transport.CompositionBatch",
+    "Avalonia.OpenGL.ICompositionGlContext",
+    "Avalonia.OpenGL.ICompositionGlTexture",
+    "Avalonia.OpenGL.ICompositionGlTextureLease",
+    "Avalonia.OpenGL.IGlContext"
   ],
   "sent": {
     "Avalonia.Media.TextFormatting.TextParagraphProperties": "FerroTextParagraph",
@@ -799,7 +810,9 @@
     "Avalonia.Controls.Chrome.WindowDrawnDecorationsContent.FullscreenPopover": "field",
     "Avalonia.Controls.Calendar.SelectedDates": "field",
     "Avalonia.Controls.Calendar.BlackoutDates": "field",
-    "Avalonia.Controls.MenuBase.InteractionHandler": "field"
+    "Avalonia.Controls.MenuBase.InteractionHandler": "field",
+    "Avalonia.OpenGL.ICompositionGlContext.GlContext": "field",
+    "Avalonia.OpenGL.IGlContext.GlInterface": "field"
   },
   "brought": {
     "Avalonia.Animation.IPageTransition": "global::Avalonia.Animation.OwnTransitions.Bring"

@@ -282,14 +282,14 @@
     "Avalonia.Base/taken/FuncTransformNode": "A node that calls a function the compiled code of applications has.",
     "Avalonia.Base/taken/MathUtilities": "Comparisons of two numbers with a tolerance, made in place: a call of FerroUI would take longer than one.",
     "Avalonia.Controls/taken/FuncTreeDataTemplate*": "A template that calls the functions an application gave it, for the content and for the items below.",
-    "Avalonia.LinuxFramebuffer/taken/LinuxFramebufferLifetime": "The lifetime an application of .NET sees: its events and the token that ends its loop are objects of .NET. FerroUI has the window.",
-    "Avalonia.LinuxFramebuffer/taken/LinuxFramebufferPlatformExtensions": "Starts an application of .NET: its lifetime and its loop are those of .NET, the output is FerroUI's.",
+    "Avalonia.LinuxFramebuffer/taken/LinuxFramebufferPlatform": "The lifetime an application of .NET sees, and the method that starts it: its events, its loop and the token that ends it are objects of .NET. FerroUI has the output, the window and the input.",
     "Avalonia.Remote.Protocol/taken/BsonTcpTransport": "A connection over a stream of .NET, as the one it makes.",
     "Avalonia.Browser/BrowserSingleViewLifetime.cs": "The lifetime an application of .NET sees; its view is FerroUI's.",
     "Avalonia.Browser/taken/BrowserAppBuilder": "Starts an application of .NET with its lifetime, as a task of .NET; the view and what it is shown with are FerroUI's.",
     "Avalonia.Browser/taken/BrowserPlatformOptions": "A record: the compiler writes how two of them compare, and the source what an option begins with. FerroUI gets them (the table `options` of bridge.json).",
     "Avalonia.Browser/taken/JSObjectPlatformHandle": "An object of the page is a value of the runtime of .NET, which FerroUI finds at the page.",
-    "Avalonia.Browser/taken/JSObjectControlHandle": "An object of the page is a value of the runtime of .NET, which lets go of it."
+    "Avalonia.Browser/taken/JSObjectControlHandle": "An object of the page is a value of the runtime of .NET, which lets go of it.",
+    "Browser/Avalonia.Browser/BrowserSingleViewLifetime.cs": "The lifetime an application of .NET sees in a page: it hands on the view the application gave, which is one of .NET."
   },
   "more": [
     {
