@@ -7,19 +7,9 @@ using Avalonia.Vulkan.UnmanagedInterop;
 namespace Avalonia.Vulkan;
 public partial class VulkanException : Exception
 {
-    public VulkanException(string message) : base(message)
-    {
-    }
-
-    public VulkanException(string funcName, int res) : this(funcName, (VkResult)res)
-    {
-    }
-
     internal VulkanException(string funcName, VkResult res) : base($"{funcName} returned {res}")
     {
     }
-
-    public static void ThrowOnError(string funcName, int res) => ((VkResult)res).ThrowOnError(funcName);
 }
 
 internal static partial class VulkanExceptionExtensions

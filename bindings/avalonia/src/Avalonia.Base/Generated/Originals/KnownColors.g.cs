@@ -63,11 +63,6 @@ namespace Avalonia.Media
         }
 
         internal static bool TryGetKnownColorName(uint rgb, [NotNullWhen(true)] out string? name) => _knownColors.TryGetValue(rgb, out name);
-        public static Color ToColor(this KnownColor color)
-        {
-            return Color.FromUInt32((uint)color);
-        }
-
         public static IImmutableSolidColorBrush ToBrush(this KnownColor color)
         {
             lock (_knownBrushes)

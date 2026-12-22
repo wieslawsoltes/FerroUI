@@ -20,14 +20,6 @@ namespace Avalonia.Markup.Xaml.MarkupExtensions
         {
         }
 
-        public DynamicResourceExtension(object resourceKey)
-        {
-            ResourceKey = resourceKey;
-        }
-
-        [ConstructorArgument("resourceKey")]
-        public object? ResourceKey { get; set; }
-
         public BindingBase ProvideValue(IServiceProvider serviceProvider)
         {
             if (serviceProvider.IsInControlTemplate())

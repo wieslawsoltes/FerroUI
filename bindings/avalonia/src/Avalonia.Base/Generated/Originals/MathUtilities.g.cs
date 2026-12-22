@@ -139,11 +139,6 @@ namespace Avalonia.Utilities
             }
         }
 
-        public static double Deg2Rad(double angle)
-        {
-            return angle * (Math.PI / 180d);
-        }
-
         private static void ThrowCannotBeGreaterThanException<T>(T min, T max)
         {
             throw new ArgumentException($"{min} cannot be greater than {max}.");

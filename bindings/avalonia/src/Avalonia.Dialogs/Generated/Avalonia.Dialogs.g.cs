@@ -11,6 +11,7 @@ namespace Avalonia.Dialogs
     }
     public static unsafe partial class ManagedFileDialogExtensions
     {
+        public static global::Avalonia.AppBuilder UseManagedSystemDialogs(this global::Avalonia.AppBuilder builder) => global::Avalonia.Dialogs.ManagedFileDialogExtensions.UseManagedSystemDialogs(builder, null);
     }
     public partial record class ManagedFileDialogOptions : global::System.IEquatable<global::Avalonia.Dialogs.ManagedFileDialogOptions>
     {

@@ -12,11 +12,6 @@ namespace Avalonia.Data
         public static readonly BindingNotification Null = new BindingNotification(null);
         public static readonly BindingNotification UnsetValue = new BindingNotification(AvaloniaProperty.UnsetValue);
         private object? _value;
-        public BindingNotification(object? value)
-        {
-            _value = value;
-        }
-
         public BindingNotification(Exception error, BindingErrorType errorType)
         {
             if (errorType == BindingErrorType.None)
@@ -27,11 +22,6 @@ namespace Avalonia.Data
             Error = error;
             ErrorType = errorType;
             _value = AvaloniaProperty.UnsetValue;
-        }
-
-        public BindingNotification(Exception error, BindingErrorType errorType, object? fallbackValue) : this(error, errorType)
-        {
-            _value = fallbackValue;
         }
 
         public object? Value => _value;
@@ -77,21 +67,6 @@ namespace Avalonia.Data
         public static object? ExtractError(object? o)
         {
             return o is BindingNotification notification ? notification.Error : o;
-        }
-
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as BindingNotification);
-        }
-
-        public bool Equals(BindingNotification? other)
-        {
-            return this == other;
-        }
-
-        public override int GetHashCode()
-        {
-            return base.GetHashCode();
         }
 
         public void AddError(Exception e, BindingErrorType type)

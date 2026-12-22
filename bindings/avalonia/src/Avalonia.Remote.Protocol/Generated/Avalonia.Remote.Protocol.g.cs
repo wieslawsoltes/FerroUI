@@ -44,6 +44,7 @@ namespace Avalonia.Remote.Protocol
     }
     internal partial class BsonStreamTransportConnection : global::Avalonia.Remote.Protocol.IAvaloniaRemoteTransportConnection, global::System.IDisposable
     {
+        public void Start() { }
     }
     public partial class HtmlTransportStartedMessage
     {
@@ -648,6 +649,7 @@ namespace Metsys.Bson.Configuration
 {
     public static unsafe partial class ExpressionHelper
     {
+        public static string GetName(this global::System.Linq.Expressions.MemberExpression expression) => new global::Metsys.Bson.Configuration.ExpressionHelper.ExpressionNameVisitor().Visit(expression);
     }
     public partial interface ITypeConfiguration<T>
     {

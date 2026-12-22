@@ -34,7 +34,6 @@ public abstract partial class UntypedBindingExpressionBase : BindingExpressionBa
         IsDataValidationEnabled = isDataValidationEnabled;
     }
 
-    public abstract string Description { get; }
     public BindingErrorType ErrorType => _error?.ErrorType ?? BindingErrorType.None;
     public bool IsRunning => _isRunning;
     public Type TargetType { get; private set; }
@@ -245,12 +244,6 @@ public abstract partial class UntypedBindingExpressionBase : BindingExpressionBa
         }
     }
 
-    protected virtual bool ShouldLogError([NotNullWhen(true)] out AvaloniaObject? target)
-    {
-        return TryGetTarget(out target);
-    }
-
-    protected abstract void StartCore();
     protected void Stop()
     {
         if (!_isRunning)
@@ -260,7 +253,6 @@ public abstract partial class UntypedBindingExpressionBase : BindingExpressionBa
         _value = AvaloniaProperty.UnsetValue;
     }
 
-    protected abstract void StopCore();
     protected bool TryGetTarget([NotNullWhen(true)] out AvaloniaObject? target)
     {
         if (_target is not null)

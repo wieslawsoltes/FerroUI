@@ -7,10 +7,6 @@ namespace Avalonia
 {
     public partial class AvaloniaPropertyChangedEventArgs<T> : AvaloniaPropertyChangedEventArgs
     {
-        public AvaloniaPropertyChangedEventArgs(AvaloniaObject sender, AvaloniaProperty<T> property, Optional<T> oldValue, BindingValue<T> newValue, BindingPriority priority) : this(sender, property, oldValue, newValue, priority, true)
-        {
-        }
-
         internal AvaloniaPropertyChangedEventArgs(AvaloniaObject sender, AvaloniaProperty<T> property, Optional<T> oldValue, BindingValue<T> newValue, BindingPriority priority, bool isEffectiveValueChange) : base(sender, priority, isEffectiveValueChange)
         {
             Property = property;
@@ -18,11 +14,9 @@ namespace Avalonia
             NewValue = newValue;
         }
 
-        public new AvaloniaProperty<T> Property { get; }
         public new Optional<T> OldValue { get; internal set; }
         public new BindingValue<T> NewValue { get; internal set; }
 
-        protected override AvaloniaProperty GetProperty() => Property;
         protected override object? GetOldValue() => OldValue.GetValueOrDefault(AvaloniaProperty.UnsetValue);
         protected override object? GetNewValue() => NewValue.GetValueOrDefault(AvaloniaProperty.UnsetValue);
     }

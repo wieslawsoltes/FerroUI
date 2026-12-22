@@ -14,7 +14,7 @@ extern "C" fn not_here() -> ferroui_capi::FerroStatus {
     ferroui_capi::FERRO_NOT_SUPPORTED
 }
 
-static TABLE: [Bound; 947] = [
+static TABLE: [Bound; 946] = [
     Bound(ferroui_capi_controls::ferro_access_text_access_key as *const ()),
     Bound(ferroui_capi_controls::ferro_access_text_remove_access_key_marker as *const ()),
     Bound(ferroui_capi_controls::ferro_acrylic_platform_compensation_levels_new_by_value as *const ()),
@@ -301,7 +301,6 @@ static TABLE: [Bound; 947] = [
     Bound(ferroui_capi_controls::ferro_content_presenter_child as *const ()),
     Bound(ferroui_capi_controls::ferro_content_presenter_update_child as *const ()),
     Bound(ferroui_capi_controls::ferro_control_automation_peer_create_peer_for_element as *const ()),
-    Bound(ferroui_capi_controls::ferro_control_automation_peer_from_element as *const ()),
     Bound(ferroui_capi_controls::ferro_control_automation_peer_get_or_create as *const ()),
     Bound(ferroui_capi_controls::ferro_control_automation_peer_invalidate_children as *const ()),
     Bound(ferroui_capi_controls::ferro_control_automation_peer_invalidate_parent as *const ()),
@@ -1129,7 +1128,7 @@ static TABLE: [Bound; 947] = [
 /// The table, or NULL for code generated for another one.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_bound(fingerprint: u64) -> *const Bound {
-    if fingerprint == 10879988852326719010 {
+    if fingerprint == 13380414111191913739 {
         TABLE.as_ptr()
     } else {
         std::ptr::null()
