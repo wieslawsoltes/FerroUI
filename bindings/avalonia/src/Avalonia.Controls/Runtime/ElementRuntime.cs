@@ -9,8 +9,6 @@ namespace Avalonia.Controls
         internal Avalonia.Automation.Peers.AutomationPeer GetOrCreateAutomationPeer() => GetAutomationPeer() ?? Avalonia.Automation.Peers.ControlAutomationPeer.CreatePeerForElement(this);
         internal Avalonia.Automation.Peers.AutomationPeer MakeAutomationPeer() => (Avalonia.Automation.Peers.AutomationPeer)(Extra.AutomationPeer = OnCreateAutomationPeer());
 
-        internal override ulong ElementCreatePeer() => MakeAutomationPeer().FerroHandle;
-
         static Control() => Templates.NativeContent.Start();
 
         /// <summary>Builds a part of the control, as an adorner or the panel of its items. FerroUI alone has it in its tree, so the last ones are kept here: a calendar has seven titles of days.</summary>

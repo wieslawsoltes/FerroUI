@@ -171,14 +171,16 @@ namespace Avalonia.Input
         internal virtual bool ByEvent(FerroByEvent what, Visual of, RoutedEventArgs e) => false;
 
         /// <summary>What FerroUI does by an event, of a route or made by an application, with an element: as the class of <paramref name="control"/>.</summary>
-        internal static bool ByEvent(Visual? control, Visual of, RoutedEventArgs e, FerroByEvent what)
+        internal static bool ByEvent(Visual? control, Visual of, RoutedEventArgs e, FerroByEvent what, RoutedEvent? plain = null)
         {
-            var routedEvent = e.RoutedEvent ?? (e is KeyEventArgs ? KeyDownEvent : e is PointerEventArgs ? PointerPressedEvent : GotFocusEvent);
+            var routedEvent = e.RoutedEvent is { Number: >= 0 } known ? known : plain ?? (e is KeyEventArgs ? KeyDownEvent : e is PointerEventArgs ? PointerPressedEvent : GotFocusEvent);
             var input = new FerroInputEvent { Kind = routedEvent.Number, Sequence = e.Sequence, Handled = e.Handled ? 1 : 0, Source = HandleOf(e.Source) };
             Visual? root = null;
             if (e.Sequence == 0 && !routedEvent.Arguments.Read(e, ref input, ref root)) return false;
+            routedEvent.Arguments.Give?.Invoke(e, ref input);
             bool answer = FerroCalls.ByEvent(control?.FerroHandle ?? 0, of.FerroHandle, &input, root?.FerroHandle ?? 0, (int)what);
             e.Handled = (input.Handled & 1) != 0;
+            routedEvent.Arguments.Take?.Invoke(e, in input);
             return answer;
         }
 

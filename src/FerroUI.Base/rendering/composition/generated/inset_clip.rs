@@ -5,13 +5,13 @@
 //! Defined by the FerroUI overlay (scripts/composition-schema-winui.xml).
 
 use bitflags::bitflags;
-use crate::rendering::composition::animations::AnimationInstanceFactory;
 use crate::rendering::composition::animations::ICompositionAnimation;
 use crate::rendering::composition::expressions::ExpressionVariant;
 use crate::rendering::composition::server::CompositionProperty;
 use crate::rendering::composition::server::CompositionPropertyOf;
 use crate::rendering::composition::server::ServerPropertyValue;
-use crate::rendering::composition::server::props_of;
+use crate::rendering::composition::server::animate_from_batch;
+use crate::rendering::composition::server::server_property;
 use crate::rendering::composition::transport::BatchStreamReader;
 use crate::rendering::composition::transport::BatchStreamWriter;
 use crate::rendering::composition::transport::BatchValue;
@@ -19,7 +19,6 @@ use crate::rendering::composition::transport::BatchValueReader;
 use std::any::Any;
 use std::any::TypeId;
 use std::cell::Cell;
-use std::sync::OnceLock;
 use std::time::Duration;
 use super::CompositionClipHooks;
 use super::CompositionClipProps;
@@ -429,17 +428,7 @@ impl ServerInsetClipProps {
 
     /// The composition property of `LeftInset`.
     pub fn id_of_left_inset_property() -> &'static CompositionPropertyOf<f32> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<f32>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerInsetClipProps, f32>(
-                "LeftInset",
-                "ServerInsetClip",
-                |obj| props_of::<ServerInsetClipProps>(obj).left_inset.get(),
-                |obj, v| props_of::<ServerInsetClipProps>(obj).left_inset.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerInsetClipProps>(obj).left_inset.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerInsetClipProps>(obj).left_inset.set(v.cast_or_default::<f32>())),
-            )
-        })
+        server_property!(ServerInsetClipProps.left_inset: Cell<f32>, "LeftInset" of "ServerInsetClip", readable, animated)
     }
 
     /// `LeftInset` (animated).
@@ -454,17 +443,7 @@ impl ServerInsetClipProps {
 
     /// The composition property of `TopInset`.
     pub fn id_of_top_inset_property() -> &'static CompositionPropertyOf<f32> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<f32>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerInsetClipProps, f32>(
-                "TopInset",
-                "ServerInsetClip",
-                |obj| props_of::<ServerInsetClipProps>(obj).top_inset.get(),
-                |obj, v| props_of::<ServerInsetClipProps>(obj).top_inset.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerInsetClipProps>(obj).top_inset.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerInsetClipProps>(obj).top_inset.set(v.cast_or_default::<f32>())),
-            )
-        })
+        server_property!(ServerInsetClipProps.top_inset: Cell<f32>, "TopInset" of "ServerInsetClip", readable, animated)
     }
 
     /// `TopInset` (animated).
@@ -479,17 +458,7 @@ impl ServerInsetClipProps {
 
     /// The composition property of `RightInset`.
     pub fn id_of_right_inset_property() -> &'static CompositionPropertyOf<f32> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<f32>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerInsetClipProps, f32>(
-                "RightInset",
-                "ServerInsetClip",
-                |obj| props_of::<ServerInsetClipProps>(obj).right_inset.get(),
-                |obj, v| props_of::<ServerInsetClipProps>(obj).right_inset.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerInsetClipProps>(obj).right_inset.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerInsetClipProps>(obj).right_inset.set(v.cast_or_default::<f32>())),
-            )
-        })
+        server_property!(ServerInsetClipProps.right_inset: Cell<f32>, "RightInset" of "ServerInsetClip", readable, animated)
     }
 
     /// `RightInset` (animated).
@@ -504,17 +473,7 @@ impl ServerInsetClipProps {
 
     /// The composition property of `BottomInset`.
     pub fn id_of_bottom_inset_property() -> &'static CompositionPropertyOf<f32> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<f32>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerInsetClipProps, f32>(
-                "BottomInset",
-                "ServerInsetClip",
-                |obj| props_of::<ServerInsetClipProps>(obj).bottom_inset.get(),
-                |obj, v| props_of::<ServerInsetClipProps>(obj).bottom_inset.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerInsetClipProps>(obj).bottom_inset.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerInsetClipProps>(obj).bottom_inset.set(v.cast_or_default::<f32>())),
-            )
-        })
+        server_property!(ServerInsetClipProps.bottom_inset: Cell<f32>, "BottomInset" of "ServerInsetClip", readable, animated)
     }
 
     /// `BottomInset` (animated).
@@ -543,60 +502,32 @@ impl ServerInsetClipProps {
             self.set_left_inset(host, value);
         }
         if changed.contains(InsetClipChangedFields::LEFT_INSET_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `LeftInset` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_left_inset_property().base(),
-                ExpressionVariant::create(self.left_inset.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_left_inset_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.left_inset.get()), committed_at);
         }
         if changed.contains(InsetClipChangedFields::TOP_INSET) {
             let value = reader.read::<f32>();
             self.set_top_inset(host, value);
         }
         if changed.contains(InsetClipChangedFields::TOP_INSET_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `TopInset` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_top_inset_property().base(),
-                ExpressionVariant::create(self.top_inset.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_top_inset_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.top_inset.get()), committed_at);
         }
         if changed.contains(InsetClipChangedFields::RIGHT_INSET) {
             let value = reader.read::<f32>();
             self.set_right_inset(host, value);
         }
         if changed.contains(InsetClipChangedFields::RIGHT_INSET_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `RightInset` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_right_inset_property().base(),
-                ExpressionVariant::create(self.right_inset.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_right_inset_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.right_inset.get()), committed_at);
         }
         if changed.contains(InsetClipChangedFields::BOTTOM_INSET) {
             let value = reader.read::<f32>();
             self.set_bottom_inset(host, value);
         }
         if changed.contains(InsetClipChangedFields::BOTTOM_INSET_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `BottomInset` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_bottom_inset_property().base(),
-                ExpressionVariant::create(self.bottom_inset.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_bottom_inset_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.bottom_inset.get()), committed_at);
         }
         ServerInsetClipHooks::on_fields_deserialized(host, changed);
     }

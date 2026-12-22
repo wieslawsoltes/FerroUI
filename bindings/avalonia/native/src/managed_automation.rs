@@ -199,12 +199,18 @@ impl Crossing for Option<AutomationLandmarkType> {
 
 /// Puts a text where the other side reads it.
 fn keep_text(text: String, value: &mut PeerValue) {
+    let (data, length) = keep(text);
+    (value.data, value.whole) = (data.cast(), length as i64);
+}
+
+/// Keeps a text until two others came, and says where its bytes are, and how many.
+pub(crate) fn keep(text: String) -> (*const u8, usize) {
     TEXTS.with(|kept| {
         let mut kept = kept.borrow_mut();
         kept.swap(0, 1);
         kept[0] = text;
-        (value.data, value.whole) = (kept[0].as_ptr().cast(), kept[0].len() as i64);
-    });
+        (kept[0].as_ptr(), kept[0].len())
+    })
 }
 
 fn keep_peers(peers: Vec<FerroHandle>, value: &mut PeerValue) {

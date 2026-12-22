@@ -181,7 +181,7 @@ namespace Avalonia
         internal static bool IsOfApplication(Delegate member) => !OwnAssemblies.Contains(member.Method.DeclaringType!);
 
         /// <summary>The same for a property, which no delegate names: one whose name is not kept counts as written by the application.</summary>
-        private protected bool IsOfApplication(string property)
+        [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("Trimming", "IL2075", Justification = "The answer is the same for a name that is gone.")] private protected bool IsOfApplication(string property)
             => !OwnAssemblies.Contains(GetType()) && !(GetType().GetProperty(property, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)?.DeclaringType is { } type && OwnAssemblies.Contains(type));
 
         /// <summary>Whether the class is one of an application that hears the changes of its properties.</summary>
@@ -466,6 +466,7 @@ namespace Avalonia
             char letter => letter == 0 ? "" : letter.ToString(),
             Animation.IPageTransition transition => Animation.OwnTransitions.WordsOf(transition),
             TextTrimming => value.ToString(),
+            IEnumerable<FontFeature> features => string.Join(",", features),
             // The same in every culture, as FerroUI reads it with its own.
             DateTime or DateTimeOffset => ((IFormattable)value).ToString("o", CultureInfo.InvariantCulture),
             decimal or TimeSpan => ((IFormattable)value).ToString(null, CultureInfo.InvariantCulture),

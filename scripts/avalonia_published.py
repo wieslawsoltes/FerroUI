@@ -76,6 +76,9 @@ def publish(program: str, form: str, is_official: bool, args) -> None:
             continue
         if is_binary(path):
             subprocess.run(["strip", "-x", str(path)] if sys.platform == "darwin" else ["strip", "--strip-unneeded", str(path)], stderr=subprocess.DEVNULL)
+            if sys.platform == "darwin":
+                # The system does not start a program whose signature is of another content.
+                subprocess.run(["codesign", "--force", "--sign", "-", str(path)], stderr=subprocess.DEVNULL, check=True)
         files[str(path.relative_to(to))] = [path.stat().st_size, one_processor(path), path.suffix in NATIVE and is_binary(path)]
     shown = run(to / program) if args.run and form != "portable" else ""
     to.with_suffix(".json").write_text(json.dumps({"files": files, "warnings": len(warnings), "shown": shown}, indent=1))

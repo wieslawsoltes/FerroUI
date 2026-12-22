@@ -170,6 +170,9 @@ public enum FerroByEvent
     Range = 2,
     /// <summary>Whether an event adds to what is selected.</summary>
     Toggle = 3,
+    /// <summary>Runs one of <c>members</c> that takes the event (<c>routed</c> in <c>bridge.json</c>): this,
+    /// and the number of the member.</summary>
+    Member = 16,
 }
 
 /// <summary>What an element has above it, what an items control shows its items with, and whose items a panel shows.</summary>
