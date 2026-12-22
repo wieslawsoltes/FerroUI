@@ -16,13 +16,14 @@ use ferroui_base::data::{BindingExpressionBase, BindingPriority, BindingValue};
 use ferroui_base::language_binding::{affects, boxed_value, concerns_classes};
 use ferroui_base::media::IBrush;
 use ferroui_base::reactive::{Disposable, IDisposable};
-use ferroui_base::threading::{Dispatcher, DispatcherPriority};
 use ferroui_base::{FerroObject, FerroObjectExtensions, FerroProperty, FerroPropertyChangedEventArgs, FerroPropertyRegistry, Ref, TypeInfo, WeakRef};
 use ferroui_capi::{known_handle, on_ui_thread, property_named, FerroStatus, FERRO_OK};
 use std::any::Any;
 use std::cell::{Cell, RefCell};
 use std::ffi::{c_char, c_void};
 use std::rc::{Rc, Weak};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Mutex, PoisonError};
 
 /// What takes the values of a source.
 pub(crate) trait Takes {
@@ -413,8 +414,8 @@ pub unsafe extern "C" fn ferro_avalonia_store_name(property: *const FerroPropert
 
 /// Makes a change of the property `number` of .NET make the measure (1), the arrangement (2) or the drawing (4) of the objects of a class
 /// invalid. .NET need not hear the change for that, and writes the value itself. `owner` is the class of FerroUI that has a property `name` too,
-/// empty for none; `is_direct` says that .NET has the values itself, and tells of another one ([`ferro_avalonia_direct_changed`]). On another
-/// thread than that of the UI it is done when that gets to it.
+/// empty for none; `is_direct` says that .NET has the values itself, and tells of another one ([`ferro_avalonia_direct_changed`]). Any thread:
+/// a class may say it on another one than that of the UI, or before there is one, and it holds for the objects made after it.
 ///
 /// # Safety
 /// The texts have their lengths, and `class` is the address of a type of FerroUI.
@@ -427,8 +428,42 @@ pub unsafe extern "C" fn ferro_avalonia_property_affects(
     if on_ui_thread() {
         affect(owner, name, number, is_direct, class, effects as u8);
     } else {
-        let (owner, name) = (owner.to_owned(), name.to_owned());
-        Dispatcher::ui_thread().post(move || affect(&owner, &name, number, is_direct, class, effects as u8), DispatcherPriority::SEND);
+        let mut told = TOLD.lock().unwrap_or_else(PoisonError::into_inner);
+        told.push(Told { owner: owner.to_owned(), name: name.to_owned(), number, is_direct, class, effects: effects as u8 });
+        IS_TOLD.store(true, Ordering::Release);
+    }
+}
+
+/// What a class said its properties affect where FerroUI has no properties: the registry is that of the UI thread.
+struct Told {
+    owner: String,
+    name: String,
+    number: i32,
+    is_direct: bool,
+    class: &'static TypeInfo,
+    effects: u8,
+}
+
+static TOLD: Mutex<Vec<Told>> = Mutex::new(Vec::new());
+static IS_TOLD: AtomicBool = AtomicBool::new(false);
+
+/// Takes what classes said on other threads. A class says it before an object of it is made, so it is taken there. UI thread only.
+#[inline]
+pub(crate) fn if_told() {
+    if IS_TOLD.load(Ordering::Acquire) {
+        take_told();
+    }
+}
+
+#[cold]
+fn take_told() {
+    let told = {
+        let mut told = TOLD.lock().unwrap_or_else(PoisonError::into_inner);
+        IS_TOLD.store(false, Ordering::Release);
+        std::mem::take(&mut *told)
+    };
+    for one in told {
+        affect(&one.owner, &one.name, one.number, one.is_direct, one.class, one.effects);
     }
 }
 

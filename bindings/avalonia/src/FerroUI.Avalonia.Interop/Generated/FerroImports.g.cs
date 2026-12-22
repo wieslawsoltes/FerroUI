@@ -2528,8 +2528,8 @@ public static unsafe partial class FerroImports
     /// (2) or the drawing (4) of the objects of a class invalid. .NET need not hear the change for that, and
     /// writes the value itself. <c>owner</c> is the class of FerroUI that has a property <c>name</c> too,
     /// empty for none; <c>is_direct</c> says that .NET has the values itself, and tells of another one
-    /// (<c>ferro_avalonia_direct_changed</c>). On another thread than that of the UI it is done when that
-    /// gets to it.</summary>
+    /// (<c>ferro_avalonia_direct_changed</c>). Any thread: a class may say it on another one than that of
+    /// the UI, or before there is one, and it holds for the objects made after it.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_property_affects")]
     public static partial void PropertyAffects(byte* owner, int ownerLength, byte* name, int nameLength, int number, [MarshalAs(UnmanagedType.U1)] bool isDirect, void* @class, int effects);
 
@@ -2537,8 +2537,8 @@ public static unsafe partial class FerroImports
     /// (2) or the drawing (4) of the objects of a class invalid. .NET need not hear the change for that, and
     /// writes the value itself. <c>owner</c> is the class of FerroUI that has a property <c>name</c> too,
     /// empty for none; <c>is_direct</c> says that .NET has the values itself, and tells of another one
-    /// (<c>ferro_avalonia_direct_changed</c>). On another thread than that of the UI it is done when that
-    /// gets to it.</summary>
+    /// (<c>ferro_avalonia_direct_changed</c>). Any thread: a class may say it on another one than that of
+    /// the UI, or before there is one, and it holds for the objects made after it.</summary>
     public static void PropertyAffects(string? owner, string? name, int number, bool isDirect, void* @class, int effects)
     {
         long __ownerLength = 0;
