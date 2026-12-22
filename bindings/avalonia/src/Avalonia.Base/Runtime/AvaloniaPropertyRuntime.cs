@@ -404,6 +404,11 @@ namespace Avalonia
 
         internal override void ValueChanged(AvaloniaObject target, BindingPriority priority, int flags, nint values)
         {
+            if ((flags & (64 | 128)) != 0)
+            {
+                target.Shown(this, priority, flags, (ulong*)values);
+                return;
+            }
             var (old, value) = ((flags & 2) != 0 ? target.FromForm(this, (void*)values) : GetDefaultValue(target), target.FromForm(this, (void*)(values + 32)));
             // It may be no other value, which the object has from a stronger giver now.
             if ((flags & 8) != 0 && NeedsSync && EqualityComparer<TValue>.Default.Equals(old, value)) target.SyncPropertyToFerro(this, old, value);
@@ -443,5 +448,33 @@ namespace Avalonia
         private AvaloniaPropertyChangedEventArgs<TValue>? _args;
         internal AvaloniaPropertyChangedEventArgs<TValue>? TakeArgs() => Interlocked.Exchange(ref _args, null);
         internal void GiveArgs(AvaloniaPropertyChangedEventArgs<TValue> args) => _args = args;
+    }
+
+    /// <summary>A change with a value FerroUI has, which is known by a number (64 in the flags for the old one, 128 for the new one): its object is made when somebody reads it.</summary>
+    internal sealed unsafe class ShownChange<T> : AvaloniaPropertyChangedEventArgs<T>
+    {
+        private readonly ulong _old, _new;
+
+        internal ShownChange(AvaloniaObject target, StyledProperty<T> property, BindingPriority priority, int flags, ulong* values) : base(target, property, default, default, priority)
+        {
+            if ((flags & 64) == 0) OldValue = Given(values);
+            if ((flags & 128) == 0) NewValue = Given(values + 4);
+            (_old, _new, _unmade) = (values[0], values[4], (byte)(flags >> 6 & 3));
+            // What came with the answer of a write is there until the next one.
+            if ((flags & 16) != 0) _ = (OldValue, NewValue);
+
+            T Given(ulong* form) => *form == 0 ? property.GetDefaultValue(target) : target.FromForm(property, form);
+        }
+
+        private protected override void Make(int side)
+        {
+            _unmade ^= (byte)side;
+            var property = (StyledProperty<T>)Property;
+            ValueForm form;
+            // FerroUI has the old value for as long as the change is told.
+            bool isThere = FerroImports.ToldValue(side == 1 ? _old : _new, &form);
+            if (side == 1) OldValue = isThere ? property.Taken(Sender, NativeResources.Of(Sender, &form)) : property.GetDefaultValue(Sender);
+            else NewValue = isThere ? property.Taken(Sender, NativeResources.Of(Sender, &form)) : Sender.GetValue(property);
+        }
     }
 }

@@ -3351,6 +3351,8 @@
       "ferro_avalonia_hear_signal",
       "Made",
       "ferro_avalonia_template",
+      "ferro_avalonia_template_build",
+      "ferro_avalonia_name_find",
       "ferro_avalonia_scope_fill",
       "ferro_avalonia_selection_wants",
       "ferro_avalonia_layout_places",
@@ -3395,6 +3397,7 @@
       "ferro_animation_clock_attach"
     ],
     "bindings/avalonia/native/src/store.rs": [],
+    "bindings/avalonia/native/src/shown.rs": [],
     "bindings/avalonia/native/src/changes.rs": [],
     "bindings/avalonia/native/src/records.rs": [
       "Record",

@@ -43,6 +43,7 @@ import FerroLean.Bindings.Avalonia.SecondHalves
 import FerroLean.Bindings.Avalonia.SeenValues
 import FerroLean.Bindings.Avalonia.SharedAnswers
 import FerroLean.Bindings.Avalonia.SharedOptions
+import FerroLean.Bindings.Avalonia.Shown
 import FerroLean.Bindings.Avalonia.SlotReading
 import FerroLean.Bindings.Avalonia.SourceTable
 import FerroLean.Bindings.Avalonia.TakenObjects

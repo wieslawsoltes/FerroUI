@@ -207,6 +207,33 @@ namespace Avalonia.Controls
     }
 }
 
+namespace Avalonia.Controls.Templates
+{
+    /// <summary>A template of FerroUI, as that of a theme. A control it is given to has it there as it is.</summary>
+    internal sealed unsafe class FerroTemplate : IControlTemplate
+    {
+        private readonly FerroOwned _ferro;
+        private readonly ulong _place;
+
+        public FerroTemplate(ulong handle, ulong place)
+        {
+            (_ferro, _place) = (new(handle), place);
+            FerroElementBridge.KnowTemplate(this, _ferro);
+        }
+
+        public TemplateResult<Control>? Build(TemplatedControl control)
+        {
+            ulong names;
+            if (FerroObjects.Take<Control>(FerroImports.TemplateBuild(_ferro.Handle, control.FerroHandle, &names)) is not { } root) return null;
+            var found = new FerroOwned(names);
+            return new(root, new TemplatedControl.PartScope(name => FerroImports.NameFind(found.Handle, name)));
+        }
+
+        public override bool Equals(object? other) => other is FerroTemplate template && template._place == _place;
+        public override int GetHashCode() => _place.GetHashCode();
+    }
+}
+
 namespace Avalonia.Controls.Primitives
 {
     public partial class DateTimePickerPanel
@@ -220,14 +247,16 @@ namespace Avalonia.Controls.Primitives
     /// </summary>
     public partial class TemplatedControl
     {
+        internal override object? TemplateOf(ulong handle, ulong place) => new Templates.FerroTemplate(handle, place);
+
         /// <summary>The names in a template of FerroUI: its parts get objects when one is looked for.</summary>
-        private sealed class PartScope(TemplatedControl owner) : INameScope
+        internal sealed class PartScope(Func<byte[], ulong> find) : INameScope
         {
             public bool IsCompleted => true;
             public void Complete() { }
             public void Register(string name, object element) => throw new InvalidOperationException("The template is complete.");
             public Avalonia.Utilities.SynchronousCompletionAsyncResult<object?> FindAsync(string name) => new(Find(name));
-            public object? Find(string name) => FerroObjects.Take<AvaloniaObject>(FerroImports.Part(owner.FerroHandle, System.Text.Encoding.UTF8.GetBytes(name)));
+            public object? Find(string name) => FerroObjects.Take<AvaloniaObject>(find(System.Text.Encoding.UTF8.GetBytes(name)));
         }
 
         /// <summary>Gives FerroUI the root of a template .NET built, and registers the names in it.</summary>
@@ -242,7 +271,7 @@ namespace Avalonia.Controls.Primitives
         /// <summary>The template is applied.</summary>
         internal override void ElementTemplateApplied()
         {
-            var args = new TemplateAppliedEventArgs(_templateScope ?? (Template is null ? new PartScope(this) : new NameScope()));
+            var args = new TemplateAppliedEventArgs(_templateScope ?? (Template is null or Templates.FerroTemplate ? new PartScope(name => FerroImports.Part(FerroHandle, name)) : new NameScope()));
             OnApplyTemplate(args);
             RaiseEvent(args);
         }

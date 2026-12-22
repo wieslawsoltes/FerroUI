@@ -13,6 +13,7 @@ use crate::managed_reports::given_back;
 use crate::managed_resources::managed_object;
 use crate::managed_trees::is_of_net;
 use crate::records::record_of;
+use crate::shown::{self, Sides};
 use crate::slots::{give, is_of_kind, is_plain, kind_beside, kind_of, move_direct, register_direct, take_into, Counterpart, ELEMENT, Room};
 use ferroui_base::animation::SignedDuration;
 use ferroui_base::data::core::ValueTypes;
@@ -217,9 +218,13 @@ pub(crate) fn both<'a>(this: &FerroObject, properties: impl Iterator<Item = &'a 
 }
 
 /// Whether a property of an object gets the value of the one beside it now.
-fn is_taking(this: &FerroObject, property: &FerroProperty) -> bool {
-    let place = (std::ptr::from_ref(this), property.id());
-    TAKING.get() == place || BOTH.with(|both| both.borrow().contains(&place))
+pub(crate) fn is_taking(this: &FerroObject, property: &FerroProperty) -> bool {
+    TAKING.get() == (std::ptr::from_ref(this), property.id()) || is_given_beside(this, property)
+}
+
+/// Whether that is by a write of several properties ([`both`]).
+pub(crate) fn is_given_beside(this: &FerroObject, property: &FerroProperty) -> bool {
+    BOTH.with(|both| both.borrow().contains(&(std::ptr::from_ref(this), property.id())))
 }
 
 /// Whether a change is that of such a write. The next one of [`taking`], which a handler of this one makes, is none.
@@ -270,12 +275,17 @@ fn back_of(this: &FerroObject, own: &'static FerroProperty) -> Option<&'static S
 }
 
 /// Gives the property of .NET beside one of FerroUI what a class of FerroUI gave that, as a control does for the parts of its template: .NET
-/// reads the other one, and its handlers hear of it. It is done before the class of the object hears the change, as with a value of .NET.
-fn give_back(this: &FerroObject, change: &FerroPropertyChangedEventArgs<'_>) {
+/// reads the other one, and its handlers hear of it. It is done before the class of the object hears the change, as with a value of .NET. Whether .NET knows of the
+/// change by that: what is left [`tell`] tells.
+fn give_back(this: &FerroObject, change: &FerroPropertyChangedEventArgs<'_>) -> bool {
     let own = change.property();
-    if let Some(net) = back_of(this, own).filter(|_| change.is_effective_value_change() && !takes(this, own)) {
-        give_to(this, net, own);
+    let Some(net) = back_of(this, own).filter(|_| change.is_effective_value_change()) else { return false };
+    if takes(this, own) {
+        return !shown::is_alone(this, own) && !is_given_beside(this, own);
     }
+    let is_noted = shown::note_given(this, change, net);
+    give_to(this, net, own);
+    is_noted && !shown::is_noted(this, net)
 }
 
 /// See [`give_back`]. On an element of .NET a binding for both gave its value to both, and what a style gives has a way of its own.
@@ -363,7 +373,7 @@ pub(crate) fn settled(this: &FerroObject, property: &'static FerroProperty, take
 }
 
 /// Whether an object has a value for a property itself: one somebody gave it, or a current one, which has no giver.
-fn has_own(this: &FerroObject, property: &'static FerroProperty) -> bool {
+pub(crate) fn has_own(this: &FerroObject, property: &'static FerroProperty) -> bool {
     this.value_priority(property) < BindingPriority::Inherited || this.value_is_overridden(property)
 }
 
@@ -371,13 +381,7 @@ fn has_own(this: &FerroObject, property: &'static FerroProperty) -> bool {
 /// has no object for. The nearest element with one of the two counts where they are inherited, and the one of .NET where an element has both
 /// (`formal/FerroLean/Bindings/Avalonia/Givers.lean`, `what_is_read_is_what_is_shown`).
 pub(crate) fn is_beside(this: &FerroObject, property: &'static FerroProperty) -> bool {
-    let Some(own) = own_beside(property) else { return false };
-    let is_of_own = |at: &FerroObject| if has_own(at, property) { Some(false) } else { has_own(at, own).then_some(true) };
-    if property.inherits() && own.inherits() {
-        ferroui_base::language_binding::holders(this, own).find_map(|holder| is_of_own(&holder)).unwrap_or(false)
-    } else {
-        is_of_own(this).unwrap_or(false)
-    }
+    own_beside(property).and_then(|own| shown::giver(this, property, own)).is_some_and(|(_, is_own)| is_own)
 }
 
 fn follow(this: &FerroObject, property: &'static FerroProperty, own: &'static FerroProperty, had: bool) -> FerroStatus {
@@ -593,6 +597,7 @@ pub(crate) struct Given {
 pub(crate) fn tell_given(this: &FerroObject, given: &Given) {
     let Some((data, calls)) = managed_of(this) else { return };
     let (property, kind, mut room) = (given.property, kind_of(given.property), Room::default());
+    shown::forget(this, property);
     let (before, after) = room.split_at_mut(4);
     let now = this.get_value_untyped(property);
     // SAFETY: each half has room for a value of every kind; .NET gave the function and the data; the room lives through the call.
@@ -646,7 +651,7 @@ fn note_written(this: &FerroObject, changed: &FerroProperty, is_effective: bool)
 /// change ([`ferroui_base::language_binding::Hooks::hears`]).
 pub(crate) fn hears(this: &FerroObject, property: &'static FerroProperty) -> bool {
     let (number, own, is_unheard) = hearing(this, property);
-    if number != 0 && !is_unheard || number == 0 && back_of(this, property).is_some() && !is_taking(this, property) {
+    if number != 0 && !is_unheard || number == 0 && (back_of(this, property).is_some() && !is_taking(this, property) || shown::heard_beside(this, property).is_some()) {
         return true;
     }
     if property.is_direct() && crate::managed_trees::hears_place(this, property) {
@@ -683,13 +688,25 @@ pub(crate) fn hearer(this: &FerroObject) -> Option<(u64, Marks)> {
 /// [`hears`] for all objects of the class in the number [`hearer`] gave.
 pub(crate) fn hears_on(hearer: u64, property: &'static FerroProperty) -> Hears {
     let class = hearer as u32;
-    let known = KNOWN.with(|known| known.borrow().get(property.id() as usize).cloned()).filter(|known| class != NO_CLASS && known.number != 0);
-    match known {
+    let (known, is_heard_beside) = KNOWN.with(|known| {
+        let known = known.borrow();
+        (known.get(property.id() as usize).cloned(), class != NO_CLASS && hears_beside(&known, property, class))
+    });
+    match known.filter(|known| class != NO_CLASS && known.number != 0) {
+        None if is_heard_beside => Hears::Yes,
         None => Hears::No,
         Some(known) if !known.answers.is_some_and(|answers| answers.is_unheard_by(class)) => Hears::Yes,
         // A style gives both their value.
         Some(known) => known.own.map_or(Hears::No, |own| Hears::Unless(own, stands_for)),
     }
+}
+
+/// Whether a class hears what the property of .NET beside one of FerroUI shows, which FerroUI's may change alone (`shown.rs`).
+fn hears_beside(all: &[Known], own: &FerroProperty, class: u32) -> bool {
+    let net = all.get(own.id() as usize).and_then(|known| known.net).filter(|net| net.as_styled::<ManagedObject>().is_some());
+    net.and_then(|net| all.get(net.id() as usize)).is_some_and(|net| {
+        net.number != 0 && net.own.is_some_and(|beside| beside.id() == own.id()) && !net.answers.is_some_and(|answers| answers.is_unheard_by(class))
+    })
 }
 
 /// Whether the property of FerroUI beside one of .NET needs nothing when that has `value`: [`has_same`] for an object without a value of its own for the
@@ -980,22 +997,26 @@ pub unsafe extern "C" fn ferro_avalonia_store_inherit(object: *const FerroObject
 /// The slot of the table of an object of .NET for a property that changed: the class of FerroUI first, as upstream, then
 /// .NET.
 pub(crate) fn changed_slot(this: &FerroObject, change: &FerroPropertyChangedEventArgs<'_>) {
+    let mut is_told = false;
     if concerns_classes(this, change.property()) {
-        give_back(this, change);
+        is_told = give_back(this, change);
         (original(this).on_property_changed_core)(this, change);
     }
-    tell(this, change);
+    if !is_told {
+        tell(this, change);
+    }
 }
 
 /// [`changed_slot`] for an object whose table is not one of .NET, as that of an element FerroUI made: a handler of the object, after its class.
 pub(crate) fn changed_made(change: &FerroPropertyChangedEventArgs<'_>) {
-    give_back(change.sender(), change);
-    tell(change.sender(), change);
+    if !give_back(change.sender(), change) {
+        tell(change.sender(), change);
+    }
 }
 
 /// The number of a property in .NET, the one of FerroUI beside it, and whether neither the class of .NET of an object nor anybody who listens
 /// to the object hears a change of it.
-fn hearing(this: &FerroObject, property: &FerroProperty) -> (i32, Option<&'static FerroProperty>, bool) {
+pub(crate) fn hearing(this: &FerroObject, property: &FerroProperty) -> (i32, Option<&'static FerroProperty>, bool) {
     let id = property.id();
     // A class of 0 stands for one .NET has not told; without a record .NET has no object.
     let class = record_of(this).map(|record| if record.is_heard(id) { 0 } else { record.class() });
@@ -1010,7 +1031,10 @@ fn hearing(this: &FerroObject, property: &FerroProperty) -> (i32, Option<&'stati
 /// does not get its value the same way. A question for every object below the one that has the value: it reads, and calls nobody.
 pub(crate) fn hears_inherited(this: &FerroObject, property: &'static FerroProperty) -> bool {
     let (number, own, is_unheard) = hearing(this, property);
-    number != 0 && !(is_unheard && own.is_none_or(|own| this.value_priority(own) == BindingPriority::Inherited))
+    if number == 0 {
+        return shown::heard_beside(this, property).is_some();
+    }
+    !(is_unheard && own.is_none_or(|own| this.value_priority(own) == BindingPriority::Inherited))
 }
 
 /// Whether an object with a number [`hearer`] gave has to be asked [`hears_inherited`]
@@ -1019,28 +1043,32 @@ pub(crate) fn asks_inherited(hearer: u64, property: &'static FerroProperty) -> b
     let class = hearer as u32;
     KNOWN.with(|known| {
         let known = known.borrow();
-        known.get(property.id() as usize).is_some_and(|known| {
+        let is_known = known.get(property.id() as usize).is_some_and(|known| {
             known.number != 0 && (known.own.is_some() || class != NO_CLASS && !known.answers.is_some_and(|answers| answers.is_unheard_by(class)))
-        })
+        });
+        is_known || class != NO_CLASS && hears_beside(&known, property, class)
     })
 }
 
 /// Tells .NET a change of a property it knows: with a callback, or with the answer of the write that made it. The answer is for a change that nobody
 /// in FerroUI hears after .NET, so that nothing happens between the two (`formal/FerroLean/Bindings/Avalonia/AnswerRecords.lean`).
 pub(crate) fn tell(this: &FerroObject, change: &FerroPropertyChangedEventArgs<'_>) {
-    let (number, own, is_unheard) = hearing(this, change.property());
+    let (number, beside, is_unheard) = hearing(this, change.property());
     if number == 0 {
-        return;
+        return shown::own_changed(this, change);
     }
     let written = note_written(this, change.property(), change.is_effective_value_change());
     if written.is_some_and(|written| written.hearing == Hearing::Later) {
         return;
     }
+    // FerroUI may have shown another value before, or shows one now.
+    let mut sides = beside.filter(|_| !is_unheard && change.is_effective_value_change()).and_then(|own| Sides::of(this, change, own));
     // A write that gives both properties their value has not given the other one yet.
-    let own = own.filter(|_| written.is_none_or(|written| written.hearing != Hearing::Heard));
-    let is_given = takes(this, change.property()) || own.is_some_and(|own| change.is_effective_value_change() && has_same(this, own, change));
+    let own = beside.filter(|_| written.is_none_or(|written| written.hearing != Hearing::Heard));
+    let is_given = takes(this, change.property()) || own.is_some_and(|own| change.is_effective_value_change() && shown::silently(this, own, || has_same(this, own, change)));
+    let is_shown = !is_unheard && sides.as_mut().is_none_or(|sides| sides.end(this));
     // What nobody hears is told for the property of FerroUI beside it, unless that has the value.
-    if (own.is_none() || is_given) && is_unheard {
+    if (own.is_none() || is_given) && !is_shown {
         return;
     }
     let told = written.map(|written| written.told).filter(|told| !told.is_null());
@@ -1060,9 +1088,19 @@ pub(crate) fn tell(this: &FerroObject, change: &FerroPropertyChangedEventArgs<'_
         return;
     }
     let is_weaker = !is_given && change.is_effective_value_change() && own.is_some_and(|own| this.value_priority(own) > change.priority());
-    let flags = i32::from(change.is_effective_value_change()) | i32::from(had) << 1 | i32::from(is_given) * GIVEN as i32 | i32::from(is_direct && has_new) * NEW | if is_weaker { WEAKER } else { 0 };
+    let mut flags = i32::from(change.is_effective_value_change()) | i32::from(had) << 1 | i32::from(is_given) * GIVEN as i32 | i32::from(is_direct && has_new) * NEW | if is_weaker { WEAKER } else { 0 };
     // An element that was the value may be gone when the write is over.
-    if let Some(told) = told.filter(|_| kind != ELEMENT && !is_direct && ends_with_binding(this, change.property())) {
+    let told = told.filter(|_| kind != ELEMENT && !is_direct && ends_with_binding(this, change.property()));
+    match &mut sides {
+        Some(sides) if is_shown => flags |= sides.write(&mut numbers[1..], told.is_some()),
+        Some(_) => {
+            // Only the property of FerroUI beside it has to follow.
+            numbers.copy_within(5.., 1);
+            flags |= 2 | WEAKER;
+        }
+        None => {}
+    }
+    if let Some(told) = told {
         numbers[0] = (change.priority() as i32 as u64) << 32 | (flags | WAITING) as u64;
         // SAFETY: as in `written`.
         unsafe { *told.cast::<[u64; TOLD_NUMBERS]>() = numbers };

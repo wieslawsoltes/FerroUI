@@ -1174,7 +1174,7 @@ pub unsafe extern "C" fn ferro_avalonia_slot_write(object: *const FerroObject, p
     let (object, property): (&FerroObject, &'static FerroProperty) = unsafe { (&*object, &*property) };
     // SAFETY: the caller's.
     let write = || crate::store::settled(object, property, false, told, || unsafe { write(object, property, kind, value, how == 1) });
-    if how == 2 { crate::store::taking(object, property, write) } else { write() }
+    if how == 2 { crate::store::taking(object, property, || crate::shown::silently(object, property, write)) } else { write() }
 }
 
 /// Gives a property a local value where a style gives it the one it has, or where it has the default: 1 when the new value is the same, 2 when
@@ -1234,12 +1234,18 @@ pub unsafe extern "C" fn ferro_avalonia_slot_write_both(object: *const FerroObje
         if status != FERRO_OK || !has_changed && (waits(told) || object.value_priority(property) >= object.value_priority(beside)) {
             return answered(object, property, status, told);
         }
-        // SAFETY: the caller's.
-        let status = second_half(object, property, told, || unsafe {
-            let status = crate::values::give_counterpart(object, own, given);
-            crate::store::take_coerced(object, own, told);
-            status
+        let write_own = || second_half(object, property, told, || {
+            // SAFETY: the caller's.
+            unsafe {
+                let status = crate::values::give_counterpart(object, own, given);
+                crate::store::take_coerced(object, own, told);
+                status
+            }
         });
+        // SAFETY: the caller's.
+        let is_none = unsafe { (*value).number == 0 };
+        // None is no change where it was the default, but it hides the value of a theme.
+        let status = if is_none && !has_changed { crate::shown::alone(object, beside, write_own) } else { write_own() };
         drop(before);
         return status;
     }
