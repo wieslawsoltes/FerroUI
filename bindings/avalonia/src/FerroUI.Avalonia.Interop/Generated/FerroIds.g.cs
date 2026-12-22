@@ -2126,6 +2126,7 @@ public static class FerroIds
         ["ObjectAnimationUsingKeyFrames"] = 264L,
         ["ObjectKeyFrame"] = 265L,
         ["OffscreenTopLevel"] = 266L,
+        ["OpenGlControlBase"] = -1L,
         ["OverlayLayer"] = 267L,
         ["OverlayPopupHost"] = 268L,
         ["Page"] = 269L,

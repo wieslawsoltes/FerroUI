@@ -7,22 +7,22 @@ namespace FerroUI.Abi.FerroUI_Avalonia_Interop
     using FerroUI.Avalonia.Interop;
     internal static unsafe class FerroAbi
     {
-        private static readonly nint* s_table = FerroBound.Table(17559886865891860686UL);
+        private static readonly nint* s_table = FerroBound.Table(6727397081712647820UL);
         internal static void Check(int status) { if (status != 0) FerroBound.Throw(status); }
         internal static void CheckFormat(int status) { if (status != 0) FerroBound.ThrowFormat(status); }
         internal static void CheckData(int status) { if (status != 0) FerroBound.ThrowData(status); }
         internal static void CheckArgument(int status) { if (status != 0) FerroBound.ThrowArgument(status); }
         internal static void CheckOperation(int status) { if (status != 0) FerroBound.ThrowOperation(status); }
-        internal static int ferro_dispatcher_frame_set_continue(ulong @this, byte value) => ((delegate* unmanaged[Cdecl]<ulong, byte, int>)s_table[206])(@this, value);
-        internal static int ferro_dispatcher_frame_with_exit_when_requested(byte exit_when_requested, ulong* @out) => ((delegate* unmanaged[Cdecl]<byte, ulong*, int>)s_table[207])(exit_when_requested, @out);
-        internal static int ferro_dispatcher_has_jobs_with_priority(ulong @this, ulong priority, byte* @out) => ((delegate* unmanaged[Cdecl]<ulong, ulong, byte*, int>)s_table[208])(@this, priority, @out);
-        internal static int ferro_dispatcher_priority_from_value(int value, ulong* @out) => ((delegate* unmanaged[Cdecl]<int, ulong*, int>)s_table[209])(value, @out);
-        internal static int ferro_dispatcher_push_frame(ulong @this, ulong frame) => ((delegate* unmanaged[Cdecl]<ulong, ulong, int>)s_table[210])(@this, frame);
-        internal static int ferro_dispatcher_run_jobs(ulong @this, ulong priority) => ((delegate* unmanaged[Cdecl]<ulong, ulong, int>)s_table[211])(@this, priority);
-        internal static int ferro_dispatcher_supports_run_loops(ulong @this, byte* @out) => ((delegate* unmanaged[Cdecl]<ulong, byte*, int>)s_table[212])(@this, @out);
-        internal static int ferro_dispatcher_ui_thread(ulong* @out) => ((delegate* unmanaged[Cdecl]<ulong*, int>)s_table[213])(@out);
-        internal static int ferro_opaque_release(ulong handle) => ((delegate* unmanaged[Cdecl]<ulong, int>)s_table[570])(handle);
-        internal static int ferro_slice_release(long token) => ((delegate* unmanaged[Cdecl, SuppressGCTransition]<long, int>)s_table[729])(token);
-        internal static int ferro_uri_ref_to_string(ulong @this, byte* buffer, long capacity, long* length) => ((delegate* unmanaged[Cdecl]<ulong, byte*, long, long*, int>)s_table[869])(@this, buffer, capacity, length);
+        internal static int ferro_dispatcher_frame_set_continue(ulong @this, byte value) => ((delegate* unmanaged[Cdecl]<ulong, byte, int>)s_table[209])(@this, value);
+        internal static int ferro_dispatcher_frame_with_exit_when_requested(byte exit_when_requested, ulong* @out) => ((delegate* unmanaged[Cdecl]<byte, ulong*, int>)s_table[210])(exit_when_requested, @out);
+        internal static int ferro_dispatcher_has_jobs_with_priority(ulong @this, ulong priority, byte* @out) => ((delegate* unmanaged[Cdecl]<ulong, ulong, byte*, int>)s_table[211])(@this, priority, @out);
+        internal static int ferro_dispatcher_priority_from_value(int value, ulong* @out) => ((delegate* unmanaged[Cdecl]<int, ulong*, int>)s_table[212])(value, @out);
+        internal static int ferro_dispatcher_push_frame(ulong @this, ulong frame) => ((delegate* unmanaged[Cdecl]<ulong, ulong, int>)s_table[216])(@this, frame);
+        internal static int ferro_dispatcher_run_jobs(ulong @this, ulong priority) => ((delegate* unmanaged[Cdecl]<ulong, ulong, int>)s_table[217])(@this, priority);
+        internal static int ferro_dispatcher_supports_run_loops(ulong @this, byte* @out) => ((delegate* unmanaged[Cdecl]<ulong, byte*, int>)s_table[218])(@this, @out);
+        internal static int ferro_dispatcher_ui_thread(ulong* @out) => ((delegate* unmanaged[Cdecl]<ulong*, int>)s_table[219])(@out);
+        internal static int ferro_opaque_release(ulong handle) => ((delegate* unmanaged[Cdecl]<ulong, int>)s_table[554])(handle);
+        internal static int ferro_slice_release(long token) => ((delegate* unmanaged[Cdecl, SuppressGCTransition]<long, int>)s_table[727])(token);
+        internal static int ferro_uri_ref_to_string(ulong @this, byte* buffer, long capacity, long* length) => ((delegate* unmanaged[Cdecl]<ulong, byte*, long, long*, int>)s_table[878])(@this, buffer, capacity, length);
     }
 }

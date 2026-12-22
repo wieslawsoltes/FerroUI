@@ -1810,7 +1810,7 @@ pub fn operator_call(name: &str) -> Option<String> {
 /// The function an implementation of an operator or of `Display` stands for, as if the type had
 /// it: `operator_add_vector(self, rhs: Vector) -> Point`, `to_string(&self) -> String`. The name
 /// of an operator ends with the type of its right side when that is not the type itself.
-fn trait_function(block: &syn::ItemImpl) -> Option<syn::ItemFn> {
+pub(crate) fn trait_function(block: &syn::ItemImpl) -> Option<syn::ItemFn> {
     let (None, trait_path, _) = block.trait_.as_ref()? else {
         return None;
     };

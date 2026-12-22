@@ -5224,7 +5224,7 @@
         "vulkan"
       ],
       "rs_files": 15,
-      "source_lines": 5108,
+      "source_lines": 5163,
       "public_type_count": 14,
       "public_fn_count": 32,
       "sample_types": [
@@ -11627,5 +11627,5 @@
       ]
     }
   ],
-  "catalog_fingerprint": "5dcbfd92fc194523"
+  "catalog_fingerprint": "6e65cc92d91252e8"
 }

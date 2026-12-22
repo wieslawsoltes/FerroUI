@@ -176,15 +176,16 @@ namespace Avalonia
         /// <summary>The layout places an element: what an override of ArrangeCore sets is not kept.</summary>
         public Rect Bounds { get => RectOf(FerroLayout.Bounds(Address)); protected set { } }
 
-        /// <summary>Draws the element again: a value of <c>AffectsRender</c> has changed. FerroUI hears a brush, a pen or a geometry that is one.</summary>
-        private void InvalidateRender(AvaloniaPropertyChangedEventArgs e)
+        /// <summary>Draws the elements of a class again when a value of these properties changes, or a brush, a pen or a geometry that is
+        /// the value of one.</summary>
+        protected static void AffectsRender<T>(params AvaloniaProperty[] properties) where T : Visual
         {
-            static ulong HandleOf(object? value) => (value as AvaloniaObject)?.FerroHandle ?? 0;
-            if (!e.Property.PropertyType.IsValueType && (HandleOf(e.OldValue), HandleOf(e.NewValue)) is var (before, now) && (before | now) != 0)
-                FerroNative.Check(FerroImports.DrawsWith(FerroHandle, before, now));
-            InvalidateVisual();
+            AvaloniaProperty.Affects<T>(properties, 4);
+            foreach (var property in properties)
+                if (!property.PropertyType.IsValueType) property.Changed.Subscribe(new Reactive.AnonymousObserver<AvaloniaPropertyChangedEventArgs>(static e => (e.Sender as T)?.DrawsWith(e.OldValue as AvaloniaObject, e.NewValue as AvaloniaObject)));
         }
 
+        private void DrawsWith(AvaloniaObject? before, AvaloniaObject? now) { if ((before ?? now) != null) FerroNative.Check(FerroImports.DrawsWith(FerroHandle, before?.FerroHandle ?? 0, now?.FerroHandle ?? 0)); }
         public void InvalidateVisual() => FerroNative.Invalidate(FerroHandle, 0);
 
         internal override bool OverridesMemberFor(AvaloniaProperty property)

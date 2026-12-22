@@ -171,5 +171,9 @@ namespace Avalonia
         /// <summary>Something happened to a page (<c>FerroPageEvent</c> in <c>managed_pages</c>): 1 for a page that stays where it is asked, 2 for one that answers later.</summary>
         internal virtual int ElementPageEvent(nint what) { return default; }
         int IFerroElement.ElementPageEvent(nint what) => ElementPageEvent(what);
+
+        /// <summary>Calls the member a class overrides, by its number in <c>members</c>, with a number of what it takes.</summary>
+        internal virtual void ElementMemberWith(int member, long value) { }
+        void IFerroElement.ElementMemberWith(int member, long value) => ElementMemberWith(member, value);
     }
 }
