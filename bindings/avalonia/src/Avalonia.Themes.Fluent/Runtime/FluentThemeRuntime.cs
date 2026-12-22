@@ -2,7 +2,6 @@
 using System;
 using System.Collections.Generic;
 using Avalonia.Controls;
-using Avalonia.Markup.Xaml;
 using Avalonia.Media;
 using Avalonia.Styling;
 using FerroUI.Avalonia.Interop;
@@ -31,7 +30,7 @@ namespace Avalonia.Themes.Fluent
 
         public FluentTheme(IServiceProvider? sp = null)
         {
-            Resources.MergedDictionaries.Add(new OwnThemes(typeof(FluentTheme).Assembly));
+            Resources.MergedDictionaries.Add(OwnDocuments.Themes());
             Palettes = NativeResources.ByVariant<ColorPaletteResources>(Use);
         }
 

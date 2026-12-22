@@ -137,7 +137,7 @@ public static unsafe partial class FerroNative
     }
 
     /// <summary>What a status other than 0 is in .NET. What a handler of .NET threw below the call is thrown here.</summary>
-    internal static Exception? Failure(int status)
+    public static Exception? Failure(int status)
     {
         if (status == (int)FerroStatus.Thrown)
         {
@@ -147,8 +147,8 @@ public static unsafe partial class FerroNative
         var message = FerroImports.LastErrorCode() == status ? Marshal.PtrToStringUTF8((nint)Api->LastError()) : null;
         // FerroUI refuses what an object cannot do now with a panic.
         const string Refused = "the framework panicked: ";
-        return status == (int)FerroStatus.Panic && message?.StartsWith(Refused, StringComparison.Ordinal) == true
-            ? new InvalidOperationException(message[Refused.Length..])
+        if (status == (int)FerroStatus.Panic && message?.StartsWith(Refused, StringComparison.Ordinal) == true) (status, message) = ((int)FerroStatus.InvalidState, message[Refused.Length..]);
+        return status == (int)FerroStatus.InvalidState ? new InvalidOperationException(message) : status == (int)FerroStatus.InvalidArgument ? new ArgumentException(message)
             : new FerroInteropException(status, $"{message ?? "FerroUI C ABI error"} [status {status}]");
     }
 

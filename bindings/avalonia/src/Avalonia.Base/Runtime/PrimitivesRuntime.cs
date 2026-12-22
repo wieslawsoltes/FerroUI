@@ -1,8 +1,4 @@
 #nullable enable
-namespace Avalonia
-{
-}
-
 namespace Avalonia.Input
 {
     public partial class Cursor : IFerroOwned

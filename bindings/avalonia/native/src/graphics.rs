@@ -164,7 +164,9 @@ pub(crate) mod tests {
         unsafe { ferro_avalonia_gl_address(name.as_ptr(), name.len() as i32) }
     }
 
-    unsafe extern "C" fn member_with(_: *mut c_void, member: i32, value: i64) {
+    unsafe extern "C" fn member_with(_: *mut c_void, member: i32, values: *mut f64) {
+        // SAFETY: the number lies in the place of the first value.
+        let value = unsafe { values.cast::<i64>().read() };
         CALLED.with(|called| called.borrow_mut().push((member, value, address("glGetError"))));
     }
 

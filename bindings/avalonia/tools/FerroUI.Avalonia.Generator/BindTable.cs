@@ -89,6 +89,21 @@ internal sealed class BindTable
     /// with bars between. A handle that is a call is one for the time of a call.</summary>
     public Dictionary<string, string> Views { get; private init; } = new(StringComparer.Ordinal);
 
+    /// <summary>Classes that pass their members on to one object they are given or make, with the type of it.</summary>
+    public Dictionary<string, string> Keeps { get; private init; } = new(StringComparer.Ordinal);
+    /// <summary>What a property takes: the least and the greatest number, with bars between, and what the refusal of another one says. Without that the
+    /// constructor takes the nearest.</summary>
+    public Dictionary<string, string> Ranges { get; private init; } = new(StringComparer.Ordinal);
+    /// <summary>Properties of which an object can have one, with spaces between.</summary>
+    public Dictionary<string, string> Either { get; private init; } = new(StringComparer.Ordinal);
+    /// <summary>What a text is that a class cannot read, where that is not an error of its format: <c>Argument</c>, or <c>Data</c> of a file.</summary>
+    public Dictionary<string, string> Refusals { get; private init; } = new(StringComparer.Ordinal);
+    /// <summary>The values objects of a type are compared by where its constructors do not say it, with spaces between.</summary>
+    public Dictionary<string, string> Compared { get; private init; } = new(StringComparer.Ordinal);
+    /// <summary>The class of the runtime that does the work of an interface for the classes of these packages: its methods take the object, and then
+    /// what the member takes, by the names of the parameters.</summary>
+    public Dictionary<string, string> Served { get; private init; } = new(StringComparer.Ordinal);
+
     /// <summary>Static classes whose methods for an object are those of its class in FerroUI.</summary>
     public Dictionary<string, string> Extends { get; private init; } = new(StringComparer.Ordinal);
 
@@ -136,10 +151,12 @@ internal sealed class BindTable
             Asked = [.. Names("asked")],
             Backed = Read("backed"),
             Calls = Table("calls").EnumerateObject().ToDictionary(static p => p.Name, static p => p.Value.EnumerateArray().Select(static f => f.GetString()!).ToArray(), StringComparer.Ordinal),
+            Compared = Read("compared"),
             Containers = Read("containers"),
             Converters = Read("converters"),
             Converting = Read("converting"),
             Defaults = Read("defaults"),
+            Either = Read("either"),
             Extends = Read("extends"),
             Features = Read("features"),
             Formats = [.. Names("formats")],
@@ -147,6 +164,7 @@ internal sealed class BindTable
             Idle = [.. Names("idle")],
             Inline = [.. Names("inline")],
             Internals = [.. Names("internals")],
+            Keeps = Read("keeps"),
             Kept = Read("kept"),
             Kernel = Names("kernel"),
             Leaves = [.. Names("leaves")],
@@ -157,9 +175,12 @@ internal sealed class BindTable
             Net = Read("net"),
             Owned = [.. Names("owned")],
             Parts = Read("parts"),
+            Ranges = Read("ranges"),
             Recorded = Read("recorded"),
+            Refusals = Read("refusals"),
             Refused = [.. Names("refused")],
             Says = [.. Names("says")],
+            Served = Read("served"),
             Tables = Read("tables"),
             Temporary = Read("temporary"),
             Tests = Names("tests"),

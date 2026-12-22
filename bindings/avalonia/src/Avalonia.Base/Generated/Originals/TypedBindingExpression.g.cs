@@ -19,7 +19,7 @@ internal partial class TypedBindingExpression<TSource, TValue> : BindingExpressi
     private bool _produceValue;
     private bool _writingValueToTarget;
     private IBindingExpressionSink? _sink;
-    private ImmediateValueFrame? _frame;
+    private object? _frame;
     private WeakReference<TSource?>? _source;
     private WeakReference<StyledElement>? _target;
     private Optional<TValue> _sourceValue;
@@ -34,7 +34,7 @@ internal partial class TypedBindingExpression<TSource, TValue> : BindingExpressi
 
     public string Description => _propertyInfo.Name;
 
-    internal override void Attach(IBindingExpressionSink sink, ImmediateValueFrame? frame, AvaloniaObject target, AvaloniaProperty targetProperty, BindingPriority priority) => AttachCore(sink, frame, target, targetProperty, priority, typeof(TValue));
+    internal override void Attach(IBindingExpressionSink sink, object? frame, AvaloniaObject target, AvaloniaProperty targetProperty, BindingPriority priority) => AttachCore(sink, frame, target, targetProperty, priority, typeof(TValue));
     public override void Dispose()
     {
         if (_sink is null)
@@ -45,7 +45,6 @@ internal partial class TypedBindingExpression<TSource, TValue> : BindingExpressi
         _frame = null;
         StopCore();
         sink.OnCompleted(this);
-        frame?.OnEntryDisposed(this);
     }
 
     internal override void Start(bool produceValue)
@@ -104,7 +103,7 @@ internal partial class TypedBindingExpression<TSource, TValue> : BindingExpressi
         OnSourcePropertyChanged(sender, e);
     }
 
-    private void AttachCore(IBindingExpressionSink sink, ImmediateValueFrame? frame, AvaloniaObject target, AvaloniaProperty targetProperty, BindingPriority priority, Type valueType)
+    private void AttachCore(IBindingExpressionSink sink, object? frame, AvaloniaObject target, AvaloniaProperty targetProperty, BindingPriority priority, Type valueType)
     {
         if (_sink is not null)
             throw new InvalidOperationException("TypedBindingExpression was already attached.");

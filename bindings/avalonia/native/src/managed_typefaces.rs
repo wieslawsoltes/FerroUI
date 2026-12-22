@@ -3,7 +3,6 @@
 use crate::managed_media::{give, guarded, slice};
 use ferroui_base::media::text_formatting::unicode::{GraphemeEnumerator, LineBreakEnumerator, SentenceBreakEnumerator, WordBreakEnumerator};
 use ferroui_base::media::{FontVariation, FontVariationSettings, GlyphTypeface};
-use ferroui_base::media::fonts::tables::cmap::CharacterToGlyphMap;
 use ferroui_capi::{FerroHandle, FerroStatus, FERRO_BAD_HANDLE};
 use ferroui_capi_base::{opaque, FerroSlice};
 use std::rc::Rc;
@@ -48,25 +47,6 @@ pub unsafe extern "C" fn ferro_avalonia_text_breaks(text: *const u16, length: i6
     }
     // SAFETY: the caller's.
     unsafe { give(parts, out) }
-}
-
-/// The first and the last code point of each range a font has glyphs for, by the handle of its map. The list is the caller's
-/// (`ferro_slice_release`).
-///
-/// # Safety
-/// `out` can be written.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_glyph_ranges(map: FerroHandle, out: *mut FerroSlice) -> FerroStatus {
-    let ranges = opaque::with::<CharacterToGlyphMap, _>(map, |map| {
-        let mut all = Vec::new();
-        let mut ranges = map.get_mapped_ranges();
-        while ranges.move_next() {
-            all.push([ranges.current().start, ranges.current().end]);
-        }
-        Ok(all)
-    });
-    // SAFETY: the caller's.
-    ranges.map_or(FERRO_BAD_HANDLE, |ranges| unsafe { give(ranges, out) })
 }
 
 /// What a font says of itself, a line for each item: with 0 for `what` the languages it is designed for, with 1 those it supports;

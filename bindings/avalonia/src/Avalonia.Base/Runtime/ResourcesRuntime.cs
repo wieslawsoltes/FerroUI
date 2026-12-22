@@ -104,6 +104,7 @@ namespace Avalonia.Controls
             4 => FerroObjects.Take<AvaloniaObject>(form->Value),
             6 => new ImmutableSolidColorBrush(Color.FromUInt32((uint)form->Value), BitConverter.UInt64BitsToDouble(form->Second)),
             7 => FerroElementBridge.ObjectOf((void*)form->Value),
+            11 => new ReadOnlySpan<Color>((void*)form->Value, (int)form->Length).ToArray(),
             _ => null,
         };
 
@@ -249,14 +250,13 @@ namespace Avalonia.Controls
 
         private static ulong PlaceOf(object? place) => place switch { IResourceProvider provider => HandleOf(provider), AvaloniaObject known => known.FerroHandle, _ => 0 };
 
-        /// <summary>What a setter has for a resource (<see cref="SetterForm"/>) without a target, else the number of what has a property of that follow the
-        /// resource (<see cref="FerroImports.StoreEnd"/>).</summary>
-        internal static long Follow(AvaloniaObject? target, AvaloniaProperty property, (object Key, object? Place, ThemeVariant? Variant) resource, BindingPriority priority = default, FerroObjectForm* expression = null)
+        /// <summary>Writes the resource a property follows, for the next call: the number of its key comes last.</summary>
+        internal static bool Follow(object? key, object? place, ThemeVariant? variant, FollowedForm* form)
         {
-            var (place, variant, of) = (PlaceOf(resource.Place), resource.Variant?.Number ?? 0, (nint)property.Slot.Address);
-            return target is null
-                ? (long)FerroImports.ResourceReference((void*)of, KeyOf(resource.Key), variant, place)
-                : FerroCalls.ResourceFollow((void*)target.NativeAddress, (void*)of, KeyOf(resource.Key), variant, place, (int)priority, expression);
+            if (key is null) return false;
+            (form->Variant, form->Place) = (variant?.Number ?? 0, PlaceOf(place));
+            form->Key = KeyOf(key);
+            return true;
         }
 
         internal static ThemeVariant VariantOf(int number)
@@ -293,12 +293,18 @@ namespace Avalonia.Controls
             var value = ObjectAt(resource);
             if (value is ControlTheme theme && FerroHeld.HolderOf(in *resource) is { } holder) Hold((holder as IResourceProvider)?.Owner ?? holder, theme);
             if (NativeMedia.HandleOf(value) is not 0 and var handle) (native->What, native->Value) = (4, handle);
-            else if (value is not null && AvaloniaObject.TextOf(value) is { } text)
-            {
-                Marshal.FreeCoTaskMem((nint)t_text);
-                (native->What, native->Length) = (3, Encoding.UTF8.GetByteCount(text));
-                native->Text = t_text = (byte*)Marshal.StringToCoTaskMemUTF8(text);
-            }
+            else WriteOwn(value is null ? null : AvaloniaObject.TextOf(value), native);
+        }
+
+        /// <summary>Writes a value .NET does not keep: a plain one or a text.</summary>
+        internal static void WriteOwn(object? value, ValueForm* form)
+        {
+            *form = default;
+            if (value is null) return;
+            if (value is not string text) { (form->What, form->Kind) = (1, PlainValues.Write(value, &form->Value)); return; }
+            Marshal.FreeCoTaskMem((nint)t_text);
+            (form->What, form->Length) = (3, Encoding.UTF8.GetByteCount(text));
+            form->Text = t_text = (byte*)Marshal.StringToCoTaskMemUTF8(text);
         }
 
         private static byte Adapt(int property, ValueForm* form)

@@ -2,10 +2,12 @@
 //! numbers. What they stand for is a matter of the type of the property.
 
 use crate::backend::cached_solid_brush;
+use crate::managed_binding::ManagedConverter;
 use crate::managed_media::{guarded, slice, transitions_of};
 use crate::managed_object::{Form, ManagedObject};
 use crate::slots::Counterpart;
 use ferroui_base::animation::IPageTransition;
+use ferroui_base::data::converters::IValueConverter;
 use ferroui_base::data::BindingPriority;
 use ferroui_base::input::Cursor;
 use ferroui_base::media::transformation::TransformOperations;
@@ -89,8 +91,13 @@ pub(crate) unsafe fn give_counterpart(object: &FerroObject, own: &Counterpart, g
                 // SAFETY: the caller's.
                 let form = unsafe { (own.value as *const Form).as_ref() };
                 let known = form.map(|form| ManagedObject::new(*form)).or_else(|| object.get_value_untyped(given?).downcast_ref::<ManagedObject>().cloned());
-                if let (Some(property), Some(known)) = (property.as_styled::<Option<BoxedValue>>(), known) {
+                let Some(known) = known else { return };
+                if let Some(property) = property.as_styled::<Option<BoxedValue>>() {
                     object.set_value(property, Some(Rc::new(known) as BoxedValue));
+                } else if let Some(property) = property.as_styled::<Option<Rc<dyn IValueConverter>>>() {
+                    object.set_value(property, Some(Rc::new(ManagedConverter(known)) as Rc<dyn IValueConverter>));
+                } else if let Some(value) = crate::beside::of_object(property.property_type(), known) {
+                    object.set_value_untyped(property, (*value).as_any(), BindingPriority::LocalValue);
                 }
                 return;
             }
@@ -190,12 +197,12 @@ pub(crate) fn opaque_value(of: TypeId, value: FerroHandle) -> Option<BoxedValue>
     } else if of == TypeId::of::<Option<Rc<WindowIcon>>>() {
         boxed(Some(opaque::get_rc::<WindowIcon>(value).ok()?))
     } else {
-        None
+        crate::beside::of_handle(of, value)
     }
 }
 
 /// [`ferro_set_handle`] that takes the opaque handle of a value too: shadows, the families of a font, the operations of a
-/// transform, a cursor or an icon. UI thread only.
+/// transform, a cursor, an icon or a palette. UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_set_handle(object: FerroHandle, property: i64, value: FerroHandle) -> FerroStatus {
     if !opaque::is_opaque(value) {
@@ -216,7 +223,7 @@ pub extern "C" fn ferro_avalonia_icon_of(bitmap: FerroHandle) -> FerroHandle {
     bitmap_of(bitmap).map_or(0, |bitmap| guarded(0, || opaque::insert_rc(WindowIcon::from_bitmap(&bitmap))))
 }
 
-/// Gives a property a list of numbers: lengths of dashes, ticks, or points, which are two numbers each; or a
+/// Gives a property a list of numbers: lengths of dashes, ticks, colors, or points, which are two numbers each; or a
 /// matrix its nine. With `is_change` the list
 /// it has gets other numbers, as what follows it has to know. UI thread only.
 ///
@@ -263,7 +270,7 @@ pub unsafe extern "C" fn ferro_avalonia_set_numbers(object: FerroHandle, propert
         } else if of == TypeId::of::<Option<TickList>>() {
             boxed(Some(TickList::from_items(numbers.iter().copied())))
         } else {
-            None
+            crate::beside::of_numbers(of, numbers)
         }
     });
     made.unwrap_or(FERRO_INVALID_ARGUMENT)
