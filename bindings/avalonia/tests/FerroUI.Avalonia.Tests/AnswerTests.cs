@@ -28,7 +28,7 @@ internal static partial class Program
     private static object? OfFerro(AvaloniaObject target, AvaloniaProperty property) => OwnOf(null, target, FerroIdOf(property));
 
     [System.Runtime.CompilerServices.UnsafeAccessor(System.Runtime.CompilerServices.UnsafeAccessorKind.StaticMethod, Name = "Own")]
-    private static extern object? OwnOf([System.Runtime.CompilerServices.UnsafeAccessorType("Avalonia.NativeResources, Avalonia.Base")] object? type, AvaloniaObject target, long property);
+    private static extern object? OwnOf([System.Runtime.CompilerServices.UnsafeAccessorType("Avalonia.Controls.NativeResources, Avalonia.Base")] object? type, AvaloniaObject target, long property);
     [System.Runtime.CompilerServices.UnsafeAccessor(System.Runtime.CompilerServices.UnsafeAccessorKind.Method, Name = "get_FerroPropertyId")]
     private static extern long FerroIdOf(AvaloniaProperty property);
 

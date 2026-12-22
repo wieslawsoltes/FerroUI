@@ -42,10 +42,10 @@ internal sealed partial class AbiModel
     public static AbiModel Load(string fullModelDirectory, string repoRoot, IReadOnlyList<string> crates)
     {
         var model = new AbiModel();
-        foreach (var crate in crates)
+        foreach (var parts in crates.Select(static crate => crate.Split(':')))
         {
-            var path = Path.Combine(fullModelDirectory, crate + ".json");
-            if (File.Exists(path)) model.Read(path);
+            var path = Path.Combine(fullModelDirectory, parts[0] + ".json");
+            if (File.Exists(path)) model.Read(path, parts.ElementAtOrDefault(1));
         }
         model.ReadPure(Path.Combine(repoRoot, "bindings", "model", "ferroui-api.json"));
         foreach (var header in Directory.GetDirectories(Path.Combine(repoRoot, "src"), "FerroUI.CApi*").SelectMany(d => Directory.Exists(Path.Combine(d, "include")) ? Directory.GetFiles(Path.Combine(d, "include"), "*.h") : []))
@@ -59,12 +59,14 @@ internal sealed partial class AbiModel
         return model;
     }
 
-    private void Read(string path)
+    /// <param name="only">The one type of a crate whose others have names that types of another crate have too.</param>
+    private void Read(string path, string? only)
     {
         using var doc = JsonDocument.Parse(File.ReadAllText(path));
         foreach (var item in doc.RootElement.GetProperty("items").EnumerateArray())
         {
             string kind = Text(item, "kind")!, name = Text(item, "name")!, full = Text(item, "path")!;
+            if (only != null && !full.Split("::").Contains(only)) continue;
             switch (kind)
             {
                 case "struct" or "class" or "trait" or "enum":

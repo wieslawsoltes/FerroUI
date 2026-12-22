@@ -1611,13 +1611,13 @@ pub unsafe extern "C" fn ferro_avalonia_compositor_request_composition_update(
 pub type Completed = Option<unsafe extern "C" fn(data: *mut c_void, status: i32, handle: FerroHandle)>;
 
 /// The end of a task of .NET, which any thread may tell.
-struct Told(shim::Callback<unsafe extern "C" fn(*mut c_void, i32, FerroHandle)>);
+pub(crate) struct Told(pub(crate) shim::Callback<unsafe extern "C" fn(*mut c_void, i32, FerroHandle)>);
 
 // SAFETY: .NET takes the call and gives its data back on any thread.
 unsafe impl Send for Told {}
 
 impl Told {
-    fn tell(self, outcome: Outcome<FerroHandle>) {
+    pub(crate) fn tell(self, outcome: Outcome<FerroHandle>) {
         let mut made = 0;
         let status = shim::run(|| {
             made = outcome?;
