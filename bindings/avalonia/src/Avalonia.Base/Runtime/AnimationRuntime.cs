@@ -118,7 +118,7 @@ namespace Avalonia.Animation
             {
                 form->Property = (void*)property.Slot.Address;
                 form->Kind = kind;
-                if (setter.Value is BindingBase) { FerroBindingExpression.Start(); form->What = 1; *(FerroObjectForm*)&form->Value = animation.KeepValue(setter.Value); }
+                if (setter.Value is BindingBase) { NativeBindings.Start(); form->What = 1; *(FerroObjectForm*)&form->Value = animation.KeepValue(setter.Value); }
                 else property.WriteGiven(animation, setter.Value, &form->Value);
                 if (animator != null) (written.Animator, written.HasAnimator) = (animation.KeepValue(animator), 1);
                 return written;
@@ -147,9 +147,10 @@ namespace Avalonia.Animation
         /// <summary>What a binding gives the property of an object now.</summary>
         private static object? ValueOf(BindingBase binding, AvaloniaObject target, AvaloniaProperty property)
         {
-            object? last = null;
-            using var expression = binding.CreateExpression(target, property, BindingPriority.Animation, value => last = value);
-            return last == AvaloniaProperty.UnsetValue ? null : last;
+            using var expression = binding.CreateInstance(target, property, null);
+            expression.Attach(target, null, target, property, BindingPriority.Animation);
+            var value = (PropertyStore.IValueEntry)expression;
+            return value.HasValue() ? value.GetValue() : null;
         }
 
         internal static Task Run(ulong animation, AvaloniaObject target, CancellationToken token)

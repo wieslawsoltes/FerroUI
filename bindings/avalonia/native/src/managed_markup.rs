@@ -5,14 +5,12 @@
 //! A type or a member is a number .NET gave it, an object a `GCHandle`, a text a slice of UTF-8, and a number a number: no
 //! value of FerroUI is an object of .NET because it crosses the boundary.
 
-use crate::managed_object::{Form, ManagedObject};
 use crate::slots::ManagedDecimal;
 use crate::markup_nodes::ManagedBackEnd;
 use crate::markup_types::{ferro_markup, net_name, ManagedType, ManagedTypes};
 use ferroui_base::utilities::Decimal;
 use ferroui_base::metadata::{IServiceProvider, MarkupInvokeError, MarkupValue};
-use ferroui_base::data::BindingOperations;
-use ferroui_base::{BoxedValue, FerroProperty, UnsetValueType};
+use ferroui_base::BoxedValue;
 use ferroui_capi::{FerroStatus, FERRO_ERROR, FERRO_INVALID_ARGUMENT, FERRO_NOT_FOUND, FERRO_OK};
 use ferroui_markup_xaml::{RuntimeXamlDiagnostic, RuntimeXamlDiagnosticSeverity, RuntimeXamlLoaderConfiguration};
 use ferroui_markup_xaml_loader::runtime::foreign::{ForeignBackEnd, ForeignDocument, ForeignGroup, ForeignTypes};
@@ -27,8 +25,7 @@ use xamlx::exceptions::{XamlError, XamlResult};
 use xamlx::type_system::{IXamlType, IXamlTypeSystem, XamlPseudoType};
 
 /// A value: `kind` is the `TypeCode` of .NET for a number, with the value in `bits`, and for a text, with its address in
-/// `bits`; 1 is an object, 100 a type, 101 a member of the enumeration `type_id`, 102 a member of a type. In a binding 103 is an object
-/// by its place (`managed_object.rs`), 200 no value and 201 that nothing is to be done.
+/// `bits`; 1 is an object, 100 a type, 101 a member of the enumeration `type_id`, 102 a member of a type.
 #[repr(C)]
 #[derive(Clone, Copy, Default)]
 pub struct ManagedItem {
@@ -206,10 +203,6 @@ pub(crate) fn item(value: &MarkupValue) -> ManagedItem {
     if let Some(object) = value.downcast_ref::<MarkupObject>() {
         return number(1, object.0.get() as i64);
     }
-    if let Some(object) = value.downcast_ref::<ManagedObject>() {
-        let form = object.form();
-        return ManagedItem { kind: 103, type_id: 0, bits: form.number as i64, length: form.serial as i64 };
-    }
     if let Some(text) = value.downcast_ref::<String>() {
         return ManagedItem { kind: 18, type_id: 0, bits: text.as_ptr() as i64, length: text.len() as i64 };
     }
@@ -227,12 +220,6 @@ pub(crate) fn item(value: &MarkupValue) -> ManagedItem {
     }
     if let Some(type_) = value.downcast_ref::<RuntimeTypeValue>() {
         return ManagedItem { kind: 100, type_id: ManagedType::of(&**type_.type_()).map_or(0, |type_| type_.id), ..Default::default() };
-    }
-    if value.is::<UnsetValueType>() {
-        return number(200, 0);
-    }
-    if BindingOperations::is_do_nothing(Some(value)) {
-        return number(201, 0);
     }
     if let Some(value) = value.downcast_ref::<Decimal>() {
         let (bits, length) = ManagedDecimal::of(value).halves();
@@ -259,9 +246,6 @@ pub(crate) fn value(item: ManagedItem) -> MarkupValue {
         14 => Rc::new(f64::from_bits(item.bits as u64)),
         15 => Rc::new(ManagedDecimal::of_halves(item.bits, item.length).value()),
         101 => Rc::new(ManagedEnum { type_id: item.type_id, value: item.bits }),
-        103 => Rc::new(ManagedObject::new(Form { number: item.bits as u64, serial: item.length as u64 })),
-        200 => FerroProperty::unset_value(),
-        201 => BindingOperations::do_nothing(),
         _ => return None,
     };
     Some(value)

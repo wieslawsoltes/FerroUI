@@ -114,8 +114,8 @@ def heard : Story := ⟨"A Value Somebody Listens To",
   [⟨"App", "Net", "sets a property", 0⟩, ⟨"Net", "Memory", "finds the watch bit set", 0⟩, ⟨"Net", "Ferro", "writes the value", 1⟩,
    ⟨"Ferro", "Net", "the value changed, with the old one", 1⟩, ⟨"Net", "App", "calls the handlers", 0⟩], []⟩
 def bound_ : Story := ⟨"The Source of a Binding Changes",
-  [⟨"App", "Net", "a member changed", 0⟩, ⟨"Net", "Ferro", "the step has this value", 1⟩, ⟨"Ferro", "Ferro", "runs the steps after it", 0⟩,
-   ⟨"Ferro", "Memory", "writes the property itself", 0⟩], []⟩
+  [⟨"App", "Net", "a member changed", 0⟩, ⟨"Net", "Net", "runs the steps of the path", 0⟩,
+   ⟨"Net", "Memory", "writes the property itself", 0⟩], []⟩
 def classed : Story := ⟨"A Class Turns Three Values of a Style On",
   [⟨"App", "Net", "adds a class", 0⟩, ⟨"Net", "Ferro", "the class as a text", 1⟩, ⟨"Ferro", "Ferro", "turns the styles that ask for it", 0⟩,
    ⟨"Ferro", "Memory", "their values count, for every element that shares them", 0⟩],

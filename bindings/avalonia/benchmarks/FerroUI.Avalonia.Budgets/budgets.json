@@ -2,22 +2,22 @@
   "a binding to a number, updated (100)": {
     "Calls": 0,
     "Callbacks": 0,
-    "Bytes": 120
+    "Bytes": 80
   },
   "a binding to a number, updated (1000)": {
     "Calls": 0,
     "Callbacks": 0,
-    "Bytes": 120
+    "Bytes": 80
   },
   "a binding to a text, updated (100)": {
     "Calls": 1,
     "Callbacks": 0,
-    "Bytes": 96
+    "Bytes": 56
   },
   "a binding to a text, updated (1000)": {
     "Calls": 1,
     "Callbacks": 0,
-    "Bytes": 96
+    "Bytes": 56
   },
   "a brush from the variant, at another one (100)": {
     "Calls": 0.03,
@@ -532,12 +532,12 @@
   "show a window and close it (100)": {
     "Calls": 84.2,
     "Callbacks": 8,
-    "Bytes": 6424
+    "Bytes": 6472
   },
   "show a window and close it (1000)": {
     "Calls": 108.1,
     "Callbacks": 8,
-    "Bytes": 6456.2
+    "Bytes": 6507.4
   },
   "style: added to the window (100)": {
     "Calls": 0.03,
@@ -562,12 +562,12 @@
   "value: by a binding (100)": {
     "Calls": 5.01,
     "Callbacks": 0,
-    "Bytes": 942.2
+    "Bytes": 1286.2
   },
   "value: by a binding (1000)": {
     "Calls": 5.001,
     "Callbacks": 0,
-    "Bytes": 937.1
+    "Bytes": 1281.1
   },
   "value: by a brush (100)": {
     "Calls": 3.01,
@@ -597,7 +597,7 @@
   "value: by a template (1000)": {
     "Calls": 7.05,
     "Callbacks": 1,
-    "Bytes": 597.7
+    "Bytes": 597
   },
   "value: by two numbers (100)": {
     "Calls": 3.01,

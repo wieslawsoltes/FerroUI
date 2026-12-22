@@ -99,12 +99,10 @@ def today : List Life := [
     stages := [⟨"used", true⟩, ⟨"job waits", false⟩, gone]
     turns := [⟨0, 1, .collector, "the finalizer posts a job", .any, interop "FerroElementBridge" "Template"⟩,
       ⟨1, 2, .dispatcher, "forgotten; a control that still has it builds nothing", .ui, interop "FerroWeak" "Forget"⟩] },
-  { kind := .binding, title := "Binding expression", holders := "its target", bytes := "not counted"
-    stages := [⟨"runs", true⟩, ⟨"nobody refers to it", false⟩, ⟨"job waits", false⟩, gone]
-    turns := [⟨0, 3, .asked, "disposed", .ui, base "BindingExpression" "Dispose"⟩,
-      ⟨0, 1, .asked, "the target drops it", .ui, none⟩,
-      ⟨1, 2, .collector, "the finalizer posts a job", .any, base "BindingExpression" "FerroBindingExpression"⟩,
-      ⟨2, 3, .dispatcher, "released", .ui, native "managed_binding" "ferro_avalonia_binding_release"⟩] },
+  { kind := .binding, title := "Binding expression", holders := "its target, as long as the store has its source", bytes := "not counted"
+    stages := [⟨"runs", true⟩, ⟨"nobody refers to it", false⟩, gone]
+    turns := [⟨0, 1, .asked, "disposed, replaced, or its style left", .ui, native "managed_binding" "BoundValues"⟩,
+      ⟨1, 2, .collector, "collected, as any object of .NET", .any, none⟩] },
   { kind := .styleFrame, title := "Values of a style at an element", holders := "the element, or all elements that share them", bytes := "nothing in .NET, not counted in FerroUI"
     stages := [⟨"attached", true⟩, ⟨"detached", false⟩, gone]
     turns := [⟨0, 1, .asked, "the element leaves the tree, or the style goes", .ui, some ⟨"src/FerroUI.Base/property_store/value_store.rs", "remove_frames_where"⟩⟩,

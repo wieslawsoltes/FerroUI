@@ -857,8 +857,7 @@ namespace Avalonia.Controls
         public TopLevel(Avalonia.Platform.ITopLevelImpl? impl)
         {
             _platformImpl = impl;
-            if (impl != null && this is not WindowBase)
-                AttachAsVisualRoot();
+            AttachAsVisualRoot();
         }
 
         public Avalonia.Platform.ITopLevelImpl? PlatformImpl => _platformImpl;

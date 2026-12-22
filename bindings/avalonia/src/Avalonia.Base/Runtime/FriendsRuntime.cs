@@ -32,18 +32,6 @@ namespace Avalonia.Media
     }
 }
 
-namespace Avalonia.PropertyStore
-{
-    internal interface IValueEntry
-    {
-        AvaloniaProperty Property { get; }
-        bool HasValue();
-        object? GetValue();
-        bool GetDataValidationState(out BindingValueType state, out Exception? error);
-        void Unsubscribe();
-    }
-}
-
 namespace Avalonia.Input
 {
     public partial interface IInputRoot
@@ -59,55 +47,3 @@ namespace Avalonia.Input
         }
     }
 }
-
-namespace Avalonia.Data
-{
-    internal interface ICompiledBindingPathElement { }
-
-    internal class PropertyElement(IPropertyInfo property) : ICompiledBindingPathElement
-    {
-        public IPropertyInfo Property => property;
-    }
-
-    internal sealed class OtherElement : ICompiledBindingPathElement { }
-
-    public partial class CompiledBindingPath
-    {
-        internal IReadOnlyList<ICompiledBindingPathElement> Elements
-            => Array.ConvertAll(Built.Steps, step => step.Info is { } info ? new PropertyElement(info) : (ICompiledBindingPathElement)new OtherElement());
-    }
-}
-
-namespace Avalonia.Data.Core
-{
-    public abstract partial class UntypedBindingExpressionBase : PropertyStore.IValueEntry
-    {
-        private protected object? _value = AvaloniaProperty.UnsetValue;
-        private protected Exception? _error;
-        private protected BindingErrorType _errorType;
-
-        protected internal UntypedBindingExpressionBase() { }
-
-        /// <summary>What the target threw at its first value. The binding is there all the same, and who made it gets this then.</summary>
-        internal System.Runtime.ExceptionServices.ExceptionDispatchInfo? Thrown { get; private protected set; }
-
-        public BindingErrorType ErrorType => _errorType;
-        public bool IsRunning { get; private protected set; }
-        public Type TargetType => TargetProperty?.PropertyType ?? typeof(object);
-        private protected virtual object? Current => _value;
-        public object? GetValue() => Current;
-        public object? GetValueOrDefault() => ReferenceEquals(Current, AvaloniaProperty.UnsetValue) ? null : Current;
-
-        AvaloniaProperty PropertyStore.IValueEntry.Property => TargetProperty;
-        bool PropertyStore.IValueEntry.HasValue() => !ReferenceEquals(Current, AvaloniaProperty.UnsetValue);
-        object? PropertyStore.IValueEntry.GetValue() => Current;
-        void PropertyStore.IValueEntry.Unsubscribe() => Dispose();
-        bool PropertyStore.IValueEntry.GetDataValidationState(out BindingValueType state, out Exception? error)
-        {
-            error = _error;
-            state = _errorType switch { BindingErrorType.DataValidationError => BindingValueType.DataValidationError, BindingErrorType.Error => BindingValueType.BindingError, _ => BindingValueType.Value };
-            return _errorType != BindingErrorType.None;
-        }
-    }
-}
-

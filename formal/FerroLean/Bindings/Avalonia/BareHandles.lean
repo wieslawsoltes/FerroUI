@@ -1,8 +1,8 @@
 /-!
   # FerroLean.Bindings.Avalonia.BareHandles
 
-  Weak handles that FerroUI has without a serial: the one of an element, of a binding expression and of a template
-  (`FerroWeak.cs`, `managed.rs`, `managed_binding.rs`). A call finds whatever has the handle now. So a handle may be
+  Weak handles that FerroUI has without a serial: the one of an element and of a template
+  (`FerroWeak.cs`, `managed.rs`). A call finds whatever has the handle now. So a handle may be
   reused only when nothing names it any more, the frames that are running included; one that is forgotten and never
   reused needs no such care.
 -/

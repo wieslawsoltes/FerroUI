@@ -2,6 +2,8 @@
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
     <LangVersion>latest</LangVersion>
+    <!-- As the original is built: its parsers have ref parameters that are scoped. -->
+    <DefineConstants>$(DefineConstants);NET7SDK</DefineConstants>
     <Nullable>enable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>

@@ -174,6 +174,9 @@ namespace Avalonia
         internal virtual object? RouteGetBaseValue(AvaloniaObject target) => UnsetValue;
         internal virtual void ValueChanged(AvaloniaObject target, BindingPriority priority, int flags, nint values) { }
         internal virtual bool Coerce(AvaloniaObject target, nint value) => false;
+        /// <summary>Gives an object the value of a binding as its local one.</summary>
+        internal abstract void RouteSetDirectValueUnchecked(AvaloniaObject target, PropertyStore.IValueEntry entry);
+        internal virtual FerroObjectForm Follow(AvaloniaObject target, BindingExpressionBase expression, BindingPriority priority, long number) => throw new InvalidOperationException($"{this} has no values in a store.");
 
         /// <summary>Writes a value for FerroUI, which is to have it apart from an object, and gives its kind. <paramref name="holder"/> keeps what is an object.</summary>
         internal virtual unsafe uint WriteGiven(AvaloniaObject holder, object? value, void* room)
@@ -373,8 +376,6 @@ namespace Avalonia
             return false;
         }
 
-        /// <summary>The path of a binding to this property alone, which all of them share.</summary>
-        internal CompiledBindingPath Path => field ??= new CompiledBindingPathBuilder().Property(this, PropertyAccessor.Of!).Build();
         public bool Equals(AvaloniaProperty? other) => ReferenceEquals(this, other);
         public override bool Equals(object? obj) => ReferenceEquals(this, obj);
         public override string ToString() => $"{_ownerType.Name}.{_name}";
@@ -442,7 +443,6 @@ namespace Avalonia
         }
 
         internal virtual object? GetDefaultValueUntyped(Type type) => _propertyType.IsValueType ? Activator.CreateInstance(_propertyType) : null;
-        internal virtual object? AllowedUntyped(AvaloniaObject owner, object? value) => value;
         /// <summary>The coerced value. One the property refuses is an error of who sets it (<paramref name="isSet"/>); else the default
         /// takes its place.</summary>
         internal virtual AvaloniaPropertyChangedEventArgs CreateChangedEventArgs(AvaloniaObject sender, object? oldValue, object? newValue, BindingPriority priority)
@@ -598,6 +598,9 @@ namespace Avalonia
             else target.ValueChanged(this, old, value, priority, (flags & 1) != 0, (flags & 4) != 0 || HasObjects && NeedsSync && target.IsInFerro((void*)(values + 32)));
         }
         internal override unsafe bool Coerce(AvaloniaObject target, nint value) => target.Coerce(this, (void*)value);
+        internal override void RouteSetDirectValueUnchecked(AvaloniaObject target, PropertyStore.IValueEntry entry)
+            => target.SetLocalValue(this, PropertyStore.IValueEntry.TryGetValue<TValue>(entry, out var value) ? Allowed(target, value) : GetDefaultValue(target));
+        internal override FerroObjectForm Follow(AvaloniaObject target, BindingExpressionBase expression, BindingPriority priority, long number) => target.Follow(this, expression, priority, number);
         internal override unsafe uint WriteGiven(AvaloniaObject holder, object? value, void* room)
         {
             var typed = (TValue)Taken(value)!;
@@ -609,7 +612,6 @@ namespace Avalonia
 
         /// <summary>What the property has of a value of a binding: its default where it does not take the value.</summary>
         internal TValue Allowed(AvaloniaObject owner, TValue value) => _validate is null || _validate(value) ? value : GetDefaultValue(owner);
-        internal override object? AllowedUntyped(AvaloniaObject owner, object? value) => value is TValue typed ? Allowed(owner, typed) : value;
 
         public TValue GetDefaultValue(AvaloniaObject owner) => GetDefaultValue(owner.GetType());
         public TValue GetDefaultValue(Type type) => GetMetadata(type).DefaultValue;
@@ -631,6 +633,11 @@ namespace Avalonia
             SendCoercion(type);
         }
         internal override object? GetDefaultValueUntyped(Type type) => GetDefaultValue(type);
+
+        /// <summary>What a change is told with to those who do not keep it.</summary>
+        private AvaloniaPropertyChangedEventArgs<TValue>? _args;
+        internal AvaloniaPropertyChangedEventArgs<TValue>? TakeArgs() => System.Threading.Interlocked.Exchange(ref _args, null);
+        internal void GiveArgs(AvaloniaPropertyChangedEventArgs<TValue> args) => _args = args;
 
         private protected override AvaloniaPropertyMetadata? CreateDefaultMetadata(Type type, object? defaultValue)
             => new StyledPropertyMetadata<TValue>(new Optional<TValue>((TValue)defaultValue!));
@@ -666,6 +673,7 @@ namespace Avalonia
             else target.SetValue(this, (TValue)Taken(value)!);
         }
         internal abstract void InvokeSetter(AvaloniaObject instance, TValue value);
+        internal void InvokeSetter(AvaloniaObject instance, BindingValue<TValue> value) { if (value.HasValue) InvokeSetter(instance, value.Value); }
         internal override object? GetDefaultValueUntyped(Type type) => GetUnsetValue(type);
     }
 

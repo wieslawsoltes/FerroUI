@@ -165,9 +165,8 @@ sequenceDiagram
   participant Memory as Shared memory
   participant Ferro as FerroUI
   App->>Net: a member changed
-  Net->>Ferro: the step has this value
-  Ferro->>Ferro: runs the steps after it
-  Ferro->>Memory: writes the property itself
+  Net->>Net: runs the steps of the path
+  Net->>Memory: writes the property itself
 ```
 
 ### A Class Turns Three Values of a Style On
@@ -308,17 +307,17 @@ An observable or a style of .NET gives a property one value after another at a p
 
 ### Bindings
 
-A binding is an expression of the store of FerroUI, which runs its path: its steps, mode, fallback and errors. .NET reads and writes the members of its own objects, hears when they change, and calls converters.
+A binding is an expression of .NET, that of the official package: its path, mode, fallback, converter and errors concern objects of .NET alone. Its values go into the slot of the property, or into a source of the store. FerroUI asks for one where it has the setter, as in a style.
 
 - **Who has it:** FerroUI. **Who writes it:** FerroUI, .NET. **Thread:** UI thread. **Kept alive by:** .NET; FerroUI has a weak handle.
 - **Form:** expressions of the store, steps of a path in FerroUI, values as records of 24 bytes.
 - **Cost:**
-  - The source of a binding changes: 1 crossings, 168 bytes of .NET; planned 1 crossings, 0 bytes of .NET
-- **Laws:** [`careful_reuse_never_goes_astray`](../formal/FerroLean/Bindings/Avalonia/BareHandles.lean), [`reuse_under_a_running_call_goes_astray`](../formal/FerroLean/Bindings/Avalonia/BareHandles.lean).
-- **Code:** [`BindingCalls`](../bindings/avalonia/native/src/managed_binding.rs), [`ferro_avalonia_binding_changed`](../bindings/avalonia/native/src/managed_binding.rs), [`FerroBindingExpression`](../bindings/avalonia/src/Avalonia.Base/Runtime/BindingExpressionRuntime.cs).
+  - The source of a binding changes: 0 crossings, 120 bytes of .NET; planned 0 crossings, 0 bytes of .NET
+- **Laws:** [`an_old_number_finds_no_other_source`](../formal/FerroLean/Bindings/Avalonia/SourceTable.lean).
+- **Code:** [`BindingCalls`](../bindings/avalonia/native/src/managed_binding.rs), [`BoundValues`](../bindings/avalonia/native/src/managed_binding.rs), [`NativeBindings`](../bindings/avalonia/src/Avalonia.Base/Runtime/BindingRuntime.cs), [`ValueSource`](../bindings/avalonia/src/Avalonia.Base/Runtime/AvaloniaObjectRuntime.cs).
 - **Tests:** [`TestDataBinding`](../bindings/avalonia/tests/FerroUI.Avalonia.Tests/Program.cs), [`TestInlinesAndMultiBindingInpc`](../bindings/avalonia/tests/FerroUI.Avalonia.Tests/Program.cs).
-- **Source contracts:** `avalonia.bindings.changes_are_calls`, `avalonia.bindings.handle_is_reused_at_dispose` in [contracts.json](../formal/contracts.json).
-- **Open:** A value that waits for its delay is taken over only when the delay ends; one that is replaced before that stays in .NET.
+- **Source contracts:** `avalonia.bindings.asked_for_with_a_number` in [contracts.json](../formal/contracts.json).
+- **Open:** A number goes through the expression in a box, which the collector takes.
 
 ### Styles
 
@@ -628,7 +627,7 @@ Nothing may be freed while it is held, and what nobody holds is freed after at m
 | Source of values of an enumeration | the table of the sources | not counted | ended (UI thread, [`ferro_avalonia_store_end`](../bindings/avalonia/native/src/store.rs)); the .NET side is collected (any thread, [`ValueSource`](../bindings/avalonia/src/Avalonia.Base/Runtime/AvaloniaObjectRuntime.cs)); swept when the table is full (UI thread, [`is_over`](../bindings/avalonia/native/src/store.rs)) | does not end by itself in two turns |
 | Handler of an event of FerroUI | a static table of .NET | 16 in .NET | disposed (any thread, [`Unsubscribe`](../bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroFrameAndDispatcher.cs)); FerroUI forgets it, the number is free (UI thread, [`CompleteUnsubscribeOnUi`](../bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroFrameAndDispatcher.cs)) |  |
 | Template of .NET | the .NET object; FerroUI has a number, controls a weak handle | 8 of its handle for ever | the finalizer posts a job (any thread, [`Template`](../bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroElementBridge.cs)); forgotten; a control that still has it builds nothing (UI thread, [`Forget`](../bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroWeak.cs)) |  |
-| Binding expression | its target | not counted | disposed (UI thread, [`Dispose`](../bindings/avalonia/src/Avalonia.Base/Runtime/BindingExpressionRuntime.cs)); the target drops it (UI thread); the finalizer posts a job (any thread, [`FerroBindingExpression`](../bindings/avalonia/src/Avalonia.Base/Runtime/BindingExpressionRuntime.cs)); released (UI thread, [`ferro_avalonia_binding_release`](../bindings/avalonia/native/src/managed_binding.rs)) |  |
+| Binding expression | its target, as long as the store has its source | not counted | disposed, replaced, or its style left (UI thread, [`BoundValues`](../bindings/avalonia/native/src/managed_binding.rs)); collected, as any object of .NET (any thread) |  |
 | Values of a style at an element | the element, or all elements that share them | nothing in .NET, not counted in FerroUI | the element leaves the tree, or the style goes (UI thread, [`remove_frames_where`](../src/FerroUI.Base/property_store/value_store.rs)); freed with the last element that has them (UI thread, [`remove_frames_where`](../src/FerroUI.Base/property_store/value_store.rs)) |  |
 | Formatted text | its .NET object | not counted | the finalizer gives the handle back (any thread, [`FerroOwned`](../bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroBound.cs)); released (UI thread, [`give_back`](../src/FerroUI.CApi.Base/opaque.rs)) |  |
 | Bitmap | its .NET object, the drawings that show it | 4 for each pixel in FerroUI | disposed (any thread, [`Dispose`](../bindings/avalonia/src/Avalonia.Base/Runtime/BitmapRuntime.cs)); or the finalizer queues the handle (any thread, [`Handle`](../bindings/avalonia/src/Avalonia.Base/Runtime/BitmapRuntime.cs)); released; drawings keep the pixels they show (UI thread, [`DrainPendingReleases`](../bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroFrameAndDispatcher.cs)) |  |
@@ -768,13 +767,10 @@ stateDiagram-v2
   state "Binding expression" as group2 {
     state "runs" as s2_0
     state "nobody refers to it" as s2_1
-    state "job waits" as s2_2
-    state "freed" as s2_3
+    state "freed" as s2_2
     [*] --> s2_0
-    s2_0 --> s2_3: disposed
-    s2_0 --> s2_1: the target drops it
-    s2_1 --> s2_2: the finalizer posts a job
-    s2_2 --> s2_3: released
+    s2_0 --> s2_1: disposed, replaced, or its style left
+    s2_1 --> s2_2: collected, as any object of .NET
   }
 ```
 
@@ -852,8 +848,8 @@ Counted by the model; tests read the same numbers from [avalonia_budgets.json](.
 |  | plan | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 5.9 ns |
 | Read a value that is inherited or of a style | today | 1 | 0 | 0 | 8 | 0 | 0 | 0 | 46.4 ns |
 |  | plan | 1 | 0 | 0 | 8 | 0 | 0 | 0 | 46.4 ns |
-| The source of a binding changes | today | 1 | 0 | 0 | 48 | 168 | 0 | 0 | 250.2 ns |
-|  | plan | 1 | 0 | 0 | 24 | 0 | 0 | 0 | not measured |
+| The source of a binding changes | today | 0 | 0 | 3 | 0 | 120 | 0 | 0 | 250.2 ns |
+|  | plan | 0 | 0 | 3 | 0 | 0 | 0 | 0 | not measured |
 | Change a class that turns 3 values of a style on | today | 1 | 0 | 0 | 16 | 0 | 0 | 0 | not measured |
 |  | plan | 1 | 0 | 0 | 4 | 0 | 0 | 0 | not measured |
 | Attach 1,000 elements, a style with 2 plain values for each | today | 2,000 | 0 | 0 | 0 | 0 | 16,000 | 0 | not measured |

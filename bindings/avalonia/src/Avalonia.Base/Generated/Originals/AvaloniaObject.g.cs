@@ -34,6 +34,19 @@ namespace Avalonia
             }
         }
 
+        public BindingBase this[IndexerDescriptor binding]
+        {
+            get
+            {
+                return new IndexerBinding(this, binding.Property!, binding.Mode);
+            }
+
+            set
+            {
+                this.Bind(binding.Property!, value);
+            }
+        }
+
         internal string DebugDisplay => GetDebugDisplay(true);
 
         public bool CheckAccess() => Dispatcher.CheckAccess();
@@ -57,12 +70,113 @@ namespace Avalonia
 
         public sealed override bool Equals(object? obj) => base.Equals(obj);
         public sealed override int GetHashCode() => base.GetHashCode();
+        public BindingExpressionBase Bind(AvaloniaProperty property, BindingBase binding)
+        {
+            return Bind(property, binding, null);
+        }
+
+        public IDisposable Bind(AvaloniaProperty property, IObservable<object?> source, BindingPriority priority = BindingPriority.LocalValue) => property.RouteBind(this, source, priority);
+        public IDisposable Bind<T>(StyledProperty<T> property, IObservable<object?> source, BindingPriority priority = BindingPriority.LocalValue)
+        {
+            ThrowHelper.ThrowIfNull(property, nameof(property));
+            ThrowHelper.ThrowIfNull(source, nameof(source));
+            VerifyAccess();
+            ValidatePriority(priority);
+            return _values.AddBinding(property, source, priority);
+        }
+
+        public IDisposable Bind<T>(StyledProperty<T> property, IObservable<T> source, BindingPriority priority = BindingPriority.LocalValue)
+        {
+            ThrowHelper.ThrowIfNull(property, nameof(property));
+            ThrowHelper.ThrowIfNull(source, nameof(source));
+            VerifyAccess();
+            ValidatePriority(priority);
+            return _values.AddBinding(property, source, priority);
+        }
+
+        public IDisposable Bind<T>(StyledProperty<T> property, IObservable<BindingValue<T>> source, BindingPriority priority = BindingPriority.LocalValue)
+        {
+            ThrowHelper.ThrowIfNull(property, nameof(property));
+            ThrowHelper.ThrowIfNull(source, nameof(source));
+            VerifyAccess();
+            ValidatePriority(priority);
+            return _values.AddBinding(property, source, priority);
+        }
+
+        public IDisposable Bind<T>(DirectPropertyBase<T> property, IObservable<object?> source)
+        {
+            ThrowHelper.ThrowIfNull(property, nameof(property));
+            VerifyAccess();
+            property = AvaloniaPropertyRegistry.Instance.GetRegisteredDirect(this, property);
+            ThrowIfReadOnly(property);
+            return _values.AddBinding(property, source);
+        }
+
+        public IDisposable Bind<T>(DirectPropertyBase<T> property, IObservable<T> source)
+        {
+            ThrowHelper.ThrowIfNull(property, nameof(property));
+            VerifyAccess();
+            property = AvaloniaPropertyRegistry.Instance.GetRegisteredDirect(this, property);
+            ThrowIfReadOnly(property);
+            return _values.AddBinding(property, source);
+        }
+
+        public IDisposable Bind<T>(DirectPropertyBase<T> property, IObservable<BindingValue<T>> source)
+        {
+            ThrowHelper.ThrowIfNull(property, nameof(property));
+            VerifyAccess();
+            property = AvaloniaPropertyRegistry.Instance.GetRegisteredDirect(this, property);
+            ThrowIfReadOnly(property);
+            return _values.AddBinding(property, source);
+        }
+
         protected virtual void UpdateDataValidation(AvaloniaProperty property, BindingValueType state, Exception? error)
         {
         }
 
         protected virtual void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
+        }
+
+        internal void SetDirectValueUnchecked<T>(DirectPropertyBase<T> property, T value)
+        {
+            if (value is UnsetValueType)
+            {
+                property.InvokeSetter(this, property.GetUnsetValue(this));
+            }
+            else if (!(value is DoNothingType))
+            {
+                property.InvokeSetter(this, value);
+            }
+        }
+
+        internal void SetDirectValueUnchecked<T>(DirectPropertyBase<T> property, BindingValue<T> value)
+        {
+            switch (value.Type)
+            {
+                case BindingValueType.UnsetValue:
+                case BindingValueType.BindingError:
+                    var fallback = value.HasValue ? value : value.WithValue(property.GetUnsetValue(this));
+                    property.InvokeSetter(this, fallback);
+                    break;
+                case BindingValueType.Value:
+                case BindingValueType.BindingErrorWithFallback:
+                case BindingValueType.DataValidationError:
+                case BindingValueType.DataValidationErrorWithFallback:
+                    property.InvokeSetter(this, value);
+                    break;
+            }
+
+            var metadata = property.GetMetadata(this);
+            if (metadata.EnableDataValidation == true)
+            {
+                UpdateDataValidation(property, value.Type, value.Error);
+            }
+        }
+
+        internal void OnUpdateDataValidation(AvaloniaProperty property, BindingValueType state, Exception? error)
+        {
+            UpdateDataValidation(property, state, error);
         }
 
         internal string GetDebugDisplay(bool includeContent)
@@ -83,6 +197,26 @@ namespace Avalonia
             {
                 builder.Append(ToString());
             }
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private static void ValidatePriority(BindingPriority priority)
+        {
+            if (priority < BindingPriority.Animation || priority >= BindingPriority.Inherited)
+                ThrowInvalidPriority(priority);
+        }
+
+        private static void ThrowIfReadOnly(AvaloniaProperty property)
+        {
+            if (property.IsReadOnly)
+            {
+                throw new ArgumentException($"The property {property.Name} is readonly.");
+            }
+        }
+
+        private static void ThrowInvalidPriority(BindingPriority priority)
+        {
+            throw new ArgumentException($"Invalid priority ${priority}", nameof(priority));
         }
     }
 }

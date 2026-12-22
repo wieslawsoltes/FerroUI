@@ -22,7 +22,7 @@ internal static class Times
     public static int Measure(string file, string? only, double seconds, bool write)
     {
         var known = File.Exists(file) ? JsonSerializer.Deserialize<SortedDictionary<string, Timed>>(File.ReadAllText(file))! : [];
-        var results = Sample(Operations.All.Where(o => only is null || o.Name.Contains(only, StringComparison.OrdinalIgnoreCase)).ToArray(), seconds);
+        var results = Sample((only is null ? Operations.All : Operations.All.Concat(Operations.Styles).Where(o => o.Name.Contains(only, StringComparison.OrdinalIgnoreCase))).ToArray(), seconds);
         Console.WriteLine($"{"ns for each thing, of " + Size,-66} {"least",10} {"middle",10} {"middle half",20} {"bytes",8}   before");
         foreach (var (name, samples) in results)
         {

@@ -84,7 +84,7 @@ def today : Design where
   readValue := { inPlace := 1 }
   readFromElsewhere := { calls := 1, copied := 8 }
   -- FerroUI runs the path and writes the property. The bytes are those of the source that tells the change.
-  updateBinding := { calls := 1, copied := 48, netShort := 168 }
+  updateBinding := { inPlace := 3, netShort := 120 }
   -- The class as a text. FerroUI turns the values of its styles.
   changeClass _ _ heard := ({ calls := 1, copied := 16 } : Cost) + heard * ({ callbacks := 1, copied := 64, netShort := argsBytes } : Cost)
   -- The child, and the parent it inherits from.
@@ -104,7 +104,7 @@ def planned : Design where
   setValue := today.setValue
   readValue := { inPlace := 1 }
   readFromElsewhere := { calls := 1, copied := 8 }
-  updateBinding := { calls := 1, copied := 24 }
+  updateBinding := { inPlace := 3 }
   changeClass _ _ heard := ({ calls := 1, copied := 4 } : Cost) + heard * ({ callbacks := 1, copied := 64, netShort := argsBytes } : Cost)
   attachTree n _ _ := n * ({ inPlace := 2 } : Cost) + { calls := 1 }
   layout := today.layout

@@ -6,7 +6,7 @@ namespace Avalonia
 {
     /// <summary>An object with properties. FerroUI keeps the values, with their priorities, sources, coercion and inheritance (<c>store.rs</c>);
     /// this class reads them in the memory of FerroUI, writes them with one call, and tells the changes FerroUI reports.</summary>
-    public partial class AvaloniaObject : IFerroHolder
+    public partial class AvaloniaObject : IFerroHolder, Data.Core.IBindingExpressionSink
     {
         static AvaloniaObject()
         {
@@ -41,8 +41,62 @@ namespace Avalonia
             public Dictionary<int, object?>? DirectValues;
             public Dictionary<int, IDisposable>? Bindings;
             public PropertyChangedEventHandler? Listeners;
+            /// <summary>Who hears one property each, by its number: a method, or the weak reference of a listener. The bindings do.</summary>
+            private (int Property, object Who)[] _hearers = [];
+            private int _count;
+            private bool _isTelling;
+
+            public void Add(AvaloniaProperty property, object who)
+            {
+                // Those that are gone make room.
+                if (_count == _hearers.Length && !Remove(null)) Array.Resize(ref _hearers, Math.Max(2, _count * 2));
+                else if (_isTelling) _hearers = [.. _hearers];
+                _hearers[_count++] = (property.Id, who);
+            }
+
+            /// <summary>Takes a listener away for all it hears, and those that are gone.</summary>
+            public bool Remove(object? who)
+            {
+                int left = 0;
+                if (_isTelling) _hearers = [.. _hearers];
+                for (int i = 0; i < _count; i++)
+                {
+                    var one = _hearers[i];
+                    bool stays = one.Who is WeakReference<IWeakEventSubscriber<AvaloniaPropertyChangedEventArgs>> weak
+                        ? weak.TryGetTarget(out var there) && !ReferenceEquals(there, who) : !one.Who.Equals(who);
+                    if (stays) _hearers[left++] = one;
+                }
+                if (left == _count) return false;
+                Array.Clear(_hearers, left, _count - left);
+                _count = left;
+                return true;
+            }
+
+            public bool Hears(AvaloniaProperty property)
+            {
+                int id = property.Id;
+                foreach (ref readonly var one in _hearers.AsSpan(0, _count)) if (one.Property == id) return true;
+                return false;
+            }
+
+            public void Tell(AvaloniaProperty property, AvaloniaPropertyChangedEventArgs args)
+            {
+                int id = property.Id;
+                var (hearers, count, wasTelling) = (_hearers, _count, _isTelling);
+                _isTelling = true;
+                try
+                {
+                    for (int i = 0; i < count; i++)
+                    {
+                        if (hearers[i].Property != id) continue;
+                        if (hearers[i].Who is EventHandler<AvaloniaPropertyChangedEventArgs> method) method(args.Sender, args);
+                        else if (Unsafe.As<WeakReference<IWeakEventSubscriber<AvaloniaPropertyChangedEventArgs>>>(hearers[i].Who).TryGetTarget(out var listener))
+                            listener.OnEvent(args.Sender, WeakEvents.AvaloniaPropertyChanged, args);
+                    }
+                }
+                finally { _isTelling = wasTelling; }
+            }
             /// <summary>How many listeners that may outlive who they are for were added since the last of them were taken away.</summary>
-            public int MayOutlive;
         }
 
         public AvaloniaObject()
@@ -188,18 +242,6 @@ namespace Avalonia
 
         protected virtual void OnInheritanceParentChanged() { }
 
-        public BindingBase this[IndexerDescriptor binding]
-        {
-            get => binding?.Property is { } property
-                ? new CompiledBinding(property.Path) { Source = this, Mode = binding.Mode, Priority = binding.Priority }
-                : throw new ArgumentException("The IndexerDescriptor has no property.");
-            set
-            {
-                if (binding?.Property != null && value != null)
-                    Bind(binding.Property, value);
-            }
-        }
-
         public event EventHandler<AvaloniaPropertyChangedEventArgs>? PropertyChanged
         {
             add
@@ -208,7 +250,7 @@ namespace Avalonia
                 HearAll();
                 _propertyChanged += value;
             }
-            remove => _propertyChanged -= value;
+            remove { if (value is null || _rare?.Remove(value) is not true) _propertyChanged -= value; }
         }
 
         private void HearAll() => Hear(ulong.MaxValue, uint.MaxValue);
@@ -227,33 +269,34 @@ namespace Avalonia
             _propertyChanged += handler;
         }
 
-        internal void AddPropertyListener(EventHandler<AvaloniaPropertyChangedEventArgs> handler, AvaloniaProperty property)
+        internal void AddPropertyListener(EventHandler<AvaloniaPropertyChangedEventArgs> handler, AvaloniaProperty? property)
         {
+            HearChangesOf(property);
+            if (property is not null) (_rare ??= new()).Add(property, handler);
+        }
+
+        /// <summary>As the one for a method, for a listener this object does not keep.</summary>
+        internal void AddPropertyListener(IWeakEventSubscriber<AvaloniaPropertyChangedEventArgs> listener, AvaloniaProperty property)
+        {
+            HearChangesOf(property);
+            (_rare ??= new()).Add(property, new WeakReference<IWeakEventSubscriber<AvaloniaPropertyChangedEventArgs>>(listener));
+        }
+
+        internal void RemovePropertyListener(IWeakEventSubscriber<AvaloniaPropertyChangedEventArgs> listener) => _rare?.Remove(listener);
+
+        /// <summary>Somebody listens for the changes of a property from now on: FerroUI tells .NET those.</summary>
+        internal void HearChangesOf(AvaloniaProperty? property)
+        {
+            if (property is null) return;
             if (property.ReportedBy is not null) OnReportRequested();
             if (property.Name == "Bounds") OnBoundsRequested();
             // Who sets a direct property tells its change itself.
             if (!property.IsDirect) Hear(property);
-            _propertyChanged += handler;
         }
 
         private protected void Hear(AvaloniaProperty property) => Hear(1UL << (int)property.Slot.Id, 1U << (int)(property.Slot.Id >> 6));
 
         internal void RemovePropertyListener(EventHandler<AvaloniaPropertyChangedEventArgs> handler) => _propertyChanged -= handler;
-
-        /// <summary>As the other, for a listener that may outlive who it is for: when the listeners have become twice as many, those that are left
-        /// (<paramref name="isLeft"/>) go, which keeps them as many as those of who lives, at a constant cost for each.</summary>
-        internal void AddPropertyListener(EventHandler<AvaloniaPropertyChangedEventArgs> handler, AvaloniaProperty property, Func<Delegate, bool> isLeft)
-        {
-            var rare = _rare ??= new();
-            if (++rare.MayOutlive > 4 && System.Numerics.BitOperations.IsPow2(rare.MayOutlive) && _propertyChanged is { } all)
-            {
-                rare.MayOutlive = 1;
-                foreach (var one in Delegate.EnumerateInvocationList(all))
-                    if (!isLeft(one)) rare.MayOutlive++;
-                    else _propertyChanged -= one;
-            }
-            AddPropertyListener(handler, property);
-        }
 
         event PropertyChangedEventHandler? INotifyPropertyChanged.PropertyChanged
         {
@@ -371,7 +414,7 @@ namespace Avalonia
             return !property.IsDirect && (StateOf(property) & 256) != 0;
         }
 
-        internal Diagnostics.AvaloniaPropertyValue GetDiagnosticCore(AvaloniaProperty property)
+        internal Diagnostics.AvaloniaPropertyValue GetDiagnosticInternal(AvaloniaProperty property)
             => new(property, property.RouteGetValue(this), GetEffectivePriority(property), null, !property.IsDirect && (StateOf(property) & 1024) != 0);
 
         /// <summary>Whether a value says that there is none, or that nothing is to be done. One of a value type never does, and is not boxed to see.</summary>
@@ -380,11 +423,6 @@ namespace Avalonia
         {
             isUnset = !typeof(T).IsValueType && ReferenceEquals(value, AvaloniaProperty.UnsetValue);
             return isUnset || !typeof(T).IsValueType && ReferenceEquals(value, BindingOperations.DoNothing);
-        }
-
-        private static void ValidatePriority(BindingPriority priority)
-        {
-            if (priority < BindingPriority.Animation || priority >= BindingPriority.Inherited) throw new ArgumentException($"Invalid priority ${priority}");
         }
 
         public IDisposable? SetValue(AvaloniaProperty property, object? value, BindingPriority priority = BindingPriority.LocalValue)
@@ -489,8 +527,24 @@ namespace Avalonia
             }
             if (isSame) return true;
             if (property.NeedsSync && !GivesBeside(property, value, null)) SyncPropertyToFerro(property, old, value);
-            if (AvaloniaProperty.IsTold(answer) || FerroChanges.IsHeard(_record, id) && (_propertyChanged != null || _rare?.Listeners != null)) Tell(property, old, value, BindingPriority.LocalValue);
+            if (AvaloniaProperty.IsTold(answer) || FerroChanges.IsHeard(_record, id) && HearsAll) Tell(property, old, value, BindingPriority.LocalValue);
+            else TellHearers(property, old, value, BindingPriority.LocalValue);
             return true;
+        }
+
+        /// <summary>Whether somebody listens to all the properties of this object.</summary>
+        private bool HearsAll => _propertyChanged != null || _rare?.Listeners != null;
+
+        /// <summary>Tells a change to those who hear only this property, which keep nothing of what they are told.</summary>
+        private void TellHearers<T>(StyledProperty<T> property, T old, T value, BindingPriority priority)
+        {
+            if (_rare is not { } rare || !rare.Hears(property)) return;
+            var args = property.TakeArgs() ?? new(this, property, default, default, priority);
+            args.SetSender(this);
+            (args.OldValue, args.NewValue, args.Priority) = (new(old), new(value), priority);
+            rare.Tell(property, args);
+            (args.OldValue, args.NewValue) = (default, default);
+            property.GiveArgs(args);
         }
 
         private void Tell<T>(StyledProperty<T> property, T old, T value, BindingPriority priority)
@@ -516,7 +570,7 @@ namespace Avalonia
         /// <summary>Writes an object and what it is in FerroUI with one call, where nobody in .NET hears the change: false where not.</summary>
         internal unsafe bool WritesBoth<T>(StyledProperty<T> property, T value, FerroObjectForm? form = null)
         {
-            if (_record == 0 || !TakesBeside(property) || _propertyChanged != null || _rare?.Listeners != null
+            if (_record == 0 || !TakesBeside(property) || HearsAll
                 || FerroChanges.IsHeard(_record, property.Slot.Id) || !FerroChanges.IsUnwatched(_record, property.Slot.Id, out int type) || property.IsHeardBesidesItsOwn(this, type)) return false;
             var kept = form ?? property.FormOf(this, value);
             return GivesBeside(property, value, &kept);
@@ -602,11 +656,15 @@ namespace Avalonia
             if (isPlain && _record != 0 && !FerroChanges.IsHeard(_record, property.Slot.Id))
                 property.ComesUnheard(this, _address, FerroChanges.ClassOf(_record));
             // FerroUI itself may hear the value, as for a binding between two elements: in .NET nobody does.
-            if (isPlain && (isGiven || !StyledProperty<T>.HasObjects || !property.NeedsSync) && isEffective && _record != 0 && _propertyChanged == null && _rare?.Listeners == null
-                && property.AnswerFor(this, _address, FerroChanges.ClassOf(_record)) is >= 0 and var answer && !AvaloniaProperty.IsTold(answer)) return;
+            if (isPlain && (isGiven || !StyledProperty<T>.HasObjects || !property.NeedsSync) && isEffective && _record != 0 && !HearsAll
+                && property.AnswerFor(this, _address, FerroChanges.ClassOf(_record)) is >= 0 and var answer && !AvaloniaProperty.IsTold(answer))
+            {
+                TellHearers(property, old, value, priority);
+                return;
+            }
             if (StyledProperty<T>.HasObjects && EqualityComparer<T>.Default.Equals(old, value)) return;
             if (isEffective && property.NeedsSync && !isGiven) SyncPropertyToFerro(property, old, value);
-            if (property.IsElement && isEffective && ChildChanged(old, value) && _propertyChanged == null && _rare?.Listeners == null && _record != 0
+            if (property.IsElement && isEffective && ChildChanged(old, value) && !HearsAll && _record != 0
                 && !FerroChanges.IsHeard(_record, property.Slot.Id) && !property.IsHeardBesidesItsOwn(this, FerroChanges.ClassOf(_record))) return;
             var args = new AvaloniaPropertyChangedEventArgs<T>(this, property, new Optional<T>(old), new BindingValue<T>(value), priority, isEffective);
             if (isEffective) RaiseChanged(property, args);
@@ -614,12 +672,12 @@ namespace Avalonia
         }
 
         /// <summary>A value at a priority, or a source of values: what FerroUI has from it goes when it is disposed.</summary>
-        private sealed unsafe class ValueSource<T> : IDisposable, IObserver<T>, IObserver<BindingValue<T>>
+        private sealed unsafe class ValueSource<T> : IDisposable, IObserver<T>, IObserver<BindingValue<T>>, Data.Core.IBindingExpressionSink
         {
             private readonly WeakReference<AvaloniaObject> _owner;
             private readonly StyledProperty<T> _property;
             private readonly bool _validates;
-            private FerroObjectForm _kept;
+            private FerroObjectForm _kept, _expression;
             private long _number;
             private IDisposable? _subscription;
 
@@ -631,12 +689,32 @@ namespace Avalonia
                 if (_number == 0) FerroElementBridge.ThrowPending();
             }
 
-            public ValueSource(AvaloniaObject owner, StyledProperty<T> property, BindingPriority priority)
+            /// <summary>What takes the values of an observable or a binding, by the <paramref name="number"/> FerroUI has for them where it asked.</summary>
+            public ValueSource(AvaloniaObject owner, StyledProperty<T> property, BindingPriority priority, long number = 0)
             {
                 (_owner, _property) = (new(owner), property);
                 _validates = owner.IsDataValidationEnabled(property);
-                _number = FerroSlots.Open(owner.Address, property.Slot.Address, property.Slot.Kind, (int)priority);
+                _number = number != 0 ? number : FerroSlots.Open(owner.Address, property.Slot.Address, property.Slot.Kind, (int)priority);
             }
+
+            /// <summary>Has the property follow a binding: the object keeps its expression as long as the store has the source.</summary>
+            public FerroObjectForm Follow(AvaloniaObject owner, BindingExpressionBase expression, BindingPriority priority)
+            {
+                _expression = owner.KeepValue(expression);
+                expression.Attach(this, null, owner, _property, priority);
+                expression.Start(produceValue: true);
+                return _expression;
+            }
+
+            void Data.Core.IBindingExpressionSink.OnChanged(BindingExpressionBase instance, bool hasValueChanged, bool hasErrorChanged)
+            {
+                // The object the binding is for may be gone before what it follows.
+                if (!_owner.TryGetTarget(out _)) { instance.Dispose(); return; }
+                if (hasValueChanged) Next(PropertyStore.IValueEntry.TryGetValue<T>(instance, out var value) ? 2 : 0, value);
+                if (hasErrorChanged && ((PropertyStore.IValueEntry)instance).GetDataValidationState(out var type, out var error)) Validated(type, error);
+            }
+
+            void Data.Core.IBindingExpressionSink.OnCompleted(BindingExpressionBase instance) => Dispose();
 
             public ValueSource<T> From(IDisposable subscription)
             {
@@ -709,7 +787,11 @@ namespace Avalonia
                 if (System.Threading.Interlocked.Exchange(ref _number, 0) is not (not 0 and var number)) return;
                 System.Threading.Interlocked.Exchange(ref _subscription, null)?.Dispose();
                 Validated(BindingValueType.UnsetValue, null);
-                if (_owner.TryGetTarget(out var owner)) owner._held.Empty(in _kept);
+                if (_owner.TryGetTarget(out var owner))
+                {
+                    owner._held.Empty(in _kept);
+                    owner._held.Empty(in _expression);
+                }
                 FerroNative.Check(FerroSlots.End(number));
                 FerroFreed.Take();
             }
@@ -717,7 +799,7 @@ namespace Avalonia
 
         /// <summary>Whether somebody hears a change of a property: where nobody does, nothing has to be made to tell it.</summary>
         private protected unsafe bool IsHeard(AvaloniaProperty property)
-            => _propertyChanged != null || _rare?.Listeners != null || _record == 0 || property.IsHeardByClass(this, _address, FerroChanges.ClassOf(_record));
+            => HearsAll || _rare?.Hears(property) is true || _record == 0 || property.IsHeardByClass(this, _address, FerroChanges.ClassOf(_record));
 
         protected void RaisePropertyChanged<T>(DirectPropertyBase<T> property, T oldValue, T newValue)
         {
@@ -744,6 +826,7 @@ namespace Avalonia
             OnOwnPropertyChanged(args);
             OnPropertyChanged(args);
             property.NotifyChanged(args);
+            _rare?.Tell(property, args);
             _propertyChanged?.Invoke(this, args);
             _rare?.Listeners?.Invoke(this, new PropertyChangedEventArgs(property.Name));
             if (property.HoldsElement) ShowWhereFerroPutsIt(property, args.NewValue);
@@ -809,7 +892,7 @@ namespace Avalonia
                     case Matrix matrix: GiveMatrix(id, matrix); break;
                     case Styling.ThemeVariant variant: AskFor(variant); break;
                     case NumberFormatInfo numbers: FerroSharedRing.FlushIfPending(); FerroCulture.Give(handle, id, numbers); break;
-                    case Data.Converters.IValueConverter converter: FerroSharedRing.FlushIfPending(); FerroBindingExpression.Give(this, id, converter); break;
+                    case Data.Converters.IValueConverter converter: FerroSharedRing.FlushIfPending(); Data.NativeBindings.Give(this, id, converter); break;
                     case Enum when prop.FerroKind is not (FerroPropKind.Enum or FerroPropKind.Parsed): FerroNative.SetI64(handle, id, Convert.ToInt64(value, CultureInfo.InvariantCulture)); break;
                     case ISolidColorBrush and not AvaloniaObject when prop.PropertyType != typeof(object): FerroNative.SetI64(handle, id, Media.NativeMedia.Paint((IBrush)value!).Argb); break;
                     // A family of a collection of .NET has its name there.
@@ -846,129 +929,121 @@ namespace Avalonia
         private bool IsDataValidationEnabled(AvaloniaProperty property)
             => property.GetMetadata(GetType()).EnableDataValidation == true;
 
-        private void NotifyDataValidation(AvaloniaProperty property, BindingValueType state, Exception? error)
-        {
-            if (IsDataValidationEnabled(property))
-                UpdateDataValidation(property, state, error);
-        }
+        // ---- Bindings ----------------------------------------------------------------------------------------------------
+        // The object is the store the observers and the expressions of the original write to: a local value goes where both sides have it, and any
+        // other one is a source of FerroUI.
 
-        public BindingExpressionBase Bind(AvaloniaProperty property, BindingBase binding)
+        private AvaloniaObject _values => this;
+        internal AvaloniaObject GetValueStore() => this;
+        internal AvaloniaObject Owner => this;
+        internal void SetLocalValue<T>(StyledProperty<T> property, T value) { if (!IsMark(value, out bool isUnset)) Write(property, value, current: false); else if (isUnset) ClearValue(property); }
+
+        internal BindingExpressionBase Bind(AvaloniaProperty property, BindingBase binding, object? anchor)
         {
             VerifyAccessIfStrict();
             if (property is null) throw new ArgumentNullException(nameof(property));
             if (binding is null) throw new ArgumentNullException(nameof(binding));
-            var expression = binding.CreateExpression(this, property);
-            AttachBinding(property, expression);
-            (expression as DirectBindingExpression)?.OnAttached();
-            (expression as Data.Core.UntypedBindingExpressionBase)?.Thrown?.Throw();
+            var expression = !property.IsDirect && binding is IResourceBinding { Resource: { } resource } following ? new ResourceExpression(resource, following.Priority) : binding.CreateInstance(this, property, anchor);
+            if (expression.DefaultPriority != BindingPriority.LocalValue && !property.IsDirect)
+            {
+                if (expression is ResourceExpression) expression.Attach(this, null, this, property, expression.DefaultPriority);
+                else property.Follow(this, expression, expression.DefaultPriority, 0);
+                return expression;
+            }
+            Attach(property, expression);
+            expression.Attach(this, null, this, property, BindingPriority.LocalValue);
+            expression.Start(produceValue: true);
             return expression;
         }
 
-        public IDisposable Bind(AvaloniaProperty property, IObservable<object?> source, BindingPriority priority = BindingPriority.LocalValue)
+        internal IDisposable AddBinding<T>(StyledProperty<T> property, IObservable<T> source, BindingPriority priority)
         {
-            VerifyAccessIfStrict();
-            if (property is null) throw new ArgumentNullException(nameof(property));
-            if (source is null) throw new ArgumentNullException(nameof(source));
-            return property.RouteBind(this, source, priority);
+            if (priority != BindingPriority.LocalValue) return new ValueSource<T>(this, property, priority) is var opened ? opened.From(source.Subscribe(opened)) : opened;
+            var observer = Attach(property, new PropertyStore.LocalValueBindingObserver<T>(this, property));
+            observer.Start(source);
+            return observer;
         }
 
-        private ValueSource<T> Open<T>(StyledProperty<T> property, object? source, BindingPriority priority)
+        internal IDisposable AddBinding<T>(StyledProperty<T> property, IObservable<BindingValue<T>> source, BindingPriority priority)
         {
-            VerifyAccessIfStrict();
-            if (property is null) throw new ArgumentNullException(nameof(property));
-            if (source is null) throw new ArgumentNullException(nameof(source));
-            ValidatePriority(priority);
-            var opened = new ValueSource<T>(this, property, priority);
-            if (priority == BindingPriority.LocalValue) AttachBinding(property, opened);
-            return opened;
+            if (priority != BindingPriority.LocalValue) return new ValueSource<T>(this, property, priority) is var opened ? opened.From(source.Subscribe(opened)) : opened;
+            var observer = Attach(property, new PropertyStore.LocalValueBindingObserver<T>(this, property));
+            observer.Start(source);
+            return observer;
         }
 
-        public IDisposable Bind<T>(StyledProperty<T> property, IObservable<T> source, BindingPriority priority = BindingPriority.LocalValue)
-            => Open(property, source, priority) is var opened ? opened.From(source.Subscribe(opened)) : opened;
-        public IDisposable Bind<T>(StyledProperty<T> property, IObservable<BindingValue<T>> source, BindingPriority priority = BindingPriority.LocalValue)
-            => Open(property, source, priority) is var opened ? opened.From(source.Subscribe(opened)) : opened;
-        public IDisposable Bind<T>(StyledProperty<T> property, IObservable<object?> source, BindingPriority priority = BindingPriority.LocalValue)
-            => Open(property, source, priority) is var opened ? opened.From(source.Subscribe(new ValueSource<T>.Untyped(opened))) : opened;
-
-        public IDisposable Bind<T>(DirectPropertyBase<T> property, IObservable<T> source) => BindDirect(property, source, static (value, _) => new BindingValue<T>(value));
-        public IDisposable Bind<T>(DirectPropertyBase<T> property, IObservable<BindingValue<T>> source) => BindDirect(property, source, static (value, _) => value);
-        public IDisposable Bind<T>(DirectPropertyBase<T> property, IObservable<object?> source) => BindDirect(property, source, static (value, _) => BindingValue<T>.FromUntyped(value));
-
-        private IDisposable BindDirect<T, TSource>(DirectPropertyBase<T> property, IObservable<TSource> source, Func<TSource, object?, BindingValue<T>> read)
+        internal IDisposable AddBinding<T>(StyledProperty<T> property, IObservable<object?> source, BindingPriority priority)
         {
-            VerifyAccessIfStrict();
-            if (property is null) throw new ArgumentNullException(nameof(property));
-            if (source is null) throw new ArgumentNullException(nameof(source));
-            if (property.IsReadOnly && !OwnAssemblies.Contains(property.OwnerType)) throw new ArgumentException($"The property {property.Name} is readonly.");
-            var binding = new DirectBinding<T, TSource>(this, property, read);
-            AttachBinding(property, binding);
-            binding.Subscription = source.Subscribe(binding);
-            return binding;
+            if (priority != BindingPriority.LocalValue) return new ValueSource<T>(this, property, priority) is var opened ? opened.From(source.Subscribe(new ValueSource<T>.Untyped(opened))) : opened;
+            var observer = Attach(property, new PropertyStore.LocalValueBindingObserver<T>(this, property));
+            observer.Start(source);
+            return observer;
         }
 
-        private sealed class DirectBinding<T, TSource>(AvaloniaObject owner, DirectPropertyBase<T> property, Func<TSource, object?, BindingValue<T>> read) : IDisposable, IObserver<TSource>
+        internal IDisposable AddBinding<T>(DirectPropertyBase<T> property, IObservable<T> source)
         {
-            private readonly WeakReference<AvaloniaObject> _owner = new(owner);
-            private bool _ended;
-            public IDisposable? Subscription { get; set { field = value; if (_ended) value?.Dispose(); } }
-
-            public void OnNext(TSource source)
-            {
-                if (_ended || !_owner.TryGetTarget(out var target)) return;
-                var value = read(source, null);
-                if (value.Type == BindingValueType.DoNothing) return;
-                if (value.HasValue) property.InvokeSetter(target, value.Value);
-                else if (value.Type != BindingValueType.DataValidationError) property.InvokeSetter(target, property.GetUnsetValue(target));
-                target.NotifyDataValidation(property, value.Type, value.Error);
-            }
-
-            public void OnCompleted() => Dispose();
-            public void OnError(Exception error) => Dispose();
-            public void Dispose()
-            {
-                if (_ended) return;
-                _ended = true;
-                Subscription?.Dispose();
-                if (_owner.TryGetTarget(out var target)) target.NotifyDataValidation(property, BindingValueType.UnsetValue, null);
-            }
+            var observer = Attach(property, new PropertyStore.DirectBindingObserver<T>(this, property));
+            observer.Start(source);
+            return observer;
         }
 
-        /// <summary>Gives a direct property, or an animated one, a value of any type. A direct one without a value has its default.</summary>
-        internal void ApplyUntypedBindingValueInternal(AvaloniaProperty property, object? value, BindingPriority priority)
+        internal IDisposable AddBinding<T>(DirectPropertyBase<T> property, IObservable<BindingValue<T>> source)
         {
-            if (ReferenceEquals(value, BindingOperations.DoNothing)) return;
-            var notification = value as BindingNotification;
-            var type = notification?.ErrorType switch { BindingErrorType.Error => BindingValueType.BindingError, BindingErrorType.DataValidationError => BindingValueType.DataValidationError, _ => BindingValueType.Value };
-            var error = notification?.Error;
-            if (notification is not null) value = notification.HasValue ? notification.Value : AvaloniaProperty.UnsetValue;
-            object? converted = null;
-            bool hasValue = !ReferenceEquals(value, AvaloniaProperty.UnsetValue) && TryConvert(value, property, out converted);
-            if (!hasValue && type == BindingValueType.Value)
-                (type, error) = ReferenceEquals(value, AvaloniaProperty.UnsetValue) ? (BindingValueType.UnsetValue, null)
-                    : (BindingValueType.BindingError, new InvalidCastException($"Unable to convert '{value ?? "(null)"}' to '{property.PropertyType.Name}'."));
-            if (hasValue) property.RouteSetValue(this, property.AllowedUntyped(this, converted), priority);
-            else if (type != BindingValueType.DataValidationError)
-            {
-                if (property.IsDirect) property.RouteSetValue(this, property.GetDefaultValueUntyped(GetType()), priority);
-                else if (priority == BindingPriority.LocalValue) property.RouteClearValue(this);
-            }
-            NotifyDataValidation(property, type, error);
+            var observer = Attach(property, new PropertyStore.DirectBindingObserver<T>(this, property));
+            observer.Start(source);
+            return observer;
         }
 
-        private void AttachBinding(AvaloniaProperty property, IDisposable sub)
+        internal IDisposable AddBinding<T>(DirectPropertyBase<T> property, IObservable<object?> source)
+        {
+            var observer = Attach(property, new PropertyStore.DirectUntypedBindingObserver<T>(this, property));
+            observer.Start(source);
+            return observer;
+        }
+
+        /// <summary>The binding that gives a property its local value, in place of the one before.</summary>
+        private TBinding Attach<TBinding>(AvaloniaProperty property, TBinding binding) where TBinding : class, IDisposable
         {
             var bindings = (_rare ??= new()).Bindings ??= new(4);
             if (bindings.TryGetValue(property.Id, out var old)) old.Dispose();
-            bindings[property.Id] = sub;
+            bindings[property.Id] = binding;
+            return binding;
         }
 
-        internal Data.BindingExpressionBase? GetBindingExpressionBaseInternal(AvaloniaProperty property)
+        void Data.Core.IBindingExpressionSink.OnChanged(BindingExpressionBase instance, bool hasValueChanged, bool hasErrorChanged)
         {
-            if (_rare?.Bindings is { } bindings && bindings.TryGetValue(property.Id, out var bound) && bound is Data.BindingExpressionBase local) return local;
-            // Those of styles are kept here for the store.
-            FerroFreed.Take();
-            return _held.Last<Data.BindingExpressionBase>(known => ReferenceEquals(known.TargetProperty, property));
+            var property = instance.TargetProperty!;
+            if (hasValueChanged) property.RouteSetDirectValueUnchecked(this, instance);
+            if (hasErrorChanged && ((PropertyStore.IValueEntry)instance).GetDataValidationState(out var type, out var error)) UpdateDataValidation(property, type, error);
         }
+
+        void Data.Core.IBindingExpressionSink.OnCompleted(BindingExpressionBase instance)
+        {
+            if (instance.IsDataValidationEnabled) UpdateDataValidation(instance.TargetProperty!, BindingValueType.UnsetValue, null);
+            OnLocalValueBindingCompleted(instance.TargetProperty!, instance);
+        }
+
+        internal void OnLocalValueBindingCompleted(AvaloniaProperty property, IDisposable binding)
+        {
+            if (_rare?.Bindings is not { } bindings || !bindings.TryGetValue(property.Id, out var known) || !ReferenceEquals(known, binding)) return;
+            bindings.Remove(property.Id);
+            if (!property.IsDirect) ClearValue(property);
+        }
+
+        internal BindingExpressionBase? GetExpression(AvaloniaProperty property)
+        {
+            if (_rare?.Bindings is { } bindings && bindings.TryGetValue(property.Id, out var bound)) return bound as BindingExpressionBase;
+            // Those of other priorities are kept here for the store.
+            FerroFreed.Take();
+            return _held.Last<BindingExpressionBase>(known => ReferenceEquals(known.TargetProperty, property));
+        }
+
+        /// <summary>Has a property follow a binding at a priority, by the <paramref name="number"/> FerroUI has for its values where it asked.</summary>
+        internal FerroObjectForm Follow<T>(StyledProperty<T> property, BindingExpressionBase expression, BindingPriority priority, long number)
+            => new ValueSource<T>(this, property, priority, number).Follow(this, expression, priority);
+
+        /// <summary>Keeps an object as long as FerroUI has it.</summary>
+        internal FerroObjectForm KeepValue(object? value) => _held.Keep(value, Holder);
 
         internal sealed class UntypedPropertyChangedEventArgs(AvaloniaObject sender, AvaloniaProperty prop, object? oldVal, object? newVal, BindingPriority prio)
             : AvaloniaPropertyChangedEventArgs(sender, prio)
@@ -983,71 +1058,6 @@ namespace Avalonia
             public void OnCompleted() { }
             public void OnError(Exception error) { }
             public void OnNext(T value) => onNext(value);
-        }
-    }
-
-    public static partial class AvaloniaObjectExtensions
-    {
-
-        public static BindingBase ToBinding<T>(this IObservable<T> source)
-        {
-            if (source is null) throw new ArgumentNullException(nameof(source));
-            return new ObservableBinding<T>(source);
-        }
-
-        public static IObservable<object?> GetObservable(this AvaloniaObject o, AvaloniaProperty property) =>
-            new PropertyObservable<object?>(o, property, v => v);
-
-        public static IObservable<T> GetObservable<T>(this AvaloniaObject o, AvaloniaProperty<T> property) =>
-            new PropertyObservable<T>(o, property, v => v is T tv ? tv : default!);
-
-        public static IObservable<AvaloniaPropertyChangedEventArgs> GetPropertyChangedObservable(this AvaloniaObject o, AvaloniaProperty property) =>
-            new PropertyChangedObservable(o, property);
-
-        public static IDisposable AddClassHandler<TTarget>(this IObservable<AvaloniaPropertyChangedEventArgs> observable, Action<TTarget, AvaloniaPropertyChangedEventArgs> action)
-            where TTarget : AvaloniaObject =>
-            observable.Subscribe(new AvaloniaObject.AnonymousObserver<AvaloniaPropertyChangedEventArgs>(e =>
-            {
-                if (e.Sender is TTarget t) action(t, e);
-            }));
-
-        public static IDisposable AddClassHandler<TTarget, TValue>(this IObservable<AvaloniaPropertyChangedEventArgs<TValue>> observable, Action<TTarget, AvaloniaPropertyChangedEventArgs<TValue>> action)
-            where TTarget : AvaloniaObject =>
-            observable.Subscribe(new AvaloniaObject.AnonymousObserver<AvaloniaPropertyChangedEventArgs<TValue>>(e =>
-            {
-                if (e.Sender is TTarget t) action(t, e);
-            }));
-
-        private sealed class PropertyObservable<T>(AvaloniaObject target, AvaloniaProperty prop, Func<object?, T> project) : IObservable<T>
-        {
-            public IDisposable Subscribe(IObserver<T> observer)
-            {
-                observer.OnNext(project(target.GetValue(prop)));
-                EventHandler<AvaloniaPropertyChangedEventArgs> handler = (_, e) =>
-                {
-                    if (e.Property == prop) observer.OnNext(project(e.NewValue));
-                };
-                target.AddPropertyListener(handler, prop);
-                return new Unsub(() => target.RemovePropertyListener(handler));
-            }
-        }
-
-        private sealed class PropertyChangedObservable(AvaloniaObject target, AvaloniaProperty prop) : IObservable<AvaloniaPropertyChangedEventArgs>
-        {
-            public IDisposable Subscribe(IObserver<AvaloniaPropertyChangedEventArgs> observer)
-            {
-                EventHandler<AvaloniaPropertyChangedEventArgs> handler = (_, e) =>
-                {
-                    if (e.Property == prop) observer.OnNext(e);
-                };
-                target.AddPropertyListener(handler, prop);
-                return new Unsub(() => target.RemovePropertyListener(handler));
-            }
-        }
-
-        private sealed class Unsub(Action dispose) : IDisposable
-        {
-            public void Dispose() => dispose();
         }
     }
 }

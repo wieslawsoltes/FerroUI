@@ -382,19 +382,32 @@ namespace Avalonia.Controls
     }
 
     /// <summary>A property that follows a resource: FerroUI finds it and hears when it is another one.</summary>
-    internal sealed class ResourceExpression : BindingExpressionBase
+    internal sealed class ResourceExpression((object, object?, ThemeVariant?) resource, BindingPriority priority) : BindingExpressionBase(priority)
     {
+        private Data.Core.IBindingExpressionSink? _sink;
         private long _number;
 
-        public ResourceExpression(AvaloniaObject target, AvaloniaProperty property, (object, object?, ThemeVariant?) resource, BindingPriority priority)
+        internal override void Attach(Data.Core.IBindingExpressionSink sink, PropertyStore.ImmediateValueFrame? frame, AvaloniaObject target, AvaloniaProperty targetProperty, BindingPriority priority)
         {
-            (_targetProperty, _priority) = (property, priority);
-            _number = NativeResources.Follow(target, property, resource, priority);
+            (_sink, TargetProperty, Priority) = (sink, targetProperty, priority);
+            _number = NativeResources.Follow(target, targetProperty, resource, priority);
         }
 
         public override void Dispose()
         {
-            if (System.Threading.Interlocked.Exchange(ref _number, 0) is not 0 and var number) FerroNative.Check(FerroSlots.End(number));
+            if (System.Threading.Interlocked.Exchange(ref _number, 0) is not (not 0 and var number)) return;
+            FerroNative.Check(FerroSlots.End(number));
+            _sink?.OnCompleted(this);
+        }
+
+        internal override void Start(bool produceValue) { }
+        private protected override bool HasValue() => false;
+        private protected override object? GetUntypedValue() => AvaloniaProperty.UnsetValue;
+        private protected override void Unsubscribe() => Dispose();
+        private protected override bool GetDataValidationState(out BindingValueType state, out Exception? error)
+        {
+            (state, error) = (BindingValueType.Value, null);
+            return false;
         }
     }
 

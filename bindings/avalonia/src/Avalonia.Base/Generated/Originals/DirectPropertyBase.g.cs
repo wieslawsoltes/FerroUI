@@ -24,9 +24,18 @@ namespace Avalonia
             return o.GetValue<TValue>(this);
         }
 
+        internal override void RouteSetDirectValueUnchecked(AvaloniaObject o, IValueEntry entry)
+        {
+            var value = GetValue(entry, o);
+            var bindingValue = new BindingValue<TValue>(value);
+            o.SetDirectValueUnchecked(this, bindingValue);
+        }
+
         internal override IDisposable RouteBind(AvaloniaObject o, IObservable<object?> source, BindingPriority priority)
         {
             return o.Bind(this, source);
         }
+
+        private TValue GetValue(IValueEntry entry, AvaloniaObject o) => IValueEntry.TryGetValue<TValue>(entry, out var value) ? value : GetMetadata(o).UnsetValue;
     }
 }

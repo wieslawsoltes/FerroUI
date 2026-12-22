@@ -61042,10 +61042,10 @@
       "law": "FerroLean.Bindings.Avalonia.BoundaryPlaces.every_boundary_has_its_places"
     },
     {
-      "id": "avalonia.bindings.changes_are_calls",
-      "file": "bindings/avalonia/src/Avalonia.Base/Runtime/BindingExpressionRuntime.cs",
-      "pattern": "FerroImports\\.BindingChanged\\(\\(void\\*\\)_binding, step, &item, &failure\\);",
-      "law": "FerroLean.Bindings.Avalonia.BoundaryDiagrams.stories_cross_as_often_as_they_cost"
+      "id": "avalonia.bindings.asked_for_with_a_number",
+      "file": "bindings/avalonia/src/Avalonia.Base/Runtime/BindingRuntime.cs",
+      "pattern": "\\*kept = followed\\.Follow\\(element, known\\.CreateInstance\\(element, followed, null\\), BindingPriority\\.Style, number\\);",
+      "law": "FerroLean.Bindings.Avalonia.SourceTable.an_old_number_finds_no_other_source"
     },
     {
       "id": "avalonia.classes.sent_as_text",
@@ -61184,12 +61184,6 @@
       "file": "bindings/avalonia/src/Avalonia.Base/Runtime/AvaloniaObjectRuntime.cs",
       "pattern": "if \\(status == 1\\) \\{ if \\(state == 2 && StyledProperty<T>\\.HasObjects(?: && !_property\\.IsElement)?\\) owner\\._held\\.Empty\\(\\*\\(FerroObjectForm\\*\\)room\\); \\}",
       "law": "FerroLean.Bindings.Avalonia.ObjectPlaceResults.nothing_is_kept_without_a_copy"
-    },
-    {
-      "id": "avalonia.bindings.handle_is_reused_at_dispose",
-      "file": "bindings/avalonia/src/Avalonia.Base/Runtime/BindingExpressionRuntime.cs",
-      "pattern": "FerroWeak\\.Forget\\(Weak\\);\\s*End\\(\\);\\s*var weak = Weak;\\s*FerroNative\\.PostToUiThread\\(\\(\\) => FerroWeak\\.Release\\(weak\\)\\);",
-      "law": "FerroLean.Bindings.Avalonia.BareHandles.careful_reuse_never_goes_astray"
     },
     {
       "id": "avalonia.values.filter_then_compare",

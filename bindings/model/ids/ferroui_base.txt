@@ -12581,3 +12581,4 @@
 12580	method ferroui_base::Vector3D::operator_mul_f64
 12581	method ferroui_base::Vector3D::operator_div_f64
 12582	method ferroui_base::Vector3D::to_string
+12583	static_method ferroui_base::data::core::ValueTypes::untyped_contents

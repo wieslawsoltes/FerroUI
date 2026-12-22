@@ -12,11 +12,12 @@ namespace FerroUI.Avalonia.Generator;
 /// <item><c>only</c>: by type the members taken, where FerroUI has the rest of the class; one of several with the types of its parameters.</item>
 /// <item><c>without</c>: members or types that are left out, as the generator writes them another way.</item>
 /// <item><c>named</c>: members that have another name here, so that one in <c>Runtime/</c> calls them.</item>
+/// <item><c>replace</c>: texts of the source with what stands here in their place. Each is there exactly once, so that a source that changes is noticed.</item>
 /// </list>
 /// </summary>
 internal sealed class OriginalSource
 {
-    private sealed record Entry(Dictionary<string, string>? Only, string[]? Without, Dictionary<string, string>? Named);
+    private sealed record Entry(Dictionary<string, string>? Only, string[]? Without, Dictionary<string, string>? Named, Dictionary<string, string>? Replace);
 
     private readonly Dictionary<string, Dictionary<string, Entry>> _projects;
     private readonly string _root;
@@ -39,7 +40,10 @@ internal sealed class OriginalSource
         var units = new List<CompilationUnitSyntax>();
         foreach (var (file, entry) in _projects.GetValueOrDefault(project, []))
         {
-            var unit = CSharpSyntaxTree.ParseText(File.ReadAllText(Path.Combine(_root, file)), new CSharpParseOptions(preprocessorSymbols: LinkedSource.Symbols)).GetCompilationUnitRoot();
+            var text = File.ReadAllText(Path.Combine(_root, file));
+            foreach (var (from, to) in entry.Replace ?? [])
+                text = text.Split(from) is [var before, var after] ? before + to + after : throw new InvalidDataException($"originals.json: {file} does not have \"{from}\" once");
+            var unit = CSharpSyntaxTree.ParseText(text, new CSharpParseOptions(preprocessorSymbols: LinkedSource.Symbols)).GetCompilationUnitRoot();
             var taken = new Taken(entry, kernel);
             unit = (CompilationUnitSyntax)taken.Visit(unit);
             foreach (var name in taken.Missing()) throw new InvalidDataException($"originals.json: {file} has no {name}");

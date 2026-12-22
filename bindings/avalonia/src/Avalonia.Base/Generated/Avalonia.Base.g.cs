@@ -13,12 +13,15 @@ namespace Avalonia
     {
         protected virtual long FerroTypeId => 0L;
     }
-    public static unsafe partial class AvaloniaObjectExtensions
-    {
-    }
     public abstract partial class AvaloniaProperty : global::System.IEquatable<global::Avalonia.AvaloniaProperty>, global::Avalonia.Data.Core.IPropertyInfo
     {
         public void Unregister(global::System.Type type) { }
+    }
+    public abstract partial class AvaloniaPropertyChangedEventArgs : global::System.EventArgs
+    {
+    }
+    public partial class AvaloniaPropertyChangedEventArgs<T> : global::Avalonia.AvaloniaPropertyChangedEventArgs
+    {
     }
     public abstract partial class AvaloniaProperty<TValue> : global::Avalonia.AvaloniaProperty
     {
@@ -724,13 +727,6 @@ namespace Avalonia.Controls.Templates
 
 namespace Avalonia.Data
 {
-    public abstract partial class BindingBase
-    {
-        protected BindingBase() { }
-    }
-    public abstract partial class BindingExpressionBase : global::System.IDisposable, global::Avalonia.Styling.ISetterInstance
-    {
-    }
     public enum BindingMode : int
     {
         Default = unchecked((int)0),
@@ -738,9 +734,6 @@ namespace Avalonia.Data
         TwoWay = unchecked((int)2),
         OneTime = unchecked((int)3),
         OneWayToSource = unchecked((int)4),
-    }
-    public static unsafe partial class BindingOperations
-    {
     }
     public enum BindingPriority : int
     {
@@ -751,40 +744,6 @@ namespace Avalonia.Data
         Style = unchecked((int)3),
         Inherited = unchecked((int)4),
         Unset = unchecked((int)2147483647),
-    }
-    public partial class CompiledBinding : global::Avalonia.Data.BindingBase
-    {
-    }
-    public partial class CompiledBindingPath
-    {
-    }
-    public partial class CompiledBindingPathBuilder
-    {
-    }
-    public sealed partial class DoNothingType
-    {
-        protected internal DoNothingType() { }
-        public override string ToString() => "(do nothing)";
-    }
-    public sealed partial class MultiBinding : global::Avalonia.Data.BindingBase
-    {
-        public MultiBinding() { }
-        [global::System.ComponentModel.TypeConverterAttribute(typeof(global::Avalonia.Data.CultureInfoIetfLanguageTagConverter))]
-        public global::System.Globalization.CultureInfo ConverterCulture { get; set; }
-        public global::Avalonia.Data.RelativeSource RelativeSource { get; set; }
-    }
-    public partial class ReflectionBinding : global::Avalonia.Data.BindingBase
-    {
-        [global::System.ComponentModel.TypeConverterAttribute(typeof(global::Avalonia.Data.CultureInfoIetfLanguageTagConverter))]
-        public global::System.Globalization.CultureInfo ConverterCulture { get; set; }
-        public int Delay { get; set; }
-        public global::System.Func<string, string, global::System.Type> TypeResolver { get; set; }
-        public global::Avalonia.Data.UpdateSourceTrigger UpdateSourceTrigger { get; set; }
-    }
-    public sealed partial class TemplateBinding : global::Avalonia.Data.BindingBase
-    {
-        [global::System.ComponentModel.TypeConverterAttribute(typeof(global::Avalonia.Data.CultureInfoIetfLanguageTagConverter))]
-        public global::System.Globalization.CultureInfo ConverterCulture { get; set; }
     }
     public enum UpdateSourceTrigger : int
     {
@@ -810,11 +769,6 @@ namespace Avalonia.Data.Converters
 
 namespace Avalonia.Data.Core
 {
-    public partial class ExpressionParseException : global::System.Exception
-    {
-        public ExpressionParseException(int column, string message, global::System.Exception innerException = null) : base(message, innerException) { this.Column = column; }
-        public int Column { get; }
-    }
     public partial interface IPropertyInfo
     {
          bool CanGet { get; }
@@ -831,18 +785,6 @@ namespace Avalonia.Data.Core
     }
     public abstract partial class UntypedBindingExpressionBase : global::Avalonia.Data.BindingExpressionBase, global::Avalonia.IDescription
     {
-        protected static readonly object UnchangedValue = default!;
-        public UntypedBindingExpressionBase(global::Avalonia.Data.BindingPriority defaultPriority, global::Avalonia.AvaloniaProperty targetProperty = null, bool isDataValidationEnabled = false) { }
-        public abstract string Description { get; }
-        protected object ConvertBack(global::Avalonia.Data.Converters.IValueConverter converter, global::System.Globalization.CultureInfo converterCulture, object converterParameter, object value, global::System.Type targetType) { return default!; }
-        public override void Dispose() { base.Dispose(); }
-        protected void Log(string error, global::Avalonia.Logging.LogEventLevel level = (global::Avalonia.Logging.LogEventLevel)3) { }
-        protected void Log(global::Avalonia.AvaloniaObject target, string error, global::Avalonia.Logging.LogEventLevel level = (global::Avalonia.Logging.LogEventLevel)3) { }
-        protected virtual bool ShouldLogError(out global::Avalonia.AvaloniaObject target) { target = default!; return default!; }
-        protected abstract void StartCore();
-        protected void Stop() { }
-        protected abstract void StopCore();
-        protected bool TryGetTarget(out global::Avalonia.AvaloniaObject target) { target = default!; return default!; }
     }
 }
 

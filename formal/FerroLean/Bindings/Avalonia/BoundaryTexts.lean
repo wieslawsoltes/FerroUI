@@ -30,7 +30,7 @@ def about : Area → String
   | .objectValues => "A value that only .NET has, as a data context, stays in .NET at a place of the object that gave it. FerroUI counts its copies of the place, and says when none is left. Where FerroUI has a property for it with a type .NET does not share, that gets the value in one of four forms: a number, a text, a handle or a list of numbers."
   | .directProperties => "A direct property has its value in a field of its class. A dictionary in .NET and a property of FerroUI have it a second and a third time."
   | .sources => "An observable or a style of .NET gives a property one value after another at a priority. The store of the object owns the source, repeats its last value to who listens later, and drops it with the object."
-  | .bindings => "A binding is an expression of the store of FerroUI, which runs its path: its steps, mode, fallback and errors. .NET reads and writes the members of its own objects, hears when they change, and calls converters."
+  | .bindings => "A binding is an expression of .NET, that of the official package: its path, mode, fallback, converter and errors concern objects of .NET alone. Its values go into the slot of the property, or into a source of the store. FerroUI asks for one where it has the setter, as in a style."
   | .styles => "The styles and themes that .NET loads are objects of FerroUI, which matches them and shares their values between the elements. A style gives its setters once, when it first matches an element, and again after they changed. FerroUI asks .NET for what only it knows: an object a template builds, a resource, whether two objects are equal, and to run an animation."
   | .classes => "Each side has the list of the classes of an element. A change goes to the other side as a text."
   | .markup => "FerroUI reads markup and builds its tree of nodes. It asks .NET for the types, and has .NET make the objects and set what is no property of FerroUI."
@@ -60,7 +60,7 @@ def about : Area → String
 def stillOpen : Area → String
   | .values => "In a program compiled ahead of time the override of OnPropertyChanged is not found, and a class that has a second member of the name throws. Find may ask the flag for rare values in place of the pointer to the block, compare before it looks at the filter, and answer IsSet, IsAnimating, the priority and the base value for what is in a slot; clearing a property without its bit needs no call."
   | .sources => "A source of an enumeration whose object is gone waits for the sweep of a full table."
-  | .bindings => "A value that waits for its delay is taken over only when the delay ends; one that is replaced before that stays in .NET."
+  | .bindings => "A number goes through the expression in a box, which the collector takes."
   | .selection => "Each change numbers all items of the list anew to find the indexes of those that changed, so selecting one costs as much as the list is long."
   | .styles => "A value of a style that is an object .NET keeps beside FerroUI still costs each element: 3 calls, 2 calls of .NET and 208 bytes to attach it and take it away. The laws and the vectors are about the engine in Rust; that .NET gives it the same styles is tested, not proven."
   | .commandRing => "The bytes are copied before they are drawn, so that a brush that asks .NET can add new ones."

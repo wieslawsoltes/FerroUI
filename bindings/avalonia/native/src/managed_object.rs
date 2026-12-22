@@ -29,12 +29,10 @@ pub const PLACE_BITS: u32 = 16;
 struct Place {
     form: Cell<Form>,
     count: Cell<u32>,
-    /// 1 as soon as something came with the object (`native`, `text`).
+    /// 1 as soon as something came with the object (`native`).
     extras: Cell<u32>,
     /// What the object is for FerroUI, where a style gives it for both.
     native: OnceCell<BoxedValue>,
-    /// The text the object is, on its way from a binding to the property of FerroUI beside the one that gets the object.
-    text: Cell<Option<String>>,
 }
 
 /// An object of .NET, or none.
@@ -52,7 +50,7 @@ impl ManagedObject {
         if form.number == 0 {
             return Self(None);
         }
-        Self(Some(NonNull::from(Box::leak(Box::new(Place { form: Cell::new(form), count: Cell::new(1), extras: Cell::new(0), native: OnceCell::new(), text: Cell::new(None) })))))
+        Self(Some(NonNull::from(Box::leak(Box::new(Place { form: Cell::new(form), count: Cell::new(1), extras: Cell::new(0), native: OnceCell::new() })))))
     }
 
     pub fn form(&self) -> Form {
@@ -72,31 +70,6 @@ impl ManagedObject {
             place.extras.set(1);
             let _ = place.native.set(native);
         }
-    }
-
-    /// The object with the text it is, which [`crate::store::tell`] gives the property of FerroUI beside the one that gets the object.
-    pub fn with_text(form: Form, text: String) -> Self {
-        let object = Self::new(form);
-        if let Some(place) = object.place() {
-            place.extras.set(1);
-            place.text.set(Some(text));
-        }
-        object
-    }
-
-    /// The text, for the one who gives it on: nobody else needs it.
-    pub fn take_text(&self) -> Option<String> {
-        self.place()?.text.take()
-    }
-
-    /// Whether the text is on its way.
-    pub fn has_text(&self) -> bool {
-        self.place().is_some_and(|place| {
-            let text = place.text.take();
-            let has = text.is_some();
-            place.text.set(text);
-            has
-        })
     }
 
     /// What the object is for FerroUI, when that came with it.

@@ -260,6 +260,11 @@ pub(crate) fn keep_lease(object: &FerroObject, lease: Rc<dyn IDisposable>) -> i6
     keep(Source { next: Rc::new(WhileThere(object.to_weak())), lease, is_kept: true })
 }
 
+/// Keeps what takes the values .NET has for somebody besides the store, and what ends that: its number.
+pub(crate) fn keep_open(next: Rc<dyn Takes>, lease: Rc<dyn IDisposable>) -> i64 {
+    keep(Source { next, lease, is_kept: true })
+}
+
 /// What the table here keeps as long as an object is there.
 struct WhileThere(WeakRef<FerroObject>);
 
@@ -574,28 +579,13 @@ pub(crate) fn hears_inherited(this: &FerroObject, property: &'static FerroProper
     number != 0 && !(is_unheard && own.is_none_or(|own| this.value_priority(own) == BindingPriority::Inherited))
 }
 
-/// Gives the property of FerroUI beside one of .NET the text that came with the new value of that: whether one did. .NET, which would give it
-/// when it is told, needs not be told then.
-fn give_text(this: &FerroObject, own: &'static FerroProperty, change: &FerroPropertyChangedEventArgs<'_>) -> bool {
-    let object = change.new_value().downcast_ref::<ManagedObject>().filter(|_| change.is_effective_value_change());
-    let Some(text) = object.and_then(ManagedObject::take_text) else { return false };
-    if let Some(own) = own.as_styled::<Option<String>>() {
-        this.set_value(own, Some(text));
-    } else if let Some(own) = own.as_styled::<String>() {
-        this.set_value(own, text);
-    } else {
-        return false;
-    }
-    true
-}
-
 /// Tells .NET a change of a property it knows.
 pub(crate) fn tell(this: &FerroObject, change: &FerroPropertyChangedEventArgs<'_>) {
     let (number, own, is_unheard) = hearing(this, change.property());
     if number == 0 || is_untold(this, change) {
         return;
     }
-    let is_given = own.is_some_and(|own| give_text(this, own, change) || change.is_effective_value_change() && has_same(this, own, change));
+    let is_given = own.is_some_and(|own| change.is_effective_value_change() && has_same(this, own, change));
     // What nobody hears is told for the property of FerroUI beside it, unless that has the value.
     if (own.is_none() || is_given) && is_unheard {
         return;

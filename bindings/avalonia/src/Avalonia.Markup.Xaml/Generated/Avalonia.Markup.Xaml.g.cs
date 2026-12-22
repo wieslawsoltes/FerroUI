@@ -25,6 +25,9 @@ namespace Avalonia.Markup.Xaml.MarkupExtensions
 
 namespace Avalonia.Markup.Xaml.MarkupExtensions.CompiledBindings
 {
+    public static unsafe partial class PropertyInfoAccessorFactory
+    {
+    }
 }
 
 namespace Avalonia.Markup.Xaml.Styling
