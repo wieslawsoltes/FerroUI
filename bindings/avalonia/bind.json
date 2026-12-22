@@ -27,6 +27,9 @@
     "Avalonia.Media.Fonts.Tables.Cmap.CharacterToGlyphMap.Item(Int32)": "get_glyph",
     "Avalonia.Input.GestureRecognizers.GestureRecognizerCollection.GetEnumerator()": "to_vec",
     "Avalonia.Media.TextFormatting.ShapedBuffer.GetEnumerator()": "glyph_infos",
+    "Avalonia.Controls.CalendarDateRange.new(DateTime,DateTime)": "new_range",
+    "Avalonia.Controls.Primitives.CalendarBlackoutDatesCollection.Contains(DateTime)": "contains_date",
+    "Avalonia.Controls.Primitives.CalendarBlackoutDatesCollection.Contains(DateTime,DateTime)": "contains_dates",
     "Avalonia.LinuxFramebuffer.FbdevOutput.new(FbDevOutputOptions)": "new_options"
   },
   "net": {
@@ -50,6 +53,7 @@
     "Avalonia.Controls.NativeMenuItem.HasClickHandlers()": "=> _click is { IsHeard: true };",
     "Avalonia.Controls.TreeViewItem.TreeViewOwner()": "=> global::Avalonia.LogicalTree.LogicalExtensions.FindLogicalAncestorOfType<global::Avalonia.Controls.TreeView>(this);",
     "Avalonia.Input.Pointer.new(Int32,PointerType,Boolean)": "{ ulong made; FerroNative.Check(FerroImports.PointerNew(id, (int)type, isPrimary, GetType() == typeof(Pointer) ? null : &PlatformCaptureCalled, (void*)global::System.Runtime.InteropServices.GCHandle.ToIntPtr(global::FerroUI.Avalonia.Interop.FerroWeak.For(this)), &made)); _ferro = new(made); }",
+    "Avalonia.Input.DragDropDevice.ProcessRawEvent(RawInputEventArgs)": "=> InputElement.Process(this, e);",
     "Avalonia.Input.KeyboardDevice.SetFocusedElement(IInputElement,NavigationMethod,KeyModifiers)": "=> SetFocusedElement(element, method, keyModifiers, true);",
     "Avalonia.Input.KeyboardDevice.ProcessRawEvent(RawInputEventArgs)": "=> InputElement.Process(this, e);",
     "Avalonia.Input.KeyboardDevice.RaisePropertyChanged(String)": "=> _propertyChanged?.Raise(propertyName);",
@@ -81,6 +85,7 @@
     "Avalonia.Media.FontManager.new(IFontManagerImpl)": "{ if (platformImpl is not null) throw new global::System.NotSupportedException(\"FerroUI finds the glyphs of fonts itself: those of a font manager of .NET are none of its typefaces.\"); }",
     "Avalonia.Media.TextFormatting.ShapedBuffer.Dispose()": "=> _ferro.Release();",
     "Avalonia.Media.TextFormatting.ShapedTextRun.Dispose()": "=> _ferro.Release();",
+    "Avalonia.Media.TextFormatting.ShapedTextRun.Text()": "=> ShapedBuffer.Text;",
     "Avalonia.Controls.Converters.EnumToBoolConverter.Convert(Object,Type,Object,CultureInfo)": "=> Equals(value, parameter);",
     "Avalonia.Controls.Converters.EnumToBoolConverter.ConvertBack(Object,Type,Object,CultureInfo)": "=> value is true ? parameter : global::Avalonia.Data.BindingOperations.DoNothing;",
     "Avalonia.Controls.Primitives.FlyoutBase.ShowAttachedFlyout(Control)": "=> GetAttachedFlyout(flyoutOwner)?.ShowAt(flyoutOwner);",
@@ -211,12 +216,16 @@
     "Avalonia.Media.TextFormatting.ShapedTextRun",
     "Avalonia.Input.FocusManager",
     "Avalonia.Input.Pointer",
+    "Avalonia.Input.DragDropDevice",
     "Avalonia.Input.KeyboardDevice",
     "Avalonia.Input.MouseDevice",
     "Avalonia.Input.PenDevice",
     "Avalonia.Input.TouchDevice",
     "Avalonia.Input.GestureRecognizers.GestureRecognizerCollection",
     "Avalonia.Controls.RefreshCompletionDeferral",
+    "Avalonia.Controls.Primitives.SelectedDatesCollection",
+    "Avalonia.Controls.Primitives.CalendarBlackoutDatesCollection",
+    "Avalonia.Controls.CalendarDateRange",
     "Avalonia.LinuxFramebuffer.FbdevOutput",
     "Avalonia.LinuxFramebuffer.Output.DrmOutput",
     "Avalonia.LinuxFramebuffer.Output.DrmCard",
@@ -239,7 +248,11 @@
     "Avalonia.Headless.IHeadlessTouchPointer": "FerroTouchPointer",
     "Avalonia.Controls.Platform.INativeControlHostDestroyableControlHandle": "FerroControlHandle",
     "Avalonia.Platform.Storage.IStorageBookmarkFile": "FerroStorageFile",
-    "Avalonia.Platform.Storage.IStorageBookmarkFolder": "FerroStorageFolder"
+    "Avalonia.Platform.Storage.IStorageBookmarkFolder": "FerroStorageFolder",
+    "Avalonia.Platform.IGeometryImpl": "FerroGeometryImpl",
+    "Avalonia.Platform.ITransformedGeometryImpl": "FerroTransformedGeometryImpl",
+    "Avalonia.Media.IPlatformTypeface": "FerroPlatformTypeface",
+    "Avalonia.Media.ITextShaperTypeface": "FerroTextShaperTypeface"
   },
   "told": {
     "Avalonia.Controls.WaylandProperties": "AppId Avalonia.Controls.Platform.IWaylandOptionsToplevelImplFeature SetAppId",
@@ -503,7 +516,8 @@
   "trees": {
     "Avalonia.Controls.ItemsControl.Presenter": "ItemsPresenter",
     "Avalonia.Controls.ItemsControl.ItemsPanelRoot": "ItemsPanel",
-    "Avalonia.Controls.VirtualizingPanel.ItemsControl": "ItemsControl"
+    "Avalonia.Controls.VirtualizingPanel.ItemsControl": "ItemsControl",
+    "Avalonia.Controls.CalendarDatePicker.BlackoutDates": "Calendar.BlackoutDates"
   },
   "refused": [
     "Avalonia.Input.Raw.RawInputEventArgs.new(IInputDevice,UInt64,IInputRoot)"
@@ -578,7 +592,6 @@
     "Avalonia.OpenGL.Egl.EglGlPlatformSurface": "FerroUI presents its windows itself: no renderer of .NET draws to a surface of EGL.",
     "Avalonia.OpenGL.Egl.EglPlatformImageSurfaceRenderTargetBase": "FerroUI presents its windows itself: no renderer of .NET draws to an image of EGL.",
     "Avalonia.OpenGL.Egl.EglPlatformSurfaceRenderTargetBase": "FerroUI presents its windows itself: no renderer of .NET draws to a surface of EGL.",
-    "Avalonia.Media.GlyphTypeface.new(IPlatformTypeface,FontSimulations)": "FerroUI draws with typefaces of its own: one of .NET has no glyphs there.",
     "Avalonia.Media.Imaging.Bitmap.new(IBitmapImpl)": "FerroUI draws bitmaps of its own renderer: one of .NET has no pixels there.",
     "Avalonia.Media.TextFormatting.TextShaper.new(ITextShaperImpl)": "FerroUI shapes text itself: glyphs a shaper of .NET finds are none of its typefaces."
   },
@@ -661,7 +674,9 @@
     "Avalonia.Styling.ControlTheme.BasedOn": "field",
     "Avalonia.Styling.ControlTheme.TargetType": "field",
     "Avalonia.Styling.Style.Selector": "field",
-    "Avalonia.Styling.ContainerQuery.Query": "field"
+    "Avalonia.Styling.ContainerQuery.Query": "field",
+    "Avalonia.Controls.Calendar.SelectedDates": "field",
+    "Avalonia.Controls.Calendar.BlackoutDates": "field"
   },
   "there": [
     "Avalonia.Application.Name",

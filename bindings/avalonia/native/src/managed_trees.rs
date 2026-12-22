@@ -14,7 +14,7 @@ use ferroui_base::{FerroObject, FerroProperty, FerroPropertyChangedEventArgs, Ob
 use ferroui_capi::{handle_of, FerroHandle, FerroStatus, FERRO_INVALID_VALUE, FERRO_OK, FERRO_TYPE_MISMATCH};
 use ferroui_controls::documents::{InlineCollection, Span};
 use ferroui_controls::presenters::ContentPresenter;
-use ferroui_controls::{ColumnDefinition, Control, Grid, ItemsControl, Panel, RowDefinition, TableView, TableViewColumn, TextBlock, TopLevel, VirtualizingPanel};
+use ferroui_controls::{CalendarDatePicker, ColumnDefinition, Control, Grid, ItemsControl, Panel, RowDefinition, TableView, TableViewColumn, TextBlock, TopLevel, VirtualizingPanel};
 use std::cell::Cell;
 use std::ffi::c_void;
 use std::rc::Rc;
@@ -34,6 +34,8 @@ const ITEMS_PRESENTER: i32 = 7;
 const ITEMS_PANEL: i32 = 8;
 // Whose items a panel shows that makes only the containers that are seen.
 const ITEMS_CONTROL: i32 = 9;
+// The calendar of a picker of dates, whose dates are its own.
+const CALENDAR: i32 = 10;
 
 // The lists of what is below it (`FerroBelow` in .NET, to the last below).
 const LOGICAL_CHILDREN: i32 = 0;
@@ -143,6 +145,7 @@ fn above(object: &FerroObject, what: i32) -> Option<Ref<FerroObject>> {
         ITEMS_PRESENTER => object.downcast_ref::<ItemsControl>()?.presenter().map(Ref::upcast),
         ITEMS_PANEL => object.downcast_ref::<ItemsControl>()?.items_panel_root().map(Ref::upcast),
         ITEMS_CONTROL => object.downcast_ref::<VirtualizingPanel>()?.items_control().map(Ref::upcast),
+        CALENDAR => object.downcast_ref::<CalendarDatePicker>()?.template_calendar().map(Ref::upcast),
         _ => None,
     }
 }

@@ -9,8 +9,9 @@ namespace Avalonia.Input
     {
         // The events are there, and FerroUI finds them, once there is an element.
         static InputElement() { }
+        internal static readonly RoutedEvent AccessKey = RoutedEvent.Register<InputElement, RoutedEventArgs>("AccessKey", RoutingStrategies.Bubble);
 
-        private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers() | (IsOfApplication((System.Action<FocusChangingEventArgs>)OnGettingFocus) || IsOfApplication((System.Action<FocusChangingEventArgs>)OnLosingFocus) || IsOfApplication((System.Action<FocusChangedEventArgs>)OnGotFocus) || IsOfApplication((System.Action<FocusChangedEventArgs>)OnLostFocus) || IsOfApplication((System.Action<KeyEventArgs>)OnKeyDown) || IsOfApplication((System.Action<KeyEventArgs>)OnKeyUp) || IsOfApplication((System.Action<TextInputEventArgs>)OnTextInput) || IsOfApplication((System.Action<PointerEventArgs>)OnPointerEntered) || IsOfApplication((System.Action<PointerEventArgs>)OnPointerExited) || IsOfApplication((System.Action<PointerEventArgs>)OnPointerMoved) || IsOfApplication((System.Action<PointerPressedEventArgs>)OnPointerPressed) || IsOfApplication((System.Action<PointerReleasedEventArgs>)OnPointerReleased) || IsOfApplication((System.Action<PointerCaptureLostEventArgs>)OnPointerCaptureLost) || IsOfApplication((System.Action<PointerWheelEventArgs>)OnPointerWheelChanged) || IsOfApplication((System.Action<TappedEventArgs>)OnTapped) || IsOfApplication((System.Action<TappedEventArgs>)OnRightTapped) || IsOfApplication((System.Action<TappedEventArgs>)OnDoubleTapped) || IsOfApplication((System.Action<HoldingRoutedEventArgs>)OnHolding) ? FerroHooks.Input : 0) | (IsOfApplication(nameof(IsEnabledCore)) ? FerroHooks.Enabled : 0);
+        private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers() | (IsOfApplication((System.Action<FocusChangingEventArgs>)OnGettingFocus) || IsOfApplication((System.Action<FocusChangingEventArgs>)OnLosingFocus) || IsOfApplication((System.Action<FocusChangedEventArgs>)OnGotFocus) || IsOfApplication((System.Action<FocusChangedEventArgs>)OnLostFocus) || IsOfApplication((System.Action<KeyEventArgs>)OnKeyDown) || IsOfApplication((System.Action<KeyEventArgs>)OnKeyUp) || IsOfApplication((System.Action<TextInputEventArgs>)OnTextInput) || IsOfApplication((System.Action<PointerEventArgs>)OnPointerEntered) || IsOfApplication((System.Action<PointerEventArgs>)OnPointerExited) || IsOfApplication((System.Action<PointerEventArgs>)OnPointerMoved) || IsOfApplication((System.Action<PointerPressedEventArgs>)OnPointerPressed) || IsOfApplication((System.Action<PointerReleasedEventArgs>)OnPointerReleased) || IsOfApplication((System.Action<PointerCaptureLostEventArgs>)OnPointerCaptureLost) || IsOfApplication((System.Action<PointerWheelEventArgs>)OnPointerWheelChanged) || IsOfApplication((System.Action<TappedEventArgs>)OnTapped) || IsOfApplication((System.Action<TappedEventArgs>)OnRightTapped) || IsOfApplication((System.Action<TappedEventArgs>)OnDoubleTapped) || IsOfApplication((System.Action<HoldingRoutedEventArgs>)OnHolding) || IsOfApplication((System.Action<RoutedEventArgs>)OnAccessKey) ? FerroHooks.Input : 0) | (IsOfApplication(nameof(IsEnabledCore)) ? FerroHooks.Enabled : 0);
 
         internal override void CallInputMember(FerroInput kind, RoutedEventArgs e)
         {
@@ -34,6 +35,7 @@ namespace Avalonia.Input
                 case FerroInput.RightTapped: OnRightTapped((TappedEventArgs)e); break;
                 case FerroInput.DoubleTapped: OnDoubleTapped((TappedEventArgs)e); break;
                 case FerroInput.Holding: OnHolding((HoldingRoutedEventArgs)e); break;
+                case FerroInput.AccessKey: OnAccessKey((RoutedEventArgs)e); break;
             }
         }
 
@@ -55,10 +57,11 @@ namespace Avalonia.Input
         protected virtual void OnRightTapped(TappedEventArgs e) => CallElementMember(FerroInput.RightTapped, e);
         protected virtual void OnDoubleTapped(TappedEventArgs e) => CallElementMember(FerroInput.DoubleTapped, e);
         protected virtual void OnHolding(HoldingRoutedEventArgs e) => CallElementMember(FerroInput.Holding, e);
+        protected virtual void OnAccessKey(RoutedEventArgs e) => CallElementMember(FerroInput.AccessKey, e);
 
-        protected virtual bool IsEnabledCore => FerroElementBridge.AskMember(FerroHandle, 43);
+        protected virtual bool IsEnabledCore => FerroElementBridge.AskMember(FerroHandle, 44);
 
-        internal override bool ElementMemberIs(int member) => member switch { 43 => IsEnabledCore, _ => base.ElementMemberIs(member) };
+        internal override bool ElementMemberIs(int member) => member switch { 44 => IsEnabledCore, _ => base.ElementMemberIs(member) };
     }
 }
 

@@ -117,15 +117,15 @@ impl FormattedText {
 
     fn validate_font_size(em_size: f64) {
         if em_size <= 0.0 {
-            crate::refuse!(Argument, return, "em_size: The parameter value must be greater than zero.");
+            crate::refuse!(Range, return, "em_size: The parameter value must be greater than zero.");
         }
 
         if em_size > Self::MAX_FONT_EM_SIZE {
-            crate::refuse!(Argument, return, "em_size: The parameter value cannot be greater than '{}'", Self::MAX_FONT_EM_SIZE);
+            crate::refuse!(Range, return, "em_size: The parameter value cannot be greater than '{}'", Self::MAX_FONT_EM_SIZE);
         }
 
         if em_size.is_nan() {
-            crate::refuse!(Argument, return, "em_size: The parameter value must be a number.");
+            crate::refuse!(Range, return, "em_size: The parameter value must be a number.");
         }
     }
 
@@ -590,7 +590,7 @@ impl FormattedText {
     /// Panics when the value is negative.
     pub fn set_line_height(&self, value: f64) {
         if value < 0.0 {
-            crate::refuse!(Argument, return, "value: Parameter must be greater than or equal to zero.");
+            crate::refuse!(Range, return, "value: Parameter must be greater than or equal to zero.");
         }
 
         self.default_para_props.set_line_height(value);
@@ -612,7 +612,7 @@ impl FormattedText {
     /// Sets the maximum text width. Panics when the value is negative.
     pub fn set_max_text_width(&self, value: f64) {
         if value < 0.0 {
-            crate::refuse!(Argument, return, "value: Parameter must be greater than or equal to zero.");
+            crate::refuse!(Range, return, "value: Parameter must be greater than or equal to zero.");
         }
 
         self.max_text_width.set(value);
@@ -658,11 +658,11 @@ impl FormattedText {
     /// not greater than zero or is NaN.
     pub fn set_max_text_height(&self, value: f64) {
         if value <= 0.0 {
-            crate::refuse!(Argument, return, "value: 'MaxTextHeight' property value must be greater than zero.");
+            crate::refuse!(Range, return, "value: 'MaxTextHeight' property value must be greater than zero.");
         }
 
         if value.is_nan() {
-            crate::refuse!(Argument, return, "value: 'MaxTextHeight' property value cannot be NaN.");
+            crate::refuse!(Range, return, "value: 'MaxTextHeight' property value cannot be NaN.");
         }
 
         self.max_text_height.set(value);
@@ -683,7 +683,7 @@ impl FormattedText {
     /// not greater than zero.
     pub fn set_max_line_count(&self, value: i32) {
         if value <= 0 {
-            crate::refuse!(Argument, return, "value: The parameter value must be greater than zero.");
+            crate::refuse!(Range, return, "value: The parameter value must be greater than zero.");
         }
 
         self.max_line_count.set(value);

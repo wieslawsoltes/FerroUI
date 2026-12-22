@@ -3,14 +3,14 @@
 
 use crate::managed::{original, original_table, InputTable};
 use crate::managed_input::{asked_member, overridden, overridden_member};
-use ferroui_base::input::{FocusChangedEventArgs, FocusChangingEventArgs, HoldingRoutedEventArgs, KeyEventArgs, PointerCaptureLostEventArgs, PointerEventArgs, PointerPressedEventArgs, PointerReleasedEventArgs, PointerWheelEventArgs, TappedEventArgs, TextInputEventArgs, VectorEventArgs, InputElement};
+use ferroui_base::input::{AccessKeyHandler, FocusChangedEventArgs, FocusChangingEventArgs, HoldingRoutedEventArgs, KeyEventArgs, PointerCaptureLostEventArgs, PointerEventArgs, PointerPressedEventArgs, PointerReleasedEventArgs, PointerWheelEventArgs, TappedEventArgs, TextInputEventArgs, VectorEventArgs, InputElement};
 use ferroui_base::interactivity::{CancelRoutedEventArgs, IRoutedEventArgs, RoutedEvent, RoutedEventArgs};
 use ferroui_capi_base::FerroBasePointerPointProperties;
 use ferroui_base::reactive::Subscription;
 use ferroui_base::{FerroObject, ObjectType, Ref, Upcast};
 use ferroui_base::Visual;
 use ferroui_base::input::DragDrop;
-use ferroui_controls::{AutoCompleteBox, Button, ButtonSpinner, CalendarDatePicker, Canvas, Control, Expander, GridSplitter, MenuBase, MenuItem, MultiPage, NativeControlHost, NumericUpDown, Page, SelectingMultiPage, Slider, Spinner, SplitButton, SplitView, StackPanel, TextBox, ToggleSplitButton, TopLevel, TreeViewItem, WindowBase, RequestBringIntoViewEventArgs, SizeChangedEventArgs, SpinEventArgs, TextChangedEventArgs};
+use ferroui_controls::{AutoCompleteBox, Button, ButtonSpinner, Calendar, CalendarDatePicker, Canvas, Control, Expander, GridSplitter, MenuBase, MenuItem, MultiPage, NativeControlHost, NumericUpDown, Page, SelectingMultiPage, Slider, Spinner, SplitButton, SplitView, StackPanel, TextBox, ToggleSplitButton, TopLevel, TreeViewItem, WindowBase, RequestBringIntoViewEventArgs, SizeChangedEventArgs, SpinEventArgs, TextChangedEventArgs};
 use ferroui_controls::date_time_pickers::{DateTimePickerPanel, PickerPresenterBase};
 use ferroui_controls::presenters::{ContentPresenter, ItemsPresenter, TextPresenter};
 use ferroui_controls::primitives::{Popup, ScrollBar, TemplatedControl, Thumb, ToggleButton, Track};
@@ -151,6 +151,7 @@ pub const TRANSITION_COMPLETED: i32 = 28;
 pub const LOADED: i32 = 29;
 pub const UNLOADED: i32 = 30;
 pub const SIZE_CHANGED: i32 = 31;
+pub const ACCESS_KEY: i32 = 32;
 
 // The classes of the raw events of .NET.
 pub const RAW_KEY_EVENT_ARGS: i32 = 1;
@@ -158,6 +159,7 @@ pub const RAW_TEXT_INPUT_EVENT_ARGS: i32 = 2;
 pub const RAW_MOUSE_WHEEL_EVENT_ARGS: i32 = 3;
 pub const RAW_POINTER_GESTURE_EVENT_ARGS: i32 = 4;
 pub const RAW_POINTER_EVENT_ARGS: i32 = 5;
+pub const RAW_DRAG_EVENT: i32 = 6;
 
 /// An event of the input by its number.
 pub(crate) fn input_event(kind: i32) -> Option<RoutedEvent> {
@@ -194,6 +196,7 @@ pub(crate) fn input_event(kind: i32) -> Option<RoutedEvent> {
         LOADED => Control::loaded_event().as_routed_event(),
         UNLOADED => Control::unloaded_event().as_routed_event(),
         SIZE_CHANGED => Control::size_changed_event().as_routed_event(),
+        ACCESS_KEY => AccessKeyHandler::access_key_event().as_routed_event(),
         _ => return None,
     })
 }
@@ -233,6 +236,7 @@ pub(crate) fn number_of(owner: &str, name: &str) -> Option<i32> {
         ("Control", "Loaded") => LOADED,
         ("Control", "Unloaded") => UNLOADED,
         ("Control", "SizeChanged") => SIZE_CHANGED,
+        ("InputElement", "AccessKey") => ACCESS_KEY,
         _ => return None,
     })
 }
@@ -363,6 +367,12 @@ fn size_changed_slot(this: &Control, e: &SizeChangedEventArgs) {
     }
 }
 
+fn access_key_slot(this: &InputElement, e: &dyn IRoutedEventArgs) {
+    if !overridden(this.upcast(), e, ACCESS_KEY) {
+        (original_table(this).on_access_key)(this, e);
+    }
+}
+
 /// Replaces the members of the input in a table.
 pub(crate) fn patch(table: &mut InputTable) {
     table.on_getting_focus = getting_focus_slot;
@@ -383,6 +393,7 @@ pub(crate) fn patch(table: &mut InputTable) {
     table.on_right_tapped = right_tapped_slot;
     table.on_double_tapped = double_tapped_slot;
     table.on_holding = holding_slot;
+    table.on_access_key = access_key_slot;
 }
 
 /// Replaces the members of a table for `HOOK_LOAD`.
@@ -504,6 +515,7 @@ pub(crate) fn call_original(this: &InputElement, args: &dyn IRoutedEventArgs, ki
                 (original(this).on_size_changed)(this, e);
             }
         }
+        ACCESS_KEY => (table.on_access_key)(this, args),
         _ => {}
     }
 }
@@ -518,102 +530,104 @@ pub const MEMBER_SPLIT_BUTTON_ON_CLICK_PRIMARY: i32 = 6;
 pub const MEMBER_SPLIT_BUTTON_ON_CLICK_SECONDARY: i32 = 7;
 pub const MEMBER_SPLIT_BUTTON_ON_FLYOUT_OPENED: i32 = 8;
 pub const MEMBER_SPLIT_BUTTON_ON_FLYOUT_CLOSED: i32 = 9;
-pub const MEMBER_CALENDAR_DATE_PICKER_CALENDAR_OPENED: i32 = 10;
-pub const MEMBER_CALENDAR_DATE_PICKER_CALENDAR_CLOSED: i32 = 11;
-pub const MEMBER_MULTI_PAGE_CURRENT_PAGE_CHANGED: i32 = 12;
-pub const MEMBER_WINDOW_BASE_ACTIVATED: i32 = 13;
-pub const MEMBER_WINDOW_BASE_DEACTIVATED: i32 = 14;
-pub const MEMBER_TEXT_PRESENTER_CARET_BOUNDS_CHANGED: i32 = 15;
-pub const MEMBER_DATE_TIME_PICKER_PANEL_SELECTION_CHANGED: i32 = 16;
-pub const MEMBER_SCROLL_BAR_SCROLL: i32 = 17;
-pub const MEMBER_PICKER_PRESENTER_BASE_CONFIRMED: i32 = 18;
-pub const MEMBER_PICKER_PRESENTER_BASE_DISMISSED: i32 = 19;
-pub const MEMBER_TOP_LEVEL_OPENED: i32 = 20;
-pub const MEMBER_TOP_LEVEL_SCALING_CHANGED: i32 = 21;
-pub const MEMBER_WINDOW_BASE_POSITION_CHANGED: i32 = 22;
-pub const MEMBER_WINDOW_BASE_RESIZED: i32 = 23;
-pub const MEMBER_AUTO_COMPLETE_BOX_DROP_DOWN_OPENED: i32 = 24;
-pub const MEMBER_AUTO_COMPLETE_BOX_DROP_DOWN_CLOSED: i32 = 25;
-pub const MEMBER_POPUP_OPENED: i32 = 26;
-pub const MEMBER_POPUP_CLOSED: i32 = 27;
-pub const MEMBER_CONTENT_PRESENTER_APPLY_TEMPLATE: i32 = 28;
-pub const MEMBER_TEMPLATED_CONTROL_APPLY_TEMPLATE: i32 = 29;
-pub const MEMBER_ITEMS_PRESENTER_APPLY_TEMPLATE: i32 = 30;
-pub const MEMBER_OPEN_GL_CONTROL_BASE_ON_OPEN_GL_INIT: i32 = 31;
-pub const MEMBER_OPEN_GL_CONTROL_BASE_ON_OPEN_GL_DEINIT: i32 = 32;
-pub const MEMBER_OPEN_GL_CONTROL_BASE_ON_OPEN_GL_LOST: i32 = 33;
-pub const MEMBER_OPEN_GL_CONTROL_BASE_ON_OPEN_GL_RENDER: i32 = 34;
-pub const MEMBER_OPEN_GL_CONTROL_BASE_REQUEST_NEXT_FRAME_RENDERING: i32 = 35;
-pub const MEMBER_COLOR_VIEW_ON_COERCE_COLOR: i32 = 36;
-pub const MEMBER_COLOR_VIEW_ON_COERCE_HSV_COLOR: i32 = 37;
-pub const MEMBER_COLOR_VIEW_COLOR_CHANGED: i32 = 38;
-pub const MEMBER_COLOR_PREVIEWER_COLOR_CHANGED: i32 = 39;
-pub const MEMBER_COLOR_SLIDER_COLOR_CHANGED: i32 = 40;
-pub const MEMBER_COLOR_SPECTRUM_COLOR_CHANGED: i32 = 41;
-pub const MEMBER_COLOR_SPECTRUM_RAISE_COLOR_CHANGED: i32 = 42;
-pub const MEMBER_INPUT_ELEMENT_IS_ENABLED_CORE: i32 = 43;
-pub const MEMBER_VISUAL_BYPASS_FLOW_DIRECTION_POLICIES: i32 = 44;
-pub const MEMBER_MENU_BASE_OPEN: i32 = 45;
-pub const MEMBER_MENU_BASE_CLOSE: i32 = 46;
-pub const MEMBER_PAGE_UPDATE_ACTIVE_PAGE: i32 = 47;
-pub const MEMBER_PAGE_UPDATE_CONTENT_SAFE_AREA_PADDING: i32 = 48;
-pub const MEMBER_PAGE_ON_SYSTEM_BACK_BUTTON_PRESSED: i32 = 49;
-pub const MEMBER_MULTI_PAGE_UPDATE_ACTIVE_PAGE_WITH: i32 = 50;
-pub const MEMBER_TRACK_VALUE_FROM_POINT: i32 = 51;
-pub const MEMBER_TRACK_VALUE_FROM_DISTANCE: i32 = 52;
-pub const MEMBER_EXPANDER_ON_COERCE_IS_EXPANDED: i32 = 53;
-pub const MEMBER_SPLIT_VIEW_ON_COERCE_IS_PANE_OPEN: i32 = 54;
-pub const MEMBER_NUMERIC_UP_DOWN_ON_COERCE_INCREMENT: i32 = 55;
-pub const MEMBER_NUMERIC_UP_DOWN_ON_COERCE_MAXIMUM: i32 = 56;
-pub const MEMBER_NUMERIC_UP_DOWN_ON_COERCE_MINIMUM: i32 = 57;
-pub const MEMBER_NUMERIC_UP_DOWN_ON_COERCE_VALUE: i32 = 58;
-pub const MEMBER_SELECTING_MULTI_PAGE_APPLY_SELECTED_INDEX: i32 = 59;
-pub const MEMBER_NATIVE_CONTROL_HOST_CREATE_NATIVE_CONTROL_CORE: i32 = 60;
-pub const MEMBER_NATIVE_CONTROL_HOST_DESTROY_NATIVE_CONTROL_CORE: i32 = 61;
-pub const MEMBER_CONTROL_GET_TEMPLATE_FOCUS_TARGET: i32 = 62;
-pub const MEMBER_THUMB_ON_DRAG_STARTED: i32 = 63;
-pub const MEMBER_THUMB_ON_DRAG_DELTA: i32 = 64;
-pub const MEMBER_THUMB_ON_DRAG_COMPLETED: i32 = 65;
-pub const MEMBER_SLIDER_ON_THUMB_DRAG_STARTED: i32 = 66;
-pub const MEMBER_SLIDER_ON_THUMB_DRAG_COMPLETED: i32 = 67;
-pub const MEMBER_GRID_SPLITTER_GET_PARENT_GRID: i32 = 68;
-pub const MEMBER_GRID_SPLITTER_GET_PROPERTIES_VALUE_SOURCE: i32 = 69;
-pub const MEMBER_SPINNER_ON_SPIN: i32 = 70;
-pub const MEMBER_SPINNER_ON_VALID_SPIN_DIRECTION_CHANGED: i32 = 71;
-pub const MEMBER_BUTTON_SPINNER_ON_ALLOW_SPIN_CHANGED: i32 = 72;
-pub const MEMBER_NUMERIC_UP_DOWN_ON_SPIN: i32 = 73;
-pub const MEMBER_NUMERIC_UP_DOWN_ON_FORMAT_STRING_CHANGED: i32 = 74;
-pub const MEMBER_NUMERIC_UP_DOWN_ON_INCREMENT_CHANGED: i32 = 75;
-pub const MEMBER_NUMERIC_UP_DOWN_ON_IS_READ_ONLY_CHANGED: i32 = 76;
-pub const MEMBER_NUMERIC_UP_DOWN_ON_MAXIMUM_CHANGED: i32 = 77;
-pub const MEMBER_NUMERIC_UP_DOWN_ON_MINIMUM_CHANGED: i32 = 78;
-pub const MEMBER_NUMERIC_UP_DOWN_ON_TEXT_CHANGED: i32 = 79;
-pub const MEMBER_NUMERIC_UP_DOWN_ON_VALUE_CHANGED: i32 = 80;
-pub const MEMBER_NUMERIC_UP_DOWN_ON_NUMBER_FORMAT_CHANGED: i32 = 81;
-pub const MEMBER_NUMERIC_UP_DOWN_ON_TEXT_CONVERTER_CHANGED: i32 = 82;
-pub const MEMBER_MENU_BASE_ON_SUBMENU_OPENED: i32 = 83;
-pub const MEMBER_MENU_ITEM_ON_CLICK: i32 = 84;
-pub const MEMBER_MENU_ITEM_ON_SUBMENU_OPENED: i32 = 85;
-pub const MEMBER_TOGGLE_SPLIT_BUTTON_ON_IS_CHECKED_CHANGED: i32 = 86;
-pub const MEMBER_TREE_VIEW_ITEM_ON_HEADER_DOUBLE_TAPPED: i32 = 87;
-pub const MEMBER_TREE_VIEW_ITEM_ON_REQUEST_BRING_INTO_VIEW: i32 = 88;
-pub const MEMBER_EXPANDER_ON_COLLAPSED: i32 = 89;
-pub const MEMBER_EXPANDER_ON_COLLAPSING: i32 = 90;
-pub const MEMBER_EXPANDER_ON_EXPANDED: i32 = 91;
-pub const MEMBER_EXPANDER_ON_EXPANDING: i32 = 92;
-pub const MEMBER_SPLIT_VIEW_ON_PANE_CLOSED: i32 = 93;
-pub const MEMBER_SPLIT_VIEW_ON_PANE_CLOSING: i32 = 94;
-pub const MEMBER_SPLIT_VIEW_ON_PANE_OPENED: i32 = 95;
-pub const MEMBER_SPLIT_VIEW_ON_PANE_OPENING: i32 = 96;
-pub const MEMBER_AUTO_COMPLETE_BOX_ON_TEXT_CHANGED: i32 = 97;
-pub const MEMBER_TEXT_BOX_COERCE_TEXT: i32 = 98;
-pub const MEMBER_CANVAS_ARRANGE_CHILD: i32 = 99;
-pub const MEMBER_STACK_PANEL_GET_CONTROL_IN_DIRECTION: i32 = 100;
-pub const MEMBER_SHAPE_ON_GEOMETRY_CHANGED: i32 = 101;
-pub const MEMBER_WINDOW_BASE_IS_VISIBLE_CHANGED: i32 = 102;
-pub const MEMBER_BUTTON_CAN_EXECUTE_CHANGED: i32 = 103;
-pub const MEMBER_MENU_ITEM_CAN_EXECUTE_CHANGED: i32 = 104;
-pub const MEMBER_SPLIT_BUTTON_CAN_EXECUTE_CHANGED: i32 = 105;
+pub const MEMBER_CALENDAR_SELECTED_DATES_CHANGED: i32 = 10;
+pub const MEMBER_CALENDAR_DATE_PICKER_CALENDAR_OPENED: i32 = 11;
+pub const MEMBER_CALENDAR_DATE_PICKER_CALENDAR_CLOSED: i32 = 12;
+pub const MEMBER_MULTI_PAGE_CURRENT_PAGE_CHANGED: i32 = 13;
+pub const MEMBER_WINDOW_BASE_ACTIVATED: i32 = 14;
+pub const MEMBER_WINDOW_BASE_DEACTIVATED: i32 = 15;
+pub const MEMBER_TEXT_PRESENTER_CARET_BOUNDS_CHANGED: i32 = 16;
+pub const MEMBER_DATE_TIME_PICKER_PANEL_SELECTION_CHANGED: i32 = 17;
+pub const MEMBER_SCROLL_BAR_SCROLL: i32 = 18;
+pub const MEMBER_PICKER_PRESENTER_BASE_CONFIRMED: i32 = 19;
+pub const MEMBER_PICKER_PRESENTER_BASE_DISMISSED: i32 = 20;
+pub const MEMBER_TOP_LEVEL_OPENED: i32 = 21;
+pub const MEMBER_TOP_LEVEL_SCALING_CHANGED: i32 = 22;
+pub const MEMBER_WINDOW_BASE_POSITION_CHANGED: i32 = 23;
+pub const MEMBER_WINDOW_BASE_RESIZED: i32 = 24;
+pub const MEMBER_AUTO_COMPLETE_BOX_DROP_DOWN_OPENED: i32 = 25;
+pub const MEMBER_AUTO_COMPLETE_BOX_DROP_DOWN_CLOSED: i32 = 26;
+pub const MEMBER_POPUP_OPENED: i32 = 27;
+pub const MEMBER_POPUP_CLOSED: i32 = 28;
+pub const MEMBER_CONTENT_PRESENTER_APPLY_TEMPLATE: i32 = 29;
+pub const MEMBER_TEMPLATED_CONTROL_APPLY_TEMPLATE: i32 = 30;
+pub const MEMBER_ITEMS_PRESENTER_APPLY_TEMPLATE: i32 = 31;
+pub const MEMBER_OPEN_GL_CONTROL_BASE_ON_OPEN_GL_INIT: i32 = 32;
+pub const MEMBER_OPEN_GL_CONTROL_BASE_ON_OPEN_GL_DEINIT: i32 = 33;
+pub const MEMBER_OPEN_GL_CONTROL_BASE_ON_OPEN_GL_LOST: i32 = 34;
+pub const MEMBER_OPEN_GL_CONTROL_BASE_ON_OPEN_GL_RENDER: i32 = 35;
+pub const MEMBER_OPEN_GL_CONTROL_BASE_REQUEST_NEXT_FRAME_RENDERING: i32 = 36;
+pub const MEMBER_COLOR_VIEW_ON_COERCE_COLOR: i32 = 37;
+pub const MEMBER_COLOR_VIEW_ON_COERCE_HSV_COLOR: i32 = 38;
+pub const MEMBER_COLOR_VIEW_COLOR_CHANGED: i32 = 39;
+pub const MEMBER_COLOR_PREVIEWER_COLOR_CHANGED: i32 = 40;
+pub const MEMBER_COLOR_SLIDER_COLOR_CHANGED: i32 = 41;
+pub const MEMBER_COLOR_SPECTRUM_COLOR_CHANGED: i32 = 42;
+pub const MEMBER_COLOR_SPECTRUM_RAISE_COLOR_CHANGED: i32 = 43;
+pub const MEMBER_INPUT_ELEMENT_IS_ENABLED_CORE: i32 = 44;
+pub const MEMBER_VISUAL_BYPASS_FLOW_DIRECTION_POLICIES: i32 = 45;
+pub const MEMBER_MENU_BASE_OPEN: i32 = 46;
+pub const MEMBER_MENU_BASE_CLOSE: i32 = 47;
+pub const MEMBER_PAGE_UPDATE_ACTIVE_PAGE: i32 = 48;
+pub const MEMBER_PAGE_UPDATE_CONTENT_SAFE_AREA_PADDING: i32 = 49;
+pub const MEMBER_PAGE_ON_SYSTEM_BACK_BUTTON_PRESSED: i32 = 50;
+pub const MEMBER_MULTI_PAGE_UPDATE_ACTIVE_PAGE_WITH: i32 = 51;
+pub const MEMBER_TRACK_VALUE_FROM_POINT: i32 = 52;
+pub const MEMBER_TRACK_VALUE_FROM_DISTANCE: i32 = 53;
+pub const MEMBER_EXPANDER_ON_COERCE_IS_EXPANDED: i32 = 54;
+pub const MEMBER_SPLIT_VIEW_ON_COERCE_IS_PANE_OPEN: i32 = 55;
+pub const MEMBER_NUMERIC_UP_DOWN_ON_COERCE_INCREMENT: i32 = 56;
+pub const MEMBER_NUMERIC_UP_DOWN_ON_COERCE_MAXIMUM: i32 = 57;
+pub const MEMBER_NUMERIC_UP_DOWN_ON_COERCE_MINIMUM: i32 = 58;
+pub const MEMBER_NUMERIC_UP_DOWN_ON_COERCE_VALUE: i32 = 59;
+pub const MEMBER_SELECTING_MULTI_PAGE_APPLY_SELECTED_INDEX: i32 = 60;
+pub const MEMBER_NATIVE_CONTROL_HOST_CREATE_NATIVE_CONTROL_CORE: i32 = 61;
+pub const MEMBER_NATIVE_CONTROL_HOST_DESTROY_NATIVE_CONTROL_CORE: i32 = 62;
+pub const MEMBER_CONTROL_GET_TEMPLATE_FOCUS_TARGET: i32 = 63;
+pub const MEMBER_THUMB_ON_DRAG_STARTED: i32 = 64;
+pub const MEMBER_THUMB_ON_DRAG_DELTA: i32 = 65;
+pub const MEMBER_THUMB_ON_DRAG_COMPLETED: i32 = 66;
+pub const MEMBER_SLIDER_ON_THUMB_DRAG_STARTED: i32 = 67;
+pub const MEMBER_SLIDER_ON_THUMB_DRAG_COMPLETED: i32 = 68;
+pub const MEMBER_GRID_SPLITTER_GET_PARENT_GRID: i32 = 69;
+pub const MEMBER_GRID_SPLITTER_GET_PROPERTIES_VALUE_SOURCE: i32 = 70;
+pub const MEMBER_SPINNER_ON_SPIN: i32 = 71;
+pub const MEMBER_SPINNER_ON_VALID_SPIN_DIRECTION_CHANGED: i32 = 72;
+pub const MEMBER_BUTTON_SPINNER_ON_ALLOW_SPIN_CHANGED: i32 = 73;
+pub const MEMBER_NUMERIC_UP_DOWN_SPINNED: i32 = 74;
+pub const MEMBER_NUMERIC_UP_DOWN_ON_SPIN: i32 = 75;
+pub const MEMBER_NUMERIC_UP_DOWN_ON_FORMAT_STRING_CHANGED: i32 = 76;
+pub const MEMBER_NUMERIC_UP_DOWN_ON_INCREMENT_CHANGED: i32 = 77;
+pub const MEMBER_NUMERIC_UP_DOWN_ON_IS_READ_ONLY_CHANGED: i32 = 78;
+pub const MEMBER_NUMERIC_UP_DOWN_ON_MAXIMUM_CHANGED: i32 = 79;
+pub const MEMBER_NUMERIC_UP_DOWN_ON_MINIMUM_CHANGED: i32 = 80;
+pub const MEMBER_NUMERIC_UP_DOWN_ON_TEXT_CHANGED: i32 = 81;
+pub const MEMBER_NUMERIC_UP_DOWN_ON_VALUE_CHANGED: i32 = 82;
+pub const MEMBER_NUMERIC_UP_DOWN_ON_NUMBER_FORMAT_CHANGED: i32 = 83;
+pub const MEMBER_NUMERIC_UP_DOWN_ON_TEXT_CONVERTER_CHANGED: i32 = 84;
+pub const MEMBER_MENU_BASE_ON_SUBMENU_OPENED: i32 = 85;
+pub const MEMBER_MENU_ITEM_ON_CLICK: i32 = 86;
+pub const MEMBER_MENU_ITEM_ON_SUBMENU_OPENED: i32 = 87;
+pub const MEMBER_TOGGLE_SPLIT_BUTTON_ON_IS_CHECKED_CHANGED: i32 = 88;
+pub const MEMBER_TREE_VIEW_ITEM_ON_HEADER_DOUBLE_TAPPED: i32 = 89;
+pub const MEMBER_TREE_VIEW_ITEM_ON_REQUEST_BRING_INTO_VIEW: i32 = 90;
+pub const MEMBER_EXPANDER_ON_COLLAPSED: i32 = 91;
+pub const MEMBER_EXPANDER_ON_COLLAPSING: i32 = 92;
+pub const MEMBER_EXPANDER_ON_EXPANDED: i32 = 93;
+pub const MEMBER_EXPANDER_ON_EXPANDING: i32 = 94;
+pub const MEMBER_SPLIT_VIEW_ON_PANE_CLOSED: i32 = 95;
+pub const MEMBER_SPLIT_VIEW_ON_PANE_CLOSING: i32 = 96;
+pub const MEMBER_SPLIT_VIEW_ON_PANE_OPENED: i32 = 97;
+pub const MEMBER_SPLIT_VIEW_ON_PANE_OPENING: i32 = 98;
+pub const MEMBER_AUTO_COMPLETE_BOX_ON_TEXT_CHANGED: i32 = 99;
+pub const MEMBER_TEXT_BOX_COERCE_TEXT: i32 = 100;
+pub const MEMBER_CANVAS_ARRANGE_CHILD: i32 = 101;
+pub const MEMBER_STACK_PANEL_GET_CONTROL_IN_DIRECTION: i32 = 102;
+pub const MEMBER_SHAPE_ON_GEOMETRY_CHANGED: i32 = 103;
+pub const MEMBER_WINDOW_BASE_IS_VISIBLE_CHANGED: i32 = 104;
+pub const MEMBER_BUTTON_CAN_EXECUTE_CHANGED: i32 = 105;
+pub const MEMBER_MENU_ITEM_CAN_EXECUTE_CHANGED: i32 = 106;
+pub const MEMBER_SPLIT_BUTTON_CAN_EXECUTE_CHANGED: i32 = 107;
 
 fn button_on_click_slot(this: &Button) {
     if !overridden_member(this.upcast(), MEMBER_BUTTON_ON_CLICK) {
@@ -1483,6 +1497,7 @@ pub(crate) const OVERRIDDEN_SIGNALS: &[i32] = &[MEMBER_PICKER_PRESENTER_BASE_CON
 /// `None` for an object without the event.
 pub(crate) fn connect_signal(object: &Ref<FerroObject>, member: i32) -> Option<Subscription> {
     match member {
+        MEMBER_CALENDAR_SELECTED_DATES_CHANGED => object.downcast_ref::<Calendar>().map(|this| this.selected_dates_changed({ let tell = crate::managed_input::signal_lists(object, MEMBER_CALENDAR_SELECTED_DATES_CHANGED); move |e| tell([e.removed_items(), e.added_items()]) })),
         MEMBER_CALENDAR_DATE_PICKER_CALENDAR_OPENED => object.downcast_ref::<CalendarDatePicker>().map(|this| this.calendar_opened(crate::managed_input::signal(object, MEMBER_CALENDAR_DATE_PICKER_CALENDAR_OPENED))),
         MEMBER_CALENDAR_DATE_PICKER_CALENDAR_CLOSED => object.downcast_ref::<CalendarDatePicker>().map(|this| this.calendar_closed(crate::managed_input::signal(object, MEMBER_CALENDAR_DATE_PICKER_CALENDAR_CLOSED))),
         MEMBER_MULTI_PAGE_CURRENT_PAGE_CHANGED => object.downcast_ref::<MultiPage>().map(|this| this.current_page_changed(crate::managed_input::signal(object, MEMBER_MULTI_PAGE_CURRENT_PAGE_CHANGED))),
@@ -1509,6 +1524,7 @@ pub(crate) fn connect_signal(object: &Ref<FerroObject>, member: i32) -> Option<S
         MEMBER_COLOR_SLIDER_COLOR_CHANGED => object.downcast_ref::<ColorSlider>().map(|this| Subscription::from(this.color_changed({ let tell = crate::managed_input::signal_values(object, MEMBER_COLOR_SLIDER_COLOR_CHANGED); move |e| tell([e.old_color(), e.new_color()]) }))),
         #[cfg(feature = "color-picker")]
         MEMBER_COLOR_SPECTRUM_COLOR_CHANGED => object.downcast_ref::<ColorSpectrum>().map(|this| Subscription::from(this.color_changed({ let tell = crate::managed_input::signal_values(object, MEMBER_COLOR_SPECTRUM_COLOR_CHANGED); move |e| tell([e.old_color(), e.new_color()]) }))),
+        MEMBER_NUMERIC_UP_DOWN_SPINNED => object.downcast_ref::<NumericUpDown>().map(|this| this.spinned(crate::by_event::signal::<SpinEventArgs>(object, MEMBER_NUMERIC_UP_DOWN_SPINNED))),
         _ => None,
     }
 }

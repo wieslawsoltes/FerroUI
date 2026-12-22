@@ -199,6 +199,10 @@
       "ferroui_controls",
       "Avalonia.Controls"
     ],
+    "Calendar": [
+      "ferroui_controls",
+      "Avalonia.Controls"
+    ],
     "CalendarDatePicker": [
       "ferroui_controls",
       "Avalonia.Controls"
@@ -534,6 +538,19 @@
       "class": "SplitButton",
       "slot": "on_flyout_closed",
       "name": "OnFlyoutClosed"
+    },
+    {
+      "class": "Calendar",
+      "slot": "selected_dates_changed",
+      "name": "SelectedDatesChanged",
+      "signal": true,
+      "values": [
+        "DateTime[]",
+        "e.removed_items()",
+        "e.added_items()"
+      ],
+      "first": "Primitives.SelectingItemsControl.SelectionChangedEvent",
+      "args": "SelectionChangedEventArgs"
     },
     {
       "class": "CalendarDatePicker",
@@ -990,6 +1007,14 @@
     },
     {
       "class": "NumericUpDown",
+      "slot": "spinned",
+      "name": "Spinned",
+      "signal": true,
+      "args": "SpinEventArgs",
+      "routed": "Spinner.SpinEvent"
+    },
+    {
+      "class": "NumericUpDown",
       "slot": "on_spin",
       "name": "OnSpin",
       "args": "SpinEventArgs",
@@ -1389,6 +1414,12 @@
       "args": "SizeChangedEventArgs",
       "owner": "Control",
       "hook": "Load"
+    },
+    {
+      "name": "access_key",
+      "args": "RoutedEventArgs",
+      "of": "AccessKeyHandler",
+      "route": "Bubble"
     }
   ],
   "input_event": [
@@ -1939,6 +1970,13 @@
       "RawPointerId long transfer",
       "InputHitTestResult.Item1 Visual old_focus",
       "InputHitTestResult.Item2 Visual new_focus"
+    ],
+    "RawDragEvent": [
+      "Type RawDragEventType count",
+      "KeyModifiers KeyModifiers modifiers",
+      "Location Point position",
+      "DataTransfer IDataTransfer transfer",
+      "Effects DragDropEffects button back"
     ]
   },
   "navigates": {
@@ -2147,6 +2185,12 @@
         "FerroSearch.Selected": "SelectedInList",
         "FerroSearch.Select": "SelectInList first:numbers > 0",
         "FerroSearch.Key": "GiveKey numbers > bool"
+      }
+    },
+    "Avalonia.Controls.CalendarDatePicker": {
+      "search": {
+        "FerroSearch.NoDate": "OnDateValidationError CalendarDatePickerDateValidationErrorEventArgs System.FormatException:search string:text > throw Exception if ThrowException",
+        "FerroSearch.OutsideDate": "OnDateValidationError CalendarDatePickerDateValidationErrorEventArgs System.ArgumentOutOfRangeException:search string:text > throw Exception if ThrowException"
       }
     },
     "Avalonia.Controls.ItemsControl": {
@@ -2965,6 +3009,9 @@
       "FerroBaseRect",
       "FerroBasePointerPointProperties",
       "ferro_styled_element_apply_styling"
+    ],
+    "bindings/avalonia/native/src/errors.rs": [
+      "ferro_avalonia_error_is_range"
     ],
     "bindings/avalonia/native/src/managed_object.rs": [
       "Freed",
@@ -3985,9 +4032,9 @@
       ],
       "from": [
         "PARENT",
-        "ITEMS_CONTROL"
+        "CALENDAR"
       ],
-      "doc": "What an element has above it, what an items control shows its items with, and whose items a panel shows."
+      "doc": "What an element has above it, what an items control shows its items with, whose items a panel shows, and the calendar of a picker of dates."
     },
     {
       "name": "FerroBelow",
@@ -4161,6 +4208,13 @@
       "in": "FerroEvent",
       "name": "OnNamed",
       "type": "unsafe extern \"C\" fn(user_data: *mut c_void, name: *const u8, length: i64)",
+      "object": "FerroEvent",
+      "calls": "Raise"
+    },
+    {
+      "in": "FerroEvent",
+      "name": "OnPlaced",
+      "type": "unsafe extern \"C\" fn(user_data: *mut c_void, at: i32, removed: i32, added: i32)",
       "object": "FerroEvent",
       "calls": "Raise"
     },
