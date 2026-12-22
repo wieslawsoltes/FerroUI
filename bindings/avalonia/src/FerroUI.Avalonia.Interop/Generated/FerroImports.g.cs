@@ -2813,6 +2813,21 @@ public static unsafe partial class FerroImports
         fixed (byte* __owner = owner is null ? default : FerroBound.Utf8(owner, stackalloc byte[256], out __ownerLength)) fixed (byte* __name = name is null ? default : FerroBound.Utf8(name, stackalloc byte[256], out __nameLength)) return SlotProperty(__owner, (int)__ownerLength, __name, (int)__nameLength, isDirect, @out);
     }
 
+    /// <summary>The number the functions of the C ABI take for a property the model does not have, by its
+    /// name with that of its class: one FerroUI keeps to itself, and that .NET declares as well. Any
+    /// thread.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_property_number")]
+    public static partial long PropertyNumber(byte* name, int length);
+
+    /// <summary>The number the functions of the C ABI take for a property the model does not have, by its
+    /// name with that of its class: one FerroUI keeps to itself, and that .NET declares as well. Any
+    /// thread.</summary>
+    public static long PropertyNumber(string? name)
+    {
+        long __length = 0;
+        fixed (byte* __name = name is null ? default : FerroBound.Utf8(name, stackalloc byte[256], out __length)) return PropertyNumber(__name, (int)__length);
+    }
+
     /// <summary>Sets the local value of a property, or its current value. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_slot_write")]
     public static partial int SlotWrite(void* @object, void* property, uint kind, void* value, [MarshalAs(UnmanagedType.U1)] bool current);

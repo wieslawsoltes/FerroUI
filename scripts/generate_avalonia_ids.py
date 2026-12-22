@@ -56,6 +56,17 @@ def added_classes() -> list:
     return [{"name": name, "id": -at, "rust_path": f"{words[0]}::{name}", "feature": words[2], "above": words[4]} for at, (name, words) in enumerate(classes.items(), 1)]
 
 
+def kept_properties(model: dict) -> list:
+    """The styled properties the crates of the elements keep to themselves, which .NET may declare as well: the model does not have them, so their
+    number here is 0, and .NET asks the library for it."""
+    known = {p["name"] for p in model["properties"]}
+    kinds = {"bool": "bool", "f64": "number", "i32": "integer", "Option<String>": "string", "Option<BoxedValue>": "content"}
+    form = re.compile(r"pub\(crate\) fn \w+_property\(\)\s*->\s*StyledProperty<([^{]*)> \{\s*FerroProperty::register\w*::<(\w+), _>\(\s*\"(\w+)\"")
+    found = {f"{of}.{name}": kinds.get(value, "parsed") for crate in ("src/FerroUI.Base", "src/FerroUI.Controls") for file in sorted((ROOT / crate).rglob("*.rs"))
+             if "tests" not in str(file.relative_to(ROOT)) for value, of, name in form.findall(file.read_text(encoding="utf-8")) if name not in known}
+    return [{"id": 0, "name": name, "declarations": [{"value": {"kind": value}}]} for name, value in found.items()]
+
+
 def constants(title: str, entries: list) -> list:
     rows = sorted(entries, key=lambda e: e["id"])
     return [
@@ -97,7 +108,7 @@ def render(model: dict) -> str:
         *constants("Properties", properties),
         *constants("Events", events),
         *lookup("TypeIdByName", "long", types + added_classes(), number), "",
-        *lookup("PropertyByName", "(long Id, FerroPropKind Kind)", properties, lambda e: f"({e['id']}L, FerroPropKind.{kind(e)})"), "",
+        *lookup("PropertyByName", "(long Id, FerroPropKind Kind)", properties + kept_properties(model), lambda e: f"({e['id']}L, FerroPropKind.{kind(e)})"), "",
         *lookup("EventIdByName", "long", events, number),
         "}",
     ]

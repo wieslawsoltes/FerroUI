@@ -19,7 +19,7 @@ use ferroui_base::property_store::StoreLayout;
 use ferroui_base::reactive::{IDisposable, IObservable, IObserver, LightweightSubject};
 use ferroui_base::{BoxedValue, CornerRadius, FerroObject, FerroObjectImpl, FerroProperty, FerroPropertyRegistry, Point, Rect, Ref, RelativePoint, RelativeUnit, Size, StyledPropertyMetadata, StyledPropertyOptions, StyledValue, Thickness, TypeInfo, Upcast, Vector, WeakRef};
 use ferroui_base::EnumMembers;
-use ferroui_capi::{object_of, property_named, FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_OK};
+use ferroui_capi::{ferro_property_id, object_of, property_named, FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_OK};
 use ferroui_base::utilities::Decimal;
 use ferroui_controls::templates::{IControlTemplate, IDataTemplate, ITemplateOf};
 use ferroui_controls::{Control, GridLength, GridUnitType, SelectionMode};
@@ -883,6 +883,17 @@ pub unsafe extern "C" fn ferro_avalonia_slot_property(owner: *const c_char, owne
     // SAFETY: the caller's.
     unsafe { out.write(SlotProperty::of(property, kind)) };
     true
+}
+
+/// The number the functions of the C ABI take for a property the model does not have, by its name with that of its class: one FerroUI keeps to
+/// itself, and that .NET declares as well. Any thread.
+///
+/// # Safety
+/// `name` has `length` bytes.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_property_number(name: *const c_char, length: i32) -> i64 {
+    // SAFETY: the caller's.
+    unsafe { ferro_property_id(name, length.into()) }.max(0)
 }
 
 /// Sets the local value of a property, or its current value. UI thread only.
