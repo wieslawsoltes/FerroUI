@@ -143,6 +143,8 @@ public unsafe partial struct FerroTextStyle
     public FerroPaint ForegroundBrush;
     public FerroPaint BackgroundBrush;
     public int BaselineAlignment;
+    /// <summary>What .NET knows the look by: the runs of a line tell it.</summary>
+    public int Number;
     public int Culture;
     public int CultureLength;
     public int Features;
@@ -151,14 +153,22 @@ public unsafe partial struct FerroTextStyle
     public int DecorationCount;
 }
 
-/// <summary>Characters with one look (<c>kind</c> 0), the end of a line (1) or of a paragraph (2), or
-/// something .NET draws among the characters (3), which has a size and a baseline.</summary>
+/// <summary>Characters with one look (<c>kind</c> 0), the end of a line (1) or of a paragraph (2), something
+/// .NET draws among the characters (3), which has a size and a baseline, or characters that are shaped
+/// (4).</summary>
 public unsafe partial struct FerroTextRun
 {
     public int Kind;
     public int Length;
+    /// <summary>The index of the look of a run in the list of them, and for one that is read the
+    /// <c>number</c> of its look.</summary>
     public int Style;
+    /// <summary>The number of a run .NET draws. For shaped characters that are read 1 where their typeface
+    /// is another than that of the look, which has no glyphs for them.</summary>
     public int Number;
+    /// <summary>The glyphs of shaped characters, and for those that are read the run, which is the
+    /// caller's.</summary>
+    public ulong Shaped;
     public double Width;
     public double Height;
     public double Baseline;
@@ -186,9 +196,12 @@ public unsafe partial struct FerroText
     public int First;
     /// <summary>The style of the paragraph.</summary>
     public int Style;
-    /// <summary>The number of a trimming (<c>trimming_of</c>), of the line that is shortened where there is
-    /// one.</summary>
+    /// <summary>How a line is shortened, 0 for not at all: at the end after a character (1) or a word (2),
+    /// after a prefix (3), between the parts of a path (4). The last run is what stands where the characters
+    /// are left out.</summary>
     public int Trimming;
+    /// <summary>The characters before what is left out, for a prefix.</summary>
+    public int PrefixLength;
     public int MaxLines;
     public double MaxWidth;
     public double MaxHeight;
@@ -1481,33 +1494,41 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_canvas_render")]
     public static partial int CanvasRender(void* canvas, ulong visual, double* clip, double dpiX, double dpiY);
 
-    /// <summary>Makes a line of a text, or a layout of lines with <c>is_layout</c>; for a line
-    /// <c>shortened</c>, that line cut to the width of the text with its trimming. The text is its
-    /// characters, their runs and the looks of those, whose cultures and features are in <c>texts</c> and
-    /// whose decorations in <c>decorations</c>. The handle the caller owns, or <c>0</c>. UI thread
-    /// only.</summary>
+    /// <summary>Makes something of a text, by the number <c>what</c>: - 0: a line, and 1: a layout of lines.
+    /// - 2: the line <c>of</c> cut to the width of the text with its trimming, and 3: the runs that would
+    /// have, <c>0</c> where the line fits. - 4: the line <c>of</c> with the runs of the text in the place of
+    /// its own, which a class of .NET cut it to. - 5: the runs of the first characters of the line
+    /// <c>of</c>, as many as the length of the prefix, and those of the text after them. - 6: the first run,
+    /// shaped. The text is its characters, their runs and the looks of those, whose cultures and features
+    /// are in <c>texts</c> and whose decorations in <c>decorations</c>. The handle the caller owns, or
+    /// <c>0</c>. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_text_create")]
-    public static partial ulong TextCreate(FerroText text, [MarshalAs(UnmanagedType.U1)] bool isLayout, ulong shortened, char* characters, long charactersCount, FerroTextRun* runs, long runsCount, FerroTextStyle* styles, long stylesCount, char* texts, long textsCount, ulong* decorations, long decorationsCount);
+    public static partial ulong TextCreate(FerroText text, int what, ulong of, char* characters, long charactersCount, FerroTextRun* runs, long runsCount, FerroTextStyle* styles, long stylesCount, char* texts, long textsCount, ulong* decorations, long decorationsCount);
 
-    /// <summary>Makes a line of a text, or a layout of lines with <c>is_layout</c>; for a line
-    /// <c>shortened</c>, that line cut to the width of the text with its trimming. The text is its
-    /// characters, their runs and the looks of those, whose cultures and features are in <c>texts</c> and
-    /// whose decorations in <c>decorations</c>. The handle the caller owns, or <c>0</c>. UI thread
-    /// only.</summary>
-    public static ulong TextCreate(FerroText text, bool isLayout, ulong shortened, ReadOnlySpan<char> characters, ReadOnlySpan<FerroTextRun> runs, ReadOnlySpan<FerroTextStyle> styles, ReadOnlySpan<char> texts, ReadOnlySpan<ulong> decorations)
+    /// <summary>Makes something of a text, by the number <c>what</c>: - 0: a line, and 1: a layout of lines.
+    /// - 2: the line <c>of</c> cut to the width of the text with its trimming, and 3: the runs that would
+    /// have, <c>0</c> where the line fits. - 4: the line <c>of</c> with the runs of the text in the place of
+    /// its own, which a class of .NET cut it to. - 5: the runs of the first characters of the line
+    /// <c>of</c>, as many as the length of the prefix, and those of the text after them. - 6: the first run,
+    /// shaped. The text is its characters, their runs and the looks of those, whose cultures and features
+    /// are in <c>texts</c> and whose decorations in <c>decorations</c>. The handle the caller owns, or
+    /// <c>0</c>. UI thread only.</summary>
+    public static ulong TextCreate(FerroText text, int what, ulong of, ReadOnlySpan<char> characters, ReadOnlySpan<FerroTextRun> runs, ReadOnlySpan<FerroTextStyle> styles, ReadOnlySpan<char> texts, ReadOnlySpan<ulong> decorations)
     {
-        fixed (char* __characters = &MemoryMarshal.GetReference(characters)) fixed (FerroTextRun* __runs = &MemoryMarshal.GetReference(runs)) fixed (FerroTextStyle* __styles = &MemoryMarshal.GetReference(styles)) fixed (char* __texts = &MemoryMarshal.GetReference(texts)) fixed (ulong* __decorations = &MemoryMarshal.GetReference(decorations)) return TextCreate(text, isLayout, shortened, __characters, characters.Length, __runs, runs.Length, __styles, styles.Length, __texts, texts.Length, __decorations, decorations.Length);
+        fixed (char* __characters = &MemoryMarshal.GetReference(characters)) fixed (FerroTextRun* __runs = &MemoryMarshal.GetReference(runs)) fixed (FerroTextStyle* __styles = &MemoryMarshal.GetReference(styles)) fixed (char* __texts = &MemoryMarshal.GetReference(texts)) fixed (ulong* __decorations = &MemoryMarshal.GetReference(decorations)) return TextCreate(text, what, of, __characters, characters.Length, __runs, runs.Length, __styles, styles.Length, __texts, texts.Length, __decorations, decorations.Length);
     }
 
     /// <summary>The rectangles of a range of characters in a line, as <c>FerroTextHit</c>s: one for each
-    /// direction, with those of its runs after it (<c>is_inside</c> 1). The list is the caller's
-    /// (<c>ferro_slice_release</c>). UI thread only.</summary>
+    /// direction, with those of its runs after it (<c>is_inside</c> 1), which say at which <c>position</c>
+    /// of the runs of the line theirs is. The list is the caller's (<c>ferro_slice_release</c>). UI thread
+    /// only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_text_bounds")]
     public static partial int TextBounds(ulong text, int start, int length, FerroSlice* @out);
 
     /// <summary>The rectangles of a range of characters in a line, as <c>FerroTextHit</c>s: one for each
-    /// direction, with those of its runs after it (<c>is_inside</c> 1). The list is the caller's
-    /// (<c>ferro_slice_release</c>). UI thread only.</summary>
+    /// direction, with those of its runs after it (<c>is_inside</c> 1), which say at which <c>position</c>
+    /// of the runs of the line theirs is. The list is the caller's (<c>ferro_slice_release</c>). UI thread
+    /// only.</summary>
     public static T[] TextBounds<T>(ulong text, int start, int length) where T : unmanaged
     {
         FerroSlice items;
@@ -1531,13 +1552,15 @@ public static unsafe partial class FerroImports
         return items.Take<T>();
     }
 
-    /// <summary>The runs of a line as <c>FerroTextRun</c>s: the <c>number</c> of one .NET draws, else
-    /// <c>-1</c>. The list is the caller's (<c>ferro_slice_release</c>). UI thread only.</summary>
+    /// <summary>The runs of a line, or those it is shortened to, as <c>FerroTextRun</c>s. The list is the
+    /// caller's (<c>ferro_slice_release</c>), and so are the shaped characters in it. UI thread
+    /// only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_text_runs")]
     public static partial int TextRuns(ulong text, FerroSlice* @out);
 
-    /// <summary>The runs of a line as <c>FerroTextRun</c>s: the <c>number</c> of one .NET draws, else
-    /// <c>-1</c>. The list is the caller's (<c>ferro_slice_release</c>). UI thread only.</summary>
+    /// <summary>The runs of a line, or those it is shortened to, as <c>FerroTextRun</c>s. The list is the
+    /// caller's (<c>ferro_slice_release</c>), and so are the shaped characters in it. UI thread
+    /// only.</summary>
     public static T[] TextRuns<T>(ulong text) where T : unmanaged
     {
         FerroSlice items;
@@ -1549,15 +1572,15 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_text_justify")]
     public static partial int TextJustify(ulong text, double width);
 
-    /// <summary>Draws a line or a layout at a point, and gives the runs in it .NET has to draw itself: the
-    /// number of each, and its place. The list is the caller's (<c>ferro_slice_release</c>). UI thread
-    /// only.</summary>
+    /// <summary>Draws a line, a layout or a run at a point, and gives the runs in it .NET has to draw
+    /// itself: the number of each, and its place. The list is the caller's (<c>ferro_slice_release</c>). UI
+    /// thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_text_draw")]
     public static partial int TextDraw(long token, ulong text, double x, double y, FerroSlice* @out);
 
-    /// <summary>Draws a line or a layout at a point, and gives the runs in it .NET has to draw itself: the
-    /// number of each, and its place. The list is the caller's (<c>ferro_slice_release</c>). UI thread
-    /// only.</summary>
+    /// <summary>Draws a line, a layout or a run at a point, and gives the runs in it .NET has to draw
+    /// itself: the number of each, and its place. The list is the caller's (<c>ferro_slice_release</c>). UI
+    /// thread only.</summary>
     public static T[] TextDraw<T>(long token, ulong text, double x, double y) where T : unmanaged
     {
         FerroSlice items;
@@ -3260,7 +3283,7 @@ public static unsafe partial class FerroImports
     /// <c>release</c> frees when the pointer is gone; null for a pointer nobody asks. UI thread
     /// only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_pointer_new")]
-    public static partial int PointerNew(int id, int type, [MarshalAs(UnmanagedType.U1)] bool isPrimary, Option<CapturedFn> captured, void* data, delegate* unmanaged[Cdecl]<void*, void> release, ulong* @out);
+    public static partial int PointerNew(int id, int type, [MarshalAs(UnmanagedType.U1)] bool isPrimary, delegate* unmanaged[Cdecl]<void*, void*, void> captured, void* data, delegate* unmanaged[Cdecl]<void*, void> release, ulong* @out);
 
     /// <summary>Encodes a bitmap: as JPEG with a quality, as PNG without one. The bytes are the caller's
     /// (<c>ferro_slice_release</c>). Any thread.</summary>

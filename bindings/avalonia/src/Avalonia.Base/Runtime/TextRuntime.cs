@@ -2,17 +2,21 @@
 
 namespace Avalonia.Media.TextFormatting
 {
+    /// <summary>The objects of an application in a text: the looks of its runs, which FerroUI knows by their numbers, and the runs it draws itself.</summary>
+    internal readonly record struct TextObjects(List<TextRunProperties> Looks, List<DrawableTextRun> Drawn);
+
     /// <summary>What .NET tells FerroUI of a text: its characters, their runs and their looks (<c>managed_text.rs</c>).</summary>
-    internal sealed class TextDescription
+    internal sealed class TextDescription(TextObjects objects)
     {
         private readonly List<char> _characters = new(), _texts = new();
         private readonly List<ulong> _decorations = new();
         private readonly List<FerroTextRun> _runs = new();
         private readonly List<FerroTextStyle> _styles = new();
+        /// <summary>What has to live until FerroUI has read it: the looks with their places in the list of them, and glyphs.</summary>
         private readonly Dictionary<object, int> _looks = new(ReferenceEqualityComparer.Instance);
 
-        /// <summary>The runs an application draws itself.</summary>
-        internal List<DrawableTextRun> Drawn { get; } = new();
+        internal TextDescription() : this(new([], [])) { }
+        internal TextObjects Objects => objects;
 
         /// <summary>Puts a text at the end of those of the styles: where it begins, and its length.</summary>
         private (int, int) Put(string text)
@@ -21,11 +25,12 @@ namespace Avalonia.Media.TextFormatting
             return (_texts.Count - text.Length, text.Length);
         }
 
-        /// <summary>The number of a look.</summary>
-        internal int StyleOf(TextRunProperties look)
+        /// <summary>The place of a look in the list of them.</summary>
+        private int StyleOf(TextRunProperties look)
         {
             if (_looks.TryGetValue(look, out int known)) return known;
-            var style = look.Sent with { Decorations = _decorations.Count, DecorationCount = look.TextDecorations?.Count ?? 0 };
+            objects.Looks.Add(look);
+            var style = look.Sent with { Number = objects.Looks.Count - 1, Decorations = _decorations.Count, DecorationCount = look.TextDecorations?.Count ?? 0 };
             if (look.CultureInfo is { } culture) (style.Culture, style.CultureLength) = Put(culture.Name);
             if (look.FontFeatures is { Count: > 0 } features) (style.Features, style.FeaturesLength) = Put(string.Join(",", features));
             if (look.TextDecorations is { } decorations) foreach (var decoration in decorations) _decorations.Add(decoration.FerroHandle);
@@ -38,37 +43,66 @@ namespace Avalonia.Media.TextFormatting
         {
             for (int index = first; source.GetTextRun(index) is { Length: > 0 } run; index += run.Length)
             {
-                var described = new FerroTextRun { Length = run.Length };
-                if (run is TextEndOfLine) described.Kind = run is TextEndOfParagraph ? 2 : 1;
-                else described.Style = StyleOf(run.Properties ?? look);
-                if (run is DrawableTextRun own and not ShapedTextRun)
-                {
-                    (described.Kind, described.Number, described.Width, described.Height, described.Baseline) = (3, Drawn.Count, own.Size.Width, own.Size.Height, own.Baseline);
-                    Drawn.Add(own);
-                }
-                else if (described.Kind == 0) CollectionExtensions.AddRange(_characters, run.Text.Span);
-                _runs.Add(described);
+                Add(run, look);
                 if (run is TextEndOfParagraph || onlyLine && run is TextEndOfLine) break;
             }
         }
 
-        /// <summary>Gives the whole of it to FerroUI: the handle of the line it makes of it, of the layout, or of a line it shortens.</summary>
-        internal ulong Send(FerroText text, TextParagraphProperties? paragraph, bool isLayout = false, ulong shortened = 0)
+        internal TextDescription Add(TextRun run, TextRunProperties look)
         {
-            if (paragraph != null) (text.Paragraph, text.Style) = (paragraph.Sent, StyleOf(paragraph.DefaultTextRunProperties));
+            if (run is ShapedTextRun { ShapedBuffer: { } glyphs }) return Add(glyphs, run.Properties ?? look);
+            var described = new FerroTextRun { Length = run.Length };
+            if (run is TextEndOfLine) described.Kind = run is TextEndOfParagraph ? 2 : 1;
+            else described.Style = StyleOf(run.Properties ?? look);
+            if (run is DrawableTextRun own)
+            {
+                (described.Kind, described.Number, described.Width, described.Height, described.Baseline) = (3, objects.Drawn.Count, own.Size.Width, own.Size.Height, own.Baseline);
+                objects.Drawn.Add(own);
+            }
+            else if (described.Kind == 0) CollectionExtensions.AddRange(_characters, run.Text.Span);
+            _runs.Add(described);
+            return this;
+        }
+
+        internal TextDescription Add(ShapedBuffer glyphs, TextRunProperties look)
+        {
+            _runs.Add(new() { Kind = 4, Length = glyphs.Text.Length, Style = StyleOf(look), Shaped = glyphs.FerroHandle });
+            _looks.TryAdd(glyphs, 0);
+            return this;
+        }
+
+        /// <summary>The number of a way to shorten a line that FerroUI has, 0 for one of an application.</summary>
+        internal static int KindOf(TextCollapsingProperties how) => how switch { TextTrailingCharacterEllipsis => 1, TextTrailingWordEllipsis => 2, TextLeadingPrefixCharacterEllipsis => 3, TextPathSegmentEllipsis => 4, _ => 0 };
+
+        /// <summary>Says how a line of the text is shortened: the last run stands where the characters are left out.</summary>
+        internal FerroText Shorten(FerroText text, TextCollapsingProperties how, TextRunProperties look)
+        {
+            Add(how.Symbol, look);
+            return text with { Trimming = Math.Max(1, KindOf(how)), PrefixLength = (how as TextLeadingPrefixCharacterEllipsis)?.PrefixLength ?? 0 };
+        }
+
+        /// <summary>Gives the whole of it to FerroUI: the handle of what it makes of it, which <paramref name="what"/> says, and of the line it may be about.</summary>
+        internal ulong Send(FerroText text, TextParagraphProperties paragraph, int what = 0, ulong of = 0)
+        {
+            (text.Paragraph, text.Style) = (paragraph.Sent, StyleOf(paragraph.DefaultTextRunProperties));
+            return Send(text, what, of);
+        }
+
+        internal ulong Send(FerroText text, int what, ulong of = 0)
+        {
             FerroChanges.TakeIfPending();
-            var made = FerroImports.TextCreate(text, isLayout, shortened, CollectionsMarshal.AsSpan(_characters), CollectionsMarshal.AsSpan(_runs), CollectionsMarshal.AsSpan(_styles), CollectionsMarshal.AsSpan(_texts), CollectionsMarshal.AsSpan(_decorations));
+            var made = FerroImports.TextCreate(text, what, of, CollectionsMarshal.AsSpan(_characters), CollectionsMarshal.AsSpan(_runs), CollectionsMarshal.AsSpan(_styles), CollectionsMarshal.AsSpan(_texts), CollectionsMarshal.AsSpan(_decorations));
             GC.KeepAlive(_looks);
-            return made;
+            return made != 0 || what is not (1 or 6) ? made : throw new InvalidOperationException("The text can not be formatted.");
         }
 
         private readonly record struct Place(double Number, Point At);
 
         /// <summary>Draws a text, and then the runs of an application in it at the places FerroUI has for them.</summary>
-        internal static void Draw(DrawingContext context, ulong text, Point origin, List<DrawableTextRun> drawn)
+        internal static void Draw(DrawingContext context, ulong text, Point origin, List<DrawableTextRun>? drawn = null)
         {
             FerroSharedRing.FlushIfPending();
-            foreach (var place in FerroImports.TextDraw<Place>(((FerroDrawingContext)context).Drawing, text, origin.X, origin.Y)) drawn[(int)place.Number].Draw(context, place.At);
+            foreach (var place in FerroImports.TextDraw<Place>(((FerroDrawingContext)context).Drawing, text, origin.X, origin.Y)) drawn![(int)place.Number].Draw(context, place.At);
         }
     }
 
@@ -89,7 +123,7 @@ namespace Avalonia.Media.TextFormatting
             var description = new TextDescription();
             description.Read(textSource, firstTextSourceIndex, paragraphProperties.DefaultTextRunProperties, onlyLine: true);
             var line = description.Send(new() { First = firstTextSourceIndex, MaxWidth = paragraphWidth, MaxHeight = double.PositiveInfinity }, paragraphProperties);
-            return line == 0 ? null : new NativeTextLine(line, description.Drawn, textSource, paragraphProperties);
+            return line == 0 ? null : new NativeTextLine(line, description.Objects, textSource, paragraphProperties);
         }
     }
 
@@ -98,32 +132,30 @@ namespace Avalonia.Media.TextFormatting
     {
         private readonly ITextSource _source;
         private readonly TextParagraphProperties _paragraph;
-        private readonly List<DrawableTextRun> _drawn;
+        private readonly TextObjects _objects;
         private IReadOnlyList<TextRun>? _runs;
 
-        internal NativeTextLine(ulong line, List<DrawableTextRun> drawn, ITextSource source, TextParagraphProperties paragraph) : this(line) => (_drawn, _source, _paragraph) = (drawn, source, paragraph);
+        internal NativeTextLine(ulong line, TextObjects objects, ITextSource source, TextParagraphProperties paragraph) : this(line) => (_objects, _source, _paragraph) = (objects, source, paragraph);
 
-        public override IReadOnlyList<TextRun> TextRuns => _runs ??= ReadRuns();
+        public override IReadOnlyList<TextRun> TextRuns => _runs ??= Read(FerroHandle, _objects);
         public override TextLineBreak? TextLineBreak => TextRuns.LastOrDefault() as TextEndOfLine is var end && end is null && _source.GetTextRun(FirstTextSourceIndex + Length) is null ? null : new TextLineBreak(end, _paragraph.FlowDirection);
 
-        private TextRun[] ReadRuns()
+        private TextRun[] Read(ulong text, TextObjects objects)
         {
             int index = FirstTextSourceIndex;
-            return Array.ConvertAll(FerroImports.TextRuns<FerroTextRun>(FerroHandle), run =>
+            return Array.ConvertAll(FerroImports.TextRuns<FerroTextRun>(text), run =>
             {
-                var own = _source.GetTextRun(index);
                 index += run.Length;
                 return run.Kind switch
                 {
-                    3 => _drawn[run.Number],
-                    1 => own as TextEndOfLine ?? new TextEndOfLine(run.Length),
-                    _ when own is { Text.Length: > 0 } => new TextCharacters(own.Text[..Math.Min(own.Text.Length, run.Length)], own.Properties ?? _paragraph.DefaultTextRunProperties),
-                    _ => own ?? new TextEndOfParagraph(run.Length),
+                    3 => objects.Drawn[run.Number],
+                    4 => new ShapedTextRun(run.Shaped, objects.Looks.ElementAtOrDefault(run.Style) ?? _paragraph.DefaultTextRunProperties, run.Number != 0),
+                    _ => _source.GetTextRun(index - run.Length) as TextEndOfLine ?? new TextEndOfLine(run.Length),
                 };
             });
         }
 
-        public override void Draw(DrawingContext drawingContext, Point lineOrigin) => TextDescription.Draw(drawingContext, FerroHandle, lineOrigin, _drawn);
+        public override void Draw(DrawingContext drawingContext, Point lineOrigin) => TextDescription.Draw(drawingContext, FerroHandle, lineOrigin, _objects.Drawn);
 
         public override IReadOnlyList<TextBounds> GetTextBounds(int firstTextSourceCharacterIndex, int textLength)
         {
@@ -132,7 +164,7 @@ namespace Avalonia.Media.TextFormatting
             {
                 var rect = new Rect(hit.X, hit.Y, hit.Width, hit.Height);
                 if (hit.IsInside == 0) all.Add(new TextBounds(rect, (FlowDirection)hit.Flow, new List<TextRunBounds>()));
-                else all[^1].TextRunBounds.Add(new TextRunBounds(rect, hit.Index, hit.Trailing, _source.GetTextRun(hit.Index)!));
+                else all[^1].TextRunBounds.Add(new TextRunBounds(rect, hit.Index, hit.Trailing, TextRuns[hit.Position]));
             }
             return all;
         }
@@ -140,10 +172,32 @@ namespace Avalonia.Media.TextFormatting
         public override TextLine Collapse(params TextCollapsingProperties?[] collapsingPropertiesList)
         {
             if (collapsingPropertiesList.FirstOrDefault() is not { } how) return this;
-            var description = new TextDescription();
-            description.StyleOf(how.Symbol?.Properties ?? _paragraph.DefaultTextRunProperties);
-            var made = description.Send(new() { Trimming = how is TextTrailingWordEllipsis ? 2 : 1, Paragraph = new() { FlowDirection = (int)how.FlowDirection }, MaxWidth = how.Width, MaxHeight = double.PositiveInfinity }, null, shortened: FerroHandle);
-            return made == 0 ? this : new NativeTextLine(made, _drawn, _source, _paragraph);
+            var description = new TextDescription(new([.. _objects.Looks], [.. _objects.Drawn]));
+            ulong made;
+            if (TextDescription.KindOf(how) != 0) made = Shorten(description, how, 2);
+            else if (how.Collapse(this) is { } runs)
+            {
+                foreach (var run in runs) description.Add(run, _paragraph.DefaultTextRunProperties);
+                made = description.Send(default, _paragraph, 4, FerroHandle);
+            }
+            else return this;
+            return made == 0 ? this : new NativeTextLine(made, description.Objects, _source, _paragraph);
+        }
+
+        private ulong Shorten(TextDescription description, TextCollapsingProperties how, int what)
+            => description.Send(description.Shorten(new() { Paragraph = new() { FlowDirection = (int)how.FlowDirection }, MaxWidth = how.Width }, how, _paragraph.DefaultTextRunProperties), what, FerroHandle);
+
+        /// <summary>The runs a line is shortened to, null where it fits.</summary>
+        internal TextRun[]? RunsBy(TextCollapsingProperties how) => Taken(description => Shorten(description, how, 3));
+
+        /// <summary>The runs of the first characters of the line, and what stands for the others.</summary>
+        internal TextRun[]? RunsTo(int length, TextRun symbol) => Taken(description => description.Add(symbol, _paragraph.DefaultTextRunProperties).Send(new() { PrefixLength = length }, 5, FerroHandle));
+
+        private TextRun[]? Taken(Func<TextDescription, ulong> make)
+        {
+            var description = new TextDescription(new([.. _objects.Looks], [.. _objects.Drawn]));
+            using var made = new FerroBound.Temporary(make(description), this);
+            return made.Handle == 0 ? null : Read(made.Handle, description.Objects);
         }
 
         public override void Justify(JustificationProperties justificationProperties)
@@ -155,22 +209,49 @@ namespace Avalonia.Media.TextFormatting
         public override void Dispose() { }
     }
 
+    public partial class ShapedTextRun
+    {
+        public ShapedTextRun(ShapedBuffer shapedBuffer, TextRunProperties properties) : this(new TextDescription().Add(shapedBuffer, properties).Send(default, 6), properties, false) { }
+        /// <summary>The symbol the characters of a run are.</summary>
+        internal ShapedTextRun(TextRun run, FlowDirection flow) : this(new TextDescription().Add(run, run.Properties!).Send(new() { Paragraph = new() { FlowDirection = (int)flow } }, 6), run.Properties!, false) { }
+        /// <summary>A run FerroUI made for a look, with another typeface where that of the look has no glyphs for it.</summary>
+        internal ShapedTextRun(ulong run, TextRunProperties look, bool isOther) : this(run)
+        {
+            Properties = look;
+            if (!isOther || ShapedBuffer.GlyphTypeface is not { } other) return;
+            Properties = new GenericTextRunProperties(new Typeface(new FontFamily(other.FamilyName), other.Style, other.Weight, other.Stretch), look.FontRenderingEmSize, look.TextDecorations, look.ForegroundBrush, look.BackgroundBrush, look.BaselineAlignment, look.CultureInfo, look.FontFeatures);
+        }
+
+        public override TextRunProperties Properties { get; }
+        public override void Draw(DrawingContext drawingContext, Point origin) => TextDescription.Draw(drawingContext, FerroHandle, origin);
+    }
+
+    public partial class TextLeadingPrefixCharacterEllipsis
+    {
+        internal readonly int PrefixLength;
+
+        public TextLeadingPrefixCharacterEllipsis(string ellipsis, int prefixLength, double width, TextRunProperties textRunProperties, FlowDirection flowDirection)
+        {
+            ArgumentOutOfRangeException.ThrowIfNegative(prefixLength);
+            (PrefixLength, Width, Symbol, FlowDirection) = (prefixLength, width, new TextCharacters(ellipsis, textRunProperties), flowDirection);
+        }
+    }
+
     public partial class TextLayout
     {
-        /// <summary>The trimmings by their numbers.</summary>
-        private static readonly TextTrimming[] s_trimmings = [TextTrimming.None, TextTrimming.CharacterEllipsis, TextTrimming.WordEllipsis, TextTrimming.PrefixCharacterEllipsis, TextTrimming.LeadingCharacterEllipsis, TextTrimming.PathSegmentEllipsis];
-        private List<DrawableTextRun> _drawn = null!;
+        private TextObjects _objects;
 
         /// <summary>Gives FerroUI the text.</summary>
         private void CreateLayout()
         {
-            var description = new TextDescription();
-            description.Read(_textSource, 0, _paragraphProperties.DefaultTextRunProperties, onlyLine: false);
-            var made = description.Send(new() { Trimming = Math.Max(0, Array.IndexOf(s_trimmings, _textTrimming)), MaxWidth = MaxWidth, MaxHeight = MaxHeight, MaxLines = MaxLines }, _paragraphProperties, isLayout: true);
-            (_ferro, _drawn) = (made != 0 ? new(made) : throw new InvalidOperationException("The text can not be formatted."), description.Drawn);
+            var (description, look) = (new TextDescription(), _paragraphProperties.DefaultTextRunProperties);
+            description.Read(_textSource, 0, look, onlyLine: false);
+            var text = new FerroText { MaxWidth = MaxWidth, MaxHeight = MaxHeight, MaxLines = MaxLines };
+            if (_textTrimming != TextTrimming.None) text = description.Shorten(text, _textTrimming.CreateCollapsingProperties(new(MaxWidth, look, _paragraphProperties.FlowDirection)), look);
+            (_ferro, _objects) = (new(description.Send(text, _paragraphProperties, 1)), description.Objects);
         }
 
-        public void Draw(DrawingContext context, Point origin) => TextDescription.Draw(context, FerroHandle, origin, _drawn);
+        public void Draw(DrawingContext context, Point origin) => TextDescription.Draw(context, FerroHandle, origin, _objects.Drawn);
         public void Dispose() { }
     }
 }

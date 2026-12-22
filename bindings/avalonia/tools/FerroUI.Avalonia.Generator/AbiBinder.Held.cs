@@ -51,6 +51,7 @@ internal sealed partial class AbiBinder
     public string? Explicit(Type owner, PropertyInfo asked)
     {
         var (form, type) = FormOf(owner);
+        if (asked.Name == "Count" && ItemsOf(owner) != null && owner.GetProperty("Length") != null) return "=> Length;";
         if (type == null || form != Form.Element || model.Members.GetValueOrDefault(type.Path)?.FirstOrDefault(i => IsOwn(i) && i.Name == $"{AbiModel.Snake(asked.DeclaringType!.Name)}_{AbiModel.Snake(asked.Name)}") is not { } item
             || Call(owner, form, type, item, [], asked.PropertyType, false, null) is not { } body) return null;
         Used.Add(item.Function!);

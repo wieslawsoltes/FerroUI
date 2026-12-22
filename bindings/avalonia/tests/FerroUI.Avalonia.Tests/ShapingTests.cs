@@ -1,0 +1,77 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using Avalonia.Media;
+using Avalonia.Media.TextFormatting;
+
+namespace FerroUI.Avalonia.Tests;
+
+/// <summary>Shaped text: the glyphs of characters, runs of them, and lines that are cut.</summary>
+internal static partial class Program
+{
+    private sealed class OneText(string text, TextRunProperties look) : ITextSource
+    {
+        public TextRun? GetTextRun(int index) => index < text.Length ? new TextCharacters(text.AsMemory(index), look) : null;
+    }
+
+    /// <summary>Cuts a line to its first characters, with a text of its own after them.</summary>
+    private sealed class FirstCharacters(int count, TextRunProperties look) : TextCollapsingProperties
+    {
+        public override double Width => 0;
+        public override TextRun Symbol { get; } = new TextCharacters("[more]", look);
+        public override FlowDirection FlowDirection => FlowDirection.LeftToRight;
+        public override TextRun[]? Collapse(TextLine line) => line.Length <= count ? null : CreateCollapsedRuns(line, count, TextFormatter.CreateSymbol(Symbol, FlowDirection));
+    }
+
+    private static string TextOf(IEnumerable<TextRun>? runs) => string.Concat((runs ?? []).Select(static run => run.Text.ToString()));
+
+    private static void TestShapedText()
+    {
+        var look = new GenericTextRunProperties(Typeface.Default, 20, foregroundBrush: Brushes.Black);
+        var typeface = Typeface.Default.GlyphTypeface;
+        var glyphs = TextShaper.Current.ShapeText("Hello World", new TextShaperOptions(typeface, 20, culture: CultureInfo.InvariantCulture, fontFeatures: [FontFeature.Parse("kern=0")]));
+        Assert(ReferenceEquals(TextShaper.Current, TextShaper.Current), "There is one shaper");
+        Assert(glyphs.Text.ToString() == "Hello World" && glyphs is { Length: 11, IsLeftToRight: true, FontRenderingEmSize: 20 }, $"The text is shaped: {glyphs.Length} glyphs");
+        Assert(glyphs[0].GlyphIndex == typeface.CharacterToGlyphMap['H'] && glyphs[0].GlyphAdvance > 0 && glyphs[10].GlyphCluster == 10, $"A glyph has its place: {glyphs[0]}");
+        Assert(glyphs.Select(static one => one.GlyphIndex).SequenceEqual(glyphs.GlyphIndices.ToArray()) && ((IReadOnlyCollection<GlyphInfo>)glyphs).Count == 11, "The list and the numbers of the glyphs are the same");
+        var (first, second) = glyphs.Split(5);
+        Assert((first?.Text.ToString(), second?.Text.ToString()) == ("Hello", " World") && second![1].GlyphIndex == typeface.CharacterToGlyphMap['W'], $"A part is a buffer of its own: {first?.Text}|{second?.Text}");
+        glyphs[1] = new GlyphInfo(glyphs[1].GlyphIndex, 1, 50);
+        Assert(glyphs[1].GlyphAdvance == 50 && glyphs.Sum(static one => one.GlyphAdvance) > 50, "A glyph can be changed");
+        try { _ = glyphs[11]; Assert(false, "There are 11 glyphs"); } catch (IndexOutOfRangeException) { }
+
+        var run = new ShapedTextRun(TextShaper.Current.ShapeText("Hello", new TextShaperOptions(typeface, 20)), look);
+        Assert(run.Length == 5 && run.Text.ToString() == "Hello" && ReferenceEquals(run.Properties, look) && ReferenceEquals(run.ShapedBuffer, run.ShapedBuffer), $"A run has its glyphs: {run.Length}");
+        Assert(run.Size.Width > 20 && run.Baseline > 10 && Math.Abs(run.GlyphRun.Bounds.Width - run.Size.Width) < 0.01 && run.TextMetrics.FontRenderingEmSize == 20, $"A run has a size: {run.Size}, {run.Baseline}");
+        Assert(run.TryMeasureCharacters(run.Size.Width / 2, out int fitting) && fitting is > 0 and < 5 && !run.TryMeasureCharacters(0, out _), $"The characters that fit are counted: {fitting}");
+    }
+
+    private static void TestShortenedLines()
+    {
+        var look = new GenericTextRunProperties(Typeface.Default, 20, foregroundBrush: Brushes.Black);
+        var paragraph = new GenericTextParagraphProperties(look);
+        TextLine Line(string text) => TextFormatter.Current.FormatLine(new OneText(text, look), 0, double.PositiveInfinity, paragraph)!;
+        var line = Line("first/second/third/last");
+        Assert(line.TextRuns[0] is ShapedTextRun known && ReferenceEquals(known.Properties, look) && TextOf(line.TextRuns) == "first/second/third/last", $"A line has shaped runs: {line.TextRuns[0]}");
+        Assert(ReferenceEquals(line.GetTextBounds(0, 5)[0].TextRunBounds[0].TextRun, line.TextRuns[0]), "The bounds of a run name the run of the line");
+
+        double width = line.Width * 0.7;
+        string Cut(TextCollapsingProperties how) => TextOf(line.Collapse(how).TextRuns);
+        const FlowDirection Flow = FlowDirection.LeftToRight;
+        Assert(ReferenceEquals(line.Collapse(new TextTrailingCharacterEllipsis("~", line.Width + 1, look, Flow)), line), "A line that fits stays itself");
+        Assert(new TextTrailingCharacterEllipsis("~", line.Width + 1, look, Flow).Collapse(line) is null, "A line that fits has no other runs");
+        var end = Cut(new TextTrailingCharacterEllipsis("~~", width, look, Flow));
+        Assert(end.StartsWith("first/sec") && end.EndsWith("~~"), $"The text of the ellipsis is the one that is given: {end}");
+        var middle = Cut(new TextLeadingPrefixCharacterEllipsis("~", 5, width, look, Flow));
+        Assert(middle.StartsWith("first~") && middle.EndsWith("last"), $"The characters before the ellipsis are as many as were asked for: {middle}");
+        var path = Cut(new TextPathSegmentEllipsis("~", width, look, Flow));
+        Assert(path.Contains('~') && path.EndsWith("last"), $"A path keeps its last part: {path}");
+        Assert(TextOf(new TextTrailingCharacterEllipsis("~~", width, look, Flow).Collapse(line)) == end, "The runs of the ellipsis are those of the line");
+        Assert(Cut(new FirstCharacters(6, look)) == "first/[more]", $"A class of the application says itself what is left: {Cut(new FirstCharacters(6, look))}");
+        try { _ = new TextLeadingPrefixCharacterEllipsis("~", -1, width, look, Flow); Assert(false, "A prefix has no negative length"); } catch (ArgumentOutOfRangeException) { }
+
+        var layout = new TextLayout("first/second/third/last", Typeface.Default, 20, Brushes.Black, textTrimming: new TextTrailingTrimming("~~", false), maxWidth: width);
+        Assert(TextOf(layout.TextLines[0].TextRuns) == end, $"A layout cuts its lines with the text of its trimming: {TextOf(layout.TextLines[0].TextRuns)}");
+    }
+}

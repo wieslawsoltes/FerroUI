@@ -7673,7 +7673,7 @@ namespace Avalonia.Media.TextFormatting
         Backward = unchecked((int)0),
         Forward = unchecked((int)1),
     }
-    public sealed partial class ShapedBuffer : global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Media.TextFormatting.GlyphInfo>, global::System.Collections.Generic.IEnumerable<global::Avalonia.Media.TextFormatting.GlyphInfo>, global::System.Collections.IEnumerable, global::System.Collections.Generic.IReadOnlyCollection<global::Avalonia.Media.TextFormatting.GlyphInfo>, global::System.IDisposable
+    public sealed unsafe partial class ShapedBuffer : global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Media.TextFormatting.GlyphInfo>, global::System.Collections.Generic.IEnumerable<global::Avalonia.Media.TextFormatting.GlyphInfo>, global::System.Collections.IEnumerable, global::System.Collections.Generic.IReadOnlyCollection<global::Avalonia.Media.TextFormatting.GlyphInfo>, global::System.IDisposable
     {
         public ShapedBuffer(global::System.ReadOnlyMemory<char> text, int bufferLength, global::Avalonia.Media.GlyphTypeface glyphTypeface, double fontRenderingEmSize, sbyte bidiLevel) { Text = text; GlyphTypeface = glyphTypeface; FontRenderingEmSize = fontRenderingEmSize; BidiLevel = bidiLevel; }
         internal ShapedBuffer() { }
@@ -7691,7 +7691,7 @@ namespace Avalonia.Media.TextFormatting
         global::System.Collections.IEnumerator global::System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
         int global::System.Collections.Generic.IReadOnlyCollection<global::Avalonia.Media.TextFormatting.GlyphInfo>.Count { get => default!; }
     }
-    public sealed partial class ShapedTextRun : global::Avalonia.Media.TextFormatting.DrawableTextRun, global::System.IDisposable
+    public sealed unsafe partial class ShapedTextRun : global::Avalonia.Media.TextFormatting.DrawableTextRun, global::System.IDisposable
     {
         public ShapedTextRun(global::Avalonia.Media.TextFormatting.ShapedBuffer shapedBuffer, global::Avalonia.Media.TextFormatting.TextRunProperties properties) { ShapedBuffer = shapedBuffer; Properties = properties; }
         internal ShapedTextRun() { }
@@ -7970,7 +7970,7 @@ namespace Avalonia.Media.TextFormatting
         public static bool operator ==(global::Avalonia.Media.TextFormatting.TextRunProperties left, global::Avalonia.Media.TextFormatting.TextRunProperties right) => object.Equals(left, right);
         public static bool operator !=(global::Avalonia.Media.TextFormatting.TextRunProperties left, global::Avalonia.Media.TextFormatting.TextRunProperties right) => !object.Equals(left, right);
     }
-    public partial class TextShaper
+    public unsafe partial class TextShaper
     {
         public TextShaper(global::Avalonia.Platform.ITextShaperImpl platformImpl) { }
         protected internal TextShaper() { }
