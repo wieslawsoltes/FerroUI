@@ -144,12 +144,14 @@ def placesOf : Area → Places
       contracts := ["context_lives_for_the_call", "an_object_goes_at_once"] }
   | .media => {
       code := [native "managed_media" "ferro_avalonia_set_parts", base "Media" "NativeMedia", native "members_composition" "ferro_avalonia_known_as",
-        interop "FerroKnown" "FerroKnown", native "members_handlers" "Own", native "members_interop" "planes", native "members_opengl" "Frame"]
+        interop "FerroKnown" "FerroKnown", native "members_handlers" "Own", native "members_interop" "planes", native "members_opengl" "Frame", native "members_egl" "while_current", native "members_egl" "ferro_avalonia_egl_restore"]
       tests := ["TestPrimitivesAndBrushes", "TestMediaTransformsAndBitmaps", "TestVisualsOfComposition", "TestHandlersOfComposition"]
       laws := [``KnownObjects.one_object_for_one, ``KnownObjects.one_that_is_not_told_has_a_second, ``KnownObjects.freed_as_often_as_given,
         ``KnownObjects.one_that_fails_may_forget, ``PicturesOfCards.every_plane_has_its_number, ``PicturesOfCards.a_short_list_is_refused, ``PicturesOfCards.told_once_as_it_ended,
-        ``FramesOfTextures.a_frame_has_its_texture_and_context, ``FramesOfTextures.without_the_hold_it_is_drawn_into_nothing, ``FramesOfTextures.nothing_holds_itself]
-      contracts := ["parts_by_handle", "new_object_is_told", "freed_by_its_owner", "every_plane_has_its_number", "a_frame_has_its_texture"] }
+        ``FramesOfTextures.a_frame_has_its_texture_and_context, ``FramesOfTextures.without_the_hold_it_is_drawn_into_nothing, ``FramesOfTextures.nothing_holds_itself,
+        ``FerroLean.Src.FerroUIOpenGL.ImportedObjects.ended_once, ``FerroLean.Src.FerroUIOpenGL.ImportedObjects.nothing_is_left,
+        ``FerroLean.Src.FerroUIOpenGL.EglSwitch.ended_it_is_as_before]
+      contracts := ["parts_by_handle", "new_object_is_told", "freed_by_its_owner", "every_plane_has_its_number", "a_frame_has_its_texture", "an_import_ends_once", "what_was_current_is_again"] }
   | .pixels => {
       code := [native "members_bitmaps" "ferro_avalonia_bitmap_copy_pixels", native "members_bitmaps" "ferro_avalonia_writeable_bitmap_lock"]
       tests := ["TestHeadlessCaptureAndInput", "TestMediaTransformsAndBitmaps"], contracts := ["locked_in_place"] }

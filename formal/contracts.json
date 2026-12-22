@@ -61576,6 +61576,18 @@
       "law": "FerroLean.Bindings.Avalonia.FramesOfTextures.a_frame_has_its_texture_and_context"
     },
     {
+      "id": "avalonia.media.an_import_ends_once",
+      "file": "bindings/avalonia/native/src/members_egl.rs",
+      "pattern": "let Some\\(ended\\) = image\\.take\\(\\) else \\{ return Ok\\(\\(\\)\\) \\};",
+      "law": "FerroLean.Src.FerroUIOpenGL.ImportedObjects.ended_once"
+    },
+    {
+      "id": "avalonia.media.what_was_current_is_again",
+      "file": "bindings/avalonia/native/src/members_egl.rs",
+      "pattern": "before\\.restore\\(&display\\.egl\\);",
+      "law": "FerroLean.Src.FerroUIOpenGL.EglSwitch.ended_it_is_as_before"
+    },
+    {
       "id": "avalonia.pixels.locked_in_place",
       "file": "bindings/avalonia/native/src/members_bitmaps.rs",
       "pattern": "Pixels::Writeable\\(bitmap\\) => Ok\\(bitmap\\.lock\\(\\)\\)[\\s\\S]{0,120}?address\\.set\\(buffer\\.address\\(\\) as isize\\);",
