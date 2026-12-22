@@ -20,7 +20,7 @@ use ferroui_base::rendering::composition::animations::{
 use ferroui_base::rendering::composition::transport::{CompositionBatch, IRegisterForSerialization};
 use ferroui_base::rendering::composition::{
     AsCompositionObject, BooleanKeyFrameAnimation, ColorKeyFrameAnimation, CompositionBrush, CompositionConicGradientBrush, CompositionGradientBrush,
-    CompositionGradientStop, CompositionLinearGradientBrush, CompositionObject, CompositionRadialGradientBrush, CompositionSolidColorBrush,
+    CompositionGradientStop, CompositionLinearGradientBrush, CompositionRadialGradientBrush, CompositionSolidColorBrush,
     CompositionDrawingSurface, CompositionSolidColorVisual, CompositionSurface, CompositionSurfaceVisual, CompositionVisual, CompositionVisualCollection, Compositor,
     DoubleKeyFrameAnimation, ElementComposition, ICompositionObjectAnimations, QuaternionKeyFrameAnimation, RelativePointKeyFrameAnimation,
     RelativeScalarKeyFrameAnimation, ScalarKeyFrameAnimation, Vector2KeyFrameAnimation, Vector3DKeyFrameAnimation, Vector3KeyFrameAnimation,
