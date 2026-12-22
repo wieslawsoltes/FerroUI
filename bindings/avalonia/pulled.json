@@ -244,7 +244,7 @@
     "Avalonia.Wayland/taken/WaylandPlatformOptions": "The name of the program is that of its .NET assembly.",
     "Avalonia.LinuxFramebuffer/taken/LinuxFramebufferPlatformOptions": "The value an option begins with, which the reference for this package does not have.",
     "Skia/Avalonia.Skia/Helpers/PixelFormatHelper.cs": "Turns a value of .NET into one of SkiaSharp, a library that is only in .NET.",
-    "Skia/Avalonia.Skia/SkiaSharpExtensions.cs": "Turns values of .NET into those of SkiaSharp and back, a library that is only in .NET.",
+    "Skia/Avalonia.Skia/SkiaSharpExtensions.cs": "What the generator does not write from FerroUI's functions (`turned` in bind.json): clones and rectangles whose constructors belong to SkiaSharp, a library that is only in .NET.",
     "Avalonia.Skia/taken/*": "Gives objects of SkiaSharp, a library that is only in .NET, what the values of .NET say.",
     "Avalonia.MicroCom/CallbackBase.cs": "The class an application derives its callbacks of COM from: it counts for the collector of .NET.",
     "Avalonia.Base/taken/AvaloniaObjectExtensions": "Public generic functions over the observables, observers, bindings and handlers an application gives to its own typed properties, and the diagnostics of a value, which find the binding of .NET that gives it; FerroUI has no type for them.",

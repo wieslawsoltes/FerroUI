@@ -29,7 +29,7 @@ namespace Avalonia.Media
         /// <summary>FerroUI has the operation until it disposes it (<c>custom_draw.rs</c>).</summary>
         public override void Custom(ICustomDrawOperation custom)
         {
-            FerroChanges.TakeIfPending();
+            FerroChanges.TakeIfPending(); ImmediateDrawingContext.Start();
             var (bounds, held) = (custom.Bounds, GCHandle.Alloc(custom));
             int status = FerroImports.CustomDraw(drawing, (void*)GCHandle.ToIntPtr(held), bounds.X, bounds.Y, bounds.Width, bounds.Height);
             if (status != 0) held.Free();

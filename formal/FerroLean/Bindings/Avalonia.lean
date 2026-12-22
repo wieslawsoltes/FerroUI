@@ -55,3 +55,6 @@ import FerroLean.Bindings.Avalonia.TurnsWait
 import FerroLean.Bindings.Avalonia.TimersAsked
 import FerroLean.Bindings.Avalonia.PeerTables
 import FerroLean.Bindings.Avalonia.WaitingTexts
+import FerroLean.Bindings.Avalonia.PicturesOfCards
+import FerroLean.Bindings.Avalonia.MenuHandlers
+import FerroLean.Bindings.Avalonia.WindowPlatforms

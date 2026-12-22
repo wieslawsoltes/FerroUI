@@ -32,8 +32,6 @@ internal static partial class Program
     private static void TestPlacementByApplication()
     {
         var button = new Button { Content = "b", Width = 60, Height = 20, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top };
-        var window = new Window { Width = 400, Height = 300, Content = button };
-        window.Show();
         var seen = new List<(Size Size, Visual Target, Rect Area)>();
         void Place(CustomPopupPlacement placement)
         {
@@ -46,9 +44,12 @@ internal static partial class Program
 
         var child = new Border { Width = 30, Height = 25 };
         var popup = new Popup { PlacementTarget = button, Placement = PlacementMode.Custom, CustomPopupPlacementCallback = Place, Child = child };
+        // The host of a popup in the window has its theme from what is above the popup: without a parent it has no template, and no size to place.
+        var window = new Window { Width = 400, Height = 300, Content = new Panel { Children = { button, popup } } };
+        window.Show();
         popup.IsOpen = true;
         Dispatcher.UIThread.RunJobs();
-        Assert(seen.Count > 0 && seen[^1] is { Size: { Width: 30, Height: 25 }, Area: { Width: 60, Height: 20 } } last && ReferenceEquals(last.Target, button), $"The function gets the size, the target and its area, got {Told()}");
+        Assert(seen.Count > 0 && seen[^1] is { Size: { Width: 30, Height: 25 }, Area: { Width: 60, Height: 20 } } last && ReferenceEquals(last.Target, button), $"The function gets the size, the target and its area, got {Told()}, {popup.IsOpen}");
         var at = child.TranslatePoint(default, window);
         Assert(at == new Point(65, 27), $"The popup goes where the function says, not to {at}");
         popup.IsOpen = false;

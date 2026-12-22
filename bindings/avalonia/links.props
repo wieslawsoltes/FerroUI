@@ -173,7 +173,6 @@
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Markup.Xaml'">
     <Linked Include="Markup/Avalonia.Markup.Xaml/EagerParentStackEnumerator.cs" />
     <Linked Include="Markup/Avalonia.Markup.Xaml/Extensions.cs" />
-    <Linked Include="Markup/Avalonia.Markup.Xaml/XamlIl/Runtime/FunctionPointerPropertyInfo.cs" />
     <Linked Include="Markup/Avalonia.Markup.Xaml/XamlIl/Runtime/XamlIlParentStackProviderWrapper.cs" />
     <Linked Include="Markup/Avalonia.Markup.Xaml/XamlIl/Runtime/XamlIlRuntimeHelpers.cs" />
   </ItemGroup>

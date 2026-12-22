@@ -56,19 +56,20 @@ public static unsafe class FerroSlots
     public static bool HasElsewhere(nint target, uint id) => MayHave(target, id) && *(nint*)(target + s_rare) != 0;
 
     /// <summary>The value of an inherited property an object has none of its own for, null for the default. All below the same holder have the same, so
-    /// that only the first asks, until an inherited value changes: the property has the holder, the version, whether there is a value, and it.</summary>
+    /// that only the first asks, until an inherited value changes: the property has the holder, the version, whether there is a value (2 for one FerroUI has
+    /// in the property beside), and it.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static ulong* Inherited(nint target, in FerroSlotProperty property)
     {
         ulong* seen = property.Seen;
         if (seen[0] != *(ulong*)(target + s_holder) || seen[1] != *s_version) Inherit(target, in property);
-        return seen[2] != 0 ? seen + 4 : null;
+        return seen[2] == 1 ? seen + 4 : null;
     }
 
     private static void Inherit(nint target, in FerroSlotProperty property)
     {
         ulong* seen = property.Seen;
-        seen[2] = FerroImports.SlotRead((void*)target, property.Address, property.Kind, seen + 4) == 0 ? 1UL : 0;
+        seen[2] = FerroImports.SlotRead((void*)target, property.Address, property.Kind, seen + 4) switch { 0 => 1UL, 2 => 2, _ => 0 };
         // Reading may look something up; what it changes is another version.
         (seen[0], seen[1]) = (*(ulong*)(target + s_holder), *s_version);
     }

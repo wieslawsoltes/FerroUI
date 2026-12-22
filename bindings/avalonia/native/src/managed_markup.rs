@@ -436,12 +436,6 @@ pub(crate) fn calling(type_: &dyn IXamlType, class: &'static str, made: MarkupVa
     delegate(boxed(ManagedMember(ManagedType::number_of(type_))), made, method)
 }
 
-/// The type of what a member of .NET takes at a place.
-pub(crate) fn parameter(type_: &str, name: &str, count: usize, at: usize) -> XamlResult<Rc<dyn IXamlType>> {
-    let found = markup().types.member(type_, name, &vec![""; count]).and_then(|member| member.parameters().get(at).cloned());
-    found.ok_or_else(|| XamlError::type_system_exception(format!("{type_} has no member {name}")))
-}
-
 /// What .NET throws for the errors a load ended with: the exception it threw itself, or one for each error, in its names.
 fn exception(error: &XamlError) -> XamlResult<MarkupValue> {
     fn add<'a>(error: &'a XamlError, all: &mut Vec<&'a XamlError>) {

@@ -185,7 +185,20 @@ impl Workspace {
         let mut loaded = Vec::new();
         for info in crates.iter().filter(|info| info.is_public()) {
             let Some(lib) = &info.lib else { continue };
-            let code = CrateCode::load(&info.ident, lib);
+            let mut code = CrateCode::load(&info.ident, lib);
+            if info.ident == "ferroui_skia" {
+                if let Some(core_lib) = crates
+                    .iter()
+                    .find(|candidate| candidate.ident == "ferroui_skia_core")
+                    .and_then(|candidate| candidate.lib.as_deref())
+                {
+                    code.merge_facade_source(
+                        "ferroui_skia_core",
+                        core_lib,
+                        &["platform_render_interface", "skia_platform", "gpu::i_skia_gpu_factory"],
+                    );
+                }
+            }
             loaded.push(CrateApi {
                 info: info.clone(),
                 code,

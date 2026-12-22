@@ -13,14 +13,13 @@ use crate::managed_reports::given_back;
 use crate::managed_resources::managed_object;
 use crate::managed_trees::is_of_net;
 use crate::records::record_of;
-use crate::slots::{give, is_of_kind, is_plain, kind_beside, kind_of, move_direct, register_direct, take_into, Room, ELEMENT};
+use crate::slots::{give, is_of_kind, is_plain, kind_beside, kind_of, move_direct, register_direct, take_into, Counterpart, ELEMENT, Room};
 use ferroui_base::animation::SignedDuration;
 use ferroui_base::data::core::ValueTypes;
 use ferroui_base::data::{BindingExpressionBase, BindingPriority, BindingValue};
-use ferroui_base::language_binding::{boxed_value, concerns_classes, ends_with_binding, GivenThere, GivenValues, Hears, Marks};
+use ferroui_base::language_binding::{boxed_value, concerns_classes, ends_with_binding, is_coerced, GivenThere, GivenValues, Hears, Marks};
 use ferroui_base::media::{Geometry, IBrush, ITransform};
 use ferroui_base::reactive::{Disposable, IDisposable};
-use ferroui_base::utilities::{DateTime, DateTimeOffset};
 use ferroui_base::{AnyValue, BoxedValue, FerroObject, FerroObjectExtensions, FerroProperty, FerroPropertyChangedEventArgs, Ref, StyledProperty, WeakRef};
 use ferroui_capi::{known_handle, FerroStatus, FERRO_OK};
 use ferroui_controls::templates::IDataTemplate;
@@ -183,13 +182,10 @@ pub(crate) fn pair(property: &'static FerroProperty, own: &'static FerroProperty
     }
 }
 
-/// Whether .NET has to be told what a class of FerroUI gives a property: a text, any object, colors, or what its controls change themselves, as a date
-/// that is picked, the page that is shown, and the transform and the clip of a page that comes and goes. Others .NET reads there, or asks for.
+/// Whether .NET has to be told what a class of FerroUI gives a property: a text, any object, colors, or what its controls change themselves, as the
+/// page that is shown, and the transform and the clip of a page that comes and goes. Others .NET reads there, or asks for.
 fn is_told(own: &FerroProperty) -> bool {
-    let changing = [
-        TypeId::of::<DateTime>(), TypeId::of::<Option<DateTime>>(), TypeId::of::<Option<DateTimeOffset>>(), TypeId::of::<Option<SignedDuration>>(),
-        TypeId::of::<Option<Ref<Page>>>(), TypeId::of::<Option<Rc<dyn ITransform>>>(), TypeId::of::<Option<Ref<Geometry>>>(),
-    ];
+    let changing = [TypeId::of::<Option<Ref<Page>>>(), TypeId::of::<Option<Rc<dyn ITransform>>>(), TypeId::of::<Option<Ref<Geometry>>>()];
     matches!(kind_beside(own), 3 | 8 | 11) || changing.contains(&own.property_type())
 }
 
@@ -371,6 +367,19 @@ fn has_own(this: &FerroObject, property: &'static FerroProperty) -> bool {
     this.value_priority(property) < BindingPriority::Inherited || this.value_is_overridden(property)
 }
 
+/// Whether the value of a property of .NET is the one of the property of FerroUI beside it: a theme of FerroUI, or a class, gave that one a value .NET
+/// has no object for. The nearest element with one of the two counts where they are inherited, and the one of .NET where an element has both
+/// (`formal/FerroLean/Bindings/Avalonia/Givers.lean`, `what_is_read_is_what_is_shown`).
+pub(crate) fn is_beside(this: &FerroObject, property: &'static FerroProperty) -> bool {
+    let Some(own) = own_beside(property) else { return false };
+    let is_of_own = |at: &FerroObject| if has_own(at, property) { Some(false) } else { has_own(at, own).then_some(true) };
+    if property.inherits() && own.inherits() {
+        ferroui_base::language_binding::holders(this, own).find_map(|holder| is_of_own(&holder)).unwrap_or(false)
+    } else {
+        is_of_own(this).unwrap_or(false)
+    }
+}
+
 fn follow(this: &FerroObject, property: &'static FerroProperty, own: &'static FerroProperty, had: bool) -> FerroStatus {
     if !has_own(this, property) {
         return if had { call(|| clear(this, own)) } else { FERRO_OK };
@@ -509,6 +518,45 @@ pub(crate) fn second_half(object: &FerroObject, property: &FerroProperty, told: 
     let status = write();
     WRITTEN.with(|written| written.set(above));
     answered(object, property, status, told)
+}
+
+/// Gives the property of .NET the value the one of FerroUI beside it has, where the class of the object made another one of what `own` gave: a text box of an
+/// application has its say in the text. .NET hears of one change: the one that waits in `told` ends with that value, and without `told` .NET reads the value itself.
+///
+/// # Safety
+/// As [`crate::values::give_counterpart`], and `told` as in [`written`].
+pub(crate) unsafe fn take_coerced(this: &FerroObject, own: &Counterpart, told: *mut u64) {
+    // SAFETY: the caller's; a property lives as long as the program.
+    let Some(property): Option<&'static FerroProperty> = (unsafe { own.property.as_ref() }) else { return };
+    // SAFETY: the caller's.
+    if !is_coerced(this, property) || unsafe { crate::values::has_text(this, property, own) } {
+        return;
+    }
+    let Some(net) = net_beside(property).and_then(|net| net.as_styled::<ManagedObject>()) else { return };
+    let beside = net.as_property();
+    let Some(given) = given_back(this, beside, property) else { return };
+    let write = || taking(this, beside, || this.set_current_value(net, given));
+    if !told.is_null() && !waits(told) {
+        return write();
+    }
+    // SAFETY: as in `written`.
+    let mut waiting = unsafe { told.cast::<[u64; TOLD_NUMBERS]>().as_ref() }.copied();
+    if waiting.is_some() {
+        // SAFETY: as above.
+        unsafe { *told = 0 };
+    }
+    written(this, beside, Hearing::Later, std::ptr::null_mut(), || {
+        write();
+        FERRO_OK
+    });
+    if let Some(numbers) = &mut waiting {
+        // SAFETY: the second half has room for a value of every kind.
+        unsafe {
+            if give(beside, kind_of(beside), (*this.get_value_untyped(beside)).as_any(), numbers[5..].as_mut_ptr().cast()) {
+                *told.cast::<[u64; TOLD_NUMBERS]>() = *numbers;
+            }
+        }
+    }
 }
 
 /// Whether a change waits in the room of a write.
@@ -873,7 +921,8 @@ pub unsafe extern "C" fn ferro_avalonia_store_base(object: *const FerroObject, p
 }
 
 /// The priority of the value of a property (`BindingPriority` and 1, 255 for none), and whether an animation gives it (256) and whether the
-/// property is set (512) and has a current value over the one of the priority (1024). UI thread only.
+/// property is set (512) and has a current value over the one of the priority (1024). Where .NET gave it none, those of the property of FerroUI
+/// beside it. UI thread only.
 ///
 /// # Safety
 /// As [`ferro_avalonia_store_open`].
@@ -882,6 +931,7 @@ pub unsafe extern "C" fn ferro_avalonia_store_state(object: *const FerroObject, 
     let _leaf = leaf();
     // SAFETY: the caller's.
     let (object, property): (&FerroObject, &'static FerroProperty) = unsafe { (&*object, &*property) };
+    let property = own_beside(property).filter(|own| !has_own(object, property) && has_own(object, own)).unwrap_or(property);
     let priority = object.value_priority(property);
     let state = if priority == BindingPriority::Unset { 255 } else { priority as i32 + 1 };
     state | i32::from(object.is_animating(property)) << 8 | i32::from(object.is_set(property)) << 9 | i32::from(object.value_is_overridden(property)) << 10

@@ -224,7 +224,7 @@
       "path": "src/Pretext/FerroUI.Pretext.Contracts",
       "implementation": "pretext",
       "fileCount": 4,
-      "primaryLaw": "FerroLean.Src.Skia.FerroUISkia.Root.glyph_run_offset_preserves_width"
+      "primaryLaw": "FerroLean.Src.Skia.FerroUISkiaCore.Root.glyph_run_offset_preserves_width"
     },
     {
       "path": "src/Pretext/FerroUI.Pretext.Layout",
@@ -254,25 +254,25 @@
       "path": "src/Quartz/FerroUI.Quartz/fonts.rs",
       "implementation": "backendQuartz",
       "fileCount": 1,
-      "primaryLaw": "FerroLean.Src.Skia.FerroUISkia.Root.glyph_run_offset_preserves_width"
+      "primaryLaw": "FerroLean.Src.Skia.FerroUISkiaCore.Root.glyph_run_offset_preserves_width"
     },
     {
-      "path": "src/Skia/FerroUI.Skia/text",
+      "path": "src/Skia/FerroUI.Skia.Core/text",
       "implementation": "backendSkia",
-      "fileCount": 44,
-      "primaryLaw": "FerroLean.Src.Skia.FerroUISkia.Root.glyph_run_offset_preserves_width"
+      "fileCount": 41,
+      "primaryLaw": "FerroLean.Src.Skia.FerroUISkiaCore.Root.glyph_run_offset_preserves_width"
     },
     {
       "path": "src/Vello/FerroUI.Vello/text",
       "implementation": "backendVello",
       "fileCount": 34,
-      "primaryLaw": "FerroLean.Src.Skia.FerroUISkia.Root.glyph_run_offset_preserves_width"
+      "primaryLaw": "FerroLean.Src.Skia.FerroUISkiaCore.Root.glyph_run_offset_preserves_width"
     },
     {
       "path": "src/Windows/FerroUI.Direct2D/fonts.rs",
       "implementation": "backendDirect2D",
       "fileCount": 1,
-      "primaryLaw": "FerroLean.Src.Skia.FerroUISkia.Root.glyph_run_offset_preserves_width"
+      "primaryLaw": "FerroLean.Src.Skia.FerroUISkiaCore.Root.glyph_run_offset_preserves_width"
     },
     {
       "path": "src/Windows/FerroUI.Win32/text_input",

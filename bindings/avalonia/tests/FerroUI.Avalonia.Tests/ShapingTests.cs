@@ -61,8 +61,8 @@ internal static partial class Program
         double width = line.Width * 0.7;
         string Cut(TextCollapsingProperties how) => TextOf(line.Collapse(how).TextRuns);
         const FlowDirection Flow = FlowDirection.LeftToRight;
-        Assert(ReferenceEquals(line.Collapse(new TextTrailingCharacterEllipsis("~", line.Width + 1, look, Flow)), line), "A line that fits stays itself");
-        Assert(new TextTrailingCharacterEllipsis("~", line.Width + 1, look, Flow).Collapse(line) is null, "A line that fits has no other runs");
+        Assert(ReferenceEquals(line.Collapse(new TextTrailingCharacterEllipsis("~", line.Width + 100, look, Flow)), line), "A line that fits beside the ellipsis stays itself");
+        Assert(new TextTrailingCharacterEllipsis("~", line.Width + 100, look, Flow).Collapse(line) is null, "A line that fits has no other runs");
         var end = Cut(new TextTrailingCharacterEllipsis("~~", width, look, Flow));
         Assert(end.StartsWith("first/sec") && end.EndsWith("~~"), $"The text of the ellipsis is the one that is given: {end}");
         var middle = Cut(new TextLeadingPrefixCharacterEllipsis("~", 5, width, look, Flow));
@@ -113,7 +113,10 @@ internal static partial class Program
             => TextFormatter.Current.FormatLine(new OneText(text, look), before?.Length ?? 0, width, new Indented(look, indent, tab), before?.TextLineBreak)!;
         Assert((Line("Hello").Start, Line("Hello", 30).Start) == (5, 35), $"The indent of the paragraph comes before that of its first line: {Line("Hello", 30).Start}");
         var first = Line("Hello World", 30, width: 100);
-        Assert(first.Length == 6 && Line("Hello World", 30, before: first, width: 100).Start == 30, $"Every line of a paragraph is indented: {first.Length}");
+        var second = Line("Hello World", 30, before: first, width: 100);
+        Assert((first.Length, second.Start, second.Length, TextOf(second.TextRuns)) == (6, 30, 5, "World"), $"Every line of a paragraph is indented: {first.Length}, {second.Start}, {TextOf(second.TextRuns)}");
+        Assert(ReferenceEquals(first.TextLineBreak, first.TextLineBreak) && Line("Hello World", 30, before: first, width: 100) is { Start: 30, Length: 5 }, "A line can be made again after the same one");
+        Assert(TextFormatter.Current.FormatLine(new OneText("Hello", look), 0, 100, new Indented(look, 30, 0), new TextLineBreak(new TextEndOfParagraph()))!.Start == 35, "After the end of a paragraph another one begins");
         Assert(Math.Abs(Line("\t", tab: 50).WidthIncludingTrailingWhitespace - 50) < 0.01 && Math.Abs(Line("\t", tab: 90).WidthIncludingTrailingWhitespace - 90) < 0.01, $"A tab is as wide as the paragraph says: {Line("\t", tab: 50).WidthIncludingTrailingWhitespace}");
 
         var line = Line("Hello");
@@ -193,9 +196,11 @@ internal static partial class Program
         Assert(new FontFamily("fonts:Found#Mine").FamilyTypefaces.Select(static one => one.Weight).SequenceEqual([FontWeight.Normal, FontWeight.Black]), "A class says which typefaces a family has");
         Assert(!fonts.TryGetFamilyTypefaces("None", out var none) && none is null && new FontFamily("fonts:Found#None").FamilyTypefaces.Count == 0, "A family nobody knows has none");
 
-        Assert(fonts.TryAddGlyphTypeface(known) && fonts.TryGetFamilyTypefaces(known.FamilyName, out var added) && added.Count == 1, "What is added is found by the base class");
+        // The names of a font are those its table has for a language: the default font of a system may have none, and is not taken then.
+        var inter = new Typeface("fonts:Inter#Inter").GlyphTypeface;
+        Assert(fonts.TryAddGlyphTypeface(inter) && fonts.TryGetFamilyTypefaces(inter.FamilyName, out var added) && added.Count == 1, $"What is added is found by the base class: {inter.FamilyName}, {string.Join(", ", inter.FamilyNames)}");
         fonts.Asked.Clear();
-        Assert(fonts.TryGetGlyphTypeface(known.FamilyName, FontStyle.Italic, FontWeight.Normal, FontStretch.Normal, out _) && fonts.Asked.SequenceEqual([$"{known.FamilyName} 400", "synthetic Italic"]), $"A class makes a typeface from another one: {string.Join(", ", fonts.Asked)}");
+        Assert(fonts.TryGetGlyphTypeface(inter.FamilyName, FontStyle.Italic, FontWeight.Normal, FontStretch.Normal, out _) && fonts.Asked.SequenceEqual([$"{inter.FamilyName} 400", "synthetic Italic"]), $"A class makes a typeface from another one: {string.Join(", ", fonts.Asked)}");
         manager.RemoveFontCollection(fonts.Key);
         Assert(!manager.TryGetGlyphTypeface(new Typeface("fonts:Found#Mine", weight: FontWeight.Black), out _), "The typefaces go with their collection");
 

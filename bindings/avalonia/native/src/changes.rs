@@ -7,9 +7,9 @@
 
 use crate::managed::is_managed;
 use crate::records::{record_of, Record};
-use crate::slots::quiet;
+use crate::slots::{quiet, OBJECT};
 use crate::store::own_beside;
-use ferroui_base::language_binding::{apply_effects, hearing_version, may_wait, set_hooks, Hooks, Marks};
+use ferroui_base::language_binding::{apply_effects, hearing_version, is_coerced, may_wait, set_hooks, Hooks, Marks};
 use ferroui_base::media::IBrush;
 use ferroui_base::threading::{Dispatcher, DispatcherPriority};
 use ferroui_base::{FerroObject, FerroProperty, Ref, TypeInfo};
@@ -191,7 +191,9 @@ pub unsafe extern "C" fn ferro_avalonia_quiet(
     // SAFETY: the caller's; a property and its answers live as long as the program.
     let (object, property, answers): (&FerroObject, Option<&'static FerroProperty>, &'static Answers) = unsafe { (&*object, property.as_ref(), &*answers) };
     let mut quietly = None;
-    call(|| quietly = property.and_then(|property| quiet(object, property, kind)));
+    // An object a class of FerroUI may make another one of goes there each time (`store::take_coerced`).
+    let is_coerced = kind == OBJECT && property.and_then(own_beside).is_some_and(|own| is_coerced(object, own));
+    call(|| quietly = property.filter(|_| !is_coerced).and_then(|property| quiet(object, property, kind)));
     let beside = quietly.as_ref().and(property).and_then(own_beside).is_some_and(|own| takes_beside(object, own));
     let beside = if beside { BESIDE } else { 0 };
     // What FerroUI refuses, a property of .NET refuses before: one that does not leaves it to FerroUI.

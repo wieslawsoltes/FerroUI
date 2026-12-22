@@ -22,6 +22,9 @@ namespace Avalonia.Styling
                 return new KnownSelector(FerroImports.SelectorProperty(previous?.FerroHandle ?? 0, (void*)property.Watched, kind, room, text, (int)length, number));
         }
 
+        /// <summary>An element FerroUI made has its object now, which keeps what a template of a style makes for it.</summary>
+        private static void Known(AvaloniaObject element) { }
+
         private static void Build(ITemplate template, AvaloniaObject element, int property, void* built)
         {
             var (of, value) = (AvaloniaProperty.OfNumber(property), template.Build());
@@ -53,7 +56,8 @@ namespace Avalonia.Styling
                 try { form->Kind = property.WriteGiven(style, Value, &form->Value); }
                 catch (ArgumentException e) { throw new InvalidCastException($"Setter value '{Value ?? "(null)"}' is not a valid value for property '{property}'.", e); }
                 // One object for both properties, where FerroUI has another one beside it.
-                if (form->Kind == FerroSlots.Object && property.NeedsSync && (form->Third = Media.NativeMedia.HandleOf(Value)) is var native && (native != 0 || Value is null)) form->Fourth = 1;
+                bool isTemplate = property.Place.OwnKind == 9 && Value != null;
+                if (form->Kind == FerroSlots.Object && property.NeedsSync && (form->Third = isTemplate ? (ulong)FerroElementBridge.TemplateId(Value) : Media.NativeMedia.HandleOf(Value)) is var native && (native != 0 || Value is null)) form->Fourth = isTemplate ? 2UL : 1;
             }
 
             void Put(object value) => *(FerroObjectForm*)&form->Value = style.KeepValue(value);
