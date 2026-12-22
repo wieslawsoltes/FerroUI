@@ -340,6 +340,15 @@ namespace Avalonia.Input.GestureRecognizers
 
 namespace Avalonia
 {
+    internal sealed partial class ElementExtra
+    {
+        public System.EventHandler<EffectiveViewportChangedEventArgs>? EffectiveViewportChanged;
+        public System.EventHandler? LayoutUpdated;
+    }
+}
+
+namespace Avalonia
+{
     /// <summary>The properties whose changes FerroUI tells .NET, by the name of the class.</summary>
     internal static class ReportedProperties
     {

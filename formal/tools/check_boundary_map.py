@@ -64,7 +64,9 @@ def main() -> int:
     for path, name in places["code"] + places["tests"]:
         if path not in texts:
             file = ROOT / path
-            texts[path] = file.read_text(encoding="utf-8", errors="ignore") if file.is_file() else None
+            # The tests of .NET are one class in several files beside the named one.
+            files = sorted(file.parent.glob("*.cs")) if file.name == "Program.cs" else [file] if file.is_file() else []
+            texts[path] = "\n".join(one.read_text(encoding="utf-8", errors="ignore") for one in files) or None
             if texts[path] is None:
                 wrong.append(f"no file {path}")
         text = texts[path]

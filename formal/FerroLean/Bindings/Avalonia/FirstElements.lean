@@ -125,8 +125,8 @@ theorem finish_is_good (s : State) (h : Good s) : Good (finish s) := by
 theorem step_is_good (s : State) (h : Good s) (act : Act) : Good (step true s act) := by
   cases act with
   | write child =>
-    have ⟨none, chained, now⟩ := settled s h
-    exact write_is_good (settle s) child none chained now
+    have ⟨empty, chained, now⟩ := settled s h
+    exact write_is_good (settle s) child empty chained now
   | finish => exact finish_is_good s h
 
 theorem run_is_good (acts : List Act) (s : State) (h : Good s) : Good (acts.foldl (step true) s) := by

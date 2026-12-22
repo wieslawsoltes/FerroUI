@@ -954,15 +954,16 @@ def rust_members(table: dict) -> list:
         # One with a number: that is above the number of the member. One with values of a type gives them where they lie.
         # A list of them is there for the call.
         handler = (f"{{ let tell = crate::managed_input::signal_{'lists' if m['values'][0].endswith('[]') else 'values'}(object, {number}); move |e| tell([{', '.join(m['values'][1:])}]) }}" if "values" in m
-                   else f"{{ let tell = crate::managed_input::signal_with(object, {number}); move |{'e' if 'e.' in m['value'] else '_'}| tell({m['value']}) }}" if "value" in m
+                   else f"{{ let tell = crate::managed_input::signal_with(object, {number}); move |{f"e: &{m['event']}" if 'event' in m else 'e' if 'e.' in m['value'] else '_'}| tell({m['value']}) }}" if "value" in m
                    else f"crate::by_event::signal::<{m['args']}>(object, {number})" if "routed" in m
                    else f"crate::managed_input::signal(object, {number})")
-        # `sender`: FerroUI gives the object too, which .NET knows. `shared`: it is the event of this interface, with a handler that is shared.
+        # `sender`: FerroUI gives the object too, which .NET knows. `shared`: it is the event of this interface, with a handler that is shared; the object
+        # has what implements it where there is `by`.
         handler = f"{{ let tell = {handler}; move |_, e| tell(e) }}" if m.get("sender") else f"std::rc::Rc::new({handler})" if m.get("shared") else handler
         # A crate beside the controls gives what ends the subscription when it is disposed of, and an interface does.
-        made = f"{m['shared']}::{m['slot']}(this, {handler})" if m.get("shared") else f"this.{m['slot']}({handler})"
+        made = f"{m['shared']}::{m['slot']}({'&*own' if 'by' in m else 'this'}, {handler})" if m.get("shared") else f"this.{m['slot']}({handler})"
         out += [*("        " + attribute for attribute in [feature_of(table, m["class"])] if attribute),
-                f"        {number} => object.downcast_ref::<{m['class']}>().map(|this| {f'Subscription::from({made})' if feature_of(table, m['class']) or m.get('shared') else made}),"]
+                f"        {number} => object.downcast_ref::<{m['class']}>(){f".and_then(|this| this.{m['by']}()).map(|own|" if 'by' in m else '.map(|this|'} {f'Subscription::from({made})' if feature_of(table, m['class']) or m.get('shared') else made}),"]
     return out + ["        _ => None,", "    }", "}", ""]
 
 
@@ -1168,7 +1169,8 @@ def csharp_signals(signals: list) -> list:
         given = signal_args(m) or "System.EventArgs"
         kind, field = m.get("handler", "System.EventHandler" + ("" if given == "System.EventArgs" else f"<{given}>")), handlers_of(m)
         out += [f"        private {kind}? {field};",
-                f"        public event {kind}? {m['name']} {{ add {{ if ({field} is null) FerroElementBridge.HearSignal(FerroHandle, {i}); {field} += value; }} remove => {field} -= value; }}"]
+                # `of`: the class has the event through this interface only.
+                f"        {f'event {kind}? global::{m["of"]}.' if 'of' in m else f'public event {kind}? '}{m['name']} {{ add {{ if ({field} is null) FerroElementBridge.HearSignal(FerroHandle, {i}); {field} += value; }} remove => {field} -= value; }}"]
         if m["signal"] is not True:
             taken, e = (f"{given} e", "e") if "args" in m else ("", "System.EventArgs.Empty")
             out.append(f"        protected virtual void {m['signal']}({taken}) => {field}?.Invoke(this, {e});")
@@ -1342,6 +1344,11 @@ def csharp_elements(members: dict, calls: list) -> list:
     return bases + out
 
 
+def csharp_extra(fields: list) -> list:
+    """What an element has once somebody uses it, a type and a name each, in the one object it has for all of that: the handlers of its events and its resources."""
+    return ["namespace Avalonia", "{", "    internal sealed partial class ElementExtra", "    {", *(f"        public {kind}? {name};" for kind, name in fields), "    }", "}", ""]
+
+
 def csharp_overrides(table: dict, crate: str) -> list:
     """What FerroUI calls an object of a class for (`overrides`), by the members an application overrides; what those answer that FerroUI asks with an
     event and an element it came to (`by_event`), by what is asked, the first that takes the event; and the events FerroUI tells an
@@ -1379,6 +1386,9 @@ def csharp_overrides(table: dict, crate: str) -> list:
         out += csharp_trees(table["trees"][name]) if name in table["trees"] else []
         out += csharp_elements(table["elements"].get(name, {}), [Call(entry) for entry in table["calls"]])
         out += ["    }", "}", ""]
+    if crate == "ferroui_base":
+        out += csharp_extra([(f"System.EventHandler{f'<{args}>' if args else ''}", event)
+                             for name, events in table["subscribed"].items() if table["classes"][name][0].startswith("ferroui_base::") for event, (args, *_) in events.items()])
     return out
 
 
@@ -1541,6 +1551,7 @@ def csharp_arguments(table: dict, package: str) -> str:
                 "        internal delegate bool Reader(RoutedEventArgs args, ref FerroInputEvent input, ref Visual? root);",
                 "        internal delegate void Taker(RoutedEventArgs args, in FerroInputEvent input);",
                 "        internal delegate void Giver(RoutedEventArgs args, ref FerroInputEvent input);", "",
+                "        /// <summary>Those of an event of an application: only .NET reads its arguments.</summary>", "        internal static readonly InputArguments Plain = OfRoutedEventArgs();",
                 "        /// <summary>Those of the packages above.</summary>", "        internal static event Func<Type, string?, InputArguments?>? Others;", ""]
     else:
         out += [f"namespace {package}", "{", "    internal static unsafe class InputArgumentsOfControls", "    {", "        [ModuleInitializer]", "        internal static void Register()", "        {",
@@ -1572,7 +1583,7 @@ def csharp_arguments(table: dict, package: str) -> str:
             if "gives" in entry:
                 member, word = entry["gives"].split()
                 gives += f"if (InputElement.ElementOf(input.{pascal(word)}) != e.{member}) (input.{pascal(word)}, input.Handled) = (InputElement.HandleOf(e.{member}), input.Handled | 4); "
-            parts += [f"static (args, in input) => {{ var e = ({name})args; {takes}}}", f"static (args, ref input) => {{ var e = ({name})args; {gives}}}"]
+            parts += [f"static (args, in input) => {{ if (args is not {name} e) return; {takes}}}", f"static (args, ref input) => {{ if (args is not {name} e) return; {gives}}}"]
         out += ["", f"        private static InputArguments Of{name}() => new(", *(f"            {part}," for part in parts[:-1]), f"            {parts[-1]});"]
     return "\n".join([*out, *(csharp_raw(table) if is_base else []), "    }", "}", ""])
 
@@ -2063,6 +2074,8 @@ def csharp_resources(table: dict, package: str) -> str:
                     "        void IResourceProvider.AddOwner(IResourceHost owner) => NativeResources.SetOwner(this, owner, isAdded: true);",
                     "        void IResourceProvider.RemoveOwner(IResourceHost owner) => NativeResources.SetOwner(this, owner, isAdded: false);"]
         out += ["    }", "}", ""]
+        if keeps:
+            out += csharp_extra([("IResourceDictionary", "Resources"), *((RESOURCE_EVENTS[event][0], event) for event in events)])
     return "\n".join(out)
 
 
@@ -2932,7 +2945,7 @@ def received(rust: str, at: int, wanted: str, rest: list = ()) -> tuple:
 
 def given_table(source: str, name: str, methods: dict) -> list:
     """The constructor of a class that gives FerroUI its functions, where the class has all of a table."""
-    called = {known: ("Set" if text.startswith("set ") else "") + re.match(r"(?:get |set )?([\w.]+)(?:\(|\|| \+= )", text)[1].rpartition(".")[2] for known, text in methods.items()}
+    called = {known: pascal(known) if "?." in text else ("Set" if text.startswith("set ") else "") + re.match(r"(?:get |set )?([\w.]+)(?:\(|\|| \+= )", text)[1].rpartition(".")[2] for known, text in methods.items()}
     for struct, body in re.findall(r"^pub struct (\w+) \{$(.*?)^\}$", source, re.S | re.M):
         giver = re.search(rf'extern "C" fn ferro_avalonia_(\w+)\(\w+: \*const {struct}\)', source)
         if giver and set(re.findall(r"^    pub (\w+): ", body, re.M)) == set(called):
@@ -3011,6 +3024,24 @@ def heard_event(owner: str, events: list, call: str) -> list:
             "            catch (Exception e) { FerroElementBridge.Failed(e); }", "        }"]
 
 
+# How what an object answers goes to the place FerroUI has for it: a list or a text to one that takes bytes.
+ANSWERED = {"string": "FerroImports.AssetGive(p{0}, Encoding.UTF8.GetBytes(found))", "int[]": "FerroImports.AssetGive(p{0}, MemoryMarshal.AsBytes<int>(found))",
+            "double[]": "FerroImports.AssetGive(p{0}, MemoryMarshal.AsBytes<double>(global::Avalonia.Media.Described.Write(found)))"}
+
+
+def answered_by(known: str, said: re.Match, rust: list) -> list:
+    """What the object answers that a member of a class of .NET has at the time, if any: 0 where that has none, or the object has no answer. A `double[]` is
+    what `Described` writes for the answer (`written`)."""
+    of, method, wanted, written = said.groups()
+    at = len(rust) - 1
+    given = "" if wanted is None else f"({', '.join(received(rust[i], i, kind)[1] for i, kind in enumerate(filter(None, wanted.split(', '))))})"
+    gives = ANSWERED.get(written, f"*({written}*)p{{0}} = found").format(at)
+    parameters = ", ".join(f"{'byte' if kind == 'bool' else imported(kind)} p{i}" for i, kind in enumerate(rust))
+    return ["        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]", f"        private static byte {pascal(known)}Called({parameters})", "        {", "            try", "            {",
+            f"                if ({of}?.{method}{given} is not {{ }} found) return 0;", f"                {gives};", "                return 1;", "            }",
+            "            catch (Exception e) { FerroElementBridge.Failed(e); return 0; }", "        }"]
+
+
 def csharp_receivers(receivers: dict, before: list) -> str:
     """What FerroUI calls in .NET through a function it was given: one that takes what crosses, turns it into what the method of .NET
     takes, and keeps what that throws from crossing back. An object is given by its weak handle or by its form; the method is not called for
@@ -3020,6 +3051,7 @@ def csharp_receivers(receivers: dict, before: list) -> str:
     throws is told, or answered with nothing after `quiet`; `last` frees the handle of the object after the call; or it is given by the method after `throws` to the place of the result, which is the last argument, with -1.
     `Type.Event += Call` has FerroUI hear an event by the number it gives (`heard_event`), and `Type.One|Other += Call` several. `set Type.Property(T*)` sets a
     property to a value that lies there, and `GCHandle.Free()` frees the handle. What one that is `logged` throws goes to the log, as nobody waits for it. With `handle` the answer is the handle of the object, and one that `gives Call` gives it to a call.
+    `Class.Member?.Property to Type`, or with `(what it takes)` a method, asks the object a member has at the time (`answered_by`).
     One that finds an object in a last parameter of its own answers with `out handle` the handle of it, 0 where it found none, and with `out Struct` whether it found one, which it writes at the last parameter as the struct.
     A class with all functions of a table gives it to FerroUI before it is used, for which it has a `Start`, and does what its `Started` has to do then."""
     out = []
@@ -3039,6 +3071,9 @@ def csharp_receivers(receivers: dict, before: list) -> str:
                 out += heard_event(event[1], event[2].split("|"), event[3])
                 continue
             answers = found[2] in ("bool", "u8")
+            if said := re.fullmatch(r"([\w.]+)\?\.(\w+)(?:\((.*?)\))? to ([\w.]+(?:\[\])?)", text):
+                out += answered_by(known, said, rust)
+                continue
             returned = "byte" if answers else imported(found[2] or "c_void")
             is_logged, text = text.endswith(" logged"), text.removesuffix(" logged")
             is_read, own, method, wanted, written, other, quiet, is_last, throws, gives, found_as = re.fullmatch(r"(get |set )?(?:([\w.]+)\.)?(\w+)\((.*?)\)(?: to ([\w.]+)| else (\d+)| (quiet)| (last)| throws (\w+)| finds| handle| gives (\w+)| out (\w+))?", text).groups()

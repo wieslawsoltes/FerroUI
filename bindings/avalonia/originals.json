@@ -282,14 +282,16 @@
     },
     "Avalonia.Base/Interactivity/Interactive.cs": {
       "without": [
-        "Interactive.TotalHandlersCount"
+        "Interactive.TotalHandlersCount",
+        "Interactive.BuildEventRoute",
+        "Interactive.AddToEventRoute"
       ],
       "replace": {
         "TotalHandlersCount++;": "",
         "TotalHandlersCount--;": "",
         "subscriptions.Add(subscription);": "subscriptions.Add(subscription);\n            if (subscriptions.Count == 1) routedEvent.HearOn(this, true);",
         "subscriptions.RemoveAt(i);": "if (subscriptions.Count > 1) _eventHandlers[routedEvent] = subscriptions = [.. subscriptions];\n                        subscriptions.RemoveAt(i);\n                        if (subscriptions.Count == 0) routedEvent.HearOn(this, false);",
-        "using var route = BuildEventRoute(e.RoutedEvent);": "if (!e.RoutedEvent.ReachesAnybody) return;\n            e.Source ??= this;\n            if (Input.InputElement.Raise(FerroHandle, e)) return;\n            using var route = BuildEventRoute(e.RoutedEvent);"
+        "using var route = BuildEventRoute(e.RoutedEvent);\n            route.RaiseEvent(this, e);": "e.Source = this;\n            if (e.RoutedEvent.ReachesAnybody) Input.InputElement.Raise(FerroHandle, e);"
       }
     },
     "Avalonia.Base/Interactivity/RoutedEvent.cs": {
@@ -378,7 +380,14 @@
     "Avalonia.Base/Utilities/TypeUtilities.cs": {
       "replace": {
         "public static bool AcceptsNull(Type type)": "/// <summary>A number as one of another type. Convert.ChangeType has dates and texts with it, and all that reads and writes them.</summary>\n        internal static object Number(IConvertible value, TypeCode to) => to switch\n        {\n            TypeCode.Boolean => value.ToBoolean(CultureInfo.InvariantCulture),\n            TypeCode.Char => value.ToChar(CultureInfo.InvariantCulture),\n            TypeCode.SByte => value.ToSByte(CultureInfo.InvariantCulture),\n            TypeCode.Byte => value.ToByte(CultureInfo.InvariantCulture),\n            TypeCode.Int16 => value.ToInt16(CultureInfo.InvariantCulture),\n            TypeCode.UInt16 => value.ToUInt16(CultureInfo.InvariantCulture),\n            TypeCode.Int32 => value.ToInt32(CultureInfo.InvariantCulture),\n            TypeCode.UInt32 => value.ToUInt32(CultureInfo.InvariantCulture),\n            TypeCode.Int64 => value.ToInt64(CultureInfo.InvariantCulture),\n            TypeCode.UInt64 => value.ToUInt64(CultureInfo.InvariantCulture),\n            TypeCode.Single => value.ToSingle(CultureInfo.InvariantCulture),\n            TypeCode.Double => value.ToDouble(CultureInfo.InvariantCulture),\n            TypeCode.Decimal => value.ToDecimal(CultureInfo.InvariantCulture),\n            _ => throw new InvalidCastException(),\n        };\n\n        public static bool AcceptsNull(Type type)",
-        "result = Convert.ChangeType(value, to, CultureInfo.InvariantCulture);": "result = Number((IConvertible)value, Type.GetTypeCode(to));"
+        "result = Convert.ChangeType(value, to, CultureInfo.InvariantCulture);": "result = Number((IConvertible)value, Type.GetTypeCode(to));",
+        "private static readonly int[] Conversions =…};": "private static bool CanConvert(int from, int to)\n            => from == to || from == 14 || to == 14 || from != 13 && to != 13 && (from != 1 || to is > 1 and < 10) && (to != 1 || from is > 1 and < 10);",
+        "private static readonly Type[] InbuiltTypes =…};": "/// <summary>The place of a type in the tables, which have the order of its code, or -1.</summary>\n        private static int PlaceOf(Type type)\n            => type.IsEnum ? -1 : Type.GetTypeCode(type) switch { TypeCode.String => 14, >= TypeCode.Boolean and <= TypeCode.DateTime and var code => (int)code - 3, _ => -1 };",
+        "private static readonly Type[] NumericTypes =…};\n\n": "",
+        "var convertableFrom = Array.IndexOf(InbuiltTypes, from);\n            var convertableTo = Array.IndexOf(InbuiltTypes, toUnderl);": "int convertableFrom = PlaceOf(from), convertableTo = PlaceOf(toUnderl);",
+        "var convertableFrom = Array.IndexOf(InbuiltTypes, from);\n            var convertableTo = Array.IndexOf(InbuiltTypes, to);": "int convertableFrom = PlaceOf(from), convertableTo = PlaceOf(to);",
+        "(Conversions[convertableFrom] & 1 << convertableTo) != 0": "CanConvert(convertableFrom, convertableTo)",
+        "bool IsNumeric(Type type)\n        {…NumericTypes.Contains(type);\n            }\n        }": "bool IsNumeric(Type type) => PlaceOf(Nullable.GetUnderlyingType(type) ?? type) is > 1 and < 13;"
       }
     },
     "Avalonia.Base/Utilities/WeakEvent.cs": {
@@ -502,27 +511,6 @@
         "RawPointerPoint": "ContactRect _contactRect new()"
       }
     },
-    "Avalonia.Base/Reactive/CompositeDisposable.cs": {
-      "without": [
-        "CompositeDisposable.ShrinkThreshold",
-        "CompositeDisposable.Remove",
-        "CompositeDisposable.Clear",
-        "CompositeDisposable.Contains",
-        "CompositeDisposable.CopyTo",
-        "CompositeDisposable.IsReadOnly",
-        "CompositeDisposable.GetEnumerator",
-        "CompositeDisposable.IEnumerable.GetEnumerator",
-        "CompositeDisposable.IsDisposed",
-        "CompositeDisposable.EmptyEnumerator",
-        "CompositeEnumerator",
-        "CompositeDisposable.Count",
-        "CompositeDisposable.new(int)",
-        "CompositeDisposable.new(IList<IDisposable>)"
-      ],
-      "replace": {
-        " : ICollection<IDisposable>, IDisposable": " : IDisposable"
-      }
-    },
     "Avalonia.Base/Reactive/LightweightObservableBase.cs": {
       "replace": {
         "private List<IObserver<T>>? _observers = new List<IObserver<T>>();": "private List<object>? _observers = new();",
@@ -537,9 +525,23 @@
         "foreach (var observer in observers)\n                {\n                    observer.OnError(error);": "foreach (IObserver<T> observer in observers)\n                {\n                    observer.OnError(error);"
       }
     },
+    "Avalonia.Base/Reactive/Disposable.cs": {
+      "without": [
+        "EmptyDisposable",
+        "AnonymousDisposable.IsDisposed"
+      ],
+      "replace": {
+        "public static IDisposable Empty => EmptyDisposable.Instance;": "public static IDisposable Empty { get; } = new AnonymousDisposable(static () => { });"
+      }
+    },
     "Avalonia.Base/Reactive/Observable.cs": {
       "only": {
-        "Observable": "Create Subscribe Select SingleValue Return Empty SingleValueImpl ReturnImpl EmptyImpl CreateWithDisposableObservable"
+        "Observable": "Create Subscribe Select SingleValue Return Empty CreateWithDisposableObservable"
+      },
+      "replace": {
+        "return new ReturnImpl<T>(value);": "return Create<T>(observer => { observer.OnNext(value); observer.OnCompleted(); return Disposable.Empty; });",
+        "return EmptyImpl<T>.Instance;": "return Create<T>(static observer => { observer.OnCompleted(); return Disposable.Empty; });",
+        "return new SingleValueImpl<T>(value);": "return Create<T>(observer => { observer.OnNext(value); return Disposable.Empty; });"
       }
     },
     "Avalonia.Base/Utilities/MathUtilities.cs": {
@@ -740,16 +742,6 @@
       }
     },
     "Avalonia.Base/Animation/Transitions.cs": {},
-    "Avalonia.Base/Interactivity/EventRoute.cs": {
-      "replace": {
-        "using Avalonia.Collections.Pooled;": "using System.Collections.Generic;",
-        "private PooledList<RouteItem>? _route;": "private List<RouteItem>? _route;\n        private static List<RouteItem>? s_route;",
-        "_route ??= new PooledList<RouteItem>(16);\n            _route.Add(new RouteItem(target, handler,": "_route ??= Interlocked.Exchange(ref s_route, null) ?? new(16);\n            _route.Add(new RouteItem(target, handler,",
-        "_route ??= new PooledList<RouteItem>(16);\n            _route.Add(new RouteItem(target, null,": "_route ??= Interlocked.Exchange(ref s_route, null) ?? new(16);\n            _route.Add(new RouteItem(target, null,",
-        "_route?.Dispose();\n            _route = null;": "if (Interlocked.Exchange(ref _route, null) is not { } route) return;\n            route.Clear();\n            s_route = route;",
-        "using var _ = Diagnostic.RaisingRoutedEvent()?\n                .AddTag(Diagnostic.Tags.Control, e.Source)\n                .AddTag(Diagnostic.Tags.RoutedEvent, e.RoutedEvent);\n": "\n"
-      }
-    },
     "Avalonia.Base/AvaloniaObjectExtensions.cs": {},
     "Avalonia.Base/Platform/PathGeometryContext.cs": {},
     "Avalonia.Base/Reactive/AnonymousObserver.cs": {},
@@ -780,23 +772,24 @@
     "Avalonia.Base/Animation/ICustomAnimator.cs": {},
     "Avalonia.Base/Logging/StringLogSink.cs": {
       "without": [
-        "StringLogSink.Format(string, string, object?, object?[]?)"
+        "StringLogSink.Format(string, string, object?, object?[]?)",
+        "StringLogSink.FormatSource"
       ],
       "replace": {
-        "_logger(Format<object, object, object>(area, messageTemplate, source, null));": "_logger(Format(area, \" \" + messageTemplate, source, []));"
+        "_logger(Format<object, object, object>(area, messageTemplate, source, null));": "_logger(Format(area, \" \" + messageTemplate, source, []));",
+        "object?[] v)…GetStringAndRelease(result);\n        }": "object?[] v)\n            => Encoding.UTF8.GetString(FerroImports.LogText<byte>(area, template, string.Join('\\0', v), source?.GetType().Name, source is StyledElement { Name: { } name } ? name : source?.GetHashCode().ToString()));"
       }
-    },
-    "Avalonia.Base/Utilities/CharacterReader.cs": {
-      "without": [
-        "CharacterReader.SkipWhitespace",
-        "CharacterReader.TakeWhile",
-        "CharacterReader.TryPeek",
-        "CharacterReader.PeekWhitespace",
-        "CharacterReader.Skip"
-      ]
     }
   },
   "Avalonia.Controls": {
+    "Avalonia.Controls/ApplicationLifetimes/ClassicDesktopStyleApplicationLifetime.cs": {
+      "replace": {
+        "private CompositeDisposable? _globalEventsSubscriptions;": "private IDisposable[]? _globalEventsSubscriptions;",
+        "_globalEventsSubscriptions = new CompositeDisposable(": "_globalEventsSubscriptions =\n            [",
+        "HandleWindowClosed(window);\n                }));": "HandleWindowClosed(window);\n                })\n            ];",
+        "_globalEventsSubscriptions?.Dispose();": "foreach (var one in _globalEventsSubscriptions ?? []) one.Dispose();"
+      }
+    },
     "Avalonia.Controls/AppBuilder.cs": {
       "replace": {
         "private AppBuilder()\n        {\n        }": "private AppBuilder() => FerroNative.LoadAhead(Platform.AssetUris.Register);",
@@ -959,6 +952,7 @@
         "SelectingItemsControl": "_selection UpdateState _isSelectionChangeActive _selectedValueBindingEvaluator _oldSelectedIndex _selectedItemsBeforeReset SelectedIndex SelectedItem SelectedItems Selection TryGetExistingSelection GetOrCreateSelectionModel CreateDefaultSelectionModel BeginInit EndInit OnInitialized OnPropertyChanged OnItemsViewPreCollectionChanged OnSelectionModelPropertyChanged OnSelectionModelSelectionChanged OnSelectionModelLostSelection RaiseSelectionChanged SelectItemWithValue FindItemWithValue UpdateSelectedValueFromItem TryInitializeSelectionSource BeginUpdating EndUpdating GetSelectedValueBindingEvaluator ItemsControlFromItemContainer(Control)"
       },
       "replace": {
+        "            var route = BuildEventRoute(SelectionChangedEvent);\n            if (route.HasHandlers)\n": "            if (SelectionChangedEvent.ReachesAnybody)\n",
         "            if (change.Property == AutoScrollToSelectedItemProperty)\n            {\n                AutoScrollToSelectedItemIfNecessary(GetAnchorIndex());\n            }\n            else if (change.Property == IsVisibleProperty)\n            {\n                if (change.GetNewValue<bool>())\n                {\n                    AutoScrollToSelectedItemIfNecessary(GetAnchorIndex());\n                }\n            }\n            else if (change.Property == SelectionModeProperty && _selection is object)\n            {\n                var newValue = change.GetNewValue<SelectionMode>();\n                _selection.SingleSelect = !newValue.HasAllFlags(SelectionMode.Multiple);\n            }\n            else if (change.Property == WrapSelectionProperty)\n            {\n                WrapFocus = WrapSelection;\n            }\n            else ": "            ",
         "            if (e.PropertyName == nameof(ISelectionModel.AnchorIndex))\n            {\n                _hasScrolledToSelectedItem = false;\n\n                var anchorIndex = GetAnchorIndex();\n                KeyboardNavigation.SetTabOnceActiveElement(this, ContainerFromIndex(anchorIndex));\n                AutoScrollToSelectedItemIfNecessary(anchorIndex);\n            }\n            else ": "            ",
         "private void OnSelectionModelPropertyChanged(": "internal void OnSelectionModelPropertyChanged(",
@@ -1116,6 +1110,9 @@
     "Avalonia.Controls/Platform/Screen.cs": {
       "only": {
         "Screen": "Scaling Equals(object?) ToString() OnRemoved()"
+      },
+      "replace": {
+        "var sb = StringBuilderCache.Acquire();…return StringBuilderCache.GetStringAndRelease(sb);": "return $\"Screen {{ DisplayName = {DisplayName}{(TryGetPlatformHandle() is { } handle ? $\", {handle.HandleDescriptor}: {handle.Handle}\" : null)} }} \";"
       }
     },
     "Avalonia.Controls/PullToRefresh/RefreshRequestedEventArgs.cs": {
@@ -1352,6 +1349,16 @@
     }
   },
   "Avalonia.Dialogs": {
+    "Avalonia.Dialogs/Internal/ManagedFileChooserViewModel.cs": {
+      "replace": {
+        "CompositeDisposable _disposables;": "IDisposable[]? _disposables;",
+        "            _disposables = new CompositeDisposable();\n": "",
+        "_disposables.Add(sub1);\n            _disposables.Add(sub2);": "_disposables = [sub1, sub2];",
+        "CompleteRequested += delegate { _disposables?.Dispose(); };\n            CancelRequested += delegate { _disposables?.Dispose(); };": "CompleteRequested += delegate { End(); };\n            CancelRequested += End;",
+        "        private void RefreshQuickLinks(": "        private void End()\n        {\n            foreach (var one in System.Threading.Interlocked.Exchange(ref _disposables, null) ?? []) one.Dispose();\n        }\n\n        private void RefreshQuickLinks(",
+        "var sb = StringBuilderCache.Acquire();…StringBuilderCache.Release(sb);": "FileName = string.Join(' ', SelectedItems.Select(static item => $\"\\\"{item.DisplayName}\\\"\"));"
+      }
+    },
     "Avalonia.Dialogs/ManagedFileDialogExtensions.cs": {
       "without": [
         "ManagedFileDialogExtensions.ManagedStorageProviderFactory"
@@ -1415,6 +1422,9 @@
     "Avalonia.OpenGL/GlInterface.cs": {
       "only": {
         "GlInterface": "_getProcAddress Version Vendor Renderer ContextInfo GlContextInfo new GetProcAddress ClearDepth ShaderSourceString CompileShaderAndGetError LinkProgramAndGetError FromNativeUtf8GetProcAddress"
+      },
+      "replace": {
+        "using (var b = new Utf8Buffer(source))\n            {\n                var ptr = b.DangerousGetHandle();\n                var len = new IntPtr(b.ByteLen);": "var text = Encoding.UTF8.GetBytes(source + '\\0');\n            fixed (byte* at = text)\n            {\n                var ptr = (IntPtr)at;\n                var len = new IntPtr(text.Length - 1);"
       }
     }
   },

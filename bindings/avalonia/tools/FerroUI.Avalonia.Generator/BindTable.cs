@@ -128,6 +128,9 @@ internal sealed class BindTable
     /// with bars between. A handle that is a call is one for the time of a call.</summary>
     public Dictionary<string, string> Views { get; private init; } = new(StringComparer.Ordinal);
 
+    /// <summary>The interfaces an element answers through them only, by its class: the functions of the C ABI for an interface take the element.</summary>
+    public Dictionary<string, string> Viewed { get; private init; } = new(StringComparer.Ordinal);
+
     /// <summary>Classes that pass their members on to one object they are given or make, with the type of it.</summary>
     public Dictionary<string, string> Keeps { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>What a property takes: the least and the greatest number, with bars between, and what the refusal of another one says. Without that the
@@ -282,6 +285,7 @@ internal sealed class BindTable
             Unset = Read("unset"),
             Valued = Read("valued"),
             Views = Read("views"),
+            Viewed = Read("viewed"),
             Walks = Read("walks"),
             Fed = Read("fed"),
             Windowing = Table("windowing").EnumerateObject().ToDictionary(static p => p.Name, p => Texts(p.Value), StringComparer.Ordinal),

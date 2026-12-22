@@ -81,6 +81,7 @@ pub mod managed_resources;
 pub mod managed_styles;
 pub mod managed_trees;
 mod managed_typefaces;
+mod managed_views;
 mod markup_nodes;
 mod markup_types;
 pub mod members;
@@ -99,6 +100,7 @@ mod managed_released;
 #[cfg(feature = "remote-protocol")]
 mod managed_remote;
 pub mod managed_reports;
+pub mod managed_routed;
 pub mod managed_search;
 pub mod managed_selection;
 pub mod managed_scroll;
@@ -118,6 +120,7 @@ pub mod members_framebuffer;
 pub mod members_harfbuzz;
 #[cfg(feature = "headless")]
 pub mod members_headless;
+pub mod members_routes;
 pub mod members_shown;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod members_storage;

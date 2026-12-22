@@ -2575,6 +2575,53 @@ Expected for `standard-macos` with `dist`: 36,221,048 bytes less about 921,000 o
 list of pointers. It is **not built yet**, so the recorded size is the one before. `scripts/avalonia_size_gate.py features` fails when one of
 the two comes back.
 
+### 4.42 The library of FerroUI.Avalonia with a recording of what runs
+
+The library has all controls, and an application runs a small part of it. rustc makes all of it for speed, as it can not know which part that is.
+The machine outliner over all code (4.35) makes it a fifth to a quarter smaller, but takes pieces out of hot loops too, each a jump there and back.
+`scripts/avalonia_profile.py` tells rustc what ran (`-C profile-use`, 4.37), and has only functions that never ran made for size:
+
+1. `record` gives the wrapper for a build that counts, and `use` the one for a build with the recording: the usual build with
+   `RUSTC_WORKSPACE_WRAPPER=<path>`. Only the members of the workspace see it. A flag of Cargo would run the build script of `skia-bindings`
+   again, which builds Skia.
+2. What the runs of the library wrote is made into the recording by `merge`, `crates` says how much of each crate ran, and `check` whether the
+   functions of a library have the names of the recording.
+
+Four things decide whether it works, and `scripts/test_avalonia_profile.py` tests each of them:
+
+- **The names.** A function is found in the recording by its name, which has the identity of its crate in it (`-C metadata`). Cargo gives another
+  one with another wrapper, so the wrapper gives its own, the same in both builds.
+- **The version of LLVM.** `llvm-profdata` 22 writes a file rustc 1.90 (LLVM 20) does not read. rustc only warns and builds the library as
+  if there were no recording. `merge` and `use` have rustc read the file and fail when it does not.
+- **Never is never.** The pass that marks functions for size (`-hot-cold-split`) looks at how often a function is *called*. One that is called three
+  times and goes round 1.6 million times counted as cold and was 8 % slower. With `-profile-summary-cold-count=0` only what never ran is cold.
+- **No cache of crates in front.** `sccache` keeps a crate by the arguments it was called with and does not see those the wrapper adds, so it could give
+  one that does not count. The wrapper fails when `RUSTC_WRAPPER` names it.
+
+The pass can also move the blocks that never ran out of the functions that did. That gave no bytes (362,788 against 362,332), so
+`-hotcoldsplit-threshold=1000000` keeps them where they are, and a function that ran has no call more. The outliner of arm64 works by itself on functions
+that are marked for size and on no others, so it needs no option.
+
+Measured with a library of two crates made for this: 60 types with the same generic work, three of which run in the recording. macOS arm64,
+`lto = "fat"`, one unit, abort. All in one session with other work on the machine, ten turns, the best of each:
+
+| Build | `__text` | What the recording ran | What it never ran |
+| --- | ---: | ---: | ---: |
+| As today | 632,988 | 53.8 ms | 101.1 ms |
+| Outliner over all code | 409,132 | 60.9 ms (+13 %) | 113.0 ms (+12 %) |
+| Recording alone | 506,944 | 52.7 ms (-2 %) | 107.0 ms (+6 %) |
+| Recording, outliner over all code | 343,968 | 56.5 ms (+5 %) | 133.5 ms (+32 %) |
+| Recording, what never ran for size (this one) | 362,332 | 54.8 ms (+2 %) | 132.1 ms (+31 %) |
+
+2 % is the noise of this session. 33 of the 39 functions that ran and were still there had the same instructions with and without the marks;
+the other six had been copied into all their hot callers, and what was left of them had a count of zero.
+
+The last column is the price: **what the recording never ran is a third slower when it does run.** So a recording has to run everything that is to stay
+fast: the times of all operations, the first window, every control once, and frames of real windows with the renderer that ships. A crate of which nothing
+can run where it is made is named with `--without` and is built as before. `crates` shows what a recording leaves out, before a library is built with it.
+
+It is **not built with the library itself yet**: no bytes of it are known.
+
 ## 5. What an executable is made of
 
 ### 5.1 Sections (macOS, release, unstripped)
