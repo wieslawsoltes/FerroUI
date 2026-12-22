@@ -8,9 +8,10 @@ use ferroui_base::data::core::ValueTypes;
 use ferroui_base::utilities::MathUtilities;
 use ferroui_base::input::InputElement;
 use ferroui_base::{
-    ferro_class, instantiate, AnyValue, BoxedValue, FerroObjectImpl, FerroObjectImplExt,
+    ferro_class, instantiate, BoxedValue, FerroObjectImpl, FerroObjectImplExt,
     FerroPropertyChangedEventArgs, PixelRect, Rect, Ref, Visual, WeakRef,
 };
+use std::borrow::Cow;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::OnceLock;
@@ -155,10 +156,7 @@ impl AutomationPeerImpl for ControlAutomationPeer {
         }
 
         if is_null_or_white_space(&result) {
-            result = crate::tool_tip::tip_if_any(&owner).and_then(|tip| {
-                let tip: &dyn AnyValue = &*tip;
-                tip.downcast_ref::<String>().cloned()
-            });
+            result = crate::tool_tip::tip_if_any(&owner).and_then(|tip| ValueTypes::text_of(&*tip).map(Cow::into_owned));
         }
 
         // Windows uses HelpText for placeholder text; macOS uses a separate property.

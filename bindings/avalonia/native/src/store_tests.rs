@@ -152,8 +152,8 @@ impl Net {
         unsafe {
             match self.below(10) {
                 0..=3 if property == PAINT && self.takes => self.end(element, property, ferro_avalonia_slot_write_both(at, of.address, value.as_ptr().cast(), &self.paint(&value), told), &room),
-                0..=3 => self.end(element, property, ferro_avalonia_slot_write(at, of.address, of.kind, from, false, told), &room),
-                4 => self.end(element, property, ferro_avalonia_slot_write(at, of.address, of.kind, from, true, told), &room),
+                0..=3 => self.end(element, property, ferro_avalonia_slot_write(at, of.address, of.kind, from, 0, told), &room),
+                4 => self.end(element, property, ferro_avalonia_slot_write(at, of.address, of.kind, from, 1, told), &room),
                 5 => self.end(element, property, ferro_avalonia_slot_clear(at, of.address, told), &room),
                 6 => {
                     let number = ferro_avalonia_store_open(at, of.address, of.kind, priority);

@@ -248,6 +248,7 @@ internal sealed partial class ShimEmitter
     {
         const BindingFlags All = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
         FindPresent(assembly.GetTypes());
+        int unsure = Unsure.Count;
         var written = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var type in known.Select(static key => key[..key.IndexOf("::", StringComparison.Ordinal)]).Distinct().Select(name => assembly.GetType(name)).OfType<Type>().Where(t => IsWritten(t) && !_kernel.LinkedTypes.Contains(GetTypeKey(t)) && IsWhole(t)))
         {
@@ -277,7 +278,24 @@ internal sealed partial class ShimEmitter
                 else if (!m.IsSpecialName) Add($"{key}::M:{m.Name}`{(m.IsGenericMethod ? m.GetGenericArguments().Length : 0)}({types})", [m], () => EmitMethod(sb, type, m, "", type.IsInterface, isStruct, false, []));
             }
         }
+        // They are there, whether this knows them or not.
+        Unsure.RemoveRange(unsure, Unsure.Count - unsure);
         return written;
+    }
+
+    /// <summary>What is not known of the API that applications see. The rest of <see cref="Unsure"/> is internal, and shares its name with something that is used:
+    /// the compiler asks for what somebody calls.</summary>
+    public IEnumerable<string> Absent()
+    {
+        const BindingFlags All = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
+        foreach (var name in Unsure.Distinct())
+        {
+            int end = name.IndexOf('(') is >= 0 and var open ? open : name.Length;
+            int split = name.IndexOf('\t') is >= 0 and var tab ? tab : name.LastIndexOf('.', end - 1);
+            if (split < 0 || TypeOf(name[..split]) is not { } type || !IsVisible(type)) continue;
+            var member = name[(split + 1)..];
+            if (type.GetConstructors(All).Cast<MethodBase>().Concat(type.GetMethods(All)).Any(m => (m.IsPublic || m.IsFamily || m.IsFamilyOrAssembly) && !m.IsStatic | !m.IsConstructor && (Signature(m) == member || m.IsSpecialName && NameOf(m) == member) && !IsThere(m))) yield return name;
+        }
     }
 
     // ---- Nullable annotations ----------------------------------------------------------------------------------------------

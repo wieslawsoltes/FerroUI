@@ -14,7 +14,7 @@ use ferroui_base::{FerroObject, FerroPropertyChangedEventArgs, ObjectType, Ref, 
 use ferroui_capi::{handle_of, FerroHandle, FerroStatus, FERRO_INVALID_VALUE, FERRO_TYPE_MISMATCH};
 use ferroui_controls::documents::{InlineCollection, Span};
 use ferroui_controls::presenters::ContentPresenter;
-use ferroui_controls::{Control, Grid, ItemsControl, Panel, TableView, TextBlock, TopLevel};
+use ferroui_controls::{Control, Grid, ItemsControl, Panel, TableView, TextBlock, TopLevel, VirtualizingPanel};
 use std::cell::Cell;
 use std::ffi::c_void;
 use std::rc::Rc;
@@ -32,6 +32,8 @@ const INTERACTIVE_PARENT: i32 = 6;
 // What an items control shows its items with.
 const ITEMS_PRESENTER: i32 = 7;
 const ITEMS_PANEL: i32 = 8;
+// Whose items a panel shows that makes only the containers that are seen.
+const ITEMS_CONTROL: i32 = 9;
 
 // The lists of what is below it (`FerroBelow` in .NET, to the last below).
 const LOGICAL_CHILDREN: i32 = 0;
@@ -60,6 +62,10 @@ const PLACED: i32 = 5;
 const CHILD: i32 = 8;
 pub(crate) const DATA_CONTEXT_BEGINS: i32 = 9;
 pub(crate) const DATA_CONTEXT_ENDS: i32 = 10;
+/// The updates of a selecting control are over, for which .NET waited (`Record::updates`).
+pub(crate) const UPDATED: i32 = 11;
+/// A window is open that .NET did not show itself.
+pub(crate) const OPENED: i32 = 12;
 
 /// There is an element, and .NET has no object for it.
 const UNKNOWN: isize = 1;
@@ -136,6 +142,7 @@ fn above(object: &FerroObject, what: i32) -> Option<Ref<FerroObject>> {
         INTERACTIVE_PARENT => object.downcast_ref::<Interactive>()?.interactive_parent().map(Ref::upcast),
         ITEMS_PRESENTER => object.downcast_ref::<ItemsControl>()?.presenter().map(Ref::upcast),
         ITEMS_PANEL => object.downcast_ref::<ItemsControl>()?.items_panel_root().map(Ref::upcast),
+        ITEMS_CONTROL => object.downcast_ref::<VirtualizingPanel>()?.items_control().map(Ref::upcast),
         _ => None,
     }
 }
@@ -143,7 +150,8 @@ fn above(object: &FerroObject, what: i32) -> Option<Ref<FerroObject>> {
 /// [`above`] as .NET has it: of a root of .NET nothing is above but what .NET put it into.
 pub(crate) fn above_in_net(object: &FerroObject, what: i32) -> Option<Ref<FerroObject>> {
     let found = above(object, what)?;
-    let is_hidden = matches!(what, PARENT | VISUAL_PARENT | INTERACTIVE_PARENT) && is_top(object) && !is_of_net(&found);
+    // Most of what is above an element is of .NET, so that is asked first.
+    let is_hidden = !is_of_net(&found) && matches!(what, PARENT | VISUAL_PARENT | INTERACTIVE_PARENT) && is_top(object);
     (!is_hidden).then_some(found)
 }
 
@@ -153,7 +161,7 @@ fn data_or_unknown(object: &FerroObject) -> isize {
 }
 
 /// The address of what an element has above it for .NET, null for none. .NET asks for what is no word of the element: 3 whose values it
-/// inherits, 5 the root of its visual tree, 6 where its events go next, 7 and 8 what an items control shows its items with. It reads, and
+/// inherits, 5 the root of its visual tree, 6 where its events go next, 7 and 8 what an items control shows its items with, 9 whose items a panel shows. It reads, and
 /// calls nobody; UI thread only.
 ///
 /// # Safety
@@ -199,6 +207,53 @@ pub unsafe extern "C" fn ferro_avalonia_tree_find(object: *const FerroObject, is
         object.downcast_ref::<StyledElement>().map(|from| find(from, class, StyledElement::logical_children_snapshot))
     };
     found.unwrap_or(std::ptr::null())
+}
+
+/// How many steps up a tree it is from an element to another one, 0 to itself and -1 where that is not above it; to the top of the tree where `above` is
+/// null. The tree is the visual one or the logical one. It reads, and calls nobody; UI thread only.
+///
+/// # Safety
+/// `object` is the address of an object, `above` one too or null.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_tree_distance(object: *const FerroObject, above: *const FerroObject, is_visual: bool) -> i32 {
+    let _leaf = leaf();
+    let what = if is_visual { VISUAL_PARENT } else { PARENT };
+    // SAFETY: the caller's.
+    let (mut at, mut steps) = (unsafe { &*object }.to_ref(), 0);
+    while !std::ptr::eq(&*at, above) {
+        let Some(next) = above_in_net(&at, what) else {
+            return if above.is_null() { steps } else { -1 };
+        };
+        at = next;
+        steps += 1;
+    }
+    steps
+}
+
+/// The address of the nearest element of the visual tree two elements are in, which may be one of them, null for none. It reads, and calls nobody; UI
+/// thread only.
+///
+/// # Safety
+/// Both are addresses of objects.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_tree_common(one: *const FerroObject, other: *const FerroObject) -> *const FerroObject {
+    let _leaf = leaf();
+    // SAFETY: the caller's.
+    let (mut one, mut other) = unsafe { ((&*one).to_ref(), (&*other).to_ref()) };
+    let depth = |from: &Ref<FerroObject>| std::iter::successors(Some(from.clone()), |at| above_in_net(at, VISUAL_PARENT)).count();
+    let (mut left, mut right) = (depth(&one), depth(&other));
+    // The deeper one goes up first, then both: they meet in the first element that has both.
+    while !one.ptr_eq(&other) {
+        let (is_one, is_other) = (left >= right, right >= left);
+        for (at, left, goes) in [(&mut one, &mut left, is_one), (&mut other, &mut right, is_other)] {
+            if goes {
+                let Some(next) = above_in_net(at, VISUAL_PARENT) else { return std::ptr::null() };
+                *at = next;
+                *left -= 1;
+            }
+        }
+    }
+    &*one
 }
 
 /// The .NET object of the element .NET made that is the nearest around one FerroUI made: that one keeps what .NET has for the other. 0 for
@@ -399,7 +454,7 @@ pub unsafe extern "C" fn ferro_avalonia_tree_change(object: *const FerroObject, 
     let changed = match which {
         // One that is added without a place is there once.
         // SAFETY: the caller's.
-        LOGICAL_CHILDREN if at == i32::MAX && came.iter().all(|child| parent_in(unsafe { &**child }, false).is_some_and(|parent| parent == object)) => Ok(FERRO_OK),
+        LOGICAL_CHILDREN if at == i32::MAX && came.iter().all(|child| above_in_net(unsafe { &**child }, PARENT).is_some_and(|parent| std::ptr::eq(&*parent, &*object))) => Ok(FERRO_OK),
         LOGICAL_CHILDREN => object.downcast_ref::<StyledElement>().ok_or(FERRO_TYPE_MISMATCH).and_then(|element| change_of(&object, element.logical_children(), at, gone, came)),
         VISUAL_CHILDREN => object.downcast_ref::<Visual>().ok_or(FERRO_TYPE_MISMATCH).and_then(|visual| {
             let coming = coming::<Visual>(&object, came)?;
@@ -572,6 +627,18 @@ fn detached_visual_slot(this: &Visual, e: &VisualTreeAttachmentEventArgs) {
     // One above it is its root still, where that is one of .NET.
     let root = visual_root(this).unwrap_or_else(|| top_of(e.root_visual().clone()));
     tell(this.upcast(), DETACHED_VISUAL, [address(Some(&root)), address(e.attachment_point()), std::ptr::null()]);
+}
+
+/// Whether [`placed_slot`] has something to tell of a change of `property` on an object: what is not heard is not raised, and does not come there.
+pub(crate) fn hears_place(object: &FerroObject, property: &FerroProperty) -> bool {
+    record_of(object).is_some_and(|record| record.hooks() & HOOK_PLACES != 0)
+        && [
+            StyledElement::parent_property().as_property(),
+            StyledElement::templated_parent_property().as_property(),
+            Visual::visual_parent_property().as_property(),
+            ContentPresenter::child_property().as_property(),
+        ]
+        .contains(&property)
 }
 
 /// The slot of the changes for an object somebody hears about its place: its parents are properties, too.

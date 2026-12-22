@@ -1292,22 +1292,14 @@ impl Visual {
         // Opacity is a composition property: its change does not record the drawing again.
         Self::opacity_property()
             .changed()
-            .subscribe(|e| {
-                if let Some(sender) = e.sender().downcast_ref::<Visual>() {
-                    sender.invalidate_composition_properties();
-                }
-            })
+            .add_class_effect::<Visual>(8, |sender, _| sender.invalidate_composition_properties())
             .detach();
         // The cache mode is a composition property too. Nothing followed its change before a
         // visual could be without a composition visual; a visual that gets a cache mode gets
         // one (section 9.41).
         Self::cache_mode_property()
             .changed()
-            .subscribe(|e| {
-                if let Some(sender) = e.sender().downcast_ref::<Visual>() {
-                    sender.invalidate_composition_properties();
-                }
-            })
+            .add_class_effect::<Visual>(8, |sender, _| sender.invalidate_composition_properties())
             .detach();
         Self::clip_to_bounds_property().changed().subscribe(|_| bump_geometry_version()).detach();
         Self::render_transform_origin_property().changed().subscribe(|change| {
@@ -2932,6 +2924,14 @@ impl Visual {
         let Some(source) = affects_render_source(new_value) else { return };
         let subscription = RenderSubscription::Disposable(source.invalidated(self.invalidate_handler()));
         self.with_subscriptions(|subscriptions| subscriptions.affects_render.push((property, subscription)));
+    }
+
+    /// Whether the handler of [`affects_render`](Self::affects_render) does more for a change of a property to `value` than make the visual invalid:
+    /// it listens to a value that can change, and stops listening to the one before.
+    #[cfg(feature = "language-binding")]
+    pub(crate) fn follows_value(&self, property: &'static FerroProperty, value: &dyn std::any::Any) -> bool {
+        let listens = self.change_subscriptions(|subscriptions| subscriptions.affects_render.iter().any(|(known, _)| *known == property));
+        listens == Some(true) || crate::media::invalidation_list_of_value(value).is_some() || affects_render_source(value).is_some()
     }
 
     /// The handler that invalidates the visual, made once.

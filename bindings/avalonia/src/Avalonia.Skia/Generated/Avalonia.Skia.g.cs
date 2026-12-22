@@ -53,7 +53,6 @@ namespace Avalonia.Skia
          global::SkiaSharp.SKSurface? SkSurface { get; }
          global::Avalonia.Skia.ISkiaSharpPlatformGraphicsApiLease? TryLeasePlatformGraphicsApi();
     }
-    [global::Avalonia.Metadata.UnstableAttribute()]
     public partial interface ISkiaSharpApiLeaseFeature
     {
          global::Avalonia.Skia.ISkiaSharpApiLease Lease();

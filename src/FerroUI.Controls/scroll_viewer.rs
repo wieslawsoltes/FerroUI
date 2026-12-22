@@ -44,6 +44,8 @@ pub struct ScrollViewer {
     zoom_factor: Cell<f32>,
 }
 
+ferroui_base::ferro_cells!(ScrollViewer { extent, large_change, small_change, viewport } state: ScrollViewerState { is_expanded });
+
 /// What a scroll viewer keeps beside the values its scroll bars and its presenter read in every
 /// pass: the values its change notifications compare with, the scroll bars, the logically
 /// scrolling child and the subscriptions (`ScrollViewer::state`).

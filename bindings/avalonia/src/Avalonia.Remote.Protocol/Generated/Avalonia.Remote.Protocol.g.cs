@@ -28,7 +28,7 @@ namespace Avalonia.Remote.Protocol
     public sealed partial class AvaloniaRemoteMessageGuidAttribute : global::System.Attribute
     {
         public AvaloniaRemoteMessageGuidAttribute(string guid) : base() { this.Guid = global::System.Guid.Parse(guid); }
-        protected internal AvaloniaRemoteMessageGuidAttribute() { }
+        internal AvaloniaRemoteMessageGuidAttribute() { }
         public global::System.Guid Guid { get; }
     }
     internal partial class BsonStreamTransportConnection : global::Avalonia.Remote.Protocol.IAvaloniaRemoteTransportConnection, global::System.IDisposable

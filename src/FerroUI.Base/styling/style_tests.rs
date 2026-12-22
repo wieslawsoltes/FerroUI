@@ -787,9 +787,9 @@ fn styles_of_ancestors_apply_with_nearer_styles_taking_precedence() {
 // --- global styles -----------------------------------------------------------
 
 /// The global style host: what the application object is to a tree.
-struct GlobalStyles {
-    styles: Ref<Styles>,
-    resources: Ref<ResourceDictionary>,
+pub(super) struct GlobalStyles {
+    pub(super) styles: Ref<Styles>,
+    pub(super) resources: Ref<ResourceDictionary>,
     added: Cell<u32>,
     removed: Cell<u32>,
 }
@@ -848,7 +848,7 @@ impl IGlobalStyles for GlobalStyles {
     }
 }
 
-fn global_styles() -> Rc<GlobalStyles> {
+pub(super) fn global_styles() -> Rc<GlobalStyles> {
     let host = Rc::new(GlobalStyles {
         styles: Styles::new(),
         resources: ResourceDictionary::new(),
@@ -863,7 +863,7 @@ fn global_styles() -> Rc<GlobalStyles> {
 
 /// A logical root whose styling parent is a global style host.
 #[repr(C)]
-struct AppRoot {
+pub(super) struct AppRoot {
     base: layout::Layoutable,
     global: RefCell<Option<Rc<GlobalStyles>>>,
 }
@@ -884,7 +884,7 @@ impl StyledElementImpl for AppRoot {
 }
 
 impl AppRoot {
-    fn new(global: &Rc<GlobalStyles>) -> Ref<Self> {
+    pub(super) fn new(global: &Rc<GlobalStyles>) -> Ref<Self> {
         instantiate(Self { base: Layoutable::construct(), global: RefCell::new(Some(global.clone())) })
     }
 }

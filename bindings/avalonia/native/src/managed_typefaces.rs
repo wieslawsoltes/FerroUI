@@ -1,11 +1,9 @@
-//! What .NET reads of a text and of a typeface at once: where a text breaks, and what a font says of itself.
+//! What .NET reads of a text at once: where it breaks.
 
-use crate::managed_media::{give, guarded, slice};
+use crate::managed_media::{give, slice};
 use ferroui_base::media::text_formatting::unicode::{GraphemeEnumerator, LineBreakEnumerator, SentenceBreakEnumerator, WordBreakEnumerator};
-use ferroui_base::media::{FontVariation, FontVariationSettings, GlyphTypeface};
-use ferroui_capi::{FerroHandle, FerroStatus, FERRO_BAD_HANDLE};
-use ferroui_capi_base::{opaque, FerroSlice};
-use std::rc::Rc;
+use ferroui_capi::FerroStatus;
+use ferroui_capi_base::FerroSlice;
 
 /// The parts of a text as numbers, which are the caller's (`ferro_slice_release`). `kind` is 0 for graphemes (the first code point, the place and the length of each), 1 for words
 /// (the place and the length in units, then in code points), 2 for sentences (the place and the length) and 3 for the places a line may
@@ -48,60 +46,3 @@ pub unsafe extern "C" fn ferro_avalonia_text_breaks(text: *const u16, length: i6
     // SAFETY: the caller's.
     unsafe { give(parts, out) }
 }
-
-/// What a font says of itself, a line for each item: with 0 for `what` the languages it is designed for, with 1 those it supports;
-/// with 2 its axes (the tag, the name, the least, the usual and the greatest value, and 1 for a hidden one, with tabs between); with 3 its
-/// named instances (the name, a tab, and `tag=value` for each axis with commas between). The bytes are the caller's (`ferro_slice_release`).
-///
-/// # Safety
-/// `out` can be written.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_typeface_text(typeface: FerroHandle, what: i32, out: *mut FerroSlice) -> FerroStatus {
-    let Ok(typeface) = opaque::get_rc::<GlyphTypeface>(typeface) else {
-        return FERRO_BAD_HANDLE;
-    };
-    let lines: Vec<String> = match what {
-        0 => typeface.design_languages().to_vec(),
-        1 => typeface.supported_languages().to_vec(),
-        2 => typeface
-            .variation_axes()
-            .iter()
-            .map(|axis| {
-                let name = axis.name.as_deref().unwrap_or_default();
-                format!("{}\t{name}\t{}\t{}\t{}\t{}", axis.tag, axis.min_value, axis.default_value, axis.max_value, u8::from(axis.is_hidden))
-            })
-            .collect(),
-        _ => typeface
-            .named_instances()
-            .iter()
-            .map(|instance| {
-                let values: Vec<_> = instance.coordinates.variations().iter().map(|at| format!("{}={}", at.tag, at.value)).collect();
-                format!("{}\t{}", instance.name.as_deref().unwrap_or_default(), values.join(","))
-            })
-            .collect(),
-    };
-    // SAFETY: the caller's.
-    unsafe { give(lines.join("\n").into_bytes(), out) }
-}
-
-/// The typeface with other values of its axes: those of the named instance `instance` (-1 for none) and over them those of `settings` (0 for
-/// none). `0` where it stays the one it is.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_typeface_varied(typeface: FerroHandle, settings: FerroHandle, instance: i32) -> FerroHandle {
-    let Ok(typeface) = opaque::get_rc::<GlyphTypeface>(typeface) else {
-        return 0;
-    };
-    guarded(0, || {
-        let mut values: Vec<FontVariation> = Vec::new();
-        if let Some(known) = usize::try_from(instance).ok().and_then(|at| typeface.named_instances().into_iter().nth(at)) {
-            values.extend_from_slice(known.coordinates.variations());
-        }
-        for given in opaque::clone_value::<FontVariationSettings>(settings).map(|settings| settings.variations().to_vec()).unwrap_or_default() {
-            values.retain(|known| known.tag != given.tag);
-            values.push(given);
-        }
-        let varied: Option<Rc<GlyphTypeface>> = typeface.with_variation(&FontVariationSettings::new(values));
-        opaque::optional_insert_rc::<GlyphTypeface>(varied)
-    })
-}
-

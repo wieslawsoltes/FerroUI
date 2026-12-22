@@ -291,8 +291,7 @@ internal static partial class Program
             totalMembers += emitter.EmittedMembers;
             guesses.AddRange(emitter.Guessed);
             if (emitter.Binder?.InPlaceMembers > 0) Console.WriteLine($"{asmName}: {emitter.Binder.InPlaceMembers} members are written in place");
-            if (emitter.Binder?.InPlaceMembers > 0) Console.WriteLine($"{asmName}: {emitter.Binder.InPlaceMembers} members are written in place");
-            foreach (var name in emitter.Unsure.Distinct()) Console.WriteLine($"not known: {name.Replace('\t', '.')}");
+            foreach (var name in emitter.Absent()) Console.WriteLine($"not known: {name.Replace('\t', '.')}");
             if (emitter.PlainMembers > 0) Console.WriteLine($"{asmName}: {emitter.PlainMembers} members are plain");
             Console.WriteLine($"Generated {asmName,-32} types={emitter.EmittedTypes,4} members={emitter.EmittedMembers,5} fwds={fwds.Count,2}");
         }
@@ -394,8 +393,12 @@ internal static partial class Program
         return 0;
     }
 
+    /// <summary>A member with room for a text on its stack need not clear that: what crosses is written before it is read, or its call fails.</summary>
+    private static readonly System.Text.RegularExpressions.Regex s_withRoom = new(@"^( +)((?:public|internal|protected|private) [^\n]*stackalloc byte\[256\])", System.Text.RegularExpressions.RegexOptions.Multiline);
+
     private static void WriteOrCheck(string path, string content, bool checkOnly, ref int staleCount)
     {
+        content = s_withRoom.Replace(content, "$1[global::System.Runtime.CompilerServices.SkipLocalsInit] $2");
         if (checkOnly)
         {
             if (!File.Exists(path) || File.ReadAllText(path) != content)
