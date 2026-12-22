@@ -129,8 +129,11 @@ impl UntypedBindingExpression for ElementPropertyBindingExpression {
     }
 
     fn update_target_core(&self) {
-        self.stop_listening();
-        self.start_core();
+        // One that does not run has no handler: it gets one when it starts.
+        if self.base.is_running() {
+            self.stop_listening();
+            self.start_core();
+        }
     }
 
     fn write_value_to_source(&self, value: Option<BoxedValue>) -> bool {

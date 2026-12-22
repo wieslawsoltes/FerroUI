@@ -664,7 +664,7 @@ impl Calendar {
         if Self::is_valid_first_day_of_week(new_value) {
             self.update_months();
         } else {
-            ferroui_base::refuse!(Argument, return, "Invalid DayOfWeek (Parameter 'e')");
+            ferroui_base::refuse!(Range, return, "Invalid DayOfWeek (Parameter 'e')");
         }
     }
 
@@ -885,7 +885,7 @@ impl Calendar {
             self.is_tap_range_selection_active.set(false);
             self.tap_range_start.set(None);
         } else {
-            ferroui_base::refuse!(Argument, return, "Invalid SelectionMode (Parameter 'e')");
+            ferroui_base::refuse!(Range, return, "Invalid SelectionMode (Parameter 'e')");
         }
     }
 
@@ -948,7 +948,7 @@ impl Calendar {
                         self.set_last_selected_date(added_date);
                     }
                 } else {
-                    ferroui_base::refuse!(Argument, return, "SelectedDate value is not valid. (Parameter 'e')");
+                    ferroui_base::refuse!(Range, return, "SelectedDate value is not valid. (Parameter 'e')");
                 }
             } else {
                 ferroui_base::refuse!(State, return, "The SelectedDate property cannot be set when the selection mode is None.");

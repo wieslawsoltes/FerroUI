@@ -144,6 +144,10 @@ public enum FerroSearch
     Select = 14,
     /// <summary>A key and its modifiers, for the list: whether it took it.</summary>
     Key = 15,
+    /// <summary>The text of a picker of dates is no date, or one that cannot be selected: what is wrong, and
+    /// the text.</summary>
+    NoDate = 16,
+    OutsideDate = 17,
 }
 
 /// <summary>What a panel has done with a container (<c>managed_content.rs</c>).</summary>
@@ -175,7 +179,7 @@ public enum FerroByEvent
     Member = 16,
 }
 
-/// <summary>What an element has above it, what an items control shows its items with, and whose items a panel shows.</summary>
+/// <summary>What an element has above it, what an items control shows its items with, whose items a panel shows, and the calendar of a picker of dates.</summary>
 public enum FerroTree
 {
     Parent = 0,
@@ -188,6 +192,7 @@ public enum FerroTree
     ItemsPresenter = 7,
     ItemsPanel = 8,
     ItemsControl = 9,
+    Calendar = 10,
 }
 
 /// <summary>The lists of what an element has: those below it, the children of a panel, which are in both of these, the columns and rows of a grid, and the inlines of a text. Then what FerroUI has of a control beside its children: the commands of a command bar as .NET has them, those it shows and those in its overflow, the popups that are open in a window, the pages of a navigation page and those over all, and the columns of a table.</summary>
@@ -841,6 +846,16 @@ unsafe partial class FerroEvent
     private static void OnNamed(void* userData, byte* name, long length)
     {
         try { (GCHandle.FromIntPtr((nint)userData).Target as FerroEvent)?.Raise(new ReadOnlySpan<byte>(name, (int)length)); }
+        catch (Exception e) { FerroElementBridge.Failed(e); }
+    }
+}
+
+unsafe partial class FerroEvent
+{
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static void OnPlaced(void* userData, int at, int removed, int added)
+    {
+        try { (GCHandle.FromIntPtr((nint)userData).Target as FerroEvent)?.Raise(at, removed, added); }
         catch (Exception e) { FerroElementBridge.Failed(e); }
     }
 }

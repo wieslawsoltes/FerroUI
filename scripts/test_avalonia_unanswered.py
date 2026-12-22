@@ -29,6 +29,11 @@ namespace A
         public bool TryGet(string name, out int value) { value = 0; return false; }
         public int this[int index] { get { return _all[index]; } set { } }
         public class Part { public int Count() { return 1; } }
+        public static bool operator !=(Shape one, Shape two) => !(one == two);
+        public static bool operator ==(Shape one, Shape two) { return Equals(one, two); }
+        public static Shape Last => null;
+        public Shape(string name) : this(1, 2) { }
+        protected override void OnKey(object e) { base.OnKey(e); Focus(); }
     }
 
     public record struct Place(int X, double Y = 1);
@@ -57,7 +62,7 @@ class Unanswered(unittest.TestCase):
         self.assertEqual(sorted(found), ["A.Place", "A.Shape", "A.Shape.Part"])
         self.assertEqual(found["A.Shape"].bases, ["Base", "IShape"])
         self.assertEqual([member.name for member in found["A.Shape"].members],
-                         ["_all", "Empty", "Shape", "Name", "Size", "Width", "Plain", "OnSeen", "OnShown", "Find", "TryGet", "this"])
+                         ["_all", "Empty", "Shape", "Name", "Size", "Width", "Plain", "OnSeen", "OnShown", "Find", "TryGet", "this", "operator!=", "operator==", "Last", "Shape", "OnKey"])
         self.assertEqual(next(member for member in found["A.Shape"].members if member.name == "Find").parameters, ("name", "make"))
         self.assertEqual([(member.name, member.does) for member in found["A.Place"].members], [("X", {"get": ";", "set": ";"}), ("Y", {"get": ";", "set": ";"})])
 
@@ -70,6 +75,20 @@ class Unanswered(unittest.TestCase):
         self.assertEqual(verdicts("public Shape(int one, int two) { } public static readonly Shape Empty = default!;"), {"Shape": "nothing", "Empty": "nothing"})
         self.assertEqual(verdicts("public void OnSeen() { } public bool TryGet(string name, out int value) { value = default!; return default!; } public void OnShown(object by) { Call(by); }"),
                          {"OnSeen": None, "TryGet": None, "OnShown": None})
+
+    def test_a_constructor_that_gives_nothing_to_another_answers_nothing(self):
+        self.assertEqual(verdicts("public Shape(string name) { }"), {"Shape": "nothing"})
+        self.assertEqual(verdicts("public Shape(string name) : base() { }"), {"Shape": "nothing"})
+        self.assertEqual(verdicts("public Shape(string name) : base(name) { }"), {"Shape": None})
+
+    def test_an_override_is_what_it_calls(self):
+        for above, expected in (("{ }", "base"), ("=> Call(e);", None)):
+            own = types(f"namespace A {{ public class Base {{ protected virtual void OnKey(object e) {above} }} public class Shape : Base {{ protected override void OnKey(object e) {{ base.OnKey(e); }} }} }}")
+            why = unanswered.verdict(own["A.Shape"].members[0], unanswered.official(types(OFFICIAL), "A.Shape", own["A.Shape"].members[0]), "", lambda member: own["A.Base"].members[0])
+            self.assertEqual(why and why[0], expected)
+
+    def test_a_default_that_is_right_answers(self):
+        self.assertEqual(verdicts("public static Shape Last { get => default!; }"), {"Last": None})
 
     def test_what_a_tool_of_the_build_writes_does_something(self):
         self.assertEqual(verdicts("public int Hidden() { return default!; }"), {"Hidden": "nothing"})

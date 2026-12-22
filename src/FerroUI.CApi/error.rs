@@ -13,6 +13,8 @@ use std::ptr::NonNull;
 ferroui_base::ferro_thread_local! {
     /// The code of the last failure on this thread ([`ferro_last_error_code`]).
     static LAST_CODE: Cell<FerroStatus> = const { Cell::new(FERRO_OK) };
+    /// Whether the framework said of it that an argument lies outside of what is taken ([`last_error_is_range`]).
+    static LAST_IS_RANGE: Cell<bool> = const { Cell::new(false) };
     /// The message of the last failure on this thread ([`ferro_last_error`]) with its NUL, in a
     /// buffer kept from one failure to the next: clearing it allocates nothing.
     static LAST_MESSAGE: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };
@@ -125,6 +127,7 @@ fn record(code: FerroStatus, message: &str) {
     // A message cannot hold a NUL in C: one inside the text ends it there.
     let text = message.split('\0').next().unwrap_or_default();
     let _ = LAST_CODE.try_with(|last| last.set(code));
+    let _ = LAST_IS_RANGE.try_with(|last| last.set(false));
     let _ = LAST_MESSAGE.try_with(|last| {
         let mut last = last.borrow_mut();
         last.clear();
@@ -192,10 +195,11 @@ fn record_refusal(before: u64) -> Option<FerroStatus> {
     let refusal = refusal::take(before)?;
     let code = match refusal.kind {
         RefusalKind::State => FERRO_INVALID_STATE,
-        RefusalKind::Argument => FERRO_INVALID_ARGUMENT,
+        RefusalKind::Argument | RefusalKind::Range => FERRO_INVALID_ARGUMENT,
         RefusalKind::NotSupported => FERRO_NOT_SUPPORTED,
     };
     record(code, &refusal.text);
+    let _ = LAST_IS_RANGE.try_with(|last| last.set(refusal.kind == RefusalKind::Range));
     Some(code)
 }
 
@@ -293,6 +297,13 @@ pub extern "C" fn ferro_last_error() -> *const c_char {
 #[no_mangle]
 pub extern "C" fn ferro_last_error_code() -> FerroStatus {
     LAST_CODE.try_with(Cell::get).unwrap_or(FERRO_OK)
+}
+
+/// Whether the last failure of the calling thread is an argument that lies outside of what is taken, which a language can have an error of its own
+/// for.
+#[doc(hidden)]
+pub fn last_error_is_range() -> bool {
+    LAST_IS_RANGE.try_with(Cell::get).unwrap_or(false)
 }
 
 /// Forgets the last failure of the calling thread: [`ferro_last_error_code`] is [`FERRO_OK`] and
