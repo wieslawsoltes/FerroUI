@@ -1,6 +1,6 @@
 use crate::data::core::ValueTypes;
 use crate::data::{BindingError, BindingOperations, BindingValueType};
-use crate::ferro_property::PayloadSlot;
+use crate::ferro_property::BoxedPayloadSlot;
 use crate::{BoxedValue, DoNothingType, FerroProperty, UnsetValueType};
 use std::cell::{Cell, RefCell};
 use std::fmt;
@@ -213,7 +213,7 @@ impl BindingNotification {
     pub(crate) fn resolve_binding_value(
         &self,
         target_type: &str,
-        copy_value: &mut dyn PayloadSlot,
+        copy_value: &mut BoxedPayloadSlot,
     ) -> (BindingValueType, Option<BindingError>) {
         let error = self.error();
         let error_type = self.error_type();

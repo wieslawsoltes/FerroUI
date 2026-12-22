@@ -3540,6 +3540,7 @@
   "lent": {
     "PlacementForm": {
       "class": "Avalonia.Controls.Primitives.PopupPositioning.CustomPopupPlacement",
+      "record": true,
       "calls": "CustomPopupPlacementCallback",
       "gets": "Size PopupSize, Thickness Deflate, Visual Target",
       "sets": "Rect AnchorRectangle, PopupAnchor Anchor, PopupGravity Gravity, PopupPositionerConstraintAdjustment ConstraintAdjustment, Point Offset",
