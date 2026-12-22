@@ -28,6 +28,9 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
     private sealed class NotPlain : Exception;
     private sealed record Value(string Text, Type? Type, bool IsThis = false, bool IsAtom = true, object? Constant = null)
     {
+        /// <summary>Whether it is where a value lies: what its members are called on.</summary>
+        public bool IsPlace { get; init; }
+
         /// <summary>The items of an array that is being filled.</summary>
         public string[]? Items { get; init; }
         /// <summary>A parameter by reference, which can only be given on.</summary>
@@ -95,7 +98,7 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
     private List<string> Read(MethodBase method, out Value? result)
     {
         _chained = null;
-        if (method.IsAbstract || method.DeclaringType!.IsGenericType || method.IsGenericMethod || method.IsStatic && method.DeclaringType.IsValueType) throw new NotPlain();
+        if (method.IsAbstract || method.DeclaringType!.IsGenericType || method.IsGenericMethod || method.IsStatic && method.DeclaringType.IsValueType && method.Name is not ("op_Implicit" or "op_Explicit")) throw new NotPlain();
         var (image, reader) = Open(method.DeclaringType.Assembly);
         var definition = reader.GetMethodDefinition((MethodDefinitionHandle)MetadataTokens.EntityHandle(method.MetadataToken));
         if (definition.RelativeVirtualAddress == 0) throw new NotPlain();
@@ -121,6 +124,8 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
                 case >= 0x06 and <= 0x09: stack.Push(locals.TryGetValue(op - 0x06, out var kept) ? kept : throw new NotPlain()); break;
                 case 0x12 or 0x0F:
                     int place = code.ReadByte();
+                    // A member of an argument that is a value.
+                    if (op == 0x0F && Argument(place) is { Type.Name: not "Nullable`1" } argument) { stack.Push(argument with { IsPlace = true }); break; }
                     stack.Push(Defaulted(op == 0x0F ? Argument(place) : locals.TryGetValue(place, out var asideValue) ? asideValue : throw new NotPlain(), op, place));
                     break;
                 case 0x14: stack.Push(new("null", null)); break;
@@ -219,7 +224,7 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
 
         Value Argument(int at)
         {
-            if (!method.IsStatic && at-- == 0) return method.DeclaringType!.IsValueType ? throw new NotPlain() : new("this", method.DeclaringType, true);
+            if (!method.IsStatic && at-- == 0) return method.DeclaringType!.IsValueType && !method.IsConstructor ? throw new NotPlain() : new("this", method.DeclaringType, true);
             return parameters[at].ParameterType is { IsByRef: true } by ? new($"{(parameters[at].IsOut ? "out" : parameters[at].IsIn ? "in" : "ref")} {escape(parameters[at].Name!)}", by.GetElementType()) { IsReference = true }
                 : new(escape(parameters[at].Name!), parameters[at].ParameterType);
         }
@@ -280,7 +285,7 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
         if (target == null)
         {
             var self = stack.Pop();
-            if (owner.IsValueType) throw new NotPlain();
+            if (owner.IsValueType && !self.IsPlace) throw new NotPlain();
             // A member called directly is the one of the base class, which the class may have hidden.
             target = self.IsThis ? direct && owner != from.DeclaringType ? "base" : "this" : Atom(self);
         }
@@ -429,5 +434,5 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
         public Type GetTypeFromSpecification(MetadataReader reader, object? context, TypeSpecificationHandle handle, byte kind) => throw new NotPlain();
     }
 
-    public static MetadataLoadContext? Context { set => Names.Loaded = value; }
+    public static MetadataLoadContext? Context { get => Names.Loaded; set => Names.Loaded = value; }
 }

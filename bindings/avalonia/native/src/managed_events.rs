@@ -3,23 +3,21 @@
 
 use crate::managed::{original, original_table, InputTable};
 use crate::managed_input::{overridden, overridden_member};
-#[cfg(feature = "color-picker")]
-use crate::managed_input::overridden_with;
 use ferroui_base::input::{FocusChangedEventArgs, FocusChangingEventArgs, HoldingRoutedEventArgs, KeyEventArgs, PointerCaptureLostEventArgs, PointerEventArgs, PointerPressedEventArgs, PointerReleasedEventArgs, PointerWheelEventArgs, TappedEventArgs, TextInputEventArgs, InputElement};
 use ferroui_base::interactivity::{IRoutedEventArgs, RoutedEvent, RoutedEventArgs};
 use ferroui_capi_base::FerroBasePointerPointProperties;
 use ferroui_base::{FerroObject, ObjectType, Ref, Upcast};
-use ferroui_base::input::{DragDrop};
+use ferroui_base::input::DragDrop;
 use ferroui_controls::{AutoCompleteBox, Button, CalendarDatePicker, ComboBox, CommandBar, ContextMenu, Control, DatePicker, DrawerPage, Expander, MenuItem, MultiPage, NotificationCard, RefreshContainer, RefreshVisualizer, ScrollViewer, SelectableTextBlock, Spinner, SplitButton, SplitView, TextBox, TimePicker, ToolTip, TopLevel, TransitioningContentControl, WindowBase, SizeChangedEventArgs};
 use ferroui_controls::date_time_pickers::{DateTimePickerPanel, PickerPresenterBase};
 use ferroui_controls::presenters::{ContentPresenter, TextPresenter};
 use ferroui_controls::primitives::{Popup, ScrollBar, TemplatedControl, Thumb, ToggleButton};
 #[cfg(feature = "color-picker")]
-use ferroui_controls_color_picker::{ColorView};
+use ferroui_controls_color_picker::ColorView;
 #[cfg(feature = "color-picker")]
 use ferroui_controls_color_picker::primitives::{ColorPreviewer, ColorSlider, ColorSpectrum};
-#[cfg(feature = "color-picker")]
-use ferroui_base::media::{Color, HsvColor};
+#[cfg(feature = "opengl")]
+use ferroui_opengl::controls::OpenGlControlBase;
 use std::ffi::c_void;
 
 /// What an event of the input carries.
@@ -569,13 +567,18 @@ pub const MEMBER_POPUP_CLOSED: i32 = 70;
 pub const MEMBER_CONTENT_PRESENTER_APPLY_TEMPLATE: i32 = 71;
 pub const MEMBER_TEMPLATED_CONTROL_APPLY_TEMPLATE: i32 = 72;
 pub const MEMBER_CONTEXT_MENU_CLOSE: i32 = 73;
-pub const MEMBER_COLOR_VIEW_ON_COERCE_COLOR: i32 = 74;
-pub const MEMBER_COLOR_VIEW_ON_COERCE_HSV_COLOR: i32 = 75;
-pub const MEMBER_COLOR_VIEW_COLOR_CHANGED: i32 = 76;
-pub const MEMBER_COLOR_PREVIEWER_COLOR_CHANGED: i32 = 77;
-pub const MEMBER_COLOR_SLIDER_COLOR_CHANGED: i32 = 78;
-pub const MEMBER_COLOR_SPECTRUM_COLOR_CHANGED: i32 = 79;
-pub const MEMBER_COLOR_SPECTRUM_RAISE_COLOR_CHANGED: i32 = 80;
+pub const MEMBER_OPEN_GL_CONTROL_BASE_ON_OPEN_GL_INIT: i32 = 74;
+pub const MEMBER_OPEN_GL_CONTROL_BASE_ON_OPEN_GL_DEINIT: i32 = 75;
+pub const MEMBER_OPEN_GL_CONTROL_BASE_ON_OPEN_GL_LOST: i32 = 76;
+pub const MEMBER_OPEN_GL_CONTROL_BASE_ON_OPEN_GL_RENDER: i32 = 77;
+pub const MEMBER_OPEN_GL_CONTROL_BASE_REQUEST_NEXT_FRAME_RENDERING: i32 = 78;
+pub const MEMBER_COLOR_VIEW_ON_COERCE_COLOR: i32 = 79;
+pub const MEMBER_COLOR_VIEW_ON_COERCE_HSV_COLOR: i32 = 80;
+pub const MEMBER_COLOR_VIEW_COLOR_CHANGED: i32 = 81;
+pub const MEMBER_COLOR_PREVIEWER_COLOR_CHANGED: i32 = 82;
+pub const MEMBER_COLOR_SLIDER_COLOR_CHANGED: i32 = 83;
+pub const MEMBER_COLOR_SPECTRUM_COLOR_CHANGED: i32 = 84;
+pub const MEMBER_COLOR_SPECTRUM_RAISE_COLOR_CHANGED: i32 = 85;
 
 fn button_on_click_slot(this: &Button) {
     if !overridden_member(this.upcast(), MEMBER_BUTTON_ON_CLICK) {
@@ -637,10 +640,41 @@ fn split_button_on_flyout_closed_slot(this: &SplitButton) {
     }
 }
 
+#[cfg(feature = "opengl")]
+fn open_gl_control_base_on_open_gl_init_slot(this: &OpenGlControlBase, gl: &ferroui_opengl::GlInterface) {
+    let _within = crate::graphics::Current::of(gl);
+    if !crate::managed_input::overridden_with(this.upcast(), MEMBER_OPEN_GL_CONTROL_BASE_ON_OPEN_GL_INIT, &mut [crate::graphics::version_of(gl)]) {
+        (original_table(this).on_open_gl_init)(this, gl);
+    }
+}
+
+#[cfg(feature = "opengl")]
+fn open_gl_control_base_on_open_gl_deinit_slot(this: &OpenGlControlBase, gl: &ferroui_opengl::GlInterface) {
+    let _within = crate::graphics::Current::of(gl);
+    if !crate::managed_input::overridden_with(this.upcast(), MEMBER_OPEN_GL_CONTROL_BASE_ON_OPEN_GL_DEINIT, &mut [0i64]) {
+        (original_table(this).on_open_gl_deinit)(this, gl);
+    }
+}
+
+#[cfg(feature = "opengl")]
+fn open_gl_control_base_on_open_gl_lost_slot(this: &OpenGlControlBase) {
+    if !crate::managed_input::overridden_with(this.upcast(), MEMBER_OPEN_GL_CONTROL_BASE_ON_OPEN_GL_LOST, &mut [0i64]) {
+        (original_table(this).on_open_gl_lost)(this);
+    }
+}
+
+#[cfg(feature = "opengl")]
+fn open_gl_control_base_on_open_gl_render_slot(this: &OpenGlControlBase, gl: &ferroui_opengl::GlInterface, framebuffer: i32) {
+    let _within = crate::graphics::Current::of(gl);
+    if !crate::managed_input::overridden_with(this.upcast(), MEMBER_OPEN_GL_CONTROL_BASE_ON_OPEN_GL_RENDER, &mut [i64::from(framebuffer)]) {
+        (original_table(this).on_open_gl_render)(this, gl, framebuffer);
+    }
+}
+
 #[cfg(feature = "color-picker")]
-fn color_view_on_coerce_color_slot(this: &ColorView, value: Color) -> Color {
+fn color_view_on_coerce_color_slot(this: &ColorView, value: ferroui_base::media::Color) -> ferroui_base::media::Color {
     let mut values = [value];
-    if overridden_with(this.upcast(), MEMBER_COLOR_VIEW_ON_COERCE_COLOR, &mut values) {
+    if crate::managed_input::overridden_with(this.upcast(), MEMBER_COLOR_VIEW_ON_COERCE_COLOR, &mut values) {
         values[0]
     } else {
         (original_table(this).on_coerce_color)(this, value)
@@ -648,9 +682,9 @@ fn color_view_on_coerce_color_slot(this: &ColorView, value: Color) -> Color {
 }
 
 #[cfg(feature = "color-picker")]
-fn color_view_on_coerce_hsv_color_slot(this: &ColorView, value: HsvColor) -> HsvColor {
+fn color_view_on_coerce_hsv_color_slot(this: &ColorView, value: ferroui_base::media::HsvColor) -> ferroui_base::media::HsvColor {
     let mut values = [value];
-    if overridden_with(this.upcast(), MEMBER_COLOR_VIEW_ON_COERCE_HSV_COLOR, &mut values) {
+    if crate::managed_input::overridden_with(this.upcast(), MEMBER_COLOR_VIEW_ON_COERCE_HSV_COLOR, &mut values) {
         values[0]
     } else {
         (original_table(this).on_coerce_hsv_color)(this, value)
@@ -684,13 +718,22 @@ pub(crate) unsafe fn patch_members(table: *mut u8, object: &FerroObject) {
         table.on_flyout_opened = split_button_on_flyout_opened_slot;
         table.on_flyout_closed = split_button_on_flyout_closed_slot;
     }
+    #[cfg(feature = "opengl")]
+    if object.is::<OpenGlControlBase>() {
+        // SAFETY: a table starts with the one of its base class.
+        let table = unsafe { &mut *(table as *mut <OpenGlControlBase as ObjectType>::VTable) };
+        table.on_open_gl_init = open_gl_control_base_on_open_gl_init_slot;
+        table.on_open_gl_deinit = open_gl_control_base_on_open_gl_deinit_slot;
+        table.on_open_gl_lost = open_gl_control_base_on_open_gl_lost_slot;
+        table.on_open_gl_render = open_gl_control_base_on_open_gl_render_slot;
+    };
     #[cfg(feature = "color-picker")]
     if object.is::<ColorView>() {
         // SAFETY: a table starts with the one of its base class.
         let table = unsafe { &mut *(table as *mut <ColorView as ObjectType>::VTable) };
         table.on_coerce_color = color_view_on_coerce_color_slot;
         table.on_coerce_hsv_color = color_view_on_coerce_hsv_color_slot;
-    }
+    };
 }
 
 /// Runs a member of the FerroUI class of an element. False: it has no such member.
@@ -752,6 +795,8 @@ pub(crate) fn call_member(object: &FerroObject, member: i32) -> bool {
         MEMBER_CONTENT_PRESENTER_APPLY_TEMPLATE => object.downcast_ref::<ContentPresenter>().map(|this| this.apply_template()).is_some(),
         MEMBER_TEMPLATED_CONTROL_APPLY_TEMPLATE => object.downcast_ref::<TemplatedControl>().map(|this| this.apply_template()).is_some(),
         MEMBER_CONTEXT_MENU_CLOSE => object.downcast_ref::<ContextMenu>().map(|this| this.close()).is_some(),
+        #[cfg(feature = "opengl")]
+        MEMBER_OPEN_GL_CONTROL_BASE_REQUEST_NEXT_FRAME_RENDERING => object.downcast_ref::<OpenGlControlBase>().map(|this| this.request_next_frame_rendering()).is_some(),
         #[cfg(feature = "color-picker")]
         MEMBER_COLOR_SPECTRUM_RAISE_COLOR_CHANGED => object.downcast_ref::<ColorSpectrum>().map(|this| this.raise_color_changed()).is_some(),
         _ => false,
@@ -766,13 +811,13 @@ pub(crate) unsafe fn call_member_with(_object: &FerroObject, member: i32, _value
     match member {
         #[cfg(feature = "color-picker")]
         MEMBER_COLOR_VIEW_ON_COERCE_COLOR => _object.downcast_ref::<ColorView>().map(|this| {
-            let place = _value.cast::<Color>();
+            let place = _value.cast::<ferroui_base::media::Color>();
             // SAFETY: the caller's.
             unsafe { place.write((original(this).on_coerce_color)(this, place.read())) }
         }).is_some(),
         #[cfg(feature = "color-picker")]
         MEMBER_COLOR_VIEW_ON_COERCE_HSV_COLOR => _object.downcast_ref::<ColorView>().map(|this| {
-            let place = _value.cast::<HsvColor>();
+            let place = _value.cast::<ferroui_base::media::HsvColor>();
             // SAFETY: the caller's.
             unsafe { place.write((original(this).on_coerce_hsv_color)(this, place.read())) }
         }).is_some(),

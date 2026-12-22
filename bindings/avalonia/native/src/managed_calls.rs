@@ -105,8 +105,9 @@ pub struct ManagedCallbacks {
     pub input: unsafe extern "C" fn(*mut c_void, input: *mut InputEvent),
     /// Calls the member a class overrides, by its number in `members`.
     pub member: unsafe extern "C" fn(*mut c_void, member: i32),
-    /// Calls such a member that takes values both sides have in the same form, which lie in the place of the
-    /// four numbers: one that changes the first of them (`changes`), or an event with some (`values`).
+    /// Calls such a member that takes more than its number, which lies in the place of the four numbers: one
+    /// that changes a value both sides have in the same form (`changes`), an event with some (`values`), or
+    /// one with a number of what it takes (`parameters`).
     pub member_with: unsafe extern "C" fn(*mut c_void, member: i32, values: *mut f64),
     /// Whether the command of the object can run, or runs it.
     pub command: unsafe extern "C" fn(*mut c_void, execute: bool) -> bool,

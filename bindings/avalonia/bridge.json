@@ -74,14 +74,12 @@
     "HeaderedItemsControl": ["ferroui_controls::primitives", "Avalonia.Controls.Primitives"],
     "HeaderedSelectingItemsControl": ["ferroui_controls::primitives", "Avalonia.Controls.Primitives"],
     "TemplatedControl": ["ferroui_controls::primitives", "Avalonia.Controls.Primitives"],
-    "ColorView": ["ferroui_controls_color_picker", "Avalonia.Controls"],
-    "ColorPreviewer": ["ferroui_controls_color_picker::primitives", "Avalonia.Controls.Primitives"],
-    "ColorSlider": ["ferroui_controls_color_picker::primitives", "Avalonia.Controls.Primitives"],
-    "ColorSpectrum": ["ferroui_controls_color_picker::primitives", "Avalonia.Controls.Primitives"]
-  },
-  "crates": {
-    "ferroui_controls_color_picker": {"feature": "color-picker", "package": "Avalonia.Controls.ColorPicker", "values": ["Color", "HsvColor"],
-      "receivers": {"Avalonia.Controls.ColorView": ["managed_palette.rs", { "color_count": "get .ColorCount(IColorPalette)", "shade_count": "get .ShadeCount(IColorPalette)", "get_color": ".GetColor(IColorPalette, int, int) to Color" }]}}
+    "OpenGlControlBase": ["ferroui_opengl::controls", "Avalonia.OpenGL.Controls", "opengl", "Avalonia.OpenGL", "ferroui_controls::Control"],
+    "ColorView": ["ferroui_controls_color_picker", "Avalonia.Controls", "color-picker", "Avalonia.Controls.ColorPicker", "ferroui_controls::primitives::TemplatedControl"],
+    "ColorPicker": ["ferroui_controls_color_picker", "Avalonia.Controls", "color-picker", "Avalonia.Controls.ColorPicker", "ferroui_controls::primitives::TemplatedControl"],
+    "ColorPreviewer": ["ferroui_controls_color_picker::primitives", "Avalonia.Controls.Primitives", "color-picker", "Avalonia.Controls.ColorPicker", "ferroui_controls::primitives::TemplatedControl"],
+    "ColorSlider": ["ferroui_controls_color_picker::primitives", "Avalonia.Controls.Primitives", "color-picker", "Avalonia.Controls.ColorPicker", "ferroui_controls::Slider"],
+    "ColorSpectrum": ["ferroui_controls_color_picker::primitives", "Avalonia.Controls.Primitives", "color-picker", "Avalonia.Controls.ColorPicker", "ferroui_controls::primitives::TemplatedControl"]
   },
   "members": [
     {"class": "Button", "slot": "on_click", "name": "OnClick"},
@@ -158,6 +156,11 @@
     {"class": "ContentPresenter", "slot": "apply_template", "name": "ApplyTemplate", "call": "sealed override"},
     {"class": "TemplatedControl", "slot": "apply_template", "name": "ApplyTemplate", "call": "sealed override"},
     {"class": "ContextMenu", "slot": "close", "name": "Close", "call": "override"},
+    {"class": "OpenGlControlBase", "slot": "on_open_gl_init", "name": "OnOpenGlInit", "parameters": "gl: &ferroui_opengl::GlInterface", "within": "crate::graphics::Current::of(gl)", "value": "crate::graphics::version_of(gl)", "args": "_gl = new GlInterface(new GlVersion((GlProfileType)(value & 255), (int)(value >> 8 & 255), (int)(value >> 16 & 255), value >> 24 != 0), static name => FerroImports.GlAddress(System.Text.Encoding.UTF8.GetBytes(name)))"},
+    {"class": "OpenGlControlBase", "slot": "on_open_gl_deinit", "name": "OnOpenGlDeinit", "parameters": "gl: &ferroui_opengl::GlInterface", "within": "crate::graphics::Current::of(gl)", "args": "_gl!", "after": "_gl = null"},
+    {"class": "OpenGlControlBase", "slot": "on_open_gl_lost", "name": "OnOpenGlLost", "parameters": "", "after": "_gl = null"},
+    {"class": "OpenGlControlBase", "slot": "on_open_gl_render", "name": "OnOpenGlRender", "parameters": "gl: &ferroui_opengl::GlInterface, framebuffer: i32", "within": "crate::graphics::Current::of(gl)", "value": "i64::from(framebuffer)", "args": "_gl!, (int)value"},
+    {"class": "OpenGlControlBase", "slot": "request_next_frame_rendering", "name": "RequestNextFrameRendering", "call": true},
     {"class": "ColorView", "slot": "on_coerce_color", "name": "OnCoerceColor", "changes": "Color"},
     {"class": "ColorView", "slot": "on_coerce_hsv_color", "name": "OnCoerceHsvColor", "changes": "HsvColor"},
     {"class": "ColorView", "slot": "color_changed", "name": "ColorChanged", "signal": "OnColorChanged", "values": ["Color", "e.old_color()", "e.new_color()"], "args": "ColorChangedEventArgs"},
@@ -166,6 +169,9 @@
     {"class": "ColorSpectrum", "slot": "color_changed", "name": "ColorChanged", "signal": true, "values": ["Color", "e.old_color()", "e.new_color()"], "args": "ColorChangedEventArgs"},
     {"class": "ColorSpectrum", "slot": "raise_color_changed", "name": "RaiseColorChanged", "call": true}
   ],
+  "kept": {
+    "OpenGlControlBase": ["GlInterface? _gl", "The functions of the context FerroUI draws with, while the control has one."]
+  },
   "plain_events": {
     "AutoCompleteBox": ["TextChanged"],
     "CommandBar": ["Closed", "Closing", "Opened", "Opening"],
@@ -391,7 +397,7 @@
     "frame_reuse", "capabilities", "active_windowing", "active_renderer",
     "element_bounds", "element_desired_size", "registered_type_count", "render_scaling",
     "skia_api_table", "managed_data", "layout_info", "scroll_info",
-    "above", "data_at", "owner_of", "tree_state", "tree_children", "selection_of", "selection_ranges", "variant_of", "resource_known", "slot_over", "unused_weak"
+    "above", "data_at", "owner_of", "tree_state", "tree_children", "selection_of", "selection_ranges", "variant_of", "resource_known", "slot_over", "unused_weak", "registry_find_registered_direct"
   ],
   "receivers": {
     "Avalonia.Animation.NativeAnimations": ["managed_animations.rs", {
@@ -414,12 +420,19 @@
   "control_receivers": {
     "Avalonia.Controls.NavigationPage": ["managed_pages.rs", {"done": "Done(nint, Page?, int, string)"}]
   },
+  "package_receivers": {
+    "Avalonia.Controls.ColorPicker": {
+      "Avalonia.Controls.ColorView": ["managed_palette.rs", {"color_count": "get .ColorCount(IColorPalette)", "shade_count": "get .ShadeCount(IColorPalette)", "get_color": ".GetColor(IColorPalette, int, int) to Color"}]
+    }
+  },
   "imports": {
+    "bindings/avalonia/native/src/graphics.rs": [],
     "bindings/avalonia/native/src/values.rs": ["ferro_avalonia_set_numbers", "ferro_avalonia_cursor_of", "ferro_avalonia_icon_of"],
     "bindings/avalonia/native/src/managed_input.rs": ["ferro_avalonia_focus_options", "ferro_avalonia_event_of", "ferro_avalonia_listen", "ferro_avalonia_hears", "ferro_avalonia_member_with", "FerroRoutedEvent"],
     "bindings/avalonia/native/src/managed_fonts.rs": [],
     "bindings/avalonia/native/src/managed_palette.rs": [],
     "bindings/avalonia/native/src/beside.rs": [],
+    "bindings/avalonia/native/src/managed_registry.rs": [],
     "bindings/avalonia/native/src/managed_gestures.rs": [],
     "bindings/avalonia/native/src/managed_drawn.rs": [],
     "src/FerroUI.CApi.Base/generated.rs": ["FerroBaseRect", "FerroBasePointerPointProperties"],
@@ -555,7 +568,7 @@
     {"name": "build_item", "args": ["index i32"], "returns": "handle", "doc": "Builds the item template of an items control for item `index` (0 for none)."},
     {"name": "input", "args": ["input input"], "doc": "An event of the input, for the handlers of the object or for the member it overrides.", "does": "Input.InputElement.Route(this, ref input)"},
     {"name": "member", "args": ["member i32"], "doc": "Calls the member a class overrides, by its number in `members`."},
-    {"name": "member_with", "args": ["member i32", "values in_out f64"], "doc": "Calls such a member that takes values both sides have in the same form, which lie in the place of the four numbers: one that changes the first of them (`changes`), or an event with some (`values`)."},
+    {"name": "member_with", "args": ["member i32", "values in_out f64"], "doc": "Calls such a member that takes more than its number, which lies in the place of the four numbers: one that changes a value both sides have in the same form (`changes`), an event with some (`values`), or one with a number of what it takes (`parameters`)."},
     {"name": "command", "args": ["execute bool"], "returns": "bool", "doc": "Whether the command of the object can run, or runs it."},
     {"name": "popup_event", "args": ["what i32"], "returns": "bool", "doc": "A flyout or a context menu opens (0), is open (1), closes (2) or is closed (3): whether .NET cancels it."},
     {"name": "tree", "args": ["what i32", "one memory", "other memory", "source memory"], "doc": "What happened to an element in a tree (`HOOK_TREES`, `HOOK_PLACES`), with the addresses of up to three others: it came into the logical tree (0) or left it (1), with the root, the parent and the element that was put there; it came into the visual tree (2) or left it (3), with the root and the element it was put under; it is initialized (4); it has another parent (5), visual parent (6) or templated parent (7), or a content presenter another child (8), with the one before and the new one."},

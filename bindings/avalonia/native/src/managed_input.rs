@@ -635,6 +635,7 @@ pub(crate) fn signal(object: &Ref<FerroObject>, member: i32) -> impl Fn() + 'sta
 }
 
 /// As [`overridden_member`], for a member that takes values both sides have in the same form, or changes the first of them in its place.
+#[cfg(any(feature = "color-picker", feature = "opengl"))]
 pub(crate) fn overridden_with<T: Copy, const N: usize>(object: &FerroObject, member: i32, values: &mut [T; N]) -> bool {
     const { assert!(size_of::<[T; N]>() <= 4 * size_of::<f64>()) };
     let (Some(data), Some(calls)) = (peer_data(object), callbacks()) else { return false };
@@ -650,6 +651,7 @@ pub(crate) fn overridden_with<T: Copy, const N: usize>(object: &FerroObject, mem
 }
 
 /// Tells .NET an event with values of an object, by its number in `members`.
+#[cfg(feature = "color-picker")]
 pub(crate) fn signal_values<T: Copy, const N: usize>(object: &Ref<FerroObject>, member: i32) -> impl Fn([T; N]) + 'static {
     let weak = object.downgrade();
     move |mut values| {

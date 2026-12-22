@@ -1,6 +1,6 @@
-//! The palettes and the converters of the color picker. One of FerroUI goes to a view as it is, by its handle; one of an application is an object of .NET, which
-//! FerroUI asks for its colors through the functions .NET gives once. The colors a view shows are a list of FerroUI, which .NET reads where
-//! it lies.
+//! The palettes and the converters of the color picker. A palette of FerroUI goes to a view as it is, by its handle; one of an application is
+//! an object of .NET, which FerroUI asks for its colors through the functions .NET gives once. The colors a view shows are a list of FerroUI,
+//! which .NET reads where it lies. A converter is what is set of it: .NET gives that with each conversion.
 
 use crate::managed_object::{Form, ManagedObject};
 use crate::managed_resources::ValueForm;
@@ -134,17 +134,25 @@ pub(crate) fn write(value: &dyn Any, form: &mut ValueForm) -> bool {
     true
 }
 
+/// Whether two values are the same object: the same value, or the same brush in it.
+fn is_same(one: &BoxedValue, other: &BoxedValue) -> bool {
+    let brush = |value: &BoxedValue| value.downcast_ref::<Rc<dyn IBrush>>().cloned();
+    Rc::ptr_eq(one, other) || brush(one).zip(brush(other)).is_some_and(|(one, other)| std::ptr::addr_eq(Rc::as_ptr(&one), Rc::as_ptr(&other)))
+}
+
 /// Converts a value, or back, with one of the converters: 6 for the name of a color, 7 for its hexadecimal text (whether its alpha comes last,
 /// whether it has one), 8 for nothing to be done without a value, 9 for a brush, 10 for a color, 11 for a shade of an accent color, and 12 for a
 /// brush that is seen on a color (the alpha from which on that counts).
 pub(crate) fn convert(converter: i32, is_back: bool, setting: &dyn Fn(usize) -> f64, value: Option<&BoxedValue>, parameter: Option<&BoxedValue>) -> Result<Option<BoxedValue>, BindingError> {
-    // An object that is a brush is one for the converters.
+    // An object that is a brush is one for the converters, and the object again when one of them gives it back.
     let brush = |value: &BoxedValue| ValueTypes::try_cast(value, ValueType::of::<Rc<dyn IBrush>>()).unwrap_or_else(|| value.clone());
-    let (value, parameter) = (value.map(brush), parameter.map(brush));
+    let (given, value, parameter) = (value, value.map(brush), parameter.map(brush));
     let culture = CultureInfo::invariant_culture();
     let run = |converter: &dyn IValueConverter| {
         let (value, to, parameter) = (value.as_ref(), ValueType::object(), parameter.as_ref());
-        if is_back { converter.convert_back(value, to, parameter, &culture) } else { converter.convert(value, to, parameter, &culture) }
+        let answer = if is_back { converter.convert_back(value, to, parameter, &culture) } else { converter.convert(value, to, parameter, &culture) }?;
+        let is_given = answer.as_ref().zip(value).is_some_and(|(answer, value)| is_same(answer, value));
+        Ok(if is_given { given.cloned() } else { answer })
     };
     match converter {
         6 => run(&ColorToDisplayNameConverter::new()),

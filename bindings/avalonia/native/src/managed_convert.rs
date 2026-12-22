@@ -8,7 +8,6 @@ use ferroui_base::controls::ResourceValue;
 use ferroui_base::data::converters::{IMultiValueConverter, IValueConverter};
 use ferroui_base::data::core::ValueType;
 use ferroui_base::data::BindingError;
-use ferroui_base::media::IBrush;
 use ferroui_base::utilities::CultureInfo;
 use ferroui_base::{BoxedValue, DoNothingType, FerroProperty, UnsetValueType};
 use ferroui_capi::{
@@ -69,7 +68,7 @@ pub unsafe extern "C" fn ferro_avalonia_convert(
         let (values, parameter) = given.split_at(count);
         // SAFETY: the caller's.
         let answer = unsafe { convert(converter, is_back, settings, values, parameter[0].as_ref()) };
-        let place = |value: &BoxedValue| given.iter().position(|one| one.as_ref().is_some_and(|one| is_same(value, one)));
+        let place = |value: &BoxedValue| given.iter().position(|one| one.as_ref().is_some_and(|one| Rc::ptr_eq(value, one)));
         match answer {
             Ok(Some(value)) if value.is::<UnsetValueType>() => form.what = UNSET,
             Ok(Some(value)) if value.is::<DoNothingType>() => form.what = NOTHING,
@@ -91,12 +90,6 @@ pub unsafe extern "C" fn ferro_avalonia_convert(
     // SAFETY: the caller's.
     unsafe { result.write(form) };
     FERRO_OK
-}
-
-/// Whether two values are the same object: the same value, or the same brush in it.
-fn is_same(one: &BoxedValue, other: &BoxedValue) -> bool {
-    let brush = |value: &BoxedValue| value.downcast_ref::<Rc<dyn IBrush>>().cloned();
-    Rc::ptr_eq(one, other) || brush(one).zip(brush(other)).is_some_and(|(one, other)| std::ptr::addr_eq(Rc::as_ptr(&one), Rc::as_ptr(&other)))
 }
 
 /// A value .NET gives a converter.

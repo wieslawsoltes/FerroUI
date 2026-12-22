@@ -133,7 +133,7 @@ public partial interface IFerroElement
     /// <summary>Calls the member a class overrides, by its number in <c>members</c>.</summary>
     void ElementMember(int member);
 
-    /// <summary>Calls such a member that takes values both sides have in the same form, which lie in the place of the four numbers: one that changes the first of them (<c>changes</c>), or an event with some (<c>values</c>).</summary>
+    /// <summary>Calls such a member that takes more than its number, which lies in the place of the four numbers: one that changes a value both sides have in the same form (<c>changes</c>), an event with some (<c>values</c>), or one with a number of what it takes (<c>parameters</c>).</summary>
     void ElementMemberWith(int member, Span<double> values);
 
     /// <summary>Whether the command of the object can run, or runs it.</summary>

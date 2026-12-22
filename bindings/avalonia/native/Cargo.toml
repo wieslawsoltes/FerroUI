@@ -56,15 +56,17 @@ designer-support = ["dep:ferroui-designer-support", "remote-protocol"]
 # The dialogs FerroUI draws itself (Avalonia.Dialogs).
 dialogs = ["dep:ferroui-dialogs"]
 devtools = ["ferroui-capi/devtools"]
+# The control an application draws with OpenGL in (`Avalonia.OpenGL`).
+opengl = ["dep:ferroui-opengl"]
 
 # Full per-OS release profiles shipped in FerroUI.Avalonia.Native.<rid>
-all-linux = ["headless", "skia", "vello", "x11", "wayland", "linuxfb", "all-themes", "fonts-inter", "color-picker", "remote-protocol", "designer-support", "dialogs"]
-all-windows = ["headless", "skia", "vello", "win32-angle", "all-themes", "fonts-inter", "color-picker", "remote-protocol", "designer-support", "dialogs"]
+all-linux = ["headless", "skia", "vello", "x11", "wayland", "linuxfb", "all-themes", "fonts-inter", "color-picker", "remote-protocol", "designer-support", "dialogs", "opengl"]
+all-windows = ["headless", "skia", "vello", "win32-angle", "all-themes", "fonts-inter", "color-picker", "remote-protocol", "designer-support", "dialogs", "opengl"]
 all-windows-direct2d = ["headless", "vello", "direct2d", "all-themes", "fonts-inter", "color-picker", "remote-protocol", "designer-support", "dialogs"]
-all-macos = ["headless", "skia", "vello", "macos-native", "quartz", "all-themes", "fonts-inter", "color-picker", "remote-protocol", "designer-support", "dialogs"]
-all-android = ["android-skia", "vello", "all-themes", "fonts-inter", "color-picker", "remote-protocol"]
-all-ios = ["ios-skia", "quartz", "vello", "all-themes", "fonts-inter", "color-picker", "remote-protocol"]
-all-browser = ["browser-skia", "browser-vello", "all-themes", "fonts-inter", "color-picker", "remote-protocol"]
+all-macos = ["headless", "skia", "vello", "macos-native", "quartz", "all-themes", "fonts-inter", "color-picker", "remote-protocol", "designer-support", "dialogs", "opengl"]
+all-android = ["android-skia", "vello", "all-themes", "fonts-inter", "color-picker", "remote-protocol", "opengl"]
+all-ios = ["ios-skia", "quartz", "vello", "all-themes", "fonts-inter", "color-picker", "remote-protocol", "opengl"]
+all-browser = ["browser-skia", "browser-vello", "all-themes", "fonts-inter", "color-picker", "remote-protocol", "opengl"]
 
 # Granular slim zero-Skia flavors shipped in FerroUI.Avalonia.Native.<Flavor>.<rid>
 slim-headless = ["headless", "vello", "themes-fluent", "themes-simple", "fonts-inter"]
@@ -99,6 +101,7 @@ ferroui-markup-xaml-loader = { workspace = true, features = ["runtime", "foreign
 xamlx = { workspace = true }
 url = { workspace = true }
 ferroui-headless = { workspace = true, features = ["language-binding"], optional = true }
+ferroui-opengl = { workspace = true, optional = true, features = ["controls"] }
 ferroui-harfbuzz = { workspace = true, optional = true }
 ferroui-skia = { workspace = true, optional = true }
 ferroui-skia-capi = { path = "../../skia/native", optional = true }

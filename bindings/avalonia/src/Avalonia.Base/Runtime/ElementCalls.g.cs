@@ -116,7 +116,7 @@ namespace Avalonia
         internal virtual void ElementMember(int member) { }
         void IFerroElement.ElementMember(int member) => ElementMember(member);
 
-        /// <summary>Calls such a member that takes values both sides have in the same form, which lie in the place of the four numbers: one that changes the first of them (<c>changes</c>), or an event with some (<c>values</c>).</summary>
+        /// <summary>Calls such a member that takes more than its number, which lies in the place of the four numbers: one that changes a value both sides have in the same form (<c>changes</c>), an event with some (<c>values</c>), or one with a number of what it takes (<c>parameters</c>).</summary>
         internal virtual void ElementMemberWith(int member, Span<double> values) { }
         void IFerroElement.ElementMemberWith(int member, Span<double> values) => ElementMemberWith(member, values);
 
