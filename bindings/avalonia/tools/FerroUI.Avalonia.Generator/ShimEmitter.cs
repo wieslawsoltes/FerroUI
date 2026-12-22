@@ -306,7 +306,7 @@ internal sealed partial class ShimEmitter
             sb.AppendLine($"{inner}private ref readonly {of} Measures {{ get {{ if (!_isMeasured) Measure(); return ref _measures; }} }}");
             sb.AppendLine($"{inner}private void Measure() {Binder!.Measure(t, of)}");
         }
-        foreach (var p in all.SelectMany(static of => of.GetProperties(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance)).Where(p => p.GetMethod is { IsAbstract: true } get && (get.IsPublic || _table.Internals.Contains($"{t.FullName}.{get.Name}")) && !_kernel.ExplicitMembers.Contains($"{key}::P:{p.Name}")))
+        foreach (var p in all.SelectMany(static of => of.GetProperties(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance)).Where(p => p.GetMethod is { IsAbstract: true } get && (get.IsPublic || _table.Internals.Contains($"{t.FullName}.{get.Name}")) && !_kernel.ExplicitMembers.Contains($"{key}::P:{p.Name}") && !all.SelectMany(Answered).Any(one => one.Of == p)))
             if (measures?.GetProperties().FirstOrDefault(m => m.PropertyType == p.PropertyType && (m.Name.Equals(p.Name, StringComparison.OrdinalIgnoreCase) || m.Name == "Text" + p.Name)) is { } measured)
                 sb.AppendLine($"{inner}{overrides} {FormatType(p.PropertyType)} {Esc(p.Name)} => Measures.{measured.Name};");
             else if (Bound(of => Binder.Getter(of, p)) is { } reads)
@@ -324,6 +324,17 @@ internal sealed partial class ShimEmitter
             if (Bound(of => Binder.Method(of, m)) is { } does && does.Contains("FerroAbi.", StringComparison.Ordinal)) sb.AppendLine($"{inner}{overrides} {FormatType(m.ReturnType)} {Esc(m.Name)}({FormatParameters(m.GetParameters(), includeDefaults: false)}) {does}");
         sb.AppendLine($"{indent}}}");
     }
+
+    /// <summary>What an interface answers itself for one it extends, so that a class of it need not.</summary>
+    private IEnumerable<(PropertyInfo Property, PropertyInfo Of, string Body)> Answered(Type t)
+        => from p in t.IsInterface ? t.GetProperties(BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly) : []
+           where p.GetMethod is { IsAbstract: false }
+           from extended in t.GetInterfaces()
+           where p.Name.StartsWith(extended.FullName + ".", StringComparison.Ordinal)
+           let of = extended.GetProperty(p.Name[(p.Name.LastIndexOf('.') + 1)..])
+           let body = of is null ? null : _plain.Body(p.GetMethod!)
+           where body != null
+           select (p, of, body);
 
     private void EmitType(StringBuilder sb, Type t, string indent)
     {
@@ -613,6 +624,8 @@ internal sealed partial class ShimEmitter
 
             Certainly(sb, IsMissable(m) && !IsInternal(t), () => Own(sb, t, Signature(m), () => EmitMethod(sb, t, m, mIndent, isInterface, isStruct, isReadOnlyStruct, avaloniaPropFields)));
         }
+
+        foreach (var (property, of, body) in Answered(t)) sb.AppendLine($"{mIndent}{FormatType(property.PropertyType)} {FormatType(of.DeclaringType!)}.{Esc(of.Name)} {body}");
 
         // 7. Explicit interface implementations for directly implemented interfaces (including on abstract classes)
         if (!isInterface && !isStatic)
