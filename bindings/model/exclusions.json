@@ -100,10 +100,11 @@
         "path_prefix": [
           "ferroui_base::language_binding::",
           "ferroui_controls::language_binding::",
+          "ferroui_base::controls::element_answers_",
           "ferroui_base::controls::resource_answers_version"
         ]
       },
-      "max_items": 11,
+      "max_items": 14,
       "reason": "The interface of the `language-binding` feature between FerroUI and the native library of a language binding, both in Rust. A program in another language reaches it through the functions of that library, not through the C header."
     },
     {

@@ -61314,7 +61314,7 @@
     {
       "id": "avalonia.values.number_below_unused",
       "file": "bindings/avalonia/native/src/slots.rs",
-      "pattern": "property\\.is_direct\\(\\) \\|\\| property\\.id\\(\\) >= u32::from\\(u16::MAX\\)",
+      "pattern": "property\\.is_direct\\(\\) != is_direct \\|\\| property\\.id\\(\\) >= u32::from\\(u16::MAX\\)",
       "law": "FerroLean.Bindings.Avalonia.SlotReading.number_of_unused_lanes_is_found"
     },
     {
