@@ -222,7 +222,10 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Src.FerroUIBase.RefusedCalls.a_call_hears_its_first" "coreFramework" "src/FerroUI.Base/refusal.rs" "L1-L60" "A call gives its caller the first refusal of its own work, not one of a call around it or below it.",
   LawEntry.mk "FerroLean.Src.FerroUIBase.RefusedCalls.the_newest_is_kept" "coreFramework" "src/FerroUI.Base/refusal.rs" "L1-L60" "With a limit for what nobody took, the newest refusal is always there, so a call in which something was refused hears one.",
   LawEntry.mk "FerroLean.Src.FerroUIBase.RefusedCalls.a_full_list_stays_as_long" "coreFramework" "src/FerroUI.Base/refusal.rs" "L1-L60" "What nobody took never grows beyond its limit.",
-  LawEntry.mk "FerroLean.Src.FerroUIBase.RefusedCalls.a_mark_is_heard_by_the_wrong_call" "coreFramework" "src/FerroUI.Base/refusal.rs" "L1-L60" "Counterexample: with a mark instead of a number a call hears what was refused before it began."
+  LawEntry.mk "FerroLean.Src.FerroUIBase.RefusedCalls.a_mark_is_heard_by_the_wrong_call" "coreFramework" "src/FerroUI.Base/refusal.rs" "L1-L60" "Counterexample: with a mark instead of a number a call hears what was refused before it began.",
+  LawEntry.mk "FerroLean.Src.FerroUIBase.TurnHosts.a_dispatcher_has_its_own_turns" "coreFramework" "src/FerroUI.Base/threading/turn_host.rs" "L23-L55" "The turns and the host of a dispatcher are what its own history makes of them: one beside that of a thread has nothing to do with it.",
+  LawEntry.mk "FerroLean.Src.FerroUIBase.TurnHosts.the_last_host_stays" "coreFramework" "src/FerroUI.Base/threading/turn_host.rs" "L57-L72" "A host that leaves late takes nothing from the one that came after it.",
+  LawEntry.mk "FerroLean.Src.FerroUIBase.TurnHosts.no_turn_after_the_end" "coreFramework" "src/FerroUI.Base/threading/turn_host.rs" "L45-L49" "A dispatcher that was closed never has a turn again."
 ]
 
 end FerroLean.Registry.CoreFrameworkPart07
