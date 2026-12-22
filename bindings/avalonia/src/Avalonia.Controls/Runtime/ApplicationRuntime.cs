@@ -3,12 +3,6 @@ using Avalonia.Controls;
 
 namespace Avalonia
 {
-    /// <summary>What an application says of a renderer, which FerroUI takes before it starts one.</summary>
-    internal interface IRendererOptions
-    {
-        void Give();
-    }
-
     internal static class FerroPlatform
     {
         /// <summary>FerroUI as the platform of an application, with its own drawing and text where the application names none.</summary>

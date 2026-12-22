@@ -298,6 +298,10 @@ An `ICustomDrawOperation` draws on the thread that draws the frame, with an `Imm
 
 The packages for graphics cost an application nothing that does not use them: OpenGL, EGL and Vulkan are constants, enumerations, and addresses each context has of its own, without a static constructor or a list made at the start, and no assembly for graphics runs code when it is loaded. An interface that lends something of the renderer names the class that lends it (`[LentBy]` on `ISkiaSharpApiLeaseFeature`), which is made when an operation asks for it. SkiaSharp finds the Skia of the loaded library at its first call (`FerroUI.SkiaApiTable` of `AppContext`), or calls the function itself where the library is linked into the program. Options of a renderer that an application gives with `AppBuilder.With` (`SkiaOptions`) go to FerroUI before its renderer starts.
 
+The packages for graphics cost an application nothing that does not use them: OpenGL, EGL and Vulkan are constants, enumerations, and addresses each context has of its own, without a static constructor or a list made at the start, and no assembly for graphics runs code when it is loaded. An interface that lends something of the renderer names the class that lends it (`[LentBy]` on `ISkiaSharpApiLeaseFeature`), which is made when an operation asks for it. SkiaSharp finds the Skia of the loaded library at its first call (`FerroUI.SkiaApiTable` of `AppContext`), or calls the function itself where the library is linked into the program. 
+
+The options an application gives with `AppBuilder.With` go to FerroUI when the application is set up, before the part they are for starts: those of the fonts, the composition, the dispatcher, Skia, Windows, ANGLE, Wayland and the framebuffer of Linux. The table `options` of `bridge.json` names each property, how it crosses, and why one is of no use; a property it does not name stops the generator (`scripts/generate_avalonia_bridge.py`), which writes the function in Rust (`given_options.rs`) and the call (`Options.g.cs`). A class of options no application names is not in a trimmed program, and its function is not either.
+
 ---
 
 ### 3.5 The Thin Object

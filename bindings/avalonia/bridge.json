@@ -2518,7 +2518,67 @@
       ]
     }
   },
+  "options": {
+    "Avalonia.Base": {
+      "Avalonia.Media.FontManagerOptions": {
+        "is": "ferroui_base::media::FontManagerOptions",
+        "fields": { "DefaultFamilyName": "text?", "FontFallbacks": "fallbacks", "FontFamilyMappings": "mappings" }
+      },
+      "Avalonia.Rendering.Composition.CompositionOptions": {
+        "is": "ferroui_base::rendering::composition::CompositionOptions",
+        "fields": { "UseRegionDirtyRectClipping": "bool?", "MaxDirtyRects": "int?", "DirtyRectMergeEagerness": "double?", "UseSaveLayerRootClip": "bool?" }
+      },
+      "Avalonia.Threading.DispatcherOptions": {
+        "is": "ferroui_base::threading::DispatcherOptions",
+        "fields": { "InputStarvationTimeout": "time" }
+      }
+    },
+    "Avalonia.Skia": {
+      "Avalonia.SkiaOptions": {
+        "is": "ferroui_skia::SkiaOptions", "where": "feature = \"skia\"",
+        "fields": { "MaxGpuResourceSizeBytes": "long? unless 29491200", "UseOpacitySaveLayer": "bool", "UseStencilBuffers": "bool?" }
+      }
+    },
+    "Avalonia.Wayland": {
+      "Avalonia.WaylandPlatformOptions": {
+        "is": "ferroui_wayland::WaylandPlatformOptions", "where": "all(target_os = \"linux\", feature = \"wayland\")",
+        "fields": {
+          "AppId": "text?", "WlDisplayName": "text?", "DisplayFd": "int?",
+          "EnableReconnects": "bool?", "ForceDrawnDecorations": "bool", "GlProfiles": "versions", "UseDmabufSwapchain": "bool?", "UsePartialPresentation": "bool?",
+          "UseGLibMainLoop": "bool"
+        },
+        "without": { "ExternalGLibMainLoopExceptionLogger": "What a handler of .NET throws goes to the dispatcher, whichever loop runs." }
+      }
+    },
+    "Avalonia.LinuxFramebuffer": {
+      "Avalonia.LinuxFramebuffer.LinuxFramebufferPlatformOptions": {
+        "is": "ferroui_linuxframebuffer::LinuxFramebufferPlatformOptions", "where": "all(target_os = \"linux\", feature = \"linuxfb\")",
+        "fields": { "Fps": "int", "ShouldRenderOnUIThread": "bool as should_render_on_ui_thread" }
+      }
+    },
+    "Avalonia.Win32": {
+      "Avalonia.Win32PlatformOptions": {
+        "is": "ferroui_win32::Win32PlatformOptions", "where": "all(windows, feature = \"win32\")",
+        "fields": {
+          "OverlayPopups": "bool", "RenderingMode": "all ferroui_win32::Win32RenderingMode Software AngleEgl Wgl Vulkan unless 2 1",
+          "CompositionMode": "all ferroui_win32::Win32CompositionMode WinUIComposition DirectComposition LowLatencyDxgiSwapChain RedirectionSurface",
+          "WinUICompositionBackdropCornerRadius": "float? as win_ui_composition_backdrop_corner_radius", "UseCompositionSwapChain": "bool?",
+          "ShouldRenderOnUIThread": "bool as should_render_on_ui_thread", "WglProfiles": "versions",
+          "DpiAwareness": "one ferroui_win32::Win32DpiAwareness Unaware SystemDpiAware PerMonitorDpiAware"
+        },
+        "without": {
+          "CustomPlatformGraphics": "The renderers of FerroUI draw with the graphics of its platforms.",
+          "GraphicsAdapterSelectionCallback": "FerroUI takes the adapter of the system."
+        }
+      },
+      "Avalonia.Win32.AngleOptions": {
+        "is": "ferroui_win32::AngleOptions", "where": "all(windows, feature = \"win32\")",
+        "fields": { "GlProfiles": "versions", "AllowedPlatformApis": "some ferroui_win32::PlatformApi DirectX9 DirectX11" }
+      }
+    }
+  },
   "imports": {
+    "bindings/avalonia/native/src/given_options.rs": [],
     "bindings/avalonia/native/src/cells.rs": [],
     "bindings/avalonia/native/src/graphics.rs": [],
     "bindings/avalonia/native/src/values.rs": [
