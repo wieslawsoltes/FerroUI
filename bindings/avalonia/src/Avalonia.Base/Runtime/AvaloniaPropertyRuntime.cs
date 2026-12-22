@@ -239,6 +239,8 @@ namespace Avalonia
 
         /// <summary>Whether anything observes the changes of this property on every object.</summary>
         internal abstract bool HasChangedObservers { get; }
+        /// <summary>Somebody asked once for where all elements are: a new element looks only then whether he still listens.</summary>
+        internal static bool IsPlaceHeard { get; private set; }
         /// <summary>What FerroUI has to know for an answer (<see cref="FerroImports.Quiet"/>).</summary>
         private protected virtual uint About => 0;
 
@@ -248,6 +250,7 @@ namespace Avalonia
         {
             if (_isHeard) return;
             _isHeard = true;
+            IsPlaceHeard |= Name is "Parent" or "TemplatedParent" or "VisualParent" or "Bounds";
             Interlocked.MemoryBarrier();
             var answers = _answers != null ? _answers : _slot.Answers;
             if (answers != null) FerroImports.Heard(answers);

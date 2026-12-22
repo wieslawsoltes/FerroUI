@@ -14,6 +14,14 @@ use std::any::Any;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
+#[cfg(feature = "language-binding")]
+use crate::controls::shared_lookups::resolve_beside as resolve;
+
+#[cfg(not(feature = "language-binding"))]
+fn resolve(binding: &Rc<dyn BindingBase>, element: &StyledElement, property: &'static FerroProperty, found: &mut ResourceFound) -> Option<Option<BoxedValue>> {
+    (**binding).resolve_resource(element, property, found)
+}
+
 /// The value a setter of a resource gives an element.
 pub(crate) struct ResourceEntry {
     property: &'static FerroProperty,
@@ -38,7 +46,7 @@ impl ResourceEntry {
     ) -> Option<Rc<Self>> {
         let looked_up_at = ResourcesChangedEventArgs::last_sequence_number();
         let mut found = ResourceFound::default();
-        let value = (**binding).resolve_resource(element, property, &mut found)?;
+        let value = resolve(binding, element, property, &mut found)?;
         Some(Rc::new(Self {
             property,
             binding: binding.clone(),
@@ -67,7 +75,7 @@ impl ResourceEntry {
             return;
         }
         self.looked_up_at.set(ResourcesChangedEventArgs::last_sequence_number());
-        let value = (*self.binding).resolve_resource(element, self.property, &mut found);
+        let value = resolve(&self.binding, element, self.property, &mut found);
         *self.found.borrow_mut() = found;
         let Some(value) = value else { return };
         let is_same = ValueTypes::identity_equals(value.as_ref(), self.value.borrow().as_ref());

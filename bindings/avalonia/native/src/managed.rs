@@ -642,6 +642,8 @@ pub struct ManagedClass {
 struct Maker {
     make: fn() -> Ref<FerroObject>,
     table: *const (),
+    /// The memory an object takes, with the counts before it.
+    size: usize,
 }
 
 /// Whether a type is a class of .NET.
@@ -764,7 +766,7 @@ fn make_first(made_as: &'static TypeInfo, managed: Option<&'static ManagedClass>
     match managed {
         Some(class) if std::ptr::eq(class.made_as, object.get_type()) && give_table(&object, class.hooks.get().unwrap_or(0), class) => {
             let table = FerroObject::vtable_of::<FerroObject>(&object) as *const FerroObjectVTable as *const ();
-            class.maker.set(Some(Maker { make, table }));
+            class.maker.set(Some(Maker { make, table, size: object.memory().len() + 2 * std::mem::size_of::<usize>() }));
         }
         // Its table is not known here: a handler of the object tells its changes.
         _ => drop(object.add_property_changed_handler(Rc::new(|change| crate::store::tell(change.sender(), change)))),
@@ -789,8 +791,11 @@ pub struct Made {
 /// `class` is a type this module gave; `made` has room for `count`.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_make(class: *const TypeInfo, count: i32, made: *mut Made) -> i32 {
-    crate::managed_released::if_waiting();
     let managed = CLASSES.with(|classes| classes.borrow().get(&(class as usize)).copied());
+    match managed.and_then(|class| class.maker.get()) {
+        Some(maker) => crate::managed_released::for_making(maker.size),
+        None => crate::managed_released::if_waiting(),
+    }
     // SAFETY: the caller's.
     let made_as: &'static TypeInfo = managed.map_or_else(|| unsafe { &*class }, |class| class.made_as);
     // What is no part of a tree, a window or a popup does something when it is made.

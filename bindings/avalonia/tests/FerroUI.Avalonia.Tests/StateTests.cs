@@ -542,6 +542,34 @@ internal static partial class Program
         Assert(Drawn() == Colors.Blue, $"The brush of the style, got {Drawn()}");
         frame.Close();
 
+        // A text waits in the same way, with those of others, until FerroUI looks.
+        var texts = Enumerable.Range(0, 40).Select(static at => new TextBlock { Text = $"first {at}" }).ToArray();
+        var lines = new StackPanel();
+        foreach (var text in texts) lines.Children.Add(text);
+        var page = new Window { Width = 400, Height = 2000, Content = lines };
+        page.Show();
+        double narrow = texts[3].Bounds.Width;
+        for (int turn = 0; turn < 3; turn++)
+        {
+            for (int at = 0; at < texts.Length; at++) texts[at].Text = $"{turn}: {new string('w', at)} \u00e9\U0001f33f";
+            texts[5].Text = "";
+            // More than wait at once.
+            texts[6].Text = new string('x', 70_000);
+            texts[6].Text = "after a long one";
+            texts[7].ClearValue(TextBlock.TextProperty);
+            texts[8].Text = null;
+            page.UpdateLayout();
+            for (int at = 9; at < texts.Length; at++) Assert(TextOf(texts[at]) == texts[at].Text && texts[at].Text!.StartsWith($"{turn}: "), $"The last text, got {TextOf(texts[at])}");
+            Assert(TextOf(texts[5]) == "" && TextOf(texts[6]) == "after a long one" && TextOf(texts[7]) == "" && TextOf(texts[8]) == "", $"No text, got {TextOf(texts[6])}");
+        }
+        Assert(texts[30].Bounds.Width > narrow && texts[3].DesiredSize.Width > 0, $"The layout is that of the last text, got {texts[30].Bounds.Width} after {narrow}");
+        // One with inlines loses them at once.
+        texts[9].Text = "before";
+        texts[9].Inlines!.Add(new Run("more"));
+        texts[9].Text = "alone";
+        Assert(texts[9].Inlines!.Count == 0 && TextOf(texts[9]) == "alone", $"A new text instead of the inlines, got {texts[9].Inlines!.Count}");
+        page.Close();
+
         Color Drawn()
         {
             Dispatcher.UIThread.RunJobs();
@@ -554,6 +582,15 @@ internal static partial class Program
             var read = (delegate* unmanaged<ulong, long, ulong*, int>)NativeLibrary.GetExport(NativeLibrary.GetMainProgramHandle(), "ferro_get_handle");
             // A brush that is no object has no handle, and none has the handle 0.
             return read(button.FerroHandle, FerroIds.Properties.Background, &brush) != 0 || brush != 0;
+        }
+
+        static unsafe string TextOf(TextBlock block)
+        {
+            byte* buffer = stackalloc byte[512];
+            long length = 0;
+            var read = (delegate* unmanaged<ulong, long, byte*, long, long*, int>)NativeLibrary.GetExport(NativeLibrary.GetMainProgramHandle(), "ferro_get_str");
+            Assert(read(block.FerroHandle, FerroIds.Properties.Text, buffer, 512, &length) == 0, "The text of FerroUI");
+            return System.Text.Encoding.UTF8.GetString(buffer, (int)Math.Min(length, 511));
         }
 
         static unsafe double MinHeight(Button button)

@@ -7,6 +7,7 @@ use crate::managed_calls::HOOK_ROOT;
 use crate::records::{record_of, Record};
 use ferroui_base::collections::{FerroList, NotifyCollectionChangedAction, NotifyCollectionChangedEventArgs};
 use ferroui_base::interactivity::Interactive;
+use ferroui_base::language_binding::Marks;
 use ferroui_base::logical_tree::LogicalTreeAttachmentEventArgs;
 use ferroui_base::utilities::WeakEventSender;
 use ferroui_base::{FerroObject, FerroPropertyChangedEventArgs, ObjectType, Ref, StyledElement, Upcast, Visual, VisualTreeAttachmentEventArgs};
@@ -227,8 +228,12 @@ pub struct TreeChild {
     pub place: *const c_void,
 }
 
-/// The inlines of a text block or of a span.
+/// The inlines of a text block or of a span, of which .NET knows from now on: a new text takes them away at once.
 fn inlines_of(object: &FerroObject) -> Option<InlineCollection> {
+    if let Some(record) = record_of(object).filter(|_| object.is::<TextBlock>()) {
+        crate::changes::take();
+        record.add_watch(Marks::of(TextBlock::text_property().id()));
+    }
     match object.downcast_ref::<TextBlock>() {
         Some(block) => block.inlines(),
         None => object.downcast_ref::<Span>().map(Span::inlines),

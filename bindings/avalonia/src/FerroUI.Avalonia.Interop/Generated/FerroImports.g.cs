@@ -514,6 +514,13 @@ public unsafe partial struct Changes
 {
     public uint Count;
     public uint Capacity;
+    /// <summary>The texts .NET wrote beside a value that is one (<c>text</c>), one behind the other:
+    /// UTF-16.</summary>
+    public char* Texts;
+    public uint TextCount;
+    public uint TextRoom;
+    /// <summary>Changes when the texts are taken: one of another time is none any more.</summary>
+    public uint TextTime;
 }
 
 /// <summary>Who in .NET hears the changes of a property, and what a change has an effect on: for each class
@@ -846,6 +853,16 @@ public unsafe partial struct FerroSlice
     /// <summary>The token of the view, for <c>ferro_slice_release</c>; its high 32 bits are a
     /// generation.</summary>
     public long Token;
+}
+
+/// <summary>A handle of .NET, the weak handle of the object it belongs to, 0 for none, and the record of
+/// that, null where there is none: a list of them is what .NET looks through after a collection, and gives
+/// back as it is.</summary>
+public unsafe partial struct FerroReleased
+{
+    public ulong Handle;
+    public nint Peer;
+    public FerroRecord* Record;
 }
 
 /// <summary>What .NET calls of FerroUI beside the table of functions.</summary>
@@ -2268,10 +2285,10 @@ public static unsafe partial class FerroImports
     /// the meta word of a new slot, with bit 32 set where .NET may make one, and bit 33 in any case. From
     /// bit 40: how many members an enumeration has, which .NET writes as their numbers. Bit 35 says that
     /// somebody in .NET hears the change, and bit 37 that the property of FerroUI beside this one may get
-    /// the color of a brush with the effects (<c>Place</c> in <c>managed_object.rs</c>). The answer stays in
-    /// <c>answers</c> for the class. <c>property</c> is null for one only .NET has; <c>about</c> has 1 where
-    /// the class of .NET hears the property, 2 where .NET refuses what FerroUI does, and 4 where it has to
-    /// be told every change. UI thread only.</summary>
+    /// the color of a brush, or a text, with the effects (<c>Place</c> in <c>managed_object.rs</c>). The
+    /// answer stays in <c>answers</c> for the class. <c>property</c> is null for one only .NET has;
+    /// <c>about</c> has 1 where the class of .NET hears the property, 2 where .NET refuses what FerroUI
+    /// does, and 4 where it has to be told every change. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_quiet")]
     public static partial long Quiet(void* @object, void* property, Answers* answers, uint kind, uint about);
 
@@ -2458,8 +2475,13 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_release_later")]
     public static partial void ReleaseLater(ulong handle, nint peer);
 
-    /// <summary>Takes the handles that wait back now. Nothing happens on another thread than the UI
-    /// thread.</summary>
+    /// <summary>Releases handles on the UI thread, as <c>ferro_avalonia_release_later</c> each: all that
+    /// went with a collection. Any thread.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_release_all_later")]
+    public static partial void ReleaseAllLater(FerroReleased* released, int count);
+
+    /// <summary>Takes the handles that wait back now, all of them. Nothing happens on another thread than
+    /// the UI thread.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_release_now")]
     public static partial void ReleaseNow();
 

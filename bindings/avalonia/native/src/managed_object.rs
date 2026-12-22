@@ -35,15 +35,22 @@ struct Place {
     count: Cell<u32>,
     /// 1 as soon as something came with the object (`native`).
     extras: Cell<u32>,
-    /// The color (ARGB) the property of FerroUI beside the one of .NET gets for the object, with [`IS_BESIDE`]: .NET wrote it with the object and
-    /// noted the change (`changes.rs`). 0 where that property has its value.
+    /// The color (ARGB) the property of FerroUI beside the one of .NET gets for the object, with [`IS_COLOR`], or where its text is, with [`IS_TEXT`]
+    /// (`changes::text`): .NET wrote it with the object and noted the change (`changes.rs`). 0 where that property has its value.
     beside: Cell<u64>,
     /// What the object is for FerroUI, where a style gives it for both.
     native: OnceCell<BoxedValue>,
 }
 
-/// The mark of a color that is not given yet.
-const IS_BESIDE: u64 = 1 << 32;
+/// The marks of a color and of a text that are not given yet.
+const IS_COLOR: u64 = 1 << 32;
+const IS_TEXT: u64 = 1 << 33;
+
+/// What .NET wrote beside an object for the property of FerroUI.
+pub enum Beside {
+    Color(u32),
+    Text(String),
+}
 
 /// An object of .NET, or none.
 #[derive(Debug, Default)]
@@ -88,10 +95,13 @@ impl ManagedObject {
         self.place()?.native.get().cloned()
     }
 
-    /// Takes the color .NET wrote beside the object for the property of FerroUI, if that has not got it yet.
-    pub fn take_beside(&self) -> Option<u32> {
-        let beside = self.place()?.beside.replace(0);
-        (beside & IS_BESIDE != 0).then_some(beside as u32)
+    /// Takes what .NET wrote beside the object for the property of FerroUI, if that has not got it yet.
+    pub fn take_beside(&self) -> Option<Beside> {
+        match self.place()?.beside.replace(0) {
+            beside if beside & IS_COLOR != 0 => Some(Beside::Color(beside as u32)),
+            beside if beside & IS_TEXT != 0 => crate::changes::text(beside).map(Beside::Text),
+            _ => None,
+        }
     }
 
     /// Where the form is, for .NET to put another object there: the store of the value this is a copy of has the only other one, and nothing came
@@ -223,14 +233,49 @@ mod tests {
         assert_eq!(count(), before + 1);
     }
 
+    /// `WaitingTexts.lean`: what FerroUI reads beside an object is the text .NET wrote last to it, or nothing.
+    #[test]
+    fn a_text_beside_an_object_is_never_that_of_another() {
+        let objects: Vec<_> = (0..8).map(|number| ManagedObject::new(Form { number: 1 << PLACE_BITS | (40 + number), serial: 1 })).collect();
+        let mut written: [Option<String>; 8] = Default::default();
+        let (mut random, mut taken, mut late) = (0x9e37_79b9_7f4a_7c15u64, 0, 0);
+        for step in 0..4000 {
+            random ^= random << 13;
+            random ^= random >> 7;
+            random ^= random << 17;
+            let which = (random >> 8) as usize % objects.len();
+            match random % 8 {
+                0 => {
+                    // FerroUI takes what is noted: of some objects something else gives the value now, so nobody reads what is beside them.
+                    for (at, object) in objects.iter().enumerate().filter(|(at, _)| random >> (16 + at) & 1 != 0) {
+                        let text = object.take_beside().map(|beside| match beside {
+                            Beside::Text(text) => text,
+                            Beside::Color(_) => panic!("a text"),
+                        });
+                        assert_eq!(text, written[at].take(), "step {step}");
+                        taken += 1;
+                    }
+                    crate::changes::take();
+                    late += written.iter_mut().filter_map(Option::take).count();
+                }
+                _ => {
+                    let text = format!("{which} \u{1f33f} {step}");
+                    objects[which].place().unwrap().beside.set(IS_TEXT | crate::changes::write_text(&text));
+                    written[which] = Some(text);
+                }
+            }
+        }
+        assert!(taken > 100 && late > 100);
+    }
+
     #[test]
     fn the_color_beside_an_object_is_taken_once() {
         let object = ManagedObject::new(Form { number: 1 << PLACE_BITS | 1, serial: 1 });
-        assert_eq!((object.take_beside(), ManagedObject::default().take_beside()), (None, None));
+        assert!(object.take_beside().is_none() && ManagedObject::default().take_beside().is_none());
         // Transparent black is a color too.
         for color in [0xff00_8000, 0] {
-            object.place().unwrap().beside.set(IS_BESIDE | u64::from(color));
-            assert_eq!((object.clone().take_beside(), object.take_beside()), (Some(color), None));
+            object.place().unwrap().beside.set(IS_COLOR | u64::from(color));
+            assert!(matches!(object.clone().take_beside(), Some(Beside::Color(taken)) if taken == color) && object.take_beside().is_none());
         }
     }
 

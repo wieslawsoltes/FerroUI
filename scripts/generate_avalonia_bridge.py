@@ -700,7 +700,7 @@ def code(text: str) -> str:
 IMPORTED = {
     "isize": "nint", "f64": "double", "f32": "float", "i32": "int", "u32": "uint", "i64": "long", "u64": "ulong", "bool": "bool",
     "FerroHandle": "ulong", "FerroStatus": "int", "c_void": "void", "u8": "byte", "u16": "char", "c_char": "byte",
-    "InputEvent": "FerroInputEvent", "AtomicU32": "uint", "AtomicBool": "bool", "AtomicU64": "ulong", "usize": "nuint", "Record": "FerroRecord", "SlotProperty": "FerroSlotProperty", "Made": "FerroMade",
+    "InputEvent": "FerroInputEvent", "AtomicU32": "uint", "AtomicBool": "bool", "AtomicU64": "ulong", "usize": "nuint", "Record": "FerroRecord", "SlotProperty": "FerroSlotProperty", "Made": "FerroMade", "Released": "FerroReleased",
     "FerroAvaloniaApiTable": "FerroAvaloniaApiTableNative", "Bound": "nint",
     # What .NET has by its address only.
     "Binding": "void", "BindingPath": "void", "Link": "void", "FerroProperty": "void", "FerroObject": "void", "StyleBase": "void", "TypeInfo": "void", "ResourceReference": "void",
@@ -1229,17 +1229,25 @@ def csharp_backends(table: dict) -> str:
     return "\n".join([*out, "}", ""])
 
 
+def static(place: str) -> str:
+    return "s_" + camel(place)
+
+
 def csharp_places(entry: dict) -> list:
     """What an object of FerroUI has of a member, read where it is: a struct of Rust says where (`places`). What .NET wrote comes first, unless the
     member is `still` whatever that was."""
     source = (ROOT / next(path for path, names in entry["of"].items())).read_text(encoding="utf-8")
     struct = next(iter(entry["of"].values()))
-    out = ["", *documentation(re.search(ITEM + rf"pub struct {struct} ", source, re.M)[1], ""), f"public static unsafe class {entry['in']}", "{", f"    private static readonly {struct} s_places = FerroImports.{struct}();", ""]
+    out = ["", *documentation(re.search(ITEM + rf"pub struct {struct} ", source, re.M)[1], ""), f"public static unsafe class {entry['in']}", "{", f"    private static readonly {struct} s_places = FerroImports.{struct}();"]
+    # Each place is a constant to the compiler of .NET once it is known.
+    places = dict.fromkeys(place for _, place, *_ in entry["members"])
+    out += [f"    private static readonly nint {static(place)} = (nint)s_places.{pascal(place)};" for place in places] + [""]
     for name, place, kind, *how in entry["members"]:
-        at = f"(element + (nint)s_places.{pascal(place)})"
-        value = f"(*(byte*){at} & s_places.{pascal(kind[4:])}) != 0" if kind.startswith("bit ") else f"*({kind}*){at}"
-        first = "" if "still" in how else "FerroChanges.TakeIfPending(); "
-        out += ["    [MethodImpl(MethodImplOptions.AggressiveInlining)]", f"    public static {'bool' if kind.startswith('bit ') else kind} {name}(nint element) {{ {first}return {value}; }}"]
+        at = f"(element + {static(place)})"
+        is_bit, first = kind.startswith("bit "), "" if "still" in how else "FerroChanges.TakeIfPending(); "
+        # A struct is not copied: who asks takes a part of it, or all.
+        kind, value = ("bool", f"(*(byte*){at} & s_places.{pascal(kind[4:])}) != 0") if is_bit else (f"ref readonly {kind}", f"ref *({kind}*){at}")
+        out += ["    [MethodImpl(MethodImplOptions.AggressiveInlining)]", f"    public static {kind} {name}(nint element) {{ {first}return {value}; }}"]
     return [*out, "}"]
 
 

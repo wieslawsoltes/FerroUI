@@ -5,7 +5,7 @@ use crate::input::InputElement;
 use crate::property_store::StoreLayout;
 use crate::styling::test_support::{set_child, Class1, TestRoot};
 use crate::styling::{testing, Selectors, Setter, Style};
-use crate::Ref;
+use crate::{ferro_class, ferro_impl_classes, ferro_property, instantiate, FerroObjectImpl, Ref, StyledElementImpl, VisualImpl};
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -22,6 +22,31 @@ fn sizes_have_an_effect_on_the_layout_alone() {
     // What a class reacts to itself, and what descendants inherit, is heard.
     assert_eq!(effects_on(&element, Visual::is_visible_property(), |_| false), None);
     assert_eq!(effects_on(&element, Layoutable::use_layout_rounding_property(), |_| false), None);
+}
+
+/// A visual that draws a brush.
+#[repr(C)]
+struct Drawn {
+    base: Visual,
+}
+
+ferro_class!(Drawn: Visual);
+ferro_impl_classes!(Drawn: FerroObjectImpl, StyledElementImpl, VisualImpl);
+
+impl Drawn {
+    ferro_property!(fn fill_property() -> StyledProperty<Option<Rc<dyn crate::media::IBrush>>> {
+        FerroProperty::register::<Drawn, _>("Fill", None)
+    });
+}
+
+#[test]
+fn a_brush_is_told_but_may_wait() {
+    Visual::affects_render::<Drawn>(&[Drawn::fill_property().as_property()]);
+    let drawn = instantiate(Drawn { base: Visual::construct() });
+    assert_eq!(effects_on(&drawn, Drawn::fill_property(), |_| false), None);
+    assert!(may_wait(&drawn, Drawn::fill_property(), |_| false));
+    let _hears = Drawn::fill_property().as_property().changed().add_class_handler::<Drawn>(|_, _| {});
+    assert!(!may_wait(&drawn, Drawn::fill_property(), |_| false));
 }
 
 #[test]

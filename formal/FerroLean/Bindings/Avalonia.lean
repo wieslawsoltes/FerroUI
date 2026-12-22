@@ -34,5 +34,6 @@ import FerroLean.Bindings.Avalonia.SeenValues
 import FerroLean.Bindings.Avalonia.SlotReading
 import FerroLean.Bindings.Avalonia.SourceTable
 import FerroLean.Bindings.Avalonia.TakenObjects
+import FerroLean.Bindings.Avalonia.WaitingTexts
 import FerroLean.Bindings.Avalonia.WindowTable
 import FerroLean.Bindings.Avalonia.WindowTableLaws

@@ -194,20 +194,59 @@ pub(crate) fn release(handle: FerroHandle) -> Result<()> {
     }
 }
 
-/// Counts one reference less to each of the handles, with one look at the thread and at the table: how many were valid, for a Rust host of
-/// the ABI. The objects are dropped in this order after all handles are gone. UI thread only.
+/// Has the processor fetch the memory of an object that is dropped soon, all of its lines at once: what is dropped was made long ago, and each line
+/// would be waited for on its own.
+#[inline]
+fn fetch(object: &Ref<FerroObject>) {
+    for line in object.memory().step_by(64) {
+        // SAFETY: a hint about memory that is there, which reads and writes nothing.
+        #[cfg(target_arch = "aarch64")]
+        unsafe {
+            std::arch::asm!("prfm pstl1keep, [{}]", in(reg) line, options(nostack, preserves_flags, readonly));
+        }
+        // SAFETY: as above.
+        #[cfg(target_arch = "x86_64")]
+        unsafe {
+            std::arch::x86_64::_mm_prefetch::<{ std::arch::x86_64::_MM_HINT_T0 }>(line as *const i8);
+        }
+        #[cfg(not(any(target_arch = "aarch64", target_arch = "x86_64")))]
+        let _ = line;
+    }
+}
+
+/// How many objects [`release_all`] drops together: as much memory as is near the processor at once.
+#[doc(hidden)]
+pub const RELEASED_AT_ONCE: usize = 32;
+
+/// Has the memory of the objects of some handles fetched, which are looked at next. UI thread only.
+#[doc(hidden)]
+pub fn fetch_all(handles: &[FerroHandle]) {
+    let _ = TABLE.with(|table| {
+        let object = |handle: &FerroHandle| table.slots.get(split(*handle)?.0)?.object.as_ref();
+        handles.iter().filter_map(object).for_each(fetch);
+    });
+}
+
+/// Counts one reference less to each of the handles, with one look at the thread and at the table for each few: how many were valid, for a Rust
+/// host of the ABI. The objects are dropped in this order. UI thread only.
 #[doc(hidden)]
 pub fn release_all(handles: &[FerroHandle]) -> usize {
-    let (mut freed, mut released) = (Vec::with_capacity(handles.len()), 0);
-    let _ = TABLE.with(|table| {
-        for object in handles.iter().filter_map(|handle| table.give_back(*handle)) {
-            freed.extend(object);
-            released += 1;
+    let mut released = 0;
+    for some in handles.chunks(RELEASED_AT_ONCE) {
+        // Dropped after the table is released, as in `release`.
+        let mut freed = [const { None }; RELEASED_AT_ONCE];
+        let _ = TABLE.with(|table| {
+            for (handle, place) in some.iter().zip(&mut freed) {
+                if let Some(object) = table.give_back(*handle) {
+                    *place = object;
+                    released += 1;
+                }
+            }
+        });
+        for object in freed.into_iter().flatten() {
+            // A panic of one keeps none of the others.
+            crate::error::call(|| drop(object));
         }
-    });
-    for object in freed {
-        // A panic of one keeps none of the others.
-        crate::error::call(|| drop(object));
     }
     released
 }

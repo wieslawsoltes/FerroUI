@@ -8,7 +8,7 @@
 use crate::backend::cached_solid_brush;
 use crate::changes::Answers;
 use crate::managed::{managed_of, original, peer_data};
-use crate::managed_object::ManagedObject;
+use crate::managed_object::{Beside, ManagedObject};
 use crate::records::record_of;
 use crate::slots::{give, kind_of, open, put, Room, ELEMENT};
 use ferroui_base::data::core::ValueTypes;
@@ -170,14 +170,23 @@ pub(crate) fn own_beside(property: &FerroProperty) -> Option<&'static FerroPrope
     KNOWN.with(|known| known.borrow().get(property.id() as usize).and_then(|known| known.own))
 }
 
-/// Gives the property of FerroUI with an ID the brush whose color .NET wrote beside the object that is the value of its property, unless another
-/// value has come meanwhile: who gave that one has given it to both.
+/// Gives the property of FerroUI with an ID the brush whose color, or the text, .NET wrote beside the object that is the value of its property, unless
+/// another value has come meanwhile: who gave that one has given it to both.
 pub(crate) fn give_beside(this: &FerroObject, own: u32) {
     let net = KNOWN.with(|known| known.borrow().get(own as usize).and_then(|known| known.net));
-    let own = net.and_then(own_beside).and_then(|own| own.as_styled::<Option<Rc<dyn IBrush>>>());
-    let (Some(own), Some(net)) = (own, net.and_then(|net| net.as_styled::<ManagedObject>())) else { return };
-    if let Some(color) = this.with_value(net, ManagedObject::take_beside) {
-        this.set_value(own, Some(cached_solid_brush(color)));
+    let (Some(own), Some(net)) = (net.and_then(own_beside), net.and_then(|net| net.as_styled::<ManagedObject>())) else { return };
+    match this.with_value(net, ManagedObject::take_beside) {
+        Some(Beside::Color(color)) => {
+            if let Some(own) = own.as_styled::<Option<Rc<dyn IBrush>>>() {
+                this.set_value(own, Some(cached_solid_brush(color)));
+            }
+        }
+        Some(Beside::Text(text)) => {
+            if let Some(own) = own.as_styled::<Option<String>>() {
+                this.set_value(own, Some(text));
+            }
+        }
+        None => {}
     }
 }
 
