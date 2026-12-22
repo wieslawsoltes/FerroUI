@@ -4540,21 +4540,39 @@
       "name": "OnRaised",
       "type": "FerroPostDataFn",
       "object": "FerroEvent",
-      "calls": "Raise"
+      "calls": "Raise",
+      "of": "Of",
+      "raises": {
+        "Raised": "EventHandler: _owner, EventArgs.Empty",
+        "RaisedWith": "EventHandler<EventArgs>: _owner, EventArgs.Empty"
+      }
     },
     {
       "in": "FerroEvent",
       "name": "OnNamed",
       "type": "unsafe extern \"C\" fn(user_data: *mut c_void, name: *const u8, length: i64)",
       "object": "FerroEvent",
-      "calls": "Raise"
+      "calls": "Raise",
+      "as": {
+        "name": "Encoding.UTF8.GetString"
+      },
+      "takes": "string name",
+      "of": "OfNames",
+      "raises": {
+        "Named": "System.ComponentModel.PropertyChangedEventHandler: _owner, new(name)"
+      }
     },
     {
       "in": "FerroEvent",
       "name": "OnPlaced",
       "type": "unsafe extern \"C\" fn(user_data: *mut c_void, at: i32, removed: i32, added: i32)",
       "object": "FerroEvent",
-      "calls": "Raise"
+      "calls": "Raise",
+      "takes": "int at, int removed, int added",
+      "of": "OfPlaces",
+      "raises": {
+        "Placed": "Action<int, int, int>: at, removed, added"
+      }
     },
     {
       "in": "FerroEvent",

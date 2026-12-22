@@ -2209,8 +2209,11 @@ def csharp_entries(table: dict) -> list:
     """The functions of .NET FerroUI has the address of (`entries`): each has the parameters of the Rust type of the callback, calls a method of its
     class with them, memory with its length as a span, and gives what that throws to `failed`. With `object` the method is one of the object whose weak
     handle comes first; with `answer` it returns nothing, and that is the answer, as `fails` is where it threw. `once` lets go of the object
-    before it is called, `first` is done before that, and a kind of `as` that is a function makes the value. `open` is the name the address has for generated code."""
-    out = []
+    before it is called, `first` is done before that, and a kind of `as` that is a function makes the value. `open` is the name the address has for generated code.
+
+    One with `raises` is a kind of event of its class: `calls` takes `takes` and raises each of the events, which are written as `type: arguments`, and `of` makes the
+    object that subscribes to it (`FerroEvent.cs`)."""
+    out, events = [], {}
     for entry in table["entries"]:
         rust = callbacks().get(entry["type"], entry["type"])
         arguments, _, returned = rust[rust.index("(") + 1:].partition(")")
@@ -2222,7 +2225,8 @@ def csharp_entries(table: dict) -> list:
             name, kind = arguments[at]
             has_length = at + 1 < len(arguments) and re.fullmatch(r"\w*(?:count|length)", arguments[at + 1][0], re.I)
             as_type = entry.get("as", {}).get(name)
-            passed.append(f"new ReadOnlySpan<{kind[:-1]}>({name}, (int){arguments[at + 1][0]})" if has_length else f"{as_type}({name})" if as_type and "." in as_type else f"({as_type}){name}" if as_type else f"{name} != 0" if kind == "bool" else name)
+            span = f"new ReadOnlySpan<{kind[:-1]}>({name}, (int){arguments[at + 1][0]})" if has_length else name
+            passed.append(span if has_length and not as_type else f"{as_type}({span})" if as_type and "." in as_type else f"({as_type}){name}" if as_type else f"{name} != 0" if kind == "bool" else name)
             at += 2 if has_length else 1
         held = f"GCHandle.FromIntPtr((nint){arguments[0][0]})" if entry.get("object") else ""
         target = "" if not entry.get("object") else "target." if entry.get("once") else f"({held}.Target as {entry['object']})?."
@@ -2237,7 +2241,17 @@ def csharp_entries(table: dict) -> list:
                 f"        catch (Exception e) {{ {entry.get('failed', 'FerroElementBridge.Failed')}(e); }}", *([] if returned == "void" else [f"        return {entry.get('fails', answer)};"]), "    }"]
         if "open" in entry:
             out += ["", f"    /// <summary>The address of <see cref=\"{entry['name']}\"/>.</summary>", f"    public static void* {entry['open']} => ({imported(entry['type'])})&{entry['name']};"]
+        if "raises" in entry:
+            raised = {name: row.split(": ", 1) for name, row in entry["raises"].items()}
+            events.setdefault(entry["in"], []).extend(raised)
+            out += ["", *(f"    public event {kind}? {name};" for name, (kind, _) in raised.items()),
+                    f"    public void {entry['calls']}({entry.get('takes', '')})", "    {", *(f"        {name}?.Invoke({given});" for name, (_, given) in raised.items()), "    }", "",
+                    "    /// <summary>The one an object has, which subscribes when it is asked for the first time: the object, its handle and the function of the event.</summary>",
+                    f"    public static {entry['in']} {entry['of']}(ref {entry['in']}? held, object owner, ulong handle, delegate*<ulong, void*, void*, void*, ulong*, int> subscribe)",
+                    f"        => held ??= new(owner, handle, subscribe, ({imported(rust)})&{entry['name']});"]
         out += ["}", ""]
+    for name, all_of in events.items():
+        out += [f"unsafe partial class {name}", "{", "    /// <summary>Somebody hears one of the events.</summary>", f"    public bool IsHeard => {' || '.join(f'{event} != null' for event in all_of)};", "}", ""]
     return out[:-1]
 
 
