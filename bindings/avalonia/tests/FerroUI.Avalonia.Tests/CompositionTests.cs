@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.CompilerServices;
@@ -9,6 +10,7 @@ using Avalonia.Animation.Easings;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Media;
+using Avalonia.Media.Immutable;
 using Avalonia.Rendering.Composition;
 using Avalonia.Rendering.Composition.Animations;
 using Avalonia.Threading;
@@ -25,8 +27,6 @@ internal static partial class Program
         Assert(ended, "The task ends with a frame");
         return task.GetAwaiter().GetResult();
     }
-
-    private static bool Refuses<T>(Action what) where T : Exception { try { what(); return false; } catch (T) { return true; } }
 
     private static void TestVisualsOfComposition()
     {
@@ -114,6 +114,72 @@ internal static partial class Program
         first.StartAnimationGroup(group);
         first.StopAnimation("Offset");
         Assert(ReferenceEquals(first.ImplicitAnimations, animations) && animations.Remove("Offset") && !animations.HasKey("Offset"), "A visual has the collection it was given");
+        window.Close();
+    }
+
+    /// <summary>A handler that draws the right half of its visual, and writes down what it is called for.</summary>
+    private sealed class Watching : CompositionCustomVisualHandler
+    {
+        public readonly ConcurrentQueue<string> Seen = new();
+        private IImmutableSolidColorBrush _brush = Brushes.Blue;
+
+        public void Ask() => Invalidate();
+        public override void OnAnimationFrameUpdate() => Seen.Enqueue($"frame {CompositionNow > TimeSpan.Zero}");
+
+        public override void OnMessage(object message)
+        {
+            Seen.Enqueue($"message {message}");
+            if (message is IImmutableSolidColorBrush brush) _brush = brush;
+            if (message is "wrong") throw new NotSupportedException("The handler of an application throws");
+            Invalidate();
+            RegisterForNextAnimationFrameUpdate();
+        }
+
+        public override void OnRender(ImmediateDrawingContext context)
+        {
+            context.FillRectangle(_brush, new Rect(EffectiveSize.X / 2, 0, EffectiveSize.X / 2, EffectiveSize.Y));
+            Seen.Enqueue($"render {EffectiveSize == new Vector(20, 10)} {GetRenderBounds() == new Rect(0, 0, 20, 10)} {RenderClipContains(new Point(15, 5))} {RenderClipIntersectes(new Rect(0, 0, 5, 5))}");
+        }
+    }
+
+    private static void TestHandlersOfComposition()
+    {
+        var host = new Border { Width = 40, Height = 30 };
+        var window = new Window { Width = 100, Height = 100, Background = Brushes.White, Content = new Canvas { Children = { host } } };
+        window.Show();
+        var compositor = ElementComposition.GetElementVisual(host)!.Compositor;
+        var handler = new Watching();
+        Assert(Refuses<InvalidOperationException>(handler.Ask), "A handler without a visual has nothing to draw into");
+        Assert(Refuses<ArgumentException>(() => compositor.CreateCustomVisual(null!)), "A visual without a handler is refused");
+        var visual = compositor.CreateCustomVisual(handler);
+        visual.Size = new Vector(20, 10);
+        ElementComposition.SetElementChildVisual(host, visual);
+        Assert((PixelAt(window, 5, 5), PixelAt(window, 15, 5), PixelAt(window, 15, 15)) == (Colors.White, Colors.Blue, Colors.White), $"A handler draws its visual: {PixelAt(window, 15, 5)}, {string.Join("; ", handler.Seen)}");
+        Assert(handler.Seen.Contains("render True True True True"), $"It has the size and the clip of the visual: {string.Join("; ", handler.Seen)}");
+        Assert(Refuses<InvalidOperationException>(handler.Ask), "A handler asks for a frame on the thread that draws only");
+
+        visual.SendHandlerMessage("first");
+        visual.SendHandlerMessage("wrong");
+        visual.SendHandlerMessage(Brushes.Red);
+        Assert(PixelAt(window, 15, 5) == Colors.Red, $"A message changes what is drawn: {PixelAt(window, 15, 5)}");
+        Assert(handler.Seen.Where(static one => one.StartsWith("message", StringComparison.Ordinal)).SequenceEqual(["message first", "message wrong", $"message {Brushes.Red}"]), $"The messages come in their order, one that is refused too: {string.Join("; ", handler.Seen)}");
+        bool updated = SpinWait.SpinUntil(() => { Dispatcher.UIThread.RunJobs(); AvaloniaHeadlessPlatform.ForceRenderTimerTick(); return handler.Seen.Contains("frame True"); }, TimeSpan.FromSeconds(10));
+        Assert(updated, $"The next frame comes to a handler that asked for it: {string.Join("; ", handler.Seen)}");
+
+        // The stops of a gradient are in a list of .NET, with some of the composition among them.
+        var solid = compositor.CreateSolidColorVisual();
+        (solid.Color, solid.Size) = (Colors.Blue, new Vector(20, 10));
+        var mask = compositor.CreateLinearGradientBrush();
+        Assert(mask.GradientStops.Count == 0 && ReferenceEquals(mask.GradientStops, mask.GradientStops), "A gradient begins with a list without stops");
+        var last = compositor.CreateGradientStop(1, Colors.Black);
+        mask.GradientStops.AddRange([new ImmutableGradientStop(0, Colors.Transparent), new ImmutableGradientStop(0.5, Colors.Transparent), new ImmutableGradientStop(0.5, Colors.Black), last]);
+        (mask.StartPoint, mask.EndPoint) = (RelativePoint.TopLeft, new RelativePoint(1, 0, RelativeUnit.Relative));
+        solid.OpacityMask = mask;
+        ElementComposition.SetElementChildVisual(host, solid);
+        Assert((PixelAt(window, 5, 5), PixelAt(window, 15, 5)) == (Colors.White, Colors.Blue), $"A gradient has the stops of its list: {PixelAt(window, 5, 5)}, {PixelAt(window, 15, 5)}");
+        List<IGradientStop> other = [last];
+        mask.GradientStops = other;
+        Assert(ReferenceEquals(mask.GradientStops, other) && PixelAt(window, 5, 5) == Colors.Blue, $"And those of another list: {PixelAt(window, 5, 5)}");
         window.Close();
     }
 }
