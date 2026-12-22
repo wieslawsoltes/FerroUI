@@ -754,6 +754,9 @@
     "Avalonia.Styling.ControlTheme.TargetType": "field",
     "Avalonia.Styling.Style.Selector": "field",
     "Avalonia.Styling.ContainerQuery.Query": "field",
+    "Avalonia.Controls.Chrome.WindowDrawnDecorationsContent.Overlay": "field",
+    "Avalonia.Controls.Chrome.WindowDrawnDecorationsContent.Underlay": "field",
+    "Avalonia.Controls.Chrome.WindowDrawnDecorationsContent.FullscreenPopover": "field",
     "Avalonia.Controls.Calendar.SelectedDates": "field",
     "Avalonia.Controls.Calendar.BlackoutDates": "field"
   },

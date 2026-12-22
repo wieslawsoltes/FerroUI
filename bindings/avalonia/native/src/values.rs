@@ -24,6 +24,7 @@ use ferroui_capi::{
     FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_INVALID_VALUE, FERRO_OK, FERRO_PANIC, FERRO_TYPE_MISMATCH,
 };
 use ferroui_capi_base::{memory, opaque, FerroBasePoint, FerroSlice};
+use ferroui_controls::chrome::IWindowDrawnDecorationsTemplate;
 use ferroui_controls::templates::{IControlTemplate, IDataTemplate, ITemplateOf};
 use ferroui_controls::{AssignedBinding, Control, Panel, TickList, WindowIcon};
 use std::any::{Any, TypeId};
@@ -128,6 +129,8 @@ pub(crate) unsafe fn give_counterpart(object: &FerroObject, own: &Counterpart, g
                     object.set_value(property, template.map(|template| template as Rc<dyn IControlTemplate>));
                 } else if let Some(property) = property.as_styled::<Option<Rc<dyn ITemplateOf<Option<Ref<Control>>>>>>() {
                     object.set_value(property, template.map(|template| crate::managed::part_template(object, template) as Rc<dyn ITemplateOf<Option<Ref<Control>>>>));
+                } else if let Some(property) = property.as_styled::<Option<Rc<dyn IWindowDrawnDecorationsTemplate>>>() {
+                    object.set_value(property, template.map(|template| crate::managed::part_template(object, template) as Rc<dyn IWindowDrawnDecorationsTemplate>));
                 } else if let Some(property) = property.as_styled::<Rc<dyn ITemplateOf<Option<Ref<Panel>>>>>() {
                     match template {
                         Some(template) => object.set_value(property, crate::managed::part_template(object, template)),

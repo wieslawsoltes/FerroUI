@@ -12,6 +12,7 @@
 
 pub mod content;
 
+use crate::platform::PlatformRequestedDrawnDecoration;
 use crate::presenters::ScrollContentPresenter;
 use crate::primitives::SelectingItemsControl;
 use crate::selection::{ISelectionModel, IndexRange, InternalSelectionModel, SelectionModel};
@@ -324,6 +325,11 @@ pub fn watch(model: &InternalSelectionModel, is_watched: bool) {
 pub trait GivenPlatform: ferroui_base::platform::IOptionalFeatureProvider {
     /// The window shows a cursor, the default one for `None`. It is that of `element` where that has one of its name.
     fn set_cursor(&self, cursor: Option<&Cursor>, element: Option<&Ref<InputElement>>);
+
+    /// The decorations the platform wants the window to draw, `None` for one that says nothing of them.
+    fn drawn_decorations(&self) -> Option<PlatformRequestedDrawnDecoration> {
+        None
+    }
 
     /// The platform as the binding knows it.
     fn as_any(&self) -> &dyn std::any::Any;

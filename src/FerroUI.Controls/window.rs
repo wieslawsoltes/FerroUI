@@ -1258,18 +1258,22 @@ impl Window {
         );
     }
 
+    /// The decorations the platform wants the window to draw, `None` where
+    /// the platform draws them.
+    fn wanted_decorations(&self) -> Option<crate::platform::PlatformRequestedDrawnDecoration> {
+        let platform_impl = self.platform_impl()?;
+        #[cfg(feature = "language-binding")]
+        if let Some(wanted) = self.given_platform().and_then(|platform| platform.drawn_decorations()) {
+            return Some(wanted);
+        }
+        platform_impl.needs_managed_decorations().then(|| platform_impl.requested_drawn_decorations())
+    }
+
     fn compute_decoration_parts(&self) -> Option<crate::chrome::DrawnWindowDecorationParts> {
         use crate::chrome::DrawnWindowDecorationParts;
         use crate::platform::PlatformRequestedDrawnDecoration;
 
-        let platform_impl = self.platform_impl();
-        if !platform_impl.as_ref().is_some_and(|platform_impl| platform_impl.needs_managed_decorations()) {
-            return None;
-        }
-
-        let platform_needs = platform_impl
-            .map(|platform_impl| platform_impl.requested_drawn_decorations())
-            .unwrap_or(PlatformRequestedDrawnDecoration::NONE);
+        let platform_needs = self.wanted_decorations()?;
         let mut parts = DrawnWindowDecorationParts::NONE;
         if self.window_decorations() != WindowDecorations::None {
             if platform_needs.contains(PlatformRequestedDrawnDecoration::TITLE_BAR)
