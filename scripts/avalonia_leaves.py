@@ -58,7 +58,7 @@ WORDS = frozenset("if while match for return in fn move loop as let else unsafe 
 STANDARD = frozenset("""add add_assign all and and_then any as_any as_deref as_deref_mut as_mut as_mut_ptr as_ptr as_ref as_str bits borrow borrow_mut cast cast_const cast_mut chain clone cloned
     collect is_ok ok_or_else contains contains_key copied count default downcast downcast_ref downgrade enumerate eq expect extend fetch_and fetch_or filter filter_map find find_map first flatten fold
     for_each from from_bits from_ref from_raw_parts from_raw_parts_mut get get_mut get_or_insert_with insert into into_iter is_empty is_finite is_none is_none_or is_null is_some
-    is_some_and iter iter_mut last last_mut len load map map_err map_or map_or_else max min ne new next null null_mut ok ok_or or or_else partition_point pop position ptr_eq push read
+    is_some_and iter iter_mut last last_mut len load map map_err map_or map_or_else max min ne new next null null_mut ok ok_or or or_else partition_point pop position ptr_eq push read retain
     replace rev set size_of skip step_by store strong_count sub successors swap take take_while then then_some to_bits to_string trailing_zeros try_from try_into try_with unwrap_or
     unwrap_or_default unwrap_or_else upgrade values values_mut with with_borrow with_borrow_mut with_capacity wrapping_add wrapping_mul wrapping_sub write zip as_bytes""".split())
 TYPES = re.compile(r"[fiu]\d+|[iu]size|bool|str|Box|Rc|Arc|Weak|Cell|RefCell|Option|Some|String|Vec|HashMap|NonNull|Default|From|Into|Any")

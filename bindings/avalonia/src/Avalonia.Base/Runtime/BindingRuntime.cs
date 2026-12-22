@@ -10,6 +10,40 @@ using System.Reflection;
 
 namespace Avalonia.Reactive
 {
+    internal static partial class Observable
+    {
+        /// <summary>What an event of .NET tells: each observer hears it by a delegate, which is the same one when it leaves.</summary>
+        internal static IObservable<T> Of<T>(Action<Action<T>> hear, Action<Action<T>> leave) => Create<T>(observer => { hear(observer.OnNext); return Disposable.Create(() => leave(observer.OnNext)); });
+
+        /// <summary>Gives a binding the values of an observable, which does not keep it alive: without the binding it ends.</summary>
+        internal static IDisposable Follow(this IObservable<object?> values, IObserver<object?> binding)
+        {
+            var (known, follows) = (new WeakReference<IObserver<object?>>(binding), (IDisposable?)null);
+            return follows = values.Subscribe(new AnonymousObserver<object?>(value => { if (known.TryGetTarget(out var there)) there.OnNext(value); else follows?.Dispose(); }, static _ => { }));
+        }
+    }
+
+    /// <summary>The values of a property of an object, which this does not keep alive: each that is another one than the last.</summary>
+    internal class AvaloniaPropertyObservable<TSource, TResult>(AvaloniaObject target, AvaloniaProperty property, Func<TSource, TResult>? converter = null) : IObservable<TResult>
+    {
+        private readonly WeakReference<AvaloniaObject> _target = new(target);
+
+        public IDisposable Subscribe(IObserver<TResult> observer)
+        {
+            if (!_target.TryGetTarget(out var from)) return Disposable.Empty;
+            var last = Read(from);
+            var hears = from.GetPropertyChangedObservable(property).Subscribe(e => { if (Read(e.Sender) is var now && !EqualityComparer<TResult>.Default.Equals(now, last)) observer.OnNext(last = now); });
+            observer.OnNext(last);
+            return hears;
+        }
+
+        private TResult Read(AvaloniaObject from)
+        {
+            var value = property is AvaloniaProperty<TSource> typed ? AvaloniaObjectExtensions.GetValue(from, typed) : (TSource)from.GetValue(property)!;
+            return converter is null ? (TResult)(object?)value! : converter(value);
+        }
+    }
+
     /// <summary>The values of a property as those of a binding.</summary>
     internal sealed class AvaloniaPropertyBindingObservable<TSource, TResult>(AvaloniaObject target, AvaloniaProperty property, Func<TSource, TResult>? converter = null)
         : AvaloniaPropertyObservable<TSource, BindingValue<TResult>>(target, property, converter is null ? static value => (TResult)(object?)value! : value => converter(value));

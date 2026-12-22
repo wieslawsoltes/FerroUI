@@ -43,6 +43,8 @@ mod template_part;
 pub(crate) use style_part::{frames_and_rules, take_going_counts};
 #[cfg(all(feature = "language-binding", test))]
 pub(crate) use style_part::{take_beginnings, take_turns};
+#[cfg(feature = "language-binding")]
+pub(crate) use style_part::states_going;
 
 type EffectiveValueRef = Rc<dyn EffectiveValueDyn>;
 
@@ -2204,6 +2206,8 @@ impl ValueStore {
         new_value: &dyn Any,
     ) {
         debug_assert!(property.inherits());
+        #[cfg(feature = "language-binding")]
+        let _below = crate::language_binding::Below::of(owner);
         owner.for_each_inheritance_child(|child| {
             child.values().on_ancestor_inherited_value_changed(child, property, old_value, new_value);
         });

@@ -134,7 +134,7 @@ namespace Avalonia
     }
 
     /// <summary>What the runtime takes of a list. The queries of <c>System.Linq</c> are generic code with an iterator each: a program compiled ahead that has none of its own
-    /// is 138 kB smaller without those of the runtime (docs/binary-size.md, 4.41).</summary>
+    /// is 138 kB smaller without those of the runtime (docs/binary-size.md, 4.43).</summary>
     internal static class Among
     {
         /// <summary>The items of a class, in a list of its own.</summary>

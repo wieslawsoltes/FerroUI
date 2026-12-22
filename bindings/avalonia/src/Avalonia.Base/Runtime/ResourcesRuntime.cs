@@ -1,4 +1,6 @@
 #nullable enable
+using Avalonia.Reactive;
+
 namespace Avalonia.Controls
 {
     /// <summary>The calls about resources (<c>managed_resources.rs</c>): FerroUI has the dictionaries, finds what is in them and tells who uses them.</summary>
@@ -88,8 +90,11 @@ namespace Avalonia.Controls
         {
             ValueForm form = default;
             FerroNative.Check(FerroImports.OwnObject(target.FerroHandle, property, &form));
-            return Read(&form);
+            return Of(target, &form);
         }
+
+        /// <summary>A value FerroUI has for a property of an object.</summary>
+        internal static object? Of(AvaloniaObject target, ValueForm* form) => form->What == 12 && form->Kind == 6 ? target.TemplateOf(form->Value, form->Second) : Read(form);
 
         internal static object? Read(ValueForm* form) => form->What switch
         {
@@ -101,7 +106,7 @@ namespace Avalonia.Controls
             7 => FerroElementBridge.ObjectOf((void*)form->Value),
             8 => (FerroElementBridge.ObjectOf((void*)form->Value) as AvaloniaObject)?.ItemAt((int)form->Second),
             11 => new ReadOnlySpan<Color>((void*)form->Value, (int)form->Length).ToArray(),
-            12 => form->Kind switch { 1 => new Input.Cursor(form->Value), 2 => new BoxShadows(form->Value), 3 => new FontVariationSettings(form->Value), _ => new GlyphRun(form->Value) },
+            12 => form->Kind switch { 1 => new Input.Cursor(form->Value), 2 => new BoxShadows(form->Value), 3 => new FontVariationSettings(form->Value), 5 => new FontFamily(form->Value), _ => new GlyphRun(form->Value) },
             _ => null,
         };
 
@@ -261,6 +266,36 @@ namespace Avalonia.Controls
             form->Object = owner != null ? owner.KeepValue(made) : made is null ? default : KeptValues.Keep(made);
             return 2;
         }
+    }
+
+    public static partial class ResourceNodeExtensions
+    {
+        /// <summary>The resource of a key as a host finds it: now, and whenever the resources there are others or, where no theme is given, the theme is.</summary>
+        private static IObservable<object?> Follow(IResourceHost host, object key, ThemeVariant? theme, Func<object?, object?>? converter) => Observable.Create<object?>(observer =>
+        {
+            var themed = theme is null ? host as IThemeVariantHost : null;
+            void Tell()
+            {
+                var value = host.FindResource(theme ?? themed?.ActualThemeVariant, key) ?? AvaloniaProperty.UnsetValue;
+                observer.OnNext(converter?.Invoke(value) ?? value);
+            }
+            EventHandler<ResourcesChangedEventArgs> others = (_, _) => Tell();
+            EventHandler variant = (_, _) => Tell();
+            host.ResourcesChanged += others;
+            themed?.ActualThemeVariantChanged += variant;
+            Tell();
+            return Disposable.Create(() => { host.ResourcesChanged -= others; themed?.ActualThemeVariantChanged -= variant; });
+        });
+
+        /// <summary>The same for the host a provider has, whichever that is by now.</summary>
+        private static IObservable<object?> Follow(IResourceProvider provider, object key, ThemeVariant? theme, Func<object?, object?>? converter) => Observable.Create<object?>(observer =>
+        {
+            IDisposable? follows = null;
+            void Move(object? sender, EventArgs e) { follows?.Dispose(); follows = provider.Owner is { } owner ? Follow(owner, key, theme, converter).Subscribe(observer) : null; }
+            provider.OwnerChanged += Move;
+            Move(null, EventArgs.Empty);
+            return Disposable.Create(() => { provider.OwnerChanged -= Move; follows?.Dispose(); });
+        });
     }
 
     public abstract partial class ResourceProvider

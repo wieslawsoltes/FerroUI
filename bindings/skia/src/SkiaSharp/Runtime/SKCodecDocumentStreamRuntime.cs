@@ -440,20 +440,12 @@ namespace SkiaSharp
         {
             if (pixels is null) return SKCodecResult.InvalidParameters;
             fixed (byte* p = pixels)
-                return GetPixels(info, (nint)p, info.RowBytes, default);
+                return GetPixels(info, (nint)p, info.RowBytes, SKCodecOptions.Default);
         }
         public SKCodecResult GetPixels(SKImageInfo info, nint pixels)
-            => GetPixels(info, pixels, info.RowBytes, default);
+            => GetPixels(info, pixels, info.RowBytes, SKCodecOptions.Default);
         public SKCodecResult GetPixels(SKImageInfo info, nint pixels, SKCodecOptions options)
             => GetPixels(info, pixels, info.RowBytes, options);
-        public SKCodecResult GetPixels(SKImageInfo info, nint pixels, int rowBytes, SKCodecOptions options)
-        {
-            if (_handle == IntPtr.Zero || pixels == IntPtr.Zero || rowBytes < 0 || !FerroSkiaNative.HasV3)
-                return SKCodecResult.InvalidParameters;
-            var ni = info.ToNative();
-            return (SKCodecResult)FerroSkiaNative.Api->CodecGetPixels((void*)_handle, &ni, (byte*)pixels, (nuint)rowBytes, options.FrameIndex);
-        }
-
         protected override void DisposeNative()
         {
             if (_handle != IntPtr.Zero && FerroSkiaNative.HasV3)

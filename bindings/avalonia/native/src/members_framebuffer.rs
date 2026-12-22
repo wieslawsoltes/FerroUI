@@ -2,34 +2,32 @@
 //!
 //! The functions of the C ABI for this platform are in an area with a renderer, a text shaper and a theme of its own, which this library has
 //! already: these are the few the classes of .NET need. An output and the description of an input belong to no thread; the input itself is made
-//! with the window ([`top_level`]). A card is closed where .NET disposes of it and nowhere else: anybody may have its number.
+//! with the window ([`Shown::with_window`]). A card is closed where .NET disposes of it and nowhere else: anybody may have its number.
 
+use crate::members_lifetime::{ended, hear_said, split, Said};
 use crate::store::FERRO_AVALONIA_IO;
 use ferroui_base::media::Color;
 use ferroui_base::platform::{ILockedFramebuffer, ISurfaceOrientation};
 use ferroui_base::Matrix;
-use ferroui_capi::shim::{self, Outcome};
+use ferroui_capi::shim::{self, FerroReleaseFn, Outcome};
 use ferroui_capi::{FerroHandle, FerroStatus, FERRO_ACCESS_DENIED, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_INVALID_STATE, FERRO_NOT_SUPPORTED};
 use ferroui_capi_base::{enums, opaque, FerroBaseFramebufferLockProperties, FerroBasePixelFormat, FerroBasePixelSize, FerroBaseSize, FerroBaseVector};
-use ferroui_controls::application_lifetimes::ISingleTopLevelApplicationLifetime;
-use ferroui_controls::AppBuilder;
+use ferroui_controls::application_lifetimes::{
+    ControlledApplicationLifetimeExitEventArgs, ControlledApplicationLifetimeStartupEventArgs, IControlledApplicationLifetime, ISingleTopLevelApplicationLifetime,
+    ISingleViewApplicationLifetime,
+};
+use ferroui_controls::{AppBuilder, Control};
 use ferroui_linuxframebuffer::input::ev_dev::{EvDevBackend, EvDevDeviceDescription, EvDevTouchScreenDeviceDescription};
 use ferroui_linuxframebuffer::input::lib_input::{LibInputBackend, LibInputBackendOptions};
 use ferroui_linuxframebuffer::input::{null_input::NullInputBackend, IInputBackend};
 use ferroui_linuxframebuffer::output::{DrmCard, DrmConnector, DrmModeInfo, DrmOutput, DrmResources, FbDevOutputOptions, FbdevFrames, FbdevOutput, IOutputBackend};
 use ferroui_linuxframebuffer::{DrmConnectorType, DrmOutputOptions, LinuxFramebufferLifetime, LinuxFramebufferPlatformExtensions};
-use std::cell::RefCell;
-use std::ffi::c_char;
+use std::ffi::{c_char, c_void};
 use std::io::{Error, ErrorKind};
 use std::mem::ManuallyDrop;
 use std::os::fd::{BorrowedFd, IntoRawFd};
 use std::rc::Rc;
 use std::sync::{Arc, Mutex, PoisonError};
-
-ferroui_base::ferro_thread_local! {
-    /// What the application is shown on.
-    static SHOWN: RefCell<Option<Arc<dyn IOutputBackend>>> = const { RefCell::new(None) };
-}
 
 /// What the system says to an output or a card.
 fn refused(error: Error) -> shim::Fault {
@@ -113,39 +111,190 @@ impl Output {
     }
 }
 
-/// Has an application shown on an output, or on the frame buffer of the system for 0. UI thread only.
-pub(crate) fn use_output(builder: AppBuilder, output: FerroHandle) -> Outcome<AppBuilder> {
-    let output: Arc<dyn IOutputBackend> = if output == 0 {
-        FbdevOutput::new(None).map_err(|_| shim::fault(FERRO_NOT_SUPPORTED, "there is no frame buffer to show the application in"))?
-    } else {
-        opaque::with(output, |output: &Output| Ok(output.backend()))?
-    };
-    // The lifetime is that of .NET.
-    let _ = builder.use_linux_framebuffer(output.clone(), None);
-    SHOWN.with(|shown| *shown.borrow_mut() = Some(output));
-    Ok(builder)
+/// The one window of an application and what it is shown on, for as long as .NET has the lifetime.
+struct Shown {
+    lifetime: Rc<LinuxFramebufferLifetime>,
+    output: Arc<dyn IOutputBackend>,
+    /// What the window reads its input from; none is what the environment asks for.
+    input: Option<Input>,
 }
 
-/// The one window of the application, with the input `input` stands for. UI thread only.
+impl Shown {
+    /// The lifetime with its window, which is laid out and drawn from now on. An input that cannot be opened is a failure here, and the end of the
+    /// program later.
+    fn with_window(&self) -> Outcome<&LinuxFramebufferLifetime> {
+        if !self.lifetime.has_top_level() {
+            // The window has the size of the output, which may be disposed of.
+            if let Some(framebuffer) = self.output.as_any().downcast_ref::<FbdevOutput>() {
+                framebuffer.current_size().map_err(refused)?;
+            }
+            let input = self.input.clone().map_or_else(Input::of_environment, Ok)?;
+            self.lifetime.set_input_backend(input.started()?);
+        }
+        Ok(&self.lifetime)
+    }
+}
+
+/// Does something with the lifetime of a handle. UI thread only.
+fn shown<R>(this: FerroHandle, work: impl FnOnce(&Shown) -> Outcome<R>) -> Outcome<R> {
+    work(&*opaque::get_rc::<Shown>(this)?)
+}
+
+/// Writes something of the lifetime of a handle. UI thread only.
 ///
 /// # Safety
 /// `out` can be written.
-pub(crate) unsafe fn top_level(input: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+unsafe fn told<R>(this: FerroHandle, out: *mut R, value: impl FnOnce(&Shown) -> Outcome<R>) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's.
         let out = unsafe { shim::out(out) }?;
-        let Some(output) = SHOWN.with(|shown| shown.borrow().clone()) else {
-            return Err(shim::fault(FERRO_INVALID_STATE, "the application is not shown in a frame buffer"));
-        };
-        let input = opaque::with(input, Input::started)?;
-        // The window has the size of the output, which may be disposed of.
-        if let Some(framebuffer) = output.as_any().downcast_ref::<FbdevOutput>() {
-            framebuffer.current_size().map_err(refused)?;
-        }
-        let top_level = LinuxFramebufferLifetime::with_input(output, Some(input)).top_level();
-        out.set(shim::optional_handle(top_level.as_ref())?);
+        out.set(shown(this, value)?);
         Ok(())
     })
+}
+
+/// Has an application shown on the output of a lifetime, or on the frame buffer of the system for 0. UI thread only.
+pub(crate) fn use_output(builder: AppBuilder, lifetime: FerroHandle) -> Outcome<AppBuilder> {
+    let output: Arc<dyn IOutputBackend> = if lifetime == 0 {
+        FbdevOutput::new(None).map_err(|_| shim::fault(FERRO_NOT_SUPPORTED, "there is no frame buffer to show the application in"))?
+    } else {
+        shown(lifetime, |shown| Ok(shown.output.clone()))?
+    };
+    // The application has the lifetime .NET has.
+    let _ = builder.use_linux_framebuffer(output, None);
+    Ok(builder)
+}
+
+/// What an input is made of, where there is one.
+fn optional_input(input: FerroHandle) -> Outcome<Option<Input>> {
+    if input == 0 { Ok(None) } else { opaque::with(input, |input: &Input| Ok(Some(input.clone()))) }
+}
+
+/// Makes the lifetime of an application that is shown on an output, with an input or the one the environment asks for: `AVALONIA_USE_EVDEV` names the
+/// devices of the kernel, and it is `libinput` without that. UI thread only.
+///
+/// # Safety
+/// `out` can be written.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_linux_framebuffer_lifetime_new(fb: FerroHandle, input: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        // SAFETY: the caller's.
+        let out = unsafe { shim::out(out) }?;
+        let (output, input) = (opaque::with(fb, |output: &Output| Ok(output.backend()))?, optional_input(input)?);
+        out.set(opaque::insert_rc(Rc::new(Shown { lifetime: LinuxFramebufferLifetime::new(output.clone()), output, input })));
+        Ok(())
+    })
+}
+
+/// Writes what the window shows, 0 for nothing. UI thread only.
+///
+/// # Safety
+/// `out` can be written.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_linux_framebuffer_lifetime_main_view(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    // SAFETY: the caller's.
+    unsafe { told(this, out, |shown| shim::optional_handle(shown.lifetime.main_view().as_ref())) }
+}
+
+/// Has the window show a control, or nothing for 0. UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_linux_framebuffer_lifetime_set_main_view(this: FerroHandle, value: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let view = shim::optional_object::<Control>(value)?;
+        shown(this, |shown| {
+            shown.with_window()?.set_main_view(view);
+            Ok(())
+        })
+    })
+}
+
+/// Writes the window. UI thread only.
+///
+/// # Safety
+/// `out` can be written.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_linux_framebuffer_lifetime_top_level(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    // SAFETY: the caller's.
+    unsafe { told(this, out, |shown| shim::optional_handle(shown.with_window()?.top_level().as_ref())) }
+}
+
+/// Writes the exit code. UI thread only.
+///
+/// # Safety
+/// `out` can be written.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_linux_framebuffer_lifetime_exit_code(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    // SAFETY: the caller's.
+    unsafe { told(this, out, |shown| Ok(shown.lifetime.exit_code())) }
+}
+
+/// Says that the application starts, with its arguments, each with a zero after it. UI thread only.
+///
+/// # Safety
+/// `args` has `args_length` bytes.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_linux_framebuffer_lifetime_start(this: FerroHandle, args: *const c_char, args_length: i64) -> FerroStatus {
+    shim::run(|| {
+        // SAFETY: the caller's.
+        let args = unsafe { split(args, args_length) }?;
+        shown(this, |shown| {
+            shown.lifetime.start(&args);
+            Ok(())
+        })
+    })
+}
+
+/// Says that the application ends, with its exit code, which a handler may change. UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_linux_framebuffer_lifetime_shutdown(this: FerroHandle, exit_code: i32) -> FerroStatus {
+    shim::run(|| {
+        shown(this, |shown| {
+            shown.lifetime.shutdown(exit_code);
+            Ok(())
+        })
+    })
+}
+
+/// Tells a function when the application starts: its arguments, each with a zero after it.
+///
+/// # Safety
+/// `handler_release` may be called with `handler_data` once, on the UI thread, and `out` can be written.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_linux_framebuffer_lifetime_startup(
+    this: FerroHandle,
+    handler: Said,
+    handler_data: *mut c_void,
+    handler_release: FerroReleaseFn,
+    out: *mut FerroHandle,
+) -> FerroStatus {
+    let subscribe = |shown: &Shown, tell: Box<dyn Fn(i64, &str) -> i64>| {
+        shown.lifetime.startup(Rc::new(move |e: &ControlledApplicationLifetimeStartupEventArgs| {
+            tell(0, &ended(e.args()));
+        }))
+    };
+    // SAFETY: the caller's.
+    unsafe { hear_said(this, (handler, handler_data, handler_release), out, subscribe) }
+}
+
+/// Tells a function when the application ends: its exit code. The answer is the exit code from then on.
+///
+/// # Safety
+/// `handler_release` may be called with `handler_data` once, on the UI thread, and `out` can be written.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_linux_framebuffer_lifetime_exit(
+    this: FerroHandle,
+    handler: Said,
+    handler_data: *mut c_void,
+    handler_release: FerroReleaseFn,
+    out: *mut FerroHandle,
+) -> FerroStatus {
+    let subscribe = |shown: &Shown, tell: Box<dyn Fn(i64, &str) -> i64>| {
+        shown.lifetime.exit(Rc::new(move |e: &ControlledApplicationLifetimeExitEventArgs| {
+            e.set_application_exit_code(tell(i64::from(e.application_exit_code()), "") as i32);
+        }))
+    };
+    // SAFETY: the caller's.
+    unsafe { hear_said(this, (handler, handler_data, handler_release), out, subscribe) }
 }
 
 // ---- the frame buffer ---------------------------------------------------------------------------
@@ -699,6 +848,7 @@ pub extern "C" fn ferro_avalonia_drm_output_set_orientation(this: FerroHandle, v
 // ---- the input ----------------------------------------------------------------------------------
 
 /// What an application reads its input from, before its window is there.
+#[derive(Clone)]
 enum Input {
     /// The devices .NET or the environment names.
     EvDev(Vec<EvDevDeviceDescription>),
@@ -709,6 +859,16 @@ enum Input {
 }
 
 impl Input {
+    /// The input the environment asks for, under the names .NET has for it.
+    fn of_environment() -> Outcome<Self> {
+        if std::env::var("AVALONIA_USE_EVDEV").is_ok_and(|value| value == "1") { Self::named_devices() } else { Ok(Self::LibInput(None)) }
+    }
+
+    /// The devices the environment names, under the names .NET has for them.
+    fn named_devices() -> Outcome<Self> {
+        EvDevDeviceDescription::from_environment("AVALONIA_EVDEV_DEVICE_").map(Self::EvDev).map_err(|error| shim::failed_as(FERRO_INVALID_ARGUMENT, &error))
+    }
+
     /// The input for a window, with its devices open: one that cannot be opened is a failure here, and the end of the program later.
     fn started(&self) -> Outcome<Rc<dyn IInputBackend>> {
         let failed = |error: String| shim::failed_as(FERRO_AVALONIA_IO, &error);
@@ -759,9 +919,8 @@ pub unsafe extern "C" fn ferro_avalonia_ev_dev_backend_new(devices: *const c_cha
 /// `out` can be written.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_ev_dev_backend_create_from_environment(out: *mut FerroHandle) -> FerroStatus {
-    let devices = || EvDevDeviceDescription::from_environment("AVALONIA_EVDEV_DEVICE_").map(Input::EvDev).map_err(|error| shim::failed_as(FERRO_INVALID_ARGUMENT, &error));
     // SAFETY: the caller's.
-    unsafe { made(out, devices) }
+    unsafe { made(out, Input::named_devices) }
 }
 
 /// The input `libinput` finds. Any thread.

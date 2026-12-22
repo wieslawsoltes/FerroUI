@@ -686,6 +686,18 @@
       "args": "System.EventArgs.Empty"
     },
     {
+      "class": "ComboBox",
+      "slot": "drop_down_opened",
+      "name": "DropDownOpened",
+      "signal": true
+    },
+    {
+      "class": "ComboBox",
+      "slot": "drop_down_closed",
+      "name": "DropDownClosed",
+      "signal": true
+    },
+    {
       "class": "Popup",
       "slot": "opened",
       "name": "Opened",
@@ -2564,6 +2576,12 @@
         "2": "CancelClosing"
       }
     },
+    "Avalonia.Controls.ContextMenu": {
+      "popup_event": {
+        "0": "Opening? CancelEventArgs > Cancel",
+        "2": "Closing? CancelEventArgs > Cancel"
+      }
+    },
     "Avalonia.Controls.VirtualizingPanel": {
       "panel_hosted": "OnItemsControlChanged ItemsControl?:before"
     },
@@ -3154,7 +3172,7 @@
       "managed_assets.rs",
       {
         "find": "Find(string, void*, void*) quiet",
-        "found": "Found(Assembly?, void*, string, nint, long)",
+        "found": "Found(System.Reflection.Assembly?, void*, string, nint, long)",
         "release": "GCHandle.Free()"
       }
     ],
@@ -3584,6 +3602,8 @@
       "ferro_avalonia_hear_signal",
       "Made",
       "ferro_avalonia_template",
+      "ferro_avalonia_template_build",
+      "ferro_avalonia_name_find",
       "ferro_avalonia_scope_fill",
       "ferro_avalonia_selection_wants",
       "ferro_avalonia_layout_places",
@@ -3629,6 +3649,7 @@
       "ferro_animation_clock_attach"
     ],
     "bindings/avalonia/native/src/store.rs": [],
+    "bindings/avalonia/native/src/shown.rs": [],
     "bindings/avalonia/native/src/changes.rs": [],
     "bindings/avalonia/native/src/records.rs": [
       "Record",

@@ -169,6 +169,21 @@ impl VirtualizingPanel {
         }
     }
 
+    /// Whether an item that is its own container is to be prepared for this panel, which has it as a child from then on and hides it while it is not
+    /// seen. One that another panel has hidden since it left the items there is taken from it. The original looks for the key that the item keeps
+    /// from the first panel, and shows it in no other one.
+    #[cfg(feature = "language-binding")]
+    pub(crate) fn takes_own(&self, item: &Ref<Control>) -> bool {
+        let Some(parent) = item.visual_parent() else { return true };
+        if parent.ptr_eq(&self.to_ref()) {
+            return false;
+        }
+        if let Some(other) = parent.downcast_ref::<VirtualizingPanel>().filter(|_| !item.is_visible()) {
+            other.remove_internal_child(item);
+        }
+        true
+    }
+
     /// Adds the specified [`Control`] to the children collection of a
     /// [`VirtualizingPanel`] element.
     pub fn add_internal_child(&self, control: &Ref<Control>) {

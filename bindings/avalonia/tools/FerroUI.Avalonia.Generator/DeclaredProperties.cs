@@ -30,10 +30,12 @@ internal sealed partial class DeclaredProperties(string kinds, Func<string, Type
         var changes = new List<(int Start, int End, string Text)>();
         foreach (var call in root.DescendantNodes().OfType<InvocationExpressionSyntax>())
         {
-            var text = call.Parent switch
+            // Some go through a call that has FerroUI follow the property, and that one gives back.
+            var given = call.Parent is ArgumentSyntax { Parent.Parent: InvocationExpressionSyntax { Parent: EqualsValueClauseSyntax } around } ? around.Parent : call.Parent;
+            var text = given switch
             {
-                EqualsValueClauseSyntax { Parent: VariableDeclaratorSyntax { Parent.Parent: FieldDeclarationSyntax } of } => Made(call, FieldOf(of.Identifier.Text, of)),
-                AssignmentExpressionSyntax { Left: IdentifierNameSyntax of, Parent: ExpressionStatementSyntax } => Made(call, FieldOf(of.Identifier.Text, of)),
+                EqualsValueClauseSyntax { Parent: VariableDeclaratorSyntax { Parent: VariableDeclarationSyntax { Parent: FieldDeclarationSyntax } all } of } => Made(call, FieldOf(of.Identifier.Text, of), all.Type.ToString()),
+                AssignmentExpressionSyntax { Left: IdentifierNameSyntax of, Parent: ExpressionStatementSyntax } => Made(call, FieldOf(of.Identifier.Text, of), null),
                 ExpressionStatementSyntax => Overridden(call),
                 _ => null,
             };
@@ -55,10 +57,11 @@ internal sealed partial class DeclaredProperties(string kinds, Func<string, Type
         return find($"{at.Ancestors().OfType<BaseNamespaceDeclarationSyntax>().First().Name}.{string.Join("+", classes)}")?.GetField(name, All);
     }
 
-    /// <summary>The property of a field; null for what is no registration.</summary>
-    private string? Made(InvocationExpressionSyntax call, FieldInfo? field)
+    /// <summary>The property of a field, whose type is <paramref name="declared"/> as it is written; null for what is no registration.</summary>
+    private string? Made(InvocationExpressionSyntax call, FieldInfo? field, string? declared)
     {
         if (field?.FieldType is not { IsGenericType: true } type) return null;
+        declared ??= format(type);
         bool isThere = call.Expression is MemberAccessExpressionSyntax { Name.Identifier.Text: "InFerro" };
         if (isThere) call = (InvocationExpressionSyntax)((MemberAccessExpressionSyntax)call.Expression).Expression;
         if (call.Expression is not MemberAccessExpressionSyntax { Name: GenericNameSyntax method } access) return null;
@@ -78,7 +81,7 @@ internal sealed partial class DeclaredProperties(string kinds, Func<string, Type
                 return Own($"DirectProperty<{format(type.GetGenericArguments()[0])}, ", says | Direct | (isThere ? There : 0), given["unsetValue"], Cast($"global::System.Func<{owner}, {format(values)}>", given.At(1)),
                     given.At(2) is null or "null" ? null : Cast($"global::System.Action<{owner}, {format(values)}>", given.At(2)));
             case "AddOwner" when !isRoot && type.Name is "StyledProperty`1" or "AttachedProperty`1":
-                var added = $"({format(type)}){access.Expression}.OwnedBy(typeof({owner})";
+                var added = $"({declared}){access.Expression}.OwnedBy(typeof({owner})";
                 if (name is null) return added + ")";
                 var metadata = new Given((BaseObjectCreationExpressionSyntax)SyntaxFactory.ParseExpression(name));
                 var value = metadata.At(0) is { } optional ? new Given((BaseObjectCreationExpressionSyntax)SyntaxFactory.ParseExpression(optional)).At(0) : null;
@@ -87,7 +90,7 @@ internal sealed partial class DeclaredProperties(string kinds, Func<string, Type
         return null;
 
         string Own(string kind, uint bits, string? value, string? first, string? second = null)
-            => $"({format(type)}){Root}.Own(typeof(global::Avalonia.{kind}{(kind.EndsWith(' ') ? "" : "<")}{format(values)}>), typeof({owner}), {name}, 0x{bits | OwnMark:X}u{Boxed(values, value, ", value: ")}{(first is null ? "" : $", first: {first}")}{(second is null ? "" : $", second: {second}")})";
+            => $"({declared}){Root}.Own(typeof(global::Avalonia.{kind}{(kind.EndsWith(' ') ? "" : "<")}{format(values)}>), typeof({owner}), {name}, 0x{bits | OwnMark:X}u{Boxed(values, value, ", value: ")}{(first is null ? "" : $", first: {first}")}{(second is null ? "" : $", second: {second}")})";
     }
 
     /// <summary>The number is never 0: that is the one of a property somebody else registers.</summary>

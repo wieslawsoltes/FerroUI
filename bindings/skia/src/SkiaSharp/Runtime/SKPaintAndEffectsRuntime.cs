@@ -897,6 +897,14 @@ namespace SkiaSharp
             _verbAfterClose = false;
         }
 
+        internal void* NativeWrite()
+        {
+            PromoteToNative();
+            return (void*)_handle;
+        }
+
+        internal void NativeWritten() => _fillType = (SKPathFillType)FerroSkiaNative.Api->PathGetFillType((void*)_handle);
+
         public SKPathFillType FillType
         {
             get => _fillType;
@@ -1239,7 +1247,6 @@ namespace SkiaSharp
             var r = new FerroSkiaRectNative { Left = rect.Left, Top = rect.Top, Right = rect.Right, Bottom = rect.Bottom };
             FerroSkiaNative.Api->PathAddRect((void*)_handle, &r, (int)direction);
         }
-        public void AddRect(SKRect rect, SKPathDirection direction, uint startIndex) => AddRect(rect, direction);
 
         public void AddRoundRect(SKRect rect, float rx, float ry, SKPathDirection dir = SKPathDirection.Clockwise)
         {
@@ -1257,7 +1264,6 @@ namespace SkiaSharp
             fixed (float* rp = rad)
                 FerroSkiaNative.Api->PathAddRrectRadii((void*)_handle, &r, rp, (int)direction);
         }
-        public void AddRoundRect(SKRoundRect rect, SKPathDirection direction, uint startIndex) => AddRoundRect(rect, direction);
 
         public void AddOval(SKRect rect, SKPathDirection direction = SKPathDirection.Clockwise)
         {
@@ -1300,6 +1306,8 @@ namespace SkiaSharp
             if (other is null || other.IsEmpty) return;
             var pts = other.Points;
             if (pts.Length == 0) return;
+            // Skia gives no function for it: only what is right for one open contour of lines is answered.
+            if (!other._managedOnly || other._moveCount != 1 || other._hasCurves || other._closed) throw new NotSupportedException("A path with curves, or with a closed or a second contour, is not reversed by FerroUI.SkiaSharp yet.");
             Array.Reverse(pts);
             AddPoly(pts, close: false);
         }

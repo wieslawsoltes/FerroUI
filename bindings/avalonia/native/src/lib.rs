@@ -31,6 +31,7 @@ mod errors;
 pub mod given_options;
 pub mod graphics;
 pub mod immediate_drawing;
+mod known;
 pub mod managed;
 pub mod managed_calls;
 pub mod managed_events;
@@ -105,6 +106,8 @@ pub mod managed_search;
 pub mod managed_selection;
 pub mod managed_scroll;
 pub mod members_controls;
+#[cfg(feature = "dialogs")]
+pub mod members_dialogs;
 pub mod members_given;
 mod members_input;
 pub mod members_items;
@@ -138,6 +141,7 @@ mod object_parts;
 mod offered;
 mod options;
 pub mod ring;
+pub mod shown;
 pub mod slots;
 pub mod start_ahead;
 pub mod store;
@@ -290,12 +294,14 @@ mod tests {
         managed::tests::an_event_is_told_from_its_first_handler_on();
         records::tests::a_record_goes_with_the_last_handle();
         managed_released::tests::what_another_thread_releases_goes_with_the_next_call();
+        managed_released::tests::objects_made_together_have_what_one_has();
         managed_collected::tests::an_element_is_in_one_list_until_its_object_is_gone();
         managed_content::tests::a_child_takes_one_call();
         store::tests::an_answer_is_what_a_callback_tells();
         store::tests::a_first_child_is_told_with_the_answer();
         store::tests::a_member_of_an_enumeration_is_its_number();
         store::tests::what_a_theme_gives_is_read_where_net_gives_nothing();
+        store::tests::what_a_theme_changes_is_told_once();
         managed_content::tests::texts_come_as_forms();
         managed_convert::tests::a_conversion_is_one_call();
         records::tests::what_a_value_has_an_effect_on_outlives_the_record();
@@ -323,6 +329,8 @@ mod tests {
         managed_jobs::tests::a_platform_of_dotnet_is_asked_and_calls();
         managed_jobs::tests::a_platform_of_dotnet_calls_for_the_jobs_of_ferroui_too();
         members_layout::tests::a_layout_manager_is_heard_until_its_subscription_ends();
+        #[cfg(feature = "dialogs")]
+        known::tests::an_object_is_known_until_nobody_has_it();
         managed_resources::tests::an_answer_is_given_again_until_a_resource_changes();
         managed_mixins::tests::a_class_of_dotnet_is_selectable();
         managed_frames::tests::the_frames_of_an_object_are_one_block();

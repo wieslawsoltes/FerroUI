@@ -25,6 +25,10 @@
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Properties/AssemblyInfo.cs" />
   </ItemGroup>
   <!-- Upstream test files excluded because they depend on Avalonia private C#-only internal implementation classes; scripts/avalonia_left_out.py finds those that compile -->
+  <PropertyGroup>
+    <Suite>Base</Suite>
+  </PropertyGroup>
+  <Import Project="../Parts.targets" />
   <Import Project="$(LeftOut)" Condition="'$(LeftOut)' != ''" />
   <ItemGroup Condition="'$(LeftOut)' == ''">
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Animation/AnimatableTests.cs" />

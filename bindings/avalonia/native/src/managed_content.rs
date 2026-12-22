@@ -10,19 +10,19 @@ use crate::managed_resources::{write, write_transform, ValueForm};
 use crate::managed_trees::{ferro_avalonia_owner_of, is_of_net};
 use crate::records::record_of;
 use crate::slots::{give, kind_of, ManagedProperties, ENUMERATION, FLAGS};
-use crate::store::{both, call, give_untold, net_beside, taking, tell_given};
+use crate::store::{both, call, give_untold, net_beside, tell_given};
 use ferroui_base::data::core::{UntypedObservableBindingExpression, ValueTypes};
 use ferroui_base::data::{BindingBase, BindingExpressionBase, BindingPriority, CompiledBinding};
 use ferroui_base::media::ITransform;
 use ferroui_base::reactive::IDisposable;
-use ferroui_base::{BoxedValue, FerroObject, FerroObjectExtensions, FerroProperty, Ref, StyledElement, StyledProperty, StyledPropertyOptions, Upcast, Visual};
+use ferroui_base::{BoxedValue, FerroObject, FerroObjectExtensions, FerroProperty, Ref, StyledElement, StyledProperty, StyledPropertyOptions, Upcast};
 use ferroui_capi::{
     ferro_get_value, object_of, property_of, FerroHandle, FerroStatus, FerroValue, FerroValueData, FERRO_BAD_HANDLE, FERRO_TYPE_MISMATCH, FERRO_VALUE_TEXT,
 };
 use ferroui_controls::language_binding::{Copied, CopiedFrom};
 use ferroui_controls::language_binding::content::{give_made, give_search, set_hooks, take_search, ContentHooks, DataOf, Search};
 use ferroui_controls::presenters::{as_content_presenter_host, ContentPresenter};
-use ferroui_controls::templates::{DataTemplates, IDataTemplate, IRecyclingDataTemplate, ITemplateWithParam, ITreeDataTemplate};
+use ferroui_controls::templates::{DataTemplates, IControlTemplate, IDataTemplate, IRecyclingDataTemplate, ITemplateWithParam, ITreeDataTemplate};
 use ferroui_controls::{Application, Control, ItemsControl};
 use std::cell::{Cell, OnceCell, RefCell};
 use std::ffi::c_void;
@@ -105,7 +105,6 @@ ferroui_base::ferro_thread_local! {
     static BUILT: RefCell<Option<Built>> = const { RefCell::new(None) };
     static KEPT: OnceCell<&'static StyledProperty<ManagedObject>> = const { OnceCell::new() };
     static MEMBER: OnceCell<&'static StyledProperty<ManagedObject>> = const { OnceCell::new() };
-    static OWN_CONTAINER: OnceCell<&'static StyledProperty<bool>> = const { OnceCell::new() };
     /// The item of the container .NET has prepared now.
     static PREPARED: RefCell<ManagedObject> = RefCell::new(ManagedObject::default());
 }
@@ -118,11 +117,6 @@ fn kept_property() -> &'static StyledProperty<ManagedObject> {
 /// The property an items control has the template in that .NET made to show a member of each item (`DisplayMemberBinding`).
 fn member_template_property() -> &'static StyledProperty<ManagedObject> {
     MEMBER.with(|known| *known.get_or_init(|| FerroProperty::register_with::<ManagedProperties, ManagedObject>("MemberTemplate", StyledPropertyOptions::new(ManagedObject::default()))))
-}
-
-/// The property that marks an item that is its own container.
-pub(crate) fn own_container_property() -> &'static StyledProperty<bool> {
-    OWN_CONTAINER.with(|known| *known.get_or_init(|| FerroProperty::register_with::<ManagedProperties, bool>("IsOwnContainer", StyledPropertyOptions::new(false))))
 }
 
 /// The property of .NET beside one of FerroUI whose values are objects of .NET.
@@ -370,6 +364,7 @@ pub(crate) fn copied(target: &FerroObject, values: &[Copied<'_>], write: &mut dy
     for given in &told {
         tell_given(target, given);
     }
+    values.iter().filter_map(|value| net_beside(value.property)).for_each(|net| crate::shown::settle(target, net));
 }
 
 /// Has what .NET has beside a property of an element follow what it has beside that of a control, whose value FerroUI has bound the property to: it is
@@ -446,15 +441,6 @@ pub(crate) fn give_item(control: &ItemsControl, container: &Ref<Control>, item: 
     prepare(control, container, known, &own, index);
 }
 
-/// Gives the property of .NET whether a container is seen, when its panel hides it for later or shows it again: the property of FerroUI beside it is
-/// the panel's to set.
-pub(crate) fn show_container(container: &Control, is_visible: bool) {
-    let object: &FerroObject = container.upcast();
-    let Some(property) = net_beside(Visual::is_visible_property().as_property()) else { return };
-    let Some(net) = property.as_styled::<bool>().filter(|net| object.get_value(*net) != is_visible) else { return };
-    taking(object, property, || object.set_current_value(net, is_visible));
-}
-
 /// Takes away from a container what it shows of an item, as the class of FerroUI does. UI thread only.
 ///
 /// # Safety
@@ -496,7 +482,8 @@ pub unsafe extern "C" fn ferro_avalonia_container_step(control: *const FerroObje
             CONTAINER_PREPARE => generator.prepare_item_container(&container, &item, index),
             CONTAINER_PREPARED => generator.item_container_prepared(&container, &item, index),
             CONTAINER_MOVED => generator.item_container_index_changed(&container, before, index),
-            _ => generator.clear_item_container(&container),
+            CONTAINER_CLEAR => generator.clear_item_container(&container),
+            _ => {}
         }
     })
 }
@@ -631,6 +618,12 @@ pub(crate) fn write_of(property: &'static FerroProperty, value: BoxedValue, form
         }
         return Some((form.what != 0, None));
     }
+    if let Some(template) = (*value).as_any().downcast_ref::<Option<Rc<dyn IControlTemplate>>>() {
+        if let Some(template) = template {
+            crate::managed::write_template(template, form);
+        }
+        return Some((form.what != 0, None));
+    }
     // SAFETY: four numbers have room for a value of every kind.
     if (kind == ENUMERATION || kind >= FLAGS) && unsafe { give(property, kind, (*value).as_any(), std::ptr::addr_of_mut!(form.value).cast()) } {
         (form.what, form.kind) = (1, if kind == ENUMERATION { LONG } else { INT });
@@ -648,6 +641,20 @@ pub(crate) fn write_of(property: &'static FerroProperty, value: BoxedValue, form
     }
     let value = ValueTypes::normalize(value);
     write(&value, form).then_some((true, value))
+}
+
+/// Writes a value a property had, or has, as [`read_own`]. What `form` has the address of lives until the next call.
+pub(crate) fn read_told(property: &'static FerroProperty, value: BoxedValue, form: &mut ValueForm) {
+    let kept = match write_of(property, value.clone(), form) {
+        Some((_, kept)) => kept,
+        None => {
+            let text = ValueTypes::try_to_string(&*value).map(|text| Rc::new(text) as BoxedValue);
+            write(&text, form);
+            text
+        }
+    };
+    let before = LAST.with(|last| last.replace(kept));
+    drop(before);
 }
 
 /// Writes the text a value has that has no other form: whether there is one.

@@ -341,6 +341,21 @@ namespace SkiaSharp
         public static SKData Create(int size) => size <= 0 ? CreateCopy(ReadOnlySpan<byte>.Empty) : CreateCopy(new byte[size]);
         public static SKData Create(long size) => size <= 0 ? CreateCopy(ReadOnlySpan<byte>.Empty) : CreateCopy(new byte[checked((int)size)]);
         public static SKData Create(nint address, int length) => CreateCopy(address, length);
+        public static SKData Create(nint address, int length, SKDataReleaseDelegate releaseProc) => Create(address, length, releaseProc, null);
+        public static SKData Create(nint address, int length, SKDataReleaseDelegate releaseProc, object? context)
+        {
+            var data = CreateCopy(address, length);
+            releaseProc?.Invoke(address, context);
+            return data;
+        }
+        public static SKData? Create(SKStream stream, long length)
+        {
+            if (stream is null) throw new ArgumentNullException(nameof(stream));
+            var data = Create(length);
+            if (stream.Read(data.Data, checked((int)length)) == length) return data;
+            data.Dispose();
+            return null;
+        }
 
         protected override void DisposeNative()
         {
@@ -380,23 +395,6 @@ namespace SkiaSharp
 
         public float[] Values => [G, A, B, C, D, E, F];
 
-        public float Transform(float x)
-        {
-            float sign = x < 0f ? -1f : 1f;
-            float ax = MathF.Abs(x);
-            float y = ax < D ? C * ax + F : MathF.Pow(A * ax + B, G) + E;
-            return sign * y;
-        }
-
-        public SKColorSpaceTransferFn Invert()
-        {
-            if (MathF.Abs(G - 1f) < 1e-5f && MathF.Abs(A - 1f) < 1e-5f && B == 0f && C == 0f && D == 0f)
-                return Linear;
-            float invG = G != 0f ? 1f / G : 1f;
-            float invA = A != 0f ? 1f / A : 1f;
-            return new(invG, invA, -B * invA, C != 0f ? 1f / C : 0f, C * D + F, -E, -F);
-        }
-
         public bool Equals(SKColorSpaceTransferFn obj) =>
             G == obj.G && A == obj.A && B == obj.B && C == obj.C && D == obj.D && E == obj.E && F == obj.F;
         public override bool Equals(object? obj) => obj is SKColorSpaceTransferFn fn && Equals(fn);
@@ -408,15 +406,18 @@ namespace SkiaSharp
     public unsafe partial class SKColorSpaceIccProfile
     {
         private byte[]? _bytes;
+        private SKData? _data;
 
         public SKColorSpaceIccProfile() : base(IntPtr.Zero, owns: false) { }
         internal SKColorSpaceIccProfile(byte[] bytes) : base(IntPtr.Zero, owns: false) { _bytes = bytes; }
 
         public long Size => _bytes?.Length ?? 0;
+        public nint Buffer => (_data ??= ToData()).Data;
 
         public byte[] ToByteArray() => _bytes != null ? (byte[])_bytes.Clone() : Array.Empty<byte>();
         public SKData ToData() => _bytes != null ? SKData.CreateCopy(_bytes) : SKData.Empty;
 
+        public static SKColorSpaceIccProfile? Create(nint data, long length) => Create(new ReadOnlySpan<byte>((void*)data, checked((int)length)));
         public static SKColorSpaceIccProfile? Create(ReadOnlySpan<byte> data)
             => data.IsEmpty ? null : new SKColorSpaceIccProfile(data.ToArray());
         public static SKColorSpaceIccProfile? Create(byte[] data)

@@ -1149,6 +1149,7 @@ namespace SkiaSharp
         private SKCanvas? _canvas;
         private SKSurfaceProperties? _props;
         private GRRecordingContext? _grContext;
+        private Action? _release;
 
         internal SKSurface(nint handle, bool owns, SKSurfaceProperties? props = null, GRRecordingContext? grContext = null) : base(handle, owns)
         {
@@ -1166,7 +1167,7 @@ namespace SkiaSharp
         {
             if (rowBytes < 0) return null;
             var ni = info.ToNative();
-            void* h = FerroSkiaNative.Api->SurfaceNewRaster(&ni, (nuint)rowBytes);
+            void* h = props is null ? FerroSkiaNative.Api->SurfaceNewRaster(&ni, (nuint)rowBytes) : FerroSkiaMembers.SurfaceCreate(&ni, null, (nuint)rowBytes, (uint)props.Flags, (int)props.PixelGeometry);
             return h != null ? new SKSurface((nint)h, true, props) : null;
         }
 
@@ -1175,8 +1176,16 @@ namespace SkiaSharp
         {
             if (pixels == IntPtr.Zero || rowBytes < 0) return null;
             var ni = info.ToNative();
-            void* h = FerroSkiaNative.Api->SurfaceNewRasterDirect(&ni, (byte*)pixels, (nuint)rowBytes);
+            void* h = props is null ? FerroSkiaNative.Api->SurfaceNewRasterDirect(&ni, (byte*)pixels, (nuint)rowBytes) : FerroSkiaMembers.SurfaceCreate(&ni, (void*)pixels, (nuint)rowBytes, (uint)props.Flags, (int)props.PixelGeometry);
             return h != null ? new SKSurface((nint)h, true, props) : null;
+        }
+        public static SKSurface? Create(SKImageInfo info, nint pixels, int rowBytes, SKSurfaceReleaseDelegate releaseProc, object context)
+            => Create(info, pixels, rowBytes, releaseProc, context, null);
+        public static SKSurface? Create(SKImageInfo info, nint pixels, int rowBytes, SKSurfaceReleaseDelegate releaseProc, object context, SKSurfaceProperties? props)
+        {
+            var surface = Create(info, pixels, rowBytes, props);
+            if (surface != null && releaseProc != null) surface._release = () => releaseProc(pixels, context);
+            return surface;
         }
         public static SKSurface? Create(SKImageInfo info, nint pixels) => Create(info, pixels, info.RowBytes, null);
         public static SKSurface? Create(SKImageInfo info, nint pixels, SKSurfaceProperties? props) => Create(info, pixels, info.RowBytes, props);
@@ -1194,7 +1203,9 @@ namespace SkiaSharp
         {
             if (context is null || context._handle == IntPtr.Zero || !FerroSkiaNative.HasV3) return null;
             var ni = info.ToNative();
-            void* h = FerroSkiaNative.Api->SurfaceNewGaneshRt((void*)context._handle, budgeted ? (byte)1 : (byte)0, &ni, sampleCount, (int)origin);
+            void* h = props is null && !shouldCreateWithMips
+                ? FerroSkiaNative.Api->SurfaceNewGaneshRt((void*)context._handle, budgeted ? (byte)1 : (byte)0, &ni, sampleCount, (int)origin)
+                : FerroSkiaMembers.SurfaceCreateBudgeted((void*)context._handle, budgeted ? (byte)1 : (byte)0, &ni, sampleCount, (int)origin, shouldCreateWithMips ? (byte)1 : (byte)0, (uint)(props?.Flags ?? 0), (int)(props?.PixelGeometry ?? 0));
             return h != null ? new SKSurface((nint)h, true, props, context) : null;
         }
         public static SKSurface? Create(GRRecordingContext context, bool budgeted, SKImageInfo info) => Create(context, budgeted, info, 0, GRSurfaceOrigin.TopLeft, null, false);
@@ -1212,7 +1223,10 @@ namespace SkiaSharp
         public static SKSurface? Create(GRRecordingContext context, GRBackendRenderTarget renderTarget, GRSurfaceOrigin origin, SKColorType colorType, SKColorSpace? colorspace, SKSurfaceProperties? props)
         {
             if (context is null || renderTarget is null || context._handle == IntPtr.Zero || renderTarget._handle == IntPtr.Zero || !FerroSkiaNative.HasV3) return null;
-            void* h = FerroSkiaNative.Api->SurfaceWrapGaneshRt((void*)context._handle, (void*)renderTarget._handle, (int)origin, (int)colorType, colorspace != null ? (void*)colorspace._handle : null);
+            void* space = colorspace != null ? (void*)colorspace._handle : null;
+            void* h = props is null
+                ? FerroSkiaNative.Api->SurfaceWrapGaneshRt((void*)context._handle, (void*)renderTarget._handle, (int)origin, (int)colorType, space)
+                : FerroSkiaMembers.SurfaceCreateTarget((void*)context._handle, (void*)renderTarget._handle, (int)origin, (int)colorType, space, (uint)props.Flags, (int)props.PixelGeometry);
             return h != null ? new SKSurface((nint)h, true, props, context) : null;
         }
         public static SKSurface? Create(GRRecordingContext context, GRBackendRenderTarget renderTarget, SKColorType colorType) => Create(context, renderTarget, GRSurfaceOrigin.BottomLeft, colorType, null, null);
@@ -1230,7 +1244,10 @@ namespace SkiaSharp
         public static SKSurface? Create(GRRecordingContext context, GRBackendTexture texture, GRSurfaceOrigin origin, int sampleCount, SKColorType colorType, SKColorSpace? colorspace, SKSurfaceProperties? props)
         {
             if (context is null || texture is null || context._handle == IntPtr.Zero || texture._handle == IntPtr.Zero || !FerroSkiaNative.HasV3) return null;
-            void* h = FerroSkiaNative.Api->SurfaceWrapGaneshTex((void*)context._handle, (void*)texture._handle, (int)origin, sampleCount, (int)colorType, colorspace != null ? (void*)colorspace._handle : null);
+            void* space = colorspace != null ? (void*)colorspace._handle : null;
+            void* h = props is null
+                ? FerroSkiaNative.Api->SurfaceWrapGaneshTex((void*)context._handle, (void*)texture._handle, (int)origin, sampleCount, (int)colorType, space)
+                : FerroSkiaMembers.SurfaceCreateTexture((void*)context._handle, (void*)texture._handle, (int)origin, sampleCount, (int)colorType, space, (uint)props.Flags, (int)props.PixelGeometry);
             return h != null ? new SKSurface((nint)h, true, props, context) : null;
         }
         public static SKSurface? Create(GRRecordingContext context, GRBackendTexture texture, SKColorType colorType) => Create(context, texture, GRSurfaceOrigin.BottomLeft, 0, colorType, null, null);
@@ -1254,7 +1271,9 @@ namespace SkiaSharp
         {
             if (recorder is null || recorder._handle == IntPtr.Zero || !FerroSkiaNative.HasV3) return null;
             var ni = info.ToNative();
-            void* h = FerroSkiaNative.Api->GraphiteSurfaceRenderTarget((void*)recorder._handle, &ni, mipmapped ? (byte)1 : (byte)0, null);
+            void* h = props is null
+                ? FerroSkiaNative.Api->GraphiteSurfaceRenderTarget((void*)recorder._handle, &ni, mipmapped ? (byte)1 : (byte)0, null)
+                : FerroSkiaMembers.SurfaceCreateGraphite((void*)recorder._handle, &ni, mipmapped ? (byte)1 : (byte)0, (uint)props.Flags, (int)props.PixelGeometry);
             return h != null ? new SKSurface((nint)h, true, props) : null;
         }
         public static SKSurface? Create(SKGraphiteRecorder recorder, SKImageInfo info) => Create(recorder, info, false, null);
@@ -1264,7 +1283,10 @@ namespace SkiaSharp
         public static SKSurface? Create(SKGraphiteRecorder recorder, SKGraphiteBackendTexture backendTexture, SKColorType colorType, SKColorSpace? colorSpace, SKSurfaceProperties? props, SKGraphiteReleaseDelegate? releaseProc)
         {
             if (recorder is null || backendTexture is null || recorder._handle == IntPtr.Zero || backendTexture._handle == IntPtr.Zero || !FerroSkiaNative.HasV3) return null;
-            void* h = FerroSkiaNative.Api->GraphiteSurfaceWrapBackendTexture((void*)recorder._handle, (void*)backendTexture._handle, (int)colorType, colorSpace != null ? (void*)colorSpace._handle : null);
+            void* space = colorSpace != null ? (void*)colorSpace._handle : null;
+            void* h = props is null
+                ? FerroSkiaNative.Api->GraphiteSurfaceWrapBackendTexture((void*)recorder._handle, (void*)backendTexture._handle, (int)colorType, space)
+                : FerroSkiaMembers.SurfaceCreateGraphiteTexture((void*)recorder._handle, (void*)backendTexture._handle, (int)colorType, space, (uint)props.Flags, (int)props.PixelGeometry);
             return h != null ? new SKSurface((nint)h, true, props) : null;
         }
         public static SKSurface? Create(SKGraphiteRecorder recorder, SKGraphiteBackendTexture backendTexture, SKColorType colorType) => Create(recorder, backendTexture, colorType, null, null, null);
@@ -1395,6 +1417,7 @@ namespace SkiaSharp
         {
             if (_handle != IntPtr.Zero)
                 FerroSkiaNative.Api->SurfaceDestroy((void*)_handle);
+            _release?.Invoke();
         }
     }
 
@@ -1440,6 +1463,22 @@ namespace SkiaSharp
                 : Span<byte>.Empty;
         }
         public Span<T> GetPixelSpan<T>() where T : unmanaged => MemoryMarshal.Cast<byte, T>(GetPixelSpan());
+        public Span<byte> GetPixelSpan(int x, int y) => GetPixelSpan().Slice(y * _rowBytes + x * BytesPerPixel);
+        public Span<T> GetPixelSpan<T>(int x, int y) where T : unmanaged => MemoryMarshal.Cast<byte, T>(GetPixelSpan(x, y));
+
+        public SKPixmap? ExtractSubset(SKRectI subset)
+        {
+            var result = new SKPixmap();
+            return ExtractSubset(result, subset) ? result : null;
+        }
+        public bool ExtractSubset(SKPixmap result, SKRectI subset)
+        {
+            if (result is null) throw new ArgumentNullException(nameof(result));
+            var part = SKRectI.Intersect(subset, _info.Rect);
+            if (part.Width <= 0 || part.Height <= 0) return false;
+            result.Reset(_info.WithSize(part.Width, part.Height), GetPixels(part.Left, part.Top), _rowBytes);
+            return true;
+        }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static SKColor UnpremultiplyIfNeeded(byte r, byte g, byte b, byte a, SKAlphaType alphaType)
@@ -1573,9 +1612,6 @@ namespace SkiaSharp
             using var img = SKImage.FromPixelCopy(_info, _addr, _rowBytes);
             return img?.Encode(encoder, quality);
         }
-        public SKData? Encode(SKPngEncoderOptions options) => Encode(SKEncodedImageFormat.Png, 100);
-        public SKData? Encode(SKJpegEncoderOptions options) => Encode(SKEncodedImageFormat.Jpeg, options.Quality);
-        public SKData? Encode(SKWebpEncoderOptions options) => Encode(SKEncodedImageFormat.Webp, (int)options.Quality);
 
         public bool Encode(Stream dst, SKEncodedImageFormat encoder, int quality)
         {
@@ -1945,6 +1981,19 @@ namespace SkiaSharp
                 FerroSkiaRing.FlushCurrentIfCanvas((void*)_attachedCanvasHandle);
         }
 
+        internal void* NativeRead()
+        {
+            ThrowIfDisposed();
+            FlushAttachedCanvas();
+            return (void*)_handle;
+        }
+
+        internal void* NativeWrite()
+        {
+            _infoValid = false;
+            return NativeRead();
+        }
+
         private void RefreshInfoCache()
         {
             if (_handle == IntPtr.Zero)
@@ -2013,6 +2062,7 @@ namespace SkiaSharp
             long bytes = (long)RowBytes * Height;
             return p != IntPtr.Zero && bytes > 0 && bytes <= int.MaxValue ? new Span<byte>((void*)p, (int)bytes) : Span<byte>.Empty;
         }
+        public Span<byte> GetPixelSpan(int x, int y) => GetPixelSpan().Slice(y * RowBytes + x * BytesPerPixel);
         public byte[] Bytes => GetPixelSpan().ToArray();
 
         public SKColor GetPixel(int x, int y)

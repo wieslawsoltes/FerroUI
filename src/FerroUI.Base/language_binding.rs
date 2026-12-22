@@ -913,6 +913,60 @@ pub fn holders(object: &FerroObject, property: &'static FerroProperty) -> impl I
     std::iter::successors(nearest, |holder| holder.values().holder_above(holder))
 }
 
+crate::ferro_thread_local! {
+    /// The object with the inherited value whose change is told below it.
+    static ABOVE: Cell<*const FerroObject> = const { Cell::new(std::ptr::null()) };
+    /// Who waits for the end of a change of state ([`wait_for_state`]).
+    static WAITS: Cell<Option<fn(usize)>> = const { Cell::new(None) };
+}
+
+/// Says for as long as it is there of which object an inherited value is whose change is told below it.
+pub(crate) struct Below(*const FerroObject);
+
+impl Below {
+    #[inline]
+    pub fn of(holder: &FerroObject) -> Self {
+        Self(ABOVE.replace(holder))
+    }
+}
+
+impl Drop for Below {
+    #[inline]
+    fn drop(&mut self) {
+        ABOVE.set(self.0);
+    }
+}
+
+/// The object with the value whose change `object` hears because it inherits it. None where it moved, and inherits from another one.
+pub fn told_from(object: &FerroObject) -> Option<Ref<FerroObject>> {
+    let from = ABOVE.get();
+    std::iter::successors(object.inheritance_parent(), |above| above.inheritance_parent()).find(|above| std::ptr::eq(&**above, from))
+}
+
+/// Whether the change of state an object is told of gives `property` another value after the one that is told now. Where the values are told by looks that is not
+/// known before: then it may.
+pub fn is_to_come(object: &FerroObject, property: &FerroProperty) -> bool {
+    object.values().is_to_come(property)
+}
+
+/// How many changes of state are told now, each in a handler of the one before.
+pub fn states_going() -> usize {
+    crate::property_store::states_going()
+}
+
+/// Calls `then` whenever a change of state is told, with how many still are. `None`: nobody waits any more.
+pub fn wait_for_state(then: Option<fn(usize)>) {
+    WAITS.set(then);
+}
+
+/// A change of state is told.
+#[inline]
+pub(crate) fn state_told() {
+    if let Some(then) = WAITS.get() {
+        then(states_going());
+    }
+}
+
 /// Does what changes with `effects` have an effect on.
 pub fn apply_effects(object: &FerroObject, effects: u8) {
     if let Some(element) = object.downcast_ref::<Layoutable>() {

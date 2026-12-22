@@ -64,15 +64,16 @@ namespace Avalonia.Platform.Storage
         private protected Task<T> Ask<T>(FerroAsks asked, Func<FerroAnswer, T> read, ReadOnlySpan<string?> given)
         {
             var (answer, token) = Question(read);
-            FerroImports.Ask((int)asked + Among, of(), string.Join('\0', given.ToArray().Select(static text => text ?? "\u0001")), &OnEnded, token);
+            FerroImports.Ask((int)asked + Among, of(), Texts(given), &OnEnded, token);
             return answer;
         }
 
         /// <summary>The answer to a question FerroUI knows at once.</summary>
         private protected T Now<T>(FerroAsks asked, Func<FerroAnswer, T> read, ReadOnlySpan<string?> given) => Ask(asked, read, given).GetAwaiter().GetResult();
 
-        private protected static IEnumerable<string?> List<T>(IReadOnlyList<T>? items, Func<T, string?[]> texts) => items is null ? [null] : items.SelectMany(texts).Prepend($"{items.Count}");
-        private protected static string PlaceOf<T>(IReadOnlyList<T>? items, T? one) => $"{(one is null || items is null ? -1 : items.ToList().IndexOf(one))}";
+        internal static string Texts(ReadOnlySpan<string?> given) => string.Join('\0', given.ToArray().Select(static text => text ?? "\u0001"));
+        internal static IEnumerable<string?> List<T>(IReadOnlyList<T>? items, Func<T, string?[]> texts) => items is null ? [null] : items.SelectMany(texts).Prepend($"{items.Count}");
+        internal static string PlaceOf<T>(IReadOnlyList<T>? items, T? one) => $"{(one is null || items is null ? -1 : items.ToList().IndexOf(one))}";
 
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
         internal static void OnEnded(long token, int status, long value, byte* bytes, long length)

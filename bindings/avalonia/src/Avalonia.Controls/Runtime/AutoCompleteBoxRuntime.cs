@@ -61,7 +61,7 @@ namespace Avalonia.Controls
 
         protected override void OnApplyTemplate(TemplateAppliedEventArgs e)
         {
-            if (Template != null) SelectionAdapter = GetSelectionAdapterPart(e.NameScope);
+            if (Template is not (null or Templates.FerroTemplate)) SelectionAdapter = GetSelectionAdapterPart(e.NameScope);
             base.OnApplyTemplate(e);
         }
     }
