@@ -44,7 +44,7 @@ namespace Avalonia.Controls
         internal static int KeyOf(object key)
         {
             ArgumentNullException.ThrowIfNull(key);
-            FerroSharedRing.FlushIfPending();
+            FerroChanges.TakeIfPending();
             var keys = (t_known ??= new()).Keys;
             int place = RuntimeHelpers.GetHashCode(key) & (Places - 1);
             if (ReferenceEquals(keys[place], key)) return place;

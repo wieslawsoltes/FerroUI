@@ -405,9 +405,9 @@ namespace Avalonia
             if (property.FerroPropertyId <= 0 || _ferroHandle == 0 || IsAdopted(property)) return;
             // One FerroUI changes too gets the value at once, after what waits: the answer is about the value .NET has then.
             bool isAtOnce = !TakesSync(property);
-            if (isAtOnce) FerroSharedRing.FlushIfPending();
+            if (isAtOnce) FerroChanges.TakeIfPending();
             Give(property, old, value);
-            if (isAtOnce) FerroSharedRing.FlushIfPending();
+            if (isAtOnce) FerroChanges.TakeIfPending();
         }
 
         private void Give<T>(AvaloniaProperty property, T old, T value)
@@ -416,8 +416,8 @@ namespace Avalonia
             switch ((object?)value)
             {
                 case Styling.ThemeVariant variant: FerroCalls.VariantRequest(There, variant.Number); break;
-                case NumberFormatInfo numbers: FerroSharedRing.FlushIfPending(); FerroCulture.Give(_ferroHandle, property.FerroPropertyId, numbers); break;
-                case Data.Converters.IValueConverter converter: FerroSharedRing.FlushIfPending(); Data.NativeBindings.Give(this, property.FerroPropertyId, converter); break;
+                case NumberFormatInfo numbers: FerroChanges.TakeIfPending(); FerroCulture.Give(_ferroHandle, property.FerroPropertyId, numbers); break;
+                case Data.Converters.IValueConverter converter: FerroChanges.TakeIfPending(); Data.NativeBindings.Give(this, property.FerroPropertyId, converter); break;
                 default: GivesBeside(property, value, null); break;
             }
         }
@@ -741,7 +741,7 @@ namespace Avalonia.PropertyStore
         public void ClearValue(AvaloniaProperty property)
         {
             if (property.IsDirect) return;
-            FerroSharedRing.FlushIfPending();
+            FerroChanges.TakeIfPending();
             FerroNative.Check(FerroImports.SlotClear(owner.There, property.Slot.Address));
             FerroFreed.Take();
         }

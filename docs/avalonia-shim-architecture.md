@@ -213,7 +213,7 @@ Following FerroUI's performance doctrine (`docs/bindings-design.md` §2.1 & `#22
 
 5. **Path 5 — The Pixels of a Rendered Frame (`FerroAvaloniaFramebuffer`)**:
    - `ferro_avalonia_window_render_capture` renders a window of the headless platform with the active rendering backend and gives the address of its pixels, with the size, the stride, the format, the count of pixels that are not blank and a checksum. They belong to the library until the next capture. `FerroNative.Capture` reads them there without a copy; `CaptureRenderedFrame` copies them into a bitmap the application may keep.
-   - `ferro_avalonia_window_render_fast` leaves out the count and the checksum (**1.205 ms for a frame of 800×600**), and `ferro_avalonia_save_last_png` writes the last frame to a file.
+   - `ferro_avalonia_window_render_fast` leaves out the count and the checksum (**1.205 ms for a frame of 800×600**).
 
 ### 3.3 One Engine, One Tree, One Queue
 

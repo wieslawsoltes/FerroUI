@@ -1170,8 +1170,8 @@ unsafe partial class FerroNative
     }
 
     /// <summary>Initializes FerroUI with explicit windowing backend, rendering backend, and theme without
-    /// entering a blocking OS event loop. Call <c>ferro_avalonia_run_loop</c> afterwards to enter the OS
-    /// desktop event loop. Idempotent once initialized. UI thread only.</summary>
+    /// entering a blocking OS event loop: the dispatcher does that. Idempotent once initialized. UI thread
+    /// only.</summary>
     public static void InitBackend(int windowing, int renderer, int theme, ulong flags) { FerroNative.Check(FerroNative.Api->InitBackend(windowing, renderer, theme, flags)); }
 
     /// <summary>Configures FerroUI with another of its themes (<c>FERRO_THEME_*</c>), 0 for none. UI thread

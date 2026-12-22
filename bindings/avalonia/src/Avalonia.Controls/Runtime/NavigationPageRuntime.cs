@@ -38,7 +38,7 @@ namespace Avalonia.Controls
         /// <summary>Has FerroUI navigate (<c>ferro_avalonia_page_go</c>). Without <paramref name="animates"/> it does so by the transition of this control.</summary>
         private unsafe Task<Page?> Go(int way, Page? page = null, Page? before = null, bool animates = false, IPageTransition? transition = null, object? parameter = null)
         {
-            FerroSharedRing.FlushIfPending();
+            FerroChanges.TakeIfPending();
             var result = new TaskCompletionSource<Page?>();
             var (text, form) = (animates ? PageTransitions.Of(transition) : [], parameter is null ? default : ((IFerroHolder)this).Held.Keep(parameter, GCHandle.ToIntPtr(Weak)));
             // The page that comes, and a transition an application wrote, are known to FerroUI by a weak handle only.

@@ -14,7 +14,7 @@ namespace FerroUI.Avalonia.Generator;
 /// <summary>Members of the official assemblies that only say something of the public API in other words: a constant, a call of
 /// another member, a cast. Their code is a line without a branch over members that applications could call too, so it is a fact
 /// of the API as the default of a property is. Anything else has no answer here.</summary>
-internal sealed class PlainCode(Func<Type, string> format, Func<string, string> escape, Func<object?, Type, string> literal)
+internal sealed class PlainCode(Func<Type, string> format, Func<string, string> escape, Func<object?, Type, string> literal, Func<Type, bool> keeps)
 {
     private readonly Dictionary<string, (PEReader Image, MetadataReader Reader)> _images = new(StringComparer.Ordinal);
 
@@ -301,18 +301,46 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
     private static PropertyInfo? Held(Type owner, string field)
         => field.StartsWith('<') && field.IndexOf('>') is > 0 and var end ? owner.GetProperty(field[1..end], BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly) : null;
 
+    /// <summary>Whether a property only gives and takes the value of a field, which no other one does.</summary>
+    public bool IsKept(PropertyInfo property) => FieldOf(property) is not 0 and var field && property.DeclaringType!.GetProperties(Declared).Count(other => FieldOf(other) == field) == 1;
+
+    private const BindingFlags Declared = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
+
+    private int FieldOf(PropertyInfo property)
+    {
+        if (property.GetMethod is not { IsAbstract: false } getter || property.GetIndexParameters().Length > 0 || property.PropertyType.IsByRef) return 0;
+        // ldfld of `this`, or ldsfld: the number of the field is the same in both accessors.
+        var (gets, isStatic) = (Bytes(getter), getter.IsStatic);
+        if (!(isStatic ? gets is [0x7E, _, _, _, 0x04, 0x2A] : gets is [0x02, 0x7B, _, _, _, 0x04, 0x2A])) return 0;
+        int field = BitConverter.ToInt32(gets, isStatic ? 1 : 2);
+        if (property.SetMethod is not { } setter) return field;
+        var sets = Bytes(setter);
+        return (isStatic ? sets is [0x02, 0x80, _, _, _, 0x04, 0x2A] : sets is [0x02, 0x03, 0x7D, _, _, _, 0x04, 0x2A]) && BitConverter.ToInt32(sets, isStatic ? 2 : 3) == field ? field : 0;
+    }
+
+    private byte[] Bytes(MethodInfo method)
+    {
+        var (image, reader) = Open(method.DeclaringType!.Assembly);
+        var at = reader.GetMethodDefinition((MethodDefinitionHandle)MetadataTokens.EntityHandle(method.MetadataToken)).RelativeVirtualAddress;
+        return at == 0 ? [] : image.GetMethodBody(at).GetILBytes() ?? [];
+    }
+
+    /// <summary>The property that has the value of a field: the compiler wrote the field for it, or it does nothing else.</summary>
+    private PropertyInfo? Held(Type owner, string field, int token)
+        => Held(owner, field) ?? (keeps(owner) ? owner.GetProperties(Declared).FirstOrDefault(p => FieldOf(p) == token && IsKept(p)) : null);
+
     private void Store(MethodBase from, MetadataReader reader, int token, Stack<Value> stack, List<string> steps)
     {
         var (value, self) = (stack.Pop(), stack.Pop());
         if (!self.IsThis || from is not ConstructorInfo || MetadataTokens.EntityHandle(token) is not { Kind: HandleKind.FieldDefinition } handle) throw new NotPlain();
-        if (Held(from.DeclaringType!, reader.GetString(reader.GetFieldDefinition((FieldDefinitionHandle)handle).Name)) is not { GetMethod: { } get } held || !(get.IsPublic || get.IsFamily || get.IsFamilyOrAssembly)) throw new NotPlain();
+        if (Held(from.DeclaringType!, reader.GetString(reader.GetFieldDefinition((FieldDefinitionHandle)handle).Name), token) is not { GetMethod: { } get } held || !(get.IsPublic || get.IsFamily || get.IsFamilyOrAssembly)) throw new NotPlain();
         steps.Add($"this.{escape(held.Name)} = {As(value, held.PropertyType)}");
     }
 
     private Value Load(MethodBase from, MetadataReader reader, int token, Value self)
     {
         if (MetadataTokens.EntityHandle(token) is not { Kind: HandleKind.FieldDefinition } handle) throw new NotPlain();
-        if (!self.IsThis || Held(from.DeclaringType!, reader.GetString(reader.GetFieldDefinition((FieldDefinitionHandle)handle).Name)) is not { } held || from.Name == "get_" + held.Name || held.GetMethod?.IsPublic != true) throw new NotPlain();
+        if (!self.IsThis || Held(from.DeclaringType!, reader.GetString(reader.GetFieldDefinition((FieldDefinitionHandle)handle).Name), token) is not { } held || from.Name == "get_" + held.Name || held.GetMethod?.IsPublic != true) throw new NotPlain();
         return new($"this.{escape(held.Name)}", held.PropertyType);
     }
 
