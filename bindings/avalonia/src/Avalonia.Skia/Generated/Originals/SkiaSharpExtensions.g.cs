@@ -12,6 +12,18 @@ namespace Avalonia.Skia
 {
     public static partial class SkiaSharpExtensions
     {
+        public static SKSamplingOptions ToSKSamplingOptions(this BitmapInterpolationMode interpolationMode) => ToSKSamplingOptions(interpolationMode, true);
+        internal static SKSamplingOptions ToSKSamplingOptions(this BitmapInterpolationMode interpolationMode, bool isUpscaling)
+        {
+            return interpolationMode switch
+            {
+                BitmapInterpolationMode.None => new SKSamplingOptions(SKFilterMode.Nearest, SKMipmapMode.None),
+                BitmapInterpolationMode.Unspecified or BitmapInterpolationMode.LowQuality => new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.None),
+                BitmapInterpolationMode.MediumQuality => new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.Linear),
+                BitmapInterpolationMode.HighQuality => isUpscaling ? new SKSamplingOptions(SKCubicResampler.Mitchell) : new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.Linear),
+                _ => throw new ArgumentOutOfRangeException(nameof(interpolationMode), interpolationMode, null)};
+        }
+
         public static SKBlendMode ToSKBlendMode(this BitmapBlendingMode blendingMode)
         {
             return blendingMode switch

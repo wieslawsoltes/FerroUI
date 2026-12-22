@@ -6,7 +6,7 @@ use ferroui_base::{FerroObject, ObjectType, Ref};
 use ferroui_capi::shim::{self, FerroReleaseFn};
 use ferroui_capi::{handle_of, object_of, FerroHandle, FerroStatus};
 use ferroui_capi_base::opaque;
-use ferroui_controls::{Application, Control, Design, NativeMenu, NativeMenuItem, NativeMenuItemBase, RefreshCompletionDeferral, TrayIcon, TrayIcons};
+use ferroui_controls::{Application, Design, NativeMenu, NativeMenuItem, NativeMenuItemBase, RefreshCompletionDeferral, TrayIcon, TrayIcons};
 use std::ffi::c_void;
 
 /// A function that hears an event: it gets its data only.

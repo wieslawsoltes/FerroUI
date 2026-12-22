@@ -349,8 +349,8 @@ internal sealed partial class NeededSource
             }
             parts.Add(type.Key);
             if (type.HasOnlyImplicitConstructor) kernel.TypesWithCtorParamCounts.Add($"{type.Key}::0");
-            // What is not taken the generator writes: code of other classes may name it.
-            foreach (var member in type.Members.Where(member => !_taken.Contains(member) && !IsPrivate(member))) kernel.LeftMembers.UnionWith(RuntimeKernelIndex.Keys(member, type.Key));
+            // What is not taken the generator writes: code of other classes may name it. Of an internal method it may not know enough.
+            foreach (var member in type.Members.Where(member => !_taken.Contains(member) && !IsPrivate(member) && (member is ConstructorDeclarationSyntax || Has(member, SyntaxKind.PublicKeyword)))) kernel.LeftMembers.UnionWith(RuntimeKernelIndex.Keys(member, type.Key));
             foreach (var member in type.Members.Where(_taken.Contains))
             {
                 _given.Add(member);

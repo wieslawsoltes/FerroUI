@@ -24,7 +24,6 @@ use ferroui_controls::language_binding::content::{give_made, give_search, set_ho
 use ferroui_controls::presenters::{as_content_presenter_host, ContentPresenter};
 use ferroui_controls::templates::{IDataTemplate, IRecyclingDataTemplate, ITemplateWithParam, ITreeDataTemplate};
 use ferroui_controls::{Application, Control, IGlobalDataTemplates, ItemsControl, TabControl};
-use std::any::TypeId;
 use std::cell::{Cell, OnceCell, RefCell};
 use std::ffi::c_void;
 use std::rc::Rc;

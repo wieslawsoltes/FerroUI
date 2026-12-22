@@ -5,13 +5,12 @@ use crate::managed::{callbacks, peer_data};
 use crate::managed_content::{read_text, read_value};
 use crate::managed_input::data_of;
 use crate::managed_object::ManagedObject;
-use crate::managed_resources::{change_of_classes, key_at, write, ValueForm};
+use crate::managed_resources::{change_of_classes, key_at, ValueForm};
 use crate::store::number_of;
-use ferroui_base::controls::{IPseudoClasses, ResourceKey};
+use ferroui_base::controls::ResourceKey;
 use ferroui_base::language_binding::ClassesChange;
-use ferroui_base::{BoxedValue, FerroObject, FerroProperty, FerroPropertyChangedEventArgs, StyledElement, TypeInfo};
-use ferroui_capi::{call, ferro_property_id, known_handle, object_of, property_of, FERRO_BAD_HANDLE, FERRO_NOT_FOUND, FERRO_OK, FERRO_TYPE_MISMATCH, FerroHandle, FerroStatus};
-use std::cell::{Cell, RefCell};
+use ferroui_base::{FerroObject, FerroProperty, StyledElement};
+use ferroui_capi::{call, ferro_property_id, known_handle, object_of, FERRO_BAD_HANDLE, FERRO_OK, FERRO_TYPE_MISMATCH, FerroHandle, FerroStatus};
 use std::rc::Rc;
 
 /// What a class of FerroUI gave the property `own` of an element, as a value of the property `net` .NET has beside it. The object of .NET makes it and keeps it. `None`:
@@ -155,7 +154,7 @@ pub(crate) mod tests {
         const NUMBER: i32 = 9_000;
         const TEXT: i32 = 3;
         const MADE: Form = Form { number: 5 << 16 | 1, serial: 9 };
-        unsafe extern "C" fn make(_: *mut c_void, number: i32, value: *const c_void) -> i32 {
+        unsafe extern "C" fn made_of(_: *mut c_void, number: i32, value: *const c_void) -> i32 {
             // SAFETY: the value is a form, which lives through the call.
             let form = unsafe { &mut *value.cast_mut().cast::<ValueForm>() };
             TOLD.with(|told| told.borrow_mut().push((number, form.what)));
@@ -165,7 +164,7 @@ pub(crate) mod tests {
         let told = || TOLD.with(RefCell::take);
         let text = |text: &str| Some(Rc::new(text.to_string()) as BoxedValue);
         assert_eq!(ferroui_capi::ferro_init(), FERRO_OK);
-        let calls = ManagedCallbacks { given_back: make, ..ManagedCallbacks::none() };
+        let calls = ManagedCallbacks { given_back: made_of, ..ManagedCallbacks::none() };
         // SAFETY: the table lives through the call.
         assert_eq!(unsafe { crate::managed::ferro_avalonia_managed_callbacks(&calls) }, FERRO_OK);
         let own = ContentControl::content_property().as_property();

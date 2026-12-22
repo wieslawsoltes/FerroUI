@@ -126,7 +126,7 @@ namespace Avalonia.Controls
     {
         private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers()
             | (true ? FerroHooks.Items : 0)
-            | (IsOfApplication((System.Func<int, Control>)ScrollIntoView) || IsOfApplication((System.Func<int, Control>)ContainerFromIndex) || IsOfApplication((System.Func<Control, int>)IndexFromContainer) || IsOfApplication((System.Func<IEnumerable<Control>>)GetRealizedContainers) || IsOfApplication((System.Func<NavigationDirection, IInputElement, bool, IInputElement>)GetControl) || IsOfApplication((System.Action<IReadOnlyList<object>, NotifyCollectionChangedEventArgs>)OnItemsChanged) ? FerroHooks.Virtualizing : 0);
+            | (IsOfApplication((System.Func<int, Control?>)ScrollIntoView) || IsOfApplication((System.Func<int, Control?>)ContainerFromIndex) || IsOfApplication((System.Func<Control, int>)IndexFromContainer) || IsOfApplication((System.Func<IEnumerable<Control>?>)GetRealizedContainers) || IsOfApplication((System.Func<NavigationDirection, IInputElement?, bool, IInputElement?>)GetControl) || IsOfApplication((System.Action<IReadOnlyList<object>, NotifyCollectionChangedEventArgs>)OnItemsChanged) ? FerroHooks.Virtualizing : 0);
     }
 }
 
@@ -507,230 +507,20 @@ namespace Avalonia.Controls
 
 namespace Avalonia.Controls
 {
-    public partial class AutoCompleteBox
-    {
-        public void PopulateComplete() => FerroElementBridge.CallMember(FerroHandle, 10);
-        private System.EventHandler? _dropDownOpenedHandlers;
-        public event System.EventHandler? DropDownOpened { add { if (_dropDownOpenedHandlers is null) FerroElementBridge.HearSignal(FerroHandle, 67); _dropDownOpenedHandlers += value; } remove => _dropDownOpenedHandlers -= value; }
-        protected virtual void OnDropDownOpened(System.EventArgs e) => _dropDownOpenedHandlers?.Invoke(this, e);
-        private System.EventHandler? _dropDownClosedHandlers;
-        public event System.EventHandler? DropDownClosed { add { if (_dropDownClosedHandlers is null) FerroElementBridge.HearSignal(FerroHandle, 68); _dropDownClosedHandlers += value; } remove => _dropDownClosedHandlers -= value; }
-        protected virtual void OnDropDownClosed(System.EventArgs e) => _dropDownClosedHandlers?.Invoke(this, e);
-
-        private protected override FerroHooks OverriddenMembers() =>
-            base.OverriddenMembers() | (IsOfApplication((System.Action<System.EventArgs>)OnDropDownOpened) || IsOfApplication((System.Action<System.EventArgs>)OnDropDownClosed) ? FerroHooks.Signals : 0);
-
-        internal override void ElementMember(int member)
-        {
-            int value = member >> 16;
-            switch (member & 0xFFFF)
-            {
-                case 67: OnDropDownOpened(System.EventArgs.Empty); break;
-                case 68: OnDropDownClosed(System.EventArgs.Empty); break;
-                default: base.ElementMember(member); break;
-            }
-        }
-    }
-}
-
-namespace Avalonia.Controls
-{
     public partial class CalendarDatePicker
     {
-        public void Clear() => FerroElementBridge.CallMember(FerroHandle, 11);
         private System.EventHandler? _calendarOpenedHandlers;
-        public event System.EventHandler? CalendarOpened { add { if (_calendarOpenedHandlers is null) FerroElementBridge.HearSignal(FerroHandle, 53); _calendarOpenedHandlers += value; } remove => _calendarOpenedHandlers -= value; }
+        public event System.EventHandler? CalendarOpened { add { if (_calendarOpenedHandlers is null) FerroElementBridge.HearSignal(FerroHandle, 10); _calendarOpenedHandlers += value; } remove => _calendarOpenedHandlers -= value; }
         private System.EventHandler? _calendarClosedHandlers;
-        public event System.EventHandler? CalendarClosed { add { if (_calendarClosedHandlers is null) FerroElementBridge.HearSignal(FerroHandle, 54); _calendarClosedHandlers += value; } remove => _calendarClosedHandlers -= value; }
+        public event System.EventHandler? CalendarClosed { add { if (_calendarClosedHandlers is null) FerroElementBridge.HearSignal(FerroHandle, 11); _calendarClosedHandlers += value; } remove => _calendarClosedHandlers -= value; }
 
         internal override void ElementMember(int member)
         {
             int value = member >> 16;
             switch (member & 0xFFFF)
             {
-                case 53: _calendarOpenedHandlers?.Invoke(this, System.EventArgs.Empty); break;
-                case 54: _calendarClosedHandlers?.Invoke(this, System.EventArgs.Empty); break;
-                default: base.ElementMember(member); break;
-            }
-        }
-    }
-}
-
-namespace Avalonia.Controls
-{
-    public partial class ComboBox
-    {
-        public void Clear() => FerroElementBridge.CallMember(FerroHandle, 12);
-    }
-}
-
-namespace Avalonia.Controls
-{
-    public partial class DatePicker
-    {
-        public void Clear() => FerroElementBridge.CallMember(FerroHandle, 13);
-    }
-}
-
-namespace Avalonia.Controls
-{
-    public partial class MenuItem
-    {
-        public void Close() => FerroElementBridge.CallMember(FerroHandle, 14);
-        public void Open() => FerroElementBridge.CallMember(FerroHandle, 15);
-    }
-}
-
-namespace Avalonia.Controls
-{
-    public partial class RefreshContainer
-    {
-        public void RequestRefresh() => FerroElementBridge.CallMember(FerroHandle, 16);
-    }
-}
-
-namespace Avalonia.Controls
-{
-    public partial class RefreshVisualizer
-    {
-        public void RequestRefresh() => FerroElementBridge.CallMember(FerroHandle, 17);
-    }
-}
-
-namespace Avalonia.Controls
-{
-    public partial class ScrollViewer
-    {
-        public void LineDown() => FerroElementBridge.CallMember(FerroHandle, 18);
-        public void LineLeft() => FerroElementBridge.CallMember(FerroHandle, 19);
-        public void LineRight() => FerroElementBridge.CallMember(FerroHandle, 20);
-        public void LineUp() => FerroElementBridge.CallMember(FerroHandle, 21);
-        public void PageDown() => FerroElementBridge.CallMember(FerroHandle, 22);
-        public void PageLeft() => FerroElementBridge.CallMember(FerroHandle, 23);
-        public void PageRight() => FerroElementBridge.CallMember(FerroHandle, 24);
-        public void PageUp() => FerroElementBridge.CallMember(FerroHandle, 25);
-    }
-}
-
-namespace Avalonia.Controls
-{
-    public partial class SelectableTextBlock
-    {
-        public void ClearSelection() => FerroElementBridge.CallMember(FerroHandle, 26);
-        public void Copy() => FerroElementBridge.CallMember(FerroHandle, 27);
-        public void SelectAll() => FerroElementBridge.CallMember(FerroHandle, 28);
-    }
-}
-
-namespace Avalonia.Controls
-{
-    public partial class TextBox
-    {
-        public void Clear() => FerroElementBridge.CallMember(FerroHandle, 29);
-        public void ClearSelection() => FerroElementBridge.CallMember(FerroHandle, 30);
-        public void Copy() => FerroElementBridge.CallMember(FerroHandle, 31);
-        public void Cut() => FerroElementBridge.CallMember(FerroHandle, 32);
-        public void Paste() => FerroElementBridge.CallMember(FerroHandle, 33);
-        public void Redo() => FerroElementBridge.CallMember(FerroHandle, 34);
-        public void SelectAll() => FerroElementBridge.CallMember(FerroHandle, 35);
-        public void Undo() => FerroElementBridge.CallMember(FerroHandle, 36);
-    }
-}
-
-namespace Avalonia.Controls
-{
-    public partial class TimePicker
-    {
-        public void Clear() => FerroElementBridge.CallMember(FerroHandle, 37);
-    }
-}
-
-namespace Avalonia.Controls
-{
-    public partial class WindowBase
-    {
-        public void Activate() => FerroElementBridge.CallMember(FerroHandle, 38);
-        private System.EventHandler? _activatedHandlers;
-        public event System.EventHandler? Activated { add { if (_activatedHandlers is null) FerroElementBridge.HearSignal(FerroHandle, 56); _activatedHandlers += value; } remove => _activatedHandlers -= value; }
-        private System.EventHandler? _deactivatedHandlers;
-        public event System.EventHandler? Deactivated { add { if (_deactivatedHandlers is null) FerroElementBridge.HearSignal(FerroHandle, 57); _deactivatedHandlers += value; } remove => _deactivatedHandlers -= value; }
-        private System.EventHandler<PixelPointEventArgs>? _positionChangedHandlers;
-        public event System.EventHandler<PixelPointEventArgs>? PositionChanged { add { if (_positionChangedHandlers is null) FerroElementBridge.HearSignal(FerroHandle, 65); _positionChangedHandlers += value; } remove => _positionChangedHandlers -= value; }
-        private System.EventHandler<WindowResizedEventArgs>? _resizedHandlers;
-        public event System.EventHandler<WindowResizedEventArgs>? Resized { add { if (_resizedHandlers is null) FerroElementBridge.HearSignal(FerroHandle, 66); _resizedHandlers += value; } remove => _resizedHandlers -= value; }
-        protected virtual void OnResized(WindowResizedEventArgs e) => _resizedHandlers?.Invoke(this, e);
-
-        private protected override FerroHooks OverriddenMembers() =>
-            base.OverriddenMembers() | (IsOfApplication((System.Action<WindowResizedEventArgs>)OnResized) ? FerroHooks.Signals : 0);
-
-        internal override void ElementMember(int member)
-        {
-            int value = member >> 16;
-            switch (member & 0xFFFF)
-            {
-                case 56: _activatedHandlers?.Invoke(this, System.EventArgs.Empty); break;
-                case 57: _deactivatedHandlers?.Invoke(this, System.EventArgs.Empty); break;
-                case 65: _positionChangedHandlers?.Invoke(this, new PixelPointEventArgs(((Window)this).Position)); break;
-                case 66: OnResized(new WindowResizedEventArgs(ClientSize, (WindowResizeReason)value)); break;
-                default: base.ElementMember(member); break;
-            }
-        }
-    }
-}
-
-namespace Avalonia.Controls.Notifications
-{
-    public partial class NotificationCard
-    {
-        public void Close() => FerroElementBridge.CallMember(FerroHandle, 39);
-    }
-}
-
-namespace Avalonia.Controls.Presenters
-{
-    public partial class TextPresenter
-    {
-        public void HideCaret() => FerroElementBridge.CallMember(FerroHandle, 40);
-        public void ShowCaret() => FerroElementBridge.CallMember(FerroHandle, 41);
-        private System.EventHandler? _caretBoundsChangedHandlers;
-        public event System.EventHandler? CaretBoundsChanged { add { if (_caretBoundsChangedHandlers is null) FerroElementBridge.HearSignal(FerroHandle, 58); _caretBoundsChangedHandlers += value; } remove => _caretBoundsChangedHandlers -= value; }
-
-        internal override void ElementMember(int member)
-        {
-            int value = member >> 16;
-            switch (member & 0xFFFF)
-            {
-                case 58: _caretBoundsChangedHandlers?.Invoke(this, System.EventArgs.Empty); break;
-                default: base.ElementMember(member); break;
-            }
-        }
-    }
-}
-
-namespace Avalonia.Controls.Primitives
-{
-    public partial class ScrollBar
-    {
-        public void LineDown() => FerroElementBridge.CallMember(FerroHandle, 42);
-        public void LineLeft() => FerroElementBridge.CallMember(FerroHandle, 43);
-        public void LineRight() => FerroElementBridge.CallMember(FerroHandle, 44);
-        public void LineUp() => FerroElementBridge.CallMember(FerroHandle, 45);
-        public void PageDown() => FerroElementBridge.CallMember(FerroHandle, 46);
-        public void PageLeft() => FerroElementBridge.CallMember(FerroHandle, 47);
-        public void PageRight() => FerroElementBridge.CallMember(FerroHandle, 48);
-        public void PageUp() => FerroElementBridge.CallMember(FerroHandle, 49);
-        public void ScrollHere() => FerroElementBridge.CallMember(FerroHandle, 50);
-        public void ScrollToEnd() => FerroElementBridge.CallMember(FerroHandle, 51);
-        public void ScrollToHome() => FerroElementBridge.CallMember(FerroHandle, 52);
-        private System.EventHandler<ScrollEventArgs>? _scrollHandlers;
-        public event System.EventHandler<ScrollEventArgs>? Scroll { add { if (_scrollHandlers is null) FerroElementBridge.HearSignal(FerroHandle, 60); _scrollHandlers += value; } remove => _scrollHandlers -= value; }
-
-        internal override void ElementMember(int member)
-        {
-            int value = member >> 16;
-            switch (member & 0xFFFF)
-            {
-                case 60: _scrollHandlers?.Invoke(this, new ScrollEventArgs((ScrollEventType)value, Value)); break;
+                case 10: _calendarOpenedHandlers?.Invoke(this, System.EventArgs.Empty); break;
+                case 11: _calendarClosedHandlers?.Invoke(this, System.EventArgs.Empty); break;
                 default: base.ElementMember(member); break;
             }
         }
@@ -742,14 +532,65 @@ namespace Avalonia.Controls
     public partial class MultiPage
     {
         private System.EventHandler? _currentPageChangedHandlers;
-        public event System.EventHandler? CurrentPageChanged { add { if (_currentPageChangedHandlers is null) FerroElementBridge.HearSignal(FerroHandle, 55); _currentPageChangedHandlers += value; } remove => _currentPageChangedHandlers -= value; }
+        public event System.EventHandler? CurrentPageChanged { add { if (_currentPageChangedHandlers is null) FerroElementBridge.HearSignal(FerroHandle, 12); _currentPageChangedHandlers += value; } remove => _currentPageChangedHandlers -= value; }
 
         internal override void ElementMember(int member)
         {
             int value = member >> 16;
             switch (member & 0xFFFF)
             {
-                case 55: _currentPageChangedHandlers?.Invoke(this, System.EventArgs.Empty); break;
+                case 12: _currentPageChangedHandlers?.Invoke(this, System.EventArgs.Empty); break;
+                default: base.ElementMember(member); break;
+            }
+        }
+    }
+}
+
+namespace Avalonia.Controls
+{
+    public partial class WindowBase
+    {
+        private System.EventHandler? _activatedHandlers;
+        public event System.EventHandler? Activated { add { if (_activatedHandlers is null) FerroElementBridge.HearSignal(FerroHandle, 13); _activatedHandlers += value; } remove => _activatedHandlers -= value; }
+        private System.EventHandler? _deactivatedHandlers;
+        public event System.EventHandler? Deactivated { add { if (_deactivatedHandlers is null) FerroElementBridge.HearSignal(FerroHandle, 14); _deactivatedHandlers += value; } remove => _deactivatedHandlers -= value; }
+        private System.EventHandler<PixelPointEventArgs>? _positionChangedHandlers;
+        public event System.EventHandler<PixelPointEventArgs>? PositionChanged { add { if (_positionChangedHandlers is null) FerroElementBridge.HearSignal(FerroHandle, 22); _positionChangedHandlers += value; } remove => _positionChangedHandlers -= value; }
+        private System.EventHandler<WindowResizedEventArgs>? _resizedHandlers;
+        public event System.EventHandler<WindowResizedEventArgs>? Resized { add { if (_resizedHandlers is null) FerroElementBridge.HearSignal(FerroHandle, 23); _resizedHandlers += value; } remove => _resizedHandlers -= value; }
+        protected virtual void OnResized(WindowResizedEventArgs e) => _resizedHandlers?.Invoke(this, e);
+
+        private protected override FerroHooks OverriddenMembers() =>
+            base.OverriddenMembers() | (IsOfApplication((System.Action<WindowResizedEventArgs>)OnResized) ? FerroHooks.Signals : 0);
+
+        internal override void ElementMember(int member)
+        {
+            int value = member >> 16;
+            switch (member & 0xFFFF)
+            {
+                case 13: _activatedHandlers?.Invoke(this, System.EventArgs.Empty); break;
+                case 14: _deactivatedHandlers?.Invoke(this, System.EventArgs.Empty); break;
+                case 22: _positionChangedHandlers?.Invoke(this, new PixelPointEventArgs(((Window)this).Position)); break;
+                case 23: OnResized(new WindowResizedEventArgs(ClientSize, (WindowResizeReason)value)); break;
+                default: base.ElementMember(member); break;
+            }
+        }
+    }
+}
+
+namespace Avalonia.Controls.Presenters
+{
+    public partial class TextPresenter
+    {
+        private System.EventHandler? _caretBoundsChangedHandlers;
+        public event System.EventHandler? CaretBoundsChanged { add { if (_caretBoundsChangedHandlers is null) FerroElementBridge.HearSignal(FerroHandle, 15); _caretBoundsChangedHandlers += value; } remove => _caretBoundsChangedHandlers -= value; }
+
+        internal override void ElementMember(int member)
+        {
+            int value = member >> 16;
+            switch (member & 0xFFFF)
+            {
+                case 15: _caretBoundsChangedHandlers?.Invoke(this, System.EventArgs.Empty); break;
                 default: base.ElementMember(member); break;
             }
         }
@@ -761,14 +602,33 @@ namespace Avalonia.Controls.Primitives
     public partial class DateTimePickerPanel
     {
         private System.EventHandler? _selectionChangedHandlers;
-        public event System.EventHandler? SelectionChanged { add { if (_selectionChangedHandlers is null) FerroElementBridge.HearSignal(FerroHandle, 59); _selectionChangedHandlers += value; } remove => _selectionChangedHandlers -= value; }
+        public event System.EventHandler? SelectionChanged { add { if (_selectionChangedHandlers is null) FerroElementBridge.HearSignal(FerroHandle, 16); _selectionChangedHandlers += value; } remove => _selectionChangedHandlers -= value; }
 
         internal override void ElementMember(int member)
         {
             int value = member >> 16;
             switch (member & 0xFFFF)
             {
-                case 59: _selectionChangedHandlers?.Invoke(this, System.EventArgs.Empty); break;
+                case 16: _selectionChangedHandlers?.Invoke(this, System.EventArgs.Empty); break;
+                default: base.ElementMember(member); break;
+            }
+        }
+    }
+}
+
+namespace Avalonia.Controls.Primitives
+{
+    public partial class ScrollBar
+    {
+        private System.EventHandler<ScrollEventArgs>? _scrollHandlers;
+        public event System.EventHandler<ScrollEventArgs>? Scroll { add { if (_scrollHandlers is null) FerroElementBridge.HearSignal(FerroHandle, 17); _scrollHandlers += value; } remove => _scrollHandlers -= value; }
+
+        internal override void ElementMember(int member)
+        {
+            int value = member >> 16;
+            switch (member & 0xFFFF)
+            {
+                case 17: _scrollHandlers?.Invoke(this, new ScrollEventArgs((ScrollEventType)value, Value)); break;
                 default: base.ElementMember(member); break;
             }
         }
@@ -780,10 +640,10 @@ namespace Avalonia.Controls.Primitives
     public partial class PickerPresenterBase
     {
         private System.EventHandler? _confirmedHandlers;
-        public event System.EventHandler? Confirmed { add { if (_confirmedHandlers is null) FerroElementBridge.HearSignal(FerroHandle, 61); _confirmedHandlers += value; } remove => _confirmedHandlers -= value; }
+        public event System.EventHandler? Confirmed { add { if (_confirmedHandlers is null) FerroElementBridge.HearSignal(FerroHandle, 18); _confirmedHandlers += value; } remove => _confirmedHandlers -= value; }
         protected virtual void OnConfirmed() => _confirmedHandlers?.Invoke(this, System.EventArgs.Empty);
         private System.EventHandler? _dismissedHandlers;
-        public event System.EventHandler? Dismissed { add { if (_dismissedHandlers is null) FerroElementBridge.HearSignal(FerroHandle, 62); _dismissedHandlers += value; } remove => _dismissedHandlers -= value; }
+        public event System.EventHandler? Dismissed { add { if (_dismissedHandlers is null) FerroElementBridge.HearSignal(FerroHandle, 19); _dismissedHandlers += value; } remove => _dismissedHandlers -= value; }
         protected virtual void OnDismiss() => _dismissedHandlers?.Invoke(this, System.EventArgs.Empty);
 
         private protected override FerroHooks OverriddenMembers() =>
@@ -794,8 +654,8 @@ namespace Avalonia.Controls.Primitives
             int value = member >> 16;
             switch (member & 0xFFFF)
             {
-                case 61: OnConfirmed(); break;
-                case 62: OnDismiss(); break;
+                case 18: OnConfirmed(); break;
+                case 19: OnDismiss(); break;
                 default: base.ElementMember(member); break;
             }
         }
@@ -807,10 +667,10 @@ namespace Avalonia.Controls
     public partial class TopLevel
     {
         private System.EventHandler? _openedHandlers;
-        public event System.EventHandler? Opened { add { if (_openedHandlers is null) FerroElementBridge.HearSignal(FerroHandle, 63); _openedHandlers += value; } remove => _openedHandlers -= value; }
+        public event System.EventHandler? Opened { add { if (_openedHandlers is null) FerroElementBridge.HearSignal(FerroHandle, 20); _openedHandlers += value; } remove => _openedHandlers -= value; }
         protected virtual void OnOpened(System.EventArgs e) => _openedHandlers?.Invoke(this, e);
         private System.EventHandler? _scalingChangedHandlers;
-        public event System.EventHandler? ScalingChanged { add { if (_scalingChangedHandlers is null) FerroElementBridge.HearSignal(FerroHandle, 64); _scalingChangedHandlers += value; } remove => _scalingChangedHandlers -= value; }
+        public event System.EventHandler? ScalingChanged { add { if (_scalingChangedHandlers is null) FerroElementBridge.HearSignal(FerroHandle, 21); _scalingChangedHandlers += value; } remove => _scalingChangedHandlers -= value; }
 
         private protected override FerroHooks OverriddenMembers() =>
             base.OverriddenMembers() | (IsOfApplication((System.Action<System.EventArgs>)OnOpened) ? FerroHooks.Signals : 0);
@@ -820,8 +680,35 @@ namespace Avalonia.Controls
             int value = member >> 16;
             switch (member & 0xFFFF)
             {
-                case 63: OnOpened(System.EventArgs.Empty); break;
-                case 64: _scalingChangedHandlers?.Invoke(this, System.EventArgs.Empty); break;
+                case 20: OnOpened(System.EventArgs.Empty); break;
+                case 21: _scalingChangedHandlers?.Invoke(this, System.EventArgs.Empty); break;
+                default: base.ElementMember(member); break;
+            }
+        }
+    }
+}
+
+namespace Avalonia.Controls
+{
+    public partial class AutoCompleteBox
+    {
+        private System.EventHandler? _dropDownOpenedHandlers;
+        public event System.EventHandler? DropDownOpened { add { if (_dropDownOpenedHandlers is null) FerroElementBridge.HearSignal(FerroHandle, 24); _dropDownOpenedHandlers += value; } remove => _dropDownOpenedHandlers -= value; }
+        protected virtual void OnDropDownOpened(System.EventArgs e) => _dropDownOpenedHandlers?.Invoke(this, e);
+        private System.EventHandler? _dropDownClosedHandlers;
+        public event System.EventHandler? DropDownClosed { add { if (_dropDownClosedHandlers is null) FerroElementBridge.HearSignal(FerroHandle, 25); _dropDownClosedHandlers += value; } remove => _dropDownClosedHandlers -= value; }
+        protected virtual void OnDropDownClosed(System.EventArgs e) => _dropDownClosedHandlers?.Invoke(this, e);
+
+        private protected override FerroHooks OverriddenMembers() =>
+            base.OverriddenMembers() | (IsOfApplication((System.Action<System.EventArgs>)OnDropDownOpened) || IsOfApplication((System.Action<System.EventArgs>)OnDropDownClosed) ? FerroHooks.Signals : 0);
+
+        internal override void ElementMember(int member)
+        {
+            int value = member >> 16;
+            switch (member & 0xFFFF)
+            {
+                case 24: OnDropDownOpened(System.EventArgs.Empty); break;
+                case 25: OnDropDownClosed(System.EventArgs.Empty); break;
                 default: base.ElementMember(member); break;
             }
         }
@@ -833,17 +720,17 @@ namespace Avalonia.Controls.Primitives
     public partial class Popup
     {
         private System.EventHandler? _openedHandlers;
-        public event System.EventHandler? Opened { add { if (_openedHandlers is null) FerroElementBridge.HearSignal(FerroHandle, 69); _openedHandlers += value; } remove => _openedHandlers -= value; }
+        public event System.EventHandler? Opened { add { if (_openedHandlers is null) FerroElementBridge.HearSignal(FerroHandle, 26); _openedHandlers += value; } remove => _openedHandlers -= value; }
         private System.EventHandler<System.EventArgs>? _closedHandlers;
-        public event System.EventHandler<System.EventArgs>? Closed { add { if (_closedHandlers is null) FerroElementBridge.HearSignal(FerroHandle, 70); _closedHandlers += value; } remove => _closedHandlers -= value; }
+        public event System.EventHandler<System.EventArgs>? Closed { add { if (_closedHandlers is null) FerroElementBridge.HearSignal(FerroHandle, 27); _closedHandlers += value; } remove => _closedHandlers -= value; }
 
         internal override void ElementMember(int member)
         {
             int value = member >> 16;
             switch (member & 0xFFFF)
             {
-                case 69: _openedHandlers?.Invoke(this, System.EventArgs.Empty); break;
-                case 70: _closedHandlers?.Invoke(this, System.EventArgs.Empty); break;
+                case 26: _openedHandlers?.Invoke(this, System.EventArgs.Empty); break;
+                case 27: _closedHandlers?.Invoke(this, System.EventArgs.Empty); break;
                 default: base.ElementMember(member); break;
             }
         }
@@ -854,7 +741,7 @@ namespace Avalonia.Controls.Presenters
 {
     public partial class ContentPresenter
     {
-        public sealed override void ApplyTemplate() => FerroElementBridge.CallMember(FerroHandle, 71);
+        public sealed override void ApplyTemplate() => FerroElementBridge.CallMember(FerroHandle, 28);
     }
 }
 
@@ -862,7 +749,7 @@ namespace Avalonia.Controls.Primitives
 {
     public partial class TemplatedControl
     {
-        public sealed override void ApplyTemplate() => FerroElementBridge.CallMember(FerroHandle, 72);
+        public sealed override void ApplyTemplate() => FerroElementBridge.CallMember(FerroHandle, 29);
     }
 }
 
@@ -870,7 +757,7 @@ namespace Avalonia.Controls.Presenters
 {
     public partial class ItemsPresenter
     {
-        public sealed override void ApplyTemplate() => FerroElementBridge.CallMember(FerroHandle, 73);
+        public sealed override void ApplyTemplate() => FerroElementBridge.CallMember(FerroHandle, 30);
     }
 }
 
@@ -878,6 +765,6 @@ namespace Avalonia.Controls
 {
     public partial class ContextMenu
     {
-        public override void Close() => FerroElementBridge.CallMember(FerroHandle, 74);
+        public override void Close() => FerroElementBridge.CallMember(FerroHandle, 31);
     }
 }
