@@ -9,8 +9,9 @@
     <DefineConstants>$(DefineConstants);OFFICIAL</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../Operations.cs;../Styles.cs;../Times.cs;../Program.cs;../Start.cs" />
+    <Compile Include="../Operations.cs;../Styles.cs;../Walks.cs;../Media.cs;../Times.cs;../Program.cs;../Start.cs" />
     <ProjectReference Include="../../../src/Avalonia/Avalonia.csproj" />
+    <ProjectReference Include="../../../src/Avalonia.Fonts.Inter/Avalonia.Fonts.Inter.csproj" />
     <ProjectReference Include="../../../src/Avalonia.Headless/Avalonia.Headless.csproj" />
     <ProjectReference Include="../../../src/Avalonia.Themes.Fluent/Avalonia.Themes.Fluent.csproj" />
   </ItemGroup>

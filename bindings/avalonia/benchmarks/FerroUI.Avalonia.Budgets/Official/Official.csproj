@@ -10,8 +10,9 @@
     <ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../Operations.cs;../Styles.cs;../Walks.cs;../Times.cs;../Program.cs;../Start.cs" />
+    <Compile Include="../Operations.cs;../Styles.cs;../Walks.cs;../Media.cs;../Times.cs;../Program.cs;../Start.cs" />
     <PackageReference Include="Avalonia" Version="$(OfficialVersion)" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="$(OfficialVersion)" />
     <PackageReference Include="Avalonia.Headless" Version="$(OfficialVersion)" />
     <PackageReference Include="Avalonia.Themes.Fluent" Version="$(OfficialVersion)" />
   </ItemGroup>
