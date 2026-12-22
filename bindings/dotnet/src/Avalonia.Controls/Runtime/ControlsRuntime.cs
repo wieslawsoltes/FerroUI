@@ -159,8 +159,7 @@ namespace Avalonia.Controls
     {
         private FerroScreens? _ownScreens;
 
-        /// <summary>One in FerroUI is a root by its class.</summary>
-        private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers() & ~FerroHooks.Root;
+        private protected override bool IsRootOfFerro => true;
 
         /// <summary>The styles of the application are around those of every window.</summary>
         internal override Styling.IStyleHost? GetStylingParentCore() => base.GetStylingParentCore() ?? Application.Current;
