@@ -89,13 +89,19 @@ fn main() {
         println!("cargo:rustc-cfg=ferro_skia_vulkan");
     }
 
-    // Graphite (`gpu/graphite`): on Metal for Apple targets without `ferro_skia_apple_ganesh`, and
-    // on Vulkan with the feature `graphite-vulkan` (#1365).
+    // Graphite (`gpu/graphite`): on Metal for Apple targets without `ferro_skia_apple_ganesh`,
+    // on Vulkan with `graphite-vulkan` (#1365), and on Dawn/WebGPU with `graphite-dawn` (#2416).
     println!("cargo:rustc-check-cfg=cfg(ferro_skia_graphite)");
+    println!("cargo:rustc-check-cfg=cfg(ferro_skia_graphite_dawn)");
+    let has_graphite_dawn = env::var("DEP_SKIA_GRAPHITE_DAWN").as_deref() == Ok("1")
+        || env::var_os("CARGO_FEATURE_GRAPHITE_DAWN").is_some();
+    if has_graphite_dawn {
+        println!("cargo:rustc-cfg=ferro_skia_graphite_dawn");
+    }
     let apple_graphite = has_metal
         && env::var("CARGO_CFG_TARGET_VENDOR").as_deref() == Ok("apple")
         && env::var("CARGO_CFG_FERRO_SKIA_APPLE_GANESH").is_err();
-    if apple_graphite || env::var("CARGO_FEATURE_GRAPHITE_VULKAN").is_ok() {
+    if apple_graphite || env::var("CARGO_FEATURE_GRAPHITE_VULKAN").is_ok() || has_graphite_dawn {
         println!("cargo:rustc-cfg=ferro_skia_graphite");
     }
 
