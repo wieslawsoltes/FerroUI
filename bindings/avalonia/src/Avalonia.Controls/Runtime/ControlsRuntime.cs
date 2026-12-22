@@ -229,13 +229,10 @@ namespace Avalonia.Controls
         private Task<TResult>? ShowCore<TResult>(Window? owner, bool modal)
         {
             if (modal) ArgumentNullException.ThrowIfNull(owner);
-            bool isOther = s_open.Add(this);
+            KeepOpen();
             try { FerroElementBridge.ShowWindow(FerroHandle, owner?.FerroHandle ?? 0, modal); }
-            catch
-            {
-                if (isOther) s_open.Remove(this);
-                throw;
-            }
+            // One that could not be shown is not kept.
+            finally { if (!IsVisible) s_open.Remove(this); }
             FerroStart.Shown(FerroHandle);
             if (!modal) return null;
             var result = new TaskCompletionSource<TResult>();
