@@ -288,7 +288,7 @@ internal sealed partial class ShimEmitter
     public IEnumerable<string> Absent()
     {
         const BindingFlags All = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
-        foreach (var name in Unsure.Distinct())
+        foreach (var name in Unsure.Distinct().ToArray())
         {
             int end = name.IndexOf('(') is >= 0 and var open ? open : name.Length;
             int split = name.IndexOf('\t') is >= 0 and var tab ? tab : name.LastIndexOf('.', end - 1);

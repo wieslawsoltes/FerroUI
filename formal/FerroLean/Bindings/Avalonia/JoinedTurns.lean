@@ -93,6 +93,23 @@ theorem take_apart (p : Nat) (q : Queue) : take p (apart q) = ((take p q).1, apa
         rw [skip p o same, ih]
         simp [take, same, apart_cons, single]
 
+/-- An item of another priority. -/
+def Item.isOther (p : Nat) : Item → Prop
+  | .turns o _ => ¬ o = p
+  | .job o _ => ¬ o = p
+
+/-- Where turns are the first item of their priority, .NET takes one by writing the number: that is what FerroUI would take next. -/
+theorem one_less_is_the_next_turn (p n : Nat) (before : Queue) (first : ∀ item ∈ before, item.isOther p) :
+    take p (before ++ [.turns p (n + 1)]) = (some none, before ++ [.turns p n]) := by
+  induction before with
+  | nil => simp [take]
+  | cons item rest ih =>
+    have here := first item (by simp)
+    have there := ih (fun other isIn => first other (by simp [isIn]))
+    cases item with
+    | turns o m => simp only [Item.isOther] at here; simp [take, here, there]
+    | job o id => simp only [Item.isOther] at here; simp [take, here, there]
+
 theorem moved_apart (id now : Nat) (q : Queue) : apart (q.map (·.moved id now)) = (apart q).map (·.moved id now) := by
   induction q with
   | nil => rfl

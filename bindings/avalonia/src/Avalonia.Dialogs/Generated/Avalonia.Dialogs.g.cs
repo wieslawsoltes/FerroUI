@@ -9,6 +9,15 @@ namespace Avalonia.Dialogs
     public partial class AboutAvaloniaDialog : global::Avalonia.Controls.Window
     {
     }
+    [global::Avalonia.Controls.Metadata.TemplatePartAttribute("PART_QuickLinks", typeof(global::Avalonia.Controls.Control), IsRequired = true)]
+    [global::Avalonia.Controls.Metadata.TemplatePartAttribute("PART_Files", typeof(global::Avalonia.Controls.ListBox), IsRequired = true)]
+    public partial class ManagedFileChooser : global::Avalonia.Controls.Primitives.TemplatedControl
+    {
+    }
+    public partial class ManagedFileChooserOverwritePrompt : global::Avalonia.Controls.Primitives.TemplatedControl
+    {
+        public ManagedFileChooserOverwritePrompt() { }
+    }
     public static unsafe partial class ManagedFileDialogExtensions
     {
         public static global::Avalonia.AppBuilder UseManagedSystemDialogs(this global::Avalonia.AppBuilder builder) => global::Avalonia.Dialogs.ManagedFileDialogExtensions.UseManagedSystemDialogs(builder, null);
@@ -31,6 +40,10 @@ namespace Avalonia.Dialogs.Internal
     internal partial class BclMountedVolumeInfoProvider : global::Avalonia.Controls.Platform.IMountedVolumeInfoProvider
     {
         public BclMountedVolumeInfoProvider() { }
+    }
+    public partial class ChildFitter : global::Avalonia.Controls.Decorator
+    {
+        public ChildFitter() { }
     }
     public partial class FileSizeStringConverter : global::Avalonia.Data.Converters.IValueConverter
     {
@@ -68,6 +81,10 @@ namespace Avalonia.Dialogs.Internal
     public partial class ManagedFileChooserViewModel : global::Avalonia.Dialogs.Internal.AvaloniaDialogsInternalViewModelBase
     {
         public void Refresh() { this.Navigate(this.Location, null); }
+    }
+    public partial class ResourceSelectorConverter : global::Avalonia.Controls.ResourceDictionary, global::Avalonia.Data.Converters.IValueConverter
+    {
+        public ResourceSelectorConverter() { }
     }
 }
 

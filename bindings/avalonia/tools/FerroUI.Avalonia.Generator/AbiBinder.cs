@@ -234,6 +234,9 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
         sb.AppendLine("        internal static void CheckArgument(int status) { if (status != 0) FerroBound.ThrowArgument(status); }");
         sb.AppendLine("        internal static void CheckOperation(int status) { if (status != 0) FerroBound.ThrowOperation(status); }");
         var linked = new StringBuilder();
+        // Where code is compiled as it runs, a function the collector is not told about is looked for when a method that names it is compiled, called or
+        // not. A method of its own has the name, and only a program the library is linked into calls (and inlines) it.
+        var leaves = new StringBuilder();
         foreach (var name in used)
         {
             var ps = model.Functions[name];
@@ -243,9 +246,15 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
             bool isLeaf = _leaves.Contains(name) || ps.All(p => p.Type is not ("FerroHandle" or "FerroHandle*" or "const FerroHandle*" or "const char*" or "char*" or "callback"));
             string declared = string.Join(", ", types.Zip(names, static (t, n) => $"{t} {n}")), given = string.Join(", ", names);
             sb.AppendLine($"        internal static int {name}({declared}) => IsLinked ? Linked.{name}({given}) : ((delegate* unmanaged[{(isLeaf ? "Cdecl, SuppressGCTransition" : "Cdecl")}]<{string.Concat(types.Select(static t => t + ", "))}int>)s_table[{Index(table, name)}])({given});");
-            linked.AppendLine($"            {Import}{(isLeaf ? ", global::System.Runtime.InteropServices.SuppressGCTransition" : "")}] internal static extern int {name}({declared});");
+            if (isLeaf)
+            {
+                linked.AppendLine($"            internal static int {name}({declared}) => Leaf.{name}({given});");
+                leaves.AppendLine($"            {Import}, global::System.Runtime.InteropServices.SuppressGCTransition] internal static extern int {name}({declared});");
+            }
+            else linked.AppendLine($"            {Import}] internal static extern int {name}({declared});");
         }
         sb.AppendLine().AppendLine("        private static class Linked").AppendLine("        {").Append(linked).AppendLine("        }");
+        if (leaves.Length > 0) sb.AppendLine().AppendLine("        private static class Leaf").AppendLine("        {").Append(leaves).AppendLine("        }");
         sb.AppendLine("    }");
         EmitMaths(sb);
         return sb.AppendLine("}").ToString();
@@ -758,7 +767,7 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
             else if (t.IsConstructedGenericType && t.GetGenericTypeDefinition().FullName == "System.Collections.Generic.IReadOnlyDictionary`2" && t.GenericTypeArguments is [{ IsEnum: true } by, { FullName: "System.String" }] && Same(by))
                 { t = typeof(string); e = $"{e} is null ? null : string.Concat(global::System.Linq.Enumerable.Select({e}, static pair => $\"{{(int)pair.Key}}\\t{{pair.Value}}\\0\"))"; }
             // Values that are read from a text are one with commas between them.
-            else if (ListOf(t) is { } values && values.Item.GetMethods().Any(static m => m is { IsStatic: true, Name: "Parse" } && m.GetParameters() is [{ ParameterType.FullName: "System.String" }]))
+            else if (ListOf(t) is { } values && values.Item.FullName != "System.Char" && values.Item.GetMethods().Any(static m => m is { IsStatic: true, Name: "Parse" } && m.GetParameters() is [{ ParameterType.FullName: "System.String" }]))
                 { t = typeof(string); e = $"{e} is null ? null : string.Join(',', {e})"; }
             bool span = t.FullName?.StartsWith("System.ReadOnlySpan`1[[System.Char", StringComparison.Ordinal) == true;
             if (t.FullName != "System.String" && !span) return Fail($"text from {t.Name}");

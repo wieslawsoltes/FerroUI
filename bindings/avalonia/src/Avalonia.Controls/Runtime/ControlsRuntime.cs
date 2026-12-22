@@ -145,11 +145,6 @@ namespace Avalonia.Controls
             return needs;
         }
 
-        private delegate bool Needs(object? item, int index, out object? recycleKey);
-        /// <summary>Whether a class of an application says which containers the items have, or what one shows.</summary>
-        private bool HasOwnContainers => IsOfApplication((Needs)NeedsContainerOverride) || IsOfApplication((Action<Control, object?, int>)PrepareContainerForItemOverride) || IsOfApplication((Action<Control>)ClearContainerForItemOverride);
-        private void HearContainers() => RequestHooks(FerroHooks.Prepared);
-
         internal override ulong ElementCreateContainer(int index)
         {
             var item = ItemAt(index);
@@ -216,7 +211,7 @@ namespace Avalonia.Controls
         Avalonia.Layout.Layoutable? Avalonia.Layout.ILayoutRoot.RootVisual => this;
 
         internal Avalonia.Layout.ILayoutManager LayoutManager => _layoutManager ??= new Avalonia.Layout.FerroLayoutManager(this);
-        public Screens Screens => _screens ??= new Screens(Feature<Avalonia.Platform.IScreenImpl>() ?? (_ownScreens = new FerroScreens(this)));
+        public Screens Screens => _screens ??= new Screens(PlatformImpl?.TryGetFeature<Avalonia.Platform.IScreenImpl>() ?? (_ownScreens = new FerroScreens(this)));
         public double RenderScaling => PlatformImpl is { RenderScaling: > 0 and var scaling } ? scaling : FerroNative.GetRenderScaling(FerroHandle);
 
         public void RequestAnimationFrame(Action<TimeSpan> action) => FerroNative.RequestAnimationFrame(FerroHandle, action);
@@ -234,13 +229,10 @@ namespace Avalonia.Controls
         private Task<TResult>? ShowCore<TResult>(Window? owner, bool modal)
         {
             if (modal) ArgumentNullException.ThrowIfNull(owner);
-            bool isOther = s_open.Add(this);
+            KeepOpen();
             try { FerroElementBridge.ShowWindow(FerroHandle, owner?.FerroHandle ?? 0, modal); }
-            catch
-            {
-                if (isOther) s_open.Remove(this);
-                throw;
-            }
+            // One that could not be shown is not kept.
+            finally { if (!IsVisible) s_open.Remove(this); }
             FerroStart.Shown(FerroHandle);
             if (!modal) return null;
             var result = new TaskCompletionSource<TResult>();

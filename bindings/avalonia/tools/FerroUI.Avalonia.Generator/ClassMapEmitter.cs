@@ -12,7 +12,7 @@ internal static class ClassMapEmitter
     public static string Emit(Assembly assembly, FerroApiModel ferro, IReadOnlySet<string> linked, Func<Type, string> format, Func<Type, string?> makes)
     {
         var name = $"{assembly.GetName().Name!.Replace('.', '_')}_Map";
-        var classes = assembly.GetTypes().Where(t => t is { IsPublic: true, IsGenericType: false, IsInterface: false, IsValueType: false } && !linked.Contains(t.FullName!) && ferro.Classes.TryGetValue(t.Name, out var of) && of.Entry is not null)
+        var classes = assembly.GetTypes().Where(t => t is { IsVisible: true, IsGenericType: false, IsInterface: false, IsValueType: false } && !linked.Contains(t.FullName!) && ferro.Classes.TryGetValue(t.Name, out var of) && of.Entry is not null)
             .OrderBy(t => ferro.Classes[t.Name].Id).ThenBy(static t => t.FullName, StringComparer.Ordinal).ToArray();
         var (map, bodies, imports, known, parts) = (new StringBuilder(), new StringBuilder(), new StringBuilder(), new HashSet<long>(), new SortedSet<string>(StringComparer.Ordinal));
         foreach (var type in classes)

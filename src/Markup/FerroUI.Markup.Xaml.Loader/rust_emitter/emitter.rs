@@ -612,6 +612,42 @@ fn fused_template_binding_bind(types: &dyn EmitTypes, lines: &[String], statemen
     })
 }
 
+/// The body of deferred content written as native code, with each value a template gives a registered property as a call
+/// of `FerroObject::set_template_value`: the value with the priority of a template, without the handle that takes it
+/// away again, which no statement keeps. The local of a priority that nothing else names goes with it. Runs last, so
+/// that everything else reads the statements as they were.
+fn template_values(lines: Vec<String>) -> Vec<String> {
+    const PRIORITY: &str = "::ferroui_base::data::BindingPriority::Template";
+    let local_of = |line: &str| -> Option<String> {
+        let (name, value) = line.trim_start().strip_prefix("let ")?.split_once(" = ")?;
+        (value.strip_suffix(';')? == PRIORITY).then(|| name.to_owned())
+    };
+    let priorities: HashMap<String, usize> = lines.iter().filter_map(|line| local_of(line)).map(|name| (name, 0)).collect();
+    let mut uses = priorities;
+    let mut body = Vec::with_capacity(lines.len());
+    for line in lines {
+        let statement = line.trim_start();
+        let written = (|| {
+            let (target, call) = statement.split_once(".set_value_with_priority(")?;
+            let (arguments, priority) = call.strip_suffix(");")?.rsplit_once(", ")?;
+            let is_template = priority == PRIORITY || uses.contains_key(priority);
+            let indent = &line[..line.len() - statement.len()];
+            (is_identifier(target) && is_template).then(|| format!("{indent}{target}.set_template_value({arguments});"))
+        })();
+        let line = written.unwrap_or(line);
+        if !line.trim_start().starts_with("//") && local_of(&line).is_none() {
+            for name in identifiers(&line) {
+                if let Some(count) = uses.get_mut(&name) {
+                    *count += 1;
+                }
+            }
+        }
+        body.push(line);
+    }
+    body.retain(|line| local_of(line).is_none_or(|name| uses[&name] > 0));
+    body
+}
+
 /// The body of deferred content written as native code, with each value of
 /// `{StaticResource key}` for a registered property as one call of the shared helper of `rt`
 /// (#568): the three statements of the value (the extension created with the key,
@@ -3735,7 +3771,7 @@ impl<'a> Emitter<'a> {
                 }
                 let body_lines = match factory_metadata {
                     Some((types, calls)) => construction::lower(&body_lines, &types, &calls, &returned, &self.documents.bytecode_image),
-                    None => shared_static_resource_values(self.types, body_lines),
+                    None => template_values(shared_static_resource_values(self.types, body_lines)),
                 };
                 for line in body_lines {
                     text.push_str(&line);

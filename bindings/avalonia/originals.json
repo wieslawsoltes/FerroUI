@@ -357,7 +357,11 @@
         "Visual": "Render(DrawingContext) IsAttachedToVisualTree"
       }
     },
-    "Avalonia.Base/Threading/Dispatcher.Queue.cs": {},
+    "Avalonia.Base/Threading/Dispatcher.Queue.cs": {
+      "replace": {
+        "            if (job.Priority < priority.Value)\n                return;\n": "            if (job.Priority < priority.Value)\n                return;\n            if (job is FerroTurns turns && !cancellationToken.CanBeCanceled)\n                turns.Least = priority.Value.Value;\n"
+      }
+    },
     "Avalonia.Base/Threading/DispatcherOperation.cs": {},
     "Avalonia.Base/Threading/DispatcherPriorityQueue.cs": {
       "replace": {
@@ -745,6 +749,9 @@
       "only": {
         "CommandBar": "PrimaryCommands SecondaryCommands _visiblePrimaryCommands _overflowItems VisiblePrimaryCommands OverflowItems new()"
       },
+      "omit": [
+        "RebuildCommandVisibilitySubscriptions"
+      ],
       "replace": {
         "            SizeChanged += CommandBar_SizeChanged;\n": ""
       }
@@ -817,7 +824,7 @@
       },
       "replace": {
         "private readonly ItemCollection _items": "private protected readonly ItemCollection _items",
-        "add => _childIndexChanged += value;": "add { HearContainers(); _childIndexChanged += value; }",
+        "add => _childIndexChanged += value;": "add { RequestHooks(FerroHooks.Prepared); _childIndexChanged += value; }",
         "ContainerPrepared?.Invoke": "_containerPrepared?.Invoke",
         "ContainerIndexChanged?.Invoke": "_containerIndexChanged?.Invoke"
       }
@@ -902,11 +909,11 @@
     },
     "Avalonia.Controls/TopLevel.cs": {
       "only": {
-        "TopLevel": "_storageProvider _screens _clipboard Clipboard TryGetClipboard(ClipboardType) StorageProvider InsetsManager InputPane Launcher RequestPlatformInhibition(PlatformInhibitionType,string)"
+        "TopLevel": "_storageProvider _screens _clipboards Clipboard TryGetClipboard(ClipboardType) OfPlatform(ClipboardType) OfFerro(ClipboardType) StorageProvider InsetsManager InputPane Launcher RequestPlatformInhibition(PlatformInhibitionType,string)"
       },
       "replace": {
-        "private Screens? _screens;": "private Screens? _screens;\n        private IClipboard? _clipboard;",
-        "PlatformImpl?.TryGetFeature<IClipboard>() :": "PlatformImpl?.TryGetFeature<IClipboard>() ?? (_clipboard ??= new FerroClipboard(() => FerroHandle)) :",
+        "private Screens? _screens;": "private Screens? _screens;\n        private readonly IClipboard?[] _clipboards = new IClipboard?[2];",
+        "public IClipboard? TryGetClipboard(ClipboardType type)": "public IClipboard? TryGetClipboard(ClipboardType type) => OfPlatform(type) ?? OfFerro(type);\n\n        private IClipboard? OfFerro(ClipboardType type) => !FerroImports.HasClipboard(FerroHandle, (int)type) ? null : _clipboards[(int)type] ??= new FerroClipboard(() => FerroHandle) { Among = type == ClipboardType.Default ? 0 : (int)FerroAsks.OfPrimarySelection };\n\n        internal IClipboard? OfPlatform(ClipboardType type)",
         "new NoopStorageProvider()": "new BclStorageProvider(() => FerroHandle)",
         "new NoopLauncher()": "new FerroLauncher(() => FerroHandle)"
       }
@@ -1038,6 +1045,11 @@
       "replace": {
         "new SelectedItems<T>.Untyped(DeselectedItems)": "DeselectedItems.Cast<object?>().ToArray()",
         "new SelectedItems<T>.Untyped(SelectedItems)": "SelectedItems.Cast<object?>().ToArray()"
+      }
+    },
+    "Avalonia.Controls/VirtualizingPanel.cs": {
+      "only": {
+        "VirtualizingPanel": "EnsureItemsControl ThrowNotAttached"
       }
     }
   },
