@@ -194,7 +194,7 @@ impl ServerCompositionSurfaceVisualProps {
     }
 
     /// The composition property of `Surface`.
-    pub fn id_of_surface_property() -> &'static CompositionPropertyOf<Option<Rc<dyn IServerObject>>> {
+    pub const fn id_of_surface_property() -> &'static CompositionPropertyOf<Option<Rc<dyn IServerObject>>> {
         server_property!(ServerCompositionSurfaceVisualProps.surface: OptionCell<Rc<dyn IServerObject>>, "Surface" of "ServerCompositionSurfaceVisual")
     }
 

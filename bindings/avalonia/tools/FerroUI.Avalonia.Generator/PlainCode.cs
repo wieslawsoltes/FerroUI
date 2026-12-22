@@ -274,16 +274,17 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
     }
 
     private static Value Number(int value) => new(value.ToString(CultureInfo.InvariantCulture), null, Constant: value);
-    /// <summary>Before the other constructor there are no steps: an object that is made and set for it is made with what it has.</summary>
+    /// <summary>What is before the other constructor: the values the class begins with, which stay steps of the body, and an object that is made and set for that constructor, which is made with what it has.</summary>
     private static string Inline(List<string> steps, string given)
     {
-        if (steps.Count == 0) return given;
-        var made = steps[0].Split(" = ", 2);
+        int first = steps.FindLastIndex(static step => step.StartsWith("this.", StringComparison.Ordinal)) + 1;
+        if (steps.Count == first) return given;
+        var made = steps[first].Split(" = ", 2);
         var name = made[0].StartsWith("var ", StringComparison.Ordinal) ? made[0][4..] : throw new NotPlain();
-        if (steps.Skip(1).Any(step => !step.StartsWith(name + ".", StringComparison.Ordinal) || step.IndexOf(" = ", StringComparison.Ordinal) < 0) || given != name) throw new NotPlain();
-        given = $"{made[1]} {{ {string.Join(", ", steps.Skip(1).Select(step => step[(name.Length + 1)..]))} }}";
-        steps.Clear();
-        return given;
+        var set = steps.Skip(first + 1).ToArray();
+        if (set.Any(step => !step.StartsWith(name + ".", StringComparison.Ordinal) || step.IndexOf(" = ", StringComparison.Ordinal) < 0) || given != name) throw new NotPlain();
+        steps.RemoveRange(first, steps.Count - first);
+        return $"{made[1]} {{ {string.Join(", ", set.Select(step => step[(name.Length + 1)..]))} }}";
     }
 
     private static string Atom(Value value) => value.IsReference ? throw new NotPlain() : value.IsAtom ? value.Text : $"({value.Text})";

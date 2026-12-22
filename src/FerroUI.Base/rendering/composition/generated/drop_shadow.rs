@@ -12,6 +12,8 @@ use crate::rendering::composition::ICompositionObject;
 use crate::rendering::composition::ICompositionObjectHost;
 use crate::rendering::composition::animations::ICompositionAnimation;
 use crate::rendering::composition::expressions::ExpressionVariant;
+use crate::rendering::composition::i_composition_object_host::start_implicit_animation;
+use crate::rendering::composition::i_composition_object_host::start_property_animation;
 use crate::rendering::composition::server::AsServerRenderResource;
 use crate::rendering::composition::server::CompositionProperty;
 use crate::rendering::composition::server::CompositionPropertyOf;
@@ -163,15 +165,10 @@ impl DropShadowProps {
             // Check for implicit animations
             if let Some(animation) = host.implicit_animation("BlurRadius") {
                 // Animation affects only current property
-                if let Some(a) = animation.as_composition_animation() {
+                if animation.as_composition_animation().is_some() {
                     self.changed_fields_of_drop_shadow.set(self.changed_fields_of_drop_shadow.get() | DropShadowChangedFields::BLUR_RADIUS_ANIMATED);
-                    host.pending_animations().set(
-                        ServerDropShadowProps::id_of_blur_radius_property().base(),
-                        a.create_instance(host.server(), Some(ExpressionVariant::create(value))),
-                    );
                 }
-                // Animation is triggered by the current field, but does not necessary affects it
-                host.start_animation_group(&animation, "BlurRadius", ExpressionVariant::create(value));
+                start_implicit_animation(host, &animation, ServerDropShadowProps::id_of_blur_radius_property().base(), ExpressionVariant::create(value));
                 // The implicit animation starts from the value the server has.
                 if self.changed_fields_of_drop_shadow.get().contains(DropShadowChangedFields::BLUR_RADIUS_ANIMATED) {
                     self.changed_fields_of_drop_shadow.set(self.changed_fields_of_drop_shadow.get() & !DropShadowChangedFields::BLUR_RADIUS);
@@ -208,15 +205,10 @@ impl DropShadowProps {
             // Check for implicit animations
             if let Some(animation) = host.implicit_animation("Color") {
                 // Animation affects only current property
-                if let Some(a) = animation.as_composition_animation() {
+                if animation.as_composition_animation().is_some() {
                     self.changed_fields_of_drop_shadow.set(self.changed_fields_of_drop_shadow.get() | DropShadowChangedFields::COLOR_ANIMATED);
-                    host.pending_animations().set(
-                        ServerDropShadowProps::id_of_color_property().base(),
-                        a.create_instance(host.server(), Some(ExpressionVariant::create(value))),
-                    );
                 }
-                // Animation is triggered by the current field, but does not necessary affects it
-                host.start_animation_group(&animation, "Color", ExpressionVariant::create(value));
+                start_implicit_animation(host, &animation, ServerDropShadowProps::id_of_color_property().base(), ExpressionVariant::create(value));
                 // The implicit animation starts from the value the server has.
                 if self.changed_fields_of_drop_shadow.get().contains(DropShadowChangedFields::COLOR_ANIMATED) {
                     self.changed_fields_of_drop_shadow.set(self.changed_fields_of_drop_shadow.get() & !DropShadowChangedFields::COLOR);
@@ -278,15 +270,10 @@ impl DropShadowProps {
             // Check for implicit animations
             if let Some(animation) = host.implicit_animation("Offset") {
                 // Animation affects only current property
-                if let Some(a) = animation.as_composition_animation() {
+                if animation.as_composition_animation().is_some() {
                     self.changed_fields_of_drop_shadow.set(self.changed_fields_of_drop_shadow.get() | DropShadowChangedFields::OFFSET_ANIMATED);
-                    host.pending_animations().set(
-                        ServerDropShadowProps::id_of_offset_property().base(),
-                        a.create_instance(host.server(), Some(ExpressionVariant::create(value))),
-                    );
                 }
-                // Animation is triggered by the current field, but does not necessary affects it
-                host.start_animation_group(&animation, "Offset", ExpressionVariant::create(value));
+                start_implicit_animation(host, &animation, ServerDropShadowProps::id_of_offset_property().base(), ExpressionVariant::create(value));
                 // The implicit animation starts from the value the server has.
                 if self.changed_fields_of_drop_shadow.get().contains(DropShadowChangedFields::OFFSET_ANIMATED) {
                     self.changed_fields_of_drop_shadow.set(self.changed_fields_of_drop_shadow.get() & !DropShadowChangedFields::OFFSET);
@@ -323,15 +310,10 @@ impl DropShadowProps {
             // Check for implicit animations
             if let Some(animation) = host.implicit_animation("Opacity") {
                 // Animation affects only current property
-                if let Some(a) = animation.as_composition_animation() {
+                if animation.as_composition_animation().is_some() {
                     self.changed_fields_of_drop_shadow.set(self.changed_fields_of_drop_shadow.get() | DropShadowChangedFields::OPACITY_ANIMATED);
-                    host.pending_animations().set(
-                        ServerDropShadowProps::id_of_opacity_property().base(),
-                        a.create_instance(host.server(), Some(ExpressionVariant::create(value))),
-                    );
                 }
-                // Animation is triggered by the current field, but does not necessary affects it
-                host.start_animation_group(&animation, "Opacity", ExpressionVariant::create(value));
+                start_implicit_animation(host, &animation, ServerDropShadowProps::id_of_opacity_property().base(), ExpressionVariant::create(value));
                 // The implicit animation starts from the value the server has.
                 if self.changed_fields_of_drop_shadow.get().contains(DropShadowChangedFields::OPACITY_ANIMATED) {
                     self.changed_fields_of_drop_shadow.set(self.changed_fields_of_drop_shadow.get() & !DropShadowChangedFields::OPACITY);
@@ -379,31 +361,15 @@ impl DropShadowProps {
         animation: &dyn ICompositionAnimation,
         final_value: Option<ExpressionVariant>,
     ) -> bool {
-        if property_name == "BlurRadius" {
-            let server = animation.create_instance(host.server(), final_value);
-            host.pending_animations().set(ServerDropShadowProps::id_of_blur_radius_property().base(), server);
-            self.changed_fields_of_drop_shadow.set(self.changed_fields_of_drop_shadow.get() | DropShadowChangedFields::BLUR_RADIUS_ANIMATED);
-            host.register_for_serialization();
-            return true;
-        }
-        if property_name == "Color" {
-            let server = animation.create_instance(host.server(), final_value);
-            host.pending_animations().set(ServerDropShadowProps::id_of_color_property().base(), server);
-            self.changed_fields_of_drop_shadow.set(self.changed_fields_of_drop_shadow.get() | DropShadowChangedFields::COLOR_ANIMATED);
-            host.register_for_serialization();
-            return true;
-        }
-        if property_name == "Offset" {
-            let server = animation.create_instance(host.server(), final_value);
-            host.pending_animations().set(ServerDropShadowProps::id_of_offset_property().base(), server);
-            self.changed_fields_of_drop_shadow.set(self.changed_fields_of_drop_shadow.get() | DropShadowChangedFields::OFFSET_ANIMATED);
-            host.register_for_serialization();
-            return true;
-        }
-        if property_name == "Opacity" {
-            let server = animation.create_instance(host.server(), final_value);
-            host.pending_animations().set(ServerDropShadowProps::id_of_opacity_property().base(), server);
-            self.changed_fields_of_drop_shadow.set(self.changed_fields_of_drop_shadow.get() | DropShadowChangedFields::OPACITY_ANIMATED);
+        /// The animated properties of this class, each with the flag of its animation.
+        static ANIMATED: [(&CompositionProperty, u64); 4] = [
+            (ServerDropShadowProps::id_of_blur_radius_property().base(), DropShadowChangedFields::BLUR_RADIUS_ANIMATED.bits() as u64),
+            (ServerDropShadowProps::id_of_color_property().base(), DropShadowChangedFields::COLOR_ANIMATED.bits() as u64),
+            (ServerDropShadowProps::id_of_offset_property().base(), DropShadowChangedFields::OFFSET_ANIMATED.bits() as u64),
+            (ServerDropShadowProps::id_of_opacity_property().base(), DropShadowChangedFields::OPACITY_ANIMATED.bits() as u64),
+        ];
+        if let Some(flag) = start_property_animation(host, &ANIMATED, property_name, animation, final_value) {
+            self.changed_fields_of_drop_shadow.set(self.changed_fields_of_drop_shadow.get() | DropShadowChangedFields::from_bits_retain(flag as u16));
             host.register_for_serialization();
             return true;
         }
@@ -419,13 +385,13 @@ impl DropShadowProps {
             writer.write(self.blur_radius.get());
         }
         if changed.contains(DropShadowChangedFields::BLUR_RADIUS_ANIMATED) {
-            writer.write_value(host.pending_animations().get_and_remove(ServerDropShadowProps::id_of_blur_radius_property().base()));
+            host.pending_animations().write(ServerDropShadowProps::id_of_blur_radius_property().base(), writer);
         }
         if changed.contains(DropShadowChangedFields::COLOR) {
             writer.write(self.color.get());
         }
         if changed.contains(DropShadowChangedFields::COLOR_ANIMATED) {
-            writer.write_value(host.pending_animations().get_and_remove(ServerDropShadowProps::id_of_color_property().base()));
+            host.pending_animations().write(ServerDropShadowProps::id_of_color_property().base(), writer);
         }
         if changed.contains(DropShadowChangedFields::MASK) {
             writer.write_server_object(self.mask.get().map(|o| o.server()));
@@ -434,13 +400,13 @@ impl DropShadowProps {
             writer.write(self.offset.get());
         }
         if changed.contains(DropShadowChangedFields::OFFSET_ANIMATED) {
-            writer.write_value(host.pending_animations().get_and_remove(ServerDropShadowProps::id_of_offset_property().base()));
+            host.pending_animations().write(ServerDropShadowProps::id_of_offset_property().base(), writer);
         }
         if changed.contains(DropShadowChangedFields::OPACITY) {
             writer.write(self.opacity.get());
         }
         if changed.contains(DropShadowChangedFields::OPACITY_ANIMATED) {
-            writer.write_value(host.pending_animations().get_and_remove(ServerDropShadowProps::id_of_opacity_property().base()));
+            host.pending_animations().write(ServerDropShadowProps::id_of_opacity_property().base(), writer);
         }
         if changed.contains(DropShadowChangedFields::SOURCE_POLICY) {
             writer.write(self.source_policy.get());
@@ -502,7 +468,7 @@ impl ServerDropShadowProps {
     }
 
     /// The composition property of `BlurRadius`.
-    pub fn id_of_blur_radius_property() -> &'static CompositionPropertyOf<f32> {
+    pub const fn id_of_blur_radius_property() -> &'static CompositionPropertyOf<f32> {
         server_property!(ServerDropShadowProps.blur_radius: Cell<f32>, "BlurRadius" of "ServerDropShadow", readable, animated)
     }
 
@@ -517,7 +483,7 @@ impl ServerDropShadowProps {
     }
 
     /// The composition property of `Color`.
-    pub fn id_of_color_property() -> &'static CompositionPropertyOf<Color> {
+    pub const fn id_of_color_property() -> &'static CompositionPropertyOf<Color> {
         server_property!(ServerDropShadowProps.color: Cell<Color>, "Color" of "ServerDropShadow", readable, animated)
     }
 
@@ -532,7 +498,7 @@ impl ServerDropShadowProps {
     }
 
     /// The composition property of `Mask`.
-    pub fn id_of_mask_property() -> &'static CompositionPropertyOf<Option<Rc<dyn IServerObject>>> {
+    pub const fn id_of_mask_property() -> &'static CompositionPropertyOf<Option<Rc<dyn IServerObject>>> {
         server_property!(ServerDropShadowProps.mask: OptionCell<Rc<dyn IServerObject>>, "Mask" of "ServerDropShadow")
     }
 
@@ -563,7 +529,7 @@ impl ServerDropShadowProps {
     }
 
     /// The composition property of `Offset`.
-    pub fn id_of_offset_property() -> &'static CompositionPropertyOf<Vector3D> {
+    pub const fn id_of_offset_property() -> &'static CompositionPropertyOf<Vector3D> {
         server_property!(ServerDropShadowProps.offset: Cell<Vector3D>, "Offset" of "ServerDropShadow", readable, animated)
     }
 
@@ -578,7 +544,7 @@ impl ServerDropShadowProps {
     }
 
     /// The composition property of `Opacity`.
-    pub fn id_of_opacity_property() -> &'static CompositionPropertyOf<f32> {
+    pub const fn id_of_opacity_property() -> &'static CompositionPropertyOf<f32> {
         server_property!(ServerDropShadowProps.opacity: Cell<f32>, "Opacity" of "ServerDropShadow", readable, animated)
     }
 
@@ -593,7 +559,7 @@ impl ServerDropShadowProps {
     }
 
     /// The composition property of `SourcePolicy`.
-    pub fn id_of_source_policy_property() -> &'static CompositionPropertyOf<CompositionDropShadowSourcePolicy> {
+    pub const fn id_of_source_policy_property() -> &'static CompositionPropertyOf<CompositionDropShadowSourcePolicy> {
         server_property!(ServerDropShadowProps.source_policy: Cell<CompositionDropShadowSourcePolicy>, "SourcePolicy" of "ServerDropShadow")
     }
 
@@ -680,18 +646,12 @@ impl ServerDropShadowProps {
     /// The composition property with the given name, among the properties
     /// of this class and of its generated bases that have a variant form.
     pub fn get_composition_property(name: &str) -> Option<&'static CompositionProperty> {
-        if name == "BlurRadius" {
-            return Some(Self::id_of_blur_radius_property().base());
-        }
-        if name == "Color" {
-            return Some(Self::id_of_color_property().base());
-        }
-        if name == "Offset" {
-            return Some(Self::id_of_offset_property().base());
-        }
-        if name == "Opacity" {
-            return Some(Self::id_of_opacity_property().base());
-        }
-        None
+        static PROPERTIES: [&CompositionProperty; 4] = [
+            ServerDropShadowProps::id_of_blur_radius_property().base(),
+            ServerDropShadowProps::id_of_color_property().base(),
+            ServerDropShadowProps::id_of_offset_property().base(),
+            ServerDropShadowProps::id_of_opacity_property().base(),
+        ];
+        CompositionProperty::named(&PROPERTIES, name)
     }
 }

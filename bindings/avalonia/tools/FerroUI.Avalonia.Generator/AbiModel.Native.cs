@@ -15,15 +15,32 @@ internal sealed partial class AbiModel
     /// <summary>The shape of a handle whose type only the function says.</summary>
     public const string AnyObject = "handle";
 
+    /// <summary>The classes whose objects the library knows (<c>KNOWN_…</c>), with their numbers: FerroUI may have another type for one, or none.</summary>
+    public List<(string Name, int Number)> Known { get; } = [];
+
     /// <param name="crate">The path of the file in Rust: <see cref="Own"/>, or one that begins with it.</param>
     /// <param name="need">What the file is there with only, as `cfg` has it.</param>
     private void ReadNative(string text, string crate, string? need)
     {
+        foreach (Match known in KnownPattern().Matches(text))
+        {
+            var called = string.Concat(known.Groups[1].Value.Split('_').Select(static word => word[0] + word[1..].ToLowerInvariant()));
+            Known.Add((called, int.Parse(known.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture)));
+            if (TypesByName.ContainsKey(called)) continue;
+            var type = new AbiType("struct", called, "crate::known::" + called, null, "opaque", []);
+            (Types[type.Path], TypesByName[called]) = (type, [type]);
+        }
         var types = TypesByName.Values.Select(static same => same.MinBy(static t => t.Path.Length)!).ToDictionary(static t => t, static t => Snake(t.Name) + "_");
-        // A macro writes the same function for several types: `curves! { ferro_avalonia_… Type; }`.
+        // A macro writes the same functions for several types, one line for each: `curves! { ferro_avalonia_… Type; }`.
         foreach (Match macro in MacroPattern().Matches(text))
+        {
+            if (MacroFunction().Matches(macro.Groups[3].Value) is not { Count: > 0 } functions) continue;
+            var parts = Regex.Split(macro.Groups[2].Value, @"(\$\w+:\w+)");
+            var line = new Regex(string.Concat(parts.Select(static part => part is ['$', .. var says] ? $"(?<{says[..says.IndexOf(':')]}>{(says.EndsWith(":ident", StringComparison.Ordinal) ? @"\w+" : ".+?")})" : string.Join(@"\s+", part.Split(' ').Select(Regex.Escape)))));
             foreach (Match use in Regex.Matches(text, $@"^{macro.Groups[1].Value}! \{{(.*?)^\}}", RegexOptions.Multiline | RegexOptions.Singleline))
-                foreach (Match one in Regex.Matches(use.Groups[1].Value, @"ferro_avalonia_\w+")) text += $"\nextern \"C\" fn {one.Value}({macro.Groups[2].Value}) -> FerroStatus {{";
+                foreach (Match one in line.Matches(use.Groups[1].Value))
+                    text += string.Concat(functions.Select(function => "\n" + MacroPart().Replace(function.Value, part => one.Groups[part.Groups[1].Value].Value)));
+        }
         foreach (Match m in NativePattern().Matches(text))
         {
             string function = m.Groups[1].Value, name = m.Groups[2].Value;
@@ -36,6 +53,8 @@ internal sealed partial class AbiModel
             for (; at < declared.Length; at++)
             {
                 var p = declared[at];
+                // What is told when it is done takes nothing of the caller, but the end of its task.
+                if (p is { Name: "completed", Type: "callback" }) break;
                 bool isLong = at + 1 < declared.Length && declared[at + 1].Name is var next && (next == p.Name + "_count" || next == p.Name + "_length"), isOptional = p.Name.StartsWith("has_", StringComparison.Ordinal);
                 // What the function writes comes last.
                 if (!isLong && p.Type.EndsWith('*') && !p.Type.StartsWith("const ", StringComparison.Ordinal)) break;
@@ -56,9 +75,12 @@ internal sealed partial class AbiModel
     /// <summary>A type of a function in Rust as the headers of C write it.</summary>
     private static string InC(string rust)
         => rust.StartsWith("*mut ", StringComparison.Ordinal) ? InC(rust["*mut ".Length..]) + "*" : rust.StartsWith("*const ", StringComparison.Ordinal) ? $"const {InC(rust["*const ".Length..])}*"
-            : rust switch { "f64" => "double", "f32" => "float", "isize" => "intptr_t", "c_char" => "char", "c_void" => "void", "Handler" => "callback", _ when rust.Length <= 3 && char.IsDigit(rust[^1]) => $"{(rust[0] == 'u' ? "u" : "")}int{rust[1..]}_t", _ => rust };
+            : rust switch { "f64" => "double", "f32" => "float", "isize" => "intptr_t", "c_char" => "char", "c_void" => "void", "Handler" or "Completed" => "callback", _ when rust.Length <= 3 && char.IsDigit(rust[^1]) => $"{(rust[0] == 'u' ? "u" : "")}int{rust[1..]}_t", _ => rust };
 
-    [GeneratedRegex(@"^macro_rules! (\w+) \{(?:(?!^\}).)*? fn \$function\(([^)]*)\) -> FerroStatus \{", RegexOptions.Multiline | RegexOptions.Singleline)] private static partial Regex MacroPattern();
+    [GeneratedRegex(@"^(?:pub )?const KNOWN_([A-Z]\w*): i32 = (\d+);", RegexOptions.Multiline)] private static partial Regex KnownPattern();
+    [GeneratedRegex(@"^macro_rules! (\w+) \{\s*\(\$\((.*?)\)\*\) => \{(.*?)^\}", RegexOptions.Multiline | RegexOptions.Singleline)] private static partial Regex MacroPattern();
+    [GeneratedRegex(@"extern ""C"" fn \$\w+\([^)]*\) -> FerroStatus \{")] private static partial Regex MacroFunction();
+    [GeneratedRegex(@"\$(\w+)")] private static partial Regex MacroPart();
     [GeneratedRegex(@"^#\[repr\(C\)\]\n(?:#\[[^\n]*\]\n)*pub struct (Ferro\w+) \{\n(.*?)^\}", RegexOptions.Multiline | RegexOptions.Singleline)] private static partial Regex SentStruct();
     [GeneratedRegex(@"^    pub (\w+): (\w+),$", RegexOptions.Multiline)] private static partial Regex SentField();
     [GeneratedRegex(@"extern ""C"" fn (ferro_avalonia_(\w+))\(([^)]*)\) -> FerroStatus \{")] private static partial Regex NativePattern();

@@ -25,6 +25,9 @@ internal sealed class BindTable
     public Dictionary<string, string> Words { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>Classes whose objects are the library's of this package, and those derived from them: only its own functions take one.</summary>
     public HashSet<string> Ours { get; private init; } = new(StringComparer.Ordinal);
+    /// <summary>Classes of which FerroUI gives back the object .NET has, and those derived from them, which <c>owned</c> has too (<c>KNOWN_…</c> in the library). The first
+    /// one has what finds them.</summary>
+    public string[] Known { get; private init; } = [];
     /// <summary>Classes whose instances have a small struct of FerroUI in them.</summary>
     public HashSet<string> Inline { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>Abstract classes FerroUI has the objects of, with the name of the class that asks them.</summary>
@@ -214,6 +217,7 @@ internal sealed class BindTable
             Keeps = Read("keeps"),
             Kept = Read("kept"),
             Kernel = Names("kernel"),
+            Known = Names("known"),
             Leaves = [.. leaves.RootElement.GetProperty("leaves").EnumerateArray().Select(static f => f.GetString()!)],
             Listed = Read("listed"),
             Made = Read("made"),

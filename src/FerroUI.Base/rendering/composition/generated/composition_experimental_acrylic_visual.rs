@@ -212,7 +212,7 @@ impl ServerCompositionExperimentalAcrylicVisualProps {
     }
 
     /// The composition property of `Material`.
-    pub fn id_of_material_property() -> &'static CompositionPropertyOf<ImmutableExperimentalAcrylicMaterial> {
+    pub const fn id_of_material_property() -> &'static CompositionPropertyOf<ImmutableExperimentalAcrylicMaterial> {
         server_property!(ServerCompositionExperimentalAcrylicVisualProps.material: Cell<ImmutableExperimentalAcrylicMaterial>, "Material" of "ServerCompositionExperimentalAcrylicVisual")
     }
 
@@ -243,7 +243,7 @@ impl ServerCompositionExperimentalAcrylicVisualProps {
     }
 
     /// The composition property of `CornerRadius`.
-    pub fn id_of_corner_radius_property() -> &'static CompositionPropertyOf<CornerRadius> {
+    pub const fn id_of_corner_radius_property() -> &'static CompositionPropertyOf<CornerRadius> {
         server_property!(ServerCompositionExperimentalAcrylicVisualProps.corner_radius: Cell<CornerRadius>, "CornerRadius" of "ServerCompositionExperimentalAcrylicVisual")
     }
 

@@ -8,6 +8,8 @@ use bitflags::bitflags;
 use crate::Vector;
 use crate::rendering::composition::animations::ICompositionAnimation;
 use crate::rendering::composition::expressions::ExpressionVariant;
+use crate::rendering::composition::i_composition_object_host::start_implicit_animation;
+use crate::rendering::composition::i_composition_object_host::start_property_animation;
 use crate::rendering::composition::server::CompositionProperty;
 use crate::rendering::composition::server::CompositionPropertyOf;
 use crate::rendering::composition::server::ServerPropertyValue;
@@ -139,15 +141,10 @@ impl CompositionRoundedRectangleGeometryProps {
             // Check for implicit animations
             if let Some(animation) = host.implicit_animation("CornerRadius") {
                 // Animation affects only current property
-                if let Some(a) = animation.as_composition_animation() {
+                if animation.as_composition_animation().is_some() {
                     self.changed_fields_of_composition_rounded_rectangle_geometry.set(self.changed_fields_of_composition_rounded_rectangle_geometry.get() | CompositionRoundedRectangleGeometryChangedFields::CORNER_RADIUS_ANIMATED);
-                    host.pending_animations().set(
-                        ServerCompositionRoundedRectangleGeometryProps::id_of_corner_radius_property().base(),
-                        a.create_instance(host.server(), Some(ExpressionVariant::create(value))),
-                    );
                 }
-                // Animation is triggered by the current field, but does not necessary affects it
-                host.start_animation_group(&animation, "CornerRadius", ExpressionVariant::create(value));
+                start_implicit_animation(host, &animation, ServerCompositionRoundedRectangleGeometryProps::id_of_corner_radius_property().base(), ExpressionVariant::create(value));
                 // The implicit animation starts from the value the server has.
                 if self.changed_fields_of_composition_rounded_rectangle_geometry.get().contains(CompositionRoundedRectangleGeometryChangedFields::CORNER_RADIUS_ANIMATED) {
                     self.changed_fields_of_composition_rounded_rectangle_geometry.set(self.changed_fields_of_composition_rounded_rectangle_geometry.get() & !CompositionRoundedRectangleGeometryChangedFields::CORNER_RADIUS);
@@ -184,15 +181,10 @@ impl CompositionRoundedRectangleGeometryProps {
             // Check for implicit animations
             if let Some(animation) = host.implicit_animation("Offset") {
                 // Animation affects only current property
-                if let Some(a) = animation.as_composition_animation() {
+                if animation.as_composition_animation().is_some() {
                     self.changed_fields_of_composition_rounded_rectangle_geometry.set(self.changed_fields_of_composition_rounded_rectangle_geometry.get() | CompositionRoundedRectangleGeometryChangedFields::OFFSET_ANIMATED);
-                    host.pending_animations().set(
-                        ServerCompositionRoundedRectangleGeometryProps::id_of_offset_property().base(),
-                        a.create_instance(host.server(), Some(ExpressionVariant::create(value))),
-                    );
                 }
-                // Animation is triggered by the current field, but does not necessary affects it
-                host.start_animation_group(&animation, "Offset", ExpressionVariant::create(value));
+                start_implicit_animation(host, &animation, ServerCompositionRoundedRectangleGeometryProps::id_of_offset_property().base(), ExpressionVariant::create(value));
                 // The implicit animation starts from the value the server has.
                 if self.changed_fields_of_composition_rounded_rectangle_geometry.get().contains(CompositionRoundedRectangleGeometryChangedFields::OFFSET_ANIMATED) {
                     self.changed_fields_of_composition_rounded_rectangle_geometry.set(self.changed_fields_of_composition_rounded_rectangle_geometry.get() & !CompositionRoundedRectangleGeometryChangedFields::OFFSET);
@@ -229,15 +221,10 @@ impl CompositionRoundedRectangleGeometryProps {
             // Check for implicit animations
             if let Some(animation) = host.implicit_animation("Size") {
                 // Animation affects only current property
-                if let Some(a) = animation.as_composition_animation() {
+                if animation.as_composition_animation().is_some() {
                     self.changed_fields_of_composition_rounded_rectangle_geometry.set(self.changed_fields_of_composition_rounded_rectangle_geometry.get() | CompositionRoundedRectangleGeometryChangedFields::SIZE_ANIMATED);
-                    host.pending_animations().set(
-                        ServerCompositionRoundedRectangleGeometryProps::id_of_size_property().base(),
-                        a.create_instance(host.server(), Some(ExpressionVariant::create(value))),
-                    );
                 }
-                // Animation is triggered by the current field, but does not necessary affects it
-                host.start_animation_group(&animation, "Size", ExpressionVariant::create(value));
+                start_implicit_animation(host, &animation, ServerCompositionRoundedRectangleGeometryProps::id_of_size_property().base(), ExpressionVariant::create(value));
                 // The implicit animation starts from the value the server has.
                 if self.changed_fields_of_composition_rounded_rectangle_geometry.get().contains(CompositionRoundedRectangleGeometryChangedFields::SIZE_ANIMATED) {
                     self.changed_fields_of_composition_rounded_rectangle_geometry.set(self.changed_fields_of_composition_rounded_rectangle_geometry.get() & !CompositionRoundedRectangleGeometryChangedFields::SIZE);
@@ -260,24 +247,14 @@ impl CompositionRoundedRectangleGeometryProps {
         animation: &dyn ICompositionAnimation,
         final_value: Option<ExpressionVariant>,
     ) -> bool {
-        if property_name == "CornerRadius" {
-            let server = animation.create_instance(host.server(), final_value);
-            host.pending_animations().set(ServerCompositionRoundedRectangleGeometryProps::id_of_corner_radius_property().base(), server);
-            self.changed_fields_of_composition_rounded_rectangle_geometry.set(self.changed_fields_of_composition_rounded_rectangle_geometry.get() | CompositionRoundedRectangleGeometryChangedFields::CORNER_RADIUS_ANIMATED);
-            host.register_for_serialization();
-            return true;
-        }
-        if property_name == "Offset" {
-            let server = animation.create_instance(host.server(), final_value);
-            host.pending_animations().set(ServerCompositionRoundedRectangleGeometryProps::id_of_offset_property().base(), server);
-            self.changed_fields_of_composition_rounded_rectangle_geometry.set(self.changed_fields_of_composition_rounded_rectangle_geometry.get() | CompositionRoundedRectangleGeometryChangedFields::OFFSET_ANIMATED);
-            host.register_for_serialization();
-            return true;
-        }
-        if property_name == "Size" {
-            let server = animation.create_instance(host.server(), final_value);
-            host.pending_animations().set(ServerCompositionRoundedRectangleGeometryProps::id_of_size_property().base(), server);
-            self.changed_fields_of_composition_rounded_rectangle_geometry.set(self.changed_fields_of_composition_rounded_rectangle_geometry.get() | CompositionRoundedRectangleGeometryChangedFields::SIZE_ANIMATED);
+        /// The animated properties of this class, each with the flag of its animation.
+        static ANIMATED: [(&CompositionProperty, u64); 3] = [
+            (ServerCompositionRoundedRectangleGeometryProps::id_of_corner_radius_property().base(), CompositionRoundedRectangleGeometryChangedFields::CORNER_RADIUS_ANIMATED.bits() as u64),
+            (ServerCompositionRoundedRectangleGeometryProps::id_of_offset_property().base(), CompositionRoundedRectangleGeometryChangedFields::OFFSET_ANIMATED.bits() as u64),
+            (ServerCompositionRoundedRectangleGeometryProps::id_of_size_property().base(), CompositionRoundedRectangleGeometryChangedFields::SIZE_ANIMATED.bits() as u64),
+        ];
+        if let Some(flag) = start_property_animation(host, &ANIMATED, property_name, animation, final_value) {
+            self.changed_fields_of_composition_rounded_rectangle_geometry.set(self.changed_fields_of_composition_rounded_rectangle_geometry.get() | CompositionRoundedRectangleGeometryChangedFields::from_bits_retain(flag as u8));
             host.register_for_serialization();
             return true;
         }
@@ -294,19 +271,19 @@ impl CompositionRoundedRectangleGeometryProps {
             writer.write(self.corner_radius.get());
         }
         if changed.contains(CompositionRoundedRectangleGeometryChangedFields::CORNER_RADIUS_ANIMATED) {
-            writer.write_value(host.pending_animations().get_and_remove(ServerCompositionRoundedRectangleGeometryProps::id_of_corner_radius_property().base()));
+            host.pending_animations().write(ServerCompositionRoundedRectangleGeometryProps::id_of_corner_radius_property().base(), writer);
         }
         if changed.contains(CompositionRoundedRectangleGeometryChangedFields::OFFSET) {
             writer.write(self.offset.get());
         }
         if changed.contains(CompositionRoundedRectangleGeometryChangedFields::OFFSET_ANIMATED) {
-            writer.write_value(host.pending_animations().get_and_remove(ServerCompositionRoundedRectangleGeometryProps::id_of_offset_property().base()));
+            host.pending_animations().write(ServerCompositionRoundedRectangleGeometryProps::id_of_offset_property().base(), writer);
         }
         if changed.contains(CompositionRoundedRectangleGeometryChangedFields::SIZE) {
             writer.write(self.size.get());
         }
         if changed.contains(CompositionRoundedRectangleGeometryChangedFields::SIZE_ANIMATED) {
-            writer.write_value(host.pending_animations().get_and_remove(ServerCompositionRoundedRectangleGeometryProps::id_of_size_property().base()));
+            host.pending_animations().write(ServerCompositionRoundedRectangleGeometryProps::id_of_size_property().base(), writer);
         }
         self.changed_fields_of_composition_rounded_rectangle_geometry.set(CompositionRoundedRectangleGeometryChangedFields::empty());
     }
@@ -360,7 +337,7 @@ impl ServerCompositionRoundedRectangleGeometryProps {
     }
 
     /// The composition property of `CornerRadius`.
-    pub fn id_of_corner_radius_property() -> &'static CompositionPropertyOf<Vector> {
+    pub const fn id_of_corner_radius_property() -> &'static CompositionPropertyOf<Vector> {
         server_property!(ServerCompositionRoundedRectangleGeometryProps.corner_radius: Cell<Vector>, "CornerRadius" of "ServerCompositionRoundedRectangleGeometry", readable, animated)
     }
 
@@ -375,7 +352,7 @@ impl ServerCompositionRoundedRectangleGeometryProps {
     }
 
     /// The composition property of `Offset`.
-    pub fn id_of_offset_property() -> &'static CompositionPropertyOf<Vector> {
+    pub const fn id_of_offset_property() -> &'static CompositionPropertyOf<Vector> {
         server_property!(ServerCompositionRoundedRectangleGeometryProps.offset: Cell<Vector>, "Offset" of "ServerCompositionRoundedRectangleGeometry", readable, animated)
     }
 
@@ -390,7 +367,7 @@ impl ServerCompositionRoundedRectangleGeometryProps {
     }
 
     /// The composition property of `Size`.
-    pub fn id_of_size_property() -> &'static CompositionPropertyOf<Vector> {
+    pub const fn id_of_size_property() -> &'static CompositionPropertyOf<Vector> {
         server_property!(ServerCompositionRoundedRectangleGeometryProps.size: Cell<Vector>, "Size" of "ServerCompositionRoundedRectangleGeometry", readable, animated)
     }
 
@@ -445,15 +422,11 @@ impl ServerCompositionRoundedRectangleGeometryProps {
     /// The composition property with the given name, among the properties
     /// of this class and of its generated bases that have a variant form.
     pub fn get_composition_property(name: &str) -> Option<&'static CompositionProperty> {
-        if name == "CornerRadius" {
-            return Some(Self::id_of_corner_radius_property().base());
-        }
-        if name == "Offset" {
-            return Some(Self::id_of_offset_property().base());
-        }
-        if name == "Size" {
-            return Some(Self::id_of_size_property().base());
-        }
-        ServerCompositionGeometryProps::get_composition_property(name)
+        static PROPERTIES: [&CompositionProperty; 3] = [
+            ServerCompositionRoundedRectangleGeometryProps::id_of_corner_radius_property().base(),
+            ServerCompositionRoundedRectangleGeometryProps::id_of_offset_property().base(),
+            ServerCompositionRoundedRectangleGeometryProps::id_of_size_property().base(),
+        ];
+        CompositionProperty::named(&PROPERTIES, name).or_else(|| ServerCompositionGeometryProps::get_composition_property(name))
     }
 }

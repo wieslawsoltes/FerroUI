@@ -90,7 +90,7 @@ impl ServerCompositionSimpleConicGradientBrushProps {
     }
 
     /// The composition property of `Angle`.
-    pub fn id_of_angle_property() -> &'static CompositionPropertyOf<f64> {
+    pub const fn id_of_angle_property() -> &'static CompositionPropertyOf<f64> {
         server_property!(ServerCompositionSimpleConicGradientBrushProps.angle: Cell<f64>, "Angle" of "ServerCompositionSimpleConicGradientBrush", readable)
     }
 
@@ -121,7 +121,7 @@ impl ServerCompositionSimpleConicGradientBrushProps {
     }
 
     /// The composition property of `Center`.
-    pub fn id_of_center_property() -> &'static CompositionPropertyOf<RelativePoint> {
+    pub const fn id_of_center_property() -> &'static CompositionPropertyOf<RelativePoint> {
         server_property!(ServerCompositionSimpleConicGradientBrushProps.center: Cell<RelativePoint>, "Center" of "ServerCompositionSimpleConicGradientBrush", readable)
     }
 
