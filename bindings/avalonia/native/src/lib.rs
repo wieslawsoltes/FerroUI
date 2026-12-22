@@ -308,6 +308,7 @@ mod tests {
         managed_jobs::tests::a_job_that_fails_ends_who_runs_the_jobs_and_the_others_keep_their_places();
         managed_animations::tests::a_list_has_the_transitions_it_is_given();
         managed_jobs::tests::a_platform_of_dotnet_is_asked_and_calls();
+        managed_jobs::tests::a_platform_of_dotnet_calls_for_the_jobs_of_ferroui_too();
         managed_resources::tests::an_answer_is_given_again_until_a_resource_changes();
         managed_mixins::tests::a_class_of_dotnet_is_selectable();
         managed_frames::tests::the_frames_of_an_object_are_one_block();
