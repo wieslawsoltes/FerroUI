@@ -20,6 +20,11 @@
         "Easing.TryCreateEasingInstance"
       ]
     },
+    "Avalonia.Base/AvaloniaLocator.cs": {
+      "replace": {
+        "_locator = locator;": "_locator = locator;\n                Platform.DefaultPlatformSettings.Bound(typeof(TService));"
+      }
+    },
     "Avalonia.Base/AvaloniaObject.cs": {
       "without": [
         "AvaloniaObject._values",
