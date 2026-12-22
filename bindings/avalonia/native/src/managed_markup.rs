@@ -5,6 +5,7 @@
 //! An object is a `GCHandle` with the number of its type, a text a slice of UTF-8, and a number the memory it has in .NET, with its
 //! type.
 
+use crate::managed::for_call;
 use crate::managed_media::slice;
 use crate::markup_nodes::ManagedBackEnd;
 use crate::markup_types::{ferro_markup, net_name, Field, ManagedType, ManagedTypes, STRING};
@@ -71,7 +72,7 @@ static HOST: AtomicPtr<MarkupCalls> = AtomicPtr::new(std::ptr::null_mut());
 
 fn host() -> &'static MarkupCalls {
     // SAFETY: the table is leaked, and no document is loaded before it is there.
-    unsafe { HOST.load(Ordering::Acquire).as_ref() }.expect("the functions of .NET are given before a document is loaded")
+    unsafe { for_call(HOST.load(Ordering::Acquire)).as_ref() }.expect("the functions of .NET are given before a document is loaded")
 }
 
 /// An object of .NET while a document is loaded, with the number of its type: a strong handle, which is freed with the value. What

@@ -2,7 +2,7 @@
 //! child, as for content of its own (`ferroui_controls::language_binding::content`). .NET is called once for each child: whether the template
 //! matches the data, and what it builds for it.
 
-use crate::managed::{managed_of, original_table, status_of, template_numbered, ManagedTemplate};
+use crate::managed::{for_call, managed_of, original_table, status_of, template_numbered, ManagedTemplate};
 use crate::managed_calls::HOOK_PRESENTERS;
 use crate::managed_object::{Form, ManagedObject, ObjectData};
 use crate::managed_resources::{application_of, write, write_transform, ValueForm};
@@ -143,7 +143,7 @@ pub unsafe extern "C" fn ferro_avalonia_content_calls(calls: *const ContentCalls
 
 /// The text of an object of .NET, with `is_text` only of one that is a text. FerroUI keeps none: it asks when it shows or compares one.
 fn text_of(object: &ManagedObject, is_text: bool) -> Option<String> {
-    let calls = CALLS.with(Cell::get)?;
+    let calls = for_call(CALLS.with(Cell::get))?;
     let mut text = vec![0; 128];
     loop {
         // SAFETY: .NET gave the function; the form and the room live through the call.
@@ -177,7 +177,7 @@ fn keeper_of(presenter: &FerroObject) -> *mut c_void {
 
 /// Asks a template of .NET. `None`: it does not match.
 fn ask(template: &ManagedTemplate, data: Option<&BoxedValue>, steps: i32, search: Option<&Search>) -> Option<Built> {
-    let calls = CALLS.with(Cell::get)?;
+    let calls = for_call(CALLS.with(Cell::get))?;
     let mut form = ShownForm {
         data: ValueForm::none(),
         keeper: search.map_or(std::ptr::null_mut(), |search| keeper_of((*search.presenter).upcast())),
@@ -253,7 +253,7 @@ impl IDataTemplate for ManagedTemplate {
 
 /// Asks a template of .NET something else than to build: its answer, and the form with it.
 fn tell_template(template: &ManagedTemplate, step: i32, fill: impl FnOnce(&mut ShownForm)) -> Option<(i32, ShownForm)> {
-    let calls = CALLS.with(Cell::get)?;
+    let calls = for_call(CALLS.with(Cell::get))?;
     let mut form = ShownForm {
         data: ValueForm::none(),
         keeper: std::ptr::null_mut(),

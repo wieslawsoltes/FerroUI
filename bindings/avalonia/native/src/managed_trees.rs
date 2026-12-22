@@ -304,14 +304,21 @@ pub struct TreeChild {
 
 /// The inlines of a text block or of a span, of which .NET knows from now on: a new text takes them away at once.
 fn inlines_of(object: &FerroObject) -> Option<InlineCollection> {
-    if let Some(record) = record_of(object).filter(|_| object.is::<TextBlock>()) {
+    if let Some(block) = object.downcast_ref::<TextBlock>() {
         crate::changes::take();
+        // It makes its list when it is asked for it, and tells the change.
+        block.inlines();
+    }
+    known_inlines(object)
+}
+
+/// [`inlines_of`] for who only reads: a text block nobody asked for its list has none yet. .NET has given the texts it wrote before.
+fn known_inlines(object: &FerroObject) -> Option<InlineCollection> {
+    let Some(block) = object.downcast_ref::<TextBlock>() else { return object.downcast_ref::<Span>().map(Span::inlines) };
+    if let Some(record) = record_of(object) {
         record.add_watch(Marks::of(TextBlock::text_property().id()));
     }
-    match object.downcast_ref::<TextBlock>() {
-        Some(block) => block.inlines(),
-        None => object.downcast_ref::<Span>().map(Span::inlines),
-    }
+    ferroui_controls::language_binding::known_inlines(block)
 }
 
 /// A list of children that one class of elements has, which only a program with that class knows ([`crate::class_parts`]).
@@ -449,7 +456,7 @@ pub unsafe extern "C" fn ferro_avalonia_tree_children(object: *const FerroObject
                 crate::class_parts::with_list(object, which, &mut |list| count = list.give(from, children, room));
                 count
             }
-            INLINES => give_children(inlines_of(object).map(|inlines| inlines.snapshot()), from, children, room),
+            INLINES => give_children(known_inlines(object).map(|inlines| inlines.snapshot()), from, children, room),
             _ => give_children(crate::managed_lists::elements_of(object, which), from, children, room),
         }
     }

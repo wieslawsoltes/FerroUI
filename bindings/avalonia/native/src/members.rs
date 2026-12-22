@@ -346,9 +346,10 @@ macro_rules! curves {
         /// `out` can be written.
         #[no_mangle]
         pub unsafe extern "C" fn $function(progress: f64, out: *mut f64) -> FerroStatus {
+            let _leaf = crate::managed::leaf();
             shim::run(|| {
                 // SAFETY: the caller's.
-                unsafe { shim::out(out) }?.set($curve.ease(progress));
+                unsafe { shim::out(out) }?.set(IEasing::ease(&$curve, progress));
                 Ok(())
             })
         }
@@ -385,9 +386,10 @@ pub unsafe extern "C" fn ferro_avalonia_spring_easing_ease(
     progress: f64,
     out: *mut f64,
 ) -> FerroStatus {
+    let _leaf = crate::managed::leaf();
     shim::run(|| {
         // SAFETY: the caller's.
-        unsafe { shim::out(out) }?.set(SpringEasing::with_values(mass, stiffness, damping, initial_velocity).ease(progress));
+        unsafe { shim::out(out) }?.set(IEasing::ease(&SpringEasing::with_values(mass, stiffness, damping, initial_velocity), progress));
         Ok(())
     })
 }
@@ -398,6 +400,7 @@ pub unsafe extern "C" fn ferro_avalonia_spring_easing_ease(
 /// `out` can be written.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_spline_easing_ease(x1: f64, y1: f64, x2: f64, y2: f64, progress: f64, out: *mut f64) -> FerroStatus {
+    let _leaf = crate::managed::leaf();
     shim::run(|| {
         // SAFETY: the caller's.
         unsafe { shim::out(out) }?.set(KeySplineSolver::new(x1, y1, x2, y2).get_spline_progress(progress));
@@ -418,6 +421,7 @@ pub unsafe extern "C" fn ferro_avalonia_key_spline_get_spline_progress(
     linear_progress: f64,
     out: *mut f64,
 ) -> FerroStatus {
+    let _leaf = crate::managed::leaf();
     // SAFETY: the caller's.
     unsafe { ferro_avalonia_spline_easing_ease(control_point_x1, control_point_y1, control_point_x2, control_point_y2, linear_progress, out) }
 }
@@ -428,6 +432,7 @@ pub unsafe extern "C" fn ferro_avalonia_key_spline_get_spline_progress(
 /// `out` can be written.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_key_spline_is_valid(control_point_x1: f64, control_point_x2: f64, out: *mut bool) -> FerroStatus {
+    let _leaf = crate::managed::leaf();
     shim::run(|| {
         // SAFETY: the caller's.
         unsafe { shim::out(out) }?.set([control_point_x1, control_point_x2].iter().all(|x| (0.0..=1.0).contains(x)));

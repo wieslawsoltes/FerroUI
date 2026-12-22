@@ -182,6 +182,10 @@ namespace Avalonia
             | (IsOfApplication((System.Action<Visual, Visual>)OnVisualParentChanged) || IsOfApplication((System.Action)InvalidateMirrorTransform) ? FerroHooks.Places : 0)
             | (IsOfApplication(nameof(BypassFlowDirectionPolicies)) ? FerroHooks.Mirror : 0);
 
+        protected virtual bool BypassFlowDirectionPolicies => FerroElementBridge.AskMember(FerroHandle, 45);
+
+        internal override bool ElementMemberIs(int member) => member switch { 45 => BypassFlowDirectionPolicies, _ => base.ElementMemberIs(member) };
+
         public event System.EventHandler<VisualTreeAttachmentEventArgs>? AttachedToVisualTree
         {
             add
