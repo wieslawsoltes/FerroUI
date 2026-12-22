@@ -680,7 +680,7 @@ pub extern "C" fn ferro_avalonia_type(id: i64) -> *const TypeInfo {
     if id == 0 {
         return FerroObject::TYPE;
     }
-    ferroui_capi::type_of(id).or_else(|| crate::table_sizes::added_type(id)).map_or(std::ptr::null(), |type_info| type_info as *const TypeInfo)
+    ferroui_capi::type_of(id).or_else(|| crate::beside::added_type(id)).map_or(std::ptr::null(), |type_info| type_info as *const TypeInfo)
 }
 
 /// The class an object of `class` is made as: for one that can not be made and that applications derive from, the simplest that can.

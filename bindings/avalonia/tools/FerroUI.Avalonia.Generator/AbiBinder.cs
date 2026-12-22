@@ -252,6 +252,9 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
         return sb.ToString();
     }
 
+    /// <summary>Whether FerroUI has a class in a crate the library has with a feature only (<c>features</c>): its number is found by its name.</summary>
+    public bool IsBeside(Type t) => FormOf(t).Type is { } type && model.Members.GetValueOrDefault(type.Path)?.Any(i => i.Function != null && model.AreaOf.TryGetValue(i.Function, out var area) && table.Features.ContainsKey(area)) == true;
+
     /// <summary>A number that differs when the functions, or what they take, do.</summary>
     public ulong Fingerprint(IReadOnlyList<string> table)
     {

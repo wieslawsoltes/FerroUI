@@ -14,7 +14,11 @@ extern "C" fn not_here() -> ferroui_capi::FerroStatus {
     crate::managed::not_supported("this library was built without it")
 }
 
-static TABLE: [Bound; 982] = [
+static TABLE: [Bound; 1001] = [
+    #[cfg(feature = "color-picker")]
+    Bound(ferroui_capi_controls_extra::color_picker::ferro_accent_color_converter_get_accent as *const ()),
+    #[cfg(not(feature = "color-picker"))]
+    Bound(not_here as *const ()),
     Bound(ferroui_capi_controls::ferro_access_text_access_key as *const ()),
     Bound(ferroui_capi_controls::ferro_access_text_remove_access_key_marker as *const ()),
     Bound(ferroui_capi_controls::ferro_acrylic_platform_compensation_levels_new_by_value as *const ()),
@@ -313,10 +317,33 @@ static TABLE: [Bound; 982] = [
     Bound(ferroui_capi_base::ferro_codepoint_try_get_paired_bracket_by_value as *const ()),
     Bound(ferroui_capi_base::ferro_codepoint_word_break_class_by_value as *const ()),
     Bound(ferroui_capi_base::ferro_color_from_uint32 as *const ()),
-    Bound(ferroui_capi_base::ferro_color_normalized_rgb_to_hsv as *const ()),
+    #[cfg(feature = "color-picker")]
+    Bound(ferroui_capi_controls_extra::color_picker::ferro_color_helper_get_relative_luminance as *const ()),
+    #[cfg(not(feature = "color-picker"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "color-picker")]
+    Bound(ferroui_capi_controls_extra::color_picker::ferro_color_helper_to_display_name as *const ()),
+    #[cfg(not(feature = "color-picker"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "color-picker")]
+    Bound(ferroui_capi_controls_extra::color_picker::ferro_color_helper_to_display_name_exists as *const ()),
+    #[cfg(not(feature = "color-picker"))]
+    Bound(not_here as *const ()),
     Bound(ferroui_capi_base::ferro_color_parse as *const ()),
     Bound(ferroui_capi_base::ferro_color_rgb_to_hsl as *const ()),
     Bound(ferroui_capi_base::ferro_color_rgb_to_hsv as *const ()),
+    #[cfg(feature = "color-picker")]
+    Bound(ferroui_capi_controls_extra::color_picker::ferro_color_spectrum_third_component as *const ()),
+    #[cfg(not(feature = "color-picker"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "color-picker")]
+    Bound(ferroui_capi_controls_extra::color_picker::ferro_color_to_hex_converter_parse_hex_string as *const ()),
+    #[cfg(not(feature = "color-picker"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "color-picker")]
+    Bound(ferroui_capi_controls_extra::color_picker::ferro_color_to_hex_converter_to_hex_string as *const ()),
+    #[cfg(not(feature = "color-picker"))]
+    Bound(not_here as *const ()),
     Bound(ferroui_capi_base::ferro_color_to_hsl as *const ()),
     Bound(ferroui_capi_base::ferro_color_to_hsv as *const ()),
     Bound(ferroui_capi_base::ferro_color_to_string as *const ()),
@@ -410,6 +437,22 @@ static TABLE: [Bound; 982] = [
     Bound(ferroui_capi_base::ferro_family_name_collection_to_string as *const ()),
     Bound(ferroui_capi_base::ferro_family_name_collection_value_equals as *const ()),
     Bound(ferroui_capi_base::ferro_family_name_collection_value_hash as *const ()),
+    #[cfg(feature = "color-picker")]
+    Bound(ferroui_capi_controls_extra::color_picker::ferro_flat_color_palette_init_color_chart as *const ()),
+    #[cfg(not(feature = "color-picker"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "color-picker")]
+    Bound(ferroui_capi_controls_extra::color_picker::ferro_flat_color_palette_new as *const ()),
+    #[cfg(not(feature = "color-picker"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "color-picker")]
+    Bound(ferroui_capi_controls_extra::color_picker::ferro_flat_half_color_palette_init_color_chart as *const ()),
+    #[cfg(not(feature = "color-picker"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "color-picker")]
+    Bound(ferroui_capi_controls_extra::color_picker::ferro_flat_half_color_palette_new as *const ()),
+    #[cfg(not(feature = "color-picker"))]
+    Bound(not_here as *const ()),
     Bound(ferroui_capi_controls::ferro_flex_basis_absolute_by_value as *const ()),
     Bound(ferroui_capi_controls::ferro_flex_basis_auto_by_value as *const ()),
     Bound(ferroui_capi_controls::ferro_flex_basis_is_absolute_by_value as *const ()),
@@ -419,6 +462,10 @@ static TABLE: [Bound; 982] = [
     Bound(ferroui_capi_controls::ferro_flex_basis_to_string_by_value as *const ()),
     Bound(ferroui_capi_controls::ferro_flex_basis_value_equals_by_value as *const ()),
     Bound(ferroui_capi_controls::ferro_flex_basis_value_hash_by_value as *const ()),
+    #[cfg(feature = "color-picker")]
+    Bound(ferroui_capi_controls_extra::color_picker::ferro_fluent_color_palette_new as *const ()),
+    #[cfg(not(feature = "color-picker"))]
+    Bound(not_here as *const ()),
     Bound(ferroui_capi_controls::ferro_flyout_base_target as *const ()),
     Bound(ferroui_capi_base::ferro_focus_manager_can_focus as *const ()),
     Bound(ferroui_capi_base::ferro_focus_manager_content_root as *const ()),
@@ -681,6 +728,18 @@ static TABLE: [Bound; 982] = [
     Bound(ferroui_capi_base::ferro_hsv_color_to_string as *const ()),
     Bound(ferroui_capi_base::ferro_hsv_color_to_string_format as *const ()),
     Bound(ferroui_capi_base::ferro_hsv_color_try_parse as *const ()),
+    #[cfg(feature = "color-picker")]
+    Bound(ferroui_capi_controls_extra::color_picker::ferro_i_color_palette_color_count as *const ()),
+    #[cfg(not(feature = "color-picker"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "color-picker")]
+    Bound(ferroui_capi_controls_extra::color_picker::ferro_i_color_palette_get_color as *const ()),
+    #[cfg(not(feature = "color-picker"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "color-picker")]
+    Bound(ferroui_capi_controls_extra::color_picker::ferro_i_color_palette_shade_count as *const ()),
+    #[cfg(not(feature = "color-picker"))]
+    Bound(not_here as *const ()),
     Bound(ferroui_capi_base::ferro_i_font_collection_count as *const ()),
     Bound(ferroui_capi_base::ferro_i_font_collection_dispose as *const ()),
     Bound(ferroui_capi_base::ferro_i_font_collection_get as *const ()),
@@ -749,6 +808,22 @@ static TABLE: [Bound; 982] = [
     Bound(ferroui_capi_base::ferro_ltrb_rect_union as *const ()),
     Bound(ferroui_capi_controls::ferro_masked_text_box_mask_completed as *const ()),
     Bound(ferroui_capi_controls::ferro_masked_text_box_mask_full as *const ()),
+    #[cfg(feature = "color-picker")]
+    Bound(ferroui_capi_controls_extra::color_picker::ferro_material_color_palette_init_color_chart as *const ()),
+    #[cfg(not(feature = "color-picker"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "color-picker")]
+    Bound(ferroui_capi_controls_extra::color_picker::ferro_material_color_palette_new as *const ()),
+    #[cfg(not(feature = "color-picker"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "color-picker")]
+    Bound(ferroui_capi_controls_extra::color_picker::ferro_material_half_color_palette_init_color_chart as *const ()),
+    #[cfg(not(feature = "color-picker"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "color-picker")]
+    Bound(ferroui_capi_controls_extra::color_picker::ferro_material_half_color_palette_new as *const ()),
+    #[cfg(not(feature = "color-picker"))]
+    Bound(not_here as *const ()),
     Bound(ferroui_capi_base::ferro_matrix_parse as *const ()),
     Bound(ferroui_capi_base::ferro_matrix_to_string as *const ()),
     Bound(ferroui_capi_base::ferro_matrix_transform_matrix as *const ()),
@@ -950,6 +1025,10 @@ static TABLE: [Bound; 982] = [
     Bound(ferroui_capi_controls::ferro_shape_defining_geometry as *const ()),
     Bound(ferroui_capi_controls::ferro_shape_invalidate_geometry as *const ()),
     Bound(ferroui_capi_controls::ferro_shape_rendered_geometry as *const ()),
+    #[cfg(feature = "color-picker")]
+    Bound(ferroui_capi_controls_extra::color_picker::ferro_sixteen_color_palette_new as *const ()),
+    #[cfg(not(feature = "color-picker"))]
+    Bound(not_here as *const ()),
     Bound(ferroui_capi_base::ferro_size_parse as *const ()),
     Bound(ferroui_capi_base::ferro_size_to_string as *const ()),
     Bound(ferroui_capi_base::ferro_slice_release as *const ()),
@@ -1164,7 +1243,7 @@ static TABLE: [Bound; 982] = [
 /// The table, or NULL for code generated for another one.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_bound(fingerprint: u64) -> *const Bound {
-    if fingerprint == 9141178534528245338 {
+    if fingerprint == 3376329060531748417 {
         TABLE.as_ptr()
     } else {
         std::ptr::null()

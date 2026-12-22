@@ -538,6 +538,7 @@
       "default": "global::Avalonia.Controls.ColorSpectrumComponents.HueSaturation"
     },
     "Avalonia.Controls.ColorView.HsvColorProperty": {
+      "default": "new global::Avalonia.Media.HsvColor(1d, 0d, 0d, 1d)",
       "mode": "TwoWay"
     },
     "Avalonia.Controls.ColorView.IsAccentColorsVisibleProperty": {
@@ -1148,6 +1149,7 @@
       "from": "Avalonia.Controls.Calendar.HeaderBackgroundProperty"
     },
     "Avalonia.Controls.Primitives.ColorPreviewer.HsvColorProperty": {
+      "default": "new global::Avalonia.Media.HsvColor(0d, 0d, 0d, 1d)",
       "mode": "TwoWay"
     },
     "Avalonia.Controls.Primitives.ColorPreviewer.IsAccentColorsVisibleProperty": {
@@ -1164,6 +1166,7 @@
       "mode": "TwoWay"
     },
     "Avalonia.Controls.Primitives.ColorSlider.HsvColorProperty": {
+      "default": "new global::Avalonia.Media.HsvColor(1d, 0d, 0d, 1d)",
       "mode": "TwoWay"
     },
     "Avalonia.Controls.Primitives.ColorSlider.IsPerceptiveProperty": {
@@ -1177,6 +1180,7 @@
       "default": "global::Avalonia.Controls.ColorSpectrumComponents.HueSaturation"
     },
     "Avalonia.Controls.Primitives.ColorSpectrum.HsvColorProperty": {
+      "default": "new global::Avalonia.Media.HsvColor(1d, 0d, 0d, 1d)",
       "mode": "TwoWay"
     },
     "Avalonia.Controls.Primitives.ColorSpectrum.MaxHueProperty": {
@@ -3002,7 +3006,6 @@
     "Avalonia.Controls.CalendarDatePicker.CustomDateFormatStringProperty: what it refuses, String",
     "Avalonia.Controls.Carousel: Avalonia.Controls.ItemsControl.ItemsPanel: Avalonia.Controls.Templates.FuncTemplate`1[[Avalonia.Controls.Panel, Avalonia.Controls, Version=12.2.1.0, Culture=neutral, PublicKeyToken=c8d484a7012f9a8b]]",
     "Avalonia.Controls.CarouselPage: Avalonia.Controls.ItemsControl.ItemsPanel: Avalonia.Controls.Templates.FuncTemplate`1[[Avalonia.Controls.Panel, Avalonia.Controls, Version=12.2.1.0, Culture=neutral, PublicKeyToken=c8d484a7012f9a8b]]",
-    "Avalonia.Controls.ColorView.HsvColorProperty: Avalonia.Media.HsvColor",
     "Avalonia.Controls.ComboBox: Avalonia.Controls.ItemsControl.ItemsPanel: Avalonia.Controls.Templates.FuncTemplate`1[[Avalonia.Controls.Panel, Avalonia.Controls, Version=12.2.1.0, Culture=neutral, PublicKeyToken=c8d484a7012f9a8b]]",
     "Avalonia.Controls.ContentControl: Avalonia.Controls.Primitives.TemplatedControl.Template: Avalonia.Controls.Templates.FuncControlTemplate",
     "Avalonia.Controls.DatePicker.MaxYearProperty: System.DateTimeOffset",
@@ -3021,9 +3024,6 @@
     "Avalonia.Controls.MultiPage.PageTemplateProperty: Avalonia.Controls.DefaultPageDataTemplate",
     "Avalonia.Controls.NativeMenuBar: Avalonia.Controls.Primitives.TemplatedControl.Template: Avalonia.Controls.Templates.FuncControlTemplate",
     "Avalonia.Controls.PageNavigationHost: Avalonia.Controls.ContentControl.ContentTemplate: Avalonia.Controls.DefaultPageDataTemplate",
-    "Avalonia.Controls.Primitives.ColorPreviewer.HsvColorProperty: Avalonia.Media.HsvColor",
-    "Avalonia.Controls.Primitives.ColorSlider.HsvColorProperty: Avalonia.Media.HsvColor",
-    "Avalonia.Controls.Primitives.ColorSpectrum.HsvColorProperty: Avalonia.Media.HsvColor",
     "Avalonia.Controls.Primitives.TabStrip: Avalonia.Controls.ItemsControl.ItemsPanel: Avalonia.Controls.Templates.FuncTemplate`1[[Avalonia.Controls.Panel, Avalonia.Controls, Version=12.2.1.0, Culture=neutral, PublicKeyToken=c8d484a7012f9a8b]]",
     "Avalonia.Controls.RelativePanel.AlignHorizontalCenterWithProperty: System.RuntimeType",
     "Avalonia.Controls.Remote.Server.RemoteServerTopLevelImpl+Framebuffer.Empty: a Framebuffer",

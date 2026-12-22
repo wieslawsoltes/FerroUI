@@ -9,14 +9,21 @@ namespace Avalonia
     {
         private static readonly ConcurrentDictionary<long, Func<AvaloniaObject>?> s_classes = new();
 
-        /// <summary>What makes the objects of the classes of each assembly, by their numbers (<c>FerroClasses.g.cs</c>).</summary>
-        internal static Func<long, Func<AvaloniaObject>?>[] Makers { get; set; } = [];
+        private static Func<long, Func<AvaloniaObject>?>[] s_makers = [];
+
+        /// <summary>Adds what makes the objects of the classes of an assembly, by their numbers (<c>FerroClasses.g.cs</c>): one may be loaded later
+        /// than the first object is made.</summary>
+        internal static void Add(Func<long, Func<AvaloniaObject>?> maker)
+        {
+            s_makers = [.. s_makers, maker];
+            s_classes.Clear();
+        }
 
         /// <summary>What makes the object of a class of FerroUI: for one .NET does not have, that of the nearest class above it.</summary>
         private static Func<AvaloniaObject>? MakerOf(long type) => s_classes.GetOrAdd(type, static type =>
         {
             for (long at = type; at != 0; at = FerroImports.BaseType(at))
-                foreach (var maker in Makers) if (maker(at) is { } make) return make;
+                foreach (var maker in s_makers) if (maker(at) is { } make) return make;
             return null;
         });
 

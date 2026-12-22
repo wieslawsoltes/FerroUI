@@ -104,6 +104,7 @@ namespace Avalonia.Controls
             4 => FerroObjects.Take<AvaloniaObject>(form->Value),
             6 => new ImmutableSolidColorBrush(Color.FromUInt32((uint)form->Value), BitConverter.UInt64BitsToDouble(form->Second)),
             7 => FerroElementBridge.ObjectOf((void*)form->Value),
+            11 => new ReadOnlySpan<Color>((void*)form->Value, (int)form->Length).ToArray(),
             _ => null,
         };
 

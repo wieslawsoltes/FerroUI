@@ -59,9 +59,7 @@ namespace Avalonia.Media
         {
             if (typeof(T).IsValueType || typeof(T) == typeof(string)) return false;
             var (before, parts) = (old as INotifyCollectionChanged, value as IEnumerable);
-            bool areNumbers = parts is IEnumerable<double> or IEnumerable<Point>;
-            if (!areNumbers && (owner is StyledElement || (parts ?? before as object) is not INotifyCollectionChanged)) return false;
-            return GiveParts(owner, property, old, before, parts);
+            return (AreNumbers(parts) || owner is not StyledElement && (parts ?? before as object) is INotifyCollectionChanged) && GiveParts(owner, property, old, before, parts);
         }
 
         /// <summary>Apart from the question before it, which every object that is a value is asked: what a function here captures is made for this alone.</summary>
@@ -111,21 +109,25 @@ namespace Avalonia.Media
 
         private void Tell(AvaloniaObject owner, object? sender, NotifyCollectionChangedEventArgs e)
         {
-            if (sender is IEnumerable<double> or IEnumerable<Point> || e.Action is NotifyCollectionChangedAction.Reset or NotifyCollectionChangedAction.Move) Send(owner, 0, -1, (IEnumerable)sender!, isChange: true);
+            if (AreNumbers(sender) || e.Action is NotifyCollectionChangedAction.Reset or NotifyCollectionChangedAction.Move) Send(owner, 0, -1, (IEnumerable)sender!, isChange: true);
             else Send(owner, e.Action == NotifyCollectionChangedAction.Remove ? e.OldStartingIndex : e.NewStartingIndex, e.OldItems?.Count ?? 0, e.NewItems, isChange: true);
         }
+
+        private static bool AreNumbers(object? parts) => parts is IEnumerable<double> or IEnumerable<Point> or IEnumerable<Color>;
+
+        private static ReadOnlySpan<double> NumbersOf(object? parts) => parts switch
+        {
+            IEnumerable<Point> points => MemoryMarshal.Cast<Point, double>(points.ToArray()),
+            IEnumerable<Color> colors => colors.Select(static color => (double)color.ToUInt32()).ToArray(),
+            _ => ((IEnumerable<double>)parts!).ToArray(),
+        };
 
         /// <summary>Puts parts in the place of <paramref name="removed"/> others, of all for a negative number.</summary>
         private void Send(AvaloniaObject owner, int index, int removed, IEnumerable? parts, bool isChange)
         {
             FerroChanges.TakeIfPending();
-            if (parts is IEnumerable<double> or IEnumerable<Point>)
-            {
-                var numbers = parts is IEnumerable<Point> points ? MemoryMarshal.Cast<Point, double>(points.ToArray()) : ((IEnumerable<double>)parts).ToArray();
-                FerroImports.SetNumbers(owner.FerroHandle, Property!.FerroPropertyId, numbers, isChange);
-                return;
-            }
-            int status = FerroImports.SetParts(owner.FerroHandle, index, removed, parts?.Cast<object>().Select(NativeMedia.HandleOf).ToArray() ?? []);
+            int status = AreNumbers(parts) ? FerroImports.SetNumbers(owner.FerroHandle, Property!.FerroPropertyId, NumbersOf(parts), isChange)
+                : FerroImports.SetParts(owner.FerroHandle, index, removed, parts?.Cast<object>().Select(NativeMedia.HandleOf).ToArray() ?? []);
             if (Property is null) FerroNative.Check(status);
         }
     }
