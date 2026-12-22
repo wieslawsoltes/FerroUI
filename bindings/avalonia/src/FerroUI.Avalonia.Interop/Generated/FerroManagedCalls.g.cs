@@ -61,7 +61,7 @@ public enum FerroHooks : uint
     Containers = 1 << 23,
     /// <summary>Somebody hears when a container has its item, gets another index or is cleared.</summary>
     Prepared = 1 << 24,
-    /// <summary>The class overrides <c>LogicalChildrenCollectionChanged</c>: it hears its children from the first on.</summary>
+    /// <summary>The class overrides <c>LogicalChildrenCollectionChanged</c> or <c>ChildrenChanged</c>: it hears its children from the first on.</summary>
     Children = 1 << 25,
     /// <summary>The class is one of an application, whose properties may have defaults of its own.</summary>
     Defaults = 1 << 26,

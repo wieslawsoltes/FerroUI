@@ -97,6 +97,39 @@ internal static partial class Program
         }
     }
 
+    private sealed class HearingPanel : StackPanel
+    {
+        public readonly List<string> Heard = new();
+        protected override void ChildrenChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
+        {
+            Heard.Add($"{e.Action} {e.OldItems?.Count ?? 0} {e.NewItems?.Count ?? 0}");
+            base.ChildrenChanged(sender, e);
+        }
+    }
+
+    /// <summary>A class of an application hears the children of its panel, whoever changes them.</summary>
+    private static void TestChildrenAreHeard()
+    {
+        var panel = new HearingPanel { Children = { new Border(), new Border() } };
+        panel.Children.Move(0, 1);
+        panel.Children.Clear();
+        Assert(string.Join(", ", panel.Heard) == "Add 0 1, Add 0 1, Move 1 1, Remove 2 0", $"Each change is heard once, got {string.Join(", ", panel.Heard)}");
+
+        HearingPanel? shown = null;
+        var items = new ItemsControl { ItemsSource = new[] { "one", "two" }, ItemsPanel = new global::Avalonia.Controls.Templates.FuncTemplate<Panel?>(() => shown = new HearingPanel()) };
+        var window = new Window { Width = 100, Height = 100, Content = items };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        Assert(shown is { Children.Count: 2 } && shown.Heard.TrueForAll(static one => one.StartsWith("Add", StringComparison.Ordinal)) && shown.Heard.Count is 1 or 2, $"The panel of items hears its containers, got {string.Join(", ", shown?.Heard ?? [])}");
+        window.Close();
+
+        var definitions = new ColumnDefinitions("*,2*");
+        var actions = new List<System.Collections.Specialized.NotifyCollectionChangedAction>();
+        definitions.CollectionChanged += (_, e) => actions.Add(e.Action);
+        definitions.Clear();
+        Assert(actions is [System.Collections.Specialized.NotifyCollectionChangedAction.Remove], "A list that is cleared says what left it");
+    }
+
     /// <summary>What a row has an effect on, and which element above one is the nearest of a class.</summary>
     private static void TestAncestors()
     {

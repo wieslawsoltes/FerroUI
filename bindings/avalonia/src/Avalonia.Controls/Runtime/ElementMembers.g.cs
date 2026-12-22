@@ -48,6 +48,15 @@ namespace Avalonia.Controls
 
 namespace Avalonia.Controls
 {
+    public partial class Panel
+    {
+        private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers()
+            | (IsOfApplication((System.Action<object, NotifyCollectionChangedEventArgs>)ChildrenChanged) ? FerroHooks.Children : 0);
+    }
+}
+
+namespace Avalonia.Controls
+{
     public partial class ContentControl
     {
         private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers()
