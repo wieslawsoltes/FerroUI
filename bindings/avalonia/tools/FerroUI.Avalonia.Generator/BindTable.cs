@@ -119,6 +119,9 @@ internal sealed class BindTable
 
     /// <summary>Static classes whose methods go through a tree, with the name of the tree.</summary>
     public Dictionary<string, string> Walks { get; private init; } = new(StringComparer.Ordinal);
+    /// <summary>Members that are one function of FerroUI, which takes what the arguments and the fields of the object say, by the names of its parameters: the
+    /// function, and after a bar what happens with its answer {0}.</summary>
+    public Dictionary<string, string> Fed { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>Formats of FerroUI that are providers of formats in .NET.</summary>
     public HashSet<string> Formats { get; private init; } = [];
     /// <summary>What a class gives the class above it for a parameter none of its own constructors has: <c>type=Wheel</c>.</summary>
@@ -208,6 +211,7 @@ internal sealed class BindTable
             Unchanging = Read("unchanging"),
             Views = Read("views"),
             Walks = Read("walks"),
+            Fed = Read("fed"),
             Windowing = Table("windowing").EnumerateObject().ToDictionary(static p => p.Name, p => Texts(p.Value), StringComparer.Ordinal),
         };
         return unread.Count == 0 ? table : throw new InvalidDataException($"bind.json has tables nobody reads: {string.Join(", ", unread)}.");

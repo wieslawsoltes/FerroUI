@@ -37,7 +37,7 @@ namespace Avalonia
             if (!OwnAssemblies.Contains(OwnerType)) return _ferroId = 0;
             if (!FerroIds.TryGetProperty(OwnerType.Name, Name, out long id, out var kind) && !FerroIds.TryGetProperty([], Name, out id, out kind)) return _ferroId = FerroImports.TypeBeside(OwnerType.Name) > 0 ? FerroNative.ResolvePropertyId(Name) : 0;
             FerroKind = kind;
-            return _ferroId = id;
+            return _ferroId = id != 0 || kind == 0 ? id : FerroImports.PropertyNumber($"{OwnerType.Name}.{Name}");
         }
 
         /// <summary>The property of FerroUI that has the values: the one of the same name where its values have a form both sides know, else one
@@ -190,7 +190,8 @@ namespace Avalonia
         private void Overridden(Type type, AvaloniaPropertyMetadata before)
         {
             if (IsDirect) return;
-            if (!OwnAssemblies.Contains(type) && !Equals(GetDefaultValueUntyped(type), ((IStyledPropertyMetadata)before).DefaultValue)) s_defaults.GetOrAdd(type, static _ => new()).Add(this);
+            // The one default of a property that no class has another one of is still there now: the metadata of the class says what it is.
+            if (!OwnAssemblies.Contains(type) && !Equals(((IStyledPropertyMetadata)GetMetadata(type)).DefaultValue, ((IStyledPropertyMetadata)before).DefaultValue)) s_defaults.GetOrAdd(type, static _ => new()).Add(this);
             if (_slot.Address != null) TellClass(type);
         }
 
@@ -218,6 +219,8 @@ namespace Avalonia
 
         /// <summary>Whether anything observes the changes of this property on every object.</summary>
         internal abstract bool HasChangedObservers { get; }
+        /// <summary>Somebody asked once for where all elements are: a new element looks only then whether he still listens.</summary>
+        internal static bool IsPlaceHeard { get; private set; }
         /// <summary>What FerroUI has to know for an answer (<see cref="FerroImports.Quiet"/>).</summary>
         private protected virtual uint About => 0;
 
@@ -227,6 +230,7 @@ namespace Avalonia
         {
             if (_isHeard) return;
             _isHeard = true;
+            IsPlaceHeard |= Name is "Parent" or "TemplatedParent" or "VisualParent" or "Bounds";
             Interlocked.MemoryBarrier();
             var answers = _answers != null ? _answers : _slot.Answers;
             if (answers != null) FerroImports.Heard(answers);

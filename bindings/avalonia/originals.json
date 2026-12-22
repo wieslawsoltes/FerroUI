@@ -147,7 +147,8 @@
     "Avalonia.Controls/Platform/IInsetsManager.cs": {"only": {"InsetsManagerBase": "OnSafeAreaChanged"}},
     "Avalonia.Controls/Platform/IPlatformFeedback.cs": {"only": {"FeedbackAction": "Key new(string) Click Hold"}},
     "Avalonia.Controls/Platform/IScreenImpl.cs": {"without": ["IScreenImpl"]},
-    "Avalonia.Controls/Platform/Screen.cs": {"only": {"Screen": "Scaling Equals(object?) ToString() OnRemoved()"}}
+    "Avalonia.Controls/Platform/Screen.cs": {"only": {"Screen": "Scaling Equals(object?) ToString() OnRemoved()"}},
+    "Avalonia.Controls/PullToRefresh/RefreshRequestedEventArgs.cs": {"without": ["RefreshRequestedEventArgs.IncrementCount", "RefreshRequestedEventArgs.DecrementCount"], "replace": {"private RefreshCompletionDeferral _": "internal RefreshCompletionDeferral _"}}
   },
   "Avalonia.Skia": {
     "Skia/Avalonia.Skia/Helpers/ImageSavingHelper.cs": {"without": ["ImageSavingHelper.SavePicture"]},

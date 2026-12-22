@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using System.Reflection;
 using System.Text;
@@ -145,4 +146,13 @@ internal sealed partial class ShimEmitter
         => m.Name is "op_LessThan" or "op_GreaterThan" or "op_LessThanOrEqual" or "op_GreaterThanOrEqual" && m.GetParameters() is [var a, var b] && a.ParameterType == owner && b.ParameterType == owner
             && owner.GetMethods().Any(o => o.Name == "CompareTo" && o.GetParameters() is [var other] && other.ParameterType == owner)
             ? IsBound(owner) && Binder!.IsNumber(owner) && Binder.Fields(owner).First().Name is { } number ? $"=> {Esc(a.Name!)}.{number} {Operators[m.Name]} {Esc(b.Name!)}.{number};" : $"=> {Esc(a.Name!)}.CompareTo({Esc(b.Name!)}) {Operators[m.Name]} 0;" : null;
+
+    /// <summary>The fields of a class whose members give FerroUI what the objects in them say (<c>fed</c>).</summary>
+    private FieldInfo[] FedFields(Type t)
+        => _table.Fed.Keys.Any(key => key.StartsWith(t.FullName + ".", StringComparison.Ordinal)) ? t.GetFields(BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly) : [];
+
+    /// <summary>The constructor of such a class keeps what it is given.</summary>
+    private string? Feeding(Type owner, ConstructorInfo c)
+        => FedFields(owner).Select(field => (field.Name, Given: c.GetParameters().FirstOrDefault(p => p.ParameterType == field.FieldType))).Where(static pair => pair.Given is not null).ToArray() is { Length: > 0 } kept
+            ? $"{{ {string.Join(" ", kept.Select(static pair => $"{pair.Name} = {Esc(pair.Given!.Name!)};"))} }}" : null;
 }

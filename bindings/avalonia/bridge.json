@@ -1569,6 +1569,13 @@
         "To object contents.1",
         "HasRunToCompletion bool count"
       ]
+    },
+    "RefreshRequestedEventArgs": {
+      "in": "Avalonia.Controls",
+      "new": [
+        "_refreshCompletionDeferral RefreshCompletionDeferral transfer",
+        "event"
+      ]
     }
   },
   "navigates": {
@@ -2343,7 +2350,6 @@
     "bindings/avalonia/native/src/managed_markup.rs": [],
     "bindings/avalonia/native/src/managed_automation.rs": [],
     "bindings/avalonia/native/src/managed_binding.rs": [],
-    "bindings/avalonia/native/src/managed_theme.rs": [],
     "bindings/avalonia/native/src/managed_resources.rs": [],
     "bindings/avalonia/native/src/managed_styles.rs": [],
     "bindings/avalonia/native/src/managed_animations.rs": [],
@@ -2379,6 +2385,7 @@
       "ferro_avalonia_inherited_version",
       "ferro_avalonia_slot_over",
       "ferro_avalonia_property",
+      "ferro_avalonia_property_number",
       "ferro_avalonia_property_default",
       "ferro_avalonia_property_coerce",
       "ferro_avalonia_store_layout",
@@ -2473,8 +2480,7 @@
     "style_attach": "",
     "styled_element_apply_styling": "",
     "style_selector": "operation",
-    "theme_dictionary": "",
-    "theme_palette": "",
+    "theme_dictionary": "operation",
     "theme_set": "operation",
     "transition_run": "operation",
     "transition_update": "operation",
@@ -2634,6 +2640,12 @@
         "The Simple theme of FerroUI."
       ]
     },
+    "Avalonia.Themes.Fluent/Runtime/Themes.g.cs": {
+      "Avalonia.Themes.Fluent.FluentTheme": [
+        true,
+        "The Fluent theme of FerroUI, with its palettes and its density."
+      ]
+    },
     "FerroUI.Avalonia.Themes.Extras/Themes.g.cs": {
       "FerroUI.Avalonia.Themes.WinUITheme": [
         false,
@@ -2656,8 +2668,10 @@
         "members": [
           "Resources",
           "TryGetResource(key,theme,value)",
+          "ActualThemeVariant",
           "ResourcesChanged",
-          "ActualThemeVariantChanged"
+          "ActualThemeVariantChanged",
+          "ILogical"
         ]
       },
       "Avalonia.Controls.ResourceProvider": {
@@ -2669,7 +2683,9 @@
         "is": "sealed override ",
         "members": [
           "HasResources",
-          "TryGetResource(key,theme,value)"
+          "TryGetResource(key,theme,value)",
+          "IResourceProvider MergedDictionaries[]",
+          "IThemeVariantProvider ThemeDictionaries[ThemeVariant]"
         ]
       },
       "Avalonia.Styling.StyleBase": {
@@ -2703,6 +2719,11 @@
         "members": [
           "HasResources",
           "TryGetResource(key,theme,value)"
+        ]
+      },
+      "Avalonia.Themes.Fluent.FluentTheme": {
+        "members": [
+          "ColorPaletteResources Palettes[ThemeVariant]"
         ]
       }
     }
@@ -3331,9 +3352,18 @@
     },
     {
       "in": "FerroEvent",
+      "name": "OnRun",
+      "type": "FerroPostDataFn",
+      "object": "Action",
+      "calls": "Invoke",
+      "open": "Run"
+    },
+    {
+      "in": "FerroEvent",
       "name": "OnReleased",
       "type": "FerroReleaseFn",
-      "calls": "Release"
+      "calls": "Release",
+      "open": "Released"
     }
   ],
   "wrappers": [

@@ -61122,13 +61122,31 @@
     {
       "id": "avalonia.release.in_one_pass",
       "file": "bindings/avalonia/native/src/managed_released.rs",
-      "pattern": "std::mem::replace\\(&mut \\*released[\\s\\S]*?release\\(&handles, peers\\.iter\\(\\)",
+      "pattern": "std::mem::take\\(&mut \\*released\\)[\\s\\S]*?give_back\\(&some\\[\\.\\.count\\]\\)",
       "law": "FerroLean.Bindings.Avalonia.OperationLaws.collector_work_for_elements"
+    },
+    {
+      "id": "avalonia.object_values.text_has_its_time",
+      "file": "bindings/avalonia/native/src/changes.rs",
+      "pattern": "beside >> 34 != u64::from\\(changes\\.text_time\\.get\\(\\) & TEXT_TIME\\)[\\s\\S]*?return None",
+      "law": "FerroLean.Bindings.Avalonia.WaitingTexts.a_text_is_read_only_by_its_object"
+    },
+    {
+      "id": "base.resources.hearers_mark_all_above",
+      "file": "src/FerroUI.Base/styled_element.rs",
+      "pattern": "self\\.hears_resources\\.replace\\(true\\) \\{\\s*return;\\s*\\}\\s*if let Some\\(parent\\) = self\\.parent\\(\\) \\{\\s*parent\\.hear_resources\\(\\)",
+      "law": "FerroLean.Src.FerroUIBase.HearersBelow.whoever_hears_is_told"
     },
     {
       "id": "avalonia.object_values.last_copy_frees",
       "file": "bindings/avalonia/native/src/managed_object.rs",
       "pattern": "place\\.count\\.set\\(left\\);\\s*if left == 0 \\{\\s*let form = place\\.form\\.get\\(\\);",
+      "law": "FerroLean.Bindings.Avalonia.ObjectPlaceResults.a_copy_finds_its_object"
+    },
+    {
+      "id": "avalonia.object_values.a_text_keeps_its_object",
+      "file": "bindings/avalonia/native/src/values.rs",
+      "pattern": "text_value\\(object_there\\(\\)\\.unwrap_or_default\\(\\), text_of\\(units\\(\\)\\)\\)",
       "law": "FerroLean.Bindings.Avalonia.ObjectPlaceResults.a_copy_finds_its_object"
     },
     {

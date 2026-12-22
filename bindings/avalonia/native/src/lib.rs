@@ -62,8 +62,6 @@ mod managed_storage;
 mod managed_text;
 pub mod managed_resources;
 pub mod managed_styles;
-#[cfg(feature = "themes-fluent")]
-mod managed_theme;
 mod managed_transfer;
 pub mod managed_trees;
 mod managed_typefaces;
@@ -149,8 +147,8 @@ pub unsafe extern "C" fn ferro_avalonia_batch_create(
     ok
 }
 
-/// Releases `count` FerroUI handles in a single C ABI call, in one pass over the table of the handles: the objects .NET had for them are
-/// forgotten first, and what nobody else holds is dropped after all of the handles are gone.
+/// Releases `count` FerroUI handles in a single C ABI call, a few at a time: the objects .NET had for them are forgotten first, and what nobody
+/// else holds is dropped after the handles of those few are gone.
 /// `peers` has the weak `GCHandle` of the .NET object each handle belonged to, null for none: FerroUI forgets
 /// it unless the element has another object by now. NULL where none of the handles had one.
 /// Returns the number of handles successfully released (non-negative), or a negative
@@ -180,7 +178,7 @@ pub unsafe extern "C" fn ferro_avalonia_batch_release(
     // SAFETY: the caller's, also below: as many of the second as of the first.
     let handles = unsafe { std::slice::from_raw_parts(handles, n) };
     let peers = if !peers.is_null() { unsafe { std::slice::from_raw_parts(peers, n) } } else { &[] };
-    managed_released::release(handles, peers.iter().copied()) as i64
+    managed_released::release(handles, peers) as i64
 }
 
 /// Resolves a FerroUI type by UTF-8 name (`length` bytes, negative for NUL-terminated)

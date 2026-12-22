@@ -64,7 +64,8 @@ namespace Avalonia
         internal nint WeakHandle => GCHandle.ToIntPtr(_weak);
         private protected nint NativeRecord => _record;
         /// <summary>The address for a call: without an object of FerroUI there are no values.</summary>
-        internal nint NativeAddress => _address != 0 ? _address : throw new InvalidOperationException($"FerroUI is not there, so {GetType()} has no values.");
+        internal nint NativeAddress { [MethodImpl(MethodImplOptions.AggressiveInlining)] get => _address != 0 ? _address : NotThere(); }
+        private nint NotThere() => throw new InvalidOperationException($"FerroUI is not there, so {GetType()} has no values.");
         private protected nint Address => NativeAddress;
         internal void* There => (void*)NativeAddress;
 
@@ -301,15 +302,17 @@ namespace Avalonia
         /// <summary>Puts another object into the place of the one a slot has.</summary>
         private bool Replaces<T>(StyledProperty<T> property, T old, T value, int at, long answer)
         {
-            if (at < 0 || value is null || property.IsElement || property.NeedsSync && !TakesSync(property) || FerroSlots.PlaceAt(_address, at) is var place && place == null) return false;
+            if (at < 0 || value is null || property.IsElement || property.NeedsSync && !TakesSync(property)) return false;
             var record = (FerroRecord*)_record;
-            // The color of a brush that is one for good waits beside it for the property of FerroUI until FerroUI looks at what changed (`Place` in `managed_object.rs`),
-            // unless somebody there hears that at once. A record has room for one property.
-            ulong color = (answer & 1L << 37) != 0 && value is ISolidColorBrush brush and not AvaloniaObject && !record->IsWatched(property.OwnId)
-                && (record->Dirty >> 16 is var other && (other == 0 || other == property.OwnId)) ? 1UL << 32 | Media.NativeMedia.Paint(brush).Argb : 0;
-            if (!_held.Replace(place, value, WeakHandle, color)) return false;
-            FerroSlots.Changed(_address, record, (uint)answer & 0xff | (color != 0 ? property.OwnId << 16 : 0));
-            if (property.NeedsSync && color == 0) SyncPropertyToFerro(property, old, value);
+            // The color of a brush that is one for good, or a text, waits beside it for the property of FerroUI until FerroUI looks at what changed (`Place` in
+            // `managed_object.rs`), unless somebody there hears that at once. A record has room for one property.
+            bool waits = (answer & 1L << 37) != 0 && !record->IsWatched(property.OwnId) && (record->Dirty >> 16 is var other && (other == 0 || other == property.OwnId));
+            var text = typeof(T) == typeof(string) && waits ? Unsafe.As<T, string>(ref value) : null;
+            if (text != null && !FerroChanges.HasRoom(text.Length) || FerroSlots.PlaceAt(_address, at) is var place && place == null) return false;
+            ulong beside = text != null ? FerroChanges.Text(text) : waits && value is ISolidColorBrush brush and not AvaloniaObject ? 1UL << 32 | Media.NativeMedia.Paint(brush).Argb : 0;
+            if (!_held.Replace(place, value, WeakHandle, beside)) return false;
+            FerroSlots.Changed(_address, record, (uint)answer & 0xff | (beside != 0 ? property.OwnId << 16 : 0));
+            if (property.NeedsSync && beside == 0) SyncPropertyToFerro(property, old, value);
             Tell(property, old, value, answer);
             return true;
         }
@@ -440,7 +443,7 @@ namespace Avalonia
             fixed (char* chars = text)
             {
                 var own = new Counterpart { Property = property.Own, Id = property.FerroPropertyId, Kind = kind, Value = text != null ? (ulong)chars : kind == 7 ? (ulong)&matrix : bits, Length = text?.Length ?? sizeof(Matrix) / sizeof(double) };
-                FerroNative.Check(FerroImports.SlotWriteBoth(There, kept != null || kind == 8 ? property.Slot.Address : null, kept, &own));
+                FerroNative.Check(FerroImports.SlotWriteBoth(There, kept != null || property.OwnKind == 8 ? property.Slot.Address : null, kept, &own));
             }
             GC.KeepAlive(value);
             FerroFreed.Take();

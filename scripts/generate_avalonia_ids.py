@@ -56,6 +56,17 @@ def added_classes() -> list:
     return [{"name": name, "id": -at, "rust_path": f"{words[0]}::{name}", "feature": words[2], "above": words[4]} for at, (name, words) in enumerate(classes.items(), 1)]
 
 
+def kept_properties(model: dict) -> list:
+    """The styled properties the crates of the elements keep to themselves, which .NET may declare as well: the model does not have them, so their
+    number here is 0, and .NET asks the library for it."""
+    known = {p["name"] for p in model["properties"]}
+    kinds = {"bool": "bool", "f64": "number", "i32": "integer", "Option<String>": "string", "Option<BoxedValue>": "content"}
+    form = re.compile(r"pub\(crate\) fn \w+_property\(\)\s*->\s*StyledProperty<([^{]*)> \{\s*FerroProperty::register\w*::<(\w+), _>\(\s*\"(\w+)\"")
+    found = {f"{of}.{name}": kinds.get(value, "parsed") for crate in ("src/FerroUI.Base", "src/FerroUI.Controls") for file in sorted((ROOT / crate).rglob("*.rs"))
+             if "tests" not in str(file.relative_to(ROOT)) for value, of, name in form.findall(file.read_text(encoding="utf-8")) if name not in known}
+    return [{"id": 0, "name": name, "declarations": [{"value": {"kind": value}}]} for name, value in found.items()]
+
+
 def constants(title: str, entries: list) -> list:
     rows = sorted(entries, key=lambda e: e["id"])
     return [
@@ -101,7 +112,7 @@ def lookup(title: str, entries: list, kinds: bool) -> list:
         f"    private static ReadOnlySpan<byte> {title}Names =>",
         *(f'        "{text[at:at + 150]}"u8{";" if at + 150 >= len(text) else " +"}' for at in range(0, len(text), 150)),
         *data("ushort", "Starts", starts), *data("ushort", "Places", places), *data("int", "Numbers", [row["id"] for row in rows]),
-        *(data("byte", "Kinds", [0 if not row["id"] else list(KINDS.values()).index(kind(row)) + 1 if kind(row) in KINDS.values() else 9 for row in rows]) if kinds else []),
+        *(data("byte", "Kinds", [0 if "is_of_net" in row else list(KINDS.values()).index(kind(row)) + 1 if kind(row) in KINDS.values() else 9 for row in rows]) if kinds else []),
     ]
 
 
@@ -160,7 +171,7 @@ def render(model: dict, kept: list) -> str:
         *constants("Events", events),
         LOOK, "",
         *lookup("Type", types + added_classes(), False), "",
-        *lookup("Property", [*properties, *({"name": name, "id": 0} for name in kept)], True),
+        *lookup("Property", [*properties, *(one for one in kept_properties(model) if one["name"] not in kept), *({"name": name, "id": 0, "is_of_net": True} for name in kept)], True),
         "}",
     ]
     return "\n".join(lines) + "\n"
