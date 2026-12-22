@@ -25,7 +25,9 @@ namespace SkiaSharp
             StrokeWidth = 0f,
             StrokeMiter = 4f,
         };
-        internal byte _effectMask; // bit0=shader, bit1=colorFilter, bit2=imageFilter, bit3=maskFilter, bit4=pathEffect, bit5=blender
+        internal byte _effectMask; // bit0=shader, bit1=colorFilter, bit2=imageFilter, bit3=maskFilter, bit4=pathEffect, bit5=blender, bit6=colour
+        private const byte WideColor = 1 << 6; // the colour has more than eight bits for each part: `_colorF`
+        private SKColorF _colorF;
         private SKFilterQuality _filterQuality;
 
         // Legacy text properties on SKPaint (SkiaSharp compat)
@@ -108,6 +110,11 @@ namespace SkiaSharp
                 FerroSkiaRing.FlushCurrentIfNativeRefs();
                 var copy = pod;
                 FerroSkiaNative.Api->PaintSyncPod((void*)_handle, &copy);
+                if ((_effectMask & WideColor) != 0)
+                {
+                    var color = _colorF;
+                    FerroSkiaMembers.PaintSetColorF((void*)_handle, (float*)&color, null, null);
+                }
                 _podDirty = false;
             }
             return (void*)_handle;
@@ -148,17 +155,37 @@ namespace SkiaSharp
             set
             {
                 _cachedPod.Color = value._color;
+                _effectMask &= unchecked((byte)~WideColor);
                 _podDirty = true;
             }
         }
 
+        /// <summary>Whether a colour is one of eight bits for each part, which the record of the paint can hold.</summary>
+        internal static bool IsPlain(SKColorF color) => (SKColorF)(SKColor)color == color;
+
         public SKColorF ColorF
         {
-            get => (SKColorF)Color;
-            set => Color = (SKColor)value;
+            get => (_effectMask & WideColor) != 0 ? _colorF : (SKColorF)Color;
+            set
+            {
+                Color = (SKColor)value;
+                if (IsPlain(value)) return;
+                _colorF = value;
+                _effectMask |= WideColor;
+                EnsureNativeHandleForEffect();
+            }
         }
 
-        public void SetColor(SKColorF color, SKColorSpace? colorspace) => ColorF = color;
+        public void SetColor(SKColorF color, SKColorSpace? colorspace)
+        {
+            if (colorspace != null)
+            {
+                EnsureNativeHandleForEffect();
+                FerroSkiaMembers.PaintSetColorF((void*)_handle, (float*)&color, (void*)colorspace._handle, (float*)&color);
+                GC.KeepAlive(colorspace);
+            }
+            ColorF = color;
+        }
 
         public SKPaintStyle Style
         {
@@ -592,6 +619,7 @@ namespace SkiaSharp
             {
                 _cachedPod = _cachedPod,
                 _effectMask = _effectMask,
+                _colorF = _colorF,
                 _filterQuality = _filterQuality,
                 _textSize = _textSize, _textScaleX = _textScaleX, _textSkewX = _textSkewX,
                 _textAlign = _textAlign, _textEncoding = _textEncoding, _typeface = _typeface,
@@ -1482,18 +1510,10 @@ namespace SkiaSharp
         private static bool IsValidColorPos(int colorCount, float[]? colorPos)
             => colorPos is null || colorPos.Length >= colorCount;
 
-        private static SKColor[] ConvertColors(SKColorF[] colors)
-        {
-            var arr = new SKColor[colors.Length];
-            for (int i = 0; i < colors.Length; i++) arr[i] = (SKColor)colors[i];
-            return arr;
-        }
-
         public static SKShader CreateEmpty()
             => FerroSkiaNative.HasV3 ? new((nint)FerroSkiaNative.Api->ShaderNewEmpty(), true) : CreateColor(SKColors.Empty);
 
         public static SKShader CreateColor(SKColor color) => new((nint)FerroSkiaNative.Api->ShaderNewColor(color._color), true);
-        public static SKShader CreateColor(SKColorF color, SKColorSpace? colorspace) => CreateColor((SKColor)color);
 
         public static SKShader? CreateLinearGradient(SKPoint start, SKPoint end, SKColor[] colors, SKShaderTileMode mode)
             => CreateLinearGradient(start, end, colors, null, mode);
@@ -1519,12 +1539,6 @@ namespace SkiaSharp
                 return h != null ? new SKShader((nint)h, true) : null;
             }
         }
-        public static SKShader? CreateLinearGradient(SKPoint start, SKPoint end, SKColorF[] colors, SKColorSpace? colorspace, SKShaderTileMode mode)
-            => colors is null ? null : CreateLinearGradient(start, end, ConvertColors(colors), null, mode);
-        public static SKShader? CreateLinearGradient(SKPoint start, SKPoint end, SKColorF[] colors, SKColorSpace? colorspace, float[]? colorPos, SKShaderTileMode mode)
-            => colors is null ? null : CreateLinearGradient(start, end, ConvertColors(colors), colorPos, mode);
-        public static SKShader? CreateLinearGradient(SKPoint start, SKPoint end, SKColorF[] colors, SKColorSpace? colorspace, float[]? colorPos, SKShaderTileMode mode, SKMatrix localMatrix)
-            => colors is null ? null : CreateLinearGradient(start, end, ConvertColors(colors), colorPos, mode, localMatrix);
 
         public static SKShader? CreateRadialGradient(SKPoint center, float radius, SKColor[] colors, SKShaderTileMode mode)
             => CreateRadialGradient(center, radius, colors, null, mode);
@@ -1550,12 +1564,6 @@ namespace SkiaSharp
                 return h != null ? new SKShader((nint)h, true) : null;
             }
         }
-        public static SKShader? CreateRadialGradient(SKPoint center, float radius, SKColorF[] colors, SKColorSpace? colorspace, SKShaderTileMode mode)
-            => colors is null ? null : CreateRadialGradient(center, radius, ConvertColors(colors), null, mode);
-        public static SKShader? CreateRadialGradient(SKPoint center, float radius, SKColorF[] colors, SKColorSpace? colorspace, float[]? colorPos, SKShaderTileMode mode)
-            => colors is null ? null : CreateRadialGradient(center, radius, ConvertColors(colors), colorPos, mode);
-        public static SKShader? CreateRadialGradient(SKPoint center, float radius, SKColorF[] colors, SKColorSpace? colorspace, float[]? colorPos, SKShaderTileMode mode, SKMatrix localMatrix)
-            => colors is null ? null : CreateRadialGradient(center, radius, ConvertColors(colors), colorPos, mode, localMatrix);
 
         public static SKShader? CreateSweepGradient(SKPoint center, SKColor[] colors)
             => CreateSweepGradient(center, colors, null, SKShaderTileMode.Clamp, 0f, 360f);
@@ -1587,18 +1595,6 @@ namespace SkiaSharp
                 return h != null ? new SKShader((nint)h, true) : null;
             }
         }
-        public static SKShader? CreateSweepGradient(SKPoint center, SKColorF[] colors, SKColorSpace? colorspace)
-            => colors is null ? null : CreateSweepGradient(center, ConvertColors(colors));
-        public static SKShader? CreateSweepGradient(SKPoint center, SKColorF[] colors, SKColorSpace? colorspace, float[]? colorPos)
-            => colors is null ? null : CreateSweepGradient(center, ConvertColors(colors), colorPos);
-        public static SKShader? CreateSweepGradient(SKPoint center, SKColorF[] colors, SKColorSpace? colorspace, float[]? colorPos, SKMatrix localMatrix)
-            => colors is null ? null : CreateSweepGradient(center, ConvertColors(colors), colorPos, localMatrix);
-        public static SKShader? CreateSweepGradient(SKPoint center, SKColorF[] colors, SKColorSpace? colorspace, SKShaderTileMode tileMode, float startAngle, float endAngle)
-            => colors is null ? null : CreateSweepGradient(center, ConvertColors(colors), tileMode, startAngle, endAngle);
-        public static SKShader? CreateSweepGradient(SKPoint center, SKColorF[] colors, SKColorSpace? colorspace, float[]? colorPos, SKShaderTileMode tileMode, float startAngle, float endAngle)
-            => colors is null ? null : CreateSweepGradient(center, ConvertColors(colors), colorPos, tileMode, startAngle, endAngle);
-        public static SKShader? CreateSweepGradient(SKPoint center, SKColorF[] colors, SKColorSpace? colorspace, float[]? colorPos, SKShaderTileMode tileMode, float startAngle, float endAngle, SKMatrix localMatrix)
-            => colors is null ? null : CreateSweepGradient(center, ConvertColors(colors), colorPos, tileMode, startAngle, endAngle, localMatrix);
 
         public static SKShader? CreateTwoPointConicalGradient(SKPoint start, float startRadius, SKPoint end, float endRadius, SKColor[] colors, SKShaderTileMode mode)
             => CreateTwoPointConicalGradient(start, startRadius, end, endRadius, colors, null, mode);
@@ -1624,12 +1620,6 @@ namespace SkiaSharp
                 return h != null ? new SKShader((nint)h, true) : null;
             }
         }
-        public static SKShader? CreateTwoPointConicalGradient(SKPoint start, float startRadius, SKPoint end, float endRadius, SKColorF[] colors, SKColorSpace? colorspace, SKShaderTileMode mode)
-            => colors is null ? null : CreateTwoPointConicalGradient(start, startRadius, end, endRadius, ConvertColors(colors), null, mode);
-        public static SKShader? CreateTwoPointConicalGradient(SKPoint start, float startRadius, SKPoint end, float endRadius, SKColorF[] colors, SKColorSpace? colorspace, float[]? colorPos, SKShaderTileMode mode)
-            => colors is null ? null : CreateTwoPointConicalGradient(start, startRadius, end, endRadius, ConvertColors(colors), colorPos, mode);
-        public static SKShader? CreateTwoPointConicalGradient(SKPoint start, float startRadius, SKPoint end, float endRadius, SKColorF[] colors, SKColorSpace? colorspace, float[]? colorPos, SKShaderTileMode mode, SKMatrix localMatrix)
-            => colors is null ? null : CreateTwoPointConicalGradient(start, startRadius, end, endRadius, ConvertColors(colors), colorPos, mode, localMatrix);
 
         public static SKShader? CreatePerlinNoiseFractalNoise(float baseFrequencyX, float baseFrequencyY, int numOctaves, float seed)
             => CreatePerlinNoiseFractalNoise(baseFrequencyX, baseFrequencyY, numOctaves, seed, SKPointI.Empty);
