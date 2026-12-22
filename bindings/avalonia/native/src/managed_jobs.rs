@@ -308,7 +308,7 @@ pub unsafe extern "C" fn ferro_avalonia_jobs_post(jobs: *const Jobs, priority: i
     DispatcherPriority::try_from(priority).map_or(FERRO_INVALID_ARGUMENT, |priority| status_of(|| jobs.dispatcher.post_turn(priority)))
 }
 
-/// Has the platform call for the jobs that wait. The thread of the dispatcher only.
+/// Has the platform call for the jobs that wait. Any thread.
 ///
 /// # Safety
 /// `jobs` is of [`ferro_avalonia_jobs_new`], and not freed.
@@ -485,7 +485,7 @@ pub(crate) mod tests {
             assert_eq!(next(&places), DispatcherPriority::INPUT.value());
             run(&places, FERRO_RUN_JOBS, DispatcherPriority::BACKGROUND);
             assert_eq!(turns().len(), 4);
-            assert!(next(&places) < DispatcherPriority::MINIMUM_ACTIVE_VALUE.value());
+            assert!(next(&places) <= DispatcherPriority::INACTIVE.value());
             // SAFETY: nobody uses the jobs after this.
             assert_eq!(unsafe { ferro_avalonia_jobs_free(places.jobs) }, 7 + platform as isize);
         }

@@ -36,6 +36,8 @@ mod inherited_record;
 mod side_cell;
 #[path = "style_part.rs"]
 mod style_part;
+#[path = "template_part.rs"]
+mod template_part;
 #[cfg(any(test, feature = "testing"))]
 pub(crate) use style_part::{frames_and_rules, take_going_counts};
 #[cfg(all(feature = "language-binding", test))]
@@ -136,6 +138,8 @@ struct ValueStoreRareExt {
     style_extra: RefCell<Option<style_part::StyleExtra>>,
     /// The state of an element that has this part; without it the store has the state itself.
     style: OptionCell<crate::styling::engine::StateRef>,
+    /// What a template gives an element that has this part; without it the store has that itself.
+    template: OptionCell<Box<template_part::TemplatePart>>,
 }
 
 // Bit layout of `ValueStore::packed`:
@@ -150,6 +154,7 @@ struct ValueStoreRareExt {
 //   bit  28     : has_higher_than_local_frames (Animation priority frames present)
 //   bit  29     : the element goes from one style state to another (style_part.rs)
 //   bit  30     : the set of styles changes at the end of the styling pass (style_part.rs)
+//   bit  31     : a template gives the element values (template_part.rs)
 //   bits 32..64 : frame_generation (u32)
 const INLINE_LEN_MASK: u64 = 0x0F;
 const INHERITED_COUNT_SHIFT: u32 = 4;
@@ -528,7 +533,7 @@ impl ValueStore {
 
     #[inline]
     fn rebuild_bloom_mask_with_rare(&self, rare_values: Option<&[(u32, EffectiveValueRef)]>) {
-        let mut mask = self.style_presence();
+        let mut mask = self.style_presence() | if self.has_template_part() { self.template_presence() } else { 0 };
         let len = self.inline_len();
         if len > 0 {
             // SAFETY: no mutable borrow exists.
@@ -640,7 +645,7 @@ impl ValueStore {
         }
         match self.get_rare_effective_value(property) {
             Some(effective) => effective.boxed_base_value(),
-            None => self.with_style_winner(id, |winner| winner.value.clone()),
+            None => self.given_value(id).map(|(value, _)| value),
         }
     }
 
@@ -898,8 +903,8 @@ impl ValueStore {
     }
 
     /// Tells the binding expressions of the store that the templated parent of
-    /// the owner changed (`StyledElement::set_templated_parent`).
-    pub(crate) fn templated_parent_changed(&self) {
+    /// the owner changed (`StyledElement::set_templated_parent`), and what follows it without one.
+    pub(crate) fn templated_parent_changed(&self, owner: &FerroObject) {
         if !self.flag(FLAG_READS_TEMPLATED_PARENT) {
             return;
         }
@@ -917,6 +922,10 @@ impl ValueStore {
         for entry in self.own_style_entries() {
             entry.templated_parent_changed();
         }
+        let among = if self.has_template_part() { self.template_frame() } else { None };
+        if self.has_template_part() && among.is_none() {
+            self.template_follows(owner, None);
+        }
         if !self.has_frames() {
             return;
         }
@@ -925,7 +934,9 @@ impl ValueStore {
             let frame = self.rare.get().and_then(|rare| rare.frames.borrow().get(index).cloned());
             let Some(frame) = frame else { break };
             let base = frame.base();
-            if !base.is_shared() {
+            if self.has_template_part() && among.as_ref().is_some_and(|among| frame_ptr_eq(among, &frame)) {
+                self.template_follows(owner, among.as_ref());
+            } else if !base.is_shared() {
                 let mut entry = 0;
                 while entry < base.entry_count() {
                     base.get_entry(entry).templated_parent_changed();
@@ -939,6 +950,7 @@ impl ValueStore {
     /// The binding expression that is currently active on the property, if
     /// any.
     pub fn get_expression(&self, owner: &FerroObject, property: &'static FerroProperty) -> Option<Rc<dyn BindingExpressionBase>> {
+        self.write_out_template_of(owner, property);
         let local = || {
             self.local_bindings_opt().and_then(|local| {
                 local.expressions.borrow().iter().find(|(id, _)| *id == property.id()).map(|(_, e)| e.clone())
@@ -1136,7 +1148,7 @@ impl ValueStore {
             return;
         }
         if let Some(idx) = self.find_inline_index(id) {
-            if !self.has_frames() && !self.has_style() && self.styling_count() == 0 {
+            if !self.has_frames() && !self.has_style() && !self.has_template_part() && self.styling_count() == 0 {
                 self.clear_inline_slot_direct(owner, property, idx);
                 return;
             }
@@ -1175,7 +1187,7 @@ impl ValueStore {
             return;
         }
         if let Some(idx) = self.find_inline_index(id) {
-            if !self.has_frames() && !self.has_style() && self.styling_count() == 0 {
+            if !self.has_frames() && !self.has_style() && !self.has_template_part() && self.styling_count() == 0 {
                 self.clear_inline_slot_direct(owner, property, idx);
                 return;
             }
@@ -1485,8 +1497,8 @@ impl ValueStore {
                     return unsafe { T::from_storage_trusted(val) };
                 }
             }
-            // SAFETY: the winner of a property has a value of the value type of the property.
-            if let Some(val) = self.with_style_winner(id, |winner| unsafe { winner.typed::<T>().clone() }) {
+            // SAFETY: what a template or a style gives a property is of the value type of the property.
+            if let Some(val) = self.with_given(id, |value| unsafe { (*(value as *const T)).clone() }) {
                 return val;
             }
         }
@@ -1573,9 +1585,12 @@ impl ValueStore {
         }
         let effective = self.get_rare_effective_value(property.as_property());
         if effective.is_none() {
-            if let Some(winner) = self.with_style_winner(id, crate::styling::engine::Winner::clone) {
-                // SAFETY: the winner of a property has a value of the value type of the property.
-                return read(unsafe { winner.typed::<T>() });
+            // The box is held while it is read.
+            if let Some((value, _)) = self.given_value(id) {
+                let value: &dyn Any = (*value).as_any();
+                debug_assert!(value.is::<T>());
+                // SAFETY: what a template or a style gives a property is of the value type of the property.
+                return read(unsafe { &*(value as *const dyn Any as *const T) });
             }
         }
         let value = effective.or_else(|| {
@@ -1671,7 +1686,7 @@ impl ValueStore {
         if self.find_inline_index(id).is_some() {
             return true;
         }
-        self.has_rare_value_for(id) || self.has_style_winner(id)
+        self.has_rare_value_for(id) || self.with_given(id, |_| ()).is_some()
     }
 
     pub fn has_local_value_binding(&self, property: &FerroProperty) -> bool {
@@ -2230,7 +2245,7 @@ impl ValueStore {
 
     /// Priority of a property directly stored in this store (inline or rare), without checking inheritance.
     #[inline]
-    fn get_direct_priority(&self, property: &FerroProperty) -> Option<BindingPriority> {
+    pub(super) fn get_direct_priority(&self, property: &FerroProperty) -> Option<BindingPriority> {
         let id = property.id();
         if (self.bloom_mask.get() & bloom_bit(id)) == 0 {
             return None;
@@ -2239,7 +2254,7 @@ impl ValueStore {
             return Some(BindingPriority::LocalValue);
         }
         let effective = self.get_rare_effective_value(property).map(|v| v.priority());
-        effective.or_else(|| self.with_style_winner(id, |winner| winner.priority))
+        effective.or_else(|| self.given_value(id).map(|(_, priority)| priority))
     }
 
     /// Whether the effective value is one of `set_current_value`.
@@ -2259,17 +2274,11 @@ impl ValueStore {
     }
 
     fn insert_frame(&self, owner: &FerroObject, frame: Rc<dyn ValueFrame>) -> usize {
-        let rare = self.rare();
-        debug_assert!(!rare.frames.borrow().iter().any(|f| frame_ptr_eq(f, &frame)));
-        let index = self.binary_search_frame(frame.base().frame_priority());
-        let is_higher = frame.base().priority() < BindingPriority::LocalValue;
-        frame.base().set_owner(Some(owner.to_weak()));
-        frame.base().set_after_styles(self.has_style());
-        rare.frames.borrow_mut().insert(index, frame);
-        self.set_flag(FLAG_HAS_FRAMES, true);
-        if is_higher {
-            self.set_flag(FLAG_HAS_HIGHER_THAN_LOCAL_FRAMES, true);
-        }
+        // The frame for the values of a template would have come with the first of them.
+        let is_of_template = self.has_template_part()
+            && frame.base().priority() == BindingPriority::Template
+            && frame.as_any().is::<ImmediateValueFrame>();
+        let index = self.place_frame(owner, frame, self.has_style() && !is_of_template);
         self.frames_did_change();
         if self.styling_count() > 0 {
             self.set_flag(FLAG_REEVALUATION_PENDING, true);
@@ -2277,13 +2286,30 @@ impl ValueStore {
         index
     }
 
-    fn get_or_create_immediate_value_frame(
+    /// Puts a frame into the list, and says to nobody that it came.
+    fn place_frame(&self, owner: &FerroObject, frame: Rc<dyn ValueFrame>, is_after_styles: bool) -> usize {
+        let rare = self.rare();
+        debug_assert!(!rare.frames.borrow().iter().any(|f| frame_ptr_eq(f, &frame)));
+        let index = self.binary_search_frame(frame.base().frame_priority());
+        let is_higher = frame.base().priority() < BindingPriority::LocalValue;
+        frame.base().set_owner(Some(owner.to_weak()));
+        frame.base().set_after_styles(is_after_styles);
+        rare.frames.borrow_mut().insert(index, frame);
+        self.set_flag(FLAG_HAS_FRAMES, true);
+        if is_higher {
+            self.set_flag(FLAG_HAS_HIGHER_THAN_LOCAL_FRAMES, true);
+        }
+        index
+    }
+
+    pub(super) fn get_or_create_immediate_value_frame(
         &self,
         owner: &FerroObject,
         property: &FerroProperty,
         priority: BindingPriority,
     ) -> Rc<ImmediateValueFrame> {
         debug_assert!(priority != BindingPriority::LocalValue);
+        self.write_out_template_of(owner, property);
         let index = self.binary_search_frame(FramePriority::new(priority, FrameType::Style));
         if index > 0 {
             if let Some(rare) = self.rare.get() {
@@ -2569,6 +2595,11 @@ impl ValueStore {
         self.set_is_evaluating_count(self.is_evaluating_count() + 1);
         let _guard = EvaluatingGuard(self);
 
+        if self.styling_count() == 0 && self.has_template_part() && self.is_of_template(property.id()) {
+            self.write_out_template(owner);
+            current = current.or_else(|| self.get_rare_effective_value(property));
+        }
+
         'restart: loop {
             if self.styling_count() > 0 {
                 if ignore_local_value {
@@ -2664,6 +2695,8 @@ impl ValueStore {
                 self.set_flag(FLAG_REEVALUATION_PENDING, true);
                 return;
             }
+
+            self.write_out_template(owner);
 
             if self.has_style() {
                 return self.reevaluate_all_with_style(owner, changed_value_entry);
@@ -2775,6 +2808,15 @@ impl ValueStore {
         }
     }
 
+    /// Whether an entry of a priority is asked for a value at all: where not, it is not even made. What [`has_higher_priority`](Self::has_higher_priority)
+    /// says of the entry afterwards may still be no.
+    fn may_give(entry_priority: BindingPriority, current: Option<&dyn EffectiveValueDyn>) -> bool {
+        let Some(current) = current else { return true };
+        entry_priority < current.priority() && entry_priority < current.base_priority()
+            || entry_priority == current.priority() && current.is_overriden_current_value()
+            || entry_priority > BindingPriority::Animation && entry_priority < current.base_priority()
+    }
+
     fn has_higher_priority(
         entry: &Rc<dyn IValueEntry>,
         entry_priority: BindingPriority,
@@ -2860,7 +2902,7 @@ impl ValueStore {
             Some(effective) => {
                 Some((effective.boxed_value(), effective.priority(), effective.is_overriden_current_value()))
             }
-            None => self.with_style_winner(id, |winner| (winner.value.clone(), winner.priority, false)),
+            None => self.given_value(id).map(|(value, priority)| (value, priority, false)),
         }
     }
 
@@ -2877,6 +2919,7 @@ impl ValueStore {
         if self.find_inline_index(id).is_some() {
             return self.promote_inline_slot(owner, property);
         }
+        self.write_out_template_of(owner, property);
         self.get_rare_effective_value(property).or_else(|| self.promote_style_winner(owner, property))
     }
 

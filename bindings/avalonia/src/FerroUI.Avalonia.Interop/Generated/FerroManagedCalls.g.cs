@@ -65,7 +65,7 @@ public enum FerroHooks : uint
     Children = 1 << 25,
     /// <summary>The class is one of an application, whose properties may have defaults of its own.</summary>
     Defaults = 1 << 26,
-    /// <summary>Somebody may keep a window from closing, or hears that it has closed: its class overrides <c>OnClosing</c> or <c>OnClosed</c>, or an event has a handler.</summary>
+    /// <summary>Somebody may keep a window from closing: its class overrides <c>OnClosing</c>, or an event has a handler.</summary>
     Closing = 1 << 27,
     /// <summary>No member: an update of a selecting control runs, in which what is to be selected waits. FerroUI writes it, .NET reads it.</summary>
     Updating = 1 << 28,
@@ -341,17 +341,6 @@ public static unsafe partial class FerroElementBridge
         int status = FerroNative.Api->ItemsChanged(@object, action, newIndex, newCount, oldIndex, oldCount, count);
         FerroElementBridge.Leave();
         FerroNative.Check(status);
-    }
-
-    /// <summary>Closes a window for the reason with a number, as its <c>close</c> does: who hears it may
-    /// cancel it, unless that is to be ignored. 1: it has closed and .NET, where nobody heard it, was not
-    /// told; 0: it was told, or the window stays; below 0: it failed. UI thread only.</summary>
-    public static long CloseWindow(ulong window, int reason, bool isProgrammatic, bool ignoreCancel)
-    {
-        FerroElementBridge.Enter();
-        long number = FerroNative.Api->WindowClose(window, reason, isProgrammatic ? (byte)1 : (byte)0, ignoreCancel ? (byte)1 : (byte)0);
-        FerroElementBridge.Leave();
-        if (number < 0) FerroNative.Check((int)number); return number;
     }
 
     /// <summary>The .NET object of an element raised its <c>ScrollInvalidated</c>. UI thread only.</summary>

@@ -103,6 +103,7 @@ ferroui_base::ferro_thread_local! {
     static BUILT: RefCell<Option<Built>> = const { RefCell::new(None) };
     static KEPT: OnceCell<&'static StyledProperty<ManagedObject>> = const { OnceCell::new() };
     static MEMBER: OnceCell<&'static StyledProperty<ManagedObject>> = const { OnceCell::new() };
+    static OWN_CONTAINER: OnceCell<&'static StyledProperty<bool>> = const { OnceCell::new() };
     /// The item of the container .NET has prepared now.
     static PREPARED: RefCell<ManagedObject> = RefCell::new(ManagedObject::default());
 }
@@ -115,6 +116,11 @@ fn kept_property() -> &'static StyledProperty<ManagedObject> {
 /// The property an items control has the template in that .NET made to show a member of each item (`DisplayMemberBinding`).
 fn member_template_property() -> &'static StyledProperty<ManagedObject> {
     MEMBER.with(|known| *known.get_or_init(|| FerroProperty::register_with::<ManagedProperties, ManagedObject>("MemberTemplate", StyledPropertyOptions::new(ManagedObject::default()))))
+}
+
+/// The property that marks an item that is its own container.
+pub(crate) fn own_container_property() -> &'static StyledProperty<bool> {
+    OWN_CONTAINER.with(|known| *known.get_or_init(|| FerroProperty::register_with::<ManagedProperties, bool>("IsOwnContainer", StyledPropertyOptions::new(false))))
 }
 
 /// The property of .NET beside one of FerroUI whose values are objects of .NET.

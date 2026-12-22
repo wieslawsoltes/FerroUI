@@ -10,7 +10,7 @@ use crate::managed_binding::BoundValues;
 use crate::managed_media::{easing_of, give, slice};
 use crate::managed_object::{Form, ManagedObject};
 use crate::managed_styles::{native_of, SetterForm};
-use crate::slots::{animator as animator_of, stepped, take};
+use crate::slots::{animator as animator_of, holder, steps, take};
 use crate::store::call;
 use crate::values::opaque_value;
 use ferroui_base::animation::easings::{Easing, IEasing, SharedEasing};
@@ -128,17 +128,6 @@ impl IEasing for SteppedEasing {
 /// The easing of .NET with a weak handle.
 pub(crate) fn own_easing(handle: &str) -> Option<Easing> {
     Some(Easing::new(ManagedEasing(handle.parse().ok()?)))
-}
-
-/// The same object at every step.
-struct Held(ManagedObject);
-
-impl InterpolatingAnimator for Held {
-    type Value = ManagedObject;
-
-    fn interpolate(&self, _: f64, _: &ManagedObject, _: &ManagedObject) -> ManagedObject {
-        self.0.clone()
-    }
 }
 
 /// The value of a setter for an object, and the property it is for.
@@ -289,7 +278,7 @@ pub unsafe extern "C" fn ferro_avalonia_animation_setter(
         if let (Some(property), Some(own)) = (unsafe { given.property.as_ref::<'static>() }, own) {
             // After the other one: .NET reads that when it is told of this.
             let setter: Rc<dyn IAnimationSetter> = Setter::with_value(property, SetterValue::Value(Rc::new(own.clone())));
-            Animation::set_animator(&setter, Rc::new(Held(own)));
+            Animation::set_animator(&setter, holder(own));
             setters.add(setter);
         }
     })
@@ -470,10 +459,9 @@ impl ITransition for PropertyTransition {
             transition.set_easing(easing);
             return transition.apply(control, clock, old_value, new_value);
         }
-        let (property, old_value, new_value) = (self.property, old_value.clone(), new_value.clone());
         let progress = TransitionInstance::new(clock, delay, duration);
-        let values = TransitionObservableBase::new(progress, easing, move |progress| stepped(property, &own, progress, &old_value, &new_value));
-        control.bind_property_untyped(property, values, BindingPriority::Animation)
+        let values = TransitionObservableBase::new(progress, easing, steps(self.property, own, old_value.clone(), new_value.clone()));
+        control.bind_property_untyped(self.property, values, BindingPriority::Animation)
     }
 
     fn property(&self) -> &'static FerroProperty {
@@ -537,7 +525,8 @@ pub unsafe extern "C" fn ferro_avalonia_transition_start(start: *mut c_void, dur
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
-    use ferroui_base::{Layoutable, Visual};
+    use ferroui_base::layout::Layoutable;
+    use ferroui_base::Visual;
 
     /// A list follows that of .NET through changes by chance: it has the same transitions in the same order, and one that stays is the same object, so
     /// that what it runs goes on.
@@ -549,7 +538,7 @@ pub(crate) mod tests {
             ferro_avalonia_transitions_set(list, forms.as_ptr(), forms.len() as i64)
         };
         let list = give(0, &[]);
-        let known = opaque::clone_value::<Transitions>(list).unwrap();
+        let known = opaque::clone_value::<Transitions>(list).ok().expect("the list has a handle");
         let (mut chance, mut items) = (7u64, Vec::new());
         for step in 0..500 {
             chance = chance.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1_442_695_040_888_963_407);

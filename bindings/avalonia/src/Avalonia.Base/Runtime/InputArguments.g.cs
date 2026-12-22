@@ -21,10 +21,11 @@ namespace Avalonia.Interactivity
         internal delegate void Giver(RoutedEventArgs args, ref FerroInputEvent input);
 
         /// <summary>Those of the packages above.</summary>
-        internal static event Func<Type, InputArguments?>? Others;
+        internal static event Func<Type, string?, InputArguments?>? Others;
 
         /// <summary>What there is to know of a class of arguments: a program compiles the methods of those it uses.</summary>
-        internal static InputArguments? Of(Type type) =>
+        internal static InputArguments? Of(Type type, string? name = null) =>
+            name is "PastingFromClipboard" ? Others?.Invoke(type, name) :
             type == typeof(RoutedEventArgs) ? OfRoutedEventArgs() :
             type == typeof(CancelRoutedEventArgs) ? OfCancelRoutedEventArgs() :
             type == typeof(KeyEventArgs) ? OfKeyEventArgs() :
@@ -53,7 +54,7 @@ namespace Avalonia.Interactivity
             type == typeof(ScrollGestureInertiaStartingEventArgs) ? OfScrollGestureInertiaStartingEventArgs() :
             type == typeof(TextInputMethodClientRequestedEventArgs) ? OfTextInputMethodClientRequestedEventArgs() :
             type == typeof(TextInputMethodClientRequeryRequestedEventArgs) ? OfTextInputMethodClientRequeryRequestedEventArgs() :
-            Others?.Invoke(type);
+            Others?.Invoke(type, name);
 
         private static InputArguments OfRoutedEventArgs() => new(
             static (routedEvent, source, in input) => new RoutedEventArgs(routedEvent, (source as Interactive)!),

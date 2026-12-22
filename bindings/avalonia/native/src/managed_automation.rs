@@ -199,12 +199,18 @@ impl Crossing for Option<AutomationLandmarkType> {
 
 /// Puts a text where the other side reads it.
 fn keep_text(text: String, value: &mut PeerValue) {
+    let (data, length) = keep(text);
+    (value.data, value.whole) = (data.cast(), length as i64);
+}
+
+/// Keeps a text until two others came, and says where its bytes are, and how many.
+pub(crate) fn keep(text: String) -> (*const u8, usize) {
     TEXTS.with(|kept| {
         let mut kept = kept.borrow_mut();
         kept.swap(0, 1);
         kept[0] = text;
-        (value.data, value.whole) = (kept[0].as_ptr().cast(), kept[0].len() as i64);
-    });
+        (kept[0].as_ptr(), kept[0].len())
+    })
 }
 
 fn keep_peers(peers: Vec<FerroHandle>, value: &mut PeerValue) {
@@ -714,7 +720,7 @@ providers! {
 
 /// .NET says which patterns its peer has. Those it has no interface for are FerroUI's, and so is that a password box has no value for the platform.
 fn pattern_slot(this: &AutomationPeer, kind: ValueType) -> Option<BoxedValue> {
-    let known = pattern_number(kind).filter(|number| *number != VALUE_PATTERN || password_box(this).is_none());
+    let known = pattern_number(kind).filter(|number| *number != VALUE_PATTERN || !hides_text(this));
     let asked = known.and_then(|number| Some((number, ask::<bool>(this.upcast(), HAS_PATTERN, |value| value.whole = number.into())?)));
     match asked {
         Some((number, has_it)) => managed_pattern(number, this).filter(|_| has_it),
@@ -729,8 +735,27 @@ const VALUE_PATTERN: i32 = 7;
 const VALUE: i32 = 71;
 const VALUE_PROPERTY: i32 = 26;
 
+/// What the peers of text boxes add to those of other controls. It is in the part of the text box ([`crate::class_parts`]).
+pub(crate) struct ShownText {
+    hides: fn(&AutomationPeer) -> bool,
+    read: fn(&AutomationPeer, &mut PeerValue) -> bool,
+    tell: fn(&Ref<AutomationPeer>, Subscription) -> Subscription,
+}
+
+pub(crate) static SHOWN_TEXT: ShownText = ShownText { hides: |peer| password_box(peer).is_some(), read: read_password, tell: tell_shown };
+
+/// [`SHOWN_TEXT`] for the peer of a text box, which only a program with text boxes has.
+fn shown_text(peer: &AutomationPeer) -> Option<&'static ShownText> {
+    peer.is::<TextBoxAutomationPeer>().then(crate::class_parts::shown_text)?
+}
+
 fn text_box(peer: &AutomationPeer) -> Option<Ref<TextBox>> {
     peer.downcast_ref::<TextBoxAutomationPeer>().and_then(|peer| peer.try_owner())?.cast()
+}
+
+/// Whether the peer is the one of a text box whose text is hidden.
+fn hides_text(peer: &AutomationPeer) -> bool {
+    shown_text(peer).is_some_and(|shown| (shown.hides)(peer))
 }
 
 /// The text box of a peer whose text is hidden. FerroUI tells the platform nothing of that text, not how long it is and not that there is one;
@@ -747,13 +772,18 @@ fn shown(text: Option<String>, mask: char, is_revealed: bool) -> Option<String> 
 
 /// Runs the member of a password box that reads its value. False: it is another member, or another peer.
 fn run_password(peer: &AutomationPeer, member: i32, value: &mut PeerValue) -> bool {
-    let Some(owner) = password_box(peer).filter(|_| member == VALUE) else { return false };
+    member == VALUE && shown_text(peer).is_some_and(|shown| (shown.read)(peer, value))
+}
+
+fn read_password(peer: &AutomationPeer, value: &mut PeerValue) -> bool {
+    let Some(owner) = password_box(peer) else { return false };
     shown(owner.text(), owner.password_char(), owner.reveal_password()).write(value);
     true
 }
 
 /// Tells .NET how the text a text box shows changes, for as long as the subscription is kept; `others` ends with it.
-fn tell_shown(peer: &Ref<AutomationPeer>, owner: &TextBox, others: Subscription) -> Subscription {
+fn tell_shown(peer: &Ref<AutomationPeer>, others: Subscription) -> Subscription {
+    let Some(owner) = text_box(peer) else { return others };
     let weak = peer.downgrade();
     owner.property_changed(move |change| {
         let _kept = &others;
@@ -897,7 +927,7 @@ pub extern "C" fn ferro_avalonia_peer_refuses(handle: FerroHandle, pattern: i32)
     let mut refuses = false;
     with_peer(handle, |peer| {
         let Some(kind) = pattern_type(pattern) else { return false };
-        refuses = (pattern != VALUE_PATTERN || password_box(peer).is_none()) && class_pattern(peer, kind).is_some() && (original(&**peer).get_provider_core)(peer, kind).is_none();
+        refuses = (pattern != VALUE_PATTERN || !hides_text(peer)) && class_pattern(peer, kind).is_some() && (original(&**peer).get_provider_core)(peer, kind).is_none();
         true
     });
     refuses
@@ -1029,8 +1059,8 @@ fn address(peer: &AutomationPeer) -> usize {
 /// Tells .NET the changes of the properties of its peer, for as long as the subscription is kept: until .NET lets go of the peer.
 pub(crate) fn tell_changes(peer: &Ref<AutomationPeer>) -> Subscription {
     let weak = peer.downgrade();
-    let owner = text_box(peer);
-    let shows_text = owner.is_some();
+    let shown = shown_text(peer);
+    let shows_text = shown.is_some();
     let told = peer.property_changed(move |change| {
         let Some((peer, number)) = weak.upgrade().zip(property_number(change.property())) else { return };
         if RAISED.with(Cell::get) == Some((address(&peer), number)) {
@@ -1042,8 +1072,8 @@ pub(crate) fn tell_changes(peer: &Ref<AutomationPeer>) -> Subscription {
             tell(&peer, number, change.old_value(), change.new_value());
         }
     });
-    match owner {
-        Some(owner) => tell_shown(peer, &owner, told),
+    match shown {
+        Some(shown) => (shown.tell)(peer, told),
         None => told,
     }
 }

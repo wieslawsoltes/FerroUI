@@ -32,7 +32,7 @@ mod uint64_animator;
 mod vector_animator;
 
 pub use animator::{Animator, AnimatorBase};
-pub(crate) use animator::{apply_with_visual, interpolation_handler, run, value_of_frame, StartRun};
+pub(crate) use animator::{apply_with_visual, interpolation_handler, run, StartRun};
 pub use base_brush_animator::BaseBrushAnimator;
 pub use bool_animator::BoolAnimator;
 pub use box_shadow_animator::BoxShadowAnimator;

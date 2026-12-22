@@ -48,7 +48,7 @@ namespace Avalonia.Threading
             {
                 if ((job = Peek()) is null || job.Priority.Value < least) return false;
                 // Another thread has queued it since FerroUI chose this turn, which is that of a job that still waits.
-                if (job.Priority.Value > least) Place(least);
+                if (job.Priority.Value > least && dispatcher.CheckAccess()) Place(least);
                 _jobs.Dequeue();
                 job.Status = DispatcherOperationStatus.Executing;
             }
@@ -101,6 +101,9 @@ namespace Avalonia.Threading
     {
         private readonly Dictionary<nint, DispatcherTimer> _timers = [];
         internal FerroJobQueue _queue = null!;
+        /// <summary>The time goes on where another platform has another clock.</summary>
+        private long _clockOffset;
+        internal long Now => _impl.Now + _clockOffset;
 
 #pragma warning disable CA2255 // the dispatcher has to hear of FerroUI before an application calls anything
         [ModuleInitializer]

@@ -128,6 +128,21 @@ impl Dispatcher {
         Self::get_ui_thread_dispatcher_slow()
     }
 
+    /// Checks that the calling thread is the UI thread, as `ui_thread().verify_access()`, without counting a reference to the dispatcher: for what
+    /// each element does that becomes invalid.
+    #[inline]
+    #[track_caller]
+    pub(crate) fn verify_ui_access() {
+        let generation = UI_THREAD_GENERATION.load(Ordering::Acquire);
+        let is_known = UI_THREAD_CACHE.try_with(|cache| {
+            let cache = cache.borrow();
+            cache.0 == generation && cache.1.as_ref().is_some_and(|dispatcher| dispatcher.check_access())
+        });
+        if !is_known.unwrap_or(false) {
+            Self::ui_thread().verify_access();
+        }
+    }
+
     #[cold]
     fn get_ui_thread_dispatcher_slow() -> Arc<Dispatcher> {
         let existing = global().ui_thread.clone();

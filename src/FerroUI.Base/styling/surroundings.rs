@@ -1,6 +1,7 @@
-//! What an element has above it that decides how it looks when it comes into a tree: the root, the hosts whose styles have rules, where a look for a
-//! resource begins, and the control themes of the classes. It is the same for all elements with the same hosts above them, so they share one record of it
-//! (docs/avalonia-shim-architecture.md, section 3.7; the laws: `formal/FerroLean/Src/FerroUIBase/Surroundings.lean`).
+//! What an element has above it that decides how it looks when it comes into a tree: the root, the hosts whose styles have rules, those that may have
+//! resources, and the control themes of the classes. It is the same for all elements with the same hosts above them, so they share one record of it, and
+//! two elements with one record find the same resources above them (`shared_lookups::Place`; docs/avalonia-shim-architecture.md, section 3.7; the laws:
+//! `formal/FerroLean/Src/FerroUIBase/Surroundings.lean`).
 //!
 //! An element keeps the number of its record in a word ([`Place`]), and the record of a parent answers for each child that comes: it is the parent's own
 //! one where the parent is no host. Whoever has a number, all above it have one and know that they were asked, so an element that moves has those below it
@@ -8,8 +9,8 @@
 //! the root, once for the root, once for the hosts of styles and once through the dictionaries for its control theme.
 
 use super::{ControlTheme, IStyleHost, StyleHostRef};
-use crate::controls::{resource_answers_version, WeakResourceHost};
-use crate::{Ref, StyledElement, WeakRef};
+use crate::controls::resource_answers_version;
+use crate::{Ref, StyledElement, TypeInfo, WeakRef};
 use rustc_hash::FxHashMap;
 use smallvec::SmallVec;
 use std::cell::{Cell, RefCell};
@@ -23,8 +24,8 @@ pub(crate) struct Surroundings {
     /// The hosts with rules, the outermost first, and the numbers of their lists of styles.
     hosts: SmallVec<[WeakHost; 2]>,
     lists: SmallVec<[u32; 5]>,
-    /// The nearest host that may have resources.
-    resources: Option<WeakResourceHost>,
+    /// One of the lists had nothing for elements of some kinds when the record was made (`Styles::speaks_to`).
+    has_silent: bool,
     themes: RefCell<Themes>,
 }
 
@@ -237,7 +238,7 @@ pub(crate) fn of_nobody() -> Number {
             root: None,
             hosts: SmallVec::new(),
             lists: SmallVec::new(),
-            resources: None,
+            has_silent: false,
             themes: RefCell::default(),
         };
         add(None, 0, nobody)
@@ -286,7 +287,7 @@ fn add(above: Option<Number>, address: usize, record: Surroundings) -> Number {
 impl Surroundings {
     fn below(host: &StyleHostRef, kind: Kind, above: &Self) -> Self {
         let weak = WeakHost::of(host);
-        let (mut hosts, mut lists) = (above.hosts.clone(), above.lists.clone());
+        let (mut hosts, mut lists, mut has_silent) = (above.hosts.clone(), above.lists.clone(), above.has_silent);
         if kind.has_styles {
             let styles = host.styles();
             // The number says to the lists that their changes concern a record, also where there are no rules yet.
@@ -294,13 +295,14 @@ impl Surroundings {
             if styles.has_any_rules() {
                 hosts.push(weak.clone());
                 lists.push(number);
+                has_silent |= !styles.speaks_to_all();
             }
         }
         Self {
             root: if kind.is_root { host.as_element().map(Ref::downgrade) } else { above.root.clone() },
             hosts,
             lists,
-            resources: if kind.has_styles || kind.has_resources { Some(host.to_resource_host().downgrade()) } else { above.resources.clone() },
+            has_silent,
             themes: RefCell::default(),
             host: Some(weak),
             kind,
@@ -322,13 +324,19 @@ impl Surroundings {
     }
 
     /// The numbers of the lists of the hosts (`engine::list_number`).
+    #[cfg(test)]
     pub fn lists(&self) -> &[u32] {
         &self.lists
     }
 
-    /// The nearest host that may have resources.
-    pub fn resources(&self) -> &Option<WeakResourceHost> {
-        &self.resources
+    /// The numbers of the lists of the hosts (`engine::list_number`) that have something for elements with this style key: the styling of an element asks
+    /// for no others, so that a list each instance of a template has for one of its parts does not set all other parts apart.
+    pub fn lists_for(&self, key: &'static TypeInfo) -> SmallVec<[u32; 5]> {
+        if !self.has_silent {
+            return self.lists.clone();
+        }
+        let speaks = |host: &WeakHost| host.upgrade().is_none_or(|host| host.styles().speaks_to(key));
+        self.hosts.iter().zip(&self.lists).filter(|(host, _)| speaks(host)).map(|(_, list)| *list).collect()
     }
 
     /// The control theme that is a resource for the style key of an element without resources of its own. `find` looks for it, for the first one.

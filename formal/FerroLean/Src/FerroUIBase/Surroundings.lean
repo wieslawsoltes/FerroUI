@@ -6,7 +6,9 @@
   becomes a host, forgets what it has, and so do those below it: the way down goes only to elements that have something,
   and only through elements that were asked (`StyledElement::forget_below`).
 
-  Whoever has something has what a walk finds now, whatever was moved, changed and asked before.
+  Whoever has something has what a walk finds now, whatever was moved, changed and asked before. So a look for a resource
+  that goes up the hosts finds the same for all that have the same record, also where one of them was asked before the others
+  were moved (`shared_lookups::Place`).
 -/
 
 namespace FerroLean.Src.FerroUIBase.Surroundings
@@ -75,15 +77,15 @@ theorem a_walk_is_the_same (t : Tree) (k : Kept t) (o : Nat) (q : Option Nat) (h
   | @top x h =>
     intro ⟨s, n⟩
     refine .top ?_
-    simp only [changed, if_neg n.2.1]
+    simp only [changed, ite_eq_right n.2.1]
     exact h
   | @up x p r h _ ih =>
     intro ⟨s, n⟩
     obtain ⟨⟨_, u, b⟩, ne, nr⟩ := above_is_kept t k o x p s n h
-    have e : (changed t o q host).host p = t.host p := by simp only [changed, if_neg ne]
+    have e : (changed t o q host).host p = t.host p := by simp only [changed, ite_eq_right ne]
     rw [← e]
     refine .up ?_ (ih ⟨u, b, ne, nr⟩)
-    simp only [changed, if_neg n.2.1]
+    simp only [changed, ite_eq_right n.2.1]
     exact h
 
 theorem step_is_kept (t u : Tree) (k : Kept t) (s : Step t u) : Kept u := by
@@ -106,7 +108,7 @@ theorem step_is_kept (t u : Tree) (k : Kept t) (s : Step t u) : Kept u := by
   | change o q host =>
     refine ⟨fun x r h => a_walk_is_the_same t k o q host x r (k.right x r h.1) ⟨r, h⟩, fun x r p h hp => ?_⟩
     have hp : t.parent x = some p := by
-      simp only [changed, if_neg h.2.1] at hp
+      simp only [changed, ite_eq_right h.2.1] at hp
       exact hp
     obtain ⟨⟨a, s, b⟩, ne, nr⟩ := above_is_kept t k o x p r h hp
     exact ⟨⟨a, ne, nr⟩, s, b, ne, nr⟩
@@ -136,5 +138,20 @@ theorem what_is_shared_is_what_a_walk_finds (t : Tree) (h : History t) (x : Nat)
     | start => exact ⟨fun _ _ h => h.elim, fun _ _ _ h => h.elim⟩
     | next _ s ih => exact step_is_kept _ _ ih s
   exact a_walk_finds_one t x r (k.right x r n) s f
+
+/-- Two elements that keep the same, one of them maybe before the tree changed, have the same hosts above them. -/
+theorem who_shares_has_the_same_above (t u : Tree) (h : History t) (g : History u) (x y : Nat) (r s v : List Nat)
+    (n : t.known x r) (m : u.known y r) (f : Finds t x s) (e : Finds u y v) : s = v :=
+  (what_is_shared_is_what_a_walk_finds t h x r s n f).symm.trans (what_is_shared_is_what_a_walk_finds u g y r v m e)
+
+/-- A look for a resource: what the element has itself, or what the nearest host above it has that has one. -/
+def look (has : Nat → Option Nat) (own : Option Nat) (above : List Nat) : Option Nat :=
+  (own.bind has).orElse fun _ => above.findSome? has
+
+/-- What is found at a place is found by all elements there, as long as no resource changed: `has` is the same for both. -/
+theorem what_is_found_at_a_place_is_the_same (t u : Tree) (h : History t) (g : History u) (x y : Nat) (r s v : List Nat)
+    (n : t.known x r) (m : u.known y r) (f : Finds t x s) (e : Finds u y v) (has : Nat → Option Nat) (own : Option Nat) :
+    look has own s = look has own v := by
+  rw [who_shares_has_the_same_above t u h g x y r s v n m f e]
 
 end FerroLean.Src.FerroUIBase.Surroundings

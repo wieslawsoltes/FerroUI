@@ -9,13 +9,17 @@ use super::resource_key::ResourceKeyBuildHasher;
 use super::{ResourceKey, ResourceValue};
 use crate::data::core::{ValueType, ValueTypes};
 #[cfg(feature = "language-binding")]
-use super::WeakResourceHost;
+use crate::styling::surroundings::Surroundings;
 use crate::styling::ThemeVariant;
 use crate::{BoxedValue, DoNothingType, UnsetValueType};
+#[cfg(feature = "language-binding")]
+use crate::{StyledElement, WeakRef};
 use rustc_hash::FxHashMap;
 use std::any::TypeId;
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
+#[cfg(feature = "language-binding")]
+use std::rc::{Rc, Weak};
 
 /// The resource for a variant, whether it is the same for every variant, and what it is for properties of some types.
 struct Answer {
@@ -36,8 +40,6 @@ crate::ferro_thread_local! {
 crate::ferro_thread_local! {
     /// Counts what may give an element another answer than before: the changes, and those of its parents and of its theme variant.
     static ELEMENTS: Cell<u64> = const { Cell::new(1) };
-    /// Counts the new parents of elements with others below them.
-    static PLACES: Cell<u64> = const { Cell::new(0) };
 }
 
 /// An element may have another answer than before.
@@ -54,37 +56,36 @@ pub fn element_answers_version() -> *const u64 {
     ELEMENTS.with(|version| version.as_ptr().cast_const())
 }
 
-/// Somebody with others below got another parent: what those find above them may be something else.
+/// The number of the last change of resources: what elements at the same place find is the same while it is.
 #[cfg(feature = "language-binding")]
-#[inline]
-pub(crate) fn places_changed() {
-    PLACES.set(PLACES.get().wrapping_add(1));
+pub(crate) fn version() -> u64 {
+    CHANGES.get()
 }
 
-/// The numbers of the last changes of resources and of places above elements: what elements at the same place find is the same while they are.
+/// What is above an element where it looks for a resource: the element itself where it may have some, and the record of the hosts above it. Two elements at
+/// one place find the same for the same variant of the theme while no resource changes, wherever they or their hosts were moved meanwhile: an element that
+/// has other hosts above it is at another place. It keeps the addresses of both, not the element or the record.
 #[cfg(feature = "language-binding")]
-pub(crate) fn versions() -> (u64, u64) {
-    (CHANGES.get(), PLACES.get())
+pub(crate) struct Place {
+    own: Option<WeakRef<StyledElement>>,
+    above: Weak<Surroundings>,
 }
 
-/// Where a look for a resource begins to find some: at the element, or at the next host above it that may have resources. None where there is none.
-/// Two elements with the same place find the same for the same variant of the theme.
 #[cfg(feature = "language-binding")]
-pub(crate) fn place_of(element: &crate::StyledElement) -> Option<WeakResourceHost> {
-    if element.may_have_resources() {
-        return Some(WeakResourceHost::Element(element.to_ref().downgrade()));
+impl Place {
+    pub fn of(element: &StyledElement) -> Self {
+        Self { own: element.may_have_resources().then(|| element.to_ref().downgrade()), above: Rc::downgrade(&element.surroundings()) }
     }
-    element.surroundings().resources().clone()
 }
 
-/// Whether two places are one.
 #[cfg(feature = "language-binding")]
-pub(crate) fn is_same_place(a: &Option<WeakResourceHost>, b: &Option<WeakResourceHost>) -> bool {
-    match (a, b) {
-        (Some(WeakResourceHost::Element(a)), Some(WeakResourceHost::Element(b))) => a.ptr_eq(b),
-        (Some(WeakResourceHost::Other(a)), Some(WeakResourceHost::Other(b))) => std::ptr::addr_eq(a.as_ptr(), b.as_ptr()),
-        (None, None) => true,
-        _ => false,
+impl PartialEq for Place {
+    fn eq(&self, other: &Self) -> bool {
+        self.above.ptr_eq(&other.above)
+            && match (&self.own, &other.own) {
+                (Some(own), Some(other)) => own.ptr_eq(other),
+                (own, other) => own.is_none() && other.is_none(),
+            }
     }
 }
 
@@ -116,6 +117,16 @@ pub(crate) fn changed() {
     drop(before);
     #[cfg(feature = "language-binding")]
     crate::styling::engine::found::forget_found();
+}
+
+/// An element begins to have resources or styles, which are empty so far: what was asked of another one at its address before is
+/// no answer of it. Nobody else has another answer than before.
+pub(crate) fn begins(host: usize) {
+    #[cfg(feature = "language-binding")]
+    element_answers_changed();
+    // Dropped outside the borrow, as above.
+    let before = ANSWERS.with(|answers| answers.try_borrow_mut().map(|mut answers| answers.remove(&host)));
+    drop(before);
 }
 
 /// The number of the last change, for a host language that keeps answers of its own: they hold as long as it is the same. `None`

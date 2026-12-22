@@ -1,0 +1,223 @@
+//! What the binding has for a single class of controls: the events it registers when somebody first asks for them, what its objects need beyond
+//! their table, and the members .NET takes part in.
+//!
+//! Nothing else in the binding names these classes in a way that keeps them (a class test names only the identity of a class), so a program the
+//! library is linked into has the parts of the classes it uses: what enters a class of .NET (`FerroClassMap`) offers its part and those of the
+//! classes above it (`ferro_avalonia_class_<class>`). The shared library has them all when .NET asks for its table of functions ([`all`]).
+
+use crate::managed_automation::{ShownText, SHOWN_TEXT};
+use crate::managed_gestures::ManagedRecognizer;
+use crate::managed_panels::ManagedPanel;
+use crate::managed_range::ManagedRange;
+use crate::managed_trees::ChildList;
+use crate::offered::Offered;
+use ferroui_base::input::gesture_recognizers::GestureRecognizer;
+use ferroui_base::interactivity::RoutedEvent;
+use ferroui_base::{FerroObject, ObjectType, Ref, TypeIdentity, TypeInfo};
+use ferroui_controls::primitives::{FlyoutBase, PopupFlyoutBase, RangeBase, SelectingItemsControl, Thumb};
+use ferroui_controls::shapes::{Path, Shape};
+use ferroui_controls::{
+    AutoCompleteBox, CommandBar, ContextMenu, DrawerPage, Expander, Flyout, Grid, ItemsControl, NotificationCard, Page, PipsPagerTemplateSettings, ScrollViewer, Spinner, SplitView, TabItem, TableView, TextBox,
+    ToolTip, TransitioningContentControl, TreeView, TreeViewItem, VirtualizingPanel,
+};
+
+/// Finds a list of the children of an object by its number.
+type ListsOf = fn(&FerroObject, i32, &mut dyn FnMut(&dyn ChildList));
+
+/// The part of one class.
+pub(crate) struct ClassPart {
+    class: &'static TypeIdentity,
+    /// The events, by their names.
+    events: &'static [(&'static str, fn() -> RoutedEvent)],
+    /// Has FerroUI tell .NET what an object of the class does.
+    connect: Option<fn(&Ref<FerroObject>)>,
+    /// Replaces members in a table of the class for the hooks given.
+    ///
+    /// # Safety
+    /// The table is one of the class.
+    patch: Option<unsafe fn(*mut u8, u32)>,
+    /// Calls a function with the list of children that has this number, where only this class has it (`FerroTreeList` in .NET).
+    lists: Option<ListsOf>,
+    /// What an object of .NET is made as whose class derives from this one, which can not be made. Its constructor is known then.
+    stand_in: Option<fn() -> &'static TypeInfo>,
+    /// What the peer of a text box says of a text that is hidden.
+    shown_text: Option<&'static ShownText>,
+}
+
+impl ClassPart {
+    const fn of(class: &'static TypeIdentity) -> Self {
+        Self { class, events: &[], connect: None, patch: None, lists: None, stand_in: None, shown_text: None }
+    }
+}
+
+static PARTS: Offered<ClassPart, COUNT> = Offered::new();
+
+/// The event `name` of the class `owner`, by its name in .NET.
+pub(crate) fn event(owner: &str, name: &str) -> Option<RoutedEvent> {
+    let (_, event) = PARTS.iter().filter(|part| part.class.name() == owner).flat_map(|part| part.events).find(|(known, _)| *known == name)?;
+    Some(event())
+}
+
+/// Whether an object of a class needs something beyond its table ([`connect`]).
+pub(crate) fn connects(class: &TypeInfo) -> bool {
+    PARTS.iter().any(|part| part.connect.is_some() && class.derives_from(part.class))
+}
+
+/// What an object needs that .NET knows from now on.
+pub(crate) fn connect(object: &Ref<FerroObject>) {
+    PARTS.iter().filter(|part| object.get_type().derives_from(part.class)).filter_map(|part| part.connect).for_each(|connect| connect(object));
+}
+
+/// Replaces members in the table of an object for the hooks given.
+///
+/// # Safety
+/// `table` is a table of `object`.
+pub(crate) unsafe fn patch(table: *mut u8, object: &FerroObject, hooks: u32) {
+    for patch in PARTS.iter().filter(|part| object.get_type().derives_from(part.class)).filter_map(|part| part.patch) {
+        // SAFETY: the object is of the class, and a table starts with that of its base.
+        unsafe { patch(table, hooks) };
+    }
+}
+
+/// Calls a function with the list of children of an object that only its class has, by its number. Not at all for an object without it.
+pub(crate) fn with_list(object: &FerroObject, which: i32, with: &mut dyn FnMut(&dyn ChildList)) {
+    PARTS.iter().filter(|part| object.get_type().derives_from(part.class)).filter_map(|part| part.lists).for_each(|lists| lists(object, which, with));
+}
+
+/// What an object is made as whose class derives from one that can not be made; none for a class that has nothing for that.
+pub(crate) fn stand_in(class: &TypeInfo) -> Option<&'static TypeInfo> {
+    let identity = class.identity()?;
+    let made_as = PARTS.iter().filter(|part| std::ptr::eq(part.class, identity)).find_map(|part| part.stand_in)?;
+    Some(made_as())
+}
+
+/// What the peers of text boxes say of a text that is hidden; none in a program without text boxes.
+pub(crate) fn shown_text() -> Option<&'static ShownText> {
+    PARTS.iter().find_map(|part| part.shown_text)
+}
+
+/// The functions that offer the part of one class each, and [`all`], which calls them.
+macro_rules! class_parts {
+    ($($function:ident: $class:ty { $($field:ident: $value:expr),* $(,)? })*) => {
+        $(#[doc = concat!("Offers what the binding has for `", stringify!($class), "` alone. Never fails. Any thread.")]
+        #[no_mangle]
+        pub extern "C" fn $function() {
+            static PART: ClassPart = ClassPart { $($field: $value,)* ..ClassPart::of(<$class as ObjectType>::IDENTITY) };
+            PARTS.offer(&PART);
+        })*
+
+        /// How many there are.
+        const COUNT: usize = [$(stringify!($function)),*].len();
+
+        /// Offers the parts of all classes.
+        pub(crate) fn all() {
+            $($function();)*
+        }
+    };
+}
+
+class_parts! {
+    ferro_avalonia_class_auto_complete_box: AutoCompleteBox {
+        events: &[("TextChanged", || AutoCompleteBox::text_changed_event().as_routed_event())],
+        connect: Some(|object| if let Some(control) = object.downcast_ref::<AutoCompleteBox>() { crate::managed_search::connect(object, control); }),
+    }
+    ferro_avalonia_class_command_bar: CommandBar {
+        events: &[
+            ("Closed", || CommandBar::closed_event().as_routed_event()),
+            ("Closing", || CommandBar::closing_event().as_routed_event()),
+            ("Opened", || CommandBar::opened_event().as_routed_event()),
+            ("Opening", || CommandBar::opening_event().as_routed_event()),
+        ],
+        connect: Some(|object| if let Some(bar) = object.downcast_ref::<CommandBar>() { crate::managed_lists::connect(object, bar); }),
+        lists: Some(crate::managed_lists::lists_of_bar),
+    }
+    ferro_avalonia_class_context_menu: ContextMenu {
+        connect: Some(|object| if let Some(menu) = object.downcast_ref::<ContextMenu>() { crate::managed_popups::connect_menu(object, menu); }),
+    }
+    ferro_avalonia_class_drawer_page: DrawerPage {
+        events: &[
+            ("Closed", || DrawerPage::closed_event().as_routed_event()),
+            ("Closing", || DrawerPage::closing_event().as_routed_event()),
+            ("Opened", || DrawerPage::opened_event().as_routed_event()),
+        ],
+    }
+    ferro_avalonia_class_expander: Expander {
+        events: &[
+            ("Collapsing", || Expander::collapsing_event().as_routed_event()),
+            ("Expanding", || Expander::expanding_event().as_routed_event()),
+        ],
+    }
+    ferro_avalonia_class_flyout_base: FlyoutBase {
+        connect: Some(|object| if let Some(flyout) = object.downcast_ref::<FlyoutBase>() { crate::managed_popups::connect_flyout(object, flyout); }),
+    }
+    ferro_avalonia_class_gesture_recognizer: GestureRecognizer {
+        patch: Some(crate::managed_gestures::patch),
+        stand_in: Some(TypeInfo::register_constructor::<ManagedRecognizer>),
+    }
+    ferro_avalonia_class_grid: Grid { lists: Some(crate::managed_trees::lists_of_grid) }
+    ferro_avalonia_class_items_control: ItemsControl { patch: Some(crate::managed::patch_items) }
+    ferro_avalonia_class_notification_card: NotificationCard {
+        events: &[("NotificationClosed", || NotificationCard::notification_closed_event().as_routed_event())],
+    }
+    ferro_avalonia_class_page: Page { connect: Some(|object| if let Some(page) = object.downcast_ref::<Page>() { crate::managed_pages::connect(page); }) }
+    ferro_avalonia_class_pips_pager_template_settings: PipsPagerTemplateSettings {
+        connect: Some(|object| if let Some(settings) = object.downcast_ref::<PipsPagerTemplateSettings>() { crate::managed_made::connect(object, settings); }),
+    }
+    ferro_avalonia_class_popup_flyout_base: PopupFlyoutBase {
+        connect: Some(|object| if let Some(flyout) = object.downcast_ref::<PopupFlyoutBase>() { crate::managed_popups::connect_popup(object, flyout); }),
+        patch: Some(crate::managed::patch_flyout),
+        stand_in: Some(TypeInfo::register_constructor::<Flyout>),
+    }
+    ferro_avalonia_class_range_base: RangeBase { stand_in: Some(TypeInfo::register_constructor::<ManagedRange>) }
+    ferro_avalonia_class_scroll_viewer: ScrollViewer {
+        connect: Some(|object| if let Some(viewer) = object.downcast_ref::<ScrollViewer>() { crate::managed_scroll::connect(viewer); }),
+    }
+    ferro_avalonia_class_selecting_items_control: SelectingItemsControl { patch: Some(crate::managed_selection::patch) }
+    ferro_avalonia_class_shape: Shape {
+        patch: Some(crate::managed::patch_shape),
+        stand_in: Some(TypeInfo::register_constructor::<Path>),
+    }
+    ferro_avalonia_class_spinner: Spinner { events: &[("Spin", || Spinner::spin_event().as_routed_event())] }
+    ferro_avalonia_class_split_view: SplitView {
+        events: &[
+            ("PaneClosed", || SplitView::pane_closed_event().as_routed_event()),
+            ("PaneClosing", || SplitView::pane_closing_event().as_routed_event()),
+            ("PaneOpened", || SplitView::pane_opened_event().as_routed_event()),
+            ("PaneOpening", || SplitView::pane_opening_event().as_routed_event()),
+        ],
+    }
+    // The styles of .NET show which tab is selected.
+    ferro_avalonia_class_tab_item: TabItem {
+        connect: Some(|object| if let Some(tab) = object.downcast_ref::<TabItem>() { tab.leave_indicator_to_theme(); }),
+    }
+    ferro_avalonia_class_table_view: TableView { lists: Some(crate::managed_trees::lists_of_table) }
+    ferro_avalonia_class_text_box: TextBox {
+        events: &[
+            ("TextChanged", || TextBox::text_changed_event().as_routed_event()),
+            ("TextChanging", || TextBox::text_changing_event().as_routed_event()),
+        ],
+        shown_text: Some(&SHOWN_TEXT),
+    }
+    ferro_avalonia_class_thumb: Thumb {
+        events: &[
+            ("DragStarted", || Thumb::drag_started_event().as_routed_event()),
+            ("DragDelta", || Thumb::drag_delta_event().as_routed_event()),
+            ("DragCompleted", || Thumb::drag_completed_event().as_routed_event()),
+        ],
+    }
+    ferro_avalonia_class_tool_tip: ToolTip { events: &[("ToolTipOpening", || ToolTip::tool_tip_opening_event().as_routed_event())] }
+    ferro_avalonia_class_transitioning_content_control: TransitioningContentControl {
+        events: &[("TransitionCompleted", || TransitioningContentControl::transition_completed_event().as_routed_event())],
+    }
+    ferro_avalonia_class_tree_view: TreeView { patch: Some(crate::managed_selection::patch_tree) }
+    ferro_avalonia_class_tree_view_item: TreeViewItem {
+        events: &[
+            ("Collapsed", || TreeViewItem::collapsed_event().as_routed_event()),
+            ("Expanded", || TreeViewItem::expanded_event().as_routed_event()),
+        ],
+    }
+    ferro_avalonia_class_virtualizing_panel: VirtualizingPanel {
+        patch: Some(crate::managed_panels::patch),
+        stand_in: Some(TypeInfo::register_constructor::<ManagedPanel>),
+    }
+}

@@ -11,13 +11,14 @@ use crate::changes::Answers;
 use crate::managed::{leaf, managed_of};
 use crate::managed_object::{Form, ManagedObject};
 use crate::store::{answered, call, number_of, second_half, waits, Hearing, Source, Takes};
-use ferroui_base::animation::{ICustomAnimator, InterpolatingAnimator};
+use ferroui_base::animation::animators::{Animator, AnimatorBase};
+use ferroui_base::animation::{Animatable, AnimationError, AnimatorKeyFrame, IAnimator, ICustomAnimator};
 use ferroui_base::data::{BindingPriority, BindingValue, BindingValueType};
 use ferroui_base::input::{ICommand, XYFocusNavigationModes};
 use ferroui_base::media::{Color, FontWeight, HslColor, HsvColor, IBrush};
 use ferroui_base::property_store::StoreLayout;
-use ferroui_base::reactive::{IDisposable, IObservable, IObserver, LightweightSubject};
-use ferroui_base::{BoxedValue, CornerRadius, FerroObject, FerroObjectImpl, FerroProperty, FerroPropertyRegistry, Point, Rect, Ref, RelativePoint, RelativeUnit, Size, StyledPropertyMetadata, StyledPropertyOptions, StyledValue, Thickness, TypeInfo, Upcast, Vector, WeakRef};
+use ferroui_base::reactive::{IDisposable, IObservable, IObserver, LightweightSubject, ObservableExt};
+use ferroui_base::{BoxedValue, CornerRadius, FerroObject, FerroObjectExtensions, FerroObjectImpl, FerroProperty, FerroPropertyRegistry, Point, Rect, Ref, RelativePoint, RelativeUnit, Size, StyledPropertyMetadata, StyledPropertyOptions, Thickness, TypeInfo, Upcast, Vector, WeakRef};
 use ferroui_base::EnumMembers;
 use ferroui_capi::{ferro_property_id, object_of, property_named, FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_OK};
 use ferroui_base::utilities::Decimal;
@@ -26,7 +27,6 @@ use ferroui_controls::{AssignedBinding, Control, GridLength, GridUnitType, Panel
 use std::any::{Any, TypeId};
 use std::cell::{Cell, OnceCell, RefCell};
 use std::ffi::{c_char, c_void};
-use std::marker::PhantomData;
 use std::rc::{Rc, Weak};
 use std::mem::{offset_of, size_of};
 use std::sync::atomic::AtomicU64;
@@ -578,15 +578,6 @@ macro_rules! kinds {
             }
         }
 
-        /// The animator of .NET `own` for the values of a property: FerroUI asks it for each step.
-        pub(crate) fn animator(property: &FerroProperty, kind: u32, own: ManagedObject) -> Option<Rc<dyn ICustomAnimator>> {
-            let number = number_of(property);
-            match kind {
-                $($number => Some(Rc::new(Stepped::<$type> { own, number, values: PhantomData }) as Rc<dyn ICustomAnimator>),)*
-                _ => None,
-            }
-        }
-
         /// The kind of a value, or 0 for one without a form both sides know apart from a property.
         pub(crate) fn kind_of_value(value: &dyn ferroui_base::AnyValue) -> u32 {
             let type_ = value.value_type_id();
@@ -625,24 +616,101 @@ macro_rules! kinds {
     };
 }
 
-/// An animator of .NET for a property with values of a type.
-struct Stepped<T> {
+/// What an animator of .NET is for a property: FerroUI asks it for each step, or has the same value at every one.
+struct Steps {
     own: ManagedObject,
-    number: i32,
-    values: PhantomData<fn() -> T>,
+    kind: u32,
+    held: Option<BoxedValue>,
 }
 
-impl<T: Shared + Clone + Default + StyledValue> InterpolatingAnimator for Stepped<T> {
-    type Value = T;
+impl ICustomAnimator for Steps {
+    fn create_wrapper(self: Rc<Self>) -> Rc<dyn IAnimator> {
+        Rc::new(Stepped { base: AnimatorBase::new(), steps: self })
+    }
 
-    fn interpolate(&self, progress: f64, old_value: &T, new_value: &T) -> T {
-        let (old, new) = (old_value.form(), new_value.form());
-        let mut room: Room = [0; 8];
-        let out: *mut c_void = room.as_mut_ptr().cast();
-        // SAFETY: the forms live through the call, and the room takes one of every type.
-        let is_made = unsafe { crate::managed_animations::step(&self.own, self.number, progress, std::ptr::addr_of!(old).cast(), std::ptr::addr_of!(new).cast(), out) };
-        // SAFETY: .NET wrote a value of the property.
-        if is_made { unsafe { taken::<T>(out) } } else { old_value.clone() }
+    fn wrapper_type(&self) -> TypeId {
+        TypeId::of::<Stepped>()
+    }
+}
+
+/// The animator of .NET `own` for the values of a property, which are of the type of `kind`; none for a property without values both sides
+/// know.
+pub(crate) fn animator(property: &FerroProperty, kind: u32, own: ManagedObject) -> Option<Rc<dyn ICustomAnimator>> {
+    let is_known = kind != 0 && kind == kind_of(property) && !property.is_direct();
+    is_known.then(|| Rc::new(Steps { own, kind, held: None }) as Rc<dyn ICustomAnimator>)
+}
+
+/// An animator that has the object `own` at every step, for a property with objects of .NET.
+pub(crate) fn holder(own: ManagedObject) -> Rc<dyn ICustomAnimator> {
+    Rc::new(Steps { held: Some(Rc::new(own.clone())), own, kind: OBJECT })
+}
+
+/// Runs the steps of .NET between key frames. Its values are untyped, so there is one for all types: those that have a type are what .NET is
+/// given and what the property gets (docs/binary-size.md, section 4.39).
+struct Stepped {
+    base: AnimatorBase,
+    steps: Rc<Steps>,
+}
+
+impl Stepped {
+    /// The property, which has values of the type of `kind`: [`animator`] made it for one, and [`Animator::check_property`] looks.
+    fn property(&self) -> &'static FerroProperty {
+        self.base.property().expect("an animator has a property before it runs")
+    }
+
+    /// A value if it is one of the property.
+    fn known(&self, value: BoxedValue) -> Option<BoxedValue> {
+        (value.value_type_id() == self.property().property_type()).then_some(value)
+    }
+}
+
+impl Animator for Stepped {
+    type Value = Option<BoxedValue>;
+
+    fn base(&self) -> &AnimatorBase {
+        &self.base
+    }
+
+    fn interpolate(&self, progress: f64, old_value: &Option<BoxedValue>, new_value: &Option<BoxedValue>) -> Option<BoxedValue> {
+        let (None, Some(old), Some(new)) = (&self.steps.held, old_value, new_value) else {
+            return self.steps.held.as_ref().or(old_value.as_ref()).cloned();
+        };
+        Some(step(self.property(), self.steps.kind, &self.steps.own, progress, old, new))
+    }
+
+    fn neutral_value(&self, control: &Animatable) -> Option<BoxedValue> {
+        let property = self.property();
+        self.known(control.get_base_value_untyped(property)).or_else(|| Some(control.get_value_untyped(property)))
+    }
+
+    fn key_value(&self, frame: &AnimatorKeyFrame) -> Option<Option<BoxedValue>> {
+        self.known(frame.value()?).map(Some)
+    }
+
+    fn check_property(&self) -> Result<(), AnimationError> {
+        match self.base.property() {
+            Some(property) if property.property_type() == TypeId::of::<ManagedObject>() || self.steps.held.is_none() => Ok(()),
+            _ => Err(AnimationError("The property has no values an animator of .NET takes.".to_owned())),
+        }
+    }
+
+    fn bind_animation(&self, control: &Animatable, instance: Rc<dyn IObservable<Option<BoxedValue>>>) -> Rc<dyn IDisposable> {
+        let values = instance.select(|value| value.unwrap_or_else(FerroProperty::unset_value));
+        control.bind_property_untyped(self.property(), values, BindingPriority::Animation)
+    }
+
+    fn keep_value(&self, control: &Animatable, value: Option<BoxedValue>) {
+        let property = self.property();
+        let none: Room = [0; 8];
+        // SAFETY: zeros are a value of every kind, the default one of .NET: what a run has before its first step.
+        let value = value.or_else(|| unsafe { take(property, self.steps.kind, none.as_ptr().cast()) });
+        if let Some(value) = value {
+            control.set_value_untyped(property, (*value).as_any(), BindingPriority::LocalValue);
+        }
+    }
+
+    fn boxed(value: Option<BoxedValue>) -> BoxedValue {
+        value.unwrap_or_else(FerroProperty::unset_value)
     }
 }
 
@@ -681,9 +749,14 @@ kinds! {
     30 => XYFocusNavigationModes,
 }
 
-/// The value of a property at a progress between two others, as .NET finds it (`own`): the old one where that failed.
-pub(crate) fn stepped(property: &'static FerroProperty, own: &ManagedObject, progress: f64, old_value: &BoxedValue, new_value: &BoxedValue) -> BoxedValue {
+/// The steps of .NET (`own`) from one value of a property to another one, by the progress.
+pub(crate) fn steps(property: &'static FerroProperty, own: ManagedObject, old_value: BoxedValue, new_value: BoxedValue) -> impl Fn(f64) -> BoxedValue + 'static {
     let kind = kind_of(property);
+    move |progress| step(property, kind, &own, progress, &old_value, &new_value)
+}
+
+/// The value of a property at a progress between two others, as .NET finds it (`own`): the old one where that failed.
+fn step(property: &'static FerroProperty, kind: u32, own: &ManagedObject, progress: f64, old_value: &BoxedValue, new_value: &BoxedValue) -> BoxedValue {
     let (mut old, mut new, mut room): (Room, Room, Room) = ([0; 8], [0; 8], [0; 8]);
     let out: *mut c_void = room.as_mut_ptr().cast();
     // SAFETY: the rooms take a value of every kind, and .NET writes one of the property.

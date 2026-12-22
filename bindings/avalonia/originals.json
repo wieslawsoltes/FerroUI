@@ -357,7 +357,12 @@
         "Visual": "Render(DrawingContext) IsAttachedToVisualTree"
       }
     },
-    "Avalonia.Base/Threading/Dispatcher.cs": {},
+    "Avalonia.Base/Threading/Dispatcher.cs": {
+      "without": [
+        "Dispatcher._pendingInputImpl",
+        "Dispatcher._backgroundProcessingImpl"
+      ]
+    },
     "Avalonia.Base/Threading/Dispatcher.Invoke.cs": {
       "replace": {
         "succeeded = RequestProcessing();…_queue.RemoveItem(operation);\n                }": "succeeded = true;"
@@ -775,6 +780,9 @@
       "only": {
         "CommandBar": "PrimaryCommands SecondaryCommands _visiblePrimaryCommands _overflowItems VisiblePrimaryCommands OverflowItems new()"
       },
+      "omit": [
+        "RebuildCommandVisibilitySubscriptions"
+      ],
       "replace": {
         "            SizeChanged += CommandBar_SizeChanged;\n": ""
       }
@@ -843,10 +851,11 @@
     },
     "Avalonia.Controls/ItemsControl.cs": {
       "only": {
-        "ItemsControl": "_items Items ItemsView _itemContainerGenerator ItemContainerGenerator _childIndexChanged IChildIndexProvider.ChildIndexChanged IChildIndexProvider.GetChildIndex IChildIndexProvider.TryGetTotalCount DefaultRecycleKey ContainerFromItem ItemFromContainer ScrollIntoView(object) NeedsContainer ItemContainerPrepared ItemContainerIndexChanged GetEffectiveItemTemplate _displayMemberItemTemplate GetNextControl"
+        "ItemsControl": "_items Items ItemsView _itemContainerGenerator ItemContainerGenerator _childIndexChanged IChildIndexProvider.ChildIndexChanged IChildIndexProvider.GetChildIndex IChildIndexProvider.TryGetTotalCount DefaultRecycleKey ContainerFromItem ItemFromContainer ScrollIntoView(object) NeedsContainer ItemContainerPrepared ItemContainerIndexChanged GetEffectiveItemTemplate _displayMemberItemTemplate GetNextControl new()"
       },
       "replace": {
         "private readonly ItemCollection _items": "private protected readonly ItemCollection _items",
+        "            UpdatePseudoClasses();\n            _items.": "            _items.SourceChanged += (_, _) => { _isSourceNew = true; OnItemsViewSourceChanged(); };\n            _items.",
         "add => _childIndexChanged += value;": "add { RequestHooks(FerroHooks.Prepared); _childIndexChanged += value; }",
         "ContainerPrepared?.Invoke": "_containerPrepared?.Invoke",
         "ContainerIndexChanged?.Invoke": "_containerIndexChanged?.Invoke"
@@ -932,11 +941,11 @@
     },
     "Avalonia.Controls/TopLevel.cs": {
       "only": {
-        "TopLevel": "_storageProvider _screens _clipboard Clipboard TryGetClipboard(ClipboardType) StorageProvider InsetsManager InputPane Launcher RequestPlatformInhibition(PlatformInhibitionType,string)"
+        "TopLevel": "_storageProvider _screens _clipboards Clipboard TryGetClipboard(ClipboardType) OfPlatform(ClipboardType) OfFerro(ClipboardType) StorageProvider InsetsManager InputPane Launcher RequestPlatformInhibition(PlatformInhibitionType,string)"
       },
       "replace": {
-        "private Screens? _screens;": "private Screens? _screens;\n        private IClipboard? _clipboard;",
-        "PlatformImpl?.TryGetFeature<IClipboard>() :": "PlatformImpl?.TryGetFeature<IClipboard>() ?? (_clipboard ??= new FerroClipboard(() => FerroHandle)) :",
+        "private Screens? _screens;": "private Screens? _screens;\n        private readonly IClipboard?[] _clipboards = new IClipboard?[2];",
+        "public IClipboard? TryGetClipboard(ClipboardType type)": "public IClipboard? TryGetClipboard(ClipboardType type) => OfPlatform(type) ?? OfFerro(type);\n\n        private IClipboard? OfFerro(ClipboardType type) => !FerroImports.HasClipboard(FerroHandle, (int)type) ? null : _clipboards[(int)type] ??= new FerroClipboard(() => FerroHandle) { Among = type == ClipboardType.Default ? 0 : (int)FerroAsks.OfPrimarySelection };\n\n        internal IClipboard? OfPlatform(ClipboardType type)",
         "new NoopStorageProvider()": "new BclStorageProvider(() => FerroHandle)",
         "new NoopLauncher()": "new FerroLauncher(() => FerroHandle)"
       }
