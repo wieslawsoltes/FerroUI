@@ -454,7 +454,7 @@ pub unsafe extern "C" fn ferro_avalonia_tree_change(object: *const FerroObject, 
     let changed = match which {
         // One that is added without a place is there once.
         // SAFETY: the caller's.
-        LOGICAL_CHILDREN if at == i32::MAX && came.iter().all(|child| parent_in(unsafe { &**child }, false).is_some_and(|parent| parent == object)) => Ok(FERRO_OK),
+        LOGICAL_CHILDREN if at == i32::MAX && came.iter().all(|child| above_in_net(unsafe { &**child }, PARENT).is_some_and(|parent| std::ptr::eq(&*parent, &*object))) => Ok(FERRO_OK),
         LOGICAL_CHILDREN => object.downcast_ref::<StyledElement>().ok_or(FERRO_TYPE_MISMATCH).and_then(|element| change_of(&object, element.logical_children(), at, gone, came)),
         VISUAL_CHILDREN => object.downcast_ref::<Visual>().ok_or(FERRO_TYPE_MISMATCH).and_then(|visual| {
             let coming = coming::<Visual>(&object, came)?;
