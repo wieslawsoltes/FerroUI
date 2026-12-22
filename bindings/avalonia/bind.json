@@ -12,12 +12,15 @@
     "Avalonia.RoundedRect.new(Rect&,CornerRadius&)": "from_corner_radius",
     "Avalonia.Input.KeyGesture.Matches(KeyEventArgs)": "matches_key",
     "Avalonia.Media.FontFamily.Default()": "default_family",
+    "Avalonia.Styling.Selector.ToString(Style)": "to_string_with_owner",
     "Avalonia.Styling.Selectors.Is(Selector,Type)": "is_type_info",
     "Avalonia.Styling.Selectors.OfType(Selector,Type)": "of_type_info",
     "Avalonia.Media.GlyphRun.GlyphInfos()": "glyph_list",
     "Avalonia.Media.Fonts.Tables.Cmap.CharacterToGlyphMap.Item(Int32)": "get_glyph"
   },
   "net": {
+    "Avalonia.Controls.PseudoClassesExtensions.Set(IPseudoClasses,String,Boolean)": "{ global::System.ArgumentNullException.ThrowIfNull(classes); if (value) classes.Add(name); else classes.Remove(name); }",
+    "Avalonia.Utilities.SpanHelpers.TryParseEnum(ReadOnlySpan`1,Boolean,TEnum&)": "=> global::System.Enum.TryParse(span, ignoreCase, out value);",
     "Avalonia.Controls.TreeViewItem.TreeViewOwner()": "=> global::Avalonia.LogicalTree.LogicalExtensions.FindLogicalAncestorOfType<global::Avalonia.Controls.TreeView>(this);",
     "Avalonia.Input.KeyboardNavigation.GetTabIndex(IInputElement)": "=> ((global::Avalonia.AvaloniaObject)element).GetValue(TabIndexProperty);",
     "Avalonia.Input.KeyboardNavigation.SetTabIndex(IInputElement,Int32)": "=> ((global::Avalonia.AvaloniaObject)element).SetValue(TabIndexProperty, value);",
@@ -84,7 +87,8 @@
     "Avalonia.Controls.Primitives.PopupPositioning.ManagedPopupPositionerScreenInfo"
   ],
   "backed": {
-    "Avalonia.Media.TextFormatting.TextLine": "NativeTextLine"
+    "Avalonia.Media.TextFormatting.TextLine": "NativeTextLine",
+    "Avalonia.Styling.Selector": "KnownSelector"
   },
   "recorded": {
     "Avalonia.Media.DrawingContext": "FerroDrawingContext",
@@ -190,7 +194,7 @@
     "Avalonia.Media.Geometry": "global::Avalonia.FerroObjects.Take<global::Avalonia.Media.Geometry>({0})!",
     "Avalonia.Media.StreamGeometry": "global::Avalonia.FerroObjects.Take<global::Avalonia.Media.StreamGeometry>({0})!",
     "Avalonia.Media.PathGeometry": "global::Avalonia.FerroObjects.Take<global::Avalonia.Media.PathGeometry>({0})!",
-    "Avalonia.Styling.Selector": "global::Avalonia.Styling.Selector.Of({0})"
+    "Avalonia.Styling.Selector": "new global::Avalonia.Styling.KnownSelector({0})"
   },
   "temporary": {
     "Avalonia.Media.Typeface": "ferro_typeface_with_style(({0}.FontFamily ?? global::Avalonia.Media.FontFamily.Default).FerroHandle, (int){0}.Style, (int){0}.Weight, (int){0}.Stretch, {1})|{0}.FontFamily"
