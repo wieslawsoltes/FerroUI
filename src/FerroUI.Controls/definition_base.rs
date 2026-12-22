@@ -10,7 +10,8 @@ use ferroui_base::{
     ferro_class, ferro_property, AttachedProperty, FerroObject, FerroObjectImpl, FerroProperty,
     FerroPropertyChangedEventArgs, Ref, StyledPropertyOptions, WeakRef,
 };
-use std::cell::{Cell, RefCell};
+use ferroui_base::cell::RefCell;
+use std::cell::Cell;
 use std::collections::HashMap;
 use std::rc::{Rc, Weak};
 

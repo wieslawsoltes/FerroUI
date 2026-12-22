@@ -17,7 +17,7 @@ use crate::data::core::{
 use crate::data::{BindingError, BindingExpressionBase, BindingMode, BindingPriority};
 use crate::data::model::{BindableDictionary, BindableList, INotifyPropertyChanged};
 use crate::{AnyValue, BoxedValue, FerroProperty, ObjectType, PropertyValue, TypeInfo};
-use std::cell::RefCell;
+use ferroui_system::cell::RefCell;
 use std::fmt;
 use std::hash::Hash;
 use std::rc::Rc;
