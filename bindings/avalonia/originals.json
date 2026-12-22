@@ -1392,15 +1392,35 @@
     }
   },
   "Avalonia.OpenGL": {
+    "Avalonia.OpenGL/Egl/EglContext.cs": {
+      "replace": {
+        "&& EglExternalObjectsFeature.TryCreate(this)": "&& Features.ExternalObjectsOpenGlExtensionFeature.TryCreate(this)",
+        "private class RestoreContext : IDisposable…Monitor.Exit(_l);\n            }\n\n        }": "private sealed unsafe class RestoreContext(EglContext context, global::FerroUI.Avalonia.Interop.EglCurrent before) : IDisposable\n        {\n            public void Dispose()\n            {\n                var old = before;\n                global::FerroUI.Avalonia.Interop.FerroImports.EglRestore(context._disp.State.Handle, &old);\n                Monitor.Exit(context._lock);\n            }\n        }",
+        "public IDisposable MakeCurrent(EglSurface? surface)": "public unsafe IDisposable MakeCurrent(EglSurface? surface)",
+        "Monitor.Enter(_lock);\n            var success = false;…if(!success)\n                    Monitor.Exit(_lock);\n            }": "var (on, context) = ((surface ?? OffscreenSurface)?.DangerousGetHandle() ?? 0, Context);\n            global::FerroUI.Avalonia.Interop.EglCurrent before;\n            Monitor.Enter(_lock);\n            int error = global::FerroUI.Avalonia.Interop.FerroImports.EglMakeCurrent(_disp.State.Handle, on, context, &before);\n            if (error == 0)\n                return new RestoreContext(this, before);\n            Monitor.Exit(_lock);\n            if (error != EGL_CONTEXT_LOST)\n                throw OpenGlException.GetFormattedEglException(\"eglMakeCurrent\", error);\n            NotifyContextLost();\n            throw new PlatformGraphicsContextLostException();"
+      }
+    },
+    "Avalonia.OpenGL/Egl/EglDisplay.cs": {
+      "without": [
+        "EglDisplay.SupportsBufferAge",
+        "EglDisplay.SupportsPartialUpdate",
+        "EglDisplay.SupportsSwapBuffersWithDamageKhr",
+        "EglDisplay.SupportsSwapBuffersWithDamageExt"
+      ],
+      "replace": {
+        "private EglConfigInfo _config;": "private readonly global::FerroUI.Avalonia.Interop.EglConfigured _config;\n        internal readonly global::FerroUI.Avalonia.Interop.FerroOwned State;\n        static EglDisplay() => Features.ExternalObjectsOpenGlExtensionFeature.Start();",
+        "public EglDisplay(EglDisplayCreationOptions options) : this(EglDisplayUtils.CreateDisplay(options), options)\n        {\n            \n        }": "public EglDisplay(EglDisplayCreationOptions options) : this(Created(options), options)\n        {\n        }\n\n        private static unsafe IntPtr Created(EglDisplayCreationOptions options)\n        {\n            IntPtr display;\n            fixed (int* attributes = options.PlatformDisplayAttrs)\n                global::FerroUI.Avalonia.Interop.FerroNative.Check(global::FerroUI.Avalonia.Interop.FerroImports.EglDisplay(global::FerroUI.Avalonia.Interop.FerroKnown.Keep(options.Egl ?? new EglInterface()), options.PlatformType ?? -1, options.PlatformDisplay, attributes, options.PlatformDisplayAttrs?.Length ?? 0, &display));\n            return display;\n        }",
+        "public EglDisplay(IntPtr display, EglDisplayOptions options)": "public unsafe EglDisplay(IntPtr display, EglDisplayOptions options)",
+        "_config = EglDisplayUtils.InitializeAndGetConfig(…_egl.IsSwapBuffersWithDamageExtAvailable;": "var versions = options.GlVersions?.SelectMany(static one => (int[])[(int)one.Type, one.Major, one.Minor, one.IsCompatibilityProfile ? 1 : 0]).ToArray();\n            global::FerroUI.Avalonia.Interop.EglConfigured configured;\n            fixed (int* numbers = versions)\n                global::FerroUI.Avalonia.Interop.FerroNative.Check(global::FerroUI.Avalonia.Interop.FerroImports.EglConfigured(global::FerroUI.Avalonia.Interop.FerroKnown.Keep(_egl), global::FerroUI.Avalonia.Interop.FerroKnown.Keep(options.ProbeConfig), display, numbers, versions?.Length ?? -1, options.AllowPbufferOnlyConfigs, &configured));\n            _config = configured;\n            State = new(configured.State);",
+        "public EglContext CreateContext(EglContextOptions? options)": "public unsafe EglContext CreateContext(EglContextOptions? options)",
+        "if (offscreenSurface == null)\n                {…offscreenSurface?.Dispose();\n                    throw ex;\n                }": "IntPtr made = 0, ctx;\n                try\n                {\n                    global::FerroUI.Avalonia.Interop.FerroNative.Check(global::FerroUI.Avalonia.Interop.FerroImports.EglContext(State.Handle, share?.Context ?? 0, offscreenSurface == null ? &made : null, &ctx));\n                }\n                catch\n                {\n                    offscreenSurface?.Dispose();\n                    throw;\n                }\n                if (made != 0)\n                    offscreenSurface = new EglSurface(this, made);",
+        "_config.Version, _config.SampleCount": "new GlVersion((GlProfileType)_config.IsEs, _config.Major, _config.Minor, _config.IsCompatibility != 0), _config.SampleCount"
+      }
+    },
     "Avalonia.OpenGL/Egl/EglInterface.cs": {
       "only": {
         "EglInterface": "new(string) new() Load() Load(string)"
       }
-    },
-    "Avalonia.OpenGL/Features/ExternalObjectsOpenGlExtensionFeature.cs": {
-      "without": [
-        "ExternalObjectsInterface"
-      ]
     },
     "Avalonia.OpenGL/GlBasicInfoInterface.cs": {
       "only": {
@@ -1410,6 +1430,11 @@
     "Avalonia.OpenGL/GlInterface.cs": {
       "only": {
         "GlInterface": "_getProcAddress Version Vendor Renderer ContextInfo GlContextInfo new GetProcAddress ClearDepth ShaderSourceString CompileShaderAndGetError LinkProgramAndGetError FromNativeUtf8GetProcAddress"
+      }
+    },
+    "Avalonia.OpenGL/OpenGlException.cs": {
+      "replace": {
+        "private OpenGlException(string? message, int errorCode)": "internal OpenGlException(string? message, int? errorCode)"
       }
     }
   },

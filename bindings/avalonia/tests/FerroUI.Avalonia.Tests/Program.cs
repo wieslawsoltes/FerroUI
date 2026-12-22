@@ -165,6 +165,7 @@ internal static partial class Program
         Run("124. The Platform of an Application Says Where Its Window Is", TestPlaceOfAnApplication);
         Run("125. The Pages an Application Gives a Page", TestPagesOfAPage);
         Run("126. Events of the Parts of a Picker and a Calendar", TestEventsOfParts);
+        Run("127. A Display and Contexts of EGL", TestEgl);
 
         Console.WriteLine("========================================================================");
         Console.WriteLine($"RESULT: {_passed} passed, {_failed} failed");
