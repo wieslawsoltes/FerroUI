@@ -395,23 +395,6 @@ namespace SkiaSharp
 
         public float[] Values => [G, A, B, C, D, E, F];
 
-        public float Transform(float x)
-        {
-            float sign = x < 0f ? -1f : 1f;
-            float ax = MathF.Abs(x);
-            float y = ax < D ? C * ax + F : MathF.Pow(A * ax + B, G) + E;
-            return sign * y;
-        }
-
-        public SKColorSpaceTransferFn Invert()
-        {
-            if (MathF.Abs(G - 1f) < 1e-5f && MathF.Abs(A - 1f) < 1e-5f && B == 0f && C == 0f && D == 0f)
-                return Linear;
-            float invG = G != 0f ? 1f / G : 1f;
-            float invA = A != 0f ? 1f / A : 1f;
-            return new(invG, invA, -B * invA, C != 0f ? 1f / C : 0f, C * D + F, -E, -F);
-        }
-
         public bool Equals(SKColorSpaceTransferFn obj) =>
             G == obj.G && A == obj.A && B == obj.B && C == obj.C && D == obj.D && E == obj.E && F == obj.F;
         public override bool Equals(object? obj) => obj is SKColorSpaceTransferFn fn && Equals(fn);
