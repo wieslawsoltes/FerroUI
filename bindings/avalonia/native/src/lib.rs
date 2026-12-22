@@ -284,6 +284,7 @@ mod tests {
         managed_collected::tests::an_element_is_in_one_list_until_its_object_is_gone();
         managed_content::tests::a_child_takes_one_call();
         store::tests::an_answer_is_what_a_callback_tells();
+        store::tests::a_first_child_is_told_with_the_answer();
         store::tests::a_member_of_an_enumeration_is_its_number();
         store::tests::what_a_theme_gives_is_read_where_net_gives_nothing();
         managed_content::tests::texts_come_as_forms();
@@ -294,6 +295,7 @@ mod tests {
             those_that_go_are_found_at_another_place();
             a_child_of_another_parent_leaves_it_or_stays();
             an_element_never_comes_below_itself();
+            what_was_written_is_taken_by_the_call_that_looks();
             a_root_of_net_in_a_host_knows_nobody_above();
             the_owner_is_the_nearest_element_of_net_around();
             a_list_that_follows_is_the_one_of_ferroui();

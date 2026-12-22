@@ -644,6 +644,7 @@ fn variant_in(application: &Application) -> Option<ThemeVariant> {
 /// `object` is the address of an object.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_variant_request(object: *const FerroObject, number: i32) -> FerroStatus {
+    crate::changes::take_first!();
     // SAFETY: the caller's.
     let object = unsafe { &*object };
     let wanted = variant_at(number).unwrap_or_default();
@@ -784,6 +785,7 @@ pub(crate) fn adopt() {
 /// `owner` is the address of one of them.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_resources_set(owner: *const FerroObject, dictionary: FerroHandle) -> FerroStatus {
+    crate::changes::take_first!();
     // SAFETY: the caller's.
     let owner = unsafe { &*owner };
     let Some(dictionary) = object_of(dictionary).and_then(|object| object.cast::<ResourceDictionary>()) else { return FERRO_BAD_HANDLE };
@@ -903,6 +905,7 @@ pub unsafe extern "C" fn ferro_avalonia_provider_owner(provider: *const FerroObj
 /// The addresses are those of objects; `host` is null for an owner that is none, and `owner` is the object .NET keeps then.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_provider_own(provider: *const FerroObject, host: *const FerroObject, owner: *const Form, is_added: bool) -> FerroStatus {
+    crate::changes::take_first!();
     // SAFETY: the caller's.
     let (object, host, owner) = unsafe { (&*provider, host.as_ref(), *owner) };
     let address = std::ptr::from_ref(object) as usize;
@@ -1003,6 +1006,7 @@ impl ResourceProviderImpl for ManagedProvider {
 /// `dictionary` is the address of one, and the form is what it says.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_dictionary_put(dictionary: *const FerroObject, key: i32, value: *const ValueForm, is_new: bool) -> FerroStatus {
+    crate::changes::take_first!();
     // SAFETY: the caller's.
     let Some(dictionary) = (unsafe { &*dictionary }).downcast_ref::<ResourceDictionary>() else { return FERRO_BAD_HANDLE };
     shim::run(|| {
@@ -1121,6 +1125,7 @@ impl IThemeVariantProvider for OfVariant {
 /// `owner` is the address of one of these.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_theme_dictionary(owner: *const FerroObject, variant: i32, provider: FerroHandle) -> FerroStatus {
+    crate::changes::take_first!();
     // SAFETY: the caller's.
     let owner = unsafe { &*owner };
     let Some(variant) = variant_at(variant) else { return FERRO_INVALID_ARGUMENT };
@@ -1417,6 +1422,7 @@ pub(crate) unsafe fn add_following(style: &StyleBase, property: &'static FerroPr
 /// `object` is the address of an object.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_resources_notify(object: *const FerroObject) -> FerroStatus {
+    crate::changes::take_first!();
     // SAFETY: the caller's.
     let object = unsafe { &*object };
     call(|| {
@@ -1464,6 +1470,7 @@ fn watch_application(object: &FerroObject, application: &Application, what: i32)
 /// `object` is the address of an object.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_resources_watch(object: *const FerroObject, what: i32) -> FerroStatus {
+    crate::changes::take_first!();
     // SAFETY: the caller's.
     let object = unsafe { &*object };
     let address = std::ptr::from_ref(object) as usize;

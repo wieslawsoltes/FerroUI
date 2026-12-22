@@ -396,6 +396,7 @@ pub unsafe extern "C" fn ferro_avalonia_prepare_container(
     length: i32,
     index: i32,
 ) -> FerroStatus {
+    crate::changes::take_first!();
     // SAFETY: the caller's.
     let (control, container, element) = unsafe { (&*control, (*container).to_ref(), element.as_ref()) };
     let (Some(control), Some(container)) = (control.downcast_ref::<ItemsControl>(), container.cast::<Control>()) else { return FERRO_TYPE_MISMATCH };
@@ -460,6 +461,7 @@ pub(crate) fn show_container(container: &Control, is_visible: bool) {
 /// Both are addresses of objects.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_clear_container(control: *const FerroObject, container: *const FerroObject) -> FerroStatus {
+    crate::changes::take_first!();
     // SAFETY: the caller's.
     let (control, container) = unsafe { (&*control, (*container).to_ref()) };
     let (Some(control), Some(container)) = (control.downcast_ref::<ItemsControl>(), container.cast::<Control>()) else { return FERRO_TYPE_MISMATCH };
@@ -483,6 +485,7 @@ const CONTAINER_CLEAR: i32 = 3;
 /// Both are addresses of objects.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_container_step(control: *const FerroObject, container: *const FerroObject, what: i32, index: i32, before: i32) -> FerroStatus {
+    crate::changes::take_first!();
     // SAFETY: the caller's.
     let (control, container) = unsafe { (&*control, (*container).to_ref()) };
     let (Some(control), Some(container)) = (control.downcast_ref::<ItemsControl>(), container.cast::<Control>()) else { return FERRO_TYPE_MISMATCH };
@@ -504,6 +507,7 @@ pub unsafe extern "C" fn ferro_avalonia_container_step(control: *const FerroObje
 /// `control` is the address of an object.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_member_template(control: *const FerroObject, template: i64, object: Form) -> FerroStatus {
+    crate::changes::take_first!();
     // SAFETY: the caller's.
     let Some(control) = (unsafe { (*control).downcast_ref::<ItemsControl>() }) else { return FERRO_TYPE_MISMATCH };
     call(|| {
