@@ -3278,26 +3278,6 @@
       "reason": "Opt-in WinUI SwapChainPanel Dawn (WebGPU) surface item (#2417, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
     },
     {
-      "kind": "function",
-      "path": "ferroui_skia::gpu::dawn::native_offscreen_dawn_graphics",
-      "reason": "Opt-in Skia Graphite Dawn offscreen/native surface helper (#2422, behind feature = \"graphite-dawn\"); internal to the Rust Graphite Dawn runtime."
-    },
-    {
-      "kind": "function",
-      "path": "ferroui_skia::gpu::dawn::native_offscreen_dawn_surface",
-      "reason": "Opt-in Skia Graphite Dawn offscreen/native surface helper (#2422, behind feature = \"graphite-dawn\"); internal to the Rust Graphite Dawn runtime."
-    },
-    {
-      "kind": "function",
-      "path": "ferroui_skia::gpu::dawn::wait_for_shared_dawn_device",
-      "reason": "Opt-in Skia Graphite Dawn offscreen/native surface helper (#2422, behind feature = \"graphite-dawn\"); internal to the Rust Graphite Dawn runtime."
-    },
-    {
-      "kind": "function",
-      "path": "ferroui_skia::gpu::dawn::readback_shared_dawn_texture",
-      "reason": "Opt-in Skia Graphite Dawn offscreen/native surface helper (#2422, behind feature = \"graphite-dawn\"); internal to the Rust Graphite Dawn runtime."
-    },
-    {
       "kind": "struct",
       "path": "ferroui_headless::SharedHeadlessOptions",
       "reason": "The options of the platform without a screen, one copy shared by the binding library and the platform (behind feature = \"language-binding\"); the C ABI reads and writes them through the handle of the binding library's own functions."
