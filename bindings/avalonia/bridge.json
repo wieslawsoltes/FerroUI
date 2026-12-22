@@ -452,7 +452,6 @@
     "bindings/avalonia/native/src/managed_markup.rs": [],
     "bindings/avalonia/native/src/managed_automation.rs": [],
     "bindings/avalonia/native/src/managed_binding.rs": [],
-    "bindings/avalonia/native/src/managed_theme.rs": [],
     "bindings/avalonia/native/src/managed_resources.rs": [],
     "bindings/avalonia/native/src/managed_styles.rs": [],
     "bindings/avalonia/native/src/managed_animations.rs": [],
@@ -483,9 +482,9 @@
   "guarded": {
     "animation_frame": "operation", "animation_run": "operation", "animation_set": "operation", "animation_setter": "operation",
     "application": "", "application_variant": "", "canvas_render": "", "classes_set": "", "data_templates": "", "dictionary_ask": "", "dictionary_put": "status", "element_follow": "", "follow": "",
-    "has_resources": "", "hit_test": "", "initialized": "", "list_change": "operation", "palette_set": "", "peer_base": "", "peer_listen": "", "peer_raise": "", "presenter_register": "", "provider_own": "operation", "resource_find": "",
-    "resources_notify": "", "resources_set": "operation", "resources_watch": "", "style_attach": "", "style_selector": "operation", "theme_density": "",
-    "theme_dictionary": "", "theme_palette": "", "theme_set": "operation", "transition_run": "operation", "transition_update": "operation", "tree_change": "", "tree_move": "", "tree_notify": "", "tree_parent": "", "variant_request": ""
+    "has_resources": "", "hit_test": "", "initialized": "", "list_change": "operation", "peer_base": "", "peer_listen": "", "peer_raise": "", "presenter_register": "", "provider_own": "operation", "resource_find": "",
+    "resources_notify": "", "resources_set": "operation", "resources_watch": "", "style_attach": "", "style_selector": "operation",
+    "theme_dictionary": "operation", "theme_set": "operation", "transition_run": "operation", "transition_update": "operation", "tree_change": "", "tree_move": "", "tree_notify": "", "tree_parent": "", "variant_request": ""
   },
   "answers": {
     "bindings/avalonia/native/src/managed_resources.rs": {"ResourceCalls": "Avalonia.Controls.NativeResources"},
@@ -525,6 +524,7 @@
   },
   "themes": {
     "Avalonia.Themes.Simple/Runtime/Themes.g.cs": {"Avalonia.Themes.Simple.SimpleTheme": [true, "The Simple theme of FerroUI."]},
+    "Avalonia.Themes.Fluent/Runtime/Themes.g.cs": {"Avalonia.Themes.Fluent.FluentTheme": [true, "The Fluent theme of FerroUI, with its palettes and its density."]},
     "FerroUI.Avalonia.Themes.Extras/Themes.g.cs": {
       "FerroUI.Avalonia.Themes.WinUITheme": [false, "FerroUI native WinUI 3 theme (`ferroui-themes-winui`)."],
       "FerroUI.Avalonia.Themes.MaterialTheme": [false, "FerroUI native Material Design theme (`ferroui-themes-material`)."],
@@ -533,9 +533,9 @@
   },
   "resources": {
     "Avalonia.Base": {
-      "Avalonia.StyledElement": {"keeps": "Extra", "members": ["Resources", "TryGetResource(key,theme,value)", "ResourcesChanged", "ActualThemeVariantChanged"]},
+      "Avalonia.StyledElement": {"keeps": "Extra", "members": ["Resources", "TryGetResource(key,theme,value)", "ActualThemeVariant", "ResourcesChanged", "ActualThemeVariantChanged", "ILogical"]},
       "Avalonia.Controls.ResourceProvider": {"members": ["OwnerChanged"]},
-      "Avalonia.Controls.ResourceDictionary": {"is": "sealed override ", "members": ["HasResources", "TryGetResource(key,theme,value)"]},
+      "Avalonia.Controls.ResourceDictionary": {"is": "sealed override ", "members": ["HasResources", "TryGetResource(key,theme,value)", "IResourceProvider MergedDictionaries[]", "IThemeVariantProvider ThemeDictionaries[ThemeVariant]"]},
       "Avalonia.Styling.StyleBase": {"members": ["Resources", "TryGetResource(key,themeVariant,result)", "OwnerChanged"]},
       "Avalonia.Styling.Styles": {"members": ["Resources", "TryGetResource(key,theme,value)", "OwnerChanged"]}
     },
@@ -543,7 +543,8 @@
       "Avalonia.Application": {"members": ["Resources", "TryGetResource(key,theme,value)", "ResourcesChanged", "ActualThemeVariantChanged"]}
     },
     "Avalonia.Themes.Fluent": {
-      "Avalonia.Themes.Fluent.ColorPaletteResources": {"is": "override ", "members": ["HasResources", "TryGetResource(key,theme,value)"]}
+      "Avalonia.Themes.Fluent.ColorPaletteResources": {"is": "override ", "members": ["HasResources", "TryGetResource(key,theme,value)"]},
+      "Avalonia.Themes.Fluent.FluentTheme": {"members": ["ColorPaletteResources Palettes[ThemeVariant]"]}
     }
   },
   "calls": [

@@ -71,6 +71,7 @@ internal static partial class ElementBinder
         var of = property.PropertyType;
         if (set.Success ? !table.There.Contains(type.FullName!) && !table.There.Contains($"{type.FullName}.{name}") : !of.IsValueType && of.FullName != "System.String" && binder.FormOf(of).Form != Form.Element) return false;
         if (binder.Getter(type, property) is not { } read || (set.Success ? binder.Setter(type, property) : "") is not { } write) return false;
+        (read, write) = Kept(type, property, read, write, table);
         for (int above = at - 1; !ClassPattern().IsMatch(lines[above]); above--)
         {
             if (DirectField().Match(lines[above]) is not { Success: true } field || field.Groups[2].Value != name) continue;
@@ -172,10 +173,18 @@ internal static partial class ElementBinder
         var write = isSet ? binder.Setter(owner, property) : "";
         if (isSet && owner == type && Environment.GetEnvironmentVariable("ELEMENT_WHY") != null) Console.WriteLine($"set {type.Name}.{property.Name}: {(read is null || write is null ? binder.Why : "bound")}");
         if (read is null || write is null) return null;
-        // What a template reads of a control is one object as long as the control lives, which keeps it for those who listen to it.
-        if ((table.Kept.GetValueOrDefault($"{type.FullName}.{property.Name}") ?? (property.PropertyType.Name.EndsWith("TemplateSettings", StringComparison.Ordinal) ? "field" : null)) is { } place)
-            read = $"{{ if ({place} is {{ }} __kept) return __kept; {read[2..].Replace("return ", $"return {place} = ")}";
-        return $"{start} {{ get {Flushed(read)} {(isSet ? "set " + Flushed(write) + " " : "")}}}";
+        var (known, given) = Kept(type, property, read, write, table);
+        // What an object keeps may be what others are made of: a style with another selector is one for other elements.
+        return $"{start} {{ get {Flushed(known)} {(isSet ? $"set {(given == write ? Flushed(write) : Entered(given))} " : "")}}}";
+    }
+
+    /// <summary>A member that gives one object has a place for it (<c>kept</c>), as what a template reads of a control has, which keeps it for those who listen
+    /// to it. What is set is that object from then on, once FerroUI has taken it.</summary>
+    private static (string Read, string Write) Kept(Type type, PropertyInfo property, string read, string write, BindTable table)
+    {
+        if ((table.Kept.GetValueOrDefault($"{type.FullName}.{property.Name}") ?? (property.PropertyType.Name.EndsWith("TemplateSettings", StringComparison.Ordinal) ? "field" : null)) is not { } place) return (read, write);
+        read = $"{{ if ({place} is {{ }} __kept) return __kept; {read[2..].Replace("return ", $"return {place} = ")}";
+        return (read, write.Length == 0 ? write : $"{write[..^2]} {place} = value; }}");
     }
 
     /// <summary>What .NET has sent before arrives before the call.</summary>

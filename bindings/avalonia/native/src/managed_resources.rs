@@ -23,7 +23,7 @@ use ferroui_base::reactive::{IDisposable, Subscription, Disposable};
 use ferroui_base::styling::{ControlTheme, Setter, SetterValue, StyleBase, StyleHostRef, Styles, ThemeVariant};
 use ferroui_base::utilities::HandlerList;
 use ferroui_base::{AnyValue, BoxedValue, FerroLocator, FerroObject, FerroObjectImpl, FerroProperty, Ref, StyledElement, TypeInfo, Upcast, WeakRef};
-use ferroui_capi::{call, handle_of, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT};
+use ferroui_capi::{call, handle_of, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_OK};
 use ferroui_controls::{Application, IGlobalDataTemplates, TopLevel};
 use ferroui_markup_xaml::converters::ColorToBrushConverter;
 use ferroui_markup_xaml::data::ResourceAdapter;
@@ -46,7 +46,8 @@ pub struct KeyForm {
 
 /// A resource. `what` is 0 for null, 1 for a value of the type of `kind` at `value`, 2 for an object only .NET knows, 3 for a text, 4 for a
 /// handle of an object of FerroUI, 5 for the content of .NET that makes it (`kind` is 1 where all get the same), and 6 for a brush of one
-/// color that does not change, with the color and the opacity. What .NET gave has its `object`, which .NET gets back.
+/// color that does not change, with the color and the opacity, and 7 for an element or the application by its weak handle. What .NET gave has its
+/// `object`, which .NET gets back.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ValueForm {
@@ -61,14 +62,6 @@ pub struct ValueForm {
     pub length: i64,
 }
 
-/// Who has resources: an element or the application by its weak handle, or another object of .NET.
-#[repr(C)]
-pub struct OwnerForm {
-    pub element: *mut c_void,
-    pub object: Form,
-    pub is_there: i32,
-}
-
 /// What .NET does for resources. An [`ObjectData`] is the object it is about.
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -78,10 +71,11 @@ pub struct ResourceCalls {
     /// Finds a resource of a provider of an application, for the number of a variant: whether it has one.
     pub find: unsafe extern "C" fn(ObjectData, *const KeyForm, i32, *mut ValueForm) -> bool,
     /// A provider of an application got an owner, or lost it.
-    pub owned: unsafe extern "C" fn(ObjectData, *const OwnerForm, bool),
+    pub owned: unsafe extern "C" fn(ObjectData, *const ValueForm, bool),
     /// Makes a resource from its content: whether it could.
     pub build: unsafe extern "C" fn(*const Form, *mut ValueForm) -> bool,
-    /// What a resource of .NET is for FerroUI: an object, a text, or null for nothing it knows.
+    /// What a resource of .NET is for FerroUI: an object, a text, or null for nothing it knows. A theme of controls comes with the object .NET
+    /// keeps for as long as FerroUI has a copy of it.
     pub native: unsafe extern "C" fn(*const Form, *mut ValueForm),
     /// Makes a resource a value of a property of .NET, by its number: 0 when it is none, 1 when it is one as it is, and 2 for the object
     /// written in its place.
@@ -98,8 +92,10 @@ const OWNER: i32 = 4;
 
 ferroui_base::ferro_thread_local! {
     static CALLS: Cell<Option<ResourceCalls>> = const { Cell::new(None) };
-    /// What is watched for an object, by its address.
-    static WATCHED: RefCell<Addresses<Vec<Subscription>>> = RefCell::new(Addresses::default());
+    /// What is watched for an object, by its address, with the kinds of it.
+    static WATCHED: RefCell<Addresses<(i32, Vec<Subscription>)>> = RefCell::new(Addresses::default());
+    /// The themes of .NET that FerroUI uses from a dictionary, with what .NET keeps for them.
+    static USED: RefCell<Vec<(WeakRef<ControlTheme>, ManagedObject)>> = const { RefCell::new(Vec::new()) };
     /// The owners that are no objects of FerroUI, by the address of what they own.
     static OWNERS: RefCell<Addresses<Rc<ManagedOwner>>> = RefCell::new(Addresses::default());
     /// The application of .NET: its object, its resources and its styles, and what it watches.
@@ -398,10 +394,14 @@ impl AnyValue for ManagedResource {
         let native = self.native.get_or_init(|| {
             let mut given = ValueForm::none();
             // SAFETY: .NET gave the function; both forms live through the call, and the text until the next one.
-            unsafe {
+            let native = unsafe {
                 (CALLS.with(Cell::get)?.native)(&self.object.form(), &mut given);
                 value_of(&given)
+            };
+            if let Some(theme) = native.as_ref().filter(|_| given.object.number != 0).and_then(|native| native.downcast_ref::<Ref<ControlTheme>>()) {
+                keep_used(theme, ManagedObject::new(given.object));
             }
+            native
         });
         native.as_ref().map_or(&self.object, |native| native.as_any())
     }
@@ -417,6 +417,20 @@ impl AnyValue for ManagedResource {
     fn any_value_type_name(&self) -> &'static str {
         "ManagedResource"
     }
+}
+
+/// Has .NET keep a theme as long as somebody beside it has the theme: an element, a frame, or a dictionary.
+fn keep_used(theme: &Ref<ControlTheme>, object: ManagedObject) {
+    let before = USED.with(|used| {
+        let mut used = used.borrow_mut();
+        // Those nobody uses any more go before the list takes more room. One handle is that of .NET, and one is the one asked here.
+        let before = if used.len() == used.capacity() { std::mem::take(&mut *used) } else { Vec::new() };
+        let (kept, before): (Vec<_>, Vec<_>) = before.into_iter().partition(|(theme, _)| theme.upgrade().is_some_and(|theme| theme.has_more_handles_than(2)));
+        used.extend(kept);
+        used.push((theme.downgrade(), object));
+        before
+    });
+    drop(before);
 }
 
 /// Asks a value for its object of .NET, by being compared with it: every value says no, and a [`ManagedResource`] gives it.
@@ -541,7 +555,7 @@ fn number_of(variant: Option<&ThemeVariant>) -> i32 {
 /// The number of the variant of the theme with the number of a key, made from the one with the number `inherited` (0 for none) when it is
 /// new. The default one is 1, the light one 2, and the dark one 3. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_variant(key: i32, inherited: i32) -> i32 {
+pub extern "C" fn ferro_avalonia_variant(inherited: i32, key: i32) -> i32 {
     let Some(key) = key_at(key) else { return 0 };
     let mut number = 0;
     call(|| number = number_of(Some(&ThemeVariant::new(key, variant_at(inherited)))));
@@ -803,25 +817,23 @@ impl IResourceHost for ManagedOwner {
     }
 }
 
-fn owner_form(owner: Option<&ResourceHostRef>) -> OwnerForm {
-    let mut form = OwnerForm { element: std::ptr::null_mut(), object: Form::default(), is_there: i32::from(owner.is_some()) };
-    match owner {
-        Some(ResourceHostRef::Element(element)) => {
-            form.element = managed_of((**element).upcast()).map_or(std::ptr::null_mut(), |known| known.0);
-            form.is_there = i32::from(!form.element.is_null());
-        }
+/// An owner as .NET knows it: an element or the application, or an object of .NET.
+fn owner_form(owner: Option<&ResourceHostRef>) -> ValueForm {
+    let object = match owner {
+        None => return ValueForm::none(),
+        Some(ResourceHostRef::Element(element)) => Some(element.clone().upcast()),
         Some(ResourceHostRef::Other(host)) => {
             let address = Rc::as_ptr(host).cast::<()>();
             let known = OWNERS.with(|owners| owners.borrow().values().find(|known| Rc::as_ptr(known).cast::<()>() == address).map(|known| known.object.form()));
-            match known {
-                Some(known) => form.object = known,
-                // The application of FerroUI stands for the one of .NET.
-                None => form.element = OWN.with(|own| own.borrow().object.as_ref().and_then(WeakRef::upgrade)).and_then(|object| managed_of(&object)).map_or(std::ptr::null_mut(), |known| known.0),
+            if let Some(object) = known {
+                return ValueForm { what: 2, object, ..ValueForm::none() };
             }
+            // The application of FerroUI stands for the one of .NET.
+            OWN.with(|own| own.borrow().object.as_ref().and_then(WeakRef::upgrade))
         }
-        None => {}
-    }
-    form
+    };
+    let data = object.and_then(|object| managed_of(&object));
+    data.map_or(ValueForm::none(), |(data, _)| ValueForm { what: 7, value: data as usize as u64, ..ValueForm::none() })
 }
 
 pub(crate) fn provider_of(object: &FerroObject) -> Option<Rc<dyn IResourceProvider>> {
@@ -844,27 +856,27 @@ pub(crate) fn provider_of(object: &FerroObject) -> Option<Rc<dyn IResourceProvid
 /// # Safety
 /// `provider` is the address of one of them, and `owner` takes the owner.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_provider_owner(provider: *const FerroObject, owner: *mut OwnerForm) {
+pub unsafe extern "C" fn ferro_avalonia_provider_owner(provider: *const FerroObject, owner: *mut ValueForm) {
     // SAFETY: the caller's.
     let known = provider_of(unsafe { &*provider }).and_then(|provider| provider.owner());
     // SAFETY: the caller's.
     unsafe { owner.write(owner_form(known.as_ref())) };
 }
 
-/// Gives a provider, a style or a list of styles an owner, or with `is_there` 0 takes the one it has. The owner is an object of FerroUI by
-/// its address, or another one of .NET. UI thread only.
+/// Gives a provider, a style or a list of styles an owner, or takes the one it has. The owner is an object of FerroUI by its address, or
+/// another one of .NET. UI thread only.
 ///
 /// # Safety
-/// The addresses are those of objects; `host` is null for an owner that is none.
+/// The addresses are those of objects; `host` is null for an owner that is none, and `owner` is the object .NET keeps then.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_provider_own(provider: *const FerroObject, host: *const FerroObject, owner: *const OwnerForm) -> FerroStatus {
+pub unsafe extern "C" fn ferro_avalonia_provider_own(provider: *const FerroObject, host: *const FerroObject, owner: *const Form, is_added: bool) -> FerroStatus {
     // SAFETY: the caller's.
-    let (object, host, owner) = unsafe { (&*provider, host.as_ref(), &*owner) };
+    let (object, host, owner) = unsafe { (&*provider, host.as_ref(), *owner) };
     let address = std::ptr::from_ref(object) as usize;
     let Some(provider) = provider_of(object) else { return FERRO_BAD_HANDLE };
     call(|| {
         let now = provider.owner();
-        if owner.is_there == 0 {
+        if !is_added {
             if let Some(now) = now {
                 provider.remove_owner(&now);
             }
@@ -881,7 +893,7 @@ pub unsafe extern "C" fn ferro_avalonia_provider_own(provider: *const FerroObjec
                 },
             },
             None => {
-                let made = Rc::new(ManagedOwner { object: ManagedObject::new(owner.object), changed: HandlerList::new() });
+                let made = Rc::new(ManagedOwner { object: ManagedObject::new(owner), changed: HandlerList::new() });
                 // FerroUI knows an owner weakly: what it owns keeps it, once there is no other.
                 if now.is_none() {
                     crate::records::hold(object);
@@ -986,24 +998,18 @@ pub unsafe extern "C" fn ferro_avalonia_dictionary_put(dictionary: *const FerroO
     if is_there { FERRO_INVALID_ARGUMENT } else { status }
 }
 
-/// Whether a dictionary has a key of its own (0), takes the resource with it out and says whether it was there (1), or says how many there
-/// are (3); `key` is the number of a key for the first two. UI thread only.
+/// Whether a dictionary has a key of its own, by the number of the key, whose resource it no longer has after that when `is_removed`. UI
+/// thread only.
 ///
 /// # Safety
 /// `dictionary` is the address of one.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_dictionary_ask(dictionary: *const FerroObject, what: i32, key: i32) -> i32 {
+pub unsafe extern "C" fn ferro_avalonia_dictionary_ask(dictionary: *const FerroObject, is_removed: bool, key: i32) -> bool {
     // SAFETY: the caller's.
-    let Some(dictionary) = (unsafe { &*dictionary }).downcast_ref::<ResourceDictionary>() else { return 0 };
-    let mut answer = 0;
-    call(|| {
-        answer = match what {
-            0 => i32::from(key_at(key).is_some_and(|key| dictionary.contains_key(&key))),
-            1 => i32::from(key_at(key).is_some_and(|key| dictionary.remove(&key))),
-            _ => dictionary.count() as i32,
-        }
-    });
-    answer
+    let Some(dictionary) = (unsafe { &*dictionary }).downcast_ref::<ResourceDictionary>() else { return false };
+    let mut has = false;
+    call(|| has = key_at(key).is_some_and(|key| if is_removed { dictionary.remove(&key) } else { dictionary.contains_key(&key) }));
+    has
 }
 
 /// Writes the keys of a dictionary, where there is room for them, and says how many there are. Their texts live until it changes. UI thread
@@ -1068,16 +1074,27 @@ impl IThemeVariantProvider for OfVariant {
     }
 }
 
-/// Gives a dictionary the provider for a variant, or takes it out for 0. UI thread only.
+/// Gives a dictionary the provider for a variant, or the Fluent theme its palette, or takes it out for 0. UI thread only.
 ///
 /// # Safety
-/// `dictionary` is the address of one.
+/// `owner` is the address of one of these.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_theme_dictionary(dictionary: *const FerroObject, variant: i32, provider: FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_avalonia_theme_dictionary(owner: *const FerroObject, variant: i32, provider: FerroHandle) -> FerroStatus {
     // SAFETY: the caller's.
-    let Some(dictionary) = (unsafe { &*dictionary }).downcast_ref::<ResourceDictionary>() else { return FERRO_BAD_HANDLE };
+    let owner = unsafe { &*owner };
     let Some(variant) = variant_at(variant) else { return FERRO_INVALID_ARGUMENT };
     let given = object_of(provider);
+    #[cfg(feature = "themes-fluent")]
+    if let Some(theme) = owner.downcast_ref::<ferroui_themes_fluent::FluentTheme>() {
+        return call(|| {
+            let palettes = theme.palettes();
+            palettes.remove(&variant);
+            if let Some(palette) = given.and_then(|given| given.cast()) {
+                palettes.try_add(variant, palette).unwrap_or_else(|refusal| panic!("{refusal}"));
+            }
+        });
+    }
+    let Some(dictionary) = owner.downcast_ref::<ResourceDictionary>() else { return FERRO_BAD_HANDLE };
     call(|| {
         dictionary.remove_theme_dictionary(&variant);
         let Some(given) = given else { return };
@@ -1398,8 +1415,8 @@ fn watch_application(object: &FerroObject, application: &Application, what: i32)
     drop(before);
 }
 
-/// Has .NET told from now on of the changes of the resources (1), of the variant (2) or of the owner (4) of an object. Once for each of
-/// them. UI thread only.
+/// Has .NET told from now on of the changes of the resources (1), of the variant (2) or of the owner (4) of an object: once of each,
+/// however often it asks. UI thread only.
 ///
 /// # Safety
 /// `object` is the address of an object.
@@ -1407,6 +1424,10 @@ fn watch_application(object: &FerroObject, application: &Application, what: i32)
 pub unsafe extern "C" fn ferro_avalonia_resources_watch(object: *const FerroObject, what: i32) -> FerroStatus {
     // SAFETY: the caller's.
     let object = unsafe { &*object };
+    let address = std::ptr::from_ref(object) as usize;
+    if WATCHED.with(|watched| watched.borrow().get(&address).is_some_and(|(kinds, _)| kinds & what != 0)) {
+        return FERRO_OK;
+    }
     call(|| {
         let tell = teller(object, what);
         let subscription = if let Some(element) = object.downcast_ref::<StyledElement>() {
@@ -1427,7 +1448,12 @@ pub unsafe extern "C" fn ferro_avalonia_resources_watch(object: *const FerroObje
             return;
         };
         crate::records::hold(object);
-        WATCHED.with(|watched| watched.borrow_mut().entry(std::ptr::from_ref(object) as usize).or_default().push(subscription));
+        WATCHED.with(|watched| {
+            let mut watched = watched.borrow_mut();
+            let (kinds, subscriptions) = watched.entry(address).or_default();
+            *kinds |= what;
+            subscriptions.push(subscription);
+        });
     })
 }
 
