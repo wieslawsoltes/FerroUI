@@ -397,7 +397,8 @@ What a row would have had for it: the links of siblings lie together in the cach
 | An element FerroUI made and nobody asked for yet | It gets its object of .NET, once (`ferro_avalonia_handle_at`) |
 | `FindDescendantOfType<T>` for a class | One call for the whole search. No object is made for the elements on the way |
 | The lists of `VisualChildren`, `LogicalChildren` and of a panel | They are made and followed by calls, for one change or for a range |
-| Members of the C ABI, as `TranslatePoint` and `IsVisualAncestorOf` | They run in FerroUI |
+| `IsVisualAncestorOf`, `IsLogicalAncestorOf`, `CalculateDistanceFromAncestor` and `CalculateDistanceFromRoot` (`ferro_avalonia_tree_distance`), `FindCommonVisualAncestor` (`ferro_avalonia_tree_common`) | One leaf call by the addresses of the two, for the whole way. Before, a call looked up two handles, or an iterator made an object for each element on the way |
+| Members of the C ABI, as `TranslatePoint` and `TransformToVisual` | They run in FerroUI |
 
 Selectors, the route of an event, hit tests and the layout have always walked the trees in FerroUI, so .NET has no walk for them to make faster.
 
@@ -405,7 +406,7 @@ Selectors, the route of an event, hit tests and the layout have always walked th
 
 **Cost.** Nothing for an element; 16 bytes for each list of children, which an element has once it had a child, and three writes with a change of it. All of it is behind the feature `language-binding`: a program in Rust has neither the fields nor the writes, and the guard of the size of an element holds in both forms.
 
-**Tests.** `the_trees_are_read_where_they_are` compares what lies at the places with what the elements answer, after each of 6,000 random changes, and `a_list_that_changed_has_another_version` the views of lists somebody goes through (`language_binding_tests.rs`). `the_trees_in_place_are_those_of_the_elements` does it with elements of both sides, handlers that make changes and windows that close (`managed_trees_tests.rs`). Own test 74 compares the walks of the public API with the lists of the children. The budgets have a row for each walk.
+**Tests.** `the_trees_are_read_where_they_are` compares what lies at the places with what the elements answer, after each of 6,000 random changes, and `a_list_that_changed_has_another_version` the views of lists somebody goes through (`language_binding_tests.rs`). `the_trees_in_place_are_those_of_the_elements` does it with elements of both sides, handlers that make changes and windows that close (`managed_trees_tests.rs`), and compares how far it is between two elements and where they meet with the ways up. Own test 74 compares the walks of the public API with the lists of the children. The budgets have a row for each walk.
 
 **Members that are one cell.** Many members of a class of FerroUI do nothing but give what one cell of the object has: `Button::is_pressed`, `ScrollViewer::viewport`, `Slider::track`. .NET reads 64 of them where they are, too. The class names them once, next to its fields:
 

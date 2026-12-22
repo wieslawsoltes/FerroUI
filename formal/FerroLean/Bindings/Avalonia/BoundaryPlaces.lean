@@ -137,7 +137,8 @@ def placesOf : Area → Places
       tests := ["TestXamlLoader"], contracts := ["net_makes_objects"] }
   | .tree => {
       code := [⟨"src/FerroUI.Base/language_binding.rs", "TreePlaces"⟩, ⟨"src/FerroUI.Base/collections/ferro_list.rs", "ListView"⟩,
-        native "managed_trees" "ferro_avalonia_above", native "managed_trees" "ferro_avalonia_tree_find", native "managed_trees" "ferro_avalonia_tree_children",
+        native "managed_trees" "ferro_avalonia_above", native "managed_trees" "ferro_avalonia_tree_find", native "managed_trees" "ferro_avalonia_tree_distance",
+        native "managed_trees" "ferro_avalonia_tree_common", native "managed_trees" "ferro_avalonia_tree_children",
         native "managed_trees" "ferro_avalonia_tree_change", native "managed_trees" "ferro_avalonia_tree_watch",
         native "managed_trees" "ferro_avalonia_tree_notify", native "managed_trees" "ferro_avalonia_owner_of", native "records" "unleave",
         base "Trees" "Above", base "Trees" "Walk", base "Trees" "ChildrenLink", base "Trees" "Told", base "Trees" "Around"]

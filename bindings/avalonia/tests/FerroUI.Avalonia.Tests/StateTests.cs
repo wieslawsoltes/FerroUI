@@ -988,8 +988,12 @@ internal static partial class Program
                 Assert(branch.GetVisualChildren().SequenceEqual(branch.Children), $"The children after {step} changes");
                 Assert(branch.FindDescendantOfType<Fork>() == below.OfType<Fork>().FirstOrDefault() && branch.FindLogicalDescendantOfType<Fork>() == below.OfType<Fork>().FirstOrDefault(), $"The first of a class after {step} changes");
                 Assert(below.All(found => found.GetVisualAncestors().Contains(branch) && found.GetLogicalAncestors().Contains(branch)), $"The way up after {step} changes");
+                Assert(below.All(found => branch.IsVisualAncestorOf(found) && branch.IsLogicalAncestorOf(found) && !found.IsVisualAncestorOf(branch)) && !branch.IsVisualAncestorOf(branch), $"Who is above whom after {step} changes");
                 Assert(!branch.IsAttachedToVisualTree() || branch.IsEffectivelyVisible == (branch.IsVisible && branch.GetVisualParent() is null or { IsEffectivelyVisible: true }), $"Visible with all above after {step} changes");
             }
+            Visual[] up = [one, .. one.GetVisualAncestors()], over = [other, .. other.GetVisualAncestors()];
+            Assert(one.FindCommonVisualAncestor(other) == up.FirstOrDefault(found => Array.IndexOf(over, found) >= 0), $"What has both after {step} changes");
+            Assert(one.CalculateDistanceFromAncestor(other) == Array.IndexOf(up, other) && one.CalculateDistanceFromAncestor(null) == -1 && VisualExtensions.CalculateDistanceFromRoot(one) == up.Length - 1, $"How far it is after {step} changes");
         }
         window.Close();
 

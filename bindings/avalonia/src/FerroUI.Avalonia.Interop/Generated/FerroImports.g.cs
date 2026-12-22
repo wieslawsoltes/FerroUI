@@ -2195,6 +2195,19 @@ public static unsafe partial class FerroImports
     [SuppressGCTransition]
     public static partial void* TreeFind(void* @object, [MarshalAs(UnmanagedType.U1)] bool isVisual, void* @class);
 
+    /// <summary>How many steps up a tree it is from an element to another one, 0 to itself and -1 where that
+    /// is not above it; to the top of the tree where <c>above</c> is null. The tree is the visual one or the
+    /// logical one. It reads, and calls nobody; UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_tree_distance")]
+    [SuppressGCTransition]
+    public static partial int TreeDistance(void* @object, void* above, [MarshalAs(UnmanagedType.U1)] bool isVisual);
+
+    /// <summary>The address of the nearest element of the visual tree two elements are in, which may be one
+    /// of them, null for none. It reads, and calls nobody; UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_tree_common")]
+    [SuppressGCTransition]
+    public static partial void* TreeCommon(void* one, void* other);
+
     /// <summary>The .NET object of the element .NET made that is the nearest around one FerroUI made: that
     /// one keeps what .NET has for the other. 0 for none. It reads, and calls nobody; UI thread
     /// only.</summary>
