@@ -611,6 +611,7 @@ namespace Avalonia
         public global::Avalonia.Media.ITransform? RenderTransform { get => GetValue(RenderTransformProperty); set => SetValue(RenderTransformProperty, value); }
         public global::Avalonia.RelativePoint RenderTransformOrigin { get => GetValue(RenderTransformOriginProperty); set => SetValue(RenderTransformOriginProperty, value); }
         public int ZIndex { get => GetValue(ZIndexProperty); set => SetValue(ZIndexProperty, value); }
+        protected static void AffectsRender<T>(params global::Avalonia.AvaloniaProperty[] properties) where T : global::Avalonia.Visual => global::FerroUI.Avalonia.Interop.FerroClasses.Declare(() => { foreach (var property in properties) global::FerroUI.Avalonia.Interop.FerroNative.Check(global::FerroUI.Avalonia.Interop.FerroImports.Affects((void*)global::FerroUI.Avalonia.Interop.FerroClasses.Of(typeof(T)), property.Watched, property.Id, property.PropertyType.IsValueType || property.PropertyType == typeof(string) ? 4u : 36u)); });
         protected override void LogicalChildrenCollectionChanged(object? sender, global::System.Collections.Specialized.NotifyCollectionChangedEventArgs e) { base.LogicalChildrenCollectionChanged(sender, e); }
     }
     public static unsafe partial class VisualExtensions
@@ -3612,8 +3613,12 @@ namespace Avalonia.Layout
         public bool UseLayoutRounding { get => GetValue(UseLayoutRoundingProperty); set => SetValue(UseLayoutRoundingProperty, value); }
         public global::Avalonia.Layout.VerticalAlignment VerticalAlignment { get => GetValue(VerticalAlignmentProperty); set => SetValue(VerticalAlignmentProperty, value); }
         public double Width { get => GetValue(WidthProperty); set => SetValue(WidthProperty, value); }
+        protected static void AffectsArrange<T>(params global::Avalonia.AvaloniaProperty[] properties) where T : global::Avalonia.Layout.Layoutable => global::FerroUI.Avalonia.Interop.FerroClasses.Declare(() => { foreach (var property in properties) global::FerroUI.Avalonia.Interop.FerroNative.Check(global::FerroUI.Avalonia.Interop.FerroImports.Affects((void*)global::FerroUI.Avalonia.Interop.FerroClasses.Of(typeof(T)), property.Watched, property.Id, 2)); });
+        protected static void AffectsMeasure<T>(params global::Avalonia.AvaloniaProperty[] properties) where T : global::Avalonia.Layout.Layoutable => global::FerroUI.Avalonia.Interop.FerroClasses.Declare(() => { foreach (var property in properties) global::FerroUI.Avalonia.Interop.FerroNative.Check(global::FerroUI.Avalonia.Interop.FerroImports.Affects((void*)global::FerroUI.Avalonia.Interop.FerroClasses.Of(typeof(T)), property.Watched, property.Id, 1)); });
+        public virtual void ApplyTemplate() { }
         protected override void OnAttachedToVisualTreeCore(global::Avalonia.VisualTreeAttachmentEventArgs e) { base.OnAttachedToVisualTreeCore(e); }
         protected override void OnDetachedFromVisualTreeCore(global::Avalonia.VisualTreeAttachmentEventArgs e) { base.OnDetachedFromVisualTreeCore(e); }
+        protected virtual void OnMeasureInvalidated() { }
         protected override void OnPropertyChanged(global::Avalonia.AvaloniaPropertyChangedEventArgs change) { base.OnPropertyChanged(change); }
     }
     internal unsafe partial struct MinMax
