@@ -325,7 +325,8 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Src.ProGPU.FerroUIProGPU.RootFilesPart01.external_objects_lifecycle_close_fail_closed" "graphicsAndGpu" "src/ProGPU/FerroUI.ProGPU/external_objects.rs" "L43-L63" "external_objects.rs: resource lifecycle closes fail-closed, strictly advances generation, and keeps repeated close closed.",
   LawEntry.mk "FerroLean.Src.ProGPU.FerroUIProGPU.RootFilesPart01.font_lifecycle_close_fail_closed" "graphicsAndGpu" "src/ProGPU/FerroUI.ProGPU/font.rs" "L566-L586" "font.rs: resource lifecycle closes fail-closed, strictly advances generation, and keeps repeated close closed.",
   LawEntry.mk "FerroLean.Src.ProGPU.FerroUIProGPU.RootFilesPart01.font_manager_clamp_bounds_and_mono" "graphicsAndGpu" "src/ProGPU/FerroUI.ProGPU/font_manager.rs" "L172-L187" "font_manager.rs: clamping into [1, 1000] (scale 1x) preserves interval bounds, idempotence, and monotonicity.",
-  LawEntry.mk "FerroLean.Src.ProGPU.FerroUIProGPU.RootFilesPart01.geometry_analytic_shape_discriminants_valid" "graphicsAndGpu" "src/ProGPU/FerroUI.ProGPU/geometry.rs" "L179-L186" "geometry.rs (`AnalyticShape`): 2 enum discriminants are pairwise distinct and clamping raw tags into [0, 1] is bounded & idempotent."
+  LawEntry.mk "FerroLean.Src.ProGPU.FerroUIProGPU.RootFilesPart01.geometry_analytic_shape_discriminants_valid" "graphicsAndGpu" "src/ProGPU/FerroUI.ProGPU/geometry.rs" "L179-L186" "geometry.rs (`AnalyticShape`): 2 enum discriminants are pairwise distinct and clamping raw tags into [0, 1] is bounded & idempotent.",
+  LawEntry.mk "FerroLean.Src.FerroUIVulkan.RootFiles.offscreen_presentation_and_lifecycle_contract" "graphicsAndGpu" "src/FerroUI.Vulkan/offscreen.rs" "L120-L196" "offscreen.rs (`OffscreenFramePresentation` & `OffscreenVulkanSurface`): presentation modes [0, 1, 2] are distinct/bounded and surface close is fail-closed."
 ]
 
 end FerroLean.Registry.GraphicsAndGpuPart01

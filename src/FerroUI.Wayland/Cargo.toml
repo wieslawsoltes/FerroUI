@@ -1,6 +1,6 @@
 [package]
 name = "ferroui-wayland"
-description = "The Wayland platform of FerroUI for Linux: toplevels and popups over xdg-shell, pointer, keyboard, touch and text input, clipboard and drag and drop, rendered through shared memory, EGL or a dmabuf swap chain"
+description = "The Wayland platform of FerroUI for Linux: toplevels and popups over xdg-shell, pointer, keyboard, touch and text input, clipboard and drag and drop, rendered through shared memory, EGL, a dmabuf swap chain or Vulkan"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -25,6 +25,7 @@ ferroui-freedesktop.workspace = true
 # registers. Optional: an application that does not print links none of it.
 ferroui-printing = { workspace = true, optional = true }
 ferroui-opengl.workspace = true
+ferroui-vulkan.workspace = true
 # The source files the reference compiles into both Linux backends (the grouping of raw input, the
 # icon loader, the dispatcher over the main loop of GLib) live in the X11 crate.
 ferroui-x11.workspace = true

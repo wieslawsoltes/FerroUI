@@ -93,4 +93,13 @@ theorem testing_module_exports_contract (off len total subOff subLen : Nat)
     FerroLean.Core.Models.FileInvariants.sliceSafe (off + subOff) subLen total :=
   ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.subslice_safe h1 h2⟩
 
+/-- `src/Headless/FerroUI.Headless/headless_window_surface.rs` (L53-L62): headless_window_surface.rs (`HeadlessFrame::from_rgba`): RGBA8888 row stride is 4-byte aligned and headless Vulkan surface close is fail-closed. -/
+theorem headless_window_surface_vulkan_rgba_and_lifecycle_contract (w : Nat) (s : FerroLean.Core.Models.FileInvariants.LifecycleState) :
+    (w * 4) % 4 = 0 ∧
+    (FerroLean.Core.Models.FileInvariants.closeLifecycle s).isOpen = false ∧
+    s.generation < (FerroLean.Core.Models.FileInvariants.closeLifecycle s).generation :=
+  ⟨Nat.mul_mod_left w 4,
+   (FerroLean.Core.Models.FileInvariants.close_lifecycle_laws s).1,
+   (FerroLean.Core.Models.FileInvariants.close_lifecycle_laws s).2.1⟩
+
 end FerroLean.Src.Headless.FerroUIHeadless.RootFiles

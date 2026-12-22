@@ -79,4 +79,18 @@ theorem output_mod_module_exports_contract (off len total subOff subLen : Nat)
     FerroLean.Core.Models.FileInvariants.sliceSafe (off + subOff) subLen total :=
   ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.subslice_safe h1 h2⟩
 
+/-- `src/Linux/FerroUI.LinuxFramebuffer/output/output_backend_selection.rs` (L31-L65): output_backend_selection.rs (`OutputBackendKind` & `DrmOutputBackendPreference`): 3 backend kinds [0, 1, 2] are distinct and bounded. -/
+theorem output_output_backend_selection_order_contract (raw : Nat) :
+    FerroLean.Core.Models.FileInvariants.allDistinctNat [0, 1, 2] = true ∧
+    (0 ≤ FerroLean.Core.Models.FileInvariants.clampNat 0 2 raw ∧ FerroLean.Core.Models.FileInvariants.clampNat 0 2 raw ≤ 2) ∧
+    FerroLean.Core.Models.FileInvariants.clampNat 0 2 (FerroLean.Core.Models.FileInvariants.clampNat 0 2 raw) = FerroLean.Core.Models.FileInvariants.clampNat 0 2 raw :=
+  ⟨by decide, FerroLean.Core.Models.FileInvariants.clamp_nat_bounds (by omega), FerroLean.Core.Models.FileInvariants.clamp_nat_idempotent (by omega)⟩
+
+/-- `src/Linux/FerroUI.LinuxFramebuffer/output/vulkan_drm_output.rs` (L43-L1310): vulkan_drm_output.rs: DRM Vulkan output close is fail-closed, strictly advances generation, and stays closed. -/
+theorem output_vulkan_drm_output_lifecycle_close_fail_closed (s : FerroLean.Core.Models.FileInvariants.LifecycleState) :
+    (FerroLean.Core.Models.FileInvariants.closeLifecycle s).isOpen = false ∧
+    s.generation < (FerroLean.Core.Models.FileInvariants.closeLifecycle s).generation ∧
+    (FerroLean.Core.Models.FileInvariants.closeLifecycle (FerroLean.Core.Models.FileInvariants.closeLifecycle s)).isOpen = false :=
+  FerroLean.Core.Models.FileInvariants.close_lifecycle_laws s
+
 end FerroLean.Src.Linux.FerroUILinuxFramebuffer.OutputFiles

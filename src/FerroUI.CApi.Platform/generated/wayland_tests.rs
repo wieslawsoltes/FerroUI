@@ -46,6 +46,11 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_wayland_min_max_size_request(false, zeroed(), false, zeroed(), std::ptr::null_mut(), std::ptr::null_mut(), std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_wayland_min_max_size_request");
     assert!(unsafe { ferro_wayland_xdg_popup_reposition_since(std::ptr::null_mut()) } < 0, "ferro_wayland_xdg_popup_reposition_since");
     assert!(unsafe { ferro_i_wayland_text_input_v3_events_on_ime_update(0, 0, 0, 0, false, std::ptr::null(), 0, false, std::ptr::null(), 0, 0, 0) } < 0, "ferro_i_wayland_text_input_v3_events_on_ime_update");
+    assert!(unsafe { ferro_wayland_vk_khr_wayland_surface_extension_name(std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_wayland_vk_khr_wayland_surface_extension_name");
+    assert!(unsafe { ferro_wayland_vk_structure_type_wayland_surface_create_info_khr(std::ptr::null_mut()) } < 0, "ferro_wayland_vk_structure_type_wayland_surface_create_info_khr");
+    assert!(unsafe { ferro_wayland_vulkan_library(std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_wayland_vulkan_library");
+    assert!(unsafe { ferro_wayland_prepare_wayland_vulkan_options(0, false, false, false, std::ptr::null_mut()) } < 0, "ferro_wayland_prepare_wayland_vulkan_options");
+    assert!(unsafe { ferro_wayland_compute_vulkan_surface_pixel_size(zeroed(), 0.0, std::ptr::null_mut()) } < 0, "ferro_wayland_compute_vulkan_surface_pixel_size");
     assert!(unsafe { ferro_wayland_map_button(0, false, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_wayland_map_button");
     assert!(ferro_i_text_input_v3_enable(0) < 0, "ferro_i_text_input_v3_enable");
     assert!(ferro_i_text_input_v3_disable(0) < 0, "ferro_i_text_input_v3_disable");
@@ -76,15 +81,15 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_snapshot_screens_impl_new(std::ptr::null_mut()) } < 0, "ferro_snapshot_screens_impl_new");
     assert!(ferro_wayland_snapshot_screen_refresh(0, 0) < 0, "ferro_wayland_snapshot_screen_refresh");
     assert!(unsafe { ferro_wayland_screen_handle_new(0, std::ptr::null_mut()) } < 0, "ferro_wayland_screen_handle_new");
+}
+
+#[test]
+fn generated_functions_1() {
     assert!(unsafe { ferro_wayland_screen_handle_id(0, std::ptr::null_mut()) } < 0, "ferro_wayland_screen_handle_id");
     assert!(unsafe { ferro_wayland_output_id_new(std::ptr::null_mut()) } < 0, "ferro_wayland_output_id_new");
     assert!(unsafe { ferro_wayland_outputs_snapshot_new(std::ptr::null(), 0, std::ptr::null_mut()) } < 0, "ferro_wayland_outputs_snapshot_new");
     assert!(unsafe { ferro_w_surface_event_sink_proxy_new(0, 0, std::ptr::null_mut()) } < 0, "ferro_w_surface_event_sink_proxy_new");
     assert!(unsafe { ferro_w_surface_event_sink_proxy_is_same(0, 0, std::ptr::null_mut()) } < 0, "ferro_w_surface_event_sink_proxy_is_same");
-}
-
-#[test]
-fn generated_functions_1() {
     assert!(ferro_w_surface_event_sink_proxy_on_pointer_enter(0, 0, 0, zeroed()) < 0, "ferro_w_surface_event_sink_proxy_on_pointer_enter");
     assert!(ferro_w_surface_event_sink_proxy_on_pointer_leave(0, 0) < 0, "ferro_w_surface_event_sink_proxy_on_pointer_leave");
     assert!(ferro_w_surface_event_sink_proxy_on_touch_move(0, 0, 0, zeroed()) < 0, "ferro_w_surface_event_sink_proxy_on_touch_move");
@@ -122,6 +127,15 @@ fn generated_functions_1() {
     assert!(ferro_feedback_listener_tranche_flags(0, false) < 0, "ferro_feedback_listener_tranche_flags");
     assert!(ferro_feedback_listener_tranche_done(0) < 0, "ferro_feedback_listener_tranche_done");
     assert!(ferro_feedback_listener_done(0) < 0, "ferro_feedback_listener_done");
+    assert!(unsafe { ferro_wayland_vulkan_interface_new(0, std::ptr::null_mut()) } < 0, "ferro_wayland_vulkan_interface_new");
+    assert!(unsafe { ferro_wayland_vulkan_surface_metrics_new(std::ptr::null_mut()) } < 0, "ferro_wayland_vulkan_surface_metrics_new");
+    assert!(ferro_wayland_vulkan_surface_metrics_set_logical_size(0, zeroed()) < 0, "ferro_wayland_vulkan_surface_metrics_set_logical_size");
+    assert!(ferro_wayland_vulkan_surface_metrics_set_scaling(0, 0.0) < 0, "ferro_wayland_vulkan_surface_metrics_set_scaling");
+    assert!(ferro_wayland_vulkan_surface_metrics_set_transparency_level(0, 0) < 0, "ferro_wayland_vulkan_surface_metrics_set_transparency_level");
+    assert!(unsafe { ferro_wayland_vulkan_surface_metrics_logical_size(0, std::ptr::null_mut()) } < 0, "ferro_wayland_vulkan_surface_metrics_logical_size");
+    assert!(unsafe { ferro_wayland_vulkan_surface_metrics_scaling(0, std::ptr::null_mut()) } < 0, "ferro_wayland_vulkan_surface_metrics_scaling");
+    assert!(unsafe { ferro_wayland_vulkan_surface_metrics_pixel_size(0, std::ptr::null_mut()) } < 0, "ferro_wayland_vulkan_surface_metrics_pixel_size");
+    assert!(unsafe { ferro_wayland_vulkan_surface_metrics_scene_info(0, std::ptr::null_mut()) } < 0, "ferro_wayland_vulkan_surface_metrics_scene_info");
     assert!(unsafe { ferro_axis_frame_axis(0, 0, 0, 0.0, std::ptr::null_mut()) } < 0, "ferro_axis_frame_axis");
     assert!(unsafe { ferro_axis_frame_axis_discrete(0, 0, 0, std::ptr::null_mut()) } < 0, "ferro_axis_frame_axis_discrete");
     assert!(unsafe { ferro_axis_frame_axis_value120(0, 0, 0, std::ptr::null_mut()) } < 0, "ferro_axis_frame_axis_value120");
@@ -135,6 +149,10 @@ fn generated_functions_1() {
     assert!(ferro_wayland_platform_graphics_reset(0) < 0, "ferro_wayland_platform_graphics_reset");
     assert!(ferro_wayland_platform_graphics_initialize(0, 0) < 0, "ferro_wayland_platform_graphics_initialize");
     assert!(ferro_render_loop_impl_do_tick(0) < 0, "ferro_render_loop_impl_do_tick");
+}
+
+#[test]
+fn generated_functions_2() {
     assert!(unsafe { ferro_wayland_render_timer_render_loop(0, std::ptr::null_mut()) } < 0, "ferro_wayland_render_timer_render_loop");
     assert!(ferro_wayland_render_timer_wakeup_render_loop(0) < 0, "ferro_wayland_render_timer_wakeup_render_loop");
     assert!(ferro_wayland_render_timer_any_thread_wakeup_render_loop(0) < 0, "ferro_wayland_render_timer_any_thread_wakeup_render_loop");
@@ -149,10 +167,6 @@ fn generated_functions_1() {
     assert!(unsafe { ferro_ferro_wayland_error_read(std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_ferro_wayland_error_read");
     assert!(unsafe { ferro_ferro_wayland_error_read_errno(0, std::ptr::null_mut()) } < 0, "ferro_ferro_wayland_error_read_errno");
     assert!(unsafe { ferro_ferro_wayland_error_protocol_error(std::ptr::null_mut()) } < 0, "ferro_ferro_wayland_error_protocol_error");
-}
-
-#[test]
-fn generated_functions_2() {
     assert!(unsafe { ferro_ferro_wayland_error_protocol_error_with_code(0, std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_ferro_wayland_error_protocol_error_with_code");
     assert!(unsafe { ferro_ferro_wayland_error_kind(0, std::ptr::null_mut()) } < 0, "ferro_ferro_wayland_error_kind");
     assert!(unsafe { ferro_ferro_wayland_error_message(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_ferro_wayland_error_message");
