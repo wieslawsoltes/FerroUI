@@ -2409,6 +2409,12 @@ What changed, in the order of the bytes:
   (`StyledValue::Storage`), not for the type of the property. Enumerations share `EnumValue`, references `StoredRef` and `StoredWeakRef`, and
   the types few properties have `StoredShared`; a type with a form of its own keeps it, so a read is what it was.
 - **Untyped values are compared by one body.** `any_value_eq` had the type check and the downcast in each copy; a copy is the comparison only.
+- **An untyped value is its own `Any`.** `AnyValue` had a function for each type that gave the value as `dyn Any`, and with it a second table of
+  methods for the type. The value is upcast instead, which needs neither; only what stands for another value (a member of the table of an
+  enumeration, a resource of .NET) says which. `is` and `downcast_ref` are one function for all types. It asks the type of the value first, so a value
+  of the type is found with one call through its table instead of two. In the library of FerroUI.Avalonia before (standard, 22 December, without
+  link-time optimization): 2,976 functions with 35,840 bytes and 2,503 tables with 80,096 bytes, none of them equal to another, and 3,325
+  places with 54 bytes on average. Expected: 0.12 to 0.15 MB less; not built and not measured yet.
 - **Sorts of few items share one body** (`shared_sort.rs`). The sort of the standard library is about 4 kB for each type of item and each order.
   The shared one sorts the numbers of the items and moves the items once. Sorts that run in a frame or over many items keep the other one.
 - **A run of an animation is compiled once.** `AnimationRun` has the time, the iterations, the delay and the state; the part for a type is

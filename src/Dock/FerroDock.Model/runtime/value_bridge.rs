@@ -11,13 +11,13 @@ struct NativeValue(BoxedValue);
 // the actual native object handle, retaining its class and virtual dispatch.
 struct NativeClassProbe(Rc<dyn Any>);
 impl AnyValue for NativeClassProbe {
-    fn any_value_as_any(&self) -> &dyn Any {
-        self.0.as_ref()
+    fn any_value_held(&self) -> Option<&dyn Any> {
+        Some(self.0.as_ref())
     }
     fn any_value_eq(&self, other: &dyn AnyValue) -> bool {
         match (ValueTypes::as_object(self), ValueTypes::as_object(other)) {
             (Some(a), Some(b)) => a.ptr_eq(&b),
-            _ => std::ptr::addr_eq(self.0.as_ref(), other.any_value_as_any()),
+            _ => std::ptr::addr_eq(self.0.as_ref(), other.as_any()),
         }
     }
     fn any_value_type_name(&self) -> &'static str {

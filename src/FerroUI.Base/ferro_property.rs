@@ -31,15 +31,21 @@ impl<T: Clone + PartialEq + 'static> PropertyValue for T {}
 /// [`Any`], it supports equality, so untyped values can themselves be
 /// property values (for example a data context).
 pub trait AnyValue: Any {
-    /// The value as [`Any`]. Call [`as_any`](trait.AnyValue.html#method.as_any)
-    /// on `dyn AnyValue` instead.
+    /// The value this one stands for, if it is not the value itself: the member of
+    /// a table of an enumeration, or what a probe is asked about. Call
+    /// [`as_any`](trait.AnyValue.html#method.as_any) on `dyn AnyValue` instead.
+    ///
+    /// Every other value is its own [`Any`], by upcasting, so that no type has a
+    /// function or a method table for it (docs/binary-size.md, section 4.40).
     ///
     /// The trait is implemented for every `PartialEq` type, which includes
     /// `Rc<dyn AnyValue>` itself. The trait methods therefore have names that
     /// cannot be reached by accident on a boxed value: the inherent methods
     /// of `dyn AnyValue` are the API, and they dereference through the box.
     #[doc(hidden)]
-    fn any_value_as_any(&self) -> &dyn Any;
+    fn any_value_held(&self) -> Option<&dyn Any> {
+        None
+    }
 
     /// Compares with another untyped value: equal if both hold the same type
     /// and the values are equal. Use `==` on `dyn AnyValue` instead.
@@ -53,11 +59,6 @@ pub trait AnyValue: Any {
 }
 
 impl<T: PartialEq + 'static> AnyValue for T {
-    #[inline]
-    fn any_value_as_any(&self) -> &dyn Any {
-        self
-    }
-
     fn any_value_eq(&self, other: &dyn AnyValue) -> bool {
         // SAFETY: `same_value` compares values of the type of `self`.
         unsafe { equals_of_one_type(self, other, same_value::<T>) }
@@ -103,7 +104,8 @@ unsafe fn equals_of_one_type(
     }
     // Tables of one type may be there more than once, and a value may be held elsewhere
     // (`EnumMemberValue`).
-    let (value, other) = (value.any_value_as_any(), other.any_value_as_any());
+    let value: &dyn Any = value;
+    let other = other.as_any();
     // SAFETY: as above, after the check of the type.
     value.type_id() == other.type_id() && unsafe { same(data, (other as *const dyn Any).cast()) }
 }
@@ -155,13 +157,31 @@ impl dyn AnyValue {
     /// The contained value as [`Any`], for downcasting.
     #[inline]
     pub fn as_any(&self) -> &dyn Any {
-        self.any_value_as_any()
+        match self.any_value_held() {
+            Some(held) => held,
+            None => self,
+        }
+    }
+
+    /// Where the contained value is if it is of the type `id`, or null: the one body of
+    /// [`is`](Self::is) and [`downcast_ref`](Self::downcast_ref) for every type. The type of the
+    /// value itself is asked first, so a value of the type is found with one call through its table.
+    #[inline(never)]
+    fn place_of(&self, id: TypeId) -> *const () {
+        let own: &dyn Any = self;
+        if own.type_id() == id {
+            return std::ptr::from_ref(own).cast();
+        }
+        match self.any_value_held() {
+            Some(held) if held.type_id() == id => std::ptr::from_ref(held).cast(),
+            _ => std::ptr::null(),
+        }
     }
 
     /// The [`TypeId`] of the contained value.
     #[inline]
     pub fn value_type_id(&self) -> TypeId {
-        self.any_value_as_any().type_id()
+        self.as_any().type_id()
     }
 
     /// The name of the type of the contained value: the one Rust has for it,
@@ -177,13 +197,14 @@ impl dyn AnyValue {
     /// Whether the contained value is of type `T`.
     #[inline]
     pub fn is<T: 'static>(&self) -> bool {
-        self.any_value_as_any().is::<T>()
+        !self.place_of(TypeId::of::<T>()).is_null()
     }
 
     /// The contained value, if it is of type `T`.
     #[inline]
     pub fn downcast_ref<T: 'static>(&self) -> Option<&T> {
-        self.any_value_as_any().downcast_ref::<T>()
+        // SAFETY: a place that is not null is that of a value of the type, which `self` holds.
+        unsafe { self.place_of(TypeId::of::<T>()).cast::<T>().as_ref() }
     }
 
     /// Compares with another untyped value: equal if both hold the same type
@@ -232,13 +253,13 @@ struct EnumMemberValue {
 
 impl AnyValue for EnumMemberValue {
     #[inline]
-    fn any_value_as_any(&self) -> &dyn Any {
+    fn any_value_held(&self) -> Option<&dyn Any> {
         // SAFETY: `box_enum_member` checks the index.
-        unsafe { self.members.get_unchecked(self.index as usize) }
+        Some(unsafe { self.members.get_unchecked(self.index as usize) })
     }
 
     fn any_value_eq(&self, other: &dyn AnyValue) -> bool {
-        self.members.number_of(other.any_value_as_any()) == self.members.number(self.index as usize)
+        self.members.number_of(other.as_any()) == self.members.number(self.index as usize)
     }
 
     fn any_value_type_name(&self) -> &'static str {
@@ -1863,8 +1884,8 @@ mod boxed_equality_tests {
     struct Probe(BoxedValue);
 
     impl AnyValue for Probe {
-        fn any_value_as_any(&self) -> &dyn Any {
-            self.0.as_any()
+        fn any_value_held(&self) -> Option<&dyn Any> {
+            Some(self.0.as_any())
         }
 
         fn any_value_eq(&self, other: &dyn AnyValue) -> bool {
@@ -1884,6 +1905,21 @@ mod boxed_equality_tests {
         assert!(!probe.value_eq(&*boxed(5i32)));
         // The other way round the typed comparison reads the value the probe holds.
         assert!(held.value_eq(&*probe));
+    }
+
+    #[test]
+    fn a_value_that_stands_for_another_is_cast_as_that_one() {
+        let probe = Probe(boxed(5i32));
+        let probe: &dyn AnyValue = &probe;
+        assert_eq!(probe.downcast_ref::<i32>(), Some(&5));
+        assert!(probe.is::<i32>() && !probe.is::<i64>());
+        assert_eq!(probe.value_type_id(), TypeId::of::<i32>());
+        assert!(probe.as_any().is::<i32>());
+        // A value of its own type.
+        let own = boxed(5i32);
+        assert_eq!(own.downcast_ref::<i32>(), Some(&5));
+        assert!(own.downcast_ref::<Option<i32>>().is_none());
+        assert!(std::ptr::addr_eq(own.as_any(), Rc::as_ptr(&own)));
     }
 }
 
