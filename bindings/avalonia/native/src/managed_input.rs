@@ -6,13 +6,16 @@
 //! the member of the event, in place of the member of the FerroUI class, which `base.` runs; and after the
 //! class for its handlers, where it says it has some ([`ferro_avalonia_hears`]).
 
-use crate::managed::{address_of, callbacks, change_interest, interest_of, leaf, not_supported, peer_data, status_of};
+use crate::managed::{address_of, callbacks, change_interest, interest_of, not_supported, peer_data, status_of};
 use crate::managed_calls::ManagedCallbacks;
 use crate::managed_events::{self as events, InputEvent};
 use crate::managed_media::give;
+use crate::managed_released::reuse;
 use crate::managed_services::data_of_drag;
+use crate::managed_text_input as text_input;
 use crate::managed_trees::visual_root;
 use ferroui_base::input::gesture_recognizers::GestureRecognizer;
+use ferroui_base::input::text_input::{TextInputMethodClientRequeryRequestedEventArgs, TextInputMethodClientRequestedEventArgs};
 use ferroui_base::input::{
     ContextRequestedEventArgs, DragDropEffects, DragEventArgs, FindNextElementOptions, FocusChangedEventArgs, FocusChangingEventArgs, HoldingRoutedEventArgs, IPointer,
     InputElement, Key, KeyDeviceType, KeyEventArgs, KeyModifiers, KnownPlatformKeyInfoFormats, MouseButton, NavigationMethod, PhysicalKey, PlatformKeyInfo,
@@ -27,7 +30,7 @@ use ferroui_capi::{known_handle, object_of, FerroHandle, FerroStatus, FERRO_BAD_
 use ferroui_capi_base::{enums, opaque, FerroBasePointerPointProperties, FerroBaseRect, FerroSlice};
 use ferroui_controls::{DrawerClosingEventArgs, RefreshCompletionDeferral, RefreshRequestedEventArgs, RequestBringIntoViewEventArgs, SizeChangedEventArgs, SpinDirection, SpinEventArgs, TextChangedEventArgs, TextChangingEventArgs, TransitionCompletedEventArgs};
 use std::cell::{Cell, RefCell, UnsafeCell};
-use std::ffi::c_void;
+use std::ffi::{c_char, c_void};
 use std::rc::{Rc, Weak};
 
 /// An event being routed that .NET knows.
@@ -70,7 +73,10 @@ ferroui_base::ferro_thread_local! {
     static EVENTS: RefCell<Vec<Option<&'static FerroRoutedEvent>>> = const { RefCell::new(Vec::new()) };
     /// The plain events .NET knows, in the order of their numbers.
     static PLAIN: RefCell<Vec<RoutedEvent>> = const { RefCell::new(Vec::new()) };
-    static POINTERS: RefCell<Vec<(i32, Weak<dyn IPointer>)>> = const { RefCell::new(Vec::new()) };
+    /// The pointers .NET was told or made, the last one of a number last.
+    static POINTERS: RefCell<Vec<KnownPointer>> = const { RefCell::new(Vec::new()) };
+    /// The texts of the event .NET raises, by their places ([`ferro_avalonia_event_text`]).
+    static TEXTS: RefCell<[Vec<u8>; 4]> = const { RefCell::new([const { Vec::new() }; 4]) };
 }
 
 // ---- the objects --------------------------------------------------------------------------------
@@ -113,34 +119,58 @@ pub(crate) fn empty_event() -> InputEvent {
     unsafe { std::mem::zeroed() }
 }
 
-pub(crate) fn remember_pointer(pointer: &Rc<dyn IPointer>) -> i32 {
-    let id = pointer.id();
-    POINTERS.with(|pointers| {
+/// An event of a kind, without anything else in it, for .NET.
+pub(crate) fn event_of_kind(kind: i32) -> InputEvent {
+    InputEvent { kind, routed_event: object_of_kind(kind), ..empty_event() }
+}
+
+/// The object .NET has for an event, null before it asked for it.
+fn object_of_kind(kind: i32) -> *mut c_void {
+    shared(kind).map_or(std::ptr::null_mut(), |event| event.object.get())
+}
+
+/// The weak handle of an object of .NET that is no element: another object gets it when nobody here has it any more.
+pub(crate) struct WeakObject(pub(crate) *mut c_void);
+
+impl Drop for WeakObject {
+    fn drop(&mut self) {
+        reuse(self.0);
+    }
+}
+
+/// A pointer .NET knows by its number, with the object it has there, none before a handler asked for it.
+struct KnownPointer {
+    id: i32,
+    pointer: Weak<dyn IPointer>,
+    object: Option<Rc<WeakObject>>,
+}
+
+/// Writes the pointer of an event: its number, and the object .NET has for it.
+pub(crate) fn remember_pointer(event: &mut InputEvent, pointer: &Rc<dyn IPointer>) {
+    event.pointer = pointer.id();
+    event.pointer_object = POINTERS.with(|pointers| {
         let mut pointers = pointers.borrow_mut();
-        if !pointers.iter().any(|(known, weak)| *known == id && weak.strong_count() != 0) {
-            pointers.retain(|(known, weak)| *known != id && weak.strong_count() != 0);
-            pointers.push((id, Rc::downgrade(pointer)));
-        }
+        let known = pointers.iter().position(|known| std::ptr::addr_eq(known.pointer.as_ptr(), Rc::as_ptr(pointer)));
+        // Pointers of an application may share a number: the last one is meant by it.
+        let known = known.map_or_else(|| KnownPointer { id: event.pointer, pointer: Rc::downgrade(pointer), object: None }, |at| pointers.remove(at));
+        let object = known.object.as_ref().map_or(std::ptr::null_mut(), |object| object.0);
+        pointers.retain(|known| known.pointer.strong_count() != 0);
+        pointers.push(known);
+        object
     });
-    id
 }
 
 /// Has a number stand for a pointer of an application, whatever had it before.
-pub(crate) fn name_pointer(pointer: &Rc<dyn IPointer>) {
-    let id = pointer.id();
-    POINTERS.with(|pointers| {
-        let mut pointers = pointers.borrow_mut();
-        pointers.retain(|(known, weak)| *known != id && weak.strong_count() != 0);
-        pointers.push((id, Rc::downgrade(pointer)));
-    });
+pub(crate) fn name_pointer(pointer: &Rc<dyn IPointer>, object: Rc<WeakObject>) {
+    POINTERS.with(|pointers| pointers.borrow_mut().push(KnownPointer { id: pointer.id(), pointer: Rc::downgrade(pointer), object: Some(object) }));
 }
 
-pub(crate) fn pointer_with(id: i32) -> Option<Rc<dyn IPointer>> {
-    POINTERS.with(|pointers| pointers.borrow().iter().find(|(known, _)| *known == id).and_then(|(_, weak)| weak.upgrade()))
+fn pointer_with(id: i32) -> Option<Rc<dyn IPointer>> {
+    POINTERS.with(|pointers| pointers.borrow().iter().rev().filter(|known| known.id == id).find_map(|known| known.pointer.upgrade()))
 }
 
 pub(crate) fn read_pointer(event: &mut InputEvent, pointer: &Rc<dyn IPointer>) {
-    event.pointer = remember_pointer(pointer);
+    remember_pointer(event, pointer);
     event.pointer_type = pointer.type_() as i32;
 }
 
@@ -186,7 +216,7 @@ fn read_key(event: &mut InputEvent, key: &KeyEventArgs) {
 
 /// What the arguments of an event carry.
 fn read(args: &dyn IRoutedEventArgs, kind: i32, sequence: i64) -> InputEvent {
-    let mut event = InputEvent { kind, sequence, ..empty_event() };
+    let mut event = InputEvent { sequence, ..event_of_kind(kind) };
     if let Some(source) = args.as_routed_event_args().source() {
         event.source = data_of(&source);
         let root = source.downcast_ref::<Visual>().and_then(visual_root);
@@ -448,6 +478,8 @@ fn write(args: &dyn IRoutedEventArgs, event: &mut InputEvent) {
         event.count = drag.drag_effects().bits();
     } else if let Some(request) = args.downcast_ref::<RequestBringIntoViewEventArgs>() {
         event.contact = values_of(request.target_rect());
+    } else if let Some(asked) = args.downcast_ref::<TextInputMethodClientRequestedEventArgs>() {
+        text_input::write(asked, &mut event.client);
     }
 }
 
@@ -460,6 +492,8 @@ fn take(args: &dyn IRoutedEventArgs, event: &mut InputEvent, before: i32) {
         drag.set_drag_effects(DragDropEffects::from_bits_truncate(event.count));
     } else if let Some(request) = args.downcast_ref::<RequestBringIntoViewEventArgs>() {
         request.set_target_rect(rect_of(event));
+    } else if let Some(asked) = args.downcast_ref::<TextInputMethodClientRequestedEventArgs>() {
+        text_input::take(asked, &mut event.client);
     } else if let Some(focus) = args.downcast_ref::<FocusChangingEventArgs>().filter(|_| event.handled & 4 != 0) {
         // What a handler of .NET says is the handle of the element the focus goes to.
         let element = object_of(event.new_focus as FerroHandle).and_then(|object| object.cast::<InputElement>());
@@ -601,6 +635,8 @@ pub struct FerroRoutedEvent {
     pub number: i32,
     /// What .NET hears of the event (`how` of `ferro_avalonia_listen`); 0: FerroUI does not call .NET for it.
     pub heard: Cell<u32>,
+    /// The object of the event in .NET, by a handle .NET writes, null before it asked for the event.
+    pub object: Cell<*mut c_void>,
 }
 
 /// What both sides know of an event.
@@ -610,7 +646,7 @@ fn shared(number: i32) -> Option<&'static FerroRoutedEvent> {
         return Some(known);
     }
     let listeners = event_of(number)?.listeners().as_ptr().cast_const();
-    let event: &'static FerroRoutedEvent = Box::leak(Box::new(FerroRoutedEvent { listeners, number, heard: Cell::new(0) }));
+    let event: &'static FerroRoutedEvent = Box::leak(Box::new(FerroRoutedEvent { listeners, number, heard: Cell::new(0), object: Cell::new(std::ptr::null_mut()) }));
     EVENTS.with(|all| {
         let mut all = all.borrow_mut();
         if all.len() <= at {
@@ -780,6 +816,150 @@ pub(crate) fn overridden_with<T: Copy, const N: usize>(object: &FerroObject, mem
     true
 }
 
+/// A value a member takes or answers with, in the room of four numbers its call has (`given` and `answers` in `members`): at the start of a number, in
+/// the form .NET has it in, except that a value there may be none of has a number before it that says whether there is one.
+pub(crate) trait Laid: Sized {
+    /// How many numbers it has.
+    const NUMBERS: usize;
+    fn lay(self, room: &mut [f64]);
+    /// The value that lies there; `None` where .NET gave none, as an object of an application that failed.
+    fn taken(room: &[f64]) -> Option<Self>;
+}
+
+impl Laid for f64 {
+    const NUMBERS: usize = 1;
+    fn lay(self, room: &mut [f64]) {
+        room[0] = self;
+    }
+    fn taken(room: &[f64]) -> Option<Self> {
+        Some(room[0])
+    }
+}
+
+impl Laid for bool {
+    const NUMBERS: usize = 1;
+    fn lay(self, room: &mut [f64]) {
+        room[0] = f64::from_bits(self.into());
+    }
+    fn taken(room: &[f64]) -> Option<Self> {
+        // .NET writes its one byte.
+        Some(room[0].to_bits() as u8 != 0)
+    }
+}
+
+impl Laid for i32 {
+    const NUMBERS: usize = 1;
+    fn lay(self, room: &mut [f64]) {
+        room[0] = f64::from_bits(u64::from(self as u32));
+    }
+    fn taken(room: &[f64]) -> Option<Self> {
+        Some(room[0].to_bits() as i32)
+    }
+}
+
+impl Laid for ferroui_controls::NavigationType {
+    const NUMBERS: usize = 1;
+    fn lay(self, room: &mut [f64]) {
+        (self as i32).lay(room);
+    }
+    /// A number that is none of them is what a page is updated with by those who do not say it.
+    fn taken(room: &[f64]) -> Option<Self> {
+        i32::taken(room).map(|number| ferroui_capi_controls::enums::navigation_type_from(number).unwrap_or(ferroui_controls::NavigationType::Replace))
+    }
+}
+
+impl Laid for ferroui_base::Point {
+    const NUMBERS: usize = 2;
+    fn lay(self, room: &mut [f64]) {
+        (room[0], room[1]) = (self.x(), self.y());
+    }
+    fn taken(room: &[f64]) -> Option<Self> {
+        Some(ferroui_base::Point::new(room[0], room[1]))
+    }
+}
+
+impl Laid for ferroui_base::utilities::Decimal {
+    const NUMBERS: usize = 2;
+    fn lay(self, room: &mut [f64]) {
+        let (first, second) = crate::slots::ManagedDecimal::of(&self).halves();
+        (room[0], room[1]) = (f64::from_bits(first as u64), f64::from_bits(second as u64));
+    }
+    fn taken(room: &[f64]) -> Option<Self> {
+        Some(crate::slots::ManagedDecimal::of_halves(room[0].to_bits() as i64, room[1].to_bits() as i64).value())
+    }
+}
+
+impl<T: Laid> Laid for Option<T> {
+    const NUMBERS: usize = 1 + T::NUMBERS;
+    fn lay(self, room: &mut [f64]) {
+        room[0] = if self.is_some() { 1.0 } else { 0.0 };
+        if let Some(value) = self {
+            value.lay(&mut room[1..]);
+        }
+    }
+    fn taken(room: &[f64]) -> Option<Self> {
+        if room[0] == 0.0 { Some(None) } else { T::taken(&room[1..]).map(Some) }
+    }
+}
+
+impl Laid for () {
+    const NUMBERS: usize = 0;
+    fn lay(self, _room: &mut [f64]) {}
+    fn taken(_room: &[f64]) -> Option<Self> {
+        Some(())
+    }
+}
+
+impl<A: Laid> Laid for (A,) {
+    const NUMBERS: usize = A::NUMBERS;
+    fn lay(self, room: &mut [f64]) {
+        self.0.lay(room);
+    }
+    fn taken(room: &[f64]) -> Option<Self> {
+        Some((A::taken(room)?,))
+    }
+}
+
+impl<A: Laid, B: Laid> Laid for (A, B) {
+    const NUMBERS: usize = A::NUMBERS + B::NUMBERS;
+    fn lay(self, room: &mut [f64]) {
+        self.0.lay(room);
+        self.1.lay(&mut room[A::NUMBERS..]);
+    }
+    fn taken(room: &[f64]) -> Option<Self> {
+        Some((A::taken(room)?, B::taken(&room[A::NUMBERS..])?))
+    }
+}
+
+/// The numbers the room of a call has.
+pub(crate) const ROOM: usize = 4;
+
+/// As [`asked_member`], for a member that takes values or answers with one that is no `bool` (`given` and `answers` in `members`). `None`: there is no object, or
+/// it gave no answer.
+pub(crate) fn asked_with<G: Laid, A: Laid>(object: &FerroObject, member: i32, given: G) -> Option<A> {
+    const { assert!(G::NUMBERS <= ROOM && A::NUMBERS <= ROOM) };
+    let (data, calls) = peer_data(object).zip(callbacks())?;
+    let mut room = [0f64; ROOM];
+    given.lay(&mut room);
+    // SAFETY: .NET gave the function and the data, and reads and writes no more than the room.
+    unsafe { (calls.member_with)(data, member, room.as_mut_ptr()) };
+    A::taken(&room)
+}
+
+/// Has the FerroUI class of an element do a member that takes values or answers with one, for .NET: what `asked_with` asks, the other way.
+///
+/// # Safety
+/// `room` has the four numbers of a call, with what the member takes.
+pub(crate) unsafe fn answer_with<G: Laid, A: Laid>(room: *mut c_void, call: impl FnOnce(G) -> A) {
+    const { assert!(G::NUMBERS <= ROOM && A::NUMBERS <= ROOM) };
+    // SAFETY: the caller's; .NET waits for the answer, so nobody else has the room meanwhile. It lies on its stack, where a number is.
+    let mut numbers = unsafe { room.cast::<[f64; ROOM]>().read_unaligned() };
+    let Some(given) = G::taken(&numbers) else { return };
+    call(given).lay(&mut numbers);
+    // SAFETY: as above.
+    unsafe { room.cast::<[f64; ROOM]>().write_unaligned(numbers) };
+}
+
 /// Tells .NET an event with values of an object, by its number in `members`.
 #[cfg(feature = "color-picker")]
 pub(crate) fn signal_values<T: Copy, const N: usize>(object: &Ref<FerroObject>, member: i32) -> impl Fn([T; N]) + 'static {
@@ -803,10 +983,10 @@ pub extern "C" fn ferro_avalonia_member(element: FerroHandle, member: i32) -> Fe
     if status == FERRO_OK && !known { not_supported("the element has no such member") } else { status }
 }
 
-/// [`ferro_avalonia_member`] for a member that changes a value in its place. UI thread only.
+/// [`ferro_avalonia_member`] for a member that changes a value in its place, or takes and answers with values. UI thread only.
 ///
 /// # Safety
-/// `value` is a value of the type the member takes.
+/// `value` is a value of the type the member takes, or room for four numbers with what it takes.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_member_with(element: FerroHandle, member: i32, value: *mut c_void) -> FerroStatus {
     let Some(object) = object_of(element) else {
@@ -843,6 +1023,35 @@ fn navigation_method(value: i32) -> NavigationMethod {
 /// The pointer of an event .NET raises: the one with its number, which lives as long as that of .NET.
 pub(crate) fn pointer_for(event: &InputEvent) -> Rc<dyn IPointer> {
     pointer_with(event.pointer).unwrap_or_else(|| Pointer::new(event.pointer, PointerType::Mouse, false))
+}
+
+/// Gives an event .NET raises one of its texts: a copy, which is there until the next text of the same place, null for none. The places: 0 the text, or the
+/// symbol of the key, 1 the text the key types, 2 the one it has without the modifiers, 3 the name of the platform. UI thread only.
+///
+/// # Safety
+/// `event` can be written, and `text` has the bytes its length says.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_event_text(event: *mut InputEvent, place: i32, text: *const c_char, length: i64) {
+    let given = if text.is_null() {
+        (std::ptr::null(), 0)
+    } else {
+        // SAFETY: the caller's.
+        let bytes = unsafe { std::slice::from_raw_parts(text.cast::<u8>(), length as usize) };
+        TEXTS.with(|texts| {
+            let kept = &mut texts.borrow_mut()[place as usize & 3];
+            kept.clear();
+            kept.extend_from_slice(bytes);
+            (kept.as_ptr(), length)
+        })
+    };
+    // SAFETY: the caller's.
+    let event = unsafe { &mut *event };
+    match place {
+        0 => (event.text, event.text_length) = given,
+        1 => (event.key_text, event.key_text_length) = given,
+        2 => (event.alternate_text, event.alternate_text_length) = given,
+        _ => (event.platform, event.platform_length) = given,
+    }
 }
 
 /// A text of an event of .NET, `None` for none.
@@ -1010,6 +1219,12 @@ unsafe fn args_for(event: &InputEvent, element: &Ref<Interactive>, root: Option<
         let mut request = RequestBringIntoViewEventArgs::with_event(&known);
         request.target_object = object_of(event.new_focus as FerroHandle).and_then(|object| object.cast::<Visual>());
         Box::new(request)
+    } else if known.event_args_is::<TextInputMethodClientRequestedEventArgs>() {
+        let asked = TextInputMethodClientRequestedEventArgs::new();
+        asked.set_routed_event(Some(&known));
+        Box::new(asked)
+    } else if known.event_args_is::<TextInputMethodClientRequeryRequestedEventArgs>() {
+        Box::new(TextInputMethodClientRequeryRequestedEventArgs::with_event())
     } else if known.event_args_is::<TextChangedEventArgs>() {
         Box::new(TextChangedEventArgs::with_event(&known))
     } else if known.event_args_is::<TextChangingEventArgs>() {
@@ -1061,7 +1276,7 @@ pub unsafe extern "C" fn ferro_avalonia_input_raise(element: FerroHandle, event:
     };
     take(&*args, event, 0);
     // .NET has the elements of the focus in its own arguments: the handles are for this side.
-    let routed = activate(&*args, InputEvent { source: data_of(&object), old_focus: std::ptr::null_mut(), new_focus: std::ptr::null_mut(), ..*event });
+    let routed = activate(&*args, InputEvent { source: data_of(&object), old_focus: std::ptr::null_mut(), new_focus: std::ptr::null_mut(), routed_event: object_of_kind(event.kind), ..*event });
     let mut is_known = true;
     let status = status_of(|| match recognizer {
         Some(recognizer) => is_known = crate::managed_gestures::give(recognizer, &*args),
@@ -1076,7 +1291,7 @@ pub unsafe extern "C" fn ferro_avalonia_input_raise(element: FerroHandle, event:
     });
     // SAFETY: the route is over: nobody else has the event.
     let last = unsafe { &*routed.get() };
-    (event.handled, event.count, event.contact) = (last.handled, last.count, last.contact);
+    (event.handled, event.count, event.contact, event.client) = (last.handled, last.count, last.contact, last.client);
     write(&*args, event);
     if is_known { status } else { not_supported("the recognizer does not take this event") }
 }
@@ -1121,20 +1336,21 @@ pub unsafe extern "C" fn ferro_avalonia_pointer_points(sequence: i64, relative_t
     unsafe { give(points.iter().map(item).collect(), out) }
 }
 
-/// The pointer with a number FerroUI told, or one an application made: a handle the caller releases, 0 for a pointer that is gone. UI thread only.
+/// The pointer with a number FerroUI told, for the object .NET makes for it, which has the weak handle `object` from now on: a handle the caller releases, 0 for a
+/// pointer that is gone. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_pointer_of(number: i32) -> FerroHandle {
+pub extern "C" fn ferro_avalonia_pointer_of(number: i32, object: isize) -> FerroHandle {
     let known = pointer_with(number).filter(|known| known.as_any().is::<Pointer>());
+    POINTERS.with(|pointers| {
+        let mut pointers = pointers.borrow_mut();
+        let Some(of) = pointers.iter_mut().rev().find(|known| known.id == number && known.pointer.strong_count() != 0) else { return };
+        // The object that had the handle may be gone, and this one has it now.
+        if of.object.as_ref().is_none_or(|had| had.0 as isize != object) {
+            of.object = Some(Rc::new(WeakObject(object as *mut c_void)));
+        }
+    });
     // SAFETY: the object is a pointer of FerroUI, whose allocation is the same without the interface.
     known.map_or(0, |known| opaque::insert_rc::<Pointer>(unsafe { Rc::from_raw(Rc::into_raw(known).cast::<Pointer>()) }))
-}
-
-/// The .NET object of the element the pointer is over in the window of `element`, null for none. UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_pointer_over(element: FerroHandle) -> *mut c_void {
-    let _leaf = leaf();
-    let source = object_of(element).and_then(|object| object.cast::<InputElement>()).and_then(|element| element.presentation_source());
-    data_of_element(source.and_then(|source| source.input_root().pointer_over_element()).as_ref())
 }
 
 /// Makes the options of a search for the next element to focus (`FindNextElementOptions`), for one call of the C functions of the focus manager: the
@@ -1172,6 +1388,34 @@ fn xy_strategy(value: i32) -> Option<XYFocusNavigationStrategy> {
 pub(crate) mod tests {
     use super::*;
 
+    /// What a value is after it lay in a room, among the numbers it had.
+    fn laid<T: Laid>(value: T) -> (T, [f64; ROOM]) {
+        let mut room = [0f64; ROOM];
+        value.lay(&mut room);
+        (T::taken(&room).unwrap(), room)
+    }
+
+    /// Each value a member takes or answers with is what it was after it lay in the room of its call, each at its place.
+    #[test]
+    fn a_value_is_the_same_after_its_room() {
+        use ferroui_base::utilities::Decimal;
+        let number = Decimal::from_parts(12345, 3, true);
+        assert_eq!(laid(number).0, number);
+        assert_eq!(laid(Some(number)).0, Some(number));
+        assert_eq!(laid(None::<Decimal>).0, None);
+        assert_eq!(laid((1.5, -2.5)), ((1.5, -2.5), [1.5, -2.5, 0.0, 0.0]));
+        assert_eq!(laid((ferroui_base::Point::new(3.0, 4.0),)).1, [3.0, 4.0, 0.0, 0.0]);
+        assert_eq!((laid(true).0, laid(false).0, laid(-7).0), (true, false, -7));
+        assert_eq!(laid(ferroui_controls::NavigationType::Pop).0 as i32, ferroui_controls::NavigationType::Pop as i32);
+    }
+
+    /// A `bool` .NET wrote is one byte in the number: what stood in the others before does not count.
+    #[test]
+    fn a_bool_is_one_byte_of_its_number() {
+        assert_eq!(bool::taken(&[f64::from_bits(0xFF00)]), Some(false));
+        assert_eq!(bool::taken(&[f64::from_bits(0xFF01)]), Some(true));
+    }
+
     /// The arguments made for an event of .NET have the class the event says, for each event FerroUI has a number for: its class handlers
     /// take them. Needs the UI thread: called by `tests::on_the_ui_thread` of the crate.
     pub(crate) fn an_event_gets_the_arguments_of_its_class() {
@@ -1180,7 +1424,7 @@ pub(crate) mod tests {
         // .NET is only for handlers of .NET, which get the arguments it made.
         let others = [events::HOLDING, events::DRAG_ENTER, events::DRAG_OVER, events::DRAG_LEAVE, events::DROP];
         let gestures = ["Pinch", "PinchEnded", "PullGesture", "PullGestureEnded", "ScrollGesture", "ScrollGestureEnded", "ScrollGestureInertiaStarting", "SwipeGesture", "SwipeGestureEnded"];
-        let named = [("SplitView", "PaneClosing"), ("TextBox", "TextChanged"), ("TextBox", "TextChanging"), ("Expander", "Expanding"), ("Button", "Click"), ("RefreshVisualizer", "RefreshRequested")];
+        let named = [("SplitView", "PaneClosing"), ("TextBox", "TextChanged"), ("TextBox", "TextChanging"), ("Expander", "Expanding"), ("Button", "Click"), ("RefreshVisualizer", "RefreshRequested"), ("InputElement", "TextInputMethodClientRequested"), ("InputMethod", "TextInputMethodClientRequeryRequested")];
         let named = gestures.map(|name| ("InputElement", name)).into_iter().chain(named).map(|(owner, name)| plain_number(owner, name).unwrap_or_else(|| panic!("no {name}")));
         for kind in (0..=events::SIZE_CHANGED).filter(|kind| !others.contains(kind)).chain(named) {
             let known = event_of(kind).unwrap();
@@ -1219,6 +1463,26 @@ pub(crate) mod tests {
         assert_eq!(points(sequence), (FERRO_OK, vec![(1.0, 1.0, 0.25), (2.0, 1.0, 0.75), (3.0, 1.0, 0.5)]));
         route_finished(&args, events::POINTER_MOVED);
         assert!(points(sequence).0 != FERRO_OK, "the event is over");
+    }
+
+    /// The details of a key are in the record, and what is made of them says the same: nothing reported is not zero. Needs the UI thread.
+    pub(crate) fn the_details_of_a_key_cross_whole() {
+        let button: Ref<Interactive> = ferroui_controls::Button::new().upcast();
+        let mut platform = PlatformKeyInfo::new(KnownPlatformKeyInfoFormats::MACOS);
+        (platform.scan_code, platform.modifiers) = (Some(0), Some(1 << 40));
+        let mut key = KeyEventArgs::new();
+        (key.key, key.key_symbol, key.key_text, key.consumed_modifiers) = (Key::A, Some("a".into()), Some("\0".into()), Some(KeyModifiers::empty()));
+        for platform in [Some(platform), Some(PlatformKeyInfo::new("Own")), None] {
+            key.platform_key_info = platform;
+            let event = read(&key, events::KEY_DOWN, -1);
+            // SAFETY: the texts are those of the key, which lives.
+            let made = unsafe { args_for(&event, &button, None) }.unwrap();
+            let made = made.downcast_ref::<KeyEventArgs>().unwrap();
+            assert_eq!((made.key, &made.key_symbol, &made.key_text, &made.alternate_key_text), (key.key, &key.key_symbol, &key.key_text, &None));
+            assert_eq!((made.consumed_modifiers, made.platform_key_info), (key.consumed_modifiers, platform));
+        }
+        key.consumed_modifiers = None;
+        assert_eq!(read(&key, events::KEY_DOWN, -1).consumed, -1);
     }
 
     /// .NET reads what it hears of an event where FerroUI has it. Needs the UI thread.

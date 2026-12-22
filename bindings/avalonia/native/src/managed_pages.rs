@@ -215,7 +215,7 @@ fn visual_of(handle: FerroHandle) -> Option<Ref<Visual>> {
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_transition_run(text: *const c_char, text_length: i64, from: FerroHandle, to: FerroHandle, forward: bool, number: i64) -> FerroStatus {
     // SAFETY: the caller's.
-    let Some(transition) = (unsafe { transition_from(text.cast(), text_length) }) else {
+    let Some(transition) = (unsafe { transition_from(text, text_length) }) else {
         return FERRO_INVALID_ARGUMENT;
     };
     call(|| {
@@ -250,7 +250,7 @@ pub unsafe extern "C" fn ferro_avalonia_transition_update(
     number_count: i64,
 ) -> FerroStatus {
     // SAFETY: the caller's.
-    let Some(transition) = (unsafe { transition_from(text.cast(), text_length) }) else {
+    let Some(transition) = (unsafe { transition_from(text, text_length) }) else {
         return FERRO_INVALID_ARGUMENT;
     };
     // SAFETY: the caller's.
@@ -351,7 +351,7 @@ pub extern "C" fn ferro_avalonia_page_answer(question: i64, stays: bool) {
 /// status, the .NET object of the page that was popped, and the text of what failed. UI thread only.
 ///
 /// # Safety
-/// `text` has `length` bytes; `ended` can be called with the token once.
+/// `text` has as many bytes as said; `ended` can be called with the token once.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_page_go(
     owner: FerroHandle,
@@ -359,8 +359,8 @@ pub unsafe extern "C" fn ferro_avalonia_page_go(
     page: FerroHandle,
     before: FerroHandle,
     animates: bool,
-    text: *const u8,
-    length: i64,
+    text: *const c_char,
+    text_length: i64,
     parameter_number: u64,
     parameter_serial: u64,
     ended: unsafe extern "C" fn(i64, FerroStatus, i64, *const u8, i64),
@@ -372,7 +372,7 @@ pub unsafe extern "C" fn ferro_avalonia_page_go(
     let page_of = |handle| object_of(handle).and_then(|object| object.cast::<Page>());
     let (page, before) = (page_of(page), page_of(before));
     // SAFETY: the caller's.
-    let given = animates.then(|| unsafe { transition_from(text, length) });
+    let given = animates.then(|| unsafe { transition_from(text, text_length) });
     let parameter = (parameter_number != 0).then(|| {
         let value: BoxedValue = Rc::new(ManagedObject::new(Form { number: parameter_number, serial: parameter_serial }));
         value

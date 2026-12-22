@@ -20,6 +20,12 @@ pub trait ISkiaApiLease {
     /// Runs `action` with the canvas of the drawing context.
     fn with_sk_canvas(&self, action: &mut dyn FnMut(&Canvas));
 
+    /// The canvas of the drawing context until the lease is disposed, for a caller that cannot give
+    /// [`with_sk_canvas`](Self::with_sk_canvas) a function: the binding of another language. The states and the clips
+    /// it leaves on the canvas end with the lease.
+    #[cfg(feature = "language-binding")]
+    fn lent_canvas(&self) -> std::ptr::NonNull<Canvas>;
+
     /// The GPU context the drawing context draws with, if any.
     ///
     /// It is accessible during a platform graphics API lease as well, since

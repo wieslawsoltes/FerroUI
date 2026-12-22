@@ -113,7 +113,7 @@ def today : List Life := [
       ⟨1, 2, .dispatcher, "released", .ui, some ⟨"src/FerroUI.CApi.Base/opaque.rs", "give_back"⟩⟩] },
   { kind := .bitmap, title := "Bitmap", holders := "its .NET object, the drawings that show it", bytes := "4 for each pixel in FerroUI"
     stages := [⟨"held", true⟩, ⟨"handle in the queue", false⟩, gone]
-    turns := [⟨0, 1, .asked, "disposed", .any, base "Bitmap" "Dispose"⟩,
+    turns := [⟨0, 1, .asked, "disposed", .any, interop "FerroBound" "Release"⟩,
       ⟨0, 1, .collector, "or the finalizer queues the handle", .any, interop "FerroBound" "FerroOwned"⟩,
       ⟨1, 2, .dispatcher, "released; drawings keep the pixels they show", .ui, native "managed_released" "take_back"⟩] },
   { kind := .drawing, title := "Context of a drawing", holders := "the call of Render", bytes := "not counted"

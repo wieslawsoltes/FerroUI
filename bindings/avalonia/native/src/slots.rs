@@ -149,7 +149,7 @@ macro_rules! plain {
 
 plain!(f64 bool i32 Thickness CornerRadius Rect Point Size Vector Color HsvColor HslColor i64 f32 u8 i16 u16 u32 u64);
 
-/// Flags: .NET has the same bits, and reads and writes them as the number of an enumeration, in 64 bits. Above them the word of a slot has zeros.
+/// Flags: .NET has the same bits, and reads and writes them as the number of an enumeration, in 64 bits, as a slot has them.
 macro_rules! flags {
     ($($type:ty)*) => {
         $(impl Shared for $type {
@@ -466,23 +466,6 @@ macro_rules! kinds {
             }
         }
 
-        /// Gives a property a value at a priority: what holds it there.
-        ///
-        /// # Safety
-        /// `value` is the address of a value of the type of `kind`.
-        pub(crate) unsafe fn put(object: &FerroObject, property: &'static FerroProperty, kind: u32, value: *const c_void, priority: BindingPriority) -> Option<Rc<dyn IDisposable>> {
-            match kind {
-                // SAFETY: the caller's.
-                $($number => object.set_value_with_priority(property.as_styled::<$type>()?, unsafe { taken::<$type>(value) }, priority),)*
-                ENUMERATION => {
-                    // SAFETY: the caller's.
-                    let member = property.members()?.member(unsafe { value.cast::<i64>().read() })?;
-                    object.set_value_untyped(property, member, priority)
-                }
-                _ => None,
-            }
-        }
-
         /// Opens a source of values of a property at a priority.
         ///
         /// # Safety
@@ -696,6 +679,20 @@ kinds! {
     28 => u64,
     29 => SelectionMode,
     30 => XYFocusNavigationModes,
+}
+
+/// The value of a property at a progress between two others, as .NET finds it (`own`): the old one where that failed.
+pub(crate) fn stepped(property: &'static FerroProperty, own: &ManagedObject, progress: f64, old_value: &BoxedValue, new_value: &BoxedValue) -> BoxedValue {
+    let kind = kind_of(property);
+    let (mut old, mut new, mut room): (Room, Room, Room) = ([0; 8], [0; 8], [0; 8]);
+    let out: *mut c_void = room.as_mut_ptr().cast();
+    // SAFETY: the rooms take a value of every kind, and .NET writes one of the property.
+    let made = unsafe {
+        let are_given = give(property, kind, (**old_value).as_any(), old.as_mut_ptr().cast()) && give(property, kind, (**new_value).as_any(), new.as_mut_ptr().cast());
+        let is_made = are_given && crate::managed_animations::step(own, number_of(property), progress, old.as_ptr().cast(), new.as_ptr().cast(), out);
+        is_made.then(|| take(property, kind, out)).flatten()
+    };
+    made.unwrap_or_else(|| old_value.clone())
 }
 
 /// The values of a source for an enumeration, which the store takes as members: each replaces the one before at the priority.

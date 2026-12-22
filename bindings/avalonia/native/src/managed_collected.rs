@@ -9,6 +9,7 @@
 use crate::managed::Made;
 use crate::managed_released::{put_down, Released};
 use crate::records::{Record, LEFT, MOST};
+use ferroui_base::FerroObject;
 use ferroui_capi::FerroHandle;
 use std::sync::atomic::Ordering;
 use std::sync::{Mutex, MutexGuard, PoisonError};
@@ -39,10 +40,12 @@ fn elements() -> MutexGuard<'static, Elements> {
     ELEMENTS.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-/// .NET has an object for one of FerroUI without a record from now on: its handle, and the weak handle of its object. Any thread.
+/// .NET has an object for one of FerroUI without a record from now on: its handle, and the weak handle of its object. The address of the one of FerroUI,
+/// which it has as long as the handle is held. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_elements_add(handle: FerroHandle, peer: isize) {
+pub extern "C" fn ferro_avalonia_elements_add(handle: FerroHandle, peer: isize) -> *const FerroObject {
     elements().young.push(Released { handle, peer, record: std::ptr::null() });
+    ferroui_capi::object_of(handle).map_or(std::ptr::null(), |object| &*object as *const FerroObject)
 }
 
 /// As [`ferro_avalonia_elements_add`], for objects [`ferro_avalonia_make`](crate::managed::ferro_avalonia_make) made, whose records have their weak

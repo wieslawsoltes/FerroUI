@@ -35,7 +35,7 @@ namespace Avalonia.Controls
         private unsafe Task<Page?> Go(int way, Page? page = null, Page? before = null, bool animates = false, IPageTransition? transition = null, object? parameter = null)
         {
             FerroChanges.TakeIfPending();
-            var (text, form) = (animates ? PageTransitions.Of(transition) : [], parameter is null ? default : ((IFerroHolder)this).Held.Keep(parameter, GCHandle.ToIntPtr(Weak)));
+            var form = parameter is null ? default : ((IFerroHolder)this).Held.Keep(parameter, GCHandle.ToIntPtr(Weak));
             var (answer, token) = FerroAsked.Question(ended =>
             {
                 // FerroUI knew the page that came, and a transition an application wrote, by a weak handle only.
@@ -43,8 +43,7 @@ namespace Avalonia.Controls
                 _pages = [.. NavigationStack, .. ModalStack];
                 return PageOf((void*)ended.Value);
             });
-            fixed (byte* first = text)
-                FerroNative.Check(FerroImports.PageGo(FerroHandle, way, page?.FerroHandle ?? 0, before?.FerroHandle ?? 0, animates, first, text.Length, form.Number, form.Serial, &FerroAsked.OnEnded, token));
+            FerroNative.Check(FerroImports.PageGo(FerroHandle, way, page?.FerroHandle ?? 0, before?.FerroHandle ?? 0, animates, animates ? OwnTransitions.WordsOf(transition) : null, form.Number, form.Serial, &FerroAsked.OnEnded, token));
             return answer;
         }
     }

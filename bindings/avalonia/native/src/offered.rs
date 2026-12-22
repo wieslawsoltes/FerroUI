@@ -1,4 +1,4 @@
-//! What an application is given by its name: the window systems, the renderers, the themes and the fonts of the library.
+//! What an application is given by its name: the window systems, the renderers and the themes of the library.
 //!
 //! FerroUI starts with those that were offered before ([`crate::backend::ferro_avalonia_init_backend`]), and nothing else names one. The shared
 //! library offers all it has when .NET asks for its table of functions ([`all`]). A program the library is linked into has no table: it calls the
@@ -10,7 +10,7 @@ use crate::beside::Controls;
 use ferroui_base::platform::IPlatformRenderInterface;
 use ferroui_base::TypeInfo;
 use ferroui_capi::{FerroHandle, FerroStatus};
-use ferroui_controls::AppBuilder;
+use ferroui_controls::{AppBuilder, Application};
 use ferroui_markup_xaml::xaml_il::runtime::compiled::register_theme_parts_if_absent;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicPtr, Ordering};
@@ -76,11 +76,6 @@ macro_rules! whole {
     };
 }
 
-/// Fonts an application brings with it: only one that asks for them has them ([`all`] offers none).
-pub(crate) struct Fonts {
-    pub used_by: fn(AppBuilder) -> AppBuilder,
-}
-
 /// Those of one kind that were offered, in that order. Nothing is taken away, and reading takes no lock: the values of properties ask here.
 pub(crate) struct Offered<T: 'static>([AtomicPtr<T>; 8]);
 
@@ -109,7 +104,6 @@ impl<T> Offered<T> {
 pub(crate) static WINDOWING: Offered<Windowing> = Offered::new();
 pub(crate) static RENDERERS: Offered<Renderer> = Offered::new();
 pub(crate) static THEMES: Offered<Theme> = Offered::new();
-pub(crate) static FONTS: Offered<Fonts> = Offered::new();
 pub(crate) static CONTROLS: Offered<Controls> = Offered::new();
 
 /// The functions that offer one each, and [`all`], which calls them.
@@ -151,6 +145,17 @@ kinds! {
     theme: Theme in THEMES;
 }
 
+/// The windows of macOS. An application of .NET has its name after they are set up, as from its markup: the system shows each it is given.
+#[cfg(all(target_os = "macos", feature = "macos-native"))]
+fn macos_native(builder: AppBuilder, _: &Wanted) -> Result<AppBuilder, FerroStatus> {
+    let builder = ferroui_native::FerroNativePlatformExtensions::use_ferro_native(&builder);
+    Ok(builder.after_setup(|_| {
+        if let Some(application) = Application::current() {
+            application.property_changed_for(Application::name_property().id(), |_| ferroui_native::FerroNativePlatform::update_application_name()).detach();
+        }
+    }))
+}
+
 offers! {
     /// The platform without a screen.
     #[cfg(feature = "headless")]
@@ -177,7 +182,7 @@ offers! {
     #[cfg(all(target_os = "macos", feature = "macos-native"))]
     ferro_avalonia_offer_windowing_macos_native: system = Windowing {
         number: FERRO_WINDOWING_MACOS_NATIVE,
-        used_by: |builder, _| Ok(ferroui_native::FerroNativePlatformExtensions::use_ferro_native(&builder)),
+        used_by: macos_native,
     };
     /// The views of Android.
     #[cfg(all(target_os = "android", feature = "android"))]
@@ -268,16 +273,6 @@ offers! {
     /// The theme of macOS.
     #[cfg(feature = "themes-macos")]
     ferro_avalonia_offer_theme_macos: theme = whole!(FERRO_THEME_MACOS, ferroui_themes_macos::MacOSTheme);
-}
-
-/// Gives the application that is made next the font Inter, which the Fluent theme writes in where it is. Never fails. Any thread.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_offer_fonts_inter() {
-    #[cfg(feature = "fonts-inter")]
-    {
-        static INTER: Fonts = Fonts { used_by: |builder| ferroui_fonts_inter::AppBuilderExtension::with_inter_font(&builder) };
-        FONTS.offer(&INTER);
-    }
 }
 
 /// Offers the color picker: the assembly that has its classes in .NET does so when it is loaded, before one is made. Offers nothing where this

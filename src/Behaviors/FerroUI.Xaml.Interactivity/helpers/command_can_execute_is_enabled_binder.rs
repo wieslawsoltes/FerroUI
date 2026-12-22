@@ -152,7 +152,7 @@ impl IDisposable for CommandCanExecuteIsEnabledBinder {
 #[derive(Clone, Default)]
 struct CommandCanExecuteIsEnabledOverlayState(Rc<OverlayState>);
 
-ferroui_base::styled_value!(CommandCanExecuteIsEnabledOverlayState);
+ferroui_base::styled_value!(shared CommandCanExecuteIsEnabledOverlayState);
 
 #[derive(Default)]
 struct OverlayState {

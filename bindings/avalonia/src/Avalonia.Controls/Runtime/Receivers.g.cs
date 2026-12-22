@@ -28,3 +28,16 @@ namespace Avalonia.Automation.Peers
         }
     }
 }
+
+namespace Avalonia.Controls
+{
+    unsafe partial class NativeControlHost
+    {
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static void DestroyCalled(FerroObjectForm* p0)
+        {
+            try { if (default(FerroHeld).Read(in *p0, 0) is Platform.INativeControlHostDestroyableControlHandle o0) o0.Destroy(); }
+            catch (Exception e) { FerroElementBridge.Failed(e); }
+        }
+    }
+}

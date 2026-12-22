@@ -26,6 +26,11 @@ namespace Avalonia
         private IResourceDictionary? _resources;
         private Action<IReadOnlyList<IStyle>>? _stylesAdded;
         private Action<IReadOnlyList<IStyle>>? _stylesRemoved;
+        public Application()
+        {
+            Name = "Avalonia Application";
+        }
+
         public ThemeVariant? RequestedThemeVariant { get => GetValue(RequestedThemeVariantProperty); set => SetValue(RequestedThemeVariantProperty, value); }
         public static Application? Current { get => AvaloniaLocator.Current.GetService<Application>(); }
         public DataTemplates DataTemplates => _dataTemplates ??= NativeContent.Tie(this, new DataTemplates());
@@ -35,6 +40,7 @@ namespace Avalonia
         IStyleHost? IStyleHost.StylingParent => null;
 
         bool IStyleHost.IsStylesInitialized => _styles != null;
+        public IPlatformSettings? PlatformSettings => this.TryGetFeature<IPlatformSettings>();
 
         event Action<IReadOnlyList<IStyle>>? IGlobalStyles.GlobalStylesAdded { add => _stylesAdded += value; remove => _stylesAdded -= value; }
 
@@ -50,7 +56,19 @@ namespace Avalonia
             _stylesRemoved?.Invoke(styles);
         }
 
-        private string? _name;
-        public string? Name { get => _name; set => SetAndRaise(NameProperty, ref _name, value); }
+        public object? TryGetFeature(Type featureType)
+        {
+            if (featureType == typeof(IPlatformSettings))
+            {
+                return DefaultPlatformSettings.Current;
+            }
+
+            if (featureType == typeof(IActivatableLifetime))
+            {
+                return AvaloniaLocator.Current.GetService<IActivatableLifetime>();
+            }
+
+            return null;
+        }
     }
 }

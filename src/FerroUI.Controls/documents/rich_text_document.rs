@@ -132,7 +132,7 @@ impl DocumentChangedEventArgs {
 #[derive(Clone)]
 pub struct RichTextDocument(Rc<RichTextDocumentData>);
 
-ferroui_base::styled_value!(RichTextDocument);
+ferroui_base::styled_value!(shared RichTextDocument);
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum ParagraphAlignmentSource {

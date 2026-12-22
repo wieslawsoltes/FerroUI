@@ -1,5 +1,6 @@
 //! Shared field identity and its visible semantic projection. The instruction
 //! story is a separately typed service; these ranges remain document UTF-16.
+use ferroui_base::utilities::SharedSort;
 use super::document_snapshot::{slice_inlines, utf16_to_byte};
 use super::{
     CharacterFormat, DocumentError, DocumentSnapshot, HyperlinkBehavior, InlineSnapshot,
@@ -105,7 +106,7 @@ impl DocumentSnapshot {
         let length = text.encode_utf16().count();
         let mut ids = HashSet::new();
         let mut ordered: Vec<_> = self.link_fields.iter().collect();
-        ordered.sort_by_key(|field| field.range.start);
+        ordered.sort_shared_by_key(|field| field.range.start);
         let mut end = 0;
         if self.next_link_field_id == 0 {
             return invalid("The field identity watermark must be nonzero.");
@@ -220,7 +221,7 @@ impl DocumentSnapshot {
             visit(&paragraph.inlines, &mut offset, &mut result);
             offset += 1;
         }
-        result.sort_by_key(|segment| segment.range.start);
+        result.sort_shared_by_key(|segment| segment.range.start);
         result
     }
 
@@ -292,7 +293,7 @@ impl DocumentSnapshot {
             offset += 1;
         }
         result.next_link_field_id = next;
-        result.link_fields.sort_by_key(|field| field.range.start);
+        result.link_fields.sort_shared_by_key(|field| field.range.start);
         result.validate()?;
         Ok(result)
     }
@@ -340,7 +341,7 @@ impl DocumentSnapshot {
         if let Some(field) = after {
             self.link_fields.push(field);
         }
-        self.link_fields.sort_by_key(|field| field.range.start);
+        self.link_fields.sort_shared_by_key(|field| field.range.start);
         self.next_link_field_id = next;
         self.validate()
     }
@@ -353,7 +354,7 @@ impl DocumentSnapshot {
             DocumentError::InvalidLinkField("Field identities are exhausted."),
         )?);
         self.link_fields.push(field);
-        self.link_fields.sort_by_key(|field| field.range.start);
+        self.link_fields.sort_shared_by_key(|field| field.range.start);
         self.validate()
     }
 
@@ -495,7 +496,7 @@ impl DocumentSnapshot {
                 retained.push(field);
             }
         }
-        retained.sort_by_key(|field| field.range.start);
+        retained.sort_shared_by_key(|field| field.range.start);
         let mut end = 0;
         retained.retain(|field| {
             let valid = field.range.start >= end;
@@ -633,7 +634,7 @@ impl DocumentSnapshot {
             field.range = field.range.start + range.start..field.range.end + range.start;
             fields.push(field);
         }
-        fields.sort_by_key(|field| field.range.start);
+        fields.sort_shared_by_key(|field| field.range.start);
         let mut combined: Vec<DocumentLinkField> = Vec::new();
         for field in fields {
             if let Some(previous) = combined.last_mut().filter(|previous| {

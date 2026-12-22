@@ -324,6 +324,52 @@ pub(crate) mod tests {
         assert_eq!(alive(), objects.len());
     }
 
+    /// Who waits for the end of the updates is told it once and then, as if .NET had been told each that began and ended (`ToldWhenHeard.lean`).
+    #[test]
+    fn the_end_of_updates_is_told_to_who_waits() {
+        let mut chance = 7_u64;
+        let mut next = |below: u64| {
+            chance = chance.wrapping_mul(0x5851_F42D_4C95_7F2D).wrapping_add(0x1405_7B7E_F767_814F);
+            (chance >> 33) % below
+        };
+        let (mut told, mut each) = (0, 0);
+        for _ in 0..200 {
+            let record = Record::new();
+            // How many FerroUI counts, with the one .NET began to wait; how many .NET would have counted, and whether it would wait.
+            let (mut count, mut depth, mut waits) = (0, 0, false);
+            for _ in 0..200 {
+                match next(8) {
+                    0..=2 => {
+                        (count, depth) = (count + 1, depth + 1);
+                        assert!(!record.updates(count));
+                    }
+                    3..=5 if depth > 0 => {
+                        (count, depth, each) = (count - 1, depth - 1, each + 1);
+                        let is_over = depth == 0 && std::mem::take(&mut waits);
+                        assert_eq!(record.updates(count), is_over);
+                        if is_over {
+                            // .NET ends its own, and is not told that.
+                            (count, told) = (count - 1, told + 1);
+                            assert!(!record.updates(count));
+                        }
+                    }
+                    6 => {
+                        assert_eq!(record.hooks.get() & HOOK_UPDATING != 0, depth > 0, "what .NET reads before it waits");
+                        if depth > 0 && !std::mem::replace(&mut waits, true) {
+                            count += 1;
+                            assert!(!record.updates(count));
+                            record.wait();
+                        }
+                    }
+                    // The class says what it overrides at any time.
+                    _ => record.set_hooks(next(64) as u32),
+                }
+                assert_eq!(count, depth + i32::from(waits));
+            }
+        }
+        assert!(told > 0 && each > 4 * told, "{told} calls of .NET in place of {each}");
+    }
+
     /// Needs the UI thread: called by `tests::on_the_ui_thread` of the crate.
     pub(crate) fn what_a_value_has_an_effect_on_outlives_the_record() {
         use ferroui_base::{language_binding::MEASURE, Size};
