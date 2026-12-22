@@ -139,9 +139,11 @@ arranged or drawn again as the property says, and that is all.
 - *What is known.* For a property and a class of elements, the effects are the bits `MEASURE`,
   `ARRANGE` and `RENDER` that its handlers stated. They are known only where every handler of the
   property states its effect (`add_class_effect`), every class of the element has no handler of changes
-  or states that it does not react to the property (`never_reacts_to`), and the property neither
-  inherits nor notifies nor is direct. A property keeps
-  the answer for up to 32 classes (`effects_on_class`), and drops them when a handler comes, goes or
+  or states that it does not react to the property (`binding_reactions`; a test holds the statement
+  against the handler), and the property neither inherits nor notifies. A class that reacts for some
+  elements only states a question, one for all classes of an element: whether the size of a control is
+  heard, for its bounds. A property keeps
+  the answer for up to 32 classes (`settled_on_class`), and drops them when a handler comes, goes or
   states its effect.
 - *What is asked for each element.* Whether somebody listens to that property of it (`Marks`: two
   marks for a property, one of 64 for the lower part of its number and one of 32 for the upper part;
@@ -268,7 +270,7 @@ build (`scripts/perf/style-engine.py`, 190 cases on real controls of three theme
 - A visual subscribes to the invalidation of the brushes, pens, transforms, geometries and effects of
   its render-affecting properties. It puts one handler, made once, in the list of the media object and
   keeps the token; a change of brush moves a token, with no closure, disposable or subscription made and
-  freed for each value (`Visual::update_affects_render_subscription`, `media::invalidation_list`). The
+  freed for each value (`Visual::follow_value`, `media::invalidation_list`). The
   new engine on its own, before and after: pointer over 43,202 to 36,874, select 34,785 to 30,071,
   focus 66,512 to 60,103 instructions; allocations of pointer over 28 to 16 blocks.
 - A property selector compares the value the store lends (section 6).

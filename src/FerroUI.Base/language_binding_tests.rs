@@ -49,7 +49,8 @@ fn a_brush_is_told_but_may_wait() {
     assert!(!may_wait(&drawn, Drawn::fill_property(), |_| false));
 }
 
-/// A visual that draws a brush, apart from the one whose property others hear.
+/// A visual that draws a brush, apart from the one whose property others hear, and has a property a binding would have beside the brush: the number
+/// of one of [`BRUSHES`], 0 for none.
 #[repr(C)]
 struct Painted {
     base: Visual,
@@ -58,29 +59,142 @@ struct Painted {
 ferro_class!(Painted: Visual);
 ferro_impl_classes!(Painted: FerroObjectImpl, StyledElementImpl, VisualImpl);
 
+type SomeBrush = Option<Rc<dyn crate::media::IBrush>>;
+
 impl Painted {
     ferro_property!(fn paint_property() -> StyledProperty<Option<Rc<dyn crate::media::IBrush>>> {
         FerroProperty::register::<Painted, _>("Paint", None)
     });
+    ferro_property!(fn number_property() -> StyledProperty<i32> {
+        FerroProperty::register::<Painted, _>("Number", 0)
+    });
+
+    fn new() -> Ref<Self> {
+        crate::ferro_thread_local! { static IS_DRAWN: Cell<bool> = const { Cell::new(false) }; }
+        if !IS_DRAWN.replace(true) {
+            Visual::affects_render::<Painted>(&[Painted::paint_property().as_property()]);
+        }
+        instantiate(Painted { base: Visual::construct() })
+    }
+}
+
+/// How many listen to a brush that may change.
+fn listeners(brush: &Ref<crate::media::SolidColorBrush>) -> usize {
+    let brush: &crate::media::Brush = (**brush).upcast();
+    brush.invalidated.len()
 }
 
 #[test]
-fn a_brush_is_told_where_somebody_begins_or_ends_to_listen_to_it() {
-    use crate::media::{immutable::ImmutableSolidColorBrush, Colors, IBrush, SolidColorBrush};
-    Visual::affects_render::<Painted>(&[Painted::paint_property().as_property()]);
+fn a_brush_is_followed_where_nobody_is_told_of_it() {
+    use crate::media::{immutable::ImmutableSolidColorBrush, Colors, SolidColorBrush};
     let questions = count_questions();
-    let painted = instantiate(Painted { base: Visual::construct() });
-    let set = |brush: Option<Rc<dyn IBrush>>| {
+    let painted = Painted::new();
+    let (first, second) = (SolidColorBrush::new(), SolidColorBrush::new());
+    let steps: [(SomeBrush, [usize; 2]); 6] = [
+        (Some(Rc::new(ImmutableSolidColorBrush::new(Colors::RED))), [0, 0]),
+        (Some((&first).into()), [1, 0]),
+        (Some((&second).into()), [0, 1]),
+        (Some(Rc::new(ImmutableSolidColorBrush::new(Colors::BLUE))), [0, 0]),
+        (Some((&first).into()), [1, 0]),
+        (None, [0, 0]),
+    ];
+    for (brush, listen) in steps {
         painted.set_value(Painted::paint_property(), brush);
-        (questions(), painted.has_subscriptions())
+        assert_eq!((questions(), [listeners(&first), listeners(&second)]), (1, listen), "settled: the binding was asked");
+    }
+}
+
+/// A binding with a property beside the one with the brush is told where that has another value, and only there, whether it is asked for each change or
+/// for a change of state; and the element listens to the brush it has.
+#[test]
+fn a_property_beside_a_brush_is_told_where_the_brush_is_another() {
+    use crate::media::{immutable::ImmutableSolidColorBrush, Colors, SolidColorBrush};
+    crate::ferro_thread_local! {
+        static BRUSHES: RefCell<Vec<SomeBrush>> = const { RefCell::new(Vec::new()) };
+        static TOLD: RefCell<Vec<(i32, BindingPriority)>> = const { RefCell::new(Vec::new()) };
+        static ASKED: Cell<u32> = const { Cell::new(0) };
+    }
+    fn stands_for(number: &dyn AnyValue, brush: Option<&dyn AnyValue>) -> bool {
+        let number = *number.as_any().downcast_ref::<i32>().unwrap();
+        brush.is_none_or(|brush| BRUSHES.with(|brushes| brushes.borrow()[number as usize].any_value_eq(brush)))
+    }
+    fn hears(object: &FerroObject, property: &'static FerroProperty) -> bool {
+        ASKED.set(ASKED.get() + 1);
+        if !std::ptr::eq(property, Painted::number_property().as_property()) {
+            return false;
+        }
+        let (priority, beside) = (object.value_priority(property), object.value_priority(Painted::paint_property().as_property()));
+        let (number, brush) = (object.get_value(Painted::number_property()), object.get_value(Painted::paint_property()));
+        let has_same = if priority == BindingPriority::Unset { beside != BindingPriority::LocalValue } else { beside <= priority && stands_for(&number, Some(&brush)) };
+        if !has_same {
+            TOLD.with(|told| told.borrow_mut().push((number, priority)));
+        }
+        !has_same
+    }
+    let run = |seed: u64, hearer: fn(&FerroObject) -> Option<(u64, Marks)>| {
+        set_hooks(Box::leak(Box::new(Hooks {
+            watch: |_, _| {},
+            look: || {},
+            is_own: |_| false,
+            hears,
+            hearer,
+            hears_on: |_, property| if std::ptr::eq(property, Painted::number_property().as_property()) { Hears::Unless(Painted::paint_property().as_property(), stands_for) } else { Hears::No },
+            hears_inherited: |_, _| true,
+            asks_inherited: |_, _| true,
+            assets: |_, _| None,
+            keys: |_, _| {},
+        })));
+        let changing = [SolidColorBrush::new(), SolidColorBrush::new()];
+        let brushes: Vec<SomeBrush> = vec![None, Some((&changing[0]).into()), Some(Rc::new(ImmutableSolidColorBrush::new(Colors::RED))), Some((&changing[1]).into()), Some(Rc::new(ImmutableSolidColorBrush::new(Colors::BLUE)))];
+        BRUSHES.with(|known| known.replace(brushes.clone()));
+        let mut chance = seed;
+        let mut next = move |count: usize| {
+            chance = chance.wrapping_mul(0x5851_F42D_4C95_7F2D).wrapping_add(0x1405_7B7E_F767_814F);
+            (chance >> 40) as usize % count
+        };
+        let root = TestRoot::new();
+        // The brush and the number of it, one of them, both the other way round, and those of two brushes.
+        for (class, setters) in [("a", &[(0, 1), (1, 1)][..]), ("b", &[(0, 2), (1, 2)]), ("c", &[(1, 3)]), ("d", &[(0, 4)]), ("e", &[(1, 4), (0, 4)]), ("f", &[(0, 3), (1, 1)]), ("g", &[(0, 0), (1, 0)])] {
+            let style = Style::with_selector(Selectors::class(Some(Selectors::of_type_info(None, Painted::TYPE)), class));
+            for (property, brush) in setters {
+                match property {
+                    0 => style.add_setter(Setter::new(Painted::paint_property(), brushes[*brush].clone())),
+                    _ => style.add_setter(Setter::new(Painted::number_property(), *brush as i32)),
+                };
+            }
+            root.styles().add(&style);
+        }
+        let element = Painted::new();
+        set_child(&root, &element);
+        let mut seen = Vec::new();
+        for _ in 0..60 {
+            match next(12) {
+                0 => element.set_value(Painted::paint_property(), brushes[next(5)].clone()),
+                1 => element.set_value(Painted::number_property(), next(5) as i32),
+                2 | 3 => element.clear_value(Painted::paint_property()),
+                4 | 5 => element.clear_value(Painted::number_property()),
+                _ => {
+                    let class = ["a", "b", "c", "d", "e", "f", "g"][next(7)];
+                    if !element.classes().remove(class) {
+                        element.classes().add(class);
+                    }
+                }
+            }
+            let (number, brush) = (element.get_value(Painted::number_property()), element.get_value(Painted::paint_property()));
+            let listens = changing.each_ref().map(listeners);
+            assert_eq!(listens, changing.each_ref().map(|one| usize::from(brush == Some(one.into()))), "it listens to the brush it has");
+            seen.push((number, listens, TOLD.with(RefCell::take)));
+        }
+        (seen, ASKED.replace(0))
     };
-    let one = |color| -> Option<Rc<dyn IBrush>> { Some(Rc::new(ImmutableSolidColorBrush::new(color))) };
-    assert_eq!(set(one(Colors::RED)), (1, false), "settled: the binding was asked");
-    assert_eq!(set(one(Colors::BLUE)), (1, false));
-    let brush = SolidColorBrush::new();
-    assert_eq!(set(Some((&brush).into())), (0, true), "told: the visual listens to a brush that may get another color");
-    assert_eq!(set(one(Colors::RED)), (0, true), "told: it stops to listen");
-    assert_eq!(set(None), (1, true), "what it keeps for others stays");
+    let mut less = 0;
+    for seed in 1..300 {
+        let ((one_by_one, asked), (together, asked_together)) = (run(seed, |_| None), run(seed, |_| Some((1, Marks::default()))));
+        let differs = one_by_one.iter().zip(&together).position(|(one, other)| one != other);
+        assert_eq!(differs, None, "of seed {seed}: {:?}", differs.map(|at| (&one_by_one[at], &together[at])));
+        less += asked - asked_together;
+    }
+    assert!(less > 1000, "{less} changes were settled together");
 }
 
 #[test]
@@ -97,7 +211,7 @@ fn a_handler_of_the_property_is_heard_until_it_is_gone() {
 #[test]
 fn a_listener_of_the_object_is_told() {
     crate::ferro_thread_local! { static TOLD: Cell<Marks> = const { Cell::new(Marks { low: 0, high: 0 }) }; }
-    set_hooks(&Hooks { watch: |_, bits| TOLD.set(bits), look: || {}, is_own: |_| false, hears: |_, _| true, hearer: |_| None, hears_on: |_, _| true, hears_inherited: |_, _| true, asks_inherited: |_, _| true, assets: |_, _| None, keys: |_, _| {} });
+    set_hooks(&Hooks { watch: |_, bits| TOLD.set(bits), look: || {}, is_own: |_| false, hears: |_, _| true, hearer: |_| None, hears_on: |_, _| Hears::Yes, hears_inherited: |_, _| true, asks_inherited: |_, _| true, assets: |_, _| None, keys: |_, _| {} });
     let element = element();
     let id = Layoutable::width_property().as_property().id();
     let guard = element.property_changed_for(id, |_| {});
@@ -122,7 +236,7 @@ fn a_change_nobody_hears_has_its_effects_without_being_raised() {
     };
     // Without a binding every change is raised.
     set(1.0);
-    set_hooks(&Hooks { watch: |_, _| {}, look: || {}, is_own: |_| false, hears: |_, _| { ASKED.set(ASKED.get() + 1); false }, hearer: |_| None, hears_on: |_, _| true, hears_inherited: |_, _| true, asks_inherited: |_, _| true, assets: |_, _| None, keys: |_, _| {} });
+    set_hooks(&Hooks { watch: |_, _| {}, look: || {}, is_own: |_| false, hears: |_, _| { ASKED.set(ASKED.get() + 1); false }, hearer: |_| None, hears_on: |_, _| Hears::Yes, hears_inherited: |_, _| true, asks_inherited: |_, _| true, assets: |_, _| None, keys: |_, _| {} });
     set(2.0);
     assert_eq!(ASKED.get(), 1);
     // Whoever listens is told, and the binding is not asked for what is raised anyway.
@@ -169,7 +283,7 @@ fn transition_of_the_height() -> Rc<dyn crate::animation::ITransition> {
 #[test]
 fn an_object_with_a_transition_hears_everything() {
     crate::ferro_thread_local! { static TOLD: Cell<Marks> = const { Cell::new(Marks { low: 0, high: 0 }) }; }
-    set_hooks(&Hooks { watch: |_, bits| TOLD.set(bits), look: || {}, is_own: |_| false, hears: |_, _| true, hearer: |_| None, hears_on: |_, _| true, hears_inherited: |_, _| true, asks_inherited: |_, _| true, assets: |_, _| None, keys: |_, _| {} });
+    set_hooks(&Hooks { watch: |_, bits| TOLD.set(bits), look: || {}, is_own: |_| false, hears: |_, _| true, hearer: |_| None, hears_on: |_, _| Hears::Yes, hears_inherited: |_, _| true, asks_inherited: |_, _| true, assets: |_, _| None, keys: |_, _| {} });
     let element = element();
     element.set_record_number(5);
     let transitions = with_transitions(&element);
@@ -457,7 +571,7 @@ fn values_cleared_over_styles_are_those_of_an_engine_that_looks() {
 /// Hooks of a binding nobody of which hears anything, that counts what it is asked.
 fn count_questions() -> impl Fn() -> u32 {
     crate::ferro_thread_local! { static ASKED: Cell<u32> = const { Cell::new(0) }; }
-    set_hooks(&Hooks { watch: |_, _| {}, look: || {}, is_own: |_| false, hears: |_, _| { ASKED.with(|asked| asked.set(asked.get() + 1)); false }, hearer: |_| None, hears_on: |_, _| true, hears_inherited: |_, _| true, asks_inherited: |_, _| true, assets: |_, _| None, keys: |_, _| {} });
+    set_hooks(&Hooks { watch: |_, _| {}, look: || {}, is_own: |_| false, hears: |_, _| { ASKED.with(|asked| asked.set(asked.get() + 1)); false }, hearer: |_| None, hears_on: |_, _| Hears::Yes, hears_inherited: |_, _| true, asks_inherited: |_, _| true, assets: |_, _| None, keys: |_, _| {} });
     ASKED.with(|asked| asked.set(0));
     || ASKED.with(|asked| asked.replace(0))
 }
@@ -513,7 +627,7 @@ fn what_is_settled_together_is_what_is_settled_one_by_one() {
         // The binding hears the maximum of the width: that one is told, whatever goes with it.
         let hears_on = |_: u64, property: &'static FerroProperty| {
             TOGETHER.set(TOGETHER.get() + 1);
-            std::ptr::eq(property, Layoutable::max_width_property().as_property())
+            if std::ptr::eq(property, Layoutable::max_width_property().as_property()) { Hears::Yes } else { Hears::No }
         };
         let hears = |_: &FerroObject, property: &'static FerroProperty| std::ptr::eq(property, Layoutable::max_width_property().as_property());
         set_hooks(Box::leak(Box::new(Hooks { watch: |_, _| {}, look: || {}, is_own: |_| false, hears, hearer, hears_on, hears_inherited: |_, _| true, asks_inherited: |_, _| true, assets: |_, _| None, keys: |_, _| {} })));
@@ -639,7 +753,7 @@ fn a_handler_while_a_change_is_settled_finds_the_value() {
             SEEN.with(|seen| seen.borrow_mut().push(element.max_width()));
             false
         },
-        hearer: |_| None, hears_on: |_, _| true, hears_inherited: |_, _| true, asks_inherited: |_, _| true, assets: |_, _| None, keys: |_, _| {},
+        hearer: |_| None, hears_on: |_, _| Hears::Yes, hears_inherited: |_, _| true, asks_inherited: |_, _| true, assets: |_, _| None, keys: |_, _| {},
     });
     let element = element();
     element.set_max_width(7.0);

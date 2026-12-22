@@ -114,11 +114,6 @@ namespace Avalonia.Data.Converters
                 _handler = new PropertyChangedEventHandler(OnPropertyChanged);
             }
 
-            public WeakPropertyChangedProxy(INotifyPropertyChanged source, PropertyChangedEventHandler listener) : this()
-            {
-                SubscribeTo(source, listener);
-            }
-
             public void SubscribeTo(INotifyPropertyChanged source, PropertyChangedEventHandler listener)
             {
                 source.PropertyChanged += _handler;

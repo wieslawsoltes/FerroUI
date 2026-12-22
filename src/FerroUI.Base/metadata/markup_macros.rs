@@ -343,8 +343,8 @@ macro_rules! __ferro_value_types {
 /// `bits()` method. The untyped form of a member is a value of the type
 /// itself. Implements [`MarkupTyped`](super::MarkupTyped) and
 /// [`StyledValue`](crate::StyledValue): the property store keeps a member of a plain enumeration
-/// as an [`EnumValue`](crate::EnumValue) (the members are then listed exhaustively) and a set of
-/// flags as it is.
+/// and a set of flags as an [`EnumValue`](crate::EnumValue) (the members of a plain enumeration are then
+/// listed exhaustively, and a set of flags is a `bitflags!` type).
 ///
 /// A plain enumeration is a table of data and no code of its own: the members are static values
 /// of the type in one table, a static of the declaring crate ([`EnumMembers`](crate::EnumMembers)),
@@ -410,9 +410,8 @@ macro_rules! ferro_markup_enum {
         }
     };
     (flags $type_:ident { $($member:ident = $value:expr),* $(,)? } $(, { $($body:tt)* })?) => {
-        // A set of flags is kept as it is: a value may hold bits no member names, which only the
-        // type itself keeps.
-        $crate::styled_value!($type_);
+        // A set of flags is kept as its number: a value may hold bits no member names.
+        $crate::styled_value!(flags $type_);
 
         impl $crate::metadata::MarkupTyped for $type_ {
             const MARKUP: &'static $crate::metadata::MarkupType = {

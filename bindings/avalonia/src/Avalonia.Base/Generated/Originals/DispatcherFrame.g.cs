@@ -13,11 +13,6 @@ public partial class DispatcherFrame
     private CancellationTokenSource? _cancellationTokenSource;
     public Dispatcher Dispatcher { get; }
 
-    public DispatcherFrame(bool exitWhenRequested) : this(Dispatcher.CurrentDispatcher, exitWhenRequested)
-    {
-        Dispatcher.VerifyAccess();
-    }
-
     internal DispatcherFrame(Dispatcher dispatcher, bool exitWhenRequested)
     {
         Dispatcher = dispatcher;

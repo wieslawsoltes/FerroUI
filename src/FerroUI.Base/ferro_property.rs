@@ -1,6 +1,7 @@
 use crate::data::{BindingMode, BindingPriority, BindingValue};
-use crate::ferro_property_metadata::Coercion;
+use crate::ferro_property_metadata::{CoerceValueCallback, Coercion};
 use crate::property_store::{EffectiveValue, EffectiveValueDyn, IValueEntry};
+use crate::styled_property::{StoredProperty, ValueForm};
 use crate::reactive::{Disposable, IDisposable, IObservable, Subscription};
 use crate::utilities::HandlerList;
 use crate::type_system::{ChangeHandlerLayer, InheritedReaction};
@@ -14,6 +15,7 @@ use std::cell::{Cell, OnceCell, RefCell};
 use std::collections::HashMap;
 use std::fmt;
 use std::hash::{BuildHasherDefault, Hash, Hasher};
+use std::marker::PhantomData;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicU32, Ordering};
 
@@ -56,11 +58,8 @@ impl<T: PartialEq + 'static> AnyValue for T {
     }
 
     fn any_value_eq(&self, other: &dyn AnyValue) -> bool {
-        data_of_type(other, TypeId::of::<T>()).is_some_and(|other| {
-            // SAFETY: `data_of_type` returned the data of a value whose type is `T`, which `other`
-            // keeps alive for this call.
-            value_equals(self, unsafe { other.cast::<T>().as_ref() })
-        })
+        // SAFETY: `same_value` compares values of the type of `self`.
+        unsafe { equals_of_one_type(self, other, same_value::<T>) }
     }
 
     fn any_value_type_name(&self) -> &'static str {
@@ -68,13 +67,44 @@ impl<T: PartialEq + 'static> AnyValue for T {
     }
 }
 
-/// The data of `other` if it holds a value of the type `expected`: the type check of
-/// [`AnyValue::any_value_eq`], out of line, so that each of its copies is the constant of its
-/// type, this call and its typed comparison (#566).
+/// The comparison of two values of the type `T`: all that is left of
+/// [`AnyValue::any_value_eq`] for each type. Types that compare in the same way (the handles of
+/// every class compare their addresses) have one body, because it names no type.
+///
+/// # Safety
+/// `value` and `other` point to values of `T` that live for the call.
+unsafe fn same_value<T: PartialEq + 'static>(value: *const (), other: *const ()) -> bool {
+    // SAFETY: the caller's.
+    unsafe { value_equals(&*value.cast::<T>(), &*other.cast::<T>()) }
+}
+
+/// Whether `other` has a value of the type of `value` that equals it: the type check of
+/// [`AnyValue::any_value_eq`], out of line, so that each of its copies is this call (#566).
+///
+/// # Safety
+/// `same` compares values of the type of `value`, and the implementation of [`AnyValue`] of
+/// `value` is the one of every `PartialEq` type, which is the value itself.
 #[inline(never)]
-fn data_of_type(other: &dyn AnyValue, expected: TypeId) -> Option<std::ptr::NonNull<()>> {
-    let other = other.any_value_as_any();
-    (other.type_id() == expected).then(|| std::ptr::NonNull::from(other).cast())
+unsafe fn equals_of_one_type(
+    value: &dyn AnyValue,
+    other: &dyn AnyValue,
+    same: unsafe fn(*const (), *const ()) -> bool,
+) -> bool {
+    let (data, table): (*const (), _) = ((value as *const dyn AnyValue).cast(), value as *const dyn AnyValue);
+    let other_data: *const () = (other as *const dyn AnyValue).cast();
+    // The table of the operations of `value` with the address of `other`: the same pointer as
+    // `other` when both have one table, and so one type.
+    let as_other = table.wrapping_byte_offset((other_data as isize).wrapping_sub(data as isize));
+    #[allow(ambiguous_wide_pointer_comparisons)]
+    if std::ptr::eq(as_other, other) {
+        // SAFETY: a value of the type of `value`; the caller's.
+        return unsafe { same(data, other_data) };
+    }
+    // Tables of one type may be there more than once, and a value may be held elsewhere
+    // (`EnumMemberValue`).
+    let (value, other) = (value.any_value_as_any(), other.any_value_as_any());
+    // SAFETY: as above, after the check of the type.
+    value.type_id() == other.type_id() && unsafe { same(data, (other as *const dyn Any).cast()) }
 }
 
 /// Deviation (DEVIATIONS.md, Property system): the comparer of the reference
@@ -220,6 +250,14 @@ pub(crate) fn box_enum_member(members: &'static EnumMembers, index: usize) -> Op
     Some(Rc::new(EnumMemberValue { members, index }))
 }
 
+/// Lends the member with `number` of the table of an enumeration to `f` as an untyped value: the
+/// same code for every enumeration, as for [`box_enum_member`].
+#[inline(never)]
+pub(crate) fn lend_enum_member(members: &'static EnumMembers, number: i64, f: &mut dyn FnMut(&dyn AnyValue)) {
+    let index = members.index_of(number).expect("a stored number of an enumeration is one of a member");
+    f(&EnumMemberValue { members, index: index as u32 });
+}
+
 /// The type of the marker value that represents an unset property value.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct UnsetValueType;
@@ -315,10 +353,11 @@ impl PayloadSlot for BoxedPayloadSlot {
 /// in a box that holds the value itself: the box as it is, or, for a value the box holds elsewhere
 /// (the static member of an enumeration made from its numeric value, `EnumMemberValue`), a copy in
 /// a box of the value type. What hands a box on to [`take_boxed_value`] calls it, compiled once: a
-/// box that holds its value itself is the box of the value's type.
+/// box that holds its value itself is the box of the value's type. A styled property of an
+/// enumeration reads the member wherever it is.
 #[inline]
 pub(crate) fn own_box(property: &FerroProperty, value: &BoxedValue, any: &dyn Any) -> BoxedValue {
-    if std::ptr::addr_eq(any, Rc::as_ptr(value)) {
+    if std::ptr::addr_eq(any, Rc::as_ptr(value)) || (property.members.is_some() && !property.is_direct) {
         value.clone()
     } else {
         copy_held_value(property, value)
@@ -451,9 +490,27 @@ pub struct PropertyChangedObservable {
     /// The handlers by their tokens, the class each is for and what it does, 0 where that is not known.
     #[cfg(feature = "language-binding")]
     effects: RefCell<Vec<(u64, Option<&'static TypeIdentity>, u8)>>,
-    /// What a change has an effect on for the objects of a class, `None` where somebody hears it: kept as the routes are.
+    /// What a change does to the objects of a class, `None` where somebody hears it: kept as the routes are.
     #[cfg(feature = "language-binding")]
-    settled: RefCell<smallvec::SmallVec<[(&'static crate::TypeInfo, Option<u8>); 4]>>,
+    settled: RefCell<smallvec::SmallVec<[(&'static crate::TypeInfo, Option<Settled>); 4]>>,
+}
+
+/// All that a change of a property does to an object of a class that does not hear it.
+#[cfg(feature = "language-binding")]
+#[derive(Clone, Copy)]
+pub(crate) struct Settled {
+    /// What it has an effect on (`language_binding::MEASURE` and its neighbours).
+    pub effects: u8,
+    /// Where a class reacts to it for some of its objects: whether it does for one.
+    pub unless: Option<Question>,
+}
+
+#[cfg(feature = "language-binding")]
+impl Settled {
+    /// The effects, where neither the object nor the value has to be asked for them.
+    pub fn plain_effects(self) -> Option<u8> {
+        (self.unless.is_none() && self.effects & (crate::language_binding::FOLLOWED | crate::language_binding::PLACED) == 0).then_some(self.effects)
+    }
 }
 
 /// Whether a change of an inherited property that reaches an object from an ancestor is heard
@@ -881,7 +938,7 @@ impl PropertyChangedObservable {
 
     /// As [`add_class_handler`](Self::add_class_handler), for a handler that does nothing but make something of the
     /// object invalid: `effect` (`language_binding::MEASURE` and its neighbours) says what: 1 the measure, 2 the arrangement, 4 the drawing, 8 what
-    /// the compositor reads. With `TOLD_LATER` (0x80) where it also looks at the value.
+    /// the compositor reads. With `FOLLOWED` (0x80) where it also looks at the value, and `PLACED` (16) where it takes note of new bounds.
     pub(crate) fn add_class_effect<TTarget: ObjectType>(
         &'static self,
         effect: u8,
@@ -940,27 +997,27 @@ impl PropertyChangedObservable {
     #[cfg(feature = "language-binding")]
     #[inline]
     pub(crate) fn effects_on_class(&self, class: &'static crate::TypeInfo, property: &'static FerroProperty, is_own: fn(&crate::TypeInfo) -> bool) -> Option<u8> {
-        self.all_effects_on_class(class, property, is_own).filter(|effects| effects & crate::language_binding::TOLD_LATER == 0)
+        self.settled_on_class(class, property, is_own).and_then(Settled::plain_effects)
     }
 
-    /// As [`effects_on_class`](Self::effects_on_class), with `language_binding::TOLD_LATER` where a handler looks at the value too.
+    /// As [`effects_on_class`](Self::effects_on_class), also where a handler looks at the value, or a class at the object.
     #[cfg(feature = "language-binding")]
     #[inline]
-    pub(crate) fn all_effects_on_class(&self, class: &'static crate::TypeInfo, property: &'static FerroProperty, is_own: fn(&crate::TypeInfo) -> bool) -> Option<u8> {
-        let known = self.settled.borrow().iter().find(|(of, _)| std::ptr::eq(*of, class)).map(|(_, effects)| *effects);
-        known.unwrap_or_else(|| self.find_effects_on(class, property, is_own))
+    pub(crate) fn settled_on_class(&self, class: &'static crate::TypeInfo, property: &'static FerroProperty, is_own: fn(&crate::TypeInfo) -> bool) -> Option<Settled> {
+        let known = self.settled.borrow().iter().find(|(of, _)| std::ptr::eq(*of, class)).map(|(_, settled)| *settled);
+        known.unwrap_or_else(|| self.find_settled_on(class, property, is_own))
     }
 
     #[cfg(feature = "language-binding")]
     #[cold]
-    fn find_effects_on(&self, class: &'static crate::TypeInfo, property: &'static FerroProperty, is_own: fn(&crate::TypeInfo) -> bool) -> Option<u8> {
-        let effects = crate::language_binding::find_all_effects(class, property, is_own);
+    fn find_settled_on(&self, class: &'static crate::TypeInfo, property: &'static FerroProperty, is_own: fn(&crate::TypeInfo) -> bool) -> Option<Settled> {
+        let found = crate::language_binding::find_settled(class, property, is_own);
         let mut settled = self.settled.borrow_mut();
         if settled.len() >= 32 {
             settled.clear();
         }
-        settled.push((class, effects));
-        effects
+        settled.push((class, found));
+        found
     }
 
     /// Subscribes a handler that is only invoked for the objects of class `TTarget` (or of
@@ -1097,7 +1154,7 @@ impl FerroProperty {
     // Identity, allocation and notification setup are independent of the value
     // type. Keep one copy while preserving the original typed property facade.
     #[inline(never)]
-    fn new_core(
+    pub(crate) fn new_core(
         name: &str,
         owner_type: &'static TypeInfo,
         init: FerroPropertyInit,
@@ -1445,10 +1502,12 @@ impl FerroProperty {
     /// the typed view needed to read, set and bind it without boxing.
     /// `None` for direct properties and when `T` is not the property's value
     /// type.
-    pub fn as_styled<T: crate::PropertyValue>(&'static self) -> Option<&'static StyledProperty<T>> {
-        // From the codec directly: one call, as from the typed routes before the routes were shared.
+    pub fn as_styled<T: StyledValue>(&'static self) -> Option<&'static StyledProperty<T>> {
+        // The codec of the property is the property, which has values of its value type: no call.
         // A typed write of the declarative layer asks this for every value it sets.
-        self.styled_codec.get().and_then(|codec| codec.typed().downcast_ref::<StyledProperty<T>>())
+        let codec = *self.styled_codec.get()?;
+        // SAFETY: the codec of a property of the value type `T`.
+        (self.property_type == TypeId::of::<T>()).then(|| unsafe { StyledProperty::from_codec(codec) })
     }
 
     /// The property as a direct property with value type `T`: the typed view needed to set it
@@ -1480,26 +1539,7 @@ impl FerroProperty {
         name: &str,
         options: StyledPropertyOptions<TValue>,
     ) -> &'static StyledProperty<TValue> {
-        Self::register_with_core(TOwner::TYPE, name, options)
-    }
-
-    // Ownership is descriptor data. Only the value's metadata, validation and
-    // coercion specialize this installation path; every owner of that value
-    // type shares it without changing the typed read/write implementation.
-    #[inline(never)]
-    fn register_with_core<TValue: StyledValue>(
-        owner_type: &'static TypeInfo,
-        name: &str,
-        options: StyledPropertyOptions<TValue>,
-    ) -> &'static StyledProperty<TValue> {
-        let assign_binding = options.assign_binding;
-        let inherited_value_changed = options.inherited_value_changed;
-        let (metadata, inherits, validate, notifying) = options.into_parts();
-        let result = StyledProperty::create(name, owner_type, owner_type, metadata, inherits, validate, notifying, false);
-        result.set_inherited_value_changed(inherited_value_changed);
-        result.set_assign_binding(assign_binding);
-        FerroPropertyRegistry::instance().register(owner_type, result);
-        result
+        StyledProperty::from_stored(register_stored(TOwner::TYPE, None, name, options.stored, ValueForm::of::<TValue>()))
     }
 
     /// Registers an attached property with a default value.
@@ -1522,24 +1562,14 @@ impl FerroProperty {
         Self::register_attached_with_core(TOwner::TYPE, THost::TYPE, name, options)
     }
 
-    #[inline(never)]
+    #[inline]
     pub(crate) fn register_attached_with_core<TValue: StyledValue>(
         owner_type: &'static TypeInfo,
         host_type: &'static TypeInfo,
         name: &str,
         options: StyledPropertyOptions<TValue>,
     ) -> &'static AttachedProperty<TValue> {
-        let assign_binding = options.assign_binding;
-        let inherited_value_changed = options.inherited_value_changed;
-        let (metadata, inherits, validate, notifying) = options.into_parts();
-        let result = AttachedProperty::create(name, owner_type, host_type, metadata, inherits, validate, notifying);
-        result.set_inherited_value_changed(inherited_value_changed);
-        result.set_assign_binding(assign_binding);
-        result.host_type.set(Some(host_type));
-        let registry = FerroPropertyRegistry::instance();
-        registry.register(owner_type, result);
-        registry.register_attached(host_type, result);
-        result
+        AttachedProperty::from_stored(register_stored(owner_type, Some(host_type), name, options.stored, ValueForm::of::<TValue>()))
     }
 
     /// Registers a direct property: a property whose value is stored in a
@@ -1563,6 +1593,49 @@ impl FerroProperty {
         let result = DirectProperty::create(name, getter, setter, metadata);
         FerroPropertyRegistry::instance().register(TOwner::TYPE, result);
         result
+    }
+}
+
+// Ownership is descriptor data, and the value type has its form. Only the metadata, the validation
+// and the coercion of the storage type specialize this installation path; every property whose
+// values are kept in that form shares it (docs/binary-size.md, section 4.39).
+#[inline(never)]
+fn register_stored<S: StyledValue>(
+    owner_type: &'static TypeInfo,
+    attached_to: Option<&'static TypeInfo>,
+    name: &str,
+    options: StoredPropertyOptions<S>,
+    form: &'static ValueForm<S>,
+) -> &'static StoredProperty<S> {
+    let assign_binding = options.assign_binding;
+    let inherited_value_changed = options.inherited_value_changed;
+    let (metadata, inherits, validate, notifying) = options.into_parts();
+    let host_type = attached_to.unwrap_or(owner_type);
+    let result = StoredProperty::create(
+        name, owner_type, host_type, metadata, inherits, validate, notifying, attached_to.is_some(), form,
+    );
+    publish_styled(result.as_property(), owner_type, attached_to, inherited_value_changed, assign_binding);
+    result
+}
+
+/// The end of the registration of a styled property, compiled once.
+#[inline(never)]
+fn publish_styled(
+    property: &'static FerroProperty,
+    owner_type: &'static TypeInfo,
+    attached_to: Option<&'static TypeInfo>,
+    inherited_value_changed: Option<InheritedValueChanged>,
+    assign_binding: bool,
+) {
+    property.set_inherited_value_changed(inherited_value_changed);
+    property.set_assign_binding(assign_binding);
+    let registry = FerroPropertyRegistry::instance();
+    if let Some(host_type) = attached_to {
+        property.host_type.set(Some(host_type));
+        registry.register_core(owner_type, property, None);
+        registry.register_attached_core(host_type, property);
+    } else {
+        registry.register_core(owner_type, property, None);
     }
 }
 
@@ -1594,13 +1667,21 @@ impl fmt::Display for FerroProperty {
 }
 
 /// Options for registering a styled or attached property.
-pub struct StyledPropertyOptions<T> {
-    default_value: T,
+pub struct StyledPropertyOptions<T: StyledValue> {
+    stored: StoredPropertyOptions<T::Storage>,
+    values: PhantomData<T>,
+}
+
+/// The options with values of the storage type `S` of the value type of the property, as the
+/// property keeps them: they are converted where they are given, so that the registration is the
+/// same code for every value type of a storage type.
+struct StoredPropertyOptions<S: 'static> {
+    default_value: S,
     inherits: bool,
     inherited_value_changed: Option<InheritedValueChanged>,
     default_binding_mode: BindingMode,
-    validate: Option<Box<dyn Fn(&T) -> bool>>,
-    coerce: Option<Coercion<T>>,
+    validate: Option<Box<dyn Fn(&S) -> bool>>,
+    coerce: Option<Coercion<S>>,
     enable_data_validation: bool,
     assign_binding: bool,
     notifying: Option<NotifyingCallback>,
@@ -1609,8 +1690,8 @@ pub struct StyledPropertyOptions<T> {
 
 impl<T: StyledValue> StyledPropertyOptions<T> {
     pub fn new(default_value: T) -> Self {
-        Self {
-            default_value,
+        let stored = StoredPropertyOptions {
+            default_value: default_value.into_storage(),
             inherits: false,
             inherited_value_changed: None,
             default_binding_mode: BindingMode::OneWay,
@@ -1620,13 +1701,14 @@ impl<T: StyledValue> StyledPropertyOptions<T> {
             assign_binding: false,
             notifying: None,
             binding_writeback_uses_change_value: None,
-        }
+        };
+        Self { stored, values: PhantomData }
     }
 
     /// Whether the property inherits its value from the parent object.
     pub fn inherits(mut self, inherits: bool) -> Self {
-        self.inherits = inherits;
-        self.inherited_value_changed = if inherits {
+        self.stored.inherits = inherits;
+        self.stored.inherited_value_changed = if inherits {
             Some(EffectiveValue::<T::Storage>::notify_inherited_value_changed)
         } else {
             None
@@ -1636,26 +1718,30 @@ impl<T: StyledValue> StyledPropertyOptions<T> {
 
     /// The default binding mode for the property.
     pub fn default_binding_mode(mut self, mode: BindingMode) -> Self {
-        self.default_binding_mode = mode;
+        self.stored.default_binding_mode = mode;
         self
     }
 
     /// A value validation callback. Setting a value for which it returns
     /// false is rejected.
     pub fn validate(mut self, validate: impl Fn(&T) -> bool + 'static) -> Self {
-        self.validate = Some(Box::new(validate));
+        // SAFETY: the property keeps values `T::into_storage` made.
+        self.stored.validate = Some(Box::new(move |value| unsafe { T::with_storage_trusted(value, |value| validate(value)) }));
         self
     }
 
     /// A value coercion callback.
     pub fn coerce(mut self, coerce: impl Fn(&FerroObject, T) -> T + 'static) -> Self {
-        self.coerce = Some(Coercion::new(Rc::new(coerce)));
+        // SAFETY: as above.
+        let coerce: CoerceValueCallback<T::Storage> =
+            Rc::new(move |owner, value| T::into_storage(coerce(owner, unsafe { T::from_storage_trusted(value) })));
+        self.stored.coerce = Some(Coercion::new(coerce));
         self
     }
 
     /// Whether the property is interested in data validation.
     pub fn enable_data_validation(mut self, enable: bool) -> Self {
-        self.enable_data_validation = enable;
+        self.stored.enable_data_validation = enable;
         self
     }
 
@@ -1663,25 +1749,27 @@ impl<T: StyledValue> StyledPropertyOptions<T> {
     /// snapshot (`true`) or the current effective target value (`false`).
     /// Without an override the existing binding implementation policy is kept.
     pub fn binding_writeback_uses_change_value(mut self, value: bool) -> Self {
-        self.binding_writeback_uses_change_value = Some(value);
+        self.stored.binding_writeback_uses_change_value = Some(value);
         self
     }
 
     /// Whether a binding given for the property in markup is assigned to the
     /// property instead of bound to it; see [`FerroProperty::assign_binding`].
     pub fn assign_binding(mut self, assign_binding: bool) -> Self {
-        self.assign_binding = assign_binding;
+        self.stored.assign_binding = assign_binding;
         self
     }
 
     /// A callback invoked before and after change notifications are raised.
     pub fn notifying(mut self, notifying: impl Fn(&FerroObject, bool) + 'static) -> Self {
-        self.notifying = Some(Box::new(notifying));
+        self.stored.notifying = Some(Box::new(notifying));
         self
     }
+}
 
+impl<S: StyledValue> StoredPropertyOptions<S> {
     #[allow(clippy::type_complexity)]
-    fn into_parts(self) -> (StyledPropertyMetadata<T>, bool, Option<Box<dyn Fn(&T) -> bool>>, Option<NotifyingCallback>) {
+    fn into_parts(self) -> (StyledPropertyMetadata<S>, bool, Option<Box<dyn Fn(&S) -> bool>>, Option<NotifyingCallback>) {
         let mut metadata = StyledPropertyMetadata::new(Some(self.default_value))
             .with_default_binding_mode(self.default_binding_mode)
             .with_enable_data_validation(self.enable_data_validation);
@@ -2211,7 +2299,7 @@ pub trait __RegisterValueMarkup {
     fn __register_value_markup(&self);
 }
 
-impl<T: PropertyValue + crate::metadata::MarkupTyped> __RegisterValueMarkup
+impl<T: StyledValue + crate::metadata::MarkupTyped> __RegisterValueMarkup
     for &__ValueMarkupProbe<'_, crate::StyledProperty<T>>
 {
     #[inline(always)]
@@ -2220,7 +2308,7 @@ impl<T: PropertyValue + crate::metadata::MarkupTyped> __RegisterValueMarkup
     }
 }
 
-impl<T: PropertyValue + crate::metadata::MarkupTyped> __RegisterValueMarkup
+impl<T: StyledValue + crate::metadata::MarkupTyped> __RegisterValueMarkup
     for &__ValueMarkupProbe<'_, crate::AttachedProperty<T>>
 {
     #[inline(always)]
@@ -2239,7 +2327,7 @@ impl<O: crate::ObjectType, T: PropertyValue + crate::metadata::MarkupTyped> __Re
 }
 
 // A nullable value type (`Option<T>`) is found by its metadata too (the nullable form of the type).
-impl<T: PropertyValue + crate::metadata::MarkupTyped> __RegisterValueMarkup
+impl<T: StyledValue + crate::metadata::MarkupTyped> __RegisterValueMarkup
     for &__ValueMarkupProbe<'_, crate::StyledProperty<Option<T>>>
 {
     #[inline(always)]
@@ -2248,7 +2336,7 @@ impl<T: PropertyValue + crate::metadata::MarkupTyped> __RegisterValueMarkup
     }
 }
 
-impl<T: PropertyValue + crate::metadata::MarkupTyped> __RegisterValueMarkup
+impl<T: StyledValue + crate::metadata::MarkupTyped> __RegisterValueMarkup
     for &__ValueMarkupProbe<'_, crate::AttachedProperty<Option<T>>>
 {
     #[inline(always)]
@@ -2282,7 +2370,7 @@ pub trait __RegisterPropertyValueType {
     fn __register_property_value_type(&self);
 }
 
-impl<T: PropertyValue + crate::data::core::ValueTypeRegistration> __RegisterPropertyValueType
+impl<T: StyledValue + crate::data::core::ValueTypeRegistration> __RegisterPropertyValueType
     for &__ValueMarkupProbe<'_, crate::StyledProperty<T>>
 {
     #[inline(always)]
@@ -2291,7 +2379,7 @@ impl<T: PropertyValue + crate::data::core::ValueTypeRegistration> __RegisterProp
     }
 }
 
-impl<T: PropertyValue + crate::data::core::ValueTypeRegistration> __RegisterPropertyValueType
+impl<T: StyledValue + crate::data::core::ValueTypeRegistration> __RegisterPropertyValueType
     for &__ValueMarkupProbe<'_, crate::StyledProperty<Option<T>>>
 {
     #[inline(always)]
@@ -2303,7 +2391,7 @@ impl<T: PropertyValue + crate::data::core::ValueTypeRegistration> __RegisterProp
 impl<T: ?Sized + crate::data::core::ValueTypeRegistration> __RegisterPropertyValueType
     for &__ValueMarkupProbe<'_, crate::StyledProperty<Rc<T>>>
 where
-    Rc<T>: PropertyValue,
+    Rc<T>: StyledValue,
 {
     #[inline(always)]
     fn __register_property_value_type(&self) {
@@ -2314,7 +2402,7 @@ where
 impl<T: ?Sized + crate::data::core::ValueTypeRegistration> __RegisterPropertyValueType
     for &__ValueMarkupProbe<'_, crate::StyledProperty<Option<Rc<T>>>>
 where
-    Rc<T>: PropertyValue,
+    Rc<T>: StyledValue,
 {
     #[inline(always)]
     fn __register_property_value_type(&self) {
@@ -2322,7 +2410,7 @@ where
     }
 }
 
-impl<T: PropertyValue + crate::data::core::ValueTypeRegistration> __RegisterPropertyValueType
+impl<T: StyledValue + crate::data::core::ValueTypeRegistration> __RegisterPropertyValueType
     for &__ValueMarkupProbe<'_, crate::AttachedProperty<T>>
 {
     #[inline(always)]
@@ -2331,7 +2419,7 @@ impl<T: PropertyValue + crate::data::core::ValueTypeRegistration> __RegisterProp
     }
 }
 
-impl<T: PropertyValue + crate::data::core::ValueTypeRegistration> __RegisterPropertyValueType
+impl<T: StyledValue + crate::data::core::ValueTypeRegistration> __RegisterPropertyValueType
     for &__ValueMarkupProbe<'_, crate::AttachedProperty<Option<T>>>
 {
     #[inline(always)]
@@ -2343,7 +2431,7 @@ impl<T: PropertyValue + crate::data::core::ValueTypeRegistration> __RegisterProp
 impl<T: ?Sized + crate::data::core::ValueTypeRegistration> __RegisterPropertyValueType
     for &__ValueMarkupProbe<'_, crate::AttachedProperty<Rc<T>>>
 where
-    Rc<T>: PropertyValue,
+    Rc<T>: StyledValue,
 {
     #[inline(always)]
     fn __register_property_value_type(&self) {
@@ -2354,7 +2442,7 @@ where
 impl<T: ?Sized + crate::data::core::ValueTypeRegistration> __RegisterPropertyValueType
     for &__ValueMarkupProbe<'_, crate::AttachedProperty<Option<Rc<T>>>>
 where
-    Rc<T>: PropertyValue,
+    Rc<T>: StyledValue,
 {
     #[inline(always)]
     fn __register_property_value_type(&self) {

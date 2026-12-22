@@ -34,7 +34,7 @@ pub struct Geopoint {
     pub position: BasicGeoposition,
 }
 
-ferroui_base::styled_value!(Geopoint);
+ferroui_base::styled_value!(shared Geopoint);
 
 impl Geopoint {
     pub const fn new(position: BasicGeoposition) -> Self {

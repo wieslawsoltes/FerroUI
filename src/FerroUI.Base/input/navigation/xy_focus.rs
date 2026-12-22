@@ -1,3 +1,4 @@
+use ferroui_system::collections::SharedSort;
 use super::{
     XYFocusAlgorithms, XYFocusHelpers, XYFocusManifolds, XYFocusNavigationModes, XYFocusNavigationStrategy,
     XYFocusOptions,
@@ -697,7 +698,7 @@ impl XYFocus {
             }
         };
 
-        score_list.sort_by(|element_a, element_b| {
+        score_list.sort_shared_by(|element_a, element_b| {
             if element_a.element == element_b.element {
                 return Ordering::Equal;
             }

@@ -836,7 +836,7 @@ def csharp_member_classes(table: dict, package: str) -> list:
 
 def overridden(members: str) -> str:
     """The condition that a class of an application overrides one of `members`, each as `Name(Types)` or `Name(Types):Returned`."""
-    member = r"(\w+)\(([\w,<>]*)\)(?::([\w<>]+))?"
+    member = r"(\w+)\(([\w,<>?]*)\)(?::([\w<>?]+))?"
     if not re.fullmatch(rf"{member}(?: {member})*", members):
         return members
     found = re.findall(member, members)
@@ -1427,7 +1427,7 @@ def csharp_answers(entries: dict) -> str:
                 kinds = [argument.strip() for argument in arguments.split(",") if argument.strip()]
                 returned = returned.replace("->", "").strip()
                 taken = ", ".join(f"{'byte' if kind == 'bool' else imported(kind)} a{i}" for i, kind in enumerate(kinds))
-                call = f"{pascal(field)}({', '.join(f'ObjectOf(a{i})' if kind == 'ObjectData' else f'a{i} != 0' if kind == 'bool' else f'a{i}' for i, kind in enumerate(kinds))})"
+                call = f"{pascal(field)}({', '.join(f'ObjectOf(a{i})' if kind == 'ObjectData' else f'default(FerroHeld).Read(in *a{i}, 0)' if kind == '*const Form' else f'a{i} != 0' if kind == 'bool' else f'a{i}' for i, kind in enumerate(kinds))})"
                 step = f"{call};" if not returned else f"return {call} ? (byte)1 : (byte)0;" if returned == "bool" else f"return {call};"
                 out += ["", *documentation(text, "        "), "        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]",
                         f"        private static {'byte' if returned == 'bool' else imported(returned) if returned else 'void'} Call{pascal(field)}({taken})", "        {",

@@ -54,7 +54,6 @@
     <Linked Include="Avalonia.Base/Input/AsyncToSyncDataTransfer.cs" />
     <Linked Include="Avalonia.Base/Input/AsyncToSyncDataTransferItem.cs" />
     <Linked Include="Avalonia.Base/Input/DataFormat.cs" />
-    <Linked Include="Avalonia.Base/Input/DataFormatOfT.cs" />
     <Linked Include="Avalonia.Base/Input/DataTransfer.cs" />
     <Linked Include="Avalonia.Base/Input/DataTransferExtensions.cs" />
     <Linked Include="Avalonia.Base/Input/DataTransferItem.cs" />

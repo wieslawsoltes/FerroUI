@@ -169,7 +169,7 @@ pub(crate) fn validate(groups: &[ViewStateGroup]) {
 #[derive(Clone)]
 struct MountedGroups(Rc<Vec<MountedGroup>>);
 
-ferroui_base::styled_value!(MountedGroups);
+ferroui_base::styled_value!(shared MountedGroups);
 
 impl PartialEq for MountedGroups {
     fn eq(&self, other: &Self) -> bool {
