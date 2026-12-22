@@ -420,7 +420,7 @@ impl RuntimeTypeSystem {
     /// The type of a Rust type without metadata: assignable only to itself
     /// and to `System.Object`.
     fn opaque(&self, handle: ValueType) -> Rc<dyn IXamlType> {
-        let key = format!("rust:{}", handle.name());
+        let key = format!("rust:{:?}", handle.id());
         if let Some(found) = self.types.borrow().get(&key) {
             return found.clone();
         }
@@ -1450,7 +1450,7 @@ impl RuntimeTypeSystem {
         // The attributes of declared accessors of attached properties, by accessor name.
         let mut accessor_attributes: Vec<(String, Vec<Rc<dyn IXamlCustomAttribute>>)> = Vec::new();
         for property in FerroPropertyRegistry::instance().get_declared(type_info) {
-            let handle = ValueType::new(property.property_type(), property.property_type_name());
+            let handle = ferroui_base::type_names::value_type_of(property);
             let property_type = self.resolve(handle);
             let name = property.name().to_string();
             // The attributes metadata states for the registered property sit where the

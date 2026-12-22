@@ -136,6 +136,13 @@ internal sealed partial class ShimEmitter
         if (!_table.Ranges.TryGetValue($"{owner.FullName}.{p.Name}", out var range)) return null;
         var parts = range.Split('|');
         // The value says itself whether it is one.
+        if (parts[0] is "when" or "apart")
+        {
+            // A condition, or flags of which a value has one of each two.
+            var holds = parts[0] == "when" ? string.Format(System.Globalization.CultureInfo.InvariantCulture, parts[1], value)
+                : string.Join(" && ", parts[1].Split(',').Select(two => string.Join(" | ", two.Split(' ').Select(flag => $"{FormatType(p.PropertyType)}.{flag}"))).Select(both => $"({value} & ({both})) != ({both})"));
+            return $"{holds} ? {value} : throw new global::System.{(p.GetSetMethod() is { } refuses ? _plain.Exception(refuses) : null) ?? "ArgumentException"}(\"{parts[2]}\")";
+        }
         if (parts[0] == "valid") return $"{value}?.IsValid() != false ? {value} : throw new global::System.ArgumentException(\"{parts[2]}\")";
         string number = p.PropertyType.IsEnum ? $"(int){value}" : value, least = parts[0], most = parts[1];
         if (parts.Length < 3) return $"global::System.Math.Clamp({number}, {least}, {most})";

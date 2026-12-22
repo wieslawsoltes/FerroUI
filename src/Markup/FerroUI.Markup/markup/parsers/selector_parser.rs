@@ -2,7 +2,7 @@
 //! text at run time.
 
 use super::{SelectorGrammar, SelectorSyntax};
-use ferroui_base::data::core::{ExpressionParseError, ValueType, ValueTypes};
+use ferroui_base::data::core::{ExpressionParseError, ValueTypes};
 use ferroui_base::styling::{Selector, Selectors};
 use ferroui_base::{BoxedValue, FerroProperty, FerroPropertyRegistry, TypeInfo};
 use std::fmt;
@@ -229,6 +229,6 @@ impl SelectorParser {
 /// a property selector as a value of the type of the property.
 fn try_convert(property: &'static FerroProperty, value: &str) -> Option<BoxedValue> {
     let text: BoxedValue = Rc::new(value.to_string());
-    let target = ValueType::new(property.property_type(), property.property_type_name());
+    let target = ferroui_base::type_names::value_type_of(property);
     ValueTypes::try_convert(Some(&text), target).flatten()
 }

@@ -3,7 +3,7 @@
 
 namespace Avalonia.Controls
 {
-    partial class AutoCompleteBox { internal override bool ReactsTo(string property) => property is "AsyncPopulator" or "FilterMode" or "ItemFilter" or "ItemSelector" or "ItemTemplate" or "ItemsSource" or "SelectedItem" or "TextFilter" or "TextSelector" or "ValueMemberBinding" || base.ReactsTo(property); }
+    partial class AutoCompleteBox { internal override bool ReactsTo(string property) => property is "AsyncPopulator" or "FilterMode" or "ItemFilter" or "ItemSelector" or "ItemTemplate" or "ItemsSource" or "SelectedItem" or "TextSelector" or "ValueMemberBinding" || base.ReactsTo(property); }
     partial class Calendar { internal override bool ReactsTo(string property) => property is "DisplayDate" or "DisplayMode" || base.ReactsTo(property); }
     partial class CalendarDatePicker { internal override bool ReactsTo(string property) => property is "SelectedDate" || base.ReactsTo(property); }
     partial class ComboBox { internal override bool ReactsTo(string property) => property is "DisplayMemberBinding" or "ItemTemplate" or "SelectionBoxItemTemplate" || base.ReactsTo(property); }

@@ -54,7 +54,7 @@ internal static partial class ElementBinder
                 events.Clear();
                 for (int at = i + 1; at < lines.Length && lines[at] is not "    }"; at++) if (PlainEvent().Match(lines[at]) is { Success: true } found) events.Add(found.Groups[1].Value);
             }
-            else if (Raiser().Match(lines[i]) is { Success: true } raiser && events.Contains(raiser.Groups[2].Value)) lines[i] = $"{raiser.Groups[1].Value}=> {raiser.Groups[2].Value}?.Invoke(this, e);";
+            else if (Raiser().Match(lines[i]) is { Success: true } raiser && events.Contains(raiser.Groups[2].Value)) lines[i] = $"{raiser.Groups[1].Value}=> {raiser.Groups[2].Value}?.Invoke({(raiser.Groups[3].Success ? raiser.Groups[3].Value : "this")}, e);";
         }
     }
 
@@ -284,7 +284,7 @@ internal static partial class ElementBinder
     [GeneratedRegex(@"^(.* )(\w+) \{ get => GetValue\(\2Property\); (protected |private protected |internal )?set => SetValue\(\2Property, value\); \}")] private static partial Regex DirectSet();
     [GeneratedRegex(@"^(.* )(\w+) \{ get => GetValue\(\2Property\); \}$")] private static partial Regex DirectGet();
     [GeneratedRegex(@"^        public event global::System\.EventHandler(?:<.*>)?\?? (\w+);$")] private static partial Regex PlainEvent();
-    [GeneratedRegex(@"^(        protected (?:internal )?virtual void On(\w+)\([^,()]* e\) )\{ \}$")] private static partial Regex Raiser();
+    [GeneratedRegex(@"^(        protected (?:internal )?virtual void On(\w+)\((?:object\?? (\w+), )?[^,()]* e\) )\{ \}$")] private static partial Regex Raiser();
     [GeneratedRegex(@"^    public (?:abstract |sealed |unsafe )*partial class (\w+)")] private static partial Regex ClassPattern();
     [GeneratedRegex(@"^        public (?:abstract |sealed |unsafe )*partial class (\w+)")] private static partial Regex InnerPattern();
     [GeneratedRegex(@" (?:\{ (?:\w+ = default!; )*return default!; \}|\{ \}|\{ get; (?:set; )?\}(?: = [^;]*;)?|\{ get => (?:default!|-?\d+|true|false); \}|\{ get => \[\]; \})\s*$")] private static partial Regex Idle();

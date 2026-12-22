@@ -1,5 +1,7 @@
 {
   "right": {
+    "Avalonia.Automation.Peers.*.OwnerPropertyChanged(sender, e)": "FerroUI's peer hears the control itself and tells what changed, also for a class of an application, whose member .NET calls beside that. The member below it has nothing left to do.",
+    "Avalonia.Automation.Peers.*.OwnerSelectionChanged(sender, e)": "FerroUI's peer hears the control itself and tells what changed, also for a class of an application, whose member .NET calls beside that. The member below it has nothing left to do.",
     "Avalonia.Controls.Primitives.PopupPositioning.PopupPositionRequest.*": "It has no constructor an application can call: it is what a popup asks the positioner of its platform for, and FerroUI places its popups itself.",
     "Avalonia.Controls.ResourceProvider.OnAddOwner(owner)": "FerroUI tells the owner of its new resources itself, after the call that adds it.",
     "Avalonia.Controls.ResourceProvider.OnRemoveOwner(owner)": "FerroUI tells the owner that the resources are gone itself, after the call that takes it away.",
@@ -39,7 +41,6 @@
     "uncalled Avalonia.Rendering.DefaultRenderTimer.RunsInBackground": "FerroUI runs its render loop by the frames of its platform: no timer of .NET drives it.",
     "uncalled Avalonia.StyledElement.BeginInit()": "Markup and applications call it. FerroUI sets a window that is shown up itself (docs/porting/DEVIATIONS.md, FerroUI.Avalonia).",
     "uncalled Avalonia.StyledElement.EndInit()": "Markup and applications call it. FerroUI sets a window that is shown up itself (docs/porting/DEVIATIONS.md, FerroUI.Avalonia).",
-    "uncalled Avalonia.Rendering.DefaultRenderTimer.RunsInBackground": "FerroUI runs its render loop by the frames of its platform: no timer of .NET drives it.",
     "uncalled Avalonia.OpenGL.Egl.*": "FerroUI presents its windows itself: no renderer of .NET draws to a surface or an image of EGL.",
     "Avalonia.X11PlatformOptions.new()": "`WmClass` begins with the name of the program where it is declared."
   }
