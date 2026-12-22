@@ -372,6 +372,10 @@ What keeps code in this library, and what decides it:
   `-Wl,<file>`. It finds both forms now, and a link of the library without a list is an error; the effect is not measured yet. 1,889 of the
   exported functions, 1,093,288 bytes of code, are named neither by the C# nor by the binding; what only they reach comes on top. On Windows
   the module definition is narrowed in the same way, which has not been built there yet.
+- **Fonts.** The six files of Inter, 1,880,323 bytes with what registers them, were in every library. They are resources of the .NET assembly
+  `Avalonia.Fonts.Inter` now, at the addresses they have in the original (`avares://Avalonia.Fonts.Inter/Assets/`), and FerroUI reads them as
+  it reads the fonts of an application. An application that references the package ships them once, any other does not. Computed from the
+  baseline, not built yet; the time to the first window with Inter is to be measured, as the bytes come through .NET.
 - **Every class.** The feature `all-types` keeps the constructors, properties and markup support of all classes and all units of the
   themes. The libraries .NET loads have it. The sets `linked-<system>` are without it: a class is there when the program calls its entry
   (section 3.7, "by use"; docs/c-abi.md, section 16).

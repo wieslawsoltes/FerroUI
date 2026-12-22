@@ -2490,7 +2490,6 @@
     ],
     "bindings/avalonia/native/src/managed_jobs.rs": [],
     "bindings/avalonia/native/src/offered.rs": [
-      "ferro_avalonia_offer_fonts_inter",
       "ferro_avalonia_offer_controls_color_picker",
       "ferro_avalonia_classes_entered"
     ],
