@@ -869,7 +869,8 @@ const GIVEN_OTHERWISE: [&str; 8] =
     ["DataContext", "SelectedItem", "SelectedValue", "CommandParameter", "ItemTemplate", "SelectionBoxItemTemplate", "PageTemplate", "Tag"];
 
 /// Whether a property of FerroUI takes what [`ferro_avalonia_slot_write_both`] gives it: 1 for brushes, 3 for texts, 8 for any object, 9 for
-/// templates of data and of controls, 0 for none of them.
+/// templates of data and of controls, 10 for an object FerroUI has or asks, 11 for a list of colors, which .NET gives as numbers, 0 for none
+/// of them.
 ///
 /// # Safety
 /// `property` is a property of FerroUI.
@@ -889,7 +890,7 @@ pub unsafe extern "C" fn ferro_avalonia_counterpart_kind(property: *const FerroP
     } else if of == TypeId::of::<Option<Rc<dyn IDataTemplate>>>() || of == TypeId::of::<Option<Rc<dyn IControlTemplate>>>() {
         9
     } else {
-        0
+        crate::beside::kind_of_property(of)
     }
 }
 

@@ -31,6 +31,8 @@ namespace Avalonia
                 : typeof(TValue) == typeof(Media.FontWeight) ? 17u
                 : typeof(TValue) == typeof(RelativePoint) ? 19u
                 : typeof(TValue) == typeof(bool?) ? 20u
+                : typeof(TValue) == typeof(Media.HsvColor) ? 21u
+                : typeof(TValue) == typeof(Media.HslColor) ? 22u
                 : typeof(TValue).IsEnum || typeof(TValue) == typeof(long) ? Number : Given;
         }
 

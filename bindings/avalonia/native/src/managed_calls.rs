@@ -102,6 +102,9 @@ pub struct ManagedCallbacks {
     pub input: unsafe extern "C" fn(*mut c_void, input: *mut InputEvent),
     /// Calls the member a class overrides, by its number in `members`.
     pub member: unsafe extern "C" fn(*mut c_void, member: i32),
+    /// Calls such a member that takes values both sides have in the same form, which lie in the place of the
+    /// four numbers: one that changes the first of them (`changes`), or an event with some (`values`).
+    pub member_with: unsafe extern "C" fn(*mut c_void, member: i32, values: *mut f64),
     /// Whether the command of the object can run, or runs it.
     pub command: unsafe extern "C" fn(*mut c_void, execute: bool) -> bool,
     /// A flyout or a context menu opens (0), is open (1), closes (2) or is closed (3): whether .NET cancels
@@ -203,6 +206,7 @@ impl ManagedCallbacks {
         }
         unsafe extern "C" fn input(_: *mut c_void, _: *mut InputEvent) {}
         unsafe extern "C" fn member(_: *mut c_void, _: i32) {}
+        unsafe extern "C" fn member_with(_: *mut c_void, _: i32, _: *mut f64) {}
         unsafe extern "C" fn command(_: *mut c_void, _: bool) -> bool {
             false
         }
@@ -260,6 +264,7 @@ impl ManagedCallbacks {
             build_item,
             input,
             member,
+            member_with,
             command,
             popup_event,
             tree,

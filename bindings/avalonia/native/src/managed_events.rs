@@ -3,6 +3,8 @@
 
 use crate::managed::{original, original_table, InputTable};
 use crate::managed_input::{overridden, overridden_member};
+#[cfg(feature = "color-picker")]
+use crate::managed_input::overridden_with;
 use ferroui_base::input::{FocusChangedEventArgs, FocusChangingEventArgs, HoldingRoutedEventArgs, KeyEventArgs, PointerCaptureLostEventArgs, PointerEventArgs, PointerPressedEventArgs, PointerReleasedEventArgs, PointerWheelEventArgs, TappedEventArgs, TextInputEventArgs, InputElement};
 use ferroui_base::interactivity::{IRoutedEventArgs, RoutedEvent, RoutedEventArgs};
 use ferroui_capi_base::FerroBasePointerPointProperties;
@@ -12,6 +14,12 @@ use ferroui_controls::{AutoCompleteBox, Button, CalendarDatePicker, ComboBox, Co
 use ferroui_controls::date_time_pickers::{DateTimePickerPanel, PickerPresenterBase};
 use ferroui_controls::presenters::{TextPresenter};
 use ferroui_controls::primitives::{Popup, ScrollBar, Thumb, ToggleButton};
+#[cfg(feature = "color-picker")]
+use ferroui_controls_color_picker::{ColorView};
+#[cfg(feature = "color-picker")]
+use ferroui_controls_color_picker::primitives::{ColorPreviewer, ColorSlider, ColorSpectrum};
+#[cfg(feature = "color-picker")]
+use ferroui_base::media::{Color, HsvColor};
 use std::ffi::c_void;
 
 /// What an event of the input carries.
@@ -531,6 +539,13 @@ pub const MEMBER_WINDOW_BASE_POSITION_CHANGED: i32 = 61;
 pub const MEMBER_WINDOW_BASE_RESIZED: i32 = 62;
 pub const MEMBER_POPUP_OPENED: i32 = 63;
 pub const MEMBER_POPUP_CLOSED: i32 = 64;
+pub const MEMBER_COLOR_VIEW_ON_COERCE_COLOR: i32 = 65;
+pub const MEMBER_COLOR_VIEW_ON_COERCE_HSV_COLOR: i32 = 66;
+pub const MEMBER_COLOR_VIEW_COLOR_CHANGED: i32 = 67;
+pub const MEMBER_COLOR_PREVIEWER_COLOR_CHANGED: i32 = 68;
+pub const MEMBER_COLOR_SLIDER_COLOR_CHANGED: i32 = 69;
+pub const MEMBER_COLOR_SPECTRUM_COLOR_CHANGED: i32 = 70;
+pub const MEMBER_COLOR_SPECTRUM_RAISE_COLOR_CHANGED: i32 = 71;
 
 fn on_click_slot(this: &Button) {
     if !overridden_member(this.upcast(), MEMBER_BUTTON_ON_CLICK) {
@@ -568,6 +583,26 @@ fn toggle_slot(this: &ToggleButton) {
     }
 }
 
+#[cfg(feature = "color-picker")]
+fn on_coerce_color_slot(this: &ColorView, value: Color) -> Color {
+    let mut values = [value];
+    if overridden_with(this.upcast(), MEMBER_COLOR_VIEW_ON_COERCE_COLOR, &mut values) {
+        values[0]
+    } else {
+        (original_table(this).on_coerce_color)(this, value)
+    }
+}
+
+#[cfg(feature = "color-picker")]
+fn on_coerce_hsv_color_slot(this: &ColorView, value: HsvColor) -> HsvColor {
+    let mut values = [value];
+    if overridden_with(this.upcast(), MEMBER_COLOR_VIEW_ON_COERCE_HSV_COLOR, &mut values) {
+        values[0]
+    } else {
+        (original_table(this).on_coerce_hsv_color)(this, value)
+    }
+}
+
 /// Replaces the members of a table a class of .NET overrides.
 ///
 /// # Safety
@@ -586,6 +621,13 @@ pub(crate) unsafe fn patch_members(table: *mut u8, object: &FerroObject) {
         // SAFETY: a table starts with the one of its base class.
         let table = unsafe { &mut *(table as *mut <ToggleButton as ObjectType>::VTable) };
         table.toggle = toggle_slot;
+    }
+    #[cfg(feature = "color-picker")]
+    if object.is::<ColorView>() {
+        // SAFETY: a table starts with the one of its base class.
+        let table = unsafe { &mut *(table as *mut <ColorView as ObjectType>::VTable) };
+        table.on_coerce_color = on_coerce_color_slot;
+        table.on_coerce_hsv_color = on_coerce_hsv_color_slot;
     }
 }
 
@@ -641,11 +683,35 @@ pub(crate) fn call_member(object: &FerroObject, member: i32) -> bool {
         MEMBER_SCROLL_BAR_SCROLL_HERE => object.downcast_ref::<ScrollBar>().map(|this| this.scroll_here()).is_some(),
         MEMBER_SCROLL_BAR_SCROLL_TO_END => object.downcast_ref::<ScrollBar>().map(|this| this.scroll_to_end()).is_some(),
         MEMBER_SCROLL_BAR_SCROLL_TO_HOME => object.downcast_ref::<ScrollBar>().map(|this| this.scroll_to_home()).is_some(),
+        #[cfg(feature = "color-picker")]
+        MEMBER_COLOR_SPECTRUM_RAISE_COLOR_CHANGED => object.downcast_ref::<ColorSpectrum>().map(|this| this.raise_color_changed()).is_some(),
         _ => false,
     }
 }
 
-/// Has FerroUI tell .NET the events of an object that have no arguments (`signal` in `members`).
+/// Runs a member that changes a value in its place, as [`call_member`].
+///
+/// # Safety
+/// `_value` is a value of the type the member takes.
+pub(crate) unsafe fn call_member_with(_object: &FerroObject, member: i32, _value: *mut c_void) -> bool {
+    match member {
+        #[cfg(feature = "color-picker")]
+        MEMBER_COLOR_VIEW_ON_COERCE_COLOR => _object.downcast_ref::<ColorView>().map(|this| {
+            let place = _value.cast::<Color>();
+            // SAFETY: the caller's.
+            unsafe { place.write((original(this).on_coerce_color)(this, place.read())) }
+        }).is_some(),
+        #[cfg(feature = "color-picker")]
+        MEMBER_COLOR_VIEW_ON_COERCE_HSV_COLOR => _object.downcast_ref::<ColorView>().map(|this| {
+            let place = _value.cast::<HsvColor>();
+            // SAFETY: the caller's.
+            unsafe { place.write((original(this).on_coerce_hsv_color)(this, place.read())) }
+        }).is_some(),
+        _ => false,
+    }
+}
+
+/// Has FerroUI tell .NET the events of an object that have no arguments, or values (`signal` in `members`).
 pub(crate) fn connect_signals(object: &Ref<FerroObject>) {
     if let Some(this) = object.downcast_ref::<CalendarDatePicker>() {
         this.calendar_opened(crate::managed_input::signal(object, MEMBER_CALENDAR_DATE_PICKER_CALENDAR_OPENED)).detach();
@@ -680,5 +746,21 @@ pub(crate) fn connect_signals(object: &Ref<FerroObject>) {
     if let Some(this) = object.downcast_ref::<Popup>() {
         this.opened(crate::managed_input::signal(object, MEMBER_POPUP_OPENED)).detach();
         this.closed(crate::managed_input::signal(object, MEMBER_POPUP_CLOSED)).detach();
+    }
+    #[cfg(feature = "color-picker")]
+    if let Some(this) = object.downcast_ref::<ColorView>() {
+        this.color_changed({ let tell = crate::managed_input::signal_values(object, MEMBER_COLOR_VIEW_COLOR_CHANGED); move |e| tell([e.old_color(), e.new_color()]) }).detach();
+    }
+    #[cfg(feature = "color-picker")]
+    if let Some(this) = object.downcast_ref::<ColorPreviewer>() {
+        this.color_changed({ let tell = crate::managed_input::signal_values(object, MEMBER_COLOR_PREVIEWER_COLOR_CHANGED); move |e| tell([e.old_color(), e.new_color()]) }).detach();
+    }
+    #[cfg(feature = "color-picker")]
+    if let Some(this) = object.downcast_ref::<ColorSlider>() {
+        this.color_changed({ let tell = crate::managed_input::signal_values(object, MEMBER_COLOR_SLIDER_COLOR_CHANGED); move |e| tell([e.old_color(), e.new_color()]) }).detach();
+    }
+    #[cfg(feature = "color-picker")]
+    if let Some(this) = object.downcast_ref::<ColorSpectrum>() {
+        this.color_changed({ let tell = crate::managed_input::signal_values(object, MEMBER_COLOR_SPECTRUM_COLOR_CHANGED); move |e| tell([e.old_color(), e.new_color()]) }).detach();
     }
 }

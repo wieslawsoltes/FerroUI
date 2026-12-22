@@ -130,6 +130,9 @@ public partial interface IFerroElement
     /// <summary>Calls the member a class overrides, by its number in <c>members</c>.</summary>
     void ElementMember(int member);
 
+    /// <summary>Calls such a member that takes values both sides have in the same form, which lie in the place of the four numbers: one that changes the first of them (<c>changes</c>), or an event with some (<c>values</c>).</summary>
+    void ElementMemberWith(int member, Span<double> values);
+
     /// <summary>Whether the command of the object can run, or runs it.</summary>
     bool ElementCommand(bool execute);
 
@@ -299,6 +302,7 @@ internal unsafe struct FerroManagedCallbacks
     public delegate* unmanaged[Cdecl]<void*, int, ulong> BuildItem;
     public delegate* unmanaged[Cdecl]<void*, FerroInputEvent*, void> Input;
     public delegate* unmanaged[Cdecl]<void*, int, void> Member;
+    public delegate* unmanaged[Cdecl]<void*, int, double*, void> MemberWith;
     public delegate* unmanaged[Cdecl]<void*, byte, byte> Command;
     public delegate* unmanaged[Cdecl]<void*, int, byte> PopupEvent;
     public delegate* unmanaged[Cdecl]<void*, int, void*, void*, void*, void> Tree;
@@ -347,6 +351,7 @@ public static unsafe partial class FerroElementBridge
         BuildItem = &OnBuildItem,
         Input = &OnInput,
         Member = &OnMember,
+        MemberWith = &OnMemberWith,
         Command = &OnCommand,
         PopupEvent = &OnPopupEvent,
         Tree = &OnTree,
@@ -564,6 +569,13 @@ public static unsafe partial class FerroElementBridge
     private static void OnMember(void* data, int member)
     {
         try { Of(data)?.ElementMember(member); }
+        catch (Exception e) { Failed(e); }
+    }
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static void OnMemberWith(void* data, int member, double* values)
+    {
+        try { Of(data)?.ElementMemberWith(member, new Span<double>(values, 4)); }
         catch (Exception e) { Failed(e); }
     }
 
@@ -1074,7 +1086,7 @@ unsafe partial class FerroNative
     public static void SetBool(ulong @object, long property, bool value) { FerroNative.Api->SetBool(@object, property, value ? (byte)1 : (byte)0); }
 
     /// <summary><c>ferro_set_handle</c> that takes the opaque handle of a value too: shadows, the families
-    /// of a font, the operations of a transform, a cursor or an icon. UI thread only.</summary>
+    /// of a font, the operations of a transform, a cursor, an icon or a palette. UI thread only.</summary>
     public static void SetHandle(ulong @object, long property, ulong value) { FerroNative.Api->SetHandle(@object, property, value); }
 
     /// <summary><c>ferro_set_str16</c>, where a text is the name of a trimming or the lines of a transition

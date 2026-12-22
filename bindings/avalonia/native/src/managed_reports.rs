@@ -241,7 +241,9 @@ unsafe fn read_value(handle: FerroHandle, id: i64, value: *mut FerroValue) -> Fe
         let property = property_of(&owner, id).and_then(|property| property.as_styled::<Option<String>>());
         property.is_some_and(|property| owner.with_value(property, Option::is_none))
     });
-    if is_no_text {
+    // What .NET reads with the property itself (`ferro_avalonia_own_object`) has no form here.
+    let is_read_there = || object_of(handle).is_some_and(|owner| property_of(&owner, id).is_some_and(|property| crate::beside::kind_of_property(property.property_type()) != 0));
+    if is_no_text || is_read_there() {
         // SAFETY: the caller's.
         unsafe { value.write(FerroValue { kind: FERRO_VALUE_NULL, reserved: 0, data: FerroValueData { integer: 0 } }) };
         return FERRO_OK;

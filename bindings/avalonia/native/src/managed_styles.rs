@@ -160,7 +160,7 @@ fn native_of(own: &'static FerroProperty, handle: FerroHandle) -> Option<BoxedVa
     match object_of(handle) {
         Some(object) => ValueTypes::try_cast(&(Rc::new(object) as BoxedValue), target),
         None if handle == 0 => ValueTypes::null_value(target),
-        None => None,
+        None => crate::beside::of_handle(own.property_type(), handle),
     }
 }
 

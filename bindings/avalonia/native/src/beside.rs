@@ -1,8 +1,13 @@
 //! The classes of FerroUI that its model of the API has not: those of the control crates this library has as features. .NET knows them by
-//! their names, and their numbers are the next ones after those of the model.
+//! their names, and their numbers are the next ones after those of the model. What such a crate has values of, the functions at the end find:
+//! without its feature they find nothing.
 
-use ferroui_base::TypeInfo;
-use ferroui_capi::ferro_type_id;
+use crate::managed_object::ManagedObject;
+use crate::managed_resources::ValueForm;
+use ferroui_base::{BoxedValue, TypeInfo};
+use ferroui_capi::{ferro_type_id, FerroHandle};
+use std::any::{Any, TypeId};
+use std::ffi::c_char;
 
 #[cfg(feature = "color-picker")]
 macro_rules! classes {
@@ -39,9 +44,52 @@ pub(crate) fn is_known(name: &str) -> bool {
 /// # Safety
 /// `name` has `length` bytes of UTF-8.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_type_beside(name: *const u8, length: i32) -> i64 {
+pub unsafe extern "C" fn ferro_avalonia_type_beside(name: *const c_char, length: i64) -> i64 {
     // SAFETY: the caller's.
-    let known = std::str::from_utf8(unsafe { std::slice::from_raw_parts(name, length as usize) }).is_ok_and(is_known);
+    let known = std::str::from_utf8(unsafe { std::slice::from_raw_parts(name.cast(), length as usize) }).is_ok_and(is_known);
     // SAFETY: as above.
-    if known { unsafe { ferro_type_id(name.cast(), length.into()) } } else { 0 }
+    if known { unsafe { ferro_type_id(name, length) } } else { 0 }
+}
+
+// ---- values -----------------------------------------------------------------------------------------------------------
+
+/// What a property with values of a type takes of .NET, as `ferro_avalonia_counterpart_kind` says it: 10 for an object FerroUI asks,
+/// 11 for a list of colors, 0 for a type no crate here has.
+pub(crate) fn kind_of_property(_of: TypeId) -> i32 {
+    #[cfg(feature = "color-picker")]
+    return crate::managed_palette::kind_of_property(_of);
+    #[cfg(not(feature = "color-picker"))]
+    0
+}
+
+/// The value of an opaque handle for such a property.
+pub(crate) fn of_handle(_of: TypeId, _handle: FerroHandle) -> Option<BoxedValue> {
+    #[cfg(feature = "color-picker")]
+    return crate::managed_palette::of_handle(_of, _handle);
+    #[cfg(not(feature = "color-picker"))]
+    None
+}
+
+/// An object of .NET as a value of such a property.
+pub(crate) fn of_object(_of: TypeId, _object: ManagedObject) -> Option<BoxedValue> {
+    #[cfg(feature = "color-picker")]
+    return crate::managed_palette::of_object(_of, _object);
+    #[cfg(not(feature = "color-picker"))]
+    None
+}
+
+/// Numbers as a value of such a property.
+pub(crate) fn of_numbers(_of: TypeId, _numbers: &[f64]) -> Option<BoxedValue> {
+    #[cfg(feature = "color-picker")]
+    return crate::managed_palette::of_numbers(_of, _numbers);
+    #[cfg(not(feature = "color-picker"))]
+    None
+}
+
+/// Writes the value of such a property for .NET: whether it is one.
+pub(crate) fn write(_value: &dyn Any, _form: &mut ValueForm) -> bool {
+    #[cfg(feature = "color-picker")]
+    return crate::managed_palette::write(_value, _form);
+    #[cfg(not(feature = "color-picker"))]
+    false
 }

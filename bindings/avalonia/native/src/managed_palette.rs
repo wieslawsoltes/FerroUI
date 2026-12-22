@@ -1,0 +1,129 @@
+//! The palettes of the color picker. One of FerroUI goes to a view as it is, by its handle; one of an application is an object of .NET, which
+//! FerroUI asks for its colors through the functions .NET gives once. The colors a view shows are a list of FerroUI, which .NET reads where
+//! it lies.
+
+use crate::managed_object::{Form, ManagedObject};
+use crate::managed_resources::ValueForm;
+use ferroui_base::collections::FerroList;
+use ferroui_base::media::Color;
+use ferroui_base::BoxedValue;
+use ferroui_capi::FerroHandle;
+use ferroui_capi_base::opaque;
+use ferroui_controls_color_picker::IColorPalette;
+use std::any::{Any, TypeId};
+use std::cell::RefCell;
+use std::rc::Rc;
+use std::sync::OnceLock;
+
+/// What .NET does for a palette of an application.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct PaletteCalls {
+    /// The number of its colors.
+    pub color_count: unsafe extern "C" fn(*const Form) -> i32,
+    /// The number of the shades of each color.
+    pub shade_count: unsafe extern "C" fn(*const Form) -> i32,
+    /// Writes the color with a number in a shade.
+    pub get_color: unsafe extern "C" fn(*const Form, i32, i32, *mut Color),
+}
+
+/// They are the same for every thread.
+static CALLS: OnceLock<PaletteCalls> = OnceLock::new();
+
+ferroui_base::ferro_thread_local! {
+    /// Keeps the colors .NET reads after a call until the next one.
+    static LAST: RefCell<Vec<Color>> = const { RefCell::new(Vec::new()) };
+}
+
+/// Sets what .NET does for the palettes of applications. Once, before the first view. Any thread.
+///
+/// # Safety
+/// `calls` points to a table of functions that live as long as the process.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_palette_calls(calls: *const PaletteCalls) {
+    // SAFETY: the caller's.
+    let _ = CALLS.set(unsafe { *calls });
+}
+
+/// A palette of an application.
+struct ManagedPalette(ManagedObject);
+
+impl ManagedPalette {
+    fn ask<T: Default>(&self, ask: impl FnOnce(&PaletteCalls, &Form) -> T) -> T {
+        CALLS.get().map_or_else(T::default, |calls| ask(calls, &self.0.form()))
+    }
+}
+
+impl IColorPalette for ManagedPalette {
+    fn color_count(&self) -> i32 {
+        // SAFETY: .NET gave the function; the form lives through the call.
+        self.ask(|calls, form| unsafe { (calls.color_count)(form) })
+    }
+
+    fn shade_count(&self) -> i32 {
+        // SAFETY: as above.
+        self.ask(|calls, form| unsafe { (calls.shade_count)(form) })
+    }
+
+    fn get_color(&self, color_index: i32, shade_index: i32) -> Color {
+        self.ask(|calls, form| {
+            let mut color = Color::default();
+            // SAFETY: as above, and so does the color.
+            unsafe { (calls.get_color)(form, color_index, shade_index, &mut color) };
+            color
+        })
+    }
+}
+
+type Palette = Option<Rc<dyn IColorPalette>>;
+type Colors = Option<FerroList<Color>>;
+
+/// What a property takes of .NET (`ferro_avalonia_counterpart_kind`): 10 for a palette, 11 for a list of colors, else 0.
+pub(crate) fn kind_of_property(of: TypeId) -> i32 {
+    if of == TypeId::of::<Palette>() {
+        10
+    } else if of == TypeId::of::<Colors>() {
+        11
+    } else {
+        0
+    }
+}
+
+/// The palette of a handle, for a property with values of the type `of`.
+pub(crate) fn of_handle(of: TypeId, handle: FerroHandle) -> Option<BoxedValue> {
+    if of != TypeId::of::<Palette>() {
+        return None;
+    }
+    Some(Rc::new(Some(opaque::get_rc_dyn::<dyn IColorPalette>(handle).ok()?)))
+}
+
+/// An object of .NET as a palette, for a property with values of the type `of`.
+pub(crate) fn of_object(of: TypeId, object: ManagedObject) -> Option<BoxedValue> {
+    (of == TypeId::of::<Palette>()).then(|| Rc::new(Some(Rc::new(ManagedPalette(object)) as Rc<dyn IColorPalette>)) as BoxedValue)
+}
+
+/// The colors of numbers (ARGB), for a property with values of the type `of`.
+pub(crate) fn of_numbers(of: TypeId, numbers: &[f64]) -> Option<BoxedValue> {
+    if of != TypeId::of::<Colors>() {
+        return None;
+    }
+    let colors = FerroList::new();
+    for number in numbers {
+        colors.add(Color::from_uint32(*number as u32));
+    }
+    Some(Rc::new(Some(colors)))
+}
+
+/// Writes the colors a view shows for .NET: whether the value is such a list. They lie there until the next call.
+pub(crate) fn write(value: &dyn Any, form: &mut ValueForm) -> bool {
+    let Some(colors) = value.downcast_ref::<Colors>() else { return false };
+    if let Some(colors) = colors {
+        let (at, length) = LAST.with(|last| {
+            last.replace(colors.to_vec());
+            let last = last.borrow();
+            (last.as_ptr(), last.len())
+        });
+        (form.what, form.value, form.length) = (11, at as u64, length as i64);
+    }
+    true
+}

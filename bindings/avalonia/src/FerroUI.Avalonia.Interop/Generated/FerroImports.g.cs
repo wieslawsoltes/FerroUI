@@ -17,6 +17,17 @@ public unsafe partial struct FerroRoutedEvent
     public int Number;
 }
 
+/// <summary>What .NET does for a palette of an application.</summary>
+public unsafe partial struct PaletteCalls
+{
+    /// <summary>The number of its colors.</summary>
+    public delegate* unmanaged[Cdecl]<FerroObjectForm*, int> ColorCount;
+    /// <summary>The number of the shades of each color.</summary>
+    public delegate* unmanaged[Cdecl]<FerroObjectForm*, int> ShadeCount;
+    /// <summary>Writes the color with a number in a shade.</summary>
+    public delegate* unmanaged[Cdecl]<FerroObjectForm*, int, int, void*, void> GetColor;
+}
+
 /// <summary>The recognizer of a class of .NET.</summary>
 public unsafe partial struct ManagedRecognizer
 {
@@ -742,15 +753,15 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_icon_of")]
     public static partial ulong IconOf(ulong bitmap);
 
-    /// <summary>Gives a property a list of numbers: lengths of dashes, ticks, or points, which are two
-    /// numbers each; or a matrix its nine. With <c>is_change</c> the list it has gets other numbers, as what
-    /// follows it has to know. UI thread only.</summary>
+    /// <summary>Gives a property a list of numbers: lengths of dashes, ticks, colors, or points, which are
+    /// two numbers each; or a matrix its nine. With <c>is_change</c> the list it has gets other numbers, as
+    /// what follows it has to know. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_set_numbers")]
     public static partial int SetNumbers(ulong @object, long property, double* numbers, long count, [MarshalAs(UnmanagedType.U1)] bool isChange);
 
-    /// <summary>Gives a property a list of numbers: lengths of dashes, ticks, or points, which are two
-    /// numbers each; or a matrix its nine. With <c>is_change</c> the list it has gets other numbers, as what
-    /// follows it has to know. UI thread only.</summary>
+    /// <summary>Gives a property a list of numbers: lengths of dashes, ticks, colors, or points, which are
+    /// two numbers each; or a matrix its nine. With <c>is_change</c> the list it has gets other numbers, as
+    /// what follows it has to know. UI thread only.</summary>
     public static int SetNumbers(ulong @object, long property, ReadOnlySpan<double> numbers, bool isChange)
     {
         fixed (double* __numbers = &MemoryMarshal.GetReference(numbers)) return SetNumbers(@object, property, __numbers, numbers.Length, isChange);
@@ -777,6 +788,11 @@ public static unsafe partial class FerroImports
     /// <summary>Says whether an element has handlers of .NET for an event. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_hears")]
     public static partial int Hears(ulong element, int number, [MarshalAs(UnmanagedType.U1)] bool on);
+
+    /// <summary><c>ferro_avalonia_member</c> for a member that changes a value in its place. UI thread
+    /// only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_member_with")]
+    public static partial int MemberWith(ulong element, int member, void* value);
 
     /// <summary>The state of the input of an element: 1 it has the focus, 2 an element in it has, 4 the
     /// pointer is over it, 8 it is disabled, 16 it is loaded. UI thread only.</summary>
@@ -837,6 +853,24 @@ public static unsafe partial class FerroImports
     /// none. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_font_nearest")]
     public static partial long FontNearest(int* keys, ulong* typefaces, long count, int* wanted);
+
+    /// <summary>Sets what .NET does for the palettes of applications. Once, before the first view. Any
+    /// thread.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_palette_calls")]
+    public static partial void PaletteCalls(PaletteCalls* calls);
+
+    /// <summary>The number of a class the model has not, by its name; 0 for a name that is none. UI thread
+    /// only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_type_beside")]
+    public static partial long TypeBeside(byte* name, long length);
+
+    /// <summary>The number of a class the model has not, by its name; 0 for a name that is none. UI thread
+    /// only.</summary>
+    public static long TypeBeside(string? name)
+    {
+        long __length = 0;
+        fixed (byte* __name = name is null ? default : FerroBound.Utf8(name, stackalloc byte[256], out __length)) return TypeBeside(__name, __length);
+    }
 
     /// <summary><c>base.</c> of an override: the member of the FerroUI class, for the event .NET was called
     /// with, and for a lost capture the pointer. UI thread only.</summary>
@@ -1278,8 +1312,9 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_data_templates")]
     public static partial int DataTemplates(void* owner, long* templates, int count);
 
-    /// <summary>Reads a content or a data template FerroUI gave an element: whether there is one. The kind
-    /// of the form is 7 for a template of .NET, with its weak handle. UI thread only.</summary>
+    /// <summary>Reads a content or a data template FerroUI gave an element, or the colors of a palette:
+    /// whether there is one. The kind of the form is 7 for a template of .NET, with its weak handle, and 11
+    /// for <c>length</c> colors. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_own_object")]
     public static partial int OwnObject(ulong element, long id, ValueForm* form);
 
@@ -1738,6 +1773,24 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_resource_key")]
     public static partial void ResourceKey(int place, KeyForm* key);
 
+    /// <summary>Has a converter of FerroUI convert a value of .NET, or back. A value or a parameter whose
+    /// form says 3 is the text beside it. What is made lies in <c>out</c> until the next call: <c>what</c>
+    /// is 8 for no value at all, 9 for nothing to be done, and 10 for the value that was given. UI thread
+    /// only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_convert")]
+    public static partial int Convert(ulong converter, [MarshalAs(UnmanagedType.U1)] bool isBack, ValueForm* value, byte* text, long textLength, ValueForm* parameter, byte* parameterText, long parameterTextLength, ValueForm* @out);
+
+    /// <summary>Has a converter of FerroUI convert a value of .NET, or back. A value or a parameter whose
+    /// form says 3 is the text beside it. What is made lies in <c>out</c> until the next call: <c>what</c>
+    /// is 8 for no value at all, 9 for nothing to be done, and 10 for the value that was given. UI thread
+    /// only.</summary>
+    public static int Convert(ulong converter, bool isBack, ValueForm* value, string? text, ValueForm* parameter, string? parameterText, ValueForm* @out)
+    {
+        long __textLength = 0;
+        long __parameterTextLength = 0;
+        fixed (byte* __text = text is null ? default : FerroBound.Utf8(text, stackalloc byte[256], out __textLength)) fixed (byte* __parameterText = parameterText is null ? default : FerroBound.Utf8(parameterText, stackalloc byte[256], out __parameterTextLength)) return Convert(converter, isBack, value, __text, __textLength, parameter, __parameterText, __parameterTextLength, @out);
+    }
+
     /// <summary>The number of the variant of the theme with the number of a key, made from the one with the
     /// number <c>inherited</c> (0 for none) when it is new. The default one is 1, the light one 2, and the
     /// dark one 3. UI thread only.</summary>
@@ -2185,7 +2238,8 @@ public static unsafe partial class FerroImports
     public static partial int SlotWriteBoth(void* @object, void* property, FerroObjectForm* value, Counterpart* own);
 
     /// <summary>Whether a property of FerroUI takes what <c>ferro_avalonia_slot_write_both</c> gives it: 1
-    /// for brushes, 3 for texts, 8 for any object, 9 for templates of data and of controls, 0 for none of
+    /// for brushes, 3 for texts, 8 for any object, 9 for templates of data and of controls, 10 for an object
+    /// FerroUI has or asks, 11 for a list of colors, which .NET gives as numbers, 0 for none of
     /// them.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_counterpart_kind")]
     public static partial int CounterpartKind(void* property);

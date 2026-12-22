@@ -232,12 +232,29 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
         sb.AppendLine("/// The address of a function.").AppendLine("#[repr(transparent)]").AppendLine("pub struct Bound(*const ());").AppendLine();
         sb.AppendLine("// SAFETY: the addresses of functions, which are the same on every thread.").AppendLine("unsafe impl Sync for Bound {}").AppendLine();
         sb.AppendLine($"static TABLE: [Bound; {table.Count}] = [");
-        foreach (var name in table) sb.AppendLine($"    Bound({model.CrateOf[name]}::{name} as *const ()),");
+        foreach (var name in table)
+        {
+            if (Featured(name) is { } only) sb.AppendLine($"    #[cfg(feature = \"{only.Feature}\")]").AppendLine($"    Bound({only.Path} as *const ()),").AppendLine($"    #[cfg(not(feature = \"{only.Feature}\"))]").AppendLine("    Bound(std::ptr::null()),");
+            else sb.AppendLine($"    Bound({model.CrateOf[name]}::{name} as *const ()),");
+        }
         sb.AppendLine("];").AppendLine();
         sb.AppendLine("/// The table, or NULL for code generated for another one.").AppendLine("#[no_mangle]").AppendLine("pub extern \"C\" fn ferro_avalonia_bound(fingerprint: u64) -> *const Bound {");
         sb.AppendLine($"    if fingerprint == {fingerprint} {{").AppendLine("        TABLE.as_ptr()").AppendLine("    } else {").AppendLine("        std::ptr::null()").AppendLine("    }").AppendLine("}");
         return sb.ToString();
     }
+
+    /// <summary>The path of a function the library has with a feature only, and the feature (<c>features</c>): it is in the module that has the
+    /// name of the crate of its type.</summary>
+    private (string Path, string Feature)? Featured(string function)
+    {
+        _crateOfType ??= model.Members.SelectMany(static of => of.Value.SelectMany(i => new[] { i.Function, i.ByValue }.OfType<string>().Select(f => (Function: f, Crate: of.Key.Split("::")[0])))).DistinctBy(static f => f.Function).ToDictionary(static f => f.Function, static f => f.Crate, StringComparer.Ordinal);
+        return _crateOfType.TryGetValue(function, out var crate) && table.Features.TryGetValue(crate, out var feature) ? ($"{model.CrateOf[function]}::{feature.Replace('-', '_')}::{function}", feature) : null;
+    }
+
+    private Dictionary<string, string>? _crateOfType;
+
+    /// <summary>Whether FerroUI has a class in a crate the library has with a feature only: its number is found by its name.</summary>
+    public bool IsBeside(Type t) => FormOf(t).Type is { } type && table.Features.ContainsKey(type.Path.Split("::")[0]);
 
     /// <summary>A number that differs when the functions, or what they take, do.</summary>
     public ulong Fingerprint(IReadOnlyList<string> table)
@@ -262,6 +279,9 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
         var key = KeyOf(owner, m.Name, m.GetParameters());
         if (table.Net.TryGetValue(key, out var net)) return net;
         if (m.IsGenericMethod) return No("generic method");
+        // A converter takes and gives any value: what one is on the other side, the call finds out.
+        if (m.Name is "Convert" or "ConvertBack" && IsOwned(owner) && m.GetParameters() is [{ } value, _, { } parameter, _] && owner.GetInterfaces().Any(static i => i.FullName == "Avalonia.Data.Converters.IValueConverter"))
+            return $"=> global::Avalonia.Controls.NativeResources.Convert(this, {Escape(value.Name!)}, {Escape(parameter.Name!)}, {(m.Name == "ConvertBack" ? "true" : "false")});";
         var snake = table.Members.GetValueOrDefault(key) ?? AbiModel.Snake(m.Name);
         if (m.Name == "Deconstruct" && m.GetParameters() is { Length: > 1 } parts && parts.All(p => p.IsOut && owner.GetProperties().Any(o => o.Name.Equals(p.Name, StringComparison.OrdinalIgnoreCase))))
             return "{ " + string.Join(" ", parts.Select(p => $"{Escape(p.Name!)} = this.{owner.GetProperties().First(o => o.Name.Equals(p.Name, StringComparison.OrdinalIgnoreCase)).Name};")) + " }";
@@ -402,7 +422,7 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
     private string? Call(Type owner, Form form, AbiType type, AbiItem item, (string Name, Type Type, bool IsOut)[] parameters, Type? returns, bool isConstructor, string? instance)
     {
         if (!model.Functions.TryGetValue(item.Function!, out var declared)) return No("not in a header");
-        if (model.CrateOf[item.Function!] is not ("ferroui_capi" or "ferroui_capi_base" or "ferroui_capi_controls")) return No("not in the library");
+        if (model.CrateOf[item.Function!] is not ("ferroui_capi" or "ferroui_capi_base" or "ferroui_capi_controls") && Featured(item.Function!) is null) return No("not in the library");
         var c = new Queue<AbiParameter>(declared);
         var w = new Writer();
         if (item.Receiver != null)

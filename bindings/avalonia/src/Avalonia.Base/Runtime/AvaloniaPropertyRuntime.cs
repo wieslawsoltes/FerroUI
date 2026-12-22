@@ -37,7 +37,9 @@ namespace Avalonia
 
         private long FindFerroId()
         {
-            if (!OwnAssemblies.Contains(OwnerType) || !FerroIds.PropertyByName.TryGetValue($"{OwnerType.Name}.{Name}", out var known) && !FerroIds.PropertyByName.TryGetValue(Name, out known)) return _ferroId = 0;
+            if (!OwnAssemblies.Contains(OwnerType)) return _ferroId = 0;
+            // The table has no names of a class that is in a crate beside the others.
+            if (!FerroIds.PropertyByName.TryGetValue($"{OwnerType.Name}.{Name}", out var known) && !FerroIds.PropertyByName.TryGetValue(Name, out known)) return _ferroId = FerroImports.TypeBeside(OwnerType.Name) > 0 ? FerroNative.ResolvePropertyId(Name) : 0;
             FerroKind = known.Kind;
             return _ferroId = known.Id;
         }

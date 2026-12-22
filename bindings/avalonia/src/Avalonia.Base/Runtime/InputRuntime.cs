@@ -482,7 +482,6 @@ namespace Avalonia
             if (type == typeof(DateTime)) return DateTime.TryParse(text, culture, DateTimeStyles.RoundtripKind, out var time) ? time : null;
             if (type == typeof(DateTimeOffset)) return DateTimeOffset.TryParse(text, culture, DateTimeStyles.AssumeLocal, out var offset) ? offset : null;
             if (type == typeof(TimeSpan)) return TimeSpan.TryParse(text, culture, out var span) ? span : null;
-            if (type == typeof(HsvColor)) return HsvColor.TryParse(text, out var color) ? color : null;
             return null;
         }
     }
@@ -500,7 +499,8 @@ namespace Avalonia
             // What lies in the property of FerroUI itself is told as it changes.
             _ = Slot;
             if (!NeedsSync) return;
-            if (target.IsWriting(this) || !TryRead<TValue>(in value, out var result) || EqualityComparer<TValue>.Default.Equals(target.GetValue(this), result)) return;
+            // An object FerroUI has is read with the property itself.
+            if (target.IsWriting(this) || !(OwnKind > 9 ? As(OfFerro(target), out TValue result) : TryRead(in value, out result)) || EqualityComparer<TValue>.Default.Equals(target.GetValue(this), result)) return;
             using (target.Adopting(this)) target.SetCurrentValue(this, result);
         }
     }

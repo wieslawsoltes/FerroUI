@@ -14,22 +14,24 @@ use ferroui_base::controls::{
     resource_answers_version, IDeferredContent, IResourceHost, IResourceNode, IResourceProvider, IThemeVariantProvider, ResourceDictionary, ResourceHostRef, ResourceKey, ResourceProvider, ResourceProviderImpl,
     ResourceValue, ResourcesChangedEventArgs,
 };
+use ferroui_base::data::converters::IValueConverter;
 use ferroui_base::data::core::{ValueType, ValueTypes};
 use ferroui_base::data::BindingPriority;
 use ferroui_base::media::IBrush;
 use ferroui_base::metadata::IServiceProvider;
 use ferroui_base::reactive::{IDisposable, Subscription, Disposable};
 use ferroui_base::styling::{ControlTheme, Setter, SetterValue, StyleBase, StyleHostRef, Styles, ThemeVariant};
-use ferroui_base::utilities::HandlerList;
-use ferroui_base::{AnyValue, BoxedValue, FerroLocator, FerroObject, FerroObjectImpl, FerroProperty, Ref, StyledElement, TypeInfo, Upcast, WeakRef};
-use ferroui_capi::{call, handle_of, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT};
+use ferroui_base::utilities::{CultureInfo, HandlerList};
+use ferroui_base::{AnyValue, BoxedValue, DoNothingType, FerroLocator, FerroObject, FerroObjectImpl, FerroProperty, Ref, StyledElement, TypeInfo, UnsetValueType, Upcast, WeakRef};
+use ferroui_capi::{call, handle_of, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_OK, FERRO_TYPE_MISMATCH};
+use ferroui_capi_base::opaque;
 use ferroui_controls::{Application, IGlobalDataTemplates, TopLevel};
 use ferroui_markup_xaml::converters::ColorToBrushConverter;
 use ferroui_markup_xaml::data::ResourceAdapter;
 use ferroui_markup_xaml::markup_extensions::DynamicResourceExtension;
 use std::any::Any;
 use std::cell::{Cell, OnceCell, RefCell};
-use std::ffi::c_void;
+use std::ffi::{c_char, c_void};
 use std::hash::{Hash, Hasher};
 use std::rc::{Rc, Weak};
 
@@ -374,6 +376,60 @@ pub(crate) unsafe fn value_of(form: &ValueForm) -> ResourceValue {
         }
         _ => None,
     }
+}
+
+/// Has a converter of FerroUI convert a value of .NET, or back. A value or a parameter whose form says 3 is the text beside it. What is made
+/// lies in `out` until the next call: `what` is 8 for no value at all, 9 for nothing to be done, and 10 for the value that was given. UI
+/// thread only.
+///
+/// # Safety
+/// The forms are readable and `out` is writable; the texts have their lengths.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_convert(
+    converter: FerroHandle, is_back: bool, value: *const ValueForm, text: *const c_char, text_length: i64, parameter: *const ValueForm, parameter_text: *const c_char,
+    parameter_text_length: i64, out: *mut ValueForm,
+) -> FerroStatus {
+    // SAFETY: the caller's.
+    let read = |form: *const ValueForm, text: *const c_char, length: i64| unsafe {
+        let value = value_of(&ValueForm { text: text.cast(), length, ..*form })?;
+        // A brush is one for the converters, and no object that may be one.
+        Some(if (*form).what == 4 { ValueTypes::try_cast(&value, ValueType::of::<Rc<dyn IBrush>>()).unwrap_or(value) } else { value })
+    };
+    let (value, parameter) = (read(value, text, text_length), read(parameter, parameter_text, parameter_text_length));
+    let mut made = ValueForm::none();
+    let mut is_done = true;
+    let status = call(|| {
+        let answer = opaque::with_dyn::<dyn IValueConverter, _>(converter, |converter| {
+            let (to, culture) = (ValueType::of::<Option<BoxedValue>>(), CultureInfo::current_formatting());
+            let answer = if is_back { converter.convert_back(value.as_ref(), to, parameter.as_ref(), &culture) } else { converter.convert(value.as_ref(), to, parameter.as_ref(), &culture) };
+            Ok(answer.unwrap_or_else(|_| Some(FerroProperty::unset_value())))
+        });
+        let Ok(answer) = answer else {
+            is_done = false;
+            return;
+        };
+        made.what = match (&answer, &value) {
+            (Some(answer), _) if answer.is::<UnsetValueType>() => 8,
+            (Some(answer), _) if answer.is::<DoNothingType>() => 9,
+            (Some(answer), Some(value)) if is_same(answer, value) => 10,
+            _ => {
+                LAST.with(|last| {
+                    last.replace(answer);
+                    is_done = write(&last.borrow(), &mut made);
+                });
+                return;
+            }
+        };
+    });
+    // SAFETY: the caller's.
+    unsafe { *out = made };
+    if status == FERRO_OK && !is_done { FERRO_TYPE_MISMATCH } else { status }
+}
+
+/// Whether two values are the same object: the same value, or the same brush in it.
+fn is_same(one: &BoxedValue, other: &BoxedValue) -> bool {
+    let brush = |value: &BoxedValue| value.downcast_ref::<Rc<dyn IBrush>>().cloned();
+    Rc::ptr_eq(one, other) || brush(one).zip(brush(other)).is_some_and(|(one, other)| std::ptr::addr_eq(Rc::as_ptr(&one), Rc::as_ptr(&other)))
 }
 
 /// Writes a resource for .NET: whether it has a form there.

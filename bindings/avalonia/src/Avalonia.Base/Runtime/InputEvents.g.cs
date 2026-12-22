@@ -198,6 +198,8 @@ namespace Avalonia
             "ScrollBar" => ["IsExpanded", "Visibility", "ViewportSize", "AllowAutoHide", "IsVisible"],
             "Window" => ["WindowState"],
             "WindowBase" => ["IsActive", "Owner"],
+            "ColorView" => ["PaletteColors"],
+            "ColorSpectrum" => ["ThirdComponent"],
             _ => null,
         };
 

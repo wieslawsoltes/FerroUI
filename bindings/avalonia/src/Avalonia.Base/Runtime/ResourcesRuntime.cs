@@ -82,8 +82,32 @@ namespace Avalonia.Controls
             4 => FerroObjects.Take<AvaloniaObject>(form->Value),
             6 => new ImmutableSolidColorBrush(Color.FromUInt32((uint)form->Value), BitConverter.UInt64BitsToDouble(form->Second)),
             7 => FerroElementBridge.ObjectOf((void*)form->Value),
+            8 => AvaloniaProperty.UnsetValue,
+            9 => BindingOperations.DoNothing,
+            11 => new ReadOnlySpan<Color>((void*)form->Value, (int)form->Length).ToArray(),
             _ => null,
         };
+
+        /// <summary>Has a converter of FerroUI convert a value, or back. It gives the value itself back where it is one already.</summary>
+        internal static object? Convert(IFerroOwned converter, object? value, object? parameter, bool isBack)
+        {
+            ValueForm of, with, made;
+            var (text, parameterText) = (Give(value, &of), Give(parameter, &with));
+            FerroNative.Check(FerroImports.Convert(converter.FerroHandle, isBack, &of, text, &with, parameterText, &made));
+            GC.KeepAlive((converter, value, parameter));
+            return made.What == 10 ? value : Read(&made);
+        }
+
+        /// <summary>Writes what a value is for FerroUI: a number or a struct, the handle of an object, or its text, which is returned.</summary>
+        private static string? Give(object? value, ValueForm* form)
+        {
+            *form = default;
+            if (value is null) return null;
+            if ((form->Kind = PlainValues.Write(value, &form->Value)) != 0) form->What = 1;
+            else if ((form->Value = NativeMedia.HandleOf(value)) != 0) form->What = 4;
+            else form->What = 3;
+            return form->What == 3 ? AvaloniaObject.TextOf(value) ?? "" : null;
+        }
 
         internal static bool Find(AvaloniaObject target, int where, object key, ThemeVariant? variant, out object? value) => Find(target, where, key, variant, out value, out _);
 

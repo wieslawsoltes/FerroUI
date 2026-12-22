@@ -37,6 +37,8 @@ mod managed_made;
 pub mod managed_markup;
 pub mod managed_object;
 mod managed_pages;
+#[cfg(feature = "color-picker")]
+mod managed_palette;
 mod managed_range;
 pub mod managed_hits;
 mod managed_input;
