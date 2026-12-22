@@ -61308,7 +61308,7 @@
     {
       "id": "avalonia.object_of_an_element.found_by_number",
       "file": "bindings/avalonia/native/src/records.rs",
-      "pattern": "let record = place_of\\(number as usize\\)\\?;\\s*\\(!record\\.object\\.get\\(\\)\\.is_null\\(\\)\\)\\.then_some\\(record\\)[\\s\\S]{0,400}?&\\*\\(\\*blocks\\.add\\(number / BLOCK\\)\\)\\.add\\(number % BLOCK\\)",
+      "pattern": "let record = place_of\\(number as usize\\)\\?;\\s*\\(!record\\.object\\.get\\(\\)\\.is_null\\(\\)\\)\\.then_some\\(record\\)[\\s\\S]{0,600}?&\\*\\(\\*self\\.first\\.get\\(\\)\\.add\\(number / BLOCK\\)\\)\\.add\\(number % BLOCK\\)",
       "law": "FerroLean.Bindings.Avalonia.BoundaryRules.breaches_are_the_named_debts"
     },
     {
@@ -61710,7 +61710,7 @@
     {
       "id": "avalonia.object_of_an_element.release_asks_for_its_record",
       "file": "bindings/avalonia/native/src/records.rs",
-      "pattern": "numbered\\(number\\)\\.filter\\(\\|record\\| !data\\.is_null\\(\\) && record\\.data\\.get\\(\\) == data\\)\\?;[\\s\\S]{0,400}?take_record\\(unsafe \\{ &\\*object \\}\\);",
+      "pattern": "\\*number != 0 && !data\\.is_null\\(\\)\\) \\{[\\s\\S]{0,200}?record\\.data\\.get\\(\\) == data && !record\\.object\\.get\\(\\)\\.is_null\\(\\)\\)[\\s\\S]{0,400}?record\\.end\\(unsafe \\{ &\\*object \\}\\);",
       "law": "FerroLean.Bindings.Avalonia.RecordOwner.the_last_object_keeps_its_record"
     },
     {
@@ -61896,7 +61896,7 @@
     {
       "id": "avalonia.sets_of_changes.a_record_leaves_its_effects",
       "file": "bindings/avalonia/native/src/records.rs",
-      "pattern": "let noted = record\\.dirty\\.replace\\(0\\);\\s*if noted != 0 \\{[^;]*crate::changes::leave\\(object, noted\\);",
+      "pattern": "let noted = self\\.dirty\\.replace\\(0\\);\\s*if noted != 0 \\{[^;]*crate::changes::leave\\(object, noted\\);",
       "law": "FerroLean.Bindings.Avalonia.ChangeTakes.the_next_take_gives_everything"
     },
     {

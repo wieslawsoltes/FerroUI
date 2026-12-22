@@ -4,6 +4,7 @@
 //! (`FerroObject::record_number`), so that no object of FerroUI is larger for it, and none is looked up in a map. Records lie in
 //! blocks that never move and are never given back: .NET keeps the address of one as long as it holds its object.
 
+use crate::managed::Made;
 use crate::managed_calls::HOOK_UPDATING;
 use ferroui_base::language_binding::{watched_by, watched_when_made, Marks};
 use ferroui_base::{FerroObject, Ref};
@@ -199,30 +200,59 @@ pub(crate) fn numbered(number: u32) -> Option<&'static Record> {
 /// The record with a number, whoever has it, where there is a block with it.
 #[inline]
 fn place_of(number: usize) -> Option<&'static Record> {
-    let (blocks, count) = BLOCKS.with(|blocks| (blocks.first.get(), blocks.count.get()));
-    // SAFETY: `blocks` are the `count` blocks of this thread, set whenever they move, and none is given back.
-    (number / BLOCK < count).then(|| unsafe { &*(*blocks.add(number / BLOCK)).add(number % BLOCK) })
+    BLOCKS.with(|blocks| blocks.place_of(number))
+}
+
+impl RecordBlocks {
+    #[inline]
+    fn place_of(&self, number: usize) -> Option<&'static Record> {
+        // SAFETY: `first` are the `count` blocks of this thread, set whenever they move, and none is given back.
+        (number / BLOCK < self.count.get()).then(|| unsafe { &*(*self.first.get().add(number / BLOCK)).add(number % BLOCK) })
+    }
 }
 
 /// Gives an object a record, or the one it has. The object has a handle.
 pub(crate) fn give_record(object: &FerroObject) -> &'static Record {
-    record_of(object).unwrap_or_else(|| new_record(object, watched_by(object)))
+    record_of(object).unwrap_or_else(|| {
+        ALIVE.with(|alive| alive.set(alive.get() + 1));
+        BLOCKS.with(|blocks| blocks.begin(object, watched_by(object)))
+    })
 }
 
-/// Gives an object that was made just now its record.
-#[inline]
-pub(crate) fn give_first_record(object: &FerroObject) -> &'static Record {
-    record_of(object).unwrap_or_else(|| new_record(object, watched_when_made(object)))
+/// Gives objects that were made just now, and have a handle, their records, with one look at the blocks for all of them. `given` hears each with its
+/// record.
+pub(crate) fn give_first_records(made: &mut [Made], mut given: impl FnMut(&FerroObject, &'static Record)) {
+    let count = BLOCKS.with(|blocks| {
+        let mut count = 0;
+        for one in made {
+            // SAFETY: the handle keeps the object.
+            let object = unsafe { &*one.object };
+            // One that told .NET something while it was made has its record.
+            let record = blocks.place_of(object.record_number() as usize).filter(|record| !record.object.get().is_null()).unwrap_or_else(|| {
+                count += 1;
+                blocks.begin(object, watched_when_made(object))
+            });
+            one.record = record;
+            given(object, record);
+        }
+        count
+    });
+    ALIVE.with(|alive| alive.set(alive.get() + count));
 }
 
-fn new_record(object: &FerroObject, watch: Marks) -> &'static Record {
-    let number = object.record_number() as usize;
-    assert!(number != 0, "an object of .NET has a handle");
-    let record = place_of(number).unwrap_or_else(|| add_block(number));
-    ALIVE.with(|alive| alive.set(alive.get() + 1));
-    record.object.set(object);
-    record.add_watch(watch);
-    record
+impl RecordBlocks {
+    /// The record nobody has with the number of an object is the one of the object from now on.
+    #[inline]
+    fn begin(&self, object: &FerroObject, watch: Marks) -> &'static Record {
+        let number = object.record_number() as usize;
+        assert!(number != 0, "an object of .NET has a handle");
+        let record = self.place_of(number).unwrap_or_else(|| add_block(number));
+        // Nobody else writes to it before there is an object, and the one before left nothing.
+        record.watch.store(watch.low, Ordering::Relaxed);
+        record.watch_high.store(watch.high, Ordering::Relaxed);
+        record.object.set(object);
+        record
+    }
 }
 
 /// Makes blocks up to the one of a record.
@@ -252,36 +282,54 @@ pub(crate) fn hold(object: &FerroObject) {
     }
 }
 
-/// Takes the record of the object with a number back where `data` is its object of .NET. Its address where something is in a table by it.
-pub(crate) fn take_from(number: u32, data: *mut c_void) -> Option<usize> {
-    let record = numbered(number).filter(|record| !data.is_null() && record.data.get() == data)?;
-    let (object, is_held) = (record.object.get(), record.hooks.get() & HELD != 0);
-    // SAFETY: .NET holds the object until it gives its record back, which clears the address.
-    take_record(unsafe { &*object });
-    is_held.then_some(object as usize)
+/// Takes the records of objects back .NET has no object for any more, with one look at the blocks for all of them: for each its number and what its record
+/// has for the object of .NET that is gone, or another by now. `held` hears the addresses of those something is in a table by.
+pub(crate) fn take_from(gone: impl Iterator<Item = (u32, *mut c_void)>, mut held: impl FnMut(usize)) {
+    let count = BLOCKS.with(|blocks| {
+        let mut count = 0;
+        for (number, data) in gone.filter(|(number, data)| *number != 0 && !data.is_null()) {
+            let Some(record) = blocks.place_of(number as usize).filter(|record| record.data.get() == data && !record.object.get().is_null()) else { continue };
+            let (object, is_held) = (record.object.get(), record.hooks.get() & HELD != 0);
+            // SAFETY: .NET holds the object until it gives its record back, which clears the address.
+            record.end(unsafe { &*object });
+            count += 1;
+            if is_held {
+                held(object as usize);
+            }
+        }
+        count
+    });
+    ALIVE.with(|alive| alive.set(alive.get() - count));
 }
 
 /// Takes the record of an object back: .NET released it, or it has no handle any more.
 pub(crate) fn take_record(object: &FerroObject) {
     let Some(record) = record_of(object) else { return };
-    record.object.set(std::ptr::null());
-    record.data.set(std::ptr::null_mut());
-    record.watch.store(0, Ordering::Relaxed);
-    record.watch_high.store(0, Ordering::Relaxed);
-    let noted = record.dirty.replace(0);
-    if noted != 0 {
-        // .NET wrote a value and let go of the object before anything looked. The object may be shown on.
-        crate::changes::leave(object, noted);
-    }
-    record.hooks.set(0);
-    record.interest.set(0);
-    record.template_child.set(0);
-    record.is_known.set(false);
-    record.unleave();
-    record.class.set(0);
-    record.heard.store(0, Ordering::Relaxed);
-    record.heard_high.store(0, Ordering::Relaxed);
+    record.end(object);
     ALIVE.with(|alive| alive.set(alive.get() - 1));
+}
+
+impl Record {
+    /// Nobody has it any more: it is as a new one.
+    fn end(&self, object: &FerroObject) {
+        self.object.set(std::ptr::null());
+        self.data.set(std::ptr::null_mut());
+        self.watch.store(0, Ordering::Relaxed);
+        self.watch_high.store(0, Ordering::Relaxed);
+        let noted = self.dirty.replace(0);
+        if noted != 0 {
+            // .NET wrote a value and let go of the object before anything looked. The object may be shown on.
+            crate::changes::leave(object, noted);
+        }
+        self.hooks.set(0);
+        self.interest.set(0);
+        self.template_child.set(0);
+        self.is_known.set(false);
+        self.unleave();
+        self.class.set(0);
+        self.heard.store(0, Ordering::Relaxed);
+        self.heard_high.store(0, Ordering::Relaxed);
+    }
 }
 
 /// The objects that have a record.
