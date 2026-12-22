@@ -69,6 +69,8 @@ public enum FerroHooks : uint
     Closing = 1 << 27,
     /// <summary>No member: an update of a selecting control runs, in which what is to be selected waits. FerroUI writes it, .NET reads it.</summary>
     Updating = 1 << 28,
+    /// <summary>The class overrides <c>MeasureCore</c>, <c>ArrangeCore</c> or, where it has no template by its class, <c>ApplyTemplate</c>.</summary>
+    Core = 1 << 29,
 }
 
 /// <summary>The events of the input .NET takes part in.</summary>
@@ -237,7 +239,7 @@ public unsafe struct FerroManagedCallbacks
     public delegate* unmanaged[Cdecl]<void*, int, ulong> ValueOf;
     public delegate* unmanaged[Cdecl]<void*, FerroInputEvent*, int> Input;
     public delegate* unmanaged[Cdecl]<void*, int, void> Member;
-    public delegate* unmanaged[Cdecl]<void*, int, double*, void> MemberWith;
+    public delegate* unmanaged[Cdecl]<void*, int, double*, int> MemberWith;
     public delegate* unmanaged[Cdecl]<void*, int, byte> PopupEvent;
     public delegate* unmanaged[Cdecl]<void*, int, void*, void*, void*, void> Tree;
     public delegate* unmanaged[Cdecl]<void*, int, int, int, int, void> ChildrenChanged;
@@ -617,9 +619,12 @@ unsafe partial class FerroNative
 
     /// <summary>Initializes FerroUI with explicit windowing backend, rendering backend, and theme without
     /// entering a blocking OS event loop: the dispatcher does that. Idempotent once initialized. UI thread
-    /// only. <c>headless_options</c> are those of the platform without a screen, which reads them for as
-    /// long as it is in use (<c>members_headless.rs</c>), the output an application is shown on without a
-    /// window system (<c>members_framebuffer.rs</c>), or 0.</summary>
+    /// only. <c>windowing</c> is one of <c>FERRO_WINDOWING_*</c>, plus 65536 times the number, and one, of
+    /// the one that is used where that cannot be started, as with Wayland where there is no compositor. What
+    /// cannot be started otherwise is the status, with the reason as its text. <c>headless_options</c> are
+    /// those of the platform without a screen, which reads them for as long as it is in use
+    /// (<c>members_headless.rs</c>), the output an application is shown on without a window system
+    /// (<c>members_framebuffer.rs</c>), or 0.</summary>
     public static void InitBackend(int windowing, int renderer, int theme, ulong headlessOptions) { FerroNative.Check(FerroNative.Api->InitBackend(windowing, renderer, theme, headlessOptions)); }
 
     /// <summary>Configures FerroUI with another of its themes (<c>FERRO_THEME_*</c>), 0 for none. UI thread

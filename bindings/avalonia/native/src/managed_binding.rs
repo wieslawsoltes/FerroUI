@@ -2,7 +2,7 @@
 //! one where it has the setter: the setter of a style and a key frame have an expression for each of their objects. Its values come as those
 //! of any source of the store ([`crate::store::ferro_avalonia_store_next`]), by the number .NET is given with the question.
 
-use crate::managed::managed_of;
+use crate::managed::{for_call, managed_of};
 use crate::managed_object::{Form, ManagedObject};
 use crate::managed_resources::{resource, value_of, write, ValueForm};
 use crate::slots::{kind_of, take, Room};
@@ -112,7 +112,7 @@ pub unsafe extern "C" fn ferro_avalonia_follow(
 
 fn calls() -> &'static BindingCalls {
     // SAFETY: the table is leaked, and .NET gives no binding before it is there.
-    unsafe { CALLS.load(Ordering::Acquire).as_ref() }.expect("the functions of .NET are given before a binding is")
+    unsafe { for_call(CALLS.load(Ordering::Acquire)).as_ref() }.expect("the functions of .NET are given before a binding is")
 }
 
 // ---- the values of an expression -------------------------------------------------------------------------------------
@@ -148,11 +148,6 @@ impl<T: 'static> Takes for Bound<T> {
         if let Some(value) = (self.of)(value) {
             observer.on_next(value);
         }
-    }
-
-    // Who asked for the values writes them.
-    fn target(&self) -> Option<(Ref<FerroObject>, &'static FerroProperty)> {
-        None
     }
 }
 

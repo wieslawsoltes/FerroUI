@@ -144,7 +144,7 @@
     ],
     [
       "Core",
-      "The class overrides `MeasureCore` or `ArrangeCore`."
+      "The class overrides `MeasureCore`, `ArrangeCore` or, where it has no template by its class, `ApplyTemplate`."
     ]
   ],
   "properties_of_net": [
@@ -1314,6 +1314,13 @@
       "access": "protected internal",
       "given": "focused_element: &IInputElement?, candidate_tab_stop_element: &IInputElement?, overriden_candidate_tab_stop_element: &IInputElement?, is_reverse: bool, new_tab_stop: ref IInputElement?",
       "answers": "bool"
+    },
+    {
+      "class": "Layoutable",
+      "slot": "apply_template",
+      "name": "ApplyTemplate",
+      "access": "public virtual",
+      "hook": "Core"
     }
   ],
   "kept": {
@@ -2722,13 +2729,8 @@
   "leaves": [
     "is_ui_thread",
     "api_fingerprint",
-    "property_id",
     "retain",
-    "type_of",
-    "get_f64_or",
-    "get_bool_or",
-    "frame_reuse",
-    "registry_find_registered_direct"
+    "type_of"
   ],
   "receivers": {
     "Avalonia.Animation.NativeAnimations": [
@@ -2811,7 +2813,15 @@
     "Avalonia.Media.Fonts.FontCollectionBase": [
       "managed_fonts.rs",
       {
-        "find": "Find(FontCollectionBase, int, FontCollectionKey*, string?, string?)"
+        "count": "get IFontCollection.Count()",
+        "family": "Family(IFontCollection, int) handle",
+        "glyphs": "IFontCollection.TryGetGlyphTypeface(string, FontStyle, FontWeight, FontStretch) out handle",
+        "nearest": "IFontCollection.TryGetNearestMatch(string, FontStyle, FontWeight, FontStretch) out handle",
+        "synthetic": "IFontCollection.TryCreateSyntheticGlyphTypeface(new GlyphTypeface, FontStyle, FontWeight, FontStretch) out handle",
+        "faces": "Faces(IFontCollection, string, void*)",
+        "matches": "IFontCollection.TryMatchCharacter(int, FontStyle, FontWeight, FontStretch, string?, CultureInfo?) out FerroTypeface",
+        "from_platform": "FontCollectionBase.TryMatchCharacterFromPlatform(int, FontCollectionKey, string?, CultureInfo?) out handle",
+        "dispose": "IDisposable.Dispose()"
       }
     ],
     "Avalonia.Controls.NativeResources": [
@@ -4012,6 +4022,7 @@
         "in": "FerroWindowings",
         "kind": "windowing",
         "as": {
+          "LinuxFramebuffer": "linux_framebuffer",
           "HeadlessVnc": "headless",
           "WinUI": "headless"
         },

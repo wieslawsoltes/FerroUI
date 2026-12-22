@@ -121,6 +121,7 @@
     <Linked Include="Avalonia.Controls/ItemsSourceView.cs" />
     <Linked Include="Avalonia.Controls/LoggingExtensions.cs" />
     <Linked Include="Avalonia.Controls/Page/PageNavigationExtensions.cs" />
+    <Linked Include="Avalonia.Controls/Platform/PlatformManager.cs" />
     <Linked Include="Avalonia.Controls/Platform/ScreenHelper.cs" />
     <Linked Include="Avalonia.Controls/Primitives/PopupPositioning/ManagedPopupPositionerPopupImplHelper.cs" />
     <Linked Include="Avalonia.Controls/SystemFontAppBuilderExtension.cs" />

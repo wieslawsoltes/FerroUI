@@ -5,6 +5,7 @@
 //! Values cross as those of resources do ([`ValueForm`]), with some forms of their own. The number of a type, a member or an assembly is the
 //! `GCHandle` of its description, which .NET keeps, so nobody looks one up.
 
+use crate::managed::for_call;
 use crate::managed_media::slice;
 use crate::managed_resources::{value_of, ValueForm};
 use crate::markup_nodes::ManagedBackEnd;
@@ -62,7 +63,7 @@ static HOST: AtomicPtr<MarkupCalls> = AtomicPtr::new(std::ptr::null_mut());
 
 fn host() -> &'static MarkupCalls {
     // SAFETY: the table is leaked, and no document is loaded before it is there.
-    unsafe { HOST.load(Ordering::Acquire).as_ref() }.expect("the functions of .NET are given before a document is loaded")
+    unsafe { for_call(HOST.load(Ordering::Acquire)).as_ref() }.expect("the functions of .NET are given before a document is loaded")
 }
 
 /// An object of .NET while a document is loaded, with the number of its type: a strong handle, which is freed with the value. What
