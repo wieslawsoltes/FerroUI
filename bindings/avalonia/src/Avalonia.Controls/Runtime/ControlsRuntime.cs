@@ -1,11 +1,6 @@
 #nullable enable
 namespace Avalonia.Controls
 {
-    public partial class Panel
-    {
-        internal override bool IsOfTemplate => this is Primitives.DateTimePickerPanel || base.IsOfTemplate;
-    }
-
     /// <summary>FerroUI makes the containers of the items, places them and uses them again. What an item is, is known here: FerroUI knows the items by their places.</summary>
     public partial class ItemsControl
     {
@@ -213,6 +208,11 @@ namespace Avalonia.Controls
 
 namespace Avalonia.Controls.Primitives
 {
+    public partial class DateTimePickerPanel
+    {
+        internal override bool IsOfTemplate => true;
+    }
+
     /// <summary>
     /// The template is applied by FerroUI (<c>Layoutable::apply_template</c>): one of .NET is built here when it asks
     /// for it, one of a theme of FerroUI is its own.

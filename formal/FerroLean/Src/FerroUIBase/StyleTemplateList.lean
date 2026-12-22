@@ -115,7 +115,7 @@ theorem publishing_tells_what_the_items_tell (cover : Nat → Option Int) (src :
         simp [publishes, tells, h.1, here, hold]
       rw [List.foldl_cons, step, ih _ _ one' (fun j hj => by simp [others j hj, same j (by simp [hj])])]
       simp [List.flatMap_cons, List.append_assoc]
-    · have step : publishes cover src v (values, told) i = (values, told) := by simp only [publishes, if_neg h]
+    · have step : publishes cover src v (values, told) i = (values, told) := by simp only [publishes, ite_eq_right h]
       have silent : tells cover src v i = [] := by
         unfold tells
         split
@@ -149,20 +149,20 @@ theorem publishing_gives_what_the_items_have (cover : Nat → Option Int) (src :
       simp [e, others j hj]
     by_cases h : i.source = some src ∧ i.value.isSome
     · have step : (publishes cover src v (values, told) i).1 = fun p => if p = i.id then some v else values p := by
-        simp only [publishes, if_pos h]
+        simp only [publishes, ite_eq_left h]
       rw [List.foldl_cons, show publishes cover src v (values, told) i
         = ((publishes cover src v (values, told) i).1, (publishes cover src v (values, told) i).2) from rfl, step,
         ih _ _ one' (fun j hj => by simp [others j hj, same j (by simp [hj])])]
       by_cases e : p = i.id
-      · have it : takes src v i = { i with value := some v } := by simp only [takes, if_pos h]
+      · have it : takes src v i = { i with value := some v } := by simp only [takes, ite_eq_left h]
         rw [none_else e]
         simp [e, it]
       · have ne : (i.id == p) = false := by simpa using fun x : i.id = p => e x.symm
         simp [List.find?_cons, ne, e]
-    · have step : publishes cover src v (values, told) i = (values, told) := by simp only [publishes, if_neg h]
+    · have step : publishes cover src v (values, told) i = (values, told) := by simp only [publishes, ite_eq_right h]
       rw [List.foldl_cons, step, ih _ _ one' (fun j hj => same j (by simp [hj]))]
       by_cases e : p = i.id
-      · have it : takes src v i = i := by simp only [takes, if_neg h]
+      · have it : takes src v i = i := by simp only [takes, ite_eq_right h]
         rw [none_else e]
         simp [e, it, here]
       · have ne : (i.id == p) = false := by simpa using fun x : i.id = p => e x.symm

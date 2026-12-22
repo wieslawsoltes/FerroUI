@@ -77,14 +77,14 @@ macro_rules! whole {
 }
 
 /// Those of one kind that were offered, in that order. Nothing is taken away, and reading takes no lock: the values of properties ask here.
-pub(crate) struct Offered<T: 'static>([AtomicPtr<T>; 8]);
+pub(crate) struct Offered<T: 'static, const PLACES: usize = 8>([AtomicPtr<T>; PLACES]);
 
-impl<T> Offered<T> {
-    const fn new() -> Self {
-        Self([const { AtomicPtr::new(std::ptr::null_mut()) }; 8])
+impl<T, const PLACES: usize> Offered<T, PLACES> {
+    pub(crate) const fn new() -> Self {
+        Self([const { AtomicPtr::new(std::ptr::null_mut()) }; PLACES])
     }
 
-    fn offer(&self, one: &'static T) {
+    pub(crate) fn offer(&self, one: &'static T) {
         let here = self.0.iter().any(|place| {
             place.compare_exchange(std::ptr::null_mut(), std::ptr::from_ref(one).cast_mut(), Ordering::AcqRel, Ordering::Acquire).map_or_else(|known| std::ptr::eq(known, one), |_| true)
         });
@@ -125,6 +125,7 @@ macro_rules! offers {
         pub(crate) fn all() {
             $($function();)*
             ferro_avalonia_offer_controls_color_picker();
+            crate::class_parts::all();
         }
     };
 }

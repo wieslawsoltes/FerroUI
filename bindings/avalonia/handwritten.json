@@ -1,19 +1,19 @@
 {
   "total": {
-    "lines": 8880,
+    "lines": 7714,
     "imports": 0,
-    "unsafe": 86
+    "unsafe": 79
   },
   "projects": {
     "Avalonia.Base": {
-      "lines": 4795,
+      "lines": 4189,
       "imports": 0,
-      "unsafe": 48
+      "unsafe": 45
     },
     "Avalonia.Controls": {
-      "lines": 1769,
+      "lines": 1343,
       "imports": 0,
-      "unsafe": 11
+      "unsafe": 8
     },
     "Avalonia.DesignerSupport": {
       "lines": 20,
@@ -25,25 +25,10 @@
       "imports": 0,
       "unsafe": 0
     },
-    "Avalonia.Fonts.Inter": {
-      "lines": 8,
-      "imports": 0,
-      "unsafe": 0
-    },
-    "Avalonia.HarfBuzz": {
-      "lines": 9,
-      "imports": 0,
-      "unsafe": 0
-    },
-    "Avalonia.Headless": {
-      "lines": 49,
-      "imports": 0,
-      "unsafe": 1
-    },
     "Avalonia.Markup.Xaml": {
-      "lines": 347,
+      "lines": 296,
       "imports": 0,
-      "unsafe": 4
+      "unsafe": 2
     },
     "Avalonia.Remote.Protocol": {
       "lines": 107,
@@ -51,29 +36,24 @@
       "unsafe": 0
     },
     "Avalonia.Skia": {
-      "lines": 88,
+      "lines": 63,
       "imports": 0,
       "unsafe": 3
     },
-    "Avalonia.Themes.Fluent": {
-      "lines": 27,
-      "imports": 0,
-      "unsafe": 1
-    },
     "FerroUI.Avalonia.Backends": {
-      "lines": 49,
+      "lines": 38,
       "imports": 0,
       "unsafe": 0
     },
     "FerroUI.Avalonia.Crates": {
-      "lines": 82,
+      "lines": 71,
       "imports": 0,
       "unsafe": 0
     },
     "FerroUI.Avalonia.Interop": {
-      "lines": 1504,
+      "lines": 1561,
       "imports": 0,
-      "unsafe": 17
+      "unsafe": 20
     }
   },
   "reasons": [

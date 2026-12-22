@@ -1,6 +1,7 @@
 //! The gesture recognizers of .NET: a class of an application that derives from `GestureRecognizer` is one of FerroUI, whose four
 //! members call .NET. FerroUI has the collections and gives the pointers to the recognizer that captured them.
 
+use crate::managed_calls::HOOK_GESTURES;
 use crate::managed::{callbacks, original_table, peer_data};
 use crate::managed_events::{self as events, InputEvent};
 use crate::managed_input::{deliver, event_of_kind, read_pointer};
@@ -65,7 +66,16 @@ fn capture_lost_slot(this: &GestureRecognizer, pointer: &Rc<dyn IPointer>) {
     unsafe { (calls.input)(data, &mut event) };
 }
 
-pub(crate) fn patch(table: &mut GestureTable) {
+/// Has .NET hear the pointers of a gesture recognizer.
+///
+/// # Safety
+/// `table` is the table of a gesture recognizer.
+pub(crate) unsafe fn patch(table: *mut u8, hooks: u32) {
+    if hooks & HOOK_GESTURES == 0 {
+        return;
+    }
+    // SAFETY: the caller's.
+    let table = unsafe { &mut *(table as *mut GestureTable) };
     table.pointer_pressed = pressed_slot;
     table.pointer_moved = moved_slot;
     table.pointer_released = released_slot;

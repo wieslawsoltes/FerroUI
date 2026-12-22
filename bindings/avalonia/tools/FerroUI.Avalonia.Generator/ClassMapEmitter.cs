@@ -14,16 +14,22 @@ internal static class ClassMapEmitter
         var name = $"{assembly.GetName().Name!.Replace('.', '_')}_Map";
         var classes = assembly.GetTypes().Where(t => t is { IsVisible: true, IsGenericType: false, IsInterface: false, IsValueType: false } && !linked.Contains(t.FullName!) && ferro.Classes.TryGetValue(t.Name, out var of) && of.Entry is not null)
             .OrderBy(t => ferro.Classes[t.Name].Id).ThenBy(static t => t.FullName, StringComparer.Ordinal).ToArray();
-        var (map, bodies, imports, known) = (new StringBuilder(), new StringBuilder(), new StringBuilder(), new HashSet<long>());
+        var (map, bodies, imports, known, parts) = (new StringBuilder(), new StringBuilder(), new StringBuilder(), new HashSet<long>(), new SortedSet<string>(StringComparer.Ordinal));
         foreach (var type in classes)
         {
             var of = ferro.Classes[type.Name];
             if (!known.Add(of.Id)) throw new InvalidDataException($"Two classes of .NET are number {of.Id} of FerroUI: {type.FullName} is the second.");
             map.Append($"[assembly: global::System.Runtime.InteropServices.TypeMap<global::FerroUI.Avalonia.Interop.FerroClassMap>(\"{of.Id}\", typeof(global::FerroUI.Avalonia.Generated.{name}.{of.Name}_), typeof({format(type)}))]\n");
             var make = makes(type) is { } body ? $" public override object? Make() => {body};" : "";
-            bodies.Append($"        internal sealed class {of.Name}_ : global::FerroUI.Avalonia.Interop.FerroClass {{ public override void Enter() => {of.Entry}();{make} }}\n");
+            // With what the binding has for this class and for those above it.
+            var needs = ferro.PartsOf(of).ToArray();
+            parts.UnionWith(needs);
+            var entered = needs.Length == 0 ? $"=> {of.Entry}();" : $"{{ {of.Entry}(); {string.Concat(needs.Select(static part => part + "(); "))}}}";
+            bodies.Append($"        [{of.Name}_] internal sealed class {of.Name}_ : global::FerroUI.Avalonia.Interop.FerroClass {{ public override void Enter() {entered}{make} }}\n");
             imports.Append($"        [global::System.Runtime.InteropServices.DllImport(global::FerroUI.Avalonia.Interop.FerroNative.LibraryName, ExactSpelling = true)] private static extern long {of.Entry}();\n");
         }
+        foreach (var part in parts)
+            imports.Append($"        [global::System.Runtime.InteropServices.DllImport(global::FerroUI.Avalonia.Interop.FerroNative.LibraryName, ExactSpelling = true)] private static extern void {part}();\n");
         return $$"""
             {{map}}
             namespace FerroUI.Avalonia.Generated
