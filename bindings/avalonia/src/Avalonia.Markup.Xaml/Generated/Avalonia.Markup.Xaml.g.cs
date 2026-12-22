@@ -213,7 +213,7 @@ namespace Avalonia.Markup.Xaml.MarkupExtensions
     }
     public partial class RelativeSourceExtension
     {
-        public RelativeSourceExtension() { }
+        public RelativeSourceExtension() { this.Mode = (global::Avalonia.Data.RelativeSourceMode)3; this.AncestorLevel = 1; }
         public RelativeSourceExtension(global::Avalonia.Data.RelativeSourceMode mode) { this.Mode = (global::Avalonia.Data.RelativeSourceMode)3; this.AncestorLevel = 1; this.Mode = mode; }
         public int AncestorLevel { get; set; } = 1;
         public global::System.Type? AncestorType { get; set; }
@@ -331,7 +331,7 @@ namespace Avalonia.Markup.Xaml.XamlIl.Runtime
 {
     public partial class AvaloniaXamlIlXmlNamespaceInfo
     {
-        public AvaloniaXamlIlXmlNamespaceInfo() { }
+        public AvaloniaXamlIlXmlNamespaceInfo() { this.ClrNamespace = string.Empty; this.ClrAssemblyName = string.Empty; }
         public string ClrAssemblyName { get; set; } = "";
         public string ClrNamespace { get; set; } = "";
     }

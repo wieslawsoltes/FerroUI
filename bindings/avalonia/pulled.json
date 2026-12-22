@@ -1,13 +1,12 @@
 {
-  "lines": 88658,
-  "unexplained": 67616,
+  "lines": 65430,
+  "unexplained": 42100,
   "kept": {
     "Avalonia.Controls/Templates/Func*.cs": "A template made of functions of the application: .NET keeps them, and FerroUI asks for the match and the control of each content.",
     "Avalonia.Controls/Templates/DataTemplateExtensions.cs": "It asks the templates of the application in turn, which are objects of .NET: in FerroUI each question would be a call back.",
     "Avalonia.Controls/ItemCollection.cs": "The list of the items of an application, which are objects of .NET, or the view of the list the application gave: applications use it as `IList`.",
     "Avalonia.Controls/Controls.cs": "A list of .NET applications add controls to: it only says which items it takes.",
     "Avalonia.Controls/LoggingExtensions.cs": "The sink of the log is made of functions, a writer or `Trace` of the application.",
-    "Avalonia.Controls/NativeMenu.Export.cs": "The exporter is an object of the platform the window of .NET has, and it tells an event of .NET whether it took the menu.",
     "Avalonia.Controls/PullToRefresh/*.cs": "The deferral counts who still works on an answer, on any thread, and calls the function it was given.",
     "Avalonia.Controls/DesktopApplicationExtensions.cs": "They run the loop of the dispatcher of .NET until an event or a token of .NET ends it, one of them for a window class of the application.",
     "Avalonia.Controls/Page/PageNavigationExtensions.cs": "Generic by the page class of the application, which they make.",
@@ -170,7 +169,17 @@
     "Avalonia.Remote.Protocol/taken/DesignMessages": "What an exception of .NET says of itself.",
     "Avalonia.Remote.Protocol/taken/MetsysBson": "The names of members in the expression trees an application configures its classes of messages with.",
     "Headless/Avalonia.Headless/HeadlessUnitTestSession.cs": "A thread of .NET that runs the asynchronous tests it is handed, with their synchronisation context and their results as tasks.",
-    "Avalonia.Markup.Xaml/taken/WindowDrawnDecorationsTemplate": "A template of .NET builds its content through the delegate the compiler of its markup made."
+    "Avalonia.Markup.Xaml/taken/WindowDrawnDecorationsTemplate": "A template of .NET builds its content through the delegate the compiler of its markup made.",
+    "Avalonia.OpenGL/Egl/*.cs": "Applications derive from the display and the context of EGL, give them functions and lock them on any thread; the objects FerroUI has for them belong to the UI thread.",
+    "Avalonia.OpenGL/OpenGlException.cs": "The exception .NET throws, with the name the enumeration of .NET has for the number that the functions of the application gave.",
+    "Avalonia.OpenGL/taken/*": "Reads the texts and the extensions of a context of the application through its own functions, on the thread that context is current on.",
+    "Avalonia.Vulkan/taken/*": "Asks the device and the factories that the application implements in .NET, and locks that device on any thread.",
+    "Avalonia.Wayland/taken/WaylandPlatformOptions": "The name of the program is that of its .NET assembly.",
+    "Avalonia.LinuxFramebuffer/taken/LinuxFramebufferPlatformOptions": "The value an option begins with, which the reference for this package does not have.",
+    "Skia/Avalonia.Skia/Helpers/PixelFormatHelper.cs": "Turns a value of .NET into one of SkiaSharp, a library that is only in .NET.",
+    "Skia/Avalonia.Skia/SkiaSharpExtensions.cs": "Turns values of .NET into those of SkiaSharp and back, a library that is only in .NET.",
+    "Avalonia.Skia/taken/*": "Gives objects of SkiaSharp, a library that is only in .NET, what the values of .NET say.",
+    "Avalonia.MicroCom/CallbackBase.cs": "The class an application derives its callbacks of COM from: it counts for the collector of .NET."
   },
   "more": [
     {

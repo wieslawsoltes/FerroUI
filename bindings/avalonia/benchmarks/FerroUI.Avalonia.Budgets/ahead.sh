@@ -9,5 +9,8 @@ set -- "$2" "$3"
 for one in $ours; do
     "$CROSSGEN" "$from/$one" -o "$1/$one" -r "$framework/*.dll" -r "$from/*.dll" --targetos "$os" --targetarch "$arch" -O > "$1/$one.log" || { tail -3 "$1/$one.log"; exit 1; }
 done
-inputs=""; for one in $ours; do inputs="$inputs $from/$one"; done
-"$CROSSGEN" $inputs -o "$2" -r "$framework/*.dll" -r "$from/*.dll" --targetos "$os" --targetarch "$arch" -O --inputbubble > "$2/together.log" || { tail -3 "$2/together.log"; exit 1; }
+# Together: each may have code of the others in it, so they are only good for each other.
+bubble=""; for one in $ours; do bubble="$bubble --inputbubbleref $from/$one"; done
+for one in $ours; do
+    "$CROSSGEN" "$from/$one" -o "$2/$one" -r "$framework/*.dll" -r "$from/*.dll" --targetos "$os" --targetarch "$arch" -O --inputbubble $bubble > "$2/$one.log" || { tail -3 "$2/$one.log"; exit 1; }
+done

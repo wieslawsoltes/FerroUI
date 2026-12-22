@@ -102,8 +102,8 @@ internal sealed partial class ShimEmitter
             && t.GetMembers(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly).All(static m => m.MemberType == MemberTypes.Constructor);
 
     /// <summary>The operators of a type that has an order.</summary>
-    private static string? Order(System.Type owner, MethodInfo m)
+    private string? Order(System.Type owner, MethodInfo m)
         => m.Name is "op_LessThan" or "op_GreaterThan" or "op_LessThanOrEqual" or "op_GreaterThanOrEqual" && m.GetParameters() is [var a, var b] && a.ParameterType == owner && b.ParameterType == owner
             && owner.GetMethods().Any(o => o.Name == "CompareTo" && o.GetParameters() is [var other] && other.ParameterType == owner)
-            ? $"=> {Esc(a.Name!)}.CompareTo({Esc(b.Name!)}) {Operators[m.Name]} 0;" : null;
+            ? IsBound(owner) && Binder!.IsNumber(owner) && Binder.Fields(owner).First().Name is { } number ? $"=> {Esc(a.Name!)}.{number} {Operators[m.Name]} {Esc(b.Name!)}.{number};" : $"=> {Esc(a.Name!)}.CompareTo({Esc(b.Name!)}) {Operators[m.Name]} 0;" : null;
 }

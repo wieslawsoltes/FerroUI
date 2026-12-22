@@ -108,6 +108,7 @@ internal sealed partial class ShimEmitter
     /// <summary>Members whose official code does more than the API says: what is written for them is a guess.</summary>
     public List<string> Guessed { get; } = [];
     private void Guess(Type owner, string member) => Guessed.Add($"{GetTypeKey(owner)}\t{member}");
+    private string? Unknown(Type owner, MethodInfo m) { if (!IsBound(owner)) Guess(owner, Signature(m)); return null; }
     private static string Signature(MethodBase m) => $"{(m.IsConstructor ? "new" : m.Name)}({string.Join(",", m.GetParameters().Select(static p => StripArity((p.ParameterType.Name == "Nullable`1" ? p.ParameterType.GetGenericArguments()[0] : p.ParameterType).Name.TrimEnd('&'))))})";
 
     public ShimEmitter(string asmName, FerroApiModel ferro, RuntimeKernelIndex kernel, PropertyFacts facts, BindTable table)
@@ -322,7 +323,7 @@ internal sealed partial class ShimEmitter
             else if (t.IsSealed) mods.Add("sealed");
         }
         bool bound = IsBound(t);
-        if (NeedsUnsafe(t) || bound || t is { IsAbstract: true, IsSealed: true } || IsAsked(t)) mods.Insert(mods.Contains("ref") ? mods.IndexOf("ref") : mods.Count, "unsafe");
+        if (NeedsUnsafe(t) || bound || EntryPoints(t).Length > 0 || t is { IsAbstract: true, IsSealed: true } || IsAsked(t)) mods.Insert(mods.Contains("ref") ? mods.IndexOf("ref") : mods.Count, "unsafe");
         mods.Add("partial");
         bool isRecord = IsRecordHere(t);
         var kindKw = (isRecord ? "record " : "") + (isInterface ? "interface" : isStruct ? "struct" : "class");
@@ -452,6 +453,8 @@ internal sealed partial class ShimEmitter
             sb.AppendLine($"{mIndent}protected internal {Esc(bareName)}(){baseCall} {{{FirstParts(t)} }}");
         }
 
+        EmitEntryPoints(sb, t, mIndent);
+
         // 4. Properties & Indexers
         var emittedPropNames = new HashSet<string>(StringComparer.Ordinal);
         foreach (var p in isRecord ? t.GetProperties(declaredFlags).Where(static p => p.Name != "EqualityContract") : t.GetProperties(declaredFlags).OrderBy(p => p.Name, StringComparer.Ordinal))
@@ -460,7 +463,7 @@ internal sealed partial class ShimEmitter
             var s = p.GetSetMethod(true);
             bool gVis = g != null && IsMemberVisible(g);
             bool sVis = s != null && IsMemberVisible(s);
-            if (!gVis && !sVis) continue;
+            if (!gVis && !sVis || IsOfTable(t, p)) continue;
             var idx = p.GetIndexParameters();
             if (idx.Length == 0)
             {
@@ -525,7 +528,7 @@ internal sealed partial class ShimEmitter
                 EmitOperator(sb, t, m, opTok, mIndent);
                 continue;
             }
-            if (m.IsSpecialName) continue;
+            if (m.IsSpecialName || IsOfTable(t, m)) continue;
 
             var ma = m.IsGenericMethod ? m.GetGenericArguments().Length : 0;
             var ps = m.GetParameters();
@@ -731,6 +734,11 @@ internal sealed partial class ShimEmitter
             return;
         }
         if (IsBound(owner) && !isStruct) Missing(owner, Signature(c), "");
+        if (LoadingBody(owner, c) is { } loading)
+        {
+            sb.AppendLine($"{indent}{vis} {name}({pars}) {loading}");
+            return;
+        }
         if (FromText(owner, c) is { } made)
         {
             sb.AppendLine($"{indent}{vis} {name}({pars}) {made}");
@@ -738,10 +746,15 @@ internal sealed partial class ShimEmitter
         }
         var plain = _plain.Constructor(c);
         if (plain is null || IsAvaloniaObject(owner) && !IsAsked(owner) && !IsSaid(owner, c)) Guess(owner, Signature(c));
-        else if (!isStruct && (c.GetParameters().Length > 0 || SetsMore(owner, plain.Value.Body)) && owner.GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly).All(p => !IsByHand(owner, p) || p.GetSetMethod() != null || !plain.Value.Body.Contains($"this.{Esc(p.Name)} = ", StringComparison.Ordinal)))
+        else if ((isStruct || SetsMore(owner, plain.Value.Body) || plain.Value.Chained.Length > 0 && !plain.Value.Chained.EndsWith("()", StringComparison.Ordinal) || c.GetParameters().Length > 0 || (plain.Value.Body != "{ }" || plain.Value.Chained.EndsWith(')') && !plain.Value.Chained.EndsWith("()", StringComparison.Ordinal)) && !IsAvaloniaObject(owner)) && owner.GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly).All(p => !IsByHand(owner, p) || p.GetSetMethod() != null || !plain.Value.Body.Contains($"this.{Esc(p.Name)} = ", StringComparison.Ordinal)))
         {
             var first = plain.Value.Chained.StartsWith(" : this", StringComparison.Ordinal) ? "" : FirstParts(owner);
             sb.AppendLine($"{indent}{vis} {name}({pars}){plain.Value.Chained} {(first.Length > 0 ? "{" + first + plain.Value.Body[1..] : plain.Value.Body)}");
+            return;
+        }
+        if (plain is null && !owner.IsAbstract && Absent(owner) is { } refused)
+        {
+            sb.AppendLine($"{indent}{vis} {name}({pars}){FormatCarryingBaseCall(owner.BaseType!, c)} {{ {refused}; }}");
             return;
         }
         // What the class sets of the classes above it.
@@ -1129,7 +1142,7 @@ internal sealed partial class ShimEmitter
         {
             bool cannotAutoProp = (isReadOnlyStruct && !isStatic && !(sVis ? isInitOnly && IsPlain(owner, p) : IsPlain(owner, p) || IsCarried(owner, p)))
                 || (isStruct && !isStatic && p.PropertyType == owner)
-                || HasAttr(p.PropertyType, "System.Runtime.CompilerServices.IsByRefLikeAttribute");
+                || HasAttr(p.PropertyType, "System.Runtime.CompilerServices.IsByRefLikeAttribute") && !HasAttr(owner, "System.Runtime.CompilerServices.IsByRefLikeAttribute");
             if (cannotAutoProp)
             {
                 var gPart = gVis ? $"{AccessorPrefix(getter!, propVis)}get => default!; " : "";
@@ -1168,6 +1181,7 @@ internal sealed partial class ShimEmitter
                 : p.Name == "EqualityContract" ? $"get => typeof({FormatType(owner)});"
                 : p.Name == "StyleKeyOverride" ? $"get => typeof({StyleKeyOf(owner, getter!)});"
                 : mods.Contains("override") && FindVirtualBaseSlot(owner, getter!) is { IsAbstract: false } ? $"get => base.{Esc(p.Name)};"
+                : Absent(owner) is { } absent ? $"get => {absent};"
                 : $"get => {(known is null || known.StartsWith("new", StringComparison.Ordinal) ? "default!" : known)};";
             sb.AppendLine($"{indent}{header} {{ {AccessorPrefix(getter!, propVis)}{body} }}{(body == "get;" ? Initial() : "")}");
         }
@@ -1300,7 +1314,7 @@ internal sealed partial class ShimEmitter
             return;
         }
 
-        if ((Binder?.Net(owner, m) ?? AtPlace(m)) is { } net)
+        if ((Binder?.Net(owner, m) ?? OfTable(owner, m) ?? AtPlace(m)) is { } net)
         {
             sb.AppendLine($"{indent}{sig} {net}");
             return;
@@ -1382,6 +1396,12 @@ internal sealed partial class ShimEmitter
             return;
         }
 
+        if (m.Name != "Dispose" && Absent(owner) is { } absent)
+        {
+            sb.AppendLine($"{indent}{sig} => {absent};");
+            return;
+        }
+
         if ((Raises(owner, m) ?? (!isStruct && !mods.Contains("override") ? Raising(owner, m) : null)) is { } raises)
         {
             sb.AppendLine($"{indent}{sig} {raises}");
@@ -1423,9 +1443,7 @@ internal sealed partial class ShimEmitter
         EmittedMembers++;
         var ret = WithNames(TypeOf(m.ReturnParameter), m.ReturnParameter.GetCustomAttributesData());
         var pars = FormatParameters(m.GetParameters());
-        var known = Order(owner, m) ?? (IsBound(owner) ? Binder!.Operator(owner, m) : null) ?? FormatComparison(owner, m) ?? Plain(owner, m);
-        if (known is null) Guess(owner, Signature(m));
-        sb.AppendLine($"{indent}public static {ret} operator {opTok}({pars}) {known ?? Missing(owner, $"{m.Name}({string.Join(",", m.GetParameters().Select(static p => p.ParameterType.Name))})", FormatDefaultBody(m))}");
+        sb.AppendLine($"{indent}public static {ret} operator {opTok}({pars}) {Order(owner, m) ?? (IsBound(owner) ? Binder!.Operator(owner, m) : null) ?? FormatComparison(owner, m) ?? Plain(owner, m) ?? Unknown(owner, m) ?? Missing(owner, $"{m.Name}({string.Join(",", m.GetParameters().Select(static p => p.ParameterType.Name))})", FormatDefaultBody(m))}");
     }
 
     private void EmitConversionOperator(StringBuilder sb, Type owner, MethodInfo m, string indent)
@@ -1434,9 +1452,7 @@ internal sealed partial class ShimEmitter
         var kw = m.Name == "op_Implicit" ? "implicit" : "explicit";
         var ret = WithNames(TypeOf(m.ReturnParameter), m.ReturnParameter.GetCustomAttributesData());
         var pars = FormatParameters(m.GetParameters());
-        var known = Binder?.Conversion(owner, m) ?? Plain(owner, m);
-        if (known is null) Guess(owner, Signature(m));
-        sb.AppendLine($"{indent}public static {kw} operator {ret}({pars}) {known ?? Missing(owner, $"{m.Name}({m.GetParameters()[0].ParameterType.Name}):{m.ReturnType.Name}", FormatDefaultBody(m))}");
+        sb.AppendLine($"{indent}public static {kw} operator {ret}({pars}) {Binder?.Conversion(owner, m) ?? Plain(owner, m) ?? _plain.Body(m) ?? Unknown(owner, m) ?? Missing(owner, $"{m.Name}({m.GetParameters()[0].ParameterType.Name}):{m.ReturnType.Name}", FormatDefaultBody(m))}");
     }
 
     private void EmitMissingInterfaceImplementations(StringBuilder sb, Type t, string indent, (Type Interface, MethodInfo? Member)? only = null)

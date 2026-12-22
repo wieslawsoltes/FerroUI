@@ -102,6 +102,7 @@ internal static partial class Program
         Run("55. What Is Shown Stays Without Holders", TestShownStaysWithoutHolders);
         Run("56. Lengths, Weights, Points and States Are One Value on Both Sides", TestSmallValues);
         Run("57. Keys, Gestures, Their Names & Points", TestKeysAndPoints);
+        Run("58. OpenGL Functions & Control", TestOpenGl);
 
         Console.WriteLine("========================================================================");
         Console.WriteLine($"RESULT: {_passed} passed, {_failed} failed");
