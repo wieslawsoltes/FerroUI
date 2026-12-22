@@ -26,8 +26,8 @@ namespace Avalonia
 
         /// <summary>What somebody hears of all elements.</summary>
         private static FerroHooks HeardOfAll
-            => (ParentProperty is { HasChangedObservers: true } || TemplatedParentProperty is { HasChangedObservers: true } || Visual.VisualParentProperty is { HasChangedObservers: true } ? FerroHooks.Places : 0)
-                | (Visual.BoundsProperty is { HasChangedObservers: true } ? FerroHooks.Bounds : 0);
+            => !AvaloniaProperty.IsPlaceHeard ? 0 : (ParentProperty is { HasChangedObservers: true } || TemplatedParentProperty is { HasChangedObservers: true } || Visual.VisualParentProperty is { HasChangedObservers: true }
+                ? FerroHooks.Places : 0) | (Visual.BoundsProperty is { HasChangedObservers: true } ? FerroHooks.Bounds : 0);
 
         protected override void OnNativeHandleCreated(ulong handle)
         {
@@ -59,6 +59,9 @@ namespace Avalonia
             if (FerroHandle != 0 && (record == null || !record->IsKnown || ((uint)hooks & ~record->Hooks) != 0)) FerroElementBridge.Attach(FerroHandle, Weak, hooks);
         }
 
+        /// <summary>The member of the FerroUI class.</summary>
+        private protected void CallElementMember(int member) => FerroElementBridge.CallMember(FerroHandle, member);
+
         /// <summary>The classes; the pseudo classes among them are those of FerroUI, told from the first time somebody asks.</summary>
         public Classes Classes => _classes ?? WatchClasses();
         private Classes WatchClasses()
@@ -77,9 +80,12 @@ namespace Avalonia
 
     public partial class Visual
     {
+        /// <summary>FerroUI has shown or hidden the element itself, as a panel does with a container it keeps for later.</summary>
+        internal void AdoptVisibility(bool value) { if (IsVisible != value) Adopt(IsVisibleProperty, value); }
+
         /// <summary>The layout places an element: what an override of ArrangeCore sets is not kept.</summary>
-        public Rect Bounds { get => RectOf(FerroLayout.Bounds(Address)); protected set { } }
-        internal static Rect RectOf(in FerroRect rect) => Unsafe.BitCast<FerroRect, Rect>(rect);
+        public Rect Bounds { get => RectOf(in FerroLayout.Bounds(Address)); protected set { } }
+        internal static ref readonly Rect RectOf(in FerroRect rect) => ref Unsafe.As<FerroRect, Rect>(ref Unsafe.AsRef(in rect));
 
     }
 }

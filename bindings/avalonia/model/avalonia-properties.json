@@ -504,6 +504,7 @@
       "default": "true"
     },
     "Avalonia.Controls.CarouselPage.ItemsPanelProperty": {
+      "default": "new global::Avalonia.Controls.Templates.FuncTemplate<global::Avalonia.Controls.Panel?>(static () => new global::Avalonia.Controls.VirtualizingCarouselPanel())",
       "from": "Avalonia.Controls.ItemsControl.ItemsPanelProperty"
     },
     "Avalonia.Controls.Chrome.WindowDrawnDecorations.DefaultFrameThicknessProperty": {
@@ -841,6 +842,9 @@
     },
     "Avalonia.Controls.Image.StretchProperty": {
       "default": "global::Avalonia.Media.Stretch.Uniform"
+    },
+    "Avalonia.Controls.ItemsControl.ItemsPanelProperty": {
+      "default": "new global::Avalonia.Controls.Templates.FuncTemplate<global::Avalonia.Controls.Panel?>(static () => new global::Avalonia.Controls.StackPanel())"
     },
     "Avalonia.Controls.ListBox.SelectedItemsProperty": {
       "from": "Avalonia.Controls.Primitives.SelectingItemsControl.SelectedItemsProperty"
@@ -2196,6 +2200,11 @@
         "default": "global::Avalonia.Controls.SelectionMode.AlwaysSelected"
       },
       {
+        "type": "Avalonia.Controls.Carousel",
+        "property": "Avalonia.Controls.ItemsControl.ItemsPanel",
+        "default": "new global::Avalonia.Controls.Templates.FuncTemplate<global::Avalonia.Controls.Panel?>(static () => new global::Avalonia.Controls.VirtualizingCarouselPanel())"
+      },
+      {
         "type": "Avalonia.Controls.CheckBox",
         "property": "Avalonia.Automation.AutomationProperties.ControlTypeOverride",
         "default": "global::Avalonia.Automation.Peers.AutomationControlType.CheckBox"
@@ -2209,6 +2218,11 @@
         "type": "Avalonia.Controls.ComboBox",
         "property": "Avalonia.Controls.Primitives.SelectingItemsControl.IsTextSearchEnabled",
         "default": "true"
+      },
+      {
+        "type": "Avalonia.Controls.ComboBox",
+        "property": "Avalonia.Controls.ItemsControl.ItemsPanel",
+        "default": "new global::Avalonia.Controls.Templates.FuncTemplate<global::Avalonia.Controls.Panel?>(static () => new global::Avalonia.Controls.VirtualizingStackPanel())"
       },
       {
         "type": "Avalonia.Controls.ComboBox",
@@ -2241,6 +2255,11 @@
         "default": "global::Avalonia.Automation.Peers.AutomationControlType.Image"
       },
       {
+        "type": "Avalonia.Controls.ListBox",
+        "property": "Avalonia.Controls.ItemsControl.ItemsPanel",
+        "default": "new global::Avalonia.Controls.Templates.FuncTemplate<global::Avalonia.Controls.Panel?>(static () => new global::Avalonia.Controls.VirtualizingStackPanel())"
+      },
+      {
         "type": "Avalonia.Controls.ListBoxItem",
         "property": "Avalonia.Controls.PlatformFeedback.FeedbackType",
         "default": "global::Avalonia.Controls.FeedbackType.Auto"
@@ -2249,6 +2268,11 @@
         "type": "Avalonia.Controls.ListBoxItem",
         "property": "Avalonia.Automation.AutomationProperties.IsOffscreenBehavior",
         "default": "global::Avalonia.Automation.IsOffscreenBehavior.FromClip"
+      },
+      {
+        "type": "Avalonia.Controls.Menu",
+        "property": "Avalonia.Controls.ItemsControl.ItemsPanel",
+        "default": "new global::Avalonia.Controls.Templates.FuncTemplate<global::Avalonia.Controls.Panel?>(static () => new global::Avalonia.Controls.StackPanel { Orientation = global::Avalonia.Layout.Orientation.Horizontal })"
       },
       {
         "type": "Avalonia.Controls.Menu",
@@ -2262,6 +2286,11 @@
       },
       {
         "type": "Avalonia.Controls.MenuItem",
+        "property": "Avalonia.Controls.ItemsControl.ItemsPanel",
+        "default": "new global::Avalonia.Controls.Templates.FuncTemplate<global::Avalonia.Controls.Panel?>(static () => new global::Avalonia.Controls.StackPanel())"
+      },
+      {
+        "type": "Avalonia.Controls.MenuItem",
         "property": "Avalonia.Controls.PlatformFeedback.FeedbackType",
         "default": "global::Avalonia.Controls.FeedbackType.Auto"
       },
@@ -2269,6 +2298,11 @@
         "type": "Avalonia.Controls.MenuItem",
         "property": "Avalonia.Automation.AutomationProperties.IsOffscreenBehavior",
         "default": "global::Avalonia.Automation.IsOffscreenBehavior.FromClip"
+      },
+      {
+        "type": "Avalonia.Controls.CarouselPage",
+        "property": "Avalonia.Controls.ItemsControl.ItemsPanel",
+        "default": "new global::Avalonia.Controls.Templates.FuncTemplate<global::Avalonia.Controls.Panel?>(static () => new global::Avalonia.Controls.VirtualizingCarouselPanel())"
       },
       {
         "type": "Avalonia.Controls.PageNavigationHost",
@@ -2289,6 +2323,11 @@
         "type": "Avalonia.Controls.TabControl",
         "property": "Avalonia.Controls.Primitives.SelectingItemsControl.SelectionMode",
         "default": "global::Avalonia.Controls.SelectionMode.AlwaysSelected"
+      },
+      {
+        "type": "Avalonia.Controls.TabControl",
+        "property": "Avalonia.Controls.ItemsControl.ItemsPanel",
+        "default": "new global::Avalonia.Controls.Templates.FuncTemplate<global::Avalonia.Controls.Panel?>(static () => new global::Avalonia.Controls.WrapPanel())"
       },
       {
         "type": "Avalonia.Controls.TabControl",
@@ -2314,6 +2353,11 @@
         "type": "Avalonia.Controls.TextBox",
         "property": "Avalonia.Controls.PlatformFeedback.FeedbackType",
         "default": "global::Avalonia.Controls.FeedbackType.Auto"
+      },
+      {
+        "type": "Avalonia.Controls.TreeViewItem",
+        "property": "Avalonia.Controls.ItemsControl.ItemsPanel",
+        "default": "new global::Avalonia.Controls.Templates.FuncTemplate<global::Avalonia.Controls.Panel?>(static () => new global::Avalonia.Controls.StackPanel())"
       },
       {
         "type": "Avalonia.Controls.TreeViewItem",
@@ -2379,6 +2423,11 @@
         "type": "Avalonia.Controls.Primitives.TabStrip",
         "property": "Avalonia.Controls.Primitives.SelectingItemsControl.SelectionMode",
         "default": "global::Avalonia.Controls.SelectionMode.AlwaysSelected"
+      },
+      {
+        "type": "Avalonia.Controls.Primitives.TabStrip",
+        "property": "Avalonia.Controls.ItemsControl.ItemsPanel",
+        "default": "new global::Avalonia.Controls.Templates.FuncTemplate<global::Avalonia.Controls.Panel?>(static () => new global::Avalonia.Controls.WrapPanel { Orientation = global::Avalonia.Layout.Orientation.Horizontal })"
       }
     ]
   },
@@ -3004,9 +3053,6 @@
     "Avalonia.Collections.EventArgsCache.ResetCollectionChanged: a NotifyCollectionChangedEventArgs",
     "Avalonia.Controls.AutoCompleteBox.TextFilterProperty: Avalonia.Controls.AutoCompleteFilterPredicate`1[[System.String, System.Private.CoreLib, Version=11.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]]",
     "Avalonia.Controls.CalendarDatePicker.CustomDateFormatStringProperty: what it refuses, String",
-    "Avalonia.Controls.Carousel: Avalonia.Controls.ItemsControl.ItemsPanel: Avalonia.Controls.Templates.FuncTemplate`1[[Avalonia.Controls.Panel, Avalonia.Controls, Version=12.2.1.0, Culture=neutral, PublicKeyToken=c8d484a7012f9a8b]]",
-    "Avalonia.Controls.CarouselPage: Avalonia.Controls.ItemsControl.ItemsPanel: Avalonia.Controls.Templates.FuncTemplate`1[[Avalonia.Controls.Panel, Avalonia.Controls, Version=12.2.1.0, Culture=neutral, PublicKeyToken=c8d484a7012f9a8b]]",
-    "Avalonia.Controls.ComboBox: Avalonia.Controls.ItemsControl.ItemsPanel: Avalonia.Controls.Templates.FuncTemplate`1[[Avalonia.Controls.Panel, Avalonia.Controls, Version=12.2.1.0, Culture=neutral, PublicKeyToken=c8d484a7012f9a8b]]",
     "Avalonia.Controls.ContentControl: Avalonia.Controls.Primitives.TemplatedControl.Template: Avalonia.Controls.Templates.FuncControlTemplate",
     "Avalonia.Controls.DatePicker.MaxYearProperty: System.DateTimeOffset",
     "Avalonia.Controls.DefinitionBase.SharedSizeGroupProperty: what it refuses, String",
@@ -3015,23 +3061,16 @@
     "Avalonia.Controls.FeedbackAction.Click: a FeedbackAction",
     "Avalonia.Controls.FeedbackAction.Hold: a FeedbackAction",
     "Avalonia.Controls.GridSplitter: Unable to locate 'Avalonia.Platform.ICursorFactory'.",
-    "Avalonia.Controls.ItemsControl.ItemsPanelProperty: Avalonia.Controls.Templates.FuncTemplate`1[[Avalonia.Controls.Panel, Avalonia.Controls, Version=12.2.1.0, Culture=neutral, PublicKeyToken=c8d484a7012f9a8b]]",
     "Avalonia.Controls.ItemsSourceView.Empty: a ItemsSourceView",
-    "Avalonia.Controls.ListBox: Avalonia.Controls.ItemsControl.ItemsPanel: Avalonia.Controls.Templates.FuncTemplate`1[[Avalonia.Controls.Panel, Avalonia.Controls, Version=12.2.1.0, Culture=neutral, PublicKeyToken=c8d484a7012f9a8b]]",
-    "Avalonia.Controls.Menu: Avalonia.Controls.ItemsControl.ItemsPanel: Avalonia.Controls.Templates.FuncTemplate`1[[Avalonia.Controls.Panel, Avalonia.Controls, Version=12.2.1.0, Culture=neutral, PublicKeyToken=c8d484a7012f9a8b]]",
     "Avalonia.Controls.MenuItem+DependencyResolver.Instance: a DependencyResolver",
-    "Avalonia.Controls.MenuItem: Avalonia.Controls.ItemsControl.ItemsPanel: Avalonia.Controls.Templates.FuncTemplate`1[[Avalonia.Controls.Panel, Avalonia.Controls, Version=12.2.1.0, Culture=neutral, PublicKeyToken=c8d484a7012f9a8b]]",
     "Avalonia.Controls.MultiPage.PageTemplateProperty: Avalonia.Controls.DefaultPageDataTemplate",
     "Avalonia.Controls.NativeMenuBar: Avalonia.Controls.Primitives.TemplatedControl.Template: Avalonia.Controls.Templates.FuncControlTemplate",
     "Avalonia.Controls.PageNavigationHost: Avalonia.Controls.ContentControl.ContentTemplate: Avalonia.Controls.DefaultPageDataTemplate",
-    "Avalonia.Controls.Primitives.TabStrip: Avalonia.Controls.ItemsControl.ItemsPanel: Avalonia.Controls.Templates.FuncTemplate`1[[Avalonia.Controls.Panel, Avalonia.Controls, Version=12.2.1.0, Culture=neutral, PublicKeyToken=c8d484a7012f9a8b]]",
     "Avalonia.Controls.RelativePanel.AlignHorizontalCenterWithProperty: System.RuntimeType",
     "Avalonia.Controls.Remote.Server.RemoteServerTopLevelImpl+Framebuffer.Empty: a Framebuffer",
-    "Avalonia.Controls.TabControl: Avalonia.Controls.ItemsControl.ItemsPanel: Avalonia.Controls.Templates.FuncTemplate`1[[Avalonia.Controls.Panel, Avalonia.Controls, Version=12.2.1.0, Culture=neutral, PublicKeyToken=c8d484a7012f9a8b]]",
     "Avalonia.Controls.Templates.FuncDataTemplate.Access: a FuncDataTemplate`1",
     "Avalonia.Controls.Templates.FuncDataTemplate.Default: a FuncDataTemplate`1",
     "Avalonia.Controls.TransitioningContentControl.PageTransitionProperty: Avalonia.Controls.TransitioningContentControl+ImmutableCrossFade",
-    "Avalonia.Controls.TreeViewItem: Avalonia.Controls.ItemsControl.ItemsPanel: Avalonia.Controls.Templates.FuncTemplate`1[[Avalonia.Controls.Panel, Avalonia.Controls, Version=12.2.1.0, Culture=neutral, PublicKeyToken=c8d484a7012f9a8b]]",
     "Avalonia.Controls.Utils.CollectionChangedEventManager.Instance: a CollectionChangedEventManager",
     "Avalonia.Controls.Utils.CollectionUtils.ResetEventArgs: a NotifyCollectionChangedEventArgs",
     "Avalonia.Controls.WindowTransparencyLevel.AcrylicBlur: a WindowTransparencyLevel",

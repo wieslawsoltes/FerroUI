@@ -866,7 +866,7 @@ impl PropertyChangedObservable {
     }
 
     /// As [`add_class_handler`](Self::add_class_handler), for a handler that does nothing but make something of the
-    /// object invalid: `effect` (`language_binding::MEASURE` and its neighbours) says what.
+    /// object invalid: `effect` (`language_binding::MEASURE` and its neighbours) says what, with `TOLD_LATER` (0x80) where it also looks at the value.
     pub(crate) fn add_class_effect<TTarget: ObjectType>(
         &'static self,
         effect: u8,

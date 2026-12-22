@@ -185,6 +185,22 @@ namespace Avalonia.Controls
 
 namespace Avalonia.Controls.Primitives
 {
+    public partial class RangeBase
+    {
+        private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+        {
+            base.OnOwnPropertyChanged(change);
+            if (change.Property == ValueProperty)
+            {
+                var (before, now) = change.ValuesOf(ValueProperty);
+                RaiseEvent(new RangeBaseValueChangedEventArgs(before, now, ValueChangedEvent));
+            }
+        }
+    }
+}
+
+namespace Avalonia.Controls.Primitives
+{
     public partial class ToggleButton
     {
         private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)

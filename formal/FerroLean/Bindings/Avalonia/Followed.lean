@@ -82,7 +82,7 @@ theorem telling_is_good (ends : Nat → List Nat) (value : Nat) (list : List Nat
       · intro w hw
         simp only [List.mem_cons, reduceCtorEq, false_or] at hw
         exact h.over w hw
-      · refine ⟨fun m => open_ ⟨rfl, h.over who m⟩, h.quiet⟩
+      · refine ⟨fun m => open_ ⟨trivial, h.over who m⟩, h.quiet⟩
 
 /-- Nobody hears of a change after its end, whoever ends it, and when: also in the middle of the event that tells it. -/
 theorem nobody_is_told_after_its_end (all : List Nat) (ops : List Op) : Quiet (run true all ops start).log := by
@@ -134,7 +134,7 @@ theorem who_is_open_was_told (asks : Bool) (ends : Nat → List Nat) (value who 
     simp only [tell] at h
     split at h
     · exact ih s h
-    · exact who_is_open_was who (ends w) _ (ih _ h)
+    · exact who_is_open_was who (ends w) ⟨s.isOpen, .told w value :: s.log⟩ (ih _ h)
 
 theorem others_are_told_nothing (asks : Bool) (ends : Nat → List Nat) (value who : Nat) (list : List Nat) (other : who ∉ list) :
     ∀ s : State, toldTo who (tell asks ends value list s).log = toldTo who s.log := by
@@ -161,16 +161,16 @@ theorem an_event_tells_once (ends : Nat → List Nat) (value who : Nat) (list : 
     simp only [tell] at h ⊢
     by_cases same : who = w
     · subst same
-      rw [if_neg (by simp [was])]
+      rw [ite_eq_right (by simp [was])]
       rw [others_are_told_nothing true ends value who rest once.1, ends_tell_nothing]
       simp [toldTo]
     · have later : who ∈ rest := by simpa [same] using there
       split at h
       · rename_i over
-        rw [if_pos over]
+        rw [ite_eq_left over]
         exact ih once.2 later s h
       · rename_i open_
-        rw [if_neg open_, ih once.2 later _ h, ends_tell_nothing]
+        rw [ite_eq_right open_, ih once.2 later _ h, ends_tell_nothing]
         simp [toldTo, Ne.symm same]
 
 theorem who_is_open_was_always (all : List Nat) (who : Nat) (ops : List Op) :
@@ -219,7 +219,7 @@ theorem first_followed_is_told_first (value : Nat) (list : List Nat) :
   | nil => intro s _; rfl
   | cons who rest ih =>
     intro s all
-    simp only [tell, all who, Bool.true_eq_false, and_false, if_false, List.foldl_nil]
+    simp only [tell, all who, Bool.true_eq_false, and_false, ite_false, List.foldl_nil]
     rw [ih ⟨s.isOpen, .told who value :: s.log⟩ all]
     simp
 

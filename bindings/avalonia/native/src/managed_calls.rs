@@ -41,16 +41,20 @@ pub const HOOK_PLACES: u32 = 1 << 15;
 pub const HOOK_ROOT: u32 = 1 << 16;
 /// The class overrides `RegisterContentPresenter`.
 pub const HOOK_PRESENTERS: u32 = 1 << 17;
+/// The class overrides a member that selects by an event.
+pub const HOOK_SELECTING: u32 = 1 << 18;
+/// The class overrides a member of a panel that makes the containers it shows.
+pub const HOOK_VIRTUALIZING: u32 = 1 << 19;
 /// The object is an automation peer of a class of an application, or a control whose class makes its own.
-pub const HOOK_PEER: u32 = 1 << 18;
+pub const HOOK_PEER: u32 = 1 << 20;
 /// The class overrides `IsEnabledCore`.
-pub const HOOK_ENABLED: u32 = 1 << 19;
+pub const HOOK_ENABLED: u32 = 1 << 21;
 /// The class overrides `BypassFlowDirectionPolicies`.
-pub const HOOK_MIRROR: u32 = 1 << 20;
+pub const HOOK_MIRROR: u32 = 1 << 22;
 /// The class overrides `LogicalChildrenCollectionChanged`: it hears its children from the first on.
-pub const HOOK_CHILDREN: u32 = 1 << 21;
+pub const HOOK_CHILDREN: u32 = 1 << 23;
 /// The class is one of an application, whose properties may have defaults of its own.
-pub const HOOK_DEFAULTS: u32 = 1 << 22;
+pub const HOOK_DEFAULTS: u32 = 1 << 24;
 
 /// The functions of .NET. The first argument of each is the `GCHandle` of the object.
 #[repr(C)]
@@ -77,8 +81,6 @@ pub struct ManagedCallbacks {
     pub register_presenter: unsafe extern "C" fn(*mut c_void, presenter: *const c_void) -> bool,
     /// Makes the automation peer of a control whose class says which it has.
     pub create_peer: unsafe extern "C" fn(*mut c_void) -> FerroHandle,
-    /// Builds the panel of an items control: the object is its .NET template (0 for none).
-    pub build_panel: unsafe extern "C" fn(*mut c_void) -> FerroHandle,
     /// Whether item `index` needs a container of its own, and the key it is recycled under (0: never).
     pub needs_container: unsafe extern "C" fn(*mut c_void, index: i32, recycle_key: *mut i64) -> bool,
     /// Makes the container of item `index`.
@@ -103,14 +105,15 @@ pub struct ManagedCallbacks {
     pub closing: unsafe extern "C" fn(*mut c_void, reason: i32, is_programmatic: bool) -> bool,
     /// The window is closed.
     pub closed: unsafe extern "C" fn(*mut c_void),
+    /// A member of a panel of an application that makes the containers it shows (`managed_panels`), with the
+    /// number it takes and the element.
+    pub panel: unsafe extern "C" fn(*mut c_void, member: i32, values: *mut f64, target: FerroHandle) -> i64,
     /// A member of `ILogicalScrollable` (`managed_scroll`), with the four values it takes and returns.
     pub scroll: unsafe extern "C" fn(*mut c_void, member: i32, values: *mut f64, target: FerroHandle) -> i64,
     /// The text of item `index`, as UTF-8 into `capacity` bytes: how many bytes it has.
     pub item_text: unsafe extern "C" fn(*mut c_void, index: i32, text: *mut u8, capacity: i32) -> i32,
     /// The element item `index` is, 0 where it is none.
     pub item_control: unsafe extern "C" fn(*mut c_void, index: i32) -> FerroHandle,
-    /// Builds the item template of an items control for item `index` (0 for none).
-    pub build_item: unsafe extern "C" fn(*mut c_void, index: i32) -> FerroHandle,
     /// What a property of the object has, by the number .NET gave the property: the handle of an object of
     /// FerroUI, 1 for true, and 0 for anything else.
     pub value_of: unsafe extern "C" fn(*mut c_void, property: i32) -> FerroHandle,
@@ -144,11 +147,12 @@ pub struct ManagedCallbacks {
     pub value_changed: unsafe extern "C" fn(*mut c_void, property: i32, priority: i32, flags: i32, values: *const c_void),
     /// What .NET coerces a value of a property to: whether it replaced the value.
     pub coerce: unsafe extern "C" fn(*mut c_void, property: i32, value: *const c_void) -> bool,
-    /// Something happened to the selection of an items control (`managed_selection`): the first and the last
-    /// index of each range that joined it, and the same of those that left.
+    /// Something happened to a selection (`managed_selection`): the first and the last index of each range
+    /// that joined it, and the same of those that left.
     pub selection_changed: unsafe extern "C" fn(*mut c_void, what: i32, joined: *const i32, joined_ranges: i32, left: *const i32, left_ranges: i32, flags: i32),
-    /// Asks the model an application gave a control something, or changes it, by the numbers of
-    /// `managed_selection`.
+    /// Asks a class that overrides a member what to do by an event (`by_event`) that came to an element.
+    pub by_event: unsafe extern "C" fn(*mut c_void, what: i32, of: *const c_void, told: *mut InputEvent) -> bool,
+    /// Asks a model of .NET something, or changes it, by the numbers of `managed_selection`.
     pub selection_call: unsafe extern "C" fn(*mut c_void, what: i32, first: i32, last: i32) -> i32,
     /// The same for a tree: the .NET objects of the controls that have the items, and two numbers for each
     /// item, that of its control and its index.
@@ -197,9 +201,6 @@ impl ManagedCallbacks {
         unsafe extern "C" fn create_peer(_: *mut c_void) -> FerroHandle {
             0
         }
-        unsafe extern "C" fn build_panel(_: *mut c_void) -> FerroHandle {
-            0
-        }
         unsafe extern "C" fn needs_container(_: *mut c_void, _: i32, _: *mut i64) -> bool {
             false
         }
@@ -218,6 +219,9 @@ impl ManagedCallbacks {
             false
         }
         unsafe extern "C" fn closed(_: *mut c_void) {}
+        unsafe extern "C" fn panel(_: *mut c_void, _: i32, _: *mut f64, _: FerroHandle) -> i64 {
+            0
+        }
         unsafe extern "C" fn scroll(_: *mut c_void, _: i32, _: *mut f64, _: FerroHandle) -> i64 {
             0
         }
@@ -225,9 +229,6 @@ impl ManagedCallbacks {
             0
         }
         unsafe extern "C" fn item_control(_: *mut c_void, _: i32) -> FerroHandle {
-            0
-        }
-        unsafe extern "C" fn build_item(_: *mut c_void, _: i32) -> FerroHandle {
             0
         }
         unsafe extern "C" fn value_of(_: *mut c_void, _: i32) -> FerroHandle {
@@ -250,6 +251,9 @@ impl ManagedCallbacks {
             false
         }
         unsafe extern "C" fn selection_changed(_: *mut c_void, _: i32, _: *const i32, _: i32, _: *const i32, _: i32, _: i32) {}
+        unsafe extern "C" fn by_event(_: *mut c_void, _: i32, _: *const c_void, _: *mut InputEvent) -> bool {
+            false
+        }
         unsafe extern "C" fn selection_call(_: *mut c_void, _: i32, _: i32, _: i32) -> i32 {
             0
         }
@@ -282,7 +286,6 @@ impl ManagedCallbacks {
             template_applied,
             register_presenter,
             create_peer,
-            build_panel,
             needs_container,
             create_container,
             prepare_container,
@@ -295,10 +298,10 @@ impl ManagedCallbacks {
             scroll_changed,
             closing,
             closed,
+            panel,
             scroll,
             item_text,
             item_control,
-            build_item,
             value_of,
             input,
             member,
@@ -311,6 +314,7 @@ impl ManagedCallbacks {
             value_changed,
             coerce,
             selection_changed,
+            by_event,
             selection_call,
             tree_selection_changed,
             class_changed,

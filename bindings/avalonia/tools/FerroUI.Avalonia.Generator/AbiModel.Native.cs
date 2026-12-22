@@ -28,7 +28,8 @@ internal sealed partial class AbiModel
         {
             string function = m.Groups[1].Value, name = m.Groups[2].Value;
             var declared = m.Groups[3].Value.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).Select(static p => p.Split(": ")).Select(static p => new AbiParameter(InC(p[1]), p[0])).ToArray();
-            var type = types.Where(t => name.StartsWith(t.Value, StringComparison.Ordinal)).MaxBy(static t => t.Value.Length).Key ?? throw new InvalidDataException($"{function}: FerroUI has no type of this name");
+            // A function that begins with no type of FerroUI is no member: `bridge.json` names it (`imports`).
+            if (types.Where(t => name.StartsWith(t.Value, StringComparison.Ordinal)).Select(static t => t.Key).MaxBy(t => types[t].Length) is not { } type) continue;
             bool isOf = declared is [{ Name: "object" or "this" }, ..];
             var takes = new List<AbiValue>();
             int at = isOf ? 1 : 0;

@@ -4,19 +4,19 @@
 //! An object of .NET in a dictionary is a [`ManagedResource`]: .NET gets the object back, and FerroUI sees what it is there, for which
 //! .NET is asked once, when FerroUI first uses the resource.
 
-use crate::managed::Addresses;
-use crate::managed::managed_of;
+use crate::managed::{managed_of, Addresses, ManagedItem};
 use crate::managed_binding::{FollowedForm, Reference};
 use crate::managed_object::{Form, ManagedObject, ObjectData};
 use crate::managed_styles::are_equal;
 use crate::slots::{kind_of, kind_of_value, take, write_value};
 use crate::store::{number_of as number_of_property, own_beside};
 use ferroui_base::controls::{
-    element_answers_changed, element_answers_version, resource_answers_version, IDeferredContent, IResourceHost, IResourceNode, IResourceProvider, IThemeVariantProvider, ResourceDictionary, ResourceHostRef, ResourceKey, ResourceProvider, ResourceProviderImpl,
+    element_answers_changed, element_answers_version, resource_answers_version, Classes, IDeferredContent, IResourceHost, IResourceNode, IResourceProvider, IThemeVariantProvider, ResourceDictionary, ResourceHostRef, ResourceKey, ResourceProvider, ResourceProviderImpl,
     ResourceValue, ResourcesChangedEventArgs,
 };
 use ferroui_base::data::core::{ValueType, ValueTypes};
 use ferroui_base::data::{BindingBase, BindingPriority};
+use ferroui_base::language_binding::ClassesChange;
 use ferroui_base::media::IBrush;
 use ferroui_base::metadata::{from_markup_value, IServiceProvider};
 use ferroui_base::reactive::{IDisposable, Subscription, Disposable};
@@ -46,8 +46,8 @@ pub struct KeyForm {
 
 /// A resource. `what` is 0 for null, 1 for a value of the type of `kind` at `value`, 2 for an object only .NET knows, 3 for a text, 4 for a
 /// handle of an object of FerroUI, 5 for the content of .NET that makes it (`kind` is 1 where all get the same), and 6 for a brush of one
-/// color that does not change, with the color and the opacity, and 7 for an element or the application by its weak handle. What .NET gave has its
-/// `object`, which .NET gets back.
+/// color that does not change, with the color and the opacity; 7 for an element or the application by its weak handle, and 8 for an item of a
+/// control, by the weak handle of that (`value`) and the place of the item (`second`). What .NET gave has its `object`, which .NET gets back.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ValueForm {
@@ -340,6 +340,19 @@ pub(crate) fn key_at(place: i32) -> Option<ResourceKey> {
     KEYS.with(|keys| Some(keys.borrow().get(place as usize)?.as_ref()?.key.clone()))
 }
 
+/// What of the classes of an element is another one in those with these numbers of texts.
+pub(crate) fn change_of_classes(classes: &Classes, names: &[i32]) -> ClassesChange {
+    KEYS.with(|keys| {
+        let keys = keys.borrow();
+        let text = |number: &i32| match &keys.get(*number as usize)?.as_ref()?.key {
+            ResourceKey::String(text) => Some(&**text),
+            _ => None,
+        };
+        // One that is no text is no class.
+        classes.change_to(names.iter().map(|number| text(number).unwrap_or_default()))
+    })
+}
+
 /// The number of the last change of a resource, or of what the application has. None where nothing is noted.
 fn version() -> Option<u64> {
     resource_answers_version().map(|changes| changes.wrapping_add(APPLICATIONS.get() << 32))
@@ -419,6 +432,37 @@ impl AnyValue for ManagedResource {
     }
 }
 
+/// A text .NET gave for a value of any type: a text for FerroUI, and the string of .NET when it goes back there, which another object with the same
+/// letters is not.
+struct ManagedText {
+    object: ManagedObject,
+    text: String,
+}
+
+impl AnyValue for ManagedText {
+    fn any_value_as_any(&self) -> &dyn Any {
+        &self.text
+    }
+
+    fn any_value_eq(&self, other: &dyn AnyValue) -> bool {
+        let other = other.any_value_as_any();
+        if let Some(asked) = other.downcast_ref::<Asked>() {
+            *asked.0.borrow_mut() = self.object.clone();
+            return true;
+        }
+        other.downcast_ref::<String>() == Some(&self.text)
+    }
+
+    fn any_value_type_name(&self) -> &'static str {
+        std::any::type_name::<String>()
+    }
+}
+
+/// The value a text of .NET is; `object` is none for one that is no value of an object there.
+pub(crate) fn text_value(object: ManagedObject, text: String) -> BoxedValue {
+    if object.form().number == 0 { Rc::new(text) } else { Rc::new(ManagedText { object, text }) }
+}
+
 /// Has .NET keep a theme as long as somebody beside it has the theme: an element, a frame, or a dictionary.
 fn keep_used(theme: &Ref<ControlTheme>, object: ManagedObject) {
     let before = USED.with(|used| {
@@ -433,7 +477,7 @@ fn keep_used(theme: &Ref<ControlTheme>, object: ManagedObject) {
     drop(before);
 }
 
-/// Asks a value for its object of .NET, by being compared with it: every value says no, and a [`ManagedResource`] gives it.
+/// Asks a value for its object of .NET, by being compared with it: every value says no, and a [`ManagedResource`] or a [`ManagedText`] gives it.
 #[derive(Default)]
 struct Asked(RefCell<ManagedObject>);
 
@@ -501,6 +545,11 @@ pub(crate) fn write(value: &ResourceValue, out: &mut ValueForm) -> bool {
     let place: *mut c_void = std::ptr::addr_of_mut!(out.value).cast();
     if let Some(object) = managed_object(&**value) {
         (out.what, out.object) = (2, object.form());
+        return true;
+    }
+    if let Some(item) = value.downcast_ref::<ManagedItem>() {
+        let Some(place) = item.place_now() else { return false };
+        (out.what, out.value, out.second) = (8, item.owner_data() as u64, i64::from(place) as u64);
         return true;
     }
     let kind = kind_of_value(&**value);
@@ -1513,6 +1562,20 @@ pub(crate) mod tests {
             let holds = known.object == object && known.question == question && known.version == *shared.version;
             holds.then(|| (*(known.answer as usize as *const ValueForm)).value)
         }
+    }
+
+    #[test]
+    fn a_text_of_dotnet_is_a_text_and_its_object() {
+        let object = |serial| ManagedObject::new(Form { number: 1 << crate::managed_object::PLACE_BITS, serial });
+        let (one, same, other) = (text_value(object(1), "one".into()), text_value(object(2), "one".into()), text_value(object(3), "other".into()));
+        let plain: BoxedValue = Rc::new(String::from("one"));
+        assert_eq!(one.downcast_ref::<String>().map(String::as_str), Some("one"));
+        assert!(one.value_eq(&*plain) && plain.value_eq(&*one) && one.value_eq(&*same) && !one.value_eq(&*other));
+        assert_eq!(managed_object(&*one), Some(object(1)));
+        assert_eq!(managed_object(&*text_value(ManagedObject::default(), "one".into())), None);
+        let mut form = ValueForm::none();
+        assert!(write(&Some(one), &mut form));
+        assert_eq!((form.what, form.object), (2, object(1).form()), ".NET gets its string back");
     }
 
     /// Needs the UI thread: called by `tests::on_the_ui_thread` of the crate.

@@ -11,24 +11,12 @@ namespace Avalonia.Skia.Helpers
 {
     public static partial class ImageSavingHelper
     {
-        [Obsolete($"Use the overload accepting {nameof(BitmapEncoderOptions)} instead.")]
-        public static void SaveImage(SKImage image, string fileName, int? quality = null)
-        {
-            SaveImage(image, fileName, PngBitmapEncoderOptions.Default);
-        }
-
         public static void SaveImage(SKImage image, string fileName, BitmapEncoderOptions options)
         {
             ArgumentNullException.ThrowIfNull(image);
             ArgumentNullException.ThrowIfNull(fileName);
             using var stream = File.Create(fileName);
             SaveImage(image, stream, options);
-        }
-
-        [Obsolete($"Use the overload accepting {nameof(BitmapEncoderOptions)} instead.")]
-        public static void SaveImage(SKImage image, Stream stream, int? quality = null)
-        {
-            SaveImage(image, stream, PngBitmapEncoderOptions.Default);
         }
 
         public static void SaveImage(SKImage image, Stream stream, BitmapEncoderOptions options)
