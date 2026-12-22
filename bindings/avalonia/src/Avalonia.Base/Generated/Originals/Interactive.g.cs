@@ -10,8 +10,6 @@ namespace Avalonia.Interactivity
 {
     public partial class Interactive : Layoutable
     {
-        internal static int TotalHandlersCount { get; private set; }
-
         private Dictionary<RoutedEvent, List<EventSubscription>>? _eventHandlers;
         public void AddHandler(RoutedEvent routedEvent, Delegate handler, RoutingStrategies routes = RoutingStrategies.Direct | RoutingStrategies.Bubble, bool handledEventsToo = false)
         {
@@ -53,7 +51,6 @@ namespace Avalonia.Interactivity
                         subscriptions.RemoveAt(i);
                         if (subscriptions.Count == 0)
                             routedEvent.HearOn(this, false);
-                        TotalHandlersCount--;
                     }
                 }
             }
@@ -127,7 +124,6 @@ namespace Avalonia.Interactivity
             subscriptions.Add(subscription);
             if (subscriptions.Count == 1)
                 routedEvent.HearOn(this, true);
-            TotalHandlersCount++;
         }
 
         private void AddToEventRoute(RoutedEvent routedEvent, EventRoute route)
