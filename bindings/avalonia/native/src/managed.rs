@@ -477,32 +477,6 @@ fn update_geometry_slot(_this: &Shape, _geometry: &Ref<Geometry>) -> bool {
 
 // ---- the tables ---------------------------------------------------------------------------------
 
-/// The size of the virtual table of the class of an object.
-fn table_size(class: &'static TypeInfo) -> Option<usize> {
-    if std::ptr::eq(class, FerroObject::TYPE) {
-        return Some(std::mem::size_of::<FerroObjectVTable>());
-    }
-    // They add no function to the table.
-    let class = if std::ptr::eq(class, ManagedRange::TYPE) {
-        RangeBase::TYPE
-    } else if std::ptr::eq(class, ManagedRecognizer::TYPE) {
-        GestureRecognizer::TYPE
-    } else {
-        crate::graphics::stood_in(class)
-    };
-    let size_of = |class: &TypeInfo| crate::table_sizes::SIZES.iter().find(|(known, _)| std::ptr::eq(*known, class)).map(|(_, size)| *size);
-    // A class these two crates keep to themselves adds none either (`generate_avalonia_ids.py` looks for that).
-    let is_kept = |class: &TypeInfo| matches!(class.module_path().split("::").next(), Some("ferroui_base" | "ferroui_controls"));
-    let mut above = Some(class);
-    while let Some(class) = above {
-        if let Some(size) = size_of(class) {
-            return Some(size);
-        }
-        above = class.base_type().filter(|_| is_kept(class));
-    }
-    None
-}
-
 /// The table of the class `original` with the slots of `hooks` replaced: made once for each.
 fn patched(original: *const FerroObjectVTable, size: usize, hooks: u32, class: *const ManagedClass, object: &FerroObject) -> *const () {
     let key = (original as usize, class as usize, hooks);
@@ -513,7 +487,7 @@ fn patched(original: *const FerroObjectVTable, size: usize, hooks: u32, class: *
     let words = (std::mem::size_of::<PatchedHead>() + size).div_ceil(std::mem::size_of::<usize>());
     let head = room_for(words) as *mut PatchedHead;
     // SAFETY: the block holds the head and `size` bytes after it, and `original` is the table of the
-    // most-derived class of `object`, `size` bytes long (`table_size`). A table is `#[repr(C)]` and starts
+    // most-derived class of `object`, `size` bytes long (`TypeInfo::table_size`). A table is `#[repr(C)]` and starts
     // with the table of its base, so the part of a base class is written where the object derives from it.
     unsafe {
         head.write(PatchedHead { magic: MAGIC, original, class });
@@ -608,15 +582,15 @@ fn patched(original: *const FerroObjectVTable, size: usize, hooks: u32, class: *
     }
 }
 
-/// Gives an object the table of its class with the slots of `hooks`, and of the class of .NET it is made for. `false` for a class
-/// whose table this module does not know.
+/// Gives an object the table of its class with the slots of `hooks`, and of the class of .NET it is made for. `false` for a type
+/// that has no table of its own.
 fn give_table(object: &FerroObject, hooks: u32, class: *const ManagedClass) -> bool {
     let table = FerroObject::vtable_of::<FerroObject>(object) as *const FerroObjectVTable;
     // SAFETY: a patched table follows its head.
     let original = if is_patched(object) { unsafe { (*(table as *const PatchedHead).sub(1)).original } } else { table };
     // SAFETY: a class lives as long as the process.
     let known = unsafe { class.as_ref() }.or_else(|| class_of(object));
-    let Some(size) = known.map_or_else(|| table_size(object.get_type()), |class| class.table_size) else {
+    let Some(size) = known.map_or_else(|| object.get_type().table_size(), |class| class.table_size) else {
         return false;
     };
     let table = patched(original, size, hooks, class, object);
@@ -726,7 +700,7 @@ pub unsafe extern "C" fn ferro_avalonia_class(name: *const u8, length: i32, pare
     let above = CLASSES.with(|classes| classes.borrow().get(&(parent as *const TypeInfo as usize)).copied());
     let made_as = above.map_or_else(|| stand_in(parent), |class| class.made_as);
     let style_key = if std::ptr::eq(made_as, stand_in(parent)) { parent } else { made_as };
-    let class: &'static ManagedClass = Box::leak(Box::new(ManagedClass { type_info, made_as, style_key: Cell::new(style_key), table_size: table_size(made_as), maker: Cell::new(None), hooks: Cell::new(None) }));
+    let class: &'static ManagedClass = Box::leak(Box::new(ManagedClass { type_info, made_as, style_key: Cell::new(style_key), table_size: made_as.table_size(), maker: Cell::new(None), hooks: Cell::new(None) }));
     CLASSES.with(|classes| classes.borrow_mut().insert(type_info as *const TypeInfo as usize, class));
     type_info
 }

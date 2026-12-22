@@ -5,7 +5,7 @@ use crate::input::InputElement;
 use crate::property_store::StoreLayout;
 use crate::styling::test_support::{set_child, Class1, TestRoot};
 use crate::styling::{testing, Selectors, Setter, Style};
-use crate::{ferro_class, ferro_impl_classes, ferro_property, instantiate, FerroObjectImpl, Ref, StyledElementImpl, VisualImpl};
+use crate::{ferro_class, ferro_impl_classes, ferro_property, instantiate, FerroObjectImpl, Ref, StaticType, StyledElementImpl, VisualImpl};
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -653,4 +653,17 @@ fn an_element_made_where_it_stays_is_one_that_was_moved_there() {
         element.measure(crate::Size::new(100.0, 100.0));
         assert_eq!(element.desired_size().width, 7.0);
     }
+}
+
+#[test]
+fn a_class_knows_the_size_of_its_virtual_table() {
+    assert_eq!(Layoutable::TYPE.table_size(), Some(std::mem::size_of::<<Layoutable as crate::ObjectType>::VTable>()));
+    // A table starts with the one of the class above.
+    let mut class = InputElement::TYPE;
+    while let Some(above) = class.base_type() {
+        assert!(class.table_size() >= above.table_size() && above.table_size().is_some(), "{}", class.name());
+        class = above;
+    }
+    // One made at run time has the table of the class it derives from.
+    assert_eq!(crate::TypeInfo::new("Made", Some(Layoutable::TYPE)).table_size(), None);
 }

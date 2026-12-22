@@ -69,6 +69,17 @@ all-android = ["android-skia", "vello", "all-themes", "fonts-inter", "color-pick
 all-ios = ["ios-skia", "quartz", "vello", "all-themes", "fonts-inter", "color-picker", "remote-protocol", "opengl"]
 all-browser = ["browser-skia", "browser-vello", "all-themes", "fonts-inter", "color-picker", "remote-protocol", "opengl"]
 
+# Every control, one renderer (Skia) and the two standard themes, FerroUI.Avalonia.Native.Standard.<rid>: the full profile without the second and
+# third renderer and without the themes WinUI, Material and macOS.
+standard = ["skia", "themes-fluent", "themes-simple", "fonts-inter", "color-picker", "remote-protocol", "opengl"]
+standard-desktop = ["standard", "headless", "designer-support", "dialogs"]
+standard-linux = ["standard-desktop", "x11", "wayland", "linuxfb"]
+standard-windows = ["standard-desktop", "win32-angle"]
+standard-macos = ["standard-desktop", "macos-native"]
+standard-android = ["standard", "android-skia"]
+standard-ios = ["standard", "ios-skia"]
+standard-browser = ["standard", "browser-skia"]
+
 # Granular slim zero-Skia flavors shipped in FerroUI.Avalonia.Native.<Flavor>.<rid>
 slim-headless = ["headless", "vello", "themes-fluent", "themes-simple", "fonts-inter"]
 slim-vello-linux = ["headless", "vello", "x11", "wayland", "linuxfb", "themes-fluent", "themes-simple", "fonts-inter"]

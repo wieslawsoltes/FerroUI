@@ -11,6 +11,7 @@
 
 #![allow(clippy::missing_safety_doc)]
 
+mod added_types;
 mod alive;
 #[cfg(test)]
 mod making_times;
@@ -90,7 +91,6 @@ mod net_metadata;
 pub mod ring;
 pub mod slots;
 pub mod store;
-mod table_sizes;
 pub mod values;
 
 pub use api_table::{ferro_avalonia_api_table, FerroAvaloniaApiTable, FERRO_AVALONIA_API_TABLE_VERSION};
