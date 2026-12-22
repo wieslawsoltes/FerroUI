@@ -2,9 +2,10 @@ namespace FerroUI.Avalonia.Interop;
 
 public partial struct FerroRecord
 {
-    /// <summary>Whether FerroUI may hear a property at once, and whether somebody in .NET does: a mark for the lower part of the ID and one for the
-    /// upper part are both set.</summary>
+    /// <summary>Whether FerroUI may hear a property at once, whether it tells .NET of the object, and whether somebody in .NET hears a property: a mark for
+    /// the lower part of an ID and one for the upper part are both set.</summary>
     public readonly bool IsWatched(uint id) => (Watch >> (int)id & WatchHigh >> (int)(id >> 6) & 1) != 0;
+    public readonly bool IsKnown => (Marks & 1) != 0;
     public readonly bool IsHeard(uint id) => (Heard >> (int)id & HeardHigh >> (int)(id >> 6) & 1) != 0;
 }
 

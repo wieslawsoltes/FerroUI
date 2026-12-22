@@ -301,7 +301,7 @@ pub(crate) mod tests {
             for (place, one) in made.iter().enumerate() {
                 // SAFETY: as above.
                 let (object, record) = unsafe { (&*one.object, &*one.record) };
-                assert!(std::ptr::eq(record_of(object).unwrap(), record) && record.is_known.get());
+                assert!(std::ptr::eq(record_of(object).unwrap(), record) && record.is_known());
                 assert_eq!(ferroui_capi::known_handle(object), Some(one.handle));
                 record.data.set((1000 + place) as *mut c_void);
             }

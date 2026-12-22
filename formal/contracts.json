@@ -61110,13 +61110,13 @@
     {
       "id": "avalonia.selection.told_at_the_outermost_end",
       "file": "bindings/avalonia/native/src/records.rs",
-      "pattern": "let is_over = count == 1 && hooks & WAITS != 0;",
+      "pattern": "let is_over = count == 1 && self\\.has\\(WAITS\\);",
       "law": "FerroLean.Bindings.Avalonia.ToldWhenHeard.an_end_told_once_is_enough"
     },
     {
       "id": "avalonia.selection.told_where_something_waits",
       "file": "bindings/avalonia/native/src/records.rs",
-      "pattern": "let left = hooks & !HOOK_UPDATING & if is_over \\{ !WAITS \\} else \\{ !0 \\};",
+      "pattern": "if is_over \\{\\s*self\\.marks\\.set\\(self\\.marks\\.get\\(\\) & !WAITS\\);",
       "law": "FerroLean.Bindings.Avalonia.ToldWhenHeard.an_update_nobody_asks_about_is_not_told"
     },
     {
