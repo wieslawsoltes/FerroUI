@@ -55,7 +55,7 @@ internal sealed class BindTable
 
     /// <summary>Members of the classes of elements that are no calls, though FerroUI has the function.</summary>
     public HashSet<string> Idle { get; private init; } = [];
-    /// <summary>Internal members that linked source needs.</summary>
+    /// <summary>Internal members and declarations (an interface, an enum, a class that keeps what it is given) that linked source needs.</summary>
     public HashSet<string> Internals { get; private init; } = [];
 
     /// <summary>Classes whose members are those of an interface of FerroUI.</summary>

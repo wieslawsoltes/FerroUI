@@ -1785,6 +1785,7 @@ dependencies = [
  "ferroui-headless",
  "ferroui-ios",
  "ferroui-linuxframebuffer",
+ "ferroui-markup",
  "ferroui-markup-xaml",
  "ferroui-markup-xaml-loader",
  "ferroui-native",

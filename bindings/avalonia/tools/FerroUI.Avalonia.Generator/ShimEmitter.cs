@@ -538,7 +538,11 @@ internal sealed partial class ShimEmitter
             else if (IsRoutedEventField(f.FieldType))
                 init = " = " + BuildRoutedEventInitializer(owner, f);
             else if (f.IsInitOnly)
-                init = $" = {_facts.Values.GetValueOrDefault($"{owner.FullName}.{f.Name}") ?? "default!"}";
+            {
+                var known = _facts.Values.GetValueOrDefault($"{owner.FullName}.{f.Name}");
+                if (known is null) Guess(owner, f.Name);
+                init = $" = {known ?? "default!"}";
+            }
         }
         if (owner.IsExplicitLayout && !f.IsStatic && f.GetCustomAttributesData().FirstOrDefault(static a => a.AttributeType.Name == "FieldOffsetAttribute") is { } offset)
             sb.AppendLine($"{indent}[global::System.Runtime.InteropServices.FieldOffset({offset.ConstructorArguments[0].Value})]");
@@ -691,7 +695,7 @@ internal sealed partial class ShimEmitter
         if (IsBound(owner) && !isStruct) Missing(owner, Signature(c), "");
         var plain = _plain.Constructor(c);
         if (plain is null || IsAvaloniaObject(owner) && !IsAsked(owner)) Guess(owner, Signature(c));
-        else if (!isStruct && c.GetParameters().Length > 0 && owner.GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly).All(p => !IsByHand(owner, p) || p.GetSetMethod() != null || !plain.Value.Body.Contains($"this.{Esc(p.Name)} = ", StringComparison.Ordinal)))
+        else if (!isStruct && (c.GetParameters().Length > 0 || SetsMore(owner, plain.Value.Body)) && owner.GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly).All(p => !IsByHand(owner, p) || p.GetSetMethod() != null || !plain.Value.Body.Contains($"this.{Esc(p.Name)} = ", StringComparison.Ordinal)))
         {
             var first = plain.Value.Chained.StartsWith(" : this", StringComparison.Ordinal) ? "" : FirstParts(owner);
             sb.AppendLine($"{indent}{vis} {name}({pars}){plain.Value.Chained} {(first.Length > 0 ? "{" + first + plain.Value.Body[1..] : plain.Value.Body)}");
@@ -713,6 +717,10 @@ internal sealed partial class ShimEmitter
             sb.AppendLine($"{indent}{vis} {name}({pars}){baseCall} {{{(carried.Contains($" {_table.Parts.GetValueOrDefault(owner.FullName ?? "")} = ", StringComparison.Ordinal) ? "" : FirstParts(owner))}{(IsBound(owner) ? "" : carried)} }}");
         }
     }
+
+    /// <summary>Whether a constructor gives a property of its class a value that is not said where the property is.</summary>
+    private bool SetsMore(Type owner, string body)
+        => owner.GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly).Any(p => !_facts.Values.ContainsKey($"{owner.FullName}.{p.Name}") && body.Contains($"this.{Esc(p.Name)} = ", StringComparison.Ordinal));
 
     private string FirstParts(Type owner) => _table.Parts.TryGetValue(owner.FullName ?? "", out var parts) && owner.GetProperty(parts) is { PropertyType.IsInterface: false } made && !IsByHand(owner, made) ? $" if (!global::Avalonia.FerroObjects.IsTaking) {parts} = new();" : "";
 
@@ -839,6 +847,7 @@ internal sealed partial class ShimEmitter
         if (m.Name is "op_Equality" or "op_Inequality" && ps.Length == 2 && ps.All(p => p.ParameterType == owner))
             return $"=> {(m.Name == "op_Inequality" ? "!" : "")}object.Equals({Esc(ps[0].Name!)}, {Esc(ps[1].Name!)});";
         if (FieldComparison(owner, m) is { } fields) return fields;
+        if (!m.IsStatic) Guess(owner, Signature(m));
         if (m.IsStatic || !(IsEqualsOf(owner, m) || m.Name == "Equals" && ps is [{ ParameterType.FullName: "System.Object" }])) 
             return !m.IsStatic && m.Name == "GetHashCode" && ps.Length == 0 ? "=> base.GetHashCode();" : null;
         return owner.IsValueType ? $"=> base.Equals((object){Esc(ps[0].Name!)});" : $"=> ReferenceEquals(this, {Esc(ps[0].Name!)});";
@@ -1300,7 +1309,9 @@ internal sealed partial class ShimEmitter
         EmittedMembers++;
         var ret = WithNames(FormatType(m.ReturnType), m.ReturnParameter.GetCustomAttributesData());
         var pars = FormatParameters(m.GetParameters());
-        sb.AppendLine($"{indent}public static {ret} operator {opTok}({pars}) {Order(owner, m) ?? (IsBound(owner) ? Binder!.Operator(owner, m) : null) ?? FormatComparison(owner, m) ?? Missing(owner, $"{m.Name}({string.Join(",", m.GetParameters().Select(static p => p.ParameterType.Name))})", FormatDefaultBody(m))}");
+        var known = Order(owner, m) ?? (IsBound(owner) ? Binder!.Operator(owner, m) : null) ?? FormatComparison(owner, m) ?? Plain(owner, m);
+        if (known is null) Guess(owner, Signature(m));
+        sb.AppendLine($"{indent}public static {ret} operator {opTok}({pars}) {known ?? Missing(owner, $"{m.Name}({string.Join(",", m.GetParameters().Select(static p => p.ParameterType.Name))})", FormatDefaultBody(m))}");
     }
 
     private void EmitConversionOperator(StringBuilder sb, Type owner, MethodInfo m, string indent)
@@ -1309,7 +1320,9 @@ internal sealed partial class ShimEmitter
         var kw = m.Name == "op_Implicit" ? "implicit" : "explicit";
         var ret = WithNames(FormatType(m.ReturnType), m.ReturnParameter.GetCustomAttributesData());
         var pars = FormatParameters(m.GetParameters());
-        sb.AppendLine($"{indent}public static {kw} operator {ret}({pars}) {Binder?.Conversion(owner, m) ?? Missing(owner, $"{m.Name}({m.GetParameters()[0].ParameterType.Name}):{m.ReturnType.Name}", FormatDefaultBody(m))}");
+        var known = Binder?.Conversion(owner, m) ?? Plain(owner, m);
+        if (known is null) Guess(owner, Signature(m));
+        sb.AppendLine($"{indent}public static {kw} operator {ret}({pars}) {known ?? Missing(owner, $"{m.Name}({m.GetParameters()[0].ParameterType.Name}):{m.ReturnType.Name}", FormatDefaultBody(m))}");
     }
 
     private void EmitMissingInterfaceImplementations(StringBuilder sb, Type t, string indent, bool isReadOnlyStruct)
@@ -1801,9 +1814,10 @@ internal sealed partial class ShimEmitter
     private static bool IsDelegate(Type t) =>
         t.BaseType?.FullName is "System.MulticastDelegate" or "System.Delegate";
 
-    private static bool IsVisible(Type t)
+    /// <summary>What applications see, and the internal declarations linked source needs (<c>internals</c> of the table).</summary>
+    private bool IsVisible(Type t)
     {
-        if (t.IsPublic) return true;
+        if (t.IsPublic || _table.Internals.Contains(t.FullName ?? "")) return true;
         if (t.IsNestedPublic || t.IsNestedFamily || t.IsNestedFamORAssem)
             return t.DeclaringType != null && IsVisible(t.DeclaringType);
         return false;

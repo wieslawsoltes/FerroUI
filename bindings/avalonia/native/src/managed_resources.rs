@@ -9,7 +9,7 @@ use crate::managed::managed_of;
 use crate::managed_object::{Form, ManagedObject, ObjectData};
 use crate::managed_styles::are_equal;
 use crate::slots::{kind_of, kind_of_value, take, write_value};
-use crate::store::{number_of as number_of_property, own_beside, priority_of};
+use crate::store::{keep_following, number_of as number_of_property, own_beside, priority_of};
 use ferroui_base::controls::{
     resource_answers_version, IDeferredContent, IResourceHost, IResourceNode, IResourceProvider, IThemeVariantProvider, ResourceDictionary, ResourceHostRef, ResourceKey, ResourceProvider, ResourceProviderImpl,
     ResourceValue, ResourcesChangedEventArgs,
@@ -1209,12 +1209,16 @@ pub(crate) unsafe fn add_following(style: &StyleBase, property: &'static FerroPr
 }
 
 /// Has a property of an object follow the resource with the number of a key: the number of what does, for `ferro_avalonia_store_end`, 0 for
-/// a failure. UI thread only.
+/// a failure. `expression` is what .NET has for it, which is kept as long. UI thread only.
 ///
 /// # Safety
-/// The addresses are those of an object and a property.
+/// The addresses are those of an object, a property and the form of an object of .NET.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_resource_follow(object: *const FerroObject, property: *const FerroProperty, key: i32, variant: i32, place: FerroHandle, priority: i32) -> i64 {
+pub unsafe extern "C" fn ferro_avalonia_resource_follow(
+    object: *const FerroObject, property: *const FerroProperty, key: i32, variant: i32, place: FerroHandle, priority: i32, expression: *const Form,
+) -> i64 {
+    // SAFETY: the caller's.
+    let expression = ManagedObject::new(unsafe { *expression });
     let Some(priority) = priority_of(priority) else { return 0 };
     // SAFETY: the caller's; a property lives as long as the program.
     let (object, property): (&FerroObject, &'static FerroProperty) = unsafe { (&*object, &*property) };
@@ -1222,13 +1226,7 @@ pub unsafe extern "C" fn ferro_avalonia_resource_follow(object: *const FerroObje
     call(|| {
         let Some(ResourceReference(following, own)) = following(property, key, variant, place, priority) else { return };
         let own = own_beside(property).zip(own).map(|(beside, own)| object.bind_binding(beside, &*own));
-        let following = object.bind_binding(property, &*following);
-        number = crate::store::keep_lease(object, Disposable::create(move || {
-            following.dispose();
-            if let Some(own) = &own {
-                own.dispose();
-            }
-        }));
+        number = keep_following(object, own, object.bind_binding(property, &*following), expression);
     });
     number
 }

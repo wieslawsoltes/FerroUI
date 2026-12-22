@@ -319,6 +319,7 @@
     "Avalonia.Animation.OwnTransitions": ["managed_pages.rs", {
       "start": "Start(IPageTransition, Visual?, Visual?, bool, long)", "cancel": "Cancel(long)", "update": "Update(IProgressPageTransition, FerroPageProgress*)"
     }],
+    "Avalonia.Data.Core.ExpressionNodes.ElementNode": ["managed_elements.rs", {"found": "Found(ElementNode, nint)", "is": "Is(ElementNode, nint)"}],
     "Avalonia.Data.NativeBindings": ["managed_binding.rs", {
       "follow": "Follow(BindingBase, AvaloniaObject, int, long, FerroObjectForm*)", "end": "End(BindingExpressionBase)", "convert": "Convert(Converters.IValueConverter, bool, ConvertedValue*, bool)"
     }],
@@ -355,6 +356,8 @@
     "bindings/avalonia/native/src/managed_made.rs": [],
     "bindings/avalonia/native/src/managed_trees.rs": [],
     "bindings/avalonia/native/src/managed_pages.rs": [],
+    "bindings/avalonia/native/src/managed_paths.rs": [],
+    "bindings/avalonia/native/src/managed_elements.rs": [],
     "bindings/avalonia/native/src/managed_markup.rs": [],
     "bindings/avalonia/native/src/managed_binding.rs": [],
     "bindings/avalonia/native/src/managed_theme.rs": [],
@@ -383,9 +386,9 @@
   },
   "guarded": {
     "animation_frame": "operation", "animation_run": "operation", "animation_set": "operation", "animation_setter": "operation",
-    "application": "", "application_styles": "", "application_variant": "", "classes_set": "", "dictionary_ask": "", "dictionary_put": "status", "has_resources": "",
+    "application": "", "application_styles": "", "application_variant": "", "classes_set": "", "dictionary_ask": "", "dictionary_put": "status", "element_follow": "", "has_resources": "",
     "list_change": "operation", "provider_own": "operation", "resource_find": "", "resource_follow": "", "resources_notify": "", "resources_set": "operation",
-    "resources_watch": "", "style_attach": "", "style_selector": "operation", "theme_dictionary": "", "theme_set": "operation", "variant_request": ""
+    "resources_watch": "", "style_attach": "", "style_selector": "operation", "template_follow": "", "theme_dictionary": "", "theme_set": "operation", "variant_request": ""
   },
   "answers": {
     "bindings/avalonia/native/src/managed_resources.rs": {"ResourceCalls": "Avalonia.Controls.NativeResources"},

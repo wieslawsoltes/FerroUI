@@ -25,8 +25,6 @@ using Avalonia.VisualTree;
 
 namespace Avalonia.Controls
 {
-    public delegate bool AutoCompleteFilterPredicate<T>(string? search, T item);
-    public delegate string AutoCompleteSelector<T>(string? search, T item);
     public partial class AutoCompleteBox
     {
         private const string ElementSelectionAdapter = "PART_SelectionAdapter";

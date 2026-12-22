@@ -72,6 +72,13 @@ internal sealed class OriginalSource
         public override SyntaxNode? VisitRecordDeclaration(RecordDeclarationSyntax node) => Type(node, (TypeDeclarationSyntax)base.VisitRecordDeclaration(node)!);
         public override SyntaxNode? VisitInterfaceDeclaration(InterfaceDeclarationSyntax node) => Type(node, (TypeDeclarationSyntax)base.VisitInterfaceDeclaration(node)!);
 
+        // An enum or a delegate applications see is the generator's where only some members of the file are taken.
+        public override SyntaxNode? VisitEnumDeclaration(EnumDeclarationSyntax node) => IsGenerated(node, node.Identifier.Text) ? null : base.VisitEnumDeclaration(node);
+        public override SyntaxNode? VisitDelegateDeclaration(DelegateDeclarationSyntax node) => IsGenerated(node, node.Identifier.Text) ? null : base.VisitDelegateDeclaration(node);
+
+        private bool IsGenerated(MemberDeclarationSyntax node, string name)
+            => node.Parent is not TypeDeclarationSyntax && (Says(entry.Without, name) || _only != null && node.Modifiers.Any(SyntaxKind.PublicKeyword));
+
         private static string Named(TypeDeclarationSyntax type) => type.TypeParameterList?.Parameters.Count is { } arity ? $"{type.Identifier.Text}`{arity}" : type.Identifier.Text;
 
         private static string Full(TypeDeclarationSyntax type) => type.Parent switch

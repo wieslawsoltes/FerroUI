@@ -220,10 +220,10 @@ namespace Avalonia.Controls
         }
 
         /// <summary>Has a property follow a resource: the number of what does (<see cref="FerroImports.StoreEnd"/>).</summary>
-        internal static long Follow(AvaloniaObject target, AvaloniaProperty property, (object Key, object? Place, ThemeVariant? Variant) resource, BindingPriority priority)
+        internal static long Follow(AvaloniaObject target, AvaloniaProperty property, (object Key, object? Place, ThemeVariant? Variant) resource, BindingPriority priority, FerroObjectForm* expression)
         {
             var (place, variant) = (PlaceOf(resource.Place), resource.Variant?.Number ?? 0);
-            return FerroCalls.ResourceFollow((void*)target.NativeAddress, (void*)property.Slot.Address, KeyOf(resource.Key), variant, place, (int)priority);
+            return FerroCalls.ResourceFollow((void*)target.NativeAddress, (void*)property.Slot.Address, KeyOf(resource.Key), variant, place, (int)priority, expression);
         }
 
         internal static ThemeVariant VariantOf(int number)
@@ -310,16 +310,6 @@ namespace Avalonia.Controls
         protected override ulong CreateNativeFerroHandle() => handle;
         public override bool HasResources => NativeResources.Has(this);
         public override bool TryGetResource(object key, ThemeVariant? theme, out object? value) => NativeResources.Find(this, NativeResources.Provider, key, theme, out value);
-    }
-
-    /// <summary>A property that follows a resource: FerroUI finds it and hears when it is another one.</summary>
-    internal sealed class ResourceExpression((object Key, object?, ThemeVariant?) resource, BindingPriority priority) : Data.Core.UntypedBindingExpressionBase(priority)
-    {
-        private long _number;
-
-        public override string Description => $"DynamicResource {resource.Key}";
-        protected override void StartCore() => _number = TryGetTarget(out var target) ? NativeResources.Follow(target, TargetProperty!, resource, Priority) : 0;
-        protected override void StopCore() { if (System.Threading.Interlocked.Exchange(ref _number, 0) is not 0 and var number) FerroNative.Check(FerroImports.StoreEnd(number)); }
     }
 
     public abstract partial class ResourceProvider
