@@ -1499,15 +1499,6 @@ impl<T: ObjectType> Ref<T> {
         object.get_type().derives_from(U::IDENTITY)
     }
 
-    /// Reconstructs a `Ref<T>` from an already-validated `Rc<dyn Any>` handle.
-    ///
-    /// # Safety
-    /// `ptr` must point to an object whose runtime class derives from `T`.
-    #[inline]
-    pub(crate) unsafe fn from_checked_ptr(ptr: Rc<dyn Any>) -> Self {
-        Self { ptr, _marker: PhantomData }
-    }
-
     /// Creates a weak reference to the object.
     #[inline]
     pub fn downgrade(&self) -> WeakRef<T> {
@@ -1552,14 +1543,6 @@ impl<T: ObjectType> Deref for Ref<T> {
         // the allocation holds an object whose class is `T` or derives from
         // it, and `ObjectType` guarantees `T` is at offset zero of it.
         unsafe { &*(Rc::as_ptr(&self.ptr) as *const T) }
-    }
-}
-
-impl Ref<FerroObject> {
-    /// Non-generic runtime class check + handle clone, compiled once instead of per target class.
-    #[inline(never)]
-    pub(crate) fn clone_if_derives(&self, target: &'static TypeIdentity) -> Option<Rc<dyn Any>> {
-        (**self).get_type().derives_from(target).then(|| self.ptr.clone())
     }
 }
 
@@ -1674,12 +1657,6 @@ impl<T: ObjectType> WeakRef<T> {
     #[inline]
     pub(crate) fn points_at(&self, object: &T) -> bool {
         std::ptr::addr_eq(self.ptr.as_ptr(), object as *const T)
-    }
-
-    /// Where the object is or was: no other one is there as long as the weak reference is.
-    #[cfg(feature = "language-binding")]
-    pub(crate) fn address(&self) -> *const () {
-        self.ptr.as_ptr().cast()
     }
 
     /// Whether two weak references point at the same object, alive or not.
