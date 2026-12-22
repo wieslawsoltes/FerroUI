@@ -1920,7 +1920,7 @@ impl ValueStore {
 
     /// The holder that a holder inherits from.
     #[inline]
-    fn holder_above(&self, owner: &Ref<FerroObject>) -> Option<Ref<FerroObject>> {
+    pub(crate) fn holder_above(&self, owner: &Ref<FerroObject>) -> Option<Ref<FerroObject>> {
         self.inheritance_ancestor().filter(|above| !above.ptr_eq(owner))
     }
 

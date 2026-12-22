@@ -767,8 +767,9 @@ namespace Avalonia.PropertyStore
             int at = FerroSlots.SlotOf(owner._address, slot.Id);
             if (at >= 0 && !(StyledProperty<T>.HasObjects ? property.IsElement : ValueKind<T>.IsApart)) return owner.Here(property, at);
             if (at >= 0 || FerroSlots.HasElsewhere(owner._address, slot.Id)) return Read(property);
-            if (slot.Seen != null) return FerroSlots.Inherited(owner._address, in slot) is var seen && seen != null ? owner.FromForm(property, seen) : property.GetDefaultValue(owner);
-            return StyledProperty<T>.HasObjects && owner._isOfFerro ? owner.Object(property, null) : property.GetDefaultValue(owner);
+            if (slot.Seen != null) return FerroSlots.Inherited(owner._address, in slot) is var seen && seen != null ? owner.FromForm(property, seen) : slot.Seen[2] != 0 ? property.OfFerro(owner) : property.GetDefaultValue(owner);
+            if (!StyledProperty<T>.HasObjects) return property.GetDefaultValue(owner);
+            return owner._isOfFerro ? owner.Object(property, null) : MayHaveBeside(property) ? Read(property) : property.GetDefaultValue(owner);
         }
 
         /// <summary>A value FerroUI looks for: one of a style or an animation, one too many for the slots, or one of another form.</summary>
@@ -776,8 +777,12 @@ namespace Avalonia.PropertyStore
         private T Read<T>(StyledProperty<T> property)
         {
             ulong* room = stackalloc ulong[4];
-            return FerroImports.SlotRead(owner.There, property.Slot.Address, property.Slot.Kind, room) >= 0 ? owner.FromForm(property, room) : property.GetDefaultValue(owner);
+            int whose = FerroImports.SlotRead(owner.There, property.Slot.Address, property.Slot.Kind, room);
+            return whose == 2 ? property.OfFerro(owner) : whose >= 0 ? owner.FromForm(property, room) : property.GetDefaultValue(owner);
         }
+
+        /// <summary>Whether a theme of FerroUI, or a class, may have given the property beside one of .NET a value.</summary>
+        private bool MayHaveBeside(AvaloniaProperty property) => property.Place.Paired != 0 && FerroSlots.MayHave(owner.NativeAddress, property.Place.OwnId);
 
         public Optional<T> GetBaseValue<T>(StyledProperty<T> property)
         {
@@ -788,7 +793,7 @@ namespace Avalonia.PropertyStore
         /// <summary>The priority of a value and 1, or 255 for none, with 256 for an animated one, 512 for one that is set and 1024 for a current value over it.</summary>
         private int StateOf(AvaloniaProperty property) => property.IsDirect ? 0 : FerroImports.StoreState(owner.There, property.Slot.Address);
         public bool IsAnimating(AvaloniaProperty property) => (StateOf(property) & 256) != 0;
-        public bool IsSet(AvaloniaProperty property) => !property.IsDirect && FerroSlots.MayHave(owner.NativeAddress, property.Slot.Id) && (StateOf(property) & 512) != 0;
+        public bool IsSet(AvaloniaProperty property) => !property.IsDirect && (FerroSlots.MayHave(owner.NativeAddress, property.Slot.Id) || MayHaveBeside(property)) && (StateOf(property) & 512) != 0;
 
         public AvaloniaPropertyValue GetDiagnostic(AvaloniaProperty property)
         {

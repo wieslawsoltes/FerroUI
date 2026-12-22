@@ -1207,7 +1207,8 @@ pub(crate) fn kind_beside(property: &FerroProperty) -> i32 {
     }
 }
 
-/// The value a property has, whatever gives it: 1 for the default of an inherited one, which is that of the class of the object, else 0.
+/// The value a property has, whatever gives it: 1 for the default of an inherited one, which is that of the class of the object, 2 where FerroUI gave the
+/// property beside it a value and .NET this one none ([`crate::store::is_beside`]): .NET reads that one then. Else 0.
 ///
 /// # Safety
 /// As [`ferro_avalonia_slot_write`]; `out` has room for the value.
@@ -1215,15 +1216,18 @@ pub(crate) fn kind_beside(property: &FerroProperty) -> i32 {
 pub unsafe extern "C" fn ferro_avalonia_slot_read(object: *const FerroObject, property: *const FerroProperty, kind: u32, out: *mut c_void) -> FerroStatus {
     // SAFETY: the caller's.
     let (object, property): (&FerroObject, &'static FerroProperty) = unsafe { (&*object, &*property) };
-    let (mut given, mut is_default) = (false, false);
+    let (mut given, mut whose) = (false, 0);
     let status = call(|| {
         // SAFETY: the caller's.
         given = unsafe { read(object, property, kind, out) };
-        is_default = property.inherits() && ferroui_base::language_binding::has_default(object, property);
+        whose = match kind {
+            OBJECT if crate::store::is_beside(object, property) => 2,
+            _ => i32::from(property.inherits() && ferroui_base::language_binding::has_default(object, property)),
+        };
     });
     match (status, given) {
         (FERRO_OK, false) => FERRO_INVALID_ARGUMENT,
-        (FERRO_OK, true) => i32::from(is_default),
+        (FERRO_OK, true) => whose,
         (status, _) => status,
     }
 }
