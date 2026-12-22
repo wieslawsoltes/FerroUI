@@ -10,23 +10,53 @@ use ferroui_base::input::{
     FocusManager, IPointer, InputElement, KeyModifiers, KeyboardDevice, MouseDevice, Pointer, PointerEventArgs, PointerPressedEventArgs, PointerReleasedEventArgs,
 };
 use ferroui_base::interactivity::IRoutedEventArgs;
+use ferroui_base::{FerroObject, Upcast};
+use ferroui_capi::shim::FerroReleaseFn;
 use ferroui_capi::{shim, FerroHandle, FerroStatus};
 use ferroui_capi_base::{enums, opaque};
+use std::ffi::c_void;
 use std::rc::Rc;
 
-/// Makes a pointer of an application, which FerroUI finds by its number from then on. UI thread only.
+/// Tells a pointer of a class of an application the element that has the pointer for the platform now, null for none.
+pub type CapturedFn = unsafe extern "C" fn(data: *mut c_void, element: *const FerroObject);
+
+/// Makes a pointer of an application, which FerroUI finds by its number from then on. `captured` is told each element that gets it, whoever captures it, with
+/// `data`, which `release` frees when the pointer is gone; null for a pointer nobody asks. UI thread only.
 ///
 /// # Safety
-/// `out` can be written; the caller releases the handle.
+/// `release` may be called with `data` once, on the UI thread, and `out` can be written; the caller releases the handle.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_pointer_new(id: i32, type_: i32, is_primary: bool, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_avalonia_pointer_new(
+    id: i32, type_: i32, is_primary: bool, captured: Option<CapturedFn>, data: *mut c_void, release: FerroReleaseFn, out: *mut FerroHandle,
+) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's.
         let out = unsafe { shim::out(out)? };
-        let pointer = Pointer::new(id, enums::pointer_type_from(type_)?, is_primary);
+        let type_ = enums::pointer_type_from(type_)?;
+        let pointer = if captured.is_none() {
+            Pointer::new(id, type_, is_primary)
+        } else {
+            // SAFETY: the caller's.
+            let captured = unsafe { shim::callback(captured, data, release)? };
+            Pointer::with_platform_capture(id, type_, is_primary, move |element| {
+                let element = element.map_or(std::ptr::null(), |element| std::ptr::from_ref::<FerroObject>((**element).upcast()));
+                // SAFETY: the function takes the data it came with, and the element lives through the call.
+                unsafe { captured.function()(captured.user_data(), element) }
+            })
+        };
         let named: Rc<dyn IPointer> = pointer.clone();
         name_pointer(&named);
         out.set(opaque::insert_rc::<Pointer>(pointer));
+        Ok(())
+    })
+}
+
+/// Captures a pointer to an element; 0: releases it. UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_pointer_capture(this: FerroHandle, control: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let control = shim::optional_object::<InputElement>(control)?;
+        opaque::get_rc::<Pointer>(this)?.capture(control.as_ref());
         Ok(())
     })
 }

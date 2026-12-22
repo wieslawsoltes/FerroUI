@@ -2367,6 +2367,12 @@
         "apply": "Setter.ApplyTo(AvaloniaObject, bool)",
         "equal": "IsEqual(object?, object?, AvaloniaObject?, int)"
       }
+    ],
+    "Avalonia.Input.Pointer": [
+      "members_input.rs",
+      {
+        "CapturedFn": "Pointer.PlatformCapture(IInputElement?)"
+      }
     ]
   },
   "control_receivers": {
@@ -2597,7 +2603,10 @@
     "src/FerroUI.Base/collections/ferro_list.rs": [
       "ListView"
     ],
-    "bindings/avalonia/native/src/managed_services.rs": []
+    "bindings/avalonia/native/src/managed_services.rs": [],
+    "bindings/avalonia/native/src/members_input.rs": [
+      "ferro_avalonia_pointer_new"
+    ]
   },
   "guarded": {
     "animation_frame": "operation",
@@ -3638,10 +3647,6 @@
       "AskMember",
       "member_is",
       "reads"
-    ],
-    [
-      "CapturePointer",
-      "pointer_capture"
     ],
     [
       "ShowFlyout",

@@ -2058,7 +2058,7 @@ def received(rust: str, at: int, wanted: str) -> tuple:
     if re.fullmatch(r"int|long|double|nint|ulong|.*\*", wanted):
         return None, given if imported(rust) == wanted else f"({wanted}){given}"
     if rust == "*const FerroObject":
-        return None, f"AvaloniaObject.At((nint){given})"
+        return None, f"AvaloniaObject.At((nint){given})" + ("" if wanted.startswith("AvaloniaObject") else f" as {wanted.rstrip('?')}")
     form = imported(rust)
     held = f"default(FerroHeld).Read(in *{given}, 0)" if form == "FerroObjectForm*" else f"NativeResources.Read({given})" if form == "ValueForm*" else f"FerroReceivers.At((nint){given})"
     return (None, f"{held} as {wanted[:-1]}") if wanted.endswith("?") else (f"{held} is {wanted} o{at}", f"o{at}")

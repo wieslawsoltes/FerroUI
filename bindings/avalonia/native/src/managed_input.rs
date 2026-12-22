@@ -1121,18 +1121,6 @@ pub unsafe extern "C" fn ferro_avalonia_pointer_points(sequence: i64, relative_t
     unsafe { give(points.iter().map(item).collect(), out) }
 }
 
-/// Captures a pointer to an element; 0: releases it. Whether another element has the pointer after it, itself or through one of its recognizers, which
-/// the platform of the pointer has to know. UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_pointer_capture(pointer: FerroHandle, element: FerroHandle) -> bool {
-    let Ok(pointer) = opaque::get_rc::<Pointer>(pointer) else { return false };
-    let element = object_of(element).and_then(|object| object.cast::<InputElement>());
-    let holder = || pointer.captured_gesture_recognizer().and_then(|recognizer| recognizer.target()).or_else(|| pointer.captured());
-    let before = holder();
-    status_of(|| pointer.capture(element.as_ref()));
-    holder() != before
-}
-
 /// The pointer with a number FerroUI told, or one an application made: a handle the caller releases, 0 for a pointer that is gone. UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_pointer_of(number: i32) -> FerroHandle {
