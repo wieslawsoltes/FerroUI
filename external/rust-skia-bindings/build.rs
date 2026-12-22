@@ -17,6 +17,7 @@ fn main() -> Result<(), io::Error> {
     let skia_debug = env::is_skia_debug();
     let cargo_target = cargo::target();
 
+    println!("cargo:rerun-if-env-changed=FERROUI_SKIA_DAWN");
     let features = {
         let mut features = features::Features::from_cargo_env();
         if features.backend_without_engine() {

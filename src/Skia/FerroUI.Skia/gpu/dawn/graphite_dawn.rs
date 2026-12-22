@@ -11,6 +11,173 @@ use std::ffi::{c_int, c_void};
 use std::ptr::NonNull;
 use std::rc::Rc;
 
+/// Extern declarations for the opaque Dawn shim functions compiled into FerroUI's patched
+/// `skia-bindings` (`src/graphite_dawn.h`). Declared directly (mirroring `pipeline_record.rs` and
+/// `graphite_gr_context.rs`) so `ferroui-skia` stays compatible with published `skia-bindings`
+/// manifests while linking cleanly when built with `FERROUI_SKIA_DAWN=1` or `skia-bindings/dawn`.
+mod dawn_ffi {
+    use std::ffi::{c_int, c_void};
+
+    pub(super) type AsyncReadCallback = Option<
+        unsafe extern "C" fn(
+            user_context: *mut c_void,
+            success: bool,
+            pixels: *const c_void,
+            row_bytes: usize,
+            width: c_int,
+            height: c_int,
+        ),
+    >;
+
+    unsafe extern "C" {
+        pub(super) fn C_Dawn_SetNativeProcs() -> bool;
+        pub(super) fn C_Dawn_DeviceTick(wgpu_device: *mut c_void);
+        pub(super) fn C_Dawn_InstanceProcessEvents(wgpu_instance: *mut c_void);
+        pub(super) fn C_Dawn_InstanceWaitAny(
+            wgpu_instance: *mut c_void,
+            future_id: u64,
+            timeout_ns: u64,
+        ) -> u32;
+        pub(super) fn C_Dawn_ReleaseObject(kind: u32, object: *mut c_void);
+
+        pub(super) fn C_Graphite_MakeDawnContext(
+            wgpu_instance: *mut c_void,
+            wgpu_device: *mut c_void,
+            wgpu_queue: *mut c_void,
+            yielding: bool,
+            options: *const skia_bindings::skgpu_graphite_ContextOptions,
+        ) -> *mut skia_bindings::skgpu_graphite_Context;
+
+        pub(super) fn C_BackendTextures_MakeDawn(
+            uninitialized: *mut skia_bindings::skgpu_graphite_BackendTexture,
+            wgpu_texture: *mut c_void,
+        );
+
+        pub(super) fn C_BackendTextures_MakeDawnWithInfo(
+            uninitialized: *mut skia_bindings::skgpu_graphite_BackendTexture,
+            width: c_int,
+            height: c_int,
+            sample_count: u8,
+            mipmapped: bool,
+            format: u32,
+            view_format: u32,
+            usage: u64,
+            aspect: u32,
+            slice: u32,
+            wgpu_texture: *mut c_void,
+        );
+
+        pub(super) fn C_BackendTextures_MakeDawnTextureView(
+            uninitialized: *mut skia_bindings::skgpu_graphite_BackendTexture,
+            width: c_int,
+            height: c_int,
+            sample_count: u8,
+            mipmapped: bool,
+            format: u32,
+            view_format: u32,
+            usage: u64,
+            aspect: u32,
+            slice: u32,
+            wgpu_texture_view: *mut c_void,
+        );
+
+        pub(super) fn C_Context_asyncReadPixels(
+            context: *mut skia_bindings::skgpu_graphite_Context,
+            surface: *mut skia_bindings::SkSurface,
+            dst_info: *const skia_bindings::SkImageInfo,
+            src_x: c_int,
+            src_y: c_int,
+            callback: AsyncReadCallback,
+            user_context: *mut c_void,
+        );
+
+        #[cfg(not(target_os = "emscripten"))]
+        pub(super) fn C_Dawn_NativeCreateDevice(
+            backend_type: u32,
+            power_preference: u32,
+            enable_validation: bool,
+            allow_unsafe_apis: bool,
+            out_instance: *mut *mut c_void,
+            out_adapter: *mut *mut c_void,
+            out_device: *mut *mut c_void,
+            out_queue: *mut *mut c_void,
+            out_backend_type: *mut u32,
+            out_vendor_id: *mut u32,
+            out_device_id: *mut u32,
+            out_max_texture_dim_2d: *mut u32,
+        ) -> bool;
+
+        #[cfg(not(target_os = "emscripten"))]
+        pub(super) fn C_Dawn_NativeDeviceIsLost(wgpu_device: *mut c_void) -> bool;
+
+        #[cfg(not(target_os = "emscripten"))]
+        pub(super) fn C_Dawn_NativeCreateOffscreenTexture(
+            wgpu_device: *mut c_void,
+            width: u32,
+            height: u32,
+            wgpu_format: u32,
+            wgpu_usage: u64,
+        ) -> *mut c_void;
+
+        #[cfg(not(target_os = "emscripten"))]
+        pub(super) fn C_Dawn_NativeCreateSurfaceMetalLayer(
+            wgpu_instance: *mut c_void,
+            ca_metal_layer: *mut c_void,
+        ) -> *mut c_void;
+
+        #[cfg(not(target_os = "emscripten"))]
+        pub(super) fn C_Dawn_NativeCreateSurfaceWin32Hwnd(
+            wgpu_instance: *mut c_void,
+            hinstance: *mut c_void,
+            hwnd: *mut c_void,
+        ) -> *mut c_void;
+
+        #[cfg(not(target_os = "emscripten"))]
+        pub(super) fn C_Dawn_NativeCreateSurfaceXlib(
+            wgpu_instance: *mut c_void,
+            display: *mut c_void,
+            window: u64,
+        ) -> *mut c_void;
+
+        #[cfg(not(target_os = "emscripten"))]
+        pub(super) fn C_Dawn_NativeCreateSurfaceWayland(
+            wgpu_instance: *mut c_void,
+            wl_display: *mut c_void,
+            wl_surface: *mut c_void,
+        ) -> *mut c_void;
+
+        #[cfg(not(target_os = "emscripten"))]
+        pub(super) fn C_Dawn_NativeCreateSurfaceAndroid(
+            wgpu_instance: *mut c_void,
+            a_native_window: *mut c_void,
+        ) -> *mut c_void;
+
+        #[cfg(not(target_os = "emscripten"))]
+        pub(super) fn C_Dawn_NativeSurfaceConfigure(
+            wgpu_surface: *mut c_void,
+            wgpu_device: *mut c_void,
+            width: u32,
+            height: u32,
+            wgpu_format: u32,
+            wgpu_usage: u64,
+            present_mode: u32,
+            alpha_mode: u32,
+        ) -> bool;
+
+        #[cfg(not(target_os = "emscripten"))]
+        pub(super) fn C_Dawn_NativeSurfaceGetCurrentTexture(
+            wgpu_surface: *mut c_void,
+            out_status: *mut u32,
+        ) -> *mut c_void;
+
+        #[cfg(not(target_os = "emscripten"))]
+        pub(super) fn C_Dawn_NativeSurfacePresent(wgpu_surface: *mut c_void) -> bool;
+
+        #[cfg(not(target_os = "emscripten"))]
+        pub(super) fn C_Dawn_NativeSurfaceUnconfigure(wgpu_surface: *mut c_void);
+    }
+}
+
 /// `C_DawnObjectKind::C_DAWN_OBJECT_INSTANCE`.
 pub const OBJECT_INSTANCE: u32 = 0;
 /// `C_DawnObjectKind::C_DAWN_OBJECT_ADAPTER`.
@@ -41,14 +208,14 @@ pub struct AsyncReadPixelsResult {
 /// Idempotent. Returns `true` on native targets, `false` on Emscripten.
 pub fn set_native_procs() -> bool {
     // SAFETY: `C_Dawn_SetNativeProcs` uses `std::call_once` internally and takes no pointers.
-    unsafe { skia_bindings::C_Dawn_SetNativeProcs() }
+    unsafe { dawn_ffi::C_Dawn_SetNativeProcs() }
 }
 
 /// Polls Dawn device progress (`wgpuDeviceTick` on native; no-op on Emscripten).
 pub fn device_tick(wgpu_device: *mut c_void) {
     if !wgpu_device.is_null() {
         // SAFETY: `wgpu_device` is a live `WGPUDevice` owned by the caller.
-        unsafe { skia_bindings::C_Dawn_DeviceTick(wgpu_device) };
+        unsafe { dawn_ffi::C_Dawn_DeviceTick(wgpu_device) };
     }
 }
 
@@ -56,7 +223,7 @@ pub fn device_tick(wgpu_device: *mut c_void) {
 pub fn instance_process_events(wgpu_instance: *mut c_void) {
     if !wgpu_instance.is_null() {
         // SAFETY: `wgpu_instance` is a live `WGPUInstance` owned by the caller.
-        unsafe { skia_bindings::C_Dawn_InstanceProcessEvents(wgpu_instance) };
+        unsafe { dawn_ffi::C_Dawn_InstanceProcessEvents(wgpu_instance) };
     }
 }
 
@@ -66,14 +233,14 @@ pub fn instance_wait_any(wgpu_instance: *mut c_void, future_id: u64, timeout_ns:
         return 3; // WGPUWaitStatus_Error
     }
     // SAFETY: `wgpu_instance` is a live `WGPUInstance` owned by the caller.
-    unsafe { skia_bindings::C_Dawn_InstanceWaitAny(wgpu_instance, future_id, timeout_ns) }
+    unsafe { dawn_ffi::C_Dawn_InstanceWaitAny(wgpu_instance, future_id, timeout_ns) }
 }
 
 /// Releases a raw Dawn / WebGPU object handle through Skia's isolated proc table.
 pub fn release_object(kind: u32, object: *mut c_void) {
     if !object.is_null() {
         // SAFETY: caller transfers ownership of one reference of type `kind`.
-        unsafe { skia_bindings::C_Dawn_ReleaseObject(kind, object) };
+        unsafe { dawn_ffi::C_Dawn_ReleaseObject(kind, object) };
     }
 }
 
@@ -106,7 +273,7 @@ pub(crate) fn make_context_with_budget(
     unsafe {
         let raw_options =
             (&options as *const graphite::ContextOptions).cast::<skia_bindings::skgpu_graphite_ContextOptions>();
-        let raw_context = skia_bindings::C_Graphite_MakeDawnContext(
+        let raw_context = dawn_ffi::C_Graphite_MakeDawnContext(
             instance,
             device,
             queue,
@@ -183,9 +350,9 @@ pub fn graphite_backend_texture(info: &DawnTextureInfo) -> graphite::BackendText
                 && info.slice == 0
                 && raw_view_format == raw_format;
             if is_simple_texture {
-                skia_bindings::C_BackendTextures_MakeDawn(native, info.texture_ptr());
+                dawn_ffi::C_BackendTextures_MakeDawn(native, info.texture_ptr());
             } else {
-                skia_bindings::C_BackendTextures_MakeDawnWithInfo(
+                dawn_ffi::C_BackendTextures_MakeDawnWithInfo(
                     native,
                     info.pixel_size.width,
                     info.pixel_size.height,
@@ -200,7 +367,7 @@ pub fn graphite_backend_texture(info: &DawnTextureInfo) -> graphite::BackendText
                 );
             }
         } else if info.texture_view_handle != 0 {
-            skia_bindings::C_BackendTextures_MakeDawnTextureView(
+            dawn_ffi::C_BackendTextures_MakeDawnTextureView(
                 native,
                 info.pixel_size.width,
                 info.pixel_size.height,
@@ -215,7 +382,7 @@ pub fn graphite_backend_texture(info: &DawnTextureInfo) -> graphite::BackendText
             );
         } else {
             // Re-construct an invalid default `BackendTexture` so Drop runs on initialized memory.
-            skia_bindings::C_BackendTextures_MakeDawn(native, std::ptr::null_mut());
+            dawn_ffi::C_BackendTextures_MakeDawn(native, std::ptr::null_mut());
         }
     }
     texture
@@ -282,7 +449,7 @@ pub fn context_async_read_pixels(
             *(context as *mut graphite::Context).cast::<*mut skia_bindings::skgpu_graphite_Context>();
         let raw_surface = *(surface as *mut Surface).cast::<*mut skia_bindings::SkSurface>();
         let raw_info = (dst_info as *const ImageInfo).cast::<skia_bindings::SkImageInfo>();
-        skia_bindings::C_Context_asyncReadPixels(
+        dawn_ffi::C_Context_asyncReadPixels(
             raw_context,
             raw_surface,
             raw_info,
@@ -554,7 +721,7 @@ mod native_runtime {
 
                 // SAFETY: all output pointers point to valid local variables on the stack.
                 let created = unsafe {
-                    skia_bindings::C_Dawn_NativeCreateDevice(
+                    dawn_ffi::C_Dawn_NativeCreateDevice(
                         requested_backend,
                         power_pref,
                         enable_validation,
@@ -687,7 +854,7 @@ mod native_runtime {
                 return true;
             }
             // SAFETY: `self.handles.device` is live while `disposed == false`.
-            unsafe { skia_bindings::C_Dawn_NativeDeviceIsLost(self.handles.device as *mut c_void) }
+            unsafe { dawn_ffi::C_Dawn_NativeDeviceIsLost(self.handles.device as *mut c_void) }
         }
 
         fn lock(&self) -> Rc<dyn IDisposable> {
@@ -722,7 +889,7 @@ mod native_runtime {
                 .ok_or_else(|| DawnError::new("Dawn device has already been dropped"))?;
             // SAFETY: `self.handles.device` is live and non-null.
             let raw_tex = unsafe {
-                skia_bindings::C_Dawn_NativeCreateOffscreenTexture(
+                dawn_ffi::C_Dawn_NativeCreateOffscreenTexture(
                     self.handles.device as *mut c_void,
                     size.width as u32,
                     size.height as u32,
@@ -849,7 +1016,7 @@ mod native_runtime {
             ca_metal_layer: *mut c_void,
         ) -> Option<Self> {
             let handle =
-                unsafe { skia_bindings::C_Dawn_NativeCreateSurfaceMetalLayer(wgpu_instance, ca_metal_layer) };
+                unsafe { dawn_ffi::C_Dawn_NativeCreateSurfaceMetalLayer(wgpu_instance, ca_metal_layer) };
             (!handle.is_null()).then_some(Self { handle })
         }
 
@@ -863,7 +1030,7 @@ mod native_runtime {
             hwnd: *mut c_void,
         ) -> Option<Self> {
             let handle =
-                unsafe { skia_bindings::C_Dawn_NativeCreateSurfaceWin32Hwnd(wgpu_instance, hinstance, hwnd) };
+                unsafe { dawn_ffi::C_Dawn_NativeCreateSurfaceWin32Hwnd(wgpu_instance, hinstance, hwnd) };
             (!handle.is_null()).then_some(Self { handle })
         }
 
@@ -877,7 +1044,7 @@ mod native_runtime {
             window: u64,
         ) -> Option<Self> {
             let handle =
-                unsafe { skia_bindings::C_Dawn_NativeCreateSurfaceXlib(wgpu_instance, display, window) };
+                unsafe { dawn_ffi::C_Dawn_NativeCreateSurfaceXlib(wgpu_instance, display, window) };
             (!handle.is_null()).then_some(Self { handle })
         }
 
@@ -891,7 +1058,7 @@ mod native_runtime {
             wl_surface: *mut c_void,
         ) -> Option<Self> {
             let handle =
-                unsafe { skia_bindings::C_Dawn_NativeCreateSurfaceWayland(wgpu_instance, wl_display, wl_surface) };
+                unsafe { dawn_ffi::C_Dawn_NativeCreateSurfaceWayland(wgpu_instance, wl_display, wl_surface) };
             (!handle.is_null()).then_some(Self { handle })
         }
 
@@ -904,7 +1071,7 @@ mod native_runtime {
             a_native_window: *mut c_void,
         ) -> Option<Self> {
             let handle =
-                unsafe { skia_bindings::C_Dawn_NativeCreateSurfaceAndroid(wgpu_instance, a_native_window) };
+                unsafe { dawn_ffi::C_Dawn_NativeCreateSurfaceAndroid(wgpu_instance, a_native_window) };
             (!handle.is_null()).then_some(Self { handle })
         }
 
@@ -928,7 +1095,7 @@ mod native_runtime {
             }
             // SAFETY: `self.handle` is owned and live; `wgpu_device` is provided by the caller.
             let ok = unsafe {
-                skia_bindings::C_Dawn_NativeSurfaceConfigure(
+                dawn_ffi::C_Dawn_NativeSurfaceConfigure(
                     self.handle,
                     wgpu_device,
                     size.width as u32,
@@ -952,7 +1119,7 @@ mod native_runtime {
             let mut status: u32 = 0;
             // SAFETY: `self.handle` is owned and live.
             let texture = unsafe {
-                skia_bindings::C_Dawn_NativeSurfaceGetCurrentTexture(self.handle, &mut status)
+                dawn_ffi::C_Dawn_NativeSurfaceGetCurrentTexture(self.handle, &mut status)
             };
             if !texture.is_null() {
                 return Ok(texture);
@@ -970,7 +1137,7 @@ mod native_runtime {
         /// Presents the currently acquired swapchain texture.
         pub fn present(&self) -> Result<(), DawnError> {
             // SAFETY: `self.handle` is owned and live.
-            if unsafe { skia_bindings::C_Dawn_NativeSurfacePresent(self.handle) } {
+            if unsafe { dawn_ffi::C_Dawn_NativeSurfacePresent(self.handle) } {
                 Ok(())
             } else {
                 Err(DawnError::new("Failed to present native Dawn surface"))
@@ -980,7 +1147,7 @@ mod native_runtime {
         /// Unconfigures the surface swapchain.
         pub fn unconfigure(&self) {
             // SAFETY: `self.handle` is owned and live.
-            unsafe { skia_bindings::C_Dawn_NativeSurfaceUnconfigure(self.handle) };
+            unsafe { dawn_ffi::C_Dawn_NativeSurfaceUnconfigure(self.handle) };
         }
     }
 

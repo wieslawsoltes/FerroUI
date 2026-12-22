@@ -47,7 +47,9 @@ impl Features {
         if cfg!(feature = "d3d") {
             features += feature::D3D;
         }
-        if cfg!(feature = "dawn") {
+        if cfg!(feature = "dawn")
+            || std::env::var("FERROUI_SKIA_DAWN").as_deref() == Ok("1")
+        {
             features += feature::DAWN;
         }
 

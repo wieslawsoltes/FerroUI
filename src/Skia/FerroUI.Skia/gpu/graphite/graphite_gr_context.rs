@@ -600,12 +600,7 @@ impl GraphiteGrContext {
             if context.is_device_lost() {
                 false
             } else {
-                // SAFETY: `RefHandle` is `repr(transparent)` over the owned native `Context*`.
-                unsafe {
-                    let raw = *(&*context as *const graphite::Context)
-                        .cast::<*const skia_bindings::skgpu_graphite_Context>();
-                    (*raw).hasUnfinishedGpuWork()
-                }
+                has_unfinished_gpu_work(&context)
             }
         } else {
             true
