@@ -13,7 +13,7 @@
 
 pub use crate::managed_calls::*;
 use crate::custom_draw::run_managed_render;
-use crate::managed_object::Form;
+use crate::managed_object::{Form, ManagedObject};
 use crate::managed_media::slice;
 use crate::managed_selection::ManagedSelection;
 use crate::managed_trees::{tell, DATA_CONTEXT_BEGINS, DATA_CONTEXT_ENDS};
@@ -24,21 +24,23 @@ use ferroui_base::input::InputElement;
 use ferroui_base::layout::{Layoutable, MeasureHold};
 use ferroui_base::media::{DrawingContext, Geometry};
 use ferroui_base::reactive::Subscription;
-use ferroui_base::styling::ITemplate;
-use ferroui_base::{refusal, BoxedValue, ChangeHandlerLayer, FerroObject, FerroObjectVTable, InheritedReaction, InheritedReactions, ObjectType, Rect, Ref, Size, StyledElement, TypeIdentity, TypeInfo, Upcast, Visual, WeakRef};
+use ferroui_base::styling::{ITemplate, SetterValue};
+use ferroui_base::{refusal, BoxedValue, ChangeHandlerLayer, FerroObject, FerroObjectVTable, FerroProperty, InheritedReaction, InheritedReactions, ObjectType, Rect, Ref, Size, StyledElement, TypeIdentity, TypeInfo, Upcast, Visual, WeakRef};
 use ferroui_capi::{
     handle_of, object_of, shim, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_INVALID_STATE,
     FERRO_NULL_POINTER, FERRO_OK, FERRO_TYPE_MISMATCH,
 };
 use ferroui_controls::automation::peers::AutomationPeer;
+use ferroui_controls::chrome::{IWindowDrawnDecorationsTemplate, WindowDrawnDecorationsContent};
 use ferroui_controls::generators::RecycleKey;
 use ferroui_controls::language_binding::is_reused;
 use ferroui_controls::shapes::Shape;
 use ferroui_controls::platform::PlatformManager;
 use ferroui_controls::presenters::ContentPresenter;
 use ferroui_controls::primitives::{Popup, PopupFlyoutBase, SelectingItemsControl, TemplateAppliedEventArgs, TemplatedControl};
-use ferroui_controls::templates::{IControlTemplate, ITemplateOf, ITemplateWithParam, TemplateResult};
+use ferroui_controls::templates::{IControlTemplate, IDataTemplate, ITemplateOf, ITemplateWithParam, TemplateResult};
 use ferroui_controls::{Application, AutoCompleteBox, Control, ItemsControl, ItemsSource, Panel, TopLevel, TreeViewItem, VirtualizingPanel, Window};
+use std::any::TypeId;
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::ffi::{c_char, c_void};
@@ -1285,9 +1287,18 @@ pub(crate) fn template_numbered(handle: i64) -> Option<Rc<ManagedTemplate>> {
     ferroui_capi_base::opaque::get_rc(handle as FerroHandle).ok()
 }
 
-impl ITemplateWithParam<Ref<TemplatedControl>, Option<TemplateResult<Ref<Control>>>> for ManagedTemplate {
-    fn build(&self, control: &Ref<TemplatedControl>) -> Option<TemplateResult<Ref<Control>>> {
-        let (peer, calls) = managed(root(control))?;
+/// [`managed`] for a template: the object of .NET keeps what that builds, and an element FerroUI made, which has the template of a style, gets one now.
+fn managed_to_build(object: &FerroObject) -> Option<(Peer, &'static ManagedCallbacks)> {
+    if peer_of(object).is_none() {
+        crate::managed_styles::make_known(object);
+    }
+    managed(object)
+}
+
+impl ManagedTemplate {
+    /// What .NET builds of the template for an object, with the names in it.
+    fn built(&self, owner: &FerroObject) -> Option<(FerroHandle, NameScopeRef)> {
+        let (peer, calls) = managed_to_build(owner)?;
         let scope = NameScopeRef::new(NameScope::new());
         let token = SCOPES.with(|scopes| {
             let mut scopes = scopes.borrow_mut();
@@ -1298,6 +1309,13 @@ impl ITemplateWithParam<Ref<TemplatedControl>, Option<TemplateResult<Ref<Control
         let root = unsafe { (calls.build_template)(peer.data, self.data, token) };
         SCOPES.with(|scopes| scopes.borrow_mut().truncate(token as usize - 1));
         scope.0.complete();
+        Some((root, scope))
+    }
+}
+
+impl ITemplateWithParam<Ref<TemplatedControl>, Option<TemplateResult<Ref<Control>>>> for ManagedTemplate {
+    fn build(&self, control: &Ref<TemplatedControl>) -> Option<TemplateResult<Ref<Control>>> {
+        let (root, scope) = self.built(self::root(control))?;
         let child = control_of(root)?;
         set_template_child(self::root(control), address_of(self::root(&child)));
         Some(TemplateResult::new(child, scope))
@@ -1321,12 +1339,59 @@ impl ITemplate for PartTemplate {
 impl ITemplateOf<Option<Ref<Control>>> for PartTemplate {
     fn build_typed(&self) -> Option<Ref<Control>> {
         let owner = self.owner.upgrade()?;
-        let (peer, calls) = managed(&owner)?;
+        let (peer, calls) = managed_to_build(&owner)?;
         // SAFETY: .NET gave the function, the template and the object. There is no scope for the names.
         let part = control_of(unsafe { (calls.build_template)(peer.data, self.template.data, 0) })?;
         // FerroUI gives it its data context.
         crate::store::give_back_on((*part).upcast(), StyledElement::data_context_property().as_property());
         Some(part)
+    }
+}
+
+/// A template of the decorations a window draws; without a result there are none.
+impl IWindowDrawnDecorationsTemplate for PartTemplate {
+    fn build_typed(&self) -> TemplateResult<Ref<WindowDrawnDecorationsContent>> {
+        let built = self.owner.upgrade().and_then(|owner| self.template.built(&owner));
+        let content = built.and_then(|(root, scope)| Some(TemplateResult::new(object_of(root)?.cast::<WindowDrawnDecorationsContent>()?, scope)));
+        content.unwrap_or_else(|| TemplateResult::new(WindowDrawnDecorationsContent::new(), NameScopeRef::new(NameScope::new())))
+    }
+}
+
+/// What a template of .NET, by its handle, is in a setter for a property of FerroUI: one value for all elements, or for a part of a control a template of its own
+/// for each. `None`: the property takes no template, or needs one.
+pub(crate) fn template_in_setter(own: &'static FerroProperty, handle: i64) -> Option<SetterValue> {
+    let template = template_numbered(handle)?;
+    let of = own.property_type();
+    if of == TypeId::of::<Option<Rc<dyn IControlTemplate>>>() {
+        Some(SetterValue::Value(Rc::new(Some(template as Rc<dyn IControlTemplate>))))
+    } else if of == TypeId::of::<Option<Rc<dyn IDataTemplate>>>() {
+        Some(SetterValue::Value(Rc::new(Some(template as Rc<dyn IDataTemplate>))))
+    } else {
+        Some(SetterValue::Template(Rc::new(PartSetter { template, of })))
+    }
+}
+
+/// See [`template_in_setter`]; `of` is the type of the property.
+struct PartSetter {
+    template: Rc<ManagedTemplate>,
+    of: TypeId,
+}
+
+impl ITemplate for PartSetter {
+    fn build(&self) -> BoxedValue {
+        // The element is gone.
+        Rc::new(ManagedObject::default())
+    }
+
+    fn build_for(&self, target: &StyledElement) -> BoxedValue {
+        let part = part_template(target.upcast(), self.template.clone());
+        if self.of == TypeId::of::<Option<Rc<dyn IWindowDrawnDecorationsTemplate>>>() {
+            Rc::new(Some(part as Rc<dyn IWindowDrawnDecorationsTemplate>))
+        } else if self.of == TypeId::of::<Rc<dyn ITemplateOf<Option<Ref<Panel>>>>>() {
+            Rc::new(part as Rc<dyn ITemplateOf<Option<Ref<Panel>>>>)
+        } else {
+            Rc::new(Some(part as Rc<dyn ITemplateOf<Option<Ref<Control>>>>))
+        }
     }
 }
 

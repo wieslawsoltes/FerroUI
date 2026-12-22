@@ -87,7 +87,7 @@ namespace Avalonia.Vulkan
     public delegate nint VkGetInstanceProcAddressDelegate(nint instance, string name);
     public partial class VulkanDeviceCreationOptions
     {
-        public VulkanDeviceCreationOptions() { }
+        public VulkanDeviceCreationOptions() { this.DeviceExtensions = new global::System.Collections.Generic.List<string>(); this.RequireSwapchainExtension = true; }
         public global::System.Collections.Generic.IList<string> DeviceExtensions { get; set; } = new global::System.Collections.Generic.List<global::System.String>();
         public bool PreferDiscreteGpu { get; set; }
         public bool RequireComputeBit { get; set; }
@@ -119,7 +119,7 @@ namespace Avalonia.Vulkan
     }
     public partial class VulkanInstanceCreationOptions
     {
-        public VulkanInstanceCreationOptions() { }
+        public VulkanInstanceCreationOptions() { this.VulkanVersion = new global::System.Version(1, 1, 0); this.InstanceExtensions = new global::System.Collections.Generic.List<string>(); this.EnabledLayers = new global::System.Collections.Generic.List<string>(); this.RequireSurfaceExtension = true; }
         public string? ApplicationName { get; set; }
         public global::Avalonia.Vulkan.VkGetInstanceProcAddressDelegate? CustomGetProcAddressDelegate { get; set; }
         public global::System.Collections.Generic.IList<string> EnabledLayers { get; set; } = new global::System.Collections.Generic.List<global::System.String>();
@@ -130,7 +130,7 @@ namespace Avalonia.Vulkan
     }
     public partial class VulkanOptions
     {
-        public VulkanOptions() { }
+        public VulkanOptions() { this.VulkanInstanceCreationOptions = new global::Avalonia.Vulkan.VulkanInstanceCreationOptions(); this.VulkanDeviceCreationOptions = new global::Avalonia.Vulkan.VulkanDeviceCreationOptions(); }
         public global::Avalonia.Vulkan.IVulkanDevice? CustomSharedDevice { get; set; }
         public global::Avalonia.Vulkan.VulkanDeviceCreationOptions VulkanDeviceCreationOptions { get; set; } = new();
         public global::Avalonia.Vulkan.VulkanInstanceCreationOptions VulkanInstanceCreationOptions { get; set; } = new();
@@ -141,7 +141,7 @@ namespace Avalonia.Vulkan
     }
     public partial class VulkanPlatformSpecificOptions
     {
-        public VulkanPlatformSpecificOptions() { }
+        public VulkanPlatformSpecificOptions() { this.RequiredInstanceExtensions = new global::System.Collections.Generic.List<string>(); this.PlatformFeatures = new global::System.Collections.Generic.Dictionary<global::System.Type, object>(); }
         public global::System.Func<global::Avalonia.Vulkan.IVulkanInstance, ulong>? DeviceCheckSurfaceFactory { get; set; }
         public global::Avalonia.Vulkan.VkGetInstanceProcAddressDelegate? GetProcAddressDelegate { get; set; }
         public global::System.Collections.Generic.Dictionary<global::System.Type, object> PlatformFeatures { get; set; } = new();

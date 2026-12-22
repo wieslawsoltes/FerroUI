@@ -20,6 +20,7 @@ public static class FerroEnums
         "Avalonia.Automation.Peers.AutomationLandmarkType",
         "Avalonia.Automation.Provider.ScrollAmount",
         "Avalonia.Automation.Provider.ToggleState",
+        "Avalonia.Browser.BrowserRenderingMode",
         "Avalonia.Collections.ResetBehavior",
         "Avalonia.Controls.AlphaComponentPosition",
         "Avalonia.Controls.ApplicationLifetimes.ActivationKind",
@@ -211,6 +212,7 @@ public static class FerroEnums
         "Avalonia.Styling.StyleQueryComparisonOperator",
         "Avalonia.Themes.Fluent.DensityStyle",
         "Avalonia.Threading.DispatcherOperationStatus",
+        "Avalonia.X11RenderingMode",
     };
 
     public static bool AreSame(string name) => s_same.Contains(name);
