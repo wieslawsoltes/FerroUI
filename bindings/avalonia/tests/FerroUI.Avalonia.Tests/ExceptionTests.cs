@@ -14,7 +14,7 @@ internal static partial class Program
 {
     private sealed class ThrowingControl : Control
     {
-        public string? Throws = "measure";
+        public string? Throws;
         protected override Size MeasureOverride(Size availableSize) => Throws is null ? new Size(20, 20) : throw new InvalidOperationException(Throws);
     }
 
@@ -47,6 +47,7 @@ internal static partial class Program
         Exception? seen = null;
         DispatcherUnhandledExceptionEventHandler handler = (_, e) => { seen = e.Exception; e.Handled = true; };
         Dispatcher.UIThread.UnhandledException += handler;
+        bad.Throws = "measure";
         bad.InvalidateMeasure();
         string? thrown = Thrown<InvalidOperationException>(window.UpdateLayout);
         Dispatcher.UIThread.RunJobs();
