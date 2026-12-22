@@ -201,7 +201,7 @@ Following FerroUI's performance doctrine (`docs/bindings-design.md` §2.1 & `#22
 2. **Path 2 — Values in Shared Memory, and a Ring for Drawings (`FerroSlots`, `FerroSharedRing`)**:
    - A value of a property is written where FerroUI reads it: the slot of the property in the object. .NET stores it there without a call where nothing listens, and with one call where something does (sections 2.1 and 2.2).
    - What changes the tree is one call each, or one for a whole range of children. .NET goes on with the answer of it, so it cannot wait. What the tree is, is read (section 3.6).
-   - A drawing call is no call of the library. `FerroDrawingContext` writes each one as a record into the ring (`FerroDrawRecord` in `drawing.rs`): the drawing, an object, a brush, a pen, and the numbers behind them. The records go when the drawing ends or when something else is asked. One that has the handle of an object goes at once: the object may change or go after the call.
+   - A drawing call is no call of the library. `FerroDrawingContext` writes each one as a record into the ring (`FerroDrawRecord` in `drawing.rs`): the drawing, an object, a brush, a pen, and the numbers behind them. The records go when the drawing ends or when something else is asked. They wait with what they name, which .NET keeps until then. FerroUI draws them when `Render` returns, so a control that draws lines, texts and pictures costs the call of `Render` and no other (section 3.4 has what is drawn earlier, and why). What an operation of an application draws on the render thread is recorded the same way.
    - The ring had records for properties, children, classes and invalidations too, for the time of a batch. That was a second way for every write, from before the slots. In the callback of an animation frame, the only batch there was, it kept .NET from writing values with one call and from removing children as a range, and a value read in between had to send the batch first. Those records are gone on both sides: a write is the same everywhere, and what it did is there after it.
 
 3. **Path 3 — Shared-Memory Retained Frame Reconciliation (`FerroFrameBuffer`)**:
@@ -250,6 +250,52 @@ The render thread walks the visuals and tells Skia what they draw; the threads o
 **What is public.** Nothing changes. A custom draw operation gets a canvas with the clips and the matrix it has always had, and what was drawn before it is on the canvas when it begins. The glyph run, the clip and the paint an application gives are read when it gives them, not later.
 
 **Memory.** The text that waits has one coverage bitmap for each band (one bit a pixel, in blocks that are made when text falls on them), the glyphs of the frame and its last blobs. A thread keeps up to eight of them for its next frame and gives back what 120 frames in a row used less than a quarter of. A glyph run has the box of its ink (one for its life), and a thread the boxes of the glyphs of the last 16 typefaces.
+
+#### A Clip Around a Few Drawings
+
+An element that clips to its bounds had a composition visual: two objects and a draw list, 1.7 KB, a step of the walk of the render thread in every frame, and a clip that is pushed and popped. A program written in XAML clips often (`ClipToBounds="True"` on a tile, a card, a cell), so it had many that the same program in Rust does not have. Now a clip around 1 to 32 elements that only draw is an entry in the list of drawings of the nearest composition visual above: its size, its corners, and how many of the next entries it cuts (desktop-performance.md, 9.114).
+
+**What is seen.** The same pixels and the same hits. `ElementComposition.GetElementVisual` still gives a visual to every element: asking for it makes the element, and the clipping elements around it, visuals of their own.
+
+**Laws.** `ItemScopes.lean`: for every tree, one walk over the list finds for each entry the nearest element above it that clips. The test in `item_scopes.rs` compares the walk with 500 random trees.
+
+#### What Waits in a Drawing of the UI Thread
+
+A record that names an object was drawn at once, with a call for each: the object may change or go after the call. Three rules make that call unnecessary for what controls draw.
+
+| What the record names | Why it can wait | Where |
+|---|---|---|
+| A brush, a pen or a geometry of the property system | The renderer follows it: what it becomes later is seen without a new drawing, so what it becomes before the end of `Render` is seen as well. In a bitmap nothing is followed, and the record is drawn at once | `FerroDrawingContext.Record` |
+| An immutable brush or pen, shadows, a bitmap | It does not change, and its handle belongs to no thread | `NativeMedia.Named` |
+| A `FormattedText`, a `TextLayout`, a `TextLine`, a `GlyphRun` | Whoever calls FerroUI with it reads its handle first. While a record names it, that has the record drawn before it gives the handle, so a change after the call is not seen in it | `FerroOwned.ForRecord` |
+
+Everything else with an object (an image that is a drawing, an effect) is drawn at once, as are the runs an application draws itself inside a text.
+
+A solid brush or a pen of the property system goes by its object too, where its color was taken: a color that is changed or animated later is seen, as with the original packages, and without `InvalidateVisual`.
+
+FerroUI reads the records with the brush and the pen of the one before it at hand (`Paints`): the same color or object is not looked up again.
+
+**Checks.** `TestDrawingsWait` changes, animates and disposes what was drawn, and looks at the pixels.
+
+#### What an Operation of an Application Draws
+
+An `ICustomDrawOperation` draws on the thread that draws the frame, with an `ImmediateDrawingContext`. FerroUI calls it once and gives it memory for records with that call (`FerroImmediateDrawing` in `immediate_drawing.rs`). Each call of the context is a `FerroDrawRecord` there, as on the UI thread, and the generator writes them all from the signatures (`recorded` in `bind.json`). When the operation returns, FerroUI draws the records with the drawing context of the frame, with the rules of `ImmediateDrawingContext`: a rectangle or a pushed state costs a store of about a hundred bytes and no call.
+
+| What | When FerroUI is called |
+|---|---|
+| Shapes, lines, bitmaps, glyphs, clips, opacity, transforms and their ends | Not at all: the records are drawn after the operation |
+| `CurrentTransform`; the 64 KB for records are full; an operation that named an object ends | Once for all that wait |
+| `TryGetFeature(ISkiaSharpApiLeaseFeature)` | Once: whether the renderer has a canvas of Skia. Nothing is drawn or leased for it |
+| `Lease()` | Once: what waits is drawn, and the canvas is lent. Its `Dispose` is one more |
+| The first use of an immutable gradient, image brush or dashed pen | Once in its life: its numbers become a brush for any thread, which keeps its shader in the caches of the renderer from frame to frame |
+
+**Without a lease a frame stays pipelined.** The canvas of Skia was leased before every operation, asked for or not, and a frame with a lease is drawn by the recorder of the context (section 9.33 of desktop-performance.md): one small operation in a window kept its layer from the threads of the bands for 120 frames. Now only an operation that calls `Lease()` does that. It also draws with every renderer, where it had nothing to draw with on one without Skia.
+
+**What a handler sees.** The order is that of the calls, those on a lent canvas included. A brush, a pen, a bitmap and glyphs live until they are drawn: .NET keeps them, and where the operation releases one itself (`Bitmap.Dispose`), what waits is drawn first. While the canvas is lent, the calls of the context are refused (`InvalidOperationException`), and after the operation all of them (`ObjectDisposedException`). A state that is ended out of order is refused where it is ended.
+
+**Memory.** Each thread that draws keeps one block of 64 KB for its next operation, and one more for each operation that was inside another at the same time. A brush for any thread lives as long as the object of .NET it was made of.
+
+**Checks.** `records_draw_what_the_calls_draw` compares the pixels of records and of calls, `what_a_drawing_names_is_drawn_before_it_goes` releases a brush under a record, `a_lease_draws_between_the_records` mixes records and a lent canvas; `TestOperations` does it from .NET.
 
 The packages for graphics cost an application nothing that does not use them: OpenGL, EGL and Vulkan are constants, enumerations, and addresses each context has of its own, without a static constructor or a list made at the start, and no assembly for graphics runs code when it is loaded. An interface that lends something of the renderer names the class that lends it (`[LentBy]` on `ISkiaSharpApiLeaseFeature`), which is made when an operation asks for it. SkiaSharp finds the Skia of the loaded library at its first call (`FerroUI.SkiaApiTable` of `AppContext`), or calls the function itself where the library is linked into the program. Options of a renderer that an application gives with `AppBuilder.With` (`SkiaOptions`) go to FerroUI before its renderer starts.
 
@@ -641,6 +687,7 @@ The table of functions itself is the struct of `api_table.rs`; its C# form (`Fer
 The finalizer of a `FerroOwned` releases the handle on a thread of its own, so a generated call keeps the owners alive until it returned. A call that takes an object reads its handle first, which may make the object, and then sends what .NET has set.
 
 `bind.json` says what names cannot: `members`, `owned`, `inline`, `backed`, `temporary`, `texts`, `handles` and `made` (an object that may be one of .NET), `converters`, `net` (members for types of .NET, with their body), `parts` (the collection an object of the media is made of, which is there from the start), `recorded`, `twins` and `text_parts` (the forms of the table above), `extends` (static classes whose methods for an object are those of its class: `TransformToVisual` is `Visual::transform_to_visual`), `views` (a class whose members are those of types of FerroUI with other names, and the handle of each), `fed` (a member that is one function of FerroUI, which takes what the arguments and the fields of the object say: `ManagedPopupPositioner.Update` is `ManagedPopupPositioner::place` with the screens and the scaling of the popup of the application, which gets the answer), `heard` (the platform a window of .NET is over: its constructors keep the platform and tell FerroUI what it says), and `calls` (functions the handwritten code uses, as `FerroAbi.ferro_...`).
+`recorded` names the classes whose calls are records in shared memory: an abstract one gets a class of records behind it (`DrawingContext`), and one that is its own writer has them in its methods (`ImmediateDrawingContext`). `bind.json` says what names cannot: `members`, `owned`, `inline`, `backed`, `temporary`, `texts`, `handles` and `made` (an object that may be one of .NET), `converters`, `net` (members for types of .NET, with their body), `parts` (the collection an object of the media is made of, which is there from the start), `recorded`, `twins` and `text_parts` (the forms of the table above), `extends` (static classes whose methods for an object are those of its class: `TransformToVisual` is `Visual::transform_to_visual`), `views` (a class whose members are those of types of FerroUI with other names, and the handle of each), `fed` (a member that is one function of FerroUI, which takes what the arguments and the fields of the object say: `ManagedPopupPositioner.Update` is `ManagedPopupPositioner::place` with the screens and the scaling of the popup of the application, which gets the answer), and `calls` (functions the handwritten code uses, as `FerroAbi.ferro_...`).
 
 A member the C ABI has no function for yet has one in `native/src/members.rs`, by the rules of the C ABI: a status comes back, the results go to pointers at the end, and `present` says whether there is one. Its name is `ferro_avalonia_`, the type and the member (`ferro_avalonia_geometry_clone`); the object comes first, as `object` for one of the object model and as `this` for another. The generator reads the signatures (`AbiModel.Native.cs`) and binds them as those of the C ABI, before a function of the same name there, for the classes below the type too. When the C ABI has the member, its function here goes.
 
@@ -761,7 +808,7 @@ The packages with managed assemblies, and the native one of one platform. `pytho
 | `FerroUI.Avalonia.Themes.Fluent` | `Avalonia.Themes.Fluent` | `ferroui-themes-fluent` |
 | `FerroUI.Avalonia.Themes.Simple` | `Avalonia.Themes.Simple` | `ferroui-themes-simple` |
 | `FerroUI.Avalonia.Themes.Extras` | `FerroUI.Avalonia.Themes.Extras` (`WinUITheme`, `MaterialTheme`, `MacOSTheme` + `AppBuilder` extensions) | `ferroui-themes-winui`, `ferroui-themes-material`, `ferroui-themes-macos` |
-| `FerroUI.Avalonia.Fonts.Inter` | `Avalonia.Fonts.Inter` | `ferroui-fonts-inter`, `ferroui-fonts-web`, `ferroui-fonts-web-core` |
+| `FerroUI.Avalonia.Fonts.Inter` | `Avalonia.Fonts.Inter`, with the six font files as its assets | `ferroui-fonts-web`, `ferroui-fonts-web-core` |
 | `FerroUI.Avalonia.Controls.ColorPicker` | `Avalonia.Controls.ColorPicker` | `ferroui-controls-color-picker` |
 | `FerroUI.Avalonia.Headless` | `Avalonia.Headless` (shared-memory framebuffer capture + input simulation) | `ferroui-headless`, `ferroui-headless-vnc` |
 | `FerroUI.Avalonia.Backends` | `Avalonia.LinuxFramebuffer`, `Avalonia.Browser`, `FerroUI.Avalonia.Backends` (`UseFerroUI` with its options, or one of `UseFerroSkia`, `UseFerroVelloGpu`, `UseFerroProGPU`, `UseFerroQuartz`, `UseFerroDirect2D`, `UseFerroWayland` and the others) | `ferroui-vello`, `ferroui-progpu`, `ferroui-progpu-rust`, `ferroui-quartz`, `ferroui-direct2d`, `ferroui-linuxframebuffer`, `ferroui-browser`, `ferroui-android`, `ferroui-ios`, `ferroui-winui` |

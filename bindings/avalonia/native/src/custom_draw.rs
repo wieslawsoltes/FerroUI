@@ -6,16 +6,15 @@
 //!   stack with a unique negative monotonic context token (`-1, -2, ...`) guarded by an
 //!   RAII drop guard so C# `FerroDrawingContext` can issue both standard draw primitives
 //!   AND `DrawingContext.Custom(ICustomDrawOperation)` safely even on panic/re-entrancy.
-//! - When FerroUI's Skia backend invokes `FerroManagedCustomDrawOp::render(imm_ctx)`,
-//!   this bridge queries `imm_ctx.try_get_feature(TypeId::of::<dyn ISkiaApiLeaseFeature>())`,
-//!   acquires the live lease, saves/restores the Skia canvas stack via RAII guards, and
-//!   passes FerroUI's live `*mut skia_safe::Canvas` directly into C#'s trampoline.
+//! - An operation of an application draws with records in shared memory (`immediate_drawing.rs`), and on the live canvas of Skia
+//!   where it asks for that.
 
 use ferroui_base::media::immutable::ImmutablePen;
 use ferroui_base::media::{DrawingContext, IPen, ImmediateDrawingContext, PushedState};
 use ferroui_base::rendering::scene_graph::ICustomDrawOperation;
 use ferroui_base::{Point, Rect};
 use ferroui_capi::{FerroStatus, FERRO_INVALID_STATE, FERRO_OK};
+use crate::immediate_drawing::{self, FerroImmediateDrawing};
 use crate::managed_media::guarded;
 #[cfg(feature = "skia")]
 use {
@@ -25,8 +24,6 @@ use {
     ferroui_base::{Vector, Visual},
     ferroui_capi::{object_of, FerroHandle, FERRO_BAD_HANDLE, FERRO_INVALID_VALUE},
 };
-#[cfg(feature = "skia")]
-use std::any::TypeId;
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::ffi::c_void;
@@ -38,8 +35,8 @@ use std::sync::{Arc, OnceLock};
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CustomDrawCalls {
-    /// Draws an operation on a canvas of Skia, null where the renderer has none, under an opacity.
-    pub render: unsafe extern "C" fn(*mut c_void, *mut c_void, f64),
+    /// Draws an operation: what it draws lies in the memory when this returns.
+    pub render: unsafe extern "C" fn(*mut c_void, *mut FerroImmediateDrawing),
     /// Whether an operation is under a point.
     pub hit_test: unsafe extern "C" fn(*mut c_void, f64, f64) -> bool,
     /// FerroUI has no use for an operation any more, whose handle goes with this.
@@ -194,9 +191,11 @@ pub(crate) fn run_managed_render(context: &mut DrawingContext<'_>, draw: impl Fn
     });
     let _guard = DrawFrameGuard { expected_token: token, ctx_ptr: ptr };
     draw(token);
+    // What .NET recorded waits in the ring still: it does not call for that.
+    crate::ring::settle();
 }
 
-/// An operation of an application, which draws on a live canvas of Skia.
+/// An operation of an application.
 struct ManagedOperation {
     bounds: Rect,
     /// The handle .NET keeps the operation by until it is disposed.
@@ -228,42 +227,8 @@ impl ICustomDrawOperation for ManagedOperation {
     }
 
     fn render(&self, context: &mut ImmediateDrawingContext<'_>) {
-        #[cfg(not(feature = "skia"))]
-        let _ = context;
-
-        #[cfg(feature = "skia")]
-        if let Some(any_feat) = context.try_get_feature(TypeId::of::<dyn ferroui_skia::ISkiaApiLeaseFeature>()) {
-            if let Some(feat) = any_feat.downcast_ref::<Rc<dyn ferroui_skia::ISkiaApiLeaseFeature>>() {
-                let lease = feat.lease();
-                struct LeaseGuard(Rc<dyn ferroui_skia::ISkiaApiLease>);
-                impl Drop for LeaseGuard {
-                    fn drop(&mut self) {
-                        self.0.dispose();
-                    }
-                }
-                let lease_guard = LeaseGuard(lease);
-                let opacity = lease_guard.0.current_opacity();
-                lease_guard.0.with_sk_canvas(&mut |sk_canvas: &skia_safe::Canvas| {
-                    // Isolate custom draw save/clip/matrix stack on the shared live Skia canvas.
-                    let saved = sk_canvas.save();
-                    struct CanvasSaveGuard<'a>(&'a skia_safe::Canvas, usize);
-                    impl Drop for CanvasSaveGuard<'_> {
-                        fn drop(&mut self) {
-                            self.0.restore_to_count(self.1);
-                        }
-                    }
-                    let _save_guard = CanvasSaveGuard(sk_canvas, saved);
-                    let canvas_ptr = sk_canvas as *const skia_safe::Canvas as *mut c_void;
-                    // SAFETY: as in `hit_test`; the canvas lives through the call.
-                    unsafe { (self.calls.render)(self.own(), canvas_ptr, opacity) };
-                });
-                return;
-            }
-        }
-
-        // Fallback when backend has no ISkiaApiLeaseFeature (e.g. Vello or Headless stub).
-        // SAFETY: as in `hit_test`.
-        unsafe { (self.calls.render)(self.own(), std::ptr::null_mut(), 1.0) };
+        // SAFETY: as in `hit_test`; the drawing lives through the call.
+        immediate_drawing::render(context, |drawing| unsafe { (self.calls.render)(self.own(), drawing) });
     }
 
     fn equals(&self, other: &dyn ICustomDrawOperation) -> bool {
@@ -286,6 +251,7 @@ impl ICustomDrawOperation for ManagedOperation {
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_custom_draw(drawing: i64, operation: *mut c_void, x: f64, y: f64, width: f64, height: f64) -> FerroStatus {
     let Some(calls) = CALLS.get().copied() else { return FERRO_INVALID_STATE };
+    crate::ring::settle();
     if context_of(drawing).is_none() {
         return FERRO_INVALID_STATE;
     }

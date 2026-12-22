@@ -260,6 +260,8 @@ impl ISkiaApiLeaseFeature for SkiaLeaseFeature {
             gpu: self.gpu.clone(),
             current_opacity: self.current_opacity,
             revert_transform,
+            #[cfg(feature = "language-binding")]
+            states_before: Cell::new(None),
             is_disposed: Cell::new(false),
             leased: Rc::new(Cell::new(false)),
         })
@@ -273,6 +275,9 @@ struct ApiLease {
     gpu: Option<Rc<dyn ISkiaGpu>>,
     current_opacity: f64,
     revert_transform: sk::M44,
+    /// The states the canvas had before a caller got it until the lease ends.
+    #[cfg(feature = "language-binding")]
+    states_before: Cell<Option<usize>>,
     is_disposed: Cell<bool>,
     /// Whether the platform graphics API is leased.
     leased: Rc<Cell<bool>>,
@@ -290,6 +295,18 @@ impl ISkiaApiLease for ApiLease {
     fn with_sk_canvas(&self, action: &mut dyn FnMut(&sk::Canvas)) {
         self.check_lease();
         action(self.surface.clone().canvas());
+    }
+
+    #[cfg(feature = "language-binding")]
+    fn lent_canvas(&self) -> std::ptr::NonNull<sk::Canvas> {
+        self.check_lease();
+        // The canvas is the surface's, which the lease keeps.
+        let mut surface = self.surface.clone();
+        let canvas = surface.canvas();
+        if self.states_before.get().is_none() {
+            self.states_before.set(Some(canvas.save()));
+        }
+        std::ptr::NonNull::from(canvas)
     }
 
     fn gr_context(&self) -> Option<Rc<dyn ISkiaGrContext>> {
@@ -321,6 +338,10 @@ impl ISkiaApiLease for ApiLease {
 
     fn dispose(&self) {
         if !self.is_disposed.get() {
+            #[cfg(feature = "language-binding")]
+            if let Some(before) = self.states_before.get() {
+                self.surface.clone().canvas().restore_to_count(before);
+            }
             self.surface.clone().canvas().set_matrix(&self.revert_transform);
             self.context_leased.set(false);
             self.is_disposed.set(true);
@@ -360,6 +381,8 @@ impl ISkiaApiLeaseFeature for RecordedLeaseFeature {
             gr_context: self.gr_context.clone(),
             gpu: self.gpu.clone(),
             current_opacity: self.current_opacity,
+            #[cfg(feature = "language-binding")]
+            lent: RefCell::new(None),
             is_disposed: Cell::new(false),
             leased: Rc::new(Cell::new(false)),
         })
@@ -374,6 +397,9 @@ struct RecordedApiLease {
     gr_context: Option<Rc<dyn ISkiaGrContext>>,
     gpu: Option<Rc<dyn ISkiaGpu>>,
     current_opacity: f64,
+    /// The recording of the canvas a caller has until the lease ends.
+    #[cfg(feature = "language-binding")]
+    lent: RefCell<Option<sk::PictureRecorder>>,
     is_disposed: Cell<bool>,
     /// Whether the platform graphics API is leased.
     leased: Rc<Cell<bool>>,
@@ -399,6 +425,21 @@ impl ISkiaApiLease for RecordedApiLease {
         if let Some(picture) = recorder.finish_recording_as_picture(None) {
             self.leases.push(picture);
         }
+    }
+
+    #[cfg(feature = "language-binding")]
+    fn lent_canvas(&self) -> std::ptr::NonNull<sk::Canvas> {
+        self.check_lease();
+        let mut lent = self.lent.borrow_mut();
+        let canvas = match &mut *lent {
+            Some(recorder) => recorder.recording_canvas().expect("the lease records until it ends"),
+            none => {
+                let canvas = none.insert(sk::PictureRecorder::new()).begin_recording(self.leases.bounds, false);
+                canvas.set_matrix(&self.transform);
+                canvas
+            }
+        };
+        std::ptr::NonNull::from(canvas)
     }
 
     fn gr_context(&self) -> Option<Rc<dyn ISkiaGrContext>> {
@@ -430,6 +471,10 @@ impl ISkiaApiLease for RecordedApiLease {
 
     fn dispose(&self) {
         if !self.is_disposed.get() {
+            #[cfg(feature = "language-binding")]
+            if let Some(picture) = self.lent.take().and_then(|mut lent| lent.finish_recording_as_picture(None)) {
+                self.leases.push(picture);
+            }
             self.context_leased.set(false);
             self.is_disposed.set(true);
         }

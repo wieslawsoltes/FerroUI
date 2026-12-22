@@ -61391,14 +61391,14 @@
     },
     {
       "id": "avalonia.pixels.locked_in_place",
-      "file": "bindings/avalonia/src/Avalonia.Base/Runtime/BitmapRuntime.cs",
-      "pattern": "return new LockedFramebuffer\\(\\(nint\\)buffer\\.Data, PixelSize, buffer\\.Stride",
+      "file": "bindings/avalonia/native/src/members_bitmaps.rs",
+      "pattern": "Pixels::Writeable\\(bitmap\\) => Ok\\(bitmap\\.lock\\(\\)\\)[\\s\\S]{0,120}?address\\.set\\(buffer\\.address\\(\\) as isize\\);",
       "law": "FerroLean.Bindings.Avalonia.BoundaryRules.breaches_are_the_named_debts"
     },
     {
       "id": "avalonia.text.pinned_for_the_call",
       "file": "bindings/avalonia/src/Avalonia.Base/Runtime/TextRuntime.cs",
-      "pattern": "FerroImports\\.TextCreate\\(text, isLayout, shortened, CollectionsMarshal\\.AsSpan\\(_characters\\)",
+      "pattern": "FerroImports\\.TextCreate\\(text, what, of, CollectionsMarshal\\.AsSpan\\(_characters\\)",
       "law": "FerroLean.Bindings.Avalonia.LifetimeRules.lifetime_breaches_are_the_named_debts"
     },
     {
@@ -64219,6 +64219,18 @@
       "file": "src/Skia/FerroUI.Skia/glyph_ink.rs",
       "law": "FerroLean.Src.Skia.FerroUISkia.HeldDrawing.scaled_ink_encloses_the_scaled_outline",
       "pattern": "let\\ scale\\ =\\ font\\.size\\(\\)\\ /\\ MEASURED_SIZE;"
+    },
+    {
+      "id": "src.ferro_ui_base.item_scopes_ended_clips",
+      "file": "src/FerroUI.Base/rendering/composition/item_scopes.rs",
+      "law": "FerroLean.Src.FerroUIBase.ItemScopes.the_walk_finds_the_nearest_clip_above",
+      "pattern": "if\\ index\\ \\<\\=\\ scope\\ as\\ usize\\ \\+\\ clips\\.below\\(\\)\\ as\\ usize\\ \\{"
+    },
+    {
+      "id": "src.ferro_ui_base.server_draw_items_placed",
+      "file": "src/FerroUI.Base/rendering/composition/server/server_draw_items.rs",
+      "law": "FerroLean.Src.FerroUIBase.ItemScopes.the_scopes_of_a_list_are_those_of_its_tree",
+      "pattern": "place_scopes\\(\\&items\\,\\ range\\.start\\,\\ range\\.end\\,\\ \\|index\\,\\ item\\,\\ scope\\|\\ \\{"
     }
   ]
 }

@@ -6,6 +6,7 @@ namespace Avalonia.Media
     internal static partial class NativeMedia
     {
         private static readonly ConditionalWeakTable<object, AvaloniaObject?> s_twins = new();
+        private static readonly ConditionalWeakTable<object, FerroOwned?> s_shared = new();
 
         /// <summary>The handle of the object of FerroUI for a value, zero for none. A value that is no object of the property
         /// system, as an immutable brush, has one made of its values, which stays as long as the value does.</summary>
@@ -22,23 +23,42 @@ namespace Avalonia.Media
         /// <summary>The effect a text names.</summary>
         internal static IEffect Effect(string text) => Described.Read(FerroImports.EffectParse<double>(text)) as IEffect ?? throw new ArgumentException("Unable to parse effect: " + text);
 
-        /// <summary>A brush for a drawing call: its color where that is all of it.</summary>
-        internal static FerroPaint Paint(IBrush? brush)
+        /// <summary>The value FerroUI has for any thread for a brush or a pen that does not change (<c>described.rs</c>): it is made of the numbers of it, once, and lives as long
+        /// as that does.</summary>
+        private static FerroOwned? Shared(object value) => s_shared.GetValue(value, static value =>
+        {
+            ulong beside = value switch { IPen { Brush: { } brush } => Shared(brush)?.Handle ?? 0, IImageBrush { Source: Bitmap bitmap } => bitmap.FerroHandle, _ => 0 };
+            return FerroImports.SharedPaint(Described.Write(value), beside) is not 0 and var made ? new(made) : null;
+        });
+
+        /// <summary>The handle of what a record names, and <paramref name="kept"/> has that until it is drawn. A bitmap, shadows, and a brush or a pen that does not change have one for any
+        /// thread.</summary>
+        internal static ulong Named(object? value, List<object?>? kept)
+        {
+            if (kept is null) return HandleOf(value);
+            var own = value switch { FerroOwned owned => owned, Bitmap bitmap => bitmap._ferro, IImmutableBrush or ImmutablePen => Shared(value), _ => null };
+            kept.Add(own ?? value);
+            return own?.Handle ?? (value is Brush or Pen or Geometry ? ((AvaloniaObject)value).FerroHandle : FerroNative.IsUiThread || value is IFerroOwned ? HandleOf(value) : 0);
+        }
+
+        /// <summary>A brush for a drawing call: its color where that is all of it. One of the property system is followed, because its color may change later.</summary>
+        internal static FerroPaint Paint(IBrush? brush, List<object?>? kept = null)
         {
             if (brush is null) return default;
-            if (brush is not ISolidColorBrush solid) return new FerroPaint { Object = HandleOf(brush), IsSet = 1 };
+            if (brush is not ISolidColorBrush solid || brush is SolidColorBrush) return new FerroPaint { Object = Named(brush, kept), IsSet = 1 };
             // Its four bytes are alpha, red, green and blue.
             uint argb = System.Buffers.Binary.BinaryPrimitives.ReverseEndianness(Unsafe.BitCast<Color, uint>(solid.Color));
             if (solid.Opacity < 1.0) argb = (uint)Math.Clamp(Math.Round((argb >> 24) * solid.Opacity), 0, 255) << 24 | argb & 0x00FFFFFFu;
             return new FerroPaint { Argb = argb, IsSet = 1 };
         }
 
-        /// <summary>A pen for a drawing call: its color and thickness where they are all of it.</summary>
-        internal static FerroStroke Stroke(IPen? pen)
+        /// <summary>A pen for a drawing call: its color and thickness where they are all of it and stay it.</summary>
+        internal static FerroStroke Stroke(IPen? pen, List<object?> kept)
         {
+            if (pen is Pen) return new FerroStroke { Object = Named(pen, kept) };
             if (pen?.Brush is null) return default;
-            bool plain = pen.Brush is ISolidColorBrush && pen.DashStyle?.Dashes is null or { Count: 0 } && pen.LineCap == PenLineCap.Flat && pen.LineJoin == PenLineJoin.Miter && pen.MiterLimit == 10.0;
-            return plain ? new FerroStroke { Paint = Paint(pen.Brush), Thickness = pen.Thickness } : new FerroStroke { Object = HandleOf(pen), Thickness = pen.Thickness };
+            bool plain = pen.Brush is ISolidColorBrush and not SolidColorBrush && pen.DashStyle?.Dashes is null or { Count: 0 } && pen.LineCap == PenLineCap.Flat && pen.LineJoin == PenLineJoin.Miter && pen.MiterLimit == 10.0;
+            return plain ? new FerroStroke { Paint = Paint(pen.Brush), Thickness = pen.Thickness } : new FerroStroke { Object = Named(pen, kept), Thickness = pen.Thickness };
         }
     }
 

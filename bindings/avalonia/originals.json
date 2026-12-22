@@ -95,7 +95,7 @@
     },
     "Avalonia.Base/Controls/ResourceDictionary.cs": {
       "only": {
-        "ResourceDictionary": "new() new(IResourceHost) Values AddDeferred AddNotSharedDeferred GetEnumerator() ICollection<KeyValuePair<object,object?>>.CopyTo(KeyValuePair<object,object?>[],int) IEnumerable.GetEnumerator() ICollection<KeyValuePair<object,object?>>.IsReadOnly ICollection<KeyValuePair<object,object?>>.Add(KeyValuePair<object,object?>) DeferredItem NotSharedDeferredItem"
+        "ResourceDictionary": "new() new(IResourceHost) Values AddDeferred AddNotSharedDeferred GetEnumerator() ICollection<KeyValuePair<object,object?>>.CopyTo(KeyValuePair<object,object?>[],int) IEnumerable.GetEnumerator() ICollection<KeyValuePair<object,object?>>.IsReadOnly ICollection<KeyValuePair<object,object?>>.Add(KeyValuePair<object,object?>) IThemeVariantProvider.Key DeferredItem NotSharedDeferredItem"
       }
     },
     "Avalonia.Base/Data/Core/BindingExpression.cs": {
@@ -268,11 +268,6 @@
         "RouteFinished => _routeFinished;": "RouteFinished => Listen(4)._routeFinished;"
       }
     },
-    "Avalonia.Base/Media/KnownColors.cs": {
-      "replace": {
-        "[GenerateEnumValueDictionary()]\n        private static partial Dictionary<string, KnownColor> GetKnownColors();": "private static Dictionary<string, KnownColor> GetKnownColors()\n        {\n            var known = new Dictionary<string, KnownColor>();\n            foreach (var name in Enum.GetNames<KnownColor>()) known.Add(name, Enum.Parse<KnownColor>(name));\n            return known;\n        }"
-      }
-    },
     "Avalonia.Base/Media/DashStyle.cs": {
       "only": {
         "DashStyle": "new(IEnumerable<double>?,double) s_dash s_dot s_dashDot s_dashDotDot Dash Dot DashDot DashDotDot"
@@ -371,7 +366,17 @@
     },
     "Avalonia.Base/Controls/ResourceNodeExtensions.cs": {
       "replace": {
-        "current.TryGetResource(key, theme, out value)": "NativeResources.FindFrom(ref current, key, theme, out value)"
+        "current.TryGetResource(key, theme, out value)": "NativeResources.FindFrom(ref current, key, theme, out value)",
+        "using var activity = Diagnostic.FindingResource()?\n                .AddTag(Diagnostic.Tags.Key, key)\n                .AddTag(Diagnostic.Tags.ThemeVariant, theme);\n": "\n",
+        "activity?.AddTag(Diagnostic.Tags.Result, true);\n": "\n"
+      }
+    },
+    "Avalonia.Base/Styling/ContainerQuery.cs": {
+      "only": {
+        "ContainerQuery": "new() new(Func<StyleQuery?,StyleQuery>,string?) ToString()"
+      },
+      "replace": {
+        "_name = containerName;": "Name = containerName;"
       }
     },
     "Avalonia.Base/Styling/ControlTheme.cs": {
@@ -652,7 +657,8 @@
         "private PooledList<RouteItem>? _route;": "private List<RouteItem>? _route;\n        private static List<RouteItem>? s_route;",
         "_route ??= new PooledList<RouteItem>(16);\n            _route.Add(new RouteItem(target, handler,": "_route ??= Interlocked.Exchange(ref s_route, null) ?? new(16);\n            _route.Add(new RouteItem(target, handler,",
         "_route ??= new PooledList<RouteItem>(16);\n            _route.Add(new RouteItem(target, null,": "_route ??= Interlocked.Exchange(ref s_route, null) ?? new(16);\n            _route.Add(new RouteItem(target, null,",
-        "_route?.Dispose();\n            _route = null;": "if (Interlocked.Exchange(ref _route, null) is not { } route) return;\n            route.Clear();\n            s_route = route;"
+        "_route?.Dispose();\n            _route = null;": "if (Interlocked.Exchange(ref _route, null) is not { } route) return;\n            route.Clear();\n            s_route = route;",
+        "using var _ = Diagnostic.RaisingRoutedEvent()?\n                .AddTag(Diagnostic.Tags.Control, e.Source)\n                .AddTag(Diagnostic.Tags.RoutedEvent, e.RoutedEvent);\n": "\n"
       }
     },
     "Avalonia.Base/AvaloniaObjectExtensions.cs": {},
@@ -678,7 +684,24 @@
         "public static FontFeatureCollection Parse": "public static unsafe FontFeatureCollection Parse"
       }
     },
-    "Avalonia.Base/Animation/ICustomAnimator.cs": {}
+    "Avalonia.Base/Animation/ICustomAnimator.cs": {},
+    "Avalonia.Base/Logging/StringLogSink.cs": {
+      "without": [
+        "StringLogSink.Format(string, string, object?, object?[]?)"
+      ],
+      "replace": {
+        "_logger(Format<object, object, object>(area, messageTemplate, source, null));": "_logger(Format(area, \" \" + messageTemplate, source, []));"
+      }
+    },
+    "Avalonia.Base/Utilities/CharacterReader.cs": {
+      "without": [
+        "CharacterReader.SkipWhitespace",
+        "CharacterReader.TakeWhile",
+        "CharacterReader.TryPeek",
+        "CharacterReader.PeekWhitespace",
+        "CharacterReader.Skip"
+      ]
+    }
   },
   "Avalonia.Controls": {
     "Avalonia.Controls/AppBuilder.cs": {
@@ -1137,7 +1160,8 @@
         "StaticResourceExtension": "ProvideValue(IServiceProvider) ProvideValue(IServiceProvider,object?) GetDictionaryVariant"
       },
       "replace": {
-        "DelayedBinding.Add(target, property, x => \n                    ColorToBrushConverter.Convert(x.FindResource(localKeyInstance), localTargetType));": "GiveLater(target, property, localKeyInstance, localTargetType);"
+        "DelayedBinding.Add(target, property, x => \n                    ColorToBrushConverter.Convert(x.FindResource(localKeyInstance), localTargetType));": "GiveLater(target, property, localKeyInstance, localTargetType);",
+        "using var activity = Diagnostic.FindingResource()?\n                    .AddTag(Diagnostic.Tags.Key, resourceKey)\n                    .AddTag(Diagnostic.Tags.ThemeVariant, themeVariant);\n": "\n"
       }
     },
     "Markup/Avalonia.Markup.Xaml/RuntimeXamlLoaderConfiguration.cs": {
