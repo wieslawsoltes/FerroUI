@@ -901,22 +901,6 @@ public unsafe partial struct FerroImmediateDrawing
     public int IsLent;
 }
 
-/// <summary>Zero-copy shared-memory framebuffer descriptor returned to .NET 11. <c>data</c> points to
-/// <c>len</c> pixel bytes (<c>format</c>: <c>1 = BGRA8888</c>, <c>2 = RGBA8888</c>) owned by the library and
-/// remains valid until the next capture call on the UI thread.</summary>
-public unsafe partial struct FerroAvaloniaFramebufferNative
-{
-    public uint Width;
-    public uint Height;
-    public uint Stride;
-    public uint Format;
-    public ulong Generation;
-    public byte* Data;
-    public nuint Len;
-    public ulong NonBlankPixels;
-    public ulong Checksum;
-}
-
 /// <summary>The signal table of the process (docs/c-abi.md, section 14): arrays the library allocates once,
 /// which stay at their addresses until the process ends. <c>capacity</c> is a multiple of 64; <c>dirty</c>
 /// and <c>changed</c> have <c>capacity / 64</c> words.</summary>
@@ -1305,8 +1289,8 @@ public static unsafe partial class FerroImports
     [return: MarshalAs(UnmanagedType.U1)]
     public static partial bool MemberIs(ulong element, int member);
 
-    /// <summary><c>ferro_avalonia_member</c> for a member that changes a value in its place. UI thread
-    /// only.</summary>
+    /// <summary><c>ferro_avalonia_member</c> for a member that changes a value in its place, or takes and
+    /// answers with values. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_member_with")]
     public static partial int MemberWith(ulong element, int member, void* value);
 
@@ -2161,6 +2145,20 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_hit_test")]
     public static partial FerroHit* HitTest(ulong visual, double x, double y, ulong geometry, [MarshalAs(UnmanagedType.U1)] bool first, int elements, void* state, delegate* unmanaged[Cdecl]<void*, void*, byte> filter, int* count);
 
+    /// <summary>A handle an application made, <c>object</c>, with what it is, as <c>NSView</c>, and whether
+    /// its control can be destroyed: its number for the call it is given to. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_hosted_handle")]
+    public static partial ulong HostedHandle(FerroObjectForm @object, nint handle, byte* descriptor, long descriptorLength, delegate* unmanaged[Cdecl]<FerroObjectForm*, void> destroy, [MarshalAs(UnmanagedType.U1)] bool canDestroy);
+
+    /// <summary>A handle an application made, <c>object</c>, with what it is, as <c>NSView</c>, and whether
+    /// its control can be destroyed: its number for the call it is given to. UI thread only.</summary>
+    [System.Runtime.CompilerServices.SkipLocalsInit]
+    public static ulong HostedHandle(FerroObjectForm @object, nint handle, string? descriptor, delegate* unmanaged[Cdecl]<FerroObjectForm*, void> destroy, bool canDestroy)
+    {
+        long __descriptorLength = 0;
+        fixed (byte* __descriptor = descriptor is null ? default : FerroBound.Utf8(descriptor, stackalloc byte[256], out __descriptorLength)) return HostedHandle(@object, handle, __descriptor, __descriptorLength, destroy, canDestroy);
+    }
+
     /// <summary>Selects rows of a tree: one change, of which .NET is told once. The first <c>others</c> of
     /// them are selected no more; with -1, all that are selected are not. A row that is not shown yet is one
     /// of its owner's items (<c>item_that_is</c>). UI thread only.</summary>
@@ -2311,22 +2309,34 @@ public static unsafe partial class FerroImports
         fixed (byte* __text = text is null ? default : FerroBound.Utf8(text, stackalloc byte[256], out __length)) return SetNumberFormat(@object, property, __text, __length);
     }
 
-    /// <summary>Has FerroUI write and read numbers and dates as a culture of .NET does, and take the
-    /// language of another: <c>text</c> (UTF-8) has the names of the two, the conventions for numbers and,
-    /// for the Gregorian calendar, those for dates. The thread that is or will be the UI thread only, best
-    /// before it is: controls take the conventions when they are first used.</summary>
+    /// <summary>Has FerroUI write and read numbers and dates in this thread as a culture of .NET does, and
+    /// take the language of another: <c>text</c> (UTF-8) has the names of the two. <c>conventions</c> is
+    /// called when something is first written or read, which may be never.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_set_culture")]
-    public static partial int SetCulture(byte* text, long length);
+    public static partial int SetCulture(byte* text, long length, delegate* unmanaged[Cdecl]<void> conventions);
 
-    /// <summary>Has FerroUI write and read numbers and dates as a culture of .NET does, and take the
-    /// language of another: <c>text</c> (UTF-8) has the names of the two, the conventions for numbers and,
-    /// for the Gregorian calendar, those for dates. The thread that is or will be the UI thread only, best
-    /// before it is: controls take the conventions when they are first used.</summary>
+    /// <summary>Has FerroUI write and read numbers and dates in this thread as a culture of .NET does, and
+    /// take the language of another: <c>text</c> (UTF-8) has the names of the two. <c>conventions</c> is
+    /// called when something is first written or read, which may be never.</summary>
     [System.Runtime.CompilerServices.SkipLocalsInit]
-    public static int SetCulture(string? text)
+    public static int SetCulture(string? text, delegate* unmanaged[Cdecl]<void> conventions)
     {
         long __length = 0;
-        fixed (byte* __text = text is null ? default : FerroBound.Utf8(text, stackalloc byte[256], out __length)) return SetCulture(__text, __length);
+        fixed (byte* __text = text is null ? default : FerroBound.Utf8(text, stackalloc byte[256], out __length)) return SetCulture(__text, __length, conventions);
+    }
+
+    /// <summary>Gives the culture this thread writes and reads with the conventions in <c>text</c> (UTF-8):
+    /// those for numbers and, for the Gregorian calendar, those for dates.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_set_conventions")]
+    public static partial int SetConventions(byte* text, long length);
+
+    /// <summary>Gives the culture this thread writes and reads with the conventions in <c>text</c> (UTF-8):
+    /// those for numbers and, for the Gregorian calendar, those for dates.</summary>
+    [System.Runtime.CompilerServices.SkipLocalsInit]
+    public static int SetConventions(string? text)
+    {
+        long __length = 0;
+        fixed (byte* __text = text is null ? default : FerroBound.Utf8(text, stackalloc byte[256], out __length)) return SetConventions(__text, __length);
     }
 
     /// <summary>The handle of the culture with the name <c>name</c> (UTF-8), of the current one for NULL, 0
@@ -2661,9 +2671,9 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_peer_calls")]
     public static partial void PeerCalls(PeerCalls* calls);
 
-    /// <summary>Makes a peer of a class (<c>peers!</c>) for a control, or for none: <c>made</c> gets a new
-    /// handle. A control of another class has no such peer (<c>FERRO_TYPE_MISMATCH</c>). UI thread
-    /// only.</summary>
+    /// <summary>Makes a peer of a class that is only a base (<c>peers!</c>) for a control, or for none:
+    /// <c>made</c> gets a new handle. A control of another class has no such peer
+    /// (<c>FERRO_TYPE_MISMATCH</c>). UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_peer_new")]
     public static partial int PeerNew(int kind, ulong owner, ulong* made);
 
@@ -2757,26 +2767,10 @@ public static unsafe partial class FerroImports
     [SuppressGCTransition]
     public static partial int VariantOf(void* @object);
 
-    /// <summary>The variant of the application, which it takes from the platform with the first question
-    /// where it has none. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_application_variant")]
-    public static partial int ApplicationVariant(void* @object);
-
     /// <summary>Asks for a variant for an element and what is in it, or for the application; 0 for the one
     /// around it. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_variant_request")]
     public static partial int VariantRequest(void* @object, int number);
-
-    /// <summary>Takes an object of .NET as the application; what the one before it had goes. UI thread
-    /// only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_application")]
-    public static partial int Application(void* @object);
-
-    /// <summary>Makes the styles of an application of .NET, which come after those of a theme FerroUI is
-    /// configured with: a handle of them, 0 for a failure. Once for each application. UI thread
-    /// only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_application_styles")]
-    public static partial ulong ApplicationStyles(void* @object);
 
     /// <summary>Gives an element, a style, a list of styles or the application its dictionary. UI thread
     /// only.</summary>
@@ -3127,6 +3121,7 @@ public static unsafe partial class FerroImports
     /// whether an animation gives it (256) and whether the property is set (512) and has a current value
     /// over the one of the priority (1024). UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_store_state")]
+    [SuppressGCTransition]
     public static partial int StoreState(void* @object, void* property);
 
     /// <summary>The priority of the expression of FerroUI that gives a property its value
@@ -3928,9 +3923,9 @@ public static unsafe class FerroCalls
         return result;
     }
 
-    /// <summary>Makes a peer of a class (<c>peers!</c>) for a control, or for none: <c>made</c> gets a new
-    /// handle. A control of another class has no such peer (<c>FERRO_TYPE_MISMATCH</c>). UI thread
-    /// only.</summary>
+    /// <summary>Makes a peer of a class that is only a base (<c>peers!</c>) for a control, or for none:
+    /// <c>made</c> gets a new handle. A control of another class has no such peer
+    /// (<c>FERRO_TYPE_MISMATCH</c>). UI thread only.</summary>
     public static void PeerNew(int kind, ulong owner, ulong* made)
     {
         FerroElementBridge.Enter();
@@ -3973,32 +3968,12 @@ public static unsafe class FerroCalls
         return result;
     }
 
-    /// <summary>The variant of the application, which it takes from the platform with the first question
-    /// where it has none. UI thread only.</summary>
-    public static int ApplicationVariant(void* @object)
-    {
-        FerroElementBridge.Enter();
-        int result = FerroImports.ApplicationVariant(@object);
-        FerroElementBridge.Leave();
-        return result;
-    }
-
     /// <summary>Asks for a variant for an element and what is in it, or for the application; 0 for the one
     /// around it. UI thread only.</summary>
     public static void VariantRequest(void* @object, int number)
     {
         FerroElementBridge.Enter();
         int result = FerroImports.VariantRequest(@object, number);
-        FerroElementBridge.Leave();
-        FerroNative.Check(result);
-    }
-
-    /// <summary>Takes an object of .NET as the application; what the one before it had goes. UI thread
-    /// only.</summary>
-    public static void Application(void* @object)
-    {
-        FerroElementBridge.Enter();
-        int result = FerroImports.Application(@object);
         FerroElementBridge.Leave();
         FerroNative.Check(result);
     }

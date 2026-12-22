@@ -40,7 +40,7 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
     /// <summary>Types whose name in FerroUI is another one.</summary>
     private static readonly Dictionary<string, string> Renamed = new(StringComparer.Ordinal)
     {
-        ["Avalonia.AvaloniaObject"] = "FerroObject", ["Avalonia.AvaloniaProperty"] = "FerroProperty", ["Avalonia.Collections.AvaloniaList`1"] = "FerroList", ["Avalonia.Headless.AvaloniaHeadlessPlatformOptions"] = "FerroHeadlessPlatformOptions",
+        ["Avalonia.AvaloniaObject"] = "FerroObject", ["Avalonia.AvaloniaProperty"] = "FerroProperty", ["Avalonia.Collections.AvaloniaList`1"] = "FerroList", ["Avalonia.Headless.AvaloniaHeadlessPlatform"] = "FerroHeadlessPlatform", ["Avalonia.Headless.AvaloniaHeadlessPlatformOptions"] = "FerroHeadlessPlatformOptions",
         ["Avalonia.Markup.Xaml.XamlIl.Runtime.IAvaloniaXamlIlParentStackProvider"] = "IFerroXamlIlParentStackProvider",
     };
 
@@ -79,6 +79,14 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
     {
         for (var b = t; b != null; b = b.BaseType) if (b.FullName == "Avalonia.Automation.Peers.AutomationPeer") return true;
         return false;
+    }
+
+    /// <summary>The function that makes a peer of a class for a control. A class that is only a base has none.</summary>
+    public string? MakesPeer(Type t)
+    {
+        var made = FormOf(t).Type is { } type ? model.Members.GetValueOrDefault(type.Path)?.Find(static item => item is { Name: "new", Receiver: null, Function: not null, Parameters.Length: 1 }) : null;
+        if (made != null) Used.Add(made.Function!);
+        return made?.Function;
     }
 
     public static bool IsStatic(Type t) => t is { IsAbstract: true, IsSealed: true };
@@ -739,8 +747,8 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
         else if (Nullable(t) != null && p.Type != "FerroHandle") return Fail("nullable in " + p.Type);
         if (p.Type == "const char*")
         {
-            // What stands for an object is a text here, as the path of a folder.
-            if (t.IsInterface && table.Handles.TryGetValue(t.FullName ?? "", out var says)) { t = typeof(string); e = string.Format(System.Globalization.CultureInfo.InvariantCulture, says, e); }
+            // What stands for an object is a text here, as the path of a folder or the name of an action.
+            if (t.Namespace?.StartsWith("Avalonia", StringComparison.Ordinal) == true && table.Handles.TryGetValue(t.FullName ?? "", out var says)) { t = typeof(string); e = string.Format(System.Globalization.CultureInfo.InvariantCulture, says, e); }
             else if (t.FullName == "System.Uri") { t = typeof(string); e = shape.Contains("option<", StringComparison.Ordinal) ? e + "?.OriginalString" : $"FerroBound.NotNull({e}).OriginalString"; }
             else if (t.FullName == "System.Net.IPAddress") { t = typeof(string); e += ".ToString()"; }
             else if (t.IsConstructedGenericType && t.GetGenericArguments().All(static of => of.FullName == "System.String") && Parts(t, e) != null) { t = typeof(string); e = $"FerroBound.Joined({e})"; }

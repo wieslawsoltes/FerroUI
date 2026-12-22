@@ -5,18 +5,11 @@ using System.Runtime.CompilerServices;
 
 namespace Avalonia.Logging
 {
-    public readonly record struct ParametrizedLogger
+    public readonly partial record struct ParametrizedLogger
     {
         private readonly ILogSink _sink;
         private readonly LogEventLevel _level;
         private readonly string _area;
-        public ParametrizedLogger(ILogSink sink, LogEventLevel level, string area)
-        {
-            _sink = sink;
-            _level = level;
-            _area = area;
-        }
-
         public bool IsValid => _sink != null;
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
