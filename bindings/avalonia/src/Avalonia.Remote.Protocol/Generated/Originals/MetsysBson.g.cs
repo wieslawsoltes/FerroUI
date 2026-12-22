@@ -85,7 +85,7 @@ namespace Metsys.Bson.Configuration
         }
 
         [RequiresDynamicCode(TrimmingMessages.ExpressionNodeRequiresDynamicCodeMessage)]
-        private class ExpressionNameVisitor
+        private partial class ExpressionNameVisitor
         {
             public string Visit(Expression expression)
             {

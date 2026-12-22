@@ -38,13 +38,11 @@ namespace Avalonia.Controls
         {
             control = control ?? throw new ArgumentNullException(nameof(control));
             key = key ?? throw new ArgumentNullException(nameof(key));
-            using var activity = Diagnostic.FindingResource()?.AddTag(Diagnostic.Tags.Key, key).AddTag(Diagnostic.Tags.ThemeVariant, theme);
             var current = control;
             while (current != null)
             {
                 if (NativeResources.FindFrom(ref current, key, theme, out value))
                 {
-                    activity?.AddTag(Diagnostic.Tags.Result, true);
                     return true;
                 }
 
@@ -55,7 +53,7 @@ namespace Avalonia.Controls
             return false;
         }
 
-        private class ResourceObservable : LightweightObservableBase<object?>
+        private partial class ResourceObservable : LightweightObservableBase<object?>
         {
             private readonly IResourceHost _target;
             private readonly object _key;
@@ -108,7 +106,7 @@ namespace Avalonia.Controls
             }
         }
 
-        private class FloatingResourceObservable : LightweightObservableBase<object?>
+        private partial class FloatingResourceObservable : LightweightObservableBase<object?>
         {
             private readonly IResourceProvider _target;
             private readonly ThemeVariant? _overrideThemeVariant;
