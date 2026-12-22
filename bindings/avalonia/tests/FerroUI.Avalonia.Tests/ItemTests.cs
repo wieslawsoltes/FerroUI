@@ -8,6 +8,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Data;
+using Avalonia.Threading;
 using Avalonia.VisualTree;
 
 namespace FerroUI.Avalonia.Tests;
@@ -101,6 +102,26 @@ internal static partial class Program
         last.Show();
         Assert(ReferenceEquals(own.ContainerFromIndex(1), own.Items[1]) && own.ContainerFromIndex(0) is ListBoxItem { Content: "a text" } && own.ContainerFromIndex(2) is ListBoxItem { Content: TextBlock }, "The items that are containers are their own");
         last.Close();
+
+        // One that is not seen stays in its panel, hidden, and is marked as the others are. One that leaves the items is shown by the control that gets it.
+        var kept = Enumerable.Range(0, 40).Select(static row => new ListBoxItem { Content = $"row {row}", Height = 30 }).ToArray();
+        var (many, few) = (new ListBox { Width = 200, Height = 120 }, new ListBox { Width = 200, Height = 120 });
+        foreach (var row in kept) many.Items.Add(row);
+        var both = new Window { Width = 300, Height = 300, Content = new StackPanel { Children = { many, few } } };
+        both.Show();
+        foreach (int index in new[] { 39, 1, 39, 1 })
+        {
+            many.SelectedIndex = index;
+            both.UpdateLayout();
+            Dispatcher.UIThread.RunJobs();
+            Assert(many.SelectedIndex == index && kept.All(row => row.IsSelected == (row == kept[index])), $"The row {index} is selected, not {many.SelectedIndex}");
+            Assert(kept[index].IsVisible && !kept[40 - index].IsVisible && kept[40 - index].GetVisualParent() is VirtualizingStackPanel, $"The panel shows the row {index}, and has the row {40 - index}");
+        }
+        many.Items.RemoveAt(39);
+        few.Items.Add(kept[39]);
+        both.UpdateLayout();
+        Assert(kept[39].IsEffectivelyVisible && kept[39].Bounds.Height == 30 && few.IsVisualAncestorOf(kept[39]), "The other control shows the row it gets");
+        both.Close();
     }
 
     /// <summary>Items and the one that is selected, of one data context.</summary>

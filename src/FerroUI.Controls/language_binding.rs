@@ -167,8 +167,8 @@ pub(crate) fn bind_beside(target: &FerroObject, property: &'static FerroProperty
     HOOKS.with(Cell::get).and_then(|hooks| (hooks.bound)(target, property, from))
 }
 
-/// Whether the panel of a container gives it to another item after this one, and only hides it until then. An item of the binding that is its own
-/// container has no key.
+/// Whether the panel of a container that is cleared gives it to another item after this one, and only hides it until then. An item that is its own
+/// container has the key of its panel as well, and is never cleared.
 pub fn is_reused(container: &Control) -> bool {
     [VirtualizingStackPanel::recycle_key_property(), VirtualizingCarouselPanel::recycle_key_property()].into_iter().any(|key| container.get_value(key).is_some())
 }
