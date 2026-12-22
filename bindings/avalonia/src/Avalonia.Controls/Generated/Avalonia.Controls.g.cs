@@ -1389,7 +1389,7 @@ namespace Avalonia.Controls
         MultipleRange = unchecked((int)2),
         None = unchecked((int)3),
     }
-    public partial class Canvas : global::Avalonia.Controls.Panel, global::Avalonia.Input.INavigableContainer
+    public unsafe partial class Canvas : global::Avalonia.Controls.Panel, global::Avalonia.Input.INavigableContainer
     {
         public static readonly global::Avalonia.AttachedProperty<double> BottomProperty = global::Avalonia.AvaloniaProperty.RegisterAttached<global::Avalonia.Controls.Canvas, global::Avalonia.AvaloniaObject, double>("Bottom", defaultValue: double.NaN);
         public static readonly global::Avalonia.AttachedProperty<double> LeftProperty = global::Avalonia.AvaloniaProperty.RegisterAttached<global::Avalonia.Controls.Canvas, global::Avalonia.AvaloniaObject, double>("Left", defaultValue: double.NaN);
@@ -2485,6 +2485,7 @@ namespace Avalonia.Controls
     }
     public partial class ItemCollection : global::Avalonia.Controls.ItemsSourceView, global::System.Collections.IList
     {
+        internal ItemCollection() : base(global::Avalonia.Controls.ItemsSourceView.UninitializedSource) { }
     }
     [global::Avalonia.Controls.Metadata.PseudoClassesAttribute(new string[] { ":empty", ":singleitem" })]
     public partial class ItemsControl : global::Avalonia.Controls.Primitives.TemplatedControl, global::Avalonia.LogicalTree.IChildIndexProvider
@@ -2524,6 +2525,8 @@ namespace Avalonia.Controls
     }
     public partial class ItemsSourceView : global::System.Collections.Generic.IReadOnlyList<object>, global::System.Collections.Generic.IEnumerable<object>, global::System.Collections.IEnumerable, global::System.Collections.Generic.IReadOnlyCollection<object>, global::System.Collections.IList, global::System.Collections.ICollection, global::System.Collections.Specialized.INotifyCollectionChanged, global::Avalonia.Controls.Utils.ICollectionChangedListener
     {
+        private protected ItemsSourceView(global::System.Collections.IEnumerable source) { this.SetSource(source); }
+        protected internal ItemsSourceView() { }
         public int Count { get => this.Source.Count; }
         internal static object?[] UninitializedSource { get; } = [];
         public bool Contains(object? item) => this.Source.Contains(item);
@@ -2536,6 +2539,9 @@ namespace Avalonia.Controls
     }
     public sealed partial class ItemsSourceView<T> : global::Avalonia.Controls.ItemsSourceView, global::System.Collections.Generic.IReadOnlyList<T>, global::System.Collections.Generic.IEnumerable<T>, global::System.Collections.Generic.IReadOnlyCollection<T>, global::System.Collections.IEnumerable
     {
+        internal ItemsSourceView(global::System.Collections.Generic.IEnumerable<T> source) : base(source) { }
+        internal ItemsSourceView(global::System.Collections.IEnumerable source) : base(source) { }
+        internal ItemsSourceView() { }
     }
     public partial class Label : global::Avalonia.Controls.ContentControl
     {
@@ -2676,6 +2682,8 @@ namespace Avalonia.Controls
         public global::Avalonia.Styling.ControlTheme? FlyoutPresenterTheme { get => GetValue(FlyoutPresenterThemeProperty); set => SetValue(FlyoutPresenterThemeProperty, value); }
         public global::Avalonia.Styling.ControlTheme? ItemContainerTheme { get => GetValue(ItemContainerThemeProperty); set => SetValue(ItemContainerThemeProperty, value); }
         public global::Avalonia.Controls.Templates.IDataTemplate? ItemTemplate { get => GetValue(ItemTemplateProperty); set => SetValue(ItemTemplateProperty, value); }
+        [global::Avalonia.Metadata.ContentAttribute()]
+        public global::Avalonia.Controls.ItemCollection Items { get; }
         public global::System.Collections.IEnumerable? ItemsSource { get => GetValue(ItemsSourceProperty); set => SetValue(ItemsSourceProperty, value); }
     }
     public partial class MenuFlyoutPresenter : global::Avalonia.Controls.MenuBase
@@ -3828,7 +3836,7 @@ namespace Avalonia.Controls
         Top = unchecked((int)2),
         Bottom = unchecked((int)3),
     }
-    public partial class StackPanel : global::Avalonia.Controls.Panel, global::Avalonia.Input.INavigableContainer, global::Avalonia.Controls.Primitives.IScrollSnapPointsInfo
+    public unsafe partial class StackPanel : global::Avalonia.Controls.Panel, global::Avalonia.Input.INavigableContainer, global::Avalonia.Controls.Primitives.IScrollSnapPointsInfo
     {
         public static readonly global::Avalonia.StyledProperty<bool> AreHorizontalSnapPointsRegularProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.StackPanel, bool>("AreHorizontalSnapPointsRegular");
         public static readonly global::Avalonia.StyledProperty<bool> AreVerticalSnapPointsRegularProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.StackPanel, bool>("AreVerticalSnapPointsRegular");
@@ -4909,7 +4917,7 @@ namespace Avalonia.Controls
         public WindowTransparencyLevelCollection(global::System.Collections.Generic.IList<global::Avalonia.Controls.WindowTransparencyLevel> list) : base(list) { }
         protected internal WindowTransparencyLevelCollection() : base((global::System.Collections.Generic.IList<global::Avalonia.Controls.WindowTransparencyLevel>)default!) { }
     }
-    public partial class WrapPanel : global::Avalonia.Controls.Panel, global::Avalonia.Input.INavigableContainer
+    public unsafe partial class WrapPanel : global::Avalonia.Controls.Panel, global::Avalonia.Input.INavigableContainer
     {
         public static readonly global::Avalonia.StyledProperty<double> ItemHeightProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.WrapPanel, double>("ItemHeight", defaultValue: double.NaN);
         public static readonly global::Avalonia.StyledProperty<double> ItemSpacingProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.WrapPanel, double>("ItemSpacing");
@@ -4980,6 +4988,7 @@ namespace Avalonia.Controls.ApplicationLifetimes
         public string[]? Args { get; set; }
         public global::Avalonia.Controls.Window? MainWindow { get; set; }
         public global::Avalonia.Controls.ShutdownMode ShutdownMode { get; set; }
+        public int Start(string[] args) => this.StartCore(args);
     }
     public partial class ControlledApplicationLifetimeExitEventArgs : global::System.EventArgs
     {
@@ -7410,7 +7419,9 @@ namespace Avalonia.Platform
         protected virtual void ScreenAdded(TScreen screen) { this.ScreenChanged(screen); }
         protected virtual void ScreenChanged(TScreen screen) { }
         public global::Avalonia.Platform.Screen? ScreenFromPoint(global::Avalonia.PixelPoint point) => this.ScreenFromPointCore(point);
+        protected virtual global::Avalonia.Platform.Screen? ScreenFromPointCore(global::Avalonia.PixelPoint point) => global::Avalonia.Platform.ScreenHelper.ScreenFromPoint(point, this.AllScreens);
         public global::Avalonia.Platform.Screen? ScreenFromRect(global::Avalonia.PixelRect rect) => this.ScreenFromRectCore(rect);
+        protected virtual global::Avalonia.Platform.Screen? ScreenFromRectCore(global::Avalonia.PixelRect rect) => global::Avalonia.Platform.ScreenHelper.ScreenFromRect(rect, this.AllScreens);
         public global::Avalonia.Platform.Screen? ScreenFromTopLevel(global::Avalonia.Platform.ITopLevelImpl topLevel) => this.ScreenFromTopLevelCore(topLevel);
         public global::Avalonia.Platform.Screen? ScreenFromWindow(global::Avalonia.Platform.IWindowBaseImpl window) => this.ScreenFromTopLevel(window);
         protected virtual void ScreenRemoved(TScreen screen) { screen.OnRemoved(); }

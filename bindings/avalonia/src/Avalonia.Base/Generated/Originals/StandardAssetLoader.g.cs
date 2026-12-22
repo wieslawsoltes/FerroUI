@@ -111,7 +111,6 @@ public partial class StandardAssetLoader
         _assemblyDescriptorResolver.InvalidateAssemblyCache();
     }
 
-    public static void RegisterResUriParsers() => AssetLoader.RegisterResUriParsers();
     private bool TryGetAsset(Uri uri, Uri? baseUri, [NotNullWhen(true)] out IAssetDescriptor? assetDescriptor)
     {
         assetDescriptor = null;

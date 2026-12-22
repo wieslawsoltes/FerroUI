@@ -22,10 +22,6 @@ namespace Avalonia.Threading
                 SetWaitNotificationRequired();
         }
 
-        public AvaloniaSynchronizationContext(Dispatcher dispatcher, DispatcherPriority priority) : this(dispatcher, priority, dispatcher.IsSta)
-        {
-        }
-
         public static void InstallIfNeeded()
         {
             if (!AutoInstall || Current is AvaloniaSynchronizationContext)
