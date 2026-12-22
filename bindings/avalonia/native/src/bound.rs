@@ -11,10 +11,10 @@ unsafe impl Sync for Bound {}
 /// What this library was built without.
 #[allow(dead_code)]
 extern "C" fn not_here() -> ferroui_capi::FerroStatus {
-    ferroui_capi::FERRO_NOT_SUPPORTED
+    crate::managed::not_supported("this library was built without it")
 }
 
-static TABLE: [Bound; 945] = [
+static TABLE: [Bound; 980] = [
     Bound(ferroui_capi_controls::ferro_access_text_access_key as *const ()),
     Bound(ferroui_capi_controls::ferro_access_text_remove_access_key_marker as *const ()),
     Bound(ferroui_capi_controls::ferro_acrylic_platform_compensation_levels_new_by_value as *const ()),
@@ -34,10 +34,26 @@ static TABLE: [Bound; 945] = [
     Bound(ferroui_capi_controls::ferro_automation_peer_get_visual_root as *const ()),
     Bound(ferroui_capi_controls::ferro_automation_peer_raise_children_changed_event as *const ()),
     Bound(ferroui_capi_controls::ferro_automation_peer_to_screen as *const ()),
+    Bound(crate::members::ferro_avalonia_back_ease_in_out_ease as *const ()),
+    Bound(crate::members::ferro_avalonia_bounce_ease_in_ease as *const ()),
+    Bound(crate::members::ferro_avalonia_bounce_ease_in_out_ease as *const ()),
+    Bound(crate::members::ferro_avalonia_bounce_ease_out_ease as *const ()),
+    Bound(crate::members::ferro_avalonia_brush_parse as *const ()),
+    Bound(crate::members::ferro_avalonia_character_to_glyph_map_as_read_only_dictionary as *const ()),
+    Bound(crate::members::ferro_avalonia_character_to_glyph_map_get_mapped_ranges as *const ()),
+    Bound(crate::members::ferro_avalonia_circular_ease_in_out_ease as *const ()),
+    Bound(crate::members::ferro_avalonia_cubic_ease_in_out_ease as *const ()),
+    Bound(crate::members::ferro_avalonia_cue_parse as *const ()),
     Bound(crate::members_controls::ferro_avalonia_design_apply_design_mode_properties as *const ()),
     Bound(crate::members_controls::ferro_avalonia_design_set_is_design_mode as *const ()),
     Bound(crate::members::ferro_avalonia_drawing_get_bounds as *const ()),
     Bound(crate::members::ferro_avalonia_drawing_group_open as *const ()),
+    Bound(crate::members::ferro_avalonia_elastic_ease_in_out_ease as *const ()),
+    Bound(crate::members::ferro_avalonia_experimental_acrylic_material_i_experimental_acrylic_material_material_color as *const ()),
+    Bound(crate::members::ferro_avalonia_experimental_acrylic_material_i_experimental_acrylic_material_tint_color as *const ()),
+    Bound(crate::members::ferro_avalonia_exponential_ease_in_ease as *const ()),
+    Bound(crate::members::ferro_avalonia_exponential_ease_in_out_ease as *const ()),
+    Bound(crate::members::ferro_avalonia_exponential_ease_out_ease as *const ()),
     #[cfg(feature = "headless")]
     Bound(crate::members_headless::ferro_avalonia_ferro_headless_platform_options_fps as *const ()),
     #[cfg(not(feature = "headless"))]
@@ -108,6 +124,8 @@ static TABLE: [Bound; 945] = [
     Bound(not_here as *const ()),
     Bound(crate::members::ferro_avalonia_font_collection_base_add_font_family as *const ()),
     Bound(crate::members::ferro_avalonia_font_collection_base_try_add_glyph_typeface as *const ()),
+    Bound(crate::members::ferro_avalonia_font_feature_parse as *const ()),
+    Bound(crate::members::ferro_avalonia_font_feature_to_string as *const ()),
     Bound(crate::members::ferro_avalonia_geometry_clone as *const ()),
     Bound(crate::members::ferro_avalonia_geometry_stroke_contains as *const ()),
     Bound(crate::members::ferro_avalonia_geometry_try_get_point_and_tangent_at_distance as *const ()),
@@ -117,6 +135,9 @@ static TABLE: [Bound; 945] = [
     #[cfg(not(feature = "headless"))]
     Bound(not_here as *const ()),
     Bound(crate::members::ferro_avalonia_key_gesture_format_info_new as *const ()),
+    Bound(crate::members::ferro_avalonia_key_spline_get_spline_progress as *const ()),
+    Bound(crate::members::ferro_avalonia_key_spline_is_valid as *const ()),
+    Bound(crate::members::ferro_avalonia_key_spline_parse as *const ()),
     Bound(crate::members_controls::ferro_avalonia_native_menu_closed as *const ()),
     Bound(crate::members_controls::ferro_avalonia_native_menu_item_click as *const ()),
     Bound(crate::members_controls::ferro_avalonia_native_menu_item_raise_clicked as *const ()),
@@ -125,9 +146,17 @@ static TABLE: [Bound; 945] = [
     Bound(crate::members_controls::ferro_avalonia_native_menu_raise_closed as *const ()),
     Bound(crate::members_controls::ferro_avalonia_native_menu_raise_needs_update as *const ()),
     Bound(crate::members_controls::ferro_avalonia_native_menu_raise_opening as *const ()),
+    Bound(crate::members::ferro_avalonia_page_slide_get_visual_parent as *const ()),
+    Bound(crate::members::ferro_avalonia_path_markup_parser_parse as *const ()),
+    Bound(crate::members::ferro_avalonia_path_segment_to_string as *const ()),
     Bound(crate::members::ferro_avalonia_pointer_point_properties_based_on as *const ()),
+    Bound(crate::members::ferro_avalonia_quadratic_ease_in_out_ease as *const ()),
+    Bound(crate::members::ferro_avalonia_quartic_ease_in_out_ease as *const ()),
+    Bound(crate::members::ferro_avalonia_quintic_ease_in_out_ease as *const ()),
+    Bound(crate::members::ferro_avalonia_quintic_ease_out_ease as *const ()),
     Bound(crate::members::ferro_avalonia_render_target_bitmap_create_drawing_context as *const ()),
     Bound(crate::members::ferro_avalonia_render_target_bitmap_render as *const ()),
+    Bound(crate::members::ferro_avalonia_shape_create_defining_geometry as *const ()),
     #[cfg(feature = "designer-support")]
     Bound(crate::members_designer::ferro_avalonia_simple_web_socket_dispose as *const ()),
     #[cfg(not(feature = "designer-support"))]
@@ -220,6 +249,11 @@ static TABLE: [Bound; 945] = [
     Bound(crate::members_designer::ferro_avalonia_simple_web_socket_send_message_text as *const ()),
     #[cfg(not(feature = "designer-support"))]
     Bound(not_here as *const ()),
+    Bound(crate::members::ferro_avalonia_solid_color_brush_parse as *const ()),
+    Bound(crate::members::ferro_avalonia_spline_easing_ease as *const ()),
+    Bound(crate::members::ferro_avalonia_spring_easing_ease as *const ()),
+    Bound(crate::members::ferro_avalonia_stream_geometry_context_precise_arc_to as *const ()),
+    Bound(crate::members::ferro_avalonia_text_decoration_collection_parse as *const ()),
     Bound(crate::members::ferro_avalonia_text_layout_height as *const ()),
     Bound(crate::members::ferro_avalonia_text_layout_width as *const ()),
     Bound(crate::members::ferro_avalonia_transform_group_value as *const ()),
@@ -255,7 +289,6 @@ static TABLE: [Bound; 945] = [
     Bound(ferroui_capi_controls::ferro_carousel_next as *const ()),
     Bound(ferroui_capi_controls::ferro_carousel_previous as *const ()),
     Bound(ferroui_capi_base::ferro_character_to_glyph_map_contains_glyph as *const ()),
-    Bound(ferroui_capi_base::ferro_character_to_glyph_map_format as *const ()),
     Bound(ferroui_capi_base::ferro_character_to_glyph_map_get_glyph as *const ()),
     Bound(ferroui_capi_base::ferro_character_to_glyph_map_get_glyphs as *const ()),
     Bound(ferroui_capi_base::ferro_character_to_glyph_map_try_get_glyph as *const ()),
@@ -312,6 +345,7 @@ static TABLE: [Bound; 945] = [
     Bound(ferroui_capi_base::ferro_corner_radius_to_string as *const ()),
     Bound(ferroui_capi_base::ferro_cropped_bitmap_invalidated as *const ()),
     Bound(ferroui_capi_base::ferro_cropped_bitmap_size as *const ()),
+    Bound(ferroui_capi_base::ferro_cue_equals_f64_by_value as *const ()),
     Bound(ferroui_capi_base::ferro_dash_style_invalidated as *const ()),
     Bound(ferroui_capi_controls::ferro_date_picker_automation_peer_is_read_only as *const ()),
     Bound(ferroui_capi_controls::ferro_date_picker_automation_peer_value as *const ()),
@@ -763,7 +797,6 @@ static TABLE: [Bound; 945] = [
     Bound(ferroui_capi_controls::ferro_pips_pager_template_settings as *const ()),
     Bound(ferroui_capi_base::ferro_pixel_format_bgra8888_by_value as *const ()),
     Bound(ferroui_capi_base::ferro_pixel_format_bits_per_pixel_by_value as *const ()),
-    Bound(ferroui_capi_base::ferro_pixel_format_has_alpha_by_value as *const ()),
     Bound(ferroui_capi_base::ferro_pixel_format_new_by_value as *const ()),
     Bound(ferroui_capi_base::ferro_pixel_format_rgb32_by_value as *const ()),
     Bound(ferroui_capi_base::ferro_pixel_format_rgb565_by_value as *const ()),
@@ -1050,6 +1083,8 @@ static TABLE: [Bound; 945] = [
     Bound(ferroui_capi_controls::ferro_tree_view_select_all as *const ()),
     Bound(ferroui_capi_controls::ferro_tree_view_unselect_all as *const ()),
     Bound(ferroui_capi_controls::ferro_tree_view_update_selection_from_container as *const ()),
+    Bound(ferroui_capi_base::ferro_typeface_glyph_typeface as *const ()),
+    Bound(ferroui_capi_base::ferro_typeface_normalize as *const ()),
     Bound(ferroui_capi_base::ferro_typeface_with_style as *const ()),
     Bound(ferroui_capi_base::ferro_unicode_range_from_segments_by_value as *const ()),
     Bound(ferroui_capi_base::ferro_unicode_range_is_in_range as *const ()),
@@ -1127,7 +1162,7 @@ static TABLE: [Bound; 945] = [
 /// The table, or NULL for code generated for another one.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_bound(fingerprint: u64) -> *const Bound {
-    if fingerprint == 15440516705547345959 {
+    if fingerprint == 795678728602271545 {
         TABLE.as_ptr()
     } else {
         std::ptr::null()
