@@ -5,8 +5,7 @@ use ferroui_base::media::text_formatting::unicode::{GraphemeEnumerator, LineBrea
 use ferroui_base::media::{FontVariation, FontVariationSettings, GlyphTypeface};
 use ferroui_base::media::fonts::tables::cmap::CharacterToGlyphMap;
 use ferroui_capi::{FerroHandle, FerroStatus, FERRO_BAD_HANDLE};
-use ferroui_capi_base::{opaque, FerroBaseGlyphMetrics, FerroSlice};
-use std::ffi::c_void;
+use ferroui_capi_base::{opaque, FerroSlice};
 use std::rc::Rc;
 
 /// The parts of a text as numbers, which are the caller's (`ferro_slice_release`). `kind` is 0 for graphemes (the first code point, the place and the length of each), 1 for words
@@ -126,24 +125,3 @@ pub extern "C" fn ferro_avalonia_typeface_varied(typeface: FerroHandle, settings
     })
 }
 
-/// Writes the measures of glyphs to `metrics`: whether the font has them all.
-///
-/// # Safety
-/// `glyphs` has `count` numbers, and `metrics` room for as many measures.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_glyph_metrics(typeface: FerroHandle, glyphs: *const u16, count: i64, metrics: *mut c_void) -> bool {
-    let Ok(typeface) = opaque::get_rc::<GlyphTypeface>(typeface) else {
-        return false;
-    };
-    // SAFETY: the caller's.
-    let glyphs = unsafe { slice(glyphs, count) };
-    let mut has_all = true;
-    for (at, glyph) in glyphs.iter().enumerate() {
-        match typeface.try_get_glyph_metrics(*glyph) {
-            // SAFETY: the caller's.
-            Some(known) => unsafe { metrics.cast::<FerroBaseGlyphMetrics>().add(at).write(FerroBaseGlyphMetrics::from_rust(&known)) },
-            None => has_all = false,
-        }
-    }
-    has_all
-}

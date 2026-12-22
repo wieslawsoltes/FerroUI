@@ -1,10 +1,9 @@
 #nullable enable
-using FerroAbi = FerroUI.Abi.Avalonia_Base.FerroAbi;
 
 namespace Avalonia.Media.TextFormatting
 {
     /// <summary>What .NET tells FerroUI of a text: its characters, their runs and their looks (<c>managed_text.rs</c>).</summary>
-    internal sealed unsafe class TextDescription
+    internal sealed class TextDescription
     {
         private readonly List<char> _characters = new(), _texts = new();
         private readonly List<ulong> _decorations = new();
@@ -73,21 +72,9 @@ namespace Avalonia.Media.TextFormatting
                 (text.LineHeight, text.Indent, text.LetterSpacing) = (paragraph.LineHeight, paragraph.Indent, paragraph.LetterSpacing);
             }
             FerroSharedRing.FlushIfPending();
-            fixed (char* characters = CollectionsMarshal.AsSpan(_characters), texts = CollectionsMarshal.AsSpan(_texts))
-            fixed (FerroTextRun* runs = CollectionsMarshal.AsSpan(_runs))
-            fixed (FerroTextStyle* styles = CollectionsMarshal.AsSpan(_styles))
-            fixed (ulong* decorations = CollectionsMarshal.AsSpan(_decorations))
-            {
-                text.Characters = characters;
-                text.Texts = texts;
-                text.Runs = runs;
-                text.Styles = styles;
-                text.Decorations = decorations;
-                (text.Length, text.TextsLength, text.RunCount, text.StyleCount, text.DecorationCount) = (_characters.Count, _texts.Count, _runs.Count, _styles.Count, _decorations.Count);
-                var made = shortened != 0 ? FerroImports.TextCollapse(shortened, &text) : FerroImports.TextCreate(isLayout ? 1 : 0, &text);
-                GC.KeepAlive(_looks);
-                return made;
-            }
+            var made = FerroImports.TextCreate(text, isLayout, shortened, CollectionsMarshal.AsSpan(_characters), CollectionsMarshal.AsSpan(_runs), CollectionsMarshal.AsSpan(_styles), CollectionsMarshal.AsSpan(_texts), CollectionsMarshal.AsSpan(_decorations));
+            GC.KeepAlive(_looks);
+            return made;
         }
 
         private readonly record struct Place(double Number, Point At);
@@ -173,40 +160,21 @@ namespace Avalonia.Media.TextFormatting
         public override void Dispose() { }
     }
 
-    public unsafe partial class TextLayout
+    public partial class TextLayout
     {
         /// <summary>The trimmings by their numbers.</summary>
         private static readonly TextTrimming[] s_trimmings = [TextTrimming.None, TextTrimming.CharacterEllipsis, TextTrimming.WordEllipsis, TextTrimming.PrefixCharacterEllipsis, TextTrimming.LeadingCharacterEllipsis, TextTrimming.PathSegmentEllipsis];
-        private TextLine[]? _textLines;
         private List<DrawableTextRun> _drawn = null!;
 
-        /// <summary>Gives FerroUI the text. Its lines are read when somebody asks for them.</summary>
-        private TextLine[]? CreateTextLines()
+        /// <summary>Gives FerroUI the text.</summary>
+        private void CreateLayout()
         {
             var description = new TextDescription();
             description.Read(_textSource, 0, _paragraphProperties.DefaultTextRunProperties, onlyLine: false);
             var made = description.Send(new() { Trimming = Math.Max(0, Array.IndexOf(s_trimmings, _textTrimming)), MaxWidth = MaxWidth, MaxHeight = MaxHeight, MaxLines = MaxLines }, _paragraphProperties, isLayout: true);
             (_ferro, _drawn) = (made != 0 ? new(made) : throw new InvalidOperationException("The text can not be formatted."), description.Drawn);
-            return null;
         }
 
-        public IReadOnlyList<TextLine> TextLines
-        {
-            get
-            {
-                if (_textLines != null) return _textLines;
-                ulong* room = stackalloc ulong[16];
-                var lines = new FerroBound.List<ulong>(room, 16);
-                int status;
-                do status = FerroAbi.ferro_text_layout_text_lines(FerroHandle, lines.Room, lines.Size, lines.Count); while (lines.Grow(status));
-                FerroNative.Check(status);
-                return _textLines = lines.Take(line => (TextLine)new NativeTextLine(line, _drawn, _textSource, _paragraphProperties));
-            }
-        }
-
-        private Size Size { get { Size size; FerroNative.Check(FerroAbi.ferro_text_layout_size(FerroHandle, &size)); return size; } }
-        public double Height => Size.Height;
-        public double Width => Size.Width;
         public void Draw(DrawingContext context, Point origin) => TextDescription.Draw(context, FerroHandle, origin, _drawn);
         public void Dispose() { }
     }

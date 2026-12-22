@@ -53,6 +53,7 @@ pub mod managed_trees;
 mod managed_typefaces;
 mod markup_nodes;
 mod markup_types;
+pub mod members;
 pub mod managed_popups;
 mod managed_released;
 pub mod managed_reports;
