@@ -266,9 +266,10 @@ namespace Avalonia
     public partial class StyledProperty<TValue>
     {
         /// <summary>The value of an element FerroUI made: what FerroUI gave it, where .NET gave it none.</summary>
-        internal TValue OfFerro(AvaloniaObject target)
-            => FerroPropertyId > 0 && NativeResources.TryTake(typeof(TValue), NativeResources.Own(target, FerroPropertyId), out var value)
-                && value is TValue own ? own : GetDefaultValue(target);
+        internal TValue OfFerro(AvaloniaObject target) => FerroPropertyId > 0 ? Taken(target, NativeResources.Own(target, FerroPropertyId)) : GetDefaultValue(target);
+
+        /// <summary>A value of the property of FerroUI beside this one, or the default for what .NET has nothing for.</summary>
+        internal TValue Taken(AvaloniaObject target, object? value) => NativeResources.TryTake(typeof(TValue), value, out var made) && made is TValue own ? own : GetDefaultValue(target);
     }
 
     public partial class DirectProperty<TOwner, TValue>

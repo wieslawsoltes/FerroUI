@@ -1375,6 +1375,12 @@ internal sealed partial class ShimEmitter
             sb.AppendLine($"{indent}{header} => new{listed};");
             return;
         }
+        if (!isIndexer && gVis && IsBound(owner) && Binder!.Mirrored(owner, p, out var mirror) is { } mirrored)
+        {
+            sb.Insert(attributesAt, string.Concat(mirrored.Select(one => indent + one + Environment.NewLine)));
+            sb.AppendLine($"{indent}{header} => {mirror};");
+            return;
+        }
         if (IsBound(owner) && (gVis ? Binder!.Getter(owner, p) : "") is { } read && (sVis ? Binder!.Setter(owner, p) : "") is { } write)
         {
             // Before the attributes, which are those of the property.
@@ -1582,7 +1588,7 @@ internal sealed partial class ShimEmitter
                     var baseSlot = FindVirtualBaseSlot(owner, m);
                     if (baseSlot != null)
                     {
-                        mods[0] = GetMethodVisibility(baseSlot);
+                        mods[0] = baseSlot.IsFamilyOrAssembly && !baseSlot.Module.Assembly.GetName().Name!.StartsWith("Avalonia", StringComparison.Ordinal) ? "protected" : GetMethodVisibility(baseSlot);
                     }
                 }
             }
@@ -2334,22 +2340,14 @@ internal sealed partial class ShimEmitter
         return "internal";
     }
 
-    /// <summary>Whether a method overrides one of an assembly of .NET. A loaded context has no base definitions, so the classes above are looked through.</summary>
-    private static bool OverridesOfNet(MethodBase m)
-    {
-        if (!m.IsVirtual || m.Attributes.HasFlag(MethodAttributes.NewSlot)) return false;
-        for (var of = m.DeclaringType?.BaseType; of != null; of = of.BaseType)
-            if (!of.Assembly.GetName().Name!.StartsWith("Avalonia", StringComparison.Ordinal)
-                && of.GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly).Any(one => one.IsVirtual && one.Name == m.Name
-                    && one.GetParameters().Select(static x => x.ParameterType.FullName).SequenceEqual(m.GetParameters().Select(static x => x.ParameterType.FullName)))) return true;
-        return false;
-    }
+    /// <summary>The bodies bind.json gives members that are of .NET alone.</summary>
+    internal IReadOnlyDictionary<string, string> BodiesOfNet => _table.Net;
 
     private static string GetMethodVisibility(MethodBase m)
     {
         if (m.IsPublic) return "public";
         // What overrides a member of another assembly that does not know this one as a friend says "protected" alone, though its metadata says both.
-        if (m.IsFamilyOrAssembly) return OverridesOfNet(m) ? "protected" : "protected internal";
+        if (m.IsFamilyOrAssembly) return "protected internal";
         if (m.IsFamily) return "protected";
         return m.IsFamilyAndAssembly ? "private protected" : m.IsPrivate ? "private" : "internal";
     }

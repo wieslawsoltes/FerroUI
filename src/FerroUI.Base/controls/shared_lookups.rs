@@ -67,25 +67,49 @@ pub(crate) fn version() -> u64 {
 /// has other hosts above it is at another place. It keeps the addresses of both, not the element or the record.
 #[cfg(feature = "language-binding")]
 pub(crate) struct Place {
-    own: Option<WeakRef<StyledElement>>,
+    /// The address, which nobody else gets while there is a reference.
+    own: Option<(usize, WeakRef<StyledElement>)>,
     above: Weak<Surroundings>,
 }
 
 #[cfg(feature = "language-binding")]
 impl Place {
     pub fn of(element: &StyledElement) -> Self {
-        Self { own: element.may_have_resources().then(|| element.to_ref().downgrade()), above: Rc::downgrade(&element.surroundings()) }
+        let own = element.may_have_resources().then(|| (std::ptr::from_ref(element) as usize, element.to_ref().downgrade()));
+        Self { own, above: Rc::downgrade(&element.surroundings()) }
+    }
+
+    /// Whether an element is there, without the place of it.
+    #[inline]
+    pub fn is_of(&self, element: &StyledElement) -> bool {
+        let own = self.own.as_ref().map(|(address, _)| *address);
+        own == element.may_have_resources().then(|| std::ptr::from_ref(element) as usize) && element.is_in(&self.above)
     }
 }
 
+/// Where a state has its resources from: for elements at the place it is what they find.
 #[cfg(feature = "language-binding")]
-impl PartialEq for Place {
-    fn eq(&self, other: &Self) -> bool {
-        self.above.ptr_eq(&other.above)
-            && match (&self.own, &other.own) {
-                (Some(own), Some(other)) => own.ptr_eq(other),
-                (own, other) => own.is_none() && other.is_none(),
-            }
+pub(crate) struct Looked {
+    place: Place,
+    theme: Option<ThemeVariant>,
+    version: u64,
+}
+
+#[cfg(feature = "language-binding")]
+impl Looked {
+    pub fn at(element: &StyledElement, theme: Option<ThemeVariant>, version: u64) -> Self {
+        Self { place: Place::of(element), theme, version }
+    }
+
+    /// Whether an element that has a theme variant would find the same.
+    #[inline]
+    pub fn is_for(&self, element: &StyledElement, theme: Option<&ThemeVariant>, version: u64) -> bool {
+        self.version == version && self.theme.as_ref() == theme && self.place.is_of(element)
+    }
+
+    /// Whether resources changed since.
+    pub fn is_old(&self, version: u64) -> bool {
+        self.version != version
     }
 }
 

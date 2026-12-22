@@ -14,7 +14,7 @@
 
 use super::set::{is_on, set_on, Edge, EntryKind, On, RuleEntry, StateRef, StyleSet, StyleState};
 use crate::controls::resource_preview;
-use crate::controls::shared_lookups::{version, Place};
+use crate::controls::shared_lookups::{version, Looked};
 use crate::data::{BindingBase, ResourceFound};
 use crate::media::IBrush;
 use crate::property_store::IValueEntry;
@@ -121,9 +121,7 @@ impl Found {
 
 /// What a state without all of its resources was completed to, for elements at a place.
 pub(super) struct Asked {
-    place: Place,
-    theme: Option<ThemeVariant>,
-    version: u64,
+    looked: Rc<Looked>,
     set: Weak<StyleSet>,
     /// A state of the set.
     state: NonNull<StyleState>,
@@ -343,6 +341,15 @@ impl StyleState {
         StateRef::new(&set, state)
     }
 
+    /// All resources of the state were looked for, for the elements `looked` says.
+    fn was_looked_for(&self, looked: &Rc<Looked>) {
+        let is_known = self.looked.borrow().as_ref().is_some_and(|known| Rc::ptr_eq(known, looked));
+        if !is_known {
+            let before = self.looked.replace(Some(looked.clone()));
+            drop(before);
+        }
+    }
+
     /// Whether every element that goes from here to `to`, a state of the same rules, by its classes keeps the order it knows: no setter of a resource gives
     /// it its first value there.
     pub(super) fn keeps_order(&self, to: &StyleState) -> bool {
@@ -445,15 +452,21 @@ pub(super) fn complete(state: StateRef, owner: &FerroObject) -> StateRef {
     let Some(element) = owner.downcast_ref::<StyledElement>() else { return state };
     element.hear_resources();
     let is_kept = !resource_preview::is_active();
-    let (place, theme, now) = (Place::of(element), element.actual_theme_variant(), version());
+    let (theme, now) = (element.actual_theme_variant(), version());
     if is_kept {
         let asked = state.asked.borrow();
-        let known = asked.iter().find(|asked| asked.version == now && asked.theme == theme && asked.place == place);
+        let known = asked.iter().find(|asked| asked.looked.is_for(element, theme.as_ref(), now));
         if let Some((known, set)) = known.and_then(|known| Some((known, known.set.upgrade()?))) {
             // The state is one of the set.
-            return StateRef::new(&set, known.state);
+            let found = StateRef::new(&set, known.state);
+            if !state.set().has_found() {
+                found.was_looked_for(&known.looked);
+            }
+            return found;
         }
     }
+    // Before the look-up, which may have the element moved.
+    let looked = Rc::new(Looked::at(element, theme, now));
     let set = state.set_rc();
     let wanted = set.resources.iter().enumerate().map(|(at, resource)| match set.found_at(at) {
         Some(known) => Wanted::Known(known.clone()),
@@ -463,20 +476,41 @@ pub(super) fn complete(state: StateRef, owner: &FerroObject) -> StateRef {
     let found = set.base().having(wanted.collect());
     let found = set.history().map_or_else(|| found.clone(), |history| found.told_as(&history.told));
     let next = found.state_with(state.on.clone());
+    let result = StateRef::new(&found, next);
     // Not where the look-up itself changed what is found.
     if is_kept && version() == now {
+        // What was known before was found when the element was elsewhere, for all that is known here.
+        if !set.has_found() {
+            result.was_looked_for(&looked);
+        }
         let mut asked = state.asked.borrow_mut();
-        asked.retain(|asked| asked.version == now && asked.set.strong_count() > 0);
+        asked.retain(|asked| !asked.looked.is_old(now) && asked.set.strong_count() > 0);
         if asked.len() >= MOST_ASKED {
             asked.remove(0);
         }
-        asked.push(Asked { place, theme, version: now, set: Rc::downgrade(&found), state: next });
+        asked.push(Asked { looked, set: Rc::downgrade(&found), state: next });
     }
-    StateRef::new(&found, next)
+    result
 }
 
-/// The state with the same rules on, and the resources the element finds now.
-pub(crate) fn find_anew(state: &StateRef, element: &StyledElement) -> StateRef {
+/// The state with the same rules on, and the resources the element finds now, `None` where that is the one it has.
+///
+/// An element that leaves a tree or comes into one asks twice, for the theme variant and for the resources, and the second answer is the first. A state
+/// knows for which elements all of its resources were looked for last, which is enough for those that ask one after the other.
+pub(crate) fn find_anew(state: &StateRef, element: &StyledElement) -> Option<StateRef> {
+    let is_known = || state.looked.borrow().as_ref().is_some_and(|looked| looked.is_for(element, element.actual_theme_variant().as_ref(), version()));
+    if !resource_preview::is_active() && is_known() {
+        element.hear_resources();
+        debug_assert!(search_anew(state, element) == *state, "what a state has is what is found");
+        return None;
+    }
+    #[cfg(test)]
+    SEARCHES.with(|searches| searches.set(searches.get() + 1));
+    let next = search_anew(state, element);
+    (next != *state).then_some(next)
+}
+
+fn search_anew(state: &StateRef, element: &StyledElement) -> StateRef {
     let base = state.set_rc().base();
     let next = base.state_with(state.on.clone());
     let next = complete(StateRef::new(&base, next), element);
@@ -487,7 +521,12 @@ pub(crate) fn find_anew(state: &StateRef, element: &StyledElement) -> StateRef {
             let set = if set.has_found() { set } else { base.having(base.resources.iter().map(|_| Wanted::Nothing).collect()) };
             let set = set.told_as(&history.told);
             let state = set.state_with(state.on.clone());
-            StateRef::new(&set, state)
+            let state = StateRef::new(&set, state);
+            let looked = next.looked.borrow().clone();
+            if let Some(looked) = looked {
+                state.was_looked_for(&looked);
+            }
+            state
         }
         None => next,
     }
@@ -497,4 +536,6 @@ pub(crate) fn find_anew(state: &StateRef, element: &StyledElement) -> StateRef {
 crate::ferro_thread_local! {
     /// Every element keeps what its setters find by itself.
     pub(crate) static ALONE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    /// So many questions for the resources of now were not answered by the state.
+    pub(crate) static SEARCHES: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
 }

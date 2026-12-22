@@ -172,6 +172,8 @@ internal static partial class Program
         Run("131. The Mask of a Text Box, and the Old Name of a Property", TestMaskOfABox);
         Run("132. What an Application Observes", TestWhatIsObserved);
         Run("133. The Events of a Drop-Down, a Menu and a Tree", TestEventsOfControls);
+        Run("134. What a Theme Gives Is Told Once, and Made When It Is Read", TestThemesAreHeard);
+        Run("135. The View Models of the File Dialog", TestDialogModels);
 
         Console.WriteLine("========================================================================");
         Console.WriteLine($"RESULT: {_passed} passed, {_failed} failed");

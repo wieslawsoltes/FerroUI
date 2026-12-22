@@ -156,7 +156,9 @@ From the measurements of [performance-map.md](performance-map.md), taken before 
 1. **What takes as long as before**: a brush, a text by a binding, a class that turns values on or off, a window
    that is shown and closed. Each of them makes one call or tells a change that nobody hears.
 2. **Making an element**: the object of .NET, its weak handle and its record. Fewer fields are the way
-   ([the thin object](dotnet-architecture.md#35-the-thin-object)).
+   ([the thin object](dotnet-architecture.md#35-the-thin-object)). In FerroUI the objects themselves cost little now; what is
+   left is the way of an element with a template through a tree, above all of one with many parts: a text box is laid out for the
+   first time in 235 microseconds and leaves the tree in 68 (`cargo bench -p ferroui-capi --bench making`).
 3. **Calls of the input**: a pointer over a button makes 9 calls and a click 16, most of them for values
    FerroUI has beside the event already.
 4. **Drawing**: runs of glyphs kept for the renderer instead of being replayed.
@@ -217,6 +219,10 @@ A window without a screen, as in tests, does not wait.
 | A cleared local value returns to the value of the style without a look at the element | local: cleared | 107 ns | 40 ns | 2.7x faster |
 | The trees are FerroUI's alone (below, "One tree"; counted, not timed) | an element added to a panel, and taken away with the others | 3 calls, 304 bytes | 1 call, 120 bytes | 3x fewer calls, 2.5x fewer bytes |
 | The same | make an element | 216 bytes | 144 bytes | 1.5x fewer bytes |
+| An object of FerroUI is written where it stays, not made on the stack and copied ([how](porting/desktop-performance.md)) | make a border in FerroUI, without .NET | 58 ns | 25 ns | 2.3x faster |
+| The same | make a button in FerroUI, without .NET | 82 ns | 57 ns | 1.4x faster |
+| The values an element has from its template are one block, and what the class or the theme gives is shared | the values, styles and resources of a button | 8,350 bytes in 68 blocks | 4,877 bytes in 53 blocks | 1.7x fewer bytes |
+| The same | those of a row of a table | 44,927 bytes in 389 blocks | 16,816 bytes in 183 blocks | 2.7x fewer bytes |
 
 The lines on a first frame are times from the start of the program to its first frame, the median of five starts, without the
 tools of the comparison above; they do not replace the figures of that table.

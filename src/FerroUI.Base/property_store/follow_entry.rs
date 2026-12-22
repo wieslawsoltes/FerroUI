@@ -118,7 +118,8 @@ pub(crate) struct Followed {
     first: Cell<u64>,
     /// The properties of the source, one for each row.
     sources: Box<[u32]>,
-    entries: RefCell<Vec<Rc<FollowEntry>>>,
+    /// The entries, each with the property of the source whose changes it takes. One that takes those of several properties is there for each of them.
+    entries: RefCell<Vec<(u32, Rc<FollowEntry>)>>,
 }
 
 impl Followed {
@@ -132,8 +133,8 @@ impl Followed {
             // Whoever hears of a value may end all of this.
             let entry = {
                 let entries = self.entries.borrow();
-                let found = entries.iter().enumerate().skip(next).find(|(_, entry)| entry.row.source.id() == property.id());
-                found.map(|(at, entry)| (at, entry.clone()))
+                let found = entries.iter().enumerate().skip(next).find(|(_, (source, _))| *source == property.id());
+                found.map(|(at, (_, entry))| (at, entry.clone()))
             };
             let Some((at, entry)) = entry else { return };
             next = at + 1;
@@ -146,11 +147,12 @@ impl Followed {
 
 impl IDisposable for Followed {
     fn dispose(&self) {
-        let entries = std::mem::take(&mut *self.entries.borrow_mut());
+        let mut entries = std::mem::take(&mut *self.entries.borrow_mut());
         if let (Some(source), first @ 1..) = (self.source.upgrade(), self.first.take()) {
             source.remove_property_changed_handlers(first, self.sources.len() as u32);
         }
-        for entry in entries {
+        entries.dedup_by(|(_, entry), (_, before)| Rc::ptr_eq(entry, before));
+        for (_, entry) in entries {
             entry.dispose();
         }
     }
@@ -193,10 +195,38 @@ impl ValueStore {
             let known = self.get_direct_priority(row.property);
             let frame = self.get_or_create_immediate_value_frame(owner, row.property, priority);
             let entry = frame.add_follow_entry(*row, source.to_weak());
-            followed.entries.borrow_mut().push(entry.clone());
+            followed.entries.borrow_mut().push((row.source.id(), entry.clone()));
             if known.is_none_or(|known| priority <= known) {
                 entry.start();
             }
+        }
+        followed
+    }
+
+    /// Has a property of `owner` have what `read` makes of other properties of it, `sources`, at a priority below that of a local value.
+    #[inline(never)]
+    pub(crate) fn follow_own(
+        &self,
+        owner: &FerroObject,
+        property: &'static FerroProperty,
+        sources: &[&'static FerroProperty],
+        priority: BindingPriority,
+        read: fn(&FerroObject, &FerroObject) -> BoxedValue,
+    ) -> Rc<dyn IDisposable> {
+        debug_assert!(priority > BindingPriority::LocalValue);
+        let followed = Rc::new(Followed {
+            source: owner.to_weak(),
+            first: Cell::new(0),
+            sources: sources.iter().map(|source| source.id()).collect(),
+            entries: RefCell::new(Vec::with_capacity(sources.len())),
+        });
+        let known = self.get_direct_priority(property);
+        let frame = self.get_or_create_immediate_value_frame(owner, property, priority);
+        let entry = frame.add_follow_entry(FollowRow { property, source: sources[0], read: Some(read) }, owner.to_weak());
+        followed.entries.borrow_mut().extend(sources.iter().map(|source| (source.id(), entry.clone())));
+        followed.first.set(owner.add_rows_that_follow(&followed));
+        if known.is_none_or(|known| priority <= known) {
+            entry.start();
         }
         followed
     }

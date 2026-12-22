@@ -110,6 +110,9 @@ pub struct TypeInfo {
     /// The size of the virtual table of the class ([`with_table_size`](Self::with_table_size)).
     #[cfg(feature = "language-binding")]
     table_size: usize,
+    /// The change handler in the virtual table of the class ([`with_change_handler`](Self::with_change_handler)).
+    #[cfg(feature = "language-binding")]
+    change_handler: Option<crate::language_binding::Handler>,
     handles: Option<fn() -> [TypeId; 2]>,
     #[cfg(not(ferroui_no_reflection))]
     handle_registration: Option<fn()>,
@@ -288,6 +291,8 @@ impl TypeInfo {
             first_use_properties: None,
             #[cfg(feature = "language-binding")]
             table_size: 0,
+            #[cfg(feature = "language-binding")]
+            change_handler: None,
             handles: None,
             #[cfg(not(ferroui_no_reflection))]
             handle_registration: None,
@@ -441,6 +446,28 @@ impl TypeInfo {
     #[cfg(feature = "language-binding")]
     pub fn table_size(&self) -> Option<usize> {
         (self.table_size != 0).then_some(self.table_size)
+    }
+
+    /// States the change handler of the class (`on_property_changed` of its [`FerroObjectImpl`](crate::FerroObjectImpl)), where it has one and
+    /// overrides nothing that is called before it. Only with the feature `language-binding`. Set by [`ferro_class!`] for every class.
+    #[doc(hidden)]
+    #[cfg_attr(not(feature = "language-binding"), allow(unused_mut))]
+    pub const fn with_change_handler<T: crate::FerroObjectImpl>(mut self) -> Self {
+        #[cfg(feature = "language-binding")]
+        if let Some(overrides) = T::__OVERRIDES {
+            if __names(overrides, "on_property_changed") && !__names(overrides, "on_property_changed_core") {
+                // SAFETY: the handler of a class is only called for its objects (`language_binding::find_layers`).
+                self.change_handler = Some(|this, change| T::on_property_changed(unsafe { cast_this::<crate::FerroObject, T>(this) }, change));
+            }
+        }
+        self
+    }
+
+    /// The change handler of the class itself. `None` for one that overrides none, or of which that is not known, and for one that hears a change
+    /// before its handler is called.
+    #[cfg(feature = "language-binding")]
+    pub(crate) fn change_handler(&self) -> Option<crate::language_binding::Handler> {
+        self.change_handler
     }
 
     /// States the Rust types of the handle of the class and of its nullable
@@ -1984,7 +2011,8 @@ macro_rules! ferro_class {
                     use $crate::ClassDefaults as _;
                     <$name>::__MARKUP
                 })
-                .with_change_handler_layer($crate::__change_handler_layer::<$name>());
+                .with_change_handler_layer($crate::__change_handler_layer::<$name>())
+                .with_change_handler::<$name>();
                 &TYPE
             };
         }

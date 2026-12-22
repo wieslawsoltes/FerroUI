@@ -98,6 +98,7 @@ class Member:
         self.cls, self.line, self.indent, self.head, self.tail = cls, line, indent, head, tail
         self.static = bool(re.search(r"\bstatic\b", head.split("(")[0]))
         self.answer = self.body = self.group = None
+        self.branch = 0
         words = head.split("(")[0]
         self.kind, self.params, self.ret = "method", [], None
         constant = re.match(r".*\bstatic (?:readonly )?(\S+) (\w+) = $", head)
@@ -232,8 +233,11 @@ class Sharp:
 
     def own(self, text):
         """The members that a handwritten file has: the names and the signatures are enough."""
-        cls, outer = None, []
+        cls, outer, branch = None, [], 0
         for line in text.split("\n"):
+            if line.startswith("#"):
+                branch = {"#if": 1, "#else": 2}.get(line.split(" ")[0], 0)
+                continue
             head = re.match(r"^( *)(?:public|internal)[\w ]* (class|struct) (\w+)", line)
             if head:
                 depth = (len(head[1]) - 4) // 4
@@ -260,7 +264,7 @@ class Sharp:
                 if " operator " in head or "=" in head.split("(")[0]:
                     continue
                 member = Member(cls, -1, 8, head.replace(" unsafe ", " "), "")
-            member.answer = "own"
+            member.answer, member.branch = "own", branch
             self.members[cls].append(member)
 
     def derives(self, name, base):
@@ -330,7 +334,10 @@ class Writer:
     # ---- values of a class
 
     def properties(self, cls):
-        return [m for m in self.sharp.members.get(cls, []) if m.kind == "property" and not m.static and " static " not in m.head]
+        """The properties of a class that it has with and without `FERRO_SKIA_V4`."""
+        found = [m for m in self.sharp.members.get(cls, []) if m.kind == "property" and not m.static and " static " not in m.head]
+        other = {m.name for m in found if m.branch == 2}
+        return [m for m in found if not m.branch or m.branch == 1 and m.name in other]
 
     def chain(self, cls):
         """A class and those it derives from."""
@@ -410,7 +417,7 @@ class Writer:
             return f"{{ return {value['with'].replace('*', f'{m.name}({m.params[0].name})')}; }}"
         if m.kind == "conversion" and own == "struct" and self.sharp.kinds.get(m.params[0].type) == "struct":
             left, right = ({p.name for p in self.properties(c) if getattr(p, "auto", p.answer == "own")} for c in (m.ret, m.params[0].type))
-            if left and (left <= right or right <= left):
+            if left and (left <= right or right <= left or m.ret.lower() == m.params[0].type.lower()):
                 name = m.params[0].name
                 return "{ return new global::SkiaSharp." + m.ret + " { " + ", ".join(f"{n} = {name}.{n}" for n in sorted(left & right)) + " }; }"
         floats = value.get("floats")
@@ -748,6 +755,12 @@ class Call:
         params, index = self.f.params, 0
         while index < len(params):
             index += self.argument(params, index)
+        for name, most in self.data["limits"].get(f"{self.m.cls}.{self.m.name}", {}).items():
+            if any(p.name == name for p in self.m.params):
+                self.before.append(f"if ({name} > {most}) throw new global::System.ArgumentOutOfRangeException(nameof({name}), \"The value must be in the range of 0 to {most}.\");")
+        for first, second in [self.data["paired"].get(f"{self.m.cls}.{self.m.name}", ("", ""))]:
+            if any(p.name == second for p in self.m.params):
+                self.before.append(f"if ({second} != null && {second}.Length != {first}.Length) throw new global::System.ArgumentException(\"There must be as many values as there are {first}.\", nameof({second}));")
         cut = self.free(lambda p: p.mod == "out" and p.type == "string") if self.data["room"].get(self.f.name, {}).get("units") else None
         if cut:
             self.take(cut)
@@ -786,7 +799,7 @@ class Call:
         types = self.data["objects"].get(inner)
         m = self.m
         if types and any(self.w.sharp.derives(m.cls, t) for t in types) and not m.static:
-            self.before += [text for text in [self.data["ready"].get(m.cls)] if text]
+            self.before += [text for text in [self.data["ready"].get(f"{m.cls}.{m.name}", self.data["ready"].get(m.cls))] if text]
             self.args.append(self.handle(m.cls, "this", write))
             self.keep.append("this")
             return 1
@@ -888,7 +901,7 @@ class Call:
         if param is not None:
             self.take(param)
             text, kind = param.name, param.type
-            if not kind.startswith(("Span", "ReadOnlySpan")) and name not in self.data["optional"]:
+            if not kind.startswith(("Span", "ReadOnlySpan")) and name not in self.data["optional"] and name not in self.fixes:
                 self.need(param)
         if kind == "string[]":
             joined = self.name("text")
@@ -1248,7 +1261,7 @@ class Call:
         if self.lists:
             count = self.name("count")
             lines.append(f"int {count} = (int){call};")
-            missing = "return default;"
+            missing = " ".join([f"{name} = default;" for _, name, _, _, local in self.lists if not local] + ["return default;"])
             made, args, fixed = [], list(self.args), []
             for place, name, element, inner, local in self.lists:
                 room = self.data["room"].get(f.name, {}).get("room", "@").replace("@", count)
@@ -1258,7 +1271,7 @@ class Call:
                 args[place], args[place + 1] = f"({self.pointer(inner)}){pin}", f"(nuint){name}.Length"
             lines += made
             if any(entry[4] for entry in self.lists) and f.ret in ("i32", "isize"):
-                lines.insert(1, f"if ({count} < 0) {missing}")
+                lines.insert(1, f"if ({count} < 0) {{ {missing} }}")
             again = f"global::FerroUI.SkiaSharp.Interop.FerroSkiaMembers.{pascal(f.name)}({', '.join(args)})"
             keep = ret in NUMBERS and not any(entry[4] for entry in self.lists)
             lines.append(f"{' '.join(fixed)} {count} = (int){again};")

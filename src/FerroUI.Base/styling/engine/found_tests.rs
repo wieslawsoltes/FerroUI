@@ -1,6 +1,6 @@
 //! What elements share of the resources they found is what each of them would have found by itself.
 
-use super::found::ALONE;
+use super::found::{ALONE, SEARCHES};
 use crate::controls::{ResourceDictionary, ResourceKey};
 use crate::data::{BindingBase, BindingExpressionBase, BindingPriority, ReflectionBinding, ResourceFound};
 use crate::language_binding::{set_hooks, Hears, Hooks, Marks};
@@ -110,6 +110,39 @@ fn elements_with_the_same_resources_have_the_same_state() {
     all[3].resources().add_value("wide", 60.0);
     assert_eq!((all[3].min_width(), all[4].min_width(), told.replace(0)), (60.0, 50.0, 1));
     drop(hearers);
+}
+
+/// An element that is asked for its resources where its state was looked for has them. A state that a class turned to has some that were known before, for
+/// which nobody looked there.
+#[test]
+fn an_element_looks_for_its_resources_once_at_a_place() {
+    let (root, asked) = (TestRoot::new(), looks());
+    let resources = root.resources();
+    resources.add_value("wide", 40.0);
+    resources.add_value("hot", 0.5);
+    let style = Style::with_selector(Selectors::of_type_info(None, Class1::TYPE));
+    follow(&style, Layoutable::min_width_property().as_property(), "wide", asked);
+    root.styles().add(&style);
+    let hot = on_class("hot");
+    follow(&hot, Visual::opacity_property().as_property(), "hot", asked);
+    root.styles().add(&hot);
+    let element = Class1::new();
+    set_child(&root, &element);
+    element.apply_styling();
+    let searches = || {
+        SEARCHES.set(0);
+        element.values().style_resources_changed(&element, None);
+        SEARCHES.get()
+    };
+    assert_eq!((searches(), element.min_width()), (0, 40.0));
+    assert!(resources.remove(&"wide".into()));
+    assert_eq!((searches(), element.min_width()), (0, 0.0));
+    // A change that nobody was told of.
+    crate::controls::shared_lookups::changed();
+    assert_eq!([searches(), searches()], [1, 0]);
+    element.classes().add("hot");
+    assert_eq!([searches(), searches()], [1, 0]);
+    assert_eq!((element.min_width(), element.opacity()), (0.0, 0.5));
 }
 
 #[test]

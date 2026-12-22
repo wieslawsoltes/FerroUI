@@ -342,6 +342,12 @@ namespace Avalonia
 {
     internal sealed partial class ElementExtra
     {
+        public System.EventHandler? Initialized;
+        public System.EventHandler<LogicalTreeAttachmentEventArgs>? AttachedToLogicalTree;
+        public System.EventHandler<LogicalTreeAttachmentEventArgs>? DetachedFromLogicalTree;
+        public System.EventHandler? DataContextChanged;
+        public System.EventHandler<VisualTreeAttachmentEventArgs>? AttachedToVisualTree;
+        public System.EventHandler<VisualTreeAttachmentEventArgs>? DetachedFromVisualTree;
         public System.EventHandler<EffectiveViewportChangedEventArgs>? EffectiveViewportChanged;
         public System.EventHandler? LayoutUpdated;
     }

@@ -192,12 +192,12 @@ fn other() -> shim::Fault {
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_known_peer(handle: FerroHandle, class: *mut i32) -> isize {
     let _leaf = crate::managed::leaf();
-    let known = known(handle).ok();
+    let (peer, number) = known(handle).map_or_else(|_| crate::known::peer(handle), |known| (known.peer.get(), known.object.class()));
     // SAFETY: the caller's.
     if let Ok(class) = unsafe { shim::out(class) } {
-        class.set(known.as_ref().map_or(0, |known| known.object.class()));
+        class.set(number);
     }
-    known.map_or(0, |known| known.peer.get())
+    peer
 }
 
 /// Records the weak handle of a new object of .NET. With 0 it gives the one that is there for it, which .NET lets know the new object: that of the
@@ -205,7 +205,7 @@ pub unsafe extern "C" fn ferro_avalonia_known_peer(handle: FerroHandle, class: *
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_known_as(handle: FerroHandle, weak: isize) -> isize {
     let _leaf = crate::managed::leaf();
-    let Ok(known) = known(handle) else { return 0 };
+    let Ok(known) = known(handle) else { return crate::known::known_as(handle, weak) };
     if weak != 0 {
         known.peer.set(weak);
     } else if known.peer.get() == 0 {

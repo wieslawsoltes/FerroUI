@@ -43,6 +43,8 @@ mod template_part;
 pub(crate) use style_part::{frames_and_rules, take_going_counts};
 #[cfg(all(feature = "language-binding", test))]
 pub(crate) use style_part::{take_beginnings, take_turns};
+#[cfg(feature = "language-binding")]
+pub(crate) use style_part::states_going;
 
 type EffectiveValueRef = Rc<dyn EffectiveValueDyn>;
 
@@ -1779,6 +1781,11 @@ impl ValueStore {
             .is_some_and(|v| v.priority() <= BindingPriority::Animation)
     }
 
+    /// Whether the value of a property is its base value: neither an animation nor a value that was set over that of a style stands before it.
+    pub(crate) fn shows_base_value(&self, property: &FerroProperty) -> bool {
+        self.get_rare_effective_value(property).is_none_or(|value| value.priority() > BindingPriority::Animation && !value.is_overriden_current_value())
+    }
+
     #[inline]
     pub fn is_set(&self, property: &FerroProperty) -> bool {
         let id = property.id();
@@ -2199,6 +2206,8 @@ impl ValueStore {
         new_value: &dyn Any,
     ) {
         debug_assert!(property.inherits());
+        #[cfg(feature = "language-binding")]
+        let _below = crate::language_binding::Below::of(owner);
         owner.for_each_inheritance_child(|child| {
             child.values().on_ancestor_inherited_value_changed(child, property, old_value, new_value);
         });

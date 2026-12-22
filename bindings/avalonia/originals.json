@@ -21,6 +21,11 @@
       ]
     },
     "Avalonia.Base/AvaloniaLocator.cs": {
+      "without": [
+        "ResolverDisposable",
+        "AvaloniaLocator.EnterScope",
+        "LocatorExtensions.GetRequiredService"
+      ],
       "replace": {
         "_locator = locator;": "_locator = locator;\n                Platform.DefaultPlatformSettings.Bound(typeof(TService));",
         "return _registry.TryGetValue(t, out var rv) ? rv() : _parentScope?.GetService(t);": "if (_registry.TryGetValue(t, out var rv))\n                return rv();\n            if (t == typeof(Platform.IAssetLoader))\n            {\n                if (_hasAssets)\n                    return ToLoader();\n            }\n\n            return _parentScope?.GetService(t);"
@@ -34,21 +39,22 @@
         "AvaloniaObject._inheritanceChildren",
         "AvaloniaObject.AddInheritanceChild",
         "AvaloniaObject.RemoveInheritanceChild",
-        "AvaloniaObject.GetInheritanceChildren",
-        "AvaloniaObject.RaisePropertyChanged(AvaloniaPropertyChangedEventArgs<T>, PropertyChangedEventArgs?)"
+        "AvaloniaObject.GetInheritanceChildren"
       ],
       "replace": {
         "public void VerifyAccess() => Dispatcher.VerifyAccess();": "public void VerifyAccess() { if (!FerroNative.IsUiThread) Dispatcher.VerifyAccess(); }",
         "private void LogPropertySet<T>(": "[MethodImpl(MethodImplOptions.AggressiveInlining)]\n        private void LogPropertySet<T>(",
+        "Logger.TryGet(LogEventLevel.Verbose, LogArea.Property)?.Log(\n                this,\n                \"Set {Property}": "if (Logger.Sink is not null) LogSet(property, value, priority);\n        }\n\n        private void LogSet(AvaloniaProperty property, object? value, BindingPriority priority)\n        {\n            Logger.TryGet(LogEventLevel.Verbose, LogArea.Property)?.Log(\n                this,\n                \"Set {Property}",
         "            OnPropertyChanged(change);": "            OnOwnPropertyChanged(change);\n                OnPropertyChanged(change);",
-        "_propertyChanged?.Invoke(this, e);": "_rare?.Hearers.Of(property.Id)?.Invoke(this, e);\n                _propertyChanged?.Invoke(this, e);",
+        "_propertyChanged?.Invoke(this, args);": "_rare?.Hearers.Of(args.Property.Id)?.Invoke(this, args);\n                _propertyChanged?.Invoke(this, args);",
+        "_inpcChanged?.Invoke(this, inpcArgs);": "_rare?.Listeners?.Invoke(this, inpcArgs);",
+        "_propertyChanged?.Invoke(this, e);…_inpcChanged?.Invoke(this, new PropertyChangedEventArgs(property.Name));\n            }\n        }": "TellHearers(property, e);\n            }\n        }\n\n        private void TellHearers(AvaloniaProperty property, AvaloniaPropertyChangedEventArgs e)\n        {\n            _rare?.Hearers.Of(property.Id)?.Invoke(this, e);\n            _propertyChanged?.Invoke(this, e);\n            _rare?.Listeners?.Invoke(this, new PropertyChangedEventArgs(property.Name));\n        }",
         "RaisePropertyChanged(property, oldValue, newValue, BindingPriority.LocalValue, true);": "property.TellSelectors(_address);\n            if (IsHeard(property)) RaisePropertyChanged(property, oldValue, newValue, BindingPriority.LocalValue, true);",
         "RaisePropertyChanged(property, old, value, BindingPriority.LocalValue, true);": "SyncPropertyToFerro(property, old, value);\n            RaisePropertyChanged(property, old, value);",
         "add { _propertyChanged += value; }": "add { HearAll(); _propertyChanged += value; }",
         "remove { _propertyChanged -= value; }": "remove { _propertyChanged -= value; LetGo(value); }",
         "add { _inpcChanged += value; }": "add { HearAll(); (_rare ??= new()).Listeners += value; }",
-        "remove { _inpcChanged -= value; }": "remove { if (_rare is { } rare) rare.Listeners -= value; }",
-        "_inpcChanged?.Invoke(this, new PropertyChangedEventArgs(property.Name));": "_rare?.Listeners?.Invoke(this, new PropertyChangedEventArgs(property.Name));"
+        "remove { _inpcChanged -= value; }": "remove { if (_rare is { } rare) rare.Listeners -= value; }"
       }
     },
     "Avalonia.Base/AvaloniaProperty.cs": {
@@ -71,13 +77,14 @@
     },
     "Avalonia.Base/AvaloniaPropertyChangedEventArgs.cs": {
       "replace": {
-        "Priority { get; private set; }": "Priority { get; internal set; }"
+        "Priority { get; private set; }": "Priority { get; internal set; }",
+        "internal bool IsEffectiveValueChange { get; private set; }": "internal bool IsEffectiveValueChange { get; private set; }\n\n        /// <summary>The values FerroUI has, whose objects are made when somebody reads them: 1 for the old one, 2 for the new one.</summary>\n        private protected byte _unmade;\n        private protected virtual void Make(int side) { }"
       }
     },
     "Avalonia.Base/AvaloniaPropertyChangedEventArgs`1.cs": {
       "replace": {
-        "OldValue { get; private set; }": "OldValue { get; internal set; }",
-        "NewValue { get; private set; }": "NewValue { get; internal set; }"
+        "OldValue { get; private set; }": "OldValue\n        {\n            get\n            {\n                if ((_unmade & 1) != 0) Make(1);\n                return field;\n            }\n            internal set;\n        }",
+        "NewValue { get; private set; }": "NewValue\n        {\n            get\n            {\n                if ((_unmade & 2) != 0) Make(2);\n                return field;\n            }\n            internal set;\n        }"
       }
     },
     "Avalonia.Base/AvaloniaProperty`1.cs": {
@@ -295,6 +302,9 @@
       }
     },
     "Avalonia.Base/Interactivity/RoutedEvent.cs": {
+      "without": [
+        "RoutedEvent.AddClassHandler"
+      ],
       "replace": {
         "private readonly LightweightSubject<(object, RoutedEventArgs)> _raised = new();": "private event Action<(object, RoutedEventArgs)>? _raised;",
         "private readonly LightweightSubject<RoutedEventArgs> _routeFinished = new();": "private event Action<RoutedEventArgs>? _routeFinished;",
@@ -350,7 +360,8 @@
       "replace": {
         "public Func<TValue, bool>? ValidateValue { get; }": "public Func<TValue, bool>? ValidateValue { get => Unsafe.As<Func<TValue, bool>?>(_first); private init => _first = value; }",
         "GetMetadata(type).DefaultValue;": "HasOneDefault ? TakeDefault() : GetMetadata(type).DefaultValue;",
-        "GetMetadata(owner).DefaultValue;": "HasOneDefault ? TakeDefault() : GetMetadata(owner).DefaultValue;"
+        "GetMetadata(owner).DefaultValue;": "HasOneDefault ? TakeDefault() : GetMetadata(owner).DefaultValue;",
+        "if (value != BindingOperations.DoNothing)…ThrowInvalidValue(Name, value, nameof(value));\n                }\n            }": "if (ShouldSet(target, value, out var v))\n            {\n                converted = (TValue)v!;\n                return true;\n            }"
       }
     },
     "Avalonia.Base/Styling/Style.cs": {
@@ -456,7 +467,8 @@
       "without": [
         "ResourceObservable",
         "FloatingResourceObservable",
-        "ResourceNodeExtensions.FindResource"
+        "ResourceNodeExtensions.FindResource",
+        "ResourceNodeExtensions.GetResourceObservable"
       ],
       "replace": {
         "current.TryGetResource(key, theme, out value)": "NativeResources.FindFrom(ref current, key, theme, out value)",
@@ -736,9 +748,21 @@
       }
     },
     "Avalonia.Base/Animation/Transitions.cs": {},
-    "Avalonia.Base/AvaloniaObjectExtensions.cs": {},
+    "Avalonia.Base/AvaloniaObjectExtensions.cs": {
+      "without": [
+        "AvaloniaObjectExtensions.GetPropertyChangedObservable"
+      ]
+    },
     "Avalonia.Base/Platform/PathGeometryContext.cs": {},
-    "Avalonia.Base/Reactive/AnonymousObserver.cs": {},
+    "Avalonia.Base/Reactive/AnonymousObserver.cs": {
+      "only": {
+        "AnonymousObserver": "_onNext _onError _onCompleted"
+      },
+      "replace": {
+        "Action<Exception> _onError;": "Action<Exception>? _onError;",
+        "Action _onCompleted;": "Action? _onCompleted;"
+      }
+    },
     "Avalonia.Base/Data/Core/Plugins/PropertyError.cs": {},
     "Avalonia.Base/Data/Core/Plugins/PropertyInfoAccessorPlugin.cs": {},
     "Avalonia.Base/Data/Core/ExpressionNodes/StreamNode.cs": {
@@ -1359,16 +1383,6 @@
     }
   },
   "Avalonia.Dialogs": {
-    "Avalonia.Dialogs/Internal/ManagedFileChooserViewModel.cs": {
-      "replace": {
-        "CompositeDisposable _disposables;": "IDisposable[]? _disposables;",
-        "            _disposables = new CompositeDisposable();\n": "",
-        "_disposables.Add(sub1);\n            _disposables.Add(sub2);": "_disposables = [sub1, sub2];",
-        "CompleteRequested += delegate { _disposables?.Dispose(); };\n            CancelRequested += delegate { _disposables?.Dispose(); };": "CompleteRequested += delegate { End(); };\n            CancelRequested += End;",
-        "        private void RefreshQuickLinks(": "        private void End()\n        {\n            foreach (var one in System.Threading.Interlocked.Exchange(ref _disposables, null) ?? []) one.Dispose();\n        }\n\n        private void RefreshQuickLinks(",
-        "var sb = StringBuilderCache.Acquire();…StringBuilderCache.Release(sb);": "FileName = string.Join(' ', SelectedItems.Select(static item => $\"\\\"{item.DisplayName}\\\"\"));"
-      }
-    },
     "Avalonia.Dialogs/ManagedFileDialogExtensions.cs": {
       "without": [
         "ManagedFileDialogExtensions.ManagedStorageProviderFactory"
@@ -1506,16 +1520,16 @@
       }
     },
     "Linux/Avalonia.LinuxFramebuffer/LinuxFramebufferPlatform.cs": {
-      "without": [
-        "LinuxFramebufferIconLoaderStub",
-        "LinuxFramebufferPlatform"
-      ],
+      "only": {
+        "LinuxFramebufferLifetime": "_cts Token IScreenInfoProvider.ScaledSize",
+        "LinuxFramebufferPlatformExtensions": "StartLinuxDirect"
+      },
       "replace": {
-        "var lifetime = LinuxFramebufferPlatform.Initialize(builder, outputBackend, inputBackend);": "var output = outputBackend switch { FbdevOutput one => one._ferro, DrmOutput one => one._ferro, _ => throw new NotSupportedException(\"FerroUI draws on the output itself: it has none of .NET.\") };\n        builder.UseFerroWindowing(FerroUI.Avalonia.Interop.FerroWindowings.LinuxFramebuffer, \"fbdev\", output);\n        var lifetime = new LinuxFramebufferLifetime(outputBackend, inputBackend);",
-        "private void EnsureTopLevel()": "private unsafe void EnsureTopLevel()",
-        "var tl = new EmbeddableControlRoot(…focusManager.SetFocusScope(scope);\n            }": "ulong top;\n            // What an input of the application says goes to its devices; FerroUI reads one of the package itself.\n            var input = inputBackend as FerroUI.Avalonia.Interop.IFerroOwned ?? new Input.NullInput.NullInputBackend();\n            FerroUI.Avalonia.Interop.FerroNative.Check(FerroUI.Avalonia.Interop.FerroImports.LinuxFramebufferTopLevel(input.FerroHandle, &top));\n            GC.KeepAlive(input);\n            _topLevel = FerroObjects.Take<EmbeddableControlRoot>(top)!;\n            if (ReferenceEquals(input, inputBackend)) return;\n            inputBackend.Initialize(this, static e => Dispatcher.UIThread.Post(() => e.Device.ProcessRawEvent(e), DispatcherPriority.Send));\n            inputBackend.SetInputRoot(_topLevel.PresentationSource);",
         "ISingleTopLevelApplicationLifetime\n": "ISingleTopLevelApplicationLifetime, IScreenInfoProvider\n",
-        "        public int ExitCode { get; private set; }": "        Size IScreenInfoProvider.ScaledSize => _fb.PixelSize.ToSize(_fb.Scaling);\n\n        public int ExitCode { get; private set; }"
+        "private readonly CancellationTokenSource _cts": "internal readonly CancellationTokenSource _cts",
+        "public CancellationToken Token => _cts.Token;": "public CancellationToken Token => _cts.Token;\n        // The size an input of the application has its positions in.\n        Size IScreenInfoProvider.ScaledSize => TopLevel!.ClientSize;",
+        "var lifetime = LinuxFramebufferPlatform.Initialize(builder, outputBackend, inputBackend);": "// FerroUI reads an input of the package itself. What one of the application says goes to its devices.\n        var own = inputBackend is FerroUI.Avalonia.Interop.IFerroOwned ? null : inputBackend;\n        var lifetime = new LinuxFramebufferLifetime(outputBackend, own is null ? inputBackend : new Avalonia.LinuxFramebuffer.Input.NullInput.NullInputBackend());\n        builder.UseFerroWindowing(FerroUI.Avalonia.Interop.FerroWindowings.LinuxFramebuffer, \"fbdev\", lifetime._ferro);",
+        "lifetime.Start(args);": "own?.Initialize(lifetime, static e => Dispatcher.UIThread.Post(() => e.Device.ProcessRawEvent(e), DispatcherPriority.Send));\n        own?.SetInputRoot(lifetime.TopLevel!.PresentationSource);\n        lifetime.Exit += (_, _) => lifetime._cts.Cancel();\n        lifetime.Start(args);"
       }
     }
   },

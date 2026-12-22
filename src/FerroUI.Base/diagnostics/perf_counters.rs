@@ -61,7 +61,8 @@ perf_counters! {
     /// value, which go on to the handlers of the property and the listeners
     /// of the object.
     PropertyChangesEffective => "property changes of an effective value",
-    PropertyChangesSettled => "property changes nobody hears, of which only the effects are applied",
+    PropertyChangesSettled => "property changes no class hears, of which only the effects are applied",
+    PropertyChangesToldToLayers => "property changes of which only the classes are told that react to them",
     /// `PropertyChangedObservable::notify`: the property has at least one
     /// handler (the class handlers and the subscriptions to the property).
     PropertyChangesWithPropertyHandlers => "property changes with handlers of the property",

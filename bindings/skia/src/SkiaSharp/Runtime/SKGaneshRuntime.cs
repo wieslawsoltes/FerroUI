@@ -193,9 +193,6 @@ namespace SkiaSharp
 
         public virtual GRBackend Backend => _backend;
         public virtual bool IsAbandoned => _handle == IntPtr.Zero || (FerroSkiaNative.HasV3 && FerroSkiaNative.Api->GrContextIsAbandoned((void*)_handle) != 0);
-        public int MaxTextureSize => _handle != IntPtr.Zero ? 8192 : 0;
-        public int MaxRenderTargetSize => _handle != IntPtr.Zero ? 8192 : 0;
-        public int GetMaxSurfaceSampleCount(SKColorType colorType) => _handle != IntPtr.Zero ? 4 : 0;
     }
 
     public unsafe partial class GRContext
@@ -207,21 +204,21 @@ namespace SkiaSharp
 
         public static GRContext? CreateGl() => CreateGl((GRGlInterface?)null);
         public static GRContext? CreateGl(GRContextOptions options) => CreateGl(null, options);
-        public static GRContext? CreateGl(GRGlInterface? backendContext, GRContextOptions options) => CreateGl(backendContext);
+        public static GRContext? CreateGl(GRGlInterface? backendContext, GRContextOptions? options)
+        {
+            if (options == null) return CreateGl(backendContext);
+            void* h = FerroSkiaMembers.GrContextCreateGl(backendContext != null ? (void*)backendContext._handle : null,
+                options.AvoidStencilBuffers ? (byte)1 : (byte)0, options.RuntimeProgramCacheSize, (nuint)Math.Max(0, options.GlyphCacheTextureMaximumBytes),
+                options.AllowPathMaskCaching ? (byte)1 : (byte)0, options.DoManualMipmapping ? (byte)1 : (byte)0, options.BufferMapThreshold);
+            GC.KeepAlive(backendContext);
+            return h != null ? new GRContext((nint)h, true, GRBackend.OpenGL) : null;
+        }
         public static GRContext? CreateGl(GRGlInterface? backendContext)
         {
             if (!FerroSkiaNative.HasV3) return null;
             void* h = FerroSkiaNative.Api->GrContextMakeGl(backendContext != null ? (void*)backendContext._handle : null);
             return h != null ? new GRContext((nint)h, true, GRBackend.OpenGL) : null;
         }
-
-        public void Flush() => Flush(true, false);
-        public void Flush(bool submit, bool synchronous = false)
-        {
-            if (_handle != IntPtr.Zero && FerroSkiaNative.HasV3)
-                FerroSkiaNative.Api->GrContextFlushAndSubmit((void*)_handle, synchronous ? (byte)1 : (byte)0);
-        }
-        public void Submit(bool synchronous = false) => Flush(true, synchronous);
 
         public void Flush(SKImage image)
         {
@@ -233,7 +230,7 @@ namespace SkiaSharp
         {
             if (_handle != IntPtr.Zero && surface != null && surface._handle != IntPtr.Zero && FerroSkiaNative.HasV3)
             {
-                surface.Flush();
+                FerroSkiaRing.Current.Flush();
                 FerroSkiaNative.Api->GrContextFlushSurface((void*)_handle, (void*)surface._handle, 1, 0);
             }
         }
@@ -251,12 +248,6 @@ namespace SkiaSharp
         }
         public void ResetContext(GRGlBackendState state) => ResetContext((uint)state);
         public void ResetContext(GRBackendState state = GRBackendState.All) => ResetContext((uint)state);
-
-        public void AbandonContext(bool releaseResources = false)
-        {
-            if (_handle != IntPtr.Zero && FerroSkiaNative.HasV3)
-                FerroSkiaNative.Api->GrContextAbandon((void*)_handle);
-        }
 
         public long GetResourceCacheLimit() => _handle != IntPtr.Zero && FerroSkiaNative.HasV3
             ? (long)FerroSkiaNative.Api->GrContextGetCacheLimit((void*)_handle)
@@ -278,15 +269,11 @@ namespace SkiaSharp
             maxResourceBytes = (long)bytes;
         }
 
-        public void PurgeResources() => PurgeUnusedResources(0);
         public void PurgeUnusedResources(long milliseconds)
         {
             if (_handle != IntPtr.Zero && FerroSkiaNative.HasV3)
                 FerroSkiaNative.Api->GrContextPurgeResources((void*)_handle, milliseconds);
         }
-        public void PurgeUnlockedResources(bool scratchResourcesOnly) => PurgeResources();
-        public void PurgeUnlockedResources(long bytesToPurge, bool preferScratchResources) => PurgeResources();
-
         protected override void DisposeNative()
         {
             if (_handle != IntPtr.Zero && FerroSkiaNative.HasV3)

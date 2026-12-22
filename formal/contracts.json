@@ -61062,7 +61062,7 @@
     {
       "id": "avalonia.values.nobody_else_follows",
       "file": "src/FerroUI.Base/language_binding.rs",
-      "pattern": "== Some\\(0\\)\\)\\s*&& !object\\.is_listened_to\\(property\\)\\s*&& !starts_transitions\\(object\\)",
+      "pattern": "== Some\\(0\\)\\)\\s*&& !object\\.is_listened_to\\(property\\)\\s*&& !starts_transition\\(object, property\\)",
       "law": "FerroLean.Bindings.Avalonia.AnswerRecords.a_value_after_the_event_is_seen"
     },
     {
@@ -61378,6 +61378,18 @@
       "law": "FerroLean.Src.FerroUIBase.InheritedRecord.what_is_told_is_what_a_walk_finds"
     },
     {
+      "id": "base.layers_told.a_class_that_states_nothing_reacts",
+      "file": "src/FerroUI.Base/language_binding.rs",
+      "pattern": "ChangeHandlerLayer::Stated\\(reactions\\) => reactions\\.reaction_to_any\\(property\\),\\s*ChangeHandlerLayer::Unknown => InheritedReaction::Always,",
+      "law": "FerroLean.Src.FerroUIBase.LayersTold.those_that_react_are_enough"
+    },
+    {
+      "id": "base.layers_told.effects_before_the_next_that_is_heard",
+      "file": "src/FerroUI.Base/property_store/style_part.rs",
+      "pattern": "if waiting_effects != 0 \\{\\s*crate::language_binding::apply_effects\\(owner, std::mem::take\\(&mut waiting_effects\\)\\);\\s*\\}\\s*let change = &edge\\.changes\\[index\\];",
+      "law": "FerroLean.Src.FerroUIBase.LayersTold.effects_wait_unseen"
+    },
+    {
       "id": "base.inherited_record.asked_for_what_it_may_hear",
       "file": "src/FerroUI.Base/property_store/inherited_record.rs",
       "pattern": "if self\\.marks\\.meet\\(own\\) \\{\\s*asked \\|=",
@@ -61386,13 +61398,19 @@
     {
       "id": "base.resources.a_shared_state_has_its_version",
       "file": "src/FerroUI.Base/styling/engine/found.rs",
-      "pattern": "asked\\.version == now && asked\\.theme == theme && asked\\.place == place[\\s\\S]*?if is_kept && version\\(\\) == now",
+      "pattern": "asked\\.looked\\.is_for\\(element, theme\\.as_ref\\(\\), now\\)[\\s\\S]*?if is_kept && version\\(\\) == now",
       "law": "FerroLean.Src.FerroUIBase.FoundResources.what_is_shared_is_what_a_look_finds"
+    },
+    {
+      "id": "base.resources.a_state_that_was_looked_for_stays",
+      "file": "src/FerroUI.Base/styling/engine/found.rs",
+      "pattern": "if !set\\.has_found\\(\\) \\{\\s*result\\.was_looked_for\\(&looked\\);",
+      "law": "FerroLean.Src.FerroUIBase.FoundResources.who_has_the_answer_stays"
     },
     {
       "id": "base.resources.a_place_is_the_record_above",
       "file": "src/FerroUI.Base/controls/shared_lookups.rs",
-      "pattern": "self\\.above\\.ptr_eq\\(&other\\.above\\)\\s*&& match \\(&self\\.own, &other\\.own\\)",
+      "pattern": "own == element\\.may_have_resources\\(\\)\\.then\\([\\s\\S]*?\\) && element\\.is_in\\(&self\\.above\\)",
       "law": "FerroLean.Src.FerroUIBase.Surroundings.what_is_found_at_a_place_is_the_same"
     },
     {
@@ -61736,6 +61754,24 @@
       "file": "bindings/avalonia/native/src/store.rs",
       "pattern": "if status == FERRO_OK && !has_changed \\{\\s*if let Some\\(own\\) = own_beside\\(property\\) \\{\\s*deliver\\(this, property, told\\);\\s*return follow\\(this, property, own, had\\);",
       "law": "FerroLean.Bindings.Avalonia.Givers.an_equal_value_is_no_giver"
+    },
+    {
+      "id": "avalonia.values.noted_before_the_other_changes",
+      "file": "bindings/avalonia/native/src/shown.rs",
+      "pattern": "at\\.filter\\(\\|at\\| is_given_beside\\(at, own\\) \\|\\| is_to_come\\(at, net\\.as_property\\(\\)\\)\\) \\{\\s*return note\\(this, at, net, own, before\\);",
+      "law": "FerroLean.Bindings.Avalonia.Shown.two_properties_are_one_change"
+    },
+    {
+      "id": "avalonia.values.told_when_nothing_comes",
+      "file": "bindings/avalonia/native/src/shown.rs",
+      "pattern": "notes\\.borrow_mut\\(\\)\\.push\\(note\\)\\);\\s*\\} else \\{\\s*tell_shown\\(&this, note\\.net, note\\.own, note\\.before\\);",
+      "law": "FerroLean.Bindings.Avalonia.Shown.the_last_change_is_what_is_shown"
+    },
+    {
+      "id": "avalonia.values.number_is_never_used_again",
+      "file": "bindings/avalonia/native/src/shown.rs",
+      "pattern": "\\*last \\+= 1;\\s*all\\.push\\(Told \\{ number: \\*last,",
+      "law": "FerroLean.Bindings.Avalonia.Shown.a_number_reads_its_value_or_nothing"
     },
     {
       "id": "base.language_binding.two_marks_of_a_property",

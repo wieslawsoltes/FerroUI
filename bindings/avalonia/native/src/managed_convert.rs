@@ -34,7 +34,8 @@ struct Given;
 /// Converts with one of the converters FerroUI has. `converter` is 0 for the mask of a border with a gap, 1 for the visibility of the buttons
 /// that scroll a menu, 2 for the filter of the radii of corners (which corners, the scale), 3 for the radius of one corner (which), 4 for a
 /// margin times a number (whether the bottom has it, the number, and whether the left, the right and the top have it), and 5 for the indent of
-/// an item of a tree. Those after them are of a crate beside the controls (`beside.rs`), and some of them convert back (`is_back`). The numbers
+/// an item of a tree. Those after them are of a crate beside the controls (`beside.rs`), and some of them convert back (`is_back`), but for 13,
+/// the size of a file in the dialogs. The numbers
 /// at `settings` are what is set of the object, in the order of the names of its properties. The form at `values` after the last of the `count`
 /// values is the parameter, unless that is a text, at `text`, which else is null. A value with the kind of an enumeration is the visibility of a
 /// scroll bar, and `what` is 2 for an object of .NET.
@@ -138,6 +139,11 @@ fn convert(
 ) -> Result<Option<BoxedValue>, BindingError> {
     let setting = |place: usize| settings.get(place).copied().unwrap_or_default();
     let corners = |place: usize| Corners::from_bits_truncate(setting(place) as i32);
+    #[cfg(feature = "dialogs")]
+    if converter == 13 {
+        let value = values.first().and_then(Option::as_ref);
+        return ferroui_dialogs::internal::FileSizeStringConverter::new().convert(value, ValueType::object(), parameter, &CultureInfo::invariant_culture());
+    }
     if converter > 5 {
         return crate::beside::convert(converter, is_back, &setting, values.first().and_then(Option::as_ref), parameter);
     }
