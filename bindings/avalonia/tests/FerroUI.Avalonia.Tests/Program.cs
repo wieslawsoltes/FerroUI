@@ -398,6 +398,10 @@ internal static partial class Program
 
     private static void TestPropertySystem()
     {
+        // What a class registers is the object it has, with what that takes over from the property it is made of.
+        Assert(ReferenceEquals(AvaloniaPropertyRegistry.Instance.FindRegistered(typeof(TreeView), "SelectedItem"), TreeView.SelectedItemProperty), "The registry has the property of the class");
+        Assert(TreeView.SelectedItemProperty.GetMetadata(typeof(TreeView)).DefaultBindingMode == BindingMode.TwoWay, "A property of another class keeps its binding mode");
+
         var tb = new TextBlock();
         using var styleLease = tb.SetValue(TextBlock.TextProperty, "FromStyle", BindingPriority.Style);
         Assert(tb.Text == "FromStyle", "Style priority value");
@@ -736,6 +740,8 @@ internal static partial class Program
         Assert(ReferenceEquals(sp.Children[0], b3), "Panel.Children.Insert order");
         sp.Children.Clear();
         Assert(detached == 1, $"Panel.Children.Clear must detach removed child, got {detached}");
+
+        Assert(RoutedEventRegistry.Instance.GetRegistered<Control>().Contains(Control.LoadedEvent), "The registry has the event of the class");
 
         // FerroUI loads the elements from its queue: the member of a class first, then who listens to the element.
         var log = new List<string>();
