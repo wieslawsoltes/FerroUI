@@ -978,10 +978,13 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_pointer_recognizer")]
     public static partial ulong PointerRecognizer(int pointer);
 
-    /// <summary>Draws an element again from now on when <c>now</c> changes, and no longer when <c>before</c>
-    /// does; 0 for a property without a value. The element is not kept alive. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_draws_with")]
-    public static partial int DrawsWith(ulong element, ulong before, ulong now);
+    /// <summary>Has a change of a property make the objects of a class invalid, for all that are made: their
+    /// measurement (1), their arrangement (2), what they draw (4), and that also when the value changes
+    /// itself (32), or the measurement (8) or the arrangement (16) of their visual parents of that class. No
+    /// change is told to .NET for it; an object that is drawn with is asked for by the <c>number</c> of the
+    /// property. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_affects")]
+    public static partial int Affects(void* @class, void* property, int number, uint what);
 
     /// <summary>Where the number of the objects FerroUI has let go is, those of all threads. .NET takes
     /// those off it that it has read.</summary>
@@ -1934,7 +1937,7 @@ public static unsafe partial class FerroImports
     /// <summary>Gives the controls of a class the pseudo class <c>:selected</c> while a property of two
     /// states says so, and has them raise an event when that changes. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_mixin_selectable")]
-    public static partial int MixinSelectable(void* @class, void* property);
+    public static partial int MixinSelectable(void* @class, void* property, int number);
 
     /// <summary>Gives FerroUI the metadata of an assembly .NET has loaded, which gets the next index; one
     /// without any has a length of 0. Any thread.</summary>

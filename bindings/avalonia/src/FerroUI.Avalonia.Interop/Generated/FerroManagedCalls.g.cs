@@ -127,6 +127,9 @@ public partial interface IFerroElement
     /// <summary>Builds the item template of an items control for item <c>index</c> (0 for none).</summary>
     ulong ElementBuildItem(int index);
 
+    /// <summary>What a property of the object has, by the number .NET gave the property: the handle of an object of FerroUI, 1 for true, and 0 for anything else.</summary>
+    ulong ElementValueOf(int property);
+
     /// <summary>An event of the input, for the handlers of the object or for the member it overrides.</summary>
     void ElementInput(ref FerroInputEvent input);
 
@@ -308,6 +311,7 @@ internal unsafe struct FerroManagedCallbacks
     public delegate* unmanaged[Cdecl]<void*, int, byte*, int, int> ItemText;
     public delegate* unmanaged[Cdecl]<void*, int, ulong> ItemControl;
     public delegate* unmanaged[Cdecl]<void*, int, ulong> BuildItem;
+    public delegate* unmanaged[Cdecl]<void*, int, ulong> ValueOf;
     public delegate* unmanaged[Cdecl]<void*, FerroInputEvent*, void> Input;
     public delegate* unmanaged[Cdecl]<void*, int, void> Member;
     public delegate* unmanaged[Cdecl]<void*, byte, byte> Command;
@@ -362,6 +366,7 @@ public static unsafe partial class FerroElementBridge
             ItemText = &OnItemText,
             ItemControl = &OnItemControl,
             BuildItem = &OnBuildItem,
+            ValueOf = &OnValueOf,
             Input = &OnInput,
             Member = &OnMember,
             Command = &OnCommand,
@@ -578,6 +583,13 @@ public static unsafe partial class FerroElementBridge
     private static ulong OnBuildItem(void* data, int index)
     {
         try { return Of(data)?.ElementBuildItem(index) ?? 0; }
+        catch (Exception e) { Failed(e); return 0; }
+    }
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static ulong OnValueOf(void* data, int property)
+    {
+        try { return Of(data)?.ElementValueOf(property) ?? 0; }
         catch (Exception e) { Failed(e); return 0; }
     }
 

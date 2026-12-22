@@ -15,7 +15,6 @@
     "Avalonia.Controls/taken/SizeChangedEventArgs": "Two comparisons of numbers the arguments have.",
     "Avalonia.Controls/taken/Control": "The automation peer of an application is an object of .NET, made when somebody asks for it, and a setter of .NET asks a control whether it may be a value.",
     "Avalonia.Controls/taken/ControlExtensions": "Generic by the class the application asks for.",
-    "Avalonia.Controls/taken/Panel": "The observers know the parent by the panel class of the application that calls them.",
     "Avalonia.Controls/taken/DataValidationErrors": "The errors are exceptions and objects of the application, and its converter is a function: FerroUI gets what is shown.",
     "Avalonia.Controls/taken/InlineCollection": "The list of .NET an application fills with texts and controls, each of which becomes an inline of .NET.",
     "Avalonia.Controls/taken/Span": "What markup adds to a span is an inline, a control or a text of .NET.",

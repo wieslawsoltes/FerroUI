@@ -1,8 +1,9 @@
 //! What a class of .NET gets from a control of FerroUI without deriving from it: the pseudo class of a pressed one and that of a selected one.
 //! The handlers are FerroUI's, so no pointer event is told to .NET for them.
 
+use crate::managed::managed_of;
 use ferroui_base::{FerroProperty, TypeInfo};
-use ferroui_capi::{shim, FerroStatus, FERRO_TYPE_MISMATCH};
+use ferroui_capi::{shim, FerroStatus};
 use ferroui_controls::mixins::{PressedMixin, SelectableMixin};
 
 /// Gives the controls of a class the pseudo class `:pressed` while a pointer presses them. UI thread only.
@@ -24,15 +25,22 @@ pub unsafe extern "C" fn ferro_avalonia_mixin_pressed(class: *const TypeInfo) ->
 /// changes. UI thread only.
 ///
 /// # Safety
-/// `class` is a type `ferro_avalonia_class` or `ferro_avalonia_type` gave, and `property` a property.
+/// `class` is a type `ferro_avalonia_class` or `ferro_avalonia_type` gave, and `property` a property: one whose value .NET keeps has only its
+/// changes here, and .NET is asked for the value by the `number` of the property.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_mixin_selectable(class: *const TypeInfo, property: *const FerroProperty) -> FerroStatus {
+pub unsafe extern "C" fn ferro_avalonia_mixin_selectable(class: *const TypeInfo, property: *const FerroProperty, number: i32) -> FerroStatus {
     // SAFETY: the caller's; both live as long as the process.
     let (class, property): (&'static TypeInfo, &'static FerroProperty) = unsafe { (&*class, &*property) };
     shim::run(|| {
         shim::ui()?;
-        let property = property.as_styled::<bool>().ok_or_else(|| shim::fault(FERRO_TYPE_MISMATCH, "the property has no two states"))?;
-        SelectableMixin::attach_to(class, property);
+        let is_known = property.as_styled::<bool>().is_some();
+        SelectableMixin::attach_to(class, property, move |change| {
+            if is_known {
+                return change.get_new_value::<bool>();
+            }
+            // SAFETY: .NET gave the function and the data.
+            managed_of(change.sender()).is_some_and(|(data, calls)| unsafe { (calls.value_of)(data, number) } == 1)
+        });
         Ok(())
     })
 }
@@ -51,7 +59,7 @@ pub(crate) mod tests {
         let (one, other) = (class("Border", 0), class("Panel", 0));
         let property = SelectingItemsControl::is_selected_property();
         // SAFETY: the types and the property live as long as the program.
-        assert_eq!(unsafe { ferro_avalonia_mixin_selectable(one, property.as_property()) }, FERRO_OK);
+        assert_eq!(unsafe { ferro_avalonia_mixin_selectable(one, property.as_property(), 0) }, FERRO_OK);
         for (class, expected) in [(one, true), (other, false)] {
             let element = make(class);
             let has = || element.object.downcast_ref::<StyledElement>().unwrap().classes().contains(":selected");

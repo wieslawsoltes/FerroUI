@@ -1312,7 +1312,7 @@ internal sealed partial class ShimEmitter
             return;
         }
 
-        if ((Converting(owner, m) ?? ToText(owner, m) ?? Containing(owner, m)) is { } said)
+        if ((Converting(owner, m) ?? ToText(owner, m) ?? Containing(owner, m) ?? Effect(owner, m)) is { } said)
         {
             sb.AppendLine($"{indent}{sig} {said}");
             return;
