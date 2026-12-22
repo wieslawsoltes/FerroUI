@@ -119,10 +119,8 @@ in milliseconds:
 | a second window is shown and closed, from there | 11.0 | 3.8 | 2.89x | 3.7 | 2.97x |
 | all of it | 419.3 | 153.2 | 2.74x | 89.3 | 4.70x |
 
-Most of the first window of the official packages is the compiler of .NET, which finds little of ours to compile, as the work
-is in FerroUI. *Compiled ahead* is what an application gets with `PublishReadyToRun`: the assemblies have machine code beside
-their own, which `ahead.sh` makes for the measurement. Compiling them together gives no more than each for itself. The time
-before the program begins is the host of .NET, which looks at each assembly beside the program: this one has 36 of ours, as it
+*Compiled ahead* is what an application gets with `PublishReadyToRun`: the assemblies have machine code beside their own,
+which `ahead.sh` makes for the measurement. Compiling them together gives no more than each for itself. The time before the program begins is the host of .NET, which looks at each assembly beside the program: this one has 36 of ours, as it
 refers to every package, and 19 of the official ones.
 
 **The start against the same application in Rust**, from the start of the program to the first frame, without the
