@@ -78,25 +78,21 @@ namespace Avalonia
 
         internal static AvaloniaProperty OfNumber(int number) => Numbered[number]!;
 
-        private int _number;
-        /// <summary>The number of this object: the <c>Id</c>, or another one where a property with another owner has that.</summary>
-        internal int Number => _number != 0 ? _number : TakeNumber();
+        /// <summary>The number of this object: the <c>Id</c>, but for a property with another owner, which has that of the first one.</summary>
+        internal int Number { get; }
 
         private int TakeNumber()
         {
             lock (s_ownDefaults)
             {
-                if (_number != 0) return _number;
-                int number = Id < Numbered.Length && Numbered[Id] != null ? System.Threading.Interlocked.Increment(ref s_nextId) : Id;
-                if (number >= Numbered.Length) Numbered = [.. Numbered, .. new AvaloniaProperty?[number]];
-                Numbered[number] = this;
-                return _number = number;
+                if (++s_nextId == Numbered.Length) Numbered = [.. Numbered, .. new AvaloniaProperty?[s_nextId]];
+                Numbered[s_nextId] = this;
+                return s_nextId;
             }
         }
 
         private bool FindDirect()
         {
-            TakeNumber();
             // One added to another class is the same property, for which FerroUI may have one of its own there.
             var first = OfNumber(Id);
             bool isAdded = first != this && first.IsThere;
@@ -137,21 +133,13 @@ namespace Avalonia
             IsElement = slot.Kind == ValueKind<object>.Element;
             FerroImports.StoreName(slot.Address, Number, slot.Answers);
             foreach (var type in _metadata.Keys) TellClass(type);
-            foreach (var (type, effects) in _effects ?? []) FerroImports.PropertyAffects(slot.Address, (void*)FerroClasses.Of(type), effects);
         }
 
-        private List<(Type Type, int Effects)>? _effects;
-
         /// <summary>Has FerroUI make the measure (1), the arrangement (2) or the drawing (4) of the objects of a class invalid when they have another
-        /// value of one of these properties. The values of a direct property are of .NET.</summary>
+        /// value of one of these properties.</summary>
         internal static void Affects<T>(AvaloniaProperty[] properties, int effects) where T : Visual
         {
-            foreach (var property in properties)
-            {
-                if (property.IsDirect) property.Changed.Subscribe(new Reactive.AnonymousObserver<AvaloniaPropertyChangedEventArgs>(e => { if (e.Sender is T element) FerroNative.Invalidate(element.FerroHandle, effects & 3); }));
-                else (property._effects ??= []).Add((typeof(T), effects));
-                if (property._slot.Address != null && !property.IsDirect) FerroImports.PropertyAffects(property._slot.Address, (void*)FerroClasses.Of(typeof(T)), effects);
-            }
+            foreach (var property in properties) FerroImports.PropertyAffects(property.IsDirect ? property.Watched : null, property.Number, (void*)FerroClasses.Of(typeof(T)), effects);
         }
 
         private protected virtual FerroSlotProperty RegisterSlot() => default;
@@ -177,26 +165,20 @@ namespace Avalonia
 
         /// <summary>What selectors watch in place of a property .NET keeps: a number that another value moves. One with another owner is the same property.</summary>
         private void* _watched;
-        private static int s_changes;
 
         internal void* Watched
         {
             get
             {
                 if (!IsDirect || IsThere) return Slot.Address;
-                int none = 0;
-                FerroSlotProperty watched;
-                var first = Number == Id ? this : OfNumber(Id);
-                if (first._watched == null && FerroImports.Property(Name, null, ValueKind<int>.Of, &none, 0, &watched)) first._watched = watched.Address;
-                return first._watched;
+                var first = OfNumber(Id);
+                return first._watched != null ? first._watched : first._watched = FerroImports.DirectProperty(Name);
             }
         }
 
         internal void TellSelectors(nint target)
         {
-            if (target == 0 || Id >= Numbered.Length || Numbered[Id] is not { } first || first._watched == null) return;
-            int change = ++s_changes;
-            FerroNative.Check(FerroImports.SlotWrite((void*)target, first._watched, ValueKind<int>.Of, &change, false));
+            if (target != 0 && OfNumber(Id)._watched is var watched && watched != null) FerroNative.Check(FerroImports.DirectChanged((void*)target, watched));
         }
 
         // ---- Metadata and defaults ---------------------------------------------------------------------------------------

@@ -604,10 +604,10 @@ namespace Avalonia
         public object? DataContext { get => GetValue(DataContextProperty); set => SetValue(DataContextProperty, value); }
         internal static global::Avalonia.Styling.ControlTheme InvalidTheme { get; } = new();
         public global::Avalonia.Styling.ControlTheme? Theme { get => GetValue(ThemeProperty); set => SetValue(ThemeProperty, value); }
-        protected virtual void OnAttachedToLogicalTree(global::Avalonia.LogicalTree.LogicalTreeAttachmentEventArgs e) => AttachedToLogicalTree?.Invoke(this, e);
+        protected virtual void OnAttachedToLogicalTree(global::Avalonia.LogicalTree.LogicalTreeAttachmentEventArgs e) { }
         protected virtual void OnDataContextBeginUpdate() { }
         protected virtual void OnDataContextEndUpdate() { }
-        protected virtual void OnDetachedFromLogicalTree(global::Avalonia.LogicalTree.LogicalTreeAttachmentEventArgs e) => DetachedFromLogicalTree?.Invoke(this, e);
+        protected virtual void OnDetachedFromLogicalTree(global::Avalonia.LogicalTree.LogicalTreeAttachmentEventArgs e) { }
         void global::Avalonia.Styling.IStyleHost.StylesAdded(global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Styling.IStyle> styles) { }
         void global::Avalonia.Styling.IStyleHost.StylesRemoved(global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Styling.IStyle> styles) { }
     }
@@ -768,8 +768,8 @@ namespace Avalonia
         public int ZIndex { get => GetValue(ZIndexProperty); set => SetValue(ZIndexProperty, value); }
         public static global::Avalonia.Media.FlowDirection GetFlowDirection(global::Avalonia.Visual visual) => visual.GetValue(FlowDirectionProperty);
         protected override void LogicalChildrenCollectionChanged(object? sender, global::System.Collections.Specialized.NotifyCollectionChangedEventArgs e) { base.LogicalChildrenCollectionChanged(sender, e); }
-        protected virtual void OnAttachedToVisualTree(global::Avalonia.VisualTreeAttachmentEventArgs e) => AttachedToVisualTree?.Invoke(this, e);
-        protected virtual void OnDetachedFromVisualTree(global::Avalonia.VisualTreeAttachmentEventArgs e) => DetachedFromVisualTree?.Invoke(this, e);
+        protected virtual void OnAttachedToVisualTree(global::Avalonia.VisualTreeAttachmentEventArgs e) { }
+        protected virtual void OnDetachedFromVisualTree(global::Avalonia.VisualTreeAttachmentEventArgs e) { }
         public static void SetFlowDirection(global::Avalonia.Visual visual, global::Avalonia.Media.FlowDirection value) => visual.SetValue(FlowDirectionProperty, value);
     }
     public static unsafe partial class VisualExtensions
@@ -1591,6 +1591,9 @@ namespace Avalonia.Data.Core.ExpressionNodes.Reflection
 
 namespace Avalonia.Data.Core.Parsers
 {
+    internal partial class BindingExpressionVisitor<TIn> : global::System.Linq.Expressions.ExpressionVisitor
+    {
+    }
 }
 
 namespace Avalonia.Data.Core.Plugins
@@ -7886,7 +7889,6 @@ namespace Avalonia.Platform.Storage
 {
     public sealed partial class FilePickerFileType
     {
-        public FilePickerFileType(string? name) { }
         public global::System.Collections.Generic.IReadOnlyList<string>? AppleUniformTypeIdentifiers { get; set; }
         public global::System.Collections.Generic.IReadOnlyList<string>? MimeTypes { get; set; }
         public global::System.Collections.Generic.IReadOnlyList<string>? Patterns { get; set; }

@@ -33,6 +33,10 @@ use std::sync::atomic::AtomicU64;
 
 /// An enumeration: its number, in 64 bits.
 const ENUMERATION: u32 = 1;
+/// A number of 32 bits.
+const NUMBER: u32 = 4;
+/// The number of a direct property nobody has given another value.
+static NO_CHANGE: i32 = 0;
 /// The first kind of flags (`flags!`), which come last: .NET has their types from the property.
 const FLAGS: u32 = 21;
 /// The kind of an element, as the child of a decorator.
@@ -798,6 +802,39 @@ pub unsafe extern "C" fn ferro_avalonia_property(
     true
 }
 
+/// The property of FerroUI beside the direct property `name` of .NET, which has its values itself: a number that another value moves
+/// ([`ferro_avalonia_direct_changed`]), for the selectors and what a change affects. Null where there are too many properties. UI thread only.
+///
+/// # Safety
+/// `name` has `length` bytes.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_direct_property(name: *const c_char, length: i32) -> *const FerroProperty {
+    // SAFETY: the caller's.
+    let name = std::str::from_utf8(unsafe { std::slice::from_raw_parts(name.cast(), length as usize) }).unwrap_or_default();
+    // SAFETY: the default is a number, which is what the kind says.
+    let property = unsafe { register(name, None, NUMBER, (&raw const NO_CHANGE).cast(), 0) };
+    property.filter(|property| property.id() < u32::from(u16::MAX)).map_or(std::ptr::null(), std::ptr::from_ref)
+}
+
+/// A direct property of .NET has another value: moves its number of an object. UI thread only.
+///
+/// # Safety
+/// The addresses are those of an object and of a property of [`ferro_avalonia_direct_property`].
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_direct_changed(object: *const FerroObject, property: *const FerroProperty) -> FerroStatus {
+    let change = DIRECT_CHANGES.with(|changes| {
+        changes.set(changes.get().wrapping_add(1));
+        changes.get()
+    });
+    // SAFETY: the caller's; the value is a number, which is what the kind says.
+    unsafe { ferro_avalonia_slot_write(object, property, NUMBER, (&raw const change).cast(), false) }
+}
+
+ferroui_base::ferro_thread_local! {
+    /// How many changes of direct properties there were.
+    static DIRECT_CHANGES: Cell<i32> = const { Cell::new(0) };
+}
+
 /// Gives the objects of a class another default for a property. UI thread only.
 ///
 /// # Safety
@@ -806,17 +843,6 @@ pub unsafe extern "C" fn ferro_avalonia_property(
 pub unsafe extern "C" fn ferro_avalonia_property_default(property: *const FerroProperty, class: *const TypeInfo, kind: u32, default: *const c_void) -> bool {
     // SAFETY: the caller's.
     unsafe { give_default(&*property, &*class, kind, default) }
-}
-
-/// Makes a change of a property make the measure (1), the arrangement (2) or the drawing (4) of the objects of a class invalid. .NET need not
-/// hear the change for that, and writes the value itself. UI thread only.
-///
-/// # Safety
-/// The addresses are those of a property and a type of FerroUI.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_property_affects(property: *const FerroProperty, class: *const TypeInfo, effects: i32) {
-    // SAFETY: the caller's; both live as long as the program.
-    unsafe { ferroui_base::language_binding::affects(&*property, &*class, effects as u8) }
 }
 
 /// Has .NET coerce the values of the property `number` for the objects of a class. UI thread only.

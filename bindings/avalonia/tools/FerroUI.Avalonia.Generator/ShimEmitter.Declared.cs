@@ -15,12 +15,12 @@ internal sealed partial class ShimEmitter
     /// <summary>Whether the official code of a member is to be taken as what it says, though its class has its work done by FerroUI (<c>says</c>).</summary>
     private bool IsSaid(Type owner, MethodBase m) => _table.Says.Contains($"{owner.FullName}.{(m.IsConstructor ? "new" : m.Name)}");
 
-    /// <summary>`OnOpened` raises `Opened`, an event of its class that is not routed: with the arguments it takes, or with those made of what it takes.</summary>
+    /// <summary>`OnOpened` raises `Opened`, an event of its class that is not routed, and that nobody else keeps the handlers of: with the arguments it takes, or with those made of what it takes.</summary>
     private string? Raising(Type owner, MethodInfo m)
     {
         if (m.IsStatic || m.IsGenericMethod || !m.IsVirtual || m.ReturnType.FullName != "System.Void" || !m.Name.StartsWith("On", StringComparison.Ordinal)) return null;
         var raised = owner.GetEvent(m.Name[2..], Declared) ?? (m.Name == "OnPropertyChanged" && IsTold(owner) ? owner.GetEvent("PropertyChanged", Declared) : null);
-        if (raised?.EventHandlerType?.GetMethod("Invoke")?.GetParameters() is not [_, { ParameterType: var taken }] || owner.GetField(raised.Name + "Event", BindingFlags.Public | BindingFlags.Static) != null) return null;
+        if (raised?.EventHandlerType?.GetMethod("Invoke")?.GetParameters() is not [_, { ParameterType: var taken }] || owner.GetField(raised.Name + "Event", BindingFlags.Public | BindingFlags.Static) != null || _kernel.ExplicitMembers.Contains($"{GetTypeKey(owner)}::ACCESSORS:{raised.Name}")) return null;
         var given = m.GetParameters();
         string names = string.Join(", ", given.Select(p => Esc(p.Name!)));
         var arguments = given.Length == 0 && taken.FullName == "System.EventArgs" ? "global::System.EventArgs.Empty"

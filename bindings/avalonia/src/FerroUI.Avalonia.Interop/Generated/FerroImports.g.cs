@@ -2524,6 +2524,14 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_store_name")]
     public static partial void StoreName(void* property, int number, Answers* answers);
 
+    /// <summary>Makes a change of the property <c>number</c> of .NET make the measure (1), the arrangement
+    /// (2) or the drawing (4) of the objects of a class invalid: now, or when the property has one of
+    /// FerroUI. .NET need not hear the change for that, and writes the value itself. <c>property</c> is that
+    /// of FerroUI a direct property has beside its values, else null. On another thread than that of the UI
+    /// it is done when that gets to it.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_property_affects")]
+    public static partial void PropertyAffects(void* property, int number, void* @class, int effects);
+
     /// <summary>Gives a property a value at a priority other than the local one: the number of what holds it
     /// until <c>ferro_avalonia_store_end</c>, 0 for a failure. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_store_set")]
@@ -2619,16 +2627,30 @@ public static unsafe partial class FerroImports
         fixed (byte* __name = name is null ? default : FerroBound.Utf8(name, stackalloc byte[256], out __length)) return Property(__name, (int)__length, owner, kind, @default, flags, @out);
     }
 
+    /// <summary>The property of FerroUI beside the direct property <c>name</c> of .NET, which has its values
+    /// itself: a number that another value moves (<c>ferro_avalonia_direct_changed</c>), for the selectors
+    /// and what a change affects. Null where there are too many properties. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_direct_property")]
+    public static partial void* DirectProperty(byte* name, int length);
+
+    /// <summary>The property of FerroUI beside the direct property <c>name</c> of .NET, which has its values
+    /// itself: a number that another value moves (<c>ferro_avalonia_direct_changed</c>), for the selectors
+    /// and what a change affects. Null where there are too many properties. UI thread only.</summary>
+    public static void* DirectProperty(string? name)
+    {
+        long __length = 0;
+        fixed (byte* __name = name is null ? default : FerroBound.Utf8(name, stackalloc byte[256], out __length)) return DirectProperty(__name, (int)__length);
+    }
+
+    /// <summary>A direct property of .NET has another value: moves its number of an object. UI thread
+    /// only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_direct_changed")]
+    public static partial int DirectChanged(void* @object, void* property);
+
     /// <summary>Gives the objects of a class another default for a property. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_property_default")]
     [return: MarshalAs(UnmanagedType.U1)]
     public static partial bool PropertyDefault(void* property, void* @class, uint kind, void* @default);
-
-    /// <summary>Makes a change of a property make the measure (1), the arrangement (2) or the drawing (4) of
-    /// the objects of a class invalid. .NET need not hear the change for that, and writes the value itself.
-    /// UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_property_affects")]
-    public static partial void PropertyAffects(void* property, void* @class, int effects);
 
     /// <summary>Has .NET coerce the values of the property <c>number</c> for the objects of a class. UI
     /// thread only.</summary>

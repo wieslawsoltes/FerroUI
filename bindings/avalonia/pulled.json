@@ -8,7 +8,6 @@
     "Avalonia.Controls/Controls.cs": "A list of .NET applications add controls to: it only says which items it takes.",
     "Avalonia.Controls/Mixins/*.cs": "Generic by the class of the application that attaches them: handlers of .NET for a property and for events of that class.",
     "Avalonia.Controls/LoggingExtensions.cs": "The sink of the log is made of functions, a writer or `Trace` of the application.",
-    "Avalonia.Controls/NativeMenu.Export.cs": "The exporter is an object of the platform the window of .NET has, and it tells an event of .NET whether it took the menu.",
     "Avalonia.Controls/PullToRefresh/*.cs": "The deferral counts who still works on an answer, on any thread, and calls the function it was given.",
     "Avalonia.Controls/DesktopApplicationExtensions.cs": "They run the loop of the dispatcher of .NET until an event or a token of .NET ends it, one of them for a window class of the application.",
     "Avalonia.Controls/Page/PageNavigationExtensions.cs": "Generic by the page class of the application, which they make.",
@@ -188,7 +187,6 @@
     "Avalonia.Base/StyledElementExtensions.cs": "Binds a class of an element to a source of .NET, with the bindings that are linked.",
     "Avalonia.Base/EnumExtensions.cs": "Tests of bits for the enumerations of the linked files, which the compiler writes in place for each type: a call would cost more than the test. It goes with its users.",
     "Avalonia.Base/PropertyStore/IValueEntry*.cs": "What a linked binding is to the store that takes its values: internal interfaces, one of them generic over the values. They go with the bindings.",
-    "Avalonia.Base/PropertyStore/UntypedValueUtils.cs": "Converts a value a binding of .NET gives to the type of a property of the application, with the converters of .NET.",
     "Avalonia.Base/taken/StyledElement": "Members an application overrides or implements, as StyleKeyOverride, and the fields the linked classes read.",
     "Avalonia.Base/taken/Visual": "Render, which applications override and FerroUI calls."
   },

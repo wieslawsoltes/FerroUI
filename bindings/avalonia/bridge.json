@@ -446,7 +446,7 @@
     "bindings/avalonia/native/src/changes.rs": [],
     "bindings/avalonia/native/src/records.rs": ["Record"],
     "src/FerroUI.Base/property_store/value_store.rs": ["StoreLayout"],
-    "bindings/avalonia/native/src/slots.rs": ["Counterpart", "SlotProperty", "ferro_avalonia_slot_write_both", "ferro_avalonia_counterpart_kind", "ferro_avalonia_inherited_version", "ferro_avalonia_slot_over", "ferro_avalonia_property", "ferro_avalonia_property_default", "ferro_avalonia_property_affects", "ferro_avalonia_property_coerce", "ferro_avalonia_store_layout", "ferro_avalonia_object_address", "ferro_avalonia_slot_property", "ferro_avalonia_slot_write", "ferro_avalonia_slot_read", "ferro_avalonia_slot_clear"],
+    "bindings/avalonia/native/src/slots.rs": ["Counterpart", "SlotProperty", "ferro_avalonia_slot_write_both", "ferro_avalonia_counterpart_kind", "ferro_avalonia_inherited_version", "ferro_avalonia_slot_over", "ferro_avalonia_property", "ferro_avalonia_property_default", "ferro_avalonia_direct_property", "ferro_avalonia_direct_changed", "ferro_avalonia_property_coerce", "ferro_avalonia_store_layout", "ferro_avalonia_object_address", "ferro_avalonia_slot_property", "ferro_avalonia_slot_write", "ferro_avalonia_slot_read", "ferro_avalonia_slot_clear"],
     "bindings/avalonia/native/src/managed_jobs.rs": [],
     "bindings/avalonia/native/src/api_table.rs": ["ferro_avalonia_api_table"],
     "bindings/avalonia/native/src/bound.rs": [],

@@ -13,10 +13,11 @@ use crate::records::record_of;
 use crate::slots::{give, kind_of, open, put, Room, ELEMENT};
 use ferroui_base::data::core::ValueTypes;
 use ferroui_base::data::{BindingExpressionBase, BindingPriority, BindingValue};
-use ferroui_base::language_binding::{boxed_value, concerns_classes};
+use ferroui_base::language_binding::{affects, boxed_value, concerns_classes};
 use ferroui_base::media::IBrush;
 use ferroui_base::reactive::{Disposable, IDisposable};
-use ferroui_base::{FerroObject, FerroObjectExtensions, FerroProperty, FerroPropertyChangedEventArgs, Ref, WeakRef};
+use ferroui_base::threading::{Dispatcher, DispatcherPriority};
+use ferroui_base::{FerroObject, FerroObjectExtensions, FerroProperty, FerroPropertyChangedEventArgs, FerroPropertyRegistry, Ref, TypeInfo, WeakRef};
 use ferroui_capi::{known_handle, FerroStatus, FERRO_OK};
 use std::any::Any;
 use std::cell::{Cell, RefCell};
@@ -123,6 +124,8 @@ ferroui_base::ferro_thread_local! {
     static SOURCES: RefCell<Sources> = RefCell::new(Sources::default());
     /// What is known of the properties .NET has numbers for, by their IDs.
     static KNOWN: RefCell<Vec<Known>> = const { RefCell::new(Vec::new()) };
+    /// What the changes of properties affect that .NET has numbers for and no property of FerroUI yet.
+    static AFFECTED: RefCell<Vec<(i32, &'static TypeInfo, u8)>> = const { RefCell::new(Vec::new()) };
 }
 
 /// A property as .NET knows it: a change of a value looks here once.
@@ -388,6 +391,48 @@ pub unsafe extern "C" fn ferro_avalonia_store_name(property: *const FerroPropert
     // SAFETY: the caller's; the answers live as long as the program.
     let (id, answers): (_, &'static Answers) = unsafe { ((*property).id() as usize, &*answers) };
     know(id, |known| (known.number, known.answers) = (number, Some(answers)));
+    let mut waiting = Vec::new();
+    AFFECTED.with(|affected| {
+        affected.borrow_mut().retain(|one| {
+            let is_other = one.0 != number;
+            if !is_other {
+                waiting.push(*one);
+            }
+            is_other
+        });
+    });
+    for (_, class, effects) in waiting {
+        // SAFETY: the caller's; a property lives as long as the program.
+        affects(unsafe { &*property }, class, effects);
+    }
+}
+
+/// Makes a change of the property `number` of .NET make the measure (1), the arrangement (2) or the drawing (4) of the objects of a class
+/// invalid: now, or when the property has one of FerroUI. .NET need not hear the change for that, and writes the value itself. `property` is
+/// that of FerroUI a direct property has beside its values, else null. On another thread than that of the UI it is done when that gets to it.
+///
+/// # Safety
+/// The addresses are those of a property and a type of FerroUI.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_property_affects(property: *const FerroProperty, number: i32, class: *const TypeInfo, effects: i32) {
+    // SAFETY: the caller's; both live as long as the program.
+    let (property, class): (Option<&'static FerroProperty>, &'static TypeInfo) = unsafe { (property.as_ref(), &*class) };
+    if on_ui_thread() {
+        affect(property, number, class, effects as u8);
+    } else {
+        Dispatcher::ui_thread().post(move || affect(property, number, class, effects as u8), DispatcherPriority::SEND);
+    }
+}
+
+fn affect(property: Option<&'static FerroProperty>, number: i32, class: &'static TypeInfo, effects: u8) {
+    let named = || {
+        let id = KNOWN.with(|known| known.borrow().iter().position(|known| known.number == number))?;
+        FerroPropertyRegistry::instance().find_registered_by_id(id as u32)
+    };
+    match property.or_else(named) {
+        Some(property) => affects(property, class, effects),
+        None => AFFECTED.with(|affected| affected.borrow_mut().push((number, class, effects))),
+    }
 }
 
 /// Gives a property a value at a priority other than the local one: the number of what holds it until
