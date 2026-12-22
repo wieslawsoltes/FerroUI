@@ -9004,3 +9004,39 @@ No call of Skia is added; the values and their order are the same. Tests: those 
 `kept_paints_draw_what_fresh_paints_draw_through_solid_gradient_dashed_and_option_changes`.
 
 Not measured yet.
+
+### 9.116 The bounds and the transform of a drawing item
+
+After section 9.114 a page of tiles is one composition visual with an item for each drawing, so what
+the render walk does for one item it does tens of thousands of times a frame. In the profile of
+section 9.115 the bounds of the items and the test of them against the clip and the dirty area were
+7 % of the render thread's own time. Three of the costs were for numbers that were known:
+
+- **The bounds of an item that did not change.** The update pass tells the dirty region the bounds of
+  each changed item and keeps them (`announced`); the walk made them again from the drawing, the
+  offset, the clip and the clips around it. An item that is not marked changed now answers with the
+  kept ones. The mark is the one the dirty region already goes by: an item whose bounds change without
+  it would not be drawn again either. Builds with debug assertions compare both on every question.
+- **Bounds under a transform that only scales and moves** (`LtrbRect::transform_to_aabb`): two corners
+  instead of four, without the products with zero. The rest of the compositor asks the same function.
+- **The transform of an item** is a translation before that of its holder, which changes the last row
+  of the matrix alone: six products instead of 27.
+
+Each gives the number it gave before, bit for bit.
+
+Tests: `a_transform_that_scales_and_moves_gives_the_bounds_of_the_corners` (seven scales, six
+translations and six rectangles, with infinities and edges that are not numbers, against the four
+corners), `a_moved_transform_is_the_product_with_the_translation`, and the assertion in
+`ServerDrawItem::bounds` in every test of the compositor.
+
+**Considered and left out:**
+
+- *The transform folded into the coordinates of a draw*, so that a rectangle at another place needs
+  no `setMatrix`. The device coordinates are the same where the numbers are exact, but the GPU
+  computes the edge of a rounded rectangle from the local coordinates in single precision, and larger
+  ones leave fewer bits for it: some pixels of the edges would be another level.
+- *Rectangles in a list of our own, drawn by the bands without a picture.* It would spare the render
+  thread the recorder for them, by estimate a tenth of its time, and would be a second recorder beside
+  the one of Skia, with its own rules for clips and order.
+
+Not measured yet.
