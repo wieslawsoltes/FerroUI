@@ -1,4 +1,4 @@
-"""The functions .NET runs itself in the memory it shares with FerroUI, from the ones in Rust (`bindings/avalonia/native/src/shared.rs`).
+"""The functions .NET runs itself in the memory it shares with FerroUI, from the ones in Rust (`bindings/dotnet/native/src/shared.rs`).
 
 Each is written once, in Rust, where the tests of the package run it on the objects of FerroUI. This reads the text and writes the same function in C#: a
 module is a static class (`slots` is `FerroSlots`), and a method of a struct one of its struct. It knows the part of Rust that such functions need: values and

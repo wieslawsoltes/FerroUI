@@ -6,7 +6,7 @@ FerroUI is a Rust port of the Avalonia UI framework. Its architecture, public AP
 
 - Project: <https://github.com/AvaloniaUI/Avalonia>
 - License: MIT
-- Used for: the whole framework design and implementation that the crates under `src/` port (base library, controls, markup, rendering and platform backends), the unit tests ported alongside them, and the native macOS backend imported under `native/FerroUI.Native/` (see `native/FerroUI.Native/NOTICE.md`). The assemblies of the `FerroUI.Avalonia` packages contain files of its source compiled unchanged: those that `bindings/avalonia/links.props` lists.
+- Used for: the whole framework design and implementation that the crates under `src/` port (base library, controls, markup, rendering and platform backends), the unit tests ported alongside them, and the native macOS backend imported under `native/FerroUI.Native/` (see `native/FerroUI.Native/NOTICE.md`). The assemblies of the `FerroUI.DotNet` packages contain files of its source compiled unchanged: those that `bindings/dotnet/links.props` lists.
 
 ```
 The MIT License (MIT)
@@ -35,7 +35,7 @@ SOFTWARE.
 
 Avalonia itself incorporates code from other projects (for example WPF-derived layout and text code under the MIT license from the .NET Foundation, and Chromium-derived snippets in the native macOS backend); those notices are carried in the upstream `NOTICE.md` and, where the corresponding code is ported or imported here, in the component-level notices.
 
-Files that `bindings/avalonia/links.props` lists come from these projects through Avalonia:
+Files that `bindings/dotnet/links.props` lists come from these projects through Avalonia:
 
 - Collections.Pooled, <https://github.com/jtmueller/Collections.Pooled>, License: MIT, Copyright (c) Joel Mueller, and Copyright (c) .NET Foundation and Contributors: the pooled collections of `Avalonia.Base`.
 - The .NET runtime, WPF and the Reactive Extensions (see below for the first and the last), <https://github.com/dotnet/wpf>, License: MIT, Copyright (c) .NET Foundation and Contributors: `StringBuilderCache` and the observable operators of `Avalonia.Base`, `BorderGapMaskConverter` of `Avalonia.Controls`.

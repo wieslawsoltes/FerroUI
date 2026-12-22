@@ -18,7 +18,7 @@ set -euo pipefail
 #   DOTNET_BIN                 dotnet executable (default: dotnet)
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-AVALONIA_ROOT="$REPO_ROOT/bindings/avalonia"
+AVALONIA_ROOT="$REPO_ROOT/bindings/dotnet"
 CONFIG="${FERRO_CONFIG:-Release}"
 VERSION="${FERRO_PACKAGE_VERSION:-12.2.1-ferroui.1}"
 SKIA_VERSION="${FERRO_SKIA_PACKAGE_VERSION:-3.119.4-ferroui.1}"

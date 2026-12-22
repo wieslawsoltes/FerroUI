@@ -334,7 +334,7 @@ build (`scripts/perf/style-engine.py`, 190 cases on real controls of three theme
 - A change nobody hears has its effects at once, and a cleared local value returns to the style without a
   look (section 5). The class of an element is found in its list by comparing text, without making a
   text to compare with (`Classes::take`). Measured through .NET, where the call and the class name are
-  part of the time (`bindings/avalonia/benchmarks/FerroUI.Avalonia.Budgets`, 22 December 2026,
+  part of the time (`bindings/dotnet/benchmarks/FerroUI.Avalonia.Budgets`, 22 December 2026,
   nanoseconds for one element, before and after):
 
   | Operation | Before | After | Factor |

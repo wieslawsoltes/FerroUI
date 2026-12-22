@@ -21,7 +21,7 @@ import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / "bindings" / "avalonia" / "model" / "ferroui-crates.json"
+OUT = ROOT / "bindings" / "dotnet" / "model" / "ferroui-crates.json"
 
 PUB_TYPE_RE = re.compile(
     r"^\s*pub\s+(?:(?:struct|enum|trait|type)\s+([A-Z][A-Za-z0-9_]*))",

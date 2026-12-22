@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The parts of the official tests that the suites under bindings/avalonia/tests/UpstreamAvalonia leave out, as they use something FerroUI.DotNet does not have
+"""The parts of the official tests that the suites under bindings/dotnet/tests/UpstreamAvalonia leave out, as they use something FerroUI.DotNet does not have
 under that name. A file of which a part does not compile comes into the suite as a copy without that part, so that its other tests run.
 
     python3 scripts/avalonia_left_out.py Controls            compiles the suite with all its files, and leaves out the members with an error, until it compiles
@@ -22,9 +22,9 @@ from collections import defaultdict
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import avalonia_unanswered as source  # noqa: E402
+import dotnet_unanswered as source  # noqa: E402
 
-SUITES = Path(__file__).resolve().parent.parent / "bindings" / "avalonia" / "tests" / "UpstreamAvalonia"
+SUITES = Path(__file__).resolve().parent.parent / "bindings" / "dotnet" / "tests" / "UpstreamAvalonia"
 ROW = re.compile(r'^ *<Compile Remove="([^"]+\.cs)" />\n', re.M)
 ERROR = re.compile(r"^\s*(\S.*?\.cs)\((\d+),\d+\): error (\w+\d+: .*?)(?: \[[^\]]*\])?$", re.M)
 TEST = re.compile(r"\[[^\]]*\b(?:Fact|Theory)\b")

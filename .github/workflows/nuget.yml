@@ -271,7 +271,7 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      # The projects compile files of it unchanged (bindings/avalonia/links.props); no plain checkout fetches it.
+      # The projects compile files of it unchanged (bindings/dotnet/links.props); no plain checkout fetches it.
       - name: Upstream source
         run: git submodule update --init --checkout --depth 1 third_party/Avalonia
       - uses: actions/setup-dotnet@v4
@@ -312,7 +312,7 @@ jobs:
           export FERROUI_AVALONIA_NATIVE_PATH="$(pwd)/native-stage/dotnet/full/linux-x64/libferroui_avalonia.so"
           export FERROUI_SKIA_NATIVE_PATH="$(pwd)/native-stage/skia/full/linux-x64/libferroui_skia_capi.so"
           dotnet run --project bindings/skia/tests/FerroUI.SkiaSharp.Tests/FerroUI.SkiaSharp.Tests.csproj -c Release --nologo
-          dotnet run --project bindings/avalonia/tests/FerroUI.Avalonia.Tests/FerroUI.Avalonia.Tests.csproj -c Release --nologo
+          dotnet run --project bindings/dotnet/tests/FerroUI.Avalonia.Tests/FerroUI.Avalonia.Tests.csproj -c Release --nologo
 
           # Create compressed release bundle archive + SHA-256 for GitHub Release attachment
           archive="ferroui-dotnet-nuget-${AV_VER}.tar.gz"

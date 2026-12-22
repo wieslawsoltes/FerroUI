@@ -135,7 +135,7 @@ def gridCreateNet : Workload := {
   limit := .boundary, evidence := .measured, remedies := [.oneStyleEngine, .islands, .birthBlocks]
   best := some ⟨"the official packages", create.official⟩
   missing := "FerroUI's own instructions for one element that comes into view and goes (22 % of the samples, in many small functions: set_logical_parent, attached and detached, notifications, resources looked up), and its calls by name. A run of the benchmark with the counting library of FerroUI.Avalonia.Budgets gives the second"
-  benches := ["bindings/avalonia: TreeDataGrid CreateAndLayoutGrid with both kinds of source"] }
+  benches := ["bindings/dotnet: TreeDataGrid CreateAndLayoutGrid with both kinds of source"] }
 
 def gridColumnsNet : Workload := {
   key := "grid-columns-net", name := "The widths of columns are found", net := true, size := elements probed, sizeName := "elements in view"
@@ -145,7 +145,7 @@ def gridColumnsNet : Workload := {
   limit := .layout, evidence := .measured, remedies := [.columns]
   best := some ⟨"the official packages", probe.official⟩
   missing := "the same counter as for the grid that is made: it is the same work, and the kind of column (fixed, automatic, star) makes no difference of more than 4 %"
-  benches := ["bindings/avalonia: TreeDataGrid LegacyNaturalWidthProbe, ResolvedWidthConstraint; IncrementalWidthCommits and BatchedWidthCommit with no element at all"] }
+  benches := ["bindings/dotnet: TreeDataGrid LegacyNaturalWidthProbe, ResolvedWidthConstraint; IncrementalWidthCommits and BatchedWidthCommit with no element at all"] }
 
 def gridScrollNet : Workload := {
   key := "grid-scroll-net", name := "A grid is scrolled by a column", net := true, size := 21, sizeName := "cells that go and come"
@@ -154,7 +154,7 @@ def gridScrollNet : Workload := {
   limit := .layout, evidence := .measured, remedies := []
   best := some ⟨"the official packages", us 168⟩
   missing := "what hiding, keeping and showing a cell costs in FerroUI: 8.7 us for a cell that goes into the pool and comes back, against 2.9 for one that stays in its row. The grid itself allocates 7.4 of the 7.6 KB for each"
-  benches := ["bindings/avalonia: TreeDataGrid HorizontalColumnScrolls, HorizontalFarColumnScrolls, VerticalJitterScrolls, VerticalRowScrolls, VerticalSmallScrolls"] }
+  benches := ["bindings/dotnet: TreeDataGrid HorizontalColumnScrolls, HorizontalFarColumnScrolls, VerticalJitterScrolls, VerticalRowScrolls, VerticalSmallScrolls"] }
 
 def grids : List Workload := [gridCreateNet, gridColumnsNet, gridScrollNet]
 

@@ -401,7 +401,7 @@ def build_one(
         env = configure_android_env(plat, env)
     if crate_key == "dotnet":
         # Of the generated functions of the C ABI, the library compiles those its sources name.
-        env["FERROUI_CAPI_FUNCTIONS"] = str(REPO_ROOT / "bindings" / "avalonia" / "native" / "src")
+        env["FERROUI_CAPI_FUNCTIONS"] = str(REPO_ROOT / "bindings" / "dotnet" / "native" / "src")
     if crate_key == "dotnet" and not primary_is_static and plat["os"] in ("macos", "linux", "android", "windows"):
         # The library exports what the C# of the packages calls; the linker drops what nobody reaches.
         platform_linker = env.get(f"CARGO_TARGET_{rust_target.upper().replace('-', '_')}_LINKER")
@@ -411,7 +411,7 @@ def build_one(
         env["FERROUI_PYTHON"] = sys.executable
         if profile_setting(profile, "lto"):
             env["FERROUI_WHOLE_PROGRAM"] = "1"
-        cmd += ["-C", f"linker={REPO_ROOT / 'scripts' / ('avalonia_linker.bat' if os.name == 'nt' else 'avalonia_linker.py')}"]
+        cmd += ["-C", f"linker={REPO_ROOT / 'scripts' / ('dotnet_linker.bat' if os.name == 'nt' else 'dotnet_linker.py')}"]
 
     print(f"[native_build] {crate_key} ({effective_flavor}) -> {plat['rid']} [{rust_target}] profile={profile}")
     print("  + " + " ".join(cmd), flush=True)
@@ -645,7 +645,7 @@ def main() -> None:
     b.add_argument("--crate", choices=["dotnet", "skia", "both"], default="both")
     b.add_argument("--flavor", default="full", help="Native flavor of FerroUI.DotNet (full, standard, vello, headless, direct2d, quartz, progpu)")
     b.add_argument("--profile", default="auto", help="Cargo profile ('auto': the one of bindings/native-platforms.json; 'dist-unwind', 'release-unwind', 'browser-unwind', 'debug')")
-    b.add_argument("--out", default=str(REPO_ROOT / "bindings" / "avalonia" / "artifacts" / "native-stage"))
+    b.add_argument("--out", default=str(REPO_ROOT / "bindings" / "dotnet" / "artifacts" / "native-stage"))
     b.add_argument("--include-static", action="store_true", help="Also build & stage static archive (.a/.lib) for NativeAOT")
     b.add_argument("--check-skia-features", action="store_true", help="Assert cargo tree Skia features match prebuilt Skia archives")
     b.add_argument("--dry-run", action="store_true", help="Print build commands without executing cargo")

@@ -9,7 +9,7 @@ beside it, which writes the fields to where the object stays, and the macro `ins
 - every function `construct` or `construct_*` of a class below `StyledElement` has the attribute;
 - its objects are made with `instantiate!(..)`, not with the function `instantiate(..)`.
 
-It reads the sources of `src`, `components` and `bindings/avalonia/native` without the tests, examples and samples.
+It reads the sources of `src`, `components` and `bindings/dotnet/native` without the tests, examples and samples.
 
 Usage: python3 scripts/check_constructors.py [--write]     (--write adds what is missing)
 """
@@ -81,7 +81,7 @@ def findings(text, bases):
 
 
 def sources():
-    for folder in ("src", "components", "bindings/avalonia/native"):
+    for folder in ("src", "components", "bindings/dotnet/native"):
         for path in sorted((ROOT / folder).rglob("*.rs")):
             name = path.relative_to(ROOT).as_posix()
             if not SKIPPED.search(name):

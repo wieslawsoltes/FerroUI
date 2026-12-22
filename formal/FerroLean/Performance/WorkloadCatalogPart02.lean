@@ -19,7 +19,7 @@ def borderNet : Workload := {
   limit := .collector, evidence := .measured, remedies := [.islands, .birthBlocks]
   best := some ⟨"a birth block and five slots", 1190⟩
   missing := "where the 47 ns are that are neither the element nor its values"
-  benches := ["bindings/avalonia/benchmarks: FerroUI.Avalonia.Budgets micro", "bindings/avalonia/benchmarks: all ten cases (call, signal, ring, text, event, frame)"] }
+  benches := ["bindings/dotnet/benchmarks: FerroUI.Avalonia.Budgets micro", "bindings/dotnet/benchmarks: all ten cases (call, signal, ring, text, event, frame)"] }
 
 /-- An element with a style comes to the tree and leaves it. Counted since FerroUI has the styles and the trees, and not timed. -/
 def styledNet : Workload := {
@@ -28,7 +28,7 @@ def styledNet : Workload := {
   others := [⟨"before FerroUI had the styles", 93589⟩]
   limit := .boundary, evidence := .supposed, remedies := [.islands]
   missing := "the time since FerroUI has the styles and the trees. Counted on 22 December 2026 are 1 call and 120 bytes, the same without a style, with one of two plain values and with one of a brush, instead of 23 calls and 1,824 bytes on 20 December"
-  benches := ["bindings/avalonia/benchmarks: FerroUI.Avalonia.Budgets micro"] }
+  benches := ["bindings/dotnet/benchmarks: FerroUI.Avalonia.Budgets micro"] }
 
 def gridCreate : Workload := {
   key := "grid-create", name := "A grid of rows and cells is made", size := 1, sizeName := "grid"

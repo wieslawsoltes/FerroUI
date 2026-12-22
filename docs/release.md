@@ -354,7 +354,7 @@ A failed documentation build does not affect the crate on crates.io: it shows as
 | `scripts/release/set-version.sh <version>` | Section 3. |
 | `scripts/release/readme-crates-table.sh [--check]` | Regenerates the crate table of the README between its markers. |
 | `scripts/release/nuget_packages.py` | The .NET 11 NuGet shim catalog (`FerroUI.DotNet.*`, `FerroUI.SkiaSharp.*`), version parity checks, version updates, and the README NuGet packages table. |
-| `scripts/release/set-nuget-version.sh ...` | Atomically updates `bindings/native-platforms.json`, `bindings/avalonia/Directory.Build.props`, and `bindings/skia/Directory.Build.props` (section 8.5). |
+| `scripts/release/set-nuget-version.sh ...` | Atomically updates `bindings/native-platforms.json`, `bindings/dotnet/Directory.Build.props`, and `bindings/skia/Directory.Build.props` (section 8.5). |
 | `scripts/release/readme-nuget-table.sh [--check]` | Regenerates the .NET 11 NuGet packages table of the README between its markers. |
 | `scripts/native_build.py` | Builds, strips, and verifies per-RID native C ABI binaries across all 11 platforms and slim flavors. |
 | `scripts/pack_nuget_suite.py` | Assembles granular per-RID, OS-group, Desktop, `runtime.json`, slim flavor, and managed bait-and-switch NuGet packages (FerroUI.DotNet + dual SkiaSharp v3 & v4) with `SHA256SUMS.txt` and `nuget-release-manifest.json`. |
@@ -494,7 +494,7 @@ Every side of a gate builds from sources and archives already on the machine. No
 
 The binary-compatible `.NET 11` packages of FerroUI.DotNet and dual-track SkiaSharp v3 (`3.119.4`) & v4 (`4.159.0` + Skia Graphite) ship to NuGet.org and GitHub Releases through `.github/workflows/nuget.yml` (documented in detail in [docs/dotnet-native-packaging.md](dotnet-native-packaging.md)).
 
-- **Single source of truth for versions:** `bindings/native-platforms.json` (`dotnet_package_version`, `skia_package_version`, `skia_v4_package_version`), synchronized with `bindings/avalonia/Directory.Build.props` and `bindings/skia/Directory.Build.props` via:
+- **Single source of truth for versions:** `bindings/native-platforms.json` (`dotnet_package_version`, `skia_package_version`, `skia_v4_package_version`), synchronized with `bindings/dotnet/Directory.Build.props` and `bindings/skia/Directory.Build.props` via:
   ```sh
   scripts/release/set-nuget-version.sh --suffix ferroui.2
   python3 scripts/release/nuget_packages.py check

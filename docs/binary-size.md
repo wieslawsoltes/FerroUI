@@ -314,7 +314,7 @@ reported beside them):
 
 ### 3.8 The library of FerroUI.DotNet
 
-The .NET packages FerroUI.DotNet carry one native library, `ferroui_avalonia` (`bindings/avalonia/native`). .NET loads it while the
+The .NET packages FerroUI.DotNet carry one native library, `ferroui_avalonia` (`bindings/dotnet/native`). .NET loads it while the
 program runs and can ask it for any class, so it has the tables of types and whole themes; what an application can leave out of it is
 decided by its flavor (docs/dotnet-build-configuration.md). A program that is compiled ahead can be linked with the static library
 instead, where the linker keeps what the program uses.
@@ -410,7 +410,7 @@ markup metadata of the types (826 tables with 0.82 of 2.19 MB in the archive of 
 What keeps code in this library, and what decides it:
 
 - **Exports.** The library exports the functions the C# imports, 294 with those of the tests, and none of the C ABI for other languages
-  (`scripts/avalonia_linker.py` reads the names from the C#). A function that is not exported and not called is dropped. The two libraries of
+  (`scripts/dotnet_linker.py` reads the names from the C#). A function that is not exported and not called is dropped. The two libraries of
   22 December with all features are not narrowed: they have 3,390 exports, `standard` has 301, seven of which no C# imports. `fast-release` was linked without the script, and for
   `dist-unwind` the script did not find the list of exports, which rustc gives as two arguments on macOS, `-Wl,-exported_symbols_list` and
   `-Wl,<file>`. It finds both forms now, and a link of the library without a list is an error. 1,889 of the
@@ -424,7 +424,7 @@ What keeps code in this library, and what decides it:
   themes. The libraries .NET loads have it. The sets `linked-<system>` are without it: a class is there when the program calls its entry
   (section 3.7, "by use"; docs/c-abi.md, section 16). A library that .NET loads and that is built without the feature enters the 302 classes
   .NET has, of 491, when it is loaded, and registers their units of the Fluent theme (`added_types.rs`, written by
-  `scripts/generate_avalonia_ids.py`). No set is built that way: `FerroUI.DotNet.Crates` makes any class by its name. For the set
+  `scripts/generate_dotnet_ids.py`). No set is built that way: `FerroUI.DotNet.Crates` makes any class by its name. For the set
   `standard-macos` it would be 4.49 MB less, computed from the archive of the baseline and not built.
 - **The loader of XAML.** The documents of an application (`ferro_avalonia_markup_build`) and those of FerroUI without classes of .NET
   (`ferro_markup_load`, for `FerroCrates.LoadNativeMarkup` alone) are read by two forms of the loader. The second is a feature of its own,
@@ -432,7 +432,7 @@ What keeps code in this library, and what decides it:
   the tables of the types keep is listed below ("What markup keeps").
 - **Relocations.** A library for macOS 11.0 has a list of all pointers in its constants, 254,680 bytes in the library of 22 December, and all
   of them are changed when it is loaded. For macOS 12.0, which the packages need at least, the linker writes chained fixups instead. The last
-  link asks for 12.0 now (`scripts/avalonia_linker.py`); the difference is not measured yet.
+  link asks for 12.0 now (`scripts/dotnet_linker.py`); the difference is not measured yet.
 - **Renderers and themes.** The set `standard-<system>` has Skia alone and the themes Fluent and Simple: 94 crates on macOS instead of 163.
   Its size is above.
 - **Names of Rust types.** A message names the type of a value, and Rust has a text of its own for each type a name is taken of. In the library
@@ -490,10 +490,10 @@ from comparing the public types of the 29 assemblies with the entries of the lib
 The list is not empty, so `standard` keeps every class and `own-markup`. It would be empty if these functions were part of
 `FerroUI.DotNet.Crates`, whose applications need the full library in any case.
 
-**The gate** (`scripts/avalonia_size_gate.py`): `features` checks with `cargo tree` that a loaded library has the tables, that a linked one
+**The gate** (`scripts/dotnet_size_gate.py`): `features` checks with `cargo tree` that a loaded library has the tables, that a linked one
 has none of what keeps every class, that none has the typed paths of the declarations and that their members by name come with `own-markup`
 alone, that the standard flavor has one renderer and two themes, that no profile the packages ship unwinds and that each has link-time optimization; it runs with the gate of the C ABI.
-`sizes <stage>` compares the libraries `scripts/native_build.py` made with `bindings/avalonia/native/sizes.json`: more than 0.5 % larger
+`sizes <stage>` compares the libraries `scripts/native_build.py` made with `bindings/dotnet/native/sizes.json`: more than 0.5 % larger
 fails, and more than 2 % smaller fails until the size is recorded. One size is recorded, `standard` for macOS arm64.
 
 ## 4. The changes
@@ -2572,14 +2572,14 @@ them again, and `own-markup` of FerroUI.DotNet enables it, as its documents are 
 have them today and the sets a program is linked with do not. No program in Rust has the feature: the tables are as they were.
 
 Expected for `standard-macos` with `dist`: 36,221,048 bytes less about 921,000 of code and constants, and less of `__unwind_info` and of the
-list of pointers. It is **not built yet**, so the recorded size is the one before. `scripts/avalonia_size_gate.py features` fails when one of
+list of pointers. It is **not built yet**, so the recorded size is the one before. `scripts/dotnet_size_gate.py features` fails when one of
 the two comes back.
 
 ### 4.42 The library of FerroUI.DotNet with a recording of what runs
 
 The library has all controls, and an application runs a small part of it. rustc makes all of it for speed, as it can not know which part that is.
 The machine outliner over all code (4.35) makes it a fifth to a quarter smaller, but takes pieces out of hot loops too, each a jump there and back.
-`scripts/avalonia_profile.py` tells rustc what ran (`-C profile-use`, 4.37), and has only functions that never ran made for size:
+`scripts/dotnet_profile.py` tells rustc what ran (`-C profile-use`, 4.37), and has only functions that never ran made for size:
 
 1. `record` gives the wrapper for a build that counts, and `use` the one for a build with the recording: the usual build with
    `RUSTC_WORKSPACE_WRAPPER=<path>`. Only the members of the workspace see it. A flag of Cargo would run the build script of `skia-bindings`
@@ -2587,7 +2587,7 @@ The machine outliner over all code (4.35) makes it a fifth to a quarter smaller,
 2. What the runs of the library wrote is made into the recording by `merge`, `crates` says how much of each crate ran, and `check` whether the
    functions of a library have the names of the recording.
 
-Four things decide whether it works, and `scripts/test_avalonia_profile.py` tests each of them:
+Four things decide whether it works, and `scripts/test_dotnet_profile.py` tests each of them:
 
 - **The names.** A function is found in the recording by its name, which has the identity of its crate in it (`-C metadata`). Cargo gives another
   one with another wrapper, so the wrapper gives its own, the same in both builds.
@@ -2674,7 +2674,7 @@ the compiler ahead of time; **an application with all of it has not been linked 
 | The library in the program | all of it | 10.5 MB | 9.5 MB |
 | .NET | 6.2 MB | 4.2 MB | 2.7 MB |
 
-`scripts/avalonia_published.py` publishes the same small application and one with every control, trimmed and compiled ahead, with these packages and
+`scripts/dotnet_published.py` publishes the same small application and one with every control, trimmed and compiled ahead, with these packages and
 with the official ones, and compares the sizes of the files. With `--check` it fails where one grew by more than 1 %.
 
 #### Applications that are not compiled ahead

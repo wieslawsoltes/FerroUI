@@ -2,7 +2,7 @@
   # FerroLean.Src.FerroUIBase.StyleFrames
 
   The frames of an element (`src/FerroUI.Base/styling`, `property_store/value_store.rs`), the one engine for the styles of FerroUI and of .NET
-  (`bindings/avalonia/src/Avalonia.Base/Runtime/StylingEngineRuntime.cs` gives it the setters of .NET). A style gives its setters once,
+  (`bindings/dotnet/src/Avalonia.Base/Runtime/StylingEngineRuntime.cs` gives it the setters of .NET). A style gives its setters once,
   as a frame that all elements it matches share; an element has a list of the frames, from the weakest to the
   strongest, with a bit for each that says whether it is on.
 

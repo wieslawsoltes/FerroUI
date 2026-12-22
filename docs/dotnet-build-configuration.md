@@ -197,9 +197,9 @@ The same command builds for every platform: `--rid` names it, and `--profile` ta
 six things a plain `cargo build` does not:
 
 - `FERROUI_CAPI_FUNCTIONS`: of the C ABI only the functions this library names are compiled.
-- the linker `scripts/avalonia_linker.py`: only the functions the C# imports by name are exported, 294 with those of the tests, so that the linker drops
+- the linker `scripts/dotnet_linker.py`: only the functions the C# imports by name are exported, 294 with those of the tests, so that the linker drops
   what nothing reaches. The others the C# calls are in a table of addresses. On Windows rustc starts it through
-  `scripts/avalonia_linker.bat`; no library has been built there with it yet.
+  `scripts/dotnet_linker.bat`; no library has been built there with it yet.
 - the version of macOS: the same script links the library for macOS 12.0, the lowest version the packages have a framework for
   (`net11.0-macos12.0`; the runtime of .NET 11 itself needs 14.0), where a program in Rust is for 11.0. From 12.0 on the linker writes
   chained fixups in place of the older relocations, which are smaller. The pointers in the constants are changed while the library is loaded with
@@ -322,7 +322,7 @@ them. It also has the objects of C++, which the build scripts compile and the wr
 | What does the application ship? | `du -sh` of the published folder, and `ls -lS` in it for the largest files |
 | What is the library made of? | `size -m <library>` (macOS), `size -A` (Linux), `dumpbin /headers` (Windows) |
 | Which crates and generic functions? | `python3 scripts/symsize.py <library with symbols>` |
-| What does it export? | `nm -gU <library>` (macOS), `nm -D --defined-only` (Linux); the C# calls what `python3 scripts/avalonia_linker.py --list` prints |
+| What does it export? | `nm -gU <library>` (macOS), `nm -D --defined-only` (Linux); the C# calls what `python3 scripts/dotnet_linker.py --list` prints |
 | What keeps something in it? | `scripts/irpaths.py` and `scripts/ircut.py` over the module of a build in one unit ([binary-size.md](binary-size.md), section 2) |
 
 ## 4. What not to do

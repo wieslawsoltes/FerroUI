@@ -1,0 +1,222 @@
+//! The culture of .NET: the conventions it has, which may be of a region FerroUI has no data for, or changed by the user.
+
+use ferroui_base::utilities::{set_current_ui_locale, CalendarWeekRule, CultureInfo, DateTimeFormatInfo, DayOfWeek, NumberFormatInfo};
+use ferroui_capi::{FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT};
+use ferroui_capi_base::ferro_opaque_release;
+use std::cell::RefCell;
+use std::ffi::c_char;
+use std::rc::Rc;
+use std::str::Split;
+
+/// What separates the values, and the parts of one that has several.
+const VALUES: char = '\u{1f}';
+const PARTS: char = '\u{1e}';
+
+/// The values in the order .NET writes them: `scripts/generate_dotnet_bridge.py` reads it from the two functions below.
+struct Values<'a>(Split<'a, char>);
+
+// There are fifty calls of these: the code is there once.
+impl<'a> Values<'a> {
+    #[inline(never)]
+    fn text(&mut self) -> &'a str {
+        self.0.next().unwrap_or_default()
+    }
+
+    #[inline(never)]
+    fn number(&mut self) -> i32 {
+        self.text().parse().unwrap_or_default()
+    }
+
+    #[inline(never)]
+    fn numbers(&mut self) -> Vec<i32> {
+        self.text().split(PARTS).filter_map(|part| part.parse().ok()).collect()
+    }
+
+    #[inline(never)]
+    fn names<const N: usize>(&mut self) -> [String; N] {
+        let mut parts = self.text().split(PARTS);
+        std::array::from_fn(|_| parts.next().unwrap_or_default().to_owned())
+    }
+}
+
+fn numbers_of(values: &mut Values<'_>) -> NumberFormatInfo {
+    let mut info = NumberFormatInfo::new();
+    info.set_currency_decimal_separator(values.text());
+    info.set_currency_group_separator(values.text());
+    info.set_currency_symbol(values.text());
+    info.set_nan_symbol(values.text());
+    info.set_negative_infinity_symbol(values.text());
+    info.set_negative_sign(values.text());
+    info.set_number_decimal_separator(values.text());
+    info.set_number_group_separator(values.text());
+    info.set_percent_decimal_separator(values.text());
+    info.set_percent_group_separator(values.text());
+    info.set_percent_symbol(values.text());
+    info.set_per_mille_symbol(values.text());
+    info.set_positive_infinity_symbol(values.text());
+    info.set_positive_sign(values.text());
+    info.set_currency_decimal_digits(values.number());
+    info.set_currency_negative_pattern(values.number());
+    info.set_currency_positive_pattern(values.number());
+    info.set_number_decimal_digits(values.number());
+    info.set_number_negative_pattern(values.number());
+    info.set_percent_decimal_digits(values.number());
+    info.set_percent_negative_pattern(values.number());
+    info.set_percent_positive_pattern(values.number());
+    info.set_currency_group_sizes(&values.numbers());
+    info.set_number_group_sizes(&values.numbers());
+    info.set_percent_group_sizes(&values.numbers());
+    info
+}
+
+fn dates_of(values: &mut Values<'_>, info: &mut DateTimeFormatInfo) {
+    info.set_short_date_pattern(values.text());
+    info.set_long_date_pattern(values.text());
+    info.set_short_time_pattern(values.text());
+    info.set_long_time_pattern(values.text());
+    info.set_month_day_pattern(values.text());
+    info.set_year_month_pattern(values.text());
+    info.set_am_designator(values.text());
+    info.set_pm_designator(values.text());
+    info.set_date_separator(values.text());
+    info.set_time_separator(values.text());
+    info.set_first_day_of_week(DayOfWeek::from_i32(values.number()).unwrap_or_default());
+    info.set_calendar_week_rule(match values.number() {
+        1 => CalendarWeekRule::FirstFullWeek,
+        2 => CalendarWeekRule::FirstFourDayWeek,
+        _ => CalendarWeekRule::FirstDay,
+    });
+    info.set_day_names(values.names());
+    info.set_abbreviated_day_names(values.names());
+    info.set_shortest_day_names(values.names());
+    info.set_month_names(values.names());
+    info.set_abbreviated_month_names(values.names());
+    info.set_month_genitive_names(values.names());
+    info.set_abbreviated_month_genitive_names(values.names());
+}
+
+/// Gives a property of FerroUI the conventions for numbers in `text` (UTF-8). UI thread only.
+///
+/// # Safety
+/// `text` has `length` bytes.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_set_number_format(object: FerroHandle, property: i64, text: *const c_char, length: i64) -> FerroStatus {
+    // SAFETY: the caller's.
+    let Ok(text) = std::str::from_utf8(unsafe { std::slice::from_raw_parts(text.cast(), length as usize) }) else {
+        return FERRO_INVALID_ARGUMENT;
+    };
+    crate::values::give(object, property, Some(Rc::new(numbers_of(&mut Values(text.split(VALUES))))))
+}
+
+/// What gives the conventions of the culture of a thread (`ferro_avalonia_set_conventions`), called in that thread.
+pub type FerroConventionsFn = Option<unsafe extern "C" fn()>;
+
+/// Has FerroUI write and read numbers and dates in this thread as a culture of .NET does, and take the language of another: `text` (UTF-8) has the names of
+/// the two. `conventions` is called when something is first written or read, which may be never.
+///
+/// # Safety
+/// `text` has `length` bytes, and `conventions` can be called as long as the thread runs.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_set_culture(text: *const c_char, length: i64, conventions: FerroConventionsFn) -> FerroStatus {
+    let Ok(length) = usize::try_from(length) else {
+        return FERRO_INVALID_ARGUMENT;
+    };
+    // SAFETY: the caller's.
+    let Ok(text) = std::str::from_utf8(unsafe { std::slice::from_raw_parts(text.cast(), length) }) else {
+        return FERRO_INVALID_ARGUMENT;
+    };
+    ferroui_capi::call(|| {
+        let mut names = Values(text.split(VALUES));
+        CultureInfo::set_current_formatting_with(CultureInfo::get_culture_info(names.text()), move || {
+            if let Some(conventions) = conventions {
+                // SAFETY: the caller's.
+                unsafe { conventions() }
+            }
+        });
+        set_current_ui_locale(CultureInfo::get_culture_info(names.text()).locale().clone());
+        if LAST.with_borrow(|last| last.as_ref().is_some_and(|last| last.name.is_none())) {
+            LAST.take();
+        }
+    })
+}
+
+/// Gives the culture this thread writes and reads with the conventions in `text` (UTF-8): those for numbers and, for the Gregorian calendar, those for dates.
+///
+/// # Safety
+/// `text` has `length` bytes.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_set_conventions(text: *const c_char, length: i64) -> FerroStatus {
+    let Ok(length) = usize::try_from(length) else {
+        return FERRO_INVALID_ARGUMENT;
+    };
+    // SAFETY: the caller's.
+    let Ok(text) = std::str::from_utf8(unsafe { std::slice::from_raw_parts(text.cast(), length) }) else {
+        return FERRO_INVALID_ARGUMENT;
+    };
+    ferroui_capi::call(|| {
+        let mut values = Values(text.split(VALUES));
+        let mut formatting = CultureInfo::current_formatting().with_number_format(numbers_of(&mut values));
+        if values.number() == 1 {
+            let mut dates = (*formatting.date_time_format()).clone();
+            dates_of(&mut values, &mut dates);
+            formatting = formatting.with_date_time_format(dates);
+        }
+        CultureInfo::set_current_formatting(formatting);
+    })
+}
+
+/// The culture .NET wrote or read a text in last.
+struct Last {
+    /// None for the current one.
+    name: Option<Box<str>>,
+    handle: FerroHandle,
+}
+
+impl Drop for Last {
+    fn drop(&mut self) {
+        ferro_opaque_release(self.handle);
+    }
+}
+
+ferroui_base::ferro_thread_local! {
+    static LAST: RefCell<Option<Last>> = const { RefCell::new(None) };
+}
+
+/// The handle of the culture with the name `name` (UTF-8), of the current one for NULL, 0 for a name that is no text. It is the one of the call before where
+/// that was for the same culture, as it nearly always is, and valid until the next call of this thread. Any thread.
+///
+/// # Safety
+/// `name` is NULL or has `length` bytes.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_culture(name: *const c_char, length: i64) -> FerroHandle {
+    // SAFETY: the caller's.
+    let name = (!name.is_null()).then(|| std::str::from_utf8(unsafe { std::slice::from_raw_parts(name.cast(), length as usize) }));
+    let Ok(name) = name.transpose() else { return 0 };
+    LAST.with_borrow_mut(|last| match last {
+        Some(last) if last.name.as_deref() == name => last.handle,
+        _ => {
+            let culture = name.map_or_else(CultureInfo::current_formatting, CultureInfo::get_culture_info);
+            let handle = ferroui_capi_base::opaque::insert(culture);
+            *last = Some(Last { name: name.map(Box::from), handle });
+            handle
+        }
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_culture_of_the_last_call_is_given_again() {
+        // SAFETY: the name has its length, or is NULL.
+        let named = |name: &str| unsafe { ferro_avalonia_culture(name.as_ptr().cast(), name.len() as i64) };
+        // SAFETY: as above.
+        let current = || unsafe { ferro_avalonia_culture(std::ptr::null(), 0) };
+        let german = named("de-DE");
+        assert!(german != 0 && german == named("de-DE"));
+        let now = current();
+        assert!(now != 0 && now == current());
+        assert!(named("de-DE") != 0);
+    }
+}

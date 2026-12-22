@@ -9,7 +9,7 @@ The generated file of the package has every member of the official one. A member
   which member they answer; the file is the table of the library as well),
 * `bindings/skia/members.json`: conversions between types, defaults of left out parameters, other names.
 
-A member is answered, in this order, by a reason why it is right as it is (`bindings/avalonia/unanswered.json`,
+A member is answered, in this order, by a reason why it is right as it is (`bindings/dotnet/unanswered.json`,
 patterns that begin with `SkiaSharp.`), by its own values, by another member of its class with the same meaning,
 or by a function of the library. A member without an answer throws `NotSupportedException`, never a wrong value.
 
@@ -30,7 +30,7 @@ RUNTIME = SKIA / "src/SkiaSharp/Runtime"
 TABLE = SKIA / "src/FerroUI.SkiaSharp.Interop/FerroSkiaMembers.g.cs"
 RUST = SKIA / "native/src/members.rs"
 DATA = SKIA / "members.json"
-REASONS = ROOT / "bindings/avalonia/unanswered.json"
+REASONS = ROOT / "bindings/dotnet/unanswered.json"
 
 NUMBERS = {
     "float": "f32", "double": "f64", "int": "i32", "uint": "u32", "long": "i64", "ulong": "u64", "short": "i16",
@@ -151,7 +151,7 @@ class Member:
 
     @property
     def shown(self):
-        """The name in the file of reasons, as `scripts/avalonia_unanswered.py` writes it: the names of the parameters without their types."""
+        """The name in the file of reasons, as `scripts/dotnet_unanswered.py` writes it: the names of the parameters without their types."""
         name = "new" if self.kind == "constructor" else self.name
         return f"SkiaSharp.{self.cls}.{name}" + ("" if self.kind in ("property", "constant") else f"({', '.join(p.name for p in self.params)})")
 

@@ -106,7 +106,7 @@ class NativePackagingTests(unittest.TestCase):
         self.matrix = nb.load_matrix()
 
     def test_matrix_features_exist_in_avalonia_cargo_toml(self) -> None:
-        cargo = tomllib.loads((REPO_ROOT / "bindings/avalonia/native/Cargo.toml").read_text(encoding="utf-8"))
+        cargo = tomllib.loads((REPO_ROOT / "bindings/dotnet/native/Cargo.toml").read_text(encoding="utf-8"))
         cargo_features = set(cargo["features"].keys())
         self.assertEqual(len(self.matrix["platforms"]), 11)
         self.assertEqual(len(self.matrix["os_groups"]), 6)
@@ -116,7 +116,7 @@ class NativePackagingTests(unittest.TestCase):
                 self.assertIn(
                     feat,
                     cargo_features,
-                    f"Feature '{feat}' for flavor '{flavor_name}' on '{os_group}' missing from bindings/avalonia/native/Cargo.toml",
+                    f"Feature '{feat}' for flavor '{flavor_name}' on '{os_group}' missing from bindings/dotnet/native/Cargo.toml",
                 )
             # The archive a program is linked with has the same without what only a library that is loaded needs.
             for os_group, feat in fdef.get("linked_features", {}).items():
@@ -292,12 +292,12 @@ class NativePackagingTests(unittest.TestCase):
 
     def test_trimmed_program_keeps_what_the_loader_asks_for(self) -> None:
         """What the loader of documents calls of the runtime by name is in the descriptor of a trimmed program, and nothing else is."""
-        native, asked = REPO_ROOT / "bindings/avalonia/native/src", set()
+        native, asked = REPO_ROOT / "bindings/dotnet/native/src", set()
         for name in ("managed_markup.rs", "markup_nodes.rs", "markup_types.rs"):
             source = (native / name).read_text(encoding="utf-8")
             asked |= {one for one in re.findall(r'\bask(?:_number)?\(\s*"([^"]+)",\s*"([^"]+)"', source) if one[0].startswith("System.")}
             asked |= {("System.Type", one) for one in re.findall(r'\bparts?\("(\w+)"\)', source)}
-        document = xml.etree.ElementTree.parse(REPO_ROOT / "bindings/avalonia/packages/buildTransitive/FerroUI.DotNet.Markup.xml")
+        document = xml.etree.ElementTree.parse(REPO_ROOT / "bindings/dotnet/packages/buildTransitive/FerroUI.DotNet.Markup.xml")
         kept = {(of.attrib["fullname"], one.attrib["name"]) for of in document.iter("type") for one in of.iter("method")}
         self.assertEqual(sorted(asked), sorted(one for one in kept if one[1] != "Parse"))
         # The types the compiler of documents asks for before the first one, with those of the assemblies that may be in use by nothing yet.
@@ -309,7 +309,7 @@ class NativePackagingTests(unittest.TestCase):
 
     def test_trimmed_program_has_peers_where_an_assembly_names_one(self) -> None:
         """A trimmed program has the automation peers of .NET when the application or a library beside these packages names one, and only then."""
-        targets = REPO_ROOT / "bindings/avalonia/packages/buildTransitive/FerroUI.DotNet.Deploy.targets"
+        targets = REPO_ROOT / "bindings/dotnet/packages/buildTransitive/FerroUI.DotNet.Deploy.targets"
         names = {"Avalonia.Controls": True, "FerroUI.Avalonia.Interop": True, "Avalonia.Controls.Grid": False, "Application": False}
         cases = {(): "false", ("Application",): "true", ("Avalonia.Controls.Grid",): "true"}
         with tempfile.TemporaryDirectory() as tmp:

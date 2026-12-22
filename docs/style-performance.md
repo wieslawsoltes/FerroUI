@@ -83,7 +83,7 @@ callgrind_annotate new.out | rustfilt            # self cost by function
 callgrind_annotate --inclusive=yes new.out | rustfilt
 ```
 
-**Through .NET**: `bindings/avalonia/benchmarks/FerroUI.Avalonia.Budgets/run.sh <library> micro --only
+**Through .NET**: `bindings/dotnet/benchmarks/FerroUI.Avalonia.Budgets/run.sh <library> micro --only
 'class:'` times the same operations with the call from .NET, and `budgets` counts the calls and bytes.
 These are the figures of `FerroUI.DotNet`, and the feature `language-binding` is on there.
 

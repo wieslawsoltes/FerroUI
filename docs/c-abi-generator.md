@@ -224,7 +224,7 @@ libraries of the samples are the same bytes.
 a few of them compiles those only when `FERROUI_CAPI_FUNCTIONS` names the files or folders (as `PATH`
 does) its calls are in: the build script of the area (`src/FerroUI.CApi/selected_functions.rs`) keeps a
 function when its name is there, and always keeps the C structs and the conversions of enumerations.
-Without the variable an area has all its functions. The library of `bindings/avalonia` is built this
+Without the variable an area has all its functions. The library of `bindings/dotnet` is built this
 way (`scripts/native_build.py`).
 
 **No roots.** Nothing names every generated function: no table, no `#[used]`, no link section, no
@@ -492,4 +492,4 @@ A binding gives the same results as the call: the operations are those of IEEE 7
 may be fused or reordered. Two things are the language's own: the last digit of a trigonometric function where its library is
 another one, and a cast of a number that the integer cannot hold, which Rust ends at the limit of the type. The .NET binding writes a member as an expression when its body and those of the
 functions it calls are expressions, else as statements or as a method that the members share
-(`bindings/avalonia/tools/FerroUI.Avalonia.Generator/AbiBinder.Pure.cs`).
+(`bindings/dotnet/tools/FerroUI.Avalonia.Generator/AbiBinder.Pure.cs`).

@@ -1,7 +1,7 @@
 //! Conversions between the framework's primitives and Skia's.
 //!
 //! The methods of the same names in the package `FerroUI.DotNet.Skia` are written from these functions by its generator (`turned` in
-//! `bindings/avalonia/bind.json`), as far as a function is one expression.
+//! `bindings/dotnet/bind.json`), as far as a function is one expression.
 
 use ferroui_base::media::imaging::{BitmapBlendingMode, BitmapInterpolationMode};
 use ferroui_base::media::{Color, GradientSpreadMethod, PenLineCap, PenLineJoin};

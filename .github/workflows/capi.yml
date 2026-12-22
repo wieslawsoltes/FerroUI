@@ -180,9 +180,9 @@ jobs:
         run: python3 scripts/capi/size_gate.py deps
       - name: The library of FerroUI.DotNet, what its sets of features bring (docs/binary-size.md, section 3.8)
         run: |
-          python3 scripts/test_avalonia_size_gate.py
-          python3 scripts/test_generate_avalonia_ids.py
-          python3 scripts/avalonia_size_gate.py features
+          python3 scripts/test_dotnet_size_gate.py
+          python3 scripts/test_generate_dotnet_ids.py
+          python3 scripts/dotnet_size_gate.py features
       - name: Tests of the size gate
         run: python3 -m unittest discover -s scripts/capi -p 'test_*.py'
 
@@ -217,8 +217,8 @@ jobs:
           python3 scripts/generate_python_bindings.py --check
           python3 scripts/generate_swift_bindings.py --check
           python3 scripts/generate_zig_bindings.py --check
-          python3 scripts/generate_avalonia_ids.py --check
-          python3 scripts/generate_avalonia_bridge.py --check
+          python3 scripts/generate_dotnet_ids.py --check
+          python3 scripts/generate_dotnet_bridge.py --check
           python3 scripts/generate_lean4_bindings.py --check
       - name: C ABI reference documentation check and site corpus (#2106)
         run: |

@@ -5,7 +5,7 @@ slower than it should be, and the order in which it is changed. The comparison w
 22 December 2026 on an Apple M3 Pro, FerroUI.DotNet against the official packages 12.2.2. The steps
 that led here are under [Done](#done), each with its own figures.
 
-How to repeat it: `bindings/avalonia/benchmarks/FerroUI.Avalonia.Budgets/run.sh <library> compare`
+How to repeat it: `bindings/dotnet/benchmarks/FerroUI.Avalonia.Budgets/run.sh <library> compare`
 runs the same program on both sets of packages in turns and adds the calls and the memory of each
 operation. A factor says how many times as fast something is: 2x takes half the time, 0.5x twice the
 time. What limits whole applications is in [performance-map.md](performance-map.md), the style

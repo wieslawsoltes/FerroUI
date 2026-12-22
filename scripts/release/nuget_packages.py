@@ -29,9 +29,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 MATRIX_PATH = ROOT / "bindings" / "native-platforms.json"
-AVALONIA_PROPS = ROOT / "bindings" / "avalonia" / "Directory.Build.props"
+AVALONIA_PROPS = ROOT / "bindings" / "dotnet" / "Directory.Build.props"
 SKIA_PROPS = ROOT / "bindings" / "skia" / "Directory.Build.props"
-AVALONIA_CARGO = ROOT / "bindings" / "avalonia" / "native" / "Cargo.toml"
+AVALONIA_CARGO = ROOT / "bindings" / "dotnet" / "native" / "Cargo.toml"
 SKIA_CARGO = ROOT / "bindings" / "skia" / "native" / "Cargo.toml"
 README_PATH = ROOT / "README.md"
 
@@ -46,15 +46,15 @@ SEMVER_RE = re.compile(
 )
 
 REQUIRED_PACKAGING_FILES = [
-    "bindings/avalonia/packages/PackHost.csproj",
-    "bindings/avalonia/packages/buildTransitive/FerroUI.DotNet.props",
-    "bindings/avalonia/packages/buildTransitive/FerroUI.DotNet.targets",
-    "bindings/avalonia/packages/buildTransitive/FerroUI.DotNet.Deploy.targets",
-    "bindings/avalonia/packages/buildTransitive/FerroUI.DotNet.Markup.xml",
+    "bindings/dotnet/packages/PackHost.csproj",
+    "bindings/dotnet/packages/buildTransitive/FerroUI.DotNet.props",
+    "bindings/dotnet/packages/buildTransitive/FerroUI.DotNet.targets",
+    "bindings/dotnet/packages/buildTransitive/FerroUI.DotNet.Deploy.targets",
+    "bindings/dotnet/packages/buildTransitive/FerroUI.DotNet.Markup.xml",
     "bindings/skia/packages/PackHost.csproj",
     "bindings/skia/packages/buildTransitive/FerroUI.SkiaSharp.props",
     "bindings/skia/packages/buildTransitive/FerroUI.SkiaSharp.targets",
-    "bindings/avalonia/keys/AvaloniaPublicKey.snk",
+    "bindings/dotnet/keys/AvaloniaPublicKey.snk",
     "bindings/skia/keys/SkiaSharpPublicKey.snk",
 ]
 
@@ -294,12 +294,12 @@ def check_all() -> list[str]:
     av_props_ver = _extract_props_tag(
         av_props_text,
         r"<FerroPackageVersion>([^<]+)</FerroPackageVersion>",
-        "FerroPackageVersion in bindings/avalonia/Directory.Build.props",
+        "FerroPackageVersion in bindings/dotnet/Directory.Build.props",
     )
     if av_props_ver != matrix["dotnet_package_version"]:
         problems.append(
             f"FerroUI.DotNet version mismatch: bindings/native-platforms.json={matrix['dotnet_package_version']!r} "
-            f"vs bindings/avalonia/Directory.Build.props={av_props_ver!r}"
+            f"vs bindings/dotnet/Directory.Build.props={av_props_ver!r}"
         )
 
     sk_v3_props_ver = _extract_props_tag(
@@ -385,7 +385,7 @@ def set_versions(dotnet: str | None, skia: str | None, skia_v4: str | None, suff
         count=1,
     )
     if n1 != 1:
-        fail("failed to update FerroPackageVersion in bindings/avalonia/Directory.Build.props")
+        fail("failed to update FerroPackageVersion in bindings/dotnet/Directory.Build.props")
     AVALONIA_PROPS.write_text(av_updated, encoding="utf-8")
 
     sk_text = SKIA_PROPS.read_text(encoding="utf-8")

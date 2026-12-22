@@ -2,7 +2,7 @@
 
 Every benchmark of the repository as a workload: what happens how often in each phase, what the weights predict, what was measured, which thread sets the time, and what would change it. Where the model explains less than was measured there is work that nobody has accounted for, and that is where to look next.
 
-**How this page is kept current.** It is written from the workloads in [`formal/FerroLean/Performance`](../formal/FerroLean/Performance) (`WorkloadCatalogPart01.lean`, `WorkloadCatalogPart02.lean`, and `WorkloadCatalogPart03.lean` for the grid). After a measurement or a change of what an operation does, change the workload, run `lake exe export_conformance --avalonia ..` in `formal/`, and commit both; `python3 formal/tools/verify.py` compares them. The costs of the boundary to .NET come from [the map of the boundary](dotnet-boundary-map.md).
+**How this page is kept current.** It is written from the workloads in [`formal/FerroLean/Performance`](../formal/FerroLean/Performance) (`WorkloadCatalogPart01.lean`, `WorkloadCatalogPart02.lean`, and `WorkloadCatalogPart03.lean` for the grid). After a measurement or a change of what an operation does, change the workload, run `lake exe export_conformance --dotnet ..` in `formal/`, and commit both; `python3 formal/tools/verify.py` compares them. The costs of the boundary to .NET come from [the map of the boundary](dotnet-boundary-map.md).
 
 Measured on an Apple M3 Pro with a display of 60 Hz: scenes and grids on 19 and 20 December 2026 (a3f7e9165 with the change of #2380 merged; FerroUI.DotNet with 7f39be180 merged), the busy shares and counts of a frame on 29 November 2026 (e89ccb555), the parts of the wall and the shares of the threads in .NET on 20 December 2026 at 15:06 with the packages of #2380, single operations of .NET at 15:10 (8c9016dead). "The official packages" are those FerroUI.DotNet replaces. A factor says how many times as fast FerroUI.DotNet is; below 1 it is slower.
 
@@ -273,7 +273,7 @@ TreeDataGrid, its own benchmarks, compiled once and run on both sets of packages
 - **Remedies:** one engine for styles (done, but not in the packages that were measured); islands: one .NET object for a tree (step 3); blocks of new elements (step 4).
 - **Would not be seen here:** runs of glyphs that are kept for the renderer, not replayed; the number of bands follows what a frame costs.
 - **What decides:** FerroUI's own instructions for one element that comes into view and goes (22 % of the samples, in many small functions: set_logical_parent, attached and detached, notifications, resources looked up), and its calls by name. A run of the benchmark with the counting library of FerroUI.Avalonia.Budgets gives the second.
-- **Benchmarks:** bindings/avalonia: TreeDataGrid CreateAndLayoutGrid with both kinds of source.
+- **Benchmarks:** bindings/dotnet: TreeDataGrid CreateAndLayoutGrid with both kinds of source.
 
 ### The widths of columns are found (.NET)
 
@@ -292,7 +292,7 @@ TreeDataGrid, its own benchmarks, compiled once and run on both sets of packages
 - **Remedies:** layout of closed kinds in columns (step 5).
 - **Would not be seen here:** runs of glyphs that are kept for the renderer, not replayed; the number of bands follows what a frame costs.
 - **What decides:** the same counter as for the grid that is made: it is the same work, and the kind of column (fixed, automatic, star) makes no difference of more than 4 %.
-- **Benchmarks:** bindings/avalonia: TreeDataGrid LegacyNaturalWidthProbe, ResolvedWidthConstraint; IncrementalWidthCommits and BatchedWidthCommit with no element at all.
+- **Benchmarks:** bindings/dotnet: TreeDataGrid LegacyNaturalWidthProbe, ResolvedWidthConstraint; IncrementalWidthCommits and BatchedWidthCommit with no element at all.
 
 ### A grid is scrolled by a column (.NET)
 
@@ -304,7 +304,7 @@ TreeDataGrid, its own benchmarks, compiled once and run on both sets of packages
 - **Remedies:** none is worth doing for this now.
 - **Would not be seen here:** runs of glyphs that are kept for the renderer, not replayed; the number of bands follows what a frame costs.
 - **What decides:** what hiding, keeping and showing a cell costs in FerroUI: 8.7 us for a cell that goes into the pool and comes back, against 2.9 for one that stays in its row. The grid itself allocates 7.4 of the 7.6 KB for each.
-- **Benchmarks:** bindings/avalonia: TreeDataGrid HorizontalColumnScrolls, HorizontalFarColumnScrolls, VerticalJitterScrolls, VerticalRowScrolls, VerticalSmallScrolls.
+- **Benchmarks:** bindings/dotnet: TreeDataGrid HorizontalColumnScrolls, HorizontalFarColumnScrolls, VerticalJitterScrolls, VerticalRowScrolls, VerticalSmallScrolls.
 
 ### A border with five values is made (.NET)
 
@@ -324,7 +324,7 @@ TreeDataGrid, its own benchmarks, compiled once and run on both sets of packages
 - **Remedies:** islands: one .NET object for a tree (step 3); blocks of new elements (step 4).
 - **Would not be seen here:** runs of glyphs that are kept for the renderer, not replayed; the number of bands follows what a frame costs.
 - **What decides:** where the 47 ns are that are neither the element nor its values.
-- **Benchmarks:** bindings/avalonia/benchmarks: FerroUI.Avalonia.Budgets micro; bindings/avalonia/benchmarks: all ten cases (call, signal, ring, text, event, frame).
+- **Benchmarks:** bindings/dotnet/benchmarks: FerroUI.Avalonia.Budgets micro; bindings/dotnet/benchmarks: all ten cases (call, signal, ring, text, event, frame).
 
 ### An element with a style is attached and taken away (.NET)
 
@@ -340,7 +340,7 @@ TreeDataGrid, its own benchmarks, compiled once and run on both sets of packages
 - **Limited by:** boundary, supposed until it is measured.
 - **Remedies:** islands: one .NET object for a tree (step 3).
 - **What decides:** the time since FerroUI has the styles and the trees. Counted on 22 December 2026 are 1 call and 120 bytes, the same without a style, with one of two plain values and with one of a brush, instead of 23 calls and 1,824 bytes on 20 December.
-- **Benchmarks:** bindings/avalonia/benchmarks: FerroUI.Avalonia.Budgets micro.
+- **Benchmarks:** bindings/dotnet/benchmarks: FerroUI.Avalonia.Budgets micro.
 
 ### A grid of rows and cells is made
 

@@ -167,7 +167,7 @@ flowchart LR
    or monolithic dispatch tables referencing all generated functions.
 3. **Selective function compilation (`FERROUI_CAPI_FUNCTIONS`).** Area crates contain ~13,000+
    generated functions. When building a per-application library (`scripts/capi/app_library.py` or
-   `bindings/avalonia/scripts/native_build.py`), pass `FERROUI_CAPI_FUNCTIONS` pointing to the
+   `bindings/dotnet/scripts/native_build.py`), pass `FERROUI_CAPI_FUNCTIONS` pointing to the
    manifest's function list so `src/FerroUI.CApi/selected_functions.rs` compiles **only** the
    referenced functions (always preserving C structs and enum conversions).
 4. **Build by use (no `type-tables`).** Omit the `type-tables` Cargo feature in per-application

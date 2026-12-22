@@ -61078,346 +61078,346 @@
       "pattern": "pub const COMPLETE_VELOCITY: f64 = 300\\.0;"
     },
     {
-      "id": "avalonia.values.waits_after_the_last_listener",
-      "file": "bindings/avalonia/native/src/store.rs",
+      "id": "dotnet.values.waits_after_the_last_listener",
+      "file": "bindings/dotnet/native/src/store.rs",
       "pattern": "told\\.filter\\(\\|_\\| !is_direct && if kind == ELEMENT \\{[^}]*\\} else \\{ ends_with_binding\\(this, change\\.property\\(\\)\\) \\}\\)",
-      "law": "FerroLean.Bindings.Avalonia.AnswerRecords.waiting_is_no_difference"
+      "law": "FerroLean.Bindings.DotNet.AnswerRecords.waiting_is_no_difference"
     },
     {
-      "id": "avalonia.values.told_before_the_next",
-      "file": "bindings/avalonia/native/src/store.rs",
+      "id": "dotnet.values.told_before_the_next",
+      "file": "bindings/dotnet/native/src/store.rs",
       "pattern": "if let Some\\(told\\) = told \\{\\s*deliver\\(this, change\\.property\\(\\), told\\);",
-      "law": "FerroLean.Bindings.Avalonia.AnswerRecords.an_answer_is_a_callback"
+      "law": "FerroLean.Bindings.DotNet.AnswerRecords.an_answer_is_a_callback"
     },
     {
-      "id": "avalonia.values.first_element_waits",
-      "file": "bindings/avalonia/native/src/store.rs",
+      "id": "dotnet.values.first_element_waits",
+      "file": "bindings/dotnet/native/src/store.rs",
       "pattern": "if kind == ELEMENT \\{ numbers\\[1\\] == 0 && is_only_kept\\(this, change\\.property\\(\\)\\) \\}",
-      "law": "FerroLean.Bindings.Avalonia.FirstElements.what_waits_names_no_object_that_may_be_gone"
+      "law": "FerroLean.Bindings.DotNet.FirstElements.what_waits_names_no_object_that_may_be_gone"
     },
     {
-      "id": "avalonia.values.outer_writes_tell_first",
-      "file": "bindings/avalonia/native/src/store.rs",
+      "id": "dotnet.values.outer_writes_tell_first",
+      "file": "bindings/dotnet/native/src/store.rs",
       "pattern": "if kind == ELEMENT \\{\\s*deliver_all\\(this, change\\.property\\(\\)\\);",
-      "law": "FerroLean.Bindings.Avalonia.FirstElements.told_in_the_order_they_happened"
+      "law": "FerroLean.Bindings.DotNet.FirstElements.told_in_the_order_they_happened"
     },
     {
-      "id": "avalonia.values.both_before_the_event",
-      "file": "bindings/avalonia/native/src/slots.rs",
+      "id": "dotnet.values.both_before_the_event",
+      "file": "bindings/dotnet/native/src/slots.rs",
       "pattern": "let write_own = \\|\\| second_half\\(object, property, told, \\|\\| \\{\\s*unsafe \\{\\s*let status = crate::values::give_counterpart\\(object, own, given\\);\\s*crate::store::take_coerced\\(object, own, told\\);\\s*status\\s*\\}\\s*\\}\\);[\\s\\S]{0,400}?let status = if is_none && !has_changed \\{ crate::shown::alone\\(object, beside, write_own\\) \\} else \\{ write_own\\(\\) \\};\\s*drop\\(before\\);",
-      "law": "FerroLean.Bindings.Avalonia.AnswerRecords.a_write_makes_no_callback"
+      "law": "FerroLean.Bindings.DotNet.AnswerRecords.a_write_makes_no_callback"
     },
     {
-      "id": "avalonia.values.marked_as_given",
-      "file": "bindings/avalonia/native/src/store.rs",
+      "id": "dotnet.values.marked_as_given",
+      "file": "bindings/dotnet/native/src/store.rs",
       "pattern": "if waits\\(told\\) \\{\\s*(?://[^\\n]*\\s*)*unsafe \\{ \\*told \\|= GIVEN \\};",
-      "law": "FerroLean.Bindings.Avalonia.SecondHalves.an_unmarked_change_undoes_the_correction"
+      "law": "FerroLean.Bindings.DotNet.SecondHalves.an_unmarked_change_undoes_the_correction"
     },
     {
-      "id": "avalonia.values.told_before_a_correction",
-      "file": "bindings/avalonia/native/src/store.rs",
+      "id": "dotnet.values.told_before_a_correction",
+      "file": "bindings/dotnet/native/src/store.rs",
       "pattern": "if above\\.hearing == Hearing::Beside && std::ptr::eq\\(above\\.object, object\\) && above\\.property == property\\.id\\(\\) \\{\\s*(?://[^\\n]*\\s*)*deliver\\(object, property, above\\.told\\);",
-      "law": "FerroLean.Bindings.Avalonia.SecondHalves.each_change_is_heard_once_and_in_order"
+      "law": "FerroLean.Bindings.DotNet.SecondHalves.each_change_is_heard_once_and_in_order"
     },
     {
-      "id": "avalonia.values.nobody_else_follows",
+      "id": "dotnet.values.nobody_else_follows",
       "file": "src/FerroUI.Base/language_binding.rs",
       "pattern": "== Some\\(0\\)\\)\\s*&& !object\\.is_listened_to\\(property\\)\\s*&& !starts_transition\\(object, property\\)",
-      "law": "FerroLean.Bindings.Avalonia.AnswerRecords.a_value_after_the_event_is_seen"
+      "law": "FerroLean.Bindings.DotNet.AnswerRecords.a_value_after_the_event_is_seen"
     },
     {
-      "id": "avalonia.events_of_ferroui.once_for_the_first_handler",
-      "file": "bindings/avalonia/native/src/managed.rs",
+      "id": "dotnet.events_of_ferroui.once_for_the_first_handler",
+      "file": "bindings/dotnet/native/src/managed.rs",
       "pattern": "let told = if is_heard \\{ None \\} else \\{ crate::managed_events::connect_signal\\(object, member\\) \\};",
-      "law": "FerroLean.Bindings.Avalonia.ToldWhenHeard.told_from_the_first_handler"
+      "law": "FerroLean.Bindings.DotNet.ToldWhenHeard.told_from_the_first_handler"
     },
     {
-      "id": "avalonia.events_of_ferroui.connected_where_a_class_overrides",
-      "file": "bindings/avalonia/native/src/managed.rs",
+      "id": "dotnet.events_of_ferroui.connected_where_a_class_overrides",
+      "file": "bindings/dotnet/native/src/managed.rs",
       "pattern": "peer\\.hooks & HOOK_SIGNALS != 0\\) \\{\\s*crate::managed_events::OVERRIDDEN_SIGNALS",
-      "law": "FerroLean.Bindings.Avalonia.ToldWhenHeard.nobody_is_called"
+      "law": "FerroLean.Bindings.DotNet.ToldWhenHeard.nobody_is_called"
     },
     {
-      "id": "avalonia.selection.told_at_the_outermost_end",
-      "file": "bindings/avalonia/native/src/records.rs",
+      "id": "dotnet.selection.told_at_the_outermost_end",
+      "file": "bindings/dotnet/native/src/records.rs",
       "pattern": "let is_over = count == 1 && self\\.has\\(WAITS\\);",
-      "law": "FerroLean.Bindings.Avalonia.ToldWhenHeard.an_end_told_once_is_enough"
+      "law": "FerroLean.Bindings.DotNet.ToldWhenHeard.an_end_told_once_is_enough"
     },
     {
-      "id": "avalonia.selection.told_where_something_waits",
-      "file": "bindings/avalonia/native/src/records.rs",
+      "id": "dotnet.selection.told_where_something_waits",
+      "file": "bindings/dotnet/native/src/records.rs",
       "pattern": "if is_over \\{\\s*self\\.marks\\.set\\(self\\.marks\\.get\\(\\) & !WAITS\\);",
-      "law": "FerroLean.Bindings.Avalonia.ToldWhenHeard.an_update_nobody_asks_about_is_not_told"
+      "law": "FerroLean.Bindings.DotNet.ToldWhenHeard.an_update_nobody_asks_about_is_not_told"
     },
     {
-      "id": "avalonia.dispatcher.closed_by_what_comes_after",
+      "id": "dotnet.dispatcher.closed_by_what_comes_after",
       "file": "src/FerroUI.Base/threading/dispatcher_priority_queue.rs",
       "pattern": "item must not already be queued\"\\);\\s*#\\[cfg\\(feature = \"language-binding\"\\)\\]\\s*self\\.close_turns\\(\\);",
-      "law": "FerroLean.Bindings.Avalonia.JoinedTurns.the_same_jobs_run"
+      "law": "FerroLean.Bindings.DotNet.JoinedTurns.the_same_jobs_run"
     },
     {
-      "id": "avalonia.dispatcher.a_turn_is_given_again",
-      "file": "bindings/avalonia/src/Avalonia.Base/Runtime/ThreadingRuntime.cs",
+      "id": "dotnet.dispatcher.a_turn_is_given_again",
+      "file": "bindings/dotnet/src/Avalonia.Base/Runtime/ThreadingRuntime.cs",
       "pattern": "if \\(job\\.Priority\\.Value > least && dispatcher\\.CheckAccess\\(\\)\\) Place\\(least\\);\\s*_jobs\\[job\\.Priority - DispatcherPriority\\.Inactive\\]!\\.Dequeue\\(\\);",
-      "law": "FerroLean.Bindings.Avalonia.TurnsWait.without_another_turn_one_is_forgotten"
+      "law": "FerroLean.Bindings.DotNet.TurnsWait.without_another_turn_one_is_forgotten"
     },
     {
-      "id": "avalonia.dispatcher.an_entry_for_nobody_is_passed",
-      "file": "bindings/avalonia/src/Avalonia.Base/Runtime/ThreadingRuntime.cs",
+      "id": "dotnet.dispatcher.an_entry_for_nobody_is_passed",
+      "file": "bindings/dotnet/src/Avalonia.Base/Runtime/ThreadingRuntime.cs",
       "pattern": "if \\(job\\.IsQueued && job\\.Priority - DispatcherPriority\\.Inactive == i\\) return job;",
-      "law": "FerroLean.Bindings.Avalonia.JobsByPriority.the_first_of_the_highest"
+      "law": "FerroLean.Bindings.DotNet.JobsByPriority.the_first_of_the_highest"
     },
     {
-      "id": "avalonia.dispatcher.a_row_is_in_order",
-      "file": "bindings/avalonia/src/Avalonia.Base/Runtime/ThreadingRuntime.cs",
+      "id": "dotnet.dispatcher.a_row_is_in_order",
+      "file": "bindings/dotnet/src/Avalonia.Base/Runtime/ThreadingRuntime.cs",
       "pattern": "if \\(job\\.Number != _last\\) jobs = new\\(jobs\\.OrderBy\\(static one => one\\.Number\\)\\);",
-      "law": "FerroLean.Bindings.Avalonia.JobsByPriority.put_in_order"
+      "law": "FerroLean.Bindings.DotNet.JobsByPriority.put_in_order"
     },
     {
-      "id": "avalonia.dispatcher.turns_wait_and_come_back",
-      "file": "bindings/avalonia/native/src/managed_jobs.rs",
+      "id": "dotnet.dispatcher.turns_wait_and_come_back",
+      "file": "bindings/dotnet/native/src/managed_jobs.rs",
       "pattern": "for priority in waiting \\{\\s*self\\.dispatcher\\.post_turn\\(priority\\);",
-      "law": "FerroLean.Bindings.Avalonia.TurnsWait.no_job_is_forgotten"
+      "law": "FerroLean.Bindings.DotNet.TurnsWait.no_job_is_forgotten"
     },
     {
-      "id": "avalonia.dispatcher.asked_last_is_done",
-      "file": "bindings/avalonia/native/src/managed_jobs.rs",
+      "id": "dotnet.dispatcher.asked_last_is_done",
+      "file": "bindings/dotnet/native/src/managed_jobs.rs",
       "pattern": "let last = asked\\.timers\\(\\)\\.remove\\(&timer\\);\\s*if let Some\\(\\(priority, ticks\\)\\) = last \\{\\s*run_timer",
-      "law": "FerroLean.Bindings.Avalonia.TimersAsked.what_was_asked_last_is_done"
+      "law": "FerroLean.Bindings.DotNet.TimersAsked.what_was_asked_last_is_done"
     },
     {
-      "id": "avalonia.dispatcher.asked_there_is_first",
-      "file": "bindings/avalonia/native/src/managed_jobs.rs",
+      "id": "dotnet.dispatcher.asked_there_is_first",
+      "file": "bindings/dotnet/native/src/managed_jobs.rs",
       "pattern": "Some\\(host\\) if host\\.timers\\(\\)\\.contains_key\\(&number\\) => \\{\\}",
-      "law": "FerroLean.Bindings.Avalonia.TimersAsked.no_tick_from_before"
+      "law": "FerroLean.Bindings.DotNet.TimersAsked.no_tick_from_before"
     },
     {
-      "id": "avalonia.dispatcher.taken_back_on_its_thread",
-      "file": "bindings/avalonia/native/src/managed_jobs.rs",
+      "id": "dotnet.dispatcher.taken_back_on_its_thread",
+      "file": "bindings/dotnet/native/src/managed_jobs.rs",
       "pattern": "if dispatcher\\.check_access\\(\\) \\{\\s*host\\.timers\\(\\)\\.remove\\(&timer\\);\\s*return run_timer",
-      "law": "FerroLean.Bindings.Avalonia.TimersAsked.left_there_a_stopped_timer_runs"
+      "law": "FerroLean.Bindings.DotNet.TimersAsked.left_there_a_stopped_timer_runs"
     },
     {
-      "id": "avalonia.dispatcher.one_job_for_many",
-      "file": "bindings/avalonia/native/src/managed_jobs.rs",
+      "id": "dotnet.dispatcher.one_job_for_many",
+      "file": "bindings/dotnet/native/src/managed_jobs.rs",
       "pattern": "if host\\.timers\\(\\)\\.insert\\(timer, \\(priority, ticks\\)\\)\\.is_some\\(\\) \\{\\s*return;",
-      "law": "FerroLean.Bindings.Avalonia.TimersAsked.many_are_one_job"
+      "law": "FerroLean.Bindings.DotNet.TimersAsked.many_are_one_job"
     },
     {
-      "id": "avalonia.dispatcher.joined_at_the_same_priority",
-      "file": "bindings/avalonia/native/src/shared.rs",
+      "id": "dotnet.dispatcher.joined_at_the_same_priority",
+      "file": "bindings/dotnet/native/src/shared.rs",
       "pattern": "seen >> 24 & 0x7f == \\(priority - places\\.first \\+ 1\\) as u32",
-      "law": "FerroLean.Bindings.Avalonia.JoinedTurns.the_same_jobs_run"
+      "law": "FerroLean.Bindings.DotNet.JoinedTurns.the_same_jobs_run"
     },
     {
-      "id": "avalonia.dispatcher.one_more_is_written",
-      "file": "bindings/avalonia/native/src/shared.rs",
+      "id": "dotnet.dispatcher.one_more_is_written",
+      "file": "bindings/dotnet/native/src/shared.rs",
       "pattern": "if last\\.compare_exchange\\(seen, seen \\+ 1, Ordering::AcqRel, Ordering::Acquire\\)\\.is_ok\\(\\) \\{\\s*return true;",
-      "law": "FerroLean.Bindings.Avalonia.JoinedTurns.one_call_for_a_row"
+      "law": "FerroLean.Bindings.DotNet.JoinedTurns.one_call_for_a_row"
     },
     {
-      "id": "avalonia.dispatcher.next_one_at_once",
-      "file": "bindings/avalonia/native/src/shared.rs",
+      "id": "dotnet.dispatcher.next_one_at_once",
+      "file": "bindings/dotnet/native/src/shared.rs",
       "pattern": "let first = 1_u32 << 31 \\| \\(\\(priority - places\\.first \\+ 1\\) as u32\\) << 24;[\\s\\S]*?if seen >= first \\+ 2",
-      "law": "FerroLean.Bindings.Avalonia.JoinedTurns.one_less_is_the_next_turn"
+      "law": "FerroLean.Bindings.DotNet.JoinedTurns.one_less_is_the_next_turn"
     },
     {
-      "id": "avalonia.dispatcher.first_of_its_priority",
+      "id": "dotnet.dispatcher.first_of_its_priority",
       "file": "src/FerroUI.Base/threading/dispatcher_priority_queue.rs",
       "pattern": "if self\\.priority_chains\\[chain\\]\\.count == 1 \\{ IS_FIRST \\} else \\{ 0 \\}",
-      "law": "FerroLean.Bindings.Avalonia.JoinedTurns.one_less_is_the_next_turn"
+      "law": "FerroLean.Bindings.DotNet.JoinedTurns.one_less_is_the_next_turn"
     },
     {
-      "id": "avalonia.values.told_back",
-      "file": "bindings/avalonia/native/src/store.rs",
+      "id": "dotnet.values.told_back",
+      "file": "bindings/dotnet/native/src/store.rs",
       "pattern": "\\(calls\\.value_changed\\)\\(data, number, change\\.priority\\(\\) as i32, flags, numbers\\[1\\.\\.\\]\\.as_ptr\\(\\)\\.cast\\(\\)\\)",
-      "law": "FerroLean.Bindings.Avalonia.OperationLaws.unheard_change_never_crosses"
+      "law": "FerroLean.Bindings.DotNet.OperationLaws.unheard_change_never_crosses"
     },
     {
-      "id": "avalonia.values.write_is_a_call",
-      "file": "bindings/avalonia/src/Avalonia.Base/Runtime/AvaloniaObjectRuntime.cs",
+      "id": "dotnet.values.write_is_a_call",
+      "file": "bindings/dotnet/src/Avalonia.Base/Runtime/AvaloniaObjectRuntime.cs",
       "pattern": "if \\(!isBoth\\) WriteForm\\(property, room, how, told\\);[\\s\\S]*?private void WriteForm\\([^)]*\\)\\s*=> Answered\\(property, FerroImports\\.SlotWrite\\(There, property\\.Slot\\.Address, property\\.Slot\\.Kind, room, how, told\\), told\\);",
-      "law": "FerroLean.Bindings.Avalonia.OperationLaws.unheard_change_never_crosses"
+      "law": "FerroLean.Bindings.DotNet.OperationLaws.unheard_change_never_crosses"
     },
     {
-      "id": "avalonia.values.read_in_place",
-      "file": "bindings/avalonia/native/src/shared.rs",
+      "id": "dotnet.values.read_in_place",
+      "file": "bindings/dotnet/native/src/shared.rs",
       "pattern": "& LAYOUT\\.arena_bit != 0 \\{ payload\\.cast::<\\*mut u8>\\(\\)\\.read\\(\\) \\} else \\{ payload \\}",
-      "law": "FerroLean.Bindings.Avalonia.OperationLaws.read_costs_no_call"
+      "law": "FerroLean.Bindings.DotNet.OperationLaws.read_costs_no_call"
     },
     {
-      "id": "avalonia.object_of_an_element.finalizer",
-      "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroElements.cs",
+      "id": "dotnet.object_of_an_element.finalizer",
+      "file": "bindings/dotnet/src/FerroUI.Avalonia.Interop/FerroElements.cs",
       "pattern": "GCHandle\\.FromIntPtr\\(element->Peer\\)\\.Target is not \\{ \\} target \\? 2 :[\\s\\S]*?FerroImports\\.ElementsLooked\\(isFull,",
-      "law": "FerroLean.Bindings.Avalonia.FinalizerOwner.an_owner_that_asks_outlives_its_object"
+      "law": "FerroLean.Bindings.DotNet.FinalizerOwner.an_owner_that_asks_outlives_its_object"
     },
     {
-      "id": "avalonia.object_of_an_element.a_list_is_taken_whole",
-      "file": "bindings/avalonia/native/src/managed_collected.rs",
+      "id": "dotnet.object_of_an_element.a_list_is_taken_whole",
+      "file": "bindings/dotnet/native/src/managed_collected.rs",
       "pattern": "let list = if is_full \\{ old \\} else \\{ young \\};\\s*list\\.append\\(seen\\);\\s*std::mem::swap\\(list, seen\\);",
-      "law": "FerroLean.Bindings.Avalonia.ListsLooked.given_back_once"
+      "law": "FerroLean.Bindings.DotNet.ListsLooked.given_back_once"
     },
     {
-      "id": "avalonia.object_of_an_element.what_came_meanwhile_stays",
-      "file": "bindings/avalonia/native/src/managed_collected.rs",
+      "id": "dotnet.object_of_an_element.what_came_meanwhile_stays",
+      "file": "bindings/dotnet/native/src/managed_collected.rs",
       "pattern": "kept\\.append\\(list\\);\\s*\\*seen = std::mem::replace\\(list, kept\\);\\s*old\\.append\\(&mut grown\\);[\\s\\S]*?put_down\\(&gone\\);",
-      "law": "FerroLean.Bindings.Avalonia.ListsLooked.nobody_is_lost"
+      "law": "FerroLean.Bindings.DotNet.ListsLooked.nobody_is_lost"
     },
     {
-      "id": "avalonia.object_of_an_element.look",
-      "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroElements.cs",
+      "id": "dotnet.object_of_an_element.look",
+      "file": "bindings/dotnet/src/FerroUI.Avalonia.Interop/FerroElements.cs",
       "pattern": "Class\\) == 0\\) continue;\\s*nint found = GCHandle\\.FromIntPtr\\(element->Peer\\)\\.Target is not \\{ \\} target \\? 2 : !isFull && GC\\.GetGeneration\\(target\\) >= GC\\.MaxGeneration \\? 1 : 0;",
-      "law": "FerroLean.Bindings.Avalonia.FinalizerOwner.a_look_gives_back_what_its_collection_took"
+      "law": "FerroLean.Bindings.DotNet.FinalizerOwner.a_look_gives_back_what_its_collection_took"
     },
     {
-      "id": "avalonia.object_of_an_element.weak_handle",
-      "file": "bindings/avalonia/src/Avalonia.Base/Runtime/AvaloniaObjectRuntime.cs",
+      "id": "dotnet.object_of_an_element.weak_handle",
+      "file": "bindings/dotnet/src/Avalonia.Base/Runtime/AvaloniaObjectRuntime.cs",
       "pattern": "_weak = FerroWeak\\.For\\(this\\);",
-      "law": "FerroLean.Bindings.Avalonia.OperationLaws.kept_memory_of_elements"
+      "law": "FerroLean.Bindings.DotNet.OperationLaws.kept_memory_of_elements"
     },
     {
-      "id": "avalonia.styles.given_last",
-      "file": "bindings/avalonia/src/Avalonia.Base/Runtime/StylingEngineRuntime.cs",
+      "id": "dotnet.styles.given_last",
+      "file": "bindings/dotnet/src/Avalonia.Base/Runtime/StylingEngineRuntime.cs",
       "pattern": "FerroCalls\\.StyleSetters\\(style, first, count\\);[\\s\\S]{0,160}?return _isGiven = true;",
-      "law": "FerroLean.Bindings.Avalonia.OperationLaws.plain_styles_cost_net_nothing"
+      "law": "FerroLean.Bindings.DotNet.OperationLaws.plain_styles_cost_net_nothing"
     },
     {
-      "id": "avalonia.sources.given_at_a_priority",
-      "file": "bindings/avalonia/src/Avalonia.Base/Runtime/AvaloniaObjectRuntime.cs",
+      "id": "dotnet.sources.given_at_a_priority",
+      "file": "bindings/dotnet/src/Avalonia.Base/Runtime/AvaloniaObjectRuntime.cs",
       "pattern": "_number = number != 0 \\? number : FerroImports\\.StoreOpen\\(owner\\.There, property\\.Slot\\.Address, property\\.Slot\\.Kind, \\(int\\)priority\\);",
-      "law": "FerroLean.Bindings.Avalonia.BoundaryPlaces.every_boundary_has_its_places"
+      "law": "FerroLean.Bindings.DotNet.BoundaryPlaces.every_boundary_has_its_places"
     },
     {
-      "id": "avalonia.values.member_only_reads_its_cell",
-      "file": "scripts/generate_avalonia_bridge.py",
+      "id": "dotnet.values.member_only_reads_its_cell",
+      "file": "scripts/generate_dotnet_bridge.py",
       "pattern": "if not re\\.search\\(rf\"fn \\{member\\}[^\\n]*, source\\):\\s*raise SystemExit\\([^\\n]*does more than read its cell",
-      "law": "FerroLean.Bindings.Avalonia.CellsInPlace.a_member_of_two_cells_has_no_place"
+      "law": "FerroLean.Bindings.DotNet.CellsInPlace.a_member_of_two_cells_has_no_place"
     },
     {
-      "id": "avalonia.values.box_is_read_each_time",
-      "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/Generated/FerroCells.g.cs",
+      "id": "dotnet.values.box_is_read_each_time",
+      "file": "bindings/dotnet/src/FerroUI.Avalonia.Interop/Generated/FerroCells.g.cs",
       "pattern": "nint TextBoxCanUndo\\(nint element\\) => \\*\\(nint\\*\\)\\(element \\+ \\(nint\\)s_places\\[\\d+\\]\\) \\+ \\(nint\\)s_places\\[\\d+\\];",
-      "law": "FerroLean.Bindings.Avalonia.CellsInPlace.a_remembered_box_is_old"
+      "law": "FerroLean.Bindings.DotNet.CellsInPlace.a_remembered_box_is_old"
     },
     {
-      "id": "avalonia.tree.read_in_place",
-      "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/Generated/FerroManagedCalls.g.cs",
+      "id": "dotnet.tree.read_in_place",
+      "file": "bindings/dotnet/src/FerroUI.Avalonia.Interop/Generated/FerroManagedCalls.g.cs",
       "pattern": "nint VisualParent\\(nint element\\) \\{ return \\*\\(nint\\*\\)\\(element \\+ s_visualParent\\) is not 0 and var counts && \\*\\(nint\\*\\)counts != 0 \\? counts",
-      "law": "FerroLean.Bindings.Avalonia.TreesInPlace.an_old_address_finds_no_other"
+      "law": "FerroLean.Bindings.DotNet.TreesInPlace.an_old_address_finds_no_other"
     },
     {
-      "id": "avalonia.tree.shown_with_the_change",
+      "id": "dotnet.tree.shown_with_the_change",
       "file": "src/FerroUI.Base/collections/ferro_list.rs",
       "pattern": "self\\.show\\(items\\);\\s*#\\[cfg\\(feature = \\\"language-binding\\\"\\)\\]\\s*self\\.0\\.view\\.version\\.set\\(self\\.0\\.view\\.version\\.get\\(\\)\\.wrapping_add\\(1\\)\\);",
-      "law": "FerroLean.Bindings.Avalonia.TreesInPlace.the_view_is_the_list"
+      "law": "FerroLean.Bindings.DotNet.TreesInPlace.the_view_is_the_list"
     },
     {
-      "id": "avalonia.tree.version_is_compared",
-      "file": "bindings/avalonia/src/Avalonia.Base/Runtime/TreesRuntime.cs",
+      "id": "dotnet.tree.version_is_compared",
+      "file": "bindings/dotnet/src/Avalonia.Base/Runtime/TreesRuntime.cs",
       "pattern": "if \\(at == 0\\) version = list->Version;\\s*else if \\(version != list->Version\\) throw new InvalidOperationException",
-      "law": "FerroLean.Bindings.Avalonia.TreesInPlace.the_same_version_is_the_same_list"
+      "law": "FerroLean.Bindings.DotNet.TreesInPlace.the_same_version_is_the_same_list"
     },
     {
-      "id": "avalonia.tree.changed_with_one_call",
-      "file": "bindings/avalonia/native/src/managed_trees.rs",
+      "id": "dotnet.tree.changed_with_one_call",
+      "file": "bindings/dotnet/native/src/managed_trees.rs",
       "pattern": "list\\.insert_range\\(at\\.min\\(list\\.count\\(\\)\\), coming\\)",
-      "law": "FerroLean.Bindings.Avalonia.OperationLaws.attach_crossings"
+      "law": "FerroLean.Bindings.DotNet.OperationLaws.attach_crossings"
     },
     {
-      "id": "avalonia.tree.told_to_a_list_that_follows",
-      "file": "bindings/avalonia/native/src/managed_trees.rs",
+      "id": "dotnet.tree.told_to_a_list_that_follows",
+      "file": "bindings/dotnet/native/src/managed_trees.rs",
       "pattern": "\\(calls\\.children_changed\\)\\(data, which, at, removed as i32, added as i32\\)",
-      "law": "FerroLean.Bindings.Avalonia.BoundaryRules.breaches_are_the_named_debts"
+      "law": "FerroLean.Bindings.DotNet.BoundaryRules.breaches_are_the_named_debts"
     },
     {
-      "id": "avalonia.tree.second_list",
-      "file": "bindings/avalonia/src/Avalonia.Base/Runtime/TreesRuntime.cs",
+      "id": "dotnet.tree.second_list",
+      "file": "bindings/dotnet/src/Avalonia.Base/Runtime/TreesRuntime.cs",
       "pattern": "internal AvaloniaList<T> List \\{ get; \\}",
-      "law": "FerroLean.Bindings.Avalonia.BoundaryRules.breaches_are_the_named_debts"
+      "law": "FerroLean.Bindings.DotNet.BoundaryRules.breaches_are_the_named_debts"
     },
     {
-      "id": "avalonia.tree.told_by_place_if_next",
-      "file": "bindings/avalonia/native/src/managed_trees.rs",
+      "id": "dotnet.tree.told_by_place_if_next",
+      "file": "bindings/dotnet/native/src/managed_trees.rs",
       "pattern": "let is_next = list\\.changes\\(\\) == seen\\.get\\(\\)\\.wrapping_add\\(1\\);\\s*seen\\.set\\(list\\.changes\\(\\)\\);[\\s\\S]{0,500}?_ => \\(-1, 0, 0\\),",
-      "law": "FerroLean.Bindings.Avalonia.OneTreeLaws.one_tree"
+      "law": "FerroLean.Bindings.DotNet.OneTreeLaws.one_tree"
     },
     {
-      "id": "avalonia.tree.read_after_more_than_given",
-      "file": "bindings/avalonia/src/Avalonia.Base/Runtime/TreesRuntime.cs",
+      "id": "dotnet.tree.read_after_more_than_given",
+      "file": "bindings/dotnet/src/Avalonia.Base/Runtime/TreesRuntime.cs",
       "pattern": "if \\(told != _told\\) Read\\(\\);[\\s\\S]*?if \\(!wasGiving && _told - told > \\(gone \\? 1 : 0\\) \\+ \\(came && !isMove \\? 1 : 0\\)\\) Read\\(\\);",
-      "law": "FerroLean.Bindings.Avalonia.OneTreeLaws.one_tree"
+      "law": "FerroLean.Bindings.DotNet.OneTreeLaws.one_tree"
     },
     {
-      "id": "avalonia.tree.owner_is_asked_for",
-      "file": "bindings/avalonia/src/Avalonia.Base/Runtime/TreesRuntime.cs",
+      "id": "dotnet.tree.owner_is_asked_for",
+      "file": "bindings/dotnet/src/Avalonia.Base/Runtime/TreesRuntime.cs",
       "pattern": "if \\(around != owner\\) around\\?\\.Keep\\(this\\);\\s*return around is null[\\s\\S]*?part\\.LeavesFor\\(owner\\)",
-      "law": "FerroLean.Bindings.Avalonia.TakenObjects.kept_as_long_as_its_owner"
+      "law": "FerroLean.Bindings.DotNet.TakenObjects.kept_as_long_as_its_owner"
     },
     {
-      "id": "avalonia.media.new_object_is_told",
-      "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroKnown.cs",
+      "id": "dotnet.media.new_object_is_told",
+      "file": "bindings/dotnet/src/FerroUI.Avalonia.Interop/FerroKnown.cs",
       "pattern": "nint weak = FerroImports\\.KnownAs\\(handle, 0\\);[\\s\\S]*?FerroImports\\.KnownAs\\(handle, GCHandle\\.ToIntPtr\\(GCHandle\\.Alloc\\(of, GCHandleType\\.Weak\\)\\)\\);",
-      "law": "FerroLean.Bindings.Avalonia.KnownObjects.one_object_for_one"
+      "law": "FerroLean.Bindings.DotNet.KnownObjects.one_object_for_one"
     },
     {
-      "id": "avalonia.media.a_known_place_is_held",
-      "file": "bindings/avalonia/native/src/known.rs",
+      "id": "dotnet.media.a_known_place_is_held",
+      "file": "bindings/dotnet/native/src/known.rs",
       "pattern": "struct Known \\{\\s*object: Weak<dyn Any>,[\\s\\S]*?let is_there = known\\.object\\.strong_count\\(\\) > 0;[\\s\\S]*?all\\.known\\.insert\\(at, Known \\{ object: Rc::downgrade\\(&object\\), peer \\}\\);",
-      "law": "FerroLean.Bindings.Avalonia.KnownPlaces.found_for_the_object_that_is_there"
+      "law": "FerroLean.Bindings.DotNet.KnownPlaces.found_for_the_object_that_is_there"
     },
     {
-      "id": "avalonia.media.freed_by_its_owner",
-      "file": "bindings/avalonia/native/src/members_handlers.rs",
+      "id": "dotnet.media.freed_by_its_owner",
+      "file": "bindings/dotnet/native/src/members_handlers.rs",
       "pattern": "impl Drop for Own \\{\\s*fn drop\\(&mut self\\) \\{\\s*if self\\.kept != 0 \\{[\\s\\S]*?\\(self\\.calls\\(\\)\\.release\\)\\(self\\.kept\\(\\)\\)",
-      "law": "FerroLean.Bindings.Avalonia.KnownObjects.freed_as_often_as_given"
+      "law": "FerroLean.Bindings.DotNet.KnownObjects.freed_as_often_as_given"
     },
     {
-      "id": "avalonia.tree.mark_is_taken_once",
-      "file": "bindings/avalonia/native/src/records.rs",
+      "id": "dotnet.tree.mark_is_taken_once",
+      "file": "bindings/dotnet/native/src/records.rs",
       "pattern": "self\\.has_left\\.swap\\(false, Ordering::Relaxed\\) \\{\\s*LEFT\\.fetch_sub\\(1, Ordering::Relaxed\\);",
-      "law": "FerroLean.Bindings.Avalonia.ElementsThatLeft.the_count_is_the_number_of_marks"
+      "law": "FerroLean.Bindings.DotNet.ElementsThatLeft.the_count_is_the_number_of_marks"
     },
     {
-      "id": "avalonia.events_of_ferroui.freed_with_its_subscription",
-      "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroFrameAndDispatcher.cs",
+      "id": "dotnet.events_of_ferroui.freed_with_its_subscription",
+      "file": "bindings/dotnet/src/FerroUI.Avalonia.Interop/FerroFrameAndDispatcher.cs",
       "pattern": "FerroEvent\\.Heard, \\(void\\*\\)GCHandle\\.ToIntPtr\\(GCHandle\\.Alloc\\(handler\\)\\), FerroEvent\\.Released\\)",
-      "law": "FerroLean.Bindings.Avalonia.BoundaryRules.breaches_are_the_named_debts"
+      "law": "FerroLean.Bindings.DotNet.BoundaryRules.breaches_are_the_named_debts"
     },
     {
-      "id": "avalonia.object_of_an_element.found_by_number",
-      "file": "bindings/avalonia/native/src/records.rs",
+      "id": "dotnet.object_of_an_element.found_by_number",
+      "file": "bindings/dotnet/native/src/records.rs",
       "pattern": "let record = place_of\\(number as usize\\)\\?;\\s*\\(!record\\.object\\.get\\(\\)\\.is_null\\(\\)\\)\\.then_some\\(record\\)[\\s\\S]{0,600}?&\\*\\(\\*self\\.first\\.get\\(\\)\\.add\\(number / BLOCK\\)\\)\\.add\\(number % BLOCK\\)",
-      "law": "FerroLean.Bindings.Avalonia.BoundaryRules.breaches_are_the_named_debts"
+      "law": "FerroLean.Bindings.DotNet.BoundaryRules.breaches_are_the_named_debts"
     },
     {
-      "id": "avalonia.layout_overrides.refused_in_its_own_call",
+      "id": "dotnet.layout_overrides.refused_in_its_own_call",
       "file": "src/FerroUI.CApi/error.rs",
       "pattern": "Ok\\(Ok\\(\\(\\)\\)\\) if refusal::count\\(\\) == before => FERRO_OK,\\s*result => failed\\(before, result\\),",
       "law": "FerroLean.Src.FerroUIBase.RefusedCalls.a_call_hears_its_first"
     },
     {
-      "id": "avalonia.layout_overrides.thrown_by_its_own_call",
-      "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroElementBridge.cs",
+      "id": "dotnet.layout_overrides.thrown_by_its_own_call",
+      "file": "bindings/dotnet/src/FerroUI.Avalonia.Interop/FerroElementBridge.cs",
       "pattern": "if \\(s_pending is not null && s_pending\\.Peek\\(\\)\\.Calls >= calls\\) return;\\s*\\(s_pending \\?\\?= new\\(\\)\\)\\.Push\\(",
-      "law": "FerroLean.Bindings.Avalonia.Refusals.a_call_throws_its_own"
+      "law": "FerroLean.Bindings.DotNet.Refusals.a_call_throws_its_own"
     },
     {
-      "id": "avalonia.layout_overrides.call_back",
-      "file": "bindings/avalonia/native/src/managed.rs",
+      "id": "dotnet.layout_overrides.call_back",
+      "file": "bindings/dotnet/native/src/managed.rs",
       "pattern": "\\(calls\\.measure\\)\\(peer\\.data, available\\.width, available\\.height",
-      "law": "FerroLean.Bindings.Avalonia.OperationLaws.layout_crosses_for_overrides_only"
+      "law": "FerroLean.Bindings.DotNet.OperationLaws.layout_crosses_for_overrides_only"
     },
     {
-      "id": "avalonia.release.in_one_pass",
-      "file": "bindings/avalonia/native/src/managed_released.rs",
+      "id": "dotnet.release.in_one_pass",
+      "file": "bindings/dotnet/native/src/managed_released.rs",
       "pattern": "std::mem::take\\(&mut \\*released\\)[\\s\\S]*?give_back\\(&some\\[\\.\\.count\\]\\)",
-      "law": "FerroLean.Bindings.Avalonia.OperationLaws.collector_work_for_elements"
+      "law": "FerroLean.Bindings.DotNet.OperationLaws.collector_work_for_elements"
     },
     {
-      "id": "avalonia.object_values.text_has_its_time",
-      "file": "bindings/avalonia/native/src/changes.rs",
+      "id": "dotnet.object_values.text_has_its_time",
+      "file": "bindings/dotnet/native/src/changes.rs",
       "pattern": "beside >> 34 != u64::from\\(changes\\.text_time\\.get\\(\\) & TEXT_TIME\\)[\\s\\S]*?return None",
-      "law": "FerroLean.Bindings.Avalonia.WaitingTexts.a_text_is_read_only_by_its_object"
+      "law": "FerroLean.Bindings.DotNet.WaitingTexts.a_text_is_read_only_by_its_object"
     },
     {
       "id": "base.resources.hearers_mark_all_above",
@@ -61510,214 +61510,214 @@
       "law": "FerroLean.Src.FerroUIBase.FoundResources.nothing_new_leaves_the_order"
     },
     {
-      "id": "avalonia.object_values.last_copy_frees",
-      "file": "bindings/avalonia/native/src/managed_object.rs",
+      "id": "dotnet.object_values.last_copy_frees",
+      "file": "bindings/dotnet/native/src/managed_object.rs",
       "pattern": "place\\.count\\.set\\(left\\);\\s*if left == 0 \\{\\s*let form = place\\.form\\.get\\(\\);",
-      "law": "FerroLean.Bindings.Avalonia.ObjectPlaceResults.a_copy_finds_its_object"
+      "law": "FerroLean.Bindings.DotNet.ObjectPlaceResults.a_copy_finds_its_object"
     },
     {
-      "id": "avalonia.object_values.serial_is_compared",
-      "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroHeld.cs",
+      "id": "dotnet.object_values.serial_is_compared",
+      "file": "bindings/dotnet/src/FerroUI.Avalonia.Interop/FerroHeld.cs",
       "pattern": "places\\[form\\.Place - 1\\]\\.Serial == form\\.Serial\\) places\\[form\\.Place - 1\\] = default;",
-      "law": "FerroLean.Bindings.Avalonia.ObjectPlaceResults.a_form_never_finds_another_object"
+      "law": "FerroLean.Bindings.DotNet.ObjectPlaceResults.a_form_never_finds_another_object"
     },
     {
-      "id": "avalonia.object_values.list_then_handle",
-      "file": "bindings/avalonia/native/src/managed_released.rs",
+      "id": "dotnet.object_values.list_then_handle",
+      "file": "bindings/dotnet/native/src/managed_released.rs",
       "pattern": "if crate::managed_object::is_waiting\\(\\)[\\s\\S]*?\\(calls\\.let_go\\)\\(std::ptr::null_mut\\(\\)\\)[\\s\\S]*?UNUSED\\.with\\(\\|unused\\| unused\\.borrow_mut\\(\\)\\.extend\\(",
-      "law": "FerroLean.Bindings.Avalonia.ObjectPlaceResults.every_question_is_defined"
+      "law": "FerroLean.Bindings.DotNet.ObjectPlaceResults.every_question_is_defined"
     },
     {
-      "id": "avalonia.object_values.second_property",
-      "file": "bindings/avalonia/src/Avalonia.Base/Runtime/AvaloniaPropertyRuntime.cs",
+      "id": "dotnet.object_values.second_property",
+      "file": "bindings/dotnet/src/Avalonia.Base/Runtime/AvaloniaPropertyRuntime.cs",
       "pattern": "internal bool NeedsSync => _place\\.Beside != 0;",
-      "law": "FerroLean.Bindings.Avalonia.BoundaryRules.breaches_are_the_named_debts"
+      "law": "FerroLean.Bindings.DotNet.BoundaryRules.breaches_are_the_named_debts"
     },
     {
-      "id": "avalonia.direct_properties.second_store",
-      "file": "bindings/avalonia/tools/FerroUI.Avalonia.Generator/ElementBinder.cs",
+      "id": "dotnet.direct_properties.second_store",
+      "file": "bindings/dotnet/tools/FerroUI.Avalonia.Generator/ElementBinder.cs",
       "pattern": "SetAndRaise\\(\\{name\\}Property, ref field, value\\)",
-      "law": "FerroLean.Bindings.Avalonia.BoundaryRules.breaches_are_the_named_debts"
+      "law": "FerroLean.Bindings.DotNet.BoundaryRules.breaches_are_the_named_debts"
     },
     {
-      "id": "avalonia.sources.an_entry_takes_its_values",
+      "id": "dotnet.sources.an_entry_takes_its_values",
       "file": "src/FerroUI.Base/property_store/boxed_binding_entry.rs",
       "pattern": "let Some\\(source\\) = &self\\.source else \\{ return self\\.state\\.go_on\\(\\) \\};",
       "law": "FerroLean.Src.FerroUIBase.GivenValues.same_answers"
     },
     {
-      "id": "avalonia.sources.nobody_is_told_while_it_rests",
+      "id": "dotnet.sources.nobody_is_told_while_it_rests",
       "file": "src/FerroUI.Base/property_store/boxed_binding_entry.rs",
       "pattern": "unused\\(self\\.value\\.replace\\(value\\.into_option\\(\\)\\)\\);\\s*if self\\.state\\.publishes\\(\\) \\{",
       "law": "FerroLean.Src.FerroUIBase.GivenValues.same_told"
     },
     {
-      "id": "avalonia.bindings.asked_for_with_a_number",
-      "file": "bindings/avalonia/src/Avalonia.Base/Runtime/BindingRuntime.cs",
+      "id": "dotnet.bindings.asked_for_with_a_number",
+      "file": "bindings/dotnet/src/Avalonia.Base/Runtime/BindingRuntime.cs",
       "pattern": "property\\.Follow\\(target, binding\\.CreateInstance\\(target, property, null\\), BindingPriority\\.Style, source, answer\\);",
-      "law": "FerroLean.Bindings.Avalonia.SourceTable.an_old_number_finds_no_other_source"
+      "law": "FerroLean.Bindings.DotNet.SourceTable.an_old_number_finds_no_other_source"
     },
     {
-      "id": "avalonia.bindings.over_is_asked",
-      "file": "bindings/avalonia/native/src/managed_elements.rs",
+      "id": "dotnet.bindings.over_is_asked",
+      "file": "bindings/dotnet/native/src/managed_elements.rs",
       "pattern": "if self\\.is_over\\.get\\(\\) \\{\\s*return;",
-      "law": "FerroLean.Bindings.Avalonia.Followed.nobody_is_told_after_its_end"
+      "law": "FerroLean.Bindings.DotNet.Followed.nobody_is_told_after_its_end"
     },
     {
-      "id": "avalonia.bindings.shown_is_followed_first",
-      "file": "bindings/avalonia/native/src/managed_binding.rs",
+      "id": "dotnet.bindings.shown_is_followed_first",
+      "file": "bindings/dotnet/native/src/managed_binding.rs",
       "pattern": "let own = own_beside\\(property\\)\\.zip\\(own\\)\\.map\\(\\|\\(beside, own\\)\\| \\{[\\s\\S]{0,300}?\\}\\);\\s*number = keep_following\\(object, own\\.flatten\\(\\), object\\.bind_binding_with_priority\\(property,",
-      "law": "FerroLean.Bindings.Avalonia.Followed.first_followed_is_told_first"
+      "law": "FerroLean.Bindings.DotNet.Followed.first_followed_is_told_first"
     },
     {
-      "id": "avalonia.bindings.separator_is_refused",
-      "file": "bindings/avalonia/native/src/managed_paths.rs",
+      "id": "dotnet.bindings.separator_is_refused",
+      "file": "bindings/dotnet/native/src/managed_paths.rs",
       "pattern": "if let Some\\(at\\) = text\\.find\\(NEXT\\) \\{\\s*return Err\\(",
-      "law": "FerroLean.Bindings.Avalonia.PathTexts.texts_come_as_they_were_given"
+      "law": "FerroLean.Bindings.DotNet.PathTexts.texts_come_as_they_were_given"
     },
     {
-      "id": "avalonia.object_values.list_follows_in_one_pass",
-      "file": "bindings/avalonia/native/src/managed_animations.rs",
+      "id": "dotnet.object_values.list_follows_in_one_pass",
+      "file": "bindings/dotnet/native/src/managed_animations.rs",
       "pattern": "let found = known\\.snapshot\\(\\)\\.iter\\(\\)\\.skip\\(at\\)\\.position\\(\\|one\\| is\\(one, item\\)\\);\\s*match found \\{\\s*Some\\(0\\) => \\{\\}\\s*Some\\(further\\) => known\\.move_item\\(at \\+ further, at\\),",
-      "law": "FerroLean.Bindings.Avalonia.ListsFollowed.one_that_stays_is_the_same"
+      "law": "FerroLean.Bindings.DotNet.ListsFollowed.one_that_stays_is_the_same"
     },
     {
-      "id": "avalonia.classes.sent_as_numbers",
-      "file": "bindings/avalonia/src/Avalonia.Base/Runtime/CollectionsAndDataRuntime.cs",
+      "id": "dotnet.classes.sent_as_numbers",
+      "file": "bindings/dotnet/src/Avalonia.Base/Runtime/CollectionsAndDataRuntime.cs",
       "pattern": "FerroCalls\\.ClassesSet\\(\\(void\\*\\)owner\\.NativeAddress, names\\);",
-      "law": "FerroLean.Bindings.Avalonia.BoundaryRules.breaches_are_the_named_debts"
+      "law": "FerroLean.Bindings.DotNet.BoundaryRules.breaches_are_the_named_debts"
     },
     {
-      "id": "avalonia.markup.net_makes_objects",
-      "file": "bindings/avalonia/native/src/managed_markup.rs",
+      "id": "dotnet.markup.net_makes_objects",
+      "file": "bindings/dotnet/native/src/managed_markup.rs",
       "pattern": "pub invoke: unsafe extern \"C\" fn\\(isize, \\*const ValueForm, i32, \\*mut ValueForm\\) -> FerroStatus,",
-      "law": "FerroLean.Bindings.Avalonia.BoundaryPlaces.every_boundary_has_its_places"
+      "law": "FerroLean.Bindings.DotNet.BoundaryPlaces.every_boundary_has_its_places"
     },
     {
-      "id": "avalonia.items.containers_are_asked_for",
-      "file": "bindings/avalonia/native/src/managed.rs",
+      "id": "dotnet.items.containers_are_asked_for",
+      "file": "bindings/dotnet/native/src/managed.rs",
       "pattern": "\\(calls\\.needs_container\\)\\(peer\\.data, index, &mut key\\)",
-      "law": "FerroLean.Bindings.Avalonia.BoundaryPlaces.every_boundary_has_its_places"
+      "law": "FerroLean.Bindings.DotNet.BoundaryPlaces.every_boundary_has_its_places"
     },
     {
-      "id": "avalonia.input.only_for_handlers",
-      "file": "bindings/avalonia/native/src/managed_input.rs",
+      "id": "dotnet.input.only_for_handlers",
+      "file": "bindings/dotnet/native/src/managed_input.rs",
       "pattern": "change_interest\\(&object, \\|interest\\| if on \\{ interest \\| bit \\}[\\s\\S]{0,140}?if on \\{\\s*ferro_avalonia_listen\\(number, HEARS_ELEMENTS\\);",
-      "law": "FerroLean.Bindings.Avalonia.BoundaryPlaces.every_boundary_has_its_places"
+      "law": "FerroLean.Bindings.DotNet.BoundaryPlaces.every_boundary_has_its_places"
     },
     {
-      "id": "avalonia.input.an_overridden_member_has_a_bit",
-      "file": "bindings/avalonia/native/src/members_menus.rs",
+      "id": "dotnet.input.an_overridden_member_has_a_bit",
+      "file": "bindings/dotnet/native/src/members_menus.rs",
       "pattern": "if self\\.0 & 1 << \\(member - events::HANDLER\\) == 0 \\{ None \\} else \\{ menu_of\\(handler\\) \\}",
-      "law": "FerroLean.Bindings.Avalonia.MenuHandlers.a_bit_for_each_member"
+      "law": "FerroLean.Bindings.DotNet.MenuHandlers.a_bit_for_each_member"
     },
     {
-      "id": "avalonia.layout_results.read_in_place",
-      "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/Generated/FerroManagedCalls.g.cs",
+      "id": "dotnet.layout_results.read_in_place",
+      "file": "bindings/dotnet/src/FerroUI.Avalonia.Interop/Generated/FerroManagedCalls.g.cs",
       "pattern": "DesiredSize\\(nint element\\) \\{ FerroChanges\\.TakeIfPending\\(\\); return ref \\*\\(FerroSize\\*\\)\\(element \\+ s_desiredSize\\);",
-      "law": "FerroLean.Bindings.Avalonia.OperationLaws.bounds_cost_no_call"
+      "law": "FerroLean.Bindings.DotNet.OperationLaws.bounds_cost_no_call"
     },
     {
-      "id": "avalonia.drawing.context_lives_for_the_call",
-      "file": "bindings/avalonia/native/src/custom_draw.rs",
+      "id": "dotnet.drawing.context_lives_for_the_call",
+      "file": "bindings/dotnet/native/src/custom_draw.rs",
       "pattern": "let _guard = DrawFrameGuard \\{ expected_token: token, ctx_ptr: ptr \\};\\s*let answer = draw\\(token\\);",
-      "law": "FerroLean.Bindings.Avalonia.LifetimeRules.lifetime_breaches_are_the_named_debts"
+      "law": "FerroLean.Bindings.DotNet.LifetimeRules.lifetime_breaches_are_the_named_debts"
     },
     {
-      "id": "avalonia.media.parts_by_handle",
-      "file": "bindings/avalonia/native/src/managed_media.rs",
+      "id": "dotnet.media.parts_by_handle",
+      "file": "bindings/dotnet/native/src/managed_media.rs",
       "pattern": "let parts = unsafe \\{ slice\\(parts, count\\) \\};",
-      "law": "FerroLean.Bindings.Avalonia.BoundaryPlaces.every_boundary_has_its_places"
+      "law": "FerroLean.Bindings.DotNet.BoundaryPlaces.every_boundary_has_its_places"
     },
     {
-      "id": "avalonia.media.every_plane_has_its_number",
-      "file": "bindings/avalonia/native/src/members_interop.rs",
+      "id": "dotnet.media.every_plane_has_its_number",
+      "file": "bindings/dotnet/native/src/members_interop.rs",
       "pattern": "let items = unsafe \\{ shim::slice\\(items, count\\) \\}\\?;[\\s\\S]{0,120}?if items\\.len\\(\\) < planes\\.max\\(1\\) as usize \\{\\s*return Err\\(",
-      "law": "FerroLean.Bindings.Avalonia.PicturesOfCards.every_plane_has_its_number"
+      "law": "FerroLean.Bindings.DotNet.PicturesOfCards.every_plane_has_its_number"
     },
     {
-      "id": "avalonia.media.a_frame_has_its_texture",
-      "file": "bindings/avalonia/native/src/members_opengl.rs",
+      "id": "dotnet.media.a_frame_has_its_texture",
+      "file": "bindings/dotnet/native/src/members_opengl.rs",
       "pattern": "struct Texture \\{\\s*_context: Rc<dyn ICompositionGlContext>,[\\s\\S]*?struct Frame \\{\\s*_texture: Rc<Texture>,",
-      "law": "FerroLean.Bindings.Avalonia.FramesOfTextures.a_frame_has_its_texture_and_context"
+      "law": "FerroLean.Bindings.DotNet.FramesOfTextures.a_frame_has_its_texture_and_context"
     },
     {
-      "id": "avalonia.media.an_import_ends_once",
-      "file": "bindings/avalonia/native/src/members_egl.rs",
+      "id": "dotnet.media.an_import_ends_once",
+      "file": "bindings/dotnet/native/src/members_egl.rs",
       "pattern": "let Some\\(ended\\) = image\\.take\\(\\) else \\{ return Ok\\(\\(\\)\\) \\};",
       "law": "FerroLean.Src.FerroUIOpenGL.ImportedObjects.ended_once"
     },
     {
-      "id": "avalonia.media.what_was_current_is_again",
-      "file": "bindings/avalonia/native/src/members_egl.rs",
+      "id": "dotnet.media.what_was_current_is_again",
+      "file": "bindings/dotnet/native/src/members_egl.rs",
       "pattern": "before\\.restore\\(&display\\.egl\\);",
       "law": "FerroLean.Src.FerroUIOpenGL.EglSwitch.ended_it_is_as_before"
     },
     {
-      "id": "avalonia.pixels.locked_in_place",
-      "file": "bindings/avalonia/native/src/members_bitmaps.rs",
+      "id": "dotnet.pixels.locked_in_place",
+      "file": "bindings/dotnet/native/src/members_bitmaps.rs",
       "pattern": "Pixels::Writeable\\(bitmap\\) => Ok\\(bitmap\\.lock\\(\\)\\)[\\s\\S]{0,120}?address\\.set\\(buffer\\.address\\(\\) as isize\\);",
-      "law": "FerroLean.Bindings.Avalonia.BoundaryRules.breaches_are_the_named_debts"
+      "law": "FerroLean.Bindings.DotNet.BoundaryRules.breaches_are_the_named_debts"
     },
     {
-      "id": "avalonia.text.pinned_for_the_call",
-      "file": "bindings/avalonia/src/Avalonia.Base/Runtime/TextRuntime.cs",
+      "id": "dotnet.text.pinned_for_the_call",
+      "file": "bindings/dotnet/src/Avalonia.Base/Runtime/TextRuntime.cs",
       "pattern": "FerroImports\\.TextCreate\\(text, what, of, CollectionsMarshal\\.AsSpan\\(_characters\\)",
-      "law": "FerroLean.Bindings.Avalonia.LifetimeRules.lifetime_breaches_are_the_named_debts"
+      "law": "FerroLean.Bindings.DotNet.LifetimeRules.lifetime_breaches_are_the_named_debts"
     },
     {
-      "id": "avalonia.dispatcher.job_stays_in_net",
-      "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroJobs.cs",
+      "id": "dotnet.dispatcher.job_stays_in_net",
+      "file": "bindings/dotnet/src/FerroUI.Avalonia.Interop/FerroJobs.cs",
       "pattern": "public void Place\\(int priority\\)\\s*\\{[\\s\\S]{0,520}?FerroImports\\.JobsPost\\(_places\\.Jobs, priority\\)\\);",
-      "law": "FerroLean.Bindings.Avalonia.BoundaryPlaces.every_boundary_has_its_places"
+      "law": "FerroLean.Bindings.DotNet.BoundaryPlaces.every_boundary_has_its_places"
     },
     {
-      "id": "avalonia.start_up.fingerprint",
-      "file": "bindings/avalonia/native/src/bound.rs",
+      "id": "dotnet.start_up.fingerprint",
+      "file": "bindings/dotnet/native/src/bound.rs",
       "pattern": "if fingerprint == FINGERPRINT \\{\\s*TABLE\\.as_ptr\\(\\)\\s*\\} else \\{\\s*std::ptr::null\\(\\)",
-      "law": "FerroLean.Bindings.Avalonia.BoundaryRules.breaches_are_the_named_debts"
+      "law": "FerroLean.Bindings.DotNet.BoundaryRules.breaches_are_the_named_debts"
     },
     {
-      "id": "avalonia.start_up.a_zero_after_each_argument",
-      "file": "bindings/avalonia/native/src/members_lifetime.rs",
+      "id": "dotnet.start_up.a_zero_after_each_argument",
+      "file": "bindings/dotnet/native/src/members_lifetime.rs",
       "pattern": "texts\\.iter\\(\\)\\.flat_map\\(\\|text\\| \\[text\\.as_ref\\(\\), \"\\\\0\"\\]\\)\\.collect\\(\\)",
-      "law": "FerroLean.Bindings.Avalonia.EndedTexts.all_texts_come"
+      "law": "FerroLean.Bindings.DotNet.EndedTexts.all_texts_come"
     },
     {
-      "id": "avalonia.start_up.arguments_end_with_a_zero",
-      "file": "bindings/avalonia/native/src/members_lifetime.rs",
+      "id": "dotnet.start_up.arguments_end_with_a_zero",
+      "file": "bindings/dotnet/native/src/members_lifetime.rs",
       "pattern": "\\.split_terminator\\('\\\\0'\\)\\.map\\(str::to_owned\\)\\.collect\\(\\)",
-      "law": "FerroLean.Bindings.Avalonia.EndedTexts.all_texts_come"
+      "law": "FerroLean.Bindings.DotNet.EndedTexts.all_texts_come"
     },
     {
-      "id": "avalonia.signals.atomic_words",
-      "file": "bindings/avalonia/native/src/shared.rs",
+      "id": "dotnet.signals.atomic_words",
+      "file": "bindings/dotnet/native/src/shared.rs",
       "pattern": "\\.store\\(bits, Ordering::Release\\);\\s*AtomicU64::from_ptr\\(\\(\\*table\\)\\.dirty\\.add\\(\\(slot >> 6\\) as usize\\)\\)\\.fetch_or\\(",
-      "law": "FerroLean.Bindings.Avalonia.BoundaryRules.breaches_are_the_named_debts"
+      "law": "FerroLean.Bindings.DotNet.BoundaryRules.breaches_are_the_named_debts"
     },
     {
-      "id": "avalonia.ring_of_drawings.copied_before_it_runs",
-      "file": "bindings/avalonia/native/src/ring.rs",
+      "id": "dotnet.ring_of_drawings.copied_before_it_runs",
+      "file": "bindings/dotnet/native/src/ring.rs",
       "pattern": "std::ptr::copy_nonoverlapping\\(ring\\.buffer_ptr, scratch\\.as_mut_ptr\\(\\)\\.cast::<u8>\\(\\), end\\);",
-      "law": "FerroLean.Bindings.Avalonia.CommandRing.records_run_in_the_order_they_were_written"
+      "law": "FerroLean.Bindings.DotNet.CommandRing.records_run_in_the_order_they_were_written"
     },
     {
-      "id": "avalonia.frames.one_commit",
-      "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroFrameAndDispatcher.cs",
+      "id": "dotnet.frames.one_commit",
+      "file": "bindings/dotnet/src/FerroUI.Avalonia.Interop/FerroFrameAndDispatcher.cs",
       "pattern": "status = FerroNative\\.Api->FrameCommitBytes\\(root, \\(byte\\*\\)records, ByteLength\\);",
-      "law": "FerroLean.Bindings.Avalonia.BoundaryPlaces.every_boundary_has_its_places"
+      "law": "FerroLean.Bindings.DotNet.BoundaryPlaces.every_boundary_has_its_places"
     },
     {
-      "id": "avalonia.culture.sent_as_a_whole",
-      "file": "bindings/avalonia/native/src/managed_culture.rs",
+      "id": "dotnet.culture.sent_as_a_whole",
+      "file": "bindings/dotnet/native/src/managed_culture.rs",
       "pattern": "CultureInfo::set_current_formatting\\(formatting\\);",
-      "law": "FerroLean.Bindings.Avalonia.BoundaryPlaces.every_boundary_has_its_places"
+      "law": "FerroLean.Bindings.DotNet.BoundaryPlaces.every_boundary_has_its_places"
     },
     {
-      "id": "avalonia.popups.told_when_it_opens",
-      "file": "bindings/avalonia/native/src/managed_popups.rs",
+      "id": "dotnet.popups.told_when_it_opens",
+      "file": "bindings/dotnet/native/src/managed_popups.rs",
       "pattern": "flyout\\.opened\\(plain\\(object, OPENED\\)\\)",
-      "law": "FerroLean.Bindings.Avalonia.BoundaryPlaces.every_boundary_has_its_places"
+      "law": "FerroLean.Bindings.DotNet.BoundaryPlaces.every_boundary_has_its_places"
     },
     {
       "id": "src.ferro_ui_markup_xaml_loader.foreign_group_index",
@@ -61726,142 +61726,142 @@
       "law": "FerroLean.Src.Markup.FerroUIMarkupXamlLoader.ForeignDocuments.foreign_group_finds_each_document_at_its_index"
     },
     {
-      "id": "avalonia.selection.told_as_indexes",
-      "file": "bindings/avalonia/native/src/managed_selection.rs",
+      "id": "dotnet.selection.told_as_indexes",
+      "file": "bindings/dotnet/native/src/managed_selection.rs",
       "pattern": "\\(calls\\.selection_changed\\)\\(data, what, joined\\.as_ptr\\(\\)",
-      "law": "FerroLean.Bindings.Avalonia.BoundaryRules.breaches_are_the_named_debts"
+      "law": "FerroLean.Bindings.DotNet.BoundaryRules.breaches_are_the_named_debts"
     },
     {
-      "id": "avalonia.sources.number_has_uses",
-      "file": "bindings/avalonia/native/src/store.rs",
+      "id": "dotnet.sources.number_has_uses",
+      "file": "bindings/dotnet/native/src/store.rs",
       "pattern": "self\\.all\\.get_mut\\(at\\)\\.filter\\(\\|\\(uses, _\\)\\| i64::from\\(\\*uses\\) == number >> 32\\)",
-      "law": "FerroLean.Bindings.Avalonia.SourceTable.an_old_number_finds_no_other_source"
+      "law": "FerroLean.Bindings.DotNet.SourceTable.an_old_number_finds_no_other_source"
     },
     {
-      "id": "avalonia.sources.swept_when_full",
-      "file": "bindings/avalonia/native/src/store.rs",
+      "id": "dotnet.sources.swept_when_full",
+      "file": "bindings/dotnet/native/src/store.rs",
       "pattern": "if self\\.free\\.is_empty\\(\\) && self\\.all\\.len\\(\\) == self\\.all\\.capacity\\(\\) \\{",
-      "law": "FerroLean.Bindings.Avalonia.SourceTable.full_table_is_swept_for_each_add"
+      "law": "FerroLean.Bindings.DotNet.SourceTable.full_table_is_swept_for_each_add"
     },
     {
-      "id": "avalonia.object_values.handles_are_never_given_back",
-      "file": "bindings/avalonia/native/src/managed_released.rs",
+      "id": "dotnet.object_values.handles_are_never_given_back",
+      "file": "bindings/dotnet/native/src/managed_released.rs",
       "pattern": "UNUSED\\.with\\(\\|unused\\| unused\\.borrow_mut\\(\\)\\.pop\\(\\)\\)\\.unwrap_or\\(std::ptr::null_mut\\(\\)\\)",
-      "law": "FerroLean.Bindings.Avalonia.ObjectPlaceResults.every_question_is_defined"
+      "law": "FerroLean.Bindings.DotNet.ObjectPlaceResults.every_question_is_defined"
     },
     {
-      "id": "avalonia.sources.grows_when_little_is_found",
-      "file": "bindings/avalonia/native/src/store.rs",
+      "id": "dotnet.sources.grows_when_little_is_found",
+      "file": "bindings/dotnet/native/src/store.rs",
       "pattern": "if self\\.free\\.len\\(\\) < self\\.all\\.len\\(\\) / 4 \\{\\s*self\\.all\\.reserve\\(self\\.all\\.len\\(\\)\\.max\\(16\\)\\);",
-      "law": "FerroLean.Bindings.Avalonia.SourceTable.table_that_grows_is_swept_rarely"
+      "law": "FerroLean.Bindings.DotNet.SourceTable.table_that_grows_is_swept_rarely"
     },
     {
-      "id": "avalonia.sources.refused_value_is_emptied",
-      "file": "bindings/avalonia/src/Avalonia.Base/Runtime/AvaloniaObjectRuntime.cs",
+      "id": "dotnet.sources.refused_value_is_emptied",
+      "file": "bindings/dotnet/src/Avalonia.Base/Runtime/AvaloniaObjectRuntime.cs",
       "pattern": "else if \\(hasValue\\) Forget\\(owner, room\\);",
-      "law": "FerroLean.Bindings.Avalonia.ObjectPlaceResults.nothing_is_kept_without_a_copy"
+      "law": "FerroLean.Bindings.DotNet.ObjectPlaceResults.nothing_is_kept_without_a_copy"
     },
     {
-      "id": "avalonia.values.filter_then_compare",
-      "file": "bindings/avalonia/native/src/shared.rs",
+      "id": "dotnet.values.filter_then_compare",
+      "file": "bindings/dotnet/native/src/shared.rs",
       "pattern": "if may_have\\(target, id\\) \\{ among_eight\\(",
-      "law": "FerroLean.Bindings.Avalonia.SlotReading.every_read_agrees"
+      "law": "FerroLean.Bindings.DotNet.SlotReading.every_read_agrees"
     },
     {
-      "id": "avalonia.values.number_below_unused",
-      "file": "bindings/avalonia/native/src/slots.rs",
+      "id": "dotnet.values.number_below_unused",
+      "file": "bindings/dotnet/native/src/slots.rs",
       "pattern": "let has_room = \\|property: &&'static FerroProperty\\| property\\.id\\(\\) < u32::from\\(u16::MAX\\);",
-      "law": "FerroLean.Bindings.Avalonia.SlotReading.number_of_unused_lanes_is_found"
+      "law": "FerroLean.Bindings.DotNet.SlotReading.number_of_unused_lanes_is_found"
     },
     {
-      "id": "avalonia.values.last_slot_fills_the_gap",
+      "id": "dotnet.values.last_slot_fills_the_gap",
       "file": "src/FerroUI.Base/property_store/value_store.rs",
       "pattern": "ids\\[idx\\] = ids\\[last\\];\\s*metas\\[idx\\] = metas\\[last\\];\\s*payloads\\[idx\\] = payloads\\[last\\];\\s*\\}\\s*ids\\[last\\] = u16::MAX;",
       "law": "FerroLean.Src.FerroUIBase.CompactSlotSteps.take_lane_is_sound"
     },
     {
-      "id": "avalonia.values.given_presence_stays",
+      "id": "dotnet.values.given_presence_stays",
       "file": "src/FerroUI.Base/property_store/value_store.rs",
       "pattern": "fn given_presence\\(&self\\) -> u64 \\{\\s*self\\.style_presence\\(\\) \\| if self\\.has_template_part\\(\\) \\{ self\\.template_presence\\(\\) \\} else \\{ 0 \\}\\s*\\}",
       "law": "FerroLean.Src.FerroUIBase.CompactSlotSteps.what_is_given_stays_seen"
     },
     {
-      "id": "avalonia.values.promotion_calls_nobody",
+      "id": "dotnet.values.promotion_calls_nobody",
       "file": "src/FerroUI.Base/property_store/value_store.rs",
       "pattern": "let mut slot = self\\.take_inline_slot_at\\(idx\\);\\s*let vtable = vtable_for\\(slot\\.vtable_idx\\)\\.expect\\(\"inline slot has a valid vtable\"\\);\\s*(?://[^\\n]*\\n\\s*)*let effective = unsafe \\{ \\(vtable\\.promote\\)\\(&mut slot, owner, property\\) \\};\\s*(?://[^\\n]*\\n\\s*)*self\\.insert_rare_effective_value\\(owner, property, effective\\.clone\\(\\), false\\);",
-      "law": "FerroLean.Bindings.Avalonia.SlotReading.promotion_has_a_gap"
+      "law": "FerroLean.Bindings.DotNet.SlotReading.promotion_has_a_gap"
     },
     {
-      "id": "avalonia.styles.equal_frames_in_order",
+      "id": "dotnet.styles.equal_frames_in_order",
       "file": "src/FerroUI.Base/property_store/value_store.rs",
       "pattern": "rare\\.frames\\.borrow\\(\\)\\.partition_point\\(\\|f\\| priority <= f\\.base\\(\\)\\.frame_priority\\(\\)\\)",
       "law": "FerroLean.Src.FerroUIBase.StyleFrames.last_of_equals_wins"
     },
     {
-      "id": "avalonia.styles.current_value_yields",
+      "id": "dotnet.styles.current_value_yields",
       "file": "src/FerroUI.Base/property_store/value_store.rs",
       "pattern": "if entry_priority == current\\.priority\\(\\)\\s*&& current\\.is_overriden_current_value\\(\\)\\s*&& Self::overrides_current_value\\(entry, current, changed_value_entry\\)",
       "law": "FerroLean.Src.FerroUIBase.StyleSharing.weaker_frame_of_the_same_priority_takes_over"
     },
     {
-      "id": "avalonia.styles.shared_without_an_activator",
+      "id": "dotnet.styles.shared_without_an_activator",
       "file": "src/FerroUI.Base/styling/style_base.rs",
       "pattern": "can_share_instance &= activator\\.is_none\\(\\);",
       "law": "FerroLean.Src.FerroUIBase.StyleSharing.shared_bit_reaches_other_elements"
     },
     {
-      "id": "avalonia.styles.asked_again_after_a_failure",
-      "file": "bindings/avalonia/native/src/managed_styles.rs",
+      "id": "dotnet.styles.asked_again_after_a_failure",
+      "file": "bindings/dotnet/native/src/managed_styles.rs",
       "pattern": "if !unsafe \\{ \\(calls\\.setters\\)\\(data, style\\) \\} \\{\\s*style\\.clear_setters\\(\\);\\s*style\\.clear_animations\\(\\);\\s*connect\\(object\\);",
-      "law": "FerroLean.Bindings.Avalonia.BoundaryPlaces.every_boundary_has_its_places"
+      "law": "FerroLean.Bindings.DotNet.BoundaryPlaces.every_boundary_has_its_places"
     },
     {
-      "id": "avalonia.object_of_an_element.release_asks_for_its_record",
-      "file": "bindings/avalonia/native/src/records.rs",
+      "id": "dotnet.object_of_an_element.release_asks_for_its_record",
+      "file": "bindings/dotnet/native/src/records.rs",
       "pattern": "\\*number != 0 && !data\\.is_null\\(\\)\\) \\{[\\s\\S]{0,200}?record\\.data\\.get\\(\\) == data && !record\\.object\\.get\\(\\)\\.is_null\\(\\)\\)[\\s\\S]{0,400}?record\\.end\\(unsafe \\{ &\\*object \\}\\);",
-      "law": "FerroLean.Bindings.Avalonia.RecordOwner.the_last_object_keeps_its_record"
+      "law": "FerroLean.Bindings.DotNet.RecordOwner.the_last_object_keeps_its_record"
     },
     {
-      "id": "avalonia.values.seen_by_the_same_holder",
-      "file": "bindings/avalonia/native/src/shared.rs",
+      "id": "dotnet.values.seen_by_the_same_holder",
+      "file": "bindings/dotnet/native/src/shared.rs",
       "pattern": "if seen\\.read\\(\\) != holder\\(target\\) \\|\\| seen\\.add\\(1\\)\\.read\\(\\) != inherited_version\\(\\) \\{\\s*inherit\\(",
-      "law": "FerroLean.Bindings.Avalonia.SeenValues.what_was_seen_is_read"
+      "law": "FerroLean.Bindings.DotNet.SeenValues.what_was_seen_is_read"
     },
     {
-      "id": "avalonia.values.default_is_of_the_class",
-      "file": "bindings/avalonia/native/src/slots.rs",
+      "id": "dotnet.values.default_is_of_the_class",
+      "file": "bindings/dotnet/native/src/slots.rs",
       "pattern": "_ => i32::from\\(property\\.inherits\\(\\) && ferroui_base::language_binding::has_default\\(object, property\\)\\),[\\s\\S]{0,200}?\\(FERRO_OK, true\\) => whose,",
-      "law": "FerroLean.Bindings.Avalonia.SeenValues.a_default_is_not_for_others"
+      "law": "FerroLean.Bindings.DotNet.SeenValues.a_default_is_not_for_others"
     },
     {
-      "id": "avalonia.values.inherited_is_not_given",
-      "file": "bindings/avalonia/native/src/store.rs",
+      "id": "dotnet.values.inherited_is_not_given",
+      "file": "bindings/dotnet/native/src/store.rs",
       "pattern": "clear\\(this, own\\);\\s*return this\\.value_priority\\(own\\) != BindingPriority::Unset",
-      "law": "FerroLean.Bindings.Avalonia.Givers.settled_sides_show_the_same"
+      "law": "FerroLean.Bindings.DotNet.Givers.settled_sides_show_the_same"
     },
     {
-      "id": "avalonia.values.same_value_from_another_giver",
-      "file": "bindings/avalonia/native/src/store.rs",
+      "id": "dotnet.values.same_value_from_another_giver",
+      "file": "bindings/dotnet/native/src/store.rs",
       "pattern": "if status == FERRO_OK && !has_changed \\{\\s*if let Some\\(own\\) = own_beside\\(property\\) \\{\\s*deliver\\(this, property, told\\);\\s*return follow\\(this, property, own, had\\);",
-      "law": "FerroLean.Bindings.Avalonia.Givers.an_equal_value_is_no_giver"
+      "law": "FerroLean.Bindings.DotNet.Givers.an_equal_value_is_no_giver"
     },
     {
-      "id": "avalonia.values.noted_before_the_other_changes",
-      "file": "bindings/avalonia/native/src/shown.rs",
+      "id": "dotnet.values.noted_before_the_other_changes",
+      "file": "bindings/dotnet/native/src/shown.rs",
       "pattern": "at\\.filter\\(\\|at\\| is_given_beside\\(at, own\\) \\|\\| is_to_come\\(at, net\\.as_property\\(\\)\\)\\) \\{\\s*return note\\(this, at, net, own, before\\);",
-      "law": "FerroLean.Bindings.Avalonia.Shown.two_properties_are_one_change"
+      "law": "FerroLean.Bindings.DotNet.Shown.two_properties_are_one_change"
     },
     {
-      "id": "avalonia.values.told_when_nothing_comes",
-      "file": "bindings/avalonia/native/src/shown.rs",
+      "id": "dotnet.values.told_when_nothing_comes",
+      "file": "bindings/dotnet/native/src/shown.rs",
       "pattern": "notes\\.borrow_mut\\(\\)\\.push\\(note\\)\\);\\s*\\} else \\{\\s*tell_shown\\(&this, note\\.net, note\\.own, note\\.before\\);",
-      "law": "FerroLean.Bindings.Avalonia.Shown.the_last_change_is_what_is_shown"
+      "law": "FerroLean.Bindings.DotNet.Shown.the_last_change_is_what_is_shown"
     },
     {
-      "id": "avalonia.values.number_is_never_used_again",
-      "file": "bindings/avalonia/native/src/shown.rs",
+      "id": "dotnet.values.number_is_never_used_again",
+      "file": "bindings/dotnet/native/src/shown.rs",
       "pattern": "\\*last \\+= 1;\\s*all\\.push\\(Told \\{ number: \\*last,",
-      "law": "FerroLean.Bindings.Avalonia.Shown.a_number_reads_its_value_or_nothing"
+      "law": "FerroLean.Bindings.DotNet.Shown.a_number_reads_its_value_or_nothing"
     },
     {
       "id": "base.language_binding.two_marks_of_a_property",
@@ -61870,16 +61870,16 @@
       "law": "FerroLean.Src.FerroUIBase.LanguageBinding.one_listener_marks_one"
     },
     {
-      "id": "avalonia.values.new_slot_is_asked_for",
-      "file": "bindings/avalonia/native/src/shared.rs",
+      "id": "dotnet.values.new_slot_is_asked_for",
+      "file": "bindings/dotnet/native/src/shared.rs",
       "pattern": "if may_have\\(target, id\\) \\|\\| answer & 1_i64 << 32 == 0 \\|\\| slot == 8 \\|\\| count\\.read\\(\\) >> LAYOUT\\.higher_bit & 1 != 0 \\{\\s*return false;",
-      "law": "FerroLean.Bindings.Avalonia.DirectWrite.put_is_the_write_of_the_store"
+      "law": "FerroLean.Bindings.DotNet.DirectWrite.put_is_the_write_of_the_store"
     },
     {
-      "id": "avalonia.values.borrowed_value_is_not_written",
-      "file": "bindings/avalonia/native/src/shared.rs",
+      "id": "dotnet.values.borrowed_value_is_not_written",
+      "file": "bindings/dotnet/native/src/shared.rs",
       "pattern": "if is_lent\\(target, slot\\) \\{\\s*return LEFT;\\s*\\}\\s*std::ptr::copy_nonoverlapping\\(value\\.cast::<u8>\\(\\), at\\(target, slot\\),",
-      "law": "FerroLean.Bindings.Avalonia.DirectWrite.put_is_the_write_of_the_store"
+      "law": "FerroLean.Bindings.DotNet.DirectWrite.put_is_the_write_of_the_store"
     },
     {
       "id": "base.language_binding.unknown_effect_is_heard",
@@ -61906,142 +61906,142 @@
       "law": "FerroLean.Src.FerroUIBase.LanguageBinding.the_question_speaks_for_every_class"
     },
     {
-      "id": "avalonia.sets_of_changes.room_then_marked",
-      "file": "bindings/avalonia/native/src/shared.rs",
+      "id": "dotnet.sets_of_changes.room_then_marked",
+      "file": "bindings/dotnet/native/src/shared.rs",
       "pattern": "if \\(\\*changes\\)\\.count\\.get\\(\\) == \\(\\*changes\\)\\.capacity \\{\\s*check\\(ferro_avalonia_changes_take\\(\\)\\);\\s*\\}\\s*let before = \\(\\*record\\)\\.dirty\\.get\\(\\);\\s*\\(\\*record\\)\\.dirty\\.set\\(before \\| effects\\);\\s*if before != 0 \\{\\s*return;",
-      "law": "FerroLean.Bindings.Avalonia.ChangeTakes.making_room_first_keeps_it"
+      "law": "FerroLean.Bindings.DotNet.ChangeTakes.making_room_first_keeps_it"
     },
     {
-      "id": "avalonia.sets_of_changes.one_after_the_other",
-      "file": "bindings/avalonia/native/src/changes.rs",
+      "id": "dotnet.sets_of_changes.one_after_the_other",
+      "file": "bindings/dotnet/native/src/changes.rs",
       "pattern": "let Some\\(place\\) = changes\\.count\\.get\\(\\)\\.checked_sub\\(1\\)(?: else \\{ break \\};| \\{)\\s*changes\\.count\\.set\\(place\\);",
-      "law": "FerroLean.Bindings.Avalonia.ChangeTakes.the_next_take_gives_everything"
+      "law": "FerroLean.Bindings.DotNet.ChangeTakes.the_next_take_gives_everything"
     },
     {
-      "id": "avalonia.sets_of_changes.taken_before_a_pass",
+      "id": "dotnet.sets_of_changes.taken_before_a_pass",
       "file": "src/FerroUI.Base/layout/layout_manager.rs",
       "pattern": "Dispatcher::ui_thread\\(\\)\\.verify_access\\(\\);\\s*#\\[cfg\\(feature = \"language-binding\"\\)\\]\\s*crate::language_binding::look\\(\\);",
-      "law": "FerroLean.Bindings.Avalonia.ChangeTakes.a_pass_without_a_last_look_ends_too_early"
+      "law": "FerroLean.Bindings.DotNet.ChangeTakes.a_pass_without_a_last_look_ends_too_early"
     },
     {
-      "id": "avalonia.sets_of_changes.taken_before_a_release",
-      "file": "bindings/avalonia/native/src/managed_released.rs",
+      "id": "dotnet.sets_of_changes.taken_before_a_release",
+      "file": "bindings/dotnet/native/src/managed_released.rs",
       "pattern": "fn settle\\(\\) \\{\\s*crate::ring::settle\\(\\);\\s*call\\(crate::changes::take\\);",
-      "law": "FerroLean.Bindings.Avalonia.ChangeTakes.the_next_take_gives_everything"
+      "law": "FerroLean.Bindings.DotNet.ChangeTakes.the_next_take_gives_everything"
     },
     {
-      "id": "avalonia.object_values.a_handle_of_a_value",
-      "file": "bindings/avalonia/native/src/values.rs",
+      "id": "dotnet.object_values.a_handle_of_a_value",
+      "file": "bindings/dotnet/native/src/values.rs",
       "pattern": "if !opaque::is_opaque\\(value\\) \\{\\s*return ferro_set_handle\\(object, property, value\\);",
-      "law": "FerroLean.Bindings.Avalonia.BoundaryRules.breaches_are_the_named_debts"
+      "law": "FerroLean.Bindings.DotNet.BoundaryRules.breaches_are_the_named_debts"
     },
     {
-      "id": "avalonia.object_of_an_element.a_base_is_of_the_class",
-      "file": "bindings/avalonia/native/src/managed_automation.rs",
+      "id": "dotnet.object_of_an_element.a_base_is_of_the_class",
+      "file": "bindings/dotnet/native/src/managed_automation.rs",
       "pattern": "None => \\(original_table\\(this\\)\\.\\$slot\\)\\(this \\$\\(, \\$argument\\)\\*\\),",
-      "law": "FerroLean.Bindings.Avalonia.PeerTables.the_table_of_the_object_never_ends"
+      "law": "FerroLean.Bindings.DotNet.PeerTables.the_table_of_the_object_never_ends"
     },
     {
-      "id": "avalonia.object_of_an_element.a_change_of_net_is_marked",
-      "file": "bindings/avalonia/native/src/managed_automation.rs",
+      "id": "dotnet.object_of_an_element.a_change_of_net_is_marked",
+      "file": "bindings/dotnet/native/src/managed_automation.rs",
       "pattern": "if RAISED\\.with\\(Cell::get\\) == Some\\(\\(address\\(&peer\\), number\\)\\) \\{[\\s\\S]{0,200}?RAISED\\.with\\(\\|known\\| known\\.set\\(None\\)\\);\\s*return;",
-      "law": "FerroLean.Bindings.Avalonia.PeerTables.a_change_is_heard_once"
+      "law": "FerroLean.Bindings.DotNet.PeerTables.a_change_is_heard_once"
     },
     {
-      "id": "avalonia.object_of_an_element.one_place_for_who_is_told",
-      "file": "bindings/avalonia/native/src/managed.rs",
+      "id": "dotnet.object_of_an_element.one_place_for_who_is_told",
+      "file": "bindings/dotnet/native/src/managed.rs",
       "pattern": "SUBSCRIPTIONS\\.with\\(\\|all\\| all\\.borrow_mut\\(\\)\\.entry\\(address_of\\(object\\)\\)\\.or_default\\(\\)\\.peer = Some\\(told\\)\\);",
-      "law": "FerroLean.Bindings.Avalonia.PeerTables.an_object_is_told_once"
+      "law": "FerroLean.Bindings.DotNet.PeerTables.an_object_is_told_once"
     },
     {
-      "id": "avalonia.object_values.given_back_unless_it_came_from_there",
-      "file": "bindings/avalonia/native/src/store.rs",
+      "id": "dotnet.object_values.given_back_unless_it_came_from_there",
+      "file": "bindings/dotnet/native/src/store.rs",
       "pattern": "let Some\\(net\\) = back_of\\(this, own\\)\\.filter\\(\\|_\\| change\\.is_effective_value_change\\(\\)\\) else \\{ return false \\};\\s*if takes\\(this, own\\) \\{\\s*return [^;]*;\\s*\\}\\s*let is_noted = [^;]*;\\s*give_to\\(this, net, own\\);",
-      "law": "FerroLean.Bindings.Avalonia.ValuesGivenBack.both_have_one_value"
+      "law": "FerroLean.Bindings.DotNet.ValuesGivenBack.both_have_one_value"
     },
     {
-      "id": "avalonia.object_values.marked_while_the_second_is_written",
-      "file": "bindings/avalonia/native/src/values.rs",
+      "id": "dotnet.object_values.marked_while_the_second_is_written",
+      "file": "bindings/dotnet/native/src/values.rs",
       "pattern": "Some\\(property\\) => crate::store::taking\\(object, property, write\\),",
-      "law": "FerroLean.Bindings.Avalonia.ValuesGivenBack.a_value_of_net_does_not_come_back"
+      "law": "FerroLean.Bindings.DotNet.ValuesGivenBack.a_value_of_net_does_not_come_back"
     },
     {
-      "id": "avalonia.bindings.a_value_that_was_given_is_told_by_its_place",
-      "file": "bindings/avalonia/native/src/managed_convert.rs",
+      "id": "dotnet.bindings.a_value_that_was_given_is_told_by_its_place",
+      "file": "bindings/dotnet/native/src/managed_convert.rs",
       "pattern": "given\\.iter\\(\\)\\.position\\(\\|one\\| one\\.as_ref\\(\\)\\.is_some_and\\(\\|one\\| Rc::ptr_eq\\(value, one\\)\\)\\)",
-      "law": "FerroLean.Bindings.Avalonia.ValuesByPlace.a_value_that_comes_back_is_the_same_object"
+      "law": "FerroLean.Bindings.DotNet.ValuesByPlace.a_value_that_comes_back_is_the_same_object"
     },
     {
-      "id": "avalonia.bindings.the_parameter_comes_after_the_values",
-      "file": "bindings/avalonia/src/Avalonia.Controls/Runtime/ContentRuntime.cs",
+      "id": "dotnet.bindings.the_parameter_comes_after_the_values",
+      "file": "bindings/dotnet/src/Avalonia.Controls/Runtime/ContentRuntime.cs",
       "pattern": "object\\?\\[\\] given = \\[\\.\\. \\(values \\?\\? \\[\\]\\)\\.Take\\(5\\), parameter\\];[\\s\\S]*?9 => given\\[\\(int\\)result->Value\\]",
-      "law": "FerroLean.Bindings.Avalonia.ValuesByPlace.the_parameter_comes_back_as_well"
+      "law": "FerroLean.Bindings.DotNet.ValuesByPlace.the_parameter_comes_back_as_well"
     },
     {
-      "id": "avalonia.popups.who_waits_comes_after_who_is_there",
+      "id": "dotnet.popups.who_waits_comes_after_who_is_there",
       "file": "src/FerroUI.Controls/window.rs",
       "pattern": "let Some\\(dialog\\) = dialog else \\{ return ended\\(\\) \\};[\\s\\S]{0,160}?from_disposables\\(\\[dialog, Disposable::create\\(ended\\)\\]\\)",
-      "law": "FerroLean.Bindings.Avalonia.DialogEnds.the_end_calls_everybody_once"
+      "law": "FerroLean.Bindings.DotNet.DialogEnds.the_end_calls_everybody_once"
     },
     {
-      "id": "avalonia.popups.the_first_platform_stays",
+      "id": "dotnet.popups.the_first_platform_stays",
       "file": "src/FerroUI.Controls/top_level.rs",
       "pattern": "fn set_given_platform\\(&self, platform: Rc<dyn crate::language_binding::GivenPlatform>\\) \\{\\s*let _ = self\\.given_platform\\.set\\(platform\\);",
-      "law": "FerroLean.Bindings.Avalonia.WindowPlatforms.the_first_platform_stays"
+      "law": "FerroLean.Bindings.DotNet.WindowPlatforms.the_first_platform_stays"
     },
     {
-      "id": "avalonia.object_of_an_element.a_number_for_one_class",
-      "file": "bindings/avalonia/native/src/beside.rs",
+      "id": "dotnet.object_of_an_element.a_number_for_one_class",
+      "file": "bindings/dotnet/native/src/beside.rs",
       "pattern": "\\.is_ok_and\\(is_known\\);[\\s\\S]{0,60}?if known \\{ unsafe \\{ ferro_type_id\\(name, length\\) \\} \\} else \\{ 0 \\}",
-      "law": "FerroLean.Bindings.Avalonia.ValuesByPlace.an_object_has_its_own_class"
+      "law": "FerroLean.Bindings.DotNet.ValuesByPlace.an_object_has_its_own_class"
     },
     {
-      "id": "avalonia.layout_overrides.told_for_the_next_object",
-      "file": "bindings/avalonia/native/src/managed.rs",
+      "id": "dotnet.layout_overrides.told_for_the_next_object",
+      "file": "bindings/dotnet/native/src/managed.rs",
       "pattern": "class\\.hooks\\.set\\(Some\\(hooks\\)\\);[\\s\\S]{0,200}?class\\.maker\\.set\\(None\\);",
-      "law": "FerroLean.Bindings.Avalonia.OperationLaws.layout_crosses_for_overrides_only"
+      "law": "FerroLean.Bindings.DotNet.OperationLaws.layout_crosses_for_overrides_only"
     },
     {
-      "id": "avalonia.drawing.an_object_goes_at_once",
-      "file": "bindings/avalonia/src/Avalonia.Base/Runtime/DrawingRuntime.cs",
+      "id": "dotnet.drawing.an_object_goes_at_once",
+      "file": "bindings/dotnet/src/Avalonia.Base/Runtime/DrawingRuntime.cs",
       "pattern": "if \\(\\(long\\)known > 0 && \\(isOwn \\|\\| what is not \\(FerroDraw\\.DrawGeometry or FerroDraw\\.PushGeometryClip\\)\\) \\|\\| isOwn && \\(\\(long\\)fill\\.Object > 0 \\|\\| \\(long\\)stroke\\.Object > 0\\)\\) ring\\.Flush\\(\\);",
-      "law": "FerroLean.Bindings.Avalonia.CommandRing.records_run_in_the_order_they_were_written"
+      "law": "FerroLean.Bindings.DotNet.CommandRing.records_run_in_the_order_they_were_written"
     },
     {
-      "id": "avalonia.sets_of_changes.taken_after_a_round",
+      "id": "dotnet.sets_of_changes.taken_after_a_round",
       "file": "src/FerroUI.Base/layout/layout_manager.rs",
       "pattern": "self\\.execute_arrange_pass\\(\\);[^;]*#\\[cfg\\(feature = \\\"language-binding\\\"\\)\\]\\s*crate::language_binding::look\\(\\);",
-      "law": "FerroLean.Bindings.Avalonia.ChangeTakes.a_pass_that_asks_both_ends_with_nothing"
+      "law": "FerroLean.Bindings.DotNet.ChangeTakes.a_pass_that_asks_both_ends_with_nothing"
     },
     {
-      "id": "avalonia.sets_of_changes.left_to_the_object",
-      "file": "bindings/avalonia/native/src/changes.rs",
+      "id": "dotnet.sets_of_changes.left_to_the_object",
+      "file": "bindings/dotnet/native/src/changes.rs",
       "pattern": "fn leave\\(object: &FerroObject, noted: u32\\) \\{\\s*if let Some\\(changes\\) = CHANGES\\.with\\(Cell::get\\) \\{\\s*changes\\.left\\.borrow_mut\\(\\)\\.push\\(\\(object\\.to_ref\\(\\), noted\\)\\);",
-      "law": "FerroLean.Bindings.Avalonia.ChangeTakes.the_next_take_gives_everything"
+      "law": "FerroLean.Bindings.DotNet.ChangeTakes.the_next_take_gives_everything"
     },
     {
-      "id": "avalonia.sets_of_changes.a_record_leaves_its_effects",
-      "file": "bindings/avalonia/native/src/records.rs",
+      "id": "dotnet.sets_of_changes.a_record_leaves_its_effects",
+      "file": "bindings/dotnet/native/src/records.rs",
       "pattern": "let noted = self\\.dirty\\.replace\\(0\\);\\s*if noted != 0 \\{[^;]*crate::changes::leave\\(object, noted\\);",
-      "law": "FerroLean.Bindings.Avalonia.ChangeTakes.the_next_take_gives_everything"
+      "law": "FerroLean.Bindings.DotNet.ChangeTakes.the_next_take_gives_everything"
     },
     {
-      "id": "avalonia.sets_of_changes.until_both_are_empty",
-      "file": "bindings/avalonia/native/src/changes.rs",
+      "id": "dotnet.sets_of_changes.until_both_are_empty",
+      "file": "bindings/dotnet/native/src/changes.rs",
       "pattern": "left\\.borrow_mut\\(\\)\\.pop\\(\\)",
-      "law": "FerroLean.Bindings.Avalonia.ChangeTakes.the_next_take_gives_everything"
+      "law": "FerroLean.Bindings.DotNet.ChangeTakes.the_next_take_gives_everything"
     },
     {
-      "id": "avalonia.sets_of_changes.taken_by_the_call",
-      "file": "bindings/avalonia/native/src/changes.rs",
+      "id": "dotnet.sets_of_changes.taken_by_the_call",
+      "file": "bindings/dotnet/native/src/changes.rs",
       "pattern": "let taken = \\$crate::changes::take_noted\\(\\);\\s*if taken != ferroui_capi::FERRO_OK \\{\\s*return taken;",
-      "law": "FerroLean.Bindings.Avalonia.ChangeTakes.the_next_take_gives_everything"
+      "law": "FerroLean.Bindings.DotNet.ChangeTakes.the_next_take_gives_everything"
     },
     {
-      "id": "avalonia.sets_of_changes.one_of_them_takes",
-      "file": "scripts/generate_avalonia_bridge.py",
+      "id": "dotnet.sets_of_changes.one_of_them_takes",
+      "file": "scripts/generate_dotnet_bridge.py",
       "pattern": "FerroElementBridge\\.\\{'Begin' if takes else 'Enter'\\}\\(\\);",
-      "law": "FerroLean.Bindings.Avalonia.ChangeTakes.a_pass_without_a_last_look_ends_too_early"
+      "law": "FerroLean.Bindings.DotNet.ChangeTakes.a_pass_without_a_last_look_ends_too_early"
     },
     {
       "id": "src.ferro_ui_c_api_platform.ios_haptics_capi_shims",
@@ -62327,10 +62327,10 @@
       "description": "The facade forwards the opt-in haptics of the desktop and the browser."
     },
     {
-      "id": "avalonia.object_of_an_element.goes_with_the_last_handle",
+      "id": "dotnet.object_of_an_element.goes_with_the_last_handle",
       "file": "src/FerroUI.CApi/handles.rs",
       "pattern": "if let Some\\(hook\\) = LAST_RELEASE\\.get\\(\\) \\{\\s*hook\\(object\\);\\s*\\}\\s*object\\.set_record_number\\(0\\);",
-      "law": "FerroLean.Bindings.Avalonia.RecordNumbers.a_number_finds_no_record_of_another"
+      "law": "FerroLean.Bindings.DotNet.RecordNumbers.a_number_finds_no_record_of_another"
     },
     {
       "id": "src.ferro_ui_base.data_package_property_set",

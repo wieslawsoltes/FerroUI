@@ -135,17 +135,17 @@ gate is docs/c-abi.md, section 17.2; the design is #2118.
 
 ## FerroUI.DotNet: the C ABI only
 
-Changes under `bindings/avalonia` follow the mandatory rules of
+Changes under `bindings/dotnet` follow the mandatory rules of
 [docs/dotnet-architecture.md, section 2.1](docs/dotnet-architecture.md#21-mandatory-rules-for-every-change):
 no hacks in C# to pass tests, nothing that bypasses the C ABI, memory is shared and not copied, and
 performance is part of the work. What the ABI lacks is added to its generator.
 
-C# written by hand only becomes less: `python3 scripts/avalonia_handwritten.py --check` fails in a pull request that adds lines,
+C# written by hand only becomes less: `python3 scripts/dotnet_handwritten.py --check` fails in a pull request that adds lines,
 functions of the library declared by hand, or places with `unsafe` outside of generated code. Record less with `--write`.
 
 [docs/dotnet-boundary-map.md](docs/dotnet-boundary-map.md) shows every place where .NET and FerroUI meet. It is written
-from the model in `formal/FerroLean/Bindings/Avalonia`: a change of a boundary changes the model, the code and the page in one
-commit (`cd formal && lake exe export_conformance --avalonia ..`), and `python3 formal/tools/verify.py` checks all three.
+from the model in `formal/FerroLean/Bindings/DotNet`: a change of a boundary changes the model, the code and the page in one
+commit (`cd formal && lake exe export_conformance --dotnet ..`), and `python3 formal/tools/verify.py` checks all three.
 
 ## Performance benchmark gates: frame-time-over-time rule
 

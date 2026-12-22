@@ -144,7 +144,7 @@ ALLOWED_FORMAL_ROOT_FILES_BASE = {
     "lake-manifest.json",
     "Audit.lean",
     "ExportConformance.lean",
-    "avalonia_budgets.json",
+    "dotnet_budgets.json",
     "style_handler_vectors.txt",
     "style_vectors.txt",
     "Oracle.lean",

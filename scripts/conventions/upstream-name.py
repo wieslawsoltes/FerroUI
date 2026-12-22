@@ -3,8 +3,8 @@
 
     python3 scripts/conventions/upstream-name.py [<file or folder>...]
 
-The package `FerroUI.Avalonia` is FerroUI's own: the model of its bindings (`formal/FerroLean/Bindings/Avalonia`) and the contracts of
-its sources name it, its folder (`bindings/avalonia`) and the code in it. These are left out; every other name is an error.
+The package `FerroUI.Avalonia` is FerroUI's own: the model of its bindings (`formal/FerroLean/Bindings/DotNet`) and the contracts of
+its sources name it, its folder (`bindings/dotnet`) and the code in it. These are left out; every other name is an error.
 """
 
 import re
@@ -14,13 +14,13 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 # The model of the bindings, and the check that reads it beside them.
-MODEL = ("formal/FerroLean/Bindings/Avalonia/", "formal/tools/check_boundary_map.py")
+MODEL = ("formal/FerroLean/Bindings/DotNet/", "formal/tools/check_boundary_map.py")
 PLACES = ["src", "external", "tests", "samples", "native", "formal", "Cargo.toml"]
 NAME = re.compile(r"avalonia|axaml|avares|\bavn", re.IGNORECASE)
 # The package, its folder, the module of its model, and what these two write.
 OWN = re.compile(
     r"FerroUI\.Avalonia(?:\.[A-Za-z]+)*"
-    r"|bindings/avalonia(?:/[\w./`-]*)?"
+    r"|bindings/dotnet(?:/[\w./`-]*)?"
     r"|Bindings[./]Avalonia(?:[./][\w./]*)?"
     r"|(?:lib)?ferroui[_-]avalonia[\w-]*|ferro_avalonia_\w+|FERRO(?:UI)?_AVALONIA_\w+"
     r"|\bavalonia[._-](?:boundary|budgets|shim)[\w.-]*|--avalonia\b"
@@ -35,7 +35,7 @@ def named(text):
     found, above = [], ""
     for number, line in enumerate(text.splitlines(), 1):
         # The pattern of a contract is code of the file in the line above it.
-        is_pattern = line.lstrip().startswith('"pattern"') and '"file": "bindings/avalonia/' in above
+        is_pattern = line.lstrip().startswith('"pattern"') and '"file": "bindings/dotnet/' in above
         if NAME.search(line) and not is_pattern and NAME.search(OWN.sub("", line)):
             found.append((number, line.strip()))
         above = line

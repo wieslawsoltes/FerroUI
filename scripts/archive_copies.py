@@ -5,7 +5,7 @@ A body that is compiled for each type of value costs its size times the types. T
 of each function, from the archive (scripts/archive_graph.py), and holds the ones that were made few to that:
 
     python3 scripts/archive_copies.py <library.a> <roots> [--top 40]
-    python3 scripts/archive_copies.py <library.a> <roots> --limits bindings/avalonia/native/copies.json
+    python3 scripts/archive_copies.py <library.a> <roots> --limits bindings/dotnet/native/copies.json
 
   <roots>    the functions a program calls: names with commas between them, or @file with a name a line
   --limits   a file with the most copies there may be of a function, by the name this prints: more end with 1,
