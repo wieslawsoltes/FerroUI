@@ -334,8 +334,7 @@ namespace Avalonia
 
         // ---- what happens in the trees ----
 
-        private protected void HearTrees() => RequestHooks(FerroHandle, FerroHooks.Trees);
-        private protected override void OnPlacesRequested() => RequestHooks(FerroHandle, FerroHooks.Places);
+        private protected void HearTrees() => RequestHooks(FerroHooks.Trees);
 
         /// <summary>FerroUI gives an element its theme and its styles when it comes into the tree, and again before a layout.</summary>
         public bool ApplyStyling()
@@ -371,7 +370,6 @@ namespace Avalonia
                     many.RemoveAll(one => one is StyledElement { _isOfFerro: true } part && part.LeavesFor(owner));
                 owner.Keep(this);
             }
-            _name = FerroNative.GetString(FerroHandle, NameProperty.FerroPropertyId) is { Length: > 0 } name ? name : null;
         }
     }
 

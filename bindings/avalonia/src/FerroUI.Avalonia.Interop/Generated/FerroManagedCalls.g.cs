@@ -57,6 +57,10 @@ public enum FerroHooks : uint
     Enabled = 1 << 21,
     /// <summary>The class overrides <c>BypassFlowDirectionPolicies</c>.</summary>
     Mirror = 1 << 22,
+    /// <summary>The class overrides <c>LogicalChildrenCollectionChanged</c>: it hears its children from the first on.</summary>
+    Children = 1 << 23,
+    /// <summary>The class is one of an application, whose properties may have defaults of its own.</summary>
+    Defaults = 1 << 24,
 }
 
 /// <summary>The events of the input .NET takes part in.</summary>
@@ -175,7 +179,6 @@ public unsafe struct FerroManagedCallbacks
     public delegate* unmanaged[Cdecl]<void*, long, void> Render;
     public delegate* unmanaged[Cdecl]<void*, FerroRect*, FerroRect*, void> BoundsChanged;
     public delegate* unmanaged[Cdecl]<void*, void> MeasureInvalidated;
-    public delegate* unmanaged[Cdecl]<void*, byte, void> DataContext;
     public delegate* unmanaged[Cdecl]<void*, void*, long, ulong> BuildTemplate;
     public delegate* unmanaged[Cdecl]<void*, void> TemplateApplied;
     public delegate* unmanaged[Cdecl]<void*, void*, byte> RegisterPresenter;
