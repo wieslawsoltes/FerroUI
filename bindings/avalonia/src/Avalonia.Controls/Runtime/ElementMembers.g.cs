@@ -271,6 +271,14 @@ namespace Avalonia.Controls
 
 namespace Avalonia.Controls
 {
+    public partial class Control
+    {
+        internal override ulong ElementCreatePeer() { return (MakeAutomationPeer() as Avalonia.Automation.Peers.AutomationPeer)?.FerroHandle ?? 0; }
+    }
+}
+
+namespace Avalonia.Controls
+{
     public partial class AutoCompleteBox
     {
         internal override int ElementItemText(int index, Span<byte> text) { return FerroElementBridge.Write(FormatValue(ItemAt(index)), text); }

@@ -96,7 +96,7 @@
         "ferro_avalonia_animation_setter", "ferro_avalonia_between", "ferro_avalonia_clear_container", "ferro_avalonia_container_step",
         "ferro_avalonia_design_set_is_design_mode", "ferro_avalonia_inline_collection_text", "ferro_avalonia_member_template", "ferro_avalonia_own_object",
         "ferro_avalonia_part", "ferro_avalonia_peer_base", "ferro_avalonia_peer_list", "ferro_avalonia_peer_new", "ferro_avalonia_peer_owner",
-        "ferro_avalonia_peer_raise", "ferro_avalonia_peer_refuses", "ferro_avalonia_peer_text", "ferro_avalonia_pips",
+        "ferro_avalonia_peer_raise", "ferro_avalonia_peer_refuses", "ferro_avalonia_peer_text",
         "ferro_avalonia_prepare_container", "ferro_avalonia_presenter_register", "ferro_avalonia_refresh_completion_deferral_get",
         "ferro_avalonia_search_function", "ferro_avalonia_search_list", "ferro_avalonia_search_list_event", "ferro_avalonia_search_matches",
         "ferro_avalonia_search_populated", "ferro_avalonia_search_select", "ferro_avalonia_select", "ferro_avalonia_selection_do",
