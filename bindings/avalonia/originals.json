@@ -76,7 +76,9 @@
     "Avalonia.Base/Styling/Style.cs": {"only": {"Style": "_selector new() new(Func<Selector?,Selector>) ToString()"}},
     "Avalonia.Base/Styling/Styles.cs": {"only": {"Styles": "_resources CollectionChanged ICollection<IStyle>.IsReadOnly"}},
     "Avalonia.Base/Styling/ThemeVariant.cs": {"only": {"ThemeVariant": "new(object,ThemeVariant?) Key InheritVariant Equals(ThemeVariant?) GetHashCode() ToString()"}},
-    "Avalonia.Base/Visual.cs": {"only": {"Visual": "Render(DrawingContext) OnAttachedToVisualTree(VisualTreeAttachmentEventArgs) OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs) GetFlowDirection(Visual) SetFlowDirection(Visual,FlowDirection) IsAttachedToVisualTree"}}
+    "Avalonia.Base/Visual.cs": {"only": {"Visual": "Render(DrawingContext) OnAttachedToVisualTree(VisualTreeAttachmentEventArgs) OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs) GetFlowDirection(Visual) SetFlowDirection(Visual,FlowDirection) IsAttachedToVisualTree"}},
+    "Avalonia.Base/Threading/Dispatcher.Queue.cs": {},
+    "Avalonia.Base/Threading/DispatcherOperation.cs": {}
   },
   "Avalonia.Controls": {
     "Avalonia.Controls/Application.cs": {"only": {"Application": "_resources _styles _dataTemplates Current DataTemplates IDataTemplateHost.IsDataTemplatesInitialized IStyleHost.IsStylesInitialized IStyleHost.StylingParent RequestedThemeVariant _name Name"}},
@@ -176,5 +178,8 @@
   },
   "Avalonia.Themes.Fluent": {
     "Avalonia.Themes.Fluent/ColorPaletteResources.Properties.cs": {"only": {"ColorPaletteResources": "AltHigh AltLow AltMedium AltMediumHigh AltMediumLow BaseHigh BaseLow BaseMedium BaseMediumHigh BaseMediumLow ChromeAltLow ChromeBlackHigh ChromeBlackLow ChromeBlackMedium ChromeBlackMediumLow ChromeDisabledHigh ChromeDisabledLow ChromeGray ChromeHigh ChromeLow ChromeMedium ChromeMediumLow ChromeWhite ErrorText ListLow ListMedium"}}
+  },
+  "Avalonia.Headless": {
+    "Headless/Avalonia.Headless/HeadlessWindowExtensions.cs": {"replace": {"AvaloniaLocator.Current.GetService<IPlatformRenderInterface>() is HeadlessPlatformRenderInterface": "FerroUI.Avalonia.Interop.FerroBackendHost.ActiveRenderer == FerroUI.Avalonia.Interop.FerroRenderingBackend.HeadlessStub", "TopLevel.PlatformImpl is IHeadlessWindow": "TopLevel.FerroHandle != 0"}}
   }
 }

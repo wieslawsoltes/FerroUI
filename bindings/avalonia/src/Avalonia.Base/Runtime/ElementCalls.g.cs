@@ -49,20 +49,20 @@ namespace Avalonia
         ulong IFerroElement.ElementCreateContainer(int index, long recycleKey) => ElementCreateContainer(index, recycleKey);
 
         /// <summary>Gives a container what it shows of item <c>index</c>.</summary>
-        internal virtual void ElementPrepareContainer(Visual? container, int index) { }
-        void IFerroElement.ElementPrepareContainer(IFerroElement? container, int index) => ElementPrepareContainer(container as Visual, index);
+        internal virtual void ElementPrepareContainer(nint container, int index) { }
+        void IFerroElement.ElementPrepareContainer(nint container, int index) => ElementPrepareContainer(container, index);
 
         /// <summary>A container is prepared and in the panel.</summary>
-        internal virtual void ElementContainerPrepared(Visual? container, int index) { }
-        void IFerroElement.ElementContainerPrepared(IFerroElement? container, int index) => ElementContainerPrepared(container as Visual, index);
+        internal virtual void ElementContainerPrepared(nint container, int index) { }
+        void IFerroElement.ElementContainerPrepared(nint container, int index) => ElementContainerPrepared(container, index);
 
         /// <summary>The item of a container has another index.</summary>
-        internal virtual void ElementContainerIndexChanged(Visual? container, int oldIndex, int newIndex) { }
-        void IFerroElement.ElementContainerIndexChanged(IFerroElement? container, int oldIndex, int newIndex) => ElementContainerIndexChanged(container as Visual, oldIndex, newIndex);
+        internal virtual void ElementContainerIndexChanged(nint container, int oldIndex, int newIndex) { }
+        void IFerroElement.ElementContainerIndexChanged(nint container, int oldIndex, int newIndex) => ElementContainerIndexChanged(container, oldIndex, newIndex);
 
         /// <summary>A container shows its item no longer.</summary>
-        internal virtual void ElementClearContainer(Visual? container) { }
-        void IFerroElement.ElementClearContainer(IFerroElement? container) => ElementClearContainer(container as Visual);
+        internal virtual void ElementClearContainer(nint container) { }
+        void IFerroElement.ElementClearContainer(nint container) => ElementClearContainer(container);
 
         /// <summary>Another part of the element can be seen.</summary>
         internal virtual void ElementEffectiveViewportChanged(in FerroRect viewport) { }
@@ -136,9 +136,13 @@ namespace Avalonia
         internal virtual bool ElementCoerce(int property, nint value) => AvaloniaProperty.OfNumber(property).Coerce(this, value);
         bool IFerroElement.ElementCoerce(int property, nint value) => ElementCoerce(property, value);
 
-        /// <summary>Items joined the selection of an items control, and others left it: their indexes, -1 - n for the n-th that leaves the items too, and the index of the selected item.</summary>
-        internal virtual void ElementSelectionChanged(ReadOnlySpan<int> indexes, int added, int removed, int selected) { }
-        void IFerroElement.ElementSelectionChanged(ReadOnlySpan<int> indexes, int added, int removed, int selected) => ElementSelectionChanged(indexes, added, removed, selected);
+        /// <summary>Something happened to the selection of an items control (<c>managed_selection</c>): the first and the last index of each range that joined it, and the same of those that left.</summary>
+        internal virtual void ElementSelectionChanged(int what, ReadOnlySpan<int> joined, int joinedRanges, ReadOnlySpan<int> left, int leftRanges, int flags) { }
+        void IFerroElement.ElementSelectionChanged(int what, ReadOnlySpan<int> joined, int joinedRanges, ReadOnlySpan<int> left, int leftRanges, int flags) => ElementSelectionChanged(what, joined, joinedRanges, left, leftRanges, flags);
+
+        /// <summary>Asks the model an application gave a control something, or changes it, by the numbers of <c>managed_selection</c>.</summary>
+        internal virtual int ElementSelectionCall(int what, int first, int last) { return default; }
+        int IFerroElement.ElementSelectionCall(int what, int first, int last) => ElementSelectionCall(what, first, last);
 
         /// <summary>The same for a tree: the .NET objects of the controls that have the items, and two numbers for each item, that of its control and its index.</summary>
         internal virtual void ElementTreeSelectionChanged(ReadOnlySpan<nint> owners, ReadOnlySpan<int> places, int added, int removed) { }

@@ -61056,7 +61056,7 @@
     {
       "id": "avalonia.events_of_ferroui.static_table",
       "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroFrameAndDispatcher.cs",
-      "pattern": "private static Action<ulong, long>\\?\\[\\] _handlers",
+      "pattern": "private static readonly ConcurrentDictionary<long, Action<ulong, long>> s_handlers = new\\(\\);",
       "law": "FerroLean.Bindings.Avalonia.BoundaryRules.breaches_are_the_named_debts"
     },
     {
@@ -61074,7 +61074,7 @@
     {
       "id": "avalonia.release.by_sixty_four",
       "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroFrameAndDispatcher.cs",
-      "pattern": "while \\(n < 64 && s_pendingRelease\\.TryDequeue",
+      "pattern": "private const int Most = 64;[\\s\\S]*?for \\(; count < Most && s_released\\.TryDequeue",
       "law": "FerroLean.Bindings.Avalonia.OperationLaws.collector_work_for_elements"
     },
     {
@@ -61092,7 +61092,7 @@
     {
       "id": "avalonia.object_values.list_then_handle",
       "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroFrameAndDispatcher.cs",
-      "pattern": "BatchRelease\\(handles, peers, n\\);[^;]*FerroFreed\\.Take\\(\\);\\s*for \\(int i = 0; i < n; i\\+\\+\\)\\s*FerroWeak\\.Release\\(peers\\[i\\]\\);",
+      "pattern": "BatchRelease\\(handles, peers, count\\);[^;]*FerroFreed\\.Take\\(\\);\\s*for \\(int i = 0; i < count; i\\+\\+\\) FerroWeak\\.Release\\(peers\\[i\\]\\);",
       "law": "FerroLean.Bindings.Avalonia.ObjectPlaceResults.every_question_is_defined"
     },
     {
@@ -61145,8 +61145,8 @@
     },
     {
       "id": "avalonia.layout_results.read_in_place",
-      "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroElementBridge.cs",
-      "pattern": "FerroSharedRing\\.FlushIfPending\\(\\);\\s*return \\(byte\\*\\)element \\+ place;",
+      "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/Generated/FerroManagedCalls.g.cs",
+      "pattern": "DesiredSize\\(nint element\\) \\{ FerroChanges\\.TakeIfPending\\(\\); return \\*\\(FerroSize\\*\\)\\(element \\+ \\(nint\\)s_places\\.DesiredSize\\);",
       "law": "FerroLean.Bindings.Avalonia.OperationLaws.bounds_cost_no_call"
     },
     {
@@ -61176,7 +61176,7 @@
     {
       "id": "avalonia.dispatcher.job_stays_in_net",
       "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroJobs.cs",
-      "pattern": "Place\\(int priority\\) => FerroImports\\.PostJob\\(priority, &OnTurn\\) == 0;",
+      "pattern": "Place\\(int priority\\) => FerroImports\\.PostJob\\(priority\\) == 0;",
       "law": "FerroLean.Bindings.Avalonia.BoundaryPlaces.every_boundary_has_its_places"
     },
     {
@@ -61188,7 +61188,7 @@
     {
       "id": "avalonia.signals.atomic_words",
       "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroSharedMemory.cs",
-      "pattern": "Volatile\\.Write\\(ref _table->Values\\[slot\\], unchecked\\(\\(ulong\\)value\\)\\);\\s*Interlocked\\.Or\\(ref _table->Dirty\\[slot >> 6\\]",
+      "pattern": "Volatile\\.Write\\(ref _table->Values\\[slot\\], bits\\);\\s*Interlocked\\.Or\\(ref _table->Dirty\\[slot >> 6\\]",
       "law": "FerroLean.Bindings.Avalonia.BoundaryRules.breaches_are_the_named_debts"
     },
     {
@@ -61200,7 +61200,7 @@
     {
       "id": "avalonia.frames.one_commit",
       "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroFrameAndDispatcher.cs",
-      "pattern": "FerroNative\\.Check\\(FerroNative\\.Api->FrameCommitBytes\\(rootHandle, ptr, _pos\\)\\);",
+      "pattern": "status = FerroNative\\.Api->FrameCommitBytes\\(root, \\(byte\\*\\)records, ByteLength\\);",
       "law": "FerroLean.Bindings.Avalonia.BoundaryPlaces.every_boundary_has_its_places"
     },
     {
@@ -61386,7 +61386,7 @@
     {
       "id": "avalonia.sets_of_changes.taken_before_a_release",
       "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroFrameAndDispatcher.cs",
-      "pattern": "FerroSharedRing\\.FlushIfPending\\(\\);\\s*int count = 0;\\s*ulong\\* handles = stackalloc ulong\\[64\\];",
+      "pattern": "FerroSharedRing\\.FlushIfPending\\(\\);\\s*ulong\\* handles = stackalloc ulong\\[Most\\];",
       "law": "FerroLean.Bindings.Avalonia.ChangeTakes.the_next_take_gives_everything"
     },
     {

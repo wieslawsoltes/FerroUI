@@ -39,6 +39,7 @@ mod managed_pages;
 mod managed_range;
 pub mod managed_hits;
 mod managed_input;
+mod managed_jobs;
 mod managed_lists;
 pub mod managed_media;
 mod managed_platform;
@@ -205,6 +206,7 @@ mod tests {
             the_owner_is_the_nearest_element_of_net_around();
             a_list_that_follows_is_the_one_of_ferroui();
         }
+        managed_jobs::tests::a_job_that_fails_ends_who_runs_the_jobs_and_the_others_keep_their_places();
         // The rest shows a window and draws.
         #[cfg(all(feature = "headless", feature = "skia"))]
         {

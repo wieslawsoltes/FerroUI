@@ -14,13 +14,7 @@ namespace Avalonia.Controls
         private FerroHooks OverriddenLoad() =>
             IsOfApplication((System.Action<RoutedEventArgs>)OnLoaded) || IsOfApplication((System.Action<RoutedEventArgs>)OnUnloaded) ? FerroHooks.Load : 0;
 
-        private static void RouteLoad()
-        {
-            RouteInput(FerroInput.Loaded, LoadedEvent);
-            RouteInput(FerroInput.Unloaded, UnloadedEvent);
-        }
-
-        private protected override void CallInputMember(FerroInput kind, RoutedEventArgs e)
+        internal override void CallInputMember(FerroInput kind, RoutedEventArgs e)
         {
             switch (kind)
             {
@@ -466,6 +460,34 @@ namespace Avalonia.Controls.Primitives
                 case 64: Closed?.Invoke(this, System.EventArgs.Empty); break;
                 default: base.ElementMember(member); break;
             }
+        }
+    }
+}
+
+namespace Avalonia.Controls
+{
+    public partial class Expander
+    {
+        static Expander()
+        {
+            CollapsingEvent.AddClassHandler<Expander>(static (x, e) => x.OnCollapsing(e));
+            CollapsedEvent.AddClassHandler<Expander>(static (x, e) => x.OnCollapsed(e));
+            ExpandingEvent.AddClassHandler<Expander>(static (x, e) => x.OnExpanding(e));
+            ExpandedEvent.AddClassHandler<Expander>(static (x, e) => x.OnExpanded(e));
+        }
+    }
+}
+
+namespace Avalonia.Controls
+{
+    public partial class SplitView
+    {
+        static SplitView()
+        {
+            PaneClosedEvent.AddClassHandler<SplitView>(static (x, e) => x.OnPaneClosed(e));
+            PaneClosingEvent.AddClassHandler<SplitView>(static (x, e) => x.OnPaneClosing(e));
+            PaneOpenedEvent.AddClassHandler<SplitView>(static (x, e) => x.OnPaneOpened(e));
+            PaneOpeningEvent.AddClassHandler<SplitView>(static (x, e) => x.OnPaneOpening(e));
         }
     }
 }

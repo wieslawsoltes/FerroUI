@@ -1,166 +1,79 @@
 #nullable enable
 using System;
-using System.Runtime.CompilerServices;
-using System.Threading;
 using Avalonia.Controls;
 using Avalonia.Input;
-using Avalonia.Interactivity;
+using Avalonia.Input.Raw;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
-using Avalonia.VisualTree;
 using FerroUI.Avalonia.Interop;
 
 namespace Avalonia.Headless
 {
     public static partial class AvaloniaHeadlessPlatform
     {
-        internal static AvaloniaHeadlessPlatformOptions ActiveOptions { get; set; } = new();
-        public static void ForceRenderTimerTick(int count = 1) => FerroBackendHost.HeadlessTick(count);
+        public static void ForceRenderTimerTick(int count = 1) => FerroNative.Tick(count);
     }
 
     public static partial class AvaloniaHeadlessPlatformExtensions
     {
         public static AppBuilder UseHeadless(this AppBuilder builder, AvaloniaHeadlessPlatformOptions opts)
         {
-            var effective = opts ?? new AvaloniaHeadlessPlatformOptions();
-            AvaloniaHeadlessPlatform.ActiveOptions = effective;
-            FerroBackendHost.HeadlessFlags = (effective.SupportsWindowPositioning ? 0UL : 1) | (effective.UseLogicalDesktopCoordinates ? 2UL : 0) | (effective.OverlayPopups ? 0UL : 4) | (effective.UseSharedMouseDevice switch { null => 0UL, true => 8, _ => 16 });
-
-            if (effective.UseHeadlessDrawing)
-                FerroBackendHost.ConfiguredRenderer = FerroRenderingBackend.HeadlessStub;
-            else if (FerroBackendHost.ConfiguredRenderer == FerroRenderingBackend.Auto)
-                FerroBackendHost.ConfiguredRenderer = FerroRenderingBackend.VelloCpu;
-
+            opts ??= new();
+            FerroBackendHost.HeadlessFlags = (opts.SupportsWindowPositioning ? 0 : FerroHeadless.Fixed)
+                | (opts.UseLogicalDesktopCoordinates ? FerroHeadless.Logical : 0)
+                | (opts.OverlayPopups ? 0 : FerroHeadless.Popups)
+                | opts.UseSharedMouseDevice switch { null => 0, true => FerroHeadless.OneMouse, _ => FerroHeadless.OwnMouse };
+            if (opts.UseHeadlessDrawing) FerroBackendHost.ConfiguredRenderer = FerroRenderingBackend.HeadlessStub;
+            else if (FerroBackendHost.ConfiguredRenderer == FerroRenderingBackend.Auto) FerroBackendHost.ConfiguredRenderer = FerroRenderingBackend.VelloCpu;
             return builder.UseFerroWindowing(FerroWindowingBackend.Headless, "Headless");
         }
     }
 
+    // The functions for the tests of an application are those of the original (originals.json), over a window of FerroUI.
     public static partial class HeadlessWindowExtensions
     {
-        private static int s_contacts;
-
-        public static unsafe WriteableBitmap? CaptureRenderedFrame(this TopLevel topLevel)
+        private static IHeadlessWindow GetImpl(this TopLevel topLevel)
         {
-            if (topLevel is null) return null;
-            var h = topLevel.FerroHandle;
-            if (h == 0 || !FerroNative.IsAvailable) return null;
-
-            FerroSharedRing.FlushIfPending();
-            if (topLevel is Window w)
-            {
-                if (!w.IsVisible) w.Show();
-                else w.UpdateLayout();
-            }
-
-            if (FerroBackendHost.TryCaptureFramebuffer(h, out var fb) && fb.Data != null && fb.Width > 0 && fb.Height > 0)
-            {
-                var dpi = 96.0 * topLevel.RenderScaling;
-                // Copy FerroUI's shared-memory framebuffer into an owned WriteableBitmap snapshot
-                return new WriteableBitmap(
-                    fb.Format == 2 ? PixelFormats.Rgba8888 : PixelFormats.Bgra8888,
-                    AlphaFormat.Unpremul,
-                    (nint)fb.Data,
-                    new PixelSize((int)fb.Width, (int)fb.Height),
-                    new Vector(dpi, dpi),
-                    (int)fb.Stride);
-            }
-            return null;
-        }
-
-        public static WriteableBitmap? GetLastRenderedFrame(this TopLevel topLevel) => CaptureRenderedFrame(topLevel);
-
-        public static void SetRenderScaling(this TopLevel topLevel, double scaling)
-        {
-            if (topLevel is null) throw new ArgumentNullException(nameof(topLevel));
-            FerroElementBridge.SetWindowScaling(topLevel.FerroHandle, scaling);
-        }
-
-        public static void MouseDown(this TopLevel topLevel, Point point, MouseButton button, RawInputModifiers modifiers = RawInputModifiers.None)
-            => FerroElementBridge.HeadlessMouse(Prepare(topLevel), 1, point.X, point.Y, (int)button, (int)modifiers);
-
-        public static void MouseMove(this TopLevel topLevel, Point point, RawInputModifiers modifiers = RawInputModifiers.None)
-            => FerroElementBridge.HeadlessMouse(Prepare(topLevel), 2, point.X, point.Y, 0, (int)modifiers);
-
-        public static void MouseUp(this TopLevel topLevel, Point point, MouseButton button, RawInputModifiers modifiers = RawInputModifiers.None)
-            => FerroElementBridge.HeadlessMouse(Prepare(topLevel), 3, point.X, point.Y, (int)button, (int)modifiers);
-
-        public static void MouseWheel(this TopLevel topLevel, Point point, Vector delta, RawInputModifiers modifiers = RawInputModifiers.None)
-            => FerroElementBridge.HeadlessWheel(Prepare(topLevel), point.X, point.Y, delta.X, delta.Y, (int)modifiers);
-
-        public static void DragDrop(this TopLevel topLevel, Point point, Avalonia.Input.Raw.RawDragEventType type, IDataTransfer data, DragDropEffects effects, RawInputModifiers modifiers = RawInputModifiers.None)
-        {
-            var handle = Prepare(topLevel);
-            var before = Avalonia.Input.DragDrop.Dragged;
-            Avalonia.Input.DragDrop.Dragged = data;
-            var native = FerroData.Make(data);
-            try
-            {
-                FerroImports.HeadlessDrag(handle, (int)type, point.X, point.Y, native, (int)effects, (int)modifiers);
-            }
-            finally
-            {
-                FerroImports.DataRelease(native);
-                Avalonia.Input.DragDrop.Dragged = before;
-            }
-        }
-
-        public static void KeyPress(this TopLevel topLevel, Key key, RawInputModifiers modifiers, PhysicalKey physicalKey, string? keySymbol)
-            => FerroElementBridge.HeadlessKey(Prepare(topLevel), true, (int)key, (int)physicalKey, (int)modifiers, keySymbol);
-
-        public static void KeyPressQwerty(this TopLevel topLevel, PhysicalKey physicalKey, RawInputModifiers modifiers)
-            => FerroElementBridge.HeadlessKey(Prepare(topLevel), true, 0, (int)physicalKey, (int)modifiers, null);
-
-        public static void KeyRelease(this TopLevel topLevel, Key key, RawInputModifiers modifiers, PhysicalKey physicalKey, string? keySymbol)
-            => FerroElementBridge.HeadlessKey(Prepare(topLevel), false, (int)key, (int)physicalKey, (int)modifiers, keySymbol);
-
-        public static void KeyReleaseQwerty(this TopLevel topLevel, PhysicalKey physicalKey, RawInputModifiers modifiers)
-            => FerroElementBridge.HeadlessKey(Prepare(topLevel), false, 0, (int)physicalKey, (int)modifiers, null);
-
-        public static void KeyTextInput(this TopLevel topLevel, string text) => FerroElementBridge.HeadlessText(Prepare(topLevel), text);
-
-        public static IHeadlessTouchPointer TouchBegin(this TopLevel topLevel, Point point, RawInputModifiers modifiers = RawInputModifiers.None)
-        {
-            var contact = new Contact(Prepare(topLevel), ++s_contacts);
-            FerroElementBridge.HeadlessTouch(contact.Window, 1, contact.Number, point.X, point.Y, (int)modifiers);
-            return contact;
-        }
-
-        public static void TouchMove(this TopLevel topLevel, IHeadlessTouchPointer touchPointer, Point point, RawInputModifiers modifiers = RawInputModifiers.None)
-        {
-            if (touchPointer is Contact { IsEnded: false } contact) FerroElementBridge.HeadlessTouch(Prepare(topLevel), 2, contact.Number, point.X, point.Y, (int)modifiers);
-        }
-
-        public static void TouchEnd(this TopLevel topLevel, IHeadlessTouchPointer touchPointer, Point point, RawInputModifiers modifiers = RawInputModifiers.None)
-        {
-            if (touchPointer is not Contact { IsEnded: false } contact) return;
-            contact.IsEnded = true;
-            FerroElementBridge.HeadlessTouch(Prepare(topLevel), 3, contact.Number, point.X, point.Y, (int)modifiers);
-        }
-
-        private sealed class Contact(ulong window, int number) : IHeadlessTouchPointer
-        {
-            public ulong Window => window;
-            public int Number => number;
-            public bool IsEnded { get; set; }
-
-            public void Dispose()
-            {
-                if (IsEnded) return;
-                IsEnded = true;
-                FerroElementBridge.HeadlessTouch(window, 4, number, 0, 0, 0);
-            }
-        }
-
-        /// <summary>The window, laid out: the input finds its elements where they are drawn.</summary>
-        private static ulong Prepare(TopLevel topLevel)
-        {
-            ArgumentNullException.ThrowIfNull(topLevel);
+            // The input finds the elements where they are drawn.
             topLevel.UpdateLayout();
-            return topLevel.FerroHandle;
+            return new FerroHeadlessWindow(topLevel, topLevel.FerroHandle);
         }
     }
 
-#pragma warning disable CS0628
+    /// <summary>What a person does to a window without a screen (`headless.rs`).</summary>
+    internal sealed class FerroHeadlessWindow(TopLevel window, ulong handle) : IHeadlessWindow
+    {
+        public unsafe WriteableBitmap? GetLastRenderedFrame()
+        {
+            var pixels = FerroNative.Capture(handle);
+            if (pixels.Data == null) return null;
+            var dpi = new Vector(96, 96) * window.RenderScaling;
+            return new WriteableBitmap(pixels.Format == 2 ? PixelFormats.Rgba8888 : PixelFormats.Bgra8888, AlphaFormat.Unpremul, (nint)pixels.Data, new PixelSize((int)pixels.Width, (int)pixels.Height), dpi, (int)pixels.Stride);
+        }
+
+        public void KeyPress(Key key, RawInputModifiers modifiers, PhysicalKey physicalKey, string? keySymbol) => FerroElementBridge.HeadlessKey(handle, true, (int)key, (int)physicalKey, (int)modifiers, keySymbol);
+        public void KeyRelease(Key key, RawInputModifiers modifiers, PhysicalKey physicalKey, string? keySymbol) => FerroElementBridge.HeadlessKey(handle, false, (int)key, (int)physicalKey, (int)modifiers, keySymbol);
+        public void TextInput(string text) => FerroElementBridge.HeadlessText(handle, text);
+        public void MouseDown(Point point, MouseButton button, RawInputModifiers modifiers) => FerroElementBridge.HeadlessMouse(handle, 1, point.X, point.Y, (int)button, (int)modifiers);
+        public void MouseMove(Point point, RawInputModifiers modifiers) => FerroElementBridge.HeadlessMouse(handle, 2, point.X, point.Y, 0, (int)modifiers);
+        public void MouseUp(Point point, MouseButton button, RawInputModifiers modifiers) => FerroElementBridge.HeadlessMouse(handle, 3, point.X, point.Y, (int)button, (int)modifiers);
+        public void MouseWheel(Point point, Vector delta, RawInputModifiers modifiers) => FerroElementBridge.HeadlessWheel(handle, point.X, point.Y, delta.X, delta.Y, (int)modifiers);
+        public void Touch(Point point, long touchPointId, RawPointerEventType type, RawInputModifiers modifiers) => FerroElementBridge.HeadlessTouch(handle, type - RawPointerEventType.TouchBegin + 1, (int)touchPointId, point.X, point.Y, (int)modifiers);
+        public void SetRenderScaling(double scaling) => FerroElementBridge.SetWindowScaling(handle, scaling);
+
+        public void DragDrop(Point point, RawDragEventType type, IDataTransfer data, DragDropEffects effects, RawInputModifiers modifiers)
+        {
+            var before = Input.DragDrop.Dragged;
+            Input.DragDrop.Dragged = data;
+            long native = FerroData.Make(data);
+            try { FerroNative.Check(FerroImports.HeadlessDrag(handle, (int)type, point.X, point.Y, native, (int)effects, (int)modifiers)); }
+            finally
+            {
+                FerroImports.DataRelease(native);
+                Input.DragDrop.Dragged = before;
+            }
+        }
+    }
 
     // The session closes the service of the tool tips, which no application has here: FerroUI shows them itself.
     internal interface IToolTipService : IDisposable;

@@ -4,7 +4,6 @@ use crate::managed_media::{give, guarded};
 use ferroui_base::input::PointerType;
 use ferroui_base::platform::IPlatformSettings;
 use ferroui_base::reactive::IDisposable;
-use ferroui_base::threading::{Dispatcher, DispatcherPriority};
 use ferroui_base::{FerroLocator, LocatorExtensions, PixelPoint, Upcast, Visual};
 use ferroui_controls::{TopLevel, Window};
 use ferroui_capi::{object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_INVALID_VALUE, FERRO_NOT_SUPPORTED, FERRO_OK};
@@ -154,24 +153,6 @@ pub unsafe extern "C" fn ferro_avalonia_platform_handle(
     // SAFETY: the caller's; the text lives through the call.
     unsafe { write(state, name.as_ptr(), name.len() as i64) };
     handle.handle() as *mut c_void
-}
-
-/// Gives a job of .NET its place among those of FerroUI: `run` is called with `priority` when the jobs of this priority queued
-/// before are done. Any thread. Nothing is queued before there is a UI thread.
-///
-/// # Safety
-/// `run` may be called on the UI thread at any later time.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_post_job(priority: i32, run: unsafe extern "C" fn(i32)) -> FerroStatus {
-    if !crate::backend::is_running() {
-        return FERRO_NOT_SUPPORTED;
-    }
-    let Ok(place) = DispatcherPriority::try_from(priority) else {
-        return FERRO_INVALID_ARGUMENT;
-    };
-    // SAFETY: the caller's.
-    Dispatcher::ui_thread().post(move || unsafe { run(priority) }, place);
-    FERRO_OK
 }
 
 /// A screen, with all in pixels.

@@ -1,132 +1,31 @@
 namespace FerroUI.Avalonia.Interop;
 
-public enum FerroWindowingBackend : int
+/// <summary>The platform, the renderer and the theme of FerroUI: those an application asks for, and those it has.</summary>
+public static class FerroBackendHost
 {
-    Auto = 0,
-    Headless = 1,
-    X11 = 2,
-    Wayland = 3,
-    Win32 = 4,
-    MacOSNative = 5,
-    Android = 6,
-    IOS = 7,
-    Browser = 8,
-    LinuxFramebuffer = 9,
-    HeadlessVnc = 10,
-    WinUI = 11,
-}
-
-public enum FerroRenderingBackend : int
-{
-    Auto = 0,
-    Skia = 1,
-    VelloCpu = 2,
-    VelloHybrid = 3,
-    VelloGpu = 4,
-    ProGPU = 5,
-    ProGPURust = 6,
-    Quartz = 7,
-    Direct2D = 8,
-    Vulkan = 9,
-    Metal = 10,
-    OpenGL = 11,
-    HeadlessStub = 12,
-}
-
-public enum FerroThemeKind : int
-{
-    None = 0,
-    Fluent = 1,
-    Simple = 2,
-    WinUI = 3,
-    Material = 4,
-    MacOS = 5,
-}
-
-[Flags]
-public enum FerroCapabilities : ulong
-{
-    None = 0,
-    SharedSignals = 1UL << 0,
-    SharedRing = 1UL << 1,
-    SharedFrames = 1UL << 2,
-    Headless = 1UL << 3,
-    Skia = 1UL << 4,
-    Vello = 1UL << 5,
-    ProGPU = 1UL << 6,
-    ProGPURust = 1UL << 7,
-    Quartz = 1UL << 8,
-    Direct2D = 1UL << 9,
-    X11 = 1UL << 10,
-    Wayland = 1UL << 11,
-    Win32 = 1UL << 12,
-    MacOSNative = 1UL << 13,
-    LinuxFramebuffer = 1UL << 14,
-    ThemeFluent = 1UL << 16,
-    ThemeSimple = 1UL << 17,
-    ThemeWinUI = 1UL << 18,
-    ThemeMaterial = 1UL << 19,
-    ThemeMacOS = 1UL << 20,
-    FontsInter = 1UL << 21,
-    ColorPicker = 1UL << 22,
-    PngCapture = 1UL << 23,
-    RuntimeMarkup = 1UL << 24,
-    SkiaCapi = 1UL << 25,
-    SkiaCustomDraw = 1UL << 26,
-}
-
-/// <summary>
-/// High-level .NET 11 host interface for selecting FerroUI windowing & rendering backends,
-/// switching native themes, running the desktop event loop, inspecting layout bounds,
-/// injecting headless input, and capturing zero-copy shared-memory framebuffers.
-/// </summary>
-public static unsafe class FerroBackendHost
-{
-    public static FerroWindowingBackend ConfiguredWindowing { get; set; } = FerroWindowingBackend.Auto;
-    public static FerroRenderingBackend ConfiguredRenderer { get; set; } = FerroRenderingBackend.Auto;
+    public static FerroWindowingBackend ConfiguredWindowing { get; set; }
+    public static FerroRenderingBackend ConfiguredRenderer { get; set; }
     /// <summary>The theme of FerroUI: the one an application adds to its styles. One with a theme of its own has none.</summary>
-    public static FerroThemeKind ConfiguredTheme { get; set; } = FerroThemeKind.None;
+    public static FerroThemeKind ConfiguredTheme { get; set; }
+    public static FerroHeadless HeadlessFlags { get; set; }
 
-    public static FerroCapabilities Capabilities =>
-        FerroNative.IsAvailable ? (FerroCapabilities)FerroNative.Api->Capabilities() : FerroCapabilities.None;
+    public static FerroCapabilities Capabilities => FerroNative.IsAvailable ? FerroNative.Capabilities() : FerroCapabilities.None;
+    public static FerroWindowingBackend ActiveWindowing => FerroNative.IsAvailable ? FerroNative.ActiveWindowing() : ConfiguredWindowing;
+    public static FerroRenderingBackend ActiveRenderer => FerroNative.IsAvailable ? FerroNative.ActiveRenderer() : ConfiguredRenderer;
+    public static FerroThemeKind ActiveTheme => FerroNative.IsAvailable ? FerroNative.ActiveTheme() : ConfiguredTheme;
+    public static long RegisteredTypeCount => FerroNative.IsAvailable ? FerroNative.RegisteredTypeCount() : 0;
 
-    public static FerroWindowingBackend ActiveWindowing =>
-        FerroNative.IsAvailable ? (FerroWindowingBackend)FerroNative.Api->ActiveWindowing() : ConfiguredWindowing;
+    private static volatile bool s_isInitialized;
 
-    public static FerroRenderingBackend ActiveRenderer =>
-        FerroNative.IsAvailable ? (FerroRenderingBackend)FerroNative.Api->ActiveRenderer() : ConfiguredRenderer;
-
-    public static FerroThemeKind ActiveTheme =>
-        FerroNative.IsAvailable ? (FerroThemeKind)FerroNative.Api->ActiveTheme() : ConfiguredTheme;
-
-    public static long RegisteredTypeCount =>
-        FerroNative.IsAvailable ? FerroNative.Api->RegisteredTypeCount() : 0;
-
-    private static int s_initialized;
-    public static bool IsInitialized => System.Threading.Volatile.Read(ref s_initialized) != 0;
-
-    /// <summary>How the headless platform places its windows (<c>flags</c> of <c>ferro_avalonia_init_backend</c>).</summary>
-    public static ulong HeadlessFlags { get; set; }
-
-    public static void Initialize(
-        FerroWindowingBackend? windowing = null,
-        FerroRenderingBackend? renderer = null,
-        FerroThemeKind? theme = null)
+    /// <summary>Gives FerroUI its platform, with what is configured where nothing else is asked for.</summary>
+    public static void Initialize(FerroWindowingBackend? windowing = null, FerroRenderingBackend? renderer = null, FerroThemeKind? theme = null)
     {
-        if (windowing.HasValue) ConfiguredWindowing = windowing.Value;
-        if (renderer.HasValue) ConfiguredRenderer = renderer.Value;
-        if (theme.HasValue) ConfiguredTheme = theme.Value;
-        if (!FerroNative.IsAvailable) return;
-        if (System.Threading.Volatile.Read(ref s_initialized) != 0 && !FerroNative.IsUiThread)
-            return;
+        (ConfiguredWindowing, ConfiguredRenderer, ConfiguredTheme) = (windowing ?? ConfiguredWindowing, renderer ?? ConfiguredRenderer, theme ?? ConfiguredTheme);
+        if (!FerroNative.IsAvailable || s_isInitialized && !FerroNative.IsUiThread) return;
         if (ConfiguredWindowing != FerroWindowingBackend.Headless) FerroStart.Hold();
         FerroCulture.Send();
-        FerroNative.Check(FerroNative.Api->InitBackend(
-            (int)ConfiguredWindowing,
-            (int)ConfiguredRenderer,
-            (int)ConfiguredTheme,
-            HeadlessFlags));
-        System.Threading.Volatile.Write(ref s_initialized, 1);
+        FerroNative.InitBackend((int)ConfiguredWindowing, (int)ConfiguredRenderer, (int)ConfiguredTheme, (ulong)HeadlessFlags);
+        s_isInitialized = true;
         FerroDispatcher.EnsureInstalled();
         FerroNative.Start();
     }
@@ -134,46 +33,15 @@ public static unsafe class FerroBackendHost
     public static void SetTheme(FerroThemeKind theme)
     {
         ConfiguredTheme = theme;
-        if (FerroNative.IsAvailable)
-            FerroNative.Api->SetTheme((int)theme);
+        if (FerroNative.IsAvailable) FerroNative.SetTheme((int)theme);
     }
 
     public static void SetThemeVariant(bool dark, ulong scopeHandle = 0) => FerroNative.SetThemeVariant(scopeHandle, dark ? "Dark" : "Light");
 
     public static (double X, double Y, double Width, double Height) GetElementBounds(ulong handle)
     {
-        if (handle == 0 || !FerroNative.IsAvailable) return default;
-        FerroSharedRing.FlushIfPending();
-        double x = 0, y = 0, w = 0, h = 0;
-        if (FerroNative.Api->ElementBounds(handle, &x, &y, &w, &h) == 0)
-            return (x, y, w, h);
-        return default;
+        double x = 0, y = 0, width = 0, height = 0;
+        FerroNative.ElementBounds(handle, new(ref x), new(ref y), new(ref width), new(ref height));
+        return (x, y, width, height);
     }
-
-    public static (double Width, double Height) GetElementDesiredSize(ulong handle)
-    {
-        if (handle == 0 || !FerroNative.IsAvailable) return default;
-        FerroSharedRing.FlushIfPending();
-        double w = 0, h = 0;
-        if (FerroNative.Api->ElementDesiredSize(handle, &w, &h) == 0)
-            return (w, h);
-        return default;
-    }
-
-    public static bool TryCaptureFramebuffer(ulong windowHandle, out FerroAvaloniaFramebufferNative framebuffer)
-    {
-        framebuffer = default;
-        if (windowHandle == 0 || !FerroNative.IsAvailable) return false;
-        FerroSharedRing.FlushIfPending();
-        FerroHandleRegistry.DrainPendingReleases();
-        fixed (FerroAvaloniaFramebufferNative* ptr = &framebuffer)
-        {
-            return FerroNative.Api->WindowRenderCapture(windowHandle, ptr) == 0;
-        }
-    }
-
-    public static bool SaveLastPng(string filePath) => FerroNative.SaveLastPng(filePath);
-
-    public static void HeadlessTick(int count = 1) => FerroNative.Tick(count);
-    public static ulong LoadMarkup(string xaml) => FerroNative.LoadMarkup(xaml);
 }

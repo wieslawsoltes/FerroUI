@@ -638,7 +638,7 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
     /// asked for, so the handles come first.</summary>
     private static string Sent(Writer w, string handle)
     {
-        const string Flush = "global::FerroUI.Avalonia.Interop.FerroSharedRing.FlushIfPending();";
+        const string Flush = "global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending();";
         var name = "__object" + w.Before.Count;
         w.Before.Remove(Flush);
         w.Before.Add($"ulong {name} = {handle};");

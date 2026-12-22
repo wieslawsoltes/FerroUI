@@ -68,13 +68,13 @@ pub struct ManagedCallbacks {
     /// Makes the container of item `index`.
     pub create_container: unsafe extern "C" fn(*mut c_void, index: i32, recycle_key: i64) -> FerroHandle,
     /// Gives a container what it shows of item `index`.
-    pub prepare_container: unsafe extern "C" fn(*mut c_void, container: FerroHandle, index: i32),
+    pub prepare_container: unsafe extern "C" fn(*mut c_void, container: *const c_void, index: i32),
     /// A container is prepared and in the panel.
-    pub container_prepared: unsafe extern "C" fn(*mut c_void, container: FerroHandle, index: i32),
+    pub container_prepared: unsafe extern "C" fn(*mut c_void, container: *const c_void, index: i32),
     /// The item of a container has another index.
-    pub container_index_changed: unsafe extern "C" fn(*mut c_void, container: FerroHandle, old_index: i32, new_index: i32),
+    pub container_index_changed: unsafe extern "C" fn(*mut c_void, container: *const c_void, old_index: i32, new_index: i32),
     /// A container shows its item no longer.
-    pub clear_container: unsafe extern "C" fn(*mut c_void, container: FerroHandle),
+    pub clear_container: unsafe extern "C" fn(*mut c_void, container: *const c_void),
     /// Another part of the element can be seen.
     pub effective_viewport_changed: unsafe extern "C" fn(*mut c_void, viewport: *const f64),
     /// A layout pass is complete.
@@ -119,9 +119,12 @@ pub struct ManagedCallbacks {
     pub value_changed: unsafe extern "C" fn(*mut c_void, property: i32, priority: i32, flags: i32, values: *const c_void),
     /// What .NET coerces a value of a property to: whether it replaced the value.
     pub coerce: unsafe extern "C" fn(*mut c_void, property: i32, value: *const c_void) -> bool,
-    /// Items joined the selection of an items control, and others left it: their indexes, -1 - n for the
-    /// n-th that leaves the items too, and the index of the selected item.
-    pub selection_changed: unsafe extern "C" fn(*mut c_void, indexes: *const i32, added: i32, removed: i32, selected: i32),
+    /// Something happened to the selection of an items control (`managed_selection`): the first and the last
+    /// index of each range that joined it, and the same of those that left.
+    pub selection_changed: unsafe extern "C" fn(*mut c_void, what: i32, joined: *const i32, joined_ranges: i32, left: *const i32, left_ranges: i32, flags: i32),
+    /// Asks the model an application gave a control something, or changes it, by the numbers of
+    /// `managed_selection`.
+    pub selection_call: unsafe extern "C" fn(*mut c_void, what: i32, first: i32, last: i32) -> i32,
     /// The same for a tree: the .NET objects of the controls that have the items, and two numbers for each
     /// item, that of its control and its index.
     pub tree_selection_changed: unsafe extern "C" fn(*mut c_void, owners: *const c_void, controls: i32, places: *const i32, added: i32, removed: i32),
@@ -133,6 +136,10 @@ pub struct ManagedCallbacks {
     /// FerroUI changed the values a template reads of the control (1), its content (2), a list it fills of
     /// elements that are no children (4) or the screens (6).
     pub made: unsafe extern "C" fn(*mut c_void, what: i32),
+    /// The turn of a job of .NET has come (`managed_jobs`): the first of its priority.
+    pub turn: unsafe extern "C" fn(*mut c_void, priority: i32) -> FerroStatus,
+    /// The time .NET gave its dispatcher is over (`managed_jobs`).
+    pub timer: unsafe extern "C" fn(*mut c_void) -> FerroStatus,
 }
 
 #[cfg(test)]
@@ -163,10 +170,10 @@ impl ManagedCallbacks {
         unsafe extern "C" fn create_container(_: *mut c_void, _: i32, _: i64) -> FerroHandle {
             0
         }
-        unsafe extern "C" fn prepare_container(_: *mut c_void, _: FerroHandle, _: i32) {}
-        unsafe extern "C" fn container_prepared(_: *mut c_void, _: FerroHandle, _: i32) {}
-        unsafe extern "C" fn container_index_changed(_: *mut c_void, _: FerroHandle, _: i32, _: i32) {}
-        unsafe extern "C" fn clear_container(_: *mut c_void, _: FerroHandle) {}
+        unsafe extern "C" fn prepare_container(_: *mut c_void, _: *const c_void, _: i32) {}
+        unsafe extern "C" fn container_prepared(_: *mut c_void, _: *const c_void, _: i32) {}
+        unsafe extern "C" fn container_index_changed(_: *mut c_void, _: *const c_void, _: i32, _: i32) {}
+        unsafe extern "C" fn clear_container(_: *mut c_void, _: *const c_void) {}
         unsafe extern "C" fn effective_viewport_changed(_: *mut c_void, _: *const f64) {}
         unsafe extern "C" fn layout_updated(_: *mut c_void) {}
         unsafe extern "C" fn scroll_changed(_: *mut c_void, _: f64, _: f64, _: f64, _: f64, _: f64, _: f64) {}
@@ -201,13 +208,22 @@ impl ManagedCallbacks {
         unsafe extern "C" fn coerce(_: *mut c_void, _: i32, _: *const c_void) -> bool {
             false
         }
-        unsafe extern "C" fn selection_changed(_: *mut c_void, _: *const i32, _: i32, _: i32, _: i32) {}
+        unsafe extern "C" fn selection_changed(_: *mut c_void, _: i32, _: *const i32, _: i32, _: *const i32, _: i32, _: i32) {}
+        unsafe extern "C" fn selection_call(_: *mut c_void, _: i32, _: i32, _: i32) -> i32 {
+            0
+        }
         unsafe extern "C" fn tree_selection_changed(_: *mut c_void, _: *const c_void, _: i32, _: *const i32, _: i32, _: i32) {}
         unsafe extern "C" fn class_changed(_: *mut c_void, _: *const u8, _: i32, _: bool) {}
         unsafe extern "C" fn search(_: *mut c_void, _: i32, _: *const u8, _: i32, _: *const i32, _: i32, _: *mut u8, _: i32) -> i32 {
             0
         }
         unsafe extern "C" fn made(_: *mut c_void, _: i32) {}
+        unsafe extern "C" fn turn(_: *mut c_void, _: i32) -> FerroStatus {
+            FERRO_OK
+        }
+        unsafe extern "C" fn timer(_: *mut c_void) -> FerroStatus {
+            FERRO_OK
+        }
         Self {
             measure,
             arrange,
@@ -243,10 +259,13 @@ impl ManagedCallbacks {
             value_changed,
             coerce,
             selection_changed,
+            selection_call,
             tree_selection_changed,
             class_changed,
             search,
             made,
+            turn,
+            timer,
         }
     }
 }

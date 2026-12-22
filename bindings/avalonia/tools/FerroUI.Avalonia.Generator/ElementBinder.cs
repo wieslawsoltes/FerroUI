@@ -11,7 +11,7 @@ namespace FerroUI.Avalonia.Generator;
 internal static partial class ElementBinder
 {
     private const BindingFlags Own = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
-    private const string Flush = "global::FerroUI.Avalonia.Interop.FerroSharedRing.FlushIfPending(); ";
+    private const string Flush = "global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); ";
 
     public static string Fill(string code, Assembly assembly, AbiBinder binder, AbiModel model, Func<Type, string> format, BindTable table)
     {
@@ -141,7 +141,7 @@ internal static partial class ElementBinder
     }
 
     /// <summary>What .NET has sent before arrives before the call.</summary>
-    private static string Flushed(string body) => body.StartsWith("{ ", StringComparison.Ordinal) && !body.Contains("FlushIfPending", StringComparison.Ordinal) ? "{ " + Flush + body[2..] : body;
+    private static string Flushed(string body) => body.StartsWith("{ ", StringComparison.Ordinal) && !body.Contains("TakeIfPending", StringComparison.Ordinal) ? "{ " + Flush + body[2..] : body;
 
     /// <summary>A handler that throws below the call throws to who made it.</summary>
     private static string Entered(string body) => $"{{ global::FerroUI.Avalonia.Interop.FerroElementBridge.Enter(); try {body} finally {{ global::FerroUI.Avalonia.Interop.FerroElementBridge.Leave(); }} }}";
