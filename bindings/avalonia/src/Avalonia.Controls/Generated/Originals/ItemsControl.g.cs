@@ -24,7 +24,7 @@ namespace Avalonia.Controls
 {
     public partial class ItemsControl
     {
-        private readonly ItemCollection _items = new();
+        private protected readonly ItemCollection _items = new();
         private ItemContainerGenerator? _itemContainerGenerator;
         private EventHandler<ChildIndexChangedEventArgs>? _childIndexChanged;
         private IDataTemplate? _displayMemberItemTemplate;

@@ -163,7 +163,6 @@ namespace Avalonia
         {
             base.OnPropertyChanged(change);
             if (change.Property == DataContextProperty) OnDataContextChanged(EventArgs.Empty);
-            else if (change.Property.IsClass) Classes.Set(change.Property.Name["Classes.".Length..], change.NewValue is true);
         }
 
         internal unsafe void AttachStyleForTest(Style style) => FerroCalls.StyleAttach((void*)style.NativeAddress, (void*)NativeAddress);

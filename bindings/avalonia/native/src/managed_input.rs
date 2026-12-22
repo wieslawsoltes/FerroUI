@@ -236,7 +236,7 @@ fn read(args: &dyn IRoutedEventArgs, kind: i32, sequence: i64) -> InputEvent {
         }
         event.modifiers = drag.key_modifiers().bits();
         event.transfer = data_of_drag(drag);
-    } else if let Some(position) = args.downcast_ref::<ContextRequestedEventArgs>().and_then(|e| e.try_get_position(root.map(|root| &**root))) {
+    } else if let Some(position) = args.downcast_ref::<ContextRequestedEventArgs>().and_then(|e| e.try_get_position(root.and_then(|root| root.downcast_ref::<InputElement>()))) {
         event.has_position = 1;
         (event.x, event.y) = (position.x, position.y);
     }
@@ -437,7 +437,8 @@ pub(crate) fn route_finished(args: &dyn IRoutedEventArgs, kind: i32) {
         let position = all.iter().rposition(|active| active.address == address && active.event.kind == kind);
         if let Some(position) = position {
             // One .NET raised it takes away itself, with what its handlers said.
-            all.truncate(position + usize::from(all[position].event.sequence < 0));
+            let is_kept = all[position].event.sequence < 0;
+            all.truncate(position + usize::from(is_kept));
         }
     });
 }
@@ -559,7 +560,8 @@ fn hear(number: i32, how: u32) -> Option<(RoutedEvent, u32)> {
         if heard.len() <= at {
             heard.resize(at + 1, 0);
         }
-        std::mem::replace(&mut heard[at], heard[at] | how | FOLLOWED)
+        let all = heard[at] | how | FOLLOWED;
+        std::mem::replace(&mut heard[at], all)
     });
     if before & FOLLOWED == 0 {
         event.route_finished().subscribe(move |args| route_finished(args, number)).detach();

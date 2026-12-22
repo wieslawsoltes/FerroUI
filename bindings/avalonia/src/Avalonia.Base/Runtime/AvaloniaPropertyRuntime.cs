@@ -87,7 +87,8 @@ namespace Avalonia
                 if (own != null && NeedsSync && slot.Kind == FerroSlots.Object && (Inherits || PropertyType != typeof(object) && !typeof(Visual).IsAssignableFrom(PropertyType)))
                 {
                     FerroImports.StorePair(slot.Address, own);
-                    (Own, OwnKind) = (own, FerroImports.CounterpartKind(own));
+                    Own = own;
+                    OwnKind = FerroImports.CounterpartKind(own);
                 }
             }
             if (slot.Address == null) throw new InvalidOperationException($"FerroUI has no place for the values of {OwnerType.Name}.{Name}.");
@@ -306,8 +307,9 @@ namespace Avalonia
 
         private protected override void TellClass(Type type)
         {
-            var (known, metadata) = ((void*)FerroClasses.Of(type), GetMetadata(type));
+            var known = (void*)FerroClasses.Of(type);
             if (known == null) return;
+            var metadata = GetMetadata(type);
             if (metadata.CoerceValue is not null) FerroImports.PropertyCoerce(_slot.Address, known, _slot.Kind, Id);
             if (HasObjects || _slot.Kind == 1 || !s_defaults.TryGetValue(type, out var others) || !others.Contains(this)) return;
             ulong* room = stackalloc ulong[4];

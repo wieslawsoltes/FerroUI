@@ -90,7 +90,7 @@ namespace Avalonia.Controls
         /// <summary>Finds a resource. What a host answered before it answers again without a call back to .NET, until a resource changes.</summary>
         private static bool Find(AvaloniaObject target, int where, object key, ThemeVariant? variant, out object? value, out nint last)
         {
-            ValueForm found;
+            Unsafe.SkipInit(out ValueForm found);
             int number = variant?.Number ?? 0, name = KeyOf(key), answer = where >= Host ? FerroImports.ResourceKnown((void*)target.NativeAddress, where, name, number, &found) : -1;
             if (answer < 0) answer = FerroCalls.ResourceFind((void*)target.NativeAddress, where, name, number, &found);
             value = answer > 0 ? Read(&found) : null;

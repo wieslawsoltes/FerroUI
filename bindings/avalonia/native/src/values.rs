@@ -3,6 +3,7 @@
 
 use crate::backend::cached_solid_brush;
 use crate::managed_media::{guarded, slice, transitions_of};
+use crate::managed_object::{Form, ManagedObject};
 use crate::slots::Counterpart;
 use ferroui_base::animation::IPageTransition;
 use ferroui_base::data::BindingPriority;
@@ -16,6 +17,7 @@ use ferroui_capi::{
     FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_INVALID_VALUE, FERRO_OK, FERRO_TYPE_MISMATCH,
 };
 use ferroui_capi_base::opaque;
+use ferroui_controls::templates::{IControlTemplate, IDataTemplate};
 use ferroui_controls::{TickList, WindowIcon};
 use std::any::TypeId;
 use std::rc::Rc;

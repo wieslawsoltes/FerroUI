@@ -266,6 +266,7 @@ namespace Avalonia
         /// of a binding goes where both sides have it, and any other binding is a source of FerroUI.</summary>
         internal readonly struct ValueStore(AvaloniaObject owner)
         {
+            internal BindingExpressionBase? GetExpression(AvaloniaProperty property) => owner.GetExpression(property);
             public AvaloniaObject Owner => owner;
 
             public object? GetValue(AvaloniaProperty property) => property.RouteGetValue(owner);

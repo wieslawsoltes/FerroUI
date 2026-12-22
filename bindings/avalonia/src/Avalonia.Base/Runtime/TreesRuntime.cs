@@ -19,7 +19,7 @@ namespace Avalonia
         /// <summary>What this object has above it. One that has no other reference does not live for those below it.</summary>
         private protected unsafe AvaloniaObject? Above(FerroTree what)
         {
-            VerifyAccessIfStrict();
+            if (!FerroNative.IsUiThread) VerifyAccess();
             if (_address == 0) return null;
             nint data = FerroImports.Above((void*)_address, (int)what);
             if (data == 0) return null;
@@ -77,7 +77,7 @@ namespace Avalonia
         /// <summary>The objects of what is below this one, from a place in the list on.</summary>
         internal unsafe AvaloniaObject?[] Below(FerroBelow which, int from = 0, int count = int.MaxValue)
         {
-            VerifyAccessIfStrict();
+            if (!FerroNative.IsUiThread) VerifyAccess();
             if (_address == 0) return [];
             FerroSharedRing.FlushIfPending();
             count = Math.Min(count, FerroImports.TreeChildren((void*)_address, (int)which, 0, null, 0) - from);
@@ -223,7 +223,7 @@ namespace Avalonia
     {
         private bool IsInLogicalTree => (TreeState & 1) != 0;
         /// <summary>FerroUI made this element, or a template of its control, whose parts it writes to.</summary>
-        internal bool IsOfTemplate => _isMadeInFerro || TemplatedParent != null;
+        internal bool IsOfTemplate => _isOfFerro || TemplatedParent != null;
         public bool IsInitialized => (TreeState & 4) != 0;
         bool ILogical.IsAttachedToLogicalTree => IsInLogicalTree;
 

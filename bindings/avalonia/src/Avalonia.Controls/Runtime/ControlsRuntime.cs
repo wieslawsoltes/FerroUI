@@ -228,7 +228,7 @@ namespace Avalonia.Controls
             if (_isSourceNew && !_isSourceChanging) TellSource();
             if (_isSourceNew || _items.Count == _told) return;
             (_isAhead, _told) = (true, _items.Count);
-            TellChange(CollectionUtils.ResetEventArgs);
+            TellChange(Utils.CollectionUtils.ResetEventArgs);
         }
 
         private protected virtual void TellChange(NotifyCollectionChangedEventArgs e)
@@ -593,6 +593,15 @@ namespace Avalonia.Controls.Presenters
     public partial class ContentPresenter
     {
         public sealed override void ApplyTemplate() => FerroElementBridge.ApplyTemplate(FerroHandle);
+
+        internal AvaloniaObject? Host => TemplatedParent;
+
+        /// <summary>The content of a tab gets the data of the tab, where nothing builds it from data of its own.</summary>
+        internal void SetContentWithDataContext(object? content, object? dataContext)
+        {
+            SetCurrentValue(ContentProperty, content);
+            DataContext = dataContext;
+        }
 
         internal override void ElementTree(int what, nint one, nint other, nint source)
         {

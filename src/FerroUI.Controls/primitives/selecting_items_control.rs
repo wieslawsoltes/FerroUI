@@ -1597,14 +1597,14 @@ impl SelectingItemsControl {
         #[cfg(feature = "language-binding")]
         if let Some(own) = model.as_internal_selection_model() {
             let weak = self.to_ref().downgrade();
-            own.source_reset(move || {
+            own.source_reset(Rc::new(move || {
                 if let Some(this) = weak.upgrade() {
                     this.tell(|_, tell| tell(crate::language_binding::SelectionChange::Reset));
                 }
-            }).detach();
+            }));
 
             let weak = self.to_ref().downgrade();
-            own.indexes_changed(move |e| {
+            own.indexes_changed(Rc::new(move |e| {
                 if let Some(this) = weak.upgrade() {
                     this.tell(|model, tell| {
                         if model.is_watched() {
@@ -1612,7 +1612,7 @@ impl SelectingItemsControl {
                         }
                     });
                 }
-            }).detach();
+            }));
         }
 
         if model.single_select() {

@@ -26,30 +26,6 @@ namespace Avalonia.Controls
     }
 }
 
-namespace Avalonia.Controls.Primitives
-{
-    public partial class Thumb
-    {
-        static Thumb()
-        {
-            RouteInput(FerroInput.DragStarted, DragStartedEvent);
-            RouteInput(FerroInput.DragDelta, DragDeltaEvent);
-            RouteInput(FerroInput.DragCompleted, DragCompletedEvent);
-        }
-    }
-}
-
-namespace Avalonia.Controls
-{
-    public partial class Spinner
-    {
-        static Spinner()
-        {
-            RouteInput(FerroInput.Spin, SpinEvent);
-        }
-    }
-}
-
 namespace Avalonia.Controls
 {
     public partial class NavigationPage

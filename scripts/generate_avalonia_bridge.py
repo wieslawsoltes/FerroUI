@@ -487,13 +487,6 @@ def csharp_members(table: dict) -> str:
                 "", "        internal override void CallInputMember(FerroInput kind, RoutedEventArgs e)", "        {", "            switch (kind)", "            {",
                 *(f"                case FerroInput.{pascal(e['name'])}: On{pascal(e['name'])}({'' if e['args'] == 'RoutedEventArgs' else '(' + e['args'] + ')'}e); break;" for e in owned),
                 "                default: base.CallInputMember(kind, e); break;", "            }", "        }", "    }", "}", ""]
-    routed = {}
-    for event in table["events"]:
-        if event.get("routed"):
-            routed.setdefault(event["owner"], []).append(pascal(event["name"]))
-    for name, events in routed.items():
-        out += [f"namespace {table['classes'][name][1]}", "{", f"    public partial class {name}", "    {", f"        static {name}()", "        {",
-                *(f"            RouteInput(FerroInput.{event}, {event}Event);" for event in events), "        }", "    }", "}", ""]
     out += csharp_navigates(table["navigates"])
     out += csharp_asked(table["asked"])
     for name in classes_of(table, called=True):

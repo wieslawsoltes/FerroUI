@@ -113,8 +113,7 @@ pub extern "C" fn ferro_avalonia_search_connect(control: FerroHandle) -> FerroSt
                     // SAFETY: .NET gave the function and the data; the range lives through the call.
                     unsafe { (calls.selection_changed)(data, 0, joined.map_or(std::ptr::null(), |range| range.as_ptr()), i32::from(joined.is_some()), std::ptr::null(), 0, 0) };
                 }
-            })
-            .detach();
+            });
         control
             .populating(move |args| {
                 if tell(POPULATING, args.parameter()) {

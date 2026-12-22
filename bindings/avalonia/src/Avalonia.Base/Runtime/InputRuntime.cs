@@ -51,7 +51,11 @@ namespace Avalonia.Interactivity
         }
 
         /// <summary>The event comes from a change .NET sees itself.</summary>
-        internal void KeepManaged() => (_isKnown, _event) = (true, null);
+        internal void KeepManaged()
+        {
+            _isKnown = true;
+            _event = null;
+        }
 
         /// <summary>Whether FerroUI itself listens to the event: one .NET raises has to reach it, and nobody is called where nobody does.</summary>
         internal bool IsHeardInFerro => Event != null && *_event->Listeners != 0;
@@ -101,7 +105,7 @@ namespace Avalonia.Interactivity
     public partial class Interactive
     {
         /// <summary>The element above, or the owner of a tree of its own, as that of a popup.</summary>
-        private Interactive? InteractiveParent => Above(FerroTree.InteractiveParent) as Interactive;
+        internal Interactive? InteractiveParent => Above(FerroTree.InteractiveParent) as Interactive;
 
         /// <summary>An event FerroUI only tells about when asked.</summary>
         private protected virtual void OnHandlerAdded(RoutedEvent routedEvent) { }
@@ -317,7 +321,7 @@ namespace Avalonia.Input
         public IInputElement? GetFocusedElement() => FerroElementBridge.FindFocus(0, 0) as IInputElement;
 
         public IInputElement? GetFocusedElement(IFocusScope scope)
-            => GetFocusedElement() is Visual focused && scope is Visual around && (focused == around || around.IsVisualAncestorOf(focused)) ? focused as IInputElement : null;
+            => GetFocusedElement() is Visual focused && scope is Visual around && (focused == around || VisualTree.VisualExtensions.IsVisualAncestorOf(around, focused)) ? focused as IInputElement : null;
 
         public void SetFocusScope(IFocusScope scope) => (scope as InputElement)?.Focus();
         public void RemoveFocusRoot(IFocusScope scope) { }
@@ -515,7 +519,7 @@ namespace Avalonia
                 return;
             }
             target.SetDirectStoreValue(this, result);
-            target.RaisePropertyChanged(this, before, result);
+            target.RaisePropertyChanged(this, before, result, BindingPriority.LocalValue, true);
         }
     }
 

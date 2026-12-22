@@ -10,7 +10,8 @@ namespace Avalonia.Layout
     /// </summary>
     public partial class Layoutable
     {
-        private static Size SizeOf((double Width, double Height) size) => new(size.Width, size.Height);
+        private static Size SizeOf(FerroSize size) => new(size.Width, size.Height);
+        private static Size SizeOfPair((double Width, double Height) size) => new(size.Width, size.Height);
 
         public Size DesiredSize => SizeOf(FerroLayout.DesiredSize(Address));
         internal Size? PreviousMeasure => FerroLayout.PreviousMeasure(Address) is var measured && double.IsNaN(measured.Width) ? null : SizeOf(measured);
@@ -57,8 +58,8 @@ namespace Avalonia.Layout
 
         protected virtual void ArrangeCore(Rect finalRect) => Arrange(finalRect);
 
-        protected virtual Size MeasureOverride(Size availableSize) => SizeOf(FerroElementBridge.BaseMeasure(FerroHandle, availableSize.Width, availableSize.Height));
-        protected virtual Size ArrangeOverride(Size finalSize) => SizeOf(FerroElementBridge.BaseArrange(FerroHandle, finalSize.Width, finalSize.Height));
+        protected virtual Size MeasureOverride(Size availableSize) => SizeOfPair(FerroElementBridge.BaseMeasure(FerroHandle, availableSize.Width, availableSize.Height));
+        protected virtual Size ArrangeOverride(Size finalSize) => SizeOfPair(FerroElementBridge.BaseArrange(FerroHandle, finalSize.Width, finalSize.Height));
         internal override void ElementMeasure(double width, double height, out double measuredWidth, out double measuredHeight) => (measuredWidth, measuredHeight) = MeasureOverride(new Size(width, height));
         internal override void ElementArrange(double width, double height, out double arrangedWidth, out double arrangedHeight) => (arrangedWidth, arrangedHeight) = ArrangeOverride(new Size(width, height));
     }

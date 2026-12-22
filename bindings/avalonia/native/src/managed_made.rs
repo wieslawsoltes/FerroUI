@@ -43,7 +43,7 @@ pub unsafe extern "C" fn ferro_avalonia_watch_pips(settings: *const FerroObject)
     // SAFETY: the caller's.
     let object = unsafe { &*settings };
     let Some(settings) = object.downcast_ref::<PipsPagerTemplateSettings>() else { return FERRO_TYPE_MISMATCH };
-    let weak = object.downgrade();
+    let weak = object.to_weak();
     status_of(|| {
         settings.pips().add_collection_changed(Rc::new(move |_| {
             if let Some(object) = weak.upgrade() {
