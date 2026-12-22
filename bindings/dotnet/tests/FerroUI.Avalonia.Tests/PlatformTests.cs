@@ -256,7 +256,7 @@ internal static partial class Program
 
         Dispatcher.UIThread.RunJobs();
         AvaloniaHeadlessPlatform.ForceRenderTimerTick();
-        var point = new Point(100, 100);
+        var point = button.Bounds.Center;
         owner.MouseMove(point);
         owner.MouseDown(point, MouseButton.Left);
         owner.MouseUp(point, MouseButton.Left);

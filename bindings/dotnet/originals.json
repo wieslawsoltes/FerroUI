@@ -941,7 +941,7 @@
     },
     "Avalonia.Controls/Primitives/SelectingItemsControl.cs": {
       "only": {
-        "SelectingItemsControl": "_selection UpdateState _isSelectionChangeActive _selectedValueBindingEvaluator _oldSelectedIndex _selectedItemsBeforeReset SelectedIndex SelectedItem SelectedItems Selection TryGetExistingSelection GetOrCreateSelectionModel CreateDefaultSelectionModel BeginInit EndInit OnInitialized OnPropertyChanged OnItemsViewPreCollectionChanged OnSelectionModelPropertyChanged OnSelectionModelSelectionChanged OnSelectionModelLostSelection RaiseSelectionChanged SelectItemWithValue FindItemWithValue UpdateSelectedValueFromItem TryInitializeSelectionSource BeginUpdating EndUpdating GetSelectedValueBindingEvaluator ItemsControlFromItemContainer(Control)"
+        "SelectingItemsControl": "_selection UpdateState _isSelectionChangeActive _selectedValueBindingEvaluator _oldSelectedIndex _selectedItemsBeforeReset SelectedIndex SelectedItem SelectedItems Selection TryGetExistingSelection GetOrCreateSelectionModel CreateDefaultSelectionModel BeginInit EndInit OnDataContextBeginUpdate OnDataContextEndUpdate OnInitialized OnPropertyChanged OnItemsViewPreCollectionChanged OnSelectionModelPropertyChanged OnSelectionModelSelectionChanged OnSelectionModelLostSelection RaiseSelectionChanged SelectItemWithValue FindItemWithValue UpdateSelectedValueFromItem TryInitializeSelectionSource BeginUpdating EndUpdating GetSelectedValueBindingEvaluator ItemsControlFromItemContainer(Control)"
       },
       "replace": {
         "            var route = BuildEventRoute(SelectionChangedEvent);\n\n            if (route.HasHandlers)\n": "            if (SelectionChangedEvent.ReachesAnybody)\n",
@@ -960,7 +960,7 @@
         "                _updateState = null;\n": "                _updateState = null;\n                Do(FerroSelect.EndUpdate);\n",
         "                if (AlwaysSelected && SelectedIndex == -1 && ItemCount > 0)\n                {\n                    SelectedIndex = ChooseFirstVisibleAndEnabledIndex();\n                }\n": "                if (AlwaysSelected) Do(FerroSelect.SelectFirst);\n",
         "            SelectInlineItemsMarkedAsSelected();": "            Do(FerroSelect.SelectMarked);",
-        "                SelectItemWithValue(change.NewValue);": "                if (_selection != null) HearValue();\n                SelectItemWithValue(change.NewValue);",
+        "                SelectItemWithValue(change.NewValue);": "                if (change.NewValue != null) GetOrCreateSelectionModel();\n                if (_selection != null) HearValue();\n                SelectItemWithValue(change.NewValue);",
         "_oldSelectedItems.SetTarget(result);": "_oldSelectedItems = result;",
         "                    _oldSelectedItems.TryGetTarget(out var oldSelectedItems);\n": "                    var oldSelectedItems = _oldSelectedItems;\n",
         "                        _oldSelectedItems.SetTarget(selectedItems);": "                        _oldSelectedItems = selectedItems;",

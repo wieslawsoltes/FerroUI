@@ -202,9 +202,14 @@ namespace Avalonia.UnitTests
 
         internal static bool HasPopups { set => s_options.OverlayPopups = !value; }
 
+        [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_ferro")]
+        private static extern ref FerroOwned OwnedOf(AvaloniaHeadlessPlatformOptions options);
+
         internal static void Start()
         {
-            if (FerroBackendHost.HeadlessOptions is null) AppBuilder.Configure<Application>().UseHeadless(s_options);
+            // A session of the test framework has options of its own, which FerroUI started with: these are those then.
+            if (FerroBackendHost.HeadlessOptions is { } used) OwnedOf(s_options) = used;
+            else AppBuilder.Configure<Application>().UseHeadless(s_options);
             FerroBackendHost.Initialize(FerroWindowingBackend.Headless, FerroRenderingBackend.Skia, FerroThemeKind.None);
         }
     }

@@ -27,7 +27,7 @@ namespace Avalonia.Controls
             if (!_isFollowing) FerroCalls.SearchSelect(FerroHandle, item is null ? -1 : _itemsView?.IndexOf(item) is >= 0 and var found ? found : -2);
         }
 
-        internal override void ElementSelectionChanged(int what, ReadOnlySpan<int> joined, int joinedRanges, ReadOnlySpan<int> left, int leftRanges, int flags)
+        internal override void ElementSelectionChanged(int what, FerroRoom<int> joined, int joinedRanges, FerroRoom<int> left, int leftRanges, int flags)
         {
             var (before, isFollowing) = (_selected, _isFollowing);
             _selected = joinedRanges == 0 ? null : ItemAt(joined[0]);

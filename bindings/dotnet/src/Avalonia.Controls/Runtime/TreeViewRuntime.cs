@@ -7,7 +7,7 @@ namespace Avalonia.Controls
         /// <summary>What changes here follows FerroUI, or is being told to it.</summary>
         private bool _isFollowing;
 
-        internal override void ElementTreeSelectionChanged(ReadOnlySpan<nint> owners, ReadOnlySpan<int> places, int added, int removed)
+        internal override void ElementTreeSelectionChanged(FerroRoom<nint> owners, FerroRoom<int> places, int added, int removed)
         {
             var items = new object?[added + removed];
             for (int i = 0; i < items.Length; i++) items[i] = (FerroElementBridge.ElementOfData(owners[places[i * 2]]) as ItemsControl)?.ItemAt(places[i * 2 + 1]);

@@ -1720,6 +1720,11 @@ pub extern "C" fn ferro_avalonia_items_changed(
     let Some(place) = crate::class_parts::items(&object).or_else(|| object.is::<ItemsControl>().then_some(of_control)) else {
         return FERRO_TYPE_MISMATCH;
     };
+    // The items of a list FerroUI gave the control itself, as one of a page its tab control, are there.
+    let source = place().as_property();
+    if !crate::shown::is_kept(&object, source) && crate::store::net_beside(source).is_some_and(|net| matches!(crate::shown::giver(&object, net, source), Some((_, true)))) {
+        return FERRO_OK;
+    }
     let key = owner_of(&object);
     let is_ahead = action == LIST_AHEAD;
     let is_change = action < LIST_ANOTHER || is_ahead;

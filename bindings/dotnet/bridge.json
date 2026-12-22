@@ -2739,6 +2739,7 @@
       "Virtualizing": "ScrollIntoView(int):Control? ContainerFromIndex(int):Control? IndexFromContainer(Control):int GetRealizedContainers():IEnumerable<Control>? GetControl(NavigationDirection,IInputElement?,bool):IInputElement? OnItemsChanged(IReadOnlyList<object>,NotifyCollectionChangedEventArgs)"
     },
     "SelectingItemsControl": {
+      "DataContext": "true",
       "Selecting": "UpdateSelectionFromEvent(Control,RoutedEventArgs):bool ShouldTriggerSelection(Visual,PointerEventArgs):bool ShouldTriggerSelection(Visual,KeyEventArgs):bool"
     },
     "TreeView": {

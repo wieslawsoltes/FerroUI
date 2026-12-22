@@ -98,7 +98,7 @@ namespace Avalonia.Controls
             return index < among?.Count ? among[index] : null;
         }
 
-        internal override int ElementItemText(int index, Span<byte> text)
+        internal override int ElementItemText(int index, FerroRoom<byte> text)
         {
             var item = ItemAt(index);
             using var evaluator = Utils.BindingEvaluator<string?>.TryCreate(TextSearch.GetTextBinding(this) ?? DisplayMemberBinding);
@@ -115,7 +115,7 @@ namespace Avalonia.Controls
             return container.FerroHandle;
         }
 
-        internal override unsafe int ElementPrepareContainer(nint place, int index, ref FerroObjectForm kept, Span<byte> text)
+        internal override unsafe int ElementPrepareContainer(nint place, int index, ref FerroObjectForm kept, FerroRoom<byte> text)
         {
             if (At(place) is not Control container) return -3;
             PreparingContainer?.Invoke(this, new(container, index));

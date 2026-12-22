@@ -233,6 +233,10 @@ namespace Avalonia
         internal T FromForm<T>(StyledProperty<T> property, void* value)
             => !StyledProperty<T>.HasObjects ? Unsafe.ReadUnaligned<T>(value) : Object(property, (FerroObjectForm*)value);
 
+        /// <summary>A value FerroUI tells of a change, where none is the default value: what it shows there itself has a number (<see cref="Shown"/>).</summary>
+        internal T FromTold<T>(StyledProperty<T> property, void* value)
+            => StyledProperty<T>.HasObjects && ((FerroObjectForm*)value)->Number == 0 ? property.GetDefaultValue(this) : FromForm(property, value);
+
         /// <summary>The value in a slot of this object.</summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal T Here<T>(StyledProperty<T> property, int slot) => FerroSlots.At(_address, slot) is var at && !StyledProperty<T>.HasObjects ? Unsafe.ReadUnaligned<T>(at) : Object(property, *(FerroObjectForm**)at);
@@ -381,7 +385,7 @@ namespace Avalonia
         /// <summary>A property shows a value FerroUI has beside it now, or showed one before: a theme of FerroUI gave it (<c>shown.rs</c>).</summary>
         internal void Shown<T>(StyledProperty<T> property, BindingPriority priority, int flags, ulong* values)
         {
-            if ((flags & (4 | 256)) == 0 && property.NeedsSync) SyncPropertyToFerro(property, default(T)!, FromForm(property, values + 4));
+            if ((flags & (4 | 256)) == 0 && property.NeedsSync) SyncPropertyToFerro(property, default(T)!, FromTold(property, values + 4));
             if (IsHeard(property)) RaisePropertyChanged(new ShownChange<T>(this, property, priority, flags, values), new PropertyChangedEventArgs(property.Name));
         }
 
@@ -448,7 +452,6 @@ namespace Avalonia
             {
                 case Styling.ThemeVariant variant: FerroCalls.VariantRequest(There, variant.Number); break;
                 case NumberFormatInfo numbers: FerroChanges.TakeIfPending(); s_givesNumberFormat?.Invoke(_ferroHandle, property.FerroPropertyId, numbers); break;
-                case Data.Converters.IValueConverter or Data.BindingBase: s_startsBindings?.Invoke(); goto default;
                 default: GivesBeside(property, value); break;
             }
         }
@@ -483,6 +486,7 @@ namespace Avalonia
         /// <summary>What a value of .NET is in FerroUI (<c>Counterpart</c> in <c>slots.rs</c>): the kind with its bits or its text, or -1.</summary>
         private (int Kind, ulong Bits, string? Text) Beside(AvaloniaProperty property, object? value)
         {
+            if (s_startsBindings is { } starts && value is Data.Converters.IValueConverter or Data.BindingBase) starts();
             if (property.Place.OwnKind == 3 && value is string given) return (3, 0, given);
             // A command and its parameter are the objects themselves (KEPT in slots.rs).
             if (property.Place.OwnKind == 12)

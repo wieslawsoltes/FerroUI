@@ -177,17 +177,9 @@ internal static partial class Program
             inner.Dispose();
             outer.Dispose();
             Expect(context.TryGetFeature(typeof(Operation)) is null, "a feature nobody has");
-            if (context.TryGetFeature(typeof(ISkiaSharpApiLeaseFeature)) is not ISkiaSharpApiLeaseFeature feature) { seen.Add("nobody lends the canvas"); return; }
+            // The tests of the headless platform of upstream, which are drawn with Skia, have the lease (`DrawingTests.Own.cs` there).
+            Expect(context.TryGetFeature(typeof(ISkiaSharpApiLeaseFeature)) is null, "a renderer without Skia lends a canvas");
             context.FillRectangle(red, new Rect(20, 20, 20, 20));
-            using (var lease = feature.Lease())
-            {
-                Expect(Refuses<InvalidOperationException>(() => context.FillRectangle(red, default)), "the context draws while its canvas is lent");
-                Expect(Refuses<InvalidOperationException>(() => feature.Lease()), "the canvas is lent twice");
-                using var paint = new SKPaint();
-                paint.Color = SKColors.Blue;
-                lease.SkCanvas.Translate(10, 0);
-                lease.SkCanvas.DrawRect(20, 20, 10, 20, paint);
-            }
             context.FillRectangle(lime, new Rect(35, 20, 5, 20));
         });
         var window = ShowDrawn(context => context.Custom(operation));
@@ -198,7 +190,7 @@ internal static partial class Program
         Assert(At(45, 10) == Colors.Blue && At(55, 10) == Colors.White, $"A clip ends with its scope: {At(45, 10)}, {At(55, 10)}");
         Assert(At(70, 10) is { R: 255, G: > 100 and < 156 } && At(90, 10) == Colors.Red, $"An opacity and a line: {At(70, 10)}, {At(90, 10)}");
         Assert(At(10, 30) == Colors.Lime, $"A bitmap is drawn: {At(10, 30)}");
-        Assert(At(25, 30) == Colors.Red && At(32, 30) == Colors.Blue && At(37, 30) == Colors.Lime, $"What is drawn on the canvas lies between the calls around it: {At(25, 30)}, {At(32, 30)}, {At(37, 30)}");
+        Assert(At(25, 30) == Colors.Red && At(37, 30) == Colors.Lime, $"What comes later lies above: {At(25, 30)}, {At(37, 30)}");
         Assert(Refuses<ObjectDisposedException>(() => after!.FillRectangle(red, default)), "A context is used after its operation");
         window.Close();
 

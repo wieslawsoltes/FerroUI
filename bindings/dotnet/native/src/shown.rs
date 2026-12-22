@@ -190,7 +190,9 @@ pub(crate) fn heard_beside(this: &FerroObject, own: &'static FerroProperty) -> O
 pub(crate) fn giver(this: &FerroObject, net: &'static FerroProperty, own: &'static FerroProperty) -> Option<(Ref<FerroObject>, bool)> {
     let is_of_own = |at: &FerroObject| if has_own(at, net) { Some(false) } else { shows(at, own).then_some(true) };
     if net.inherits() && own.inherits() {
-        holders(this, own).find_map(|holder| is_of_own(&holder).map(|is_own| (holder, is_own)))
+        // An object whose first value is told now is not among the holders yet.
+        let given = is_of_own(this).map(|is_own| (this.to_ref(), is_own));
+        given.or_else(|| holders(this, own).find_map(|holder| is_of_own(&holder).map(|is_own| (holder, is_own))))
     } else {
         is_of_own(this).map(|is_own| (this.to_ref(), is_own))
     }

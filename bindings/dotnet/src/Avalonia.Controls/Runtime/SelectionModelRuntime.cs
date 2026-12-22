@@ -27,7 +27,7 @@ namespace Avalonia.Controls.Selection
             return FerroImports.SelectionNew();
         }
 
-        internal override void ElementSelectionChanged(int what, ReadOnlySpan<int> joined, int joinedRanges, ReadOnlySpan<int> left, int leftRanges, int flags)
+        internal override void ElementSelectionChanged(int what, FerroRoom<int> joined, int joinedRanges, FerroRoom<int> left, int leftRanges, int flags)
             => owner.Told((FerroSelected)what, MemoryMarshal.Cast<int, IndexRange>(joined), MemoryMarshal.Cast<int, IndexRange>(left), (FerroChange)flags);
 
         internal override int ElementSelectionCall(int what, int first, int last) => owner.Asked((FerroSelect)what, first, last);
@@ -518,7 +518,7 @@ namespace Avalonia.Controls.Primitives
             OnSelectionModelPropertyChanged(sender, e);
         }
 
-        internal override void ElementSelectionChanged(int what, ReadOnlySpan<int> joined, int joinedRanges, ReadOnlySpan<int> left, int leftRanges, int flags)
+        internal override void ElementSelectionChanged(int what, FerroRoom<int> joined, int joinedRanges, FerroRoom<int> left, int leftRanges, int flags)
         {
             if (_selection is null) ((InternalSelectionModel)(_selection = CreateDefaultSelectionModel())).ShowSource();
             (_selection as InternalSelectionModel)?.Told((FerroSelected)what, MemoryMarshal.Cast<int, IndexRange>(joined), MemoryMarshal.Cast<int, IndexRange>(left), (FerroChange)flags);

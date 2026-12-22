@@ -418,7 +418,7 @@ namespace Avalonia
                 target.Shown(this, priority, flags, (ulong*)values);
                 return;
             }
-            var (old, value) = ((flags & 2) != 0 ? target.FromForm(this, (void*)values) : GetDefaultValue(target), target.FromForm(this, (void*)(values + 32)));
+            var (old, value) = ((flags & 2) != 0 ? target.FromTold(this, (void*)values) : GetDefaultValue(target), target.FromTold(this, (void*)(values + 32)));
             // It may be no other value, which the object has from a stronger giver now.
             if ((flags & 8) != 0 && NeedsSync && EqualityComparer<TValue>.Default.Equals(old, value)) target.SyncPropertyToFerro(this, old, value);
             else target.ValueChanged(this, old, value, priority, (flags & 1) != 0, (flags & 4) != 0 || HasObjects && NeedsSync && target.IsInFerro((void*)(values + 32)));
@@ -427,7 +427,7 @@ namespace Avalonia
         /// <summary>What .NET makes of a value FerroUI is about to take: whether it is another one.</summary>
         internal override bool Coerce(AvaloniaObject target, nint value)
         {
-            var given = target.FromForm(this, (void*)value);
+            var given = target.FromTold(this, (void*)value);
             var coerced = CoerceValue(target, given);
             if (EqualityComparer<TValue>.Default.Equals(given, coerced)) return false;
             ToForm(target, coerced, (void*)value);
@@ -472,7 +472,7 @@ namespace Avalonia
             // What came with the answer of a write is there until the next one.
             if ((flags & 16) != 0) _ = (OldValue, NewValue);
 
-            T Given(ulong* form) => *form == 0 ? property.GetDefaultValue(target) : target.FromForm(property, form);
+            T Given(ulong* form) => target.FromTold(property, form);
         }
 
         private protected override void Make(int side)
