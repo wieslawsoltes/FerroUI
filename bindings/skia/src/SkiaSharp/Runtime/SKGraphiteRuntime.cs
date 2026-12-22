@@ -520,6 +520,7 @@ namespace SkiaSharp
         public SKGraphiteRecorder? CreateRecorder(long recorderBudgetBytes, SKGraphiteFindOrCreateImageDelegate? findOrCreate, Action? findOrCreateDispose)
         {
             if (_handle == IntPtr.Zero || !FerroSkiaNative.HasV3) return null;
+            if (findOrCreate != null) throw new NotSupportedException("SKGraphiteContext.CreateRecorder with a function that gives the images is not supported by FerroUI.SkiaSharp yet.");
             void* rec = FerroSkiaNative.Api->GraphiteContextMakeRecorder((void*)_handle, recorderBudgetBytes, 1);
             return rec != null ? new SKGraphiteRecorder((nint)rec, true, _backend, findOrCreateDispose) : null;
         }
@@ -599,7 +600,7 @@ namespace SkiaSharp
 
     public sealed partial class SKGraphiteImageCache : IDisposable
     {
-        private readonly Dictionary<(nint, bool), SKImage> _cache = new();
+        private readonly Dictionary<(uint, bool), SKImage> _cache = new();
         private bool _disposed;
 
         public SKGraphiteImageCache() { }
@@ -607,7 +608,7 @@ namespace SkiaSharp
         public SKImage? FindOrCreate(SKGraphiteRecorder recorder, SKImage image, bool mipmapped)
         {
             if (_disposed || recorder is null || image is null || image._handle == IntPtr.Zero) return null;
-            var key = (image._handle, mipmapped);
+            var key = (image.UniqueId, mipmapped);
             if (_cache.TryGetValue(key, out var existing))
                 return existing;
             var uploaded = image.ToTextureImage(recorder, mipmapped);

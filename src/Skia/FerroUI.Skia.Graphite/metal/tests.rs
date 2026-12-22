@@ -925,6 +925,79 @@ fn graphite_downscales_with_mipmaps_like_the_raster_backend() {
     target.dispose();
 }
 
+/// Who draws on a lent canvas gives Skia the images he has, which are no textures: the image itself, a
+/// shader of it, a picture with it. The recorder asks the context for the texture of each, which is
+/// uploaded once, and gone a few flushes after the image.
+#[cfg(feature = "language-binding")]
+#[test]
+fn a_raster_image_somebody_else_draws_is_a_texture_of_the_context() {
+    use skia_safe::{Color, ImageInfo, Paint, Picture, PictureRecorder, SamplingOptions, SurfaceProps};
+
+    let Some(device) = TestMetalDevice::try_new() else {
+        eprintln!("skipped: no Metal device available");
+        return;
+    };
+    let target = GraphiteTarget::new(&device);
+    let context = &target.gr_context;
+    let info = ImageInfo::new_n32_premul((64, 64), None);
+    let mut surface = context.create_surface(&info, &SurfaceProps::default()).expect("a surface");
+    let of = |color: Color| {
+        let mut pixels = skia_safe::Bitmap::new();
+        pixels.alloc_n32_pixels((8, 8), false);
+        pixels.erase_color(color);
+        pixels.set_immutable();
+        pixels
+    };
+    let read = |surface: &mut skia_safe::Surface, at: [(i32, i32); 4]| {
+        let image = context.snapshot_to_raster(surface).expect("the pixels of the surface");
+        let pixels = image.peek_pixels().expect("a raster image");
+        at.map(|at| pixels.get_color(at))
+    };
+
+    let red = of(Color::RED);
+    let image = red.as_image();
+    assert!(!image.is_texture_backed());
+    let picture: Picture = {
+        let mut recorder = PictureRecorder::new();
+        recorder.begin_recording(skia_safe::Rect::from_wh(64.0, 64.0), false).draw_image(&image, (0.0, 32.0), None);
+        recorder.finish_recording_as_picture(None).expect("a picture")
+    };
+    let canvas = surface.canvas();
+    canvas.clear(Color::WHITE);
+    canvas.draw_image(&image, (0.0, 0.0), None);
+    let mut paint = Paint::default();
+    paint.set_shader(image.to_shader(None, SamplingOptions::default(), None));
+    canvas.draw_rect(skia_safe::Rect::from_xywh(32.0, 0.0, 8.0, 8.0), &paint);
+    canvas.draw_picture(&picture, None, None);
+    let drawn = read(&mut surface, [(4, 4), (36, 4), (4, 36), (20, 20)]);
+    assert_eq!([Color::RED, Color::RED, Color::RED, Color::WHITE], drawn);
+    assert_eq!((1, 1), (context.uploaded_image_count(), context.upload_count()), "one image, one texture");
+
+    // A bitmap is another image with each draw, of the same pixels.
+    drop((image, picture, paint));
+    for _ in 0..3 {
+        surface.canvas().draw_image(red.as_image(), (16.0, 16.0), None);
+        context.flush();
+    }
+    assert_eq!(1, context.upload_count(), "its texture is used again");
+    assert_eq!(Color::RED, read(&mut surface, [(20, 20); 4])[0]);
+    for _ in 0..4 {
+        context.flush();
+    }
+    assert_eq!(0, context.uploaded_image_count(), "nobody has the image, and it was not drawn again");
+
+    // While the context itself is in use there is a texture for the draw alone.
+    let blue = of(Color::BLUE).as_image();
+    context.with_recorder(|_| {
+        surface.canvas().draw_image(&blue, (16.0, 16.0), None);
+    });
+    assert_eq!(Color::BLUE, read(&mut surface, [(20, 20); 4])[0]);
+    assert_eq!(0, context.uploaded_image_count());
+
+    drop(surface);
+    target.dispose();
+}
+
 /// Collects what is logged on the thread of the test.
 #[derive(Default)]
 struct LogSink {
