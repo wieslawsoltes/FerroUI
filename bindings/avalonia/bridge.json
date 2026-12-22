@@ -2332,8 +2332,8 @@
       "managed_animations.rs",
       {
         "prepare": "Prepare(Animation, AvaloniaObject)",
-        "step": "Step(IAnimator, int, double, nint, nint, nint)",
-        "ease": "Ease(Easings.Easing, double) else 1",
+        "step": "IAnimator.Step(int, double, nint, nint, nint)",
+        "ease": "Easings.Easing.Ease(double) else 1",
         "ended": "Ended(long)"
       }
     ],
@@ -2364,9 +2364,9 @@
     "Avalonia.Media.ImmediateDrawingContext": [
       "custom_draw.rs",
       {
-        "FerroCustomDrawRenderFn": "Render(Rendering.SceneGraph.ICustomDrawOperation, nint, double)",
-        "FerroCustomDrawHitTestFn": "HitTest(Rendering.SceneGraph.ICustomDrawOperation, double, double)",
-        "FerroCustomDrawDisposeFn": "Drop(long)"
+        "render": "Render(Rendering.SceneGraph.ICustomDrawOperation, nint, double)",
+        "hit_test": "Rendering.SceneGraph.ICustomDrawOperation.HitTest(Point)",
+        "dispose": "Rendering.SceneGraph.ICustomDrawOperation.Dispose() last"
       }
     ],
     "Avalonia.Input.FerroData": [
@@ -2529,7 +2529,10 @@
     ],
     "bindings/avalonia/native/src/managed_media.rs": [],
     "bindings/avalonia/native/src/custom_draw.rs": [
-      "ferro_avalonia_canvas_render"
+      "ferro_avalonia_canvas_render",
+      "ferro_avalonia_custom_draw",
+      "ferro_avalonia_custom_draw_calls",
+      "CustomDrawCalls"
     ],
     "bindings/avalonia/native/src/managed_text.rs": [],
     "bindings/avalonia/native/src/managed_typefaces.rs": [],
@@ -2671,6 +2674,10 @@
     "bindings/avalonia/native/src/managed_services.rs": [],
     "bindings/avalonia/native/src/members_input.rs": [
       "ferro_avalonia_pointer_new"
+    ],
+    "bindings/avalonia/native/src/members_bitmaps.rs": [
+      "ferro_avalonia_bitmap_save",
+      "ferro_avalonia_bitmap_shown"
     ]
   },
   "guarded": {
