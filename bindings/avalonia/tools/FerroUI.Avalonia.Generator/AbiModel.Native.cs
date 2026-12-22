@@ -49,15 +49,17 @@ internal sealed partial class AbiModel
             CrateOf[function] = crate;
             if (need != null) NeedOf[function] = need;
             if (!Members.TryGetValue(type.Path, out var members)) Members[type.Path] = members = [];
-            members.Insert(0, new AbiItem(isOf ? "method" : "static_method", Named(name[types[type].Length..]), type.Path, function, function, isOf ? "&self" : null, [.. takes], at < declared.Length && declared[at].Type == "FerroHandle*" ? "option<handle>" : ""));
+            members.Insert(0, new AbiItem(isOf ? "method" : name[types[type].Length..].StartsWith("new", StringComparison.Ordinal) ? "constructor" : "static_method", Named(name[types[type].Length..]), type.Path, function, function, isOf ? "&self" : null, [.. takes], at < declared.Length && declared[at].Type == "FerroHandle*" ? "option<handle>" : ""));
         }
     }
 
     /// <summary>A type of a function in Rust as the headers of C write it.</summary>
     private static string InC(string rust)
         => rust.StartsWith("*mut ", StringComparison.Ordinal) ? InC(rust["*mut ".Length..]) + "*" : rust.StartsWith("*const ", StringComparison.Ordinal) ? $"const {InC(rust["*const ".Length..])}*"
-            : rust switch { "f64" => "double", "f32" => "float", "c_char" => "char", "c_void" => "void", "Handler" => "callback", _ when rust.Length <= 3 && char.IsDigit(rust[^1]) => $"{(rust[0] == 'u' ? "u" : "")}int{rust[1..]}_t", _ => rust };
+            : rust switch { "f64" => "double", "f32" => "float", "isize" => "intptr_t", "c_char" => "char", "c_void" => "void", "Handler" => "callback", _ when rust.Length <= 3 && char.IsDigit(rust[^1]) => $"{(rust[0] == 'u' ? "u" : "")}int{rust[1..]}_t", _ => rust };
 
     [GeneratedRegex(@"^macro_rules! (\w+) \{(?:(?!^\}).)*? fn \$function\(([^)]*)\) -> FerroStatus \{", RegexOptions.Multiline | RegexOptions.Singleline)] private static partial Regex MacroPattern();
+    [GeneratedRegex(@"^#\[repr\(C\)\]\n(?:#\[[^\n]*\]\n)*pub struct (Ferro\w+) \{\n(.*?)^\}", RegexOptions.Multiline | RegexOptions.Singleline)] private static partial Regex SentStruct();
+    [GeneratedRegex(@"^    pub (\w+): (\w+),$", RegexOptions.Multiline)] private static partial Regex SentField();
     [GeneratedRegex(@"extern ""C"" fn (ferro_avalonia_(\w+))\(([^)]*)\) -> FerroStatus \{")] private static partial Regex NativePattern();
 }

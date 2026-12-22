@@ -7,25 +7,13 @@ namespace Avalonia.Controls
 {
     public partial class Control
     {
-        /// <summary>A container its items control uses again for another item: it stays in the panel.</summary>
-        internal bool IsRecycledContainer;
-
         /// <summary>An item that is its own container: its items control gives it nothing to show.</summary>
         internal bool IsOwnContainer;
     }
 
     public partial class Panel
     {
-        /// <summary>The next control in a direction, whether the focus can go there or not.</summary>
-        internal Avalonia.Input.IInputElement? Next(Avalonia.Input.NavigationDirection direction, object? from, bool wrap)
-            => FerroObjects.Take<Avalonia.Input.InputElement>(FerroElementBridge.NextControl(NativeAddress, (int)direction, (from as AvaloniaObject)?.NativeAddress ?? 0, wrap));
-
         internal override bool IsOfTemplate => this is Primitives.DateTimePickerPanel || base.IsOfTemplate;
-    }
-
-    public partial class TableViewRow
-    {
-        internal TableViewCellsPresenter? CellsPresenter => VisualTree.VisualExtensions.FindDescendantOfType<TableViewCellsPresenter>(this);
     }
 
     /// <summary>FerroUI makes the containers of the items, places them and uses them again. What an item is, is known here: FerroUI knows the items by their places.</summary>
@@ -39,8 +27,6 @@ namespace Avalonia.Controls
 
         public int ItemCount => _items.Count;
 
-        public ItemsPresenter? Presenter => Above(FerroTree.ItemsPresenter) as ItemsPresenter;
-        public Panel? ItemsPanelRoot => Above(FerroTree.ItemsPanel) as Panel;
         internal void OnPresenterChanged() => _childIndexChanged?.Invoke(this, ChildIndexChangedEventArgs.ChildIndexesReset);
 
         protected override void OnNativeHandleCreated(ulong handle)
@@ -83,8 +69,15 @@ namespace Avalonia.Controls
         {
             if (!_isSourceNew) return;
             (_isSourceNew, _isAhead, _told) = (false, false, _items.Count);
-            FerroElementBridge.ItemsChanged(FerroHandle, null, _items.TryGetInitializedSource() is null ? -1 : _told);
+            FerroElementBridge.ItemsChanged(FerroHandle, null, _items.TryGetInitializedSource() is null ? -1 : _told, ItemsSource is null ? FerroItemList.OfControl : MayHaveElements(ItemsSource) ? FerroItemList.Another : FerroItemList.OfObjects);
         }
+
+        /// <summary>Whether an item may be an element, by the type a list says its items have: where none is, FerroUI does not ask for each. It asks where a
+        /// trimmed program says nothing of the type.</summary>
+        [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("Trimming", "IL2075", Justification = "Without the interfaces each item is asked for.")]
+        private static bool MayHaveElements(IEnumerable items)
+            => items.GetType().GetInterfaces().Where(static known => known.IsGenericType && known.GetGenericTypeDefinition() == typeof(IEnumerable<>)).Select(static known => known.GetGenericArguments()[0]).ToArray() is not { Length: > 0 } kinds
+                || kinds.Any(static kind => kind.IsInterface || kind.IsAssignableFrom(typeof(Control)) || typeof(Control).IsAssignableFrom(kind));
 
         /// <summary>Who hears of a change of the items first may select one at once: FerroUI has to know of the items by then.</summary>
         private protected void TellItems()
@@ -152,24 +145,35 @@ namespace Avalonia.Controls
             return needs;
         }
 
-        internal override ulong ElementCreateContainer(int index, long recycleKey)
+        private delegate bool Needs(object? item, int index, out object? recycleKey);
+        /// <summary>Whether a class of an application says which containers the items have, or what one shows.</summary>
+        private bool HasOwnContainers => IsOfApplication((Needs)NeedsContainerOverride) || IsOfApplication((Action<Control, object?, int>)PrepareContainerForItemOverride) || IsOfApplication((Action<Control>)ClearContainerForItemOverride);
+        private void HearContainers() => RequestHooks(FerroHooks.Prepared);
+
+        internal override ulong ElementCreateContainer(int index)
         {
             var item = ItemAt(index);
             var container = NeedsContainerOverride(item, index, out var key) ? CreateContainerForItemOverride(item, index, key) : (Control)item!;
-            (container.IsRecycledContainer, container.IsOwnContainer) = (recycleKey != 0, ReferenceEquals(container, item));
+            container.IsOwnContainer = ReferenceEquals(container, item);
             // It lives as long as FerroUI may use it again.
             if (!container.IsOwnContainer) Keep(container);
             return container.FerroHandle;
         }
 
-        internal override void ElementPrepareContainer(nint place, int index)
+        internal override unsafe int ElementPrepareContainer(nint place, int index, ref FerroObjectForm kept, Span<byte> text)
         {
-            if (At(place) is not Control container) return;
-            if (container.IsRecycledContainer) container.AdoptVisibility(true);
+            if (At(place) is not Control container) return -3;
             PreparingContainer?.Invoke(this, new(container, index));
             var item = ItemAt(index);
-            if (item is not Control) container.DataContext = item;
-            PrepareContainerForItemOverride(container, item, index);
+            if (item is Control or IHeadered || (((FerroRecord*)NativeRecord)->Hooks & (uint)FerroHooks.Containers) != 0)
+            {
+                if (item is not Control) container.DataContext = item;
+                PrepareContainerForItemOverride(container, item, index);
+                return -3;
+            }
+            if (item is null) return -2;
+            if (!IsSame(container.DataContext, item)) kept = container.KeepValue(item);
+            return item is string said ? FerroElementBridge.Write(said, text) : -1;
         }
 
         /// <summary>FerroUI gives the container what it shows, as the class of the control does.</summary>
@@ -186,13 +190,12 @@ namespace Avalonia.Controls
 
         protected internal virtual void ClearContainerForItemOverride(Control container) => FerroCalls.ClearContainer(NativeAddress, container.NativeAddress);
 
-        internal override void ElementClearContainer(nint place)
+        internal override void ElementClearContainer(nint place, bool isReused)
         {
             if (At(place) is not Control container) return;
             if (!container.IsOwnContainer) ClearContainerForItemOverride(container);
-            ContainerClearing?.Invoke(this, new(container));
-            if (container.IsRecycledContainer && ItemsPanelRoot is VirtualizingPanel) container.AdoptVisibility(false);
-            else LetGo(container);
+            _containerClearing?.Invoke(this, new(container));
+            if (!isReused) LetGo(container);
             FerroElements.Weigh();
         }
     }
@@ -231,7 +234,13 @@ namespace Avalonia.Controls
         private Task<TResult>? ShowCore<TResult>(Window? owner, bool modal)
         {
             if (modal) ArgumentNullException.ThrowIfNull(owner);
-            FerroElementBridge.ShowWindow(FerroHandle, owner?.FerroHandle ?? 0, modal);
+            bool isOther = s_open.Add(this);
+            try { FerroElementBridge.ShowWindow(FerroHandle, owner?.FerroHandle ?? 0, modal); }
+            catch
+            {
+                if (isOther) s_open.Remove(this);
+                throw;
+            }
             FerroStart.Shown(FerroHandle);
             if (!modal) return null;
             var result = new TaskCompletionSource<TResult>();
@@ -239,8 +248,17 @@ namespace Avalonia.Controls
             return result.Task;
         }
 
-        /// <summary>However it is shown, as by <see cref="Visual.IsVisible"/>.</summary>
-        private void OnIsVisibleChanged(bool now) { if (now) s_open.Add(this); }
+        /// <summary>It is shown by something else, as by <see cref="Visual.IsVisible"/>.</summary>
+        private void KeepOpen() => s_open.Add(this);
+
+        internal void CloseCore(WindowCloseReason reason, bool isProgrammatic, bool ignoreCancel)
+        {
+            bool isClosed = false;
+            try { isClosed = FerroElementBridge.CloseWindow(FerroHandle, (int)reason, isProgrammatic, ignoreCancel) != 0; }
+            // A handler may have thrown when it had closed.
+            finally { if (!IsVisible) s_open.Remove(this); }
+            if (isClosed) ElementClosed();
+        }
 
         internal override void ElementClosed()
         {

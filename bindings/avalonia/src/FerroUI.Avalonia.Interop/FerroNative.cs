@@ -40,7 +40,10 @@ public static unsafe partial class FerroNative
             // What only reads the assembly has no library.
             catch (Exception) { return null; }
             // The numbers of the types, properties and events are of one build: with another one, values go to other properties without any error.
-            return table->Version == FerroAvaloniaApiTableNative.Expected && table->StructSize == sizeof(FerroAvaloniaApiTableNative) && table->ApiFingerprint() == FerroIds.Fingerprint ? table : Other();
+            if (table->Version != FerroAvaloniaApiTableNative.Expected || table->StructSize != sizeof(FerroAvaloniaApiTableNative) || table->ApiFingerprint() != FerroIds.Fingerprint) return Other();
+            // SkiaSharp draws with the Skia of this library, and asks for it at its first call. Linked in, it calls the function itself.
+            AppContext.SetData("FerroUI.SkiaApiTable", (nint)table->SkiaApiTable());
+            return table;
         }
 
         private static FerroAvaloniaApiTableNative* Other()
@@ -170,9 +173,17 @@ public static unsafe partial class FerroNative
         // FerroUI refuses what an object cannot do now with a panic.
         const string Refused = "the framework panicked: ";
         if (status == (int)FerroStatus.Panic && message?.StartsWith(Refused, StringComparison.Ordinal) == true) (status, message) = ((int)FerroStatus.InvalidState, message[Refused.Length..]);
-        return status == (int)FerroStatus.InvalidState ? new InvalidOperationException(message) : status == (int)FerroStatus.InvalidArgument ? new ArgumentException(message) : status == (int)FerroStatus.NotSupported ? new NotSupportedException(message)
-            : status == (int)FerroStatus.Io ? new System.IO.IOException(message) : status == (int)FerroStatus.AccessDenied ? new UnauthorizedAccessException(message)
-            : new FerroInteropException(status, $"{message ?? "FerroUI C ABI error"} [status {status}]");
+        return (FerroStatus)status switch
+        {
+            FerroStatus.InvalidState => new InvalidOperationException(message),
+            FerroStatus.InvalidArgument when message?.EndsWith("is out of range", StringComparison.Ordinal) == true => new ArgumentOutOfRangeException(null, message),
+            FerroStatus.InvalidArgument => new ArgumentException(message),
+            FerroStatus.NotSupported => new NotSupportedException(message),
+            FerroStatus.Io => new System.IO.IOException(message),
+            FerroStatus.AccessDenied => new UnauthorizedAccessException(message),
+            FerroStatus.BadHandle => new ObjectDisposedException(null, message),
+            _ => new FerroInteropException(status, $"{message ?? "FerroUI C ABI error"} [status {status}]"),
+        };
     }
 
     /// <summary>Calls back with the time of the next frame of a window.</summary>

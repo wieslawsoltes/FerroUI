@@ -14,18 +14,17 @@ use crate::managed_services::data_of_drag;
 use crate::managed_trees::visual_root;
 use ferroui_base::input::gesture_recognizers::GestureRecognizer;
 use ferroui_base::input::{
-    ContextRequestedEventArgs, DragDropEffects, DragEventArgs, FindNextElementOptions, FocusChangedEventArgs, FocusChangingEventArgs, FocusManager, HoldingRoutedEventArgs, ICommand, IPointer,
-    InputElement, Key, KeyDeviceType, KeyEventArgs, KeyModifiers, KeyboardDevice, MouseButton, NavigationMethod, PhysicalKey,
+    ContextRequestedEventArgs, DragDropEffects, DragEventArgs, FindNextElementOptions, FocusChangedEventArgs, FocusChangingEventArgs, HoldingRoutedEventArgs, IPointer,
+    InputElement, Key, KeyDeviceType, KeyEventArgs, KeyModifiers, KnownPlatformKeyInfoFormats, MouseButton, NavigationMethod, PhysicalKey, PlatformKeyInfo,
     PinchEndedEventArgs, PinchEventArgs, Pointer, PointerCaptureLostEventArgs, PointerDeltaEventArgs, PointerEventArgs, PointerPoint, PointerPressedEventArgs,
     PointerReleasedEventArgs, PointerType, PointerWheelEventArgs, PullDirection, PullGestureEndedEventArgs, PullGestureEventArgs,
     ScrollGestureEndedEventArgs, ScrollGestureEventArgs, ScrollGestureInertiaStartingEventArgs, SwipeGestureEndedEventArgs, SwipeGestureEventArgs, TappedEventArgs,
     TextInputEventArgs, VectorEventArgs, XYFocusNavigationStrategy,
 };
 use ferroui_base::interactivity::{CancelRoutedEventArgs, IRoutedEventArgs, Interactive, RoutedEvent, RoutedEventArgs, RoutingStrategies};
-use ferroui_base::reactive::{Disposable, Subscription};
-use ferroui_base::{BoxedValue, FerroObject, Point, Rect, Ref, Size, StyledElement, Upcast, Vector, Visual, WeakRef};
+use ferroui_base::{FerroObject, Point, Rect, Ref, Size, StyledElement, Upcast, Vector, Visual};
 use ferroui_capi::{known_handle, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_NULL_POINTER, FERRO_OK, FERRO_TYPE_MISMATCH};
-use ferroui_capi_base::{opaque, FerroBasePointerPointProperties, FerroBaseRect, FerroSlice};
+use ferroui_capi_base::{enums, opaque, FerroBasePointerPointProperties, FerroBaseRect, FerroSlice};
 use ferroui_controls::{Button, DrawerClosingEventArgs, MenuItem, NativeMenuItem, RefreshCompletionDeferral, RefreshRequestedEventArgs, RequestBringIntoViewEventArgs, SizeChangedEventArgs, SpinDirection, SpinEventArgs, SplitButton, TextChangedEventArgs, TextChangingEventArgs, TransitionCompletedEventArgs, TrayIcon};
 use std::cell::{Cell, RefCell, UnsafeCell};
 use std::ffi::c_void;
@@ -72,8 +71,6 @@ ferroui_base::ferro_thread_local! {
     /// The plain events .NET knows, in the order of their numbers.
     static PLAIN: RefCell<Vec<RoutedEvent>> = const { RefCell::new(Vec::new()) };
     static POINTERS: RefCell<Vec<(i32, Weak<dyn IPointer>)>> = const { RefCell::new(Vec::new()) };
-    /// The pointers .NET made.
-    static OWN_POINTERS: RefCell<Vec<Rc<dyn IPointer>>> = const { RefCell::new(Vec::new()) };
 }
 
 // ---- the objects --------------------------------------------------------------------------------
@@ -116,7 +113,7 @@ pub(crate) fn empty_event() -> InputEvent {
     unsafe { std::mem::zeroed() }
 }
 
-fn remember_pointer(pointer: &Rc<dyn IPointer>) -> i32 {
+pub(crate) fn remember_pointer(pointer: &Rc<dyn IPointer>) -> i32 {
     let id = pointer.id();
     POINTERS.with(|pointers| {
         let mut pointers = pointers.borrow_mut();
@@ -128,6 +125,16 @@ fn remember_pointer(pointer: &Rc<dyn IPointer>) -> i32 {
     id
 }
 
+/// Has a number stand for a pointer of an application, whatever had it before.
+pub(crate) fn name_pointer(pointer: &Rc<dyn IPointer>) {
+    let id = pointer.id();
+    POINTERS.with(|pointers| {
+        let mut pointers = pointers.borrow_mut();
+        pointers.retain(|(known, weak)| *known != id && weak.strong_count() != 0);
+        pointers.push((id, Rc::downgrade(pointer)));
+    });
+}
+
 pub(crate) fn pointer_with(id: i32) -> Option<Rc<dyn IPointer>> {
     POINTERS.with(|pointers| pointers.borrow().iter().find(|(known, _)| *known == id).and_then(|(_, weak)| weak.upgrade()))
 }
@@ -135,7 +142,6 @@ pub(crate) fn pointer_with(id: i32) -> Option<Rc<dyn IPointer>> {
 pub(crate) fn read_pointer(event: &mut InputEvent, pointer: &Rc<dyn IPointer>) {
     event.pointer = remember_pointer(pointer);
     event.pointer_type = pointer.type_() as i32;
-    event.is_primary = i32::from(pointer.is_primary());
 }
 
 /// The root of .NET, where it is another one than that of the arguments: a window of FerroUI is in a host, whose place the arguments have.
@@ -156,10 +162,25 @@ fn read_pointer_args(event: &mut InputEvent, args: &PointerEventArgs, root: Opti
     event.properties = FerroBasePointerPointProperties::from_rust(&args.properties());
 }
 
-fn read_text(event: &mut InputEvent, text: Option<&String>) {
-    if let Some(text) = text {
-        event.text = text.as_ptr();
-        event.text_length = text.len() as i64;
+/// A text where it lies, in arguments that live through the route; null for none.
+fn place_of(text: Option<&str>) -> (*const u8, i64) {
+    text.map_or((std::ptr::null(), 0), |text| (text.as_ptr(), text.len() as i64))
+}
+
+fn read_key(event: &mut InputEvent, key: &KeyEventArgs) {
+    event.key = key.key as i32;
+    event.physical_key = key.physical_key as i32;
+    event.device = key.key_device_type as i32;
+    event.modifiers = key.key_modifiers.bits();
+    event.consumed = key.consumed_modifiers.map_or(-1, |modifiers| modifiers.bits());
+    (event.text, event.text_length) = place_of(key.key_symbol.as_deref());
+    (event.key_text, event.key_text_length) = place_of(key.key_text.as_deref());
+    (event.alternate_text, event.alternate_text_length) = place_of(key.alternate_key_text.as_deref());
+    if let Some(platform) = key.platform_key_info {
+        let (scan_code, virtual_key, modifiers) = (platform.scan_code, platform.virtual_key, platform.modifiers);
+        event.reported = 1 | i32::from(scan_code.is_some()) << 1 | i32::from(virtual_key.is_some()) << 2 | i32::from(modifiers.is_some()) << 3;
+        (event.platform, event.platform_length) = place_of(Some(platform.format));
+        (event.scan_code, event.virtual_key, event.platform_modifiers) = (scan_code.unwrap_or(0), virtual_key.unwrap_or(0), modifiers.unwrap_or(0));
     }
 }
 
@@ -185,13 +206,9 @@ fn read(args: &dyn IRoutedEventArgs, kind: i32, sequence: i64) -> InputEvent {
             (event.delta_x, event.delta_y) = (moved.delta().x, moved.delta().y);
         }
     } else if let Some(key) = args.downcast_ref::<KeyEventArgs>() {
-        event.key = key.key as i32;
-        event.physical_key = key.physical_key as i32;
-        event.device = key.key_device_type as i32;
-        event.modifiers = key.key_modifiers.bits();
-        read_text(&mut event, key.key_symbol.as_ref());
+        read_key(&mut event, key);
     } else if let Some(input) = args.downcast_ref::<TextInputEventArgs>() {
-        read_text(&mut event, input.text.as_ref());
+        (event.text, event.text_length) = place_of(input.text.as_deref());
     } else if let Some(tapped) = args.downcast_ref::<TappedEventArgs>() {
         read_pointer(&mut event, tapped.pointer());
         let position = tapped.get_position(root.map(|root| &**root));
@@ -297,14 +314,14 @@ fn activate(args: &dyn IRoutedEventArgs, event: InputEvent) -> Rc<UnsafeCell<Inp
     event
 }
 
-/// Runs `body` with the press of a pointer that is being handled, where one is.
-pub(crate) fn with_press<T>(body: impl FnOnce(&PointerPressedEventArgs) -> T) -> Option<T> {
+/// Runs `body` with the arguments of the innermost event of their type that is being handled, where one is.
+pub(crate) fn with_active<A: IRoutedEventArgs, T>(body: impl FnOnce(&A) -> T) -> Option<T> {
     let args = ACTIVE.with(|all| all.borrow().iter().rev().map(|active| active.args).find(|args| {
         // SAFETY: the arguments of an event in the list live (`activate`).
-        unsafe { &**args }.downcast_ref::<PointerPressedEventArgs>().is_some()
+        unsafe { &**args }.downcast_ref::<A>().is_some()
     }))?;
     // SAFETY: as above.
-    unsafe { &*args }.downcast_ref::<PointerPressedEventArgs>().map(body)
+    unsafe { &*args }.downcast_ref::<A>().map(body)
 }
 
 fn address_of_args_raw(args: *const dyn IRoutedEventArgs) -> usize {
@@ -801,126 +818,7 @@ pub unsafe extern "C" fn ferro_avalonia_member_with(element: FerroHandle, member
     if status == FERRO_OK && !known { not_supported("the element has no such member") } else { status }
 }
 
-/// What is called when the state of a command changes, with the number it is forgotten by.
-type CommandListeners = Vec<(u64, Rc<dyn Fn()>)>;
-
-/// The command of an element whose command is one of .NET.
-struct ManagedCommand {
-    element: WeakRef<FerroObject>,
-    changed: RefCell<CommandListeners>,
-    next: Cell<u64>,
-}
-
-impl ManagedCommand {
-    fn ask(&self, execute: bool) -> bool {
-        let Some(element) = self.element.upgrade() else {
-            return false;
-        };
-        let data = data_of(&element);
-        // SAFETY: .NET gave the function and the data.
-        callbacks().filter(|_| !data.is_null()).is_some_and(|calls| unsafe { (calls.command)(data, execute) })
-    }
-}
-
-/// The command as FerroUI holds it: its handlers are found through it.
-#[derive(Clone)]
-struct SharedCommand(Rc<ManagedCommand>);
-
-impl ICommand for SharedCommand {
-    fn can_execute(&self, _parameter: Option<&BoxedValue>) -> bool {
-        self.0.ask(false)
-    }
-    fn execute(&self, _parameter: Option<&BoxedValue>) {
-        self.0.ask(true);
-    }
-    fn can_execute_changed(&self, handler: Rc<dyn Fn()>) -> Subscription {
-        let id = self.0.next.get();
-        self.0.next.set(id + 1);
-        self.0.changed.borrow_mut().push((id, handler));
-        let command = Rc::downgrade(&self.0);
-        Subscription::new(Disposable::create(move || {
-            if let Some(command) = command.upgrade() {
-                let removed = {
-                    let mut handlers = command.changed.borrow_mut();
-                    handlers.iter().position(|(known, _)| *known == id).map(|position| handlers.remove(position))
-                };
-                drop(removed);
-            }
-        }))
-    }
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
-    }
-}
-
-/// Gives an element a command of .NET, or takes it away. With the command it has, the command says that
-/// whether it can run changed. UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_command(element: FerroHandle, has_command: bool) -> FerroStatus {
-    let Some(object) = object_of(element) else {
-        return FERRO_BAD_HANDLE;
-    };
-    let current = command_of(&object);
-    let Some(current) = current else {
-        return FERRO_TYPE_MISMATCH;
-    };
-    status_of(|| match (current, has_command) {
-        (Some(command), true) => {
-            let shared = command.as_any().and_then(|any| any.downcast_ref::<SharedCommand>()).cloned();
-            let handlers: Vec<Rc<dyn Fn()>> =
-                shared.map(|shared| shared.0.changed.borrow().iter().map(|(_, handler)| handler.clone()).collect()).unwrap_or_default();
-            for handler in handlers {
-                handler();
-            }
-        }
-        (None, true) => {
-            let command = ManagedCommand { element: object.downgrade(), changed: RefCell::new(Vec::new()), next: Cell::new(0) };
-            set_command(&object, Some(Rc::new(SharedCommand(Rc::new(command)))));
-        }
-        (_, false) => set_command(&object, None),
-    })
-}
-
-/// The command of an element that has one; the outer `None`: its class has no command.
-fn command_of(object: &FerroObject) -> Option<Option<Rc<dyn ICommand>>> {
-    if let Some(button) = object.downcast_ref::<Button>() {
-        return Some(button.command());
-    }
-    if let Some(item) = object.downcast_ref::<MenuItem>() {
-        return Some(item.command());
-    }
-    if let Some(item) = object.downcast_ref::<NativeMenuItem>() {
-        return Some(item.command());
-    }
-    if let Some(icon) = object.downcast_ref::<TrayIcon>() {
-        return Some(icon.command());
-    }
-    object.downcast_ref::<SplitButton>().map(SplitButton::command)
-}
-
-fn set_command(object: &FerroObject, command: Option<Rc<dyn ICommand>>) {
-    if let Some(button) = object.downcast_ref::<Button>() {
-        button.set_command(command);
-    } else if let Some(item) = object.downcast_ref::<MenuItem>() {
-        item.set_command(command);
-    } else if let Some(item) = object.downcast_ref::<NativeMenuItem>() {
-        item.set_command(command);
-    } else if let Some(icon) = object.downcast_ref::<TrayIcon>() {
-        icon.set_command(command);
-    } else if let Some(button) = object.downcast_ref::<SplitButton>() {
-        button.set_command(command);
-    }
-}
-
 // ---- events .NET raises -------------------------------------------------------------------------
-
-fn pointer_type(value: i32) -> PointerType {
-    match value {
-        1 => PointerType::Touch,
-        2 => PointerType::Pen,
-        _ => PointerType::Mouse,
-    }
-}
 
 fn mouse_button(value: i32) -> MouseButton {
     match value {
@@ -942,20 +840,51 @@ fn navigation_method(value: i32) -> NavigationMethod {
     }
 }
 
-/// The pointer of an event .NET raises: the one with its number, or a new one.
+/// The pointer of an event .NET raises: the one with its number, which lives as long as that of .NET.
 pub(crate) fn pointer_for(event: &InputEvent) -> Rc<dyn IPointer> {
-    pointer_with(event.pointer).unwrap_or_else(|| {
-        let pointer: Rc<dyn IPointer> = Pointer::new(event.pointer, pointer_type(event.pointer_type), event.is_primary != 0);
-        remember_pointer(&pointer);
-        OWN_POINTERS.with(|own| own.borrow_mut().push(pointer.clone()));
-        pointer
-    })
+    pointer_with(event.pointer).unwrap_or_else(|| Pointer::new(event.pointer, PointerType::Mouse, false))
 }
 
-unsafe fn text_for(event: &InputEvent) -> Option<String> {
-    let length = usize::try_from(event.text_length).ok().filter(|_| !event.text.is_null())?;
-    // SAFETY: the caller's: `text` has `text_length` bytes.
-    Some(String::from_utf8_lossy(unsafe { std::slice::from_raw_parts(event.text, length) }).into_owned())
+/// A text of an event of .NET, `None` for none.
+///
+/// # Safety
+/// `at` is null or has `length` bytes.
+pub(crate) unsafe fn text_at(at: *const u8, length: i64) -> Option<String> {
+    let length = usize::try_from(length).ok().filter(|_| !at.is_null())?;
+    // SAFETY: the caller's.
+    Some(String::from_utf8_lossy(unsafe { std::slice::from_raw_parts(at, length) }).into_owned())
+}
+
+/// What the platform says of the key of an event of .NET.
+///
+/// # Safety
+/// The name of the platform has the bytes its length says.
+pub(crate) unsafe fn platform_key_of(event: &InputEvent) -> Option<PlatformKeyInfo> {
+    ferroui_base::ferro_thread_local! {
+        /// The names FerroUI has no constant for, each once: a platform has one.
+        static NAMES: RefCell<Vec<&'static str>> = const { RefCell::new(Vec::new()) };
+    }
+    const KNOWN: [&str; 4] = [KnownPlatformKeyInfoFormats::WIN32, KnownPlatformKeyInfoFormats::X11, KnownPlatformKeyInfoFormats::WAYLAND, KnownPlatformKeyInfoFormats::MACOS];
+    let has = |bit: i32| event.reported & bit != 0;
+    if !has(1) {
+        return None;
+    }
+    // SAFETY: the caller's.
+    let name = unsafe { text_at(event.platform, event.platform_length) }.unwrap_or_default();
+    let format = KNOWN.into_iter().find(|known| *known == name).unwrap_or_else(|| {
+        NAMES.with_borrow_mut(|names| {
+            names.iter().copied().find(|known| *known == name).unwrap_or_else(|| {
+                let kept: &'static str = Box::leak(name.into_boxed_str());
+                names.push(kept);
+                kept
+            })
+        })
+    });
+    let mut platform = PlatformKeyInfo::new(format);
+    platform.scan_code = has(2).then_some(event.scan_code);
+    platform.virtual_key = has(4).then_some(event.virtual_key);
+    platform.modifiers = has(8).then_some(event.platform_modifiers);
+    Some(platform)
 }
 
 fn pull_direction(value: i32) -> PullDirection {
@@ -995,19 +924,21 @@ unsafe fn args_for(event: &InputEvent, element: &Ref<Interactive>, root: Option<
         args.key = Key::from_value(event.key).unwrap_or_default();
         args.physical_key = PhysicalKey::from_value(event.physical_key).unwrap_or_default();
         args.key_modifiers = modifiers;
-        args.key_device_type = match event.device {
-            1 => KeyDeviceType::Gamepad,
-            2 => KeyDeviceType::Remote,
-            _ => KeyDeviceType::Keyboard,
-        };
-        // SAFETY: the caller's.
-        args.key_symbol = unsafe { text_for(event) };
+        args.key_device_type = enums::key_device_type_from(event.device).unwrap_or(KeyDeviceType::Keyboard);
+        args.consumed_modifiers = (event.consumed >= 0).then(|| KeyModifiers::from_bits_truncate(event.consumed));
+        // SAFETY: the caller's, for all of them.
+        unsafe {
+            args.key_symbol = text_at(event.text, event.text_length);
+            args.key_text = text_at(event.key_text, event.key_text_length);
+            args.alternate_key_text = text_at(event.alternate_text, event.alternate_text_length);
+            args.platform_key_info = platform_key_of(event);
+        }
         Box::new(args)
     } else if known.event_args_is::<TextInputEventArgs>() {
         let mut args = TextInputEventArgs::new();
         args.set_routed_event(Some(&known));
         // SAFETY: the caller's.
-        args.text = unsafe { text_for(event) };
+        args.text = unsafe { text_at(event.text, event.text_length) };
         Box::new(args)
     } else if known.event_args_is::<PointerPressedEventArgs>() {
         let (pointer, observer, position, properties) = pointed();
@@ -1190,82 +1121,12 @@ pub unsafe extern "C" fn ferro_avalonia_pointer_points(sequence: i64, relative_t
     unsafe { give(points.iter().map(item).collect(), out) }
 }
 
-/// Captures a pointer to an element; 0: releases it, and forgets one .NET made. Whether another element has the pointer after it, itself or through
-/// one of its recognizers, which the platform of the pointer has to know. UI thread only.
+/// The pointer with a number FerroUI told, or one an application made: a handle the caller releases, 0 for a pointer that is gone. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_pointer_capture(pointer: i32, kind: i32, is_primary: bool, element: FerroHandle) -> bool {
-    let pointer = pointer_for(&InputEvent { pointer, pointer_type: kind, is_primary: i32::from(is_primary), ..empty_event() });
-    let element = object_of(element).and_then(|object| object.cast::<InputElement>());
-    let holder = || {
-        let recognizer = pointer.as_any().downcast_ref::<Pointer>().and_then(Pointer::captured_gesture_recognizer);
-        recognizer.and_then(|recognizer| recognizer.target()).or_else(|| pointer.captured())
-    };
-    let before = holder();
-    status_of(|| pointer.capture(element.as_ref()));
-    if element.is_none() {
-        forget(pointer.id());
-    }
-    holder() != before
-}
-
-/// The .NET object a pointer is captured to, null for none. UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_pointer_captured(pointer: i32) -> *mut c_void {
-    data_of_element(pointer_with(pointer).and_then(|pointer| pointer.captured()).as_ref())
-}
-
-/// Whether the gestures leave a pointer alone until it is released; `skip` changes that, but for -1. UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_pointer_skip_gestures(pointer: i32, skip: i32) -> bool {
-    pointer_with(pointer).as_ref().and_then(|pointer| pointer.as_any().downcast_ref::<Pointer>()).is_some_and(|pointer| {
-        if skip >= 0 {
-            pointer.set_is_gesture_recognition_skipped(skip != 0);
-        }
-        pointer.is_gesture_recognition_skipped()
-    })
-}
-
-/// The pointer is gone: nobody has it any more, and nobody can capture it again. UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_pointer_release(pointer: i32) {
-    if let Some(known) = pointer_with(pointer) {
-        status_of(|| {
-            if let Some(pointer) = known.as_any().downcast_ref::<Pointer>() {
-                pointer.dispose();
-            }
-        });
-    }
-    forget(pointer);
-}
-
-/// Forgets a pointer .NET made.
-fn forget(pointer: i32) {
-    let own = OWN_POINTERS.with(|own| {
-        let mut own = own.borrow_mut();
-        let position = own.iter().position(|known| known.id() == pointer)?;
-        Some(own.swap_remove(position))
-    });
-    drop(own);
-}
-
-/// Focuses an element; 0: gives the focus back to the root. UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_focus(element: FerroHandle, method: i32, modifiers: i32) -> bool {
-    let modifiers = KeyModifiers::from_bits_truncate(modifiers);
-    let mut focused = false;
-    if element == 0 {
-        status_of(|| {
-            let manager = KeyboardDevice::instance().and_then(|keyboard| keyboard.focused_element());
-            if let Some(manager) = manager.and_then(|element| FocusManager::get_focus_manager(&element)) {
-                focused = manager.focus(None, navigation_method(method), modifiers);
-            }
-        });
-        return focused;
-    }
-    if let Some(element) = object_of(element).and_then(|object| object.cast::<InputElement>()) {
-        status_of(|| focused = element.focus_with(navigation_method(method), modifiers));
-    }
-    focused
+pub extern "C" fn ferro_avalonia_pointer_of(number: i32) -> FerroHandle {
+    let known = pointer_with(number).filter(|known| known.as_any().is::<Pointer>());
+    // SAFETY: the object is a pointer of FerroUI, whose allocation is the same without the interface.
+    known.map_or(0, |known| opaque::insert_rc::<Pointer>(unsafe { Rc::from_raw(Rc::into_raw(known).cast::<Pointer>()) }))
 }
 
 /// The .NET object of the element the pointer is over in the window of `element`, null for none. UI thread only.

@@ -32,13 +32,13 @@ namespace Avalonia.Animation
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
         private static byte StepCalled(FerroObjectForm* p0, int p1, double p2, void* p3, void* p4, void* p5)
         {
-            try { return default(FerroHeld).Read(in *p0, 0) is IAnimator o0 ? (Step(o0, p1, p2, (nint)p3, (nint)p4, (nint)p5) ? (byte)1 : (byte)0) : default; }
+            try { return default(FerroHeld).Read(in *p0, 0) is IAnimator o0 ? (o0.Step(p1, p2, (nint)p3, (nint)p4, (nint)p5) ? (byte)1 : (byte)0) : default; }
             catch (Exception e) { FerroElementBridge.Failed(e); return default; }
         }
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
         private static double EaseCalled(void* p0, double p1)
         {
-            try { return FerroReceivers.At((nint)p0) is Easings.Easing o0 ? Ease(o0, p1) : p1; }
+            try { return FerroReceivers.At((nint)p0) is Easings.Easing o0 ? o0.Ease(p1) : p1; }
             catch (Exception e) { FerroElementBridge.Failed(e); return p1; }
         }
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
@@ -145,23 +145,33 @@ namespace Avalonia.Media
 {
     unsafe partial class ImmediateDrawingContext
     {
+        static ImmediateDrawingContext()
+        {
+            var calls = new CustomDrawCalls { Render = &RenderCalled, HitTest = &HitTestCalled, Dispose = &DisposeCalled };
+            FerroImports.CustomDrawCalls(&calls);
+            Started();
+        }
+        static partial void Started();
+        /// <summary>FerroUI has the functions of the class from now on.</summary>
+        internal static void Start() { }
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-        private static void RenderCalled(long p0, void* p1, double p2)
+        private static void RenderCalled(void* p0, void* p1, double p2)
         {
             try { if (FerroReceivers.At((nint)p0) is Rendering.SceneGraph.ICustomDrawOperation o0) Render(o0, (nint)p1, p2); }
             catch (Exception e) { FerroElementBridge.Failed(e); }
         }
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-        private static byte HitTestCalled(long p0, double p1, double p2)
+        private static byte HitTestCalled(void* p0, double p1, double p2)
         {
-            try { return FerroReceivers.At((nint)p0) is Rendering.SceneGraph.ICustomDrawOperation o0 ? (HitTest(o0, p1, p2) ? (byte)1 : (byte)0) : default; }
+            try { return FerroReceivers.At((nint)p0) is Rendering.SceneGraph.ICustomDrawOperation o0 ? (o0.HitTest(new Point(p1, p2)) ? (byte)1 : (byte)0) : default; }
             catch (Exception e) { FerroElementBridge.Failed(e); return default; }
         }
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-        private static void DropCalled(long p0)
+        private static void DisposeCalled(void* p0)
         {
-            try { Drop(p0); }
+            try { if (FerroReceivers.At((nint)p0) is Rendering.SceneGraph.ICustomDrawOperation o0) o0.Dispose(); }
             catch (Exception e) { FerroElementBridge.Failed(e); }
+            finally { GCHandle.FromIntPtr((nint)p0).Free(); }
         }
     }
 }
@@ -195,6 +205,53 @@ namespace Avalonia.Input
         private static void ReleaseCalled(void* p0)
         {
             try { Release((nint)p0); }
+            catch (Exception e) { FerroElementBridge.Failed(e); }
+        }
+    }
+}
+
+namespace Avalonia.Input
+{
+    unsafe partial class NativeCommands
+    {
+        static NativeCommands()
+        {
+            var calls = new CommandCalls { CanExecute = &CanExecuteCalled, Execute = &ExecuteCalled, Hear = &CanExecuteChangedCalled };
+            FerroImports.CommandCalls(&calls);
+            Started();
+        }
+        static partial void Started();
+        /// <summary>FerroUI has the functions of the class from now on.</summary>
+        internal static void Start() { }
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static byte CanExecuteCalled(FerroObjectForm* p0, ValueForm* p1)
+        {
+            try { return default(FerroHeld).Read(in *p0, 0) is System.Windows.Input.ICommand o0 ? (o0.CanExecute(NativeResources.Read(p1) as object) ? (byte)1 : (byte)0) : default; }
+            catch (Exception e) { FerroElementBridge.Failed(e); return default; }
+        }
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static void ExecuteCalled(FerroObjectForm* p0, ValueForm* p1)
+        {
+            try { if (default(FerroHeld).Read(in *p0, 0) is System.Windows.Input.ICommand o0) o0.Execute(NativeResources.Read(p1) as object); }
+            catch (Exception e) { FerroElementBridge.Failed(e); }
+        }
+        [ThreadStatic] private static Dictionary<long, Action>? t_heard;
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static void CanExecuteChangedCalled(FerroObjectForm* p0, long p1, byte p2)
+        {
+            try
+            {
+                if (p2 == 0)
+                {
+                    if (t_heard?.Remove(p1, out var end) == true) end();
+                    return;
+                }
+                if (default(FerroHeld).Read(in *p0, 0) is not System.Windows.Input.ICommand o0) return;
+                var (of, thread) = (new WeakReference<System.Windows.Input.ICommand>(o0), global::Avalonia.Threading.Dispatcher.UIThread);
+                EventHandler heard = (_, _) => { if (thread.CheckAccess()) FerroCalls.CommandChanged(p1); else thread.Post(() => FerroCalls.CommandChanged(p1)); };
+                o0.CanExecuteChanged += heard;
+                (t_heard ??= [])[p1] = () => { if (of.TryGetTarget(out var known)) known.CanExecuteChanged -= heard; };
+            }
             catch (Exception e) { FerroElementBridge.Failed(e); }
         }
     }
@@ -352,6 +409,19 @@ namespace Avalonia.Styling
         {
             try { return IsEqual(default(FerroHeld).Read(in *p0, 0) as object, default(FerroHeld).Read(in *p1, 0) as object, FerroReceivers.At((nint)p2) as AvaloniaObject, p3) ? (byte)1 : (byte)0; }
             catch (Exception e) { FerroElementBridge.Failed(e); return default; }
+        }
+    }
+}
+
+namespace Avalonia.Input
+{
+    unsafe partial class Pointer
+    {
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static void PlatformCaptureCalled(void* p0, void* p1)
+        {
+            try { if (FerroReceivers.At((nint)p0) is Pointer o0) o0.PlatformCapture(AvaloniaObject.At((nint)p1) as IInputElement); }
+            catch (Exception e) { FerroElementBridge.Failed(e); }
         }
     }
 }

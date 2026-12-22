@@ -1,8 +1,4 @@
 #nullable enable
-using System.Windows.Input;
-using Avalonia.Controls.Primitives;
-using Avalonia.Utilities;
-
 namespace Avalonia.Controls
 {
     public partial class Control
@@ -27,41 +23,14 @@ namespace Avalonia.Controls
 
         static Control() => Templates.NativeContent.Start();
 
-        /// <summary>Builds a part of the control, as an adorner or the panel of its items: FerroUI writes the data context of one.</summary>
+        /// <summary>Builds a part of the control, as an adorner or the panel of its items.</summary>
         internal override ulong ElementBuildTemplate(object? template, long scope)
         {
             if ((template as Styling.ITemplate)?.Build() is not Control part) return 0;
-            DataContextProperty.Report(part);
             var parts = MakeOfControl().Parts ??= new();
             if (parts.Count == 8) parts.Dequeue();
             parts.Enqueue(part);
             return part.FerroHandle;
-        }
-    }
-
-    /// <summary>The command of an object that has one: FerroUI runs it, and asks whether it can run. The command lives longer than the object, which has this one.</summary>
-    internal sealed class CommandLink(AvaloniaObject owner) : IWeakEventSubscriber<EventArgs>
-    {
-        internal static void Follow(AvaloniaObject owner, ref CommandLink? link, AvaloniaPropertyChangedEventArgs change)
-        {
-            var (before, now) = change.GetOldAndNewValue<ICommand?>();
-            if (link != null) WeakEvents.CommandCanExecuteChanged.Unsubscribe(before!, link);
-            link = now is null ? null : new(owner);
-            if (link != null) WeakEvents.CommandCanExecuteChanged.Subscribe(now!, link);
-            FerroElementBridge.SetCommand(owner.FerroHandle, link != null);
-        }
-
-        internal static bool Run(ICommand? command, object? parameter, bool execute)
-        {
-            if (!execute || command is null) return command is null || command.CanExecute(parameter);
-            command.Execute(parameter);
-            return true;
-        }
-
-        void IWeakEventSubscriber<EventArgs>.OnEvent(object? sender, WeakEvent ev, EventArgs e)
-        {
-            if (owner.CheckAccess()) FerroElementBridge.SetCommand(owner.FerroHandle, true);
-            else owner.Dispatcher.Post(() => ((IWeakEventSubscriber<EventArgs>)this).OnEvent(sender, ev, e));
         }
     }
 

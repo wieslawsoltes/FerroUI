@@ -42,22 +42,22 @@ namespace Avalonia
         internal virtual bool ElementNeedsContainer(int index, out long recycleKey) { recycleKey = default; return default; }
 
         /// <summary>Makes the container of item <c>index</c>.</summary>
-        internal virtual ulong ElementCreateContainer(int index, long recycleKey) { return default; }
+        internal virtual ulong ElementCreateContainer(int index) { return default; }
 
-        /// <summary>Gives a container what it shows of item <c>index</c>.</summary>
-        internal virtual void ElementPrepareContainer(nint container, int index) { }
+        /// <summary>What a container shows of item <c>index</c>, which it keeps from now on: the length of a text, -1 for another object and -2 for none. An item with the number 0 is the data context the container has. -3: the container has got it here.</summary>
+        internal virtual int ElementPrepareContainer(nint container, int index, ref FerroObjectForm item, Span<byte> text) { return default; }
 
         /// <summary>A container is prepared and in the panel.</summary>
         internal virtual void ElementContainerPrepared(nint container, int index) { }
 
-        /// <summary>A panel that virtualizes shows the items of another control, or of none.</summary>
-        internal virtual void ElementPanelHosted(nint control) { }
+        /// <summary>A panel that virtualizes shows the items of another control than <c>before</c>, or of none.</summary>
+        internal virtual void ElementPanelHosted(nint before) { }
 
         /// <summary>The item of a container has another index.</summary>
         internal virtual void ElementContainerIndexChanged(nint container, int oldIndex, int newIndex) { }
 
-        /// <summary>A container shows its item no longer.</summary>
-        internal virtual void ElementClearContainer(nint container) { }
+        /// <summary>A container shows its item no longer; <c>is_reused</c> where its panel has it for another one.</summary>
+        internal virtual void ElementClearContainer(nint container, bool isReused) { }
 
         /// <summary>Another part of the element can be seen.</summary>
         internal virtual void ElementEffectiveViewportChanged(in FerroRect viewport) { }
@@ -98,13 +98,10 @@ namespace Avalonia
         /// <summary>Calls such a member that takes more than its number, which lies in the place of the four numbers: one that changes a value both sides have in the same form (<c>changes</c>), an event with some (<c>values</c>), or one with a number of what it takes (<c>parameters</c>).</summary>
         internal virtual void ElementMemberWith(int member, Span<double> values) { }
 
-        /// <summary>Whether the command of the object can run, or runs it.</summary>
-        internal virtual bool ElementCommand(bool execute) { return default; }
-
         /// <summary>A flyout or a context menu opens (0), is open (1), closes (2) or is closed (3): whether .NET cancels it.</summary>
         internal virtual bool ElementPopupEvent(int what) { return default; }
 
-        /// <summary>What happened to an element in a tree (<c>HOOK_TREES</c>, <c>HOOK_PLACES</c>), with the addresses of up to three others: it came into the logical tree (0) or left it (1), with the root, the parent and the element that was put there; it came into the visual tree (2) or left it (3), with the root and the element it was put under; it is initialized (4); it has another parent (5), visual parent (6) or templated parent (7), or a content presenter another child (8), with the one before and the new one.</summary>
+        /// <summary>What happened to an element in a tree (<c>HOOK_TREES</c>, <c>HOOK_PLACES</c>), with the addresses of up to three others: it came into the logical tree (0) or left it (1), with the root, the parent and the element that was put there; it came into the visual tree (2) or left it (3), with the root and the element it was put under; it is initialized (4); it has another parent (5), visual parent (6) or templated parent (7), or a content presenter another child (8), with the one before and the new one; the updates of a selecting control .NET waited for are over (11).</summary>
         internal virtual void ElementTree(int what, nint one, nint other, nint source) { }
 
         /// <summary>A list of the children of the element .NET follows is another one: at a place some went and then others came, or it is to be read again (-1).</summary>
@@ -160,8 +157,8 @@ namespace Avalonia
         /// <summary>Asks the member a class overrides that answers yes or no, by its number in <c>members</c> (<c>asks</c>).</summary>
         internal virtual bool ElementMemberIs(int member) { return default; }
 
-        /// <summary>FerroUI gave a property another value (<c>reports</c>), which is a <c>ValueForm</c>; the number is the one .NET gave the property.</summary>
-        internal void ElementPropertyChanged(int property, nint value) => AvaloniaProperty.OfNumber(property).Adopt(this, global::Avalonia.Controls.NativeResources.Read((ValueForm*)value));
+        /// <summary>Makes what a class of FerroUI gave the object, a <c>ValueForm</c>, a value of the property with the number .NET gave it, which the object keeps: 2 for the one written in its place, 0 where there is none, or it has that value.</summary>
+        internal int ElementGivenBack(int property, nint value) => global::Avalonia.Controls.NativeResources.Adapt(this, property, (ValueForm*)value);
     }
 
     /// <summary>The functions FerroUI calls for an object of .NET: the data is the weak handle it got with the object.</summary>
@@ -203,7 +200,6 @@ namespace Avalonia
             calls->Input = &OnInput;
             calls->Member = &OnMember;
             calls->MemberWith = &OnMemberWith;
-            calls->Command = &OnCommand;
             calls->PopupEvent = &OnPopupEvent;
             calls->Tree = &OnTree;
             calls->ChildrenChanged = &OnChildrenChanged;
@@ -218,7 +214,7 @@ namespace Avalonia
             calls->Made = &OnMade;
             calls->PageEvent = &OnPageEvent;
             calls->MemberIs = &OnMemberIs;
-            calls->PropertyChanged = &OnPropertyChanged;
+            calls->GivenBack = &OnGivenBack;
         }
 
         private static AvaloniaObject? Of(void* data) => Unsafe.As<AvaloniaObject?>(ObjectOf(data));
@@ -306,17 +302,17 @@ namespace Avalonia
         }
 
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-        private static ulong OnCreateContainer(void* data, int index, long recycleKey)
+        private static ulong OnCreateContainer(void* data, int index)
         {
-            try { return Of(data)?.ElementCreateContainer(index, recycleKey) ?? 0; }
+            try { return Of(data)?.ElementCreateContainer(index) ?? 0; }
             catch (Exception e) { Failed(e); return 0; }
         }
 
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-        private static void OnPrepareContainer(void* data, void* container, int index)
+        private static int OnPrepareContainer(void* data, void* container, int index, FerroObjectForm* item, byte* text, int capacity)
         {
-            try { Of(data)?.ElementPrepareContainer((nint)container, index); }
-            catch (Exception e) { Failed(e); }
+            try { return Of(data)?.ElementPrepareContainer((nint)container, index, ref *item, new Span<byte>(text, Math.Max(capacity, 0))) ?? 0; }
+            catch (Exception e) { Failed(e); return 0; }
         }
 
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
@@ -327,9 +323,9 @@ namespace Avalonia
         }
 
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-        private static void OnPanelHosted(void* data, void* control)
+        private static void OnPanelHosted(void* data, void* before)
         {
-            try { Of(data)?.ElementPanelHosted((nint)control); }
+            try { Of(data)?.ElementPanelHosted((nint)before); }
             catch (Exception e) { Failed(e); }
         }
 
@@ -341,9 +337,9 @@ namespace Avalonia
         }
 
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-        private static void OnClearContainer(void* data, void* container)
+        private static void OnClearContainer(void* data, void* container, byte isReused)
         {
-            try { Of(data)?.ElementClearContainer((nint)container); }
+            try { Of(data)?.ElementClearContainer((nint)container, isReused != 0); }
             catch (Exception e) { Failed(e); }
         }
 
@@ -440,13 +436,6 @@ namespace Avalonia
         {
             try { Of(data)?.ElementMemberWith(member, new Span<double>(values, 4)); }
             catch (Exception e) { Failed(e); }
-        }
-
-        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-        private static byte OnCommand(void* data, byte execute)
-        {
-            try { return Of(data)?.ElementCommand(execute != 0) == true ? (byte)1 : (byte)0; }
-            catch (Exception e) { Failed(e); return 0; }
         }
 
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
@@ -548,10 +537,10 @@ namespace Avalonia
         }
 
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-        private static void OnPropertyChanged(void* data, int property, void* value)
+        private static int OnGivenBack(void* data, int property, void* value)
         {
-            try { Of(data)?.ElementPropertyChanged(property, (nint)value); }
-            catch (Exception e) { Failed(e); }
+            try { return Of(data)?.ElementGivenBack(property, (nint)value) ?? 0; }
+            catch (Exception e) { Failed(e); return 0; }
         }
     }
 }

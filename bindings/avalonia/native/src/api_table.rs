@@ -14,16 +14,12 @@ use crate::backend::{
     ferro_avalonia_window_show, FerroAvaloniaFramebuffer,
 };
 use crate::values::{ferro_avalonia_set_handle, ferro_avalonia_set_number, ferro_avalonia_set_text};
-use crate::custom_draw::{
-    ferro_avalonia_ctx_draw_custom,
-    ferro_avalonia_skia_api_table,
-    FerroCustomDrawDisposeFn, FerroCustomDrawHitTestFn, FerroCustomDrawRenderFn,
-};
+use crate::custom_draw::ferro_avalonia_skia_api_table;
 use crate::managed::*;
 use crate::managed_events::InputEvent;
 use crate::managed_input::*;
 use crate::errors::ferro_avalonia_error_text;
-use crate::managed_reports::{ferro_avalonia_report, ferro_avalonia_watch_classes};
+use crate::managed_reports::ferro_avalonia_watch_classes;
 use crate::managed_scroll::ferro_avalonia_scroll_invalidated;
 use crate::ring::{ferro_avalonia_ring_flush, ferro_avalonia_ring_init, FerroAvaloniaRing};
 use crate::{
@@ -33,7 +29,7 @@ use crate::{
 use ferroui_capi::*;
 use std::ffi::{c_char, c_void};
 
-pub const FERRO_AVALONIA_API_TABLE_VERSION: u32 = 21;
+pub const FERRO_AVALONIA_API_TABLE_VERSION: u32 = 24;
 
 /// Versioned function-pointer table returned by [`ferro_avalonia_api_table`].
 /// Every field is a direct `extern "C"` function pointer with stable layout.
@@ -121,19 +117,8 @@ pub struct FerroAvaloniaApiTable {
     pub element_measure: extern "C" fn(FerroHandle, f64, f64) -> FerroStatus,
     pub element_arrange: extern "C" fn(FerroHandle, f64, f64, f64, f64) -> FerroStatus,
 
-    // v3: Unified Skia C ABI table & live Skia ICustomDrawOperation bridge
+    // v3: Unified Skia C ABI table
     pub skia_api_table: extern "C" fn() -> *const c_void,
-    pub ctx_draw_custom: unsafe extern "C" fn(
-        i64,
-        f64,
-        f64,
-        f64,
-        f64,
-        i64,
-        FerroCustomDrawRenderFn,
-        FerroCustomDrawHitTestFn,
-        FerroCustomDrawDisposeFn,
-    ) -> FerroStatus,
 
     // v4: Batched handle release (drains GC-finalized handles + transform caches in 1 call)
     pub batch_release: unsafe extern "C" fn(*const FerroHandle, *const *mut c_void, i64) -> i64,
@@ -150,21 +135,14 @@ pub struct FerroAvaloniaApiTable {
     pub layout_events: extern "C" fn(FerroHandle, i32, bool) -> FerroStatus,
     pub items_changed: extern "C" fn(FerroHandle, i32, i32, i32, i32, i32, i32) -> FerroStatus,
     pub scroll_invalidated: extern "C" fn(FerroHandle) -> FerroStatus,
-    pub window_close: extern "C" fn(FerroHandle) -> FerroStatus,
+    pub window_close: extern "C" fn(FerroHandle, i32, bool, bool) -> i64,
     pub window_set_scaling: extern "C" fn(FerroHandle, f64) -> FerroStatus,
     // The input of the elements of .NET (`managed_input.rs`).
     pub input_base: extern "C" fn(FerroHandle, i32, i64, bool) -> bool,
     pub input_raise: unsafe extern "C" fn(FerroHandle, *mut InputEvent, FerroHandle) -> FerroStatus,
-    pub pointer_capture: extern "C" fn(i32, i32, bool, FerroHandle) -> bool,
-    pub pointer_captured: extern "C" fn(i32) -> *mut c_void,
-    pub pointer_skip_gestures: extern "C" fn(i32, i32) -> bool,
-    pub pointer_release: extern "C" fn(i32),
-    pub input_focus: extern "C" fn(FerroHandle, i32, i32) -> bool,
     pub pointer_over: extern "C" fn(FerroHandle) -> *mut c_void,
     pub member: extern "C" fn(FerroHandle, i32) -> FerroStatus,
-    pub command: extern "C" fn(FerroHandle, bool) -> FerroStatus,
     pub watch_classes: extern "C" fn(FerroHandle) -> FerroStatus,
-    pub report: extern "C" fn(FerroHandle, i64, i32, bool) -> FerroStatus,
     pub headless_wheel: extern "C" fn(FerroHandle, f64, f64, f64, f64, u32) -> FerroStatus,
     pub headless_touch: extern "C" fn(FerroHandle, i32, i32, f64, f64, u32) -> FerroStatus,
     pub headless_key: unsafe extern "C" fn(FerroHandle, bool, i32, i32, u32, *const c_char, i64) -> FerroStatus,
@@ -229,7 +207,6 @@ static API_TABLE: FerroAvaloniaApiTable = FerroAvaloniaApiTable {
     element_measure: ferro_avalonia_element_measure,
     element_arrange: ferro_avalonia_element_arrange,
     skia_api_table: ferro_avalonia_skia_api_table,
-    ctx_draw_custom: ferro_avalonia_ctx_draw_custom,
     batch_release: ferro_avalonia_batch_release,
     element_update_layout: ferro_avalonia_element_update_layout,
     managed_callbacks: ferro_avalonia_managed_callbacks,
@@ -245,16 +222,9 @@ static API_TABLE: FerroAvaloniaApiTable = FerroAvaloniaApiTable {
     window_set_scaling: ferro_avalonia_window_set_scaling,
     input_base: ferro_avalonia_input_base,
     input_raise: ferro_avalonia_input_raise,
-    pointer_capture: ferro_avalonia_pointer_capture,
-    pointer_captured: ferro_avalonia_pointer_captured,
-    pointer_skip_gestures: ferro_avalonia_pointer_skip_gestures,
-    pointer_release: ferro_avalonia_pointer_release,
-    input_focus: ferro_avalonia_focus,
     pointer_over: ferro_avalonia_pointer_over,
     member: ferro_avalonia_member,
-    command: ferro_avalonia_command,
     watch_classes: ferro_avalonia_watch_classes,
-    report: ferro_avalonia_report,
     headless_wheel: ferro_avalonia_headless_wheel,
     headless_touch: ferro_avalonia_headless_touch,
     headless_key: ferro_avalonia_headless_key,
