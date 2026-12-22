@@ -1142,7 +1142,10 @@ impl NumericUpDown {
             if force_text_update {
                 // A format string that is not valid is an error of the
                 // developer: the reference throws here.
-                let new_text = self.convert_value_to_text().unwrap_or_else(|error| ferroui_base::refuse!(Argument, return false, "{}", error.0));
+                let new_text = match self.convert_value_to_text() {
+                    Ok(new_text) => new_text,
+                    Err(error) => ferroui_base::refuse!(Argument, return false, "{}", error.0),
+                };
                 if self.text() != new_text {
                     self.set_current_value(Self::text_property(), new_text);
                 }
