@@ -7,8 +7,9 @@ use ferroui_base::layout::Layoutable;
 use ferroui_base::media::immutable::ImmutableSolidColorBrush;
 use ferroui_base::media::IBrush;
 use ferroui_base::platform::PixelFormat;
+use ferroui_base::styling::{IStyle, Styles};
 use ferroui_base::threading::{CancellationToken, Dispatcher};
-use ferroui_base::{Rect, Ref, Size, Visual};
+use ferroui_base::{Rect, Ref, Size, TypeInfo, Visual};
 use ferroui_capi::{
     call, ferro_init, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_INVALID_STATE,
     FERRO_NOT_FOUND, FERRO_NOT_SUPPORTED, FERRO_NULL_POINTER, FERRO_OK, FERRO_TYPE_MISMATCH,
@@ -275,87 +276,92 @@ pub extern "C" fn ferro_avalonia_active_renderer() -> i32 {
     ACTIVE_RENDERER.load(Ordering::Relaxed)
 }
 
-/// The theme of FerroUI it has (`FERRO_THEME_*`). Any thread.
+/// The class of a theme of FerroUI, which is a list of styles; none where the library has none.
+fn theme_class(theme: i32) -> Option<&'static TypeInfo> {
+    match theme {
+        #[cfg(feature = "themes-fluent")]
+        FERRO_THEME_FLUENT => Some(ferroui_themes_fluent::FluentTheme::TYPE),
+        #[cfg(feature = "themes-simple")]
+        FERRO_THEME_SIMPLE => Some(ferroui_themes_simple::SimpleTheme::TYPE),
+        #[cfg(feature = "themes-winui")]
+        FERRO_THEME_WINUI => Some(ferroui_themes_winui::WinUITheme::TYPE),
+        #[cfg(feature = "themes-material")]
+        FERRO_THEME_MATERIAL => Some(ferroui_themes_material::MaterialTheme::TYPE),
+        #[cfg(feature = "themes-macos")]
+        FERRO_THEME_MACOS => Some(ferroui_themes_macos::MacOSTheme::TYPE),
+        _ => None,
+    }
+}
+
+fn theme_classes() -> impl Iterator<Item = (i32, &'static TypeInfo)> {
+    (FERRO_THEME_FLUENT..=FERRO_THEME_MACOS).filter_map(|theme| Some((theme, theme_class(theme)?)))
+}
+
+/// The type of a class of .NET that only a library with its theme has, by its name: the theme or its palette. Null for any other. Any thread.
+///
+/// # Safety
+/// `name` has `length` bytes of UTF-8.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_theme_type(name: *const u8, length: i32) -> *const TypeInfo {
+    // SAFETY: the caller's.
+    let name = unsafe { std::slice::from_raw_parts(name, length as usize) };
+    let classes = theme_classes().map(|(_, class)| class);
+    #[cfg(feature = "themes-fluent")]
+    let classes = classes.chain([ferroui_themes_fluent::ColorPaletteResources::TYPE]);
+    classes.into_iter().find(|class| class.name().as_bytes() == name).map_or(std::ptr::null(), |class| class as *const TypeInfo)
+}
+
+/// The theme that is asked first of those in a list of styles: the last one.
+fn theme_in(styles: &Styles) -> Option<i32> {
+    styles.snapshot().iter().rev().find_map(|style| {
+        let object = style.as_object()?;
+        let class = object.get_type();
+        theme_classes().find(|(_, theme)| theme.is_assignable_from(class)).map(|(theme, _)| theme).or_else(|| theme_in(object.downcast_ref::<Styles>()?))
+    })
+}
+
+/// The theme of FerroUI in the styles of the application (`FERRO_THEME_*`). Any thread: one without an application gets the last answer.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_active_theme() -> i32 {
+    if let Some(app) = Application::current() {
+        ACTIVE_THEME.store(theme_in(&app.styles()).unwrap_or(FERRO_THEME_NONE), Ordering::Relaxed);
+    }
     ACTIVE_THEME.load(Ordering::Relaxed)
 }
 
-fn is_theme_available(theme: i32) -> bool {
-    match theme {
-        FERRO_THEME_NONE => true,
-        #[cfg(feature = "themes-fluent")]
-        FERRO_THEME_FLUENT => true,
-        #[cfg(feature = "themes-simple")]
-        FERRO_THEME_SIMPLE => true,
-        #[cfg(feature = "themes-winui")]
-        FERRO_THEME_WINUI => true,
-        #[cfg(feature = "themes-material")]
-        FERRO_THEME_MATERIAL => true,
-        #[cfg(feature = "themes-macos")]
-        FERRO_THEME_MACOS => true,
-        _ => false,
-    }
+ferroui_base::ferro_thread_local! {
+    /// The theme FerroUI is configured with, and what the styles of the application have for it.
+    static GIVEN: RefCell<(i32, Vec<Rc<dyn IStyle>>)> = const { RefCell::new((FERRO_THEME_NONE, Vec::new())) };
 }
 
-fn attach_theme(app: &Application, theme: i32) {
-    #[cfg(feature = "themes-fluent")]
-    if theme == FERRO_THEME_FLUENT {
-        let fluent = ferroui_themes_fluent::FluentTheme::new();
-        app.styles().add(fluent.as_style());
-        crate::managed_theme::set_theme(Some(fluent));
-        #[cfg(feature = "color-picker")]
-        {
-            app.styles().add(ferroui_controls_color_picker::ColorPickerFluentTheme::new().as_style());
-        }
-        ACTIVE_THEME.store(FERRO_THEME_FLUENT, Ordering::Relaxed);
+/// Gives the application the theme FerroUI is configured with, in the place of the one it was given before. It comes before the styles of the
+/// application, which has the last word. A theme an application adds to its styles itself does not come here.
+fn give_theme(app: &Application, theme: i32) {
+    if GIVEN.with(|given| given.borrow().0 == theme) {
         return;
     }
-    #[cfg(feature = "themes-simple")]
-    if theme == FERRO_THEME_SIMPLE {
-        app.styles().add(ferroui_themes_simple::SimpleTheme::new().upcast::<ferroui_base::styling::Styles>());
-        ACTIVE_THEME.store(FERRO_THEME_SIMPLE, Ordering::Relaxed);
-        return;
+    let made = theme_class(theme).and_then(TypeInfo::default_constructor).and_then(|make| crate::managed_styles::style_in(&make()));
+    #[cfg(all(feature = "themes-fluent", feature = "color-picker"))]
+    let made = made.into_iter().chain((theme == FERRO_THEME_FLUENT).then(|| ferroui_controls_color_picker::ColorPickerFluentTheme::new().as_style()));
+    let made: Vec<Rc<dyn IStyle>> = made.into_iter().collect();
+    let (_, before) = GIVEN.with(|given| given.replace((theme, made.clone())));
+    let styles = app.styles();
+    for style in before {
+        styles.remove(style);
     }
-    #[cfg(feature = "themes-winui")]
-    if theme == FERRO_THEME_WINUI {
-        app.styles().add(ferroui_themes_winui::WinUITheme::new().as_style());
-        ACTIVE_THEME.store(FERRO_THEME_WINUI, Ordering::Relaxed);
-        return;
-    }
-    #[cfg(feature = "themes-material")]
-    if theme == FERRO_THEME_MATERIAL {
-        app.styles().add(ferroui_themes_material::MaterialTheme::new().as_style());
-        ACTIVE_THEME.store(FERRO_THEME_MATERIAL, Ordering::Relaxed);
-        return;
-    }
-    #[cfg(feature = "themes-macos")]
-    if theme == FERRO_THEME_MACOS {
-        app.styles().add(ferroui_themes_macos::MacOSTheme::new().as_style());
-        ACTIVE_THEME.store(FERRO_THEME_MACOS, Ordering::Relaxed);
-        return;
-    }
-    if theme == FERRO_THEME_NONE {
-        ACTIVE_THEME.store(FERRO_THEME_NONE, Ordering::Relaxed);
-    }
-    let _ = (app, theme);
+    styles.insert_range(0, made);
 }
 
-/// Switches the active native FerroUI theme at runtime (`FERRO_THEME_*`). UI thread only.
+/// Configures FerroUI with another of its themes (`FERRO_THEME_*`), 0 for none. UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_set_theme(theme: i32) -> FerroStatus {
     let Some(app) = Application::current() else {
         return FERRO_INVALID_STATE;
     };
-    if !is_theme_available(theme) {
+    if theme != FERRO_THEME_NONE && theme_class(theme).is_none() {
         return FERRO_NOT_SUPPORTED;
     }
-    app.styles().clear();
-    #[cfg(feature = "themes-fluent")]
-    crate::managed_theme::set_theme(None);
-    attach_theme(&app, theme);
-    crate::managed_resources::adopt();
-    FERRO_OK
+    call(|| give_theme(&app, theme))
 }
 
 // Each system returns its own window system above the fallbacks.
@@ -481,7 +487,7 @@ pub extern "C" fn ferro_avalonia_init_backend(
         return st;
     }
     if INITIALIZED.with(|c| c.get()) {
-        if theme != FERRO_THEME_NONE && theme != ACTIVE_THEME.load(Ordering::Relaxed) {
+        if theme != FERRO_THEME_NONE {
             let _ = ferro_avalonia_set_theme(theme);
         }
         return FERRO_OK;
@@ -693,8 +699,7 @@ pub extern "C" fn ferro_avalonia_init_backend(
     builder.setup_without_starting();
 
     if let Some(app) = Application::current() {
-        // An application without a theme of FerroUI has one of its own, or none.
-        attach_theme(&app, theme);
+        give_theme(&app, theme);
         crate::managed_resources::adopt();
     }
 
@@ -1517,4 +1522,50 @@ pub extern "C" fn ferro_avalonia_headless_tick(count: i32) -> FerroStatus {
     let _ = count;
     Dispatcher::ui_thread().run_jobs(None);
     FERRO_OK
+}
+
+#[cfg(all(test, feature = "themes-simple"))]
+pub(crate) mod tests {
+    use super::*;
+    use crate::managed_styles::{ferro_avalonia_list_change, style_in};
+    use ferroui_base::controls::{ResourceDictionary, ResourceKey};
+    use ferroui_base::styling::Style;
+    use ferroui_base::{FerroObject, Upcast};
+    use ferroui_capi::handle_of;
+    use ferroui_controls::{Border, Button};
+
+    /// A theme is asked in the element whose styles it is in, and nowhere else. Needs the UI thread: called by `tests::on_the_ui_thread` of the crate.
+    pub(crate) fn a_theme_works_where_it_is() {
+        assert_eq!(ferro_init(), FERRO_OK);
+        let name = "SimpleTheme";
+        // SAFETY: the text lives through the call, and a type lives as long as the program.
+        let class = unsafe { &*ferro_avalonia_theme_type(name.as_ptr(), name.len() as i32) };
+        assert_eq!(theme_class(FERRO_THEME_SIMPLE).map(TypeInfo::name), Some(class.name()));
+        let theme = class.create_instance().expect("a theme");
+        let (inner, beside) = (Border::new(), Border::new());
+        let has_theme = |element: &Border| element.try_get_resource(&ResourceKey::Type(Button::TYPE), None).is_some();
+        inner.styles().add(style_in(&theme).expect("a style"));
+        assert_eq!((has_theme(&inner), has_theme(&beside)), (true, false));
+
+        // What a program adds comes after the styles of the theme.
+        let styles = theme.downcast_ref::<Styles>().expect("a list of styles");
+        let (own, added) = (styles.count(), Style::new());
+        let (address, handle) = (std::ptr::from_ref::<FerroObject>(&theme), handle_of(added.clone().upcast()).expect("a handle"));
+        // SAFETY: the theme and the handle live through the calls.
+        unsafe {
+            assert_eq!(ferro_avalonia_list_change(address, 1, -1, 0, 0, &handle, 1), FERRO_OK);
+            assert_eq!(styles.count(), own + 1);
+            assert!(styles.get(own).as_object().is_some_and(|last| std::ptr::eq(last, (*added).upcast())));
+            assert_eq!(ferro_avalonia_list_change(address, 0, 0, 1, -1, std::ptr::null(), 0), FERRO_OK);
+            assert_eq!(styles.count(), own);
+        }
+        // Its dictionary is asked first, and the theme keeps what it has.
+        let dictionary = ResourceDictionary::new();
+        dictionary.add_value("Mine", 1.0);
+        // SAFETY: the theme and the dictionary live through the call.
+        assert_eq!(unsafe { crate::managed_resources::ferro_avalonia_resources_set(address, handle_of(dictionary.upcast()).expect("a handle")) }, FERRO_OK);
+        assert!(has_theme(&inner) && inner.try_get_resource(&ResourceKey::from("Mine"), None).is_some());
+        inner.styles().clear();
+        assert!(!has_theme(&inner));
+    }
 }

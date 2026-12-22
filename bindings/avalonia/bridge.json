@@ -308,7 +308,7 @@
   "leaves": [
     "is_ui_thread", "api_fingerprint", "property_id", "retain", "type_of", "get_f64_or", "get_bool_or",
     "frame_reuse", "capabilities", "active_windowing", "active_renderer",
-    "active_theme", "element_bounds", "element_desired_size", "registered_type_count", "render_scaling",
+    "element_bounds", "element_desired_size", "registered_type_count", "render_scaling",
     "skia_api_table", "managed_data", "layout_info", "items_panel", "scroll_info",
     "above", "data_at", "owner_of", "tree_state", "tree_children", "input_state", "selection_of", "selection_ranges", "variant_of", "resource_known"
   ],
@@ -372,7 +372,7 @@
     "bindings/avalonia/native/src/bound.rs": [],
     "bindings/avalonia/native/src/ring.rs": ["FerroAvaloniaRing"],
     "bindings/avalonia/native/src/drawing.rs": ["FerroDrawRecord"],
-    "bindings/avalonia/native/src/backend.rs": ["FerroAvaloniaFramebuffer"],
+    "bindings/avalonia/native/src/backend.rs": ["FerroAvaloniaFramebuffer", "ferro_avalonia_theme_type"],
     "src/FerroUI.CApi/signals.rs": ["FerroSignalTable"],
     "bindings/avalonia/native/src/managed_popups.rs": ["ferro_avalonia_flyout_popup", "ferro_avalonia_layer"],
     "src/FerroUI.CApi/area_types.rs": ["FerroBuffer"],
@@ -380,8 +380,8 @@
   },
   "guarded": {
     "application": "", "application_styles": "", "application_variant": "", "classes_set": "", "dictionary_ask": "", "dictionary_put": "status", "has_resources": "",
-    "list_change": "operation", "provider_own": "operation", "resource_find": "", "resource_follow": "", "resources_notify": "", "resources_set": "operation",
-    "resources_watch": "", "style_attach": "", "style_selector": "operation", "theme_dictionary": "", "theme_set": "operation", "variant_request": ""
+    "list_change": "operation", "palette_set": "", "provider_own": "operation", "resource_find": "", "resource_follow": "", "resources_notify": "", "resources_set": "operation",
+    "resources_watch": "", "style_attach": "", "style_selector": "operation", "theme_density": "", "theme_dictionary": "", "theme_palette": "", "theme_set": "operation", "variant_request": ""
   },
   "answers": {
     "bindings/avalonia/native/src/managed_resources.rs": {"ResourceCalls": "Avalonia.Controls.NativeResources"},
@@ -399,23 +399,26 @@
     "21": ["", "point:Point", "point"]
   },
   "themes": {
-    "Avalonia.Themes.Simple/Runtime/Themes.g.cs": {"Avalonia.Themes.Simple.SimpleTheme": ["Simple", true, "The Simple theme of FerroUI."]},
+    "Avalonia.Themes.Simple/Runtime/Themes.g.cs": {"Avalonia.Themes.Simple.SimpleTheme": [true, "The Simple theme of FerroUI."]},
     "FerroUI.Avalonia.Themes.Extras/Themes.g.cs": {
-      "FerroUI.Avalonia.Themes.WinUITheme": ["WinUI", false, "FerroUI native WinUI 3 theme (`ferroui-themes-winui`)."],
-      "FerroUI.Avalonia.Themes.MaterialTheme": ["Material", false, "FerroUI native Material Design theme (`ferroui-themes-material`)."],
-      "FerroUI.Avalonia.Themes.MacOSTheme": ["MacOS", false, "FerroUI native macOS / Apple HIG theme (`ferroui-themes-macos`)."]
+      "FerroUI.Avalonia.Themes.WinUITheme": [false, "FerroUI native WinUI 3 theme (`ferroui-themes-winui`)."],
+      "FerroUI.Avalonia.Themes.MaterialTheme": [false, "FerroUI native Material Design theme (`ferroui-themes-material`)."],
+      "FerroUI.Avalonia.Themes.MacOSTheme": [false, "FerroUI native macOS / Apple HIG theme (`ferroui-themes-macos`)."]
     }
   },
   "resources": {
     "Avalonia.Base": {
       "Avalonia.StyledElement": {"keeps": "Extra", "members": ["Resources", "TryGetResource(key,theme,value)", "ResourcesChanged", "ActualThemeVariantChanged"]},
       "Avalonia.Controls.ResourceProvider": {"members": ["OwnerChanged"]},
-      "Avalonia.Controls.ResourceDictionary": {"is": "sealed override ", "members": ["TryGetResource(key,theme,value)"]},
+      "Avalonia.Controls.ResourceDictionary": {"is": "sealed override ", "members": ["HasResources", "TryGetResource(key,theme,value)"]},
       "Avalonia.Styling.StyleBase": {"members": ["Resources", "TryGetResource(key,themeVariant,result)", "OwnerChanged"]},
       "Avalonia.Styling.Styles": {"members": ["Resources", "TryGetResource(key,theme,value)", "OwnerChanged"]}
     },
     "Avalonia.Controls": {
       "Avalonia.Application": {"members": ["Resources", "TryGetResource(key,theme,value)", "ResourcesChanged", "ActualThemeVariantChanged"]}
+    },
+    "Avalonia.Themes.Fluent": {
+      "Avalonia.Themes.Fluent.ColorPaletteResources": {"is": "override ", "members": ["HasResources", "TryGetResource(key,theme,value)"]}
     }
   },
   "calls": [

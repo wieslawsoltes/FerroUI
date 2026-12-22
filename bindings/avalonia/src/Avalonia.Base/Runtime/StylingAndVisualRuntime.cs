@@ -148,7 +148,7 @@ namespace Avalonia
         {
             return InheritanceParent as IStyleHost ?? Parent ?? (this as Visual)?.VisualParent as IStyleHost;
         }
-        public unsafe ThemeVariant ActualThemeVariant => ThemeVariant.Of(FerroImports.VariantOf((void*)NativeAddress)) ?? ThemeVariant.Default;
+        public ThemeVariant ActualThemeVariant => NativeResources.VariantOf(this);
 
         public event EventHandler? DataContextChanged
         {

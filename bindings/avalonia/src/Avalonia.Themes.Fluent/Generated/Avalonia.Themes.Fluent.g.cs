@@ -8,7 +8,7 @@ namespace Avalonia.Themes.Fluent
 {
     public partial class ColorPaletteResources : global::Avalonia.Controls.ResourceProvider
     {
-        public static readonly global::Avalonia.DirectProperty<global::Avalonia.Themes.Fluent.ColorPaletteResources, global::Avalonia.Media.Color> AccentProperty = global::Avalonia.AvaloniaProperty.RegisterDirect<global::Avalonia.Themes.Fluent.ColorPaletteResources, global::Avalonia.Media.Color>("Accent", static _ => default!, null);
+        public ColorPaletteResources() { }
     }
     public enum DensityStyle : int
     {
@@ -17,7 +17,8 @@ namespace Avalonia.Themes.Fluent
     }
     public partial class FluentTheme : global::Avalonia.Styling.Styles
     {
-        public static readonly global::Avalonia.DirectProperty<global::Avalonia.Themes.Fluent.FluentTheme, global::Avalonia.Themes.Fluent.DensityStyle> DensityStyleProperty = global::Avalonia.AvaloniaProperty.RegisterDirect<global::Avalonia.Themes.Fluent.FluentTheme, global::Avalonia.Themes.Fluent.DensityStyle>("DensityStyle", static _ => default!, null);
+        public static readonly global::Avalonia.DirectProperty<global::Avalonia.Themes.Fluent.FluentTheme, global::Avalonia.Themes.Fluent.DensityStyle> DensityStyleProperty = global::Avalonia.AvaloniaProperty.RegisterDirect<global::Avalonia.Themes.Fluent.FluentTheme, global::Avalonia.Themes.Fluent.DensityStyle>("DensityStyle", static o => o.DensityStyle, static (o, v) => o.DensityStyle = v);
+        protected override void OnPropertyChanged(global::Avalonia.AvaloniaPropertyChangedEventArgs change) { base.OnPropertyChanged(change); }
     }
 }
 

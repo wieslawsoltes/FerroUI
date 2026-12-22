@@ -345,12 +345,6 @@ public unsafe partial struct ConvertedValue
     public long More;
 }
 
-/// <summary>The colors of the theme of the application, as resources: of its palettes, or else its
-/// own.</summary>
-public unsafe partial struct ThemeColors
-{
-}
-
 /// <summary>The key of a resource: a type, a text (UTF-8), or any other object of .NET with its hash
 /// code.</summary>
 public unsafe partial struct KeyForm
@@ -412,6 +406,28 @@ public unsafe partial struct ResourceCalls
     public delegate* unmanaged[Cdecl]<void*, int, int, void> Told;
     /// <summary>Tells an owner that is no object of FerroUI that its resources changed.</summary>
     public delegate* unmanaged[Cdecl]<FerroObjectForm*, int, void> OwnerTold;
+}
+
+/// <summary>What an element answered: it holds while <c>version</c> is that of <c>ResourceAnswers</c>. The
+/// question is <c>what</c> in the highest two bits, the number of the key in the next thirty and that of the
+/// variant in the others.</summary>
+public unsafe partial struct ResourceAnswer
+{
+    public ulong Version;
+    public ulong Object;
+    public ulong Question;
+    /// <summary>The address of the <c>ValueForm</c> of the resource, or for <c>THEIR_VARIANT</c> the number
+    /// of the variant and one.</summary>
+    public ulong Answer;
+}
+
+/// <summary>What elements answered last, where .NET reads it without a call: the answer to a question is at
+/// one place only, which <c>(object + question * 0x9E3779B97F4A7C15) * 0xD6E8FEB86659FD93</c> has in its
+/// highest twelve bits.</summary>
+public unsafe partial struct ResourceAnswers
+{
+    public ulong* Version;
+    public ResourceAnswer* Answers;
 }
 
 /// <summary>A provider an application wrote.</summary>
@@ -1704,34 +1720,30 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_set_converter")]
     public static partial int SetConverter(ulong @object, long property, FerroObjectForm* converter);
 
-    /// <summary>Makes a palette of the Fluent theme: its handle. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_palette_new")]
-    public static partial ulong PaletteNew();
-
-    /// <summary>Gives a palette the color with the number of a name, as <c>AltHigh</c>. UI thread
+    /// <summary>Gives a palette a color by the number of its key, as <c>SystemAltHighColor</c>. UI thread
     /// only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_palette_set")]
-    public static partial int PaletteSet(ulong palette, int name, uint argb);
+    public static partial int PaletteSet(void* palette, int key, uint argb);
 
-    /// <summary>Makes the provider of the colors of the theme of the application: its handle. UI thread
+    /// <summary>Gives a theme the palette of its light or dark variant, or takes it away for null. UI thread
     /// only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_theme_colors")]
-    public static partial ulong ThemeColors();
-
-    /// <summary>Gives the theme of the application the palette of its light or dark variant, or takes it
-    /// away for 0. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_theme_palette")]
-    public static partial int ThemePalette([MarshalAs(UnmanagedType.U1)] bool isDark, ulong palette);
+    public static partial int ThemePalette(void* theme, [MarshalAs(UnmanagedType.U1)] bool isDark, void* palette);
 
-    /// <summary>Makes the controls of the theme of the application compact, or as large as they are by
-    /// themselves. UI thread only.</summary>
+    /// <summary>Makes the controls of a theme compact, or as large as they are by themselves. UI thread
+    /// only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_theme_density")]
-    public static partial int ThemeDensity([MarshalAs(UnmanagedType.U1)] bool isCompact);
+    public static partial int ThemeDensity(void* theme, [MarshalAs(UnmanagedType.U1)] bool isCompact);
 
     /// <summary>Sets what .NET does for resources. Once, before the first provider. UI thread
     /// only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_resource_calls")]
     public static partial void ResourceCalls(ResourceCalls* calls);
+
+    /// <summary>The answers of the elements of this thread. It has them as long as it is there. UI thread
+    /// only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_resource_answers")]
+    public static partial ResourceAnswers* ResourceAnswers();
 
     /// <summary>Gives a key the number <c>place</c>, which another one had before. .NET keeps the number
     /// with its string or its type. UI thread only.</summary>
@@ -1868,17 +1880,19 @@ public static unsafe partial class FerroImports
     public static partial int StyleSetters(void* style, SetterForm* setters, int count);
 
     /// <summary>The list of a <c>Styles</c>, of the children of a style or of the dictionaries merged into
-    /// one changed: <c>removed</c> items at <c>from</c> went, then <c>count</c> came at <c>to</c>. UI thread
+    /// one changed: <c>removed</c> items at <c>from</c> went, then <c>count</c> came at <c>to</c>, and .NET
+    /// has <c>length</c> of them now. The styles a theme of FerroUI has itself come before those. UI thread
     /// only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_list_change")]
-    public static partial int ListChange(void* owner, int from, int removed, int to, ulong* added, int count);
+    public static partial int ListChange(void* owner, int length, int from, int removed, int to, ulong* added, int count);
 
     /// <summary>The list of a <c>Styles</c>, of the children of a style or of the dictionaries merged into
-    /// one changed: <c>removed</c> items at <c>from</c> went, then <c>count</c> came at <c>to</c>. UI thread
+    /// one changed: <c>removed</c> items at <c>from</c> went, then <c>count</c> came at <c>to</c>, and .NET
+    /// has <c>length</c> of them now. The styles a theme of FerroUI has itself come before those. UI thread
     /// only.</summary>
-    public static int ListChange(void* owner, int from, int removed, int to, ReadOnlySpan<ulong> added)
+    public static int ListChange(void* owner, int length, int from, int removed, int to, ReadOnlySpan<ulong> added)
     {
-        fixed (ulong* __added = &MemoryMarshal.GetReference(added)) return ListChange(owner, from, removed, to, __added, added.Length);
+        fixed (ulong* __added = &MemoryMarshal.GetReference(added)) return ListChange(owner, length, from, removed, to, __added, added.Length);
     }
 
     /// <summary>Gives a style its selector, 0 for none, as an opaque handle. UI thread only.</summary>
@@ -2242,6 +2256,18 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_bound")]
     public static partial nint* Bound(ulong fingerprint);
 
+    /// <summary>The type of a class of .NET that only a library with its theme has, by its name: the theme
+    /// or its palette. Null for any other. Any thread.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_theme_type")]
+    public static partial void* ThemeType(byte* name, int length);
+
+    /// <summary>The type of a class of .NET that only a library with its theme has, by its name: the theme
+    /// or its palette. Null for any other. Any thread.</summary>
+    public static void* ThemeType(ReadOnlySpan<byte> name)
+    {
+        fixed (byte* __name = &MemoryMarshal.GetReference(name)) return ThemeType(__name, name.Length);
+    }
+
     /// <summary>The popup of a flyout: its handle, or <c>0</c>. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_flyout_popup")]
     public static partial ulong FlyoutPopup(ulong flyout);
@@ -2281,6 +2307,33 @@ public static unsafe class FerroCalls
     {
         FerroElementBridge.Enter();
         try { fixed (int* __names = &MemoryMarshal.GetReference(names)) FerroNative.Check(FerroImports.ClassesSet(element, __names, names.Length)); }
+        finally { FerroElementBridge.Leave(); }
+    }
+
+    /// <summary>Gives a palette a color by the number of its key, as <c>SystemAltHighColor</c>. UI thread
+    /// only.</summary>
+    public static void PaletteSet(void* palette, int key, uint argb)
+    {
+        FerroElementBridge.Enter();
+        try { FerroNative.Check(FerroImports.PaletteSet(palette, key, argb)); }
+        finally { FerroElementBridge.Leave(); }
+    }
+
+    /// <summary>Gives a theme the palette of its light or dark variant, or takes it away for null. UI thread
+    /// only.</summary>
+    public static void ThemePalette(void* theme, bool isDark, void* palette)
+    {
+        FerroElementBridge.Enter();
+        try { FerroNative.Check(FerroImports.ThemePalette(theme, isDark, palette)); }
+        finally { FerroElementBridge.Leave(); }
+    }
+
+    /// <summary>Makes the controls of a theme compact, or as large as they are by themselves. UI thread
+    /// only.</summary>
+    public static void ThemeDensity(void* theme, bool isCompact)
+    {
+        FerroElementBridge.Enter();
+        try { FerroNative.Check(FerroImports.ThemeDensity(theme, isCompact)); }
         finally { FerroElementBridge.Leave(); }
     }
 
@@ -2416,12 +2469,13 @@ public static unsafe class FerroCalls
     }
 
     /// <summary>The list of a <c>Styles</c>, of the children of a style or of the dictionaries merged into
-    /// one changed: <c>removed</c> items at <c>from</c> went, then <c>count</c> came at <c>to</c>. UI thread
+    /// one changed: <c>removed</c> items at <c>from</c> went, then <c>count</c> came at <c>to</c>, and .NET
+    /// has <c>length</c> of them now. The styles a theme of FerroUI has itself come before those. UI thread
     /// only.</summary>
-    public static void ListChange(void* owner, int from, int removed, int to, ReadOnlySpan<ulong> added)
+    public static void ListChange(void* owner, int length, int from, int removed, int to, ReadOnlySpan<ulong> added)
     {
         FerroElementBridge.Enter();
-        try { fixed (ulong* __added = &MemoryMarshal.GetReference(added)) if (FerroImports.ListChange(owner, from, removed, to, __added, added.Length) is not 0 and var status) FerroBound.ThrowOperation(status); }
+        try { fixed (ulong* __added = &MemoryMarshal.GetReference(added)) if (FerroImports.ListChange(owner, length, from, removed, to, __added, added.Length) is not 0 and var status) FerroBound.ThrowOperation(status); }
         finally { FerroElementBridge.Leave(); }
     }
 

@@ -6,7 +6,11 @@ namespace Avalonia
 {
     public partial class Application
     {
-        public unsafe Application() => FerroCalls.Application((void*)NativeAddress);
+        public unsafe Application()
+        {
+            FerroCalls.Application((void*)NativeAddress);
+            Name = "Avalonia Application";
+        }
 
         /// <summary>The styles of the application, which FerroUI has after those of its theme.</summary>
         public Styles Styles
@@ -40,14 +44,6 @@ namespace Avalonia
             Threading.AvaloniaSynchronizationContext.InstallIfNeeded();
             FerroNative.PostFailed ??= static e => Threading.Dispatcher.UIThread.Post(() => System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw(e), Threading.DispatcherPriority.Send);
         }
-    }
-}
-
-namespace Avalonia.Controls.ApplicationLifetimes
-{
-    public partial class SingleViewApplicationLifetime
-    {
-        public Control? MainView { get; set; }
     }
 }
 

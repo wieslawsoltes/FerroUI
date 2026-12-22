@@ -5,7 +5,7 @@ public static class FerroBackendHost
 {
     public static FerroWindowingBackend ConfiguredWindowing { get; set; }
     public static FerroRenderingBackend ConfiguredRenderer { get; set; }
-    /// <summary>The theme of FerroUI: the one an application adds to its styles. One with a theme of its own has none.</summary>
+    /// <summary>The theme FerroUI gives an application before the styles of that. One with a theme in its styles needs none.</summary>
     public static FerroThemeKind ConfiguredTheme { get; set; }
     public static FerroHeadless HeadlessFlags { get; set; }
 

@@ -181,7 +181,7 @@
     "Avalonia.Dialogs/AboutAvaloniaDialog.xaml.cs": {"replace": {"AvaloniaXamlLoader.Load(this);": "Markup.Xaml.OwnMarkup.Load(this);"}}
   },
   "Avalonia.Themes.Fluent": {
-    "Avalonia.Themes.Fluent/ColorPaletteResources.Properties.cs": {"only": {"ColorPaletteResources": "AltHigh AltLow AltMedium AltMediumHigh AltMediumLow BaseHigh BaseLow BaseMedium BaseMediumHigh BaseMediumLow ChromeAltLow ChromeBlackHigh ChromeBlackLow ChromeBlackMedium ChromeBlackMediumLow ChromeDisabledHigh ChromeDisabledLow ChromeGray ChromeHigh ChromeLow ChromeMedium ChromeMediumLow ChromeWhite ErrorText ListLow ListMedium"}}
+    "Avalonia.Themes.Fluent/ColorPaletteResources.Properties.cs": {}
   },
   "Avalonia.Headless": {
     "Headless/Avalonia.Headless/HeadlessWindowExtensions.cs": {"replace": {"AvaloniaLocator.Current.GetService<IPlatformRenderInterface>() is HeadlessPlatformRenderInterface": "FerroUI.Avalonia.Interop.FerroBackendHost.ActiveRenderer == FerroUI.Avalonia.Interop.FerroRenderingBackend.HeadlessStub", "TopLevel.PlatformImpl is IHeadlessWindow": "TopLevel.FerroHandle != 0"}}

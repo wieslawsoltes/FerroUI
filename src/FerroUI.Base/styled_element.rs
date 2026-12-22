@@ -73,6 +73,8 @@ pub struct StyledElement {
     /// collection and not added back since. Avoids a costly quadratic
     /// `contains` check when attaching to the logical tree.
     removed_from_logical_parent: Cell<bool>,
+    #[cfg(feature = "language-binding")]
+    _answers: crate::controls::shared_lookups::AnswersOfElement,
 }
 
 /// What few styled elements have (`StyledElement::rare`): the events few elements have a
@@ -178,9 +180,14 @@ crate::ferro_overrides! { impl FerroObjectImpl for StyledElement {
     }
 
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
+        const HANDLER: PropertyChangeHandler = PropertyChangeHandler::StyledElement;
+        // Before anybody hears of it.
+        #[cfg(feature = "language-binding")]
+        if change.reaches(HANDLER) && change.property() == ThemeVariant::actual_theme_variant_property().as_property() {
+            crate::controls::element_answers_changed();
+        }
         Self::parent_on_property_changed(this, change);
 
-        const HANDLER: PropertyChangeHandler = PropertyChangeHandler::StyledElement;
         if !change.reaches(HANDLER) {
             return;
         }
@@ -401,6 +408,8 @@ impl StyledElement {
             implicit_theme_known: Cell::new(false),
             is_initialized: Cell::new(false),
             removed_from_logical_parent: Cell::new(false),
+            #[cfg(feature = "language-binding")]
+            _answers: crate::controls::shared_lookups::AnswersOfElement,
         }
     }
 

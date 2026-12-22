@@ -54,6 +54,8 @@ AppBuilder.Configure<App>()
     .StartWithClassicDesktopLifetime(args);
 ```
 
+`opts.Theme` is for an application that adds no theme to its styles. One with `<FluentTheme />` in its `Application.Styles` has that one, and no other is made. A theme works where it is: in the styles of the application, of a window, or of any control.
+
 ## Accessing the FerroUI Workspace Crates
 
 ```csharp
