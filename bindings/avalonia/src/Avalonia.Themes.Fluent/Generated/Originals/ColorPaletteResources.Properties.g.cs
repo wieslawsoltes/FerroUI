@@ -6,6 +6,12 @@ using Avalonia.Media;
 namespace Avalonia.Themes.Fluent;
 public partial class ColorPaletteResources
 {
+    private bool _hasAccentColor;
+    private Color _accentColor;
+    private Color _accentColorDark1, _accentColorDark2, _accentColorDark3;
+    private Color _accentColorLight1, _accentColorLight2, _accentColorLight3;
+    public static readonly DirectProperty<ColorPaletteResources, Color> AccentProperty = AvaloniaProperty.RegisterDirect<ColorPaletteResources, Color>(nameof(Accent), r => r.Accent, (r, v) => r.Accent = v);
+    public Color Accent { get => _accentColor; set => SetAndRaise(AccentProperty, ref _accentColor, value); }
     public Color AltHigh { get => GetColor("SystemAltHighColor"); set => SetColor("SystemAltHighColor", value); }
     public Color AltLow { get => GetColor("SystemAltLowColor"); set => SetColor("SystemAltLowColor", value); }
     public Color AltMedium { get => GetColor("SystemAltMediumColor"); set => SetColor("SystemAltMediumColor", value); }
@@ -32,4 +38,5 @@ public partial class ColorPaletteResources
     public Color ErrorText { get => GetColor("SystemErrorTextColor"); set => SetColor("SystemErrorTextColor", value); }
     public Color ListLow { get => GetColor("SystemListLowColor"); set => SetColor("SystemListLowColor", value); }
     public Color ListMedium { get => GetColor("SystemListMediumColor"); set => SetColor("SystemListMediumColor", value); }
+    public Color RegionColor { get => GetColor("SystemRegionColor"); set => SetColor("SystemRegionColor", value); }
 }

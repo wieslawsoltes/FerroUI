@@ -316,7 +316,9 @@ namespace Avalonia
         {
             if (InitCount > 0) return false;
             byte applied;
-            using (FerroElementBridge.Calling()) FerroNative.Check(FerroAbi.ferro_styled_element_apply_styling(FerroHandle, &applied));
+            FerroElementBridge.Enter();
+            try { FerroNative.Check(FerroAbi.ferro_styled_element_apply_styling(FerroHandle, &applied)); }
+            finally { FerroElementBridge.Leave(); }
             return true;
         }
 

@@ -71,7 +71,7 @@ namespace Avalonia.Data
     unsafe partial class NativeBindings
     {
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-        private static void FollowCalled(FerroObjectForm* p0, void* p1, int p2, long p3, FerroObjectForm* p4)
+        private static void FollowCalled(FerroObjectForm* p0, void* p1, int p2, long p3, Followed* p4)
         {
             try { if (default(FerroHeld).Read(in *p0, 0) is BindingBase o0 && FerroReceivers.At((nint)p1) is AvaloniaObject o1) Follow(o0, o1, p2, p3, p4); }
             catch (Exception e) { FerroElementBridge.Failed(e); }

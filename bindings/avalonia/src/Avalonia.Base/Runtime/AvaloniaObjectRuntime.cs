@@ -218,7 +218,7 @@ namespace Avalonia
             || AvaloniaProperty.IsTold(property.AnswerFor(this, ((FerroRecord*)_record)->Class)) || property.IsDirect && property.HasChangedObservers;
 
         /// <summary>The same for a styled property the class itself hears: whether anybody else does, in .NET or in FerroUI.</summary>
-        private protected bool IsHeardByOthers(AvaloniaProperty property) => HearsAll || _rare?.Hearers.Of(property) != null || property.HasChangedObservers || _record == 0 || ((FerroRecord*)_record)->IsWatched(property.Slot.Id);
+        private protected bool IsHeardByOthers(AvaloniaProperty property) => HearsAll || _rare?.Hearers.Of(property.Id) != null || property.HasChangedObservers || _record == 0 || ((FerroRecord*)_record)->IsWatched(property.Slot.Id);
 
         // ---- Values ------------------------------------------------------------------------------------------------------
 
@@ -319,7 +319,7 @@ namespace Avalonia
         /// <summary>Puts an object where FerroUI has the one of a property (<see cref="Selecting.Place"/>), which nobody hears.</summary>
         private protected bool PutAt(FerroObjectForm* place, object? value)
         {
-            if (place == null || value is null || !_held.Replace(place, value, WeakHandle)) return false;
+            if (place == null || value is null || !_held.Replace(place, value, WeakHandle, 0)) return false;
             FerroSlots.Changed(_address, (FerroRecord*)_record, 0);
             return true;
         }
