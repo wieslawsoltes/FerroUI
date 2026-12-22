@@ -650,10 +650,13 @@ impl ITextShaperImpl for HarfBuzzTextShaper {
         }
 
         let text_shaper_typeface = glyph_typeface.text_shaper_typeface();
-        let harf_buzz_typeface = text_shaper_typeface
-            .as_any()
-            .downcast_ref::<HarfBuzzTypeface>()
-            .unwrap_or_else(|| panic!("The provided GlyphTypeface is not supported by this text shaper."));
+        let Some(harf_buzz_typeface) = text_shaper_typeface.as_any().downcast_ref::<HarfBuzzTypeface>() else {
+            ferroui_base::refuse!(
+                NotSupported,
+                return ShapedBuffer::new(text.clone(), 0, glyph_typeface.clone(), font_rendering_em_size, bidi_level),
+                "The provided GlyphTypeface is not supported by this text shaper."
+            );
+        };
 
         let culture = options.culture();
 

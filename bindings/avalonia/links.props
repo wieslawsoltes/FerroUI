@@ -83,7 +83,6 @@
     <Linked Include="Avalonia.Base/Platform/Storage/OpenFilePickerResult.cs" />
     <Linked Include="Avalonia.Base/Reactive/AnonymousObserverNonGenericHelper.cs" />
     <Linked Include="Avalonia.Base/Reactive/Disposable.cs" />
-    <Linked Include="Avalonia.Base/Reactive/LightweightObservableBase.cs" />
     <Linked Include="Avalonia.Base/Reactive/WeakObserverSubscription.cs" />
     <Linked Include="Avalonia.Base/Rendering/DefaultRenderTimer.cs" />
     <Linked Include="Avalonia.Base/Rendering/SleepLoopRenderTimer.cs" />
@@ -122,6 +121,7 @@
     <Linked Include="Avalonia.Controls/ItemsSourceView.cs" />
     <Linked Include="Avalonia.Controls/LoggingExtensions.cs" />
     <Linked Include="Avalonia.Controls/Page/PageNavigationExtensions.cs" />
+    <Linked Include="Avalonia.Controls/Platform/PlatformManager.cs" />
     <Linked Include="Avalonia.Controls/Platform/ScreenHelper.cs" />
     <Linked Include="Avalonia.Controls/Primitives/PopupPositioning/ManagedPopupPositionerPopupImplHelper.cs" />
     <Linked Include="Avalonia.Controls/SystemFontAppBuilderExtension.cs" />

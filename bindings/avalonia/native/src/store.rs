@@ -16,7 +16,7 @@ use crate::records::record_of;
 use crate::slots::{give, is_of_kind, is_plain, kind_beside, kind_of, move_direct, register_direct, take_into, Room, ELEMENT};
 use ferroui_base::animation::SignedDuration;
 use ferroui_base::data::core::ValueTypes;
-use ferroui_base::data::{BindingExpressionBase, BindingOperations, BindingPriority, BindingValue};
+use ferroui_base::data::{BindingExpressionBase, BindingPriority, BindingValue};
 use ferroui_base::language_binding::{boxed_value, concerns_classes, ends_with_binding, GivenThere, GivenValues, Hears, Marks};
 use ferroui_base::media::{Geometry, IBrush, ITransform};
 use ferroui_base::reactive::{Disposable, IDisposable};
@@ -886,8 +886,8 @@ pub unsafe extern "C" fn ferro_avalonia_store_expression(object: *const FerroObj
     let (object, property): (&FerroObject, &'static FerroProperty) = unsafe { (&*object, &*property) };
     let mut priority = 255;
     call(|| {
-        if let Some(expression) = BindingOperations::get_binding_expression_base(object, property) {
-            priority = expression.priority() as i32 + 1;
+        if let Some(given) = ferroui_base::language_binding::expression_priority(object, property) {
+            priority = given as i32 + 1;
         }
     });
     priority
