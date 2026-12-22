@@ -85,6 +85,16 @@ internal sealed class BindTable
     /// <summary>Static classes whose methods for an object are those of its class in FerroUI.</summary>
     public Dictionary<string, string> Extends { get; private init; } = new(StringComparer.Ordinal);
 
+    /// <summary>Formats of FerroUI that are providers of formats in .NET.</summary>
+    public HashSet<string> Formats { get; private init; } = [];
+    /// <summary>What a class gives the class above it for a parameter none of its own constructors has: <c>type=Wheel</c>.</summary>
+    public Dictionary<string, string> Above { get; private init; } = [];
+    /// <summary>Constructors that take no null, though what they do is only to keep what they are given.</summary>
+    public HashSet<string> Refused { get; private init; } = [];
+    /// <summary>Classes that keep the lists FerroUI has for what a constructor is given: the function of the library that gives them as numbers, and what
+    /// its first argument says from 1 on (a static property, <c>new</c>, <c>given</c>).</summary>
+    public Dictionary<string, string> Listed { get; private init; } = [];
+
     /// <summary>The methods of each package that have an application run on a platform, with the platform of FerroUI, and after a colon the name it
     /// goes by where that is another one.</summary>
     public Dictionary<string, Dictionary<string, string>> Windowing { get; private init; } = new(StringComparer.Ordinal);
@@ -97,6 +107,6 @@ internal sealed class BindTable
         Dictionary<string, string> Texts(JsonElement of) => of.EnumerateObject().ToDictionary(static p => p.Name, static p => p.Value.GetString()!, StringComparer.Ordinal);
         Dictionary<string, string> Read(string name) => Texts(doc.RootElement.GetProperty(name));
         string[] Names(string name) => doc.RootElement.GetProperty(name).EnumerateArray().Select(static f => f.GetString()!).ToArray();
-        return new() { Members = Read("members"), Net = Read("net"), Idle = [.. Names("idle")], There = [.. Names("there")], Leaves = [.. Names("leaves")], Kept = Read("kept"), Internals = [.. Names("internals")], Says = [.. Names("says")], Converting = Read("converting"), Defaults = Read("defaults"), Containers = Read("containers"), Through = Read("through"), Extends = Read("extends"), Views = Read("views"), Handles = Read("handles"), Made = Read("made"), Backed = Read("backed"), Measured = Read("measured"), Parts = Read("parts"), Temporary = Read("temporary"), Texts = Read("texts"), Converters = Read("converters"), Calls = doc.RootElement.GetProperty("calls").EnumerateObject().ToDictionary(static p => p.Name, static p => p.Value.EnumerateArray().Select(static f => f.GetString()!).ToArray(), StringComparer.Ordinal), Owned = [.. Names("owned")], Inline = [.. Names("inline")], Asked = [.. Names("asked")], Recorded = Read("recorded"), Twins = Read("twins"), TextParts = Read("text_parts"), Kernel = Names("kernel"), Windowing = doc.RootElement.GetProperty("windowing").EnumerateObject().ToDictionary(static p => p.Name, p => Texts(p.Value), StringComparer.Ordinal), Tests = Names("tests") };
+        return new() { Members = Read("members"), Net = Read("net"), Idle = [.. Names("idle")], There = [.. Names("there")], Leaves = [.. Names("leaves")], Kept = Read("kept"), Internals = [.. Names("internals")], Says = [.. Names("says")], Converting = Read("converting"), Defaults = Read("defaults"), Containers = Read("containers"), Through = Read("through"), Extends = Read("extends"), Views = Read("views"), Handles = Read("handles"), Made = Read("made"), Backed = Read("backed"), Measured = Read("measured"), Parts = Read("parts"), Temporary = Read("temporary"), Texts = Read("texts"), Converters = Read("converters"), Calls = doc.RootElement.GetProperty("calls").EnumerateObject().ToDictionary(static p => p.Name, static p => p.Value.EnumerateArray().Select(static f => f.GetString()!).ToArray(), StringComparer.Ordinal), Owned = [.. Names("owned")], Inline = [.. Names("inline")], Asked = [.. Names("asked")], Recorded = Read("recorded"), Twins = Read("twins"), TextParts = Read("text_parts"), Kernel = Names("kernel"), Windowing = doc.RootElement.GetProperty("windowing").EnumerateObject().ToDictionary(static p => p.Name, p => Texts(p.Value), StringComparer.Ordinal), Tests = Names("tests"), Formats = [.. Names("formats")], Above = Read("above"), Refused = [.. Names("refused")], Listed = Read("listed") };
     }
 }

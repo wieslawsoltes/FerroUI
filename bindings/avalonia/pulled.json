@@ -1,6 +1,6 @@
 {
-  "lines": 104091,
-  "unexplained": 97992,
+  "lines": 99134,
+  "unexplained": 91234,
   "kept": {
     "Avalonia.Controls/Templates/Func*.cs": "A template made of functions of the application: .NET keeps them, and FerroUI asks for the match and the control of each content.",
     "Avalonia.Controls/Templates/DataTemplateExtensions.cs": "It asks the templates of the application in turn, which are objects of .NET: in FerroUI each question would be a call back.",
@@ -54,7 +54,27 @@
     "Avalonia.Base/taken/CompositeDisposable": "Several subscriptions of .NET that end together, on any thread; .NET has no class for it.",
     "Avalonia.Base/Reactive/WeakObserverSubscription.cs": "Observes an observable of the application for a binding without keeping the binding alive.",
     "Avalonia.Base/Utilities/BooleanBoxes.cs": "The two boxed truth values a binding gives to objects of .NET, so that it makes none.",
-    "Avalonia.Base/Utilities/NonPumpingLockHelper.cs": "Has a lock of .NET wait through the synchronization context without running messages of the platform."
+    "Avalonia.Base/Utilities/NonPumpingLockHelper.cs": "Has a lock of .NET wait through the synchronization context without running messages of the platform.",
+    "Avalonia.Base/Input/DataFormat*.cs": "A format has the type of its values as a type parameter, and applications keep formats in static fields, compare them and use them as keys on any thread; a handle of FerroUI belongs to one thread.",
+    "Avalonia.Base/Input/DataTransferItem.cs": "Keeps objects and functions of the application by their format, and calls a function when somebody asks for the value; FerroUI asks this class through its receiver.",
+    "Avalonia.Base/Input/DataTransfer.cs": "The list of the items an application makes; FerroUI reads it through its receiver once the data is given away.",
+    "Avalonia.Base/Input/*DataTransfer*Extensions.cs": "Generic methods over the interfaces an application implements: every member they call is one of the application's object.",
+    "Avalonia.Base/Input/*To*DataTransfer*.cs": "Wraps an object of the application that implements the one interface as one of the other; there is nothing of FerroUI in between.",
+    "Avalonia.Base/Input/Platform/ClipboardExtensions.cs": "Generic methods that await a clipboard an application may implement itself, and go on where the caller awaits them.",
+    "Avalonia.Base/taken/PointerEventArgs": "Applications make and raise it with elements and points of their own; it gives positions for any element of their tree and the points between two events, which the caller gives as a function.",
+    "Avalonia.Base/taken/TappedEventArgs": "Every member is one of the event of the pointer it was made of, which applications hand it and may have made themselves.",
+    "Avalonia.Base/taken/ContextRequestedEventArgs": "Applications make and raise it; the position is that of the event of the pointer it was made of, and without one, as for the keyboard, there is none.",
+    "Avalonia.Base/taken/DragEventArgs": "Applications raise it with a target and a place of their own; only the place for another element is a call, and that is the call of the element.",
+    "Avalonia.Base/taken/FocusChangingEventArgs": "Handlers of the application cancel or redirect the change here, one after the other, and FerroUI reads the answer once, when the last of them has returned.",
+    "Avalonia.Base/taken/SwipeGestureEventArgs": "Applications make it; its direction is a comparison of the two numbers at hand, for which the C ABI would have to make an event of FerroUI first.",
+    "Avalonia.Base/taken/RawPointerEventArgs": "Applications make it and set it; the position is that of the point it holds, and a rectangle nobody set is the point.",
+    "Avalonia.Base/taken/InputElement": "The hook a class of the application overrides to say whether it is enabled.",
+    "Avalonia.Base/taken/KeyBinding": "Calls the command of the application, whose object FerroUI does not know.",
+    "Avalonia.Base/taken/Pointer": "The numbers of the pointers applications make themselves, which count on any thread.",
+    "Avalonia.Base/taken/GestureRecognizer*": "The hooks a recognizer of an application overrides, and the enumerator an interface without a type parameter asks for.",
+    "Avalonia.Base/taken/FocusManager": "Asks whether an object of the application has an interface of .NET.",
+    "Avalonia.Base/taken/Cursor": "One cursor for all, made when somebody asks for it first.",
+    "Avalonia.Controls/Converters/PlatformKeyGestureConverter.cs": "A converter applications derive from and put into markup; it calls ToString of the gesture, which runs in FerroUI."
   },
   "more": [
     {

@@ -81,6 +81,11 @@ internal sealed class OriginalSource
         public override SyntaxNode? VisitRecordDeclaration(RecordDeclarationSyntax node) => Type(node, (TypeDeclarationSyntax)base.VisitRecordDeclaration(node)!);
         public override SyntaxNode? VisitInterfaceDeclaration(InterfaceDeclarationSyntax node) => Type(node, (TypeDeclarationSyntax)base.VisitInterfaceDeclaration(node)!);
 
+        /// <summary>Enumerations and delegates that applications see are the generator's.</summary>
+        public override SyntaxNode? VisitEnumDeclaration(EnumDeclarationSyntax node) => IsDeclared(node, node.Modifiers) || Says(entry.Without, node.Identifier.Text) ? null : base.VisitEnumDeclaration(node);
+        public override SyntaxNode? VisitDelegateDeclaration(DelegateDeclarationSyntax node) => IsDeclared(node, node.Modifiers) ? null : base.VisitDelegateDeclaration(node);
+        private static bool IsDeclared(SyntaxNode node, SyntaxTokenList modifiers) => node.Parent is not TypeDeclarationSyntax && modifiers.Any(SyntaxKind.PublicKeyword);
+
         public override SyntaxNode? VisitMethodDeclaration(MethodDeclarationSyntax node)
         {
             var name = $"{(node.Parent as TypeDeclarationSyntax)?.Identifier.Text}.{Declared(node)}";

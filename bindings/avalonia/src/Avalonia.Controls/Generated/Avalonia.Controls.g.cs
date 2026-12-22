@@ -331,6 +331,8 @@ namespace Avalonia.Controls
         EqualsOrdinalCaseSensitive = unchecked((int)12),
         Custom = unchecked((int)13),
     }
+    public delegate bool AutoCompleteFilterPredicate<T>(string? search, T item);
+    public delegate string AutoCompleteSelector<T>(string? search, T item);
     public enum BarLayoutBehavior : int
     {
         Inset = unchecked((int)0),
@@ -1878,7 +1880,7 @@ namespace Avalonia.Controls
     {
         protected override long FerroTypeId => global::FerroUI.Avalonia.Interop.FerroIds.Types.MenuFlyoutPresenter;
         public MenuFlyoutPresenter() { }
-        public MenuFlyoutPresenter(global::Avalonia.Controls.Platform.IMenuInteractionHandler menuInteractionHandler) { }
+        public MenuFlyoutPresenter(global::Avalonia.Controls.Platform.IMenuInteractionHandler menuInteractionHandler) : base(menuInteractionHandler) { }
         public override void Close() { }
         protected override void OnDetachedFromVisualTree(global::Avalonia.VisualTreeAttachmentEventArgs e) { base.OnDetachedFromVisualTree(e); }
         public override void Open() { }
@@ -2795,6 +2797,14 @@ namespace Avalonia.Controls
         public SizeChangedEventArgs(global::Avalonia.Interactivity.RoutedEvent? routedEvent, object? source, global::Avalonia.Size previousSize, global::Avalonia.Size newSize) : base(routedEvent, source) { this.PreviousSize = previousSize; this.NewSize = newSize; }
         public global::Avalonia.Size NewSize { get; init; }
         public global::Avalonia.Size PreviousSize { get; init; }
+    }
+    [global::System.Flags]
+    public enum SizeToContent : int
+    {
+        Manual = unchecked((int)0),
+        Width = unchecked((int)1),
+        Height = unchecked((int)2),
+        WidthAndHeight = unchecked((int)3),
     }
     [global::Avalonia.Controls.Metadata.TemplatePartAttribute("PART_DecreaseButton", typeof(global::Avalonia.Controls.Button))]
     [global::Avalonia.Controls.Metadata.TemplatePartAttribute("PART_IncreaseButton", typeof(global::Avalonia.Controls.Button))]
@@ -3848,6 +3858,17 @@ namespace Avalonia.Controls
         protected override void OnPropertyChanged(global::Avalonia.AvaloniaPropertyChangedEventArgs change) { base.OnPropertyChanged(change); }
         protected virtual void OnResized(global::Avalonia.Controls.WindowResizedEventArgs e) => Resized?.Invoke(this, e);
         public virtual void Show() { }
+    }
+    public enum WindowClosingBehavior : int
+    {
+        OwnerAndChildWindows = unchecked((int)0),
+        OwnerWindowOnly = unchecked((int)1),
+    }
+    public enum WindowDecorations : int
+    {
+        None = unchecked((int)0),
+        BorderOnly = unchecked((int)1),
+        Full = unchecked((int)2),
     }
     public enum WindowEdge : int
     {
@@ -5514,6 +5535,35 @@ namespace Avalonia.Controls.Primitives.PopupPositioning
     {
          void Update(global::Avalonia.Controls.Primitives.PopupPositioning.PopupPositionerParameters parameters);
     }
+    [global::System.Flags]
+    public enum PopupAnchor : int
+    {
+        None = unchecked((int)0),
+        Top = unchecked((int)1),
+        Bottom = unchecked((int)2),
+        Left = unchecked((int)4),
+        Right = unchecked((int)8),
+        TopLeft = unchecked((int)5),
+        TopRight = unchecked((int)9),
+        BottomLeft = unchecked((int)6),
+        BottomRight = unchecked((int)10),
+        VerticalMask = unchecked((int)3),
+        HorizontalMask = unchecked((int)12),
+        AllMask = unchecked((int)15),
+    }
+    [global::System.Flags]
+    public enum PopupGravity : int
+    {
+        None = unchecked((int)0),
+        Top = unchecked((int)1),
+        Bottom = unchecked((int)2),
+        Left = unchecked((int)4),
+        Right = unchecked((int)8),
+        TopLeft = unchecked((int)5),
+        TopRight = unchecked((int)9),
+        BottomLeft = unchecked((int)6),
+        BottomRight = unchecked((int)10),
+    }
     [global::Avalonia.Metadata.PrivateApiAttribute()]
     public partial class PopupPositionRequest
     {
@@ -5527,6 +5577,18 @@ namespace Avalonia.Controls.Primitives.PopupPositioning
         public global::Avalonia.Controls.PlacementMode Placement { get; }
         public global::Avalonia.Controls.Primitives.PopupPositioning.CustomPopupPlacementCallback? PlacementCallback { get; }
         public global::Avalonia.Visual Target { get; }
+    }
+    [global::System.Flags]
+    public enum PopupPositionerConstraintAdjustment : int
+    {
+        None = unchecked((int)0),
+        SlideX = unchecked((int)1),
+        SlideY = unchecked((int)2),
+        FlipX = unchecked((int)4),
+        FlipY = unchecked((int)8),
+        ResizeX = unchecked((int)16),
+        ResizeY = unchecked((int)32),
+        All = unchecked((int)63),
     }
     public partial struct PopupPositionerParameters : global::System.IEquatable<global::Avalonia.Controls.Primitives.PopupPositioning.PopupPositionerParameters>
     {

@@ -3,7 +3,7 @@
   "generated_by": "scripts/generate_ferroui_crate_catalog.py",
   "crate_count": 189,
   "total_public_types": 12568,
-  "total_public_functions": 72994,
+  "total_public_functions": 72995,
   "categories": {
     "build-and-macros": 5,
     "controls": 1,
@@ -758,9 +758,9 @@
         "ui-profiling"
       ],
       "rs_files": 1779,
-      "source_lines": 489017,
+      "source_lines": 489045,
       "public_type_count": 2493,
-      "public_fn_count": 5323,
+      "public_fn_count": 5324,
       "sample_types": [
         "Absent",
         "AbsentCell",
@@ -1414,7 +1414,7 @@
       "nuget_package": "FerroUI.Avalonia.Crates",
       "features": [],
       "rs_files": 7,
-      "source_lines": 171641,
+      "source_lines": 171679,
       "public_type_count": 207,
       "public_fn_count": 11801,
       "sample_types": [
@@ -11625,5 +11625,5 @@
       ]
     }
   ],
-  "catalog_fingerprint": "25e4cf0515e587d1"
+  "catalog_fingerprint": "9abe55eeb0a1c5a4"
 }

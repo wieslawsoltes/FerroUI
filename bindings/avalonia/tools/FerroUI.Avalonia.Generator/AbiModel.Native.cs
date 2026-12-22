@@ -33,7 +33,10 @@ internal sealed partial class AbiModel
                 // What the function writes comes last.
                 if (!isLong && p.Type.EndsWith('*') && !p.Type.StartsWith("const ", StringComparison.Ordinal)) break;
                 if (isLong || isOptional) at++;
-                takes.Add(new(Named(isOptional ? declared[at].Name : p.Name), isOptional ? "option<>" : p.Type == "FerroHandle" ? AnyObject : p.Type));
+                var given = isOptional ? declared[at].Name : p.Name;
+                // One that may be missing has its length after it too.
+                if (isOptional && at + 1 < declared.Length && declared[at + 1].Name == given + "_length") at++;
+                takes.Add(new(Named(given), isOptional ? "option<>" : p.Type == "FerroHandle" ? AnyObject : p.Type));
             }
             Functions[function] = declared;
             CrateOf[function] = Own;
