@@ -2815,14 +2815,14 @@ impl Grid {
     /// Takes the layout time array of definition indices out of its thread
     /// slot, with at least `required_length` entries reset to -1.
     fn take_temp_definitions(required_length: usize) -> Vec<i32> {
-        let mut temp_definitions = TEMP_DEFINITIONS.take();
+        let mut temp_definitions = TEMP_DEFINITIONS.with(RefCell::take);
         temp_definitions.clear();
         temp_definitions.resize(required_length, -1);
         temp_definitions
     }
 
     fn return_temp_definitions(temp_definitions: Vec<i32>) {
-        TEMP_DEFINITIONS.set(temp_definitions);
+        TEMP_DEFINITIONS.with(|kept| kept.replace(temp_definitions));
     }
 
     /// Takes the array of definition indices out of the grid; it is put back
