@@ -383,7 +383,6 @@ namespace Avalonia.Controls.Primitives
 {
     /// <summary>FerroUI has the selection of the control, but for a model an application gives, which it asks. .NET has the items, the value of the selected one, and
     /// what waits for the end of an update.</summary>
-    [global::FerroUI.Avalonia.Interop.FerroHears("SelectedValue", "SelectedValueBinding")]
     public unsafe partial class SelectingItemsControl
     {
         /// <summary>What the properties had that are told to be others.</summary>

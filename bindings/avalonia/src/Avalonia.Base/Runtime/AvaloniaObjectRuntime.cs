@@ -190,6 +190,8 @@ namespace Avalonia
 
         /// <summary>Whether the class is one of an application that overrides the member that is called for the changes of one property.</summary>
         internal virtual bool OverridesMemberFor(AvaloniaProperty property) => false;
+        /// <summary>Whether a class of this package reacts to the changes of a property itself: <c>tools/hears.py</c> writes the names from the handlers.</summary>
+        internal virtual bool ReactsTo(string property) => false;
 
         /// <summary>Whether somebody hears a change of a property: where nobody does, nothing has to be made to tell it.</summary>
         internal bool IsHeard(AvaloniaProperty property) => HearsAll || _rare?.Hearers.Of(property.Id) != null || _record == 0
