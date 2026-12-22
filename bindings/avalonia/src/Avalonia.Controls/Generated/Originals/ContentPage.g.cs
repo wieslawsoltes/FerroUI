@@ -15,6 +15,9 @@ namespace Avalonia.Controls
 {
     public partial class ContentPage
     {
+        [Content]
+        [DependsOn(nameof(ContentTemplate))]
+        public object? Content { get => GetValue(ContentProperty); set => SetValue(ContentProperty, value); }
         protected override Type StyleKeyOverride => typeof(ContentPage);
     }
 }

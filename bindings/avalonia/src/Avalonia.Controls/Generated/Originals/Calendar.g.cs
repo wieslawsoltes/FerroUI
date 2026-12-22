@@ -38,4 +38,13 @@ namespace Avalonia.Controls
             AddedDate = addedDate;
         }
     }
+
+    public partial class CalendarModeChangedEventArgs
+    {
+        public CalendarModeChangedEventArgs(CalendarMode oldMode, CalendarMode newMode)
+        {
+            OldMode = oldMode;
+            NewMode = newMode;
+        }
+    }
 }

@@ -16,5 +16,14 @@ namespace Avalonia.Controls.Primitives
         {
             RaiseEvent(e);
         }
+
+        protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+        {
+            base.OnPropertyChanged(change);
+            if (change.Property == IsCheckedProperty)
+            {
+                OnIsCheckedChanged(new RoutedEventArgs(IsCheckedChangedEvent));
+            }
+        }
     }
 }

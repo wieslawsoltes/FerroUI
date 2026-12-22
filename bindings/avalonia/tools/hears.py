@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Names, for each class of FerroUI.Avalonia, the properties whose changes it reacts to itself, from the bodies of its handlers.
+"""Names, for each class of FerroUI.Avalonia, the properties whose changes it reacts to itself, from the bodies of its handlers, those of the original too.
 
     python3 bindings/avalonia/tools/hears.py            fails when `Generated/Hears.g.cs` of a project is not what the sources say
     python3 bindings/avalonia/tools/hears.py --write    writes those files
@@ -56,13 +56,13 @@ def main():
     told, commands, inherited = set(), set(), set()
     for text in texts.values():
         for _, kind, name, made in PROPERTY.findall(text):
-            if "ICommand" in kind:
+            if re.search(r"\bICommand\b", kind):
                 commands.add(name)
             (inherited if re.search(r"inherits: *true", made) and any(one in kind for one in OBJECTS) else told).add(name)
     told -= inherited
     projects = {}
     for path, text in sorted(texts.items()):
-        if "Runtime" not in path:
+        if "Runtime" not in path and "Originals" not in path:
             continue
         classes = [(m.start(), len(m.group(1).rsplit("\n", 1)[-1]), m.group(2)) for m in CLASS.finditer(text)]
         for handler in HANDLER.finditer(text):

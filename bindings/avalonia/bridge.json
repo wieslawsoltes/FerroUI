@@ -48,6 +48,8 @@
     "Thumb": ["ferroui_controls::primitives", "Avalonia.Controls.Primitives"],
     "TimePicker": ["ferroui_controls", "Avalonia.Controls"],
     "ToggleButton": ["ferroui_controls::primitives", "Avalonia.Controls.Primitives"],
+    "TopLevel": ["ferroui_controls", "Avalonia.Controls"],
+    "Popup": ["ferroui_controls::primitives", "Avalonia.Controls.Primitives"],
     "WindowBase": ["ferroui_controls", "Avalonia.Controls"],
     "WindowNotificationManager": ["ferroui_controls", "Avalonia.Controls.Notifications"]
   },
@@ -110,7 +112,13 @@
     {"class": "DateTimePickerPanel", "slot": "selection_changed", "name": "SelectionChanged", "signal": true},
     {"class": "ScrollBar", "slot": "scroll", "name": "Scroll", "signal": true, "value": "e.scroll_event_type() as i32", "args": "new ScrollEventArgs((ScrollEventType)value, Value)"},
     {"class": "PickerPresenterBase", "slot": "confirmed", "name": "Confirmed", "signal": "OnConfirmed"},
-    {"class": "PickerPresenterBase", "slot": "dismissed", "name": "Dismissed", "signal": "OnDismiss"}
+    {"class": "PickerPresenterBase", "slot": "dismissed", "name": "Dismissed", "signal": "OnDismiss"},
+    {"class": "TopLevel", "slot": "opened", "name": "Opened", "signal": "OnOpened", "args": "System.EventArgs.Empty"},
+    {"class": "TopLevel", "slot": "scaling_changed", "name": "ScalingChanged", "signal": true},
+    {"class": "WindowBase", "slot": "position_changed", "name": "PositionChanged", "signal": true, "value": "0", "args": "new PixelPointEventArgs(((Window)this).Position)"},
+    {"class": "WindowBase", "slot": "resized", "name": "Resized", "signal": "OnResized", "value": "e.reason() as i32", "args": "new WindowResizedEventArgs(ClientSize, (WindowResizeReason)value)"},
+    {"class": "Popup", "slot": "opened", "name": "Opened", "signal": true},
+    {"class": "Popup", "slot": "closed", "name": "Closed", "signal": true}
   ],
   "plain_events": {
     "AutoCompleteBox": ["TextChanged"],
@@ -143,10 +151,10 @@
     {"name": "holding", "args": "HoldingRoutedEventArgs"},
     {"name": "context_requested", "args": "ContextRequestedEventArgs", "member": false},
     {"name": "context_canceled", "args": "RoutedEventArgs", "member": false},
-    {"name": "drag_started", "args": "VectorEventArgs", "member": false, "owner": "Thumb"},
-    {"name": "drag_delta", "args": "VectorEventArgs", "member": false, "owner": "Thumb"},
-    {"name": "drag_completed", "args": "VectorEventArgs", "member": false, "owner": "Thumb"},
-    {"name": "spin", "args": "SpinEventArgs", "member": false, "owner": "Spinner"},
+    {"name": "drag_started", "args": "VectorEventArgs", "member": false, "owner": "Thumb", "routed": true},
+    {"name": "drag_delta", "args": "VectorEventArgs", "member": false, "owner": "Thumb", "routed": true},
+    {"name": "drag_completed", "args": "VectorEventArgs", "member": false, "owner": "Thumb", "routed": true},
+    {"name": "spin", "args": "SpinEventArgs", "member": false, "owner": "Spinner", "routed": true},
     {"name": "drag_enter", "args": "DragEventArgs", "member": false, "owner": "DragDrop"},
     {"name": "drag_over", "args": "DragEventArgs", "member": false, "owner": "DragDrop"},
     {"name": "drag_leave", "args": "DragEventArgs", "member": false, "owner": "DragDrop"},
@@ -222,6 +230,33 @@
     "RequestBringIntoViewEventArgs": {"in": "Avalonia.Controls", "set": ["TargetObject Visual new_focus"], "read": "root = e.TargetObject;", "change": ["TargetRect Rect contact"]},
     "DrawerClosingEventArgs": {"in": "Avalonia.Controls", "new": ["event"], "cancel": "Cancel"}
   },
+  "navigates": {
+    "Avalonia.Controls.NavigationPage": {"Push": "page parameter", "Pop": "result", "PopToRoot": "", "PopToPage": "page", "PushModal": "page parameter", "PopModal": "result", "PopAllModals": "", "Replace": "page parameter"}
+  },
+  "asked": {
+    "Avalonia.Controls.Control": {"member": "ElementScroll", "interface": "Avalonia.Controls.Primitives.ILogicalScrollable", "members": [
+      "Size Extent", "Size Viewport", "Vector Offset", "set Offset Vector", "flags CanHorizontallyScroll CanVerticallyScroll", "set CanHorizontallyScroll bool",
+      "set CanVerticallyScroll bool", "bool IsLogicalScrollEnabled", "Size ScrollSize", "Size PageScrollSize", "is BringIntoView Control Rect",
+      "element GetControlInDirection Avalonia.Input.NavigationDirection Control?", "raise RaiseScrollInvalidated", "hears ScrollInvalidated ScrollInvalidated"]}
+  },
+  "changed": {
+    "Avalonia.Controls": {
+      "Avalonia.Controls.Calendar": {"DisplayDate": "DisplayDateChanged CalendarDateChangedEventArgs", "DisplayMode": "DisplayModeChanged CalendarModeChangedEventArgs"},
+      "Avalonia.Controls.CalendarDatePicker": {"SelectedDate": "OnDateSelected"},
+      "Avalonia.Controls.CommandBar": {"PrimaryCommands": "OnPrimaryCommandsChanged", "SecondaryCommands": "OnSecondaryCommandsChanged"},
+      "Avalonia.Controls.DatePicker": {"SelectedDate": "SelectedDateChanged DatePickerSelectedValueChangedEventArgs"},
+      "Avalonia.Controls.TimePicker": {"SelectedTime": "OnSelectedTimeChanged"},
+      "Avalonia.Controls.Window": {"Owner": "OnOwnerChanged"},
+      "Avalonia.Controls.Shapes.Polygon": {"Points": "OnPointsChanged"},
+      "Avalonia.Controls.Shapes.Polyline": {"Points": "OnPointsChanged"}
+    },
+    "Avalonia.Controls.ColorPicker": {
+      "Avalonia.Controls.ColorView": {"Color": "OnColorChanged ColorChangedEventArgs"},
+      "Avalonia.Controls.Primitives.ColorPreviewer": {"HsvColor": "OnColorChanged ColorChangedEventArgs ToRgb"},
+      "Avalonia.Controls.Primitives.ColorSlider": {"Color": "OnColorChanged ColorChangedEventArgs"},
+      "Avalonia.Controls.Primitives.ColorSpectrum": {"Color": "ColorChanged ColorChangedEventArgs"}
+    }
+  },
   "reports": {
     "SelectingItemsControl": ["SelectedIndex"], "ScrollViewer": ["Extent", "Viewport", "Offset", "IsExpanded", "SmallChange", "LargeChange", "ScrollBarMaximum"],
     "ScrollContentPresenter": ["Extent", "Viewport", "Offset"],
@@ -268,7 +303,7 @@
     "CommandBarSeparator": ["IsCompact", "IsInOverflow"],
     "ScrollBar": ["IsExpanded", "Visibility", "ViewportSize", "AllowAutoHide", "IsVisible"],
     "Window": ["WindowState"],
-    "WindowBase": ["IsActive"]
+    "WindowBase": ["IsActive", "Owner"]
   },
   "leaves": [
     "is_ui_thread", "api_fingerprint", "property_id", "retain", "type_of", "get_f64_or", "get_bool_or",
@@ -370,9 +405,9 @@
     ["ScrollInvalidated", "scroll_invalidated", "ignore"],
     ["SetItemsTemplated", "items_templated", "ignore"],
     ["UpdateContent", "content_update", "ignore"],
-    ["SetWindowScaling", "window_set_scaling", "ignore"],
+    ["SetWindowScaling", "window_set_scaling"],
     ["HideWindow", "window_hide", "ignore"],
-    ["ShowWindow", "window_show", "ignore"],
+    ["ShowWindow", "window_show"],
     ["HeadlessMouse", "headless_mouse"],
     ["HeadlessWheel", "headless_wheel"],
     ["HeadlessTouch", "headless_touch"],

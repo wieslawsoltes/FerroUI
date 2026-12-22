@@ -21,10 +21,117 @@ namespace Avalonia.Controls
 {
     public partial class NumericUpDown
     {
+        static NumericUpDown()
+        {
+            NumberFormatProperty.Changed.Subscribe(OnNumberFormatChanged);
+            FormatStringProperty.Changed.Subscribe(FormatStringChanged);
+            IncrementProperty.Changed.Subscribe(IncrementChanged);
+            IsReadOnlyProperty.Changed.Subscribe(OnIsReadOnlyChanged);
+            MaximumProperty.Changed.Subscribe(OnMaximumChanged);
+            MinimumProperty.Changed.Subscribe(OnMinimumChanged);
+            TextProperty.Changed.Subscribe(OnTextChanged);
+            TextConverterProperty.Changed.Subscribe(OnTextConverterChanged);
+            ValueProperty.Changed.Subscribe(OnValueChanged);
+            FocusableProperty.OverrideDefaultValue<NumericUpDown>(true);
+            IsTabStopProperty.OverrideDefaultValue<NumericUpDown>(false);
+            KeyboardNavigation.TabNavigationProperty.OverrideDefaultValue<NumericUpDown>(KeyboardNavigationMode.Local);
+        }
+
         protected virtual void RaiseValueChangedEvent(decimal? oldValue, decimal? newValue)
         {
             var e = new NumericUpDownValueChangedEventArgs(ValueChangedEvent, oldValue, newValue);
             RaiseEvent(e);
+        }
+
+        private static void OnNumberFormatChanged(AvaloniaPropertyChangedEventArgs e)
+        {
+            if (e.Sender is NumericUpDown upDown)
+            {
+                var oldValue = (NumberFormatInfo? )e.OldValue;
+                var newValue = (NumberFormatInfo? )e.NewValue;
+                upDown.OnNumberFormatChanged(oldValue, newValue);
+            }
+        }
+
+        private static void IncrementChanged(AvaloniaPropertyChangedEventArgs e)
+        {
+            if (e.Sender is NumericUpDown upDown)
+            {
+                var oldValue = (decimal)e.OldValue!;
+                var newValue = (decimal)e.NewValue!;
+                upDown.OnIncrementChanged(oldValue, newValue);
+            }
+        }
+
+        private static void FormatStringChanged(AvaloniaPropertyChangedEventArgs e)
+        {
+            if (e.Sender is NumericUpDown upDown)
+            {
+                var oldValue = (string? )e.OldValue;
+                var newValue = (string? )e.NewValue;
+                upDown.OnFormatStringChanged(oldValue, newValue);
+            }
+        }
+
+        private static void OnIsReadOnlyChanged(AvaloniaPropertyChangedEventArgs e)
+        {
+            if (e.Sender is NumericUpDown upDown)
+            {
+                var oldValue = (bool)e.OldValue!;
+                var newValue = (bool)e.NewValue!;
+                upDown.OnIsReadOnlyChanged(oldValue, newValue);
+            }
+        }
+
+        private static void OnMaximumChanged(AvaloniaPropertyChangedEventArgs e)
+        {
+            if (e.Sender is NumericUpDown upDown)
+            {
+                var oldValue = (decimal)e.OldValue!;
+                var newValue = (decimal)e.NewValue!;
+                upDown.OnMaximumChanged(oldValue, newValue);
+            }
+        }
+
+        private static void OnMinimumChanged(AvaloniaPropertyChangedEventArgs e)
+        {
+            if (e.Sender is NumericUpDown upDown)
+            {
+                var oldValue = (decimal)e.OldValue!;
+                var newValue = (decimal)e.NewValue!;
+                upDown.OnMinimumChanged(oldValue, newValue);
+            }
+        }
+
+        private static void OnTextChanged(AvaloniaPropertyChangedEventArgs e)
+        {
+            if (e.Sender is NumericUpDown upDown)
+            {
+                var oldValue = (string? )e.OldValue;
+                var newValue = (string? )e.NewValue;
+                upDown.OnTextChanged(oldValue, newValue);
+            }
+        }
+
+        private static void OnTextConverterChanged(AvaloniaPropertyChangedEventArgs e)
+        {
+            if (e.Sender is NumericUpDown upDown)
+            {
+                var oldValue = (IValueConverter? )e.OldValue;
+                var newValue = (IValueConverter? )e.NewValue;
+                upDown.OnTextConverterChanged(oldValue, newValue);
+            }
+        }
+
+        private static void OnValueChanged(AvaloniaPropertyChangedEventArgs e)
+        {
+            if (e.Sender is NumericUpDown upDown)
+            {
+                var oldValue = (decimal? )e.OldValue;
+                var newValue = (decimal? )e.NewValue;
+                upDown.OnValueChanged(oldValue, newValue);
+                upDown.RaiseValueChangedEvent(oldValue, newValue);
+            }
         }
     }
 }

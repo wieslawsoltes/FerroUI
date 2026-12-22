@@ -230,7 +230,7 @@
   },
   "internals": [
     "Avalonia.Controls.Primitives.AccessText.RemoveAccessKeyMarker",
-    "Avalonia.Controls.TreeViewItem.get_TreeViewOwner"
+    "Avalonia.Controls.TreeViewItem.get_TreeViewOwner", "Avalonia.Controls.Window.CloseCore", "Avalonia.Controls.Primitives.VisualLayerManager.get_EnablePopupOverlayLayer", "Avalonia.Controls.Primitives.VisualLayerManager.set_EnablePopupOverlayLayer"
   ],
   "idle": [
     "Avalonia.Controls.TextBox.CopyGesture",

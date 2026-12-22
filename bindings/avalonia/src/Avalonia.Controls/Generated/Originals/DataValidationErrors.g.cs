@@ -13,9 +13,101 @@ namespace Avalonia.Controls
 {
     public partial class DataValidationErrors
     {
+        private static readonly AttachedProperty<IEnumerable<object>?> OriginalErrorsProperty = AvaloniaProperty.RegisterAttached<DataValidationErrors, Control, IEnumerable<object>?>("OriginalErrors");
+        private static readonly AttachedProperty<bool> OverridingErrorsInternallyProperty = AvaloniaProperty.RegisterAttached<DataValidationErrors, Control, bool>("OverridingErrorsInternally", defaultValue: false);
+        static DataValidationErrors()
+        {
+            ErrorsProperty.Changed.Subscribe(ErrorsChanged);
+            HasErrorsProperty.Changed.Subscribe(HasErrorsChanged);
+            TemplatedParentProperty.Changed.AddClassHandler<DataValidationErrors>((x, e) => x.OnTemplatedParentChange(e));
+            ErrorConverterProperty.Changed.Subscribe(OnErrorConverterChanged);
+        }
+
+        private static void OnErrorConverterChanged(AvaloniaPropertyChangedEventArgs e)
+        {
+            OnErrorsOrConverterChanged((Control)e.Sender);
+        }
+
+        private void OnTemplatedParentChange(AvaloniaPropertyChangedEventArgs e)
+        {
+            if (Owner == null)
+            {
+                Owner = (e.NewValue as Control);
+            }
+        }
+
+        private static void ErrorsChanged(AvaloniaPropertyChangedEventArgs e)
+        {
+            var control = (Control)e.Sender;
+            if (control.GetValue(OverridingErrorsInternallyProperty))
+                return;
+            var errors = (IEnumerable<object>? )e.NewValue;
+            control.SetValue(OriginalErrorsProperty, errors);
+            OnErrorsOrConverterChanged(control);
+        }
+
+        private static void HasErrorsChanged(AvaloniaPropertyChangedEventArgs e)
+        {
+            var control = (Control)e.Sender;
+            var classes = (IPseudoClasses)control.Classes;
+            classes.Set(":error", (bool)e.NewValue!);
+        }
+
+        public static void SetErrors(Control control, IEnumerable<object>? errors)
+        {
+            control.SetValue(ErrorsProperty, errors);
+        }
+
+        public static void SetError(Control control, Exception? error)
+        {
+            SetErrors(control, UnpackException(error)?.Select(UnpackDataValidationException).Where(e => e is not null).ToArray()!);
+        }
+
+        private static void OnErrorsOrConverterChanged(Control control)
+        {
+            var converter = GetErrorConverter(control);
+            var originalErrors = control.GetValue(OriginalErrorsProperty);
+            var newErrors = (converter is null ? originalErrors : originalErrors?.Select(converter).Where(e => e is not null))?.ToArray();
+            control.SetCurrentValue(OverridingErrorsInternallyProperty, true);
+            try
+            {
+                control.SetCurrentValue(ErrorsProperty, newErrors!);
+            }
+            finally
+            {
+                control.SetCurrentValue(OverridingErrorsInternallyProperty, false);
+            }
+
+            control.SetValue(HasErrorsProperty, newErrors?.Any() == true);
+        }
+
         public static void ClearErrors(Control control)
         {
             SetErrors(control, null);
+        }
+
+        private static IEnumerable<Exception>? UnpackException(Exception? exception)
+        {
+            if (exception != null)
+            {
+                var exceptions = exception is AggregateException aggregate ? aggregate.InnerExceptions : (IEnumerable<Exception>)new[]
+                {
+                    exception
+                };
+                return exceptions.Where(x => !(x is BindingChainException)).ToArray();
+            }
+
+            return null;
+        }
+
+        private static object? UnpackDataValidationException(Exception exception)
+        {
+            if (exception is DataValidationException dataValidationException)
+            {
+                return dataValidationException.ErrorData;
+            }
+
+            return exception;
         }
     }
 }

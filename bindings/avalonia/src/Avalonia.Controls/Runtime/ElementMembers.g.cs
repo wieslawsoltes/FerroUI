@@ -32,6 +32,85 @@ namespace Avalonia.Controls
     }
 }
 
+namespace Avalonia.Controls.Primitives
+{
+    public partial class Thumb
+    {
+        static Thumb()
+        {
+            RouteInput(FerroInput.DragStarted, DragStartedEvent);
+            RouteInput(FerroInput.DragDelta, DragDeltaEvent);
+            RouteInput(FerroInput.DragCompleted, DragCompletedEvent);
+        }
+    }
+}
+
+namespace Avalonia.Controls
+{
+    public partial class Spinner
+    {
+        static Spinner()
+        {
+            RouteInput(FerroInput.Spin, SpinEvent);
+        }
+    }
+}
+
+namespace Avalonia.Controls
+{
+    public partial class NavigationPage
+    {
+        public System.Threading.Tasks.Task PushAsync(Page page) => Go(0, Given(page));
+        public System.Threading.Tasks.Task PushAsync(Page page, Avalonia.Animation.IPageTransition? transition) => Go(0, Given(page), null, true, transition);
+        public System.Threading.Tasks.Task PushAsync(Page page, Avalonia.Animation.IPageTransition? transition, object? parameter) => Go(0, Given(page), null, true, transition, parameter);
+        public System.Threading.Tasks.Task<Page?> PopAsync() => Go(1);
+        public System.Threading.Tasks.Task<Page?> PopAsync(Avalonia.Animation.IPageTransition? transition) => Go(1, null, null, true, transition);
+        public System.Threading.Tasks.Task PopToRootAsync() => Go(2);
+        public System.Threading.Tasks.Task PopToRootAsync(Avalonia.Animation.IPageTransition? transition) => Go(2, null, null, true, transition);
+        public System.Threading.Tasks.Task PopToPageAsync(Page page) => Go(3, Given(page));
+        public System.Threading.Tasks.Task PopToPageAsync(Page page, Avalonia.Animation.IPageTransition? transition) => Go(3, Given(page), null, true, transition);
+        public System.Threading.Tasks.Task PushModalAsync(Page page) => Go(4, Given(page));
+        public System.Threading.Tasks.Task PushModalAsync(Page page, Avalonia.Animation.IPageTransition? transition) => Go(4, Given(page), null, true, transition);
+        public System.Threading.Tasks.Task PushModalAsync(Page page, Avalonia.Animation.IPageTransition? transition, object? parameter) => Go(4, Given(page), null, true, transition, parameter);
+        public System.Threading.Tasks.Task<Page?> PopModalAsync() => Go(5);
+        public System.Threading.Tasks.Task<Page?> PopModalAsync(Avalonia.Animation.IPageTransition? transition) => Go(5, null, null, true, transition);
+        public System.Threading.Tasks.Task PopAllModalsAsync() => Go(6);
+        public System.Threading.Tasks.Task PopAllModalsAsync(Avalonia.Animation.IPageTransition? transition) => Go(6, null, null, true, transition);
+        public System.Threading.Tasks.Task ReplaceAsync(Page page) => Go(7, Given(page));
+        public System.Threading.Tasks.Task ReplaceAsync(Page page, Avalonia.Animation.IPageTransition? transition) => Go(7, Given(page), null, true, transition);
+        public System.Threading.Tasks.Task ReplaceAsync(Page page, Avalonia.Animation.IPageTransition? transition, object? parameter) => Go(7, Given(page), null, true, transition, parameter);
+    }
+}
+
+namespace Avalonia.Controls
+{
+    public partial class Control
+    {
+        internal override long ElementScroll(int member, System.Span<double> values, Visual? target)
+        {
+            if (this is not Avalonia.Controls.Primitives.ILogicalScrollable asked) return 0;
+            switch (member)
+            {
+                case 0: (values[0], values[1]) = (asked.Extent.Width, asked.Extent.Height); return 1;
+                case 1: (values[0], values[1]) = (asked.Viewport.Width, asked.Viewport.Height); return 1;
+                case 2: (values[0], values[1]) = (asked.Offset.X, asked.Offset.Y); return 1;
+                case 3: asked.Offset = new Vector(values[0], values[1]); return 1;
+                case 4: return (asked.CanHorizontallyScroll ? 1 : 0) | (asked.CanVerticallyScroll ? 2 : 0);
+                case 5: asked.CanHorizontallyScroll = values[0] != 0; return 1;
+                case 6: asked.CanVerticallyScroll = values[0] != 0; return 1;
+                case 7: return asked.IsLogicalScrollEnabled ? 1 : 0;
+                case 8: (values[0], values[1]) = (asked.ScrollSize.Width, asked.ScrollSize.Height); return 1;
+                case 9: (values[0], values[1]) = (asked.PageScrollSize.Width, asked.PageScrollSize.Height); return 1;
+                case 10: return target is Control element && asked.BringIntoView(element, new Rect(values[0], values[1], values[2], values[3])) ? 1 : 0;
+                case 11: return (long)(asked.GetControlInDirection((Avalonia.Input.NavigationDirection)(int)values[0], target as Control)?.FerroHandle ?? 0);
+                case 12: asked.RaiseScrollInvalidated(System.EventArgs.Empty); return 1;
+                case 13: asked.ScrollInvalidated += (_, _) => FerroElementBridge.ScrollInvalidated(FerroHandle); return 1;
+                default: return 0;
+            }
+        }
+    }
+}
+
 namespace Avalonia.Controls
 {
     public partial class Button
@@ -217,6 +296,8 @@ namespace Avalonia.Controls
             {
                 case 52: Activated?.Invoke(this, System.EventArgs.Empty); break;
                 case 53: Deactivated?.Invoke(this, System.EventArgs.Empty); break;
+                case 61: PositionChanged?.Invoke(this, new PixelPointEventArgs(((Window)this).Position)); break;
+                case 62: OnResized(new WindowResizedEventArgs(ClientSize, (WindowResizeReason)value)); break;
                 default: base.ElementMember(member); break;
             }
         }
@@ -341,6 +422,48 @@ namespace Avalonia.Controls.Primitives
             {
                 case 57: OnConfirmed(); break;
                 case 58: OnDismiss(); break;
+                default: base.ElementMember(member); break;
+            }
+        }
+    }
+}
+
+namespace Avalonia.Controls
+{
+    public partial class TopLevel
+    {
+
+        private protected override FerroHooks OverriddenMembers() =>
+            base.OverriddenMembers() | FerroHooks.Signals;
+
+        internal override void ElementMember(int member)
+        {
+            int value = member >> 16;
+            switch (member & 0xFFFF)
+            {
+                case 59: OnOpened(System.EventArgs.Empty); break;
+                case 60: ScalingChanged?.Invoke(this, System.EventArgs.Empty); break;
+                default: base.ElementMember(member); break;
+            }
+        }
+    }
+}
+
+namespace Avalonia.Controls.Primitives
+{
+    public partial class Popup
+    {
+
+        private protected override FerroHooks OverriddenMembers() =>
+            base.OverriddenMembers() | FerroHooks.Signals;
+
+        internal override void ElementMember(int member)
+        {
+            int value = member >> 16;
+            switch (member & 0xFFFF)
+            {
+                case 63: Opened?.Invoke(this, System.EventArgs.Empty); break;
+                case 64: Closed?.Invoke(this, System.EventArgs.Empty); break;
                 default: base.ElementMember(member); break;
             }
         }

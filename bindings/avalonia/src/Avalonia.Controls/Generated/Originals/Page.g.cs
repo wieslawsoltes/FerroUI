@@ -12,6 +12,41 @@ namespace Avalonia.Controls
 {
     public abstract partial class Page
     {
+        static Page()
+        {
+            AffectsMeasure<Page>(SafeAreaPaddingProperty);
+            PageNavigationSystemBackButtonPressedEvent.AddClassHandler<Page>((sender, eventArgs) =>
+            {
+                if (eventArgs.Handled)
+                    return;
+                if (sender.OnSystemBackButtonPressed())
+                {
+                    eventArgs.Handled = true;
+                }
+            });
+        }
+
+        protected virtual void OnNavigatedTo(NavigatedToEventArgs args) => NavigatedTo?.Invoke(this, args);
+        protected virtual void OnNavigatedFrom(NavigatedFromEventArgs args) => NavigatedFrom?.Invoke(this, args);
         protected virtual bool OnSystemBackButtonPressed() => false;
+        internal void SendNavigatedTo(NavigatedToEventArgs args) => OnNavigatedTo(args);
+        internal async Task SendNavigatingAsync(NavigatingFromEventArgs args)
+        {
+            OnNavigatingFrom(args);
+            if (args.Cancel)
+                return;
+            var navigating = Navigating;
+            if (navigating != null)
+            {
+                foreach (Func<NavigatingFromEventArgs, Task> handler in navigating.GetInvocationList())
+                {
+                    await handler(args);
+                    if (args.Cancel)
+                        return;
+                }
+            }
+        }
+
+        internal void SendNavigatedFrom(NavigatedFromEventArgs args) => OnNavigatedFrom(args);
     }
 }

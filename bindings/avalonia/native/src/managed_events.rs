@@ -7,10 +7,10 @@ use ferroui_base::input::{FocusChangedEventArgs, FocusChangingEventArgs, Holding
 use ferroui_base::interactivity::{IRoutedEventArgs, Interactive, RoutedEvent, RoutedEventArgs, RoutingStrategies};
 use ferroui_base::{FerroObject, ObjectType, Ref, Upcast};
 use ferroui_base::input::{DragDrop};
-use ferroui_controls::{AutoCompleteBox, Button, CalendarDatePicker, ComboBox, CommandBar, Control, DatePicker, DrawerPage, Expander, MenuItem, MultiPage, NotificationCard, RefreshContainer, RefreshVisualizer, ScrollViewer, SelectableTextBlock, Spinner, SplitView, TextBox, TimePicker, ToolTip, WindowBase};
+use ferroui_controls::{AutoCompleteBox, Button, CalendarDatePicker, ComboBox, CommandBar, Control, DatePicker, DrawerPage, Expander, MenuItem, MultiPage, NotificationCard, RefreshContainer, RefreshVisualizer, ScrollViewer, SelectableTextBlock, Spinner, SplitView, TextBox, TimePicker, ToolTip, TopLevel, WindowBase};
 use ferroui_controls::date_time_pickers::{DateTimePickerPanel, PickerPresenterBase};
 use ferroui_controls::presenters::{TextPresenter};
-use ferroui_controls::primitives::{ScrollBar, Thumb, ToggleButton};
+use ferroui_controls::primitives::{Popup, ScrollBar, Thumb, ToggleButton};
 use std::ffi::c_void;
 
 /// What an event of the input carries.
@@ -654,6 +654,12 @@ pub const MEMBER_DATE_TIME_PICKER_PANEL_SELECTION_CHANGED: i32 = 55;
 pub const MEMBER_SCROLL_BAR_SCROLL: i32 = 56;
 pub const MEMBER_PICKER_PRESENTER_BASE_CONFIRMED: i32 = 57;
 pub const MEMBER_PICKER_PRESENTER_BASE_DISMISSED: i32 = 58;
+pub const MEMBER_TOP_LEVEL_OPENED: i32 = 59;
+pub const MEMBER_TOP_LEVEL_SCALING_CHANGED: i32 = 60;
+pub const MEMBER_WINDOW_BASE_POSITION_CHANGED: i32 = 61;
+pub const MEMBER_WINDOW_BASE_RESIZED: i32 = 62;
+pub const MEMBER_POPUP_OPENED: i32 = 63;
+pub const MEMBER_POPUP_CLOSED: i32 = 64;
 
 fn on_click_slot(this: &Button) {
     if !overridden_member(this.upcast(), MEMBER_BUTTON_ON_CLICK) {
@@ -780,6 +786,8 @@ pub(crate) fn connect_signals(object: &Ref<FerroObject>) {
     if let Some(this) = object.downcast_ref::<WindowBase>() {
         this.activated(crate::managed_input::signal(object, MEMBER_WINDOW_BASE_ACTIVATED)).detach();
         this.deactivated(crate::managed_input::signal(object, MEMBER_WINDOW_BASE_DEACTIVATED)).detach();
+        this.position_changed({ let tell = crate::managed_input::signal_with(object, MEMBER_WINDOW_BASE_POSITION_CHANGED); move |_| tell(0) }).detach();
+        this.resized({ let tell = crate::managed_input::signal_with(object, MEMBER_WINDOW_BASE_RESIZED); move |e| tell(e.reason() as i32) }).detach();
     }
     if let Some(this) = object.downcast_ref::<TextPresenter>() {
         this.caret_bounds_changed(crate::managed_input::signal(object, MEMBER_TEXT_PRESENTER_CARET_BOUNDS_CHANGED)).detach();
@@ -793,5 +801,13 @@ pub(crate) fn connect_signals(object: &Ref<FerroObject>) {
     if let Some(this) = object.downcast_ref::<PickerPresenterBase>() {
         this.confirmed(crate::managed_input::signal(object, MEMBER_PICKER_PRESENTER_BASE_CONFIRMED)).detach();
         this.dismissed(crate::managed_input::signal(object, MEMBER_PICKER_PRESENTER_BASE_DISMISSED)).detach();
+    }
+    if let Some(this) = object.downcast_ref::<TopLevel>() {
+        this.opened(crate::managed_input::signal(object, MEMBER_TOP_LEVEL_OPENED)).detach();
+        this.scaling_changed(crate::managed_input::signal(object, MEMBER_TOP_LEVEL_SCALING_CHANGED)).detach();
+    }
+    if let Some(this) = object.downcast_ref::<Popup>() {
+        this.opened(crate::managed_input::signal(object, MEMBER_POPUP_OPENED)).detach();
+        this.closed(crate::managed_input::signal(object, MEMBER_POPUP_CLOSED)).detach();
     }
 }

@@ -2,10 +2,9 @@
 //! ones FerroUI fills.
 
 use crate::managed::{callbacks, peer_data, status_of};
-use ferroui_base::FerroObject;
-use ferroui_base::Ref;
+use ferroui_base::{FerroObject, ObjectType, Ref, Upcast};
 use ferroui_capi::{handle_of, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_TYPE_MISMATCH};
-use ferroui_controls::{CommandBar, CommandBarButton, CommandBarSeparator, CommandBarToggleButton, ICommandBarElement, ItemsControl};
+use ferroui_controls::{CommandBar, CommandBarButton, CommandBarSeparator, CommandBarToggleButton, ICommandBarElement, ItemsControl, NavigationPage, TopLevel};
 use std::cell::Cell;
 use std::rc::Rc;
 
@@ -55,15 +54,21 @@ fn command_of(object: Ref<FerroObject>) -> Rc<dyn ICommandBarElement> {
 
 /// The elements of a list of a control, by its number, as [`ferro_avalonia_elements`] has them.
 fn elements_of(object: &FerroObject, list: i32) -> Vec<Ref<FerroObject>> {
-    let commands = match (object.downcast_ref::<CommandBar>(), list) {
-        (Some(bar), 2) => bar.visible_primary_commands().to_vec(),
-        (Some(bar), 3) => bar.overflow_items().to_vec(),
-        _ => {
-            let containers = object.downcast_ref::<ItemsControl>().filter(|_| list == 4).map(ItemsControl::get_realized_containers);
-            return containers.into_iter().flatten().map(|container| container.upcast()).collect();
+    fn all<T: ObjectType + Upcast<FerroObject>>(found: Option<impl IntoIterator<Item = Ref<T>>>) -> Vec<Ref<FerroObject>> {
+        found.into_iter().flatten().map(|element| element.upcast()).collect()
+    }
+    let commands = |bar: &CommandBar| if list == 2 { bar.visible_primary_commands() } else { bar.overflow_items() };
+    match list {
+        2 | 3 => {
+            let shown = object.downcast_ref::<CommandBar>().map(|bar| commands(bar).to_vec()).unwrap_or_default();
+            shown.iter().filter_map(|command| Some(command.as_object()?.to_ref())).collect()
         }
-    };
-    commands.iter().filter_map(|command| Some(command.as_object()?.to_ref())).collect()
+        4 => all(object.downcast_ref::<ItemsControl>().map(ItemsControl::get_realized_containers)),
+        5 => all(object.downcast_ref::<TopLevel>().map(|top| top.opened_popups())),
+        6 => all(object.downcast_ref::<NavigationPage>().map(|page| page.navigation_stack().to_vec())),
+        7 => all(object.downcast_ref::<NavigationPage>().map(|page| page.modal_stack().to_vec())),
+        _ => Vec::new(),
+    }
 }
 
 /// Takes `removed` elements at `index` out of a list of a control, and puts `count` others there. The lists by number: 0 the
@@ -113,7 +118,8 @@ pub unsafe extern "C" fn ferro_avalonia_change_elements(
 
 /// Writes the elements of a list FerroUI fills as handles, each with one more reference, and returns how many there are; without
 /// room for them nothing is written. The lists by number: 2 the commands a command bar shows, 3 the ones in its overflow, 4 the
-/// containers an items control shows items in. UI thread only.
+/// containers an items control shows items in, 5 the popups open in a window, 6 the pages of a navigation page and
+/// 7 those over all. UI thread only.
 ///
 /// # Safety
 /// `elements` has room for `capacity` handles.

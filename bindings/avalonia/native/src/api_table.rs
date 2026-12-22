@@ -115,7 +115,7 @@ pub struct FerroAvaloniaApiTable {
     pub active_theme: extern "C" fn() -> i32,
     pub init_backend: extern "C" fn(i32, i32, i32, u64) -> FerroStatus,
     pub set_theme: extern "C" fn(i32) -> FerroStatus,
-    pub window_show: extern "C" fn(FerroHandle) -> FerroStatus,
+    pub window_show: extern "C" fn(FerroHandle, FerroHandle, bool) -> FerroStatus,
     pub window_layout: extern "C" fn(FerroHandle, f64, f64) -> FerroStatus,
     pub element_bounds: unsafe extern "C" fn(FerroHandle, *mut f64, *mut f64, *mut f64, *mut f64) -> FerroStatus,
     pub element_desired_size: unsafe extern "C" fn(FerroHandle, *mut f64, *mut f64) -> FerroStatus,

@@ -935,23 +935,26 @@ pub extern "C" fn ferro_avalonia_invalidate(handle: FerroHandle, kind: i32) -> F
     FERRO_OK
 }
 
-/// Shows a window. The jobs that wait run later, as in the original: some are of the application. A window of the headless
-/// platform is active and drawn at once, as nothing runs its jobs but the application.
-/// UI thread only.
+/// Shows a window, over `owner` unless that is `0`; a modal one takes the input of its owner until it closes. The jobs that wait
+/// run later, as in the original: some are of the application. A window of the headless platform is active and drawn at once, as
+/// nothing runs its jobs but the application; one with an owner waits for them. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_window_show(window: FerroHandle) -> FerroStatus {
-    let Some(obj) = object_of(window) else {
+pub extern "C" fn ferro_avalonia_window_show(window: FerroHandle, owner: FerroHandle, is_modal: bool) -> FerroStatus {
+    let Some(win) = object_of(window).and_then(|object| object.cast::<Window>()) else {
         return FERRO_BAD_HANDLE;
     };
-    let Some(win) = obj.cast::<Window>() else {
-        return FERRO_TYPE_MISMATCH;
-    };
-    WindowBaseImpl::show(&*win);
-    #[cfg(feature = "headless")]
-    if ferroui_headless::is_headless_window(&win) {
-        Dispatcher::ui_thread().run_jobs(None);
-    }
-    FERRO_OK
+    let owner = object_of(owner).and_then(|object| object.cast::<Window>());
+    crate::managed::status_of(|| {
+        match &owner {
+            Some(owner) if is_modal => drop(win.show_dialog(owner)),
+            Some(owner) => win.show_with_owner(owner),
+            None => WindowBaseImpl::show(&*win),
+        }
+        #[cfg(feature = "headless")]
+        if owner.is_none() && ferroui_headless::is_headless_window(&win) {
+            Dispatcher::ui_thread().run_jobs(None);
+        }
+    })
 }
 
 /// Runs explicit Measure + Arrange on a window or layoutable element at `width` x `height`.

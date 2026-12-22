@@ -12,7 +12,7 @@ use std::cell::{Cell, RefCell};
 use std::ffi::c_void;
 use std::rc::{Rc, Weak};
 
-/// What is asked of the .NET object: the numbers of `FerroScrollMember` there.
+/// What is asked of the .NET object: the place of the member in the list `asked` of `bridge.json`.
 const EXTENT: i32 = 0;
 const VIEWPORT: i32 = 1;
 const OFFSET: i32 = 2;

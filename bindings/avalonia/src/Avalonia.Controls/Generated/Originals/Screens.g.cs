@@ -13,7 +13,83 @@ namespace Avalonia.Controls
 {
     public partial class Screens
     {
+        private readonly IScreenImpl _iScreenImpl;
+        private EventHandler? _changedHandlers;
+        public int ScreenCount => _iScreenImpl.ScreenCount;
+        public IReadOnlyList<Screen> All => _iScreenImpl.AllScreens;
         public Screen? Primary => All.FirstOrDefault(x => x.IsPrimary);
+
+        public event EventHandler? Changed
+        {
+            add
+            {
+                if (_changedHandlers is null)
+                {
+                    _iScreenImpl.Changed += ImplChanged;
+                }
+
+                _changedHandlers += value;
+            }
+
+            remove
+            {
+                _changedHandlers -= value;
+                if (_changedHandlers is null)
+                {
+                    _iScreenImpl.Changed -= ImplChanged;
+                }
+            }
+        }
+
+        [PrivateApi]
+        public Screens(IScreenImpl iScreenImpl)
+        {
+            _iScreenImpl = iScreenImpl;
+        }
+
+        public Screen? ScreenFromBounds(PixelRect bounds)
+        {
+            return _iScreenImpl.ScreenFromRect(bounds);
+        }
+
+        public Screen? ScreenFromWindow(WindowBase window)
+        {
+            if (window is null)
+            {
+                throw new ArgumentNullException(nameof(window));
+            }
+
+            if (_iScreenImpl is FerroScreens own)
+                return own.ScreenOf(window);
+            if (window.PlatformImpl is null)
+            {
+                throw new ObjectDisposedException("Window platform implementation was already disposed.");
+            }
+
+            return _iScreenImpl.ScreenFromWindow(window.PlatformImpl);
+        }
+
+        public Screen? ScreenFromTopLevel(TopLevel topLevel)
+        {
+            if (topLevel is null)
+            {
+                throw new ArgumentNullException(nameof(topLevel));
+            }
+
+            if (_iScreenImpl is FerroScreens own)
+                return own.ScreenOf(topLevel);
+            if (topLevel.PlatformImpl is null)
+            {
+                throw new ObjectDisposedException("Window platform implementation was already disposed.");
+            }
+
+            return _iScreenImpl.ScreenFromTopLevel(topLevel.PlatformImpl);
+        }
+
+        public Screen? ScreenFromPoint(PixelPoint point)
+        {
+            return _iScreenImpl.ScreenFromPoint(point);
+        }
 
         public Screen? ScreenFromVisual(Visual visual)
         {
@@ -38,6 +114,12 @@ namespace Avalonia.Controls
             {
                 return ScreenFromTopLevel(topLevel);
             }
+        }
+
+        public Task<bool> RequestScreenDetails() => _iScreenImpl.RequestScreenDetails();
+        private void ImplChanged()
+        {
+            _changedHandlers?.Invoke(this, EventArgs.Empty);
         }
     }
 }

@@ -7,8 +7,6 @@ namespace Avalonia.Controls.Primitives
 {
     public abstract partial class FlyoutBase
     {
-        public bool IsOpen { get => GetValue(IsOpenProperty); set => SetValue(IsOpenProperty, value); }
-
         public static void ShowAttachedFlyout(Control flyoutOwner)
         {
             var flyout = GetAttachedFlyout(flyoutOwner);

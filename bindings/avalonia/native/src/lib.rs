@@ -394,7 +394,7 @@ mod tests {
         assert_ne!(ctrl, 0);
         assert_eq!((t.add_child)(win, ctrl), ferroui_capi::FERRO_OK);
         assert_eq!((t.window_layout)(win, 120.0, 120.0), ferroui_capi::FERRO_OK);
-        assert_eq!((t.window_show)(win), ferroui_capi::FERRO_OK);
+        assert_eq!((t.window_show)(win, 0, false), ferroui_capi::FERRO_OK);
 
         let mut fb = std::mem::MaybeUninit::<FerroAvaloniaFramebuffer>::zeroed();
         assert_eq!(unsafe { (t.window_render_capture)(win, fb.as_mut_ptr()) }, ferroui_capi::FERRO_OK);

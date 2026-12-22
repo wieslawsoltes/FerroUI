@@ -21,7 +21,7 @@ use ferroui_base::controls::{NameScope, NameScopeRef};
 use ferroui_base::input::gesture_recognizers::GestureRecognizer;
 use ferroui_base::input::InputElement;
 use ferroui_base::layout::{Layoutable, MeasureHold};
-use ferroui_base::media::DrawingContext;
+use ferroui_base::media::{DrawingContext, Geometry};
 use ferroui_base::reactive::Subscription;
 use ferroui_base::styling::ITemplate;
 use ferroui_base::{BoxedValue, ChangeHandlerLayer, FerroObject, FerroObjectVTable, InheritedReaction, InheritedReactions, Matrix, ObjectType, Rect, Ref, Size, StyledElement, TypeIdentity, TypeInfo, Upcast, Visual};
@@ -423,6 +423,27 @@ fn clear_container_slot(this: &ItemsControl, container: &Ref<Control>) {
     }
 }
 
+/// What .NET makes for a call without a template: the content of a flyout, the geometry of a shape.
+fn built(object: &FerroObject) -> Option<Ref<FerroObject>> {
+    let (peer, calls) = managed(object)?;
+    // SAFETY: as in `measure_slot`.
+    object_of(unsafe { (calls.build_template)(peer.data, std::ptr::null_mut(), 0) })
+}
+
+fn create_presenter_slot(this: &PopupFlyoutBase) -> Ref<Control> {
+    let made = built(this.upcast()).and_then(|object| object.cast::<Control>());
+    made.unwrap_or_else(|| (original_table(this).create_presenter)(this))
+}
+
+fn create_geometry_slot(this: &Shape) -> Option<Ref<Geometry>> {
+    built(this.upcast())?.cast::<Geometry>()
+}
+
+/// .NET makes the geometry of its shape anew.
+fn update_geometry_slot(_this: &Shape, _geometry: &Ref<Geometry>) -> bool {
+    false
+}
+
 // ---- the tables ---------------------------------------------------------------------------------
 
 /// The size of the virtual table of the class of an object.
@@ -512,6 +533,14 @@ fn patched(original: *const FerroObjectVTable, size: usize, hooks: u32, class: *
         }
         if hooks & HOOK_MEMBERS != 0 {
             crate::managed_events::patch_members(table, object);
+        }
+        if object.is::<PopupFlyoutBase>() && hooks & HOOK_TEMPLATE != 0 {
+            (*(table as *mut <PopupFlyoutBase as ObjectType>::VTable)).create_presenter = create_presenter_slot;
+        }
+        if object.is::<Shape>() && hooks & HOOK_TEMPLATE != 0 {
+            let shape = &mut *(table as *mut <Shape as ObjectType>::VTable);
+            shape.create_defining_geometry = create_geometry_slot;
+            shape.update_defining_geometry = update_geometry_slot;
         }
         if object.is::<ItemsPresenter>() && hooks & HOOK_TEMPLATE != 0 {
             (*(table as *mut LayoutTable)).apply_template = change_panel_slot;
