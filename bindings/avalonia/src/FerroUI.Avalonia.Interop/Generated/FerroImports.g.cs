@@ -3313,7 +3313,8 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_call_once")]
     public static partial int CallOnce(ulong topLevel, [MarshalAs(UnmanagedType.U1)] bool isEnd, delegate* unmanaged[Cdecl]<long, long, void> function, long token);
 
-    /// <summary>Runs the jobs of both sides down to the priority <c>least</c>. UI thread only.</summary>
+    /// <summary>Runs the jobs of both sides down to the priority <c>least</c>, or to one of .NET that fails:
+    /// .NET throws it, and the others stay. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_run_jobs")]
     public static partial int RunJobs(int least);
 
