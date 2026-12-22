@@ -15,6 +15,7 @@ internal partial class AssemblyDescriptor : IAssemblyDescriptor
     {
         Assembly = assembly ?? throw new ArgumentNullException(nameof(assembly));
         Resources = assembly.GetManifestResourceNames().ToDictionary(n => n, n => (IAssetDescriptor)new AssemblyResourceDescriptor(assembly, n));
+        AvaloniaResources = Resources.Where(static one => one.Key.StartsWith('/')).ToDictionary();
         Name = assembly.GetName().Name;
         using var resources = assembly.GetManifestResourceStream(Constants.AvaloniaResourceName);
         if (resources != null)
@@ -23,7 +24,8 @@ internal partial class AssemblyDescriptor : IAssemblyDescriptor
             var indexLength = new BinaryReader(resources).ReadInt32();
             var index = AvaloniaResourcesIndexReaderWriter.ReadIndex(new SlicedStream(resources, 4, indexLength));
             var baseOffset = indexLength + 4;
-            AvaloniaResources = index.ToDictionary(GetPathRooted, r => (IAssetDescriptor)new AvaloniaResourceDescriptor(assembly, baseOffset + r.Offset, r.Size));
+            foreach (var r in index)
+                AvaloniaResources[GetPathRooted(r)] = new AvaloniaResourceDescriptor(assembly, baseOffset + r.Offset, r.Size);
         }
     }
 

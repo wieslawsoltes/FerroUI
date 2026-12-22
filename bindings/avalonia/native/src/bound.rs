@@ -8,7 +8,7 @@ pub struct Bound(*const ());
 // SAFETY: the addresses of functions, which are the same on every thread.
 unsafe impl Sync for Bound {}
 
-static TABLE: [Bound; 1203] = [
+static TABLE: [Bound; 1553] = [
     #[cfg(not(feature = "color-picker"))]
     Bound(absent::ferro_accent_color_converter_get_accent as *const ()),
     #[cfg(feature = "color-picker")]
@@ -48,27 +48,329 @@ static TABLE: [Bound; 1203] = [
     Bound(crate::members_bitmaps::ferro_avalonia_bitmap_pixel_size as *const ()),
     Bound(crate::members_bitmaps::ferro_avalonia_bitmap_save as *const ()),
     Bound(crate::members_bitmaps::ferro_avalonia_bitmap_size as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_boolean_key_frame_animation_insert_key_frame as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_boolean_key_frame_animation_insert_key_frame_with_easing as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_boolean_key_frame_animation_new as *const ()),
     Bound(crate::members::ferro_avalonia_bounce_ease_in_ease as *const ()),
     Bound(crate::members::ferro_avalonia_bounce_ease_in_out_ease as *const ()),
     Bound(crate::members::ferro_avalonia_bounce_ease_out_ease as *const ()),
     Bound(crate::members::ferro_avalonia_brush_parse as *const ()),
+    Bound(crate::members_items::ferro_avalonia_calendar_blackout_dates_collection_collection_changed as *const ()),
     Bound(crate::members::ferro_avalonia_character_to_glyph_map_as_read_only_dictionary as *const ()),
     Bound(crate::members::ferro_avalonia_character_to_glyph_map_get_mapped_ranges as *const ()),
     Bound(crate::members::ferro_avalonia_circular_ease_in_out_ease as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_color_key_frame_animation_insert_key_frame as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_color_key_frame_animation_insert_key_frame_with_easing as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_color_key_frame_animation_new as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_animation_clear_all_parameters as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_animation_clear_parameter as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_animation_group_add as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_animation_group_new as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_animation_group_remove as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_animation_group_remove_all as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_animation_set_color_parameter as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_animation_set_matrix3x2_parameter as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_animation_set_matrix4x4_parameter as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_animation_set_quaternion_parameter as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_animation_set_reference_parameter as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_animation_set_scalar_parameter as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_animation_set_target as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_animation_set_vector2_parameter as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_animation_set_vector3_parameter as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_animation_set_vector4_parameter as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_animation_target as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_batch_processed as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_batch_rendered as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_brush_opacity as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_brush_relative_transform as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_brush_set_opacity as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_brush_set_relative_transform as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_brush_set_transform as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_brush_set_transform_origin as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_brush_transform as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_brush_transform_origin as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_conic_gradient_brush_angle as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_conic_gradient_brush_center as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_conic_gradient_brush_set_angle as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_conic_gradient_brush_set_center as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_container_visual_children as *const ()),
+    Bound(crate::members_handlers::ferro_avalonia_composition_custom_visual_handler_get_render_bounds as *const ()),
+    Bound(crate::members_handlers::ferro_avalonia_composition_custom_visual_send_handler_message as *const ()),
+    Bound(crate::members_handlers::ferro_avalonia_composition_gradient_brush_gradient_stops as *const ()),
+    Bound(crate::members_handlers::ferro_avalonia_composition_gradient_brush_set_gradient_stops as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_gradient_brush_set_spread_method as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_gradient_brush_spread_method as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_gradient_stop_color as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_gradient_stop_offset as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_gradient_stop_set_color as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_gradient_stop_set_offset as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_linear_gradient_brush_end_point as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_linear_gradient_brush_set_end_point as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_linear_gradient_brush_set_start_point as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_linear_gradient_brush_start_point as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_object_compositor as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_object_dispose as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_object_implicit_animations as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_object_is_disposed as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_object_register_for_serialization as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_object_set_implicit_animations as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_object_start_animation as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_object_start_animation_group as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_object_stop_animation as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_object_stop_animation_group as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_radial_gradient_brush_center as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_radial_gradient_brush_gradient_origin as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_radial_gradient_brush_radius as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_radial_gradient_brush_radius_x as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_radial_gradient_brush_radius_y as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_radial_gradient_brush_set_center as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_radial_gradient_brush_set_gradient_origin as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_radial_gradient_brush_set_radius_x as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_radial_gradient_brush_set_radius_y as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_solid_color_brush_color as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_solid_color_brush_set_color as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_solid_color_visual_color as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_solid_color_visual_set_color as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_surface_visual_set_surface as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_surface_visual_surface as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_visual_anchor_point as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_visual_center_point as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_visual_clip_to_bounds as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_visual_collection_add as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_visual_collection_clear as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_visual_collection_contains as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_visual_collection_count as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_visual_collection_get as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_visual_collection_get_enumerator as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_visual_collection_index_of as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_visual_collection_insert as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_visual_collection_insert_above as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_visual_collection_insert_at_top as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_visual_collection_insert_below as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_visual_collection_is_read_only as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_visual_collection_remove as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_visual_collection_remove_at as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_visual_collection_set as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_visual_disable_sub_tree_bounds_hit_test_optimization as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_visual_offset as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_visual_opacity as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_visual_opacity_mask as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_visual_orientation as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_visual_render_options as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_visual_rotation_angle as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_visual_scale as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_visual_set_anchor_point as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_visual_set_center_point as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_visual_set_clip_to_bounds as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_visual_set_offset as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_visual_set_opacity as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_visual_set_opacity_mask as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_visual_set_orientation as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_visual_set_render_options as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_visual_set_rotation_angle as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_visual_set_scale as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_visual_set_size as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_visual_set_text_options as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_visual_set_translation as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_visual_set_visible as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_visual_size as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_visual_text_options as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_visual_translation as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_composition_visual_visible as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_compositor_create_composition_visual_snapshot as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_compositor_create_conic_gradient_brush as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_compositor_create_container_visual as *const ()),
+    Bound(crate::members_handlers::ferro_avalonia_compositor_create_custom_visual as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_compositor_create_drawing_surface as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_compositor_create_expression_animation as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_compositor_create_expression_animation_with as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_compositor_create_gradient_stop as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_compositor_create_gradient_stop_with as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_compositor_create_implicit_animation_collection as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_compositor_create_linear_gradient_brush as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_compositor_create_radial_gradient_brush as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_compositor_create_solid_color_brush as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_compositor_create_solid_color_brush_with as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_compositor_create_solid_color_visual as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_compositor_create_surface_visual as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_compositor_new as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_compositor_request_composition_batch_commit_async as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_compositor_request_composition_update as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_compositor_try_get_default_compositor as *const ()),
     Bound(crate::members_shown::ferro_avalonia_context_menu_open as *const ()),
     Bound(crate::members::ferro_avalonia_cubic_ease_in_out_ease as *const ()),
     Bound(crate::members::ferro_avalonia_cue_parse as *const ()),
+    Bound(crate::members_input::ferro_avalonia_cursor_new as *const ()),
+    Bound(crate::members_input::ferro_avalonia_cursor_new_bitmap as *const ()),
+    Bound(crate::members_input::ferro_avalonia_cursor_parse as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_double_key_frame_animation_insert_key_frame as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_double_key_frame_animation_insert_key_frame_with_easing as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_double_key_frame_animation_new as *const ()),
+    Bound(crate::members_input::ferro_avalonia_drag_drop_device_new as *const ()),
     Bound(crate::members::ferro_avalonia_drawing_get_bounds as *const ()),
     Bound(crate::members::ferro_avalonia_drawing_group_open as *const ()),
+    #[cfg(not(all(target_os = "linux", feature = "linuxfb")))]
+    Bound(absent::ferro_avalonia_drm_card_dispose as *const ()),
+    #[cfg(all(target_os = "linux", feature = "linuxfb"))]
+    Bound(crate::members_framebuffer::ferro_avalonia_drm_card_dispose as *const ()),
+    #[cfg(not(all(target_os = "linux", feature = "linuxfb")))]
+    Bound(absent::ferro_avalonia_drm_card_fd as *const ()),
+    #[cfg(all(target_os = "linux", feature = "linuxfb"))]
+    Bound(crate::members_framebuffer::ferro_avalonia_drm_card_fd as *const ()),
+    #[cfg(not(all(target_os = "linux", feature = "linuxfb")))]
+    Bound(absent::ferro_avalonia_drm_card_new as *const ()),
+    #[cfg(all(target_os = "linux", feature = "linuxfb"))]
+    Bound(crate::members_framebuffer::ferro_avalonia_drm_card_new as *const ()),
+    #[cfg(not(all(target_os = "linux", feature = "linuxfb")))]
+    Bound(absent::ferro_avalonia_drm_card_new_fd as *const ()),
+    #[cfg(all(target_os = "linux", feature = "linuxfb"))]
+    Bound(crate::members_framebuffer::ferro_avalonia_drm_card_new_fd as *const ()),
+    #[cfg(not(all(target_os = "linux", feature = "linuxfb")))]
+    Bound(absent::ferro_avalonia_drm_connector_connection as *const ()),
+    #[cfg(all(target_os = "linux", feature = "linuxfb"))]
+    Bound(crate::members_framebuffer::ferro_avalonia_drm_connector_connection as *const ()),
+    #[cfg(not(all(target_os = "linux", feature = "linuxfb")))]
+    Bound(absent::ferro_avalonia_drm_connector_connector_type as *const ()),
+    #[cfg(all(target_os = "linux", feature = "linuxfb"))]
+    Bound(crate::members_framebuffer::ferro_avalonia_drm_connector_connector_type as *const ()),
+    #[cfg(not(all(target_os = "linux", feature = "linuxfb")))]
+    Bound(absent::ferro_avalonia_drm_connector_connector_type_id as *const ()),
+    #[cfg(all(target_os = "linux", feature = "linuxfb"))]
+    Bound(crate::members_framebuffer::ferro_avalonia_drm_connector_connector_type_id as *const ()),
+    #[cfg(not(all(target_os = "linux", feature = "linuxfb")))]
+    Bound(absent::ferro_avalonia_drm_connector_id as *const ()),
+    #[cfg(all(target_os = "linux", feature = "linuxfb"))]
+    Bound(crate::members_framebuffer::ferro_avalonia_drm_connector_id as *const ()),
+    #[cfg(not(all(target_os = "linux", feature = "linuxfb")))]
+    Bound(absent::ferro_avalonia_drm_connector_modes as *const ()),
+    #[cfg(all(target_os = "linux", feature = "linuxfb"))]
+    Bound(crate::members_framebuffer::ferro_avalonia_drm_connector_modes as *const ()),
+    #[cfg(not(all(target_os = "linux", feature = "linuxfb")))]
+    Bound(absent::ferro_avalonia_drm_connector_name as *const ()),
+    #[cfg(all(target_os = "linux", feature = "linuxfb"))]
+    Bound(crate::members_framebuffer::ferro_avalonia_drm_connector_name as *const ()),
+    #[cfg(not(all(target_os = "linux", feature = "linuxfb")))]
+    Bound(absent::ferro_avalonia_drm_connector_size_mm as *const ()),
+    #[cfg(all(target_os = "linux", feature = "linuxfb"))]
+    Bound(crate::members_framebuffer::ferro_avalonia_drm_connector_size_mm as *const ()),
+    #[cfg(not(all(target_os = "linux", feature = "linuxfb")))]
+    Bound(absent::ferro_avalonia_drm_connector_sub_pixel as *const ()),
+    #[cfg(all(target_os = "linux", feature = "linuxfb"))]
+    Bound(crate::members_framebuffer::ferro_avalonia_drm_connector_sub_pixel as *const ()),
+    #[cfg(not(all(target_os = "linux", feature = "linuxfb")))]
+    Bound(absent::ferro_avalonia_drm_mode_info_is_preferred as *const ()),
+    #[cfg(all(target_os = "linux", feature = "linuxfb"))]
+    Bound(crate::members_framebuffer::ferro_avalonia_drm_mode_info_is_preferred as *const ()),
+    #[cfg(not(all(target_os = "linux", feature = "linuxfb")))]
+    Bound(absent::ferro_avalonia_drm_mode_info_name as *const ()),
+    #[cfg(all(target_os = "linux", feature = "linuxfb"))]
+    Bound(crate::members_framebuffer::ferro_avalonia_drm_mode_info_name as *const ()),
+    #[cfg(not(all(target_os = "linux", feature = "linuxfb")))]
+    Bound(absent::ferro_avalonia_drm_mode_info_resolution as *const ()),
+    #[cfg(all(target_os = "linux", feature = "linuxfb"))]
+    Bound(crate::members_framebuffer::ferro_avalonia_drm_mode_info_resolution as *const ()),
+    #[cfg(not(all(target_os = "linux", feature = "linuxfb")))]
+    Bound(absent::ferro_avalonia_drm_output_new as *const ()),
+    #[cfg(all(target_os = "linux", feature = "linuxfb"))]
+    Bound(crate::members_framebuffer::ferro_avalonia_drm_output_new as *const ()),
+    #[cfg(not(all(target_os = "linux", feature = "linuxfb")))]
+    Bound(absent::ferro_avalonia_drm_output_new_card as *const ()),
+    #[cfg(all(target_os = "linux", feature = "linuxfb"))]
+    Bound(crate::members_framebuffer::ferro_avalonia_drm_output_new_card as *const ()),
+    #[cfg(not(all(target_os = "linux", feature = "linuxfb")))]
+    Bound(absent::ferro_avalonia_drm_output_new_mode as *const ()),
+    #[cfg(all(target_os = "linux", feature = "linuxfb"))]
+    Bound(crate::members_framebuffer::ferro_avalonia_drm_output_new_mode as *const ()),
+    #[cfg(not(all(target_os = "linux", feature = "linuxfb")))]
+    Bound(absent::ferro_avalonia_drm_output_options_new as *const ()),
+    #[cfg(all(target_os = "linux", feature = "linuxfb"))]
+    Bound(crate::members_framebuffer::ferro_avalonia_drm_output_options_new as *const ()),
+    #[cfg(not(all(target_os = "linux", feature = "linuxfb")))]
+    Bound(absent::ferro_avalonia_drm_output_orientation as *const ()),
+    #[cfg(all(target_os = "linux", feature = "linuxfb"))]
+    Bound(crate::members_framebuffer::ferro_avalonia_drm_output_orientation as *const ()),
+    #[cfg(not(all(target_os = "linux", feature = "linuxfb")))]
+    Bound(absent::ferro_avalonia_drm_output_pixel_size as *const ()),
+    #[cfg(all(target_os = "linux", feature = "linuxfb"))]
+    Bound(crate::members_framebuffer::ferro_avalonia_drm_output_pixel_size as *const ()),
+    #[cfg(not(all(target_os = "linux", feature = "linuxfb")))]
+    Bound(absent::ferro_avalonia_drm_output_scaling as *const ()),
+    #[cfg(all(target_os = "linux", feature = "linuxfb"))]
+    Bound(crate::members_framebuffer::ferro_avalonia_drm_output_scaling as *const ()),
+    #[cfg(not(all(target_os = "linux", feature = "linuxfb")))]
+    Bound(absent::ferro_avalonia_drm_output_set_orientation as *const ()),
+    #[cfg(all(target_os = "linux", feature = "linuxfb"))]
+    Bound(crate::members_framebuffer::ferro_avalonia_drm_output_set_orientation as *const ()),
+    #[cfg(not(all(target_os = "linux", feature = "linuxfb")))]
+    Bound(absent::ferro_avalonia_drm_output_set_scaling as *const ()),
+    #[cfg(all(target_os = "linux", feature = "linuxfb"))]
+    Bound(crate::members_framebuffer::ferro_avalonia_drm_output_set_scaling as *const ()),
+    #[cfg(not(all(target_os = "linux", feature = "linuxfb")))]
+    Bound(absent::ferro_avalonia_drm_resources_connectors as *const ()),
+    #[cfg(all(target_os = "linux", feature = "linuxfb"))]
+    Bound(crate::members_framebuffer::ferro_avalonia_drm_resources_connectors as *const ()),
+    #[cfg(not(all(target_os = "linux", feature = "linuxfb")))]
+    Bound(absent::ferro_avalonia_drm_resources_new as *const ()),
+    #[cfg(all(target_os = "linux", feature = "linuxfb"))]
+    Bound(crate::members_framebuffer::ferro_avalonia_drm_resources_new as *const ()),
     Bound(crate::members::ferro_avalonia_elastic_ease_in_out_ease as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_element_composition_get_element_child_visual as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_element_composition_get_element_visual as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_element_composition_set_element_child_visual as *const ()),
     Bound(crate::members_windows::ferro_avalonia_embeddable_control_root_dispose as *const ()),
     Bound(crate::members_windows::ferro_avalonia_embeddable_control_root_start_rendering as *const ()),
     Bound(crate::members_windows::ferro_avalonia_embeddable_control_root_stop_rendering as *const ()),
+    #[cfg(not(all(target_os = "linux", feature = "linuxfb")))]
+    Bound(absent::ferro_avalonia_ev_dev_backend_create_from_environment as *const ()),
+    #[cfg(all(target_os = "linux", feature = "linuxfb"))]
+    Bound(crate::members_framebuffer::ferro_avalonia_ev_dev_backend_create_from_environment as *const ()),
+    #[cfg(not(all(target_os = "linux", feature = "linuxfb")))]
+    Bound(absent::ferro_avalonia_ev_dev_backend_new as *const ()),
+    #[cfg(all(target_os = "linux", feature = "linuxfb"))]
+    Bound(crate::members_framebuffer::ferro_avalonia_ev_dev_backend_new as *const ()),
     Bound(crate::members::ferro_avalonia_experimental_acrylic_material_i_experimental_acrylic_material_material_color as *const ()),
     Bound(crate::members::ferro_avalonia_experimental_acrylic_material_i_experimental_acrylic_material_tint_color as *const ()),
     Bound(crate::members::ferro_avalonia_exponential_ease_in_ease as *const ()),
     Bound(crate::members::ferro_avalonia_exponential_ease_in_out_ease as *const ()),
     Bound(crate::members::ferro_avalonia_exponential_ease_out_ease as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_expression_animation_expression as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_expression_animation_set_expression as *const ()),
+    #[cfg(not(all(target_os = "linux", feature = "linuxfb")))]
+    Bound(absent::ferro_avalonia_fbdev_output_dispose as *const ()),
+    #[cfg(all(target_os = "linux", feature = "linuxfb"))]
+    Bound(crate::members_framebuffer::ferro_avalonia_fbdev_output_dispose as *const ()),
+    #[cfg(not(all(target_os = "linux", feature = "linuxfb")))]
+    Bound(absent::ferro_avalonia_fbdev_output_id as *const ()),
+    #[cfg(all(target_os = "linux", feature = "linuxfb"))]
+    Bound(crate::members_framebuffer::ferro_avalonia_fbdev_output_id as *const ()),
+    #[cfg(not(all(target_os = "linux", feature = "linuxfb")))]
+    Bound(absent::ferro_avalonia_fbdev_output_lock as *const ()),
+    #[cfg(all(target_os = "linux", feature = "linuxfb"))]
+    Bound(crate::members_framebuffer::ferro_avalonia_fbdev_output_lock as *const ()),
+    #[cfg(not(all(target_os = "linux", feature = "linuxfb")))]
+    Bound(absent::ferro_avalonia_fbdev_output_new as *const ()),
+    #[cfg(all(target_os = "linux", feature = "linuxfb"))]
+    Bound(crate::members_framebuffer::ferro_avalonia_fbdev_output_new as *const ()),
+    #[cfg(not(all(target_os = "linux", feature = "linuxfb")))]
+    Bound(absent::ferro_avalonia_fbdev_output_new_format as *const ()),
+    #[cfg(all(target_os = "linux", feature = "linuxfb"))]
+    Bound(crate::members_framebuffer::ferro_avalonia_fbdev_output_new_format as *const ()),
+    #[cfg(not(all(target_os = "linux", feature = "linuxfb")))]
+    Bound(absent::ferro_avalonia_fbdev_output_new_options as *const ()),
+    #[cfg(all(target_os = "linux", feature = "linuxfb"))]
+    Bound(crate::members_framebuffer::ferro_avalonia_fbdev_output_new_options as *const ()),
+    #[cfg(not(all(target_os = "linux", feature = "linuxfb")))]
+    Bound(absent::ferro_avalonia_fbdev_output_pixel_size as *const ()),
+    #[cfg(all(target_os = "linux", feature = "linuxfb"))]
+    Bound(crate::members_framebuffer::ferro_avalonia_fbdev_output_pixel_size as *const ()),
+    #[cfg(not(all(target_os = "linux", feature = "linuxfb")))]
+    Bound(absent::ferro_avalonia_fbdev_output_scaling as *const ()),
+    #[cfg(all(target_os = "linux", feature = "linuxfb"))]
+    Bound(crate::members_framebuffer::ferro_avalonia_fbdev_output_scaling as *const ()),
+    #[cfg(not(all(target_os = "linux", feature = "linuxfb")))]
+    Bound(absent::ferro_avalonia_fbdev_output_set_scaling as *const ()),
+    #[cfg(all(target_os = "linux", feature = "linuxfb"))]
+    Bound(crate::members_framebuffer::ferro_avalonia_fbdev_output_set_scaling as *const ()),
     #[cfg(not(feature = "headless"))]
     Bound(absent::ferro_avalonia_ferro_headless_platform_force_render_timer_tick as *const ()),
     #[cfg(feature = "headless")]
@@ -141,6 +443,22 @@ static TABLE: [Bound; 1203] = [
     Bound(absent::ferro_avalonia_ferro_headless_platform_options_use_shared_mouse_device as *const ()),
     #[cfg(feature = "headless")]
     Bound(crate::members_headless::ferro_avalonia_ferro_headless_platform_options_use_shared_mouse_device as *const ()),
+    #[cfg(not(all(target_arch = "wasm32", feature = "browser")))]
+    Bound(absent::ferro_avalonia_ferro_view_content as *const ()),
+    #[cfg(all(target_arch = "wasm32", feature = "browser"))]
+    Bound(crate::members_browser::ferro_avalonia_ferro_view_content as *const ()),
+    #[cfg(not(all(target_arch = "wasm32", feature = "browser")))]
+    Bound(absent::ferro_avalonia_ferro_view_new as *const ()),
+    #[cfg(all(target_arch = "wasm32", feature = "browser"))]
+    Bound(crate::members_browser::ferro_avalonia_ferro_view_new as *const ()),
+    #[cfg(not(all(target_arch = "wasm32", feature = "browser")))]
+    Bound(absent::ferro_avalonia_ferro_view_set_content as *const ()),
+    #[cfg(all(target_arch = "wasm32", feature = "browser"))]
+    Bound(crate::members_browser::ferro_avalonia_ferro_view_set_content as *const ()),
+    #[cfg(not(all(target_arch = "wasm32", feature = "browser")))]
+    Bound(absent::ferro_avalonia_ferro_view_top_level as *const ()),
+    #[cfg(all(target_arch = "wasm32", feature = "browser"))]
+    Bound(crate::members_browser::ferro_avalonia_ferro_view_top_level as *const ()),
     Bound(crate::members_shown::ferro_avalonia_flyout_base_set_target as *const ()),
     Bound(crate::members_input::ferro_avalonia_focus_manager_focus as *const ()),
     Bound(crate::members::ferro_avalonia_font_collection_base_add_font_family as *const ()),
@@ -164,6 +482,22 @@ static TABLE: [Bound; 1203] = [
     Bound(crate::members::ferro_avalonia_glyph_typeface_try_get_glyph_metrics as *const ()),
     Bound(crate::members_typefaces::ferro_avalonia_glyph_typeface_variation_axes as *const ()),
     Bound(crate::members_typefaces::ferro_avalonia_glyph_typeface_with_variations as *const ()),
+    #[cfg(not(all(target_os = "linux", feature = "x11")))]
+    Bound(absent::ferro_avalonia_gtk_interop_helper_run_on_glib_thread as *const ()),
+    #[cfg(all(target_os = "linux", feature = "x11"))]
+    Bound(crate::members_x11::ferro_avalonia_gtk_interop_helper_run_on_glib_thread as *const ()),
+    #[cfg(not(any(feature = "headless", feature = "skia", feature = "vello", feature = "progpu", feature = "progpu-rust")))]
+    Bound(absent::ferro_avalonia_harf_buzz_text_shaper_create_typeface as *const ()),
+    #[cfg(any(feature = "headless", feature = "skia", feature = "vello", feature = "progpu", feature = "progpu-rust"))]
+    Bound(crate::members_harfbuzz::ferro_avalonia_harf_buzz_text_shaper_create_typeface as *const ()),
+    #[cfg(not(any(feature = "headless", feature = "skia", feature = "vello", feature = "progpu", feature = "progpu-rust")))]
+    Bound(absent::ferro_avalonia_harf_buzz_text_shaper_new as *const ()),
+    #[cfg(any(feature = "headless", feature = "skia", feature = "vello", feature = "progpu", feature = "progpu-rust"))]
+    Bound(crate::members_harfbuzz::ferro_avalonia_harf_buzz_text_shaper_new as *const ()),
+    #[cfg(not(any(feature = "headless", feature = "skia", feature = "vello", feature = "progpu", feature = "progpu-rust")))]
+    Bound(absent::ferro_avalonia_harf_buzz_text_shaper_shape_text as *const ()),
+    #[cfg(any(feature = "headless", feature = "skia", feature = "vello", feature = "progpu", feature = "progpu-rust"))]
+    Bound(crate::members_harfbuzz::ferro_avalonia_harf_buzz_text_shaper_shape_text as *const ()),
     #[cfg(not(feature = "headless"))]
     Bound(absent::ferro_avalonia_headless_window_extensions_capture_rendered_frame as *const ()),
     #[cfg(feature = "headless")]
@@ -172,11 +506,18 @@ static TABLE: [Bound; 1203] = [
     Bound(absent::ferro_avalonia_headless_window_extensions_get_last_rendered_frame as *const ()),
     #[cfg(feature = "headless")]
     Bound(crate::members_headless::ferro_avalonia_headless_window_extensions_get_last_rendered_frame as *const ()),
+    Bound(crate::members::ferro_avalonia_i_font_collection_try_create_synthetic_glyph_typeface as *const ()),
+    Bound(crate::members::ferro_avalonia_i_font_collection_try_get_family_typefaces as *const ()),
+    Bound(crate::members::ferro_avalonia_i_geometry_impl_try_get_point_and_tangent_at_distance as *const ()),
+    Bound(crate::members::ferro_avalonia_i_geometry_impl_with_transform as *const ()),
     #[cfg(not(feature = "headless"))]
     Bound(absent::ferro_avalonia_i_headless_touch_pointer_dispose as *const ()),
     #[cfg(feature = "headless")]
     Bound(crate::members_headless::ferro_avalonia_i_headless_touch_pointer_dispose as *const ()),
     Bound(crate::members_windows::ferro_avalonia_i_native_control_host_destroyable_control_handle_destroy as *const ()),
+    Bound(crate::members_shaped::ferro_avalonia_i_platform_typeface_dispose as *const ()),
+    Bound(crate::members_shaped::ferro_avalonia_i_platform_typeface_try_get_stream as *const ()),
+    Bound(crate::members_shaped::ferro_avalonia_i_platform_typeface_try_get_table as *const ()),
     #[cfg(target_arch = "wasm32")]
     Bound(absent::ferro_avalonia_i_storage_folder_create_file as *const ()),
     #[cfg(not(target_arch = "wasm32"))]
@@ -225,12 +566,63 @@ static TABLE: [Bound; 1203] = [
     Bound(absent::ferro_avalonia_i_storage_item_save_bookmark as *const ()),
     #[cfg(not(target_arch = "wasm32"))]
     Bound(crate::members_storage::ferro_avalonia_i_storage_item_save_bookmark as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_implicit_animation_collection_add as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_implicit_animation_collection_clear as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_implicit_animation_collection_contains_key as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_implicit_animation_collection_count as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_implicit_animation_collection_keys as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_implicit_animation_collection_remove as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_implicit_animation_collection_set as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_implicit_animation_collection_try_get_value as *const ()),
     Bound(crate::members_controls::ferro_avalonia_inline_collection_text as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_key_frame_animation_delay_behavior as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_key_frame_animation_delay_time as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_key_frame_animation_direction as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_key_frame_animation_duration as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_key_frame_animation_insert_expression_key_frame as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_key_frame_animation_iteration_behavior as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_key_frame_animation_iteration_count as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_key_frame_animation_set_delay_behavior as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_key_frame_animation_set_delay_time as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_key_frame_animation_set_direction as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_key_frame_animation_set_duration as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_key_frame_animation_set_iteration_behavior as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_key_frame_animation_set_iteration_count as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_key_frame_animation_set_stop_behavior as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_key_frame_animation_stop_behavior as *const ()),
     Bound(crate::members::ferro_avalonia_key_gesture_format_info_new as *const ()),
+    #[cfg(not(all(windows, feature = "win32")))]
+    Bound(absent::ferro_avalonia_key_interop_get_key_symbol as *const ()),
+    #[cfg(all(windows, feature = "win32"))]
+    Bound(crate::members_win32::ferro_avalonia_key_interop_get_key_symbol as *const ()),
+    #[cfg(not(all(windows, feature = "win32")))]
+    Bound(absent::ferro_avalonia_key_interop_get_key_symbol_from_virtual_key as *const ()),
+    #[cfg(all(windows, feature = "win32"))]
+    Bound(crate::members_win32::ferro_avalonia_key_interop_get_key_symbol_from_virtual_key as *const ()),
+    #[cfg(not(all(windows, feature = "win32")))]
+    Bound(absent::ferro_avalonia_key_interop_key_from_virtual_key as *const ()),
+    #[cfg(all(windows, feature = "win32"))]
+    Bound(crate::members_win32::ferro_avalonia_key_interop_key_from_virtual_key as *const ()),
+    #[cfg(not(all(windows, feature = "win32")))]
+    Bound(absent::ferro_avalonia_key_interop_physical_key_from_virtual_key as *const ()),
+    #[cfg(all(windows, feature = "win32"))]
+    Bound(crate::members_win32::ferro_avalonia_key_interop_physical_key_from_virtual_key as *const ()),
+    #[cfg(not(all(windows, feature = "win32")))]
+    Bound(absent::ferro_avalonia_key_interop_virtual_key_from_key as *const ()),
+    #[cfg(all(windows, feature = "win32"))]
+    Bound(crate::members_win32::ferro_avalonia_key_interop_virtual_key_from_key as *const ()),
     Bound(crate::members::ferro_avalonia_key_spline_get_spline_progress as *const ()),
     Bound(crate::members::ferro_avalonia_key_spline_is_valid as *const ()),
     Bound(crate::members::ferro_avalonia_key_spline_parse as *const ()),
     Bound(crate::members_input::ferro_avalonia_keyboard_device_set_focused_element as *const ()),
+    #[cfg(not(all(target_os = "linux", feature = "linuxfb")))]
+    Bound(absent::ferro_avalonia_lib_input_backend_new as *const ()),
+    #[cfg(all(target_os = "linux", feature = "linuxfb"))]
+    Bound(crate::members_framebuffer::ferro_avalonia_lib_input_backend_new as *const ()),
+    #[cfg(not(all(target_os = "linux", feature = "linuxfb")))]
+    Bound(absent::ferro_avalonia_lib_input_backend_new_options as *const ()),
+    #[cfg(all(target_os = "linux", feature = "linuxfb"))]
+    Bound(crate::members_framebuffer::ferro_avalonia_lib_input_backend_new_options as *const ()),
     Bound(crate::members_input::ferro_avalonia_mouse_device_new as *const ()),
     Bound(crate::members_controls::ferro_avalonia_native_menu_closed as *const ()),
     Bound(crate::members_controls::ferro_avalonia_native_menu_item_click as *const ()),
@@ -240,10 +632,15 @@ static TABLE: [Bound; 1203] = [
     Bound(crate::members_controls::ferro_avalonia_native_menu_raise_closed as *const ()),
     Bound(crate::members_controls::ferro_avalonia_native_menu_raise_needs_update as *const ()),
     Bound(crate::members_controls::ferro_avalonia_native_menu_raise_opening as *const ()),
+    #[cfg(not(all(target_os = "linux", feature = "linuxfb")))]
+    Bound(absent::ferro_avalonia_null_input_backend_new as *const ()),
+    #[cfg(all(target_os = "linux", feature = "linuxfb"))]
+    Bound(crate::members_framebuffer::ferro_avalonia_null_input_backend_new as *const ()),
     Bound(crate::members::ferro_avalonia_page_slide_get_visual_parent as *const ()),
     Bound(crate::members_items::ferro_avalonia_panel_i_navigable_container_get_control as *const ()),
     Bound(crate::members::ferro_avalonia_path_markup_parser_parse as *const ()),
     Bound(crate::members::ferro_avalonia_path_segment_to_string as *const ()),
+    Bound(crate::members_windows::ferro_avalonia_platform_feedback_extensions_perform_feedback as *const ()),
     Bound(crate::members_input::ferro_avalonia_pointer_capture as *const ()),
     Bound(crate::members_input::ferro_avalonia_pointer_captured as *const ()),
     Bound(crate::members_input::ferro_avalonia_pointer_id as *const ()),
@@ -254,12 +651,28 @@ static TABLE: [Bound; 1203] = [
     Bound(crate::members_shown::ferro_avalonia_popup_flyout_base_show_at_core as *const ()),
     Bound(crate::members::ferro_avalonia_quadratic_ease_in_out_ease as *const ()),
     Bound(crate::members::ferro_avalonia_quartic_ease_in_out_ease as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_quaternion_key_frame_animation_insert_key_frame as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_quaternion_key_frame_animation_insert_key_frame_with_easing as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_quaternion_key_frame_animation_new as *const ()),
     Bound(crate::members::ferro_avalonia_quintic_ease_in_out_ease as *const ()),
     Bound(crate::members::ferro_avalonia_quintic_ease_out_ease as *const ()),
     Bound(crate::members_controls::ferro_avalonia_refresh_completion_deferral_get as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_relative_point_key_frame_animation_insert_key_frame as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_relative_point_key_frame_animation_insert_key_frame_with_easing as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_relative_point_key_frame_animation_new as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_relative_scalar_key_frame_animation_insert_key_frame as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_relative_scalar_key_frame_animation_insert_key_frame_with_easing as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_relative_scalar_key_frame_animation_new as *const ()),
     Bound(crate::members_bitmaps::ferro_avalonia_render_target_bitmap_create_drawing_context as *const ()),
     Bound(crate::members_bitmaps::ferro_avalonia_render_target_bitmap_new as *const ()),
     Bound(crate::members_bitmaps::ferro_avalonia_render_target_bitmap_render as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_scalar_key_frame_animation_insert_key_frame as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_scalar_key_frame_animation_insert_key_frame_with_easing as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_scalar_key_frame_animation_new as *const ()),
+    Bound(crate::members_controls::ferro_avalonia_scroll_content_presenter_attach_to_scroll_viewer as *const ()),
+    Bound(crate::members_controls::ferro_avalonia_scroll_viewer_set_extent as *const ()),
+    Bound(crate::members_controls::ferro_avalonia_scroll_viewer_set_viewport as *const ()),
+    Bound(crate::members_items::ferro_avalonia_selected_dates_collection_collection_changed as *const ()),
     Bound(crate::members::ferro_avalonia_shape_create_defining_geometry as *const ()),
     Bound(crate::members_shaped::ferro_avalonia_shaped_buffer_glyph_indices as *const ()),
     Bound(crate::members_shaped::ferro_avalonia_shaped_buffer_glyph_infos as *const ()),
@@ -364,6 +777,8 @@ static TABLE: [Bound; 1203] = [
     Bound(crate::members::ferro_avalonia_spline_easing_ease as *const ()),
     Bound(crate::members::ferro_avalonia_spring_easing_ease as *const ()),
     Bound(crate::members::ferro_avalonia_stream_geometry_context_precise_arc_to as *const ()),
+    Bound(crate::members_controls::ferro_avalonia_table_view_column_header_set_column as *const ()),
+    Bound(crate::members_controls::ferro_avalonia_table_view_column_set_actual_width as *const ()),
     Bound(crate::members::ferro_avalonia_text_decoration_collection_parse as *const ()),
     Bound(crate::members::ferro_avalonia_text_layout_height as *const ()),
     Bound(crate::members::ferro_avalonia_text_layout_width as *const ()),
@@ -375,6 +790,21 @@ static TABLE: [Bound; 1203] = [
     Bound(crate::members_windows::ferro_avalonia_top_level_try_get_platform_handle as *const ()),
     Bound(crate::members::ferro_avalonia_transform_group_value as *const ()),
     Bound(crate::members_controls::ferro_avalonia_tray_icon_clicked as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_vector2_key_frame_animation_insert_key_frame as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_vector2_key_frame_animation_insert_key_frame_with_easing as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_vector2_key_frame_animation_new as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_vector3_d_key_frame_animation_insert_key_frame as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_vector3_d_key_frame_animation_insert_key_frame_with_easing as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_vector3_d_key_frame_animation_new as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_vector3_key_frame_animation_insert_key_frame as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_vector3_key_frame_animation_insert_key_frame_with_easing as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_vector3_key_frame_animation_new as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_vector4_key_frame_animation_insert_key_frame as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_vector4_key_frame_animation_insert_key_frame_with_easing as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_vector4_key_frame_animation_new as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_vector_key_frame_animation_insert_key_frame as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_vector_key_frame_animation_insert_key_frame_with_easing as *const ()),
+    Bound(crate::members_composition::ferro_avalonia_vector_key_frame_animation_new as *const ()),
     Bound(crate::members_items::ferro_avalonia_virtualizing_panel_container_from_index as *const ()),
     Bound(crate::members_items::ferro_avalonia_virtualizing_panel_get_control as *const ()),
     Bound(crate::members_items::ferro_avalonia_virtualizing_panel_get_realized_containers as *const ()),
@@ -405,6 +835,46 @@ static TABLE: [Bound; 1203] = [
     Bound(crate::members_bitmaps::ferro_avalonia_writeable_bitmap_lock as *const ()),
     Bound(crate::members_bitmaps::ferro_avalonia_writeable_bitmap_new as *const ()),
     Bound(crate::members_bitmaps::ferro_avalonia_writeable_bitmap_new_pixels as *const ()),
+    #[cfg(not(all(target_os = "linux", feature = "x11")))]
+    Bound(absent::ferro_avalonia_x_embed_plug_background_color as *const ()),
+    #[cfg(all(target_os = "linux", feature = "x11"))]
+    Bound(crate::members_x11::ferro_avalonia_x_embed_plug_background_color as *const ()),
+    #[cfg(not(all(target_os = "linux", feature = "x11")))]
+    Bound(absent::ferro_avalonia_x_embed_plug_create as *const ()),
+    #[cfg(all(target_os = "linux", feature = "x11"))]
+    Bound(crate::members_x11::ferro_avalonia_x_embed_plug_create as *const ()),
+    #[cfg(not(all(target_os = "linux", feature = "x11")))]
+    Bound(absent::ferro_avalonia_x_embed_plug_create_in as *const ()),
+    #[cfg(all(target_os = "linux", feature = "x11"))]
+    Bound(crate::members_x11::ferro_avalonia_x_embed_plug_create_in as *const ()),
+    #[cfg(not(all(target_os = "linux", feature = "x11")))]
+    Bound(absent::ferro_avalonia_x_embed_plug_dispose as *const ()),
+    #[cfg(all(target_os = "linux", feature = "x11"))]
+    Bound(crate::members_x11::ferro_avalonia_x_embed_plug_dispose as *const ()),
+    #[cfg(not(all(target_os = "linux", feature = "x11")))]
+    Bound(absent::ferro_avalonia_x_embed_plug_handle as *const ()),
+    #[cfg(all(target_os = "linux", feature = "x11"))]
+    Bound(crate::members_x11::ferro_avalonia_x_embed_plug_handle as *const ()),
+    #[cfg(not(all(target_os = "linux", feature = "x11")))]
+    Bound(absent::ferro_avalonia_x_embed_plug_process_interactive_resize as *const ()),
+    #[cfg(all(target_os = "linux", feature = "x11"))]
+    Bound(crate::members_x11::ferro_avalonia_x_embed_plug_process_interactive_resize as *const ()),
+    #[cfg(not(all(target_os = "linux", feature = "x11")))]
+    Bound(absent::ferro_avalonia_x_embed_plug_root as *const ()),
+    #[cfg(all(target_os = "linux", feature = "x11"))]
+    Bound(crate::members_x11::ferro_avalonia_x_embed_plug_root as *const ()),
+    #[cfg(not(all(target_os = "linux", feature = "x11")))]
+    Bound(absent::ferro_avalonia_x_embed_plug_scale_factor as *const ()),
+    #[cfg(all(target_os = "linux", feature = "x11"))]
+    Bound(crate::members_x11::ferro_avalonia_x_embed_plug_scale_factor as *const ()),
+    #[cfg(not(all(target_os = "linux", feature = "x11")))]
+    Bound(absent::ferro_avalonia_x_embed_plug_set_background_color as *const ()),
+    #[cfg(all(target_os = "linux", feature = "x11"))]
+    Bound(crate::members_x11::ferro_avalonia_x_embed_plug_set_background_color as *const ()),
+    #[cfg(not(all(target_os = "linux", feature = "x11")))]
+    Bound(absent::ferro_avalonia_x_embed_plug_set_scale_factor as *const ()),
+    #[cfg(all(target_os = "linux", feature = "x11"))]
+    Bound(crate::members_x11::ferro_avalonia_x_embed_plug_set_scale_factor as *const ()),
     Bound(ferroui_capi_base::ferro_base_line_break_new_by_value as *const ()),
     Bound(ferroui_capi_base::ferro_base_text_trimming_named as *const ()),
     Bound(ferroui_capi_controls::ferro_border_clip_to_bounds_radius as *const ()),
@@ -423,10 +893,27 @@ static TABLE: [Bound; 1203] = [
     Bound(ferroui_capi_controls::ferro_button_automation_peer_new as *const ()),
     Bound(ferroui_capi_base::ferro_byte_size_helper_to_string as *const ()),
     Bound(ferroui_capi_controls::ferro_calendar_automation_peer_new as *const ()),
+    Bound(ferroui_capi_controls::ferro_calendar_blackout_dates as *const ()),
+    Bound(ferroui_capi_controls::ferro_calendar_blackout_dates_collection_add_dates_in_past as *const ()),
+    Bound(ferroui_capi_controls::ferro_calendar_blackout_dates_collection_clear as *const ()),
+    Bound(ferroui_capi_controls::ferro_calendar_blackout_dates_collection_contains_any as *const ()),
+    Bound(ferroui_capi_controls::ferro_calendar_blackout_dates_collection_contains_date_by_value as *const ()),
+    Bound(ferroui_capi_controls::ferro_calendar_blackout_dates_collection_contains_dates_by_value as *const ()),
+    Bound(ferroui_capi_controls::ferro_calendar_blackout_dates_collection_count as *const ()),
+    Bound(ferroui_capi_controls::ferro_calendar_blackout_dates_collection_get as *const ()),
+    Bound(ferroui_capi_controls::ferro_calendar_blackout_dates_collection_insert as *const ()),
+    Bound(ferroui_capi_controls::ferro_calendar_blackout_dates_collection_new as *const ()),
+    Bound(ferroui_capi_controls::ferro_calendar_blackout_dates_collection_remove_at as *const ()),
+    Bound(ferroui_capi_controls::ferro_calendar_blackout_dates_collection_set as *const ()),
     Bound(ferroui_capi_controls::ferro_calendar_date_picker_automation_peer_new as *const ()),
     Bound(ferroui_capi_controls::ferro_calendar_date_picker_clear as *const ()),
     Bound(ferroui_capi_controls::ferro_calendar_date_picker_update_pseudo_classes as *const ()),
+    Bound(ferroui_capi_controls::ferro_calendar_date_range_end_by_value as *const ()),
+    Bound(ferroui_capi_controls::ferro_calendar_date_range_new_by_value as *const ()),
+    Bound(ferroui_capi_controls::ferro_calendar_date_range_new_range_by_value as *const ()),
+    Bound(ferroui_capi_controls::ferro_calendar_date_range_start_by_value as *const ()),
     Bound(ferroui_capi_controls::ferro_calendar_day_button_automation_peer_new as *const ()),
+    Bound(ferroui_capi_controls::ferro_calendar_selected_dates as *const ()),
     Bound(ferroui_capi_controls::ferro_carousel_next as *const ()),
     Bound(ferroui_capi_controls::ferro_carousel_page_automation_peer_new as *const ()),
     Bound(ferroui_capi_controls::ferro_carousel_previous as *const ()),
@@ -719,6 +1206,13 @@ static TABLE: [Bound; 1203] = [
     Bound(ferroui_capi_controls::ferro_column_definition_actual_width as *const ()),
     Bound(ferroui_capi_controls::ferro_combo_box_automation_peer_new as *const ()),
     Bound(ferroui_capi_controls::ferro_combo_box_clear as *const ()),
+    Bound(ferroui_capi_base::ferro_composition_custom_visual_handler_composition_now as *const ()),
+    Bound(ferroui_capi_base::ferro_composition_custom_visual_handler_effective_size as *const ()),
+    Bound(ferroui_capi_base::ferro_composition_custom_visual_handler_invalidate as *const ()),
+    Bound(ferroui_capi_base::ferro_composition_custom_visual_handler_invalidate_rect as *const ()),
+    Bound(ferroui_capi_base::ferro_composition_custom_visual_handler_register_for_next_animation_frame_update as *const ()),
+    Bound(ferroui_capi_base::ferro_composition_custom_visual_handler_render_clip_contains as *const ()),
+    Bound(ferroui_capi_base::ferro_composition_custom_visual_handler_render_clip_intersectes as *const ()),
     Bound(ferroui_capi_base::ferro_container_query_name as *const ()),
     Bound(ferroui_capi_base::ferro_container_query_query as *const ()),
     Bound(ferroui_capi_base::ferro_container_query_set_name as *const ()),
@@ -743,6 +1237,9 @@ static TABLE: [Bound; 1203] = [
     Bound(ferroui_capi_base::ferro_cropped_bitmap_invalidated as *const ()),
     Bound(ferroui_capi_base::ferro_cropped_bitmap_size as *const ()),
     Bound(ferroui_capi_base::ferro_cue_equals_f64_by_value as *const ()),
+    Bound(ferroui_capi_base::ferro_cursor_dispose as *const ()),
+    Bound(ferroui_capi_base::ferro_cursor_to_string as *const ()),
+    Bound(ferroui_capi_base::ferro_dash_style_invalidated as *const ()),
     Bound(ferroui_capi_controls::ferro_date_picker_automation_peer_new as *const ()),
     Bound(ferroui_capi_controls::ferro_date_picker_clear as *const ()),
     Bound(ferroui_capi_controls::ferro_date_time_picker_panel_bring_into_view as *const ()),
@@ -875,10 +1372,9 @@ static TABLE: [Bound; 1203] = [
     Bound(ferroui_capi_base::ferro_font_family_value_hash as *const ()),
     Bound(ferroui_capi_base::ferro_font_family_with_base_uri as *const ()),
     Bound(ferroui_capi_base::ferro_font_feature_collection_parse as *const ()),
-    Bound(ferroui_capi_base::ferro_font_manager_add_font_collection as *const ()),
     Bound(ferroui_capi_base::ferro_font_manager_current as *const ()),
+    Bound(ferroui_capi_base::ferro_font_manager_default_font_family as *const ()),
     Bound(ferroui_capi_base::ferro_font_manager_dispose as *const ()),
-    Bound(ferroui_capi_base::ferro_font_manager_remove_font_collection as *const ()),
     Bound(ferroui_capi_base::ferro_font_manager_try_match_character as *const ()),
     Bound(ferroui_capi_base::ferro_font_variation_settings_empty as *const ()),
     Bound(ferroui_capi_base::ferro_font_variation_settings_interpolate as *const ()),
@@ -946,6 +1442,7 @@ static TABLE: [Bound; 1203] = [
     Bound(ferroui_capi_base::ferro_geometry_get_render_bounds as *const ()),
     Bound(ferroui_capi_base::ferro_geometry_get_widened_geometry as *const ()),
     Bound(ferroui_capi_base::ferro_geometry_invalidate_geometry as *const ()),
+    Bound(ferroui_capi_base::ferro_geometry_platform_impl as *const ()),
     Bound(ferroui_capi_base::ferro_geometry_transform as *const ()),
     Bound(ferroui_capi_base::ferro_geometry_try_get_point_at_distance as *const ()),
     Bound(ferroui_capi_base::ferro_geometry_try_get_segment as *const ()),
@@ -987,13 +1484,18 @@ static TABLE: [Bound; 1203] = [
     Bound(ferroui_capi_base::ferro_glyph_typeface_dispose as *const ()),
     Bound(ferroui_capi_base::ferro_glyph_typeface_family_name as *const ()),
     Bound(ferroui_capi_base::ferro_glyph_typeface_font_simulations as *const ()),
+    Bound(ferroui_capi_base::ferro_glyph_typeface_get_glyph_outline as *const ()),
     Bound(ferroui_capi_base::ferro_glyph_typeface_glyph_count as *const ()),
     Bound(ferroui_capi_base::ferro_glyph_typeface_metrics as *const ()),
+    Bound(ferroui_capi_base::ferro_glyph_typeface_new as *const ()),
+    Bound(ferroui_capi_base::ferro_glyph_typeface_platform_typeface as *const ()),
     Bound(ferroui_capi_base::ferro_glyph_typeface_stretch as *const ()),
     Bound(ferroui_capi_base::ferro_glyph_typeface_style as *const ()),
     Bound(ferroui_capi_base::ferro_glyph_typeface_supported_features_by_value as *const ()),
     Bound(ferroui_capi_base::ferro_glyph_typeface_supported_unicode_range as *const ()),
     Bound(ferroui_capi_base::ferro_glyph_typeface_supports_script as *const ()),
+    Bound(ferroui_capi_base::ferro_glyph_typeface_text_shaper_typeface as *const ()),
+    Bound(ferroui_capi_base::ferro_glyph_typeface_try_create as *const ()),
     Bound(ferroui_capi_base::ferro_glyph_typeface_try_get_glyph_metrics as *const ()),
     Bound(ferroui_capi_base::ferro_glyph_typeface_try_get_horizontal_glyph_advance as *const ()),
     Bound(ferroui_capi_base::ferro_glyph_typeface_try_get_horizontal_glyph_advances as *const ()),
@@ -1115,12 +1617,29 @@ static TABLE: [Bound; 1203] = [
     Bound(ferroui_capi_base::ferro_i_font_collection_count as *const ()),
     Bound(ferroui_capi_base::ferro_i_font_collection_dispose as *const ()),
     Bound(ferroui_capi_base::ferro_i_font_collection_get as *const ()),
-    Bound(ferroui_capi_base::ferro_i_font_collection_try_create_synthetic_glyph_typeface as *const ()),
     Bound(ferroui_capi_base::ferro_i_font_collection_try_get_glyph_typeface as *const ()),
     Bound(ferroui_capi_base::ferro_i_font_collection_try_get_nearest_match as *const ()),
     Bound(ferroui_capi_base::ferro_i_font_collection_try_match_character as *const ()),
+    Bound(ferroui_capi_base::ferro_i_geometry_impl_bounds as *const ()),
+    Bound(ferroui_capi_base::ferro_i_geometry_impl_contour_length as *const ()),
+    Bound(ferroui_capi_base::ferro_i_geometry_impl_fill_contains as *const ()),
+    Bound(ferroui_capi_base::ferro_i_geometry_impl_get_fill_intersection_result as *const ()),
+    Bound(ferroui_capi_base::ferro_i_geometry_impl_get_render_bounds as *const ()),
+    Bound(ferroui_capi_base::ferro_i_geometry_impl_get_widened_geometry as *const ()),
+    Bound(ferroui_capi_base::ferro_i_geometry_impl_intersect as *const ()),
+    Bound(ferroui_capi_base::ferro_i_geometry_impl_stroke_contains as *const ()),
+    Bound(ferroui_capi_base::ferro_i_geometry_impl_try_get_point_at_distance as *const ()),
+    Bound(ferroui_capi_base::ferro_i_geometry_impl_try_get_segment as *const ()),
     Bound(ferroui_capi_base::ferro_i_platform_handle_handle as *const ()),
     Bound(ferroui_capi_base::ferro_i_platform_handle_handle_descriptor as *const ()),
+    Bound(ferroui_capi_base::ferro_i_platform_typeface_family_name as *const ()),
+    Bound(ferroui_capi_base::ferro_i_platform_typeface_font_simulations as *const ()),
+    Bound(ferroui_capi_base::ferro_i_platform_typeface_stretch as *const ()),
+    Bound(ferroui_capi_base::ferro_i_platform_typeface_style as *const ()),
+    Bound(ferroui_capi_base::ferro_i_platform_typeface_weight as *const ()),
+    Bound(ferroui_capi_base::ferro_i_text_shaper_typeface_dispose as *const ()),
+    Bound(ferroui_capi_base::ferro_i_transformed_geometry_impl_source_geometry as *const ()),
+    Bound(ferroui_capi_base::ferro_i_transformed_geometry_impl_transform as *const ()),
     Bound(ferroui_capi_controls::ferro_image_automation_peer_new as *const ()),
     Bound(ferroui_capi_base::ferro_input_element_focus_with as *const ()),
     Bound(ferroui_capi_base::ferro_input_element_gesture_recognizers as *const ()),
@@ -1270,7 +1789,6 @@ static TABLE: [Bound; 1203] = [
     Bound(ferroui_capi_base::ferro_pixel_size_try_parse as *const ()),
     Bound(ferroui_capi_base::ferro_pixel_vector_nearly_equals as *const ()),
     Bound(ferroui_capi_base::ferro_pixel_vector_to_string as *const ()),
-    Bound(ferroui_capi_controls::ferro_platform_manager_set_designer_scaling_factor as *const ()),
     Bound(ferroui_capi_base::ferro_platform_render_target_state_corrupted as *const ()),
     Bound(ferroui_capi_base::ferro_platform_render_target_state_disposed as *const ()),
     Bound(ferroui_capi_base::ferro_platform_render_target_state_not_ready_try_later as *const ()),
@@ -1299,6 +1817,7 @@ static TABLE: [Bound; 1203] = [
     Bound(ferroui_capi_controls::ferro_popup_is_pointer_over_popup as *const ()),
     Bound(ferroui_capi_controls::ferro_popup_open as *const ()),
     Bound(ferroui_capi_controls::ferro_popup_opened_popups as *const ()),
+    Bound(ferroui_capi_controls::ferro_popup_overlay_layer_get_popup_overlay_layer as *const ()),
     Bound(ferroui_capi_controls::ferro_popup_root_automation_peer_new as *const ()),
     Bound(ferroui_capi_controls::ferro_popup_root_dispose as *const ()),
     Bound(ferroui_capi_controls::ferro_popup_root_parent_top_level as *const ()),
@@ -1362,6 +1881,9 @@ static TABLE: [Bound; 1203] = [
     Bound(ferroui_capi_base::ferro_scroll_gesture_event_args_get_next_free_id as *const ()),
     Bound(ferroui_capi_base::ferro_scroll_gesture_recognizer_extent as *const ()),
     Bound(ferroui_capi_base::ferro_scroll_gesture_recognizer_offset as *const ()),
+    Bound(ferroui_capi_base::ferro_scroll_gesture_recognizer_set_extent as *const ()),
+    Bound(ferroui_capi_base::ferro_scroll_gesture_recognizer_set_offset as *const ()),
+    Bound(ferroui_capi_base::ferro_scroll_gesture_recognizer_set_viewport as *const ()),
     Bound(ferroui_capi_base::ferro_scroll_gesture_recognizer_viewport as *const ()),
     Bound(ferroui_capi_controls::ferro_scroll_viewer_automation_peer_new as *const ()),
     Bound(ferroui_capi_controls::ferro_scroll_viewer_can_horizontally_scroll as *const ()),
@@ -1384,6 +1906,14 @@ static TABLE: [Bound; 1203] = [
     Bound(ferroui_capi_controls::ferro_selectable_text_block_copy as *const ()),
     Bound(ferroui_capi_controls::ferro_selectable_text_block_select_all as *const ()),
     Bound(ferroui_capi_controls::ferro_selectable_text_block_selected_text as *const ()),
+    Bound(ferroui_capi_controls::ferro_selected_dates_collection_add_range_by_value as *const ()),
+    Bound(ferroui_capi_controls::ferro_selected_dates_collection_clear as *const ()),
+    Bound(ferroui_capi_controls::ferro_selected_dates_collection_count as *const ()),
+    Bound(ferroui_capi_controls::ferro_selected_dates_collection_get_by_value as *const ()),
+    Bound(ferroui_capi_controls::ferro_selected_dates_collection_insert_by_value as *const ()),
+    Bound(ferroui_capi_controls::ferro_selected_dates_collection_new as *const ()),
+    Bound(ferroui_capi_controls::ferro_selected_dates_collection_remove_at as *const ()),
+    Bound(ferroui_capi_controls::ferro_selected_dates_collection_set_by_value as *const ()),
     Bound(ferroui_capi_controls::ferro_selecting_items_control_always_selected as *const ()),
     Bound(ferroui_capi_controls::ferro_selecting_items_control_move_selection as *const ()),
     Bound(ferroui_capi_controls::ferro_selecting_items_control_selected_index as *const ()),
@@ -1469,9 +1999,12 @@ static TABLE: [Bound; 1203] = [
     Bound(ferroui_capi_controls::ferro_text_box_clear as *const ()),
     Bound(ferroui_capi_controls::ferro_text_box_clear_selection as *const ()),
     Bound(ferroui_capi_controls::ferro_text_box_copy as *const ()),
+    Bound(ferroui_capi_controls::ferro_text_box_copy_gesture_by_value as *const ()),
     Bound(ferroui_capi_controls::ferro_text_box_cut as *const ()),
+    Bound(ferroui_capi_controls::ferro_text_box_cut_gesture_by_value as *const ()),
     Bound(ferroui_capi_controls::ferro_text_box_get_line_count as *const ()),
     Bound(ferroui_capi_controls::ferro_text_box_paste as *const ()),
+    Bound(ferroui_capi_controls::ferro_text_box_paste_gesture_by_value as *const ()),
     Bound(ferroui_capi_controls::ferro_text_box_redo as *const ()),
     Bound(ferroui_capi_controls::ferro_text_box_scroll_to_line as *const ()),
     Bound(ferroui_capi_controls::ferro_text_box_select_all as *const ()),
@@ -1541,15 +2074,17 @@ static TABLE: [Bound; 1203] = [
     Bound(ferroui_capi_controls::ferro_text_presenter_move_caret_to_text_position as *const ()),
     Bound(ferroui_capi_controls::ferro_text_presenter_move_caret_vertical as *const ()),
     Bound(ferroui_capi_controls::ferro_text_presenter_set_font_family as *const ()),
-    Bound(ferroui_capi_controls::ferro_text_presenter_set_font_features as *const ()),
     Bound(ferroui_capi_controls::ferro_text_presenter_set_font_size as *const ()),
     Bound(ferroui_capi_controls::ferro_text_presenter_set_font_stretch as *const ()),
     Bound(ferroui_capi_controls::ferro_text_presenter_set_font_style as *const ()),
     Bound(ferroui_capi_controls::ferro_text_presenter_set_font_variations as *const ()),
     Bound(ferroui_capi_controls::ferro_text_presenter_set_font_weight as *const ()),
-    Bound(ferroui_capi_controls::ferro_text_presenter_set_foreground as *const ()),
     Bound(ferroui_capi_controls::ferro_text_presenter_show_caret as *const ()),
     Bound(ferroui_capi_controls::ferro_text_presenter_text_layout as *const ()),
+    Bound(ferroui_capi_base::ferro_text_run_cache_dispose as *const ()),
+    Bound(ferroui_capi_base::ferro_text_run_cache_invalidate as *const ()),
+    Bound(ferroui_capi_base::ferro_text_run_cache_invalidate_from as *const ()),
+    Bound(ferroui_capi_base::ferro_text_run_cache_new as *const ()),
     Bound(ferroui_capi_controls::ferro_text_selector_layer_get_text_selector_layer as *const ()),
     Bound(ferroui_capi_base::ferro_text_shaper_current as *const ()),
     Bound(ferroui_capi_base::ferro_thickness_parse as *const ()),
@@ -1596,11 +2131,13 @@ static TABLE: [Bound; 1203] = [
     Bound(ferroui_capi_controls::ferro_tree_view_automation_peer_new as *const ()),
     Bound(ferroui_capi_controls::ferro_tree_view_collapse_sub_tree as *const ()),
     Bound(ferroui_capi_controls::ferro_tree_view_expand_sub_tree as *const ()),
+    Bound(ferroui_capi_controls::ferro_tree_view_get_container_from_event_source as *const ()),
     Bound(ferroui_capi_controls::ferro_tree_view_get_realized_tree_containers as *const ()),
     Bound(ferroui_capi_controls::ferro_tree_view_item_automation_peer_new as *const ()),
     Bound(ferroui_capi_controls::ferro_tree_view_select_all as *const ()),
     Bound(ferroui_capi_controls::ferro_tree_view_unselect_all as *const ()),
     Bound(ferroui_capi_controls::ferro_tree_view_update_selection_from_container as *const ()),
+    Bound(ferroui_capi_controls::ferro_tree_view_update_selection_from_event_source as *const ()),
     Bound(ferroui_capi_base::ferro_typeface_glyph_typeface as *const ()),
     Bound(ferroui_capi_base::ferro_typeface_normalize as *const ()),
     Bound(ferroui_capi_base::ferro_unicode_range_from_segments_by_value as *const ()),
@@ -1635,6 +2172,8 @@ static TABLE: [Bound; 1203] = [
     Bound(ferroui_capi_controls::ferro_visual_layer_manager_set_enable_text_selector_layer as *const ()),
     Bound(ferroui_capi_base::ferro_visual_point_to_client as *const ()),
     Bound(ferroui_capi_base::ferro_visual_point_to_screen as *const ()),
+    Bound(ferroui_capi_base::ferro_visual_set_bounds as *const ()),
+    Bound(ferroui_capi_base::ferro_visual_set_has_mirror_transform as *const ()),
     Bound(ferroui_capi_base::ferro_visual_transform_to_visual as *const ()),
     Bound(ferroui_capi_base::ferro_visual_translate_point as *const ()),
     Bound(ferroui_capi_controls::ferro_window_automation_peer_new as *const ()),
@@ -1676,6 +2215,80 @@ mod absent {
     absent! {
         #[cfg(not(feature = "color-picker"))]
         ferro_accent_color_converter_get_accent,
+        #[cfg(not(all(target_os = "linux", feature = "linuxfb")))]
+        ferro_avalonia_drm_card_dispose,
+        #[cfg(not(all(target_os = "linux", feature = "linuxfb")))]
+        ferro_avalonia_drm_card_fd,
+        #[cfg(not(all(target_os = "linux", feature = "linuxfb")))]
+        ferro_avalonia_drm_card_new,
+        #[cfg(not(all(target_os = "linux", feature = "linuxfb")))]
+        ferro_avalonia_drm_card_new_fd,
+        #[cfg(not(all(target_os = "linux", feature = "linuxfb")))]
+        ferro_avalonia_drm_connector_connection,
+        #[cfg(not(all(target_os = "linux", feature = "linuxfb")))]
+        ferro_avalonia_drm_connector_connector_type,
+        #[cfg(not(all(target_os = "linux", feature = "linuxfb")))]
+        ferro_avalonia_drm_connector_connector_type_id,
+        #[cfg(not(all(target_os = "linux", feature = "linuxfb")))]
+        ferro_avalonia_drm_connector_id,
+        #[cfg(not(all(target_os = "linux", feature = "linuxfb")))]
+        ferro_avalonia_drm_connector_modes,
+        #[cfg(not(all(target_os = "linux", feature = "linuxfb")))]
+        ferro_avalonia_drm_connector_name,
+        #[cfg(not(all(target_os = "linux", feature = "linuxfb")))]
+        ferro_avalonia_drm_connector_size_mm,
+        #[cfg(not(all(target_os = "linux", feature = "linuxfb")))]
+        ferro_avalonia_drm_connector_sub_pixel,
+        #[cfg(not(all(target_os = "linux", feature = "linuxfb")))]
+        ferro_avalonia_drm_mode_info_is_preferred,
+        #[cfg(not(all(target_os = "linux", feature = "linuxfb")))]
+        ferro_avalonia_drm_mode_info_name,
+        #[cfg(not(all(target_os = "linux", feature = "linuxfb")))]
+        ferro_avalonia_drm_mode_info_resolution,
+        #[cfg(not(all(target_os = "linux", feature = "linuxfb")))]
+        ferro_avalonia_drm_output_new,
+        #[cfg(not(all(target_os = "linux", feature = "linuxfb")))]
+        ferro_avalonia_drm_output_new_card,
+        #[cfg(not(all(target_os = "linux", feature = "linuxfb")))]
+        ferro_avalonia_drm_output_new_mode,
+        #[cfg(not(all(target_os = "linux", feature = "linuxfb")))]
+        ferro_avalonia_drm_output_options_new,
+        #[cfg(not(all(target_os = "linux", feature = "linuxfb")))]
+        ferro_avalonia_drm_output_orientation,
+        #[cfg(not(all(target_os = "linux", feature = "linuxfb")))]
+        ferro_avalonia_drm_output_pixel_size,
+        #[cfg(not(all(target_os = "linux", feature = "linuxfb")))]
+        ferro_avalonia_drm_output_scaling,
+        #[cfg(not(all(target_os = "linux", feature = "linuxfb")))]
+        ferro_avalonia_drm_output_set_orientation,
+        #[cfg(not(all(target_os = "linux", feature = "linuxfb")))]
+        ferro_avalonia_drm_output_set_scaling,
+        #[cfg(not(all(target_os = "linux", feature = "linuxfb")))]
+        ferro_avalonia_drm_resources_connectors,
+        #[cfg(not(all(target_os = "linux", feature = "linuxfb")))]
+        ferro_avalonia_drm_resources_new,
+        #[cfg(not(all(target_os = "linux", feature = "linuxfb")))]
+        ferro_avalonia_ev_dev_backend_create_from_environment,
+        #[cfg(not(all(target_os = "linux", feature = "linuxfb")))]
+        ferro_avalonia_ev_dev_backend_new,
+        #[cfg(not(all(target_os = "linux", feature = "linuxfb")))]
+        ferro_avalonia_fbdev_output_dispose,
+        #[cfg(not(all(target_os = "linux", feature = "linuxfb")))]
+        ferro_avalonia_fbdev_output_id,
+        #[cfg(not(all(target_os = "linux", feature = "linuxfb")))]
+        ferro_avalonia_fbdev_output_lock,
+        #[cfg(not(all(target_os = "linux", feature = "linuxfb")))]
+        ferro_avalonia_fbdev_output_new,
+        #[cfg(not(all(target_os = "linux", feature = "linuxfb")))]
+        ferro_avalonia_fbdev_output_new_format,
+        #[cfg(not(all(target_os = "linux", feature = "linuxfb")))]
+        ferro_avalonia_fbdev_output_new_options,
+        #[cfg(not(all(target_os = "linux", feature = "linuxfb")))]
+        ferro_avalonia_fbdev_output_pixel_size,
+        #[cfg(not(all(target_os = "linux", feature = "linuxfb")))]
+        ferro_avalonia_fbdev_output_scaling,
+        #[cfg(not(all(target_os = "linux", feature = "linuxfb")))]
+        ferro_avalonia_fbdev_output_set_scaling,
         #[cfg(not(feature = "headless"))]
         ferro_avalonia_ferro_headless_platform_force_render_timer_tick,
         #[cfg(not(feature = "headless"))]
@@ -1712,6 +2325,22 @@ mod absent {
         ferro_avalonia_ferro_headless_platform_options_use_logical_desktop_coordinates,
         #[cfg(not(feature = "headless"))]
         ferro_avalonia_ferro_headless_platform_options_use_shared_mouse_device,
+        #[cfg(not(all(target_arch = "wasm32", feature = "browser")))]
+        ferro_avalonia_ferro_view_content,
+        #[cfg(not(all(target_arch = "wasm32", feature = "browser")))]
+        ferro_avalonia_ferro_view_new,
+        #[cfg(not(all(target_arch = "wasm32", feature = "browser")))]
+        ferro_avalonia_ferro_view_set_content,
+        #[cfg(not(all(target_arch = "wasm32", feature = "browser")))]
+        ferro_avalonia_ferro_view_top_level,
+        #[cfg(not(all(target_os = "linux", feature = "x11")))]
+        ferro_avalonia_gtk_interop_helper_run_on_glib_thread,
+        #[cfg(not(any(feature = "headless", feature = "skia", feature = "vello", feature = "progpu", feature = "progpu-rust")))]
+        ferro_avalonia_harf_buzz_text_shaper_create_typeface,
+        #[cfg(not(any(feature = "headless", feature = "skia", feature = "vello", feature = "progpu", feature = "progpu-rust")))]
+        ferro_avalonia_harf_buzz_text_shaper_new,
+        #[cfg(not(any(feature = "headless", feature = "skia", feature = "vello", feature = "progpu", feature = "progpu-rust")))]
+        ferro_avalonia_harf_buzz_text_shaper_shape_text,
         #[cfg(not(feature = "headless"))]
         ferro_avalonia_headless_window_extensions_capture_rendered_frame,
         #[cfg(not(feature = "headless"))]
@@ -1742,6 +2371,22 @@ mod absent {
         ferro_avalonia_i_storage_item_path,
         #[cfg(target_arch = "wasm32")]
         ferro_avalonia_i_storage_item_save_bookmark,
+        #[cfg(not(all(windows, feature = "win32")))]
+        ferro_avalonia_key_interop_get_key_symbol,
+        #[cfg(not(all(windows, feature = "win32")))]
+        ferro_avalonia_key_interop_get_key_symbol_from_virtual_key,
+        #[cfg(not(all(windows, feature = "win32")))]
+        ferro_avalonia_key_interop_key_from_virtual_key,
+        #[cfg(not(all(windows, feature = "win32")))]
+        ferro_avalonia_key_interop_physical_key_from_virtual_key,
+        #[cfg(not(all(windows, feature = "win32")))]
+        ferro_avalonia_key_interop_virtual_key_from_key,
+        #[cfg(not(all(target_os = "linux", feature = "linuxfb")))]
+        ferro_avalonia_lib_input_backend_new,
+        #[cfg(not(all(target_os = "linux", feature = "linuxfb")))]
+        ferro_avalonia_lib_input_backend_new_options,
+        #[cfg(not(all(target_os = "linux", feature = "linuxfb")))]
+        ferro_avalonia_null_input_backend_new,
         #[cfg(not(feature = "designer-support"))]
         ferro_avalonia_simple_web_socket_dispose,
         #[cfg(not(feature = "designer-support"))]
@@ -1788,6 +2433,26 @@ mod absent {
         ferro_avalonia_simple_web_socket_send_message_part,
         #[cfg(not(feature = "designer-support"))]
         ferro_avalonia_simple_web_socket_send_message_text,
+        #[cfg(not(all(target_os = "linux", feature = "x11")))]
+        ferro_avalonia_x_embed_plug_background_color,
+        #[cfg(not(all(target_os = "linux", feature = "x11")))]
+        ferro_avalonia_x_embed_plug_create,
+        #[cfg(not(all(target_os = "linux", feature = "x11")))]
+        ferro_avalonia_x_embed_plug_create_in,
+        #[cfg(not(all(target_os = "linux", feature = "x11")))]
+        ferro_avalonia_x_embed_plug_dispose,
+        #[cfg(not(all(target_os = "linux", feature = "x11")))]
+        ferro_avalonia_x_embed_plug_handle,
+        #[cfg(not(all(target_os = "linux", feature = "x11")))]
+        ferro_avalonia_x_embed_plug_process_interactive_resize,
+        #[cfg(not(all(target_os = "linux", feature = "x11")))]
+        ferro_avalonia_x_embed_plug_root,
+        #[cfg(not(all(target_os = "linux", feature = "x11")))]
+        ferro_avalonia_x_embed_plug_scale_factor,
+        #[cfg(not(all(target_os = "linux", feature = "x11")))]
+        ferro_avalonia_x_embed_plug_set_background_color,
+        #[cfg(not(all(target_os = "linux", feature = "x11")))]
+        ferro_avalonia_x_embed_plug_set_scale_factor,
         #[cfg(not(feature = "color-picker"))]
         ferro_color_helper_get_relative_luminance,
         #[cfg(not(feature = "color-picker"))]
@@ -1976,7 +2641,7 @@ mod absent {
 }
 
 /// A number that differs when the functions, or what they take, do.
-pub const FINGERPRINT: u64 = 13180100284116009966;
+pub const FINGERPRINT: u64 = 17947423740651930651;
 
 /// The table, or NULL for code generated for another one.
 #[no_mangle]

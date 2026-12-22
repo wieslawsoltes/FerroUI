@@ -734,7 +734,7 @@ namespace Avalonia.Controls.Converters
     }
     public unsafe partial class ColorToHexConverter : global::Avalonia.Data.Converters.IValueConverter
     {
-        public ColorToHexConverter() { }
+        public ColorToHexConverter() { this.IsAlphaVisible = true; }
         public global::Avalonia.Controls.AlphaComponentPosition AlphaPosition { get; set; }
         public bool IsAlphaVisible { get; set; } = true;
         public object? Convert(object? value, global::System.Type targetType, object? parameter, global::System.Globalization.CultureInfo culture) => global::Avalonia.Controls.Templates.NativeContent.Convert(7, [value], parameter, [(double)AlphaPosition, IsAlphaVisible ? 1 : 0]);
