@@ -10,6 +10,8 @@ use crate::media::Color;
 use crate::rendering::composition::ICompositionObject;
 use crate::rendering::composition::animations::ICompositionAnimation;
 use crate::rendering::composition::expressions::ExpressionVariant;
+use crate::rendering::composition::i_composition_object_host::start_implicit_animation;
+use crate::rendering::composition::i_composition_object_host::start_property_animation;
 use crate::rendering::composition::server::AsServerRenderResource;
 use crate::rendering::composition::server::CompositionProperty;
 use crate::rendering::composition::server::CompositionPropertyOf;
@@ -198,15 +200,10 @@ impl PointLightProps {
             // Check for implicit animations
             if let Some(animation) = host.implicit_animation("Color") {
                 // Animation affects only current property
-                if let Some(a) = animation.as_composition_animation() {
+                if animation.as_composition_animation().is_some() {
                     self.changed_fields_of_point_light.set(self.changed_fields_of_point_light.get() | PointLightChangedFields::COLOR_ANIMATED);
-                    host.pending_animations().set(
-                        ServerPointLightProps::id_of_color_property().base(),
-                        a.create_instance(host.server(), Some(ExpressionVariant::create(value))),
-                    );
                 }
-                // Animation is triggered by the current field, but does not necessary affects it
-                host.start_animation_group(&animation, "Color", ExpressionVariant::create(value));
+                start_implicit_animation(host, &animation, ServerPointLightProps::id_of_color_property().base(), ExpressionVariant::create(value));
                 // The implicit animation starts from the value the server has.
                 if self.changed_fields_of_point_light.get().contains(PointLightChangedFields::COLOR_ANIMATED) {
                     self.changed_fields_of_point_light.set(self.changed_fields_of_point_light.get() & !PointLightChangedFields::COLOR);
@@ -243,15 +240,10 @@ impl PointLightProps {
             // Check for implicit animations
             if let Some(animation) = host.implicit_animation("ConstantAttenuation") {
                 // Animation affects only current property
-                if let Some(a) = animation.as_composition_animation() {
+                if animation.as_composition_animation().is_some() {
                     self.changed_fields_of_point_light.set(self.changed_fields_of_point_light.get() | PointLightChangedFields::CONSTANT_ATTENUATION_ANIMATED);
-                    host.pending_animations().set(
-                        ServerPointLightProps::id_of_constant_attenuation_property().base(),
-                        a.create_instance(host.server(), Some(ExpressionVariant::create(value))),
-                    );
                 }
-                // Animation is triggered by the current field, but does not necessary affects it
-                host.start_animation_group(&animation, "ConstantAttenuation", ExpressionVariant::create(value));
+                start_implicit_animation(host, &animation, ServerPointLightProps::id_of_constant_attenuation_property().base(), ExpressionVariant::create(value));
                 // The implicit animation starts from the value the server has.
                 if self.changed_fields_of_point_light.get().contains(PointLightChangedFields::CONSTANT_ATTENUATION_ANIMATED) {
                     self.changed_fields_of_point_light.set(self.changed_fields_of_point_light.get() & !PointLightChangedFields::CONSTANT_ATTENUATION);
@@ -288,15 +280,10 @@ impl PointLightProps {
             // Check for implicit animations
             if let Some(animation) = host.implicit_animation("LinearAttenuation") {
                 // Animation affects only current property
-                if let Some(a) = animation.as_composition_animation() {
+                if animation.as_composition_animation().is_some() {
                     self.changed_fields_of_point_light.set(self.changed_fields_of_point_light.get() | PointLightChangedFields::LINEAR_ATTENUATION_ANIMATED);
-                    host.pending_animations().set(
-                        ServerPointLightProps::id_of_linear_attenuation_property().base(),
-                        a.create_instance(host.server(), Some(ExpressionVariant::create(value))),
-                    );
                 }
-                // Animation is triggered by the current field, but does not necessary affects it
-                host.start_animation_group(&animation, "LinearAttenuation", ExpressionVariant::create(value));
+                start_implicit_animation(host, &animation, ServerPointLightProps::id_of_linear_attenuation_property().base(), ExpressionVariant::create(value));
                 // The implicit animation starts from the value the server has.
                 if self.changed_fields_of_point_light.get().contains(PointLightChangedFields::LINEAR_ATTENUATION_ANIMATED) {
                     self.changed_fields_of_point_light.set(self.changed_fields_of_point_light.get() & !PointLightChangedFields::LINEAR_ATTENUATION);
@@ -333,15 +320,10 @@ impl PointLightProps {
             // Check for implicit animations
             if let Some(animation) = host.implicit_animation("QuadraticAttenuation") {
                 // Animation affects only current property
-                if let Some(a) = animation.as_composition_animation() {
+                if animation.as_composition_animation().is_some() {
                     self.changed_fields_of_point_light.set(self.changed_fields_of_point_light.get() | PointLightChangedFields::QUADRATIC_ATTENUATION_ANIMATED);
-                    host.pending_animations().set(
-                        ServerPointLightProps::id_of_quadratic_attenuation_property().base(),
-                        a.create_instance(host.server(), Some(ExpressionVariant::create(value))),
-                    );
                 }
-                // Animation is triggered by the current field, but does not necessary affects it
-                host.start_animation_group(&animation, "QuadraticAttenuation", ExpressionVariant::create(value));
+                start_implicit_animation(host, &animation, ServerPointLightProps::id_of_quadratic_attenuation_property().base(), ExpressionVariant::create(value));
                 // The implicit animation starts from the value the server has.
                 if self.changed_fields_of_point_light.get().contains(PointLightChangedFields::QUADRATIC_ATTENUATION_ANIMATED) {
                     self.changed_fields_of_point_light.set(self.changed_fields_of_point_light.get() & !PointLightChangedFields::QUADRATIC_ATTENUATION);
@@ -403,15 +385,10 @@ impl PointLightProps {
             // Check for implicit animations
             if let Some(animation) = host.implicit_animation("Offset") {
                 // Animation affects only current property
-                if let Some(a) = animation.as_composition_animation() {
+                if animation.as_composition_animation().is_some() {
                     self.changed_fields_of_point_light.set(self.changed_fields_of_point_light.get() | PointLightChangedFields::OFFSET_ANIMATED);
-                    host.pending_animations().set(
-                        ServerPointLightProps::id_of_offset_property().base(),
-                        a.create_instance(host.server(), Some(ExpressionVariant::create(value))),
-                    );
                 }
-                // Animation is triggered by the current field, but does not necessary affects it
-                host.start_animation_group(&animation, "Offset", ExpressionVariant::create(value));
+                start_implicit_animation(host, &animation, ServerPointLightProps::id_of_offset_property().base(), ExpressionVariant::create(value));
                 // The implicit animation starts from the value the server has.
                 if self.changed_fields_of_point_light.get().contains(PointLightChangedFields::OFFSET_ANIMATED) {
                     self.changed_fields_of_point_light.set(self.changed_fields_of_point_light.get() & !PointLightChangedFields::OFFSET);
@@ -448,15 +425,10 @@ impl PointLightProps {
             // Check for implicit animations
             if let Some(animation) = host.implicit_animation("Intensity") {
                 // Animation affects only current property
-                if let Some(a) = animation.as_composition_animation() {
+                if animation.as_composition_animation().is_some() {
                     self.changed_fields_of_point_light.set(self.changed_fields_of_point_light.get() | PointLightChangedFields::INTENSITY_ANIMATED);
-                    host.pending_animations().set(
-                        ServerPointLightProps::id_of_intensity_property().base(),
-                        a.create_instance(host.server(), Some(ExpressionVariant::create(value))),
-                    );
                 }
-                // Animation is triggered by the current field, but does not necessary affects it
-                host.start_animation_group(&animation, "Intensity", ExpressionVariant::create(value));
+                start_implicit_animation(host, &animation, ServerPointLightProps::id_of_intensity_property().base(), ExpressionVariant::create(value));
                 // The implicit animation starts from the value the server has.
                 if self.changed_fields_of_point_light.get().contains(PointLightChangedFields::INTENSITY_ANIMATED) {
                     self.changed_fields_of_point_light.set(self.changed_fields_of_point_light.get() & !PointLightChangedFields::INTENSITY);
@@ -493,15 +465,10 @@ impl PointLightProps {
             // Check for implicit animations
             if let Some(animation) = host.implicit_animation("MinAttenuationCutoff") {
                 // Animation affects only current property
-                if let Some(a) = animation.as_composition_animation() {
+                if animation.as_composition_animation().is_some() {
                     self.changed_fields_of_point_light.set(self.changed_fields_of_point_light.get() | PointLightChangedFields::MIN_ATTENUATION_CUTOFF_ANIMATED);
-                    host.pending_animations().set(
-                        ServerPointLightProps::id_of_min_attenuation_cutoff_property().base(),
-                        a.create_instance(host.server(), Some(ExpressionVariant::create(value))),
-                    );
                 }
-                // Animation is triggered by the current field, but does not necessary affects it
-                host.start_animation_group(&animation, "MinAttenuationCutoff", ExpressionVariant::create(value));
+                start_implicit_animation(host, &animation, ServerPointLightProps::id_of_min_attenuation_cutoff_property().base(), ExpressionVariant::create(value));
                 // The implicit animation starts from the value the server has.
                 if self.changed_fields_of_point_light.get().contains(PointLightChangedFields::MIN_ATTENUATION_CUTOFF_ANIMATED) {
                     self.changed_fields_of_point_light.set(self.changed_fields_of_point_light.get() & !PointLightChangedFields::MIN_ATTENUATION_CUTOFF);
@@ -538,15 +505,10 @@ impl PointLightProps {
             // Check for implicit animations
             if let Some(animation) = host.implicit_animation("MaxAttenuationCutoff") {
                 // Animation affects only current property
-                if let Some(a) = animation.as_composition_animation() {
+                if animation.as_composition_animation().is_some() {
                     self.changed_fields_of_point_light.set(self.changed_fields_of_point_light.get() | PointLightChangedFields::MAX_ATTENUATION_CUTOFF_ANIMATED);
-                    host.pending_animations().set(
-                        ServerPointLightProps::id_of_max_attenuation_cutoff_property().base(),
-                        a.create_instance(host.server(), Some(ExpressionVariant::create(value))),
-                    );
                 }
-                // Animation is triggered by the current field, but does not necessary affects it
-                host.start_animation_group(&animation, "MaxAttenuationCutoff", ExpressionVariant::create(value));
+                start_implicit_animation(host, &animation, ServerPointLightProps::id_of_max_attenuation_cutoff_property().base(), ExpressionVariant::create(value));
                 // The implicit animation starts from the value the server has.
                 if self.changed_fields_of_point_light.get().contains(PointLightChangedFields::MAX_ATTENUATION_CUTOFF_ANIMATED) {
                     self.changed_fields_of_point_light.set(self.changed_fields_of_point_light.get() & !PointLightChangedFields::MAX_ATTENUATION_CUTOFF);
@@ -569,59 +531,19 @@ impl PointLightProps {
         animation: &dyn ICompositionAnimation,
         final_value: Option<ExpressionVariant>,
     ) -> bool {
-        if property_name == "Color" {
-            let server = animation.create_instance(host.server(), final_value);
-            host.pending_animations().set(ServerPointLightProps::id_of_color_property().base(), server);
-            self.changed_fields_of_point_light.set(self.changed_fields_of_point_light.get() | PointLightChangedFields::COLOR_ANIMATED);
-            host.register_for_serialization();
-            return true;
-        }
-        if property_name == "ConstantAttenuation" {
-            let server = animation.create_instance(host.server(), final_value);
-            host.pending_animations().set(ServerPointLightProps::id_of_constant_attenuation_property().base(), server);
-            self.changed_fields_of_point_light.set(self.changed_fields_of_point_light.get() | PointLightChangedFields::CONSTANT_ATTENUATION_ANIMATED);
-            host.register_for_serialization();
-            return true;
-        }
-        if property_name == "LinearAttenuation" {
-            let server = animation.create_instance(host.server(), final_value);
-            host.pending_animations().set(ServerPointLightProps::id_of_linear_attenuation_property().base(), server);
-            self.changed_fields_of_point_light.set(self.changed_fields_of_point_light.get() | PointLightChangedFields::LINEAR_ATTENUATION_ANIMATED);
-            host.register_for_serialization();
-            return true;
-        }
-        if property_name == "QuadraticAttenuation" {
-            let server = animation.create_instance(host.server(), final_value);
-            host.pending_animations().set(ServerPointLightProps::id_of_quadratic_attenuation_property().base(), server);
-            self.changed_fields_of_point_light.set(self.changed_fields_of_point_light.get() | PointLightChangedFields::QUADRATIC_ATTENUATION_ANIMATED);
-            host.register_for_serialization();
-            return true;
-        }
-        if property_name == "Offset" {
-            let server = animation.create_instance(host.server(), final_value);
-            host.pending_animations().set(ServerPointLightProps::id_of_offset_property().base(), server);
-            self.changed_fields_of_point_light.set(self.changed_fields_of_point_light.get() | PointLightChangedFields::OFFSET_ANIMATED);
-            host.register_for_serialization();
-            return true;
-        }
-        if property_name == "Intensity" {
-            let server = animation.create_instance(host.server(), final_value);
-            host.pending_animations().set(ServerPointLightProps::id_of_intensity_property().base(), server);
-            self.changed_fields_of_point_light.set(self.changed_fields_of_point_light.get() | PointLightChangedFields::INTENSITY_ANIMATED);
-            host.register_for_serialization();
-            return true;
-        }
-        if property_name == "MinAttenuationCutoff" {
-            let server = animation.create_instance(host.server(), final_value);
-            host.pending_animations().set(ServerPointLightProps::id_of_min_attenuation_cutoff_property().base(), server);
-            self.changed_fields_of_point_light.set(self.changed_fields_of_point_light.get() | PointLightChangedFields::MIN_ATTENUATION_CUTOFF_ANIMATED);
-            host.register_for_serialization();
-            return true;
-        }
-        if property_name == "MaxAttenuationCutoff" {
-            let server = animation.create_instance(host.server(), final_value);
-            host.pending_animations().set(ServerPointLightProps::id_of_max_attenuation_cutoff_property().base(), server);
-            self.changed_fields_of_point_light.set(self.changed_fields_of_point_light.get() | PointLightChangedFields::MAX_ATTENUATION_CUTOFF_ANIMATED);
+        /// The animated properties of this class, each with the flag of its animation.
+        static ANIMATED: [(&CompositionProperty, u64); 8] = [
+            (ServerPointLightProps::id_of_color_property().base(), PointLightChangedFields::COLOR_ANIMATED.bits() as u64),
+            (ServerPointLightProps::id_of_constant_attenuation_property().base(), PointLightChangedFields::CONSTANT_ATTENUATION_ANIMATED.bits() as u64),
+            (ServerPointLightProps::id_of_linear_attenuation_property().base(), PointLightChangedFields::LINEAR_ATTENUATION_ANIMATED.bits() as u64),
+            (ServerPointLightProps::id_of_quadratic_attenuation_property().base(), PointLightChangedFields::QUADRATIC_ATTENUATION_ANIMATED.bits() as u64),
+            (ServerPointLightProps::id_of_offset_property().base(), PointLightChangedFields::OFFSET_ANIMATED.bits() as u64),
+            (ServerPointLightProps::id_of_intensity_property().base(), PointLightChangedFields::INTENSITY_ANIMATED.bits() as u64),
+            (ServerPointLightProps::id_of_min_attenuation_cutoff_property().base(), PointLightChangedFields::MIN_ATTENUATION_CUTOFF_ANIMATED.bits() as u64),
+            (ServerPointLightProps::id_of_max_attenuation_cutoff_property().base(), PointLightChangedFields::MAX_ATTENUATION_CUTOFF_ANIMATED.bits() as u64),
+        ];
+        if let Some(flag) = start_property_animation(host, &ANIMATED, property_name, animation, final_value) {
+            self.changed_fields_of_point_light.set(self.changed_fields_of_point_light.get() | PointLightChangedFields::from_bits_retain(flag as u32));
             host.register_for_serialization();
             return true;
         }
@@ -638,25 +560,25 @@ impl PointLightProps {
             writer.write(self.color.get());
         }
         if changed.contains(PointLightChangedFields::COLOR_ANIMATED) {
-            writer.write_value(host.pending_animations().get_and_remove(ServerPointLightProps::id_of_color_property().base()));
+            host.pending_animations().write(ServerPointLightProps::id_of_color_property().base(), writer);
         }
         if changed.contains(PointLightChangedFields::CONSTANT_ATTENUATION) {
             writer.write(self.constant_attenuation.get());
         }
         if changed.contains(PointLightChangedFields::CONSTANT_ATTENUATION_ANIMATED) {
-            writer.write_value(host.pending_animations().get_and_remove(ServerPointLightProps::id_of_constant_attenuation_property().base()));
+            host.pending_animations().write(ServerPointLightProps::id_of_constant_attenuation_property().base(), writer);
         }
         if changed.contains(PointLightChangedFields::LINEAR_ATTENUATION) {
             writer.write(self.linear_attenuation.get());
         }
         if changed.contains(PointLightChangedFields::LINEAR_ATTENUATION_ANIMATED) {
-            writer.write_value(host.pending_animations().get_and_remove(ServerPointLightProps::id_of_linear_attenuation_property().base()));
+            host.pending_animations().write(ServerPointLightProps::id_of_linear_attenuation_property().base(), writer);
         }
         if changed.contains(PointLightChangedFields::QUADRATIC_ATTENUATION) {
             writer.write(self.quadratic_attenuation.get());
         }
         if changed.contains(PointLightChangedFields::QUADRATIC_ATTENUATION_ANIMATED) {
-            writer.write_value(host.pending_animations().get_and_remove(ServerPointLightProps::id_of_quadratic_attenuation_property().base()));
+            host.pending_animations().write(ServerPointLightProps::id_of_quadratic_attenuation_property().base(), writer);
         }
         if changed.contains(PointLightChangedFields::COORDINATE_SPACE) {
             writer.write_server_object(self.coordinate_space.get().map(|o| o.server()));
@@ -665,25 +587,25 @@ impl PointLightProps {
             writer.write(self.offset.get());
         }
         if changed.contains(PointLightChangedFields::OFFSET_ANIMATED) {
-            writer.write_value(host.pending_animations().get_and_remove(ServerPointLightProps::id_of_offset_property().base()));
+            host.pending_animations().write(ServerPointLightProps::id_of_offset_property().base(), writer);
         }
         if changed.contains(PointLightChangedFields::INTENSITY) {
             writer.write(self.intensity.get());
         }
         if changed.contains(PointLightChangedFields::INTENSITY_ANIMATED) {
-            writer.write_value(host.pending_animations().get_and_remove(ServerPointLightProps::id_of_intensity_property().base()));
+            host.pending_animations().write(ServerPointLightProps::id_of_intensity_property().base(), writer);
         }
         if changed.contains(PointLightChangedFields::MIN_ATTENUATION_CUTOFF) {
             writer.write(self.min_attenuation_cutoff.get());
         }
         if changed.contains(PointLightChangedFields::MIN_ATTENUATION_CUTOFF_ANIMATED) {
-            writer.write_value(host.pending_animations().get_and_remove(ServerPointLightProps::id_of_min_attenuation_cutoff_property().base()));
+            host.pending_animations().write(ServerPointLightProps::id_of_min_attenuation_cutoff_property().base(), writer);
         }
         if changed.contains(PointLightChangedFields::MAX_ATTENUATION_CUTOFF) {
             writer.write(self.max_attenuation_cutoff.get());
         }
         if changed.contains(PointLightChangedFields::MAX_ATTENUATION_CUTOFF_ANIMATED) {
-            writer.write_value(host.pending_animations().get_and_remove(ServerPointLightProps::id_of_max_attenuation_cutoff_property().base()));
+            host.pending_animations().write(ServerPointLightProps::id_of_max_attenuation_cutoff_property().base(), writer);
         }
         self.changed_fields_of_point_light.set(PointLightChangedFields::empty());
     }
@@ -752,7 +674,7 @@ impl ServerPointLightProps {
     }
 
     /// The composition property of `Color`.
-    pub fn id_of_color_property() -> &'static CompositionPropertyOf<Color> {
+    pub const fn id_of_color_property() -> &'static CompositionPropertyOf<Color> {
         server_property!(ServerPointLightProps.color: Cell<Color>, "Color" of "ServerPointLight", readable, animated)
     }
 
@@ -767,7 +689,7 @@ impl ServerPointLightProps {
     }
 
     /// The composition property of `ConstantAttenuation`.
-    pub fn id_of_constant_attenuation_property() -> &'static CompositionPropertyOf<f32> {
+    pub const fn id_of_constant_attenuation_property() -> &'static CompositionPropertyOf<f32> {
         server_property!(ServerPointLightProps.constant_attenuation: Cell<f32>, "ConstantAttenuation" of "ServerPointLight", readable, animated)
     }
 
@@ -782,7 +704,7 @@ impl ServerPointLightProps {
     }
 
     /// The composition property of `LinearAttenuation`.
-    pub fn id_of_linear_attenuation_property() -> &'static CompositionPropertyOf<f32> {
+    pub const fn id_of_linear_attenuation_property() -> &'static CompositionPropertyOf<f32> {
         server_property!(ServerPointLightProps.linear_attenuation: Cell<f32>, "LinearAttenuation" of "ServerPointLight", readable, animated)
     }
 
@@ -797,7 +719,7 @@ impl ServerPointLightProps {
     }
 
     /// The composition property of `QuadraticAttenuation`.
-    pub fn id_of_quadratic_attenuation_property() -> &'static CompositionPropertyOf<f32> {
+    pub const fn id_of_quadratic_attenuation_property() -> &'static CompositionPropertyOf<f32> {
         server_property!(ServerPointLightProps.quadratic_attenuation: Cell<f32>, "QuadraticAttenuation" of "ServerPointLight", readable, animated)
     }
 
@@ -812,7 +734,7 @@ impl ServerPointLightProps {
     }
 
     /// The composition property of `CoordinateSpace`.
-    pub fn id_of_coordinate_space_property() -> &'static CompositionPropertyOf<Option<Rc<dyn IServerObject>>> {
+    pub const fn id_of_coordinate_space_property() -> &'static CompositionPropertyOf<Option<Rc<dyn IServerObject>>> {
         server_property!(ServerPointLightProps.coordinate_space: OptionCell<Rc<dyn IServerObject>>, "CoordinateSpace" of "ServerPointLight")
     }
 
@@ -843,7 +765,7 @@ impl ServerPointLightProps {
     }
 
     /// The composition property of `Offset`.
-    pub fn id_of_offset_property() -> &'static CompositionPropertyOf<Vector3D> {
+    pub const fn id_of_offset_property() -> &'static CompositionPropertyOf<Vector3D> {
         server_property!(ServerPointLightProps.offset: Cell<Vector3D>, "Offset" of "ServerPointLight", readable, animated)
     }
 
@@ -858,7 +780,7 @@ impl ServerPointLightProps {
     }
 
     /// The composition property of `Intensity`.
-    pub fn id_of_intensity_property() -> &'static CompositionPropertyOf<f32> {
+    pub const fn id_of_intensity_property() -> &'static CompositionPropertyOf<f32> {
         server_property!(ServerPointLightProps.intensity: Cell<f32>, "Intensity" of "ServerPointLight", readable, animated)
     }
 
@@ -873,7 +795,7 @@ impl ServerPointLightProps {
     }
 
     /// The composition property of `MinAttenuationCutoff`.
-    pub fn id_of_min_attenuation_cutoff_property() -> &'static CompositionPropertyOf<f32> {
+    pub const fn id_of_min_attenuation_cutoff_property() -> &'static CompositionPropertyOf<f32> {
         server_property!(ServerPointLightProps.min_attenuation_cutoff: Cell<f32>, "MinAttenuationCutoff" of "ServerPointLight", readable, animated)
     }
 
@@ -888,7 +810,7 @@ impl ServerPointLightProps {
     }
 
     /// The composition property of `MaxAttenuationCutoff`.
-    pub fn id_of_max_attenuation_cutoff_property() -> &'static CompositionPropertyOf<f32> {
+    pub const fn id_of_max_attenuation_cutoff_property() -> &'static CompositionPropertyOf<f32> {
         server_property!(ServerPointLightProps.max_attenuation_cutoff: Cell<f32>, "MaxAttenuationCutoff" of "ServerPointLight", readable, animated)
     }
 
@@ -988,30 +910,16 @@ impl ServerPointLightProps {
     /// The composition property with the given name, among the properties
     /// of this class and of its generated bases that have a variant form.
     pub fn get_composition_property(name: &str) -> Option<&'static CompositionProperty> {
-        if name == "Color" {
-            return Some(Self::id_of_color_property().base());
-        }
-        if name == "ConstantAttenuation" {
-            return Some(Self::id_of_constant_attenuation_property().base());
-        }
-        if name == "LinearAttenuation" {
-            return Some(Self::id_of_linear_attenuation_property().base());
-        }
-        if name == "QuadraticAttenuation" {
-            return Some(Self::id_of_quadratic_attenuation_property().base());
-        }
-        if name == "Offset" {
-            return Some(Self::id_of_offset_property().base());
-        }
-        if name == "Intensity" {
-            return Some(Self::id_of_intensity_property().base());
-        }
-        if name == "MinAttenuationCutoff" {
-            return Some(Self::id_of_min_attenuation_cutoff_property().base());
-        }
-        if name == "MaxAttenuationCutoff" {
-            return Some(Self::id_of_max_attenuation_cutoff_property().base());
-        }
-        ServerCompositionLightProps::get_composition_property(name)
+        static PROPERTIES: [&CompositionProperty; 8] = [
+            ServerPointLightProps::id_of_color_property().base(),
+            ServerPointLightProps::id_of_constant_attenuation_property().base(),
+            ServerPointLightProps::id_of_linear_attenuation_property().base(),
+            ServerPointLightProps::id_of_quadratic_attenuation_property().base(),
+            ServerPointLightProps::id_of_offset_property().base(),
+            ServerPointLightProps::id_of_intensity_property().base(),
+            ServerPointLightProps::id_of_min_attenuation_cutoff_property().base(),
+            ServerPointLightProps::id_of_max_attenuation_cutoff_property().base(),
+        ];
+        CompositionProperty::named(&PROPERTIES, name).or_else(|| ServerCompositionLightProps::get_composition_property(name))
     }
 }
