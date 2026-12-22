@@ -58,11 +58,8 @@ impl<T: PartialEq + 'static> AnyValue for T {
     }
 
     fn any_value_eq(&self, other: &dyn AnyValue) -> bool {
-        data_of_type(other, TypeId::of::<T>()).is_some_and(|other| {
-            // SAFETY: `data_of_type` returned the data of a value whose type is `T`, which `other`
-            // keeps alive for this call.
-            value_equals(self, unsafe { other.cast::<T>().as_ref() })
-        })
+        // SAFETY: `same_value` compares values of the type of `self`.
+        unsafe { equals_of_one_type(self, other, same_value::<T>) }
     }
 
     fn any_value_type_name(&self) -> &'static str {
@@ -70,13 +67,44 @@ impl<T: PartialEq + 'static> AnyValue for T {
     }
 }
 
-/// The data of `other` if it holds a value of the type `expected`: the type check of
-/// [`AnyValue::any_value_eq`], out of line, so that each of its copies is the constant of its
-/// type, this call and its typed comparison (#566).
+/// The comparison of two values of the type `T`: all that is left of
+/// [`AnyValue::any_value_eq`] for each type. Types that compare in the same way (the handles of
+/// every class compare their addresses) have one body, because it names no type.
+///
+/// # Safety
+/// `value` and `other` point to values of `T` that live for the call.
+unsafe fn same_value<T: PartialEq + 'static>(value: *const (), other: *const ()) -> bool {
+    // SAFETY: the caller's.
+    unsafe { value_equals(&*value.cast::<T>(), &*other.cast::<T>()) }
+}
+
+/// Whether `other` has a value of the type of `value` that equals it: the type check of
+/// [`AnyValue::any_value_eq`], out of line, so that each of its copies is this call (#566).
+///
+/// # Safety
+/// `same` compares values of the type of `value`, and the implementation of [`AnyValue`] of
+/// `value` is the one of every `PartialEq` type, which is the value itself.
 #[inline(never)]
-fn data_of_type(other: &dyn AnyValue, expected: TypeId) -> Option<std::ptr::NonNull<()>> {
-    let other = other.any_value_as_any();
-    (other.type_id() == expected).then(|| std::ptr::NonNull::from(other).cast())
+unsafe fn equals_of_one_type(
+    value: &dyn AnyValue,
+    other: &dyn AnyValue,
+    same: unsafe fn(*const (), *const ()) -> bool,
+) -> bool {
+    let (data, table): (*const (), _) = ((value as *const dyn AnyValue).cast(), value as *const dyn AnyValue);
+    let other_data: *const () = (other as *const dyn AnyValue).cast();
+    // The table of the operations of `value` with the address of `other`: the same pointer as
+    // `other` when both have one table, and so one type.
+    let as_other = table.wrapping_byte_offset((other_data as isize).wrapping_sub(data as isize));
+    #[allow(ambiguous_wide_pointer_comparisons)]
+    if std::ptr::eq(as_other, other) {
+        // SAFETY: a value of the type of `value`; the caller's.
+        return unsafe { same(data, other_data) };
+    }
+    // Tables of one type may be there more than once, and a value may be held elsewhere
+    // (`EnumMemberValue`).
+    let (value, other) = (value.any_value_as_any(), other.any_value_as_any());
+    // SAFETY: as above, after the check of the type.
+    value.type_id() == other.type_id() && unsafe { same(data, (other as *const dyn Any).cast()) }
 }
 
 /// Deviation (DEVIATIONS.md, Property system): the comparer of the reference
