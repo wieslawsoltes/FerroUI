@@ -127,4 +127,5 @@ vello-gpu = ["vello-only", "ferroui-desktop/vello-gpu"]
 # The Vulkan rendering mode on Windows (`FERROUI_SMOKE_RENDERING=vulkan`): the feature `vulkan` of
 # the Windows backend, with which Skia is compiled from source (docs/porting/vulkan.md, section 2).
 # Elsewhere it changes nothing.
-vulkan = ["ferroui-win32/vulkan"]
+vulkan = ["skia", "ferroui-desktop/vulkan", "ferroui-win32/vulkan"]
+graphite-vulkan = ["vulkan", "ferroui-desktop/graphite-vulkan", "ferroui-win32/graphite-vulkan"]

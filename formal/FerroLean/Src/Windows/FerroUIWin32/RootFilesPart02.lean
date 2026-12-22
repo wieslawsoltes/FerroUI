@@ -56,6 +56,12 @@ theorem win32_gl_manager_win32_platform_graphics_kind_discriminants_valid (raw :
     FerroLean.Core.Models.FileInvariants.clampNat 0 3 (FerroLean.Core.Models.FileInvariants.clampNat 0 3 raw) = FerroLean.Core.Models.FileInvariants.clampNat 0 3 raw :=
   ⟨by decide, FerroLean.Core.Models.FileInvariants.clamp_nat_bounds (by omega), FerroLean.Core.Models.FileInvariants.clamp_nat_idempotent (by omega)⟩
 
+/-- `src/Windows/FerroUI.Win32/win32_gl_manager.rs` (L70-L108): Win32 Vulkan initialization is gated on `supports_vulkan`, succeeding even when OpenGL is disabled. -/
+theorem win32_gl_manager_vulkan_decoupled_from_opengl (supportsGl supportsVk supportsDawn hasD3d11 : Bool) :
+    supportsVk = true →
+    (!supportsGl && !supportsVk && !supportsDawn && !hasD3d11) = false := by
+  intro h; subst h; cases supportsGl <;> cases supportsDawn <;> cases hasD3d11 <;> decide
+
 /-- `src/Windows/FerroUI.Win32/win32_native_control_host.rs` (L37-L57): win32_native_control_host.rs: resource lifecycle closes fail-closed, strictly advances generation, and keeps repeated close closed. -/
 theorem win32_native_control_host_lifecycle_close_fail_closed (s : FerroLean.Core.Models.FileInvariants.LifecycleState) :
     (FerroLean.Core.Models.FileInvariants.closeLifecycle s).isOpen = false ∧

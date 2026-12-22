@@ -29,6 +29,25 @@ pub mod enums {
         }
     }
 
+    /// The member of `ferroui_skia::SkiaGpuBackendPreference` with the value `value`.
+    pub fn skia_gpu_backend_preference_from(value: i32) -> Outcome<::ferroui_skia::SkiaGpuBackendPreference> {
+        match value {
+            0 => Ok(::ferroui_skia::SkiaGpuBackendPreference::Auto),
+            1 => Ok(::ferroui_skia::SkiaGpuBackendPreference::Graphite),
+            2 => Ok(::ferroui_skia::SkiaGpuBackendPreference::Ganesh),
+            _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
+        }
+    }
+
+    /// The value of a member of `ferroui_skia::SkiaGpuBackendPreference`.
+    pub fn skia_gpu_backend_preference_to(value: ::ferroui_skia::SkiaGpuBackendPreference) -> i32 {
+        match value {
+            ::ferroui_skia::SkiaGpuBackendPreference::Auto => 0,
+            ::ferroui_skia::SkiaGpuBackendPreference::Graphite => 1,
+            ::ferroui_skia::SkiaGpuBackendPreference::Ganesh => 2,
+        }
+    }
+
     /// The member of `ferroui_skia::gpu::SkiaGpuBackend` with the value `value`.
     pub fn skia_gpu_backend_from(value: i32) -> Outcome<::ferroui_skia::gpu::SkiaGpuBackend> {
         match value {
@@ -1160,6 +1179,46 @@ pub unsafe extern "C" fn ferro_skia_options_new(out: *mut FerroHandle) -> FerroS
     })
 }
 
+/// Calls `ferroui_skia::SkiaOptions::gpu_backend` (generated; see `include/ferroui_skia.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_skia_options_gpu_backend(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_skia::SkiaOptions, _>(this, |receiver| {
+            let result = ::ferroui_skia::SkiaOptions::gpu_backend(receiver);
+            out.set(crate::skia::enums::skia_gpu_backend_preference_to(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_skia::SkiaOptions::with_gpu_backend` (generated; see `include/ferroui_skia.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_skia_options_with_gpu_backend(this: FerroHandle, gpu_backend: i32, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = ::ferroui_capi_base::opaque::clone_value::<::ferroui_skia::SkiaOptions>(this)?;
+        let result = ::ferroui_skia::SkiaOptions::with_gpu_backend(receiver, crate::skia::enums::skia_gpu_backend_preference_from(gpu_backend)?);
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_skia::SkiaOptions>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_skia::SkiaOptions::effective_gpu_backend` (generated; see `include/ferroui_skia.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_skia_options_effective_gpu_backend(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_skia::SkiaOptions, _>(this, |receiver| {
+            let result = ::ferroui_skia::SkiaOptions::effective_gpu_backend(receiver);
+            out.set(crate::skia::enums::skia_gpu_backend_preference_to(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_skia::SkiaOptions::effective_frame_pipelining_bands` (generated; see `include/ferroui_skia.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_skia_options_effective_frame_pipelining_bands(this: FerroHandle, out: *mut i64) -> FerroStatus {
@@ -1222,6 +1281,28 @@ pub unsafe extern "C" fn ferro_skia_platform_default_dpi(out: *mut ::ferroui_cap
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_skia::SkiaPlatform::default_dpi();
         out.set(::ferroui_capi_base::FerroBaseVector::from_rust(&result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_skia::SkiaPlatform::is_graphite_available` (generated; see `include/ferroui_skia.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_skia_platform_is_graphite_available(out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_skia::SkiaPlatform::is_graphite_available();
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_skia::SkiaPlatform::is_ganesh_available` (generated; see `include/ferroui_skia.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_skia_platform_is_ganesh_available(out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_skia::SkiaPlatform::is_ganesh_available();
+        out.set(result);
         Ok(())
     })
 }

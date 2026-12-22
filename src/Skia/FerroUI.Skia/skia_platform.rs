@@ -43,4 +43,18 @@ impl SkiaPlatform {
     pub fn default_dpi() -> Vector {
         Vector::new(96.0, 96.0)
     }
+
+    /// Whether Skia Graphite is compiled into this build (#2404).
+    pub fn is_graphite_available() -> bool {
+        cfg!(ferro_skia_graphite)
+    }
+
+    /// Whether Skia Ganesh is compiled into this build (#2404).
+    pub fn is_ganesh_available() -> bool {
+        cfg!(any(
+            ferro_skia_ganesh_gl,
+            ferro_skia_vulkan,
+            all(target_vendor = "apple", ferro_skia_apple_ganesh)
+        ))
+    }
 }

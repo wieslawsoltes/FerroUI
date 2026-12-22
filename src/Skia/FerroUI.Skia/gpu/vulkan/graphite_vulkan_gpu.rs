@@ -33,11 +33,22 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::Arc;
 
+/// Whether a Vulkan device is drawn with Graphite (in a build with the feature) for the given
+/// resolved backend preference (#2404): Graphite for `Auto` and `Graphite`, Ganesh for `Ganesh`.
+pub(crate) fn selects_graphite_preference(preference: crate::SkiaGpuBackendPreference) -> bool {
+    !matches!(preference, crate::SkiaGpuBackendPreference::Ganesh)
+}
+
 /// Whether a Vulkan device is drawn with Graphite (in a build with the feature): unless
 /// `FERROUI_SKIA_VULKAN` (`asked`) says `ganesh`, which keeps Ganesh, so that one build can be
 /// measured with both.
+#[cfg(test)]
 pub(crate) fn selects_graphite(asked: Option<&str>) -> bool {
-    !asked.is_some_and(|asked| asked.trim().eq_ignore_ascii_case("ganesh"))
+    selects_graphite_preference(crate::SkiaGpuBackendPreference::resolve(
+        crate::SkiaGpuBackendPreference::Auto,
+        None,
+        asked,
+    ))
 }
 
 /// The usage Graphite needs of the images it draws on besides the default ones: input attachment

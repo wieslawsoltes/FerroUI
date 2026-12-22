@@ -35,6 +35,7 @@ ferroui-progpu-rust = { workspace = true, optional = true }
 default = ["skia"]
 skia = ["ferroui-android/skia", "dep:ferroui-skia"]
 vulkan = ["skia", "ferroui-android/vulkan"]
+graphite-vulkan = ["vulkan", "ferroui-android/graphite-vulkan"]
 progpu = ["dep:ferroui-progpu"]
 progpu-rust = ["dep:ferroui-progpu-rust"]
 native-media = [

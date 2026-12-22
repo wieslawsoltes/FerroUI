@@ -60,6 +60,8 @@ example = ["dep:ferroui-harfbuzz", "dep:ferroui-skia", "dep:ferroui-themes-simpl
 # `ferroui-desktop`); without it the managed print provider of that crate is used
 # (docs/porting/printing.md, section 4.1).
 printing = ["dep:ferroui-printing", "ferroui-freedesktop/printing"]
+# Skia Graphite on Vulkan for the `Vulkan` rendering mode (#2404).
+graphite-vulkan = ["dep:ferroui-skia", "ferroui-skia/graphite-vulkan"]
 
 [[example]]
 name = "x11_window"
