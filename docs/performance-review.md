@@ -147,6 +147,8 @@ A window without a screen, as in tests, does not wait.
 | The same, and a class is found by its text without making one | class: added | 234 ns | 210 ns | 1.11x faster |
 | The same | class: removed | 250 ns | 228 ns | 1.10x faster |
 | A cleared local value returns to the value of the style without a look at the element | local: cleared | 107 ns | 40 ns | 2.7x faster |
+| The trees are FerroUI's alone (below, "One tree"; counted, not timed) | an element added to a panel, and taken away with the others | 3 calls, 304 bytes | 1 call, 120 bytes | 3x fewer calls, 2.5x fewer bytes |
+| The same | make an element | 216 bytes | 144 bytes | 1.5x fewer bytes |
 
 The lines on a first frame are times from the start of the program to its first frame, the median of five starts, without the
 tools of the comparison above; they do not replace the figures of that table.
