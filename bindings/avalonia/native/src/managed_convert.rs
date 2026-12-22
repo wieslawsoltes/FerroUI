@@ -2,6 +2,7 @@
 //! object, the values and the parameter.
 
 use crate::managed::status_of;
+use crate::managed_media::slice;
 use crate::managed_resources::{value_of, write, ValueForm};
 use crate::slots::take;
 use ferroui_base::controls::ResourceValue;
@@ -10,15 +11,13 @@ use ferroui_base::data::core::ValueType;
 use ferroui_base::data::BindingError;
 use ferroui_base::utilities::CultureInfo;
 use ferroui_base::{BoxedValue, FerroProperty};
-use ferroui_capi::{
-    FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_INVALID_VALUE, FERRO_NULL_POINTER, FERRO_OK,
-};
+use ferroui_capi::{shim, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_NULL_POINTER, FERRO_OK};
 use ferroui_controls::converters::{
     BorderGapMaskConverter, CornerRadiusFilterConverter, CornerRadiusToDoubleConverter, Corners,
     MarginMultiplierConverter, MenuScrollingVisibilityConverter, TreeViewItemIndentConverter,
 };
 use ferroui_controls::ScrollViewer;
-use std::ffi::c_void;
+use std::ffi::{c_char, c_void};
 use std::rc::Rc;
 
 /// A result that is no value (`UnsetValue`).
@@ -33,18 +32,23 @@ struct Given(u64);
 /// Converts with one of the converters FerroUI has. `converter` is 0 for the mask of a border with a gap, 1 for the visibility of the buttons
 /// that scroll a menu, 2 for the filter of the radii of corners (which corners, the scale), 3 for the radius of one corner (which), 4 for a
 /// margin times a number (whether the bottom has it, the number, and whether the left, the right and the top have it), and 5 for the indent of
-/// an item of a tree. The numbers at `settings` are what is set of the object, in the order of the names of its properties. The form at `values` after the last of the `count` values is the
-/// parameter; a value with the kind of an enumeration is the visibility of a scroll bar, and `what` is 2 for one FerroUI has no form for.
+/// an item of a tree. The numbers at `settings` are what is set of the object, in the order of the names of its properties. The form at `values`
+/// after the last of the `count` values is the parameter, unless that is a text, at `text`, which else is null. A value with the kind of an
+/// enumeration is the visibility of a scroll bar, and `what` is 2 for one FerroUI has no form for.
 /// The `what` of the result is 8 for no value, and 9 for one of those given, whose place is its `value`. UI thread only.
 ///
 /// # Safety
-/// There are the settings the converter has, `count + 1` forms at `values` whose texts live through the call, and `result` is writable.
+/// There are `setting_count` settings, `count + 1` forms at `values` whose texts live through the call, and `text_length` bytes at `text`;
+/// `result` is writable.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_convert(
     converter: i32,
     settings: *const f64,
+    setting_count: i32,
     values: *const ValueForm,
     count: i32,
+    text: *const c_char,
+    text_length: i32,
     result: *mut ValueForm,
 ) -> FerroStatus {
     let Ok(count) = usize::try_from(count) else {
@@ -54,7 +58,12 @@ pub unsafe extern "C" fn ferro_avalonia_convert(
         return FERRO_NULL_POINTER;
     }
     // SAFETY: the caller's.
-    let forms = unsafe { std::slice::from_raw_parts(values, count + 1) };
+    let (forms, settings) = unsafe {
+        (
+            std::slice::from_raw_parts(values, count + 1),
+            slice(settings, setting_count.into()),
+        )
+    };
     let mut answer = Ok(None);
     let status = status_of(|| {
         // SAFETY: the caller's.
@@ -65,7 +74,12 @@ pub unsafe extern "C" fn ferro_avalonia_convert(
             .collect();
         let (values, parameter) = given.split_at(count);
         // SAFETY: the caller's.
-        answer = unsafe { convert(converter, settings, values, parameter[0].as_ref()) };
+        let words: ResourceValue = (!text.is_null()).then(|| unsafe {
+            let bytes = slice(text.cast::<u8>(), text_length.into());
+            Rc::new(String::from_utf8_lossy(bytes).into_owned()) as BoxedValue
+        });
+        let parameter = words.as_ref().or(parameter[0].as_ref());
+        answer = convert(converter, settings, values, parameter);
     });
     if status != FERRO_OK {
         return status;
@@ -82,7 +96,7 @@ pub unsafe extern "C" fn ferro_avalonia_convert(
         Ok(value) => {
             write(&value, &mut form);
         }
-        Err(_) => return FERRO_INVALID_VALUE,
+        Err(error) => return shim::run(|| Err(shim::failed_display(&error))),
     }
     // SAFETY: the caller's.
     unsafe { result.write(form) };
@@ -109,16 +123,13 @@ unsafe fn given(form: &ValueForm, place: usize) -> ResourceValue {
     }
 }
 
-/// # Safety
-/// There are the settings the converter has.
-unsafe fn convert(
+fn convert(
     converter: i32,
-    settings: *const f64,
+    settings: &[f64],
     values: &[ResourceValue],
     parameter: Option<&BoxedValue>,
 ) -> Result<Option<BoxedValue>, BindingError> {
-    // SAFETY: the caller's.
-    let setting = |place: usize| unsafe { settings.add(place).read() };
+    let setting = |place: usize| settings.get(place).copied().unwrap_or_default();
     let corners = |place: usize| Corners::from_bits_truncate(setting(place) as i32);
     let culture = CultureInfo::invariant_culture();
     let one = |converter: &dyn IValueConverter| {
@@ -171,18 +182,31 @@ pub(crate) mod tests {
         form
     }
 
-    fn converted(converter: i32, settings: &[f64], values: &[ValueForm]) -> ValueForm {
+    fn call(
+        converter: i32,
+        settings: &[f64],
+        values: &[ValueForm],
+        text: Option<&str>,
+    ) -> (FerroStatus, ValueForm) {
         let mut result = ValueForm::none();
         // SAFETY: the settings and the values are those of the converter; the last form is the parameter.
         let status = unsafe {
             ferro_avalonia_convert(
                 converter,
                 settings.as_ptr(),
+                settings.len() as i32,
                 values.as_ptr(),
                 values.len() as i32 - 1,
+                text.map_or(std::ptr::null(), |text| text.as_ptr().cast()),
+                text.map_or(0, str::len) as i32,
                 &mut result,
             )
         };
+        (status, result)
+    }
+
+    fn converted(converter: i32, settings: &[f64], values: &[ValueForm]) -> ValueForm {
+        let (status, result) = call(converter, settings, values, None);
         assert_eq!(status, FERRO_OK);
         result
     }
@@ -232,14 +256,20 @@ pub(crate) mod tests {
             ],
         );
         assert_eq!(read(&shown).downcast_ref::<bool>(), Some(&true));
+        // The parameter is a number, or the text of one. Another text is refused by a converter that reads it.
+        let sizes = [form(20.0f64), form(100.0f64), form(50.0f64), form(7.0f64)];
+        assert_eq!(converted(0, &[], &sizes).what, 4);
+        assert_eq!(call(0, &[], &sizes, Some("7")).1.what, 4);
+        assert_ne!(call(0, &[], &sizes, Some("wide")).0, FERRO_OK);
         assert_eq!(
-            converted(
-                0,
-                &[],
-                &[form(20.0f64), form(100.0f64), form(50.0f64), form(7.0f64)]
+            call(
+                3,
+                &[1.0],
+                &[form(CornerRadius::uniform(4.0)), none],
+                Some("wide")
             )
-            .what,
-            4
+            .0,
+            FERRO_OK
         );
         assert_eq!(
             converted(0, &[], &[form(20.0f64), form(100.0f64), none]).what,

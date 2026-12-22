@@ -14,7 +14,7 @@ internal sealed partial class ShimEmitter
     private const string NotNull = "global::FerroUI.Avalonia.Interop.FerroBound.NotNull";
 
     /// <summary>The body of a method that is a function of what the object has.</summary>
-    private string? Kept(Type owner, MethodInfo m) => Forwarded(owner, m) ?? Binder?.Held(owner, m) ?? Immutable(owner, m) ?? Affecting(owner, m) ?? Merged(owner, m) ?? InOrder(owner, m) ?? InFile(owner, m) ?? Shown(owner, m);
+    private string? Kept(Type owner, MethodInfo m) => Forwarded(owner, m) ?? Binder?.Held(owner, m) ?? Immutable(owner, m) ?? Effect(owner, m) ?? Affecting(owner, m) ?? Merged(owner, m) ?? InOrder(owner, m) ?? InFile(owner, m) ?? Shown(owner, m);
 
     // ---- An object that is kept ------------------------------------------------------------------------------------------------
 

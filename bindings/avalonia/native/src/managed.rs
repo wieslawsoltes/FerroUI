@@ -541,6 +541,9 @@ fn patched(original: *const FerroObjectVTable, size: usize, hooks: u32, class: *
         if hooks & HOOK_ROOT != 0 {
             crate::managed_trees::patch_root(table, object);
         }
+        if hooks & HOOK_PEER != 0 {
+            crate::managed_automation::patch(table, object);
+        }
         if object.is::<Visual>() && hooks & HOOK_RENDER != 0 {
             (*(table as *mut VisualTable)).render = render_slot;
         }
@@ -791,7 +794,6 @@ pub struct Made {
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_make(class: *const TypeInfo, count: i32, made: *mut Made) -> i32 {
     crate::managed_released::if_waiting();
-    crate::store::if_told();
     let managed = CLASSES.with(|classes| classes.borrow().get(&(class as usize)).copied());
     // SAFETY: the caller's.
     let made_as: &'static TypeInfo = managed.map_or_else(|| unsafe { &*class }, |class| class.made_as);

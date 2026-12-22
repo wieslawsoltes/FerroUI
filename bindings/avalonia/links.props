@@ -90,7 +90,6 @@
     <Linked Include="Avalonia.Base/Logging/StringLogSink.cs" />
     <Linked Include="Avalonia.Base/LogicalTree/ChildIndexChangedEventArgs.cs" />
     <Linked Include="Avalonia.Base/LogicalTree/ControlLocator.cs" />
-    <Linked Include="Avalonia.Base/LogicalTree/LogicalExtensions.cs" />
     <Linked Include="Avalonia.Base/LogicalTree/LogicalTreeAttachmentEventArgs.cs" />
     <Linked Include="Avalonia.Base/Media/FontFeatureCollection.cs" />
     <Linked Include="Avalonia.Base/Media/Fonts/EmbeddedFontCollection.cs" />
@@ -156,7 +155,6 @@
     <Linked Include="Avalonia.Base/Utilities/TypeUtilities.cs" />
     <Linked Include="Avalonia.Base/Utilities/WeakEventHandlerManager.cs" />
     <Linked Include="Avalonia.Base/Utilities/WeakEvents.cs" />
-    <Linked Include="Avalonia.Base/VisualTree/VisualExtensions.cs" />
     <Linked Include="Avalonia.Base/VisualTree/VisualLocator.cs" />
   </ItemGroup>
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Controls.ColorPicker'">
@@ -192,33 +190,6 @@
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Controls'">
     <Linked Include="Avalonia.Controls/AppBuilder.cs" />
     <Linked Include="Avalonia.Controls/ApplicationLifetimes/ClassicDesktopStyleApplicationLifetime.cs" />
-    <Linked Include="Avalonia.Controls/Automation/Peers/AutoCompleteBoxAutomationPeer.cs" />
-    <Linked Include="Avalonia.Controls/Automation/Peers/AutomationPeer.cs" />
-    <Linked Include="Avalonia.Controls/Automation/Peers/ButtonAutomationPeer.cs" />
-    <Linked Include="Avalonia.Controls/Automation/Peers/CalendarDatePickerAutomationPeer.cs" />
-    <Linked Include="Avalonia.Controls/Automation/Peers/CarouselPageAutomationPeer.cs" />
-    <Linked Include="Avalonia.Controls/Automation/Peers/ComboBoxAutomationPeer.cs" />
-    <Linked Include="Avalonia.Controls/Automation/Peers/ContentControlAutomationPeer.cs" />
-    <Linked Include="Avalonia.Controls/Automation/Peers/ContentPageAutomationPeer.cs" />
-    <Linked Include="Avalonia.Controls/Automation/Peers/DrawerPageAutomationPeer.cs" />
-    <Linked Include="Avalonia.Controls/Automation/Peers/ExpanderAutomationPeer.cs" />
-    <Linked Include="Avalonia.Controls/Automation/Peers/ItemsControlAutomationPeer.cs" />
-    <Linked Include="Avalonia.Controls/Automation/Peers/LabelAutomationPeer.cs" />
-    <Linked Include="Avalonia.Controls/Automation/Peers/ListItemAutomationPeer.cs" />
-    <Linked Include="Avalonia.Controls/Automation/Peers/NavigationPageAutomationPeer.cs" />
-    <Linked Include="Avalonia.Controls/Automation/Peers/NumericUpDownAutomationPeer.cs" />
-    <Linked Include="Avalonia.Controls/Automation/Peers/PipsPagerAutomationPeer.cs" />
-    <Linked Include="Avalonia.Controls/Automation/Peers/PopupRootAutomationPeer.cs" />
-    <Linked Include="Avalonia.Controls/Automation/Peers/RadioButtonAutomationPeer.cs" />
-    <Linked Include="Avalonia.Controls/Automation/Peers/RangeBaseAutomationPeer.cs" />
-    <Linked Include="Avalonia.Controls/Automation/Peers/SelectingItemsControlAutomationPeer.cs" />
-    <Linked Include="Avalonia.Controls/Automation/Peers/TableViewRowAutomationPeer.cs" />
-    <Linked Include="Avalonia.Controls/Automation/Peers/TextBlockAutomationPeer.cs" />
-    <Linked Include="Avalonia.Controls/Automation/Peers/TextBoxAutomationPeer.cs" />
-    <Linked Include="Avalonia.Controls/Automation/Peers/ToggleButtonAutomationPeer.cs" />
-    <Linked Include="Avalonia.Controls/Automation/Peers/TreeViewAutomationPeer.cs" />
-    <Linked Include="Avalonia.Controls/Automation/Peers/TreeViewItemAutomationPeer.cs" />
-    <Linked Include="Avalonia.Controls/Automation/Peers/UnrealizedElementAutomationPeer.cs" />
     <Linked Include="Avalonia.Controls/Controls.cs" />
     <Linked Include="Avalonia.Controls/Converters/PlatformKeyGestureConverter.cs" />
     <Linked Include="Avalonia.Controls/Converters/StringFormatConverter.cs" />
@@ -227,8 +198,6 @@
     <Linked Include="Avalonia.Controls/ItemCollection.cs" />
     <Linked Include="Avalonia.Controls/ItemsSourceView.cs" />
     <Linked Include="Avalonia.Controls/LoggingExtensions.cs" />
-    <Linked Include="Avalonia.Controls/Mixins/PressedMixin.cs" />
-    <Linked Include="Avalonia.Controls/Mixins/SelectableMixin.cs" />
     <Linked Include="Avalonia.Controls/Page/PageNavigationExtensions.cs" />
     <Linked Include="Avalonia.Controls/Platform/ScreenHelper.cs" />
     <Linked Include="Avalonia.Controls/Presenters/TableViewCellsPresenter.cs" />

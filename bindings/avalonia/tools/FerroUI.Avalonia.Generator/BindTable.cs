@@ -107,10 +107,15 @@ internal sealed class BindTable
     /// <summary>Static classes whose methods for an object are those of its class in FerroUI.</summary>
     public Dictionary<string, string> Extends { get; private init; } = new(StringComparer.Ordinal);
 
+    /// <summary>Static classes whose methods go through a tree, with the name of the tree.</summary>
+    public Dictionary<string, string> Walks { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>Formats of FerroUI that are providers of formats in .NET.</summary>
     public HashSet<string> Formats { get; private init; } = [];
     /// <summary>What a class gives the class above it for a parameter none of its own constructors has: <c>type=Wheel</c>.</summary>
     public Dictionary<string, string> Above { get; private init; } = [];
+    /// <summary>Attached properties the platform of a window is told each value of, which may be one of .NET, by the class that has them: the name, the interface
+    /// of the platform and its method, with bars between.</summary>
+    public Dictionary<string, string> Told { get; private init; } = [];
     /// <summary>Constructors that take no null, though what they do is only to keep what they are given.</summary>
     public HashSet<string> Refused { get; private init; } = [];
     /// <summary>Classes that keep the lists FerroUI has for what a constructor is given: the function of the library that gives them as numbers, and what
@@ -129,13 +134,63 @@ internal sealed class BindTable
     public static BindTable Load(string path)
     {
         using var doc = JsonDocument.Parse(File.ReadAllText(path));
-        var unread = doc.RootElement.EnumerateObject().Select(static p => p.Name).Where(static name => name != "about").ToHashSet(StringComparer.Ordinal);
-        JsonElement Of(string name) { unread.Remove(name); return doc.RootElement.GetProperty(name); }
         Dictionary<string, string> Texts(JsonElement of) => of.EnumerateObject().ToDictionary(static p => p.Name, static p => p.Value.GetString()!, StringComparer.Ordinal);
-        Dictionary<string, string> Read(string name) => Texts(Of(name));
-        string[] Names(string name) => Of(name).EnumerateArray().Select(static f => f.GetString()!).ToArray();
-        BindTable table = new() { Keeps = Read("keeps"), Ranges = Read("ranges"), Either = Read("either"), Refusals = Read("refusals"), Compared = Read("compared"), Served = Read("served"), Members = Read("members"), Net = Read("net"), Idle = [.. Names("idle")], There = [.. Names("there")], Leaves = [.. Names("leaves")], Kept = Read("kept"), Internals = [.. Names("internals")], Absent = Read("absent"), Says = [.. Names("says")], Converting = Read("converting"), Defaults = Read("defaults"), Containers = Read("containers"), Through = Read("through"), Extends = Read("extends"), Views = Read("views"), Handles = Read("handles"), Made = Read("made"), Backed = Read("backed"), Measured = Read("measured"), Parts = Read("parts"), Temporary = Read("temporary"), Texts = Read("texts"), Converters = Read("converters"), Tables = Read("tables"), Calls = Of("calls").EnumerateObject().ToDictionary(static p => p.Name, static p => p.Value.EnumerateArray().Select(static f => f.GetString()!).ToArray(), StringComparer.Ordinal), Owned = [.. Names("owned")], Inline = [.. Names("inline")], Asked = [.. Names("asked")], Recorded = Read("recorded"), Twins = Read("twins"), TextParts = Read("text_parts"), Kernel = Names("kernel"), Windowing = Of("windowing").EnumerateObject().ToDictionary(static p => p.Name, p => Texts(p.Value), StringComparer.Ordinal), Tests = Names("tests"), Formats = [.. Names("formats")], Above = Read("above"), Refused = [.. Names("refused")], Listed = Read("listed"), Features = Read("features") };
-        // A table a merge left out would only show in what its types do not do.
-        return unread.Count == 0 ? table : throw new InvalidDataException($"{path}: nothing reads {string.Join(", ", unread)}");
+        // A table nothing reads is one a merge lost: what it says would be missing without a word.
+        var unread = doc.RootElement.EnumerateObject().Select(static p => p.Name).Where(static name => name != "about").ToHashSet(StringComparer.Ordinal);
+        JsonElement Table(string name) { unread.Remove(name); return doc.RootElement.GetProperty(name); }
+        Dictionary<string, string> Read(string name) => Texts(Table(name));
+        string[] Names(string name) => Table(name).EnumerateArray().Select(static f => f.GetString()!).ToArray();
+        // One on a line: branches add to it at the same time.
+        var table = new BindTable
+        {
+            Above = Read("above"),
+            Absent = Read("absent"),
+            Asked = [.. Names("asked")],
+            Backed = Read("backed"),
+            Calls = Table("calls").EnumerateObject().ToDictionary(static p => p.Name, static p => p.Value.EnumerateArray().Select(static f => f.GetString()!).ToArray(), StringComparer.Ordinal),
+            Compared = Read("compared"),
+            Containers = Read("containers"),
+            Converters = Read("converters"),
+            Converting = Read("converting"),
+            Defaults = Read("defaults"),
+            Either = Read("either"),
+            Extends = Read("extends"),
+            Features = Read("features"),
+            Formats = [.. Names("formats")],
+            Handles = Read("handles"),
+            Idle = [.. Names("idle")],
+            Inline = [.. Names("inline")],
+            Internals = [.. Names("internals")],
+            Keeps = Read("keeps"),
+            Kept = Read("kept"),
+            Kernel = Names("kernel"),
+            Leaves = [.. Names("leaves")],
+            Listed = Read("listed"),
+            Made = Read("made"),
+            Measured = Read("measured"),
+            Members = Read("members"),
+            Net = Read("net"),
+            Owned = [.. Names("owned")],
+            Parts = Read("parts"),
+            Ranges = Read("ranges"),
+            Recorded = Read("recorded"),
+            Refusals = Read("refusals"),
+            Refused = [.. Names("refused")],
+            Says = [.. Names("says")],
+            Served = Read("served"),
+            Tables = Read("tables"),
+            Temporary = Read("temporary"),
+            Tests = Names("tests"),
+            TextParts = Read("text_parts"),
+            Texts = Read("texts"),
+            There = [.. Names("there")],
+            Through = Read("through"),
+            Told = Read("told"),
+            Twins = Read("twins"),
+            Views = Read("views"),
+            Walks = Read("walks"),
+            Windowing = Table("windowing").EnumerateObject().ToDictionary(static p => p.Name, p => Texts(p.Value), StringComparer.Ordinal),
+        };
+        return unread.Count == 0 ? table : throw new InvalidDataException($"bind.json has tables nobody reads: {string.Join(", ", unread)}.");
     }
 }
