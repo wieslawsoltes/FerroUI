@@ -59,7 +59,6 @@
     <Linked Include="Avalonia.Base/Input/SyncToAsyncDataTransfer.cs" />
     <Linked Include="Avalonia.Base/Input/SyncToAsyncDataTransferItem.cs" />
     <Linked Include="Avalonia.Base/Interactivity/InteractiveExtensions.cs" />
-    <Linked Include="Avalonia.Base/Interactivity/RoutedEventRegistry.cs" />
     <Linked Include="Avalonia.Base/Logging/Logger.cs" />
     <Linked Include="Avalonia.Base/Logging/ParametrizedLogger.cs" />
     <Linked Include="Avalonia.Base/LogicalTree/ControlLocator.cs" />

@@ -57,14 +57,14 @@ namespace Avalonia.Controls
         private static InputArguments OfRequestBringIntoViewEventArgs() => new(
             static (routedEvent, source, in input) => new RequestBringIntoViewEventArgs() { TargetObject = (InputElement.ElementOf(input.NewFocus) as Visual)! },
             static (args, ref input, ref root) => { if (args is not RequestBringIntoViewEventArgs e) return false; input.NewFocus = InputElement.HandleOf(e.TargetObject); return true; },
-            static (args, in input) => { var e = (RequestBringIntoViewEventArgs)args; e.TargetRect = Unsafe.BitCast<FerroRect, Rect>(input.Contact); },
-            static (args, ref input) => { var e = (RequestBringIntoViewEventArgs)args; input.Contact = Unsafe.BitCast<Rect, FerroRect>(e.TargetRect); });
+            static (args, in input) => { if (args is not RequestBringIntoViewEventArgs e) return; e.TargetRect = Unsafe.BitCast<FerroRect, Rect>(input.Contact); },
+            static (args, ref input) => { if (args is not RequestBringIntoViewEventArgs e) return; input.Contact = Unsafe.BitCast<Rect, FerroRect>(e.TargetRect); });
 
         private static InputArguments OfDrawerClosingEventArgs() => new(
             static (routedEvent, source, in input) => new DrawerClosingEventArgs(routedEvent),
             static (args, ref input, ref root) => args is DrawerClosingEventArgs,
-            static (args, in input) => { var e = (DrawerClosingEventArgs)args; e.Cancel = (input.Handled & 2) != 0; },
-            static (args, ref input) => { var e = (DrawerClosingEventArgs)args; if (e.Cancel) input.Handled |= 2; });
+            static (args, in input) => { if (args is not DrawerClosingEventArgs e) return; e.Cancel = (input.Handled & 2) != 0; },
+            static (args, ref input) => { if (args is not DrawerClosingEventArgs e) return; if (e.Cancel) input.Handled |= 2; });
 
         private static InputArguments OfSizeChangedEventArgs() => new(
             static (routedEvent, source, in input) => new SizeChangedEventArgs(routedEvent, (source as Interactive)!, new Size(input.X, input.Y), new Size(input.DeltaX, input.DeltaY)),

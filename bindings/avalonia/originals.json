@@ -282,14 +282,16 @@
     },
     "Avalonia.Base/Interactivity/Interactive.cs": {
       "without": [
-        "Interactive.TotalHandlersCount"
+        "Interactive.TotalHandlersCount",
+        "Interactive.BuildEventRoute",
+        "Interactive.AddToEventRoute"
       ],
       "replace": {
         "TotalHandlersCount++;": "",
         "TotalHandlersCount--;": "",
         "subscriptions.Add(subscription);": "subscriptions.Add(subscription);\n            if (subscriptions.Count == 1) routedEvent.HearOn(this, true);",
         "subscriptions.RemoveAt(i);": "if (subscriptions.Count > 1) _eventHandlers[routedEvent] = subscriptions = [.. subscriptions];\n                        subscriptions.RemoveAt(i);\n                        if (subscriptions.Count == 0) routedEvent.HearOn(this, false);",
-        "using var route = BuildEventRoute(e.RoutedEvent);": "if (!e.RoutedEvent.ReachesAnybody) return;\n            e.Source ??= this;\n            if (Input.InputElement.Raise(FerroHandle, e)) return;\n            using var route = BuildEventRoute(e.RoutedEvent);"
+        "using var route = BuildEventRoute(e.RoutedEvent);\n            route.RaiseEvent(this, e);": "e.Source = this;\n            if (e.RoutedEvent.ReachesAnybody) Input.InputElement.Raise(FerroHandle, e);"
       }
     },
     "Avalonia.Base/Interactivity/RoutedEvent.cs": {
@@ -740,16 +742,6 @@
       }
     },
     "Avalonia.Base/Animation/Transitions.cs": {},
-    "Avalonia.Base/Interactivity/EventRoute.cs": {
-      "replace": {
-        "using Avalonia.Collections.Pooled;": "using System.Collections.Generic;",
-        "private PooledList<RouteItem>? _route;": "private List<RouteItem>? _route;\n        private static List<RouteItem>? s_route;",
-        "_route ??= new PooledList<RouteItem>(16);\n            _route.Add(new RouteItem(target, handler,": "_route ??= Interlocked.Exchange(ref s_route, null) ?? new(16);\n            _route.Add(new RouteItem(target, handler,",
-        "_route ??= new PooledList<RouteItem>(16);\n            _route.Add(new RouteItem(target, null,": "_route ??= Interlocked.Exchange(ref s_route, null) ?? new(16);\n            _route.Add(new RouteItem(target, null,",
-        "_route?.Dispose();\n            _route = null;": "if (Interlocked.Exchange(ref _route, null) is not { } route) return;\n            route.Clear();\n            s_route = route;",
-        "using var _ = Diagnostic.RaisingRoutedEvent()?\n                .AddTag(Diagnostic.Tags.Control, e.Source)\n                .AddTag(Diagnostic.Tags.RoutedEvent, e.RoutedEvent);\n": "\n"
-      }
-    },
     "Avalonia.Base/AvaloniaObjectExtensions.cs": {},
     "Avalonia.Base/Platform/PathGeometryContext.cs": {},
     "Avalonia.Base/Reactive/AnonymousObserver.cs": {},
@@ -959,6 +951,7 @@
         "SelectingItemsControl": "_selection UpdateState _isSelectionChangeActive _selectedValueBindingEvaluator _oldSelectedIndex _selectedItemsBeforeReset SelectedIndex SelectedItem SelectedItems Selection TryGetExistingSelection GetOrCreateSelectionModel CreateDefaultSelectionModel BeginInit EndInit OnInitialized OnPropertyChanged OnItemsViewPreCollectionChanged OnSelectionModelPropertyChanged OnSelectionModelSelectionChanged OnSelectionModelLostSelection RaiseSelectionChanged SelectItemWithValue FindItemWithValue UpdateSelectedValueFromItem TryInitializeSelectionSource BeginUpdating EndUpdating GetSelectedValueBindingEvaluator ItemsControlFromItemContainer(Control)"
       },
       "replace": {
+        "            var route = BuildEventRoute(SelectionChangedEvent);\n            if (route.HasHandlers)\n": "            if (SelectionChangedEvent.ReachesAnybody)\n",
         "            if (change.Property == AutoScrollToSelectedItemProperty)\n            {\n                AutoScrollToSelectedItemIfNecessary(GetAnchorIndex());\n            }\n            else if (change.Property == IsVisibleProperty)\n            {\n                if (change.GetNewValue<bool>())\n                {\n                    AutoScrollToSelectedItemIfNecessary(GetAnchorIndex());\n                }\n            }\n            else if (change.Property == SelectionModeProperty && _selection is object)\n            {\n                var newValue = change.GetNewValue<SelectionMode>();\n                _selection.SingleSelect = !newValue.HasAllFlags(SelectionMode.Multiple);\n            }\n            else if (change.Property == WrapSelectionProperty)\n            {\n                WrapFocus = WrapSelection;\n            }\n            else ": "            ",
         "            if (e.PropertyName == nameof(ISelectionModel.AnchorIndex))\n            {\n                _hasScrolledToSelectedItem = false;\n\n                var anchorIndex = GetAnchorIndex();\n                KeyboardNavigation.SetTabOnceActiveElement(this, ContainerFromIndex(anchorIndex));\n                AutoScrollToSelectedItemIfNecessary(anchorIndex);\n            }\n            else ": "            ",
         "private void OnSelectionModelPropertyChanged(": "internal void OnSelectionModelPropertyChanged(",

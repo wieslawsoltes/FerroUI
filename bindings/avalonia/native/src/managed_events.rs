@@ -114,8 +114,12 @@ pub struct InputEvent {
     pub client: crate::managed_object::Form,
     /// Whether a handler of .NET threw, which ends the route for .NET.
     pub threw: i32,
-    /// 0: the handlers of an element; 1: its overridden member; 2: the route is finished; 3: the member, for an event without a route; 4: the key bindings, before the event of a key.
+    /// 0: the handlers of an element; 1: its overridden member; 2: the route is finished; 3: the member, for an event without a route; 4: the key bindings, before the event of a key; 5: the way down is finished; 6: a handler added to a route. Where .NET raises the event, -1: its arguments are of another class than those of the event.
     pub phase: i32,
+    /// The delegate an application added to a route, by the handle that keeps it (phase 6).
+    pub handler: *mut c_void,
+    /// What calls that delegate, by the handle that keeps it, null for none.
+    pub adapter: *mut c_void,
     /// Where .NET keeps its arguments of the event, from 1 on. Not above 0: it has none yet, and the last event below this one has those at the place without the sign.
     pub place: i32,
 }
