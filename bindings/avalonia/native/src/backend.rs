@@ -7,22 +7,22 @@ use ferroui_base::layout::Layoutable;
 use ferroui_base::media::immutable::ImmutableSolidColorBrush;
 use ferroui_base::media::IBrush;
 use ferroui_base::platform::PixelFormat;
-use ferroui_base::threading::{CancellationToken, Dispatcher};
-use ferroui_base::{Rect, Ref, Size, Visual};
+use ferroui_base::styling::{IStyle, Styles};
+use ferroui_base::threading::Dispatcher;
+use ferroui_base::{Rect, Ref, Size, TypeInfo, Visual};
 use ferroui_capi::{
     call, ferro_init, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_INVALID_STATE,
-    FERRO_NOT_FOUND, FERRO_NOT_SUPPORTED, FERRO_NULL_POINTER, FERRO_OK, FERRO_TYPE_MISMATCH,
+    FERRO_NOT_SUPPORTED, FERRO_NULL_POINTER, FERRO_OK, FERRO_TYPE_MISMATCH,
 };
 use ferroui_controls::documents::{Inline, InlineCollection, Run, Span};
 use ferroui_controls::{
-    AppBuilder, Application, Control, Panel, TextBlock, TopLevel, Window, WindowBaseImpl,
+    AppBuilder, Application, TextBlock, TopLevel, Window, WindowBaseImpl,
 };
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::ffi::c_char;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicBool, AtomicI32, AtomicU64, Ordering};
-use std::sync::Mutex;
 
 // Windowing backend identifiers
 pub const FERRO_WINDOWING_AUTO: i32 = 0;
@@ -85,7 +85,6 @@ pub const FERRO_CAP_THEME_MATERIAL: u64 = 1 << 19;
 pub const FERRO_CAP_THEME_MACOS: u64 = 1 << 20;
 pub const FERRO_CAP_FONTS_INTER: u64 = 1 << 21;
 pub const FERRO_CAP_COLOR_PICKER: u64 = 1 << 22;
-pub const FERRO_CAP_PNG_CAPTURE: u64 = 1 << 23;
 pub const FERRO_CAP_RUNTIME_MARKUP: u64 = 1 << 24;
 pub const FERRO_CAP_SKIA_CAPI: u64 = 1 << 25;
 pub const FERRO_CAP_SKIA_CUSTOM_DRAW: u64 = 1 << 26;
@@ -102,7 +101,6 @@ static RUNNING: AtomicBool = AtomicBool::new(false);
 pub(crate) fn is_running() -> bool {
     RUNNING.load(Ordering::Acquire)
 }
-static LOOP_STOP: Mutex<Vec<CancellationToken>> = Mutex::new(Vec::new());
 
 /// Animation-frame callback signature invoked by FerroUI's native compositor tick.
 pub type FerroAnimFrameFn = Option<unsafe extern "C" fn(token: i64, ticks: i64)>;
@@ -126,8 +124,6 @@ pub struct FerroAvaloniaFramebuffer {
 ferroui_base::ferro_thread_local! {
     static INITIALIZED: Cell<bool> = const { Cell::new(false) };
     static LAST_PIXELS: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };
-    /// `(width, height, stride, format)` where `format`: `1 = BGRA8888`, `2 = RGBA8888`.
-    static LAST_DIMS: Cell<(u32, u32, u32, u32)> = const { Cell::new((0, 0, 0, 1)) };
     static BRUSH_CACHE: RefCell<HashMap<u32, Rc<dyn IBrush>>> = RefCell::new(HashMap::new());
     #[cfg(all(target_os = "linux", feature = "linuxfb"))]
     static LINUXFB_LIFETIME: RefCell<Option<Rc<ferroui_linuxframebuffer::LinuxFramebufferLifetime>>> = const { RefCell::new(None) };
@@ -256,10 +252,6 @@ pub extern "C" fn ferro_avalonia_capabilities() -> u64 {
     {
         caps |= FERRO_CAP_COLOR_PICKER;
     }
-    #[cfg(feature = "png-capture")]
-    {
-        caps |= FERRO_CAP_PNG_CAPTURE;
-    }
     caps
 }
 
@@ -275,87 +267,92 @@ pub extern "C" fn ferro_avalonia_active_renderer() -> i32 {
     ACTIVE_RENDERER.load(Ordering::Relaxed)
 }
 
-/// The theme of FerroUI it has (`FERRO_THEME_*`). Any thread.
+/// The class of a theme of FerroUI, which is a list of styles; none where the library has none.
+fn theme_class(theme: i32) -> Option<&'static TypeInfo> {
+    match theme {
+        #[cfg(feature = "themes-fluent")]
+        FERRO_THEME_FLUENT => Some(ferroui_themes_fluent::FluentTheme::TYPE),
+        #[cfg(feature = "themes-simple")]
+        FERRO_THEME_SIMPLE => Some(ferroui_themes_simple::SimpleTheme::TYPE),
+        #[cfg(feature = "themes-winui")]
+        FERRO_THEME_WINUI => Some(ferroui_themes_winui::WinUITheme::TYPE),
+        #[cfg(feature = "themes-material")]
+        FERRO_THEME_MATERIAL => Some(ferroui_themes_material::MaterialTheme::TYPE),
+        #[cfg(feature = "themes-macos")]
+        FERRO_THEME_MACOS => Some(ferroui_themes_macos::MacOSTheme::TYPE),
+        _ => None,
+    }
+}
+
+fn theme_classes() -> impl Iterator<Item = (i32, &'static TypeInfo)> {
+    (FERRO_THEME_FLUENT..=FERRO_THEME_MACOS).filter_map(|theme| Some((theme, theme_class(theme)?)))
+}
+
+/// The type of a class of .NET that only a library with its theme has, by its name: the theme or its palette. Null for any other. Any thread.
+///
+/// # Safety
+/// `name` has `length` bytes of UTF-8.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_theme_type(name: *const u8, length: i32) -> *const TypeInfo {
+    // SAFETY: the caller's.
+    let name = unsafe { std::slice::from_raw_parts(name, length as usize) };
+    let classes = theme_classes().map(|(_, class)| class);
+    #[cfg(feature = "themes-fluent")]
+    let classes = classes.chain([ferroui_themes_fluent::ColorPaletteResources::TYPE]);
+    classes.into_iter().find(|class| class.name().as_bytes() == name).map_or(std::ptr::null(), |class| class as *const TypeInfo)
+}
+
+/// The theme that is asked first of those in a list of styles: the last one.
+fn theme_in(styles: &Styles) -> Option<i32> {
+    styles.snapshot().iter().rev().find_map(|style| {
+        let object = style.as_object()?;
+        let class = object.get_type();
+        theme_classes().find(|(_, theme)| theme.is_assignable_from(class)).map(|(theme, _)| theme).or_else(|| theme_in(object.downcast_ref::<Styles>()?))
+    })
+}
+
+/// The theme of FerroUI in the styles of the application (`FERRO_THEME_*`). Any thread: one without an application gets the last answer.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_active_theme() -> i32 {
+    if let Some(app) = Application::current() {
+        ACTIVE_THEME.store(theme_in(&app.styles()).unwrap_or(FERRO_THEME_NONE), Ordering::Relaxed);
+    }
     ACTIVE_THEME.load(Ordering::Relaxed)
 }
 
-fn is_theme_available(theme: i32) -> bool {
-    match theme {
-        FERRO_THEME_NONE => true,
-        #[cfg(feature = "themes-fluent")]
-        FERRO_THEME_FLUENT => true,
-        #[cfg(feature = "themes-simple")]
-        FERRO_THEME_SIMPLE => true,
-        #[cfg(feature = "themes-winui")]
-        FERRO_THEME_WINUI => true,
-        #[cfg(feature = "themes-material")]
-        FERRO_THEME_MATERIAL => true,
-        #[cfg(feature = "themes-macos")]
-        FERRO_THEME_MACOS => true,
-        _ => false,
-    }
+ferroui_base::ferro_thread_local! {
+    /// The theme FerroUI is configured with, and what the styles of the application have for it.
+    static GIVEN: RefCell<(i32, Vec<Rc<dyn IStyle>>)> = const { RefCell::new((FERRO_THEME_NONE, Vec::new())) };
 }
 
-fn attach_theme(app: &Application, theme: i32) {
-    #[cfg(feature = "themes-fluent")]
-    if theme == FERRO_THEME_FLUENT {
-        let fluent = ferroui_themes_fluent::FluentTheme::new();
-        app.styles().add(fluent.as_style());
-        crate::managed_theme::set_theme(Some(fluent));
-        #[cfg(feature = "color-picker")]
-        {
-            app.styles().add(ferroui_controls_color_picker::ColorPickerFluentTheme::new().as_style());
-        }
-        ACTIVE_THEME.store(FERRO_THEME_FLUENT, Ordering::Relaxed);
+/// Gives the application the theme FerroUI is configured with, in the place of the one it was given before. It comes before the styles of the
+/// application, which has the last word. A theme an application adds to its styles itself does not come here.
+fn give_theme(app: &Application, theme: i32) {
+    if GIVEN.with(|given| given.borrow().0 == theme) {
         return;
     }
-    #[cfg(feature = "themes-simple")]
-    if theme == FERRO_THEME_SIMPLE {
-        app.styles().add(ferroui_themes_simple::SimpleTheme::new().upcast::<ferroui_base::styling::Styles>());
-        ACTIVE_THEME.store(FERRO_THEME_SIMPLE, Ordering::Relaxed);
-        return;
+    let made = theme_class(theme).and_then(TypeInfo::default_constructor).and_then(|make| crate::managed_styles::style_in(&make()));
+    #[cfg(all(feature = "themes-fluent", feature = "color-picker"))]
+    let made = made.into_iter().chain((theme == FERRO_THEME_FLUENT).then(|| ferroui_controls_color_picker::ColorPickerFluentTheme::new().as_style()));
+    let made: Vec<Rc<dyn IStyle>> = made.into_iter().collect();
+    let (_, before) = GIVEN.with(|given| given.replace((theme, made.clone())));
+    let styles = app.styles();
+    for style in before {
+        styles.remove(style);
     }
-    #[cfg(feature = "themes-winui")]
-    if theme == FERRO_THEME_WINUI {
-        app.styles().add(ferroui_themes_winui::WinUITheme::new().as_style());
-        ACTIVE_THEME.store(FERRO_THEME_WINUI, Ordering::Relaxed);
-        return;
-    }
-    #[cfg(feature = "themes-material")]
-    if theme == FERRO_THEME_MATERIAL {
-        app.styles().add(ferroui_themes_material::MaterialTheme::new().as_style());
-        ACTIVE_THEME.store(FERRO_THEME_MATERIAL, Ordering::Relaxed);
-        return;
-    }
-    #[cfg(feature = "themes-macos")]
-    if theme == FERRO_THEME_MACOS {
-        app.styles().add(ferroui_themes_macos::MacOSTheme::new().as_style());
-        ACTIVE_THEME.store(FERRO_THEME_MACOS, Ordering::Relaxed);
-        return;
-    }
-    if theme == FERRO_THEME_NONE {
-        ACTIVE_THEME.store(FERRO_THEME_NONE, Ordering::Relaxed);
-    }
-    let _ = (app, theme);
+    styles.insert_range(0, made);
 }
 
-/// Switches the active native FerroUI theme at runtime (`FERRO_THEME_*`). UI thread only.
+/// Configures FerroUI with another of its themes (`FERRO_THEME_*`), 0 for none. UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_set_theme(theme: i32) -> FerroStatus {
     let Some(app) = Application::current() else {
         return FERRO_INVALID_STATE;
     };
-    if !is_theme_available(theme) {
+    if theme != FERRO_THEME_NONE && theme_class(theme).is_none() {
         return FERRO_NOT_SUPPORTED;
     }
-    app.styles().clear();
-    #[cfg(feature = "themes-fluent")]
-    crate::managed_theme::set_theme(None);
-    attach_theme(&app, theme);
-    crate::managed_resources::adopt();
-    FERRO_OK
+    call(|| give_theme(&app, theme))
 }
 
 // Each system returns its own window system above the fallbacks.
@@ -456,32 +453,23 @@ fn resolve_renderer_auto() -> i32 {
     FERRO_RENDERER_HEADLESS_STUB
 }
 
-/// `flags` of [`ferro_avalonia_init_backend`]: windows of the headless platform stay where they are.
-const FERRO_HEADLESS_FIXED: u64 = 1;
-/// Places of the headless platform are in units, not in pixels.
-const FERRO_HEADLESS_LOGICAL: u64 = 2;
-/// Popups of the headless platform have windows of their own.
-const FERRO_HEADLESS_POPUPS: u64 = 4;
-/// The windows of the headless platform have one mouse, or with the next bit each its own; with neither it is as the platform decides.
-const FERRO_HEADLESS_ONE_MOUSE: u64 = 8;
-const FERRO_HEADLESS_OWN_MOUSE: u64 = 16;
-
 /// Initializes FerroUI with explicit windowing backend, rendering backend, and theme
-/// without entering a blocking OS event loop. Call `ferro_avalonia_run_loop` afterwards
-/// to enter the OS desktop event loop. Idempotent once initialized. UI thread only.
+/// without entering a blocking OS event loop: the dispatcher does that. Idempotent once initialized. UI thread only.
+///
+/// `headless_options` are those of the platform without a screen, which reads them for as long as it is in use (`members_headless.rs`), or 0.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_init_backend(
     windowing: i32,
     renderer: i32,
     theme: i32,
-    flags: u64,
+    headless_options: FerroHandle,
 ) -> FerroStatus {
     let st = ferro_init();
     if st != FERRO_OK {
         return st;
     }
     if INITIALIZED.with(|c| c.get()) {
-        if theme != FERRO_THEME_NONE && theme != ACTIVE_THEME.load(Ordering::Relaxed) {
+        if theme != FERRO_THEME_NONE {
             let _ = ferro_avalonia_set_theme(theme);
         }
         return FERRO_OK;
@@ -512,21 +500,26 @@ pub extern "C" fn ferro_avalonia_init_backend(
         FERRO_WINDOWING_HEADLESS => {
             #[cfg(feature = "headless")]
             {
-                use ferroui_headless::{FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions};
-                let use_stub = chosen_ren == FERRO_RENDERER_HEADLESS_STUB;
-                let opts = FerroHeadlessPlatformOptions {
-                    use_headless_drawing: use_stub,
-                    supports_window_positioning: flags & FERRO_HEADLESS_FIXED == 0,
-                    use_logical_desktop_coordinates: flags & FERRO_HEADLESS_LOGICAL != 0,
-                    overlay_popups: flags & FERRO_HEADLESS_POPUPS == 0,
-                    use_shared_mouse_device: (flags & (FERRO_HEADLESS_ONE_MOUSE | FERRO_HEADLESS_OWN_MOUSE) != 0).then_some(flags & FERRO_HEADLESS_ONE_MOUSE != 0),
-                    ..FerroHeadlessPlatformOptions::default()
+                use ferroui_headless::{FerroHeadlessPlatformOptions, SharedHeadlessOptions};
+                let options = if headless_options == 0 {
+                    SharedHeadlessOptions::new(FerroHeadlessPlatformOptions {
+                        use_headless_drawing: chosen_ren == FERRO_RENDERER_HEADLESS_STUB,
+                        ..FerroHeadlessPlatformOptions::default()
+                    })
+                } else {
+                    match crate::members_headless::options(headless_options) {
+                        Ok(options) => options,
+                        Err(fault) => return ferroui_capi::shim::run(|| Err(fault)),
+                    }
                 };
-                builder = builder.use_headless(opts);
+                builder = options.used_by(&builder);
                 active_win = FERRO_WINDOWING_HEADLESS;
             }
             #[cfg(not(feature = "headless"))]
-            return FERRO_NOT_SUPPORTED;
+            {
+                let _ = headless_options;
+                return FERRO_NOT_SUPPORTED;
+            }
         }
         #[cfg(all(target_os = "linux", feature = "wayland"))]
         FERRO_WINDOWING_WAYLAND => {
@@ -693,70 +686,12 @@ pub extern "C" fn ferro_avalonia_init_backend(
     builder.setup_without_starting();
 
     if let Some(app) = Application::current() {
-        // An application without a theme of FerroUI has one of its own, or none.
-        attach_theme(&app, theme);
+        give_theme(&app, theme);
         crate::managed_resources::adopt();
     }
 
     INITIALIZED.with(|c| c.set(true));
     RUNNING.store(true, Ordering::Release);
-    FERRO_OK
-}
-
-/// Shows `window` (if non-zero) and enters FerroUI's native desktop event loop until
-/// `window` closes or `ferro_avalonia_stop_loop()` is invoked. In Headless mode,
-/// shows the window and returns immediately. UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_run_loop(window: FerroHandle) -> FerroStatus {
-    let Some(app) = Application::current() else {
-        return FERRO_INVALID_STATE;
-    };
-    let stop = CancellationToken::new();
-    struct LoopStopGuard;
-    impl Drop for LoopStopGuard {
-        fn drop(&mut self) {
-            if let Ok(mut guard) = LOOP_STOP.lock() {
-                guard.pop();
-            }
-        }
-    }
-    if let Ok(mut guard) = LOOP_STOP.lock() {
-        guard.push(stop.clone());
-    }
-    let _loop_guard = LoopStopGuard;
-
-    if window != 0 {
-        let Some(obj) = object_of(window) else {
-            return FERRO_BAD_HANDLE;
-        };
-        let Some(win) = obj.cast::<Window>() else {
-            return FERRO_TYPE_MISMATCH;
-        };
-        let stop_on_close = stop.clone();
-        win.closed(move || {
-            stop_on_close.cancel();
-        })
-        .detach();
-        WindowBaseImpl::show(&*win);
-    }
-
-    if ACTIVE_WINDOWING.load(Ordering::Relaxed) == FERRO_WINDOWING_HEADLESS {
-        Dispatcher::ui_thread().run_jobs(None);
-        return FERRO_OK;
-    }
-
-    app.run_with_token(&stop);
-    FERRO_OK
-}
-
-/// Stops the running `ferro_avalonia_run_loop`. Safe to call from any thread.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_stop_loop() -> FerroStatus {
-    if let Ok(guard) = LOOP_STOP.lock() {
-        if let Some(tok) = guard.last() {
-            tok.cancel();
-        }
-    }
     FERRO_OK
 }
 
@@ -778,6 +713,7 @@ pub extern "C" fn ferro_avalonia_request_animation_frame(
         return FERRO_TYPE_MISMATCH;
     };
     top.request_animation_frame(move |ts| {
+        crate::managed_released::if_waiting();
         unsafe { cb(token, ts.ticks()) };
     });
     FERRO_OK
@@ -794,78 +730,6 @@ pub extern "C" fn ferro_avalonia_render_scaling(top_level: FerroHandle) -> f64 {
     };
     let s = top.render_scaling();
     if s > 0.0 && s.is_finite() { s } else { 1.0 }
-}
-
-/// Inserts `child` at `index` inside a native `Panel`'s `Children` collection. UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_panel_insert_child(
-    parent: FerroHandle,
-    index: i32,
-    child: FerroHandle,
-) -> FerroStatus {
-    let Some(pobj) = object_of(parent) else {
-        return FERRO_BAD_HANDLE;
-    };
-    let Some(cobj) = object_of(child) else {
-        return FERRO_BAD_HANDLE;
-    };
-    let Some(panel) = pobj.cast::<Panel>() else {
-        return FERRO_TYPE_MISMATCH;
-    };
-    let Some(ctrl) = cobj.cast::<Control>() else {
-        return FERRO_TYPE_MISMATCH;
-    };
-    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        let children = panel.children();
-        let idx = (index.max(0) as usize).min(children.count());
-        children.insert(idx, ctrl);
-        FERRO_OK
-    }))
-    .unwrap_or(FERRO_INVALID_STATE)
-}
-
-/// Moves a child inside a native `Panel` from `old_index` to `new_index` without detachment.
-/// UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_panel_move_child(
-    parent: FerroHandle,
-    old_index: i32,
-    new_index: i32,
-) -> FerroStatus {
-    let Some(pobj) = object_of(parent) else {
-        return FERRO_BAD_HANDLE;
-    };
-    let Some(panel) = pobj.cast::<Panel>() else {
-        return FERRO_TYPE_MISMATCH;
-    };
-    let children = panel.children();
-    let len = children.count();
-    if old_index < 0 || new_index < 0 || (old_index as usize) >= len || (new_index as usize) >= len {
-        return FERRO_INVALID_ARGUMENT;
-    }
-    children.move_item(old_index as usize, new_index as usize);
-    FERRO_OK
-}
-
-/// Removes `count` children of a native `Panel` from `index` on, at once: one by one the others would move up for each. They go from `first`
-/// to `last`, or nothing is removed (`FERRO_NOT_FOUND`): the panel may have lost some already. UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_panel_remove_range(parent: FerroHandle, index: i32, count: i32, first: FerroHandle, last: FerroHandle) -> FerroStatus {
-    let Some(pobj) = object_of(parent) else {
-        return FERRO_BAD_HANDLE;
-    };
-    let Some(panel) = pobj.cast::<Panel>() else {
-        return FERRO_TYPE_MISMATCH;
-    };
-    let children = panel.children();
-    let (Ok(index), Ok(count)) = (usize::try_from(index), usize::try_from(count)) else {
-        return FERRO_INVALID_ARGUMENT;
-    };
-    let is_at = |at: usize, child| at < children.count() && object_of(child).and_then(|child| child.cast::<Control>()).is_some_and(|child| children.get(at).ptr_eq(&child));
-    if count == 0 || !is_at(index, first) || index.checked_add(count - 1).is_none_or(|at| !is_at(at, last)) {
-        return FERRO_NOT_FOUND;
-    }
-    call(|| children.remove_range(index, count))
 }
 
 /// Sets the `Inlines` of a `TextBlock` or of a `Span` from an array of native `Run`/`Inline` handles.
@@ -956,30 +820,10 @@ pub extern "C" fn ferro_avalonia_window_show(window: FerroHandle, owner: FerroHa
         #[cfg(feature = "headless")]
         if owner.is_none() && ferroui_headless::is_headless_window(&win) {
             Dispatcher::ui_thread().run_jobs(None);
+            // The jobs gave the compositor what is to draw; without a frame a hit test would wait for the next tick of the clock.
+            ferroui_headless::FerroHeadlessPlatform::force_render_timer_tick(1);
         }
     })
-}
-
-/// Runs explicit Measure + Arrange on a window or layoutable element at `width` x `height`.
-/// UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_window_layout(window: FerroHandle, width: f64, height: f64) -> FerroStatus {
-    if !(width.is_finite() && height.is_finite() && width > 0.0 && height > 0.0) {
-        return FERRO_INVALID_ARGUMENT;
-    }
-    let Some(obj) = object_of(window) else {
-        return FERRO_BAD_HANDLE;
-    };
-    let Some(lay) = obj.cast::<Layoutable>() else {
-        return FERRO_TYPE_MISMATCH;
-    };
-    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        lay.measure(Size::new(width, height));
-        lay.arrange(Rect::new(0.0, 0.0, width, height));
-        Dispatcher::ui_thread().run_jobs(None);
-    }))
-    .map(|_| FERRO_OK)
-    .unwrap_or(ferroui_capi::FERRO_ERROR)
 }
 
 /// Runs native `Layoutable::measure(Size::new(width, height))` on any `Layoutable` handle.
@@ -1072,31 +916,6 @@ pub unsafe extern "C" fn ferro_avalonia_element_bounds(
     FERRO_OK
 }
 
-/// Reads the current `DesiredSize` (`width, height`) of any `Layoutable` handle.
-/// UI thread only.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_element_desired_size(
-    handle: FerroHandle,
-    w: *mut f64,
-    h: *mut f64,
-) -> FerroStatus {
-    if w.is_null() || h.is_null() {
-        return FERRO_NULL_POINTER;
-    }
-    let Some(obj) = object_of(handle) else {
-        return FERRO_BAD_HANDLE;
-    };
-    let Some(lay) = obj.cast::<Layoutable>() else {
-        return FERRO_TYPE_MISMATCH;
-    };
-    let d = lay.desired_size();
-    unsafe {
-        *w = d.width;
-        *h = d.height;
-    }
-    FERRO_OK
-}
-
 fn fnv1a_and_non_blank(bytes: &[u8], width: usize, height: usize, stride: usize) -> (u64, u64) {
     let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
     let mut non_blank: u64 = 0;
@@ -1185,7 +1004,6 @@ unsafe fn render_capture_impl(
                 ptr = dst.as_ptr();
             });
             drop(locked_guard);
-            LAST_DIMS.with(|d| d.set((width, height, stride, format)));
 
             let gen = FRAME_GEN.fetch_add(1, Ordering::Relaxed) + 1;
             unsafe {
@@ -1226,89 +1044,6 @@ pub unsafe extern "C" fn ferro_avalonia_window_render_fast(
     out: *mut FerroAvaloniaFramebuffer,
 ) -> FerroStatus {
     unsafe { render_capture_impl(window, out, false) }
-}
-
-/// Encodes the last captured framebuffer to a PNG file at `path` (UTF-8). UI thread only.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_save_last_png(path: *const c_char, length: i64) -> FerroStatus {
-    if path.is_null() {
-        return FERRO_NULL_POINTER;
-    }
-    #[cfg(not(feature = "png-capture"))]
-    {
-        let _ = length;
-        return FERRO_NOT_SUPPORTED;
-    }
-    #[cfg(feature = "png-capture")]
-    {
-        let Some(path_str) = (unsafe { slice_from_c_str(path, length) }) else {
-            return FERRO_INVALID_ARGUMENT;
-        };
-        let (width, height, stride, format) = LAST_DIMS.with(|d| d.get());
-        if width == 0 || height == 0 {
-            return FERRO_INVALID_STATE;
-        }
-        let Some(row_bytes) = (width as usize).checked_mul(4) else {
-            return ferroui_capi::FERRO_INVALID_ARGUMENT;
-        };
-        let Some(expected) = row_bytes.checked_mul(height as usize) else {
-            return ferroui_capi::FERRO_INVALID_ARGUMENT;
-        };
-        let Ok(file) = std::fs::File::create(path_str) else {
-            return ferroui_capi::FERRO_ERROR;
-        };
-        let mut encoder = png::Encoder::new(std::io::BufWriter::new(file), width, height);
-        encoder.set_color(png::ColorType::Rgba);
-        encoder.set_depth(png::BitDepth::Eight);
-        let Ok(mut writer) = encoder.write_header() else {
-            return ferroui_capi::FERRO_ERROR;
-        };
-
-        // Zero-copy fast path when framebuffer is already tightly packed RGBA8888!
-        if format == 2 && (stride as usize) == row_bytes {
-            let ok = LAST_PIXELS.with(|cell| {
-                let src = cell.borrow();
-                src.len() >= expected && writer.write_image_data(&src[..expected]).is_ok()
-            });
-            return if ok { FERRO_OK } else { ferroui_capi::FERRO_ERROR };
-        }
-
-        let mut rgba = Vec::with_capacity(expected);
-        LAST_PIXELS.with(|cell| {
-            let src = cell.borrow();
-            if format == 2 {
-                // RGBA8888 with stride padding: copy rows directly without swizzle.
-                for row in 0..(height as usize) {
-                    let Some(row_start) = row.checked_mul(stride as usize) else { break; };
-                    if let Some(end) = row_start.checked_add(row_bytes) {
-                        if end <= src.len() {
-                            rgba.extend_from_slice(&src[row_start..end]);
-                        }
-                    }
-                }
-            } else {
-                // BGRA8888 -> RGBA8888 swizzle.
-                for row in 0..(height as usize) {
-                    let Some(row_start) = row.checked_mul(stride as usize) else { break; };
-                    for col in 0..(width as usize) {
-                        let Some(i) = row_start.checked_add(col * 4) else { break; };
-                        if let Some(end) = i.checked_add(4) {
-                            if end <= src.len() {
-                                rgba.push(src[i + 2]);
-                                rgba.push(src[i + 1]);
-                                rgba.push(src[i]);
-                                rgba.push(src[i + 3]);
-                            }
-                        }
-                    }
-                }
-            }
-        });
-        if rgba.len() != expected || writer.write_image_data(&rgba).is_err() {
-            return ferroui_capi::FERRO_ERROR;
-        }
-        FERRO_OK
-    }
 }
 
 #[cfg(feature = "headless")]
@@ -1517,4 +1252,50 @@ pub extern "C" fn ferro_avalonia_headless_tick(count: i32) -> FerroStatus {
     let _ = count;
     Dispatcher::ui_thread().run_jobs(None);
     FERRO_OK
+}
+
+#[cfg(all(test, feature = "themes-simple"))]
+pub(crate) mod tests {
+    use super::*;
+    use crate::managed_styles::{ferro_avalonia_list_change, style_in};
+    use ferroui_base::controls::{ResourceDictionary, ResourceKey};
+    use ferroui_base::styling::Style;
+    use ferroui_base::{FerroObject, Upcast};
+    use ferroui_capi::handle_of;
+    use ferroui_controls::{Border, Button};
+
+    /// A theme is asked in the element whose styles it is in, and nowhere else. Needs the UI thread: called by `tests::on_the_ui_thread` of the crate.
+    pub(crate) fn a_theme_works_where_it_is() {
+        assert_eq!(ferro_init(), FERRO_OK);
+        let name = "SimpleTheme";
+        // SAFETY: the text lives through the call, and a type lives as long as the program.
+        let class = unsafe { &*ferro_avalonia_theme_type(name.as_ptr(), name.len() as i32) };
+        assert_eq!(theme_class(FERRO_THEME_SIMPLE).map(TypeInfo::name), Some(class.name()));
+        let theme = class.create_instance().expect("a theme");
+        let (inner, beside) = (Border::new(), Border::new());
+        let has_theme = |element: &Border| element.try_get_resource(&ResourceKey::Type(Button::TYPE), None).is_some();
+        inner.styles().add(style_in(&theme).expect("a style"));
+        assert_eq!((has_theme(&inner), has_theme(&beside)), (true, false));
+
+        // What a program adds comes after the styles of the theme.
+        let styles = theme.downcast_ref::<Styles>().expect("a list of styles");
+        let (own, added) = (styles.count(), Style::new());
+        let (address, handle) = (std::ptr::from_ref::<FerroObject>(&theme), handle_of(added.clone().upcast()).expect("a handle"));
+        // SAFETY: the theme and the handle live through the calls.
+        unsafe {
+            assert_eq!(ferro_avalonia_list_change(address, 1, -1, 0, 0, &handle, 1), FERRO_OK);
+            assert_eq!(styles.count(), own + 1);
+            assert!(styles.get(own).as_object().is_some_and(|last| std::ptr::eq(last, (*added).upcast())));
+            assert_eq!(ferro_avalonia_list_change(address, 0, 0, 1, -1, std::ptr::null(), 0), FERRO_OK);
+            assert_eq!(styles.count(), own);
+        }
+        // Its dictionary is asked first, and the theme keeps what it has.
+        let dictionary = ResourceDictionary::new();
+        dictionary.add_value("Mine", 1.0);
+        // SAFETY: the theme and the dictionary live through the call.
+        assert_eq!(unsafe { crate::managed_resources::ferro_avalonia_resources_set(address, handle_of(dictionary.upcast()).expect("a handle")) }, FERRO_OK);
+        assert!(has_theme(&inner) && inner.try_get_resource(&ResourceKey::from("Mine"), None).is_some());
+        inner.styles().clear();
+        assert!(!has_theme(&inner));
+    }
 }

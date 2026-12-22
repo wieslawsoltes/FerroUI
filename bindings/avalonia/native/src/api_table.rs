@@ -4,17 +4,14 @@
 
 use crate::backend::{
     ferro_avalonia_active_renderer, ferro_avalonia_active_theme, ferro_avalonia_active_windowing,
-
     ferro_avalonia_capabilities, ferro_avalonia_element_arrange,
-    ferro_avalonia_element_bounds, ferro_avalonia_element_desired_size, ferro_avalonia_element_measure,
+    ferro_avalonia_element_bounds, ferro_avalonia_element_measure,
     ferro_avalonia_element_update_layout,
     ferro_avalonia_headless_key, ferro_avalonia_headless_mouse, ferro_avalonia_headless_touch, ferro_avalonia_headless_wheel, ferro_avalonia_headless_text_input, ferro_avalonia_headless_tick, ferro_avalonia_init_backend, ferro_avalonia_invalidate,
-    ferro_avalonia_panel_insert_child, ferro_avalonia_panel_move_child, ferro_avalonia_panel_remove_range, ferro_avalonia_render_scaling,
-    ferro_avalonia_request_animation_frame, ferro_avalonia_run_loop, ferro_avalonia_save_last_png,
+    ferro_avalonia_render_scaling,
     ferro_avalonia_set_theme,
-    ferro_avalonia_stop_loop,
-    ferro_avalonia_textblock_set_inlines, ferro_avalonia_window_layout, ferro_avalonia_window_render_capture,
-    ferro_avalonia_window_show, FerroAnimFrameFn, FerroAvaloniaFramebuffer,
+    ferro_avalonia_textblock_set_inlines, ferro_avalonia_window_render_capture,
+    ferro_avalonia_window_show, FerroAvaloniaFramebuffer,
 };
 use crate::values::{ferro_avalonia_set_handle, ferro_avalonia_set_number, ferro_avalonia_set_text};
 use crate::custom_draw::{
@@ -36,7 +33,7 @@ use crate::{
 use ferroui_capi::*;
 use std::ffi::{c_char, c_void};
 
-pub const FERRO_AVALONIA_API_TABLE_VERSION: u32 = 16;
+pub const FERRO_AVALONIA_API_TABLE_VERSION: u32 = 18;
 
 /// Versioned function-pointer table returned by [`ferro_avalonia_api_table`].
 /// Every field is a direct `extern "C"` function pointer with stable layout.
@@ -50,7 +47,6 @@ pub struct FerroAvaloniaApiTable {
     pub is_ui_thread: extern "C" fn() -> bool,
     pub api_fingerprint: extern "C" fn() -> i64,
     pub last_error: extern "C" fn() -> *const c_char,
-    pub post: extern "C" fn(FerroPostFn, i64) -> FerroStatus,
 
     // ID resolution
     pub property_id: unsafe extern "C" fn(*const c_char, i64) -> i64,
@@ -84,25 +80,16 @@ pub struct FerroAvaloniaApiTable {
     pub signal_new: extern "C" fn(i32) -> i64,
     pub signal_free: extern "C" fn(i64) -> FerroStatus,
     pub signal_bind: extern "C" fn(i64, FerroHandle, i64) -> i64,
-    pub signal_watch: extern "C" fn(i64, FerroHandle, i64) -> i64,
     pub signal_unbind: extern "C" fn(i64) -> FerroStatus,
     pub signals_apply: extern "C" fn() -> i64,
 
     // Shared-memory frames
     pub frame_dispatcher: extern "C" fn(FerroEventFn) -> FerroStatus,
     pub frame_commit_bytes: unsafe extern "C" fn(FerroHandle, *const u8, i64) -> FerroStatus,
-    pub frame_reuse: extern "C" fn(FerroHandle, i64, i64, i64) -> i64,
-
-    // Foreign controls & drawing
 
     // Theming & markup
     pub theme_set_variant: unsafe extern "C" fn(FerroHandle, *const c_char, i64) -> FerroStatus,
-    pub style_class_add: unsafe extern "C" fn(FerroHandle, *const c_char, i64) -> FerroStatus,
-    pub style_class_remove: unsafe extern "C" fn(FerroHandle, *const c_char, i64) -> FerroStatus,
-    pub pseudo_class_set: unsafe extern "C" fn(FerroHandle, *const c_char, i64, bool) -> FerroStatus,
     pub markup_load: unsafe extern "C" fn(*const c_char, i64) -> FerroHandle,
-
-    // Timers
 
     // Avalonia shared-memory command ring
     pub ring_init: extern "C" fn(u32) -> *const FerroAvaloniaRing,
@@ -116,11 +103,8 @@ pub struct FerroAvaloniaApiTable {
     pub init_backend: extern "C" fn(i32, i32, i32, u64) -> FerroStatus,
     pub set_theme: extern "C" fn(i32) -> FerroStatus,
     pub window_show: extern "C" fn(FerroHandle, FerroHandle, bool) -> FerroStatus,
-    pub window_layout: extern "C" fn(FerroHandle, f64, f64) -> FerroStatus,
     pub element_bounds: unsafe extern "C" fn(FerroHandle, *mut f64, *mut f64, *mut f64, *mut f64) -> FerroStatus,
-    pub element_desired_size: unsafe extern "C" fn(FerroHandle, *mut f64, *mut f64) -> FerroStatus,
     pub window_render_capture: unsafe extern "C" fn(FerroHandle, *mut FerroAvaloniaFramebuffer) -> FerroStatus,
-    pub save_last_png: unsafe extern "C" fn(*const c_char, i64) -> FerroStatus,
     pub headless_mouse: extern "C" fn(FerroHandle, i32, f64, f64, i32, u32) -> FerroStatus,
     pub headless_text_input: unsafe extern "C" fn(FerroHandle, *const c_char, i64) -> FerroStatus,
     pub headless_tick: extern "C" fn(i32) -> FerroStatus,
@@ -131,13 +115,7 @@ pub struct FerroAvaloniaApiTable {
     pub registered_type_count: extern "C" fn() -> i64,
 
     // v2: Desktop run loop, animation frames, custom fonts, zero-parse native setters
-    pub run_loop: extern "C" fn(FerroHandle) -> FerroStatus,
-    pub stop_loop: extern "C" fn() -> FerroStatus,
-    pub request_animation_frame: extern "C" fn(FerroHandle, FerroAnimFrameFn, i64) -> FerroStatus,
     pub render_scaling: extern "C" fn(FerroHandle) -> f64,
-    pub panel_insert_child: extern "C" fn(FerroHandle, i32, FerroHandle) -> FerroStatus,
-    pub panel_move_child: extern "C" fn(FerroHandle, i32, i32) -> FerroStatus,
-    pub panel_remove_range: extern "C" fn(FerroHandle, i32, i32, FerroHandle, FerroHandle) -> FerroStatus,
     pub text_block_set_inlines: unsafe extern "C" fn(FerroHandle, *const FerroHandle, i32) -> FerroStatus,
     pub invalidate: extern "C" fn(FerroHandle, i32) -> FerroStatus,
     pub element_measure: extern "C" fn(FerroHandle, f64, f64) -> FerroStatus,
@@ -170,18 +148,13 @@ pub struct FerroAvaloniaApiTable {
     pub base_arrange: unsafe extern "C" fn(FerroHandle, f64, f64, *mut f64) -> FerroStatus,
     pub apply_template: extern "C" fn(FerroHandle) -> FerroStatus,
     pub layout_events: extern "C" fn(FerroHandle, i32, bool) -> FerroStatus,
-    pub template_create: extern "C" fn(*mut c_void) -> i64,
-    pub template_release: extern "C" fn(i64),
     pub set_template: extern "C" fn(FerroHandle, i32, i64) -> FerroStatus,
     pub items_changed: extern "C" fn(FerroHandle, i32, i32, i32, i32) -> FerroStatus,
-    pub items_panel: extern "C" fn(FerroHandle) -> *mut c_void,
     pub items_templated: extern "C" fn(FerroHandle, bool) -> FerroStatus,
     pub scroll_invalidated: extern "C" fn(FerroHandle) -> FerroStatus,
-    pub shape_transform: unsafe extern "C" fn(FerroHandle, *mut f64) -> FerroStatus,
     pub window_close: extern "C" fn(FerroHandle) -> FerroStatus,
     pub window_hide: extern "C" fn(FerroHandle) -> FerroStatus,
     pub window_set_scaling: extern "C" fn(FerroHandle, f64) -> FerroStatus,
-    pub scroll_info: unsafe extern "C" fn(FerroHandle, *mut f64) -> FerroStatus,
     // The input of the elements of .NET (`managed_input.rs`).
     pub input_base: extern "C" fn(FerroHandle, i32, i64, bool) -> bool,
     pub input_raise: unsafe extern "C" fn(FerroHandle, *mut InputEvent, FerroHandle) -> FerroStatus,
@@ -190,14 +163,14 @@ pub struct FerroAvaloniaApiTable {
     pub pointer_skip_gestures: extern "C" fn(i32, i32) -> bool,
     pub pointer_release: extern "C" fn(i32),
     pub input_focus: extern "C" fn(FerroHandle, i32, i32) -> bool,
-    pub focus_find: extern "C" fn(FerroHandle, i32) -> *mut c_void,
+    pub pointer_over: extern "C" fn(FerroHandle) -> *mut c_void,
     pub member: extern "C" fn(FerroHandle, i32) -> FerroStatus,
     pub command: extern "C" fn(FerroHandle, bool) -> FerroStatus,
     pub report_value: extern "C" fn(FerroHandle, i64, i32) -> FerroStatus,
     pub watch_classes: extern "C" fn(FerroHandle) -> FerroStatus,
     pub flyout_show: extern "C" fn(FerroHandle, FerroHandle, bool) -> FerroStatus,
     pub flyout_hide: extern "C" fn(FerroHandle, bool) -> FerroStatus,
-    pub report: extern "C" fn(FerroHandle, i64, i32, bool) -> FerroStatus,
+    pub report: extern "C" fn(FerroHandle, i64, i32) -> FerroStatus,
     pub headless_wheel: extern "C" fn(FerroHandle, f64, f64, f64, f64, u32) -> FerroStatus,
     pub headless_touch: extern "C" fn(FerroHandle, i32, i32, f64, f64, u32) -> FerroStatus,
     pub headless_key: unsafe extern "C" fn(FerroHandle, bool, i32, i32, u32, *const c_char, i64) -> FerroStatus,
@@ -210,7 +183,6 @@ static API_TABLE: FerroAvaloniaApiTable = FerroAvaloniaApiTable {
     is_ui_thread: ferro_is_ui_thread,
     api_fingerprint: ferro_api_fingerprint,
     last_error: ferro_last_error,
-    post: ferro_post,
     property_id: ferro_property_id,
     create: ferro_create,
     retain: ferro_retain,
@@ -234,16 +206,11 @@ static API_TABLE: FerroAvaloniaApiTable = FerroAvaloniaApiTable {
     signal_new: ferro_signal_new,
     signal_free: ferro_signal_free,
     signal_bind: ferro_signal_bind,
-    signal_watch: ferro_signal_watch,
     signal_unbind: ferro_signal_unbind,
     signals_apply: ferro_signals_apply,
     frame_dispatcher: ferro_frame_dispatcher,
     frame_commit_bytes: ferro_frame_commit_bytes,
-    frame_reuse: ferro_frame_reuse,
     theme_set_variant: ferro_theme_set_variant,
-    style_class_add: ferro_style_class_add,
-    style_class_remove: ferro_style_class_remove,
-    pseudo_class_set: ferro_pseudo_class_set,
     markup_load: ferro_markup_load,
     ring_init: ferro_avalonia_ring_init,
     ring_flush: ferro_avalonia_ring_flush,
@@ -254,24 +221,15 @@ static API_TABLE: FerroAvaloniaApiTable = FerroAvaloniaApiTable {
     init_backend: ferro_avalonia_init_backend,
     set_theme: ferro_avalonia_set_theme,
     window_show: ferro_avalonia_window_show,
-    window_layout: ferro_avalonia_window_layout,
     element_bounds: ferro_avalonia_element_bounds,
-    element_desired_size: ferro_avalonia_element_desired_size,
     window_render_capture: ferro_avalonia_window_render_capture,
-    save_last_png: ferro_avalonia_save_last_png,
     headless_mouse: ferro_avalonia_headless_mouse,
     headless_text_input: ferro_avalonia_headless_text_input,
     headless_tick: ferro_avalonia_headless_tick,
     batch_create: ferro_avalonia_batch_create,
     create_by_name: ferro_avalonia_create_by_name,
     registered_type_count: ferro_avalonia_registered_type_count,
-    run_loop: ferro_avalonia_run_loop,
-    stop_loop: ferro_avalonia_stop_loop,
-    request_animation_frame: ferro_avalonia_request_animation_frame,
     render_scaling: ferro_avalonia_render_scaling,
-    panel_insert_child: ferro_avalonia_panel_insert_child,
-    panel_move_child: ferro_avalonia_panel_move_child,
-    panel_remove_range: ferro_avalonia_panel_remove_range,
     text_block_set_inlines: ferro_avalonia_textblock_set_inlines,
     invalidate: ferro_avalonia_invalidate,
     element_measure: ferro_avalonia_element_measure,
@@ -287,18 +245,13 @@ static API_TABLE: FerroAvaloniaApiTable = FerroAvaloniaApiTable {
     base_arrange: ferro_avalonia_base_arrange,
     apply_template: ferro_avalonia_apply_template,
     layout_events: ferro_avalonia_layout_events,
-    template_create: ferro_avalonia_template_create,
-    template_release: ferro_avalonia_template_release,
     set_template: ferro_avalonia_set_template,
     items_changed: ferro_avalonia_items_changed,
-    items_panel: ferro_avalonia_items_panel,
     items_templated: ferro_avalonia_items_templated,
     scroll_invalidated: ferro_avalonia_scroll_invalidated,
-    shape_transform: ferro_avalonia_shape_transform,
     window_close: ferro_avalonia_window_close,
     window_hide: ferro_avalonia_window_hide,
     window_set_scaling: ferro_avalonia_window_set_scaling,
-    scroll_info: ferro_avalonia_scroll_info,
     input_base: ferro_avalonia_input_base,
     input_raise: ferro_avalonia_input_raise,
     pointer_capture: ferro_avalonia_pointer_capture,
@@ -306,7 +259,7 @@ static API_TABLE: FerroAvaloniaApiTable = FerroAvaloniaApiTable {
     pointer_skip_gestures: ferro_avalonia_pointer_skip_gestures,
     pointer_release: ferro_avalonia_pointer_release,
     input_focus: ferro_avalonia_focus,
-    focus_find: ferro_avalonia_focus_find,
+    pointer_over: ferro_avalonia_pointer_over,
     member: ferro_avalonia_member,
     command: ferro_avalonia_command,
     report_value: ferro_avalonia_report_value,

@@ -2,3 +2,4 @@
 1	enum ferroui_native::FerroNativeRenderingMode
 2	struct ferroui_native::FerroNativePlatformOptions
 3	struct ferroui_native::MacOSPlatformOptions
+4	method ferroui_native::FerroNativeRenderingMode::to_string

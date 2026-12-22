@@ -7,21 +7,44 @@ namespace FerroUI.Avalonia.Generator;
 /// <summary>The small structs that walk through a list by its count and its indexer.</summary>
 internal sealed partial class ShimEmitter
 {
+    /// <summary>Whether a type is another one, or a generic one of its own parameters.</summary>
+    private static bool IsItself(System.Type owner, System.Type t)
+        => t == owner || owner.IsGenericTypeDefinition && t.IsGenericType && t.GetGenericTypeDefinition() == owner && t.GetGenericArguments().SequenceEqual(owner.GetGenericArguments());
+
+    /// <summary>The property a method that takes an object apart gives: that of the name, or the only one of the type.</summary>
+    private static string? PartOf(System.Type owner, ParameterInfo part)
+    {
+        if (!part.IsOut) return null;
+        var fitting = owner.GetProperties(BindingFlags.Public | BindingFlags.Instance).Where(p => p.GetIndexParameters().Length == 0 && p.PropertyType == part.ParameterType.GetElementType()).ToArray();
+        return (fitting.FirstOrDefault(p => p.Name.Equals(part.Name, System.StringComparison.OrdinalIgnoreCase)) ?? (fitting.Length == 1 ? fitting[0] : null))?.Name;
+    }
+
+    /// <summary>The list a struct for any list of that kind goes through: it is made from the list alone.</summary>
+    private static System.Type? Walked(System.Type t)
+        => t is { IsNested: false, IsValueType: true, IsEnum: false } && t.GetInterfaces().Any(static i => i.Name == "IEnumerator`1") && t.GetConstructors() is [var made] && made.GetParameters() is [{ ParameterType: { Name: "IReadOnlyList`1" or "IList`1" } list }] ? list : null;
+
     /// <summary>Whether a struct inside a type is the enumerator of it: made from it, with the item it is at.</summary>
     private bool IsWalker(System.Type t)
-        => t is { IsNested: true, IsValueType: true, IsEnum: false, DeclaringType: { } list } && IsBound(list) && t.GetProperty("Current") != null && t.GetMethod("MoveNext", []) != null
+        => Walked(t) != null || t is { IsNested: true, IsValueType: true, IsEnum: false, DeclaringType: { } list } && IsBound(list) && t.GetProperty("Current") != null && t.GetMethod("MoveNext", []) != null
             && t.GetConstructors().Any(c => c.GetParameters() is [var of] && of.ParameterType == list) && list.GetProperty("Count") != null && list.GetProperties().Any(static p => p.GetIndexParameters().Length == 1);
 
     private bool EmitWalker(StringBuilder sb, System.Type t, string indent)
     {
         if (!IsWalker(t)) return false;
-        var (name, list, item) = (Esc(StripArity(t.Name)), FormatType(t.DeclaringType!), FormatType(t.GetProperty("Current")!.PropertyType));
-        sb.AppendLine($"{indent}{GetTypeVisibility(t)} partial struct {name}");
+        var (name, list, item) = (Esc(StripArity(t.Name)), FormatType(Walked(t) ?? t.DeclaringType!), FormatType(t.GetProperty("Current")!.PropertyType));
+        bool isAny = Walked(t) != null;
+        sb.AppendLine($"{indent}{GetTypeVisibility(t)} partial struct {name}{(isAny ? $"{FormatGenericParamList(t.GetGenericArguments(), allowVariance: false).Params} : global::System.Collections.Generic.IEnumerator<{item}>" : "")}");
         sb.AppendLine($"{indent}{{");
         sb.AppendLine($"{indent}    private readonly {list} _list; private readonly int _count; private int _at;");
         sb.AppendLine($"{indent}    public {name}({list} {Esc(t.GetConstructors()[0].GetParameters()[0].Name!)}) {{ _list = {Esc(t.GetConstructors()[0].GetParameters()[0].Name!)}; _count = _list.Count; _at = -1; }}");
         sb.AppendLine($"{indent}    public {item} Current => _list[_at];");
         sb.AppendLine($"{indent}    public bool MoveNext() => ++_at < _count;");
+        if (isAny)
+        {
+            sb.AppendLine($"{indent}    public void Reset() => _at = -1;");
+            sb.AppendLine($"{indent}    public void Dispose() {{ }}");
+            sb.AppendLine($"{indent}    object global::System.Collections.IEnumerator.Current => Current;");
+        }
         sb.AppendLine($"{indent}}}");
         EmittedMembers += 3;
         return true;
@@ -73,12 +96,22 @@ internal sealed partial class ShimEmitter
         var made = _table.Converters.GetValueOrDefault(owner.FullName!) is { } other ? owner.Assembly.GetType(other) ?? _plain.Find(owner, "Avalonia.Base", other) : owner.Assembly.GetTypes().Where(t => t.Name == name && t.IsPublic).OrderByDescending(t => t.Namespace == owner.Namespace).FirstOrDefault();
         var parse = made?.GetMethods(BindingFlags.Public | BindingFlags.Static).Where(static p => p.Name == "Parse" && p.GetParameters() is [{ ParameterType.FullName: "System.String" }, ..]).OrderBy(static p => p.GetParameters().Length)
             .FirstOrDefault(static p => p.GetParameters().Skip(1).All(static a => a.ParameterType.FullName is "System.Globalization.CultureInfo" or "System.IFormatProvider"));
-        if (parse == null) return null;
         var ps = m.GetParameters();
+        if (parse == null) return made is { IsEnum: false } ? NamedValues(made, m) : null;
         if (m.Name == "CanConvertFrom") return $"=> {Esc(ps[^1].Name!)} == typeof(string);";
         if (m.Name != "ConvertFrom") return null;
         var culture = string.Concat(parse.GetParameters().Skip(1).Select(static _ => ", global::System.Globalization.CultureInfo.InvariantCulture"));
         return $"=> {Esc(ps[^1].Name!)} is string text ? {FormatType(made!)}.Parse(text{culture}) : null;";
+    }
+
+    /// <summary>A converter of a type whose texts are the names of the values it has itself.</summary>
+    private string? NamedValues(System.Type made, MethodInfo m)
+    {
+        var values = made.GetProperties(BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly).Where(p => p.PropertyType == made && p.GetSetMethod() == null).Select(static p => p.Name).ToArray();
+        if (values.Length == 0 || m.Name is not ("CanConvertFrom" or "ConvertFrom")) return null;
+        var given = Esc(m.GetParameters()[^1].Name!);
+        return m.Name == "CanConvertFrom" ? $"=> {given} == typeof(string);"
+            : $"=> {given} switch {{ {string.Join(", ", values.Select(v => $"\"{v}\" => {FormatType(made)}.{Esc(v)}"))}, _ => throw new global::System.NotSupportedException($\"'{{{given}}}' is no {made.Name}: {string.Join(", ", values)}\") }};";
     }
 
     /// <summary>Whether a class is nothing but its identity, as the names of the properties of automation are.</summary>

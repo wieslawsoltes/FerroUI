@@ -7,6 +7,7 @@
 //! in bulk ([`apply_effects`]), before anything looks ([`set_hooks`]).
 
 use crate::data::BindingPriority;
+use crate::input::input_extensions;
 use crate::layout::Layoutable;
 use crate::type_system::ChangeHandlerLayer;
 use crate::{FerroObject, FerroProperty, StyledProperty, StyledValue, TypeInfo, Upcast, Visual};
@@ -153,6 +154,12 @@ pub fn watched_by(object: &FerroObject) -> Marks {
     object.listened_properties()
 }
 
+/// [`watched_by`] for an object that was made just now, which has no transitions yet.
+#[inline]
+pub fn watched_when_made(object: &FerroObject) -> Marks {
+    if object.has_listeners() { object.listened_properties() } else { Marks::default() }
+}
+
 /// Whether a class of FerroUI may do something with a change of `property` on an object: with one the binding registered
 /// ([`FerroProperty::mark_foreign`]) only the transitions do. A binding that hears the changes of a class itself asks this before it has
 /// the class hear them.
@@ -199,6 +206,11 @@ pub(crate) fn find_effects(class: &'static TypeInfo, plain: &'static FerroProper
         layer = current.base_type();
     }
     Some(effects)
+}
+
+/// A value of the type of a property as an untyped one; `None`: it is not of that type.
+pub fn boxed_value(property: &'static FerroProperty, value: &dyn std::any::Any) -> Option<crate::BoxedValue> {
+    property.routes().route_box_value(value)
 }
 
 /// Gives an object a local value of a property over the one a style gives, or over the default: the value before, and whether the new one is
@@ -308,6 +320,12 @@ pub fn apply_effects(object: &FerroObject, effects: u8) {
 
 /// Keeps the casts above honest: what is laid out is drawn.
 const _: fn(&Layoutable) -> &Visual = |element| element.upcast();
+
+/// Which elements an input hit test finds: elements that take input, are shown and in a tree, and with `enabled_only` those that are
+/// enabled too.
+pub fn input_filter(enabled_only: bool) -> fn(&Visual) -> bool {
+    input_extensions::hit_test_filter(enabled_only)
+}
 
 #[cfg(test)]
 #[path = "language_binding_tests.rs"]

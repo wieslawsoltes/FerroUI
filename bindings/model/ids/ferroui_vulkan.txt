@@ -92,3 +92,7 @@
 91	trait_method ferroui_vulkan::IVulkanContextExternalObjectsFeature::get_synchronization_capabilities
 92	method ferroui_vulkan::VulkanError::to_string
 93	method ferroui_vulkan::Version::to_string
+94	function ferroui_vulkan::create_khr_render_target
+95	trait_method ferroui_vulkan::IVulkanKhrSurfacePlatformSurface::on_before_present
+96	trait_method ferroui_vulkan::IVulkanKhrSurfacePlatformSurface::on_after_present
+97	trait_method ferroui_vulkan::IVulkanKhrSurfacePlatformSurface::on_present_aborted

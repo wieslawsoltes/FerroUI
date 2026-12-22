@@ -17,6 +17,21 @@ namespace Avalonia.Controls
 {
     public partial class CommandBar
     {
+        private readonly ObservableCollection<ICommandBarElement> _visiblePrimaryCommands = new();
+        private readonly ObservableCollection<ICommandBarElement> _overflowItems = new();
+        public CommandBar()
+        {
+            VisiblePrimaryCommands = new ReadOnlyObservableCollection<ICommandBarElement>(_visiblePrimaryCommands);
+            OverflowItems = new ReadOnlyObservableCollection<ICommandBarElement>(_overflowItems);
+            var primaryCommands = new ObservableCollection<ICommandBarElement>();
+            SetCurrentValue(PrimaryCommandsProperty, (IList<ICommandBarElement>)primaryCommands);
+            var secondaryCommands = new ObservableCollection<ICommandBarElement>();
+            SetCurrentValue(SecondaryCommandsProperty, (IList<ICommandBarElement>)secondaryCommands);
+        }
+
+        public ReadOnlyObservableCollection<ICommandBarElement> VisiblePrimaryCommands { get; }
+        public ReadOnlyObservableCollection<ICommandBarElement> OverflowItems { get; }
+
         [Content]
         [SuppressMessage("AvaloniaProperty", "AVP1030:StyledProperty accessors should not have side effects", Justification = "Necessary for now to avoid returning null.")]
         public IList<ICommandBarElement> PrimaryCommands
@@ -54,6 +69,37 @@ namespace Avalonia.Controls
             }
 
             set => SetValue(SecondaryCommandsProperty, value);
+        }
+
+        protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+        {
+            base.OnPropertyChanged(change);
+            if (change.Property == PrimaryCommandsProperty)
+            {
+                if (change.OldValue is INotifyCollectionChanged oldPrimary)
+                    oldPrimary.CollectionChanged -= OnPrimaryCommandsChanged;
+                if (change.NewValue is INotifyCollectionChanged newPrimary)
+                    newPrimary.CollectionChanged += OnPrimaryCommandsChanged;
+                RequestDynamicOverflowUpdate();
+            }
+            else if (change.Property == SecondaryCommandsProperty)
+            {
+                if (change.OldValue is INotifyCollectionChanged oldSecondary)
+                    oldSecondary.CollectionChanged -= OnSecondaryCommandsChanged;
+                if (change.NewValue is INotifyCollectionChanged newSecondary)
+                    newSecondary.CollectionChanged += OnSecondaryCommandsChanged;
+                RequestDynamicOverflowUpdate();
+            }
+        }
+
+        private void OnPrimaryCommandsChanged(object? sender, NotifyCollectionChangedEventArgs e)
+        {
+            RequestDynamicOverflowUpdate();
+        }
+
+        private void OnSecondaryCommandsChanged(object? sender, NotifyCollectionChangedEventArgs e)
+        {
+            RequestDynamicOverflowUpdate();
         }
     }
 }

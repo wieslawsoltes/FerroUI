@@ -13,17 +13,6 @@ namespace Avalonia.Controls
 
 namespace Avalonia.Controls.Selection
 {
-    /// <summary>What is read of a selection, and done to it, as <c>managed_selection</c> numbers it.</summary>
-    internal enum FerroSelect
-    {
-        Index, Anchor, Count, IsSingle, IsSelected, SelectedAt,
-        SetIndex, SetAnchor, SetSingle, Begin, End, Select, Deselect, SelectRange, DeselectRange, SelectAll, Clear,
-        TakeSource, Hold, Watch, BeginUpdate, EndUpdate, SelectFirst, Give,
-    }
-
-    /// <summary>What happens to it; a property is told by its number in <see cref="ControlSelection.Properties"/>.</summary>
-    internal enum FerroSelected { Changed, Reset, Lost, Indexes, Property = 8 }
-
     /// <summary>The model of a control: FerroUI has what is selected, by the places of the items, and changes it. This reads it there, and knows the items.</summary>
     internal abstract class ControlSelection(SelectingItemsControl control) : ISelectionModel
     {
@@ -44,14 +33,23 @@ namespace Avalonia.Controls.Selection
         public IEnumerable? Source { get => ItemsView?.Source; set => SetSource(value); }
         protected ItemsSourceView<object?>? ItemsView { get; private set; }
         public bool SingleSelect { get => control.Ask(FerroSelect.IsSingle) != 0; set => Do(FerroSelect.SetSingle, value ? 1 : 0); }
-        public int SelectedIndex { get => control.Ask(FerroSelect.Index); set => Do(FerroSelect.SetIndex, value); }
+        public int SelectedIndex
+        {
+            get => control.Ask(FerroSelect.Index);
+            set
+            {
+                _initSelectedItems = null;
+                control.Select(this, value);
+            }
+        }
+
         public int AnchorIndex { get => control.Ask(FerroSelect.Anchor); set => Do(FerroSelect.SetAnchor, value); }
         public int Count => control.Ask(FerroSelect.Count);
         public bool IsSelected(int index) => control.Ask(FerroSelect.IsSelected, index) != 0;
 
         public object? SelectedItem
         {
-            get => ItemsView is { } items ? SelectedIndex is >= 0 and var index && index < items.Count ? items[index] : null : _initSelectedItems?[0];
+            get => ItemsView is null ? _initSelectedItems?[0] : ItemAt(SelectedIndex);
             set
             {
                 if (value is null || ItemsView != null) SelectedIndex = value is null ? -1 : ItemsView!.IndexOf(value);
@@ -62,6 +60,8 @@ namespace Avalonia.Controls.Selection
                 }
             }
         }
+
+        internal object? ItemAt(int index) => index >= 0 && index < ItemsView?.Count ? ItemsView[index] : null;
 
         public IReadOnlyList<int> SelectedIndexes => _selectedIndexes ??= new(_ranges);
         public IReadOnlyList<object?> SelectedItems => ItemsView is null && _initSelectedItems is { } wanted ? [.. wanted.Cast<object?>()] : _selectedItems ??= new(_ranges, ItemsView);
@@ -87,7 +87,7 @@ namespace Avalonia.Controls.Selection
 
         private void Do(FerroSelect what, int first = 0, int last = 0)
         {
-            if (what is FerroSelect.SetIndex or >= FerroSelect.Select and <= FerroSelect.Clear) _initSelectedItems = null;
+            if (what is >= FerroSelect.Select and <= FerroSelect.Clear) _initSelectedItems = null;
             control.Do(what, first, last);
         }
 
@@ -143,7 +143,10 @@ namespace Avalonia.Controls.Selection
         internal void RaiseSelectionChanged(SelectionModelSelectionChangedEventArgs? e) { if (e != null) SelectionChanged?.Invoke(this, e); }
         private protected bool IsHeard => SelectionChanged != null;
 
-        private protected void ResetViews()
+        /// <summary>Whether somebody has to be told what is selected. The lists of <see cref="SelectedIndexes"/> read it from FerroUI.</summary>
+        internal virtual bool IsFollowed => IsHeard || LostSelection != null || _indexesChanged != null || _propertyChanged != null;
+
+        internal void ResetViews()
         {
             _selectedIndexes?.RaiseCollectionReset();
             _selectedItems?.RaiseCollectionReset();
@@ -168,13 +171,11 @@ namespace Avalonia.Controls.Selection
         }
     }
 
-    /// <summary>What is said with a change (<c>managed_selection</c>).</summary>
-    [Flags]
-    internal enum FerroChange { None, Leaving = 1, Unknown = 2, WithProperties = 4 }
-
     /// <summary>The list of the selected items, which an application can change too. It is there from when somebody asks for it, or when more than one item is selected: the control has a single one.</summary>
     internal partial class InternalSelectionModel
     {
+        internal override bool IsFollowed => _writableSelectedItems != null || base.IsFollowed;
+
         /// <summary>FerroUI has selected others: what an event has of it, where somebody wants it.</summary>
         internal SelectionModelSelectionChangedEventArgs<object?>? Follow(ReadOnlySpan<IndexRange> joined, ReadOnlySpan<IndexRange> left, FerroChange flags, bool isWanted)
         {
@@ -237,7 +238,7 @@ namespace Avalonia.Controls.Primitives
         /// <summary>Reads something of the selection of FerroUI.</summary>
         internal int Ask(FerroSelect what, int index = 0)
         {
-            FerroSharedRing.FlushIfPending();
+            FerroChanges.TakeIfPending();
             return FerroImports.SelectionOf((void*)Address, (int)what, index);
         }
 
@@ -246,7 +247,7 @@ namespace Avalonia.Controls.Primitives
         {
             get
             {
-                FerroSharedRing.FlushIfPending();
+                FerroChanges.TakeIfPending();
                 int count;
                 var first = FerroImports.SelectionRanges((void*)Address, &count);
                 return new(first, count);
@@ -260,6 +261,29 @@ namespace Avalonia.Controls.Primitives
             FerroElementBridge.Enter();
             try { FerroNative.Check(FerroImports.SelectionDo(FerroHandle, (int)what, first, last)); }
             finally { FerroElementBridge.Leave(); }
+        }
+
+        /// <summary>Has FerroUI select one item, or none. It calls nobody back where nobody here hears of it: what is selected then is its answer.</summary>
+        internal void Select(ControlSelection model, int index)
+        {
+            TellItems();
+            var item = model.ItemAt(index);
+            bool isTold = model != _selection || model.IsFollowed || _updateState != null || _selectedItemsBeforeReset != null || SelectionChangedEvent.ReachesAnybody
+                || IsHeard(SelectedIndexProperty) || IsHeard(SelectedItemProperty) || IsHeardByOthers(SelectedValueProperty);
+            var selecting = new Selecting { Index = index, IsTold = isTold ? 1 : 0, Value = SelectedValueBinding is null ? SelectedValueProperty.Slot.Address : null };
+            FerroElementBridge.Enter();
+            try { FerroNative.Check(FerroImports.Select((void*)Address, &selecting)); }
+            finally { FerroElementBridge.Leave(); }
+            if (isTold || selecting.Index == _oldSelectedIndex) return;
+            // Another one, as where the first is always selected.
+            bool isWanted = selecting.Index == index;
+            if (!isWanted) item = model.SelectedItem;
+            if (!_isSelectionChangeActive && !(isWanted && PutAt(selecting.Place, item))) UpdateSelectedValueFromItem();
+            var (oldIndex, oldItem) = (_oldSelectedIndex, _oldSelectedItem.Target);
+            (_oldSelectedIndex, _oldSelectedItem.Target) = (selecting.Index, item);
+            RaisePropertyChanged(SelectedIndexProperty, oldIndex, selecting.Index);
+            RaisePropertyChanged(SelectedItemProperty, oldItem, item);
+            model.ResetViews();
         }
 
         private protected override void OnItemsViewSourceChanged()
@@ -348,33 +372,6 @@ namespace Avalonia.Controls.Primitives
                 case FerroSelected.Indexes: own.RaiseIndexesChanged(joined[0], joined[1]); break;
                 default: own.RaisePropertyChanged(ControlSelection.Properties[what - (int)FerroSelected.Property]); break;
             }
-        }
-
-        /// <summary>FerroUI asks the model of an application, or changes it.</summary>
-        internal override int ElementSelectionCall(int what, int first, int last)
-        {
-            var model = _selection!;
-            switch ((FerroSelect)what)
-            {
-                case FerroSelect.Index: return model.SelectedIndex;
-                case FerroSelect.Anchor: return model.AnchorIndex;
-                case FerroSelect.Count: return model.Count;
-                case FerroSelect.IsSingle: return model.SingleSelect ? 1 : 0;
-                case FerroSelect.IsSelected: return model.IsSelected(first) ? 1 : 0;
-                case FerroSelect.SelectedAt: return model.SelectedIndexes[first];
-                case FerroSelect.SetIndex: model.SelectedIndex = first; break;
-                case FerroSelect.SetAnchor: model.AnchorIndex = first; break;
-                case FerroSelect.SetSingle: model.SingleSelect = first != 0; break;
-                case FerroSelect.Begin: model.BeginBatchUpdate(); break;
-                case FerroSelect.End: model.EndBatchUpdate(); break;
-                case FerroSelect.Select: model.Select(first); break;
-                case FerroSelect.Deselect: model.Deselect(first); break;
-                case FerroSelect.SelectRange: model.SelectRange(first, last); break;
-                case FerroSelect.DeselectRange: model.DeselectRange(first, last); break;
-                case FerroSelect.SelectAll: model.SelectAll(); break;
-                case FerroSelect.Clear: model.Clear(); break;
-            }
-            return 0;
         }
     }
 }

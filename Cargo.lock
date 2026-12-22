@@ -577,6 +577,7 @@ dependencies = [
  "ferroui-controls-treedatagrid",
  "ferroui-controls-webview",
  "ferroui-controls-wizard",
+ "ferroui-dawn",
  "ferroui-dialogs",
  "ferroui-edit",
  "ferroui-harfbuzz",
@@ -603,6 +604,7 @@ dependencies = [
  "ferroui-themes-simple",
  "ferroui-themes-winui",
  "ferroui-vello",
+ "ferroui-vulkan",
  "image",
  "mini-mvvm",
  "print-report",
@@ -1741,6 +1743,7 @@ version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-controls",
+ "ferroui-dawn",
  "ferroui-harfbuzz",
  "ferroui-mcp",
  "ferroui-opengl",
@@ -1777,20 +1780,26 @@ dependencies = [
  "ferroui-capi",
  "ferroui-capi-base",
  "ferroui-capi-controls",
+ "ferroui-capi-frameworks",
+ "ferroui-capi-platform",
  "ferroui-controls",
  "ferroui-controls-color-picker",
+ "ferroui-designer-support",
+ "ferroui-dialogs",
  "ferroui-direct2d",
  "ferroui-fonts-inter",
  "ferroui-harfbuzz",
  "ferroui-headless",
  "ferroui-ios",
  "ferroui-linuxframebuffer",
+ "ferroui-markup",
  "ferroui-markup-xaml",
  "ferroui-markup-xaml-loader",
  "ferroui-native",
  "ferroui-progpu",
  "ferroui-progpu-rust",
  "ferroui-quartz",
+ "ferroui-remote-protocol",
  "ferroui-skia",
  "ferroui-skia-capi",
  "ferroui-themes-fluent",
@@ -1802,7 +1811,8 @@ dependencies = [
  "ferroui-wayland",
  "ferroui-win32",
  "ferroui-x11",
- "png",
+ "serde",
+ "serde_json",
  "skia-safe",
  "url",
  "xamlx",
@@ -1855,6 +1865,7 @@ version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-controls",
+ "ferroui-dawn",
  "ferroui-fonts-inter",
  "ferroui-harfbuzz",
  "ferroui-inspect",
@@ -2553,6 +2564,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "ferroui-dawn"
+version = "0.7.0-preview.1"
+dependencies = [
+ "bitflags 2.13.2",
+ "ferroui-base",
+ "ferroui-render3d",
+]
+
+[[package]]
 name = "ferroui-dependency-injection"
 version = "0.7.0-preview.1"
 dependencies = [
@@ -2948,6 +2968,7 @@ dependencies = [
  "ferroui-base",
  "ferroui-controls",
  "ferroui-controls-pdf",
+ "ferroui-dawn",
  "ferroui-desktop",
  "ferroui-harfbuzz",
  "ferroui-metal",
@@ -2956,6 +2977,7 @@ dependencies = [
  "ferroui-progpu-rust",
  "ferroui-skia",
  "ferroui-themes-fluent",
+ "ferroui-vulkan",
  "ferroui-win32",
  "ferroui-x11",
  "url",
@@ -3034,6 +3056,7 @@ dependencies = [
  "ferroui-skia",
  "ferroui-system",
  "ferroui-themes-simple",
+ "ferroui-vulkan",
 ]
 
 [[package]]
@@ -3130,6 +3153,7 @@ dependencies = [
  "block2",
  "ferroui-base",
  "ferroui-controls",
+ "ferroui-dawn",
  "ferroui-harfbuzz",
  "ferroui-mcp",
  "ferroui-metal",
@@ -3179,10 +3203,12 @@ version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-controls",
+ "ferroui-dawn",
  "ferroui-harfbuzz",
  "ferroui-opengl",
  "ferroui-skia",
  "ferroui-themes-simple",
+ "ferroui-vulkan",
  "libc",
 ]
 
@@ -3647,6 +3673,7 @@ dependencies = [
  "cc",
  "ferroui-base",
  "ferroui-controls",
+ "ferroui-dawn",
  "ferroui-harfbuzz",
  "ferroui-metal",
  "ferroui-microcom",
@@ -3980,6 +4007,7 @@ version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-controls",
+ "ferroui-dawn",
  "ferroui-harfbuzz",
  "ferroui-headless",
  "ferroui-metal",
@@ -3991,6 +4019,7 @@ dependencies = [
  "ferroui-svg",
  "ferroui-themes-fluent",
  "ferroui-vello",
+ "ferroui-vulkan",
  "gif",
  "skia-safe",
 ]
@@ -4080,6 +4109,7 @@ dependencies = [
  "cc",
  "ferroui-base",
  "ferroui-controls",
+ "ferroui-dawn",
  "ferroui-fonts-inter",
  "ferroui-harfbuzz",
  "ferroui-metal",
@@ -4441,6 +4471,7 @@ dependencies = [
  "bitflags 2.13.2",
  "ferroui-base",
  "ferroui-controls",
+ "ferroui-dawn",
  "ferroui-dialogs",
  "ferroui-freedesktop",
  "ferroui-harfbuzz",
@@ -4449,6 +4480,7 @@ dependencies = [
  "ferroui-printing",
  "ferroui-skia",
  "ferroui-themes-simple",
+ "ferroui-vulkan",
  "libc",
  "wayland-backend",
  "wayland-client",
@@ -4481,6 +4513,7 @@ dependencies = [
  "bitflags 2.13.2",
  "ferroui-base",
  "ferroui-controls",
+ "ferroui-dawn",
  "ferroui-microcom",
  "ferroui-opengl",
  "ferroui-printing",
@@ -4528,6 +4561,7 @@ version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-controls",
+ "ferroui-dawn",
  "ferroui-microcom",
  "ferroui-system",
  "ferroui-win32",
@@ -4542,6 +4576,7 @@ dependencies = [
  "bitflags 2.13.2",
  "ferroui-base",
  "ferroui-controls",
+ "ferroui-dawn",
  "ferroui-dialogs",
  "ferroui-freedesktop",
  "ferroui-harfbuzz",
@@ -4914,6 +4949,7 @@ version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-controls",
+ "ferroui-dawn",
  "ferroui-desktop",
  "ferroui-direct2d",
  "ferroui-harfbuzz",
@@ -4925,6 +4961,7 @@ dependencies = [
  "ferroui-skia",
  "ferroui-themes-fluent",
  "ferroui-vello",
+ "ferroui-vulkan",
  "ferroui-wayland",
  "ferroui-win32",
  "ferroui-x11",

@@ -481,6 +481,26 @@ pub struct FerroSkiaApiTable {
         unsafe extern "C" fn(*mut c_void, *mut c_void, i32, i32, *mut c_void) -> *mut c_void,
     pub graphite_image_texture_from_image:
         unsafe extern "C" fn(*mut c_void, *mut c_void, *const FerroSkiaIRect) -> *mut c_void,
+
+    // Skia Graphite Dawn (WebGPU) extensions (v3 append-only)
+    pub graphite_context_make_dawn: unsafe extern "C" fn(
+        *const FerroSkiaGraphiteDawnBackendContext,
+        *const FerroSkiaGraphiteContextOptions,
+    ) -> *mut c_void,
+    pub graphite_context_has_unfinished_gpu_work: unsafe extern "C" fn(*mut c_void) -> bool,
+    pub graphite_backend_texture_make_dawn: unsafe extern "C" fn(*mut c_void) -> *mut c_void,
+    pub graphite_backend_texture_make_dawn_with_info: unsafe extern "C" fn(
+        i32,
+        i32,
+        *const FerroSkiaGraphiteDawnTextureInfo,
+        *mut c_void,
+    ) -> *mut c_void,
+    pub graphite_backend_texture_make_dawn_view: unsafe extern "C" fn(
+        i32,
+        i32,
+        *const FerroSkiaGraphiteDawnTextureInfo,
+        *mut c_void,
+    ) -> *mut c_void,
 }
 
 static SKIA_API_TABLE: FerroSkiaApiTable = FerroSkiaApiTable {
@@ -839,6 +859,11 @@ static SKIA_API_TABLE: FerroSkiaApiTable = FerroSkiaApiTable {
     graphite_surface_as_image: ferro_skia_graphite_surface_as_image,
     graphite_image_wrap_texture: ferro_skia_graphite_image_wrap_texture,
     graphite_image_texture_from_image: ferro_skia_graphite_image_texture_from_image,
+    graphite_context_make_dawn: ferro_skia_graphite_context_make_dawn,
+    graphite_context_has_unfinished_gpu_work: ferro_skia_graphite_context_has_unfinished_gpu_work,
+    graphite_backend_texture_make_dawn: ferro_skia_graphite_backend_texture_make_dawn,
+    graphite_backend_texture_make_dawn_with_info: ferro_skia_graphite_backend_texture_make_dawn_with_info,
+    graphite_backend_texture_make_dawn_view: ferro_skia_graphite_backend_texture_make_dawn_view,
 };
 
 /// Returns the static versioned `FerroSkiaApiTable` owned by the library.

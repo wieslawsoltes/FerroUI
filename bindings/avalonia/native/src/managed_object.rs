@@ -94,6 +94,15 @@ impl ManagedObject {
         (beside & IS_BESIDE != 0).then_some(beside as u32)
     }
 
+    /// Where the form is, for .NET to put another object there: the store of the value this is a copy of has the only other one, and nothing came
+    /// with the object. Null where not. It is good until FerroUI does something else.
+    pub(crate) fn only_place(self) -> *mut Form {
+        match self.place() {
+            Some(place) if place.count.get() == 2 && place.extras.get() == 0 => place.form.as_ptr(),
+            _ => std::ptr::null_mut(),
+        }
+    }
+
     /// The weak handle of the holder.
     pub fn holder(&self) -> usize {
         (self.form().number >> PLACE_BITS) as usize
@@ -154,6 +163,11 @@ static WAITING: AtomicU32 = AtomicU32::new(0);
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_freed_count() -> *const AtomicU32 {
     &WAITING
+}
+
+/// Whether .NET has not read of all the objects FerroUI has let go.
+pub(crate) fn is_waiting() -> bool {
+    WAITING.load(Ordering::Relaxed) != 0
 }
 
 fn free(form: Form) {

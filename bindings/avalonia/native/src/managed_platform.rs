@@ -2,7 +2,7 @@
 
 use crate::managed_media::{give, guarded};
 use ferroui_base::input::platform::PlatformHotkeyConfiguration;
-use ferroui_base::input::PointerType;
+use ferroui_base::input::{KeyModifiers, PointerType};
 use ferroui_base::platform::{DefaultPlatformSettings, IPlatformSettings};
 use ferroui_base::reactive::IDisposable;
 use ferroui_base::{FerroLocator, LocatorExtensions, PixelPoint, Upcast, Visual};
@@ -10,7 +10,7 @@ use ferroui_controls::{TopLevel, Window};
 use ferroui_capi::{object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_INVALID_VALUE, FERRO_NOT_SUPPORTED, FERRO_OK};
 use ferroui_capi_base::FerroSlice;
 use std::cell::RefCell;
-use std::ffi::{c_char, c_void};
+use std::ffi::c_void;
 use std::rc::Rc;
 
 ferroui_base::ferro_thread_local! {
@@ -31,9 +31,7 @@ fn hotkeys() -> Rc<PlatformHotkeyConfiguration> {
 }
 
 /// A setting of the platform as a number, for the kind of pointer `pointer` (0 a mouse, 1 a finger, 2 a pen) where it differs by it: the
-/// width (0) and height (1) of a tap, those of a double tap (2, 3) and its time in milliseconds (4), how long a press is held (5),
-/// whether the theme is dark (6) and the contrast high (7), the accent colors as ARGB (8 to 10), and the modifiers of commands (11), of a
-/// selection (12) and of whole words (13).
+/// width (0) and height (1) of a tap, those of a double tap (2, 3) and its time in milliseconds (4), and how long a press is held (5).
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_platform_number(setting: i32, pointer: i32) -> f64 {
     let pointer = match pointer {
@@ -49,58 +47,79 @@ pub extern "C" fn ferro_avalonia_platform_number(setting: i32, pointer: i32) -> 
         3 => settings().get_double_tap_size(pointer).height,
         4 => milliseconds(settings().get_double_tap_time(pointer)),
         5 => milliseconds(settings().hold_wait_duration()),
-        6 => f64::from(settings().get_color_values().theme_variant() as i32),
-        7 => f64::from(settings().get_color_values().contrast_preference() as i32),
-        8 => f64::from(settings().get_color_values().accent_color1().to_uint32()),
-        9 => f64::from(settings().get_color_values().accent_color2().to_uint32()),
-        10 => f64::from(settings().get_color_values().accent_color3().to_uint32()),
-        11 => f64::from(hotkeys().command_modifiers.bits()),
-        12 => f64::from(hotkeys().selection_modifiers.bits()),
-        13 => f64::from(hotkeys().whole_word_text_action_modifiers.bits()),
         _ => 0.0,
     })
 }
 
-/// Gives a text of the settings of the platform: without a name the language of the user, else the key gestures of `name`,
-/// `Copy`, with commas between them.
+/// The colors of the platform as numbers: 1 for a dark theme, 1 for a high contrast, and the three accent colors as ARGB. The list is the
+/// caller's (`ferro_slice_release`).
 ///
 /// # Safety
-/// `name` has `length` bytes and `out` is writable; `ferro_slice_release` gives the text back.
+/// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_platform_text(
-    name: *const c_char,
-    length: i64,
-    out: *mut FerroSlice,
-) -> FerroStatus {
-    // SAFETY: the caller's.
-    let name = unsafe { crate::managed_media::slice(name.cast::<u8>(), length) };
-    macro_rules! gestures {
-        ($($name:literal $field:ident),+ $(,)?) => {
-            match name {
-                b"" => settings().preferred_application_language(),
-                $($name => hotkeys().$field.iter().map(ToString::to_string).collect::<Vec<_>>().join(","),)+
-                _ => String::new(),
-            }
-        };
-    }
-    let text = guarded(None, || {
-        Some(gestures!(
-            b"Copy" copy, b"Cut" cut, b"Paste" paste, b"Undo" undo, b"Redo" redo, b"SelectAll" select_all,
-            b"MoveCursorToTheStartOfLine" move_cursor_to_the_start_of_line, b"MoveCursorToTheEndOfLine" move_cursor_to_the_end_of_line,
-            b"MoveCursorToTheStartOfDocument" move_cursor_to_the_start_of_document,
-            b"MoveCursorToTheEndOfDocument" move_cursor_to_the_end_of_document,
-            b"MoveCursorToTheStartOfLineWithSelection" move_cursor_to_the_start_of_line_with_selection,
-            b"MoveCursorToTheEndOfLineWithSelection" move_cursor_to_the_end_of_line_with_selection,
-            b"MoveCursorToTheStartOfDocumentWithSelection" move_cursor_to_the_start_of_document_with_selection,
-            b"MoveCursorToTheEndOfDocumentWithSelection" move_cursor_to_the_end_of_document_with_selection,
-            b"OpenContextMenu" open_context_menu, b"Back" back, b"PageUp" page_up, b"PageDown" page_down, b"PageLeft" page_left, b"PageRight" page_right,
-        ))
+pub unsafe extern "C" fn ferro_avalonia_platform_colors(out: *mut FerroSlice) -> FerroStatus {
+    let colors = guarded(None, || {
+        let colors = settings().get_color_values();
+        let accents = [colors.accent_color1(), colors.accent_color2(), colors.accent_color3()].map(|color| color.to_uint32());
+        Some([[colors.theme_variant() as u32, colors.contrast_preference() as u32].as_slice(), &accents].concat())
     });
-    let Some(text) = text else {
+    let Some(colors) = colors else {
         return FERRO_INVALID_VALUE;
     };
-    // SAFETY: as the caller says.
-    unsafe { give(text.into_bytes(), out) }
+    // SAFETY: the caller's.
+    unsafe { give(colors, out) }
+}
+
+/// The language of the user as text, whose bytes are the caller's (`ferro_slice_release`).
+///
+/// # Safety
+/// `out` can be written.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_platform_language(out: *mut FerroSlice) -> FerroStatus {
+    // SAFETY: the caller's.
+    unsafe { give(guarded(String::new(), || settings().preferred_application_language()).into_bytes(), out) }
+}
+
+/// Key gestures as numbers: the modifiers of commands, of whole words and of a selection, then each list of gestures as their number and the
+/// key and the modifiers of each, in the order of the fields. `which` says of whom: the platform (0), those of Apple (1), those nobody
+/// changed (2), or those the modifiers `command`, `selection` and `words` make (3). The list is the caller's (`ferro_slice_release`).
+///
+/// # Safety
+/// `out` can be written.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_hotkeys(which: i32, command: i32, selection: i32, words: i32, out: *mut FerroSlice) -> FerroStatus {
+    let numbers = guarded(Vec::new(), || {
+        let modifiers = KeyModifiers::from_bits_truncate;
+        let keys = match which {
+            0 => hotkeys(),
+            1 => Rc::new(PlatformHotkeyConfiguration::apple()),
+            2 => Rc::default(),
+            _ => Rc::new(PlatformHotkeyConfiguration::with_modifiers(modifiers(command), modifiers(selection), modifiers(words))),
+        };
+        // Every field is named, so that a new one does not compile until it has its place here.
+        macro_rules! numbers {
+            ($($modifiers:ident)+; $($gestures:ident)+) => {{
+                let PlatformHotkeyConfiguration { $($modifiers,)+ $($gestures,)+ } = &*keys;
+                let mut numbers = vec![$($modifiers.bits()),+];
+                for gestures in [$($gestures),+] {
+                    numbers.push(gestures.len() as i32);
+                    numbers.extend(gestures.iter().flat_map(|gesture| [gesture.key() as i32, gesture.key_modifiers().bits()]));
+                }
+                numbers
+            }};
+        }
+        numbers!(
+            command_modifiers whole_word_text_action_modifiers selection_modifiers;
+            copy cut paste undo redo select_all
+            move_cursor_to_the_start_of_line move_cursor_to_the_end_of_line
+            move_cursor_to_the_start_of_document move_cursor_to_the_end_of_document
+            move_cursor_to_the_start_of_line_with_selection move_cursor_to_the_end_of_line_with_selection
+            move_cursor_to_the_start_of_document_with_selection move_cursor_to_the_end_of_document_with_selection
+            open_context_menu back page_up page_down page_right page_left
+        )
+    });
+    // SAFETY: the caller's.
+    unsafe { give(numbers, out) }
 }
 
 /// Calls `changed` when the platform has other colors. UI thread only.
@@ -224,22 +243,13 @@ pub unsafe extern "C" fn ferro_avalonia_screens(window: FerroHandle, rows: *mut 
     all.len() as i32
 }
 
-/// Where a window is on the screens, in pixels. UI thread only.
-///
-/// # Safety
-/// `x` and `y` are writable.
+/// Where a window is on the screens, in pixels: x in the lower half and y in the upper one, 0 for what is no window. It reads, and calls
+/// nobody; UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_window_place(window: FerroHandle, x: *mut i32, y: *mut i32) -> FerroStatus {
-    let Some(window) = object_of(window).and_then(|object| object.cast::<Window>()) else {
-        return FERRO_INVALID_ARGUMENT;
-    };
+pub extern "C" fn ferro_avalonia_window_place(window: FerroHandle) -> i64 {
+    let Some(window) = object_of(window).and_then(|object| object.cast::<Window>()) else { return 0 };
     let place = window.position();
-    // SAFETY: the caller's.
-    unsafe {
-        x.write(place.x);
-        y.write(place.y);
-    }
-    FERRO_OK
+    (i64::from(place.y) << 32) | i64::from(place.x as u32)
 }
 
 /// Moves a window. UI thread only.

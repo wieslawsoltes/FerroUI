@@ -1,7 +1,9 @@
 //! Multi-backend image handling, GPU VRAM lifecycle, and virtualized scrolling stress harness.
 //!
-//! Runs each backend in an isolated child subprocess so macOS `phys_footprint`, RSS, and Metal
-//! `MTLDevice.currentAllocatedSize` measurements are completely isolated and apples-to-apples.
+//! Runs each backend in an isolated child subprocess so macOS `phys_footprint`, Linux PSS/RSS,
+//! Windows private working set, and Metal `MTLDevice.currentAllocatedSize` measurements are
+//! completely isolated and apples-to-apples. Supports Metal offscreen on macOS and Vulkan
+//! `VK_EXT_headless_surface` offscreen across macOS, Linux, and Windows (#2412).
 //!
 //! Run with:
 //! ```sh
@@ -9,8 +11,6 @@
 //!   -p ferroui-render-backends-comparison --features progpu,progpu-rust \
 //!   --example image_gpu_memory_harness
 //! ```
-
-#![cfg_attr(not(target_os = "macos"), allow(dead_code, unused_imports))]
 
 use ferroui_base::media::imaging::BitmapInterpolationMode;
 use ferroui_base::media::{Color, RenderOptions};
@@ -278,6 +278,54 @@ struct HarnessBackend {
     context: Rc<dyn IPlatformRenderInterfaceContext>,
     target: Rc<dyn IRenderTarget>,
     scene_info: RenderTargetSceneInfo,
+    // Kept alive for the duration of the backend run when using OffscreenVulkanGraphics.
+    _vulkan_graphics: Option<Arc<ferroui_vulkan::offscreen::OffscreenVulkanGraphics>>,
+}
+
+fn create_vulkan_skia_backend(
+    label: &'static str,
+    skia_vulkan_mode: &str,
+    size: PixelSize,
+    scene_info: RenderTargetSceneInfo,
+) -> Option<HarnessBackend> {
+    use ferroui_base::platform::IPlatformGraphics;
+    use ferroui_vulkan::offscreen::{OffscreenFramePresentation, OffscreenVulkanGraphics, OffscreenVulkanSurface};
+
+    let graphics = match OffscreenVulkanGraphics::try_new_with_reason() {
+        Ok(graphics) => graphics,
+        Err(reason) => {
+            eprintln!("Vulkan offscreen unavailable for {label}: {reason}");
+            return None;
+        }
+    };
+    // SAFETY: called inside isolated single-threaded child harness process before Skia GPU context init.
+    unsafe { std::env::set_var("FERROUI_SKIA_VULKAN", skia_vulkan_mode) };
+    let iface: Rc<dyn IPlatformRenderInterface> = Rc::new(ferroui_skia::PlatformRenderInterface::default());
+    let vk_context: Rc<dyn IPlatformGraphicsContext> = graphics.create_context();
+    let context = iface.create_backend_context(Some(vk_context));
+    let surface: Arc<dyn IPlatformRenderSurface> =
+        OffscreenVulkanSurface::with_presentation(size, 1.0, OffscreenFramePresentation::Drawn, None);
+    let target = context.create_render_target(&[surface]);
+    Some(HarnessBackend {
+        name: label,
+        iface,
+        context,
+        target,
+        scene_info,
+        _vulkan_graphics: Some(graphics),
+    })
+}
+
+fn create_layer_backend(
+    label: &'static str,
+    iface: Rc<dyn IPlatformRenderInterface>,
+    size: PixelSize,
+    scene_info: RenderTargetSceneInfo,
+) -> HarnessBackend {
+    let context = iface.create_backend_context(None);
+    let layer = context.create_offscreen_render_target(size, Vector::new(1.0, 1.0), true);
+    let target: Rc<dyn IRenderTarget> = Rc::new(LayerRenderTarget(layer));
+    HarnessBackend { name: label, iface, context, target, scene_info, _vulkan_graphics: None }
 }
 
 #[cfg(target_os = "macos")]
@@ -286,6 +334,24 @@ fn create_backend(name: &str) -> Option<HarnessBackend> {
 
     let size = PixelSize::new(1280, 720);
     let scene_info = RenderTargetSceneInfo::new(size, 1.0, CompositionTransparencyLevel::None);
+
+    match name {
+        "skia-vulkan-graphite" => {
+            return create_vulkan_skia_backend("Skia Graphite (Vulkan)", "graphite", size, scene_info);
+        }
+        "skia-vulkan-ganesh" => {
+            return create_vulkan_skia_backend("Skia Ganesh (Vulkan)", "ganesh", size, scene_info);
+        }
+        "skia-raster" => {
+            return Some(create_layer_backend(
+                "Skia Raster (CPU)",
+                Rc::new(ferroui_skia::PlatformRenderInterface::default()),
+                size,
+                scene_info,
+            ));
+        }
+        _ => {}
+    }
 
     let (label, iface, use_metal_device): (&'static str, Rc<dyn IPlatformRenderInterface>, bool) = match name {
         "skia-graphite" => ("Skia Graphite (Metal)", Rc::new(ferroui_skia::PlatformRenderInterface::default()), true),
@@ -320,11 +386,7 @@ fn create_backend(name: &str) -> Option<HarnessBackend> {
     };
 
     if !use_metal_device {
-        // Software / CPU backend: use offscreen render target via layer.
-        let context = iface.create_backend_context(None);
-        let layer = context.create_offscreen_render_target(size, Vector::new(1.0, 1.0), true);
-        let target: Rc<dyn IRenderTarget> = Rc::new(LayerRenderTarget(layer));
-        return Some(HarnessBackend { name: label, iface, context, target, scene_info });
+        return Some(create_layer_backend(label, iface, size, scene_info));
     }
 
     let device = OffscreenMetalDevice::try_new()?;
@@ -333,7 +395,67 @@ fn create_backend(name: &str) -> Option<HarnessBackend> {
     let surface: Arc<dyn IPlatformRenderSurface> =
         OffscreenMetalSurface::new(size, 1.0, OffscreenFramePresentation::Drawn, None);
     let target = context.create_render_target(&[surface]);
-    Some(HarnessBackend { name: label, iface, context, target, scene_info })
+    Some(HarnessBackend { name: label, iface, context, target, scene_info, _vulkan_graphics: None })
+}
+
+#[cfg(not(target_os = "macos"))]
+fn create_backend(name: &str) -> Option<HarnessBackend> {
+    let size = PixelSize::new(1280, 720);
+    let scene_info = RenderTargetSceneInfo::new(size, 1.0, CompositionTransparencyLevel::None);
+
+    match name {
+        "skia-graphite" | "skia-vulkan-graphite" => {
+            create_vulkan_skia_backend("Skia Graphite (Vulkan)", "graphite", size, scene_info)
+        }
+        "skia-ganesh" | "skia-vulkan-ganesh" => {
+            create_vulkan_skia_backend("Skia Ganesh (Vulkan)", "ganesh", size, scene_info)
+        }
+        "skia-raster" => Some(create_layer_backend(
+            "Skia Raster (CPU)",
+            Rc::new(ferroui_skia::PlatformRenderInterface::default()),
+            size,
+            scene_info,
+        )),
+        "vello-hybrid" => Some(create_layer_backend(
+            "Vello Hybrid (wgpu)",
+            Rc::new(ferroui_vello::PlatformRenderInterface::new(VelloOptions::with_rendering_mode(
+                VelloRenderingMode::Hybrid,
+            ))),
+            size,
+            scene_info,
+        )),
+        "vello-gpu" => Some(create_layer_backend(
+            "Vello GPU (wgpu)",
+            Rc::new(ferroui_vello::PlatformRenderInterface::new(VelloOptions::with_rendering_mode(
+                VelloRenderingMode::Gpu,
+            ))),
+            size,
+            scene_info,
+        )),
+        "vello-cpu" => Some(create_layer_backend(
+            "Vello CPU",
+            Rc::new(ferroui_vello::PlatformRenderInterface::new(VelloOptions::with_rendering_mode(
+                VelloRenderingMode::Cpu,
+            ))),
+            size,
+            scene_info,
+        )),
+        #[cfg(feature = "progpu")]
+        "progpu" => Some(create_layer_backend(
+            "ProGPU C++ Native",
+            Rc::new(ferroui_progpu::ProGpuPlatformRenderInterface::new()),
+            size,
+            scene_info,
+        )),
+        #[cfg(feature = "progpu-rust")]
+        "progpu-rust" => Some(create_layer_backend(
+            "ProGPU.Rust (wgpu31)",
+            Rc::new(ferroui_progpu_rust::ProGpuPlatformRenderInterface::new()),
+            size,
+            scene_info,
+        )),
+        _ => None,
+    }
 }
 
 struct LayerRenderTarget(Rc<dyn ferroui_base::platform::IDrawingContextLayerImpl>);
@@ -367,18 +489,11 @@ fn draw_empty_frames(b: &HarnessBackend, count: usize) {
 }
 
 fn run_backend_suite(name: &str) {
-    #[cfg(target_os = "macos")]
     let Some(b) = create_backend(name) else {
         eprintln!("Backend '{name}' unavailable or not built.");
         return;
     };
-    #[cfg(not(target_os = "macos"))]
-    {
-        let _ = name;
-        return;
-    }
 
-    #[cfg(target_os = "macos")]
     {
         let mtl = mac_diag::system_metal_device();
         println!("=== BACKEND: {} ===", b.name);
@@ -570,6 +685,8 @@ fn main() {
     let exe = std::env::current_exe().expect("current_exe");
     let backends = [
         "skia-graphite",
+        #[cfg(not(target_os = "macos"))]
+        "skia-ganesh",
         "vello-hybrid",
         "vello-gpu",
         "vello-cpu",

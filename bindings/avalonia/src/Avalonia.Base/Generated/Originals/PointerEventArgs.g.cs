@@ -12,7 +12,7 @@ namespace Avalonia.Input
 {
     public partial class PointerEventArgs : RoutedEventArgs, IKeyModifiersEventArgs
     {
-        private readonly IPresentationSource? _eventPresentationSource;
+        internal readonly IPresentationSource? _eventPresentationSource;
         private readonly Point _presentationSourcePosition;
         private readonly PointerPointProperties _properties;
         private readonly Lazy<IReadOnlyList<RawPointerPoint>?>? _previousPoints;
@@ -105,52 +105,5 @@ namespace Avalonia.Input
         }
 
         public PointerPointProperties Properties => _properties;
-    }
-
-    public enum MouseButton
-    {
-        None,
-        Left,
-        Right,
-        Middle,
-        XButton1,
-        XButton2
-    }
-
-    public partial class PointerPressedEventArgs : PointerEventArgs
-    {
-        public PointerPressedEventArgs(object? source, IPointer pointer, Visual? rootVisual, Point rootVisualPosition, ulong timestamp, PointerPointProperties properties, KeyModifiers modifiers, int clickCount = 1) : base(InputElement.PointerPressedEvent, source, pointer, rootVisual, rootVisualPosition, timestamp, properties, modifiers)
-        {
-            ClickCount = clickCount;
-        }
-
-        [PrivateApi]
-        public PointerPressedEventArgs(object? source, IPointer pointer, Visual? rootVisual, Point rootVisualPosition, ulong timestamp, PointerPointProperties properties, KeyModifiers modifiers, int clickCount, object? platformInputEventCookie) : base(InputElement.PointerPressedEvent, source, pointer, rootVisual, rootVisualPosition, timestamp, properties, modifiers, null, platformInputEventCookie)
-        {
-            ClickCount = clickCount;
-        }
-
-        public int ClickCount { get; }
-    }
-
-    public partial class PointerReleasedEventArgs : PointerEventArgs
-    {
-        public PointerReleasedEventArgs(object? source, IPointer pointer, Visual? rootVisual, Point rootVisualPosition, ulong timestamp, PointerPointProperties properties, KeyModifiers modifiers, MouseButton initialPressMouseButton) : base(InputElement.PointerReleasedEvent, source, pointer, rootVisual, rootVisualPosition, timestamp, properties, modifiers)
-        {
-            InitialPressMouseButton = initialPressMouseButton;
-        }
-
-        public MouseButton InitialPressMouseButton { get; }
-    }
-
-    public partial class PointerCaptureLostEventArgs : RoutedEventArgs
-    {
-        public IPointer Pointer { get; }
-
-        public PointerCaptureLostEventArgs(object? source, IPointer pointer) : base(InputElement.PointerCaptureLostEvent)
-        {
-            Pointer = pointer;
-            Source = source;
-        }
     }
 }

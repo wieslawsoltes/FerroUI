@@ -24,6 +24,7 @@ ferroui-controls = { workspace = true, optional = true }
 ferroui-opengl = { workspace = true, optional = true }
 ferroui-metal = { workspace = true, optional = true }
 ferroui-vulkan = { workspace = true, optional = true }
+ferroui-dawn = { workspace = true, optional = true }
 skia-safe.workspace = true
 # Stack buffers for gradient stops and dash intervals (already a dependency of ferroui-base).
 smallvec.workspace = true
@@ -108,6 +109,11 @@ name = "graphite_vulkan"
 path = "gpu/vulkan/graphite_vulkan_test.rs"
 required-features = ["graphite-vulkan"]
 
+[[test]]
+name = "graphite_dawn"
+path = "gpu/dawn/graphite_dawn_test.rs"
+required-features = ["graphite-dawn"]
+
 [features]
 default = ["app-builder", "opengl", "metal", "vulkan-interop", "async-bitmap-decode"]
 # Enables `AppBuilder::use_skia()` extension (`ferroui-controls`). Disable with
@@ -154,12 +160,18 @@ vulkan = ["vulkan-interop", "skia-safe/vulkan", "skia-safe/ganesh"]
 # counted as the last resort until their executors land. Off by default, so an application without 3D
 # links none of it; the facade's `media3d` turns it on. Without it a scene draws nothing and is
 # counted (`rendering::scene3d::scenes_not_drawn`).
-media3d = ["dep:ferroui-render3d", "ferroui-metal?/scene3d", "ferroui-opengl?/scene3d", "ferroui-vulkan?/scene3d"]
+media3d = ["dep:ferroui-render3d", "ferroui-metal?/scene3d", "ferroui-opengl?/scene3d", "ferroui-vulkan?/scene3d", "ferroui-dawn?/scene3d"]
 # Graphite on the Vulkan device (`gpu/vulkan/graphite_vulkan.rs`, #1365): Skia with Graphite and
 # Vulkan, which no published binary of Skia has, so the bindings compile Skia from source (with the
 # patched bindings' Graphite Vulkan backend textures, FERROUI-PATCH.md). Off by default; the CI job
 # `graphite-vulkan.yml` builds and tests it. Ganesh stays the GPU of the default build.
 graphite-vulkan = ["vulkan", "skia-safe/graphite", "dep:skia-bindings"]
+# Dawn (WebGPU) platform graphics interop contracts (`ferroui-dawn`, #2415). Off by default.
+dawn-interop = ["dep:ferroui-dawn"]
+# Skia Graphite on Google Dawn / WebGPU (`gpu/dawn/`, #2416): opt-in native and browser WebGPU
+# Graphite backend built with FerroUI's patched `skia-bindings` (`FERROUI_SKIA_DAWN=1` or
+# `skia-bindings/dawn`). Off by default.
+graphite-dawn = ["dawn-interop", "ferroui-dawn?/offscreen", "skia-safe/graphite", "dep:skia-bindings"]
 
 # The group of the crate in the table of the README (docs/release.md).
 [package.metadata.release]

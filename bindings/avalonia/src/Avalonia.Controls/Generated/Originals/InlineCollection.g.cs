@@ -12,28 +12,21 @@ namespace Avalonia.Controls.Documents
 {
     public partial class InlineCollection
     {
-        public string? Text
+        public override void Add(Inline inline)
         {
-            get
+            if (InlineHost is TextBlock textBlock && !string.IsNullOrEmpty(textBlock.Text))
             {
-                if (Count == 0)
-                {
-                    return null;
-                }
-
-                var builder = StringBuilderCache.Acquire();
-                foreach (var inline in this)
-                {
-                    inline.AppendText(builder);
-                }
-
-                return StringBuilderCache.GetStringAndRelease(builder);
+                var text = textBlock.Text;
+                textBlock.SetCurrentValue(TextBlock.TextProperty, null !);
+                base.Add(new Run(text));
             }
+
+            base.Add(inline);
         }
 
         public void Add(string text)
         {
-            if (InlineHost is TextBlock textBlock && !textBlock.HasComplexContent)
+            if (InlineHost is TextBlock textBlock && Count == 0)
             {
                 textBlock.Text += text;
             }
@@ -41,11 +34,6 @@ namespace Avalonia.Controls.Documents
             {
                 Add(new Run(text));
             }
-        }
-
-        public void Add(Control control)
-        {
-            Add(new InlineUIContainer(control));
         }
     }
 }

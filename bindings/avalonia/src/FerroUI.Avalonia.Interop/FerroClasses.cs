@@ -21,6 +21,9 @@ public static unsafe class FerroClasses
         return known;
     }
 
+    /// <summary>The type of a class FerroUI has just this one for; 0 for an interface, and for a class of this package it has no counterpart of.</summary>
+    public static nint Exactly(Type type) => type.IsInterface || IsOwn?.Invoke(type) == true && !FerroIds.TypeIdByName.ContainsKey(type.Name) ? 0 : Of(type);
+
     /// <summary>The class a type stands for, when .NET has used it.</summary>
     public static Type? ClassOf(nint type) => s_classes.GetValueOrDefault(type);
 
@@ -33,8 +36,9 @@ public static unsafe class FerroClasses
         if (isOwn && FerroIds.TypeIdByName.TryGetValue(type.Name, out var id) && id > 0) return (nint)FerroImports.Type(id);
         // 0 is the class of all objects.
         if (type.BaseType is not { } parent || parent == typeof(object)) return (nint)FerroImports.Type(0);
-        // A class of this package that FerroUI has no counterpart of is its base class there.
-        return isOwn ? Of(parent) : Derive(type, Of(parent));
+        if (!isOwn) return Derive(type, Of(parent));
+        // A theme is one of FerroUI where the library has it, and another class of this package without a counterpart its base class.
+        fixed (byte* name = FerroBound.Utf8(type.Name, stackalloc byte[128], out long length)) return (nint)FerroImports.ThemeType(name, (int)length) is not 0 and var theme ? theme : Of(parent);
     }
 
     private static nint Derive(Type type, nint parent)
@@ -85,8 +89,6 @@ public static unsafe class FerroClasses
         {
             // As many as there were, after the first few.
             int count = _asked >= 8 ? Math.Min(_asked, _most) : 1;
-            // Who makes many elements in one job lets none of the dispatcher run that releases those nobody has any more.
-            if (((s_count += count) & 63) < count) FerroHandleRegistry.DrainPendingReleases();
             _asked += count;
             if (_ready.Length != count) _ready = new FerroMade[count];
             _next = 0;
@@ -95,17 +97,14 @@ public static unsafe class FerroClasses
             if (made != count) Array.Resize(ref _ready, made);
             if (made == 0) throw new InvalidOperationException("FerroUI can not make the object of a class.");
             if (made < count) _most = made;
-            Span<nint> handles = stackalloc nint[made];
-            FerroWeak.Take(handles);
-            for (int i = 0; i < made; i++) _ready[i].Record->Data = (void*)handles[i];
+            foreach (ref readonly var one in _ready.AsSpan())
+                if (one.Record->Data == null) one.Record->Data = (void*)GCHandle.ToIntPtr(GCHandle.Alloc(null, GCHandleType.WeakTrackResurrection));
             FerroElements.Add(_ready);
         }
     }
 
     private static readonly ConcurrentDictionary<Type, Kind> s_made = new();
     private static int s_number;
-    /// <summary>How many were made, about.</summary>
-    private static int s_count;
 
     /// <summary>The objects that are made and not asked for yet.</summary>
     public static int Ready => s_made.Values.Sum(static kind => kind.Ready);

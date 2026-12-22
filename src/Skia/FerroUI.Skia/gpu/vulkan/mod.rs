@@ -14,6 +14,8 @@
 #[cfg(feature = "graphite-vulkan")]
 mod graphite_vulkan;
 #[cfg(feature = "graphite-vulkan")]
+mod graphite_vulkan_external_objects_feature;
+#[cfg(feature = "graphite-vulkan")]
 mod graphite_vulkan_gpu;
 #[cfg(all(test, feature = "graphite-vulkan"))]
 mod graphite_vulkan_layer_tests;
@@ -28,7 +30,7 @@ pub(crate) use graphite_vulkan::graphite_backend_texture;
 #[cfg(feature = "graphite-vulkan")]
 pub use graphite_vulkan::GraphiteVulkanContext;
 #[cfg(feature = "graphite-vulkan")]
-pub(crate) use graphite_vulkan_gpu::selects_graphite;
+pub(crate) use graphite_vulkan_gpu::selects_graphite_preference;
 #[cfg(feature = "graphite-vulkan")]
 pub use graphite_vulkan_gpu::{GraphiteVulkanRenderTarget, GraphiteVulkanSkiaGpu};
 pub use vulkan_skia_external_objects_feature::VulkanSkiaExternalObjectsFeature;

@@ -21,6 +21,8 @@ pub mod activatable_lifetime;
 pub mod automation_peer_wrapper;
 pub mod clipboard;
 pub mod combined_span3;
+#[cfg(feature = "dawn")]
+pub mod dawn;
 pub mod extensions;
 pub mod ferro_app_delegate;
 pub mod image_fetcher;
@@ -91,6 +93,11 @@ mod spell_checker;
 
 pub use ferro_app_delegate::{FerroApplicationDelegate, IFerroAppDelegate};
 pub use platform::{IosPlatformOptions, IosRenderingMode};
+#[cfg(feature = "dawn")]
+pub use dawn::{
+    prepare_ios_dawn_options, resolve_ios_dawn_backends, IosDawnLayerConfig, IosDawnLifecycleState,
+    IosDawnPlatformGraphics, IosDawnSupport, IosDawnSurface, IosDawnSurfaceFactory, IosDawnSurfaceHooks,
+};
 pub use view_controller::{IFerroViewController, StatusBarStyle};
 
 #[cfg(target_os = "ios")]

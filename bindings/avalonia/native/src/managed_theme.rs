@@ -1,116 +1,69 @@
-//! The colors of the Fluent theme: the palettes an application gives it, and what the theme answers for one of its keys.
+//! The Fluent theme of .NET, which is the one of FerroUI: its palettes and its density.
 
 use crate::managed_resources::key_at;
-use ferroui_base::controls::{ResourceKey, ResourceProvider, ResourceProviderImpl, ResourceValue};
+use ferroui_base::controls::ResourceKey;
 use ferroui_base::media::Color;
+use ferroui_base::metadata::find_markup_property;
 use ferroui_base::styling::ThemeVariant;
-use ferroui_base::{FerroObjectImpl, Ref};
-use ferroui_capi::{handle_of, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_INVALID_STATE, FERRO_OK};
-use ferroui_themes_fluent::{ColorPaletteResources, FluentTheme};
-use std::cell::RefCell;
+use ferroui_base::{BoxedValue, FerroObject};
+use ferroui_capi::{call, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_OK};
+use ferroui_themes_fluent::{ColorPaletteResources, DensityStyle, FluentTheme};
+use std::rc::Rc;
 
-ferroui_base::ferro_thread_local! {
-    static THEME: RefCell<Option<Ref<FluentTheme>>> = const { RefCell::new(None) };
-}
-
-/// The theme the application has now.
-pub(crate) fn set_theme(theme: Option<Ref<FluentTheme>>) {
-    THEME.with(|slot| *slot.borrow_mut() = theme);
-}
-
-fn variant(is_dark: bool) -> ThemeVariant {
-    if is_dark { ThemeVariant::dark() } else { ThemeVariant::light() }
-}
-
-fn palette_of(handle: FerroHandle) -> Option<Ref<ColorPaletteResources>> {
-    object_of(handle)?.cast()
-}
-
-/// Makes a palette of the Fluent theme: its handle. UI thread only.
+/// Gives a palette a color by the number of its key, as `SystemAltHighColor`. UI thread only.
+///
+/// # Safety
+/// `palette` is the address of an object.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_palette_new() -> FerroHandle {
-    handle_of(ColorPaletteResources::new().upcast()).unwrap_or_default()
-}
-
-/// Gives a palette the color with the number of a name, as `AltHigh`. UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_palette_set(palette: FerroHandle, name: i32, argb: u32) -> FerroStatus {
-    let (Some(palette), Some(ResourceKey::String(name))) = (palette_of(palette), key_at(name)) else { return FERRO_BAD_HANDLE };
+pub unsafe extern "C" fn ferro_avalonia_palette_set(palette: *const FerroObject, key: i32, argb: u32) -> FerroStatus {
+    // SAFETY: the caller's.
+    let palette = unsafe { &*palette }.downcast_ref::<ColorPaletteResources>();
+    let (Some(palette), Some(ResourceKey::String(key))) = (palette, key_at(key)) else { return FERRO_BAD_HANDLE };
     let color = Color::from_uint32(argb);
-    macro_rules! colors {
-        ($($name:literal $set:ident),*) => {
-            match &*name {
-                $($name => palette.$set(color),)*
-                _ => return FERRO_INVALID_ARGUMENT,
-            }
-        };
+    // The accent is a registered property, and the others are properties of the class.
+    let Some(name) = key.strip_prefix("System").and_then(|name| name.strip_suffix("Color")) else { return FERRO_INVALID_ARGUMENT };
+    if name == "Accent" {
+        return call(|| palette.set_accent(color));
     }
-    colors!(
-        "Accent" set_accent, "AltHigh" set_alt_high, "AltLow" set_alt_low, "AltMedium" set_alt_medium, "AltMediumHigh" set_alt_medium_high,
-        "AltMediumLow" set_alt_medium_low, "BaseHigh" set_base_high, "BaseLow" set_base_low, "BaseMedium" set_base_medium,
-        "BaseMediumHigh" set_base_medium_high, "BaseMediumLow" set_base_medium_low, "ChromeAltLow" set_chrome_alt_low,
-        "ChromeBlackHigh" set_chrome_black_high, "ChromeBlackLow" set_chrome_black_low, "ChromeBlackMedium" set_chrome_black_medium,
-        "ChromeBlackMediumLow" set_chrome_black_medium_low, "ChromeDisabledHigh" set_chrome_disabled_high,
-        "ChromeDisabledLow" set_chrome_disabled_low, "ChromeGray" set_chrome_gray, "ChromeHigh" set_chrome_high, "ChromeLow" set_chrome_low,
-        "ChromeMedium" set_chrome_medium, "ChromeMediumLow" set_chrome_medium_low, "ChromeWhite" set_chrome_white,
-        "ErrorText" set_error_text, "ListLow" set_list_low, "ListMedium" set_list_medium, "RegionColor" set_region_color
-    );
-    FERRO_OK
+    let object: BoxedValue = Rc::new(palette.to_ref());
+    let name = if name == "Region" { "RegionColor" } else { name };
+    let Some(set) = find_markup_property(&*object, name).and_then(|property| property.set) else { return FERRO_INVALID_ARGUMENT };
+    let mut is_set = false;
+    let status = call(|| {
+        is_set = set(&[Some(object), Some(Rc::new(color))]).is_ok();
+        palette.raise_resources_changed();
+    });
+    if status == FERRO_OK && !is_set { FERRO_INVALID_ARGUMENT } else { status }
 }
 
-/// The colors of the theme of the application, as resources: of its palettes, or else its own.
-#[repr(C)]
-pub struct ThemeColors {
-    base: ResourceProvider,
-}
-
-ferroui_base::ferro_class!(ThemeColors: ResourceProvider);
-ferroui_base::ferro_class_info!(ThemeColors { new: ThemeColors::new });
-
-impl FerroObjectImpl for ThemeColors {}
-
-impl ThemeColors {
-    fn new() -> Ref<Self> {
-        ferroui_base::instantiate(Self { base: ResourceProvider::construct() })
-    }
-}
-
-impl ResourceProviderImpl for ThemeColors {
-    fn has_resources(_: &Self) -> bool {
-        true
-    }
-
-    fn try_get_resource(_: &Self, key: &ResourceKey, theme: Option<&ThemeVariant>) -> Option<ResourceValue> {
-        let known = THEME.with(|theme| theme.borrow().clone())?;
-        let of = variant(theme == Some(&ThemeVariant::dark()));
-        known.try_get_resource(key, Some(&of)).filter(|found| found.as_ref().is_some_and(|value| value.is::<Color>()))
-    }
-}
-
-/// Makes the provider of the colors of the theme of the application: its handle. UI thread only.
+/// Gives a theme the palette of its light or dark variant, or takes it away for null. UI thread only.
+///
+/// # Safety
+/// `theme` is the address of an object, and `palette` of one or null.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_theme_colors() -> FerroHandle {
-    handle_of(ThemeColors::new().upcast()).unwrap_or_default()
+pub unsafe extern "C" fn ferro_avalonia_theme_palette(theme: *const FerroObject, is_dark: bool, palette: *const FerroObject) -> FerroStatus {
+    // SAFETY: the caller's.
+    let (theme, palette) = unsafe { (&*theme, palette.as_ref()) };
+    let (Some(theme), Some(palette)) = (theme.downcast_ref::<FluentTheme>(), palette.map_or(Some(None), |palette| palette.downcast_ref::<ColorPaletteResources>().map(Some))) else { return FERRO_BAD_HANDLE };
+    let variant = if is_dark { ThemeVariant::dark() } else { ThemeVariant::light() };
+    let mut is_taken = true;
+    let status = call(|| {
+        let palettes = theme.palettes();
+        palettes.remove(&variant);
+        if let Some(palette) = palette {
+            is_taken = palettes.try_add(variant, palette.to_ref()).is_ok();
+        }
+    });
+    if status == FERRO_OK && !is_taken { FERRO_INVALID_ARGUMENT } else { status }
 }
 
-/// Gives the theme of the application the palette of its light or dark variant, or takes it away for 0. UI thread only.
+/// Makes the controls of a theme compact, or as large as they are by themselves. UI thread only.
+///
+/// # Safety
+/// `theme` is the address of an object.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_theme_palette(is_dark: bool, palette: FerroHandle) -> FerroStatus {
-    let Some(theme) = THEME.with(|theme| theme.borrow().clone()) else { return FERRO_INVALID_STATE };
-    let (palettes, variant) = (theme.palettes(), variant(is_dark));
-    palettes.remove(&variant);
-    match palette_of(palette) {
-        Some(palette) => palettes.try_add(variant, palette).map_or(FERRO_INVALID_ARGUMENT, |()| FERRO_OK),
-        None if palette == 0 => FERRO_OK,
-        None => FERRO_BAD_HANDLE,
-    }
-}
-
-/// Makes the controls of the theme of the application compact, or as large as they are by themselves. UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_theme_density(is_compact: bool) -> FerroStatus {
-    use ferroui_themes_fluent::DensityStyle;
-    let Some(theme) = THEME.with(|theme| theme.borrow().clone()) else { return FERRO_INVALID_STATE };
-    theme.set_density_style(if is_compact { DensityStyle::Compact } else { DensityStyle::Normal });
-    FERRO_OK
+pub unsafe extern "C" fn ferro_avalonia_theme_density(theme: *const FerroObject, is_compact: bool) -> FerroStatus {
+    // SAFETY: the caller's.
+    let Some(theme) = (unsafe { &*theme }).downcast_ref::<FluentTheme>() else { return FERRO_BAD_HANDLE };
+    call(|| theme.set_density_style(if is_compact { DensityStyle::Compact } else { DensityStyle::Normal }))
 }

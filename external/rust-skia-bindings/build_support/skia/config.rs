@@ -167,6 +167,10 @@ impl FinalBuildConfiguration {
                 builder.arg("skia_use_direct3d", yes());
             }
 
+            if features[feature::DAWN] {
+                crate::build_support::graphite_dawn::configure_gn_args(build, &mut builder);
+            }
+
             // further flags that limit the components of Skia debug builds.
             if build.skia_debug {
                 builder
@@ -308,15 +312,34 @@ pub fn build(
         );
     }
 
-    if build.target.system == "darwin"
+    if matches!(build.target.system.as_str(), "darwin" | "ios")
         && build.gn_args.iter().any(|(key, value)| key == "skia_enable_graphite" && value == "true")
-        && build.gn_args.iter().any(|(key, value)| key == "skia_use_metal" && value == "true") {
+        && build.gn_args.iter().any(|(key, value)| key == "skia_use_metal" && value == "true")
+    {
         crate::build_support::graphite_metal_lifetime::apply(&build.skia_source_dir)
             .expect("apply pinned Graphite Metal ownership fix");
         println!("cargo:warning=FerroUI Graphite Metal ownership fix applied (manual reference counting)");
         // For the crates that depend on the binding (`links = "skia"`): ferroui-skia reads it as
         // DEP_SKIA_GRAPHITE_METAL_OWNERSHIP and knows the Skia it links carries the fix (#622).
         println!("cargo:graphite_metal_ownership=fixed");
+        let _ = std::fs::create_dir_all(&config.output_directory);
+        let _ = std::fs::write(
+            config
+                .output_directory
+                .join(binaries_config::GRAPHITE_METAL_OWNERSHIP_MARKER),
+            b"fixed\n",
+        );
+    }
+    if build
+        .gn_args
+        .iter()
+        .any(|(key, value)| key == "skia_use_dawn" && value == "true")
+    {
+        crate::build_support::graphite_dawn::apply_patches(
+            &build.skia_source_dir,
+            build.target.is_emscripten(),
+        )
+        .expect("apply pinned Graphite Dawn patches");
     }
     configure_skia(build, config, python, gn_command.as_deref());
     build_skia(config, &ninja);

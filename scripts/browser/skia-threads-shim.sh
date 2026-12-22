@@ -128,7 +128,7 @@ if [ -n "$CHECKSUM" ]; then
 fi
 tar -xzf "$WORK/crate.tar.gz" -C "$WORK/crate" --strip-components=1
 if [ -n "$PATCHED" ]; then
-  for FILE in .cargo_vcs_info.json $(cd "$ROOT/$PATCHED" && echo src/*.h) $(for SOURCE in $SHIM_SOURCES; do echo "src/$SOURCE.cpp"; done); do
+  for FILE in .cargo_vcs_info.json $(cd "$WORK/crate" && echo src/*.h) $(for SOURCE in $SHIM_SOURCES; do echo "src/$SOURCE.cpp"; done); do
     cmp -s "$WORK/crate/$FILE" "$ROOT/$PATCHED/$FILE" || {
       echo "$FILE of the published skia-bindings $VERSION differs from $PATCHED/$FILE: the shim would not be that of the patched crate" >&2
       exit 1

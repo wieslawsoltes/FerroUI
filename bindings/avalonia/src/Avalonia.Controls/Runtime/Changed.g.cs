@@ -34,28 +34,7 @@ namespace Avalonia.Controls
             if (change.Property == SelectedDateProperty)
             {
                 var (before, now) = change.ValuesOf(SelectedDateProperty);
-                OnDateSelected(before, now);
-            }
-        }
-    }
-}
-
-namespace Avalonia.Controls
-{
-    public partial class CommandBar
-    {
-        private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
-        {
-            base.OnOwnPropertyChanged(change);
-            if (change.Property == PrimaryCommandsProperty)
-            {
-                var (before, now) = change.ValuesOf(PrimaryCommandsProperty);
-                OnPrimaryCommandsChanged(before, now);
-            }
-            if (change.Property == SecondaryCommandsProperty)
-            {
-                var (before, now) = change.ValuesOf(SecondaryCommandsProperty);
-                OnSecondaryCommandsChanged(before, now);
+                SelectedDateChanged?.Invoke(this, new SelectionChangedEventArgs(Primitives.SelectingItemsControl.SelectionChangedEvent, before is { } beforeItem ? new[] { beforeItem } : [], now is { } nowItem ? new[] { nowItem } : []));
             }
         }
     }
@@ -72,6 +51,95 @@ namespace Avalonia.Controls
             {
                 var (before, now) = change.ValuesOf(SelectedDateProperty);
                 SelectedDateChanged?.Invoke(this, new DatePickerSelectedValueChangedEventArgs(before, now));
+            }
+        }
+    }
+}
+
+namespace Avalonia.Controls
+{
+    public partial class NumericUpDown
+    {
+        private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+        {
+            base.OnOwnPropertyChanged(change);
+            if (change.Property == NumberFormatProperty)
+            {
+                var (before, now) = change.ValuesOf(NumberFormatProperty);
+                OnNumberFormatChanged(before, now);
+            }
+            if (change.Property == FormatStringProperty)
+            {
+                var (before, now) = change.ValuesOf(FormatStringProperty);
+                OnFormatStringChanged(before, now);
+            }
+            if (change.Property == IncrementProperty)
+            {
+                var (before, now) = change.ValuesOf(IncrementProperty);
+                OnIncrementChanged(before, now);
+            }
+            if (change.Property == IsReadOnlyProperty)
+            {
+                var (before, now) = change.ValuesOf(IsReadOnlyProperty);
+                OnIsReadOnlyChanged(before, now);
+            }
+            if (change.Property == MaximumProperty)
+            {
+                var (before, now) = change.ValuesOf(MaximumProperty);
+                OnMaximumChanged(before, now);
+            }
+            if (change.Property == MinimumProperty)
+            {
+                var (before, now) = change.ValuesOf(MinimumProperty);
+                OnMinimumChanged(before, now);
+            }
+            if (change.Property == TextProperty)
+            {
+                var (before, now) = change.ValuesOf(TextProperty);
+                OnTextChanged(before, now);
+            }
+            if (change.Property == TextConverterProperty)
+            {
+                var (before, now) = change.ValuesOf(TextConverterProperty);
+                OnTextConverterChanged(before, now);
+            }
+            if (change.Property == ValueProperty)
+            {
+                var (before, now) = change.ValuesOf(ValueProperty);
+                OnValueChanged(before, now);
+                RaiseValueChangedEvent(before, now);
+            }
+        }
+    }
+}
+
+namespace Avalonia.Controls
+{
+    public partial class PageNavigationHost
+    {
+        private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+        {
+            base.OnOwnPropertyChanged(change);
+            if (change.Property == PageProperty)
+            {
+                var (before, now) = change.ValuesOf(PageProperty);
+                SetCurrentValue(ContentProperty, now);
+            }
+        }
+    }
+}
+
+namespace Avalonia.Controls
+{
+    public partial class PipsPager
+    {
+        private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+        {
+            base.OnOwnPropertyChanged(change);
+            if (change.Property == SelectedPageIndexProperty)
+            {
+                var (before, now) = change.ValuesOf(SelectedPageIndexProperty);
+                RaiseEvent(new PipsPagerSelectedIndexChangedEventArgs(before, now));
             }
         }
     }
@@ -100,10 +168,31 @@ namespace Avalonia.Controls
         private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
             base.OnOwnPropertyChanged(change);
+            if (change.Property == IsVisibleProperty)
+            {
+                var (before, now) = change.ValuesOf(IsVisibleProperty);
+                OnIsVisibleChanged(before, now);
+            }
             if (change.Property == OwnerProperty)
             {
                 var (before, now) = change.ValuesOf(OwnerProperty);
                 OnOwnerChanged(before, now);
+            }
+        }
+    }
+}
+
+namespace Avalonia.Controls.Primitives
+{
+    public partial class ToggleButton
+    {
+        private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+        {
+            base.OnOwnPropertyChanged(change);
+            if (change.Property == IsCheckedProperty)
+            {
+                var (before, now) = change.ValuesOf(IsCheckedProperty);
+                OnIsCheckedChanged(new RoutedEventArgs(IsCheckedChangedEvent));
             }
         }
     }

@@ -4,7 +4,7 @@
 
 use crate::managed::{managed_of, template_numbered, ManagedTemplate};
 use crate::managed_calls::HOOK_PRESENTERS;
-use crate::managed_object::{Form, ManagedObject};
+use crate::managed_object::{Form, ManagedObject, ObjectData};
 use crate::managed_resources::{application_of, write, ValueForm};
 use crate::managed_trees::{ferro_avalonia_owner_of, is_of_net};
 use crate::records::record_of;
@@ -13,6 +13,7 @@ use crate::store::{call, net_beside};
 use ferroui_base::data::core::ValueTypes;
 use ferroui_base::{BoxedValue, FerroLocator, FerroObject, FerroProperty, Ref, StyledElement, StyledProperty, StyledPropertyOptions, Upcast};
 use ferroui_capi::{object_of, property_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_TYPE_MISMATCH};
+use ferroui_controls::documents::Inline;
 use ferroui_controls::language_binding::content::{give_made, give_search, set_hooks, take_search, ContentHooks, DataOf, Search};
 use ferroui_controls::presenters::{as_content_presenter_host, ContentPresenter};
 use ferroui_controls::templates::{IDataTemplate, IRecyclingDataTemplate, ITemplateWithParam};
@@ -52,9 +53,16 @@ pub struct ShownForm {
 pub struct ContentCalls {
     /// Asks a template, by its weak handle: 0 when it does not match the data, 1 when it does or has built, 3 for one that takes the
     /// control it built before.
-    pub show: unsafe extern "C" fn(*mut c_void, *mut ShownForm) -> u8,
+    pub show: unsafe extern "C" fn(ObjectData, *mut ShownForm) -> i32,
     /// Writes the text of an object as UTF-8 where there is room for it, and returns how many bytes it has.
     pub text: unsafe extern "C" fn(*const Form, *mut u8, i32) -> i32,
+}
+
+/// The two contents of an event, with their forms.
+struct Contents {
+    /// The forms have the texts of these.
+    _values: [Option<BoxedValue>; 2],
+    forms: Box<[ValueForm; 2]>,
 }
 
 /// What a template built for the presenter that asked it.
@@ -275,10 +283,10 @@ pub unsafe extern "C" fn ferro_avalonia_presenter_register(host: *const FerroObj
     is_shown
 }
 
-/// Sets the data templates of a control or of the application, by their numbers. UI thread only.
+/// Sets the data templates of a control or of the application, by their handles. UI thread only.
 ///
 /// # Safety
-/// `owner` is the address of one of them, and `templates` has `count` numbers.
+/// `owner` is the address of one of them, and `templates` has `count` handles.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_data_templates(owner: *const FerroObject, templates: *const i64, count: i32) -> FerroStatus {
     // SAFETY: the caller's.
@@ -331,13 +339,52 @@ pub unsafe extern "C" fn ferro_avalonia_own_object(element: FerroHandle, id: i64
 ferroui_base::ferro_thread_local! {
     /// Keeps the text .NET reads after a call until the next one.
     static LAST: RefCell<Option<BoxedValue>> = const { RefCell::new(None) };
+    static CONTENTS: RefCell<Option<Contents>> = const { RefCell::new(None) };
+}
+
+/// Two contents of an event as .NET reads them: their forms live until the next call.
+pub(crate) fn contents_of(values: [Option<&BoxedValue>; 2]) -> *mut c_void {
+    let values = values.map(Option::<&BoxedValue>::cloned);
+    let mut forms = Box::new([ValueForm::none(); 2]);
+    for (value, form) in values.iter().zip(forms.iter_mut()) {
+        write(value, form);
+    }
+    // What the contents of before are is dropped when nobody has the place any more.
+    let before = CONTENTS.with(|contents| contents.replace(Some(Contents { _values: values, forms })));
+    drop(before);
+    CONTENTS.with(|contents| contents.borrow_mut().as_mut().map_or(std::ptr::null_mut(), |now| std::ptr::from_mut(&mut *now.forms).cast()))
+}
+
+/// Reads the text of the inlines `inlines`, one after the other, whether they are in a text block or not: none without any. It lives until the
+/// next call. UI thread only.
+///
+/// # Safety
+/// There are `count` handles, and `form` is writable.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_inlines_text(inlines: *const FerroHandle, count: i32, form: *mut ValueForm) -> FerroStatus {
+    let mut text = (count > 0).then(String::new);
+    let status = call(|| {
+        if let (Some(text), Ok(count)) = (&mut text, usize::try_from(count)) {
+            // SAFETY: the caller's.
+            let inlines = unsafe { std::slice::from_raw_parts(inlines, count) };
+            inlines.iter().filter_map(|inline| object_of(*inline)?.cast::<Inline>()).for_each(|inline| inline.append_text(text));
+        }
+    });
+    // SAFETY: the caller's.
+    let form = unsafe { &mut *form };
+    *form = ValueForm::none();
+    LAST.with(|last| {
+        last.replace(text.map(|text| -> BoxedValue { Rc::new(text) }));
+        write(&last.borrow(), form)
+    });
+    status
 }
 
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
     use crate::managed::tests::{class, make};
-    use crate::managed::{ferro_avalonia_template_create, ferro_avalonia_template_release};
+    use crate::managed::ferro_avalonia_template;
     use crate::managed_calls::HOOK_ROOT;
     use ferroui_controls::Border;
 
@@ -348,7 +395,7 @@ pub(crate) mod tests {
     }
 
     /// A template of 8 matches nothing; one of 16 takes the control it built before.
-    unsafe extern "C" fn show(template: *mut c_void, form: *mut ShownForm) -> u8 {
+    unsafe extern "C" fn show(template: *mut c_void, form: *mut ShownForm) -> i32 {
         // SAFETY: the form lives through the call.
         let form = unsafe { &mut *form };
         ASKED.with(|asked| asked.borrow_mut().push((template as usize, form.steps, !form.before.is_null())));
@@ -381,7 +428,7 @@ pub(crate) mod tests {
         let before = CALLS.with(Cell::get);
         // SAFETY: the functions live as long as the process.
         unsafe { ferro_avalonia_content_calls(&ContentCalls { show, text }) };
-        let numbers = [ferro_avalonia_template_create(8 as *mut c_void), ferro_avalonia_template_create(16 as *mut c_void)];
+        let numbers = [8usize, 16].map(|data| ferro_avalonia_template(data as *mut c_void) as i64);
         let (root, presenter) = (make(class("Border", HOOK_ROOT)), ContentPresenter::new());
         // Only one in a tree keeps its child when it gets other content.
         root.object.downcast_ref::<Border>().unwrap().set_child(Some(presenter.clone().upcast()));
@@ -409,9 +456,34 @@ pub(crate) mod tests {
         assert_eq!(block.and_then(|block| block.text()).as_deref(), Some("data"));
         assert!(!presenter.is_set(kept_property().as_property()));
 
-        numbers.map(|number| ferro_avalonia_template_release(number));
+        for number in numbers {
+            assert_eq!(ferroui_capi_base::ferro_opaque_release(number as u64), ferroui_capi::FERRO_OK);
+        }
         CONTROLS.with(RefCell::take);
         root.release();
         CALLS.with(|calls| calls.set(before));
+    }
+
+    /// The text of inlines comes with one call, and the two contents of an event have their forms until the next one.
+    pub(crate) fn texts_come_as_forms() {
+        let text = |form: &ValueForm| {
+            assert_eq!(form.what, 3);
+            // SAFETY: the text lives until the next call.
+            String::from_utf8(unsafe { std::slice::from_raw_parts(form.text, form.length as usize) }.to_vec()).unwrap()
+        };
+        let runs = ["one ", "two"].map(|text| ferroui_capi::handle_of(ferroui_controls::documents::Run::with_text(Some(text)).upcast()).unwrap());
+        let mut form = ValueForm::none();
+        // SAFETY: the handles are there, and the form is writable.
+        assert_eq!(unsafe { ferro_avalonia_inlines_text(runs.as_ptr(), 2, &mut form) }, ferroui_capi::FERRO_OK);
+        assert_eq!(text(&form), "one two");
+        // SAFETY: as above.
+        assert_eq!(unsafe { ferro_avalonia_inlines_text(runs.as_ptr(), 0, &mut form) }, ferroui_capi::FERRO_OK);
+        assert_eq!(form.what, 0);
+        runs.map(|run| ferroui_capi::ferro_release(run));
+
+        let shown: BoxedValue = Rc::new("shown".to_string());
+        // SAFETY: the forms live until the next call.
+        let forms = unsafe { &*contents_of([None, Some(&shown)]).cast::<[ValueForm; 2]>() };
+        assert_eq!((forms[0].what, text(&forms[1]).as_str()), (0, "shown"));
     }
 }

@@ -32,6 +32,8 @@ use ferroui_base::platform::IGlyphRunImpl;
 use ferroui_opengl::IGlContext;
 #[cfg(feature = "vulkan-interop")]
 use ferroui_vulkan::IVulkanPlatformGraphicsContext;
+#[cfg(feature = "dawn-interop")]
+use ferroui_dawn::IDawnPlatformGraphicsContext;
 use skia_safe::{ColorType, FontHinting, PathBuilder};
 use std::fs::File;
 use std::io::{self, Read};
@@ -40,7 +42,7 @@ use std::sync::Arc;
 
 /// Skia platform render interface.
 pub struct PlatformRenderInterface {
-    #[cfg_attr(not(any(feature = "opengl", feature = "metal", feature = "vulkan-interop")), allow(dead_code))]
+    #[cfg_attr(not(any(feature = "opengl", feature = "metal", feature = "vulkan-interop", feature = "dawn-interop")), allow(dead_code))]
     max_resource_bytes: Option<i64>,
     #[cfg_attr(not(any(feature = "opengl", feature = "metal", feature = "vulkan-interop")), allow(dead_code))]
     use_stencil_buffers: Option<bool>,
@@ -89,10 +91,40 @@ impl PlatformRenderInterface {
             return Self::create_vulkan_gpu(vulkan, self.max_resource_bytes, self.use_stencil_buffers);
         }
 
+        #[cfg(feature = "dawn-interop")]
+        if let Some(dawn) = features.try_get::<dyn IDawnPlatformGraphicsContext>() {
+            return Self::create_dawn_gpu(dawn, self.max_resource_bytes);
+        }
+
         panic!("Graphics context of type is not supported");
     }
 
-    /// Ganesh on Vulkan; with the feature `graphite-vulkan` Graphite first (#1365), unless
+    /// Whether this Skia render interface build has Graphite Dawn (WebGPU) support compiled in
+    /// (`#2416`).
+    #[cfg(feature = "dawn-interop")]
+    pub fn supports_dawn_backend(&self) -> bool {
+        cfg!(feature = "graphite-dawn")
+    }
+
+    #[cfg(feature = "graphite-dawn")]
+    fn create_dawn_gpu(
+        dawn: Rc<dyn IDawnPlatformGraphicsContext>,
+        max_resource_bytes: Option<i64>,
+    ) -> Rc<dyn ISkiaGpu> {
+        crate::gpu::dawn::GraphiteDawnSkiaGpu::try_new(dawn, max_resource_bytes)
+            .unwrap_or_else(|| panic!("Unable to create a Skia Graphite Dawn GPU context"))
+    }
+
+    #[cfg(all(feature = "dawn-interop", not(feature = "graphite-dawn")))]
+    fn create_dawn_gpu(
+        _dawn: Rc<dyn IDawnPlatformGraphicsContext>,
+        _max_resource_bytes: Option<i64>,
+    ) -> Rc<dyn ISkiaGpu> {
+        panic!("Graphics context of type is not supported (enable feature `graphite-dawn`)");
+    }
+
+    /// Ganesh on Vulkan; with the feature `graphite-vulkan` Graphite first (#1365, #2404), unless
+    /// `SkiaOptions::gpu_backend`, `FERROUI_SKIA_BACKEND=ganesh`, or legacy
     /// `FERROUI_SKIA_VULKAN=ganesh` asks for Ganesh, and Ganesh when Skia makes no Graphite context
     /// for the device: the fallback is a GPU, never the CPU.
     #[cfg(ferro_skia_vulkan)]
@@ -102,9 +134,12 @@ impl PlatformRenderInterface {
         use_stencil_buffers: Option<bool>,
     ) -> Rc<dyn ISkiaGpu> {
         #[cfg(feature = "graphite-vulkan")]
-        if crate::gpu::vulkan::selects_graphite(std::env::var("FERROUI_SKIA_VULKAN").ok().as_deref()) {
-            if let Some(gpu) = crate::gpu::vulkan::GraphiteVulkanSkiaGpu::try_new(vulkan.clone(), max_resource_bytes) {
-                return gpu;
+        {
+            let preference = crate::SkiaOptions::current().effective_gpu_backend();
+            if crate::gpu::vulkan::selects_graphite_preference(preference) {
+                if let Some(gpu) = crate::gpu::vulkan::GraphiteVulkanSkiaGpu::try_new(vulkan.clone(), max_resource_bytes) {
+                    return gpu;
+                }
             }
         }
         crate::gpu::vulkan::VulkanSkiaGpu::new(vulkan, max_resource_bytes, use_stencil_buffers)
@@ -358,6 +393,14 @@ impl IPlatformRenderInterface for PlatformRenderInterface {
 
     fn supports_open_gl(&self) -> bool {
         cfg!(ferro_skia_ganesh_gl)
+    }
+
+    fn supports_vulkan(&self) -> bool {
+        cfg!(any(ferro_skia_vulkan, feature = "graphite-vulkan"))
+    }
+
+    fn supports_dawn(&self) -> bool {
+        cfg!(feature = "graphite-dawn")
     }
 
     fn default_alpha_format(&self) -> AlphaFormat {

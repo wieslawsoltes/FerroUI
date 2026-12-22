@@ -25,6 +25,7 @@
 #define FERRO_NATIVE_FERRO_NATIVE_RENDERING_MODE_OPEN_GL 1
 #define FERRO_NATIVE_FERRO_NATIVE_RENDERING_MODE_SOFTWARE 2
 #define FERRO_NATIVE_FERRO_NATIVE_RENDERING_MODE_METAL 3
+#define FERRO_NATIVE_FERRO_NATIVE_RENDERING_MODE_DAWN 4
 
 /* `ferroui_native::MacOSPlatformOptions` as a C struct. */
 typedef struct FerroNativeMacOSPlatformOptions {
@@ -38,6 +39,10 @@ typedef struct FerroNativeMacOSPlatformOptions {
 #ifdef __cplusplus
 extern "C" {
 #endif
+
+// Calls `ferroui_native::FerroNativeRenderingMode::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ferro_native_rendering_mode_to_string(int32_t this, char* buffer, int64_t capacity, int64_t* length);
 
 #ifdef __cplusplus
 }

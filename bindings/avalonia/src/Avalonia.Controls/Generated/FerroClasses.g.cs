@@ -7,7 +7,7 @@ namespace FerroUI.Avalonia.Generated
         [global::System.Runtime.CompilerServices.ModuleInitializer]
         internal static void Add()
         {
-            global::Avalonia.OwnAssemblies.Linked([typeof(global::Avalonia.Controls.NativeMenu), typeof(global::Avalonia.Controls.NativeMenuItem), typeof(global::Avalonia.Controls.NativeMenuItemBase), typeof(global::Avalonia.Controls.NativeMenuItemSeparator), typeof(global::Avalonia.Controls.Presenters.TableViewCellsPresenter), typeof(global::Avalonia.Controls.Presenters.TableViewColumnHeadersPresenter), typeof(global::Avalonia.Controls.TableView), typeof(global::Avalonia.Controls.TableViewCell), typeof(global::Avalonia.Controls.TableViewColumn), typeof(global::Avalonia.Controls.TableViewColumnHeader), typeof(global::Avalonia.Controls.TableViewRow), typeof(global::Avalonia.Controls.TransitioningContentControl)]);
+            global::Avalonia.OwnAssemblies.Linked([typeof(global::Avalonia.Controls.Presenters.TableViewCellsPresenter), typeof(global::Avalonia.Controls.Presenters.TableViewColumnHeadersPresenter), typeof(global::Avalonia.Controls.TableView), typeof(global::Avalonia.Controls.TableViewCell), typeof(global::Avalonia.Controls.TableViewColumn), typeof(global::Avalonia.Controls.TableViewColumnHeader), typeof(global::Avalonia.Controls.TableViewRow)]);
             global::Avalonia.FerroObjects.Filling += Fill;
         }
 
@@ -74,7 +74,11 @@ namespace FerroUI.Avalonia.Generated
             classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.MenuFlyoutPresenter] = static () => new global::Avalonia.Controls.MenuFlyoutPresenter();
             classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.MenuItem] = static () => new global::Avalonia.Controls.MenuItem();
             classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.NativeControlHost] = static () => new global::Avalonia.Controls.NativeControlHost();
+            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.NativeMenu] = static () => new global::Avalonia.Controls.NativeMenu();
             classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.NativeMenuBar] = static () => new global::Avalonia.Controls.NativeMenuBar();
+            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.NativeMenuItem] = static () => new global::Avalonia.Controls.NativeMenuItem();
+            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.NativeMenuItemBase] = static () => new global::Avalonia.Controls.NativeMenuItemBase();
+            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.NativeMenuItemSeparator] = static () => new global::Avalonia.Controls.NativeMenuItemSeparator();
             classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.NavigationPage] = static () => new global::Avalonia.Controls.NavigationPage();
             classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.NotificationCard] = static () => new global::Avalonia.Controls.Notifications.NotificationCard();
             classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.WindowNotificationManager] = static () => new global::Avalonia.Controls.Notifications.WindowNotificationManager();
@@ -149,6 +153,7 @@ namespace FerroUI.Avalonia.Generated
             classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.ToggleSplitButton] = static () => new global::Avalonia.Controls.ToggleSplitButton();
             classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.ToggleSwitch] = static () => new global::Avalonia.Controls.ToggleSwitch();
             classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.ToolTip] = static () => new global::Avalonia.Controls.ToolTip();
+            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.TransitioningContentControl] = static () => new global::Avalonia.Controls.TransitioningContentControl();
             classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.TrayIcon] = static () => new global::Avalonia.Controls.TrayIcon();
             classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.TreeView] = static () => new global::Avalonia.Controls.TreeView();
             classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.TreeViewItem] = static () => new global::Avalonia.Controls.TreeViewItem();

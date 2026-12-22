@@ -1,5 +1,4 @@
 #nullable enable
-using FerroAbi = FerroUI.Abi.Avalonia_Base.FerroAbi;
 
 namespace Avalonia.Media
 {
@@ -50,7 +49,7 @@ namespace Avalonia.Media
 
     /// <summary>A collection that is the value of a property: the stops of a gradient, the parts of a group, dashes or points. FerroUI has the
     /// same one, and gets every change of it.</summary>
-    internal sealed class MediaParts(AvaloniaObject owner, AvaloniaProperty property)
+    internal sealed class MediaParts(AvaloniaObject owner, AvaloniaProperty? property)
     {
         private static readonly ConditionalWeakTable<AvaloniaObject, List<MediaParts>> s_all = new();
         private readonly WeakReference<AvaloniaObject> _owner = new(owner);
@@ -79,7 +78,7 @@ namespace Avalonia.Media
         }
 
         /// <summary>Fills the collection of an object made for one FerroUI has with the parts that has. From then on FerroUI gets its changes.</summary>
-        internal static T Take<T>(AvaloniaObject owner, AvaloniaProperty property, T into) where T : class, IList, INotifyCollectionChanged
+        internal static T Take<T>(AvaloniaObject owner, AvaloniaProperty? property, T into) where T : class, IList, INotifyCollectionChanged
         {
             var items = FerroImports.Parts<ulong>(owner.FerroHandle);
             if (into is ICollection<Point> points) foreach (var point in MemoryMarshal.Cast<ulong, Point>(items)) points.Add(point);
@@ -91,11 +90,27 @@ namespace Avalonia.Media
             return into;
         }
 
-        private AvaloniaProperty Property { get; } = property;
+        private AvaloniaProperty? Property { get; } = property;
+        private bool _isBack;
 
         private void OnChanged(object? sender, NotifyCollectionChangedEventArgs e)
         {
-            if (!_owner.TryGetTarget(out var owner)) return;
+            if (_isBack || !_owner.TryGetTarget(out var owner)) return;
+            try { Tell(owner, sender, e); }
+            catch when (Property is null && sender is IList parts)
+            {
+                // FerroUI refused what came: the list is what it was.
+                _isBack = true;
+                for (int i = e.NewItems?.Count ?? 0; i-- > 0;)
+                    if (i < (e.OldItems?.Count ?? 0)) parts[e.NewStartingIndex + i] = e.OldItems![i];
+                    else parts.RemoveAt(e.NewStartingIndex + i);
+                _isBack = false;
+                throw;
+            }
+        }
+
+        private void Tell(AvaloniaObject owner, object? sender, NotifyCollectionChangedEventArgs e)
+        {
             if (sender is IEnumerable<double> or IEnumerable<Point> || e.Action is NotifyCollectionChangedAction.Reset or NotifyCollectionChangedAction.Move) Send(owner, 0, -1, (IEnumerable)sender!, isChange: true);
             else Send(owner, e.Action == NotifyCollectionChangedAction.Remove ? e.OldStartingIndex : e.NewStartingIndex, e.OldItems?.Count ?? 0, e.NewItems, isChange: true);
         }
@@ -103,83 +118,23 @@ namespace Avalonia.Media
         /// <summary>Puts parts in the place of <paramref name="removed"/> others, of all for a negative number.</summary>
         private void Send(AvaloniaObject owner, int index, int removed, IEnumerable? parts, bool isChange)
         {
-            FerroSharedRing.FlushIfPending();
+            FerroChanges.TakeIfPending();
             if (parts is IEnumerable<double> or IEnumerable<Point>)
             {
                 var numbers = parts is IEnumerable<Point> points ? MemoryMarshal.Cast<Point, double>(points.ToArray()) : ((IEnumerable<double>)parts).ToArray();
-                FerroImports.SetNumbers(owner.FerroHandle, Property.FerroPropertyId, numbers, isChange);
+                FerroImports.SetNumbers(owner.FerroHandle, Property!.FerroPropertyId, numbers, isChange);
                 return;
             }
-            FerroImports.SetParts(owner.FerroHandle, index, removed, parts?.Cast<object>().Select(NativeMedia.HandleOf).ToArray() ?? []);
+            int status = FerroImports.SetParts(owner.FerroHandle, index, removed, parts?.Cast<object>().Select(NativeMedia.HandleOf).ToArray() ?? []);
+            if (Property is null) FerroNative.Check(status);
         }
     }
 
-    public abstract partial class GradientBrush
-    {
-        internal GradientBrush() { if (!FerroObjects.IsTaking) GradientStops = new GradientStops(); }
-    }
-
-    public sealed partial class TransformGroup
-    {
-        public override Matrix Value => Children?.Aggregate(Matrix.Identity, static (value, child) => value * child.Value) ?? Matrix.Identity;
-    }
-
-    public abstract unsafe partial class Drawing
-    {
-        /// <summary>The bounds of what is drawn, as FerroUI measures them.</summary>
-        private protected Rect Measured()
-        {
-            Rect bounds;
-            return FerroImports.DrawingBounds(FerroHandle, (double*)&bounds) == 0 ? bounds : default;
-        }
-    }
-
-    public partial class GeometryDrawing { public override Rect GetBounds() => Measured(); }
-    public partial class ImageDrawing { public override Rect GetBounds() => Measured(); }
-    public partial class GlyphRunDrawing { public override Rect GetBounds() => Measured(); }
     public partial class DrawingImage { void IImage.Draw(DrawingContext context, Rect sourceRect, Rect destRect) => context.DrawImage(this, sourceRect, destRect); }
-    public partial class DrawingGroup
-    {
-        public override Rect GetBounds() => Measured();
-        public DrawingContext Open() => new FerroDrawingContext(FerroImports.GroupDraw(FerroHandle), isOwn: true);
-    }
-
-    public abstract unsafe partial class Geometry
-    {
-        /// <summary>The geometry of FerroUI with the values .NET has now.</summary>
-        private ulong Current { get { FerroSharedRing.FlushIfPending(); return FerroHandle; } }
-
-        private protected Geometry CloneInFerro() => FerroObjects.Take<Geometry>(FerroImports.GeometryClone(Current))!;
-
-        public bool StrokeContains(IPen? pen, Point point)
-        {
-            var stroke = NativeMedia.Stroke(pen);
-            return FerroImports.GeometryContains(Current, &stroke, point.X, point.Y);
-        }
-
-        public bool TryGetPointAndTangentAtDistance(double distance, out Point point, out Point tangent)
-        {
-            Point* found = stackalloc Point[2];
-            bool has = FerroImports.GeometryPoint(Current, distance, (double*)found);
-            (point, tangent) = has ? (found[0], found[1]) : default;
-            return has;
-        }
-    }
 
     public partial class StreamGeometry
     {
         public StreamGeometryContext Open() => new(this is PathGeometry path ? new Visuals.Platform.PathGeometryContext(path) : new Platform.FigureNumbers(this) as Platform.IGeometryContext);
-    }
-
-    public partial class PolylineGeometry
-    {
-        public PolylineGeometry() { if (!FerroObjects.IsTaking) Points = new Points(); }
-        public PolylineGeometry(IEnumerable<Point> points, bool isFilled) : this(points, isFilled, FillRule.EvenOdd) { }
-        public PolylineGeometry(IEnumerable<Point> points, bool isFilled, FillRule fillRule)
-        {
-            (IsFilled, Points) = (isFilled, new Points(points));
-            FerroAbi.Check(FerroAbi.ferro_polyline_geometry_set_fill_rule(FerroHandle, (int)fillRule));
-        }
     }
 }
 

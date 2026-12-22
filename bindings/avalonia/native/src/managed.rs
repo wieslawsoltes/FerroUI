@@ -15,7 +15,7 @@ pub use crate::managed_calls::*;
 use crate::custom_draw::run_managed_render;
 use crate::managed_gestures::{GestureTable, ManagedRecognizer};
 use crate::managed_range::ManagedRange;
-use crate::records::{give_record, hold, numbered, record_of, take_from, Record};
+use crate::records::{give_first_record, give_record, hold, numbered, record_of, take_from, Record};
 use ferroui_base::collections::FerroList;
 use ferroui_base::controls::{NameScope, NameScopeRef};
 use ferroui_base::input::gesture_recognizers::GestureRecognizer;
@@ -24,17 +24,17 @@ use ferroui_base::layout::{Layoutable, MeasureHold};
 use ferroui_base::media::{DrawingContext, Geometry};
 use ferroui_base::reactive::Subscription;
 use ferroui_base::styling::ITemplate;
-use ferroui_base::{BoxedValue, ChangeHandlerLayer, FerroObject, FerroObjectVTable, InheritedReaction, InheritedReactions, Matrix, ObjectType, Rect, Ref, Size, StyledElement, TypeIdentity, TypeInfo, Upcast, Visual};
+use ferroui_base::{BoxedValue, ChangeHandlerLayer, FerroObject, FerroObjectVTable, InheritedReaction, InheritedReactions, ObjectType, Rect, Ref, Size, StyledElement, TypeIdentity, TypeInfo, Upcast, Visual, WeakRef};
 use ferroui_capi::{
     handle_of, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_NOT_FOUND, FERRO_INVALID_ARGUMENT,
     FERRO_NULL_POINTER, FERRO_OK, FERRO_TYPE_MISMATCH,
 };
 use ferroui_controls::generators::RecycleKey;
 use ferroui_controls::shapes::{Path, Shape};
-use ferroui_controls::presenters::{ContentPresenter, ItemsPresenter, ScrollContentPresenter};
-use ferroui_controls::primitives::{AdornerLayer, CalendarItem, Popup, PopupFlyoutBase, RangeBase, SelectingItemsControl, TemplateAppliedEventArgs, TemplatedControl};
+use ferroui_controls::presenters::{ContentPresenter, ItemsPresenter};
+use ferroui_controls::primitives::{Popup, PopupFlyoutBase, RangeBase, SelectingItemsControl, TemplateAppliedEventArgs, TemplatedControl};
 use ferroui_controls::templates::{IControlTemplate, IDataTemplate, ITemplateOf, ITemplateWithParam, TemplateResult};
-use ferroui_controls::{AutoCompleteBox, ComboBox, Control, Flyout, ItemsControl, ItemsSource, Panel, ScrollViewer, TabControl, TopLevel, TreeViewItem, Window, WindowBaseImpl};
+use ferroui_controls::{AutoCompleteBox, ComboBox, Control, Flyout, ItemsControl, ItemsSource, Panel, TabControl, TopLevel, TreeViewItem, VirtualizingPanel, Window, WindowBaseImpl};
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::ffi::c_void;
@@ -114,11 +114,13 @@ pub(crate) type Addresses<T> = HashMap<usize, T, std::hash::BuildHasherDefault<A
 ferroui_base::ferro_thread_local! {
     static CALLBACKS: Cell<Option<ManagedCallbacks>> = const { Cell::new(None) };
     static SUBSCRIPTIONS: RefCell<Addresses<Subscriptions>> = RefCell::new(Addresses::default());
+    /// The handlers that tell the changes of an object FerroUI made, as long as .NET has one for it.
+    static TOLD: RefCell<Addresses<u64>> = RefCell::new(Addresses::default());
     static TABLES: RefCell<HashMap<(usize, usize, u32), &'static PatchedHead>> = RefCell::new(HashMap::new());
     /// The name scopes of the templates being built, the innermost last.
     static SCOPES: RefCell<Vec<NameScopeRef>> = const { RefCell::new(Vec::new()) };
-    static TEMPLATES: RefCell<HashMap<i64, Rc<ManagedTemplate>>> = RefCell::new(HashMap::new());
-    static NEXT_TEMPLATE: Cell<i64> = const { Cell::new(1) };
+    /// The templates of .NET that are alive.
+    static TEMPLATES: Cell<usize> = const { Cell::new(0) };
 }
 
 #[inline]
@@ -315,18 +317,6 @@ fn template_child_of(this: &Layoutable) -> usize {
     visual.visual_children_snapshot().and_then(|children| children.first().map(|child| address_of(root(child)))).unwrap_or(0)
 }
 
-/// Tells .NET when an items presenter has another panel.
-fn change_panel_slot(this: &Layoutable) {
-    let before = template_child_of(this);
-    (original_table(this).apply_template)(this);
-    if before != template_child_of(this) {
-        if let Some((peer, calls)) = managed(this.upcast()) {
-            // SAFETY: as in `measure_slot`.
-            unsafe { (calls.template_applied)(peer.data) };
-        }
-    }
-}
-
 /// Tells .NET when the root its template built is gone: the control has no template any more, or one of a theme.
 fn change_template_slot(this: &Layoutable) {
     let before = template_child_of(this);
@@ -429,6 +419,16 @@ fn container_prepared_slot(this: &ItemsControl, container: &Ref<Control>, item: 
     if let Some((peer, calls)) = managed(this.upcast()) {
         // SAFETY: as in `measure_slot`.
         unsafe { (calls.container_prepared)(peer.data, place_of(container), index) };
+    }
+}
+
+/// Tells .NET whose items a panel shows that makes only the containers that are seen.
+fn panel_hosted_slot(this: &VirtualizingPanel, before: Option<&Ref<ItemsControl>>) {
+    (original_table(this).on_items_control_changed)(this, before);
+    if let Some((peer, calls)) = managed(this.upcast()) {
+        let control = this.items_control().map(|control| place_of(&control.upcast()));
+        // SAFETY: as in `measure_slot`; the presenter has the control through the call.
+        unsafe { (calls.panel_hosted)(peer.data, control.unwrap_or(std::ptr::null())) };
     }
 }
 
@@ -580,9 +580,6 @@ fn patched(original: *const FerroObjectVTable, size: usize, hooks: u32, class: *
             shape.create_defining_geometry = create_geometry_slot;
             shape.update_defining_geometry = update_geometry_slot;
         }
-        if object.is::<ItemsPresenter>() && hooks & HOOK_TEMPLATE != 0 {
-            (*(table as *mut LayoutTable)).apply_template = change_panel_slot;
-        }
         if object.is::<TemplatedControl>() && hooks & HOOK_TEMPLATE != 0 {
             (*(table as *mut LayoutTable)).apply_template = change_template_slot;
             (*(table as *mut TemplatedTable)).on_apply_template = apply_template_slot;
@@ -595,6 +592,9 @@ fn patched(original: *const FerroObjectVTable, size: usize, hooks: u32, class: *
             items.container_for_item_prepared_override = container_prepared_slot;
             items.container_index_changed_override = container_index_changed_slot;
             items.clear_container_for_item_override = clear_container_slot;
+        }
+        if object.is::<VirtualizingPanel>() && hooks & HOOK_ITEMS != 0 {
+            (*(table as *mut <VirtualizingPanel as ObjectType>::VTable)).on_items_control_changed = panel_hosted_slot;
         }
         let head: &'static PatchedHead = &*head;
         TABLES.with(|tables| tables.borrow_mut().insert(key, head));
@@ -625,7 +625,7 @@ fn give_table(object: &FerroObject, hooks: u32, class: *const ManagedClass) -> b
 /// A class of .NET that derives from one of FerroUI, or from another of .NET. It is a type of FerroUI: selectors, themes,
 /// properties and their defaults know it.
 pub struct ManagedClass {
-    type_info: &'static TypeInfo,
+    pub(crate) type_info: &'static TypeInfo,
     /// The class of FerroUI its objects are made as.
     made_as: &'static TypeInfo,
     /// The class whose theme its objects have.
@@ -742,6 +742,7 @@ pub unsafe extern "C" fn ferro_avalonia_class_style_key(class: *const TypeInfo, 
 pub unsafe extern "C" fn ferro_avalonia_class_hooks(class: *const TypeInfo, hooks: u32) {
     if let Some(class) = CLASSES.with(|classes| classes.borrow().get(&(class as usize)).copied()) {
         class.hooks.set(Some(hooks));
+        crate::managed_scroll::listen(hooks);
         // The next object gets the table with them.
         class.maker.set(None);
     }
@@ -780,13 +781,15 @@ pub struct Made {
 }
 
 /// Makes `count` objects of FerroUI for objects of .NET whose class is `class`, and writes where they are to `made`: how many there
-/// are, fewer for a failure, and one of what may not wait until .NET asks for it. .NET writes the weak `GCHandle` of its object into the record when it takes one. The object of a class
+/// are, fewer for a failure, and one of what may not wait until .NET asks for it. The record of one has a weak `GCHandle` nobody uses, where there is
+/// one, else .NET writes one there. The object of a class
 /// that can not be made is one of the nearest class above it that can. UI thread only.
 ///
 /// # Safety
 /// `class` is a type this module gave; `made` has room for `count`.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_make(class: *const TypeInfo, count: i32, made: *mut Made) -> i32 {
+    crate::managed_released::if_waiting();
     let managed = CLASSES.with(|classes| classes.borrow().get(&(class as usize)).copied());
     // SAFETY: the caller's.
     let made_as: &'static TypeInfo = managed.map_or_else(|| unsafe { &*class }, |class| class.made_as);
@@ -813,7 +816,7 @@ pub unsafe extern "C" fn ferro_avalonia_make(class: *const TypeInfo, count: i32,
             let Some(handle) = ferroui_capi::handle_of(object) else { return };
             // SAFETY: the handle keeps the object.
             let object = unsafe { &*address };
-            let record = give_record(object);
+            let record = give_first_record(object);
             if is_style {
                 crate::managed_styles::connect(object);
             }
@@ -830,6 +833,7 @@ pub unsafe extern "C" fn ferro_avalonia_make(class: *const TypeInfo, count: i32,
                     connect(&object.to_ref());
                 }
             }
+            record.data.set(crate::managed_released::ferro_avalonia_unused_weak());
             // SAFETY: the caller's.
             unsafe { made.add(ready as usize).write(Made { object: address, record, handle }) };
             ready += 1;
@@ -862,6 +866,10 @@ pub(crate) fn forget(handle: FerroHandle, data: *mut c_void) {
 /// Forgets what is in a table by the address of an object ([`hold`]).
 #[cold]
 fn forget_held(address: usize) {
+    if let Some(handler) = TOLD.with(|told| told.borrow_mut().remove(&address)) {
+        // SAFETY: .NET holds the object until the release this is of has ended.
+        unsafe { &*(address as *const FerroObject) }.remove_property_changed_handler(handler);
+    }
     OWNERS.with(|owners| owners.borrow_mut().remove(&address));
     crate::managed_scroll::forget(address);
     crate::managed_resources::forget(address);
@@ -908,7 +916,7 @@ pub extern "C" fn ferro_avalonia_managed_attach(handle: FerroHandle, data: *mut 
     record.is_known.set(true);
     // Something may be known of an element from before it had an object of .NET.
     hold(&object);
-    crate::managed_scroll::attach(&object, data, hooks);
+    crate::managed_scroll::listen(hooks);
     if hooks & HOOK_ROOT != 0 && before.is_none_or(|peer| peer.hooks & HOOK_ROOT == 0) {
         crate::managed_trees::make_root(&object);
     }
@@ -916,8 +924,11 @@ pub extern "C" fn ferro_avalonia_managed_attach(handle: FerroHandle, data: *mut 
         crate::managed_selection::listen();
     }
     if before.is_none() && class_of(&object).is_none() {
-        // An element FerroUI made: no table of a class of .NET tells its changes.
-        object.add_property_changed_handler(Rc::new(|change| crate::store::tell(change.sender(), change)));
+        // An object FerroUI made: no table of a class of .NET tells its changes.
+        let handler = object.add_property_changed_handler(Rc::new(|change| crate::store::tell(change.sender(), change)));
+        if let Some(before) = TOLD.with(|told| told.borrow_mut().insert(address_of(&object), handler)) {
+            object.remove_property_changed_handler(before);
+        }
     }
     if before.is_none_or(|peer| !peer.is_known) {
         connect(&object);
@@ -934,7 +945,15 @@ pub(crate) fn hear_template(object: &FerroObject) {
 
 /// Whether [`connect`] does anything for the objects of a class that have no events FerroUI tells (`HOOK_SIGNALS`).
 fn needs_connection(class: &'static TypeInfo) -> bool {
-    let known: [&TypeInfo; 4] = [Window::TYPE, ferroui_controls::TabItem::TYPE, ferroui_controls::primitives::FlyoutBase::TYPE, ferroui_controls::ContextMenu::TYPE];
+    let known: [&TypeInfo; 7] = [
+        Window::TYPE,
+        ferroui_controls::TabItem::TYPE,
+        ferroui_controls::primitives::FlyoutBase::TYPE,
+        ferroui_controls::ContextMenu::TYPE,
+        ferroui_controls::CommandBar::TYPE,
+        ferroui_controls::Page::TYPE,
+        ferroui_controls::ScrollViewer::TYPE,
+    ];
     known.iter().any(|known| known.is_assignable_from(class))
 }
 
@@ -945,6 +964,14 @@ fn connect(object: &Ref<FerroObject>) {
     } else if let Some(tab) = object.downcast_ref::<ferroui_controls::TabItem>() {
         // The styles of .NET show which tab is selected.
         tab.leave_indicator_to_theme();
+    } else if let Some(bar) = object.downcast_ref::<ferroui_controls::CommandBar>() {
+        crate::managed_lists::connect(object, bar);
+    } else if let Some(page) = object.downcast_ref::<ferroui_controls::Page>() {
+        crate::managed_pages::connect(page);
+    } else if let Some(viewer) = object.downcast_ref::<ferroui_controls::ScrollViewer>() {
+        crate::managed_scroll::connect(viewer);
+    } else if let Some(settings) = object.downcast_ref::<ferroui_controls::PipsPagerTemplateSettings>() {
+        crate::managed_made::connect(object, settings);
     }
     crate::managed_popups::connect(object);
     if peer_of(object).is_some_and(|peer| peer.hooks & HOOK_SIGNALS != 0) {
@@ -1143,9 +1170,23 @@ pub(crate) struct ManagedTemplate {
     pub(crate) recycles: Cell<bool>,
 }
 
-/// The template with a number of [`ferro_avalonia_template_create`].
-pub(crate) fn template_numbered(number: i64) -> Option<Rc<ManagedTemplate>> {
-    TEMPLATES.with(|templates| templates.borrow().get(&number).cloned())
+impl Drop for ManagedTemplate {
+    fn drop(&mut self) {
+        // No control has it any more, and .NET has let go of it: its object is gone.
+        crate::managed_released::reuse(self.data);
+        let _ = TEMPLATES.try_with(|templates| templates.set(templates.get() - 1));
+    }
+}
+
+/// The number that stands for the template a theme gives, in place of the handle of one.
+const OF_THEME: i64 = -1;
+
+/// The template of a handle of [`ferro_avalonia_template`].
+pub(crate) fn template_numbered(handle: i64) -> Option<Rc<ManagedTemplate>> {
+    if handle == 0 || handle == OF_THEME {
+        return None;
+    }
+    ferroui_capi_base::opaque::get_rc(handle as FerroHandle).ok()
 }
 
 impl ITemplateWithParam<Ref<TemplatedControl>, Option<TemplateResult<Ref<Control>>>> for ManagedTemplate {
@@ -1175,11 +1216,30 @@ impl ITemplate for ManagedTemplate {
     }
 }
 
-impl ITemplateOf<Option<Ref<Control>>> for ManagedTemplate {
-    fn build_typed(&self) -> Option<Ref<Control>> {
-        // SAFETY: as above.
-        control_of(unsafe { (callbacks()?.build_panel)(self.data) })
+/// A template of .NET a control builds parts with that are not in its own tree, as a focus adorner: the object of .NET has them.
+struct PartTemplate {
+    template: Rc<ManagedTemplate>,
+    owner: WeakRef<FerroObject>,
+}
+
+impl ITemplate for PartTemplate {
+    fn build(&self) -> BoxedValue {
+        Rc::new(self.build_typed())
     }
+}
+
+impl ITemplateOf<Option<Ref<Control>>> for PartTemplate {
+    fn build_typed(&self) -> Option<Ref<Control>> {
+        let owner = self.owner.upgrade()?;
+        let (peer, calls) = managed(&owner)?;
+        // SAFETY: .NET gave the function, the template and the object. There is no scope for the names.
+        control_of(unsafe { (calls.build_template)(peer.data, self.template.data, 0) })
+    }
+}
+
+/// A template of .NET for the parts of a control.
+pub(crate) fn part_template(owner: &FerroObject, template: Rc<ManagedTemplate>) -> Rc<dyn ITemplateOf<Option<Ref<Control>>>> {
+    Rc::new(PartTemplate { template, owner: owner.to_ref().downgrade() })
 }
 
 impl ITemplateOf<Option<Ref<Panel>>> for ManagedTemplate {
@@ -1189,54 +1249,23 @@ impl ITemplateOf<Option<Ref<Panel>>> for ManagedTemplate {
     }
 }
 
-/// Makes a template of `data`, the `GCHandle` of a template of .NET, and returns its number: for
-/// [`ferro_avalonia_set_template`] until [`ferro_avalonia_template_release`]. UI thread only.
+/// A handle of a template of .NET, whose weak `GCHandle` is `data`: for [`ferro_avalonia_set_template`] until .NET releases it. The controls
+/// that have the template then keep it, and the weak handle is used again when none does. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_template_create(data: *mut c_void) -> i64 {
-    let id = NEXT_TEMPLATE.with(|next| next.replace(next.get() + 1));
-    TEMPLATES.with(|templates| templates.borrow_mut().insert(id, Rc::new(ManagedTemplate { data, recycles: Cell::new(false) })));
-    id
-}
-
-/// Forgets a template: the controls that use it keep it. UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_template_release(template: i64) {
-    let held = TEMPLATES.with(|templates| templates.borrow_mut().remove(&template));
-    drop(held);
-}
-
-/// The transform a shape draws its geometry with, for its size and its stretch. UI thread only.
-///
-/// # Safety
-/// `out` has six values.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_shape_transform(handle: FerroHandle, out: *mut f64) -> FerroStatus {
-    if out.is_null() {
-        return FERRO_NULL_POINTER;
-    }
-    let Some(shape) = object_of(handle).and_then(|object| object.cast::<Shape>()) else {
-        return FERRO_BAD_HANDLE;
-    };
-    status_of(|| {
-        let own = shape.defining_geometry();
-        let drawn = shape.rendered_geometry();
-        let same = matches!((&own, &drawn), (Some(own), Some(drawn)) if std::ptr::eq(root(own), root(drawn)));
-        let transform = if same { None } else { drawn.and_then(|geometry| geometry.transform()) };
-        let m = transform.map_or(Matrix::IDENTITY, |transform| transform.value());
-        // SAFETY: the caller's.
-        unsafe { out.cast::<[f64; 6]>().write([m.m11, m.m12, m.m21, m.m22, m.m31, m.m32]) };
-    })
+pub extern "C" fn ferro_avalonia_template(data: *mut c_void) -> FerroHandle {
+    TEMPLATES.with(|templates| templates.set(templates.get() + 1));
+    ferroui_capi_base::opaque::insert_rc(Rc::new(ManagedTemplate { data, recycles: Cell::new(false) }))
 }
 
 /// Sets the template of a templated control (`kind` 0) or of the panel of an items control (`kind` 1):
-/// the number of one, 0 for none, negative for the one its theme gives it. UI thread only.
+/// the handle of one, 0 for none, -1 for the one its theme gives it. UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_set_template(handle: FerroHandle, kind: i32, template: i64) -> FerroStatus {
     let Some(object) = object_of(handle) else {
         return FERRO_BAD_HANDLE;
     };
     let managed = template_numbered(template);
-    if template > 0 && managed.is_none() {
+    if managed.is_none() && !matches!(template, 0 | OF_THEME) {
         return FERRO_INVALID_ARGUMENT;
     }
     if kind == 0 {
@@ -1244,19 +1273,11 @@ pub extern "C" fn ferro_avalonia_set_template(handle: FerroHandle, kind: i32, te
             return FERRO_TYPE_MISMATCH;
         };
         return status_of(|| {
-            if template < 0 {
+            if template == OF_THEME {
                 control.clear_value(TemplatedControl::template_property());
             } else {
                 control.set_template(managed.map(|template| template as Rc<dyn IControlTemplate>));
             }
-        });
-    }
-    if kind > 1 {
-        let template = managed.map(|template| template as Rc<dyn ITemplateOf<Option<Ref<Control>>>>);
-        return status_of(|| match kind {
-            2 => if let Some(item) = object.downcast_ref::<CalendarItem>() { item.set_day_title_template(template) },
-            3 => if let Some(control) = object.downcast_ref::<Control>() { control.set_focus_adorner(template) },
-            _ => if let Some(layer) = object.downcast_ref::<AdornerLayer>() { layer.set_default_focus_adorner(template) },
         });
     }
     if let Some(presenter) = object.cast::<ItemsPresenter>() {
@@ -1601,41 +1622,11 @@ pub extern "C" fn ferro_avalonia_items_scroll_into_view(handle: FerroHandle, ind
     status_of(|| control.scroll_into_view(index))
 }
 
-/// The `GCHandle` of the panel of an items control, null where it has none yet. UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_items_panel(handle: FerroHandle) -> *mut c_void {
-    let panel = object_of(handle).and_then(|object| object.cast::<ItemsControl>()).and_then(|control| control.items_panel_root());
-    panel.and_then(|panel| peer_of(root(&panel))).map_or(std::ptr::null_mut(), |peer| peer.data)
-}
-
 // ---- what .NET reads back -----------------------------------------------------------------------
-
-/// The offset, the extent and the viewport of a scroll viewer or of its presenter: `out` has six values.
-/// UI thread only.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_scroll_info(handle: FerroHandle, out: *mut f64) -> FerroStatus {
-    if out.is_null() {
-        return FERRO_NULL_POINTER;
-    }
-    let Some(object) = object_of(handle) else {
-        return FERRO_BAD_HANDLE;
-    };
-    let (offset, extent, viewport) = if let Some(viewer) = object.downcast_ref::<ScrollViewer>() {
-        (viewer.offset(), viewer.extent(), viewer.viewport())
-    } else if let Some(presenter) = object.downcast_ref::<ScrollContentPresenter>() {
-        (presenter.offset(), presenter.extent(), presenter.viewport())
-    } else {
-        return FERRO_TYPE_MISMATCH;
-    };
-    let values = [offset.x, offset.y, extent.width, extent.height, viewport.width, viewport.height];
-    // SAFETY: the caller's.
-    unsafe { std::ptr::copy_nonoverlapping(values.as_ptr(), out, values.len()) };
-    FERRO_OK
-}
 
 /// The elements with subscriptions, the templates and the lists of items that are alive.
 pub(crate) fn alive() -> (usize, usize, usize) {
-    (SUBSCRIPTIONS.with(|all| all.borrow().len()), TEMPLATES.with(|all| all.borrow().len()), ITEMS.with(|all| all.borrow().len()))
+    (SUBSCRIPTIONS.with(|all| all.borrow().len()), TEMPLATES.with(Cell::get), ITEMS.with(|all| all.borrow().len()))
 }
 
 #[cfg(test)]

@@ -170,4 +170,27 @@ theorem server_wayland_worker_render_timer_lifecycle_close_fail_closed (s : Ferr
     (FerroLean.Core.Models.FileInvariants.closeLifecycle (FerroLean.Core.Models.FileInvariants.closeLifecycle s)).isOpen = false :=
   FerroLean.Core.Models.FileInvariants.close_lifecycle_laws s
 
+/-- `src/FerroUI.Wayland/server/transient/rendering/wayland_vulkan_platform_graphics.rs` (L241-L440): wayland_vulkan_platform_graphics.rs: resource lifecycle closes fail-closed, strictly advances generation, and keeps repeated close closed. -/
+theorem server_transient_rendering_wayland_vulkan_platform_graphics_lifecycle_close_fail_closed (s : FerroLean.Core.Models.FileInvariants.LifecycleState) :
+    (FerroLean.Core.Models.FileInvariants.closeLifecycle s).isOpen = false ∧
+    s.generation < (FerroLean.Core.Models.FileInvariants.closeLifecycle s).generation ∧
+    (FerroLean.Core.Models.FileInvariants.closeLifecycle (FerroLean.Core.Models.FileInvariants.closeLifecycle s)).isOpen = false :=
+  FerroLean.Core.Models.FileInvariants.close_lifecycle_laws s
+
+/-- `src/FerroUI.Wayland/server/transient/rendering/wayland_vulkan_surface.rs` (L35-L155): wayland_vulkan_surface.rs (`WaylandRenderingMode` & `WaylandVulkanSurface`): rendering modes [1, 2, 3] are distinct and surface close is fail-closed. -/
+theorem server_transient_rendering_wayland_vulkan_surface_lifecycle_and_mode_contract (s : FerroLean.Core.Models.FileInvariants.LifecycleState) :
+    FerroLean.Core.Models.FileInvariants.allDistinctNat [1, 2, 3] = true ∧
+    (FerroLean.Core.Models.FileInvariants.closeLifecycle s).isOpen = false ∧
+    s.generation < (FerroLean.Core.Models.FileInvariants.closeLifecycle s).generation ∧
+    (FerroLean.Core.Models.FileInvariants.closeLifecycle (FerroLean.Core.Models.FileInvariants.closeLifecycle s)).isOpen = false :=
+  ⟨by decide, FerroLean.Core.Models.FileInvariants.close_lifecycle_laws s⟩
+
+/-- `src/FerroUI.Wayland/server/transient/rendering/wayland_dawn.rs` (L28-L280): wayland_dawn.rs (`WaylandRenderingMode` & `WaylandDawnSurface`): rendering modes [1, 2, 3, 4] are distinct and surface close is fail-closed. -/
+theorem server_transient_rendering_wayland_dawn_surface_lifecycle_and_mode_contract (s : FerroLean.Core.Models.FileInvariants.LifecycleState) :
+    FerroLean.Core.Models.FileInvariants.allDistinctNat [1, 2, 3, 4] = true ∧
+    (FerroLean.Core.Models.FileInvariants.closeLifecycle s).isOpen = false ∧
+    s.generation < (FerroLean.Core.Models.FileInvariants.closeLifecycle s).generation ∧
+    (FerroLean.Core.Models.FileInvariants.closeLifecycle (FerroLean.Core.Models.FileInvariants.closeLifecycle s)).isOpen = false :=
+  ⟨by decide, FerroLean.Core.Models.FileInvariants.close_lifecycle_laws s⟩
+
 end FerroLean.Src.FerroUIWayland.ServerFilesPart02

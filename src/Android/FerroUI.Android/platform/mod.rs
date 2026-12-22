@@ -50,6 +50,8 @@ pub(crate) mod skia_platform;
 pub(crate) mod specific;
 pub(crate) mod storage;
 pub(crate) mod vulkan;
+#[cfg(feature = "dawn")]
+pub mod dawn;
 
 pub use android_activatable_lifetime::AndroidActivatableLifetime;
 #[cfg(target_os = "android")]

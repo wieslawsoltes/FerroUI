@@ -146,6 +146,31 @@ fn opaque_struct_constructor_method_retain_and_release() {
     assert_eq!(ferro_opaque_release(handle), FERRO_BAD_HANDLE);
 }
 
+/// One function gives a value and another takes a share of it: the caller has one handle for both, and changes the value
+/// again when nobody else has a share.
+#[test]
+fn a_value_of_a_handle_is_shared_when_a_function_asks_for_it() {
+    let mut names: FerroHandle = 0;
+    assert_eq!(unsafe { ferro_key_gesture_format_info_apple(&mut names) }, FERRO_OK);
+    let mut same: FerroHandle = 0;
+    assert_eq!(
+        unsafe { ferro_key_gesture_format_info_get_instance(names, &mut same) },
+        FERRO_OK
+    );
+    assert_eq!(ferro_opaque_release(same), FERRO_OK);
+    assert_eq!(ferro_opaque_release(names), FERRO_OK);
+
+    let handle = opaque::insert(vec![1, 2]);
+    let share = opaque::get_rc::<Vec<i32>>(handle).ok().unwrap();
+    assert!(std::rc::Rc::ptr_eq(&share, &opaque::get_rc::<Vec<i32>>(handle).ok().unwrap()));
+    let grow = || opaque::with_mut::<Vec<i32>, _>(handle, |list| Ok(list.push(3))).is_ok();
+    assert!(!grow() && opaque::take::<Vec<i32>>(handle).is_err());
+    drop(share);
+    assert!(grow());
+    assert_eq!(opaque::take::<Vec<i32>>(handle).ok(), Some(vec![1, 2, 3]));
+    assert!(opaque::get_rc::<Vec<i32>>(handle).is_err());
+}
+
 #[test]
 fn associated_constant_getters_return_framework_values() {
     let mut zero = FerroBaseVector { x: 9.0, y: 9.0 };

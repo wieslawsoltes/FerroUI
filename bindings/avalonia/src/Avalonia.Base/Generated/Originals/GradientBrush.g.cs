@@ -15,7 +15,7 @@ using Avalonia.Rendering.Composition.Transport;
 
 namespace Avalonia.Media
 {
-    public abstract partial class GradientBrush
+    public abstract partial class GradientBrush : IGradientBrush
     {
         IReadOnlyList<IGradientStop> IGradientBrush.GradientStops => GradientStops;
     }

@@ -33,8 +33,13 @@ fn main() {
     // Graphite Metal ownership fix (#622; `graphite_metal_ownership.rs`). Cargo gives the value to
     // the direct dependents of the binding, which this crate is on Apple targets with Graphite.
     println!("cargo:rustc-check-cfg=cfg(ferro_skia_graphite_ownership_fixed)");
+    println!("cargo:rustc-check-cfg=cfg(ferro_skia_graphite_shims)");
     println!("cargo:rustc-check-cfg=cfg(ferro_skia_ordinary_metal_libraries)");
     println!("cargo:rustc-check-cfg=cfg(ferro_skia_ordinary_pipeline_record)");
+    let has_graphite_shims = env::var("DEP_SKIA_GRAPHITE_SHIMS").as_deref() == Ok("1");
+    if has_graphite_shims {
+        println!("cargo:rustc-cfg=ferro_skia_graphite_shims");
+    }
     if env::var("DEP_SKIA_GRAPHITE_METAL_OWNERSHIP").as_deref() == Ok("fixed") {
         println!("cargo:rustc-cfg=ferro_skia_graphite_ownership_fixed");
     } else if env::var("CARGO_CFG_TARGET_VENDOR").as_deref() == Ok("apple")
@@ -84,13 +89,27 @@ fn main() {
         println!("cargo:rustc-cfg=ferro_skia_vulkan");
     }
 
-    // Graphite (`gpu/graphite`): on Metal for Apple targets without `ferro_skia_apple_ganesh`, and
-    // on Vulkan with the feature `graphite-vulkan` (#1365).
+    // Graphite (`gpu/graphite`): on Metal for Apple targets without `ferro_skia_apple_ganesh`,
+    // on Vulkan with `graphite-vulkan` (#1365), and on Dawn/WebGPU with `graphite-dawn` (#2416).
     println!("cargo:rustc-check-cfg=cfg(ferro_skia_graphite)");
+    println!("cargo:rustc-check-cfg=cfg(ferro_skia_graphite_dawn)");
+    let has_graphite_dawn = env::var("DEP_SKIA_GRAPHITE_DAWN").as_deref() == Ok("1")
+        || env::var_os("CARGO_FEATURE_GRAPHITE_DAWN").is_some();
+    if has_graphite_dawn {
+        println!("cargo:rustc-cfg=ferro_skia_graphite_dawn");
+    }
+    if env::var_os("CARGO_FEATURE_GRAPHITE_DAWN").is_some()
+        && env::var("DEP_SKIA_GRAPHITE_DAWN").as_deref() != Ok("1")
+    {
+        println!(
+            "cargo:warning=ferroui-skia feature `graphite-dawn` requires FerroUI's patched \
+             skia-bindings built with `FERROUI_SKIA_DAWN=1` (or `skia-bindings/dawn`) to link Dawn shims"
+        );
+    }
     let apple_graphite = has_metal
         && env::var("CARGO_CFG_TARGET_VENDOR").as_deref() == Ok("apple")
         && env::var("CARGO_CFG_FERRO_SKIA_APPLE_GANESH").is_err();
-    if apple_graphite || env::var("CARGO_FEATURE_GRAPHITE_VULKAN").is_ok() {
+    if apple_graphite || env::var("CARGO_FEATURE_GRAPHITE_VULKAN").is_ok() || has_graphite_dawn {
         println!("cargo:rustc-cfg=ferro_skia_graphite");
     }
 
@@ -111,8 +130,12 @@ fn main() {
     frame_build.file("gpu/metal/frame_completion.m")
         .file("gpu/graphite/pipelined_layer_texture.m")
         .flag("-fobjc-arc").flag("-fblocks").flag("-fvisibility=hidden").compile("ferroui_frame_completion");
-    // The thread pool of Graphite's pipeline compiles (Graphite only).
-    if env::var("CARGO_CFG_FERRO_SKIA_APPLE_GANESH").is_err() {
+    // The thread pool of Graphite's pipeline compiles (Graphite only). When built against
+    // FerroUI's patched `skia-bindings` (`DEP_SKIA_GRAPHITE_SHIMS=1`), the ABI-safe shims live
+    // inside `skia-bindings/src/graphite.cpp` (compiled against Skia's own headers on every
+    // platform). Fall back to compiling the standalone Apple C++ shims only when linking an
+    // unpatched upstream `skia-bindings` archive.
+    if env::var("CARGO_CFG_FERRO_SKIA_APPLE_GANESH").is_err() && !has_graphite_shims {
         println!("cargo:rerun-if-changed=gpu/graphite/pipeline_executor.cpp");
         println!("cargo:rerun-if-changed=gpu/graphite/pipeline_record.cpp");
         cc::Build::new()

@@ -18,7 +18,7 @@ namespace Avalonia
 
 namespace Avalonia.Rendering
 {
-    internal sealed unsafe class FerroPresentationSource(Visual root) : IPresentationSource, IHitTester
+    internal sealed unsafe partial class FerroPresentationSource(Visual root) : IPresentationSource, IHitTester
     {
         public Visual? RootVisual => root;
         public double RenderScaling => (root as ILayoutRoot)?.LayoutScaling ?? 1;
@@ -36,33 +36,22 @@ namespace Avalonia.Rendering
         public Visual? HitTestFirst(Point p, Visual root, Func<Visual, bool>? filter) => Test(root, p, null, isFirst: true, filter) is [var hit, ..] ? hit.VisualHit : null;
         public GeometryHitTestResult? HitTestFirst(Geometry geometry, Visual root, Func<Visual, bool>? filter) => Test(root, default, geometry, isFirst: true, filter) is [var hit, ..] ? hit : null;
 
-        private static List<GeometryHitTestResult> Test(Visual visual, Point p, Geometry? geometry, bool isFirst, Func<Visual, bool>? filter)
+        /// <summary>What is at a point of an element or meets a geometry, of the elements that count (`ferro_avalonia_hit_test`).</summary>
+        internal static List<GeometryHitTestResult> Test(Visual? visual, Point p, Geometry? geometry, bool isFirst, Func<Visual, bool>? filter, int elements = 0)
         {
+            if (visual is null) return [];
             int count;
             FerroHit* hits;
             var state = filter is null ? default : GCHandle.Alloc(filter);
-            FerroElementBridge.Enter();
-            try { hits = FerroImports.HitTest(visual.FerroHandle, p.X, p.Y, geometry?.FerroHandle ?? 0, isFirst, (void*)GCHandle.ToIntPtr(state), &Counts, &count); }
-            finally
-            {
-                if (filter != null) state.Free();
-                FerroElementBridge.Leave();
-            }
+            try { hits = FerroCalls.HitTest(visual.FerroHandle, p.X, p.Y, geometry?.FerroHandle ?? 0, isFirst, elements, (void*)GCHandle.ToIntPtr(state), &CountsCalled, &count); }
+            finally { if (filter != null) state.Free(); }
             var found = new List<GeometryHitTestResult>(count);
             foreach (ref readonly var hit in new ReadOnlySpan<FerroHit>(hits, count))
                 if (FerroElementBridge.ElementOfData((nint)hit.Element) is Visual element) found.Add(new GeometryHitTestResult(element, (IntersectionResult)hit.How));
             return found;
         }
 
-        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-        private static int Counts(void* state, void* element)
-        {
-            try { return FerroElementBridge.ElementOfData((nint)element) is not Visual visual || ((Func<Visual, bool>)GCHandle.FromIntPtr((nint)state).Target!)(visual) ? 1 : 0; }
-            catch (Exception e)
-            {
-                FerroElementBridge.Failed(e);
-                return 0;
-            }
-        }
+        /// <summary>Whether an element counts: a part only FerroUI knows does.</summary>
+        private static bool Counts(Func<Visual, bool> filter, Visual? visual) => visual is null || filter(visual);
     }
 }

@@ -256,7 +256,9 @@ jobs:
       - name: The C# of FerroUI.Avalonia that is written by hand only becomes less
         run: |
           python3 scripts/avalonia_handwritten.py --check
-          python3 -m unittest scripts/test_avalonia_handwritten.py
+          python3 -m unittest scripts/test_avalonia_handwritten.py scripts/test_avalonia_pulled.py
+          git submodule update --init --depth 1 third_party/Avalonia
+          python3 scripts/avalonia_pulled.py --check
       - name: The generated C ABI as it should be (on a failure)
         if: failure() && steps.model.outcome == 'failure'
         run: |

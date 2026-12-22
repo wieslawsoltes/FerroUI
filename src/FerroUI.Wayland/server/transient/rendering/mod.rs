@@ -8,6 +8,9 @@
 //! system; the rest talks to a compositor and exists on Linux only.
 
 pub mod wayland_dmabuf_feedback;
+pub mod wayland_vulkan_platform_graphics;
+#[cfg(feature = "dawn")]
+pub mod wayland_dawn;
 
 #[cfg(target_os = "linux")]
 pub mod i_wayland_framebuffer_surface;
@@ -23,3 +26,5 @@ pub mod wayland_egl_wsi_platform_graphics;
 pub mod wayland_egl_wsi_surface;
 #[cfg(target_os = "linux")]
 pub mod wayland_framebuffer;
+#[cfg(target_os = "linux")]
+pub mod wayland_vulkan_surface;

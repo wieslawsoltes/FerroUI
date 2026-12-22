@@ -5,6 +5,7 @@
 //! An object is a `GCHandle` with the number of its type, a text a slice of UTF-8, and a number a number: no value of FerroUI is an
 //! object of .NET because it crosses the boundary.
 
+use crate::managed_media::slice;
 use crate::markup_nodes::ManagedBackEnd;
 use crate::markup_types::{ferro_markup, net_name, Field, ManagedType, ManagedTypes, STRING};
 use crate::net_metadata::Image;
@@ -22,7 +23,7 @@ use std::collections::HashMap;
 use std::ffi::{c_char, c_void};
 use std::rc::Rc;
 use std::sync::atomic::{AtomicI64, AtomicPtr, Ordering};
-use std::sync::Mutex;
+use std::sync::{Mutex, PoisonError};
 use xamlx::exceptions::{XamlError, XamlResult};
 use xamlx::type_system::{IXamlField, IXamlType, IXamlTypeSystem, XamlPseudoType};
 
@@ -38,12 +39,11 @@ pub struct ManagedItem {
     pub length: i64,
 }
 
-/// What .NET answers while a document is loaded: the metadata of an assembly by its index; the number of a type or a member by its token;
-/// where the type of a number is; the result of a member; and nothing, for a handle that is needed no more.
+/// What .NET answers while a document is loaded: the number of a type or a member by its token; where the type of a number is; the result of
+/// a member; and nothing, for a handle that is needed no more.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MarkupCalls {
-    pub assembly: unsafe extern "C" fn(i32, *mut *const u8, *mut i32) -> i32,
     pub resolve: unsafe extern "C" fn(i32, i32) -> i32,
     pub place: unsafe extern "C" fn(i32, *mut i32) -> i32,
     pub invoke: unsafe extern "C" fn(i32, *const ManagedItem, i32, *mut ManagedItem) -> FerroStatus,
@@ -116,23 +116,23 @@ pub(crate) fn boxed<T: PartialEq + 'static>(value: T) -> MarkupValue {
     Some(Rc::new(value))
 }
 
+/// The metadata of the assemblies .NET gave, by their indexes.
+static IMAGES: Mutex<Vec<&'static Image>> = Mutex::new(Vec::new());
+
 /// The metadata of the assembly of an index, if there is one by now.
 pub(crate) fn image_of(index: usize) -> Option<&'static Image> {
-    static IMAGES: Mutex<Vec<&'static Image>> = Mutex::new(Vec::new());
-    let mut images = IMAGES.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
-    if let Some(known) = images.get(index) {
-        return Some(known);
-    }
-    let (mut data, mut length) = (std::ptr::null(), 0);
-    // SAFETY: .NET keeps the assembly, so its metadata stays where it is; one without any has a length of 0.
-    let data = unsafe {
-        if (host().assembly)(index as i32, &mut data, &mut length) == 0 {
-            return None;
-        }
-        if data.is_null() { &[][..] } else { std::slice::from_raw_parts(data, usize::try_from(length).unwrap_or_default()) }
-    };
-    images.push(Box::leak(Box::new(Image::read(data).unwrap_or_else(Image::none))));
-    images.last().copied()
+    IMAGES.lock().unwrap_or_else(PoisonError::into_inner).get(index).copied()
+}
+
+/// Gives FerroUI the metadata of an assembly .NET has loaded, which gets the next index; one without any has a length of 0. Any thread.
+///
+/// # Safety
+/// `data` has `length` bytes, which stay where they are: .NET keeps the assembly.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_markup_assembly(data: *const u8, length: i32) {
+    // SAFETY: the caller's.
+    let image = Image::read(unsafe { slice(data, i64::from(length)) }).unwrap_or_else(Image::none);
+    IMAGES.lock().unwrap_or_else(PoisonError::into_inner).push(Box::leak(Box::new(image)));
 }
 
 /// The number .NET has for the type of a token in the assembly of the index `of`, or for the method or the field of a token in the type

@@ -4,7 +4,7 @@
 //! (`FerroObject::record_number`), so that no object of FerroUI is larger for it, and none is looked up in a map. Records lie in
 //! blocks that never move and are never given back: .NET keeps the address of one as long as it holds its object.
 
-use ferroui_base::language_binding::{watched_by, Marks};
+use ferroui_base::language_binding::{watched_by, watched_when_made, Marks};
 use ferroui_base::{FerroObject, Ref};
 use std::cell::{Cell, RefCell};
 use std::ffi::c_void;
@@ -161,9 +161,16 @@ pub(crate) fn numbered(number: u32) -> Option<&'static Record> {
 
 /// Gives an object a record, or the one it has. The object has a handle.
 pub(crate) fn give_record(object: &FerroObject) -> &'static Record {
-    if let Some(record) = record_of(object) {
-        return record;
-    }
+    record_of(object).unwrap_or_else(|| new_record(object, watched_by(object)))
+}
+
+/// Gives an object that was made just now its record.
+#[inline]
+pub(crate) fn give_first_record(object: &FerroObject) -> &'static Record {
+    record_of(object).unwrap_or_else(|| new_record(object, watched_when_made(object)))
+}
+
+fn new_record(object: &FerroObject, watch: Marks) -> &'static Record {
     let number = object.record_number() as usize;
     assert!(number != 0, "an object of .NET has a handle");
     let (blocks, count) = BLOCKS.with(Cell::get);
@@ -175,7 +182,7 @@ pub(crate) fn give_record(object: &FerroObject) -> &'static Record {
     };
     ALIVE.with(|alive| alive.set(alive.get() + 1));
     record.object.set(object);
-    record.add_watch(watched_by(object));
+    record.add_watch(watch);
     record
 }
 

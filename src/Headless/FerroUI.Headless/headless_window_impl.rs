@@ -1,7 +1,7 @@
 //! Port of `HeadlessWindowImpl.cs`: the platform implementation of the
 //! windows and popups of the headless platform.
 
-use crate::ferro_headless_platform::{FerroHeadlessPlatform, SharedOptions};
+use crate::ferro_headless_platform::{FerroHeadlessPlatform, SharedHeadlessOptions};
 use crate::headless_platform_stubs::HeadlessScreensStub;
 use crate::headless_window_surface::HeadlessWindowSurface;
 use ferroui_base::input::platform::IClipboard;
@@ -72,7 +72,9 @@ pub(crate) struct HeadlessWindowImpl {
     // and the last rendered frame under its lock): upstream keeps it in the window, which is its
     // own surface; here it is an object the thread that renders shares with the window.
     surface: Arc<HeadlessWindowSurface>,
-    options: SharedOptions,
+    #[cfg(feature = "vulkan")]
+    vulkan_surface: Option<Arc<ferroui_vulkan::offscreen::OffscreenVulkanSurface>>,
+    options: SharedHeadlessOptions,
     popup_parent: Option<Rc<HeadlessWindowImpl>>,
     popup_positioner: RefCell<Option<Rc<dyn IPopupPositioner>>>,
     is_popup: bool,
@@ -102,7 +104,7 @@ pub(crate) struct HeadlessWindowImpl {
 }
 
 impl HeadlessWindowImpl {
-    pub(crate) fn new(options: &SharedOptions) -> Rc<HeadlessWindowImpl> {
+    pub(crate) fn new(options: &SharedHeadlessOptions) -> Rc<HeadlessWindowImpl> {
         Self::create(options, None)
     }
 
@@ -126,11 +128,11 @@ impl HeadlessWindowImpl {
         popup
     }
 
-    fn create(options: &SharedOptions, popup_parent: Option<Rc<HeadlessWindowImpl>>) -> Rc<HeadlessWindowImpl> {
+    fn create(options: &SharedHeadlessOptions, popup_parent: Option<Rc<HeadlessWindowImpl>>) -> Rc<HeadlessWindowImpl> {
         let keyboard = FerroLocator::current().get_required_service::<dyn IKeyboardDevice>();
         let screen: Rc<dyn IScreenImpl> = HeadlessScreensStub::new();
         let (use_shared_mouse_device, frame_buffer_format) = {
-            let options = options.borrow();
+            let options = options.read();
             (options.use_shared_mouse_device, options.frame_buffer_format)
         };
         // A popup starts with the render scaling of its parent.
@@ -142,13 +144,30 @@ impl HeadlessWindowImpl {
         };
         let is_popup = popup_parent.is_some();
 
+        let initial_size = Size::new(1024.0, 768.0);
+        #[cfg(feature = "vulkan")]
+        let vulkan_surface = FerroHeadlessPlatform::vulkan_graphics().map(|_| {
+            let pixel_size = ferroui_base::PixelSize::new(
+                (initial_size.width * render_scaling).round().max(1.0) as i32,
+                (initial_size.height * render_scaling).round().max(1.0) as i32,
+            );
+            ferroui_vulkan::offscreen::OffscreenVulkanSurface::with_presentation(
+                pixel_size,
+                render_scaling,
+                ferroui_vulkan::offscreen::OffscreenFramePresentation::Kept,
+                None,
+            )
+        });
+
         Rc::new_cyclic(|this| HeadlessWindowImpl {
             this: this.clone(),
             keyboard,
             screen,
             st: Instant::now(),
             touch_device: TouchDevice::new(),
-            surface: HeadlessWindowSurface::new(frame_buffer_format, Size::new(1024.0, 768.0), render_scaling),
+            surface: HeadlessWindowSurface::new(frame_buffer_format, initial_size, render_scaling),
+            #[cfg(feature = "vulkan")]
+            vulkan_surface,
             options: options.clone(),
             popup_parent,
             popup_positioner: RefCell::new(None),
@@ -216,10 +235,25 @@ impl HeadlessWindowImpl {
         self.do_resize(size, WindowResizeReason::Unspecified);
     }
 
+    #[cfg(feature = "vulkan")]
+    fn sync_vulkan_surface_metrics(&self) {
+        if let Some(vk_surface) = &self.vulkan_surface {
+            let size = self.surface.client_size();
+            let scaling = self.surface.render_scaling();
+            let pixel_size = ferroui_base::PixelSize::new(
+                (size.width * scaling).round().max(1.0) as i32,
+                (size.height * scaling).round().max(1.0) as i32,
+            );
+            vk_surface.resize(pixel_size, scaling);
+        }
+    }
+
     fn do_resize(&self, client_size: Size, reason: WindowResizeReason) {
         // Uncomment this check and experience a weird bug in layout engine
         if self.surface.client_size() != client_size {
             self.surface.set_client_size(client_size);
+            #[cfg(feature = "vulkan")]
+            self.sync_vulkan_surface_metrics();
             if let Some(resized) = get(&self.resized) {
                 resized(client_size, reason);
             }
@@ -293,13 +327,17 @@ impl IDisposable for HeadlessWindowImpl {
             closed();
         }
         self.touch_device.dispose();
+        #[cfg(feature = "vulkan")]
+        if let Some(vk_surface) = &self.vulkan_surface {
+            vk_surface.dispose();
+        }
         self.surface.dispose_last_rendered_frame();
     }
 }
 
 impl ITopLevelImpl for HeadlessWindowImpl {
     fn desktop_scaling(&self) -> f64 {
-        if self.options.borrow().use_logical_desktop_coordinates {
+        if self.options.read().use_logical_desktop_coordinates {
             1.0
         } else {
             self.surface.render_scaling()
@@ -319,8 +357,13 @@ impl ITopLevelImpl for HeadlessWindowImpl {
     }
 
     fn surfaces(&self) -> Vec<Arc<dyn IPlatformRenderSurface>> {
-        let surface: Arc<dyn IPlatformRenderSurface> = self.surface.clone();
-        vec![surface]
+        let mut surfaces: Vec<Arc<dyn IPlatformRenderSurface>> = Vec::with_capacity(2);
+        #[cfg(feature = "vulkan")]
+        if let Some(vk_surface) = &self.vulkan_surface {
+            surfaces.push(vk_surface.clone());
+        }
+        surfaces.push(self.surface.clone());
+        surfaces
     }
 
     // As upstream, whose `Surfaces` is set once and never cleared, the surface is handed out
@@ -328,9 +371,16 @@ impl ITopLevelImpl for HeadlessWindowImpl {
     // the surface and released with it.
     fn render_surfaces(&self) -> Arc<dyn Fn() -> Vec<Arc<dyn IPlatformRenderSurface>> + Send + Sync> {
         let surface = self.surface.clone();
+        #[cfg(feature = "vulkan")]
+        let vulkan_surface = self.vulkan_surface.clone();
         Arc::new(move || {
-            let surface: Arc<dyn IPlatformRenderSurface> = surface.clone();
-            vec![surface]
+            let mut surfaces: Vec<Arc<dyn IPlatformRenderSurface>> = Vec::with_capacity(2);
+            #[cfg(feature = "vulkan")]
+            if let Some(vk_surface) = &vulkan_surface {
+                surfaces.push(vk_surface.clone());
+            }
+            surfaces.push(surface.clone());
+            surfaces
         })
     }
 
@@ -415,7 +465,7 @@ impl ITopLevelImpl for HeadlessWindowImpl {
     }
 
     fn create_popup(&self) -> Option<Rc<dyn IPopupImpl>> {
-        if self.options.borrow().overlay_popups {
+        if self.options.read().overlay_popups {
             None
         } else {
             let popup: Rc<dyn IPopupImpl> = HeadlessWindowImpl::new_popup(self.rc());
@@ -487,7 +537,7 @@ impl IWindowBaseImpl for HeadlessWindowImpl {
     }
 
     fn position(&self) -> PixelPoint {
-        if self.is_popup || self.options.borrow().supports_window_positioning {
+        if self.is_popup || self.options.read().supports_window_positioning {
             self.position.get()
         } else {
             PixelPoint::default()
@@ -639,7 +689,7 @@ impl IWindowImpl for HeadlessWindowImpl {
     }
 
     fn move_(&self, point: PixelPoint) {
-        if !self.options.borrow().supports_window_positioning {
+        if !self.options.read().supports_window_positioning {
             return;
         }
         self.position.set(point);
@@ -672,7 +722,24 @@ impl IPopupImpl for HeadlessWindowImpl {
 /// implementation; docs/porting/data/upstream-names.toml).
 impl HeadlessWindowImpl {
     pub(crate) fn get_last_rendered_frame(&self) -> Option<WriteableBitmap> {
-        self.surface.get_last_rendered_frame()
+        if let Some(frame) = self.surface.get_last_rendered_frame() {
+            return Some(frame);
+        }
+        #[cfg(feature = "vulkan")]
+        if let Some(vk_surface) = &self.vulkan_surface {
+            if let Some((size, pixels)) = vk_surface.last_frame() {
+                let dpi = Vector::new(96.0 * self.surface.render_scaling(), 96.0 * self.surface.render_scaling());
+                return Some(WriteableBitmap::from_pixels(
+                    ferroui_base::platform::PixelFormats::RGBA8888,
+                    ferroui_base::platform::AlphaFormat::Premul,
+                    &pixels,
+                    size,
+                    dpi,
+                    size.width.saturating_mul(4),
+                ));
+            }
+        }
+        None
     }
 
     pub(crate) fn key_press(&self, key: Key, modifiers: RawInputModifiers, physical_key: PhysicalKey, key_symbol: Option<&str>) {
@@ -715,7 +782,16 @@ impl HeadlessWindowImpl {
 
     /// The last rendered frame, shared without a copy (not from upstream, #2042).
     pub(crate) fn last_frame(&self) -> Option<crate::HeadlessFrame> {
-        self.surface.last_frame()
+        if let Some(frame) = self.surface.last_frame() {
+            return Some(frame);
+        }
+        #[cfg(feature = "vulkan")]
+        if let Some(vk_surface) = &self.vulkan_surface {
+            if let Some((size, pixels)) = vk_surface.last_frame() {
+                return Some(crate::HeadlessFrame::from_rgba(size, pixels, u64::from(vk_surface.frames())));
+            }
+        }
+        None
     }
 
     pub(crate) fn key_release(&self, key: Key, modifiers: RawInputModifiers, physical_key: PhysicalKey, key_symbol: Option<&str>) {
@@ -842,6 +918,8 @@ impl HeadlessWindowImpl {
 
         let old_scaled_size = self.surface.client_size();
         self.surface.set_render_scaling(scaling);
+        #[cfg(feature = "vulkan")]
+        self.sync_vulkan_surface_metrics();
         if let Some(scaling_changed) = get(&self.scaling_changed) {
             scaling_changed(scaling);
         }

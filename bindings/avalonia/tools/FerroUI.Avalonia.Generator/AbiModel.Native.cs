@@ -1,0 +1,57 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.RegularExpressions;
+
+namespace FerroUI.Avalonia.Generator;
+
+/// <summary>The members of FerroUI the library of this package has functions for, as the C ABI has none yet (<c>native/src/members*.rs</c>). They are
+/// written by the rules of the C ABI and bound as its functions are, before one of the same name.</summary>
+internal sealed partial class AbiModel
+{
+    /// <summary>Where these functions are.</summary>
+    public const string Own = "crate::members";
+    /// <summary>The shape of a handle whose type only the function says.</summary>
+    public const string AnyObject = "handle";
+
+    /// <param name="crate">The path of the file in Rust: <see cref="Own"/>, or one that begins with it.</param>
+    /// <param name="feature">The feature of the library the file needs.</param>
+    private void ReadNative(string text, string crate, string? feature)
+    {
+        var types = TypesByName.Values.Select(static same => same.MinBy(static t => t.Path.Length)!).ToDictionary(static t => t, static t => Snake(t.Name) + "_");
+        foreach (Match m in NativePattern().Matches(text))
+        {
+            string function = m.Groups[1].Value, name = m.Groups[2].Value;
+            var declared = m.Groups[3].Value.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).Select(static p => p.Split(": ")).Select(static p => new AbiParameter(InC(p[1]), p[0])).ToArray();
+            var type = types.Where(t => name.StartsWith(t.Value, StringComparison.Ordinal)).MaxBy(static t => t.Value.Length).Key ?? throw new InvalidDataException($"{function}: FerroUI has no type of this name");
+            bool isOf = declared is [{ Name: "object" or "this" }, ..];
+            var takes = new List<AbiValue>();
+            int at = isOf ? 1 : 0;
+            for (; at < declared.Length; at++)
+            {
+                var p = declared[at];
+                bool isLong = at + 1 < declared.Length && declared[at + 1].Name is var next && (next == p.Name + "_count" || next == p.Name + "_length"), isOptional = p.Name.StartsWith("has_", StringComparison.Ordinal);
+                // What the function writes comes last.
+                if (!isLong && p.Type.EndsWith('*') && !p.Type.StartsWith("const ", StringComparison.Ordinal)) break;
+                if (isLong || isOptional) at++;
+                var given = isOptional ? declared[at].Name : p.Name;
+                // A text or a list that need not be there has its length after it too.
+                if (isOptional && at + 1 < declared.Length && (declared[at + 1].Name == given + "_length" || declared[at + 1].Name == given + "_count")) at++;
+                takes.Add(new(Named(given), isOptional ? "option<>" : p.Type == "FerroHandle" ? AnyObject : p.Type));
+            }
+            Functions[function] = declared;
+            CrateOf[function] = crate;
+            if (feature != null) FeatureOf[function] = feature;
+            if (!Members.TryGetValue(type.Path, out var members)) Members[type.Path] = members = [];
+            members.Insert(0, new AbiItem(isOf ? "method" : "static_method", Named(name[types[type].Length..]), type.Path, function, function, isOf ? "&self" : null, [.. takes], at < declared.Length && declared[at].Type == "FerroHandle*" ? "option<handle>" : ""));
+        }
+    }
+
+    /// <summary>A type of a function in Rust as the headers of C write it.</summary>
+    private static string InC(string rust)
+        => rust.StartsWith("*mut ", StringComparison.Ordinal) ? InC(rust["*mut ".Length..]) + "*" : rust.StartsWith("*const ", StringComparison.Ordinal) ? $"const {InC(rust["*const ".Length..])}*"
+            : rust switch { "f64" => "double", "f32" => "float", "c_char" => "char", "c_void" => "void", "Handler" => "callback", _ when rust.Length <= 3 && char.IsDigit(rust[^1]) => $"{(rust[0] == 'u' ? "u" : "")}int{rust[1..]}_t", _ => rust };
+
+    [GeneratedRegex(@"extern ""C"" fn (ferro_avalonia_(\w+))\(([^)]*)\) -> FerroStatus \{")] private static partial Regex NativePattern();
+}

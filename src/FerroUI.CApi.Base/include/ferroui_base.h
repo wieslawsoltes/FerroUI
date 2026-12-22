@@ -7189,6 +7189,14 @@ FerroStatus ferro_i_platform_graphics_context_dispose(FerroHandle this);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_base_render_interface_supports_open_gl(bool* out);
 
+// Calls `ferroui_base::platform::render_interface_supports_vulkan`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_base_render_interface_supports_vulkan(bool* out);
+
+// Calls `ferroui_base::platform::render_interface_supports_dawn`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_base_render_interface_supports_dawn(bool* out);
+
 // Calls `ferroui_base::platform::IPlatformRenderInterface::create_ellipse_geometry`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_platform_render_interface_create_ellipse_geometry(FerroHandle this, FerroBaseRect rect, FerroHandle* out);
@@ -7244,6 +7252,14 @@ FerroStatus ferro_i_platform_render_interface_supports_individual_round_rects(Fe
 // Calls `ferroui_base::platform::IPlatformRenderInterface::supports_open_gl`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_platform_render_interface_supports_open_gl(FerroHandle this, bool* out);
+
+// Calls `ferroui_base::platform::IPlatformRenderInterface::supports_vulkan`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_platform_render_interface_supports_vulkan(FerroHandle this, bool* out);
+
+// Calls `ferroui_base::platform::IPlatformRenderInterface::supports_dawn`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_platform_render_interface_supports_dawn(FerroHandle this, bool* out);
 
 // Calls `ferroui_base::platform::IPlatformRenderInterface::supports_compositing_layers`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
