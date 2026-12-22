@@ -358,7 +358,7 @@ pub extern "C" fn ferro_avalonia_selection_do(object: FerroHandle, what: i32, fi
         SELECTION_SELECT_FIRST => binding::select_first(&control),
         SELECTION_WAIT => {
             binding::begin_update(&control);
-            record_of(control.upcast()).into_iter().for_each(Record::wait);
+            record_of(&control).into_iter().for_each(Record::wait);
         }
         SELECTION_SELECT_MARKED => binding::select_marked(&control, &marked_items(&control)),
         SELECTION_TAKE_SOURCE => {
