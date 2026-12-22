@@ -79,9 +79,24 @@ only what these reach.
 ```
 
 The assemblies have machine code beside their own, and start 1.7 times faster (155.8 to 91.2 ms, above). Compiling them all together
-(`PublishReadyToRunComposite`) gives no more than each for itself in the same measurement. `PublishAot` is **not built yet**: in a
-program compiled ahead of time an override of `OnPropertyChanged` is not found
-([boundary map](avalonia-boundary-map.md)).
+(`PublishReadyToRunComposite`) gives no more than each for itself in the same measurement.
+
+`PublishAot` compiles the whole application ahead of time, without assemblies beside it. The comparison application of
+[performance-review.md](performance-review.md) is published this way and runs. One fault is open: an override of `OnPropertyChanged` is
+not found there, and a class with a second member of that name throws ([boundary map](avalonia-boundary-map.md)). An application that
+overrides it stays with `PublishReadyToRun` until that is fixed.
+
+What the comparison application ships with `PublishAot`, `osx-arm64`, 20 December 2026, all files of the folder:
+
+| File | FerroUI.Avalonia | Official packages |
+|---|---:|---:|
+| The application | 9.92 MB | 18.68 MB |
+| The library of the framework | 63.22 MB (`dist-unwind`, full flavor) | 1.53 MB |
+| Skia | in the library, and 4.50 MB a second time | 15.20 MB, for two processor types |
+| HarfBuzz | in the library | 2.92 MB, for two processor types |
+| **All** | **77.64 MB** | **38.33 MB** |
+
+`FerroUIPruneStandaloneSkiaNative` leaves the second Skia out.
 
 ### 1.4 A server without a screen
 
@@ -139,8 +154,8 @@ The library in each of them, macOS arm64, all features of the packages:
 | Profile | Library | State |
 |---|---:|---|
 | `fast-release` | 90.95 MB | 22 December 2026, 2,572 functions exported |
-| `release-unwind` | not measured yet | |
-| `dist-unwind` | not measured yet | |
+| `release-unwind` | 82.23 MB | 19 December 2026, before the exports were narrowed |
+| `dist-unwind` | 63.22 MB | 20 December 2026, before the exports were narrowed |
 
 ### 2.2 Abort or unwinding
 
