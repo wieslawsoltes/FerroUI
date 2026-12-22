@@ -17,7 +17,7 @@ namespace Avalonia.Controls
     [global::FerroUI.Avalonia.Interop.FerroHears("SelectedPageIndex")] partial class PipsPager { }
     [global::FerroUI.Avalonia.Interop.FerroHears("SelectedTime")] partial class TimePicker { }
     [global::FerroUI.Avalonia.Interop.FerroHears("SelectedItem", "SelectedItems")] partial class TreeView { }
-    [global::FerroUI.Avalonia.Interop.FerroHears("IsVisible", "Owner")] partial class Window { }
+    [global::FerroUI.Avalonia.Interop.FerroHears("Owner")] partial class Window { }
 }
 
 namespace Avalonia.Controls.Documents
