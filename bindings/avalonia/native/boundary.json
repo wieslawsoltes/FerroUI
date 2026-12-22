@@ -34,7 +34,7 @@
         "ferro_avalonia_registry_is_registered", "ferro_avalonia_registry_new", "ferro_avalonia_registry_properties",
         "ferro_avalonia_registry_register", "ferro_avalonia_registry_register_attached", "ferro_avalonia_registry_type",
         "ferro_avalonia_release_later", "ferro_avalonia_release_now", "ferro_avalonia_scope_fill", "ferro_avalonia_selection_wants",
-        "ferro_avalonia_type", "ferro_avalonia_type_beside", "ferro_avalonia_unused_weak", "ferro_avalonia_window_close",
+        "ferro_avalonia_type", "ferro_avalonia_type_beside", "ferro_avalonia_unused_weak",
         "ferro_avalonia_window_base_hide", "ferro_avalonia_window_set_scaling"
       ]
     },

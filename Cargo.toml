@@ -793,6 +793,11 @@ opt-level = "z"
 [profile.dist.package.ferroui-themes-material]
 opt-level = "z"
 
+# The colour picker: its pixels do little for each pixel, and the conversion of the colours is the engine's
+# (docs/binary-size.md, section 4.39).
+[profile.dist.package.ferroui-controls-color-picker]
+opt-level = "z"
+
 # Cold framework code: file and message dialogs, the remote protocol of the designer and of remote
 # viewing, the headless platform and its VNC server, and DevTools run on demand, never on the path of
 # a frame of an ordinary application (#581, docs/binary-size.md).
@@ -841,6 +846,11 @@ opt-level = "z"
 opt-level = "z"
 
 [profile.dist-pgo.package.ferroui-themes-material]
+opt-level = "z"
+
+# The colour picker: its pixels do little for each pixel, and the conversion of the colours is the engine's
+# (docs/binary-size.md, section 4.39).
+[profile.dist-pgo.package.ferroui-controls-color-picker]
 opt-level = "z"
 
 # Cold on-demand framework crates (dialogs, remote protocol, headless/VNC, diagnostics) are never on

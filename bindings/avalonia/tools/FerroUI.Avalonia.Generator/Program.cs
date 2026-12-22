@@ -151,6 +151,7 @@ internal static partial class Program
         var cratesJson = Path.Combine(avaloniaRoot, "model", "ferroui-crates.json");
 
         var ferroModel = FerroApiModel.Load(modelPath);
+        ferroModel.ReadParts(File.ReadAllText(Path.Combine(avaloniaRoot, "native", "src", "class_parts.rs")));
         int staleCount = 0;
 
         // 2. Emit FerroPublicKeys.g.cs (exact hex public key blobs for InternalsVisibleTo)
