@@ -903,7 +903,8 @@ public unsafe partial struct FerroRecord
     /// a property of FerroUI that gets one of them, which lies beside that of .NET
     /// (<c>changes::give</c>).</summary>
     public uint Dirty;
-    /// <summary>The members the class of .NET overrides, and <c>HELD</c>.</summary>
+    /// <summary>The members the class of .NET overrides, and whether updates run now
+    /// (<c>HOOK_UPDATING</c>).</summary>
     public uint Hooks;
     /// <summary>The events of the input the object has handlers for (<c>managed_input</c>).</summary>
     public uint Interest;
@@ -911,9 +912,9 @@ public unsafe partial struct FerroRecord
     public uint WatchHigh;
     /// <summary>The address of the child a .NET template built, 0 for none.</summary>
     public nuint TemplateChild;
-    /// <summary>FerroUI tells .NET what happens to the element: it was made after its class was
-    /// told.</summary>
-    public bool IsKnown;
+    /// <summary>What is so of the object, a bit for each: 1 where FerroUI tells .NET what happens to it, the
+    /// others for FerroUI alone.</summary>
+    public byte Marks;
     /// <summary>The element left the tree, and may wait for the collector of .NET, which takes it back on a
     /// thread of its own (<c>Record::leave</c>).</summary>
     public bool HasLeft;
@@ -1336,6 +1337,27 @@ public unsafe partial struct ClipboardCalls
     /// once or later: the window, the type, what is asked, the number of the data with the formats of its
     /// items and their length, and the question.</summary>
     public delegate* unmanaged[Cdecl]<void*, int, int, long, byte*, long, long, void> Ask;
+}
+
+/// <summary>What .NET does with a layout manager of an application. The first argument of each is its weak
+/// handle.</summary>
+public unsafe partial struct LayoutManagerCalls
+{
+    /// <summary>An element needs a measure.</summary>
+    public delegate* unmanaged[Cdecl]<void*, void*, void> InvalidateMeasure;
+    /// <summary>An element needs an arrangement.</summary>
+    public delegate* unmanaged[Cdecl]<void*, void*, void> InvalidateArrange;
+    /// <summary>Lays out what is to be laid out.</summary>
+    public delegate* unmanaged[Cdecl]<void*, void> Execute;
+    /// <summary>Lays the root out for the first time.</summary>
+    public delegate* unmanaged[Cdecl]<void*, void> ExecuteInitial;
+    /// <summary>Somebody hears which part of an element can be seen.</summary>
+    public delegate* unmanaged[Cdecl]<void*, void*, void> Register;
+    /// <summary>Nobody does any more.</summary>
+    public delegate* unmanaged[Cdecl]<void*, void*, void> Unregister;
+    /// <summary>Adds the listener with a number to the event of a complete pass, which tells it with
+    /// <c>ferro_avalonia_layout_pass_done</c>, or takes it away.</summary>
+    public delegate* unmanaged[Cdecl]<void*, long, byte, void> Hear;
 }
 
 /// <summary>What .NET calls of FerroUI beside the table of functions.</summary>
@@ -4793,6 +4815,19 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_input_method_calls")]
     public static partial void InputMethodCalls(InputMethodCalls* calls);
 
+    /// <summary>Makes a render loop of a timer of .NET. <c>set</c> is called with the number of the timer
+    /// and whether it ticks from now on, on any thread but one call at a time; the timer ticks with
+    /// <c>ferro_avalonia_render_timer_tick</c>. FerroUI renders on one thread, which those of a pool are
+    /// not: the ticks of a timer that runs <c>in_background</c> go to a thread of the loop. UI thread
+    /// only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_render_loop_new")]
+    public static partial int RenderLoopNew([MarshalAs(UnmanagedType.U1)] bool inBackground, delegate* unmanaged[Cdecl]<void*, ulong, long, long> set, void* data, delegate* unmanaged[Cdecl]<void*, void> release, ulong* @out);
+
+    /// <summary>The timer with a number ticks, at <c>ticks</c> (tenths of a microsecond) of its clock. One
+    /// that is stopped or gone does nothing. Any thread.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_render_timer_tick")]
+    public static partial int RenderTimerTick(ulong number, long ticks);
+
     /// <summary>Encodes a bitmap: as JPEG with a quality, as PNG without one. The bytes are the caller's
     /// (<c>ferro_slice_release</c>). Any thread.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_bitmap_save")]
@@ -4827,6 +4862,22 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_has_clipboard")]
     [return: MarshalAs(UnmanagedType.U1)]
     public static partial bool HasClipboard(ulong window, int kind);
+
+    /// <summary>Sets what .NET does with the layout managers of applications. Once, before the first
+    /// one.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_layout_manager_calls")]
+    public static partial void LayoutManagerCalls(LayoutManagerCalls* calls);
+
+    /// <summary>A layout manager of .NET says that a pass is complete: to the listener with a number, unless
+    /// that was taken away. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_layout_pass_done")]
+    public static partial int LayoutPassDone(long number);
+
+    /// <summary>Has a layout manager of .NET lay out a root of .NET in a window and what is below it, for
+    /// null again the one of the window. FerroUI has the weak handle <c>manager</c> from then on. UI thread
+    /// only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_root_lay_out_with")]
+    public static partial int RootLayOutWith(ulong root, void* manager);
 
     /// <summary>Says that a window has a platform in .NET, whether that has insets and an input pane, and
     /// gives the weak handle of its input method, null for none, which belongs to FerroUI from then on. UI
@@ -5521,6 +5572,27 @@ public static unsafe class FerroCalls
     {
         FerroElementBridge.Begin();
         int result = FerroImports.TextClientChanged(number, what);
+        FerroElementBridge.Leave();
+        FerroNative.Check(result);
+    }
+
+    /// <summary>A layout manager of .NET says that a pass is complete: to the listener with a number, unless
+    /// that was taken away. UI thread only.</summary>
+    public static void LayoutPassDone(long number)
+    {
+        FerroElementBridge.Begin();
+        int result = FerroImports.LayoutPassDone(number);
+        FerroElementBridge.Leave();
+        FerroNative.Check(result);
+    }
+
+    /// <summary>Has a layout manager of .NET lay out a root of .NET in a window and what is below it, for
+    /// null again the one of the window. FerroUI has the weak handle <c>manager</c> from then on. UI thread
+    /// only.</summary>
+    public static void RootLayOutWith(ulong root, void* manager)
+    {
+        FerroElementBridge.Begin();
+        int result = FerroImports.RootLayOutWith(root, manager);
         FerroElementBridge.Leave();
         FerroNative.Check(result);
     }
