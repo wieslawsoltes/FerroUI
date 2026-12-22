@@ -32,3 +32,20 @@ pub(crate) fn added_type(id: i64) -> Option<&'static TypeInfo> {
         _ => return None,
     })
 }
+
+/// The properties whose values .NET has itself, whatever FerroUI has of the name.
+pub(crate) const OF_NET: [&str; 13] = [
+    "SelectingItemsControl.SelectedIndex",
+    "SelectingItemsControl.SelectedItem",
+    "SelectingItemsControl.SelectedValue",
+    "TreeView.SelectedItem",
+    "TreeView.SelectedItems",
+    "AutoCompleteBox.ItemsSource",
+    "AutoCompleteBox.SelectedItem",
+    "AutoCompleteBox.ValueMemberBinding",
+    "AutoCompleteBox.TextFilter",
+    "AutoCompleteBox.ItemFilter",
+    "AutoCompleteBox.TextSelector",
+    "AutoCompleteBox.ItemSelector",
+    "AutoCompleteBox.AsyncPopulator",
+];
