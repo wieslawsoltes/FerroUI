@@ -2675,9 +2675,9 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_peer_calls")]
     public static partial void PeerCalls(PeerCalls* calls);
 
-    /// <summary>Makes a peer of a class (<c>peers!</c>) for a control, or for none: <c>made</c> gets a new
-    /// handle. A control of another class has no such peer (<c>FERRO_TYPE_MISMATCH</c>). UI thread
-    /// only.</summary>
+    /// <summary>Makes a peer of a class that is only a base (<c>peers!</c>) for a control, or for none:
+    /// <c>made</c> gets a new handle. A control of another class has no such peer
+    /// (<c>FERRO_TYPE_MISMATCH</c>). UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_peer_new")]
     public static partial int PeerNew(int kind, ulong owner, ulong* made);
 
@@ -3927,9 +3927,9 @@ public static unsafe class FerroCalls
         return result;
     }
 
-    /// <summary>Makes a peer of a class (<c>peers!</c>) for a control, or for none: <c>made</c> gets a new
-    /// handle. A control of another class has no such peer (<c>FERRO_TYPE_MISMATCH</c>). UI thread
-    /// only.</summary>
+    /// <summary>Makes a peer of a class that is only a base (<c>peers!</c>) for a control, or for none:
+    /// <c>made</c> gets a new handle. A control of another class has no such peer
+    /// (<c>FERRO_TYPE_MISMATCH</c>). UI thread only.</summary>
     public static void PeerNew(int kind, ulong owner, ulong* made)
     {
         FerroElementBridge.Enter();
