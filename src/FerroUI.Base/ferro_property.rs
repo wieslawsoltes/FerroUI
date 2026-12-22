@@ -1130,6 +1130,9 @@ pub struct FerroProperty {
     /// Whether the property validates its values (a styled property with a validation callback):
     /// [`is_valid_value`](Self::is_valid_value) asks its routes only then.
     validates: bool,
+    /// The classes whose metadata coerces the values of the property, for them and what derives
+    /// from them; the root class where the property itself does. Few properties have any.
+    coerced_for: OnceCell<Box<RefCell<Vec<&'static TypeInfo>>>>,
     /// Cached 1-based index into the thread-local `PropertyVTable` table for `CompactValueStore`
     /// inline slots (`0` until first inline store write).
     inline_vtable_idx: Cell<u16>,
@@ -1184,6 +1187,7 @@ impl FerroProperty {
             styled_codec: OnceCell::new(),
             members: None,
             validates: false,
+            coerced_for: OnceCell::new(),
             inline_vtable_idx: Cell::new(0),
         }
     }
@@ -1198,6 +1202,28 @@ impl FerroProperty {
     pub(crate) fn with_validation(mut self, validates: bool) -> Self {
         self.validates = validates;
         self
+    }
+
+    /// The metadata of a class coerces the values of the property.
+    pub(crate) fn coerce_values_of(&self, class: &'static TypeInfo) {
+        self.coerced_for.get_or_init(Default::default).borrow_mut().push(class);
+    }
+
+    /// Whether the values of the property are coerced, for some class.
+    #[inline]
+    pub(crate) fn has_coercion(&self) -> bool {
+        self.coerced_for.get().is_some()
+    }
+
+    /// Whether the values of the property are coerced on the objects of a class. A class that lost its metadata still counts.
+    #[inline]
+    pub(crate) fn coerces(&self, class: impl FnOnce() -> &'static TypeInfo) -> bool {
+        self.coerced_for.get().is_some_and(|classes| Self::is_among(classes, class()))
+    }
+
+    #[inline(never)]
+    fn is_among(classes: &RefCell<Vec<&'static TypeInfo>>, class: &'static TypeInfo) -> bool {
+        classes.borrow().iter().any(|coerced| coerced.is_assignable_from(class))
     }
 
     /// Whether the property refuses some values.
@@ -1247,6 +1273,7 @@ impl FerroProperty {
             styled_codec: OnceCell::new(),
             members: source.members,
             validates: source.validates,
+            coerced_for: OnceCell::new(),
             inline_vtable_idx: Cell::new(source.inline_vtable_idx.get()),
         }
     }
