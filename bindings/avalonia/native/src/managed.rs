@@ -1384,6 +1384,19 @@ impl ManagedItem {
     }
 }
 
+/// The item a control is itself, among the items of the control above it: also one that is not shown yet. An item that is a control is a
+/// logical child of the control with the items, at the same place where all of them are controls, which is looked at first.
+pub(crate) fn item_that_is(control: &Ref<Control>) -> Option<BoxedValue> {
+    let owner = control.parent()?;
+    let items = items_of(address_of((*owner).upcast()))?.snapshot();
+    let (peer, calls) = managed((*owner).upcast())?;
+    let place = owner.logical_children().index_of(&control.clone().upcast());
+    // SAFETY: .NET gave the function and the data.
+    let is_here = |at: &usize| control_of(unsafe { (calls.item_control)(peer.data, *at as i32) }).is_some_and(|item| item.ptr_eq(control));
+    let at = place.into_iter().chain(0..items.len()).find(|at| *at < items.len() && is_here(at))?;
+    Some(Rc::new(items[at].clone()))
+}
+
 /// The text of the item, where FerroUI shows one itself (the box of a combo box, the search by typing).
 impl std::fmt::Display for ManagedItem {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {

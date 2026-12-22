@@ -7,7 +7,7 @@ namespace FerroUI.Abi.Avalonia_Themes_Fluent
     using FerroUI.Avalonia.Interop;
     internal static unsafe class FerroAbi
     {
-        private static readonly nint* s_table = FerroBound.Table(14242568824285849655UL);
+        private static readonly nint* s_table = FerroBound.Table(16000858309852977713UL);
         internal static void Check(int status) { if (status != 0) FerroBound.Throw(status); }
         internal static void CheckFormat(int status) { if (status != 0) FerroBound.ThrowFormat(status); }
         internal static void CheckData(int status) { if (status != 0) FerroBound.ThrowData(status); }
@@ -69,7 +69,7 @@ namespace FerroUI.Abi.Avalonia_Themes_Fluent
         internal static int ferro_color_palette_resources_set_list_low(ulong @object, global::Avalonia.Media.Color value) => ((delegate* unmanaged[Cdecl]<ulong, global::Avalonia.Media.Color, int>)s_table[262])(@object, value);
         internal static int ferro_color_palette_resources_set_list_medium(ulong @object, global::Avalonia.Media.Color value) => ((delegate* unmanaged[Cdecl]<ulong, global::Avalonia.Media.Color, int>)s_table[263])(@object, value);
         internal static int ferro_color_palette_resources_set_region_color(ulong @object, global::Avalonia.Media.Color value) => ((delegate* unmanaged[Cdecl]<ulong, global::Avalonia.Media.Color, int>)s_table[264])(@object, value);
-        internal static int ferro_fluent_theme_density_style(ulong @object, int* @out) => ((delegate* unmanaged[Cdecl]<ulong, int*, int>)s_table[378])(@object, @out);
-        internal static int ferro_fluent_theme_set_density_style(ulong @object, int value) => ((delegate* unmanaged[Cdecl]<ulong, int, int>)s_table[379])(@object, value);
+        internal static int ferro_fluent_theme_density_style(ulong @object, int* @out) => ((delegate* unmanaged[Cdecl]<ulong, int*, int>)s_table[380])(@object, @out);
+        internal static int ferro_fluent_theme_set_density_style(ulong @object, int value) => ((delegate* unmanaged[Cdecl]<ulong, int, int>)s_table[381])(@object, value);
     }
 }
