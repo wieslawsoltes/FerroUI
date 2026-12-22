@@ -744,7 +744,7 @@ impl ValueStore {
     }
 
     #[cfg(all(debug_assertions, feature = "hot-reload"))]
-    fn record_local_write(&self, property: &FerroProperty) {
+    pub(super) fn record_local_write(&self, property: &FerroProperty) {
         self.record_local_write_of(property.id());
     }
 
@@ -1343,6 +1343,8 @@ impl ValueStore {
         if priority != BindingPriority::LocalValue {
             self.set_frame_value(owner, property.as_property(), value, priority)
         } else {
+            #[cfg(all(debug_assertions, feature = "hot-reload"))]
+            self.record_local_write(property.as_property());
             self.set_local_stored_value(owner, property, value);
             None
         }
@@ -1400,6 +1402,8 @@ impl ValueStore {
 
     #[inline]
     pub fn set_local_value<T: StyledValue>(&self, owner: &FerroObject, property: &'static StyledProperty<T>, value: T) {
+        #[cfg(all(debug_assertions, feature = "hot-reload"))]
+        self.record_local_write(property.as_property());
         self.set_local_stored_value(owner, property.stored(), value.into_storage());
     }
 
@@ -1410,6 +1414,9 @@ impl ValueStore {
     /// Parameterized on `S = T::Storage` (not `T`) and marked `#[inline(never)]` so all enum/Ref
     /// types sharing a storage representation reuse one compiled body instead of duplicating it
     /// across hundreds of `StyledProperty<T>` wrappers.
+    ///
+    /// It counts no local write (`local_write_version`): the value may be that of the binding expression the
+    /// property has ([`on_entry_changed`](Self::on_entry_changed)), which nobody assigned. Who writes counts it.
     #[inline(never)]
     pub(crate) fn set_local_stored_value<S: StyledValue>(
         &self,
@@ -1418,9 +1425,6 @@ impl ValueStore {
         value: S,
     ) {
         let prop = property.as_property();
-        #[cfg(all(debug_assertions, feature = "hot-reload"))]
-        self.record_local_write(prop);
-
         self.value_changes(owner);
 
         let id = prop.id();
