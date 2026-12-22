@@ -2687,7 +2687,7 @@
       "DataContext": "OnDataContextBeginUpdate() OnDataContextEndUpdate()",
       "Trees": "OnAttachedToLogicalTree(LogicalTreeAttachmentEventArgs) OnDetachedFromLogicalTree(LogicalTreeAttachmentEventArgs) OnInitialized()",
       "Places": "HearsInApplication",
-      "Root": "this is ILogicalRoot",
+      "Root": "this is ILogicalRoot && !IsRootOfFerro",
       "Children": "LogicalChildrenCollectionChanged(object,NotifyCollectionChangedEventArgs)",
       "Defaults": "!OwnAssemblies.Contains(GetType())"
     },
