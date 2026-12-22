@@ -1116,7 +1116,7 @@ namespace Avalonia.Controls
         public static readonly global::Avalonia.AttachedProperty<double> WidthProperty = global::Avalonia.AvaloniaProperty.RegisterAttached<global::Avalonia.AvaloniaObject, double>("Width", typeof(global::Avalonia.Controls.Design));
         public static bool IsDesignMode { get { byte __result; FerroAbi.Check(FerroAbi.ferro_design_is_design_mode(&__result)); return __result != 0; } internal set { FerroAbi.Check(FerroAbi.ferro_avalonia_design_set_is_design_mode((byte)(value ? 1 : 0))); } }
         [global::Avalonia.Metadata.PrivateApiAttribute()]
-        public static void ApplyDesignModeProperties(global::Avalonia.Controls.Control target, global::Avalonia.Controls.Control source) { ulong __object0 = target.FerroHandle; ulong __object2 = source.FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); FerroAbi.Check(FerroAbi.ferro_design_apply_design_mode_properties(__object0, __object2)); global::System.GC.KeepAlive(source); global::System.GC.KeepAlive(target); }
+        public static void ApplyDesignModeProperties(global::Avalonia.Controls.Control target, global::Avalonia.Controls.Control source) { ulong __object0 = target.FerroHandle; ulong __object2 = source.FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); FerroAbi.Check(FerroAbi.ferro_avalonia_design_apply_design_mode_properties(__object0, __object2)); global::System.GC.KeepAlive(source); global::System.GC.KeepAlive(target); }
         public static object? GetDataContext(global::Avalonia.Controls.Control control) => control.GetValue(DataContextProperty);
         public static global::Avalonia.Styling.IStyle GetDesignStyle(global::Avalonia.Controls.Control control) => control.GetValue(DesignStyleProperty);
         public static double GetHeight(global::Avalonia.Controls.Control control) => control.GetValue(HeightProperty);
@@ -3856,6 +3856,7 @@ namespace Avalonia.Controls
     public static unsafe partial class WaylandProperties
     {
         public static readonly global::Avalonia.AttachedProperty<string?> AppIdProperty = global::Avalonia.AvaloniaProperty.RegisterAttached<global::Avalonia.AvaloniaObject, string>("AppId", typeof(global::Avalonia.Controls.WaylandProperties));
+        static WaylandProperties() { AppIdProperty.Changed.AddClassHandler<global::Avalonia.Controls.TopLevel>(static (window, change) => (window.PlatformImpl?.TryGetFeature(typeof(global::Avalonia.Controls.Platform.IWaylandOptionsToplevelImplFeature)) as global::Avalonia.Controls.Platform.IWaylandOptionsToplevelImplFeature)?.SetAppId(change.GetNewValue<string?>())); }
         public static string? GetAppId(global::Avalonia.Controls.Window obj) => obj.GetValue(AppIdProperty);
         public static void SetAppId(global::Avalonia.Controls.Window obj, string? value) => obj.SetValue(AppIdProperty, value);
     }
@@ -3889,6 +3890,7 @@ namespace Avalonia.Controls
         }
         public static readonly global::Avalonia.AttachedProperty<global::Avalonia.Controls.Win32Properties.Win32HitTestValue> NonClientHitTestResultProperty = global::Avalonia.AvaloniaProperty.RegisterAttached<global::Avalonia.AvaloniaObject, global::Avalonia.Controls.Win32Properties.Win32HitTestValue>("NonClientHitTestResult", typeof(global::Avalonia.Controls.Win32Properties), defaultValue: global::Avalonia.Controls.Win32Properties.Win32HitTestValue.Client, inherits: true);
         public static readonly global::Avalonia.AttachedProperty<global::Avalonia.Controls.Win32Properties.WindowCornerPreference> WindowCornerPreferenceProperty = global::Avalonia.AvaloniaProperty.RegisterAttached<global::Avalonia.AvaloniaObject, global::Avalonia.Controls.Win32Properties.WindowCornerPreference>("WindowCornerPreference", typeof(global::Avalonia.Controls.Win32Properties), validate: static value => global::System.Enum.IsDefined(value));
+        static Win32Properties() { WindowCornerPreferenceProperty.Changed.AddClassHandler<global::Avalonia.Controls.TopLevel>(static (window, change) => (window.PlatformImpl as global::Avalonia.Controls.Platform.IWin32OptionsTopLevelImpl)?.SetWindowCornerPreference(change.GetNewValue<global::Avalonia.Controls.Win32Properties.WindowCornerPreference>())); }
         public static void AddWindowStylesCallback(global::Avalonia.Controls.TopLevel topLevel, global::Avalonia.Controls.Win32Properties.CustomWindowStylesCallback? callback) { }
         public static void AddWndProcHookCallback(global::Avalonia.Controls.TopLevel topLevel, global::Avalonia.Controls.Win32Properties.CustomWndProcHookCallback? callback) { }
         public static global::Avalonia.Controls.Win32Properties.Win32HitTestValue GetNonClientHitTestResult(global::Avalonia.Visual obj) => obj.GetValue(NonClientHitTestResultProperty);
@@ -4082,6 +4084,7 @@ namespace Avalonia.Controls
     {
         public static readonly global::Avalonia.AttachedProperty<global::Avalonia.Controls.Platform.X11NetWmWindowType> NetWmWindowTypeProperty = global::Avalonia.AvaloniaProperty.RegisterAttached<global::Avalonia.Controls.X11Properties, global::Avalonia.AvaloniaObject, global::Avalonia.Controls.Platform.X11NetWmWindowType>("NetWmWindowType");
         public static readonly global::Avalonia.AttachedProperty<string?> WmClassProperty = global::Avalonia.AvaloniaProperty.RegisterAttached<global::Avalonia.Controls.X11Properties, global::Avalonia.AvaloniaObject, string>("WmClass");
+        static X11Properties() { NetWmWindowTypeProperty.Changed.AddClassHandler<global::Avalonia.Controls.TopLevel>(static (window, change) => (window.PlatformImpl?.TryGetFeature(typeof(global::Avalonia.Controls.Platform.IX11OptionsToplevelImplFeature)) as global::Avalonia.Controls.Platform.IX11OptionsToplevelImplFeature)?.SetNetWmWindowType(change.GetNewValue<global::Avalonia.Controls.Platform.X11NetWmWindowType>())); WmClassProperty.Changed.AddClassHandler<global::Avalonia.Controls.TopLevel>(static (window, change) => (window.PlatformImpl?.TryGetFeature(typeof(global::Avalonia.Controls.Platform.IX11OptionsToplevelImplFeature)) as global::Avalonia.Controls.Platform.IX11OptionsToplevelImplFeature)?.SetWmClass(change.GetNewValue<string?>())); }
         public X11Properties() { }
         public static global::Avalonia.Controls.Platform.X11NetWmWindowType GetNetWmWindowType(global::Avalonia.Controls.Window obj) => obj.GetValue(NetWmWindowTypeProperty);
         public static string? GetWmClass(global::Avalonia.Controls.Window obj) => obj.GetValue(WmClassProperty);

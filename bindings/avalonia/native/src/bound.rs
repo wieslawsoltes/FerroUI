@@ -20,6 +20,7 @@ static TABLE: [Bound; 894] = [
     Bound(ferroui_capi_controls::ferro_acrylic_platform_compensation_levels_new_by_value as *const ()),
     Bound(ferroui_capi_controls::ferro_adorner_layer_get_adorner_layer as *const ()),
     Bound(ferroui_capi_controls::ferro_auto_complete_box_search_text as *const ()),
+    Bound(crate::members_controls::ferro_avalonia_design_apply_design_mode_properties as *const ()),
     Bound(crate::members_controls::ferro_avalonia_design_set_is_design_mode as *const ()),
     Bound(crate::members::ferro_avalonia_drawing_get_bounds as *const ()),
     Bound(crate::members::ferro_avalonia_drawing_group_open as *const ()),
@@ -97,6 +98,10 @@ static TABLE: [Bound; 894] = [
     Bound(crate::members::ferro_avalonia_geometry_stroke_contains as *const ()),
     Bound(crate::members::ferro_avalonia_geometry_try_get_point_and_tangent_at_distance as *const ()),
     Bound(crate::members::ferro_avalonia_glyph_typeface_try_get_glyph_metrics as *const ()),
+    #[cfg(feature = "headless")]
+    Bound(crate::members_headless::ferro_avalonia_i_headless_touch_pointer_dispose as *const ()),
+    #[cfg(not(feature = "headless"))]
+    Bound(not_here as *const ()),
     Bound(crate::members::ferro_avalonia_key_gesture_format_info_new as *const ()),
     Bound(crate::members_controls::ferro_avalonia_native_menu_closed as *const ()),
     Bound(crate::members_controls::ferro_avalonia_native_menu_item_click as *const ()),
@@ -305,7 +310,6 @@ static TABLE: [Bound; 894] = [
     Bound(ferroui_capi_controls::ferro_date_time_picker_panel_set_offset as *const ()),
     Bound(ferroui_capi_controls::ferro_date_time_picker_panel_set_selected_value as *const ()),
     Bound(ferroui_capi_controls::ferro_date_time_picker_panel_viewport as *const ()),
-    Bound(ferroui_capi_controls::ferro_design_apply_design_mode_properties as *const ()),
     Bound(ferroui_capi_controls::ferro_design_is_design_mode as *const ()),
     Bound(ferroui_capi_base::ferro_dispatcher_frame_set_continue as *const ()),
     Bound(ferroui_capi_base::ferro_dispatcher_frame_with_exit_when_requested as *const ()),
@@ -604,10 +608,6 @@ static TABLE: [Bound; 894] = [
     Bound(ferroui_capi_base::ferro_hsv_color_to_string as *const ()),
     Bound(ferroui_capi_base::ferro_hsv_color_to_string_format as *const ()),
     Bound(ferroui_capi_base::ferro_hsv_color_try_parse as *const ()),
-    #[cfg(feature = "headless")]
-    Bound(ferroui_capi_frameworks::system_core::ferro_i_disposable_dispose as *const ()),
-    #[cfg(not(feature = "headless"))]
-    Bound(not_here as *const ()),
     Bound(ferroui_capi_base::ferro_i_font_collection_count as *const ()),
     Bound(ferroui_capi_base::ferro_i_font_collection_dispose as *const ()),
     Bound(ferroui_capi_base::ferro_i_font_collection_get as *const ()),
@@ -1076,7 +1076,7 @@ static TABLE: [Bound; 894] = [
 /// The table, or NULL for code generated for another one.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_bound(fingerprint: u64) -> *const Bound {
-    if fingerprint == 13241666279727155422 {
+    if fingerprint == 1372341326132265273 {
         TABLE.as_ptr()
     } else {
         std::ptr::null()

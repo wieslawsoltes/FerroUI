@@ -64,7 +64,7 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
         if (t.IsEnum) return type.Variants.Length > 0 ? (Form.Enum, type) : (Form.None, type);
         // A class of functions only.
         if (IsStatic(t) && table.Owned.Contains(t.FullName ?? "")) return (Form.Owned, type);
-        if (t.IsInterface) return type.Kind == "trait" ? (Form.Interface, type) : (Form.None, type);
+        if (t.IsInterface) return type.Kind == "trait" ? (table.Backed.ContainsKey(t.FullName ?? "") ? Form.Owned : Form.Interface, type) : (Form.None, type);
         if (type.Struct != null) return t.IsValueType ? (Form.Value, type) : (Form.None, type);
         if (type.ValueStruct != null && t.IsValueType) return (Form.Value, type with { Struct = type.ValueStruct });
         if (type.ValueStruct != null && table.Inline.Contains(t.FullName!)) return (Form.Inline, type with { Struct = type.ValueStruct });

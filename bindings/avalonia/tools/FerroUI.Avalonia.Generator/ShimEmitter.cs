@@ -224,9 +224,18 @@ internal sealed partial class ShimEmitter
         return sb.ToString();
     }
 
-    /// <summary>The class behind an abstract class: it owns the object of FerroUI and asks it for what the abstract class leaves open.</summary>
+    /// <summary>Tells the platform a window has in .NET each value of an attached property: FerroUI tells its own ones.</summary>
+    private string Told(Type t, string[] one)
+    {
+        var to = t.Assembly.GetType(one[1]) ?? throw new InvalidDataException($"told: there is no {one[1]}");
+        var ways = to.GetInterfaces().Any(static of => of.Name == "ITopLevelImpl") ? "" : $"?.TryGetFeature(typeof({FormatType(to)}))";
+        return $"{one[0]}Property.Changed.AddClassHandler<global::Avalonia.Controls.TopLevel>(static (window, change) => (window.PlatformImpl{ways} as {FormatType(to)})?.{one[2]}(change.GetNewValue<{TypeOf(to.GetMethod(one[2])!.GetParameters()[0])}>())); ";
+    }
+
+    /// <summary>The class behind an abstract class or an interface: it owns the object of FerroUI and asks it for what that leaves open.</summary>
     private void EmitBacked(StringBuilder sb, Type t, string name, string indent)
     {
+        string overrides = t.IsInterface ? "public" : "public override";
         string inner = indent + "    ", key = t.Namespace + "." + name;
         sb.AppendLine($"{indent}internal sealed unsafe partial class {name} : {FormatType(t)}").AppendLine($"{indent}{{");
         // The abstract class may own the object itself.
@@ -247,11 +256,11 @@ internal sealed partial class ShimEmitter
         }
         foreach (var p in t.GetProperties(BindingFlags.Public | BindingFlags.Instance).Where(p => p.GetMethod is { IsAbstract: true } && !_kernel.ExplicitMembers.Contains($"{key}::P:{p.Name}")))
             if (measures?.GetProperties().FirstOrDefault(m => m.PropertyType == p.PropertyType && (m.Name.Equals(p.Name, StringComparison.OrdinalIgnoreCase) || m.Name == "Text" + p.Name)) is { } measured)
-                sb.AppendLine($"{inner}public override {FormatType(p.PropertyType)} {Esc(p.Name)} => Measures.{measured.Name};");
-            else if (Binder!.Getter(t, p) is { } reads) sb.AppendLine($"{inner}public override {FormatType(p.PropertyType)} {Esc(p.Name)} {{ get {reads} }}");
+                sb.AppendLine($"{inner}{overrides} {FormatType(p.PropertyType)} {Esc(p.Name)} => Measures.{measured.Name};");
+            else if (Binder!.Getter(t, p) is { } reads) sb.AppendLine($"{inner}{overrides} {FormatType(p.PropertyType)} {Esc(p.Name)} {{ get {reads} }}");
             else Binder.Unbound.Add($"{t.FullName}.{p.Name}: {Binder.Why}");
-        foreach (var m in t.GetMethods(BindingFlags.Public | BindingFlags.Instance).Where(m => m.IsAbstract && !m.IsSpecialName && !_kernel.ExplicitMembers.Any(known => known.StartsWith($"{key}::M:{m.Name}`", StringComparison.Ordinal))))
-            if (Binder!.Method(t, m) is { } asks) sb.AppendLine($"{inner}public override {FormatType(m.ReturnType)} {Esc(m.Name)}({FormatParameters(m.GetParameters(), includeDefaults: false)}) {asks}");
+        foreach (var m in t.GetInterfaces().Where(_ => t.IsInterface).Prepend(t).SelectMany(static of => of.GetMethods(BindingFlags.Public | BindingFlags.Instance)).Where(m => m.IsAbstract && !m.IsSpecialName && !_kernel.ExplicitMembers.Any(known => known.StartsWith($"{key}::M:{m.Name}`", StringComparison.Ordinal))))
+            if (Binder!.Method(t, m) is { } asks) sb.AppendLine($"{inner}{overrides} {FormatType(m.ReturnType)} {Esc(m.Name)}({FormatParameters(m.GetParameters(), includeDefaults: false)}) {asks}");
             else Binder.Unbound.Add($"{t.FullName}.{m.Name}: {Binder.Why}");
         sb.AppendLine($"{indent}}}");
     }
@@ -414,6 +423,8 @@ internal sealed partial class ShimEmitter
             foreach (var (name, _) in routedEventFields.Where(pair => pair.Value == f).ToArray()) routedEventFields.Remove(name);
         }
 
+        if (_table.Told.TryGetValue(t.FullName ?? "", out var told))
+            sb.AppendLine($"{mIndent}static {Esc(bareName)}() {{ {string.Concat(told.Split('|').Select(one => Told(t, one.Split(' '))))}}}");
         if (t.FullName == "Avalonia.Media.Colors")
         {
             sb.AppendLine($"{mIndent}/// <summary>The colors by their names.</summary>");
