@@ -27,6 +27,7 @@ pub enum Win32RenderingMode {
 
 impl Win32RenderingMode {
     /// Parses a Win32 rendering mode name (case-insensitive).
+    #[cfg(any(feature = "dawn", test))]
     pub fn parse(value: &str) -> Option<Self> {
         match value.trim().to_ascii_lowercase().as_str() {
             "software" | "cpu" => Some(Self::Software),

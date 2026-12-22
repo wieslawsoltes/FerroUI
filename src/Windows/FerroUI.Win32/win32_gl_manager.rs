@@ -728,7 +728,6 @@ mod tests {
     }
 
     #[test]
-<<<<<<< HEAD
     fn pure_vulkan_initializes_without_open_gl_capability() {
         let supports_open_gl = false;
         let supports_vulkan = true;
@@ -761,12 +760,15 @@ mod tests {
                 order.borrow_mut().push("vulkan");
                 vulkan()
             },
+            &mut || panic!("Dawn is not in the list"),
             &mut |_| panic!("no composition without ANGLE"),
         );
 
         assert!(matches!(gl, Some(Win32PlatformGraphics::Vulkan(_))));
         assert_eq!(vec!["vulkan"], *order.borrow());
-=======
+    }
+
+    #[test]
     fn dawn_falls_back_to_angle_and_software_when_unavailable() {
         let order = std::cell::RefCell::new(Vec::new());
         let gl = Win32GlManager::initialize_core(
@@ -847,6 +849,5 @@ mod tests {
 
         assert!(matches!(gl, Some(Win32PlatformGraphics::Dawn(_))));
         assert_eq!(vec!["dawn"], *order.borrow());
->>>>>>> a35d997667 (feat(windows): add opt-in Dawn platform graphics and Win32/WinUI surfaces (#2417))
     }
 }

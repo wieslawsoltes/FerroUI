@@ -28,6 +28,7 @@ pub enum WaylandRenderingMode {
 
 impl WaylandRenderingMode {
     /// Parses a rendering mode name (case-insensitive).
+    #[cfg(any(feature = "dawn", test))]
     pub fn parse(value: &str) -> Option<Self> {
         match value.trim().to_ascii_lowercase().as_str() {
             "software" | "shm" => Some(Self::Software),

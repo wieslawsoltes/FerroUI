@@ -15,11 +15,12 @@ const bundled = await build({
                 path: args.path,
                 namespace: "fixture"
             }));
+            const resolveDir = new URL("../modules/ferroui/rendering/", import.meta.url).pathname;
             builder.onLoad({ filter: /.*/, namespace: "fixture" }, args => {
                 if (args.path.includes("webGlRenderTarget")) {
                     return {
                         contents: `
-                            import { WebRenderTarget } from "${new URL("../modules/ferroui/rendering/webRenderTarget.ts", import.meta.url).pathname}";
+                            import { WebRenderTarget } from "./webRenderTarget";
                             export class WebGlRenderTarget extends WebRenderTarget {
                                 constructor(canvas, mode, failIfCaveat) {
                                     if (globalThis.__failWebGl) { throw new Error("mock webgl unavailable"); }
@@ -29,35 +30,38 @@ const bundled = await build({
                                 }
                             }
                         `,
+                        resolveDir,
                         loader: "js"
                     };
                 }
                 if (args.path.includes("webGpuRenderTarget")) {
                     return {
                         contents: `
-                            import { WebRenderTarget } from "${new URL("../modules/ferroui/rendering/webRenderTarget.ts", import.meta.url).pathname}";
+                            import { WebRenderTarget } from "./webRenderTarget";
                             export class WebGpuRenderTarget extends WebRenderTarget {
                                 constructor(id, canvas) { super(canvas, "webgpu"); this.id = id; }
                             }
                         `,
+                        resolveDir,
                         loader: "js"
                     };
                 }
                 if (args.path.includes("softwareRenderTarget")) {
                     return {
                         contents: `
-                            import { WebRenderTarget } from "${new URL("../modules/ferroui/rendering/webRenderTarget.ts", import.meta.url).pathname}";
+                            import { WebRenderTarget } from "./webRenderTarget";
                             export class SoftwareRenderTarget extends WebRenderTarget {
                                 constructor(canvas) { super(canvas, "software"); }
                             }
                         `,
+                        resolveDir,
                         loader: "js"
                     };
                 }
                 if (args.path.includes("canvasPresenter")) {
-                    return { contents: "export class CanvasPresenter { static isSupported() { return false; } }", loader: "js" };
+                    return { contents: "export class CanvasPresenter { static isSupported() { return false; } }", resolveDir, loader: "js" };
                 }
-                return { contents: "export const SharedGlFrames = { receive() {}, discard() {} };", loader: "js" };
+                return { contents: "export const SharedGlFrames = { receive() {}, discard() {} };", resolveDir, loader: "js" };
             });
         }
     }]

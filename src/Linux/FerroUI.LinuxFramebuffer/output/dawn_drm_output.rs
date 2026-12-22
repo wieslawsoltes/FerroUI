@@ -22,6 +22,7 @@ use ferroui_dawn::{
     IDawnPlatformGraphicsContext, IDawnRenderSession, IDawnRenderTarget, IDawnRenderTargetPlatformSurface,
 };
 use std::any::{Any, TypeId};
+#[cfg(test)]
 use std::ffi::c_void;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};

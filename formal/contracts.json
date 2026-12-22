@@ -62893,6 +62893,72 @@
       "file": "src/Skia/FerroUI.Skia/gpu/dawn/graphite_dawn_gpu.rs",
       "law": "FerroLean.Src.Skia.FerroUISkia.GpuFilesPart02.gpu_dawn_graphite_dawn_gpu_lifecycle_close_fail_closed",
       "pattern": "pub struct GraphiteDawnSkiaGpu"
+    },
+    {
+      "id": "dawn.win32_platform_graphics_contract",
+      "file": "src/Windows/FerroUI.Win32/dawn/win32_dawn_platform_graphics.rs",
+      "law": "FerroLean.Src.Windows.FerroUIWin32.DawnFiles.dawn_win32_dawn_platform_graphics_lifecycle_close_fail_closed",
+      "pattern": "pub struct Win32DawnPlatformGraphics"
+    },
+    {
+      "id": "dawn.win32_surface_contract",
+      "file": "src/Windows/FerroUI.Win32/dawn/win32_dawn_surface.rs",
+      "law": "FerroLean.Src.Windows.FerroUIWin32.DawnFiles.dawn_win32_dawn_surface_composition_and_lifecycle_contract",
+      "pattern": "pub struct Win32DawnSurface"
+    },
+    {
+      "id": "dawn.winui_surface_contract",
+      "file": "src/Windows/FerroUI.WinUI/winui_dawn_surface.rs",
+      "law": "FerroLean.Src.Windows.FerroUIWinUI.RootFiles.winui_dawn_surface_scale_and_lifecycle_contract",
+      "pattern": "pub struct WinUIDawnSurface"
+    },
+    {
+      "id": "dawn.macos_surface_contract",
+      "file": "src/FerroUI.Native/dawn.rs",
+      "law": "FerroLean.Src.FerroUINative.RootFilesPart02.dawn_macos_surface_live_resize_and_lifecycle_contract",
+      "pattern": "pub struct MacOSDawnSurface"
+    },
+    {
+      "id": "dawn.ios_surface_contract",
+      "file": "src/iOS/FerroUI.iOS/dawn.rs",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.RootFiles.dawn_ios_surface_lifecycle_states_and_close_contract",
+      "pattern": "pub struct IosDawnSurface"
+    },
+    {
+      "id": "dawn.x11_surface_contract",
+      "file": "src/FerroUI.X11/dawn.rs",
+      "law": "FerroLean.Src.FerroUIX11.RootFilesPart02.dawn_x11_surface_binding_and_lifecycle_contract",
+      "pattern": "pub struct X11DawnSurface"
+    },
+    {
+      "id": "dawn.wayland_surface_contract",
+      "file": "src/FerroUI.Wayland/server/transient/rendering/wayland_dawn.rs",
+      "law": "FerroLean.Src.FerroUIWayland.ServerFilesPart02.server_transient_rendering_wayland_dawn_surface_lifecycle_and_mode_contract",
+      "pattern": "pub struct WaylandDawnSurface"
+    },
+    {
+      "id": "dawn.linuxfb_drm_output_contract",
+      "file": "src/Linux/FerroUI.LinuxFramebuffer/output/dawn_drm_output.rs",
+      "law": "FerroLean.Src.Linux.FerroUILinuxFramebuffer.OutputFiles.output_dawn_drm_output_presentation_and_lifecycle_contract",
+      "pattern": "pub struct DawnDrmOutput"
+    },
+    {
+      "id": "dawn.android_surface_contract",
+      "file": "src/Android/FerroUI.Android/platform/dawn.rs",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.PlatformFilesPart02.platform_dawn_android_lifecycle_states_and_close_contract",
+      "pattern": "pub struct AndroidDawnSurface"
+    },
+    {
+      "id": "dawn.browser_skia_web_gpu_render_target_contract",
+      "file": "src/Browser/FerroUI.Browser/rendering/skia_web_gpu_render_target.rs",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.RenderingFiles.rendering_skia_web_gpu_render_target_handles_and_lifecycle_contract",
+      "pattern": "pub struct SkiaWebGpuRenderTarget"
+    },
+    {
+      "id": "dawn.browser_skia_web_gpu_ts_contract",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/rendering/skiaWebGpuRenderTarget.ts",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.WebappFilesPart02.webapp_modules_ferroui_rendering_skia_web_gpu_render_target_kind_and_lifecycle_contract",
+      "pattern": "export class SkiaWebGpuRenderTarget"
     }
   ]
 }
