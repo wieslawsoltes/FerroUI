@@ -91,6 +91,9 @@ internal sealed partial class ShimEmitter
     /// <summary>Whether a static class is one FerroUI has too: its members are calls where they can be.</summary>
     private bool IsCalled(Type t) => t is { IsAbstract: true, IsSealed: true } && Binder?.FormOf(t).Type != null;
 
+    /// <summary>Whether FerroUI has the algorithm of a converter (<c>converting</c>), which is no object there: its static members are calls as those of a static class.</summary>
+    private bool IsConverter(Type t) => Binder != null && _table.Converting.ContainsKey(t.FullName ?? "");
+
     private readonly BindTable _table;
     private readonly PlainCode _plain;
 
@@ -322,7 +325,7 @@ internal sealed partial class ShimEmitter
             else if (t.IsSealed) mods.Add("sealed");
         }
         bool bound = IsBound(t);
-        if (NeedsUnsafe(t) || bound || t is { IsAbstract: true, IsSealed: true } || IsAsked(t)) mods.Insert(mods.Contains("ref") ? mods.IndexOf("ref") : mods.Count, "unsafe");
+        if (NeedsUnsafe(t) || bound || t is { IsAbstract: true, IsSealed: true } || IsAsked(t) || IsConverter(t)) mods.Insert(mods.Contains("ref") ? mods.IndexOf("ref") : mods.Count, "unsafe");
         mods.Add("partial");
         bool isRecord = IsRecordHere(t);
         var kindKw = (isRecord ? "record " : "") + (isInterface ? "interface" : isStruct ? "struct" : "class");
@@ -1364,8 +1367,7 @@ internal sealed partial class ShimEmitter
         }
         if (_table.Extends.ContainsKey(owner.FullName ?? "")) Binder!.Unbound.Add($"{owner.FullName}.{Signature(m)}: {Binder.Why}");
 
-        // The functions beside a converter, which is no object of FerroUI, are calls as those of a static class.
-        if ((IsCalled(owner) || m.IsStatic && Binder != null && _table.Converting.ContainsKey(owner.FullName ?? "")) && Binder!.Method(owner, m) is { } asked)
+        if ((IsCalled(owner) || m.IsStatic && IsConverter(owner)) && Binder!.Method(owner, m) is { } asked)
         {
             sb.AppendLine($"{indent}{sig} {asked}");
             return;

@@ -4296,12 +4296,12 @@ namespace Avalonia.Controls.Chrome
 
 namespace Avalonia.Controls.Converters
 {
-    public partial class BorderGapMaskConverter : global::Avalonia.Data.Converters.IMultiValueConverter
+    public unsafe partial class BorderGapMaskConverter : global::Avalonia.Data.Converters.IMultiValueConverter
     {
         public BorderGapMaskConverter() { }
         public object? Convert(global::System.Collections.Generic.IList<object?> values, global::System.Type targetType, object? parameter, global::System.Globalization.CultureInfo culture) => global::Avalonia.Controls.Templates.NativeContent.Convert(0, values, parameter, []);
     }
-    public partial class CornerRadiusFilterConverter : global::Avalonia.Data.Converters.IValueConverter
+    public unsafe partial class CornerRadiusFilterConverter : global::Avalonia.Data.Converters.IValueConverter
     {
         public CornerRadiusFilterConverter() { }
         public global::Avalonia.Controls.Converters.Corners Filter { get; set; }
@@ -4309,7 +4309,7 @@ namespace Avalonia.Controls.Converters
         public object? Convert(object? value, global::System.Type targetType, object? parameter, global::System.Globalization.CultureInfo culture) => global::Avalonia.Controls.Templates.NativeContent.Convert(2, [value], parameter, [(double)Filter, Scale]);
         public object? ConvertBack(object? value, global::System.Type targetType, object? parameter, global::System.Globalization.CultureInfo culture) => throw new global::System.NotImplementedException();
     }
-    public partial class CornerRadiusToDoubleConverter : global::Avalonia.Data.Converters.IValueConverter
+    public unsafe partial class CornerRadiusToDoubleConverter : global::Avalonia.Data.Converters.IValueConverter
     {
         public CornerRadiusToDoubleConverter() { }
         public global::Avalonia.Controls.Converters.Corners Corner { get; set; }
@@ -4331,7 +4331,7 @@ namespace Avalonia.Controls.Converters
         public object? Convert(object? value, global::System.Type targetType, object? parameter, global::System.Globalization.CultureInfo culture) => Equals(value, parameter);
         public object? ConvertBack(object? value, global::System.Type targetType, object? parameter, global::System.Globalization.CultureInfo culture) => value is true ? parameter : global::Avalonia.Data.BindingOperations.DoNothing;
     }
-    public partial class MarginMultiplierConverter : global::Avalonia.Data.Converters.IValueConverter
+    public unsafe partial class MarginMultiplierConverter : global::Avalonia.Data.Converters.IValueConverter
     {
         public MarginMultiplierConverter() { }
         public bool Bottom { get; set; }
@@ -4342,7 +4342,7 @@ namespace Avalonia.Controls.Converters
         public object? Convert(object? value, global::System.Type targetType, object? parameter, global::System.Globalization.CultureInfo culture) => global::Avalonia.Controls.Templates.NativeContent.Convert(4, [value], parameter, [Bottom ? 1 : 0, Indent, Left ? 1 : 0, Right ? 1 : 0, Top ? 1 : 0]);
         public object? ConvertBack(object? value, global::System.Type targetType, object? parameter, global::System.Globalization.CultureInfo culture) => throw new global::System.NotImplementedException();
     }
-    public partial class MenuScrollingVisibilityConverter : global::Avalonia.Data.Converters.IMultiValueConverter
+    public unsafe partial class MenuScrollingVisibilityConverter : global::Avalonia.Data.Converters.IMultiValueConverter
     {
         public static readonly global::Avalonia.Controls.Converters.MenuScrollingVisibilityConverter Instance = new();
         public MenuScrollingVisibilityConverter() { }
@@ -6194,7 +6194,6 @@ namespace Avalonia.Platform
     }
     public partial class PlatformScreen : global::Avalonia.Platform.Screen
     {
-        public PlatformScreen(global::Avalonia.Platform.IPlatformHandle platformHandle) { }
     }
     public abstract partial class Screen : global::System.IEquatable<global::Avalonia.Platform.Screen>
     {
@@ -6220,7 +6219,6 @@ namespace Avalonia.Platform
     }
     public abstract partial class ScreensBase<TKey, TScreen> : global::Avalonia.Platform.IScreenImpl where TKey : notnull where TScreen : global::Avalonia.Platform.PlatformScreen
     {
-        protected ScreensBase(global::System.Collections.Generic.IEqualityComparer<TKey>? screenKeyComparer) { }
     }
 }
 

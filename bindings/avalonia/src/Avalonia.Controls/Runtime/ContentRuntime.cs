@@ -61,7 +61,7 @@ namespace Avalonia.Controls.Templates
                 if (given[i] is not { } value) continue;
                 (forms[i].Kind, forms[i].Value) = value is Primitives.ScrollBarVisibility shown ? (1, (ulong)shown) : (PlainValues.Write(value, &forms[i].Value), forms[i].Value);
                 if (forms[i].Kind != 0) forms[i].What = 1;
-                else (forms[i].What, forms[i].Object) = (2, NativeStyles.Values.KeepValue(value));
+                else (forms[i].What, forms[i].Object) = (2, Styling.NativeStyles.Keep(value));
             }
             var result = forms + given.Length;
             fixed (double* set = settings) FerroNative.Check(FerroImports.Convert(converter, isBack, set, forms, given.Length - 1, result));

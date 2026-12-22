@@ -714,13 +714,13 @@ namespace Avalonia.Controls
 
 namespace Avalonia.Controls.Converters
 {
-    public partial class ColorToDisplayNameConverter : global::Avalonia.Data.Converters.IValueConverter
+    public unsafe partial class ColorToDisplayNameConverter : global::Avalonia.Data.Converters.IValueConverter
     {
         public ColorToDisplayNameConverter() { }
         public object? Convert(object? value, global::System.Type targetType, object? parameter, global::System.Globalization.CultureInfo culture) => global::Avalonia.Controls.Templates.NativeContent.Convert(6, [value], parameter, []);
         public object? ConvertBack(object? value, global::System.Type targetType, object? parameter, global::System.Globalization.CultureInfo culture) => global::Avalonia.AvaloniaProperty.UnsetValue;
     }
-    public partial class ColorToHexConverter : global::Avalonia.Data.Converters.IValueConverter
+    public unsafe partial class ColorToHexConverter : global::Avalonia.Data.Converters.IValueConverter
     {
         public ColorToHexConverter() { }
         public global::Avalonia.Controls.AlphaComponentPosition AlphaPosition { get; set; }
@@ -730,19 +730,19 @@ namespace Avalonia.Controls.Converters
         public static global::System.Nullable<global::Avalonia.Media.Color> ParseHexString(string hexColor, global::Avalonia.Controls.AlphaComponentPosition alphaPosition) { global::System.ArgumentNullException.ThrowIfNull(hexColor); global::Avalonia.Media.Color __result; byte __present; fixed (byte* hexColor_0 = FerroBound.Utf8(hexColor, stackalloc byte[256], out long hexColor_0_length)) FerroAbi.CheckFormat(FerroAbi.ferro_color_to_hex_converter_parse_hex_string(hexColor_0, hexColor_0_length, (int)alphaPosition, &__result, &__present)); return __present != 0 ? __result : null; }
         public static string ToHexString(global::Avalonia.Media.Color color, global::Avalonia.Controls.AlphaComponentPosition alphaPosition, bool includeAlpha = true, bool includeSymbol = false) { byte* __room = stackalloc byte[256]; var __text = new FerroBound.List<byte>(__room, 256); int __status; do __status = FerroAbi.ferro_color_to_hex_converter_to_hex_string(color, (int)alphaPosition, (byte)(includeAlpha ? 1 : 0), (byte)(includeSymbol ? 1 : 0), __text.Room, __text.Size, __text.Count); while (__text.Grow(__status)); FerroAbi.Check(__status); return __text.TakeText(); }
     }
-    public partial class DoNothingForNullConverter : global::Avalonia.Data.Converters.IValueConverter
+    public unsafe partial class DoNothingForNullConverter : global::Avalonia.Data.Converters.IValueConverter
     {
         public DoNothingForNullConverter() { }
         public object? Convert(object? value, global::System.Type targetType, object? parameter, global::System.Globalization.CultureInfo culture) => global::Avalonia.Controls.Templates.NativeContent.Convert(8, [value], parameter, []);
         public object? ConvertBack(object? value, global::System.Type targetType, object? parameter, global::System.Globalization.CultureInfo culture) => global::Avalonia.Controls.Templates.NativeContent.Convert(8, [value], parameter, [], true);
     }
-    public partial class ToBrushConverter : global::Avalonia.Data.Converters.IValueConverter
+    public unsafe partial class ToBrushConverter : global::Avalonia.Data.Converters.IValueConverter
     {
         public ToBrushConverter() { }
         public object? Convert(object? value, global::System.Type targetType, object? parameter, global::System.Globalization.CultureInfo culture) => global::Avalonia.Controls.Templates.NativeContent.Convert(9, [value], parameter, []);
         public object? ConvertBack(object? value, global::System.Type targetType, object? parameter, global::System.Globalization.CultureInfo culture) => global::Avalonia.AvaloniaProperty.UnsetValue;
     }
-    public partial class ToColorConverter : global::Avalonia.Data.Converters.IValueConverter
+    public unsafe partial class ToColorConverter : global::Avalonia.Data.Converters.IValueConverter
     {
         public ToColorConverter() { }
         public object? Convert(object? value, global::System.Type targetType, object? parameter, global::System.Globalization.CultureInfo culture) => global::Avalonia.Controls.Templates.NativeContent.Convert(10, [value], parameter, []);
@@ -850,7 +850,7 @@ namespace Avalonia.Controls.Primitives
 
 namespace Avalonia.Controls.Primitives.Converters
 {
-    public partial class AccentColorConverter : global::Avalonia.Data.Converters.IValueConverter
+    public unsafe partial class AccentColorConverter : global::Avalonia.Data.Converters.IValueConverter
     {
         public const double ValueDelta = 0.1d;
         public AccentColorConverter() { }
@@ -858,7 +858,7 @@ namespace Avalonia.Controls.Primitives.Converters
         public object? ConvertBack(object? value, global::System.Type targetType, object? parameter, global::System.Globalization.CultureInfo culture) => global::Avalonia.AvaloniaProperty.UnsetValue;
         public static global::Avalonia.Media.HsvColor GetAccent(global::Avalonia.Media.HsvColor hsvColor, int accentStep) { global::Avalonia.Media.HsvColor __result; FerroAbi.Check(FerroAbi.ferro_accent_color_converter_get_accent(hsvColor, accentStep, &__result)); return __result; }
     }
-    public partial class ContrastBrushConverter : global::Avalonia.Data.Converters.IValueConverter
+    public unsafe partial class ContrastBrushConverter : global::Avalonia.Data.Converters.IValueConverter
     {
         public ContrastBrushConverter() { }
         public byte AlphaThreshold { get; set; } = 128;
