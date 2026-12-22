@@ -18,7 +18,9 @@ namespace Avalonia.Animation
         {
             var calls = new AnimationCalls { Prepare = &PrepareCalled, Step = &StepCalled, Ease = &EaseCalled, Ended = &EndedCalled };
             FerroImports.AnimationCalls(&calls);
+            Started();
         }
+        static partial void Started();
         /// <summary>FerroUI has the functions of the class from now on.</summary>
         internal static void Start() { }
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
@@ -81,7 +83,9 @@ namespace Avalonia.Data.Core.ExpressionNodes
         {
             var calls = new ElementCalls { Found = &TakeCalled, Is = &IsWantedCalled };
             FerroImports.ElementCalls(&calls);
+            Started();
         }
+        static partial void Started();
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
         private static void TakeCalled(FerroObjectForm* p0, void* p1)
         {
@@ -105,7 +109,9 @@ namespace Avalonia.Data
         {
             var calls = new BindingCalls { Follow = &FollowCalled, End = &DisposeCalled, Convert = &ConvertCalled };
             FerroImports.BindingCalls(&calls);
+            Started();
         }
+        static partial void Started();
         /// <summary>FerroUI has the functions of the class from now on.</summary>
         internal static void Start() { }
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]

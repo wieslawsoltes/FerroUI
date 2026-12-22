@@ -49,7 +49,7 @@
     "Avalonia.Media.Immutable.ImmutableSolidColorBrush.ToString()": "=> Color.ToString();",
     "Avalonia.Media.ImmutableExperimentalAcrylicMaterial.GetEffectiveTintColor()": "=> TintColor;",
     "Avalonia.Media.PathFigures.Parse(String)": "=> global::Avalonia.Media.PathGeometry.Parse(pathData).Figures!;",
-    "Avalonia.Media.Effect.Parse(String)": "=> global::Avalonia.Media.ValueInFerro.Effect(s);",
+    "Avalonia.Media.Effect.Parse(String)": "=> global::Avalonia.Media.NativeMedia.Effect(s);",
     "Avalonia.Media.Drawing.Draw(DrawingContext)": "{ var bounds = GetBounds(); context.DrawImage(new global::Avalonia.Media.DrawingImage(this), new global::Avalonia.Rect(bounds.Size), bounds); }",
     "Avalonia.OpenGL.Controls.OpenGlControlBase.GlVersion()": "=> _gl?.ContextInfo.Version ?? default;",
     "Avalonia.OpenGL.Controls.OpenGlControlBase.InvalidateVisual()": "=> RequestNextFrameRendering();",

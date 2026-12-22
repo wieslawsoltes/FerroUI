@@ -14,6 +14,7 @@ using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
+using Avalonia.Markup.Xaml.MarkupExtensions;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Threading;
@@ -642,6 +643,21 @@ internal static partial class Program
             Assert(MinHeight(plain) == 7, $"A current value, got {MinHeight(plain)}");
             window.Close();
         }
+
+        // The expression of a setter, which FerroUI follows itself, is there while the setter gives the value.
+        var styled = new Border { Classes = { "on" } };
+        var around = new Window { Content = styled, Resources = { ["key"] = 5.0 } };
+        around.Styles.Add(new Style(static x => x.OfType<Border>().Class("on")) { Setters = { new Setter(Layoutable.MinHeightProperty, new DynamicResourceExtension("key")), new Setter(Layoutable.MinWidthProperty, new TemplateBinding(Layoutable.MinWidthProperty)) } });
+        around.Show();
+        foreach (var property in new[] { Layoutable.MinHeightProperty, Layoutable.MinWidthProperty })
+        {
+            Assert(BindingOperations.GetBindingExpressionBase(styled, property) is not null, $"The expression of {property} in a setter");
+            Assert(BindingOperations.GetBindingExpressionBase(around, property) is null, $"No expression where nothing gives {property}");
+        }
+        Assert(styled.MinHeight == 5, $"The resource, got {styled.MinHeight}");
+        styled.Classes.Clear();
+        Assert(BindingOperations.GetBindingExpressionBase(styled, Layoutable.MinHeightProperty) is null, "No expression without the style");
+        around.Close();
 
         // A brush that takes the place of another: its color waits until FerroUI looks, and goes with a value that is taken away before.
         var shown = new Border { Background = Brushes.Red };

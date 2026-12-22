@@ -4984,7 +4984,7 @@ namespace Avalonia.Media
         private global::FerroUI.Avalonia.Interop.FerroEvent _invalidated;
         public unsafe event global::System.EventHandler? Invalidated { add => global::FerroUI.Avalonia.Interop.FerroEvent.Of(ref _invalidated, this, FerroHandle, &FerroAbi.ferro_effect_invalidated).Raised += value; remove { if (_invalidated != null) _invalidated.Raised -= value; } }
         protected static void AffectsRender<T>(params global::Avalonia.AvaloniaProperty[] properties) where T : global::Avalonia.Media.Effect { var observer = new global::Avalonia.Reactive.AnonymousObserver<global::Avalonia.AvaloniaPropertyChangedEventArgs>(static e => { if (e.Sender is T known) known.RaiseInvalidated(global::System.EventArgs.Empty); }); foreach (var property in properties) property.Changed.Subscribe(observer); }
-        public static global::Avalonia.Media.IEffect Parse(string s) => global::Avalonia.Media.ValueInFerro.Effect(s);
+        public static global::Avalonia.Media.IEffect Parse(string s) => global::Avalonia.Media.NativeMedia.Effect(s);
         protected void RaiseInvalidated(global::System.EventArgs e) { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); FerroAbi.Check(FerroAbi.ferro_effect_raise_invalidated(__object0)); }
     }
     public partial class EffectConverter : global::System.ComponentModel.TypeConverter

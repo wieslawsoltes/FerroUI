@@ -15,7 +15,7 @@ use crate::managed_trees::is_of_net;
 use crate::records::record_of;
 use crate::slots::{ferro_avalonia_counterpart_kind, give, kind_of, move_direct, open, put, register_direct, Room, ELEMENT};
 use ferroui_base::data::core::ValueTypes;
-use ferroui_base::data::{BindingExpressionBase, BindingPriority, BindingValue};
+use ferroui_base::data::{BindingExpressionBase, BindingOperations, BindingPriority, BindingValue};
 use ferroui_base::language_binding::{boxed_value, concerns_classes};
 use ferroui_base::media::IBrush;
 use ferroui_base::reactive::{Disposable, IDisposable};
@@ -671,6 +671,24 @@ pub unsafe extern "C" fn ferro_avalonia_store_state(object: *const FerroObject, 
         state = if priority == BindingPriority::Unset { 255 } else { priority as i32 + 1 } | i32::from(object.is_animating(property)) << 8 | i32::from(object.is_set(property)) << 9 | i32::from(object.value_is_overridden(property)) << 10;
     });
     state
+}
+
+/// The priority of the expression of FerroUI that gives a property its value (`BindingPriority` and 1), 255 for none: a setter has one for each of
+/// its elements, for which .NET has no object. UI thread only.
+///
+/// # Safety
+/// As [`ferro_avalonia_store_set`].
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_store_expression(object: *const FerroObject, property: *const FerroProperty) -> i32 {
+    // SAFETY: the caller's.
+    let (object, property): (&FerroObject, &'static FerroProperty) = unsafe { (&*object, &*property) };
+    let mut priority = 255;
+    call(|| {
+        if let Some(expression) = BindingOperations::get_binding_expression_base(object, property) {
+            priority = expression.priority() as i32 + 1;
+        }
+    });
+    priority
 }
 
 /// Coerces the value of a property again. UI thread only.

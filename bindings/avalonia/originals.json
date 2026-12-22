@@ -162,6 +162,7 @@
     "Skia/Avalonia.Skia/SkiaPlatform.cs": {"only": {"SkiaPlatform": "DefaultDpi"}}
   },
   "Avalonia.Markup.Xaml": {
+    "Markup/Avalonia.Markup.Xaml.Loader/AvaloniaRuntimeXamlLoader.cs": {"replace": {"using Avalonia.Markup.Xaml.XamlIl.CompilerExtensions;": "using AvaloniaXamlIlRuntimeCompiler = Avalonia.Markup.Xaml.XamlIl.Runtime.MarkupHost;\nusing XamlX = Avalonia.Markup.Xaml.XamlIl.Runtime.MarkupHost;"}},
     "Markup/Avalonia.Markup.Xaml/AvaloniaXamlLoader.cs": {"only": {"AvaloniaXamlLoader": "IRuntimeXamlLoader Load(object) Load(IServiceProvider?,object) Load(IServiceProvider?,Uri,Uri?)"}},
     "Markup/Avalonia.Markup.Xaml/Converters/AvaloniaPropertyTypeConverter.cs": {"only": {"AvaloniaPropertyTypeConverter": "CanConvertFrom ConvertFrom TryResolveOwnerByName"}, "replace": {"PropertyParser.Parse(new CharacterReader(((string)value).AsSpan()))": "BindingPaths.PropertyOf((string)value)"}},
     "Markup/Avalonia.Markup.Xaml/Converters/AvaloniaUriTypeConverter.cs": {"only": {"AvaloniaUriTypeConverter": "CanConvertFrom ConvertFrom"}},

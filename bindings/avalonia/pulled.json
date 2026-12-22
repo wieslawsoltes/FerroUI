@@ -131,7 +131,7 @@
     "Markup/Avalonia.Markup.Xaml/XamlIl/Runtime/*": "Functions, stacks of parents and accessors the compiled code of applications calls, with the services and objects of the application.",
     "Markup/Avalonia.Markup.Xaml/Extensions.cs": "Asks the services of the application, and walks its parents.",
     "Markup/Avalonia.Markup.Xaml/EagerParentStackEnumerator.cs": "Walks the parents the compiled code of applications gives.",
-    "Markup/Avalonia.Markup.Xaml.Loader/AvaloniaRuntimeXamlLoader.cs": "Public functions over streams of .NET, whose assembly has no model; FerroUI loads the document.",
+    "Avalonia.Markup.Xaml/taken/AvaloniaRuntimeXamlLoader": "Public functions over streams of .NET, whose assembly has no model; FerroUI loads the document.",
     "Avalonia.Markup.Xaml/taken/AvaloniaXamlLoader": "Finds the compiled code of a document, or the loader of .NET for it.",
     "Avalonia.Markup.Xaml/taken/*Include": "Loads a document with the compiled code of an application when somebody first asks for it.",
     "Avalonia.Markup.Xaml/taken/*Extension": "Reads the services and parents the compiled code of applications gives, or the platform the process runs on.",

@@ -1,7 +1,9 @@
 //! The nodes of the framework language over the types of .NET: what the code of the markup compiler of .NET does for
 //! each, as calls of members of .NET. The nodes of the language itself are the interpreter's.
 
-use crate::managed_markup::{ask, boxed, content, delegate, same, service, type_named, Build, ManagedEnum, ManagedList, ManagedMember, ManagedServices, THROWN};
+use crate::managed_markup::{
+    ask, boxed, calling, content, delegate, parameter, same, service, type_named, types_of, Build, ManagedEnum, ManagedList, ManagedMember, ManagedServices, THROWN,
+};
 use crate::markup_types::{Constructor, Field, ManagedType, Method};
 use ferroui_base::metadata::{from_markup_value, IServiceProvider, MarkupValue};
 use ferroui_base::BoxedValue;
@@ -80,8 +82,18 @@ fn array(element: &Type, items: Vec<MarkupValue>) -> XamlResult<MarkupValue> {
     same(boxed(ManagedList(ManagedType::number_of(&**element), items)))
 }
 
-/// The class of .NET with what markup makes of members: descriptions of properties, commands, and steps of paths.
-const MEMBERS: &str = "Avalonia.Markup.Xaml.XamlIl.Runtime.MarkupMembers";
+/// The class of .NET whose objects are methods as the delegates of a path call them.
+const MARKUP_MEMBER: &str = "Avalonia.Markup.Xaml.XamlIl.Runtime.MarkupMember";
+const PROPERTY_INFO: &str = "Avalonia.Data.Core.ClrPropertyInfo";
+
+/// A delegate of a type that calls a method, with what this always gives it, by the member of [`MARKUP_MEMBER`] that takes as many values.
+fn call_of(method: MarkupValue, always: &[MarkupValue], type_: &dyn IXamlType, name: &'static str, count: usize) -> XamlResult<MarkupValue> {
+    if method.is_none() {
+        return Ok(None);
+    }
+    let always = boxed(ManagedList(type_named("System.Object"), always.to_vec()));
+    calling(type_, MARKUP_MEMBER, ask(MARKUP_MEMBER, ".ctor", &[""; 2], &[method, always])?, name, count)
+}
 
 // ---- services -------------------------------------------------------------------------------------------------------
 
@@ -199,7 +211,16 @@ impl ForeignBackEnd for ManagedBackEnd {
         "avares"
     }
     fn can_load(&self, absolute_uri: &str) -> bool {
-        ask(MEMBERS, "CanLoad", &[""], &[boxed(absolute_uri.to_string())]).is_ok_and(|answer| from_markup_value::<bool>(&answer) == Some(true))
+        let is_there = || {
+            let loader = boxed(ManagedMember(type_named("Avalonia.Markup.Xaml.AvaloniaXamlLoader+IRuntimeXamlLoader")));
+            let services = ask("Avalonia.AvaloniaLocator", "get_Current", &[], &[])?;
+            if ask("Avalonia.IAvaloniaDependencyResolver", "GetService", &["System.Type"], &[services, loader])?.is_none() {
+                return Ok(None);
+            }
+            let uri = ask("System.Uri", ".ctor", &["System.String"], &[boxed(absolute_uri.to_string())])?;
+            ask("Avalonia.Platform.AssetLoader", "Exists", &[""; 2], &[uri, None])
+        };
+        is_there().is_ok_and(|answer: MarkupValue| from_markup_value::<bool>(&answer) == Some(true))
     }
 }
 
@@ -342,15 +363,10 @@ impl Nodes {
             }
         }
         let name = if arguments.is_some() { "Item".to_string() } else { property.name() };
-        let mut values = vec![
-            boxed(name),
-            method_value(property.getter().as_ref()),
-            method_value(property.setter().as_ref()),
-            type_value(context, &property.property_type()),
-        ];
         let index = arguments.unwrap_or_default().iter().map(|argument| own(argument, context)).collect::<XamlResult<Vec<_>>>()?;
-        values.push(boxed(ManagedList(type_named("System.Object"), index)));
-        let made = ask(MEMBERS, "Property", &[""; 5], &values)?;
+        let getter = call_of(method_value(property.getter().as_ref()), &index, &*parameter(PROPERTY_INFO, ".ctor", 4, 1)?, "Get", 1)?;
+        let setter = call_of(method_value(property.setter().as_ref()), &index, &*parameter(PROPERTY_INFO, ".ctor", 4, 2)?, "Set", 2)?;
+        let made = ask(PROPERTY_INFO, ".ctor", &[""; 4], &[boxed(name), getter, setter, type_value(context, &property.property_type())])?;
         if arguments.is_none() {
             self.properties.borrow_mut().push((property.clone(), made.clone()));
         }
@@ -392,7 +408,7 @@ impl Nodes {
                 }
                 Step::FerroProperty(e) => {
                     let property = load(&e.field, &**node)?;
-                    let factory = self.factory(&types, "CreateFerroPropertyAccessor", &builder_type, context)?;
+                    let factory = self.factory(&types, "CreateFerroPropertyAccessor", &builder_type, None, context)?;
                     step(context, "Property", vec![property, factory, boxed(e.accepts_null)])?
                 }
                 Step::ClrProperty(e) => {
@@ -403,7 +419,10 @@ impl Nodes {
                 Step::ClrIndexer(e) => {
                     let property = self.property(&e.property, Some(&e.values), context)?;
                     let factory = match e.accessor_factory(context.configuration())? {
-                        XamlIlPropertyAccessorFactory::Indexer { index } => ask(MEMBERS, "Items", &[""], &[own(&index, context)?])?,
+                        XamlIlPropertyAccessorFactory::Indexer { index } => {
+                            let index = own(&index, context)?;
+                            self.factory(&types, "CreateIndexerPropertyAccessor", &builder_type, Some(index), context)?
+                        }
                         _ => self.inpc(&types, &builder_type, context)?,
                     };
                     step(context, "Property", vec![property, factory])?
@@ -414,11 +433,22 @@ impl Nodes {
                     step(context, "ArrayElement", vec![indices, type_value(context, &e.type_())])?
                 }
                 Step::TypeCast(e) => step(context, "TypeCast", vec![type_value(context, &e.type_)])?,
-                Step::ClrMethod(e) => ask(MEMBERS, "Method", &[""; 3], &[builder.clone(), method_value(Some(&e.method)), boxed(e.accepts_null)])?,
+                Step::ClrMethod(e) => {
+                    let mut taken = e.method.parameters();
+                    taken.push(e.method.return_type());
+                    let taken = types_of(taken.iter().map(|type_| ManagedType::number_of(&**type_)).collect());
+                    let type_ = ask("System.Linq.Expressions.Expression", "GetDelegateType", &["System.Type[]"], &[taken])?;
+                    let type_ = ask("System.Type", "get_TypeHandle", &[], &[type_])?;
+                    let method = ask("System.Reflection.MethodBase", "get_MethodHandle", &[], &[method_value(Some(&e.method))])?;
+                    step(context, "Method", vec![method, type_, boxed(e.accepts_null)])?
+                }
                 Step::ClrMethodAsCommand(e) => {
-                    let names = e.depends_on_properties.join("\n");
-                    let (execute, can) = (method_value(Some(&e.execute_method)), method_value(e.can_execute_method.as_ref()));
-                    ask(MEMBERS, "Command", &[""; 5], &[builder.clone(), boxed(e.execute_method.name()), execute, can, boxed(names)])?
+                    let taken = builder_type.get_method(|m| m.name() == "Command")?.parameters();
+                    let execute = call_of(method_value(Some(&e.execute_method)), &[], &*taken[1], "Set", 2)?;
+                    let can = call_of(method_value(e.can_execute_method.as_ref()), &[], &*taken[2], "Can", 2)?;
+                    let string = context.configuration().well_known_types().string.clone();
+                    let names = array(&string, e.depends_on_properties.iter().map(|name| boxed(name.clone())).collect())?;
+                    step(context, "Command", vec![boxed(e.execute_method.name()), execute, can, names])?
                 }
                 Step::XBindFunction(_) | Step::XBindEventHandler(_) => return Err(XamlError::not_supported("x:Bind has no counterpart in Avalonia")),
             };
@@ -430,18 +460,22 @@ impl Nodes {
         Ok(path)
     }
 
-    /// A method of the factory of accessors, as the delegate a step of a path takes.
-    fn factory(&self, types: &FerroXamlIlWellKnownTypes, name: &str, builder: &Type, context: &Context<'_>) -> XamlResult<MarkupValue> {
+    /// A method of the factory of accessors, as the delegate a step of a path takes: with the index of an item, where it takes one too.
+    fn factory(&self, types: &FerroXamlIlWellKnownTypes, name: &str, builder: &Type, index: Option<MarkupValue>, context: &Context<'_>) -> XamlResult<MarkupValue> {
         let method = types.property_info_accessor_factory.get_method(|m| m.name() == name)?;
         let taking = builder.get_method(|m| m.name() == "Property" && !m.is_generic_method() && m.parameters().len() == 3)?;
-        delegate(type_value(context, &taking.parameters()[1]), None, method_value(Some(&method)))
+        let (type_, method) = (&taking.parameters()[1], method_value(Some(&method)));
+        match index {
+            Some(index) => call_of(method, &[index], &**type_, "Make", 2),
+            None => delegate(type_value(context, type_), None, method),
+        }
     }
 
     fn inpc(&self, types: &FerroXamlIlWellKnownTypes, builder: &Type, context: &Context<'_>) -> XamlResult<MarkupValue> {
         if let Some(known) = self.accessors.get() {
             return Ok(known.clone());
         }
-        let made = self.factory(types, "CreateInpcPropertyAccessor", builder, context)?;
+        let made = self.factory(types, "CreateInpcPropertyAccessor", builder, None, context)?;
         Ok(self.accessors.get_or_init(|| made).clone())
     }
 }
@@ -621,7 +655,7 @@ fn deferred(node: &Rc<XamlDeferredContentNode>, context: &mut Context<'_>) -> Xa
     });
     let types = context.configuration().try_get_ferro_types()?;
     let factory = types.runtime_helpers.get_method(|method| method.name() == "DeferredTransformationFactoryV2")?;
-    let (_, build) = content(build, &*factory.parameters()[0], "Build", "System.IServiceProvider")?;
+    let (_, build) = content(build, &*factory.parameters()[0], "Build")?;
     // The factory gives a method of the content, which is what is asked for it.
     let made = context.call_method(&factory.make_generic_method(&[result])?, &[build, around], &**node)?;
     ask("System.Delegate", "get_Target", &[], &[made])

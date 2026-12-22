@@ -327,10 +327,11 @@ public unsafe partial struct ElementCalls
     public delegate* unmanaged[Cdecl]<FerroObjectForm*, void*, byte> Is;
 }
 
-/// <summary>A value: <c>kind</c> is the <c>TypeCode</c> of .NET for a number, with the value in <c>bits</c>,
-/// and for a text, with its address in <c>bits</c>; 1 is an object of the type <c>type_id</c>, 100 a type,
-/// 101 a member of the enumeration <c>type_id</c>, 102 a member of a type, and 103 an array with items of
-/// the type <c>type_id</c>, with the address of the values in <c>bits</c>.</summary>
+/// <summary>A value, by its <c>kind</c>: nothing; an object of the type <c>type_id</c>; a number or a member
+/// of an enumeration of the type <c>type_id</c>, whose memory begins at <c>bits</c>; a text, with its
+/// address in <c>bits</c>; an array with items of the type <c>type_id</c>, with the address of the values
+/// there; a type or a member of one, by its number in <c>type_id</c>; and of .NET alone what this side reads
+/// itself, in <c>bits</c>: a truth value, and a number.</summary>
 public unsafe partial struct ManagedItem
 {
     public int Kind;
@@ -2127,16 +2128,16 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_mixin_selectable")]
     public static partial int MixinSelectable(void* @class, void* property, int number);
 
-    /// <summary>Gives FerroUI the metadata of an assembly .NET has loaded, which gets the next index; one
-    /// without any has a length of 0. Any thread.</summary>
+    /// <summary>Gives FerroUI the metadata of an assembly .NET has loaded, by its number, once or again. Any
+    /// thread.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_markup_assembly")]
-    public static partial void MarkupAssembly(byte* data, int length);
+    public static partial void MarkupAssembly(int number, byte* data, int length);
 
-    /// <summary>Gives FerroUI the metadata of an assembly .NET has loaded, which gets the next index; one
-    /// without any has a length of 0. Any thread.</summary>
-    public static void MarkupAssembly(ReadOnlySpan<byte> data)
+    /// <summary>Gives FerroUI the metadata of an assembly .NET has loaded, by its number, once or again. Any
+    /// thread.</summary>
+    public static void MarkupAssembly(int number, ReadOnlySpan<byte> data)
     {
-        fixed (byte* __data = &MemoryMarshal.GetReference(data)) MarkupAssembly(__data, data.Length);
+        fixed (byte* __data = &MemoryMarshal.GetReference(data)) MarkupAssembly(number, __data, data.Length);
     }
 
     /// <summary>Gives FerroUI what .NET answers while a document is loaded. Once, before the first load; any
@@ -2144,54 +2145,24 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_markup_host")]
     public static partial void MarkupHost(MarkupCalls* host);
 
-    /// <summary>Starts a group of documents, which may include each other, and returns its handle.
-    /// <c>local</c> is the assembly of names without one; <c>flags</c> are 1 for compiled bindings by
-    /// default, 2 for the design mode, 4 for the places of the objects in their documents;
-    /// <c>diagnostics</c> is the delegate that is told what is found in the documents, or nothing. Its
-    /// handle is this side's.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_markup_group")]
-    public static partial ulong MarkupGroup(byte* local, long localLength, int flags, ManagedItem* diagnostics);
-
-    /// <summary>Starts a group of documents, which may include each other, and returns its handle.
-    /// <c>local</c> is the assembly of names without one; <c>flags</c> are 1 for compiled bindings by
-    /// default, 2 for the design mode, 4 for the places of the objects in their documents;
-    /// <c>diagnostics</c> is the delegate that is told what is found in the documents, or nothing. Its
-    /// handle is this side's.</summary>
-    public static ulong MarkupGroup(string? local, int flags, ManagedItem* diagnostics)
-    {
-        long __localLength = 0;
-        fixed (byte* __local = local is null ? default : FerroBound.Utf8(local, stackalloc byte[256], out __localLength)) return MarkupGroup(__local, __localLength, flags, diagnostics);
-    }
-
-    /// <summary>Adds a document to a group: its text, its name in diagnostics and its address, each UTF-8.
-    /// <c>given</c> are the services around it, and the object it sets up, or nothing for a document that
-    /// makes its own; their handles are this side's.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_markup_document")]
-    public static partial int MarkupDocument(ulong group, byte* text, long textLength, byte* name, long nameLength, byte* baseUri, long baseUriLength, ManagedItem* given);
-
-    /// <summary>Adds a document to a group: its text, its name in diagnostics and its address, each UTF-8.
-    /// <c>given</c> are the services around it, and the object it sets up, or nothing for a document that
-    /// makes its own; their handles are this side's.</summary>
-    public static int MarkupDocument(ulong group, string? text, string? name, string? baseUri, ManagedItem* given)
-    {
-        long __textLength = 0;
-        long __nameLength = 0;
-        long __baseUriLength = 0;
-        fixed (byte* __text = text is null ? default : FerroBound.Utf8(text, stackalloc byte[256], out __textLength)) fixed (byte* __name = name is null ? default : FerroBound.Utf8(name, stackalloc byte[256], out __nameLength)) fixed (byte* __baseUri = baseUri is null ? default : FerroBound.Utf8(baseUri, stackalloc byte[256], out __baseUriLength)) return MarkupDocument(group, __text, __textLength, __name, __nameLength, __baseUri, __baseUriLength, given);
-    }
-
-    /// <summary>Loads the documents of a group, which is gone then: parses and resolves all, and builds the
-    /// object of each, or sets up the one it was given. The results are the objects in their order, or, when
-    /// it fails, the first is the exception to throw.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_markup_load")]
-    public static partial int MarkupLoad(ulong group, ManagedItem* results, int count);
-
-    /// <summary>Builds content that was left for later, by its handle. <c>given</c> are the services it is
-    /// built with and the object it sets up, or nothing; their handles are this side's. The result is an
-    /// object of .NET or a number, or the exception to throw when it fails. On the thread the handle is
+    /// <summary>Builds content that was left for later, by its handle, or, with 0 for one, loads the
+    /// documents <c>texts</c> has (<c>load</c>). For content, <c>given</c> are the services it is built with
+    /// and the object it sets up, or nothing; the handles of all are this side's. The result is an object of
+    /// .NET or a number, or the exception to throw when it fails. On the thread the handle is
     /// from.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_markup_build")]
-    public static partial int MarkupBuild(ulong content, ManagedItem* given, ManagedItem* result);
+    public static partial int MarkupBuild(ulong content, byte* texts, long length, ManagedItem* given, int count, ManagedItem* result);
+
+    /// <summary>Builds content that was left for later, by its handle, or, with 0 for one, loads the
+    /// documents <c>texts</c> has (<c>load</c>). For content, <c>given</c> are the services it is built with
+    /// and the object it sets up, or nothing; the handles of all are this side's. The result is an object of
+    /// .NET or a number, or the exception to throw when it fails. On the thread the handle is
+    /// from.</summary>
+    public static int MarkupBuild(ulong content, string? texts, ManagedItem* given, int count, ManagedItem* result)
+    {
+        long __length = 0;
+        fixed (byte* __texts = texts is null ? default : FerroBound.Utf8(texts, stackalloc byte[256], out __length)) return MarkupBuild(content, __texts, __length, given, count, result);
+    }
 
     /// <summary>Gives FerroUI the functions of .NET that answer for its peers and hear their
     /// changes.</summary>
@@ -2718,6 +2689,12 @@ public static unsafe partial class FerroImports
     /// over the one of the priority (1024). UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_store_state")]
     public static partial int StoreState(void* @object, void* property);
+
+    /// <summary>The priority of the expression of FerroUI that gives a property its value
+    /// (<c>BindingPriority</c> and 1), 255 for none: a setter has one for each of its elements, for which
+    /// .NET has no object. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_store_expression")]
+    public static partial int StoreExpression(void* @object, void* property);
 
     /// <summary>Coerces the value of a property again. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_store_coerce")]
