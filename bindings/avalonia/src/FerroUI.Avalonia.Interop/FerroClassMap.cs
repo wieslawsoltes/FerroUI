@@ -2,7 +2,6 @@ using System.Globalization;
 
 [assembly: TypeMapAssemblyTarget<FerroUI.Avalonia.Interop.FerroClassMap>("Avalonia.Base")]
 [assembly: TypeMapAssemblyTarget<FerroUI.Avalonia.Interop.FerroClassMap>("Avalonia.Controls")]
-[assembly: TypeMapAssemblyTarget<FerroUI.Avalonia.Interop.FerroClassMap>("Avalonia.Skia")]
 
 namespace FerroUI.Avalonia.Interop;
 
@@ -10,7 +9,7 @@ namespace FerroUI.Avalonia.Interop;
 public abstract class FerroClass
 {
     /// <summary>Has FerroUI know the class, with how one is made and what the theme has for it.</summary>
-    public virtual void Enter() { }
+    public abstract void Enter();
 
     /// <summary>The object of .NET for one FerroUI made; null for a class that has none of its own.</summary>
     public virtual object? Make() => null;
@@ -24,9 +23,8 @@ public sealed class FerroClassMap
 
     private FerroClassMap() { }
 
-    /// <summary>The object for a class of .NET that has a name here and no number.</summary>
-    public static object? Named(string? name)
-        => name != null && TypeMapping.GetOrCreateExternalTypeMapping<FerroClassMap>().TryGetValue(name, out var type) ? ((FerroClass)RuntimeHelpers.GetUninitializedObject(type)).Make() : null;
+    [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("Trimming", "IL2067", Justification = "A type of the map is kept whole, and these have no constructor to call.")]
+    private static FerroClass One(Type type) => (FerroClass)RuntimeHelpers.GetUninitializedObject(type);
 
     /// <summary>Has FerroUI know the classes. Before a theme is made: it has what it needs for these.</summary>
     internal static void Enter()
@@ -35,7 +33,7 @@ public sealed class FerroClassMap
         for (int number = 1; number < s_classes.Length; number++)
         {
             if (!map.TryGetValue(number.ToString(CultureInfo.InvariantCulture), out var type)) continue;
-            var known = s_classes[number] = (FerroClass)RuntimeHelpers.GetUninitializedObject(type);
+            var known = s_classes[number] = One(type);
             known.Enter();
         }
         FerroImports.ClassesEntered();
