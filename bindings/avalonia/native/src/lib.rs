@@ -20,6 +20,7 @@ pub mod api_table;
 pub mod backend;
 mod beside;
 mod cells;
+mod class_parts;
 pub mod bound;
 pub mod by_event;
 pub mod changes;
@@ -231,6 +232,7 @@ mod tests {
     #[test]
     fn on_the_ui_thread() {
         assert_eq!(ferroui_capi::ferro_init(), ferroui_capi::FERRO_OK);
+        class_parts::all();
         managed::tests::the_second_object_of_an_element_stays_when_the_first_is_released();
         managed::tests::an_event_is_told_from_its_first_handler_on();
         records::tests::a_record_goes_with_the_last_handle();

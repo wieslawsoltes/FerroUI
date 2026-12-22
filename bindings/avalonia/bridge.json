@@ -899,46 +899,6 @@
       "The functions of the context FerroUI draws with, while the control has one."
     ]
   },
-  "plain_events": {
-    "AutoCompleteBox": [
-      "TextChanged"
-    ],
-    "CommandBar": [
-      "Closed",
-      "Closing",
-      "Opened",
-      "Opening"
-    ],
-    "DrawerPage": [
-      "Closed",
-      "Closing",
-      "Opened"
-    ],
-    "Expander": [
-      "Collapsing",
-      "Expanding"
-    ],
-    "NotificationCard": [
-      "NotificationClosed"
-    ],
-    "SplitView": [
-      "PaneClosed",
-      "PaneClosing",
-      "PaneOpened",
-      "PaneOpening"
-    ],
-    "TextBox": [
-      "TextChanged",
-      "TextChanging"
-    ],
-    "ToolTip": [
-      "ToolTipOpening"
-    ],
-    "TreeViewItem": [
-      "Collapsed",
-      "Expanded"
-    ]
-  },
   "events": [
     {
       "name": "getting_focus",

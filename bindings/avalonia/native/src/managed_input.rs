@@ -675,7 +675,7 @@ fn plain_number(owner: &str, name: &str) -> Option<i32> {
     if RAISED_IN_NET.contains(&(owner, name)) {
         return None;
     }
-    let event = events::plain_event(owner, name).or_else(|| ferroui_capi::routed_event_of(owner, name))?;
+    let event = crate::class_parts::event(owner, name).or_else(|| ferroui_capi::routed_event_of(owner, name))?;
     PLAIN.with(|plain| {
         let mut plain = plain.borrow_mut();
         plain.push(event);

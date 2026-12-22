@@ -8,6 +8,7 @@
 //! itself is one of .NET, which the control asks by the same numbers ([`ManagedModel`]).
 
 use crate::managed::{address_of, callbacks, item_that_is, items_of, leaf, marked_items, original_table, owner_of, peer_data, status_of, wanted_items, wanted_places, ItemsChange, ManagedItem};
+use crate::managed_calls::{HOOK_SELECTING, HOOK_TREES};
 use crate::managed_content::{bound, copied, ItemBinding};
 use crate::managed_object::{Form, ManagedObject};
 use crate::managed_trees::{tell as tell_element, UPDATED};
@@ -16,7 +17,7 @@ use ferroui_base::collections::NotifyCollectionChangedAction;
 use ferroui_base::data::model::{Event, INotifyPropertyChanged};
 use ferroui_base::reactive::IDisposable;
 use ferroui_base::utilities::HandlerList;
-use ferroui_base::{BoxedValue, FerroObject, FerroObjectImpl, FerroProperty, Ref, StyledElement, Upcast, WeakRef};
+use ferroui_base::{BoxedValue, FerroObject, FerroObjectImpl, FerroProperty, ObjectType, Ref, StyledElement, Upcast, WeakRef};
 use ferroui_capi::{handle_of, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT};
 use ferroui_controls::language_binding::{self as binding, Hooks, Selected, SelectionChange};
 use ferroui_controls::primitives::SelectingItemsControl;
@@ -379,8 +380,34 @@ pub extern "C" fn ferro_avalonia_selection_do(object: FerroHandle, what: i32, fi
     status_of(|| binding::told(&control, apply))
 }
 
+/// Has .NET take part in the selection of a control by an event, and select what is marked where it does not follow its tree itself.
+///
+/// # Safety
+/// `table` is the table of a selecting control.
+pub(crate) unsafe fn patch(table: *mut u8, hooks: u32) {
+    if hooks & HOOK_TREES == 0 {
+        // SAFETY: the caller's; a table starts with that of its base.
+        unsafe { (*(table as *mut <StyledElement as ObjectType>::VTable)).on_initialized = initialized_slot };
+    }
+    if hooks & HOOK_SELECTING != 0 {
+        // SAFETY: the caller's.
+        crate::by_event::selecting::patch(unsafe { &mut *(table as *mut <SelectingItemsControl as ObjectType>::VTable) });
+    }
+}
+
+/// Has .NET take part in the selection of a tree by an event.
+///
+/// # Safety
+/// `table` is the table of a tree view.
+pub(crate) unsafe fn patch_tree(table: *mut u8, hooks: u32) {
+    if hooks & HOOK_SELECTING != 0 {
+        // SAFETY: the caller's.
+        crate::by_event::tree::patch(unsafe { &mut *(table as *mut <TreeView as ObjectType>::VTable) });
+    }
+}
+
 /// What a control does that is initialized, where .NET does nothing itself then: a class that does has it done by `SELECTION_SELECT_MARKED`.
-pub(crate) fn initialized_slot(this: &StyledElement) {
+fn initialized_slot(this: &StyledElement) {
     (original_table(this).on_initialized)(this);
     if let Some(control) = control_of(this.upcast()) {
         binding::select_marked(control, &marked_items(control));
