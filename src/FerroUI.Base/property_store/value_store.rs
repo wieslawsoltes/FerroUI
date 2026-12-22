@@ -29,12 +29,17 @@ use smallvec::SmallVec;
 use std::cell::{Cell, OnceCell, RefCell, UnsafeCell};
 use std::rc::{Rc, Weak};
 
+#[cfg(feature = "language-binding")]
+#[path = "inherited_record.rs"]
+mod inherited_record;
 #[path = "side_cell.rs"]
 mod side_cell;
 #[path = "style_part.rs"]
 mod style_part;
 #[cfg(any(test, feature = "testing"))]
 pub(crate) use style_part::{frames_and_rules, take_going_counts};
+#[cfg(all(feature = "language-binding", test))]
+pub(crate) use style_part::take_turns;
 
 type EffectiveValueRef = Rc<dyn EffectiveValueDyn>;
 
@@ -122,6 +127,9 @@ struct ValueStoreRareExt {
     /// Cached inherited property lookups keyed by process-wide inheritance generation.
     inherited_lookups: RefCell<Vec<(u32, Option<EffectiveValueRef>)>>,
     inherited_lookups_generation: Cell<u64>,
+    /// What the objects below inherit, for a holder of inherited values that some came below or left.
+    #[cfg(feature = "language-binding")]
+    below: OptionCell<Rc<inherited_record::InheritedRecord>>,
     /// Moves when a frame is added or removed.
     frames_changed: Cell<u32>,
     /// What the element keeps beside its state, when its styles need it.
@@ -1873,42 +1881,31 @@ impl ValueStore {
             return;
         }
         crate::perf_count!(InheritanceAncestorChanges);
-        inheritance_generation::advance();
-        if let Some(rare) = self.rare.get() {
-            rare.inherited_lookups.borrow_mut().clear();
+
+        // Beside a holder there is nobody: what differs is all that is inherited from it, which it knows.
+        #[cfg(feature = "language-binding")]
+        if let (Some(holder), None) | (None, Some(holder)) = (&old_ancestor, &new_ancestor) {
+            if let Some(record) = inherited_record::InheritedRecord::below(holder) {
+                self.on_inheritance_ancestor_changed(owner, new_ancestor.as_ref());
+                record.tell(owner, new_ancestor.is_some());
+                return;
+            }
         }
 
         let mut values: Vec<OldNewValue> =
             OLD_NEW_VALUES_POOL.try_with(|pool| pool.borrow_mut().pop()).ok().flatten().unwrap_or_default();
 
-        fn collect(
-            start: Option<Ref<FerroObject>>,
-            mut visit: impl FnMut(&'static FerroProperty, &EffectiveValueRef),
-        ) {
-            let mut current = start;
-            while let Some(ancestor) = current {
-                let store = ancestor.values();
-                if store.inherited_value_count() > 0 && store.inline_len() > 0 {
-                    store.promote_inheriting_inline_slots(&ancestor);
-                }
-                if let Some(rare) = store.rare.get() {
-                    for (_, value) in rare.effective_values.borrow().iter() {
-                        if value.property().inherits() {
-                            visit(value.property(), value);
-                        }
-                    }
-                }
-                current = store.parent_ancestor_of(&ancestor);
-            }
-        }
+        let collect = |start: Option<Ref<FerroObject>>, visit: &mut dyn FnMut(&'static FerroProperty, &EffectiveValueRef)| {
+            Self::for_each_holder(start, |holder, store| store.for_each_inherited_value(holder, &mut *visit));
+        };
 
-        collect(old_ancestor, |property, value| {
+        collect(old_ancestor, &mut |property, value| {
             if !values.iter().any(|v| v.property.id() == property.id()) {
                 values.push(OldNewValue { property, old: Some(value.clone()), new: None });
             }
         });
 
-        collect(new_ancestor.clone(), |property, value| {
+        collect(new_ancestor.clone(), &mut |property, value| {
             match values.iter_mut().find(|v| v.property.id() == property.id()) {
                 Some(existing) => {
                     if existing.new.is_none() {
@@ -1943,6 +1940,30 @@ impl ValueStore {
                 pool.push(values);
             }
         });
+    }
+
+    /// Calls `visit` for each holder of inherited values from `start` on, the nearest first.
+    fn for_each_holder(start: Option<Ref<FerroObject>>, mut visit: impl FnMut(&Ref<FerroObject>, &ValueStore)) {
+        let mut current = start;
+        while let Some(ancestor) = current {
+            let store = ancestor.values();
+            visit(&ancestor, store);
+            current = store.parent_ancestor_of(&ancestor);
+        }
+    }
+
+    /// Calls `visit` for each value the store holds that others inherit.
+    fn for_each_inherited_value(&self, owner: &FerroObject, mut visit: impl FnMut(&'static FerroProperty, &EffectiveValueRef)) {
+        if self.inherited_value_count() > 0 && self.inline_len() > 0 {
+            self.promote_inheriting_inline_slots(owner);
+        }
+        if let Some(rare) = self.rare.get() {
+            for (_, value) in rare.effective_values.borrow().iter() {
+                if value.property().inherits() {
+                    visit(value.property(), value);
+                }
+            }
+        }
     }
 
     fn parent_ancestor_of(&self, this_object: &Ref<FerroObject>) -> Option<Ref<FerroObject>> {
@@ -2031,7 +2052,11 @@ impl ValueStore {
                 rare.inherited_lookups.borrow_mut().clear();
             }
             if self.inherited_value_count() > 0 {
-                // What is below this holder has the same nearest one, which inherits from another one itself.
+                // What is below this holder has the same nearest one, which inherits from another one itself. For all others below the one that
+                // moved, the lookups they keep are dropped here, one by one: those of everybody else are as good as before.
+                if owner.has_inheritance_children() {
+                    inheritance_generation::advance();
+                }
                 #[cfg(feature = "language-binding")]
                 inherited_value_changes();
                 return;
@@ -2316,6 +2341,7 @@ impl ValueStore {
     }
 
     fn on_inherited_value_added(&self, owner: &FerroObject, property: &FerroProperty) {
+        self.advance_value_generation();
         property.add_holder();
         inheritance_generation::advance();
         #[cfg(feature = "language-binding")]
@@ -2328,6 +2354,7 @@ impl ValueStore {
     }
 
     fn on_inherited_value_removed(&self, owner: &FerroObject, property: &FerroProperty) {
+        self.advance_value_generation();
         property.remove_holder();
         inheritance_generation::advance();
         #[cfg(feature = "language-binding")]

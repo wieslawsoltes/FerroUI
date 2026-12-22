@@ -178,6 +178,7 @@ impl FerroObjectImpl for PrintPageRoot {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
         *this.global_styles.borrow_mut() = FerroLocator::current().get_service::<dyn IGlobalStyles>();
+        this.styling_parent_changed();
         let source = PageSource::new(this.to_ref().downgrade());
         *this.source.borrow_mut() = Some(source.clone());
         source.focus_manager.set_content_root(Some(this.to_ref().upcast()));
