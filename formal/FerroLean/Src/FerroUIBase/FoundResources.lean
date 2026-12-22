@@ -51,10 +51,10 @@ theorem an_answer_is_found (w : World) (q : Question) (x : Nat) :
     intro all h
     unfold answer at h
     by_cases c : a.1 = q ∧ a.2.1 = w.version
-    · rw [if_pos c] at h
+    · rw [ite_eq_left c] at h
       have e : a.2.2 = x := Option.some.inj h
       rw [← e, all a (by simp) c.2, c.1]
-    · rw [if_neg c] at h
+    · rw [ite_eq_right c] at h
       exact ih (fun b hb => all b (by simp [hb])) h
 
 theorem who_asks_has_it (w : World) (k : Kept w) (q : Question) : asked w q = w.find q := by
