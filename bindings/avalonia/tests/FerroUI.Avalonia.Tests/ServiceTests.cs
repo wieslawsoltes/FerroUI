@@ -336,6 +336,26 @@ internal static partial class Program
         Dispatcher.UIThread.RunJobs();
         Expect("A page", () => pips.SelectedPageIndex = 2, "page 0 to 2");
         window.Close();
+        // A refresh goes on until each handler that took it is done, whoever raised it.
+        var (visualizer, taken) = (new RefreshVisualizer(), new List<RefreshCompletionDeferral>());
+        void Refreshing(object? sender, RefreshRequestedEventArgs e) => taken.Add(e.GetDeferral());
+        object? State() => visualizer.GetValue((AvaloniaProperty)RefreshVisualizer.RefreshVisualizerStateProperty);
+        visualizer.RequestRefresh();
+        Assert(Equals(State(), RefreshVisualizerState.Idle), $"Nobody took the refresh: {State()}");
+        visualizer.RefreshRequested += Refreshing;
+        visualizer.RefreshRequested += Refreshing;
+        visualizer.RequestRefresh();
+        Assert(taken.Count == 2 && Equals(State(), RefreshVisualizerState.Refreshing), $"{taken.Count} took the refresh: {State()}");
+        taken[0].Complete();
+        Assert(Equals(State(), RefreshVisualizerState.Refreshing), $"One is not done: {State()}");
+        taken[1].Complete();
+        Assert(Equals(State(), RefreshVisualizerState.Idle), $"All are done: {State()}");
+        taken.Clear();
+        int over = 0;
+        visualizer.RaiseEvent(new RefreshRequestedEventArgs(() => over++, RefreshVisualizer.RefreshRequestedEvent));
+        Assert(taken.Count == 2 && ReferenceEquals(taken[0], taken[1]) && ReferenceEquals(taken[0].Get(), taken[0]) && over == 0, "The arguments of an application go to the handlers");
+        for (int i = 0; i < 3; i++) taken[0].Complete();
+        Assert(over == 1, $"What an application does at the end is done once: {over}");
     }
 
     private static void TestRefusedValues()

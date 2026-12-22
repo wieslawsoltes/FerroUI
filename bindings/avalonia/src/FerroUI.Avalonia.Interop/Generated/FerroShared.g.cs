@@ -606,6 +606,19 @@ sealed unsafe partial class FerroEvent
     }
 }
 
+sealed unsafe partial class FerroEvent
+{
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static void OnRun(void* userData)
+    {
+        try { (GCHandle.FromIntPtr((nint)userData).Target as Action)?.Invoke(); }
+        catch (Exception e) { FerroElementBridge.Failed(e); }
+    }
+
+    /// <summary>The address of <see cref="OnRun"/>.</summary>
+    public static void* Run => (delegate* unmanaged[Cdecl]<void*, void>)&OnRun;
+}
+
 unsafe partial class FerroEvent
 {
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
@@ -614,4 +627,7 @@ unsafe partial class FerroEvent
         try { Release(userData); }
         catch (Exception e) { FerroElementBridge.Failed(e); }
     }
+
+    /// <summary>The address of <see cref="OnReleased"/>.</summary>
+    public static void* Released => (delegate* unmanaged[Cdecl]<void*, void>)&OnReleased;
 }

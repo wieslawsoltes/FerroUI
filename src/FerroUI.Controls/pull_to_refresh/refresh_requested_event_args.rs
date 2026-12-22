@@ -36,6 +36,12 @@ impl RefreshRequestedEventArgs {
         self.refresh_completion_deferral.get()
     }
 
+    /// The deferral as it is, without taking it once more: a language binding gives its handlers one of its own for it.
+    #[cfg(feature = "language-binding")]
+    pub fn deferral(&self) -> &Rc<RefreshCompletionDeferral> {
+        &self.refresh_completion_deferral
+    }
+
     pub(crate) fn increment_count(&self) {
         drop(self.refresh_completion_deferral.get());
     }

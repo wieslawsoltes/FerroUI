@@ -533,6 +533,8 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
             if (first != null) last += $"return {first};";
         }
         else if (returns == null) { if (c.Count > 0) return No("returns " + c.Peek().Type); }
+        // A method that gives an object of its class where FerroUI gives nothing gives its own.
+        else if (c.Count == 0 && returns == owner && form == Form.Owned && item.Receiver != null && instance == null) last = "return this;";
         else
         {
             if (Out(w, c, returns, null) is not { } value) return null;
@@ -631,6 +633,13 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
             return true;
         }
         if (p.Type == "FerroHandle") return Handle(w, t, shape, e);
+        if (p.Type == "callback" && t.FullName == "System.Action" && c.Count > 1)
+        {
+            // A function of the application lives until FerroUI lets go of it.
+            c.Dequeue(); c.Dequeue();
+            w.Arguments.AddRange(["global::FerroUI.Avalonia.Interop.FerroEvent.Run", $"(void*)global::System.Runtime.InteropServices.GCHandle.ToIntPtr(global::System.Runtime.InteropServices.GCHandle.Alloc({e}))", "global::FerroUI.Avalonia.Interop.FerroEvent.Released"]);
+            return true;
+        }
         var plain = p.Type.Replace("const ", "").TrimEnd('*');
         if (model.Structs.ContainsKey(plain))
         {

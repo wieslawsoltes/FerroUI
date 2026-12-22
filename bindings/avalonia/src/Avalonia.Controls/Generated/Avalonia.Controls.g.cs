@@ -3344,6 +3344,17 @@ namespace Avalonia.Controls
         protected override void OnPropertyChanged(global::Avalonia.AvaloniaPropertyChangedEventArgs change) { base.OnPropertyChanged(change); }
         protected override void Toggle() { base.Toggle(); }
     }
+    public unsafe partial class RefreshCompletionDeferral : global::FerroUI.Avalonia.Interop.IFerroOwned
+    {
+        internal global::FerroUI.Avalonia.Interop.FerroOwned _ferro;
+        internal RefreshCompletionDeferral(ulong ferro) { _ferro = new(ferro); }
+        ulong global::FerroUI.Avalonia.Interop.IFerroOwned.FerroHandle => FerroHandle;
+        internal ulong FerroHandle => _ferro.Handle;
+        public RefreshCompletionDeferral(global::System.Action deferredAction) { ulong __result; FerroAbi.Check(FerroAbi.ferro_refresh_completion_deferral_new(global::FerroUI.Avalonia.Interop.FerroEvent.Run, (void*)global::System.Runtime.InteropServices.GCHandle.ToIntPtr(global::System.Runtime.InteropServices.GCHandle.Alloc(deferredAction)), global::FerroUI.Avalonia.Interop.FerroEvent.Released, &__result)); _ferro = new(__result); }
+        protected internal RefreshCompletionDeferral() { }
+        public void Complete() { FerroAbi.Check(FerroAbi.ferro_refresh_completion_deferral_complete(FerroHandle)); global::System.GC.KeepAlive(_ferro); }
+        public global::Avalonia.Controls.RefreshCompletionDeferral Get() { FerroAbi.Check(FerroAbi.ferro_avalonia_refresh_completion_deferral_get(FerroHandle)); global::System.GC.KeepAlive(_ferro); return this; }
+    }
     public partial class RefreshContainer : global::Avalonia.Controls.ContentControl
     {
         protected override long FerroTypeId => global::FerroUI.Avalonia.Interop.FerroIds.Types.RefreshContainer;
@@ -3358,6 +3369,9 @@ namespace Avalonia.Controls
         public event global::System.EventHandler<global::Avalonia.Controls.RefreshRequestedEventArgs>? RefreshRequested { add => AddHandler(RefreshRequestedEvent, value); remove => RemoveHandler(RefreshRequestedEvent, value); }
         protected override void OnApplyTemplate(global::Avalonia.Controls.Primitives.TemplateAppliedEventArgs e) { base.OnApplyTemplate(e); }
         protected override void OnPropertyChanged(global::Avalonia.AvaloniaPropertyChangedEventArgs change) { base.OnPropertyChanged(change); }
+    }
+    public partial class RefreshRequestedEventArgs : global::Avalonia.Interactivity.RoutedEventArgs
+    {
     }
     public partial class RefreshVisualizer : global::Avalonia.Controls.ContentControl
     {

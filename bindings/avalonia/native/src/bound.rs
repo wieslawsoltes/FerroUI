@@ -14,7 +14,7 @@ extern "C" fn not_here() -> ferroui_capi::FerroStatus {
     ferroui_capi::FERRO_NOT_SUPPORTED
 }
 
-static TABLE: [Bound; 947] = [
+static TABLE: [Bound; 950] = [
     Bound(ferroui_capi_controls::ferro_access_text_access_key as *const ()),
     Bound(ferroui_capi_controls::ferro_access_text_remove_access_key_marker as *const ()),
     Bound(ferroui_capi_controls::ferro_acrylic_platform_compensation_levels_new_by_value as *const ()),
@@ -126,6 +126,7 @@ static TABLE: [Bound; 947] = [
     Bound(crate::members_controls::ferro_avalonia_native_menu_raise_needs_update as *const ()),
     Bound(crate::members_controls::ferro_avalonia_native_menu_raise_opening as *const ()),
     Bound(crate::members::ferro_avalonia_pointer_point_properties_based_on as *const ()),
+    Bound(crate::members_controls::ferro_avalonia_refresh_completion_deferral_get as *const ()),
     Bound(crate::members::ferro_avalonia_render_target_bitmap_create_drawing_context as *const ()),
     Bound(crate::members::ferro_avalonia_render_target_bitmap_render as *const ()),
     #[cfg(feature = "designer-support")]
@@ -837,6 +838,8 @@ static TABLE: [Bound; 947] = [
     Bound(ferroui_capi_controls::ferro_radio_button_automation_peer_is_selected as *const ()),
     Bound(ferroui_capi_base::ferro_rect_parse as *const ()),
     Bound(ferroui_capi_base::ferro_rect_to_string as *const ()),
+    Bound(ferroui_capi_controls::ferro_refresh_completion_deferral_complete as *const ()),
+    Bound(ferroui_capi_controls::ferro_refresh_completion_deferral_new as *const ()),
     Bound(ferroui_capi_controls::ferro_refresh_visualizer_refresh_visualizer_state as *const ()),
     Bound(ferroui_capi_base::ferro_relative_point_parse as *const ()),
     Bound(ferroui_capi_base::ferro_relative_point_to_string as *const ()),
@@ -1129,7 +1132,7 @@ static TABLE: [Bound; 947] = [
 /// The table, or NULL for code generated for another one.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_bound(fingerprint: u64) -> *const Bound {
-    if fingerprint == 10879988852326719010 {
+    if fingerprint == 11538025521878998559 {
         TABLE.as_ptr()
     } else {
         std::ptr::null()

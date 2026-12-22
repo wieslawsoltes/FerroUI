@@ -265,8 +265,6 @@
     <Linked Include="Avalonia.Controls/Primitives/PopupPositioning/ManagedPopupPositioner.cs" />
     <Linked Include="Avalonia.Controls/Primitives/PopupPositioning/ManagedPopupPositionerPopupImplHelper.cs" />
     <Linked Include="Avalonia.Controls/Primitives/TextSearch.cs" />
-    <Linked Include="Avalonia.Controls/PullToRefresh/RefreshCompletionDeferral.cs" />
-    <Linked Include="Avalonia.Controls/PullToRefresh/RefreshRequestedEventArgs.cs" />
     <Linked Include="Avalonia.Controls/Selection/ISelectionModel.cs" />
     <Linked Include="Avalonia.Controls/Selection/IndexRange.cs" />
     <Linked Include="Avalonia.Controls/Selection/ReadOnlySelectionListBase.cs" />

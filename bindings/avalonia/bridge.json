@@ -270,7 +270,8 @@
     "RequestBringIntoViewEventArgs": {"in": "Avalonia.Controls", "set": ["TargetObject Visual new_focus"], "change": ["TargetRect Rect contact"]},
     "DrawerClosingEventArgs": {"in": "Avalonia.Controls", "new": ["event"], "cancel": "Cancel"},
     "SizeChangedEventArgs": {"in": "Avalonia.Controls", "new": ["event", "source", "PreviousSize Size position", "NewSize Size delta"]},
-    "TransitionCompletedEventArgs": {"in": "Avalonia.Controls", "new": ["From object contents.0", "To object contents.1", "HasRunToCompletion bool count"]}
+    "TransitionCompletedEventArgs": {"in": "Avalonia.Controls", "new": ["From object contents.0", "To object contents.1", "HasRunToCompletion bool count"]},
+    "RefreshRequestedEventArgs": {"in": "Avalonia.Controls", "new": ["_refreshCompletionDeferral RefreshCompletionDeferral transfer", "event"]}
   },
   "navigates": {
     "Avalonia.Controls.NavigationPage": {"Push": "page parameter", "Pop": "result", "PopToRoot": "", "PopToPage": "page", "PushModal": "page parameter", "PopModal": "result", "PopAllModals": "", "Replace": "page parameter", "InsertPage": "page before waits", "RemovePage": "page waits"}
@@ -594,7 +595,8 @@
     {"in": "FerroNative", "name": "OnTurn", "type": "FerroAnimFrameFn", "calls": "Turn", "failed": "Report"},
     {"in": "FerroDispatcher", "name": "OnNativeEvent", "type": "FerroEventFn", "calls": "Raise", "answer": "0", "given": "frame_dispatcher"},
     {"in": "FerroEvent", "name": "OnRaised", "type": "FerroPostDataFn", "object": "FerroEvent", "calls": "Raise"},
-    {"in": "FerroEvent", "name": "OnReleased", "type": "FerroReleaseFn", "calls": "Release"}
+    {"in": "FerroEvent", "name": "OnRun", "type": "FerroPostDataFn", "object": "Action", "calls": "Invoke", "open": "Run"},
+    {"in": "FerroEvent", "name": "OnReleased", "type": "FerroReleaseFn", "calls": "Release", "open": "Released"}
   ],
   "wrappers": [
     ["Measure", "element_measure"],
