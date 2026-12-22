@@ -6,14 +6,22 @@ using Avalonia.Headless;
 using Avalonia.Themes.Fluent;
 using FerroUI.Avalonia.Budgets;
 
-// budgets [--write] [--detail] | lives | micro [--seconds N] [--write] | sample <file> | compare <ours> <official> <counts> | start <file> | report <files>     all take --only <part of a name>
+// budgets [--write] [--detail] | lives | micro [--seconds N] [--write] | sample <file> | compare <ours> <official> <counts> | start <file> [--drawn [--inter]] | report <files>     all take --only <part of a name>
 string? Option(string name) => Array.IndexOf(args, name) is >= 0 and var at && at + 1 < args.Length ? args[at + 1] : null;
 bool Has(string name) => args.Contains(name);
 string folder = Option("--files") ?? AppContext.BaseDirectory;
 
 long main = System.Diagnostics.Stopwatch.GetTimestamp();
 if (args is ["report", .. var files]) return Start.Report(files);
-AppBuilder.Configure<App>().UseHeadless(new AvaloniaHeadlessPlatformOptions()).WithInterFont().SetupWithoutStarting();
+var builder = AppBuilder.Configure<App>();
+bool isDrawn = false;
+#if !OFFICIAL
+isDrawn = Has("--drawn");
+if (isDrawn) builder = builder.UseSkia();
+#endif
+// Texts are of one font everywhere; a start says itself whether it has the one of the system.
+if (!isDrawn || Has("--inter")) builder = builder.WithInterFont();
+builder.UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = !isDrawn }).SetupWithoutStarting();
 return (args.Length > 0 ? args[0] : "") switch
 {
 #if !OFFICIAL
@@ -21,7 +29,7 @@ return (args.Length > 0 ? args[0] : "") switch
     "lives" => Lives.Check(Option("--only")),
     "micro" => Times.Measure(Path.Combine(folder, "micro.json"), Option("--only"), Seconds(15), Has("--write")),
 #endif
-    "start" => Start.Once(args[1], main),
+    "start" => Start.Once(args[1], main, isDrawn),
     "sample" => Times.AddSamples(args[1], Option("--only"), Seconds(20)),
     "compare" => Times.Compare(args[1], args[2], args[3]),
     _ => Help(),
