@@ -256,3 +256,44 @@ pub(crate) fn an_answer_is_what_a_callback_tells() {
     println!("{called} callbacks before, {left} after with {answered} answers");
     assert!(answered > 0 && left + answered <= called, "{called} callbacks before, {left} after with {answered} answers");
 }
+
+/// A member of an enumeration is read as its number, whoever gives it. Needs the UI thread: called by `tests::on_the_ui_thread` of the crate.
+pub(crate) fn a_member_of_an_enumeration_is_its_number() {
+    assert_eq!(ferroui_capi::ferro_init(), FERRO_OK);
+    let (owner, name, none) = ("Avalonia.Layout.Layoutable", "HorizontalAlignment", 0i64);
+    // FerroUI has a property of the name (8), and its enumeration has the same members (16).
+    let form = PropertyForm { class: std::ptr::null(), default: (&raw const none).cast(), first: std::ptr::null(), kind: 12, flags: 8 | 16, number: 90 };
+    let mut place = std::mem::MaybeUninit::<PropertyPlace>::uninit();
+    // SAFETY: the names have their lengths, the default is a number, and there is room for the answer.
+    let of = unsafe {
+        assert!(ferro_avalonia_property(owner.as_ptr().cast(), owner.len() as i32, name.as_ptr().cast(), name.len() as i32, &form, place.as_mut_ptr()));
+        place.assume_init().slot
+    };
+    assert_eq!(of.kind, 1);
+    let border = Border::new();
+    let object: &FerroObject = &border;
+    let read = || {
+        let mut room = [0i64; 4];
+        // SAFETY: there is room for a value of every kind.
+        assert!(unsafe { ferro_avalonia_slot_read(object, of.address, of.kind, room.as_mut_ptr().cast()) } >= 0);
+        room[0]
+    };
+    assert_eq!(read(), 0);
+    // SAFETY: the addresses are those of an object and a property, and each value is a number.
+    unsafe {
+        let sources = [(BindingPriority::Style, 3i64), (BindingPriority::Template, 1)].map(|(priority, value)| {
+            let source = ferro_avalonia_store_open(object, of.address, of.kind, priority as i32);
+            assert_eq!(ferro_avalonia_store_next(source, 2, (&raw const value).cast(), std::ptr::null_mut()), FERRO_OK);
+            assert_eq!(read(), value);
+            source
+        });
+        let local = 2i64;
+        assert_eq!(ferro_avalonia_slot_write(object, of.address, of.kind, (&raw const local).cast(), 0, std::ptr::null_mut()), FERRO_OK);
+        assert_eq!(read(), local);
+        assert_eq!(ferro_avalonia_slot_clear(object, of.address, std::ptr::null_mut()), FERRO_OK);
+        for (source, then) in sources.into_iter().rev().zip([3, 0]) {
+            assert_eq!(ferro_avalonia_store_end(source, std::ptr::null_mut()), FERRO_OK);
+            assert_eq!(read(), then);
+        }
+    }
+}
