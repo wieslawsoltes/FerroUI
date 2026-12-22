@@ -141,6 +141,10 @@
     [
       "Updating",
       "No member: an update of a selecting control runs, in which what is to be selected waits. FerroUI writes it, .NET reads it."
+    ],
+    [
+      "Core",
+      "The class overrides `MeasureCore` or `ArrangeCore`."
     ]
   ],
   "properties_of_net": [
@@ -1205,7 +1209,7 @@
       "slot": "get_control_in_direction",
       "name": "GetControlInDirection",
       "given": "direction: NavigationDirection, from: &Control?",
-      "answers": "InputElement?"
+      "answers": "IInputElement?"
     },
     {
       "class": "Shape",
@@ -1248,6 +1252,68 @@
       "call": true,
       "declared": "object sender, System.EventArgs e",
       "does": "ferroui_controls::as_command_source(this.upcast()).iter().for_each(|source| source.can_execute_changed())"
+    },
+    {
+      "class": "Layoutable",
+      "slot": "measure_core",
+      "name": "MeasureCore",
+      "given": "available_size: Size",
+      "answers": "Size",
+      "hook": "Core",
+      "around": "this.forget_what_holds()"
+    },
+    {
+      "class": "Layoutable",
+      "slot": "arrange_core",
+      "name": "ArrangeCore",
+      "given": "final_rect: Rect",
+      "hook": "Core",
+      "around": "this.forget_what_holds()",
+      "base": "crate::managed::arrange_core_slot"
+    },
+    {
+      "class": "InputElement",
+      "slot": "get_next_tab_stop_override",
+      "name": "GetNextTabStopOverride",
+      "access": "protected internal",
+      "answers": "InputElement?"
+    },
+    {
+      "class": "InputElement",
+      "slot": "get_previous_tab_stop_override",
+      "name": "GetPreviousTabStopOverride",
+      "access": "protected internal",
+      "answers": "InputElement?"
+    },
+    {
+      "class": "InputElement",
+      "slot": "get_first_focusable_element_override",
+      "name": "GetFirstFocusableElementOverride",
+      "access": "protected internal",
+      "answers": "InputElement?"
+    },
+    {
+      "class": "InputElement",
+      "slot": "get_last_focusable_element_override",
+      "name": "GetLastFocusableElementOverride",
+      "access": "protected internal",
+      "answers": "InputElement?"
+    },
+    {
+      "class": "InputElement",
+      "slot": "process_tab_stop_override",
+      "name": "ProcessTabStopOverride",
+      "access": "protected internal",
+      "given": "focused_element: &IInputElement?, candidate_tab_stop_element: &IInputElement?, is_reverse: bool, did_cycle_focus_at_root_visual: bool, new_tab_stop: ref IInputElement?",
+      "answers": "bool"
+    },
+    {
+      "class": "InputElement",
+      "slot": "process_candidate_tab_stop_override",
+      "name": "ProcessCandidateTabStopOverride",
+      "access": "protected internal",
+      "given": "focused_element: &IInputElement?, candidate_tab_stop_element: &IInputElement?, overriden_candidate_tab_stop_element: &IInputElement?, is_reverse: bool, new_tab_stop: ref IInputElement?",
+      "answers": "bool"
     }
   ],
   "kept": {
@@ -2846,9 +2912,9 @@
       "Avalonia.Markup.Xaml.XamlIl.Runtime.MarkupHost": [
         "managed_markup.rs",
         {
-          "resolve": "Resolve(int, int) quiet",
-          "place": "Place(int, int*)",
-          "invoke": "Invoke(int, ManagedItem*, int, ManagedItem*) throws Write",
+          "resolve": "Resolve(nint, int) quiet",
+          "place": "Place(nint, int*)",
+          "invoke": "Invoke(nint, ValueForm*, int, ValueForm*) throws Write",
           "release": "GCHandle.Free()"
         }
       ]
@@ -3759,7 +3825,8 @@
         "member i32",
         "values in_out f64"
       ],
-      "doc": "Calls such a member that takes more than its number, which lies in the place of the four numbers: one that changes a value both sides have in the same form (`changes`), an event with some (`values`), or one with a number of what it takes (`parameters`)."
+      "doc": "Calls such a member that takes more than its number, which lies in the place of the four numbers: one that changes a value both sides have in the same form (`changes`), an event with some (`values`), or one with a number of what it takes (`parameters`).",
+      "returns": "status"
     },
     {
       "name": "popup_event",

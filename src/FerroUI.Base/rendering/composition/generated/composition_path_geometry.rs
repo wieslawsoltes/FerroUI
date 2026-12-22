@@ -198,7 +198,7 @@ impl ServerCompositionPathGeometryProps {
     }
 
     /// The composition property of `Path`.
-    pub fn id_of_path_property() -> &'static CompositionPropertyOf<Option<Arc<CompositionPath>>> {
+    pub const fn id_of_path_property() -> &'static CompositionPropertyOf<Option<Arc<CompositionPath>>> {
         server_property!(ServerCompositionPathGeometryProps.path: OptionCell<Arc<CompositionPath>>, "Path" of "ServerCompositionPathGeometry")
     }
 

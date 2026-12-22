@@ -359,6 +359,7 @@
     },
     "Avalonia.Base/Threading/Dispatcher.cs": {
       "without": [
+        "Dispatcher._controlledImpl",
         "Dispatcher._pendingInputImpl",
         "Dispatcher._backgroundProcessingImpl"
       ]

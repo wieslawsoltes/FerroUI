@@ -241,7 +241,7 @@ impl ServerGeometricClipProps {
     }
 
     /// The composition property of `Geometry`.
-    pub fn id_of_geometry_property() -> &'static CompositionPropertyOf<Option<Rc<dyn IServerObject>>> {
+    pub const fn id_of_geometry_property() -> &'static CompositionPropertyOf<Option<Rc<dyn IServerObject>>> {
         server_property!(ServerGeometricClipProps.geometry: OptionCell<Rc<dyn IServerObject>>, "Geometry" of "ServerGeometricClip")
     }
 
@@ -272,7 +272,7 @@ impl ServerGeometricClipProps {
     }
 
     /// The composition property of `ViewBox`.
-    pub fn id_of_view_box_property() -> &'static CompositionPropertyOf<Option<Rc<dyn IServerObject>>> {
+    pub const fn id_of_view_box_property() -> &'static CompositionPropertyOf<Option<Rc<dyn IServerObject>>> {
         server_property!(ServerGeometricClipProps.view_box: OptionCell<Rc<dyn IServerObject>>, "ViewBox" of "ServerGeometricClip")
     }
 

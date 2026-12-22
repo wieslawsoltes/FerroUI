@@ -7,6 +7,8 @@ use crate::media::Color;
 use crate::rendering::composition::ICompositionObjectHost;
 use crate::rendering::composition::animations::ICompositionAnimation;
 use crate::rendering::composition::expressions::ExpressionVariant;
+use crate::rendering::composition::i_composition_object_host::start_implicit_animation;
+use crate::rendering::composition::i_composition_object_host::start_property_animation;
 use crate::rendering::composition::server::CompositionProperty;
 use crate::rendering::composition::server::CompositionPropertyOf;
 use crate::rendering::composition::server::IServerAnimatedPropertyHost;
@@ -119,15 +121,10 @@ impl CompositionGradientStopProps {
             // Check for implicit animations
             if let Some(animation) = host.implicit_animation("Color") {
                 // Animation affects only current property
-                if let Some(a) = animation.as_composition_animation() {
+                if animation.as_composition_animation().is_some() {
                     self.changed_fields_of_composition_gradient_stop.set(self.changed_fields_of_composition_gradient_stop.get() | CompositionGradientStopChangedFields::COLOR_ANIMATED);
-                    host.pending_animations().set(
-                        ServerCompositionGradientStopProps::id_of_color_property().base(),
-                        a.create_instance(host.server(), Some(ExpressionVariant::create(value))),
-                    );
                 }
-                // Animation is triggered by the current field, but does not necessary affects it
-                host.start_animation_group(&animation, "Color", ExpressionVariant::create(value));
+                start_implicit_animation(host, &animation, ServerCompositionGradientStopProps::id_of_color_property().base(), ExpressionVariant::create(value));
                 // The implicit animation starts from the value the server has.
                 if self.changed_fields_of_composition_gradient_stop.get().contains(CompositionGradientStopChangedFields::COLOR_ANIMATED) {
                     self.changed_fields_of_composition_gradient_stop.set(self.changed_fields_of_composition_gradient_stop.get() & !CompositionGradientStopChangedFields::COLOR);
@@ -164,15 +161,10 @@ impl CompositionGradientStopProps {
             // Check for implicit animations
             if let Some(animation) = host.implicit_animation("Offset") {
                 // Animation affects only current property
-                if let Some(a) = animation.as_composition_animation() {
+                if animation.as_composition_animation().is_some() {
                     self.changed_fields_of_composition_gradient_stop.set(self.changed_fields_of_composition_gradient_stop.get() | CompositionGradientStopChangedFields::OFFSET_ANIMATED);
-                    host.pending_animations().set(
-                        ServerCompositionGradientStopProps::id_of_offset_property().base(),
-                        a.create_instance(host.server(), Some(ExpressionVariant::create(value))),
-                    );
                 }
-                // Animation is triggered by the current field, but does not necessary affects it
-                host.start_animation_group(&animation, "Offset", ExpressionVariant::create(value));
+                start_implicit_animation(host, &animation, ServerCompositionGradientStopProps::id_of_offset_property().base(), ExpressionVariant::create(value));
                 // The implicit animation starts from the value the server has.
                 if self.changed_fields_of_composition_gradient_stop.get().contains(CompositionGradientStopChangedFields::OFFSET_ANIMATED) {
                     self.changed_fields_of_composition_gradient_stop.set(self.changed_fields_of_composition_gradient_stop.get() & !CompositionGradientStopChangedFields::OFFSET);
@@ -195,17 +187,13 @@ impl CompositionGradientStopProps {
         animation: &dyn ICompositionAnimation,
         final_value: Option<ExpressionVariant>,
     ) -> bool {
-        if property_name == "Color" {
-            let server = animation.create_instance(host.server(), final_value);
-            host.pending_animations().set(ServerCompositionGradientStopProps::id_of_color_property().base(), server);
-            self.changed_fields_of_composition_gradient_stop.set(self.changed_fields_of_composition_gradient_stop.get() | CompositionGradientStopChangedFields::COLOR_ANIMATED);
-            host.register_for_serialization();
-            return true;
-        }
-        if property_name == "Offset" {
-            let server = animation.create_instance(host.server(), final_value);
-            host.pending_animations().set(ServerCompositionGradientStopProps::id_of_offset_property().base(), server);
-            self.changed_fields_of_composition_gradient_stop.set(self.changed_fields_of_composition_gradient_stop.get() | CompositionGradientStopChangedFields::OFFSET_ANIMATED);
+        /// The animated properties of this class, each with the flag of its animation.
+        static ANIMATED: [(&CompositionProperty, u64); 2] = [
+            (ServerCompositionGradientStopProps::id_of_color_property().base(), CompositionGradientStopChangedFields::COLOR_ANIMATED.bits() as u64),
+            (ServerCompositionGradientStopProps::id_of_offset_property().base(), CompositionGradientStopChangedFields::OFFSET_ANIMATED.bits() as u64),
+        ];
+        if let Some(flag) = start_property_animation(host, &ANIMATED, property_name, animation, final_value) {
+            self.changed_fields_of_composition_gradient_stop.set(self.changed_fields_of_composition_gradient_stop.get() | CompositionGradientStopChangedFields::from_bits_retain(flag as u8));
             host.register_for_serialization();
             return true;
         }
@@ -221,13 +209,13 @@ impl CompositionGradientStopProps {
             writer.write(self.color.get());
         }
         if changed.contains(CompositionGradientStopChangedFields::COLOR_ANIMATED) {
-            writer.write_value(host.pending_animations().get_and_remove(ServerCompositionGradientStopProps::id_of_color_property().base()));
+            host.pending_animations().write(ServerCompositionGradientStopProps::id_of_color_property().base(), writer);
         }
         if changed.contains(CompositionGradientStopChangedFields::OFFSET) {
             writer.write(self.offset.get());
         }
         if changed.contains(CompositionGradientStopChangedFields::OFFSET_ANIMATED) {
-            writer.write_value(host.pending_animations().get_and_remove(ServerCompositionGradientStopProps::id_of_offset_property().base()));
+            host.pending_animations().write(ServerCompositionGradientStopProps::id_of_offset_property().base(), writer);
         }
         self.changed_fields_of_composition_gradient_stop.set(CompositionGradientStopChangedFields::empty());
     }
@@ -272,7 +260,7 @@ impl ServerCompositionGradientStopProps {
     }
 
     /// The composition property of `Color`.
-    pub fn id_of_color_property() -> &'static CompositionPropertyOf<Color> {
+    pub const fn id_of_color_property() -> &'static CompositionPropertyOf<Color> {
         server_property!(ServerCompositionGradientStopProps.color: Cell<Color>, "Color" of "ServerCompositionGradientStop", readable, animated)
     }
 
@@ -287,7 +275,7 @@ impl ServerCompositionGradientStopProps {
     }
 
     /// The composition property of `Offset`.
-    pub fn id_of_offset_property() -> &'static CompositionPropertyOf<f64> {
+    pub const fn id_of_offset_property() -> &'static CompositionPropertyOf<f64> {
         server_property!(ServerCompositionGradientStopProps.offset: Cell<f64>, "Offset" of "ServerCompositionGradientStop", readable, animated)
     }
 
@@ -333,12 +321,10 @@ impl ServerCompositionGradientStopProps {
     /// The composition property with the given name, among the properties
     /// of this class and of its generated bases that have a variant form.
     pub fn get_composition_property(name: &str) -> Option<&'static CompositionProperty> {
-        if name == "Color" {
-            return Some(Self::id_of_color_property().base());
-        }
-        if name == "Offset" {
-            return Some(Self::id_of_offset_property().base());
-        }
-        None
+        static PROPERTIES: [&CompositionProperty; 2] = [
+            ServerCompositionGradientStopProps::id_of_color_property().base(),
+            ServerCompositionGradientStopProps::id_of_offset_property().base(),
+        ];
+        CompositionProperty::named(&PROPERTIES, name)
     }
 }
