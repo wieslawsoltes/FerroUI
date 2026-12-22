@@ -13,6 +13,7 @@ mod combined_geometry_impl_tests;
 mod drawing_context_helper_tests;
 mod drawing_context_impl_tests;
 mod drawing_context_transform_tests;
+pub(crate) mod held_drawing_tests;
 mod hit_testing;
 mod media;
 mod paint_state_tests;

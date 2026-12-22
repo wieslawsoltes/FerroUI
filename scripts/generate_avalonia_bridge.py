@@ -160,13 +160,16 @@ class Call:
         types = ["void*", *(kind[1] for _, kind in self.args), RETURNS[self.returns][2]]
         return f"delegate* unmanaged[Cdecl]<{', '.join(types)}>"
 
+    def member(self) -> str:
+        args = ", ".join(f"{kind[2]} {camel(name)}" for name, kind in self.told)
+        return f"Element{pascal(self.name)}({args})"
+
     def of_object(self) -> list:
         """The member of every object of .NET, for its class to override, or what it does where that is the same for all."""
         returns = RETURNS[self.returns][3]
         outs = "".join(f"{camel(name)} = default; " for name, kind in self.told if kind[2].startswith("out "))
         body = f"=> {self.does};" if self.does else "{ " + outs + ("" if returns == "void" else "return default; ") + "}"
-        args = ", ".join(f"{kind[2]} {camel(name)}" for name, kind in self.told)
-        return [f"        /// <summary>{code(self.doc)}</summary>", f"        internal {'' if self.does else 'virtual '}{returns} Element{pascal(self.name)}({args}) {body}", ""]
+        return [f"        /// <summary>{code(self.doc)}</summary>", f"        internal {'' if self.does else 'virtual '}{returns} {self.member()} {body}", ""]
 
     def receiver(self) -> list:
         _, _, pointer, plain, answer, failed = RETURNS[self.returns]
