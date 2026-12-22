@@ -116,7 +116,11 @@ namespace Avalonia.PropertyStore
             static void Execute(BindingEntryBase<TValue, TSource> instance, BindingValue<TValue> value)
             {
                 if (instance.Frame.Owner is not { } valueStore)
+                {
+                    instance.Dispose();
                     return;
+                }
+
                 var owner = valueStore.Owner;
                 var property = instance.Property;
                 var originalType = value.Type;

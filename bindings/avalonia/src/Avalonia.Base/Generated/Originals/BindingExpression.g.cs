@@ -34,7 +34,7 @@ internal partial class BindingExpression : UntypedBindingExpressionBase, IDescri
             throw new ArgumentException("UpdateSourceTrigger cannot be Default.", nameof(updateSourceTrigger));
         if (source == AvaloniaProperty.UnsetValue)
             source = null;
-        _source = new(source);
+        _source = WeakObject.To(source);
         _mode = mode;
         _nodes = nodes ?? s_emptyExpressionNodes;
         _targetTypeConverter = targetTypeConverter;

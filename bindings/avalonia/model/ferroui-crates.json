@@ -2,8 +2,8 @@
   "format": 1,
   "generated_by": "scripts/generate_ferroui_crate_catalog.py",
   "crate_count": 188,
-  "total_public_types": 12429,
-  "total_public_functions": 72561,
+  "total_public_types": 12435,
+  "total_public_functions": 72583,
   "categories": {
     "build-and-macros": 5,
     "controls": 1,
@@ -755,9 +755,9 @@
         "ui-profiling"
       ],
       "rs_files": 1779,
-      "source_lines": 488204,
+      "source_lines": 488669,
       "public_type_count": 2493,
-      "public_fn_count": 5309,
+      "public_fn_count": 5314,
       "sample_types": [
         "Absent",
         "AbsentCell",
@@ -1161,9 +1161,9 @@
         "values"
       ],
       "rs_files": 55,
-      "source_lines": 30037,
+      "source_lines": 30077,
       "public_type_count": 56,
-      "public_fn_count": 950,
+      "public_fn_count": 954,
       "sample_types": [
         "Callback",
         "Fault",
@@ -2026,15 +2026,16 @@
       "features": [
         "autofill",
         "calendar-systems",
+        "language-binding",
         "perf-counters",
         "rtf-codepages",
         "testing",
         "text-menu"
       ],
-      "rs_files": 1243,
-      "source_lines": 443754,
-      "public_type_count": 1140,
-      "public_fn_count": 4937,
+      "rs_files": 1245,
+      "source_lines": 444225,
+      "public_type_count": 1146,
+      "public_fn_count": 4950,
       "sample_types": [
         "AccessText",
         "AccessibilityView",
@@ -5914,7 +5915,7 @@
         "source-overlays"
       ],
       "rs_files": 108,
-      "source_lines": 28918,
+      "source_lines": 28923,
       "public_type_count": 157,
       "public_fn_count": 424,
       "sample_types": [
@@ -9226,7 +9227,7 @@
         "vulkan-interop"
       ],
       "rs_files": 104,
-      "source_lines": 40947,
+      "source_lines": 40945,
       "public_type_count": 83,
       "public_fn_count": 156,
       "sample_types": [
@@ -11514,5 +11515,5 @@
       ]
     }
   ],
-  "catalog_fingerprint": "ea3713e793917dba"
+  "catalog_fingerprint": "adb54419e4411494"
 }

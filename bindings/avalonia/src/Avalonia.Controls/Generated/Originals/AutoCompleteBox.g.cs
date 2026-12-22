@@ -29,12 +29,241 @@ namespace Avalonia.Controls
     public delegate string AutoCompleteSelector<T>(string? search, T item);
     public partial class AutoCompleteBox
     {
+        private const string ElementSelectionAdapter = "PART_SelectionAdapter";
+        private const string ElementSelector = "PART_SelectingItemsControl";
         private ISelectionAdapter? _adapter;
+        private BindingEvaluator<string?>? _valueMemberBindingEvaluator;
+        private bool _itemTemplateIsFromValueMemberBinding = true;
+        private bool _settingItemTemplateFromValueMemberBinding;
+        private void OnItemTemplatePropertyChanged(AvaloniaPropertyChangedEventArgs e)
+        {
+            if (!_settingItemTemplateFromValueMemberBinding)
+                _itemTemplateIsFromValueMemberBinding = false;
+        }
+
+        private void OnValueMemberBindingChanged(BindingBase? value)
+        {
+            if (_itemTemplateIsFromValueMemberBinding)
+            {
+                var template = new FuncDataTemplate(typeof(object), (o, _) =>
+                {
+                    var control = new ContentControl();
+                    if (value is not null)
+                        control.Bind(ContentControl.ContentProperty, value);
+                    return control;
+                });
+                _settingItemTemplateFromValueMemberBinding = true;
+                SetCurrentValue(ItemTemplateProperty, template);
+                _settingItemTemplateFromValueMemberBinding = false;
+            }
+        }
+
+        protected ISelectionAdapter? SelectionAdapter
+        {
+            get => _adapter;
+            set
+            {
+                if (_adapter != null)
+                {
+                    _adapter.SelectionChanged -= OnAdapterSelectionChanged;
+                    _adapter.Commit -= OnAdapterSelectionComplete;
+                    _adapter.Cancel -= OnAdapterSelectionCanceled;
+                    _adapter.ItemsSource = null;
+                }
+
+                _adapter = value;
+                FerroElementBridge.Call(() => FerroImports.SearchList(FerroHandle, value != null));
+                if (_adapter != null)
+                {
+                    _adapter.SelectionChanged += OnAdapterSelectionChanged;
+                    _adapter.Commit += OnAdapterSelectionComplete;
+                    _adapter.Cancel += OnAdapterSelectionCanceled;
+                    _adapter.ItemsSource = _view;
+                }
+            }
+        }
+
+        protected virtual ISelectionAdapter? GetSelectionAdapterPart(INameScope nameScope)
+        {
+            ISelectionAdapter? adapter = null;
+            SelectingItemsControl? selector = nameScope.Find<SelectingItemsControl>(ElementSelector);
+            if (selector != null)
+            {
+                adapter = selector as ISelectionAdapter;
+                if (adapter == null)
+                {
+                    adapter = new SelectingItemsControlSelectionAdapter(selector);
+                }
+            }
+
+            if (adapter == null)
+            {
+                adapter = nameScope.Find<ISelectionAdapter>(ElementSelectionAdapter);
+            }
+
+            return adapter;
+        }
+
         [Obsolete($"Use {nameof(IsKeyboardFocusWithin)} instead.")]
         protected bool HasFocus() => IsKeyboardFocusWithin;
         protected virtual void OnSelectionChanged(SelectionChangedEventArgs e)
         {
             RaiseEvent(e);
+        }
+
+        private async Task PopulateAsync(string? searchText, CancellationToken cancellationToken)
+        {
+            try
+            {
+                IEnumerable<object> result = await AsyncPopulator!.Invoke(searchText, cancellationToken);
+                var resultList = result.ToList();
+                if (cancellationToken.IsCancellationRequested)
+                {
+                    return;
+                }
+
+                await Dispatcher.UIThread.InvokeAsync(() =>
+                {
+                    if (!cancellationToken.IsCancellationRequested)
+                    {
+                        SetCurrentValue(ItemsSourceProperty, resultList);
+                        PopulateComplete();
+                    }
+                });
+            }
+            catch (TaskCanceledException)
+            {
+            }
+            finally
+            {
+            }
+        }
+
+        protected virtual string? FormatValue(object? value)
+        {
+            if (ValueMemberBinding is { } valueMemberBinding)
+            {
+                _valueMemberBindingEvaluator ??= new();
+                _valueMemberBindingEvaluator.UpdateBinding(valueMemberBinding);
+                var result = _valueMemberBindingEvaluator.Evaluate(value) ?? string.Empty;
+                _valueMemberBindingEvaluator.ClearDataContext();
+                return result;
+            }
+
+            return value == null ? String.Empty : value.ToString();
+        }
+
+        private static class AutoCompleteSearch
+        {
+            public static AutoCompleteFilterPredicate<string?>? GetFilter(AutoCompleteFilterMode FilterMode)
+            {
+                switch (FilterMode)
+                {
+                    case AutoCompleteFilterMode.Contains:
+                        return Contains;
+                    case AutoCompleteFilterMode.ContainsCaseSensitive:
+                        return ContainsCaseSensitive;
+                    case AutoCompleteFilterMode.ContainsOrdinal:
+                        return ContainsOrdinal;
+                    case AutoCompleteFilterMode.ContainsOrdinalCaseSensitive:
+                        return ContainsOrdinalCaseSensitive;
+                    case AutoCompleteFilterMode.Equals:
+                        return Equals;
+                    case AutoCompleteFilterMode.EqualsCaseSensitive:
+                        return EqualsCaseSensitive;
+                    case AutoCompleteFilterMode.EqualsOrdinal:
+                        return EqualsOrdinal;
+                    case AutoCompleteFilterMode.EqualsOrdinalCaseSensitive:
+                        return EqualsOrdinalCaseSensitive;
+                    case AutoCompleteFilterMode.StartsWith:
+                        return StartsWith;
+                    case AutoCompleteFilterMode.StartsWithCaseSensitive:
+                        return StartsWithCaseSensitive;
+                    case AutoCompleteFilterMode.StartsWithOrdinal:
+                        return StartsWithOrdinal;
+                    case AutoCompleteFilterMode.StartsWithOrdinalCaseSensitive:
+                        return StartsWithOrdinalCaseSensitive;
+                    case AutoCompleteFilterMode.None:
+                    case AutoCompleteFilterMode.Custom:
+                    default:
+                        return null;
+                }
+            }
+
+            private static bool Contains(string? s, string? value, StringComparison comparison)
+            {
+                if (s is not null && value is not null)
+                    return s.IndexOf(value, comparison) >= 0;
+                return false;
+            }
+
+            public static bool StartsWith(string? text, string? value)
+            {
+                if (value is not null && text is not null)
+                    return value.StartsWith(text, StringComparison.CurrentCultureIgnoreCase);
+                return false;
+            }
+
+            public static bool StartsWithCaseSensitive(string? text, string? value)
+            {
+                if (value is not null && text is not null)
+                    return value.StartsWith(text, StringComparison.CurrentCulture);
+                return false;
+            }
+
+            public static bool StartsWithOrdinal(string? text, string? value)
+            {
+                if (value is not null && text is not null)
+                    return value.StartsWith(text, StringComparison.OrdinalIgnoreCase);
+                return false;
+            }
+
+            public static bool StartsWithOrdinalCaseSensitive(string? text, string? value)
+            {
+                if (value is not null && text is not null)
+                    return value.StartsWith(text, StringComparison.Ordinal);
+                return false;
+            }
+
+            public static bool Contains(string? text, string? value)
+            {
+                return Contains(value, text, StringComparison.CurrentCultureIgnoreCase);
+            }
+
+            public static bool ContainsCaseSensitive(string? text, string? value)
+            {
+                return Contains(value, text, StringComparison.CurrentCulture);
+            }
+
+            public static bool ContainsOrdinal(string? text, string? value)
+            {
+                return Contains(value, text, StringComparison.OrdinalIgnoreCase);
+            }
+
+            public static bool ContainsOrdinalCaseSensitive(string? text, string? value)
+            {
+                return Contains(value, text, StringComparison.Ordinal);
+            }
+
+            public static bool Equals(string? text, string? value)
+            {
+                return string.Equals(value, text, StringComparison.CurrentCultureIgnoreCase);
+            }
+
+            public static bool EqualsCaseSensitive(string? text, string? value)
+            {
+                return string.Equals(value, text, StringComparison.CurrentCulture);
+            }
+
+            public static bool EqualsOrdinal(string? text, string? value)
+            {
+                return string.Equals(value, text, StringComparison.OrdinalIgnoreCase);
+            }
+
+            public static bool EqualsOrdinalCaseSensitive(string? text, string? value)
+            {
+                return string.Equals(value, text, StringComparison.Ordinal);
+            }
         }
     }
 }

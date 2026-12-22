@@ -26,5 +26,25 @@ namespace Avalonia.Controls
         private IScrollable? _scroll;
         public new IList? SelectedItems { get => base.SelectedItems; set => base.SelectedItems = value; }
         public new ISelectionModel Selection { get => base.Selection; set => base.Selection = value; }
+
+        protected internal override Control CreateContainerForItemOverride(object? item, int index, object? recycleKey)
+        {
+            return new ListBoxItem();
+        }
+
+        protected internal override bool NeedsContainerOverride(object? item, int index, out object? recycleKey)
+        {
+            return NeedsContainer<ListBoxItem>(item, out recycleKey);
+        }
+
+        protected override void OnApplyTemplate(TemplateAppliedEventArgs e)
+        {
+            base.OnApplyTemplate(e);
+            if (Template is null)
+                return;
+            var before = _scroll;
+            _scroll = e.NameScope.Find<IScrollable>("PART_ScrollViewer");
+            RaisePropertyChanged(ScrollProperty, before, _scroll);
+        }
     }
 }

@@ -21,6 +21,146 @@ namespace Avalonia.Controls.Primitives
     public partial class SelectingItemsControl
     {
         private ISelectionModel? _selection;
+        private int _oldSelectedIndex;
+        private object? []? _selectedItemsBeforeReset;
+        private UpdateState? _updateState;
+        private BindingEvaluator<object?>? _selectedValueBindingEvaluator;
+        private bool _isSelectionChangeActive;
+        public int SelectedIndex
+        {
+            get
+            {
+                if (_updateState is not null)
+                {
+                    return _updateState.SelectedIndex.HasValue ? _updateState.SelectedIndex.Value : TryGetExistingSelection()?.SelectedIndex ?? -1;
+                }
+
+                return Selection.SelectedIndex;
+            }
+
+            set
+            {
+                if (_updateState is object)
+                {
+                    _updateState.SelectedIndex = value;
+                }
+                else
+                {
+                    Selection.SelectedIndex = value;
+                }
+            }
+        }
+
+        public object? SelectedItem
+        {
+            get
+            {
+                if (_updateState is not null)
+                {
+                    return _updateState.SelectedItem.HasValue ? _updateState.SelectedItem.Value : TryGetExistingSelection()?.SelectedItem;
+                }
+
+                return Selection.SelectedItem;
+            }
+
+            set
+            {
+                if (_updateState is object)
+                {
+                    _updateState.SelectedItem = value;
+                }
+                else
+                {
+                    Selection.SelectedItem = value;
+                }
+            }
+        }
+
+        protected IList? SelectedItems
+        {
+            get
+            {
+                if (_updateState?.SelectedItems.HasValue == true)
+                {
+                    return _updateState.SelectedItems.Value;
+                }
+                else if (Selection is InternalSelectionModel ism)
+                {
+                    var result = ism.WritableSelectedItems;
+                    _oldSelectedItems.SetTarget(result);
+                    return result;
+                }
+
+                return null;
+            }
+
+            set
+            {
+                if (_updateState is object)
+                {
+                    _updateState.SelectedItems = new Optional<IList?>(value);
+                }
+                else if (Selection is InternalSelectionModel i)
+                {
+                    i.WritableSelectedItems = value;
+                }
+                else
+                {
+                    throw new InvalidOperationException("Cannot set both Selection and SelectedItems.");
+                }
+            }
+        }
+
+        [AllowNull]
+        protected ISelectionModel Selection
+        {
+            get => _updateState?.Selection.HasValue == true ? _updateState.Selection.Value : GetOrCreateSelectionModel();
+            set
+            {
+                value ??= CreateDefaultSelectionModel();
+                if (_updateState is object)
+                {
+                    _updateState.Selection = new Optional<ISelectionModel>(value);
+                }
+                else if (_selection != value)
+                {
+                    if (value.Source != null && value.Source != ItemsView.Source)
+                    {
+                        throw new ArgumentException("The supplied ISelectionModel already has an assigned Source but this " + "collection is different to the Items on the control.");
+                    }
+
+                    var oldSelection = _selection?.SelectedItems.ToArray();
+                    DeinitializeSelectionModel(_selection);
+                    _selection = value;
+                    if (oldSelection?.Length > 0)
+                    {
+                        RaiseEvent(new SelectionChangedEventArgs(SelectionChangedEvent, oldSelection, Array.Empty<object>()));
+                    }
+
+                    InitializeSelectionModel(_selection);
+                    var selectedItems = SelectedItems;
+                    _oldSelectedItems.TryGetTarget(out var oldSelectedItems);
+                    if (oldSelectedItems != selectedItems)
+                    {
+                        RaisePropertyChanged(SelectedItemsProperty, oldSelectedItems, selectedItems);
+                        _oldSelectedItems.SetTarget(selectedItems);
+                    }
+                }
+            }
+        }
+
+        public override void BeginInit()
+        {
+            base.BeginInit();
+            BeginUpdating();
+        }
+
+        public override void EndInit()
+        {
+            base.EndInit();
+            EndUpdating();
+        }
+
         protected Control? GetContainerFromEventSource(object? eventSource)
         {
             for (var current = eventSource as Visual; current != null; current = current.VisualParent)
@@ -35,6 +175,94 @@ namespace Avalonia.Controls.Primitives
         }
 
         public new static SelectingItemsControl? ItemsControlFromItemContainer(Control container) => ItemsControl.ItemsControlFromItemContainer(container) as SelectingItemsControl;
+        private void OnItemsViewPreCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
+        {
+            if (e.Action == NotifyCollectionChangedAction.Reset && _selectedItemsSnapshot.Count > 0)
+            {
+                _selectedItemsBeforeReset = _selectedItemsSnapshot.ToArray();
+            }
+        }
+
+        private ISelectionModel? TryGetExistingSelection() => _updateState?.Selection.HasValue == true ? _updateState.Selection.Value : _selection;
+        protected override void OnDataContextBeginUpdate()
+        {
+            base.OnDataContextBeginUpdate();
+            BeginUpdating();
+        }
+
+        protected override void OnDataContextEndUpdate()
+        {
+            base.OnDataContextEndUpdate();
+            EndUpdating();
+        }
+
+        protected override void OnInitialized()
+        {
+            base.OnInitialized();
+            TryInitializeSelectionSource(_selection, _updateState is null);
+            SelectInlineItemsMarkedAsSelected();
+        }
+
+        private void SelectInlineItemsMarkedAsSelected()
+        {
+            if (ItemsSource is not null || ItemsView.Count == 0 || Selection.Count > 0)
+                return;
+            var multiple = SelectionMode.HasAllFlags(SelectionMode.Multiple);
+            for (var i = 0; i < ItemsView.Count; ++i)
+            {
+                if (ItemsView[i] is Control container && container.IsSet(IsSelectedProperty) && GetIsSelected(container))
+                {
+                    Selection.Select(i);
+                    if (!multiple)
+                        break;
+                }
+            }
+        }
+
+        protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+        {
+            base.OnPropertyChanged(change);
+            if (change.Property == SelectedValueProperty)
+            {
+                if (_isSelectionChangeActive)
+                    return;
+                if (_updateState is not null)
+                {
+                    _updateState.SelectedValue = change.NewValue;
+                    return;
+                }
+
+                SelectItemWithValue(change.NewValue);
+            }
+            else if (change.Property == SelectedValueBindingProperty)
+            {
+                var idx = SelectedIndex;
+                if (idx == -1)
+                {
+                    return;
+                }
+
+                var value = change.GetNewValue<BindingBase?>();
+                if (value is null)
+                {
+                    SetCurrentValue(SelectedValueProperty, SelectedItem);
+                    return;
+                }
+
+                var selectedItem = SelectedItem;
+                try
+                {
+                    _isSelectionChangeActive = true;
+                    var bindingEvaluator = GetSelectedValueBindingEvaluator(value);
+                    SetCurrentValue(SelectedValueProperty, bindingEvaluator.Evaluate(selectedItem));
+                }
+                finally
+                {
+                    _isSelectionChangeActive = false;
+                }
+            }
+        }
+
         [Obsolete($"Call {nameof(UpdateSelectionFromEvent)} instead.")]
         protected void UpdateSelection(Control container, bool select = true, bool rangeModifier = false, bool toggleModifier = false, bool rightButton = false, bool fromFocus = false)
         {
@@ -89,6 +317,277 @@ namespace Avalonia.Controls.Primitives
                 default:
                     return false;
             }
+        }
+
+        private ISelectionModel GetOrCreateSelectionModel()
+        {
+            if (_selection is null)
+            {
+                _selection = CreateDefaultSelectionModel();
+                InitializeSelectionModel(_selection);
+            }
+
+            return _selection;
+        }
+
+        internal void OnSelectionModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName == nameof(ISelectionModel.SelectedIndex))
+            {
+                var selectedIndex = SelectedIndex;
+                var oldSelectedIndex = _oldSelectedIndex;
+                if (_oldSelectedIndex != selectedIndex)
+                {
+                    RaisePropertyChanged(SelectedIndexProperty, oldSelectedIndex, selectedIndex);
+                    _oldSelectedIndex = selectedIndex;
+                }
+            }
+            else if (e.PropertyName == nameof(ISelectionModel.SelectedItem))
+            {
+                var selectedItem = SelectedItem;
+                var oldSelectedItem = _oldSelectedItem.Target;
+                if (selectedItem != oldSelectedItem)
+                {
+                    RaisePropertyChanged(SelectedItemProperty, oldSelectedItem, selectedItem);
+                    _oldSelectedItem.Target = selectedItem;
+                }
+            }
+            else if (e.PropertyName == nameof(InternalSelectionModel.WritableSelectedItems))
+            {
+                _oldSelectedItems.TryGetTarget(out var oldSelectedItems);
+                if (oldSelectedItems != (Selection as InternalSelectionModel)?.SelectedItems)
+                {
+                    var selectedItems = SelectedItems;
+                    RaisePropertyChanged(SelectedItemsProperty, oldSelectedItems, selectedItems);
+                    _oldSelectedItems.SetTarget(selectedItems);
+                }
+            }
+            else if (e.PropertyName == nameof(ISelectionModel.Source))
+            {
+                ClearValue(SelectedValueProperty);
+            }
+        }
+
+        private void OnSelectionModelSelectionChanged(object? sender, SelectionModelSelectionChangedEventArgs e)
+        {
+            TellGiven(FerroSelected.Changed, [..e.SelectedIndexes, ..e.DeselectedIndexes], e.SelectedIndexes.Count);
+            if (!_isSelectionChangeActive)
+            {
+                UpdateSelectedValueFromItem();
+            }
+
+            _selectedItemsSnapshot = [..Selection.SelectedItems];
+            _selectedItemsBeforeReset = null;
+            RaiseSelectionChanged(e.DeselectedItems, e.SelectedItems);
+        }
+
+        private void OnSelectionModelLostSelection(object? sender, EventArgs e)
+        {
+            if (_selectedItemsBeforeReset?.Length > 0)
+            {
+                RaiseSelectionChanged(_selectedItemsBeforeReset, Array.Empty<object?>());
+            }
+
+            _selectedItemsBeforeReset = null;
+            if (_isGiven)
+                TellGiven(FerroSelected.Lost, [], 0);
+        }
+
+        private void RaiseSelectionChanged(IReadOnlyList<object?> removedItems, IReadOnlyList<object?> addedItems)
+        {
+            var route = BuildEventRoute(SelectionChangedEvent);
+            if (route.HasHandlers)
+            {
+                RaiseEvent(new SelectionChangedEventArgs(SelectionChangedEvent, removedItems as IList ?? removedItems.ToArray(), addedItems as IList ?? addedItems.ToArray()));
+            }
+        }
+
+        private void SelectItemWithValue(object? value)
+        {
+            if (ItemCount == 0 || _isSelectionChangeActive)
+                return;
+            try
+            {
+                _isSelectionChangeActive = true;
+                var si = FindItemWithValue(value);
+                if (si != AvaloniaProperty.UnsetValue)
+                {
+                    SelectedItem = si;
+                }
+                else
+                {
+                    SelectedItem = null;
+                }
+            }
+            finally
+            {
+                _isSelectionChangeActive = false;
+            }
+        }
+
+        private object? FindItemWithValue(object? value)
+        {
+            if (ItemCount == 0 || value is null)
+            {
+                return AvaloniaProperty.UnsetValue;
+            }
+
+            var items = ItemsView;
+            var binding = SelectedValueBinding;
+            if (binding is null)
+            {
+                var index = items!.IndexOf(value);
+                if (index >= 0)
+                {
+                    return value;
+                }
+                else
+                {
+                    return AvaloniaProperty.UnsetValue;
+                }
+            }
+
+            var bindingEvaluator = GetSelectedValueBindingEvaluator(binding);
+            foreach (var item in items!)
+            {
+                var itemValue = bindingEvaluator.Evaluate(item);
+                if (Equals(itemValue, value))
+                {
+                    bindingEvaluator.ClearDataContext();
+                    return item;
+                }
+            }
+
+            bindingEvaluator.ClearDataContext();
+            return AvaloniaProperty.UnsetValue;
+        }
+
+        private void UpdateSelectedValueFromItem()
+        {
+            if (_isSelectionChangeActive)
+                return;
+            var binding = SelectedValueBinding;
+            var item = SelectedItem;
+            if (binding is null || item is null)
+            {
+                try
+                {
+                    _isSelectionChangeActive = true;
+                    SetCurrentValue(SelectedValueProperty, item);
+                }
+                finally
+                {
+                    _isSelectionChangeActive = false;
+                }
+
+                return;
+            }
+
+            var bindingEvaluator = GetSelectedValueBindingEvaluator(binding);
+            try
+            {
+                _isSelectionChangeActive = true;
+                SetCurrentValue(SelectedValueProperty, bindingEvaluator.Evaluate(item));
+            }
+            finally
+            {
+                _isSelectionChangeActive = false;
+            }
+        }
+
+        private ISelectionModel CreateDefaultSelectionModel()
+        {
+            return new InternalSelectionModel(this);
+        }
+
+        private void TryInitializeSelectionSource(ISelectionModel? selection, bool shouldSelectItemFromSelectedValue)
+        {
+            if (selection is not null && ItemsView.TryGetInitializedSource()is { } source)
+            {
+                if (shouldSelectItemFromSelectedValue && selection.SelectedIndex == -1 && selection.SelectedItem is null)
+                {
+                    var item = FindItemWithValue(SelectedValue);
+                    if (item != AvaloniaProperty.UnsetValue)
+                        selection.SelectedItem = item;
+                }
+
+                selection.Source = source;
+            }
+        }
+
+        private void BeginUpdating()
+        {
+            _updateState ??= new UpdateState();
+            if (++_updateState.UpdateCount == 1)
+                Do(FerroSelect.BeginUpdate);
+        }
+
+        private void EndUpdating()
+        {
+            if (_updateState is object && --_updateState.UpdateCount == 0)
+            {
+                var state = _updateState;
+                _updateState = null;
+                Do(FerroSelect.EndUpdate);
+                if (state.Selection.HasValue)
+                {
+                    Selection = state.Selection.Value;
+                }
+
+                if (_selection is InternalSelectionModel s)
+                {
+                    s.Update(ItemsView.TryGetInitializedSource(), state.SelectedItems);
+                }
+                else
+                {
+                    if (state.SelectedItems.HasValue)
+                    {
+                        SelectedItems = state.SelectedItems.Value;
+                    }
+
+                    TryInitializeSelectionSource(Selection, false);
+                }
+
+                if (state.SelectedValue.HasValue)
+                {
+                    var item = FindItemWithValue(state.SelectedValue.Value);
+                    if (item != AvaloniaProperty.UnsetValue)
+                        state.SelectedItem = item;
+                }
+
+                if (state.SelectedIndex.HasValue)
+                {
+                    var selectedIndex = state.SelectedIndex.Value;
+                    if (selectedIndex >= 0 || !state.SelectedItem.HasValue)
+                        SelectedIndex = selectedIndex;
+                    else
+                        SelectedItem = state.SelectedItem.Value;
+                }
+                else if (state.SelectedItem.HasValue)
+                {
+                    SelectedItem = state.SelectedItem.Value;
+                }
+
+                if (AlwaysSelected)
+                    Do(FerroSelect.SelectFirst);
+            }
+        }
+
+        private BindingEvaluator<object?> GetSelectedValueBindingEvaluator(BindingBase binding)
+        {
+            _selectedValueBindingEvaluator ??= new();
+            _selectedValueBindingEvaluator.UpdateBinding(binding);
+            return _selectedValueBindingEvaluator;
+        }
+
+        private class UpdateState
+        {
+            public int UpdateCount { get; set; }
+            public Optional<ISelectionModel> Selection { get; set; }
+            public Optional<IList?> SelectedItems { get; set; }
+            public Optional<int> SelectedIndex { get; set; }
+            public Optional<object?> SelectedItem { get; set; }
+            public Optional<object?> SelectedValue { get; set; }
         }
     }
 }

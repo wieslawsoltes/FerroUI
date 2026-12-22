@@ -14,7 +14,7 @@ using Avalonia.Layout;
 
 namespace Avalonia.Controls
 {
-    public abstract partial class VirtualizingPanel
+    public abstract partial class VirtualizingPanel : Panel, INavigableContainer
     {
         private ItemsControl? _itemsControl;
         public ItemContainerGenerator? ItemContainerGenerator => _itemsControl?.ItemContainerGenerator;
@@ -37,6 +37,87 @@ namespace Avalonia.Controls
         IInputElement? INavigableContainer.GetControl(NavigationDirection direction, IInputElement? from, bool wrap)
         {
             return GetControl(direction, from, wrap);
+        }
+
+        protected internal abstract Control? ScrollIntoView(int index);
+        protected internal abstract Control? ContainerFromIndex(int index);
+        protected internal abstract int IndexFromContainer(Control container);
+        protected internal abstract IEnumerable<Control>? GetRealizedContainers();
+        protected abstract IInputElement? GetControl(NavigationDirection direction, IInputElement? from, bool wrap);
+        protected virtual void OnItemsControlChanged(ItemsControl? oldValue)
+        {
+        }
+
+        protected virtual void OnItemsChanged(IReadOnlyList<object?> items, NotifyCollectionChangedEventArgs e)
+        {
+        }
+
+        protected void AddInternalChild(Control control)
+        {
+            var itemsControl = EnsureItemsControl();
+            itemsControl.AddLogicalChild(control);
+            Children.Add(control);
+        }
+
+        protected void InsertInternalChild(int index, Control control)
+        {
+            var itemsControl = EnsureItemsControl();
+            itemsControl.AddLogicalChild(control);
+            Children.Insert(index, control);
+        }
+
+        protected void RemoveInternalChild(Control child)
+        {
+            var itemsControl = EnsureItemsControl();
+            itemsControl.RemoveLogicalChild(child);
+            Children.Remove(child);
+        }
+
+        protected void RemoveInternalChildRange(int index, int count)
+        {
+            var itemsControl = EnsureItemsControl();
+            for (var i = index; i < count; ++i)
+            {
+                var c = Children[i];
+                itemsControl.RemoveLogicalChild(c);
+            }
+
+            Children.RemoveRange(index, count);
+        }
+
+        internal void Attach(ItemsControl itemsControl)
+        {
+            if (ItemsControl is not null)
+                throw new InvalidOperationException("The VirtualizingPanel is already attached to an ItemsControl");
+            ItemsControl = itemsControl;
+            ItemsControl.ItemsView.PostCollectionChanged += OnItemsControlItemsChanged;
+        }
+
+        internal void Detach()
+        {
+            var itemsControl = EnsureItemsControl();
+            itemsControl.ItemsView.PostCollectionChanged -= OnItemsControlItemsChanged;
+            ItemsControl = null;
+            Children.Clear();
+        }
+
+        internal void Refresh() => OnItemsControlItemsChanged(null, CollectionUtils.ResetEventArgs);
+        private ItemsControl EnsureItemsControl()
+        {
+            if (ItemsControl is null)
+                ThrowNotAttached();
+            return ItemsControl;
+        }
+
+        private void OnItemsControlItemsChanged(object? sender, NotifyCollectionChangedEventArgs e)
+        {
+            OnItemsChanged(Items, e);
+        }
+
+        [DoesNotReturn]
+        private static void ThrowNotAttached()
+        {
+            throw new InvalidOperationException("The VirtualizingPanel does not belong to an ItemsControl.");
         }
     }
 }

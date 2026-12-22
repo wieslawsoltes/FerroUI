@@ -21,7 +21,7 @@ namespace Avalonia.Automation.Peers
 
         protected override IReadOnlyList<AutomationPeer>? GetChildrenCore()
         {
-            var host = Owner.Child?.GetVisualAncestors().FirstOrDefault(static one => one is PopupRoot or OverlayPopupHost);
+            var host = ((Popup)Owner).Child?.GetVisualAncestors().FirstOrDefault(static one => one is PopupRoot or OverlayPopupHost);
             return host is Control c ? new[]
             {
                 GetOrCreate(c)
@@ -40,7 +40,7 @@ namespace Avalonia.Automation.Peers
 
         private AutomationPeer? GetPopupRoot()
         {
-            var popupRoot = Owner.Child?.GetVisualAncestors().FirstOrDefault(static one => one is PopupRoot or OverlayPopupHost) as Control;
+            var popupRoot = ((Popup)Owner).Child?.GetVisualAncestors().FirstOrDefault(static one => one is PopupRoot or OverlayPopupHost) as Control;
             return popupRoot is object ? GetOrCreate(popupRoot) : null;
         }
     }

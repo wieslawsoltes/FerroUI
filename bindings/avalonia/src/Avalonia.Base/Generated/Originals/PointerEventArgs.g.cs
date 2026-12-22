@@ -10,9 +10,101 @@ using Avalonia.Rendering;
 
 namespace Avalonia.Input
 {
-    public partial class PointerEventArgs
+    public partial class PointerEventArgs : RoutedEventArgs, IKeyModifiersEventArgs
     {
+        private readonly IPresentationSource? _eventPresentationSource;
+        private readonly Point _presentationSourcePosition;
+        private readonly PointerPointProperties _properties;
         private readonly Lazy<IReadOnlyList<RawPointerPoint>?>? _previousPoints;
+        public PointerEventArgs(RoutedEvent? routedEvent, object? source, IPointer pointer, Visual? rootVisual, Point rootVisualPosition, ulong timestamp, PointerPointProperties properties, KeyModifiers modifiers) : base(routedEvent)
+        {
+            Source = source;
+            _eventPresentationSource = rootVisual?.PresentationSource;
+            _presentationSourcePosition = rootVisualPosition;
+            _properties = properties;
+            Pointer = pointer;
+            Timestamp = timestamp;
+            KeyModifiers = modifiers;
+        }
+
+        [PrivateApi]
+        public PointerEventArgs(RoutedEvent? routedEvent, object? source, IPointer pointer, Visual? rootVisual, Point rootVisualPosition, ulong timestamp, PointerPointProperties properties, KeyModifiers modifiers, Lazy<IReadOnlyList<RawPointerPoint>?>? previousPoints, object? platformInputEventCookie = null) : this(routedEvent, source, pointer, rootVisual, rootVisualPosition, timestamp, properties, modifiers)
+        {
+            _previousPoints = previousPoints;
+            PlatformInputEventCookie = platformInputEventCookie;
+        }
+
+        public IPointer Pointer { get; }
+        public ulong Timestamp { get; }
+
+        [PrivateApi]
+        public object? PlatformInputEventCookie { get; }
+
+        internal bool IsGestureRecognitionSkipped
+        {
+            get
+            {
+                return (Pointer as Pointer)?.IsGestureRecognitionSkipped ?? false;
+            }
+
+            private set
+            {
+                if (Pointer is Pointer pointer)
+                    pointer.IsGestureRecognitionSkipped = true;
+            }
+        }
+
+        public KeyModifiers KeyModifiers { get; }
+
+        private Point GetPosition(Point pt, Visual? relativeTo)
+        {
+            if (relativeTo == null)
+                return pt;
+            if (_eventPresentationSource == null || relativeTo?.PresentationSource?.RootVisual == null)
+                return default;
+            if (relativeTo.PresentationSource != _eventPresentationSource)
+            {
+                if (_eventPresentationSource.PointToScreen(pt)is { } screenPt && relativeTo.PresentationSource.PointToClient(screenPt)is { } targetClientPt)
+                {
+                    pt = targetClientPt;
+                }
+                else
+                {
+                    return default;
+                }
+            }
+
+            return relativeTo.PresentationSource.RootVisual.TranslatePoint(pt, relativeTo) ?? default;
+        }
+
+        public Point GetPosition(Visual? relativeTo) => GetPosition(_presentationSourcePosition, relativeTo);
+        public PointerPoint GetCurrentPoint(Visual? relativeTo) => new PointerPoint(Pointer, GetPosition(relativeTo), _properties);
+        public IReadOnlyList<PointerPoint> GetIntermediatePoints(Visual? relativeTo)
+        {
+            var previousPoints = _previousPoints?.Value;
+            if (previousPoints == null || previousPoints.Count == 0)
+                return new[]
+                {
+                    GetCurrentPoint(relativeTo)
+                };
+            var points = new PointerPoint[previousPoints.Count + 1];
+            for (var c = 0; c < previousPoints.Count; c++)
+            {
+                var pt = previousPoints[c];
+                var pointProperties = new PointerPointProperties(_properties, pt);
+                points[c] = new PointerPoint(Pointer, GetPosition(pt.Position, relativeTo), pointProperties);
+            }
+
+            points[points.Length - 1] = GetCurrentPoint(relativeTo);
+            return points;
+        }
+
+        public void PreventGestureRecognition()
+        {
+            IsGestureRecognitionSkipped = true;
+        }
+
+        public PointerPointProperties Properties => _properties;
     }
 
     public enum MouseButton
@@ -23,5 +115,42 @@ namespace Avalonia.Input
         Middle,
         XButton1,
         XButton2
+    }
+
+    public partial class PointerPressedEventArgs : PointerEventArgs
+    {
+        public PointerPressedEventArgs(object? source, IPointer pointer, Visual? rootVisual, Point rootVisualPosition, ulong timestamp, PointerPointProperties properties, KeyModifiers modifiers, int clickCount = 1) : base(InputElement.PointerPressedEvent, source, pointer, rootVisual, rootVisualPosition, timestamp, properties, modifiers)
+        {
+            ClickCount = clickCount;
+        }
+
+        [PrivateApi]
+        public PointerPressedEventArgs(object? source, IPointer pointer, Visual? rootVisual, Point rootVisualPosition, ulong timestamp, PointerPointProperties properties, KeyModifiers modifiers, int clickCount, object? platformInputEventCookie) : base(InputElement.PointerPressedEvent, source, pointer, rootVisual, rootVisualPosition, timestamp, properties, modifiers, null, platformInputEventCookie)
+        {
+            ClickCount = clickCount;
+        }
+
+        public int ClickCount { get; }
+    }
+
+    public partial class PointerReleasedEventArgs : PointerEventArgs
+    {
+        public PointerReleasedEventArgs(object? source, IPointer pointer, Visual? rootVisual, Point rootVisualPosition, ulong timestamp, PointerPointProperties properties, KeyModifiers modifiers, MouseButton initialPressMouseButton) : base(InputElement.PointerReleasedEvent, source, pointer, rootVisual, rootVisualPosition, timestamp, properties, modifiers)
+        {
+            InitialPressMouseButton = initialPressMouseButton;
+        }
+
+        public MouseButton InitialPressMouseButton { get; }
+    }
+
+    public partial class PointerCaptureLostEventArgs : RoutedEventArgs
+    {
+        public IPointer Pointer { get; }
+
+        public PointerCaptureLostEventArgs(object? source, IPointer pointer) : base(InputElement.PointerCaptureLostEvent)
+        {
+            Pointer = pointer;
+            Source = source;
+        }
     }
 }

@@ -23,7 +23,85 @@ namespace Avalonia.Controls
 {
     public partial class ComboBox
     {
+        public static readonly StyledProperty<IDataTemplate?> SelectionBoxItemTemplateProperty = AvaloniaProperty.Register<ComboBox, IDataTemplate?>(nameof(SelectionBoxItemTemplate), defaultBindingMode: BindingMode.TwoWay, coerce: CoerceSelectionBoxItemTemplate);
+        private static IDataTemplate? CoerceSelectionBoxItemTemplate(AvaloniaObject obj, IDataTemplate? template)
+        {
+            if (template is not null)
+                return template;
+            if (obj is ComboBox comboBox && template is null)
+            {
+                return comboBox.GetEffectiveItemTemplate();
+            }
+
+            return template;
+        }
+
         private object? _selectionBoxItem;
         public object? SelectionBoxItem { get => _selectionBoxItem; protected set => SetAndRaise(SelectionBoxItemProperty, ref _selectionBoxItem, value); }
+
+        protected internal override Control CreateContainerForItemOverride(object? item, int index, object? recycleKey)
+        {
+            return new ComboBoxItem();
+        }
+
+        protected internal override bool NeedsContainerOverride(object? item, int index, out object? recycleKey)
+        {
+            return NeedsContainer<ComboBoxItem>(item, out recycleKey);
+        }
+
+        private void UpdateSelectionBoxItem(object? item)
+        {
+            if (item is IContentControl contentControl)
+            {
+                item = contentControl.Content;
+            }
+
+            if (item is null)
+            {
+                SelectionBoxItem = null;
+                return;
+            }
+
+            if (SelectionBoxItemTemplate is not null)
+            {
+                SelectionBoxItem = item;
+            }
+            else if (item is Control control)
+            {
+                if (VisualRoot is not null)
+                {
+                    control.Measure(Size.Infinity);
+                    SelectionBoxItem = new Rectangle
+                    {
+                        Width = control.DesiredSize.Width,
+                        Height = control.DesiredSize.Height,
+                        Fill = new VisualBrush
+                        {
+                            Visual = control,
+                            Stretch = Stretch.None,
+                            AlignmentX = AlignmentX.Left,
+                        }
+                    };
+                }
+
+                UpdateFlowDirection();
+            }
+            else
+            {
+                SelectionBoxItem = item;
+            }
+        }
+
+        private void UpdateFlowDirection()
+        {
+            if (SelectionBoxItem is Rectangle rectangle)
+            {
+                if ((rectangle.Fill as VisualBrush)?.Visual is Visual content)
+                {
+                    var flowDirection = content.VisualParent?.FlowDirection ?? FlowDirection.LeftToRight;
+                    rectangle.FlowDirection = flowDirection;
+                }
+            }
+        }
     }
 }

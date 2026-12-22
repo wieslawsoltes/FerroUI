@@ -38,6 +38,7 @@ namespace Avalonia.Interactivity
         public string Name { get; }
         public Type OwnerType { get; }
         public RoutingStrategies RoutingStrategies { get; }
+        public bool HasRaisedSubscriptions => _raised.HasObservers;
 
         public static RoutedEvent<TEventArgs> Register<TOwner, TEventArgs>(string name, RoutingStrategies routingStrategy)
             where TEventArgs : RoutedEventArgs
@@ -67,6 +68,11 @@ namespace Avalonia.Interactivity
                     handler(sender, e);
                 }
             });
+        }
+
+        internal void InvokeRaised(object sender, RoutedEventArgs e)
+        {
+            _raised.OnNext((sender, e));
         }
 
         internal void InvokeRouteFinished(RoutedEventArgs e)

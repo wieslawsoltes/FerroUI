@@ -23,6 +23,8 @@ namespace Avalonia
 {
     public partial class Visual
     {
+        internal bool IsAttachedToVisualTree => this.PresentationSource != null;
+
         public static FlowDirection GetFlowDirection(Visual visual)
         {
             return visual.GetValue(FlowDirectionProperty);

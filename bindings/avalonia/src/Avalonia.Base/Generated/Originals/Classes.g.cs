@@ -10,7 +10,6 @@ namespace Avalonia.Controls
 {
     public partial class Classes : AvaloniaList<string>, IPseudoClasses
     {
-        private SafeEnumerableHashSet<IClassesChangedListener>? _listeners;
         public Classes()
         {
         }
@@ -22,8 +21,6 @@ namespace Avalonia.Controls
         public Classes(params string[] items) : base(items)
         {
         }
-
-        internal int ListenerCount => _listeners?.Count ?? 0;
 
         public static Classes Parse(string s) => new Classes(s.Split(' '));
         public override void Add(string name)
@@ -182,24 +179,6 @@ namespace Avalonia.Controls
             }
 
             return false;
-        }
-
-        internal void AddListener(IClassesChangedListener listener)
-        {
-            (_listeners ??= new()).Add(listener);
-        }
-
-        internal void RemoveListener(IClassesChangedListener listener)
-        {
-            _listeners?.Remove(listener);
-        }
-
-        private void NotifyChanged()
-        {
-            if (_listeners is null)
-                return;
-            foreach (var listener in _listeners)
-                listener.Changed();
         }
 
         private static void ThrowIfPseudoclass(string name, string operation)

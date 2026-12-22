@@ -15,10 +15,6 @@ namespace Avalonia.Input
 {
     public partial class InputElement
     {
-        private bool _isEffectivelyEnabled = true;
-        private bool _isFocused;
-        private bool _isKeyboardFocusWithin;
-        private bool _isPointerOver;
         protected virtual bool IsEnabledCore => IsEnabled;
     }
 }
