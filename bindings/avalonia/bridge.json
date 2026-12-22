@@ -1870,7 +1870,7 @@
     },
     "VirtualizingPanel": {
       "Items": "true",
-      "Virtualizing": "ScrollIntoView(int):Control ContainerFromIndex(int):Control IndexFromContainer(Control):int GetRealizedContainers():IEnumerable<Control> GetControl(NavigationDirection,IInputElement,bool):IInputElement OnItemsChanged(IReadOnlyList<object>,NotifyCollectionChangedEventArgs)"
+      "Virtualizing": "ScrollIntoView(int):Control? ContainerFromIndex(int):Control? IndexFromContainer(Control):int GetRealizedContainers():IEnumerable<Control>? GetControl(NavigationDirection,IInputElement?,bool):IInputElement? OnItemsChanged(IReadOnlyList<object>,NotifyCollectionChangedEventArgs)"
     },
     "SelectingItemsControl": {
       "DataContext": "true",

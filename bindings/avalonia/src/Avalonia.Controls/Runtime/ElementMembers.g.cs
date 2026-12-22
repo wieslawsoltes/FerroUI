@@ -104,7 +104,7 @@ namespace Avalonia.Controls
     {
         private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers()
             | (true ? FerroHooks.Items : 0)
-            | (IsOfApplication((System.Func<int, Control>)ScrollIntoView) || IsOfApplication((System.Func<int, Control>)ContainerFromIndex) || IsOfApplication((System.Func<Control, int>)IndexFromContainer) || IsOfApplication((System.Func<IEnumerable<Control>>)GetRealizedContainers) || IsOfApplication((System.Func<NavigationDirection, IInputElement, bool, IInputElement>)GetControl) || IsOfApplication((System.Action<IReadOnlyList<object>, NotifyCollectionChangedEventArgs>)OnItemsChanged) ? FerroHooks.Virtualizing : 0);
+            | (IsOfApplication((System.Func<int, Control?>)ScrollIntoView) || IsOfApplication((System.Func<int, Control?>)ContainerFromIndex) || IsOfApplication((System.Func<Control, int>)IndexFromContainer) || IsOfApplication((System.Func<IEnumerable<Control>?>)GetRealizedContainers) || IsOfApplication((System.Func<NavigationDirection, IInputElement?, bool, IInputElement?>)GetControl) || IsOfApplication((System.Action<IReadOnlyList<object>, NotifyCollectionChangedEventArgs>)OnItemsChanged) ? FerroHooks.Virtualizing : 0);
     }
 }
 
@@ -331,11 +331,11 @@ namespace Avalonia.Controls
 {
     public partial class Button
     {
-        protected virtual void OnClick() => CallElementMember(0);
-        protected virtual void OpenFlyout() => CallElementMember(1);
-        protected virtual void CloseFlyout() => CallElementMember(2);
-        protected virtual void OnFlyoutOpened() => CallElementMember(3);
-        protected virtual void OnFlyoutClosed() => CallElementMember(4);
+        protected virtual void OnClick() => FerroElementBridge.CallMember(FerroHandle, 0);
+        protected virtual void OpenFlyout() => FerroElementBridge.CallMember(FerroHandle, 1);
+        protected virtual void CloseFlyout() => FerroElementBridge.CallMember(FerroHandle, 2);
+        protected virtual void OnFlyoutOpened() => FerroElementBridge.CallMember(FerroHandle, 3);
+        protected virtual void OnFlyoutClosed() => FerroElementBridge.CallMember(FerroHandle, 4);
 
         private protected override FerroHooks OverriddenMembers() =>
             base.OverriddenMembers() | (IsOfApplication((System.Action)OnClick) || IsOfApplication((System.Action)OpenFlyout) || IsOfApplication((System.Action)CloseFlyout) || IsOfApplication((System.Action)OnFlyoutOpened) || IsOfApplication((System.Action)OnFlyoutClosed) ? FerroHooks.Members : 0);
@@ -360,7 +360,7 @@ namespace Avalonia.Controls.Primitives
 {
     public partial class ToggleButton
     {
-        protected virtual void Toggle() => CallElementMember(5);
+        protected virtual void Toggle() => FerroElementBridge.CallMember(FerroHandle, 5);
 
         private protected override FerroHooks OverriddenMembers() =>
             base.OverriddenMembers() | (IsOfApplication((System.Action)Toggle) ? FerroHooks.Members : 0);
@@ -381,10 +381,10 @@ namespace Avalonia.Controls
 {
     public partial class SplitButton
     {
-        protected virtual void OnClickPrimary(RoutedEventArgs? e) => CallElementMember(6);
-        protected virtual void OnClickSecondary(RoutedEventArgs? e) => CallElementMember(7);
-        protected virtual void OnFlyoutOpened() => CallElementMember(8);
-        protected virtual void OnFlyoutClosed() => CallElementMember(9);
+        protected virtual void OnClickPrimary(RoutedEventArgs? e) => FerroElementBridge.CallMember(FerroHandle, 6);
+        protected virtual void OnClickSecondary(RoutedEventArgs? e) => FerroElementBridge.CallMember(FerroHandle, 7);
+        protected virtual void OnFlyoutOpened() => FerroElementBridge.CallMember(FerroHandle, 8);
+        protected virtual void OnFlyoutClosed() => FerroElementBridge.CallMember(FerroHandle, 9);
 
         private protected override FerroHooks OverriddenMembers() =>
             base.OverriddenMembers() | (IsOfApplication((System.Action<RoutedEventArgs?>)OnClickPrimary) || IsOfApplication((System.Action<RoutedEventArgs?>)OnClickSecondary) || IsOfApplication((System.Action)OnFlyoutOpened) || IsOfApplication((System.Action)OnFlyoutClosed) ? FerroHooks.Members : 0);
@@ -408,7 +408,7 @@ namespace Avalonia.Controls
 {
     public partial class AutoCompleteBox
     {
-        public void PopulateComplete() => CallElementMember(10);
+        public void PopulateComplete() => FerroElementBridge.CallMember(FerroHandle, 10);
 
         private protected override FerroHooks OverriddenMembers() =>
             base.OverriddenMembers() | FerroHooks.Signals;
@@ -430,7 +430,7 @@ namespace Avalonia.Controls
 {
     public partial class CalendarDatePicker
     {
-        public void Clear() => CallElementMember(11);
+        public void Clear() => FerroElementBridge.CallMember(FerroHandle, 11);
 
         private protected override FerroHooks OverriddenMembers() =>
             base.OverriddenMembers() | FerroHooks.Signals;
@@ -452,7 +452,7 @@ namespace Avalonia.Controls
 {
     public partial class ComboBox
     {
-        public void Clear() => CallElementMember(12);
+        public void Clear() => FerroElementBridge.CallMember(FerroHandle, 12);
     }
 }
 
@@ -460,7 +460,7 @@ namespace Avalonia.Controls
 {
     public partial class DatePicker
     {
-        public void Clear() => CallElementMember(13);
+        public void Clear() => FerroElementBridge.CallMember(FerroHandle, 13);
     }
 }
 
@@ -468,8 +468,8 @@ namespace Avalonia.Controls
 {
     public partial class MenuItem
     {
-        public void Close() => CallElementMember(14);
-        public void Open() => CallElementMember(15);
+        public void Close() => FerroElementBridge.CallMember(FerroHandle, 14);
+        public void Open() => FerroElementBridge.CallMember(FerroHandle, 15);
     }
 }
 
@@ -477,7 +477,7 @@ namespace Avalonia.Controls
 {
     public partial class RefreshContainer
     {
-        public void RequestRefresh() => CallElementMember(16);
+        public void RequestRefresh() => FerroElementBridge.CallMember(FerroHandle, 16);
     }
 }
 
@@ -485,7 +485,7 @@ namespace Avalonia.Controls
 {
     public partial class RefreshVisualizer
     {
-        public void RequestRefresh() => CallElementMember(17);
+        public void RequestRefresh() => FerroElementBridge.CallMember(FerroHandle, 17);
     }
 }
 
@@ -493,14 +493,14 @@ namespace Avalonia.Controls
 {
     public partial class ScrollViewer
     {
-        public void LineDown() => CallElementMember(18);
-        public void LineLeft() => CallElementMember(19);
-        public void LineRight() => CallElementMember(20);
-        public void LineUp() => CallElementMember(21);
-        public void PageDown() => CallElementMember(22);
-        public void PageLeft() => CallElementMember(23);
-        public void PageRight() => CallElementMember(24);
-        public void PageUp() => CallElementMember(25);
+        public void LineDown() => FerroElementBridge.CallMember(FerroHandle, 18);
+        public void LineLeft() => FerroElementBridge.CallMember(FerroHandle, 19);
+        public void LineRight() => FerroElementBridge.CallMember(FerroHandle, 20);
+        public void LineUp() => FerroElementBridge.CallMember(FerroHandle, 21);
+        public void PageDown() => FerroElementBridge.CallMember(FerroHandle, 22);
+        public void PageLeft() => FerroElementBridge.CallMember(FerroHandle, 23);
+        public void PageRight() => FerroElementBridge.CallMember(FerroHandle, 24);
+        public void PageUp() => FerroElementBridge.CallMember(FerroHandle, 25);
     }
 }
 
@@ -508,9 +508,9 @@ namespace Avalonia.Controls
 {
     public partial class SelectableTextBlock
     {
-        public void ClearSelection() => CallElementMember(26);
-        public void Copy() => CallElementMember(27);
-        public void SelectAll() => CallElementMember(28);
+        public void ClearSelection() => FerroElementBridge.CallMember(FerroHandle, 26);
+        public void Copy() => FerroElementBridge.CallMember(FerroHandle, 27);
+        public void SelectAll() => FerroElementBridge.CallMember(FerroHandle, 28);
     }
 }
 
@@ -518,14 +518,14 @@ namespace Avalonia.Controls
 {
     public partial class TextBox
     {
-        public void Clear() => CallElementMember(29);
-        public void ClearSelection() => CallElementMember(30);
-        public void Copy() => CallElementMember(31);
-        public void Cut() => CallElementMember(32);
-        public void Paste() => CallElementMember(33);
-        public void Redo() => CallElementMember(34);
-        public void SelectAll() => CallElementMember(35);
-        public void Undo() => CallElementMember(36);
+        public void Clear() => FerroElementBridge.CallMember(FerroHandle, 29);
+        public void ClearSelection() => FerroElementBridge.CallMember(FerroHandle, 30);
+        public void Copy() => FerroElementBridge.CallMember(FerroHandle, 31);
+        public void Cut() => FerroElementBridge.CallMember(FerroHandle, 32);
+        public void Paste() => FerroElementBridge.CallMember(FerroHandle, 33);
+        public void Redo() => FerroElementBridge.CallMember(FerroHandle, 34);
+        public void SelectAll() => FerroElementBridge.CallMember(FerroHandle, 35);
+        public void Undo() => FerroElementBridge.CallMember(FerroHandle, 36);
     }
 }
 
@@ -533,7 +533,7 @@ namespace Avalonia.Controls
 {
     public partial class TimePicker
     {
-        public void Clear() => CallElementMember(37);
+        public void Clear() => FerroElementBridge.CallMember(FerroHandle, 37);
     }
 }
 
@@ -541,7 +541,7 @@ namespace Avalonia.Controls
 {
     public partial class WindowBase
     {
-        public void Activate() => CallElementMember(38);
+        public void Activate() => FerroElementBridge.CallMember(FerroHandle, 38);
 
         private protected override FerroHooks OverriddenMembers() =>
             base.OverriddenMembers() | FerroHooks.Signals;
@@ -565,7 +565,7 @@ namespace Avalonia.Controls.Notifications
 {
     public partial class NotificationCard
     {
-        public void Close() => CallElementMember(39);
+        public void Close() => FerroElementBridge.CallMember(FerroHandle, 39);
     }
 }
 
@@ -573,8 +573,8 @@ namespace Avalonia.Controls.Presenters
 {
     public partial class TextPresenter
     {
-        public void HideCaret() => CallElementMember(40);
-        public void ShowCaret() => CallElementMember(41);
+        public void HideCaret() => FerroElementBridge.CallMember(FerroHandle, 40);
+        public void ShowCaret() => FerroElementBridge.CallMember(FerroHandle, 41);
 
         private protected override FerroHooks OverriddenMembers() =>
             base.OverriddenMembers() | FerroHooks.Signals;
@@ -595,17 +595,17 @@ namespace Avalonia.Controls.Primitives
 {
     public partial class ScrollBar
     {
-        public void LineDown() => CallElementMember(42);
-        public void LineLeft() => CallElementMember(43);
-        public void LineRight() => CallElementMember(44);
-        public void LineUp() => CallElementMember(45);
-        public void PageDown() => CallElementMember(46);
-        public void PageLeft() => CallElementMember(47);
-        public void PageRight() => CallElementMember(48);
-        public void PageUp() => CallElementMember(49);
-        public void ScrollHere() => CallElementMember(50);
-        public void ScrollToEnd() => CallElementMember(51);
-        public void ScrollToHome() => CallElementMember(52);
+        public void LineDown() => FerroElementBridge.CallMember(FerroHandle, 42);
+        public void LineLeft() => FerroElementBridge.CallMember(FerroHandle, 43);
+        public void LineRight() => FerroElementBridge.CallMember(FerroHandle, 44);
+        public void LineUp() => FerroElementBridge.CallMember(FerroHandle, 45);
+        public void PageDown() => FerroElementBridge.CallMember(FerroHandle, 46);
+        public void PageLeft() => FerroElementBridge.CallMember(FerroHandle, 47);
+        public void PageRight() => FerroElementBridge.CallMember(FerroHandle, 48);
+        public void PageUp() => FerroElementBridge.CallMember(FerroHandle, 49);
+        public void ScrollHere() => FerroElementBridge.CallMember(FerroHandle, 50);
+        public void ScrollToEnd() => FerroElementBridge.CallMember(FerroHandle, 51);
+        public void ScrollToHome() => FerroElementBridge.CallMember(FerroHandle, 52);
 
         private protected override FerroHooks OverriddenMembers() =>
             base.OverriddenMembers() | FerroHooks.Signals;
@@ -731,7 +731,7 @@ namespace Avalonia.Controls.Presenters
 {
     public partial class ContentPresenter
     {
-        public sealed override void ApplyTemplate() => CallElementMember(71);
+        public sealed override void ApplyTemplate() => FerroElementBridge.CallMember(FerroHandle, 71);
     }
 }
 
@@ -739,7 +739,7 @@ namespace Avalonia.Controls.Primitives
 {
     public partial class TemplatedControl
     {
-        public sealed override void ApplyTemplate() => CallElementMember(72);
+        public sealed override void ApplyTemplate() => FerroElementBridge.CallMember(FerroHandle, 72);
     }
 }
 
@@ -747,6 +747,6 @@ namespace Avalonia.Controls
 {
     public partial class ContextMenu
     {
-        public override void Close() => CallElementMember(73);
+        public override void Close() => FerroElementBridge.CallMember(FerroHandle, 73);
     }
 }

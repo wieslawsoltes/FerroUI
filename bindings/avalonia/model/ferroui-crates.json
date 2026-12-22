@@ -3,7 +3,7 @@
   "generated_by": "scripts/generate_ferroui_crate_catalog.py",
   "crate_count": 189,
   "total_public_types": 12576,
-  "total_public_functions": 73027,
+  "total_public_functions": 73021,
   "categories": {
     "build-and-macros": 5,
     "controls": 1,
@@ -1496,9 +1496,9 @@
       "nuget_package": "FerroUI.Avalonia.Crates",
       "features": [],
       "rs_files": 5,
-      "source_lines": 91016,
+      "source_lines": 91004,
       "public_type_count": 23,
-      "public_fn_count": 6753,
+      "public_fn_count": 6752,
       "sample_types": [
         "FerroControlsAcrylicPlatformCompensationLevels",
         "FerroControlsEditorSelection",
@@ -1949,9 +1949,9 @@
         "x11"
       ],
       "rs_files": 130,
-      "source_lines": 127554,
+      "source_lines": 127482,
       "public_type_count": 197,
-      "public_fn_count": 9002,
+      "public_fn_count": 8997,
       "sample_types": [
         "FerroAndroidAndroidBackEvent",
         "FerroAndroidRangeInfo",
@@ -2038,7 +2038,7 @@
         "text-menu"
       ],
       "rs_files": 1245,
-      "source_lines": 444853,
+      "source_lines": 444860,
       "public_type_count": 1148,
       "public_fn_count": 4955,
       "sample_types": [
@@ -11634,5 +11634,5 @@
       ]
     }
   ],
-  "catalog_fingerprint": "24021e1d17c04b66"
+  "catalog_fingerprint": "d4da7c296fa73d15"
 }
