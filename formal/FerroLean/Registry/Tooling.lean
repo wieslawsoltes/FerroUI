@@ -250,7 +250,12 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Bindings.Avalonia.WindowPlatforms.nothing_holds_the_window" "Bindings/Avalonia" "bindings/avalonia/native/src/members_windows.rs" "L195-L219" "Nothing of the platform holds its window.",
   LawEntry.mk "FerroLean.Bindings.Avalonia.FramesOfTextures.a_frame_has_its_texture_and_context" "Bindings/Avalonia" "bindings/avalonia/native/src/members_opengl.rs" "L166-L176" "While .NET has a frame, the texture it is drawn into and the context of that are there, in whatever order the collector gives handles back.",
   LawEntry.mk "FerroLean.Bindings.Avalonia.FramesOfTextures.without_the_hold_it_is_drawn_into_nothing" "Bindings/Avalonia" "bindings/avalonia/native/src/members_opengl.rs" "L166-L176" "Counterexample: a frame whose handle does not hold the texture is drawn into one that is gone.",
-  LawEntry.mk "FerroLean.Bindings.Avalonia.FramesOfTextures.nothing_holds_itself" "Bindings/Avalonia" "bindings/avalonia/native/src/members_opengl.rs" "L166-L176" "When .NET has given back all handles, the context, the texture and its frames are gone."
+  LawEntry.mk "FerroLean.Bindings.Avalonia.FramesOfTextures.nothing_holds_itself" "Bindings/Avalonia" "bindings/avalonia/native/src/members_opengl.rs" "L166-L176" "When .NET has given back all handles, the context, the texture and its frames are gone.",
+  LawEntry.mk "FerroLean.Bindings.Avalonia.JobsByPriority.the_first_of_the_highest" "Bindings/Avalonia" "bindings/avalonia/src/Avalonia.Base/Runtime/ThreadingRuntime.cs" "L19-L36" "The job a dispatcher of .NET takes is the first of the highest priority there is, whatever jobs were queued, moved and taken back.",
+  LawEntry.mk "FerroLean.Bindings.Avalonia.JobsByPriority.nobody_waits_unseen" "Bindings/Avalonia" "bindings/avalonia/src/Avalonia.Base/Runtime/ThreadingRuntime.cs" "L19-L36" "Where the dispatcher finds no job none waits, though entries for nobody stay in the rows.",
+  LawEntry.mk "FerroLean.Bindings.Avalonia.JobsByPriority.put_in_order" "Bindings/Avalonia" "bindings/avalonia/src/Avalonia.Base/Runtime/ThreadingRuntime.cs" "L19-L36" "A job that gets another priority comes into the row of that by its number.",
+  LawEntry.mk "FerroLean.Bindings.Avalonia.EndedTexts.all_texts_come" "Bindings/Avalonia" "bindings/avalonia/native/src/members_lifetime.rs" "L39-L51" "A list of texts that crosses with a zero after each is the same list on the other side, however many there are.",
+  LawEntry.mk "FerroLean.Bindings.Avalonia.EndedTexts.between_them_none_is_one_empty_text" "Bindings/Avalonia" "bindings/avalonia/native/src/members_lifetime.rs" "L39-L51" "Counterexample: with a zero between the texts alone none is one empty text."
 ]
 
 end FerroLean.Registry.Tooling

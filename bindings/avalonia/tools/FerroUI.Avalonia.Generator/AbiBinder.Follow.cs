@@ -70,6 +70,33 @@ internal sealed partial class AbiBinder
             + $"if (removed == 1 && added == 1) {{ base.SetItem(at, {Coming(of)}); return; }} for (; removed > 0; removed--) base.RemoveItem(at); for (; added > 0; added--, at++) base.InsertItem(at, {Coming(of)}); }}";
     }
 
+    /// <summary>A list of .NET an object has for good, with the items of one of FerroUI: it is made when somebody asks for it, does what FerroUI tells of its
+    /// own (`x_changed`), and gives FerroUI its items when .NET has changed it (`set_x`). Where one side answers a change with another, that is the next.</summary>
+    public IReadOnlyList<string>? Mirrored(Type owner, PropertyInfo p, out string getter)
+    {
+        const string Interop = "global::FerroUI.Avalonia.Interop.", Linq = "global::System.Linq.Enumerable.";
+        getter = "";
+        if (!IsOwned(owner) || p.SetMethod != null || !p.PropertyType.IsConstructedGenericType || p.PropertyType.GetGenericTypeDefinition().FullName != "Avalonia.Collections.AvaloniaList`1") return null;
+        string name = p.Name, snake = AbiModel.Snake(name), held = $"_{char.ToLowerInvariant(name[0])}{name[1..]}", list = format(p.PropertyType);
+        var all = p.PropertyType.GenericTypeArguments[0].MakeArrayType();
+        if (Bind(owner, [snake], false, [], all, []) is not { } read || Bind(owner, ["set_" + snake], false, [("value", all, false)], null, []) is not { } write) return null;
+        if (model.Members[FormOf(owner).Type!.Path].FirstOrDefault(i => i.Name == snake + "_changed" && i.Function != null)?.Function is not { } hears || !IsSubscription(hears, "callback")) return null;
+        Used.Add(hears);
+        getter = $"{held} ?? Show{name}()";
+        return
+        [
+            $"private {list} {held};",
+            $"private {Interop}FerroEvent {held}Changed;",
+            $"private bool {held}Moves;",
+            $"private {format(all)} Read{name}() {read}",
+            $"private void Write{name}({format(all)} value) {write}",
+            $"private {list} Show{name}() {{ {held} = new(Read{name}()); {Interop}FerroEvent.OfPlaces(ref {held}Changed, this, FerroHandle, &FerroAbi.{hears}).Placed += Take{name}; {held}.CollectionChanged += (_, _) => Give{name}(); return {held}; }}",
+            $"private void Take{name}(int at, int removed, int added) {{ if ({held}Moves) return; {held}Moves = true; try {{ var all = Read{name}(); if (at < 0) {{ {held}.Clear(); (at, added) = (0, all.Length); }} "
+                + $"if (removed > 0) {held}.RemoveRange(at, removed); if (added > 0) {held}.InsertRange(at, all[at..(at + added)]); }} finally {{ {held}Moves = false; }} if (!{Linq}SequenceEqual({held}, Read{name}())) Give{name}(); }}",
+            $"private void Give{name}() {{ if ({held}Moves) return; {held}Moves = true; try {{ Write{name}({Linq}ToArray({held})); }} finally {{ {held}Moves = false; }} if (!{Linq}SequenceEqual({held}, Read{name}())) Take{name}(-1, 0, 0); }}",
+        ];
+    }
+
     private static string Coming(Type of) => of.IsValueType ? "ItemAt(at)" : "_given ?? ItemAt(at)";
 
     /// <summary>A member of such a collection. Those that hear of a change run below the call.</summary>

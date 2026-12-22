@@ -1,4 +1,6 @@
 #nullable enable
+using Avalonia.Reactive;
+
 namespace Avalonia.Controls
 {
     /// <summary>The calls about resources (<c>managed_resources.rs</c>): FerroUI has the dictionaries, finds what is in them and tells who uses them.</summary>
@@ -264,6 +266,36 @@ namespace Avalonia.Controls
             form->Object = owner != null ? owner.KeepValue(made) : made is null ? default : KeptValues.Keep(made);
             return 2;
         }
+    }
+
+    public static partial class ResourceNodeExtensions
+    {
+        /// <summary>The resource of a key as a host finds it: now, and whenever the resources there are others or, where no theme is given, the theme is.</summary>
+        private static IObservable<object?> Follow(IResourceHost host, object key, ThemeVariant? theme, Func<object?, object?>? converter) => Observable.Create<object?>(observer =>
+        {
+            var themed = theme is null ? host as IThemeVariantHost : null;
+            void Tell()
+            {
+                var value = host.FindResource(theme ?? themed?.ActualThemeVariant, key) ?? AvaloniaProperty.UnsetValue;
+                observer.OnNext(converter?.Invoke(value) ?? value);
+            }
+            EventHandler<ResourcesChangedEventArgs> others = (_, _) => Tell();
+            EventHandler variant = (_, _) => Tell();
+            host.ResourcesChanged += others;
+            themed?.ActualThemeVariantChanged += variant;
+            Tell();
+            return Disposable.Create(() => { host.ResourcesChanged -= others; themed?.ActualThemeVariantChanged -= variant; });
+        });
+
+        /// <summary>The same for the host a provider has, whichever that is by now.</summary>
+        private static IObservable<object?> Follow(IResourceProvider provider, object key, ThemeVariant? theme, Func<object?, object?>? converter) => Observable.Create<object?>(observer =>
+        {
+            IDisposable? follows = null;
+            void Move(object? sender, EventArgs e) { follows?.Dispose(); follows = provider.Owner is { } owner ? Follow(owner, key, theme, converter).Subscribe(observer) : null; }
+            provider.OwnerChanged += Move;
+            Move(null, EventArgs.Empty);
+            return Disposable.Create(() => { provider.OwnerChanged -= Move; follows?.Dispose(); });
+        });
     }
 
     public abstract partial class ResourceProvider

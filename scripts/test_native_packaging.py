@@ -118,6 +118,9 @@ class NativePackagingTests(unittest.TestCase):
                     cargo_features,
                     f"Feature '{feat}' for flavor '{flavor_name}' on '{os_group}' missing from bindings/avalonia/native/Cargo.toml",
                 )
+            # The archive a program is linked with has the same without what only a library that is loaded needs.
+            for os_group, feat in fdef.get("linked_features", {}).items():
+                self.assertEqual(cargo["features"][fdef["per_os_features"][os_group]], [feat, "own-markup", "all-types"])
 
         # Every RID in os_groups must exist in platforms and vice versa
         group_rids = [r for g in self.matrix["os_groups"].values() for r in g["rids"]]

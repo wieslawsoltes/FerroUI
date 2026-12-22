@@ -499,7 +499,8 @@ def called_line(call: "Call", entry: str) -> str:
         made = f"new {made}({', '.join(given)})"
         if not is_said and returned != "void":
             before, made = f"{before}var args = {made}; ", "args"
-        given = [made]
+        # An event has the object that raises it as well.
+        given = ["this", made] if member.endswith("?") else [made]
     said = f"{member}.Invoke({', '.join(given)})" if member.endswith("?") else f"{member}({', '.join(given)})"
     if returned == "void":
         return f"{before}{said};"
@@ -537,7 +538,7 @@ def csharp_called(classes: dict, calls: list) -> list:
     there, and what it takes: arguments of the call by their names, `Type:name` one as another type, `Type:a,b` a value made of several, `string:name` a text,
     `XException:name` an error with that text, `item:name` the item at an index, `first:name` the first of several numbers, `out:name` an object the member gives, by the number FerroUI has for it, and
     `this:X` a member of the class. For an element FerroUI names by its place,
-    nothing happens when it has no object. A word that ends with `EventArgs` makes those of the others. The answer after `>` is a value, a member of the arguments,
+    nothing happens when it has no object. A word that ends with `EventArgs` makes those of the others; `X?` is an event then. The answer after `>` is a value, a member of the arguments,
     `bool` or `text` for a number that says that, or the type of an element; `throw X if Y` throws a member of the arguments where another says so. A call for several things has an entry for each, by its number or its name; `> built` is for a template (`built_lines`); `null` is a call without what it is for."""
     known, out = {call.name: call for call in calls}, []
     for full, members in classes.items():
@@ -1388,7 +1389,7 @@ def csharp_overrides(table: dict, crate: str) -> list:
         out += ["    }", "}", ""]
     if crate == "ferroui_base":
         out += csharp_extra([(f"System.EventHandler{f'<{args}>' if args else ''}", event)
-                             for name, events in table["subscribed"].items() if table["classes"][name][0].startswith("ferroui_base::") for event, (args, *_) in events.items()])
+                             for name, events in table["subscribed"].items() if table["classes"][name][0].split("::")[0] == "ferroui_base" for event, (args, *_) in events.items()])
     return out
 
 
@@ -1775,7 +1776,7 @@ def csharp_imports(table: dict) -> str:
             structs += documentation(found[1], "") + (["[StructLayout(LayoutKind.Explicit)]"] if is_union else []) + [f"public unsafe partial struct {imported(found[3])}", "{"]
             # A struct of FerroUI that is named here is all of its fields, also those FerroUI reads by functions.
             public = "(?:pub )?" if names else "pub "
-            for doc, field, rust in re.findall(rf"((?:^ *///[^\n]*\n)*)^ *{public}(\w+): (.+),$", found[4], re.M):
+            for doc, field, rust in re.findall(rf"((?:^ *///[^\n]*\n)*)^ *{public}(\w+): ((?:Option<)?unsafe extern[^)]*\)(?: -> [^,\n]+)?|.+),$", found[4], re.M):
                 structs += [*(documentation(doc, "    ") if doc else []), f"    {'[FieldOffset(0)] ' if is_union else ''}public {enumerated(table, doc, rust)} {pascal(field)};"]
             structs += ["}", ""]
         for found in re.finditer(item + r'pub (?:unsafe )?extern "C" fn (ferro_(?:avalonia_)?(\w+))\(((?:(?!^\}).)*?)\)(?: -> ([^{\n)]+))? \{', source, re.M | re.S):
@@ -1986,7 +1987,7 @@ def csharp_answers(entries: dict, lent_out: dict) -> str:
         source = (ROOT / path).read_text(encoding="utf-8")
         for struct, name in classes.items():
             body = re.search(rf"^pub struct {struct} \{{\n(.*?)^\}}", source, re.M | re.S)[1]
-            fields = re.findall(r"((?:^ *///[^\n]*\n)+) *pub (\w+): (unsafe extern[^;]*?),$", body, re.M | re.S)
+            fields = re.findall(r"((?:^ *///[^\n]*\n)+) *pub (\w+): (unsafe extern[^;]*?\)(?: -> [^;\n]*?)?),$", body, re.M | re.S)
             space, _, name = name.rpartition(".")
             out += [f"namespace {space}", "{", f"    internal static unsafe partial class {name}", "    {", f"        static {name}()", "        {",
                     f"            var calls = new {struct} {{ {', '.join(f'{pascal(field)} = &Call{pascal(field)}' for _, field, _ in fields)} }};",

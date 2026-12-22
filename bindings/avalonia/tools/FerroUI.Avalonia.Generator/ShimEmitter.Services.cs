@@ -13,7 +13,8 @@ namespace FerroUI.Avalonia.Generator;
 internal sealed partial class ShimEmitter
 {
     private const string Interop = "global::FerroUI.Avalonia.Interop";
-    private const string Storage = "Avalonia.Platform.Storage";
+    public const string Storage = "Avalonia.Platform.Storage";
+    private const string Asked = $"global::{Storage}.FerroAsked";
 
     private static PropertyInfo[] PropertiesOf(Type of) => [.. of.GetProperties(BindingFlags.Public | BindingFlags.Instance).OrderBy(static p => p.Name, StringComparer.Ordinal)];
     private static bool IsOf(Type t, string generic) => t.IsGenericType && t.GetGenericTypeDefinition().FullName == generic;
@@ -48,17 +49,21 @@ internal sealed partial class ShimEmitter
         return $"=> {(isLater ? "Ask" : "Now")}<{written}>({Interop}.FerroAsks.{asked}, {read}, [{string.Join(", ", texts)}]);";
     }
 
+    /// <summary>The options an object is, as one text.</summary>
+    public static string Texts(Type t, string e) => $"{Asked}.Texts([{string.Join(", ", Said(t, $"FerroBound.NotNull({e})", e, null))}])";
+
     /// <summary>What a value is as texts. <paramref name="first"/> is the value where it is read first, and <paramref name="in"/> the object it is a
     /// property of: one that is chosen from a list of the object goes as its place there.</summary>
-    private IEnumerable<string> Said(Type t, string first, string again, (Type Type, string Name)? @in)
+    private static IEnumerable<string> Said(Type t, string first, string again, (Type Type, string Name)? @in)
     {
-        if (@in is { } owner && PropertiesOf(owner.Type).FirstOrDefault(p => ItemsOf(p.PropertyType) == t) is { } among) return [$"PlaceOf({owner.Name}.{among.Name}, {first})"];
+        if (@in is { } owner && PropertiesOf(owner.Type).FirstOrDefault(p => ItemsOf(p.PropertyType) == t) is { } among) return [$"{Asked}.PlaceOf({owner.Name}.{among.Name}, {first})"];
         if (t.FullName == "System.String") return [first];
         if (t.IsValueType) return [t.IsEnum ? $"((int){first}).ToString()" : $"{first}{(IsOf(t, "System.Nullable`1") ? "?" : "")}.ToString()"];
         if (t.FullName == "System.Uri") return [$"{first}.IsAbsoluteUri ? {again}.AbsoluteUri : null"];
-        if (IsStored(t)) return [$"{first}{(first == again ? "?" : "")}.TryGetLocalPath()"];
+        const string Path = $"global::{Storage}.StorageProviderExtensions.TryGetLocalPath";
+        if (IsStored(t)) return [first == again ? $"({again} is null ? null : {Path}({again}))" : $"{Path}({first})"];
         if (t.FullName == "Avalonia.Input.IAsyncDataTransfer") return [$"{again} is null ? null : global::Avalonia.Input.FerroData.Given({again})"];
-        if (ItemsOf(t) is { } item) return [$".. List({first}, static item => [{string.Join(", ", Said(item, "item", "item", null))}])"];
+        if (ItemsOf(t) is { } item) return [$".. {Asked}.List({first}, static item => [{string.Join(", ", Said(item, "item", "item", null))}])"];
         if (t.Namespace == Storage) return PropertiesOf(t).SelectMany((p, at) => Said(p.PropertyType, $"{(at == 0 ? first : again)}.{p.Name}", $"{again}.{p.Name}", (t, again)));
         throw new InvalidDataException($"services: nobody knows how a {t.FullName} goes to FerroUI");
     }
