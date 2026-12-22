@@ -61396,10 +61396,16 @@
       "law": "FerroLean.Bindings.Avalonia.BoundaryRules.breaches_are_the_named_debts"
     },
     {
-      "id": "avalonia.sources.last_value_is_repeated",
-      "file": "bindings/avalonia/native/src/slots.rs",
-      "pattern": "if let Some\\(last\\) = last \\{\\s*observer\\.on_next\\(last\\);",
-      "law": "FerroLean.Bindings.Avalonia.BoundaryPlaces.every_boundary_has_its_places"
+      "id": "avalonia.sources.an_entry_takes_its_values",
+      "file": "src/FerroUI.Base/property_store/boxed_binding_entry.rs",
+      "pattern": "let Some\\(source\\) = &self\\.source else \\{ return self\\.state\\.go_on\\(\\) \\};",
+      "law": "FerroLean.Bindings.Avalonia.GivenValues.same_answers"
+    },
+    {
+      "id": "avalonia.sources.nobody_is_told_while_it_rests",
+      "file": "src/FerroUI.Base/property_store/boxed_binding_entry.rs",
+      "pattern": "unused\\(self\\.value\\.replace\\(value\\.into_option\\(\\)\\)\\);\\s*if self\\.state\\.publishes\\(\\) \\{",
+      "law": "FerroLean.Bindings.Avalonia.GivenValues.same_told"
     },
     {
       "id": "avalonia.bindings.asked_for_with_a_number",

@@ -14,7 +14,7 @@ namespace FerroUI.Avalonia.Generator;
 /// <summary>Members of the official assemblies that only say something of the public API in other words: a constant, a call of
 /// another member, a cast. Their code is a line without a branch over members that applications could call too, so it is a fact
 /// of the API as the default of a property is. Anything else has no answer here.</summary>
-internal sealed class PlainCode(Func<Type, string> format, Func<string, string> escape, Func<object?, Type, string> literal, Func<Type, bool> keeps, Func<MethodBase, bool> isWritten, Func<Type, bool> isPresent, Func<MemberInfo, bool> isThere)
+internal sealed class PlainCode(Func<Type, string> format, Func<string, string> escape, Func<object?, Type, string> literal, Func<Type, bool> keeps, Func<MethodBase, bool> isWritten, Func<Type, bool> isPresent, Func<MemberInfo, bool> isThere, Action<MethodBase> names)
 {
     private readonly Dictionary<string, (PEReader Image, MetadataReader Reader)> _images = new(StringComparer.Ordinal);
 
@@ -274,16 +274,17 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
     }
 
     private static Value Number(int value) => new(value.ToString(CultureInfo.InvariantCulture), null, Constant: value);
-    /// <summary>Before the other constructor there are no steps: an object that is made and set for it is made with what it has.</summary>
+    /// <summary>What is before the other constructor: the values the class begins with, which stay steps of the body, and an object that is made and set for that constructor, which is made with what it has.</summary>
     private static string Inline(List<string> steps, string given)
     {
-        if (steps.Count == 0) return given;
-        var made = steps[0].Split(" = ", 2);
+        int first = steps.FindLastIndex(static step => step.StartsWith("this.", StringComparison.Ordinal)) + 1;
+        if (steps.Count == first) return given;
+        var made = steps[first].Split(" = ", 2);
         var name = made[0].StartsWith("var ", StringComparison.Ordinal) ? made[0][4..] : throw new NotPlain();
-        if (steps.Skip(1).Any(step => !step.StartsWith(name + ".", StringComparison.Ordinal) || step.IndexOf(" = ", StringComparison.Ordinal) < 0) || given != name) throw new NotPlain();
-        given = $"{made[1]} {{ {string.Join(", ", steps.Skip(1).Select(step => step[(name.Length + 1)..]))} }}";
-        steps.Clear();
-        return given;
+        var set = steps.Skip(first + 1).ToArray();
+        if (set.Any(step => !step.StartsWith(name + ".", StringComparison.Ordinal) || step.IndexOf(" = ", StringComparison.Ordinal) < 0) || given != name) throw new NotPlain();
+        steps.RemoveRange(first, steps.Count - first);
+        return $"{made[1]} {{ {string.Join(", ", set.Select(step => step[(name.Length + 1)..]))} }}";
     }
 
     private static string Atom(Value value) => value.IsReference ? throw new NotPlain() : value.IsAtom ? value.Text : $"({value.Text})";
@@ -346,6 +347,7 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
         }
         bool mine = owner.IsAssignableFrom(from.DeclaringType);
         if (!(IsKnown(called) || mine && (called.IsFamily || called.IsFamilyOrAssembly))) throw new NotPlain();
+        names(called);
         var target = called.IsStatic ? format(owner) : null;
         if (target == null)
         {

@@ -418,6 +418,8 @@ pub extern "C" fn ferro_avalonia_call_once(top_level: FerroHandle, is_end: bool,
     if top_level != 0 {
         return ferro_avalonia_request_animation_frame(top_level, function, token);
     }
+    /// A function and the number it is called with, once.
+    type Once = (unsafe extern "C" fn(i64, i64), i64);
     unsafe extern "C" fn call(once: i64) -> i64 {
         // SAFETY: the address of the box below, which is given once.
         let (function, token) = *unsafe { Box::from_raw(once as *mut Once) };

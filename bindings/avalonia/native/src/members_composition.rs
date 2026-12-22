@@ -322,7 +322,7 @@ impl Known {
             Composed::Brush(one) => one.clone(),
             Composed::Stop(one) => one.clone(),
             Composed::Surface(one) => one.clone(),
-            Composed::Drawn(one) => Rc::<CompositionSurface>::clone(one),
+            Composed::Drawn(one) => (**one).clone(),
             Composed::Implicit(one) => one.clone(),
             Composed::Group(one) => one.clone(),
             Composed::Expression(one) => one.clone(),

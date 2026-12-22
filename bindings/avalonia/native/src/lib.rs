@@ -81,6 +81,8 @@ mod markup_nodes;
 mod markup_types;
 pub mod members;
 pub mod members_bitmaps;
+#[cfg(all(target_arch = "wasm32", feature = "browser"))]
+pub mod members_browser;
 pub mod members_composition;
 pub mod members_handlers;
 pub mod members_shaped;
@@ -102,6 +104,8 @@ pub mod members_items;
 pub mod members_designer;
 #[cfg(all(target_os = "linux", feature = "linuxfb"))]
 pub mod members_framebuffer;
+#[cfg(any(feature = "headless", feature = "skia", feature = "vello", feature = "progpu", feature = "progpu-rust"))]
+pub mod members_harfbuzz;
 #[cfg(feature = "headless")]
 pub mod members_headless;
 pub mod members_shown;
@@ -246,6 +250,7 @@ mod tests {
         managed_collected::tests::an_element_is_in_one_list_until_its_object_is_gone();
         managed_content::tests::a_child_takes_one_call();
         store::tests::an_answer_is_what_a_callback_tells();
+        store::tests::a_member_of_an_enumeration_is_its_number();
         managed_content::tests::texts_come_as_forms();
         managed_convert::tests::a_conversion_is_one_call();
         records::tests::what_a_value_has_an_effect_on_outlives_the_record();

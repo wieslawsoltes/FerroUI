@@ -377,7 +377,8 @@ impl AppBuilder {
         Self::invoke_initializer(&self.inner.runtime_platform_services_initializer);
         Self::invoke_initializer(&self.inner.text_shaping_subsystem_initializer);
         Self::invoke_initializer(&self.inner.rendering_subsystem_initializer);
-        Self::invoke_initializer(&self.inner.windowing_subsystem_initializer);
+        // Without a platform there is no application.
+        ferroui_base::unless_refused!(Self::invoke_initializer(&self.inner.windowing_subsystem_initializer), return);
         self.invoke(&self.inner.after_platform_services_setup_callback);
         let app_factory = self.inner.app_factory.borrow().clone().expect("No Application factory configured.");
         let instance = app_factory();

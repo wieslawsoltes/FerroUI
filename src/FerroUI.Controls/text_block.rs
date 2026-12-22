@@ -1439,6 +1439,12 @@ impl TextBlock {
         self.inlines.borrow().clone()
     }
 
+    /// The inlines, `None` where nobody asked for them yet: nothing is made.
+    #[cfg(feature = "language-binding")]
+    pub(crate) fn known_inlines(&self) -> Option<InlineCollection> {
+        self.inlines.borrow().clone()
+    }
+
     /// Whether the change of `Inlines` being raised is the collection made on first use: no
     /// content changed, and a handler has nothing to lay out or draw again for it.
     pub(crate) fn is_making_inlines(&self) -> bool {

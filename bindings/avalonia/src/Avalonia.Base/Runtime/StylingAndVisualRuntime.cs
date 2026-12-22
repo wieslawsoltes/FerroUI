@@ -75,7 +75,7 @@ namespace Avalonia
             {
                 var (before, after) = (FerroLayout.Bounds(Address), Unsafe.BitCast<Rect, FerroRect>(value));
                 if (Bounds == value) return;
-                FerroAbi.Check(FerroAbi.ferro_visual_set_bounds(FerroHandle, value));
+                global::FerroUI.Abi.Avalonia_Base.FerroAbi.Check(global::FerroUI.Abi.Avalonia_Base.FerroAbi.ferro_visual_set_bounds(FerroHandle, value));
                 ElementBoundsChanged(in before, in after);
             }
         }

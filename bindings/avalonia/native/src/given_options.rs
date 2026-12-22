@@ -197,3 +197,28 @@ pub unsafe extern "C" fn ferro_avalonia_angle_options(gl_profiles: *const i32, g
         ferroui_capi::FERRO_OK
     }
 }
+
+/// Gives FerroUI the `BrowserPlatformOptions` of an application, which are read when the part they are for starts; a library without it has no use for them. A
+/// negative number is a truth value that is null, the smallest number and no number are null, too. UI thread only.
+///
+/// # Safety
+/// An address is null, or has as many items as the number after it says.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_browser_platform_options(rendering_mode: *const i32, rendering_mode_count: i32, register_ferro_service_worker: bool, ferro_service_worker_scope: *const c_char, ferro_service_worker_scope_length: i64, prefer_file_dialog_polyfill: bool) -> FerroStatus {
+    #[cfg(all(target_arch = "wasm32", feature = "browser"))]
+    {
+        // SAFETY: the caller's.
+        options::give(|own: &mut ferroui_browser::BrowserPlatformOptions| {
+            if let Some(all) = unsafe { options::all(rendering_mode, rendering_mode_count) }.filter(|all| *all != [3, 2, 1]) { own.rendering_mode = all.iter().copied().filter_map(|number| [ferroui_browser::BrowserRenderingMode::Software2D, ferroui_browser::BrowserRenderingMode::WebGL1, ferroui_browser::BrowserRenderingMode::WebGL2].into_iter().find(|one| *one as i32 == number)).collect(); }
+            own.register_ferro_service_worker = register_ferro_service_worker;
+            own.ferro_service_worker_scope = unsafe { options::text(ferro_service_worker_scope, ferro_service_worker_scope_length) }?;
+            own.prefer_file_dialog_polyfill = prefer_file_dialog_polyfill;
+            Ok(())
+        })
+    }
+    #[cfg(not(all(target_arch = "wasm32", feature = "browser")))]
+    {
+        let _ = (rendering_mode, rendering_mode_count, register_ferro_service_worker, ferro_service_worker_scope, ferro_service_worker_scope_length, prefer_file_dialog_polyfill);
+        ferroui_capi::FERRO_OK
+    }
+}

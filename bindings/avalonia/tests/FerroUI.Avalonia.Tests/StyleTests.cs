@@ -86,6 +86,8 @@ internal static partial class Program
 
         var selector = new Style(x => x.OfType<Border>().Class("a").Class(":pointerover").Child().Is<Control>().Name("b")).Selector;
         Assert(selector!.ToString() == "Border.a:pointerover > :is(Control)#b", $"The text of a selector: {selector}");
+        var own = new Style(x => x.OfType<Counted>().Class("a")).Selector;
+        Assert(own!.ToString() == "Counted.a", $"A class of an application has its name alone in it: {own}");
         window.Close();
 
         static (Style?, object) Colored()

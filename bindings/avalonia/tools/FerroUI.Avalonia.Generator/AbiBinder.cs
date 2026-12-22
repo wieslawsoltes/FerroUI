@@ -39,12 +39,14 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
 
     /// <summary>The classes of <c>made_by_net</c>.</summary>
     public IReadOnlySet<string> MadeByNet => table.MadeByNet;
+    /// <summary>The properties of <c>written</c>, by their class.</summary>
+    public IReadOnlyDictionary<string, string> Written => table.Written;
 
     /// <summary>Types whose name in FerroUI is another one.</summary>
     private static readonly Dictionary<string, string> Renamed = new(StringComparer.Ordinal)
     {
         ["Avalonia.AvaloniaObject"] = "FerroObject", ["Avalonia.AvaloniaProperty"] = "FerroProperty", ["Avalonia.Collections.AvaloniaList`1"] = "FerroList", ["Avalonia.Headless.AvaloniaHeadlessPlatform"] = "FerroHeadlessPlatform", ["Avalonia.Headless.AvaloniaHeadlessPlatformOptions"] = "FerroHeadlessPlatformOptions",
-        ["Avalonia.Markup.Xaml.XamlIl.Runtime.IAvaloniaXamlIlParentStackProvider"] = "IFerroXamlIlParentStackProvider",
+        ["Avalonia.Markup.Xaml.XamlIl.Runtime.IAvaloniaXamlIlParentStackProvider"] = "IFerroXamlIlParentStackProvider", ["Avalonia.Browser.AvaloniaView"] = "FerroView",
     };
 
     public (Form Form, AbiType? Type) FormOf(Type t)
@@ -367,6 +369,7 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
     public string? Method(Type owner, MethodInfo m)
     {
         if (_view is null && table.Views.ContainsKey(owner.FullName ?? "")) return InViews(owner, () => Method(owner, m));
+        _settable = null;
         var key = KeyOf(owner, m.Name, m.GetParameters());
         if (table.Net.TryGetValue(key, out var net)) return net;
         if (m.IsGenericMethod) return No("generic method");
@@ -577,7 +580,7 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
     {
         public readonly List<string> Before = [], Fixed = [], Arguments = [], After = [];
         public int Names, Results;
-        public bool Text, IsOwn;
+        public bool Text, IsOwn, OfElement;
         public string Name(string of) => $"{new string(of.TrimStart('@').TakeWhile(static c => char.IsLetterOrDigit(c) || c == '_').ToArray())}_{Names++}";
     }
 
@@ -587,7 +590,7 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
         if (model.AreaOf.TryGetValue(item.Function!, out var area) && !table.Features.ContainsKey(area)) return No("not in the library");
         var c = new Queue<AbiParameter>(declared);
         // The members of an enumeration have the numbers of .NET in an own function.
-        var w = new Writer { IsOwn = IsOwn(item) };
+        var w = new Writer { IsOwn = IsOwn(item), OfElement = form == Form.Element };
         if (item.Receiver != null)
         {
             if (c.Count == 0) return No("no receiver");
@@ -895,6 +898,13 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
             w.Arguments.Add($"FerroBound.Culture({e})");
             return true;
         }
+        if (t.FullName == "System.Object" && w.OfElement && shape.Contains("ref:ferroui_base::FerroObject", StringComparison.Ordinal))
+        {
+            // An element takes an object of the property system here. Another one is refused by the cast, as it is by the official packages.
+            w.Arguments.Add(Sent(w, $"((global::Avalonia.AvaloniaObject?){e})?.FerroHandle ?? 0"));
+            w.After.Insert(0, $"global::System.GC.KeepAlive({e});");
+            return true;
+        }
         if (t.FullName == "System.Object" || shape.Contains("AnyValue", StringComparison.Ordinal))
         {
             return Fail("object has no handle yet");
@@ -997,7 +1007,12 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
     {
         if (c.Count == 0) return No("returns nothing");
         var p = c.Dequeue();
-        if (c.Count > 1 && c.Peek() is { Name: "capacity", Type: "int64_t" } && p.Type != "char*") return OutList(w, p, c, t);
+        if (c.Count > 1 && c.Peek() is { Name: "capacity", Type: "int64_t" } && p.Type != "char*")
+        {
+            // A list that is not there is none, and not one without items.
+            var all = OutList(w, p, c, t);
+            return all != null && present != null && c.Count > 0 && c.Peek().Name == present ? $"__present != 0 ? {all} : default({format(t)})" : all;
+        }
         if (p.Type == "char*")
         {
             var text = t.FullName switch { "System.String" => "__text.TakeText()", "System.Uri" => "new global::System.Uri(__text.TakeText(), global::System.UriKind.RelativeOrAbsolute)", _ => Parts(t, "__text.TakeText()") };

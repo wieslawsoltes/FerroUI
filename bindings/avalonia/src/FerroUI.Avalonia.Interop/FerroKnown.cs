@@ -11,7 +11,7 @@ public static unsafe class FerroKnown
     {
         if (handle == 0) return null!;
         nint weak = FerroImports.KnownAs(handle, 0);
-        if (weak != 0) GCHandle.FromIntPtr(weak).Target = of;
+        if (weak != 0) { var known = GCHandle.FromIntPtr(weak); known.Target = of; }
         else FerroImports.KnownAs(handle, GCHandle.ToIntPtr(GCHandle.Alloc(of, GCHandleType.Weak)));
         return new(handle);
     }

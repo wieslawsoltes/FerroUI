@@ -484,6 +484,20 @@
         " : ICollection<IDisposable>, IDisposable": " : IDisposable"
       }
     },
+    "Avalonia.Base/Reactive/LightweightObservableBase.cs": {
+      "replace": {
+        "private List<IObserver<T>>? _observers = new List<IObserver<T>>();": "private List<object>? _observers = new();",
+        "IObserver<T>[]? observers = null;": "object[]? observers = null;",
+        "switch (count)…default:": "switch (count)\n                    {\n                        case 3:\n                            observer2 = System.Runtime.CompilerServices.Unsafe.As<IObserver<T>>(_observers[2]);\n                            goto case 2;\n                        case 2:\n                            observer1 = System.Runtime.CompilerServices.Unsafe.As<IObserver<T>>(_observers[1]);\n                            goto case 1;\n                        case 1:\n                            observer0 = System.Runtime.CompilerServices.Unsafe.As<IObserver<T>>(_observers[0]);\n                            break;\n                        case 0:\n                            return;\n                        default:",
+        "ArrayPool<IObserver<T>>.Shared.Rent(count)": "ArrayPool<object>.Shared.Rent(count)",
+        "observers[i].OnNext(value);": "System.Runtime.CompilerServices.Unsafe.As<IObserver<T>>(observers[i]).OnNext(value);",
+        "ArrayPool<IObserver<T>>.Shared.Return(observers)": "ArrayPool<object>.Shared.Return(observers)",
+        "{\n                IObserver<T>[] observers;": "{\n                object[] observers;",
+        "{\n\n                IObserver<T>[] observers;": "{\n\n                object[] observers;",
+        "foreach (var observer in observers)\n                {\n                    observer.OnCompleted();": "foreach (IObserver<T> observer in observers)\n                {\n                    observer.OnCompleted();",
+        "foreach (var observer in observers)\n                {\n                    observer.OnError(error);": "foreach (IObserver<T> observer in observers)\n                {\n                    observer.OnError(error);"
+      }
+    },
     "Avalonia.Base/Reactive/Observable.cs": {
       "only": {
         "Observable": "Create Subscribe Select SingleValue Return Empty SingleValueImpl ReturnImpl EmptyImpl CreateWithDisposableObservable"
@@ -1306,6 +1320,11 @@
         "Helper": "Epoch",
         "ExpressionHelper": "GetName GetMemberExpression ExpressionNameVisitor"
       }
+    },
+    "Avalonia.Remote.Protocol/BsonTcpTransport.cs": {
+      "only": {
+        "BsonTcpTransport": "CreateTransport"
+      }
     }
   },
   "Avalonia.OpenGL": {
@@ -1380,7 +1399,9 @@
       "replace": {
         "var lifetime = LinuxFramebufferPlatform.Initialize(builder, outputBackend, inputBackend);": "var output = outputBackend switch { FbdevOutput one => one._ferro, DrmOutput one => one._ferro, _ => throw new NotSupportedException(\"FerroUI draws on the output itself: it has none of .NET.\") };\n        builder.UseFerroWindowing(FerroUI.Avalonia.Interop.FerroWindowings.LinuxFramebuffer, \"fbdev\", output);\n        var lifetime = new LinuxFramebufferLifetime(outputBackend, inputBackend);",
         "private void EnsureTopLevel()": "private unsafe void EnsureTopLevel()",
-        "var tl = new EmbeddableControlRoot(…focusManager.SetFocusScope(scope);\n            }": "ulong top;\n            if (inputBackend is not FerroUI.Avalonia.Interop.IFerroOwned input) throw new NotSupportedException(\"FerroUI reads the input itself: events of .NET do not get to its window.\");\n            FerroUI.Avalonia.Interop.FerroNative.Check(FerroUI.Avalonia.Interop.FerroImports.LinuxFramebufferTopLevel(input.FerroHandle, &top));\n            GC.KeepAlive(input);\n            _topLevel = FerroObjects.Take<EmbeddableControlRoot>(top)!;"
+        "var tl = new EmbeddableControlRoot(…focusManager.SetFocusScope(scope);\n            }": "ulong top;\n            // What an input of the application says goes to its devices; FerroUI reads one of the package itself.\n            var input = inputBackend as FerroUI.Avalonia.Interop.IFerroOwned ?? new Input.NullInput.NullInputBackend();\n            FerroUI.Avalonia.Interop.FerroNative.Check(FerroUI.Avalonia.Interop.FerroImports.LinuxFramebufferTopLevel(input.FerroHandle, &top));\n            GC.KeepAlive(input);\n            _topLevel = FerroObjects.Take<EmbeddableControlRoot>(top)!;\n            if (ReferenceEquals(input, inputBackend)) return;\n            inputBackend.Initialize(this, static e => Dispatcher.UIThread.Post(() => e.Device.ProcessRawEvent(e), DispatcherPriority.Send));\n            inputBackend.SetInputRoot(_topLevel.PresentationSource);",
+        "ISingleTopLevelApplicationLifetime\n": "ISingleTopLevelApplicationLifetime, IScreenInfoProvider\n",
+        "        public int ExitCode { get; private set; }": "        Size IScreenInfoProvider.ScaledSize => _fb.PixelSize.ToSize(_fb.Scaling);\n\n        public int ExitCode { get; private set; }"
       }
     }
   },
@@ -1394,6 +1415,20 @@
         "_disposed = true;…_simpleServer.Dispose();": "FerroUI.Avalonia.Interop.FerroNative.Check(FerroUI.Avalonia.Interop.FerroImports.HtmlTransportRun(_ferro.Handle, false));",
         "_lastFrameMessage = frame;…_wakeup.Set();": "FerroUI.Avalonia.Interop.FerroNative.Check(FerroUI.Avalonia.Interop.FerroImports.HtmlTransportFrame(_ferro.Handle, frame.SequenceId, frame.Width, frame.Height, frame.Stride, frame.DpiX, frame.DpiY, frame.Data));",
         "_onMessage?.Invoke(this, new Avalonia.Remote.Protocol.Viewport.ClientSupportedPixelFormatsMessage…});": "FerroUI.Avalonia.Interop.FerroNative.Check(FerroUI.Avalonia.Interop.FerroImports.HtmlTransportRun(_ferro.Handle, true));"
+      }
+    }
+  },
+  "Avalonia.Browser": {
+    "Browser/Avalonia.Browser/BrowserAppBuilder.cs": {
+      "replace": {
+        "if (BrowserWindowingPlatform.IsThreadingEnabled)\n        {\n            var tcs = new TaskCompletionSource();…                .SetupWithLifetime(lifetime);\n        }": "builder.SetupWithLifetime(lifetime);",
+        "options ??= AvaloniaLocator…await RenderWorker.InitializeAsync();\n        }": "if (options != null) builder.With(options);"
+      }
+    },
+    "Browser/Avalonia.Browser/JSObjectControlHandle.cs": {
+      "replace": {
+        "Object = reference;": "Object = reference;\n        JSHost.GlobalThis.SetProperty(\"ferroui-object-\" + Handle, reference);",
+        "inProcess.Dispose();": "JSHost.GlobalThis.SetProperty(\"ferroui-object-\" + Handle, (string?)null);\n            inProcess.Dispose();"
       }
     }
   }
