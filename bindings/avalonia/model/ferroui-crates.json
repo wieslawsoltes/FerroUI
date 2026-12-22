@@ -2,8 +2,8 @@
   "format": 1,
   "generated_by": "scripts/generate_ferroui_crate_catalog.py",
   "crate_count": 189,
-  "total_public_types": 12576,
-  "total_public_functions": 73021,
+  "total_public_types": 12582,
+  "total_public_functions": 73055,
   "categories": {
     "build-and-macros": 5,
     "controls": 1,
@@ -30,6 +30,94 @@
     "FerroUI.Avalonia.Themes.Extras": 3,
     "FerroUI.Avalonia.Themes.Fluent": 1,
     "FerroUI.Avalonia.Themes.Simple": 1
+  },
+  "groups": {
+    "DockCrates": [
+      "ferrodock",
+      "ferrodock-model",
+      "ferrodock-model-reactiveui",
+      "ferrodock-serializer-json",
+      "ferrodock-serializer-system-text-json-generators",
+      "ferrodock-serializer-system-text-json-generators-rust"
+    ],
+    "EditorCrates": [
+      "ferroui-edit",
+      "ferroui-edit-core",
+      "ferroui-textmate",
+      "ferroui-textmate-grammars"
+    ],
+    "TreeDataGridCrates": [
+      "ferroui-controls-treedatagrid",
+      "ferroui-treedatagrid-core"
+    ],
+    "ChartCrates": [
+      "ferroui-controls-charts",
+      "ferroui-controls-livecharts",
+      "ferroui-livecharts"
+    ],
+    "ThemeCrates": [
+      "ferroui-themes-fluent",
+      "ferroui-themes-macos",
+      "ferroui-themes-material",
+      "ferroui-themes-simple",
+      "ferroui-themes-winui"
+    ],
+    "RenderingCrates": [
+      "ferroui-direct2d",
+      "ferroui-harfbuzz",
+      "ferroui-metal",
+      "ferroui-opengl",
+      "ferroui-progpu",
+      "ferroui-progpu-rust",
+      "ferroui-quartz",
+      "ferroui-skia",
+      "ferroui-vello",
+      "ferroui-vulkan"
+    ],
+    "PlatformCrates": [
+      "ferroui-android",
+      "ferroui-browser",
+      "ferroui-desktop",
+      "ferroui-freedesktop",
+      "ferroui-headless",
+      "ferroui-headless-vnc",
+      "ferroui-ios",
+      "ferroui-linuxframebuffer",
+      "ferroui-native",
+      "ferroui-wayland",
+      "ferroui-win32",
+      "ferroui-winui",
+      "ferroui-x11"
+    ],
+    "ReactiveCrates": [
+      "ferrodock-model-reactiveui",
+      "ferroui-dynamic-data",
+      "ferroui-reactive",
+      "ferroui-reactive-testing",
+      "ferroui-reactiveui",
+      "ferroui-reactiveui-controls",
+      "ferroui-reactiveui-testing",
+      "ferroui-xaml-interactions-reactiveui"
+    ],
+    "DiagnosticsCrates": [
+      "ferroui-designer",
+      "ferroui-designer-animation",
+      "ferroui-designer-collaboration",
+      "ferroui-designer-collaboration-host",
+      "ferroui-designer-core",
+      "ferroui-designer-language",
+      "ferroui-designer-preview",
+      "ferroui-designer-project",
+      "ferroui-designer-rsx",
+      "ferroui-designer-tools",
+      "ferroui-devtools",
+      "ferroui-diagnostics",
+      "ferroui-hot-patch",
+      "ferroui-hot-reload",
+      "ferroui-inspect",
+      "ferroui-mcp",
+      "ferroui-reload-protocol"
+    ]
   },
   "crates": [
     {
@@ -181,7 +269,7 @@
       "nuget_package": "FerroUI.Avalonia.Crates",
       "features": [],
       "rs_files": 240,
-      "source_lines": 28594,
+      "source_lines": 28579,
       "public_type_count": 208,
       "public_fn_count": 358,
       "sample_types": [
@@ -757,10 +845,10 @@
         "type-tables",
         "ui-profiling"
       ],
-      "rs_files": 1782,
-      "source_lines": 491432,
-      "public_type_count": 2498,
-      "public_fn_count": 5344,
+      "rs_files": 1787,
+      "source_lines": 494950,
+      "public_type_count": 2502,
+      "public_fn_count": 5370,
       "sample_types": [
         "Absent",
         "AbsentCell",
@@ -1165,7 +1253,7 @@
         "values"
       ],
       "rs_files": 55,
-      "source_lines": 30187,
+      "source_lines": 30188,
       "public_type_count": 56,
       "public_fn_count": 959,
       "sample_types": [
@@ -2037,10 +2125,10 @@
         "testing",
         "text-menu"
       ],
-      "rs_files": 1245,
-      "source_lines": 444860,
+      "rs_files": 1246,
+      "source_lines": 445258,
       "public_type_count": 1148,
-      "public_fn_count": 4955,
+      "public_fn_count": 4958,
       "sample_types": [
         "AccessText",
         "AccessibilityView",
@@ -2192,8 +2280,8 @@
       "features": [
         "document-assets"
       ],
-      "rs_files": 65,
-      "source_lines": 9453,
+      "rs_files": 66,
+      "source_lines": 9306,
       "public_type_count": 34,
       "public_fn_count": 168,
       "sample_types": [
@@ -4164,7 +4252,7 @@
         "previewer"
       ],
       "rs_files": 31,
-      "source_lines": 8448,
+      "source_lines": 8449,
       "public_type_count": 10,
       "public_fn_count": 22,
       "sample_types": [
@@ -4464,7 +4552,7 @@
       "nuget_package": "FerroUI.Avalonia",
       "features": [],
       "rs_files": 25,
-      "source_lines": 3450,
+      "source_lines": 3451,
       "public_type_count": 18,
       "public_fn_count": 85,
       "sample_types": [
@@ -5089,7 +5177,7 @@
         "styled-value"
       ],
       "rs_files": 24,
-      "source_lines": 7473,
+      "source_lines": 7474,
       "public_type_count": 26,
       "public_fn_count": 163,
       "sample_types": [
@@ -5229,9 +5317,9 @@
         "vulkan"
       ],
       "rs_files": 15,
-      "source_lines": 5163,
+      "source_lines": 5171,
       "public_type_count": 14,
-      "public_fn_count": 32,
+      "public_fn_count": 33,
       "sample_types": [
         "FerroHeadlessPlatform",
         "FerroHeadlessPlatformExtensions",
@@ -5261,6 +5349,7 @@
         "get_or_start_for_assembly",
         "headless_drawing_context_stub",
         "headless_platform_render_interface",
+        "headless_render_interface",
         "is_completed",
         "is_headless_window",
         "isolation_level",
@@ -5271,8 +5360,7 @@
         "number",
         "pixels",
         "read",
-        "row_bytes",
-        "size"
+        "row_bytes"
       ]
     },
     {
@@ -7243,7 +7331,7 @@
       "nuget_package": "FerroUI.Avalonia.Crates",
       "features": [],
       "rs_files": 44,
-      "source_lines": 11163,
+      "source_lines": 11164,
       "public_type_count": 58,
       "public_fn_count": 278,
       "sample_types": [
@@ -7598,9 +7686,9 @@
         "trackpad-scroll"
       ],
       "rs_files": 69,
-      "source_lines": 24416,
+      "source_lines": 24431,
       "public_type_count": 57,
-      "public_fn_count": 111,
+      "public_fn_count": 112,
       "sample_types": [
         "ClipboardImpl",
         "CursorFactory",
@@ -8056,7 +8144,7 @@
         "document-assets"
       ],
       "rs_files": 44,
-      "source_lines": 11521,
+      "source_lines": 11522,
       "public_type_count": 85,
       "public_fn_count": 241,
       "sample_types": [
@@ -9323,6 +9411,7 @@
         "frame-capture",
         "graphite-dawn",
         "graphite-vulkan",
+        "language-binding",
         "media3d",
         "metal",
         "native-frame-tests",
@@ -9333,7 +9422,7 @@
         "vulkan-interop"
       ],
       "rs_files": 114,
-      "source_lines": 46455,
+      "source_lines": 46506,
       "public_type_count": 93,
       "public_fn_count": 198,
       "sample_types": [
@@ -9681,10 +9770,10 @@
         "locale",
         "url"
       ],
-      "rs_files": 41,
-      "source_lines": 7934,
-      "public_type_count": 64,
-      "public_fn_count": 151,
+      "rs_files": 42,
+      "source_lines": 8403,
+      "public_type_count": 66,
+      "public_fn_count": 154,
       "sample_types": [
         "AbortHandle",
         "AccessError",
@@ -9972,7 +10061,7 @@
         "embedded-font-assets"
       ],
       "rs_files": 51,
-      "source_lines": 29118,
+      "source_lines": 29121,
       "public_type_count": 91,
       "public_fn_count": 638,
       "sample_types": [
@@ -11634,5 +11723,5 @@
       ]
     }
   ],
-  "catalog_fingerprint": "d4da7c296fa73d15"
+  "catalog_fingerprint": "f5afaff6813f6a24"
 }

@@ -550,6 +550,82 @@ def csharp_asks(table: dict, name: str) -> list:
             "        internal override bool ElementMemberIs(int member) => member switch { " + ", ".join(f"{i} => {m['name']}" for i, m in asked) + ", _ => base.ElementMemberIs(member) };"]
 
 
+# The values a member takes (`given`) and answers with (`answers`) that lie in the room of its call, each at a number of its own: the type in Rust, the
+# type in .NET, how many numbers it has, and how .NET reads and writes it at `{0}` where that is no plain value of the type (`Laid` in `managed_input.rs`).
+LAID = {
+    "bool": ("bool", "bool", 1),
+    "f64": ("f64", "double", 1),
+    "i32": ("i32", "int", 1),
+    "Point": ("ferroui_base::Point", "global::Avalonia.Point", 2),
+    "Decimal": ("ferroui_base::utilities::Decimal", "decimal", 2),
+    "Option<Decimal>": ("Option<ferroui_base::utilities::Decimal>", "decimal?", 3, "*{0} != 0 ? *(decimal*)({0} + 1) : null", "*{0} = {1} is null ? 0 : 1; *(decimal*)({0} + 1) = {1} ?? 0;"),
+    "NavigationType": ("ferroui_controls::NavigationType", "global::Avalonia.Controls.NavigationType", 1),
+    "PlatformHandle": ("std::rc::Rc<dyn ferroui_base::platform::IPlatformHandle>", "global::Avalonia.Platform.IPlatformHandle", 4, "HandleAt({0})", "PutHandle({0}, {1});"),
+}
+
+
+def is_laid(member: dict) -> bool:
+    """Whether a member takes or answers with values that lie in the room of its call."""
+    return "given" in member or "answers" in member
+
+
+def given_of(member: dict) -> list:
+    """What a member takes (`given`): the name and the type of each, and the number it lies at."""
+    out, at = [], 0
+    for part in filter(None, member.get("given", "").split(", ")):
+        name, kind = part.split(": ")
+        out.append((name, kind, at))
+        at += LAID[kind][2]
+    assert at <= 4 and LAID.get(member.get("answers"), (0, 0, 0))[2] <= 4, member
+    return out
+
+
+def room_at(number: int) -> str:
+    return f"(__room + {number})" if number else "__room"
+
+
+def laid_read(kind: str, at: str) -> str:
+    return LAID[kind][3].format(at) if len(LAID[kind]) > 3 else f"*({LAID[kind][1]}*){at}"
+
+
+def laid_write(kind: str, at: str, value: str) -> str:
+    return LAID[kind][4].format(at, value) if len(LAID[kind]) > 3 else f"*({LAID[kind][1]}*){at} = {value};"
+
+
+def camel(name: str) -> str:
+    return pascal(name)[:1].lower() + pascal(name)[1:]
+
+
+def access_of(member: dict) -> str:
+    """How .NET declares a member (`access`); an abstract one has a body in each class that is no base class only (`overrides`)."""
+    access = member.get("access", "protected")
+    return access if "virtual" in access or "abstract" in access else f"{access} virtual"
+
+
+def csharp_laid(number: int, member: dict, access: str) -> str:
+    """A member with such values: the class of FerroUI does it for one nobody overrides, and for `base.`."""
+    given, answers = given_of(member), member.get("answers")
+    parameters = ", ".join(f"{LAID[kind][1]} {camel(name)}" for name, kind, _ in given)
+    written = "".join(laid_write(kind, room_at(at), camel(name)) + " " for name, kind, at in given)
+    read = f" return {laid_read(answers, '__room')};" if answers else ""
+    head = f"        {access} {LAID[answers][1] if answers else 'void'} {member['name']}({parameters})"
+    return f"{head};" if "abstract" in access else (f"{head} {{ unsafe {{ double* __room = stackalloc double[4]; "
+            f"{written}FerroNative.Check(FerroImports.MemberWith(FerroHandle, {number}, __room));{read} }} }}")
+
+
+def csharp_laid_call(number: int, member: dict) -> str:
+    """FerroUI calls the member of the class of an application."""
+    called = f"{member['name']}({', '.join(laid_read(kind, room_at(at)) for _, kind, at in given_of(member))})"
+    answered = f"var __answer = {called}; {laid_write(member['answers'], '__room', '__answer')}" if "answers" in member else f"{called};"
+    return f"                case {number}: unsafe {{ double* __room = (double*)System.Runtime.CompilerServices.Unsafe.AsPointer(ref values[0]); {answered} }} break;"
+
+
+def laid_delegate(member: dict) -> str:
+    """The type of the delegate a member of a class of an application is told from the own one by."""
+    kinds = [LAID[kind][1] for _, kind, _ in given_of(member)] + ([LAID[member["answers"]][1]] if "answers" in member else [])
+    return f"System.{'Func' if 'answers' in member else 'Action'}{f'<{", ".join(kinds)}>' if kinds else ''}"
+
+
 def slot_of(member: dict) -> str:
     return f"{snake(member['class'])}_{member['slot']}_slot"
 
@@ -581,6 +657,14 @@ def rust_members(table: dict) -> list:
             out += [f"fn {slot_of(m)}(this: &{m['class']}, value: {kind}) -> {kind} {{", "    let mut values = [value];",
                     f"    if crate::managed_input::overridden_with(this.upcast(), MEMBER_{upper(m['class'])}_{m['slot'].upper()}, &mut values) {{", "        values[0]", "    } else {",
                     f"        (original_table(this).{m['slot']})(this, value)", "    }", "}", ""]
+            continue
+        if is_laid(m):
+            # What it takes and what it answers lie in the room of the call.
+            given, answers = given_of(m), LAID[m["answers"]][0] if "answers" in m else ""
+            taken, names = "".join(f", {name}: {LAID[kind][0]}" for name, kind, _ in given), "".join(f", {name}" for name, _, _ in given)
+            out += [f"fn {slot_of(m)}(this: &{m['class']}{taken}){f' -> {answers}' if answers else ''} {{",
+                    f"    crate::managed_input::asked_with(this.upcast(), MEMBER_{upper(m['class'])}_{m['slot'].upper()}, ({''.join(name + ('.clone(), ' if LAID[kind][0].startswith('std::rc') else ', ') for name, kind, _ in given).strip()}))",
+                    f"        .unwrap_or_else(|| (original_table(this).{m['slot']})(this{names}))", "}", ""]
             continue
         if "parameters" in m:
             # What it takes stays here: .NET gets one number of it, and asks for the rest while the call runs (`within`).
@@ -615,14 +699,22 @@ def rust_members(table: dict) -> list:
     out += ["/// Runs a member of the FerroUI class of an element. False: it has no such member.",
             "pub(crate) fn call_member(object: &FerroObject, member: i32) -> bool {", "    match member {"]
     for m in table["members"]:
-        if m.get("signal") or "changes" in m or "parameters" in m or "asks" in m:
+        if m.get("signal") or "changes" in m or "parameters" in m or "asks" in m or is_laid(m):
             continue
         out += ["        " + attribute for attribute in [feature_of(table, m["class"])] if attribute]
         out += [f"        MEMBER_{upper(m['class'])}_{m['slot'].upper()} => object.downcast_ref::<{m['class']}>().map(|this| {f"this.{m['slot']}()" if m.get("call") else f"(original(this).{m['slot']})(this{', None' if 'takes' in m else ''})"}).is_some(),"]
     out += ["        _ => false,", "    }", "}", ""]
-    out += ["/// Runs a member that changes a value in its place, as [`call_member`].", "///", "/// # Safety", "/// `_value` is a value of the type the member takes.",
+    out += ["/// Runs a member that changes a value in its place, as [`call_member`].", "///", "/// # Safety", "/// `_value` is a value of the type the member takes, or the room of four numbers what it takes and answers lies in.",
             "pub(crate) unsafe fn call_member_with(_object: &FerroObject, member: i32, _value: *mut c_void) -> bool {", "    match member {"]
     for m in table["members"]:
+        if is_laid(m):
+            given = given_of(m)
+            names = "".join(f"{name}, " for name, _, _ in given).strip()
+            out += [*("        " + attribute for attribute in [feature_of(table, m["class"])] if attribute), "        // SAFETY: the caller's: .NET has the room for all of them.",
+                    f"        MEMBER_{upper(m['class'])}_{m['slot'].upper()} => _object.downcast_ref::<{m['class']}>().map(|this| unsafe {{",
+                    f"            crate::managed_input::answer_with(_value, |({names}): ({''.join(LAID[kind][0] + ', ' for _, kind, _ in given).strip()})| (original(this).{m['slot']})(this{''.join(f', {name}' for name, _, _ in given)}))",
+                    "        }).is_some(),"]
+            continue
         if "changes" not in m:
             continue
         out += [*("        " + attribute for attribute in [feature_of(table, m["class"])] if attribute),
@@ -754,6 +846,9 @@ def csharp_with_values(members: list) -> list:
     out += ["            long value = System.BitConverter.DoubleToInt64Bits(values[0]);"] if any("parameters" in m for _, m in members) else []
     out += ["            switch (member)", "            {"]
     for i, m in members:
+        if is_laid(m):
+            out.append(csharp_laid_call(i, m))
+            continue
         if "parameters" in m:
             out.append(f"                case {i}: {m['name']}({m.get('args', '')}); {m['after'] + '; ' if 'after' in m else ''}break;")
             continue
@@ -797,13 +892,14 @@ def csharp_member_classes(table: dict, package: str) -> list:
     for name in classes_of(table, called=True):
         if package_of(table, name) != package:
             continue
-        with_values = [(i, m) for i, m in enumerate(table["members"]) if m["class"] == name and ("changes" in m or "values" in m or "parameters" in m)]
+        with_values = [(i, m) for i, m in enumerate(table["members"]) if m["class"] == name and ("changes" in m or "values" in m or "parameters" in m or is_laid(m))]
         changed = [(i, m) for i, m in with_values if "changes" in m]
-        members = [(i, m["name"], m.get("takes")) for i, m in enumerate(table["members"]) if m["class"] == name and is_slot(m) and "changes" not in m and "parameters" not in m]
+        members = [(i, m["name"], m.get("takes")) for i, m in enumerate(table["members"]) if m["class"] == name and is_slot(m) and "changes" not in m and "parameters" not in m and not is_laid(m)]
         signals = [(i, m) for i, m in enumerate(table["members"]) if m["class"] == name and m.get("signal")]
         called = [(i, m) for i, m in enumerate(table["members"]) if m["class"] == name and m.get("call")]
         out += [f"namespace {table['classes'][name][1]}", "{", f"    public partial class {name}", "    {"]
-        out += [f"        protected virtual void {member}({f'{taken}? e' if taken else ''}) => FerroElementBridge.CallMember(FerroHandle, {i});" for i, member, taken in members]
+        out += [f"        {access_of(table['members'][i])} void {member}({f'{taken}? e' if taken else ''}){'' if 'abstract' in access_of(table['members'][i]) else f' => FerroElementBridge.CallMember(FerroHandle, {i})'};" for i, member, taken in members]
+        out += [csharp_laid(i, m, access_of(m)) for i, m in with_values if is_laid(m)]
         out += [f"        public {m['call'] + ' ' if m['call'] is not True else ''}void {m['name']}() => FerroElementBridge.CallMember(FerroHandle, {i});" for i, m in called]
         for i, m in changed:
             kind = "global::Avalonia." + KIND_TYPES[m["changes"]]
@@ -816,6 +912,7 @@ def csharp_member_classes(table: dict, package: str) -> list:
             out += ["    }", "}", ""]
             continue
         own = [f"IsOfApplication((System.Action{f'<{taken}?>' if taken else ''}){member})" for _, member, taken in members]
+        own += [f"IsOfApplication(({laid_delegate(m)}){m['name']})" for _, m in with_values if is_laid(m)]
         own += [f"IsOfApplication((System.Func<global::Avalonia.{KIND_TYPES[m['changes']]}, global::Avalonia.{KIND_TYPES[m['changes']]}>){m['name']})" for _, m in changed]
         # What takes parameters is abstract: an application has it.
         hooks = (["FerroHooks.Members"] if any("parameters" in m for _, m in with_values) else [f"({' || '.join(own)} ? FerroHooks.Members : 0)"] if own else [])
@@ -832,6 +929,11 @@ def csharp_member_classes(table: dict, package: str) -> list:
         out += [f"                case {i}: {member}({'null' if taken else ''}); break;" for i, member, taken in members]
         out += [f"                case {i}: {f'{handlers_of(m)}?.Invoke(this, {m.get("args", "System.EventArgs.Empty")})' if m['signal'] is True else f"{m['signal']}({m.get('args', '')})"}; break;" for i, m in signals]
         out += ["                default: base.ElementMember(member); break;", "            }", "        }", "    }", "}", ""]
+    for i, m in enumerate(table["members"]):
+        for name in m.get("overrides", []) if package_of(table, m["class"]) == package else []:
+            access = m["access"].replace("abstract", "override")
+            out += [f"namespace {table['classes'][name][1]}", "{", f"    public partial class {name}", "    {",
+                    csharp_laid(i, m, access) if is_laid(m) else f"        {access} void {m['name']}() => FerroElementBridge.CallMember(FerroHandle, {i});", "    }", "}", ""]
     return out
 
 
@@ -1139,7 +1241,7 @@ IMPORTED = {
     "Binding": "void", "BindingPath": "void", "Link": "void", "FerroProperty": "void", "FerroObject": "void", "StyleBase": "void", "TypeInfo": "void",
     "Form": "FerroObjectForm", "ObjectData": "void*", "Color": "void",
     # The structs with another name in C#.
-    "FerroSignalTable": "FerroSignalTableNative", "FerroAvaloniaRing": "FerroAvaloniaRingNative", "FerroAvaloniaFramebuffer": "FerroAvaloniaFramebufferNative",
+    "FerroSignalTable": "FerroSignalTableNative", "FerroAvaloniaRing": "FerroAvaloniaRingNative",
 }
 
 
@@ -1837,6 +1939,10 @@ def csharp_backends(table: dict) -> str:
     for entry in table["enums"]:
         if "backend" in entry:
             out += [f"    public static AppBuilder UseFerro{name}(this AppBuilder builder) => builder.{entry['backend']}({entry['offers']['in']}.{name}, \"FerroUI.{name}\");" for _, name, _ in constants(entry) if name != "Auto"]
+    # What it runs on, which the host is asked for.
+    known = {entry["name"] for entry in table["enums"]}
+    asked = next(entry["calls"] for entry in table["parts"] if entry["in"] == "FerroBackendHost")
+    out += ["", *(f"    public static {kind} {call[0]} => FerroBackendHost.{call[0]};" for call in asked if "property" in call for kind in [next((word[3:] for word in call if word.startswith("as ")), None)] if kind in known)]
     return "\n".join([*out, "}", ""])
 
 

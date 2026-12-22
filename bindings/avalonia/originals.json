@@ -712,10 +712,11 @@
     },
     "Avalonia.Controls/Application.cs": {
       "replace": {
-        "_dataTemplates ?? (_dataTemplates = new DataTemplates())": "_dataTemplates ??= NativeContent.Tie(this, new DataTemplates())"
+        "_dataTemplates ?? (_dataTemplates = new DataTemplates())": "_dataTemplates ??= NativeContent.Tie(this, new DataTemplates())",
+        "return AvaloniaLocator.Current.GetService<IPlatformSettings>();": "return DefaultPlatformSettings.Current;"
       },
       "only": {
-        "Application": "_resources _styles _dataTemplates Current DataTemplates IDataTemplateHost.IsDataTemplatesInitialized IStyleHost.IsStylesInitialized IStyleHost.StylingParent _stylesAdded _stylesRemoved IGlobalStyles.GlobalStylesAdded IGlobalStyles.GlobalStylesRemoved IStyleHost.StylesAdded(IReadOnlyList<IStyle>) IStyleHost.StylesRemoved(IReadOnlyList<IStyle>) RequestedThemeVariant _name Name"
+        "Application": "_resources _styles _dataTemplates PlatformSettings TryGetFeature(Type) Current DataTemplates IDataTemplateHost.IsDataTemplatesInitialized IStyleHost.IsStylesInitialized IStyleHost.StylingParent _stylesAdded _stylesRemoved IGlobalStyles.GlobalStylesAdded IGlobalStyles.GlobalStylesRemoved IStyleHost.StylesAdded(IReadOnlyList<IStyle>) IStyleHost.StylesRemoved(IReadOnlyList<IStyle>) RequestedThemeVariant"
       }
     },
     "Avalonia.Controls/AutoCompleteBox/AutoCompleteBox.cs": {
@@ -788,6 +789,11 @@
     "Avalonia.Controls/Documents/Span.cs": {
       "only": {
         "Span": "new() IAddChild<Inline>.AddChild(Inline) IAddChild<Control>.AddChild(Control) IAddChild<string>.AddChild(string)"
+      }
+    },
+    "Avalonia.Controls/Embedding/Offscreen/OffscreenTopLevelImpl.cs": {
+      "only": {
+        "OffscreenTopLevelImplBase": "new() InputRoot IsDisposed Dispose _scaling _clientSize Compositor DesktopScaling ClientSize RenderScaling AcrylicCompensationLevels SetInputRoot"
       }
     },
     "Avalonia.Controls/Flyouts/Flyout.cs": {
@@ -896,9 +902,11 @@
     },
     "Avalonia.Controls/TopLevel.cs": {
       "only": {
-        "TopLevel": "_storageProvider _screens StorageProvider InsetsManager InputPane Launcher RequestPlatformInhibition(PlatformInhibitionType,string)"
+        "TopLevel": "_storageProvider _screens _clipboard Clipboard TryGetClipboard(ClipboardType) StorageProvider InsetsManager InputPane Launcher RequestPlatformInhibition(PlatformInhibitionType,string)"
       },
       "replace": {
+        "private Screens? _screens;": "private Screens? _screens;\n        private IClipboard? _clipboard;",
+        "PlatformImpl?.TryGetFeature<IClipboard>() :": "PlatformImpl?.TryGetFeature<IClipboard>() ?? (_clipboard ??= new FerroClipboard(() => FerroHandle)) :",
         "new NoopStorageProvider()": "new BclStorageProvider(() => FerroHandle)",
         "new NoopLauncher()": "new FerroLauncher(() => FerroHandle)"
       }
@@ -1227,6 +1235,13 @@
     "Avalonia.Dialogs/AboutAvaloniaDialog.xaml.cs": {
       "replace": {
         "AvaloniaXamlLoader.Load(this);": "Markup.Xaml.OwnMarkup.Load(this);"
+      }
+    }
+  },
+  "Avalonia.Headless": {
+    "Headless/Avalonia.Headless/HeadlessUnitTestSession.cs": {
+      "replace": {
+        "                ((ToolTipService?)AvaloniaLocator.Current.GetService<IToolTipService>())?.Dispose();\n": ""
       }
     }
   },

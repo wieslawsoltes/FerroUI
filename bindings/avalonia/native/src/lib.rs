@@ -60,6 +60,7 @@ mod managed_paths;
 mod managed_range;
 mod managed_raw;
 pub mod managed_hits;
+mod managed_hosts;
 mod managed_input;
 mod managed_jobs;
 mod managed_lists;
@@ -538,20 +539,19 @@ mod tests {
         assert_eq!((t.window_layout)(win, 120.0, 120.0), ferroui_capi::FERRO_OK);
         assert_eq!((t.window_show)(win, 0, false), ferroui_capi::FERRO_OK);
 
-        let mut fb = std::mem::MaybeUninit::<FerroAvaloniaFramebuffer>::zeroed();
-        assert_eq!(unsafe { (t.window_render_capture)(win, fb.as_mut_ptr()) }, ferroui_capi::FERRO_OK);
-        let fb = unsafe { fb.assume_init() };
+        let top = ferroui_capi::object_of(win).and_then(|window| window.cast::<ferroui_controls::TopLevel>()).unwrap();
+        let locked = ferroui_headless::HeadlessWindowExtensions::capture_rendered_frame(&*top).expect("a frame").lock();
         assert!(CUSTOM_RENDER_HITS.load(Ordering::Relaxed) >= 1, "ICustomDrawOperation::render must run on Skia canvas");
-        assert!(fb.width >= 120 && fb.height >= 120 && !fb.data.is_null());
+        assert!(locked.size().width >= 120 && locked.size().height >= 120);
 
-        // Verify center pixel (50, 50) is pure RED according to reported fb.format (1=BGRA, 2=RGBA)
-        let px = unsafe { std::slice::from_raw_parts(fb.data.add(50 * fb.stride as usize + 50 * 4), 4) };
-        let (r, g, b, a) = if fb.format == 2 {
-            (px[0], px[1], px[2], px[3])
-        } else {
-            (px[2], px[1], px[0], px[3])
-        };
-        assert_eq!((r, g, b, a), (255, 0, 0, 255), "expected pure red pixel (format={}), raw={:?}", fb.format, px);
+        let mut pixel = [0; 4];
+        let place = 50 * locked.row_bytes() as usize + 50 * 4;
+        locked.with_data(&mut |bytes| pixel.copy_from_slice(&bytes[place..place + 4]));
+        if locked.format() != ferroui_base::platform::PixelFormat::RGBA8888 {
+            pixel.swap(0, 2);
+        }
+        locked.dispose();
+        assert_eq!(pixel, [255, 0, 0, 255], "the operation of the application draws in red");
 
         assert_eq!((t.release)(ctrl), ferroui_capi::FERRO_OK);
         assert_eq!((t.release)(win), ferroui_capi::FERRO_OK);

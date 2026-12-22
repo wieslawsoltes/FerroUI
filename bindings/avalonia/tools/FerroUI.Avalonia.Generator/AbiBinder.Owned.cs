@@ -247,12 +247,14 @@ internal sealed partial class AbiBinder
             w.Arguments.Add($"{name}_first"); w.Arguments.Add($"{name}.Length");
             return true;
         }
-        bool areElements = FormOf(list.Item).Form == Form.Element;
-        if (bare != "FerroHandle" || !IsOwned(list.Item) && !areElements || list.IsSpan && !t.IsArray) return Fail($"list of {list.Item.Name}");
+        bool isWritten = t.Name == "Span`1" && !p.Type.StartsWith("const ", StringComparison.Ordinal), areElements = FormOf(list.Item).Form == Form.Element;
+        if (bare != "FerroHandle" || !IsOwned(list.Item) && !areElements || list.IsSpan && !t.IsArray && !isWritten) return Fail($"list of {list.Item.Name}");
         if (areElements) w.Before.Add("global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending();");
         // The items stay alive until FerroUI has read their handles.
-        w.Before.Add($"var {name}_items = FerroBound.Items({e}).ToArray(); var {name} = global::System.Array.ConvertAll({name}_items, static item => item.FerroHandle);");
+        w.Before.Add($"var {name}_items = {(isWritten ? e : $"FerroBound.Items({e})")}.ToArray(); var {name} = global::System.Array.ConvertAll({name}_items, static item => item.FerroHandle);");
         w.After.Insert(0, $"global::System.GC.KeepAlive({name}_items);");
+        // FerroUI put the handles in another order: the items follow.
+        if (isWritten) w.After.Add($"for (int __at = 0; __at < {name}.Length; __at++) {{ ulong __handle = {name}[__at]; {e}[__at] = global::System.Array.Find({name}_items, item => item.FerroHandle == __handle)!; }}");
         w.Fixed.Add($"fixed (ulong* {name}_first = {name})");
         w.Arguments.Add($"{name}_first"); w.Arguments.Add($"{name}.Length");
         return true;

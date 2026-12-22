@@ -60,10 +60,11 @@
         "ferro_avalonia_ferro_headless_platform_options_use_logical_desktop_coordinates",
         "ferro_avalonia_ferro_headless_platform_options_use_shared_mouse_device", "ferro_avalonia_flyout_base_set_target",
         "ferro_avalonia_focus", "ferro_avalonia_focus_options",
-        "ferro_avalonia_has_loops", "ferro_avalonia_headless_key", "ferro_avalonia_headless_mouse",
-        "ferro_avalonia_headless_text_input", "ferro_avalonia_headless_tick", "ferro_avalonia_headless_touch", "ferro_avalonia_headless_wheel",
-        "ferro_avalonia_hear_signal", "ferro_avalonia_hears", "ferro_avalonia_hit_test",
-        "ferro_avalonia_i_headless_touch_pointer_dispose", "ferro_avalonia_input_base",
+        "ferro_avalonia_has_loops", "ferro_avalonia_ferro_headless_platform_force_render_timer_tick",
+        "ferro_avalonia_headless_window_extensions_capture_rendered_frame", "ferro_avalonia_headless_window_extensions_get_last_rendered_frame",
+        "ferro_avalonia_hear_signal", "ferro_avalonia_hears", "ferro_avalonia_hit_test", "ferro_avalonia_hosted_handle",
+        "ferro_avalonia_i_native_control_host_destroyable_control_handle_destroy", "ferro_avalonia_i_headless_touch_pointer_dispose",
+        "ferro_avalonia_input_base",
         "ferro_avalonia_input_raise", "ferro_avalonia_invalidate", "ferro_avalonia_job_places", "ferro_avalonia_job_timer", "ferro_avalonia_layer", "ferro_avalonia_left",
         "ferro_avalonia_listen", "ferro_avalonia_member", "ferro_avalonia_member_is", "ferro_avalonia_member_with", "ferro_avalonia_mirror",
         "ferro_avalonia_next_control", "ferro_avalonia_owner_of", "ferro_avalonia_page_answer",
@@ -82,8 +83,10 @@
         "ferro_avalonia_window_handle_allowed_window_actions_changed", "ferro_avalonia_window_handle_closing",
         "ferro_avalonia_window_handle_drawn_decorations_request_changed", "ferro_avalonia_window_handle_extend_client_area_to_decorations_changed",
         "ferro_avalonia_window_handle_got_input_when_disabled", "ferro_avalonia_window_handle_window_state_changed",
-        "ferro_avalonia_window_position", "ferro_avalonia_window_render_capture", "ferro_avalonia_window_render_fast",
-        "ferro_avalonia_window_set_position"
+        "ferro_avalonia_window_position",
+        "ferro_avalonia_window_set_position", "ferro_avalonia_window_sort_windows_by_z_order",
+        "ferro_avalonia_embeddable_control_root_dispose", "ferro_avalonia_embeddable_control_root_start_rendering",
+        "ferro_avalonia_embeddable_control_root_stop_rendering", "ferro_avalonia_platform_feedback_extensions_perform_feedback"
       ]
     },
     "controls": {
@@ -104,7 +107,7 @@
     "resources": {
       "what": "resources and styles",
       "functions": [
-        "ferro_avalonia_application", "ferro_avalonia_application_styles", "ferro_avalonia_application_variant", "ferro_avalonia_dictionary_ask",
+        "ferro_avalonia_application_set_name", "ferro_avalonia_application_styles", "ferro_avalonia_dictionary_ask",
         "ferro_avalonia_dictionary_keys", "ferro_avalonia_dictionary_put", "ferro_avalonia_has_resources", "ferro_avalonia_list_change",
         "ferro_avalonia_provider_own", "ferro_avalonia_provider_owner", "ferro_avalonia_resource_answers", "ferro_avalonia_resource_find",
         "ferro_avalonia_resource_key", "ferro_avalonia_resource_known", "ferro_avalonia_resources_notify", "ferro_avalonia_resources_set",
@@ -194,7 +197,7 @@
     "asks the system for its settings, its screens or its fonts": [
       "ferro_avalonia_culture", "ferro_avalonia_font_collection", "ferro_avalonia_font_nearest", "ferro_avalonia_hotkeys",
       "ferro_avalonia_platform_language", "ferro_avalonia_platform_setting", "ferro_avalonia_platform_watch", "ferro_avalonia_screens",
-      "ferro_avalonia_set_culture", "ferro_avalonia_system_fonts", "ferro_avalonia_watch_screens"
+      "ferro_avalonia_set_conventions", "ferro_avalonia_set_culture", "ferro_avalonia_system_fonts", "ferro_avalonia_watch_screens"
     ],
     "shows a window or hands one to the system": [
       "ferro_avalonia_native_menu_closed", "ferro_avalonia_native_menu_item_click", "ferro_avalonia_native_menu_item_raise_clicked",
