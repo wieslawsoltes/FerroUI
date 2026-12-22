@@ -3,16 +3,17 @@
 
 use crate::backend::cached_solid_brush;
 use crate::managed_media::{guarded, slice, transitions_of};
+use crate::slots::Counterpart;
 use ferroui_base::animation::IPageTransition;
 use ferroui_base::data::BindingPriority;
 use ferroui_base::input::Cursor;
 use ferroui_base::media::transformation::TransformOperations;
 use ferroui_base::media::{text_trimming_named, BoxShadows, Color, FontFamily, IBrush, ITransform, MediaCollection, Points, TextTrimming};
-use ferroui_base::{BoxedValue, Matrix, PixelPoint, Point, StyledValue};
+use ferroui_base::{BoxedValue, FerroObject, FerroProperty, Matrix, PixelPoint, Point, StyledValue};
 use ferroui_capi::images::bitmap_of_handle as bitmap_of;
 use ferroui_capi::{
-    call, ferro_set_handle, ferro_set_i64, ferro_set_str16, object_of, property_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT,
-    FERRO_INVALID_VALUE, FERRO_OK, FERRO_TYPE_MISMATCH,
+    call, ferro_clear, ferro_set_bool, ferro_set_f64, ferro_set_handle, ferro_set_i64, ferro_set_str16, known_handle, object_of, property_of, FerroHandle,
+    FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_INVALID_VALUE, FERRO_OK, FERRO_TYPE_MISMATCH,
 };
 use ferroui_capi_base::opaque;
 use ferroui_controls::{TickList, WindowIcon};
@@ -39,6 +40,60 @@ pub(crate) fn give<T: StyledValue>(object: FerroHandle, property: i64, value: T)
 
 fn boxed<T: PartialEq + 'static>(value: T) -> Option<BoxedValue> {
     Some(Rc::new(value))
+}
+
+/// A text of .NET: most have nothing but ASCII, whose units are the bytes.
+fn text_of(units: &[u16]) -> String {
+    if units.iter().fold(0, |all, unit| all | unit) >= 0x80 {
+        return String::from_utf16_lossy(units);
+    }
+    let mut text = String::with_capacity(units.len());
+    // SAFETY: ASCII is UTF-8.
+    unsafe { text.as_mut_vec() }.extend(units.iter().map(|unit| *unit as u8));
+    text
+}
+
+/// Gives a property of FerroUI what a value of .NET is there. One the property does not take changes nothing: .NET has the value.
+///
+/// # Safety
+/// `own` names a property of the classes of the object, and what it has the address of is there through the call.
+pub(crate) unsafe fn give_counterpart(object: &FerroObject, own: &Counterpart) -> FerroStatus {
+    // SAFETY: the caller's; a property lives as long as the program.
+    let property: Option<&'static FerroProperty> = unsafe { own.property.as_ref() };
+    let (id, number) = (own.id, own.value as i64);
+    // SAFETY: the caller's.
+    let units = || unsafe { slice(own.value as *const u16, i64::from(own.length)) };
+    crate::store::call(|| {
+        // Most are a brush or a text for a property that is known: nothing is looked up for them.
+        match (own.kind, property) {
+            (1, Some(property)) => {
+                if let Some(property) = property.as_styled::<Option<Rc<dyn IBrush>>>() {
+                    return object.set_value(property, Some(cached_solid_brush(own.value as u32)));
+                }
+            }
+            (3, Some(property)) => {
+                if let Some(property) = property.as_styled::<Option<String>>() {
+                    return object.set_value(property, Some(text_of(units())));
+                } else if let Some(property) = property.as_styled::<String>() {
+                    return object.set_value(property, text_of(units()));
+                }
+            }
+            (0, Some(property)) if !property.is_direct() => return object.clear_value_untyped(property),
+            _ => {}
+        }
+        let Some(handle) = known_handle(object) else { return };
+        let _ = match own.kind {
+            1 | 6 => ferro_avalonia_set_number(handle, id, number),
+            2 => ferro_avalonia_set_handle(handle, id, own.value),
+            // SAFETY: the caller's.
+            3 => unsafe { ferro_avalonia_set_text(handle, id, own.value as *const u16, own.length.into()) },
+            4 => ferro_set_f64(handle, id, f64::from_bits(own.value)),
+            5 => ferro_set_bool(handle, id, own.value != 0),
+            // SAFETY: the caller's.
+            7 => unsafe { ferro_avalonia_set_numbers(handle, id, own.value as *const f64, own.length.into(), false) },
+            _ => ferro_clear(handle, id),
+        };
+    })
 }
 
 /// [`ferro_set_i64`], where a number is the color (ARGB) of a brush or a color too. UI thread only.
@@ -169,4 +224,18 @@ pub unsafe extern "C" fn ferro_avalonia_set_numbers(object: FerroHandle, propert
         }
     });
     made.unwrap_or(FERRO_INVALID_ARGUMENT)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::text_of;
+
+    #[test]
+    fn a_text_of_dotnet_is_the_same_one() {
+        for text in ["", "a", "A label of some length", "~\u{7f}", "\u{80}", "gr\u{fc}n", "\u{1f600} a", "a\u{4e2d}"] {
+            assert_eq!(text_of(&text.encode_utf16().collect::<Vec<_>>()), text);
+        }
+        // Half of a pair is no character.
+        assert_eq!(text_of(&[0x61, 0xd800, 0x62]), "a\u{fffd}b");
+    }
 }

@@ -25,7 +25,7 @@ public abstract partial class UntypedBindingExpressionBase : BindingExpressionBa
     private bool _isRunning;
     private bool _produceValue;
     private IBindingExpressionSink? _sink;
-    private WeakReference<AvaloniaObject?>? _target;
+    private WeakObject? _target;
     private object? _value = AvaloniaProperty.UnsetValue;
     public UntypedBindingExpressionBase(BindingPriority defaultPriority, AvaloniaProperty? targetProperty = null, bool isDataValidationEnabled = false) : base(defaultPriority)
     {
@@ -264,7 +264,7 @@ public abstract partial class UntypedBindingExpressionBase : BindingExpressionBa
     protected bool TryGetTarget([NotNullWhen(true)] out AvaloniaObject? target)
     {
         if (_target is not null)
-            return _target.TryGetTarget(out target);
+            return _target.Value.TryGetTarget(out target);
         target = null !;
         return false;
     }
@@ -276,9 +276,9 @@ public abstract partial class UntypedBindingExpressionBase : BindingExpressionBa
         if (TargetProperty is not null && _target?.TryGetTarget(out var target) == true)
         {
             if (TargetProperty.IsDirect)
-                _defaultValue = TargetProperty.GetDefaultValueUntyped(target.GetType());
+                _defaultValue = ((IDirectPropertyAccessor)TargetProperty).GetUnsetValue(target);
             else
-                _defaultValue = TargetProperty.GetDefaultValueUntyped(target.GetType());
+                _defaultValue = ((IStyledPropertyAccessor)TargetProperty).GetDefaultValue(target);
             _isDefaultValueInitialized = true;
             return _defaultValue;
         }

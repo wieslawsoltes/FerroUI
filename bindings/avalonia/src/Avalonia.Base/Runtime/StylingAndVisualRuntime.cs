@@ -115,7 +115,7 @@ namespace Avalonia
             }
         }
 
-        internal Classes ClassList => _classes ??= new Classes { Owner = this };
+        internal Classes ClassList => _classes ??= new Classes(this);
         protected IPseudoClasses PseudoClasses => ClassList;
         internal override void ElementClassChanged(ReadOnlySpan<byte> name, bool has) => ClassList.Adopt(string.Intern(System.Text.Encoding.UTF8.GetString(name)), has);
 
@@ -130,7 +130,6 @@ namespace Avalonia
                 var old = _name;
                 _name = value;
                 unsafe { fixed (byte* text = FerroBound.Utf8(value, stackalloc byte[128], out long length)) FerroAbi.Check(FerroAbi.ferro_styled_element_set_name(FerroHandle, value is null ? (byte)0 : (byte)1, text, length)); }
-                SetDirectStoreValue(NameProperty, value);
                 RaisePropertyChanged(NameProperty, old!, value!);
             }
         }
@@ -147,7 +146,7 @@ namespace Avalonia
         {
             ulong handle;
             FerroAbi.Check(FerroAbi.ferro_styled_element_styles(FerroHandle, &handle));
-            return Existing(handle, () => new Styles(this))!;
+            return FerroObjects.Take<Styles>(handle, () => new Styles(this))!;
         }
         IStyleHost? IStyleHost.StylingParent => GetStylingParentCore();
 
@@ -181,12 +180,6 @@ namespace Avalonia
         {
             base.OnPropertyChanged(change);
             if (change.Property == DataContextProperty) OnDataContextChanged(EventArgs.Empty);
-            else if (change.Property.IsClass)
-            {
-                var name = change.Property.Name["Classes.".Length..];
-                if (change.NewValue is true) ClassList.Add(name);
-                else ClassList.Remove(name);
-            }
         }
 
         internal unsafe void AttachStyleForTest(Style style) => FerroElementBridge.Call(() => FerroImports.StyleAttach((void*)style.NativeAddress, (void*)NativeAddress));
@@ -235,9 +228,7 @@ namespace Avalonia
         internal void AdoptVisibility(bool value)
         {
             if (IsVisible == value) return;
-            IsSyncSuspended = true;
-            try { SetCurrentValue(IsVisibleProperty, value); }
-            finally { IsSyncSuspended = false; }
+            using (Adopting(IsVisibleProperty)) SetCurrentValue(IsVisibleProperty, value);
         }
 
         private protected override void OnBoundsRequested() => RequestHooks(FerroHandle, FerroHooks.Bounds);

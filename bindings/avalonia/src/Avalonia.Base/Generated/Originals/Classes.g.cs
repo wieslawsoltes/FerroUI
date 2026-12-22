@@ -8,8 +8,9 @@ using Avalonia.Utilities;
 
 namespace Avalonia.Controls
 {
-    public partial class Classes
+    public partial class Classes : AvaloniaList<string>, IPseudoClasses
     {
+        private SafeEnumerableHashSet<IClassesChangedListener>? _listeners;
         public Classes()
         {
         }
@@ -20,6 +21,193 @@ namespace Avalonia.Controls
 
         public Classes(params string[] items) : base(items)
         {
+        }
+
+        internal int ListenerCount => _listeners?.Count ?? 0;
+
+        public static Classes Parse(string s) => new Classes(s.Split(' '));
+        public override void Add(string name)
+        {
+            ThrowIfPseudoclass(name, "added");
+            if (!Contains(name))
+            {
+                base.Add(name);
+                NotifyChanged();
+            }
+        }
+
+        public override void AddRange(IEnumerable<string> names)
+        {
+            var c = new List<string>();
+            foreach (var name in names)
+            {
+                ThrowIfPseudoclass(name, "added");
+                if (!Contains(name))
+                {
+                    c.Add(name);
+                }
+            }
+
+            base.AddRange(c);
+            NotifyChanged();
+        }
+
+        public override void Clear()
+        {
+            for (var i = Count - 1; i >= 0; --i)
+            {
+                if (!this[i].StartsWith(':'))
+                {
+                    RemoveAt(i);
+                }
+            }
+
+            NotifyChanged();
+        }
+
+        public override void Insert(int index, string name)
+        {
+            ThrowIfPseudoclass(name, "added");
+            if (!Contains(name))
+            {
+                base.Insert(index, name);
+                NotifyChanged();
+            }
+        }
+
+        public override void InsertRange(int index, IEnumerable<string> names)
+        {
+            List<string>? toInsert = null;
+            foreach (var name in names)
+            {
+                ThrowIfPseudoclass(name, "added");
+                if (!Contains(name))
+                {
+                    toInsert ??= new List<string>();
+                    toInsert.Add(name);
+                }
+            }
+
+            if (toInsert != null)
+            {
+                base.InsertRange(index, toInsert);
+                NotifyChanged();
+            }
+        }
+
+        public override bool Remove(string name)
+        {
+            ThrowIfPseudoclass(name, "removed");
+            if (base.Remove(name))
+            {
+                NotifyChanged();
+                return true;
+            }
+
+            return false;
+        }
+
+        public override void RemoveAll(IEnumerable<string> names)
+        {
+            List<string>? toRemove = null;
+            foreach (var name in names)
+            {
+                ThrowIfPseudoclass(name, "removed");
+                toRemove ??= new List<string>();
+                toRemove.Add(name);
+            }
+
+            if (toRemove != null)
+            {
+                base.RemoveAll(toRemove);
+                NotifyChanged();
+            }
+        }
+
+        public override void RemoveAt(int index)
+        {
+            var name = this[index];
+            ThrowIfPseudoclass(name, "removed");
+            base.RemoveAt(index);
+            NotifyChanged();
+        }
+
+        public override void RemoveRange(int index, int count)
+        {
+            base.RemoveRange(index, count);
+            NotifyChanged();
+        }
+
+        public void Replace(IList<string> source)
+        {
+            List<string>? toRemove = null;
+            foreach (var name in source)
+            {
+                ThrowIfPseudoclass(name, "added");
+            }
+
+            foreach (var name in this)
+            {
+                if (!name.StartsWith(':'))
+                {
+                    toRemove ??= new List<string>();
+                    toRemove.Add(name);
+                }
+            }
+
+            if (toRemove != null)
+            {
+                base.RemoveAll(toRemove);
+            }
+
+            base.AddRange(source);
+            NotifyChanged();
+        }
+
+        void IPseudoClasses.Add(string name)
+        {
+            if (!Contains(name))
+            {
+                base.Add(name);
+                NotifyChanged();
+            }
+        }
+
+        bool IPseudoClasses.Remove(string name)
+        {
+            if (base.Remove(name))
+            {
+                NotifyChanged();
+                return true;
+            }
+
+            return false;
+        }
+
+        internal void AddListener(IClassesChangedListener listener)
+        {
+            (_listeners ??= new()).Add(listener);
+        }
+
+        internal void RemoveListener(IClassesChangedListener listener)
+        {
+            _listeners?.Remove(listener);
+        }
+
+        private void NotifyChanged()
+        {
+            if (_listeners is null)
+                return;
+            foreach (var listener in _listeners)
+                listener.Changed();
+        }
+
+        private static void ThrowIfPseudoclass(string name, string operation)
+        {
+            if (name.StartsWith(':'))
+            {
+                throw new ArgumentException($"The pseudoclass '{name}' may only be {operation} by the control itself.");
+            }
         }
 
         public void Set(string name, bool value)

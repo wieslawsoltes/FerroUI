@@ -60,7 +60,7 @@ private def interop (file name : String) : CodePlace := ⟨"bindings/avalonia/sr
 def placesOf : Area → Places
   | .values => {
       code := [⟨"src/FerroUI.Base/property_store/value_store.rs", "StoreLayout"⟩, native "slots" "ferro_avalonia_slot_write",
-        native "store" "tell", native "store" "settled", interop "FerroSlots" "Find", interop "FerroSlots" "Inherited", interop "FerroChanges" "Put",
+        native "store" "tell", native "store" "settled", interop "FerroSlots" "Find", interop "FerroSlots" "Inherited", interop "FerroSlots" "Write",
         ⟨"src/FerroUI.Base/language_binding.rs", "effects_on"⟩, base "AvaloniaObject" "ValueChanged"]
       tests := ["TestPropertySystem", "TestQuietWrites", "TestAuthenticDefaultsAndInheritance", "TestInheritedValues", "TestWhoGivesAValue", "TestRefusedValues"]
       laws := [``SlotReading.every_read_agrees, ``SlotReading.exact_flag_is_right_and_calls_less, ``SlotReading.slots_may_be_compared_first,
@@ -110,7 +110,7 @@ def placesOf : Area → Places
       costs := [``OperationLaws.plain_styles_cost_net_nothing, ``OperationLaws.attach_crossings, ``OperationLaws.attach_memory]
       contracts := ["given_last", "asked_again_after_a_failure", "equal_frames_in_order", "current_value_yields", "shared_without_an_activator"] }
   | .classes => {
-      code := [base "CollectionsAndData" "SyncNative", native "managed_reports" "tell_class"]
+      code := [base "CollectionsAndData" "Give", native "managed_reports" "tell_class"]
       tests := ["TestControlsAndLayout"], contracts := ["sent_as_text"] }
   | .markup => {
       code := [native "managed_markup" "ferro_avalonia_markup_build", native "managed_markup" "MarkupCalls",
@@ -173,7 +173,7 @@ def placesOf : Area → Places
       costs := [``OperationLaws.collector_work_for_elements], contracts := ["by_sixty_four"] }
   | .peers => {
       code := [native "records" "Record", native "records" "take_record", native "managed" "forget", interop "FerroElements" "FerroElements", interop "FerroWeak" "FerroOwner", interop "FerroChanges" "FerroRecord", native "managed" "ferro_avalonia_make", interop "FerroClasses" "Make",
-        base "AvaloniaObject" "InitializeNativeHandle"]
+        base "AvaloniaObject" "CreateNativeFerroHandle"]
       tests := ["TestBuiltPartsLive"]
       laws := [``RecordNumbers.a_number_finds_no_record_of_another, ``RecordNumbers.an_address_does_not_say_who_it_was,
         ``RecordOwner.a_late_release_takes_the_record_of_the_next_object, ``RecordOwner.the_last_object_keeps_its_record,

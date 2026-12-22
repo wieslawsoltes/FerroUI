@@ -1,77 +1,35 @@
 #nullable enable
-using System.Reflection;
-using Avalonia.Data.Converters;
+using System.Collections.Specialized;
 
 namespace Avalonia.Controls
 {
+    /// <summary>The classes of an element are FerroUI's too, which goes by them.</summary>
     public partial class Classes
     {
-        internal StyledElement? Owner { get; set; }
+        /// <summary>The one FerroUI gives or takes now: it knows that.</summary>
+        private string? _adopted;
 
-        public override void Add(string name)
+        internal Classes(StyledElement owner) => CollectionChanged += (_, change) =>
         {
-            if (string.IsNullOrEmpty(name) || Contains(name)) return;
-            base.Add(name);
-            SyncNative(name, add: true);
-        }
+            foreach (string name in change.OldItems ?? Array.Empty<string>()) if (name != _adopted) Give(owner.FerroHandle, name, false);
+            foreach (string name in change.NewItems ?? Array.Empty<string>()) if (name != _adopted) Give(owner.FerroHandle, name, true);
+        };
 
-        public override void AddRange(IEnumerable<string> names)
+        private static void Give(ulong element, string name, bool has)
         {
-            foreach (var n in names) Add(n);
+            if (element == 0) return;
+            if (name.StartsWith(':')) FerroNative.SetPseudoClass(element, name, has);
+            else if (has) FerroNative.AddStyleClass(element, name);
+            else FerroNative.RemoveStyleClass(element, name);
         }
-
-        public override bool Remove(string name)
-        {
-            var removed = base.Remove(name);
-            if (removed) SyncNative(name, add: false);
-            return removed;
-        }
-
-        public override void Clear()
-        {
-            var existing = this.ToList();
-            base.Clear();
-            foreach (var name in existing) SyncNative(name, add: false);
-        }
-
-        public static Classes Parse(string s)
-        {
-            if (string.IsNullOrWhiteSpace(s)) return new Classes();
-            return new Classes(s.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries));
-        }
-
-        public void Replace(IList<string> source)
-        {
-            if (source is null) throw new ArgumentNullException(nameof(source));
-            var toRemove = new List<string>();
-            for (int i = 0; i < Count; i++)
-            {
-                var c = this[i];
-                if (!c.StartsWith(':') && !source.Contains(c))
-                    toRemove.Add(c);
-            }
-            foreach (var r in toRemove) Remove(r);
-            foreach (var a in source) Add(a);
-        }
-
-        void IPseudoClasses.Add(string name) => Add(name);
-        bool IPseudoClasses.Remove(string name) => Remove(name);
 
         /// <summary>FerroUI has given the element a pseudo class, or taken one away.</summary>
         internal void Adopt(string name, bool has)
         {
-            if (Contains(name) == has) return;
-            if (has) base.Add(name);
-            else base.Remove(name);
-        }
-
-        private void SyncNative(string name, bool add)
-        {
-            var h = Owner?.FerroHandle ?? 0;
-            if (h == 0 || !FerroNative.IsAvailable) return;
-            if (name.StartsWith(':')) FerroNative.SetPseudoClass(h, name, add);
-            else if (add) FerroNative.AddStyleClass(h, name);
-            else FerroNative.RemoveStyleClass(h, name);
+            var before = _adopted;
+            _adopted = name;
+            try { ((IPseudoClasses)this).Set(name, has); }
+            finally { _adopted = before; }
         }
     }
 }

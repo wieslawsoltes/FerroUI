@@ -1,7 +1,6 @@
 #nullable enable
 namespace Avalonia
 {
-    public sealed partial class UnsetValueType { internal static readonly UnsetValueType Instance = new(); }
 }
 
 namespace Avalonia.Media

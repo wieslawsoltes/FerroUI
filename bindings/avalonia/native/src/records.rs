@@ -17,35 +17,35 @@ const BLOCK: usize = 1024;
 /// Something is in a table by the address of the object: in a bit of `hooks` no member has.
 const HELD: u32 = 1 << 31;
 
-/// The .NET object of an object, and what the two sides tell each other of it. .NET declares the same struct (`FerroRecord`).
+/// The .NET object of an object, and what the two sides tell each other of it. .NET has the same struct (`FerroRecord`).
 #[repr(C, align(64))]
 pub struct Record {
-    object: Cell<*const FerroObject>,
+    pub object: Cell<*const FerroObject>,
     /// The weak `GCHandle` of the object of .NET.
-    pub(crate) data: Cell<*mut c_void>,
+    pub data: Cell<*mut c_void>,
     /// The properties whose changes must be heard at once by somebody in FerroUI: their lower marks
     /// (`ferroui_base::language_binding::Marks`).
-    pub(crate) watch: AtomicU64,
+    pub watch: AtomicU64,
     /// What the values .NET wrote since the last look have an effect on.
-    pub(crate) dirty: Cell<u32>,
+    pub dirty: Cell<u32>,
     /// The members the class of .NET overrides, and [`HELD`].
-    hooks: Cell<u32>,
+    pub hooks: Cell<u32>,
     /// The events of the input the object has handlers for (`managed_input`).
-    pub(crate) interest: Cell<u32>,
+    pub interest: Cell<u32>,
     /// The upper marks of those of `watch`.
-    pub(crate) watch_high: AtomicU32,
+    pub watch_high: AtomicU32,
     /// The address of the child a .NET template built, 0 for none.
-    pub(crate) template_child: Cell<usize>,
-    /// FerroUI tells .NET what happens to the element.
-    pub(crate) is_known: Cell<bool>,
+    pub template_child: Cell<usize>,
+    /// FerroUI tells .NET what happens to the element: it was made after its class was told.
+    pub is_known: Cell<bool>,
     /// The element left the tree, and may wait for the collector of .NET, which takes it back on a thread of its own ([`Record::leave`]).
-    has_left: AtomicBool,
+    pub has_left: AtomicBool,
     /// The number .NET gives the class of its object.
-    class: Cell<u16>,
+    pub class: Cell<u16>,
     /// The upper marks of those of `heard`.
-    heard_high: AtomicU32,
-    /// The properties somebody in .NET listens to: .NET writes their marks, from any thread.
-    heard: AtomicU64,
+    pub heard_high: AtomicU32,
+    /// The properties somebody in .NET listens to: .NET writes their marks, from any thread. FerroUI tells it no others.
+    pub heard: AtomicU64,
 }
 
 const _: () = {

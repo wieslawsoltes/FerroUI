@@ -15,7 +15,6 @@ namespace Avalonia
     }
     public abstract partial class AvaloniaProperty : global::System.IEquatable<global::Avalonia.AvaloniaProperty>, global::Avalonia.Data.Core.IPropertyInfo
     {
-        public void Unregister(global::System.Type type) { }
     }
     public abstract partial class AvaloniaPropertyChangedEventArgs : global::System.EventArgs
     {
@@ -87,7 +86,6 @@ namespace Avalonia
     }
     public sealed partial class UnsetValueType
     {
-        public override string ToString() => "(unset)";
     }
     public readonly unsafe partial struct Vector3D : global::System.IEquatable<global::Avalonia.Vector3D>
     {
@@ -609,11 +607,6 @@ namespace Avalonia.Controls
 {
     public partial class Classes : global::Avalonia.Collections.AvaloniaList<string>, global::Avalonia.Controls.IPseudoClasses
     {
-        public override void Insert(int index, string name) { base.Insert(index, name); }
-        public override void InsertRange(int index, global::System.Collections.Generic.IEnumerable<string> names) { base.InsertRange(index, names); }
-        public override void RemoveAll(global::System.Collections.Generic.IEnumerable<string> names) { base.RemoveAll(names); }
-        public override void RemoveAt(int index) { base.RemoveAt(index); }
-        public override void RemoveRange(int index, int count) { base.RemoveRange(index, count); }
     }
     public partial interface IDeferredContent
     {

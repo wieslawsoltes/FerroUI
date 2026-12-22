@@ -69,7 +69,7 @@ internal static partial class ElementBinder
             {
                 var name = set.Groups[2].Value;
                 lines[of.Line] = lines[of.Line].Replace($"static _ => {of.Initial}, null", $"static o => o.{name}, static (o, v) => o.{name} = v");
-                lines[i] = $"{set.Groups[1].Value}{name} {{ get => TryGetDirectStoreValue<{of.Type}>({name}Property, out var __value) ? __value : {of.Initial}; {set.Groups[3].Value}set {{ var __field = {name}; SetAndRaise({name}Property, ref __field, value); }} }}";
+                lines[i] = $"{set.Groups[1].Value}{name} {{ get => TryGetDirectStoreValue<{of.Type}>({name}Property, out var __value) ? __value : {of.Initial}; {set.Groups[3].Value}set => SetAndRaise({name}Property, ref Kept<{of.Type}>({name}Property, {of.Initial}), value); }}";
             }
         }
     }

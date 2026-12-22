@@ -7,11 +7,28 @@ using System.Runtime.CompilerServices;
 using Avalonia.Data;
 using Avalonia.PropertyStore;
 using Avalonia.Utilities;
+using static Avalonia.StyledPropertyNonGenericHelper;
 
 namespace Avalonia
 {
-    public partial class StyledProperty<TValue>
+    public partial class StyledProperty<TValue> : AvaloniaProperty<TValue>, IStyledPropertyAccessor
     {
+        private Optional<TValue> _singleDefaultValue;
+        internal StyledProperty(string name, Type ownerType, Type hostType, StyledPropertyMetadata<TValue> metadata, bool inherits = false, Func<TValue, bool>? validate = null, Action<AvaloniaObject, bool>? notifying = null) : base(name, ownerType, hostType, metadata, notifying)
+        {
+            Inherits = inherits;
+            ValidateValue = validate;
+            if (validate?.Invoke(metadata.DefaultValue) == false)
+            {
+                ThrowInvalidDefaultValue(name, metadata.DefaultValue, name);
+            }
+
+            if (!HasOwnDefaults)
+                _singleDefaultValue = metadata.DefaultValue;
+        }
+
+        public Func<TValue, bool>? ValidateValue { get; }
+
         public StyledProperty<TValue> AddOwner<TOwner>(StyledPropertyMetadata<TValue>? metadata = null)
             where TOwner : AvaloniaObject
         {
@@ -35,6 +52,28 @@ namespace Avalonia
             return baseValue;
         }
 
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public TValue GetDefaultValue(Type type)
+        {
+            return _singleDefaultValue.HasValue ? _singleDefaultValue.GetValueOrDefault()! : GetMetadata(type).DefaultValue;
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public TValue GetDefaultValue(AvaloniaObject owner)
+        {
+            return _singleDefaultValue.HasValue ? _singleDefaultValue.GetValueOrDefault()! : GetMetadata(owner).DefaultValue;
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public new StyledPropertyMetadata<TValue> GetMetadata(Type type) => CastMetadata(base.GetMetadata(type));
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public new StyledPropertyMetadata<TValue> GetMetadata(AvaloniaObject owner) => CastMetadata(base.GetMetadata(owner));
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private static StyledPropertyMetadata<TValue> CastMetadata(AvaloniaPropertyMetadata metadata)
+        {
+            return Unsafe.As<StyledPropertyMetadata<TValue>>(metadata);
+        }
+
         public void OverrideDefaultValue<T>(TValue defaultValue)
             where T : AvaloniaObject
         {
@@ -48,9 +87,43 @@ namespace Avalonia
 
         public void OverrideMetadata<T>(StyledPropertyMetadata<TValue> metadata)
             where T : AvaloniaObject => OverrideMetadata(typeof(T), metadata);
+        public void OverrideMetadata(Type type, StyledPropertyMetadata<TValue> metadata)
+        {
+            if (ValidateValue != null)
+            {
+                if (!ValidateValue(metadata.DefaultValue))
+                {
+                    ThrowInvalidDefaultValue(Name, metadata.DefaultValue, nameof(metadata));
+                }
+            }
+
+            base.OverrideMetadata(type, metadata);
+            if (_singleDefaultValue != metadata.DefaultValue)
+            {
+                _singleDefaultValue = default;
+            }
+        }
+
         public override string ToString()
         {
             return Name;
+        }
+
+        object? IStyledPropertyAccessor.GetDefaultValue(Type type) => GetDefaultValue(type);
+        object? IStyledPropertyAccessor.GetDefaultValue(AvaloniaObject owner) => GetDefaultValue(owner);
+        bool IStyledPropertyAccessor.ValidateValue(object? value)
+        {
+            if (value is null)
+            {
+                if (!typeof(TValue).IsValueType || Nullable.GetUnderlyingType(typeof(TValue)) != null)
+                    return ValidateValue?.Invoke(default !) ?? true;
+            }
+            else if (value is TValue typed)
+            {
+                return ValidateValue?.Invoke(typed) ?? true;
+            }
+
+            return false;
         }
 
         internal override void RouteClearValue(AvaloniaObject o)
@@ -63,9 +136,52 @@ namespace Avalonia
             return o.GetValue<TValue>(this);
         }
 
+        internal override object? RouteGetBaseValue(AvaloniaObject o)
+        {
+            var value = o.GetBaseValue<TValue>(this);
+            return value.HasValue ? value.Value : AvaloniaProperty.UnsetValue;
+        }
+
+        internal override IDisposable? RouteSetValue(AvaloniaObject target, object? value, BindingPriority priority)
+        {
+            if (ShouldSetValue(target, value, out var converted))
+                return target.SetValue<TValue>(this, converted, priority);
+            return null;
+        }
+
+        internal override void RouteSetCurrentValue(AvaloniaObject target, object? value)
+        {
+            if (ShouldSetValue(target, value, out var converted))
+                target.SetCurrentValue<TValue>(this, converted);
+        }
+
         internal override IDisposable RouteBind(AvaloniaObject target, IObservable<object?> source, BindingPriority priority)
         {
             return target.Bind<TValue>(this, source, priority);
+        }
+
+        [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = TrimmingMessages.ImplicitTypeConversionSupressWarningMessage)]
+        private bool ShouldSetValue(AvaloniaObject target, object? value, [NotNullWhen(true)] out TValue? converted)
+        {
+            if (value != BindingOperations.DoNothing)
+            {
+                if (value == UnsetValue)
+                {
+                    target.ClearValue(this);
+                }
+                else if (TypeUtilities.TryConvertImplicit(PropertyType, value, out var v))
+                {
+                    converted = (TValue)v!;
+                    return true;
+                }
+                else
+                {
+                    ThrowInvalidValue(Name, value, nameof(value));
+                }
+            }
+
+            converted = default;
+            return false;
         }
     }
 }

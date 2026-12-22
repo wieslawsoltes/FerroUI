@@ -21,38 +21,42 @@ namespace Avalonia
             return make;
         }
 
-        /// <summary>The object of a handle, whose reference it takes over. One FerroUI made itself gets an object of its class, or null
-        /// where that is no <typeparamref name="T"/>.</summary>
-        public static T? Take<T>(ulong handle) where T : AvaloniaObject
+        /// <summary>The object of a handle, whose reference it takes over. One FerroUI made itself gets an object of its class, or the one
+        /// <paramref name="make"/> makes; null where that is no <typeparamref name="T"/>.</summary>
+        public static T? Take<T>(ulong handle, Func<AvaloniaObject>? make = null) where T : AvaloniaObject
         {
             if (handle == 0) return null;
-            if (FerroElementBridge.ElementOf(handle) is { } known)
+            if (FerroElementBridge.ElementOf(handle) is var known && known is not null || (make ??= MakerOf(FerroNative.Api->TypeOf(handle))) is null)
             {
                 FerroElementBridge.Release(handle);
                 return known as T;
             }
-            if (MakerOf(FerroNative.Api->TypeOf(handle)) is not { } make)
-            {
-                FerroElementBridge.Release(handle);
-                return null;
-            }
-            AvaloniaObject? taken;
-            t_isTaking = true;
-            System.Threading.Interlocked.Increment(ref s_taking);
-            try { taken = AvaloniaObject.Existing(handle, make); }
+            (t_isTaking, t_taken) = (true, handle);
+            Interlocked.Increment(ref s_taking);
+            AvaloniaObject taken;
+            try { taken = make(); }
             finally
             {
-                t_isTaking = false;
-                System.Threading.Interlocked.Decrement(ref s_taking);
+                (t_isTaking, t_taken) = (false, 0);
+                Interlocked.Decrement(ref s_taking);
             }
-            taken?.Taken();
+            taken.Taken();
             return taken as T;
         }
 
         /// <summary>An object is being made for one FerroUI has: its values are there already, and FerroUI does with it what it did.</summary>
         public static bool IsTaking => s_taking != 0 && t_isTaking;
         [ThreadStatic] private static bool t_isTaking;
+        [ThreadStatic] private static ulong t_taken;
+        /// <summary>How many threads do that: none most of the time, which this finds without a look at the thread.</summary>
         private static int s_taking;
+
+        /// <summary>Whether the object that is being made is the one for the handle, and not one that has it as a part.</summary>
+        internal static bool IsFor(out ulong handle)
+        {
+            (handle, t_taken) = (t_taken, 0);
+            return handle != 0;
+        }
     }
 
     public partial class AvaloniaObject

@@ -60966,7 +60966,7 @@
     {
       "id": "avalonia.values.write_is_a_call",
       "file": "bindings/avalonia/src/Avalonia.Base/Runtime/AvaloniaObjectRuntime.cs",
-      "pattern": "FerroSlots\\.Write\\(Address, slot\\.Address, slot\\.Kind, StyledProperty<T>\\.ToSlot\\(value, slot\\.Kind, room\\), current\\)",
+      "pattern": "if \\(!isBoth\\) FerroNative\\.Check\\(FerroImports\\.SlotWrite\\(There, slot\\.Address, slot\\.Kind, room, isCurrent\\)\\);",
       "law": "FerroLean.Bindings.Avalonia.OperationLaws.unheard_change_never_crosses"
     },
     {
@@ -61002,7 +61002,7 @@
     {
       "id": "avalonia.sources.given_at_a_priority",
       "file": "bindings/avalonia/src/Avalonia.Base/Runtime/AvaloniaObjectRuntime.cs",
-      "pattern": "return new ValueSource<T>\\(this, property, priority, value\\);",
+      "pattern": "_number = FerroImports\\.StoreSet\\(owner\\.There, property\\.Slot\\.Address, property\\.Slot\\.Kind, room, \\(int\\)priority\\);",
       "law": "FerroLean.Bindings.Avalonia.BoundaryPlaces.every_boundary_has_its_places"
     },
     {
@@ -61104,7 +61104,7 @@
     {
       "id": "avalonia.direct_properties.second_store",
       "file": "bindings/avalonia/src/Avalonia.Base/Runtime/AvaloniaObjectRuntime.cs",
-      "pattern": "DirectValues \\?\\?= new\\(4\\)\\)\\[prop\\.Id\\] = value;",
+      "pattern": "SetDirectStoreValue<T>\\(DirectPropertyBase<T> property, T value\\) => Kept<T>\\(property\\) = value;",
       "law": "FerroLean.Bindings.Avalonia.BoundaryRules.breaches_are_the_named_debts"
     },
     {
@@ -61122,7 +61122,7 @@
     {
       "id": "avalonia.classes.sent_as_text",
       "file": "bindings/avalonia/src/Avalonia.Base/Runtime/CollectionsAndDataRuntime.cs",
-      "pattern": "FerroNative\\.AddStyleClass\\(h, name\\);",
+      "pattern": "FerroNative\\.AddStyleClass\\(element, name\\);",
       "law": "FerroLean.Bindings.Avalonia.BoundaryRules.breaches_are_the_named_debts"
     },
     {
@@ -61254,13 +61254,13 @@
     {
       "id": "avalonia.sources.refused_value_is_emptied",
       "file": "bindings/avalonia/src/Avalonia.Base/Runtime/AvaloniaObjectRuntime.cs",
-      "pattern": "if \\(status == 1\\) \\{ if \\(state == 2 && StyledProperty<T>\\.HasObjects(?: && !_property\\.IsElement)?\\) owner\\._held\\.Empty\\(\\*\\(FerroObjectForm\\*\\)room\\); \\}",
+      "pattern": "else if \\(hasValue && StyledProperty<T>\\.HasObjects && !_property\\.IsElement\\) owner\\._held\\.Empty\\(\\*\\(FerroObjectForm\\*\\)room\\);",
       "law": "FerroLean.Bindings.Avalonia.ObjectPlaceResults.nothing_is_kept_without_a_copy"
     },
     {
       "id": "avalonia.values.filter_then_compare",
       "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroSlots.cs",
-      "pattern": "& 1UL << \\(int\\)\\(id & 63\\)\\) == 0\\) return null;\\s*uint hits = Vector128\\.Equals\\(",
+      "pattern": "if \\(!MayHave\\(target, id\\)\\) return null;\\s*int slot = SlotOf\\(target, id\\);",
       "law": "FerroLean.Bindings.Avalonia.SlotReading.every_read_agrees"
     },
     {
@@ -61314,7 +61314,7 @@
     {
       "id": "avalonia.values.seen_by_the_same_holder",
       "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroSlots.cs",
-      "pattern": "if \\(seen\\[0\\] != holder\\[0\\] \\|\\| seen\\[1\\] != holder\\[1\\] \\|\\| seen\\[2\\] != version\\)",
+      "pattern": "if \\(seen\\[0\\] != holder\\[0\\] \\|\\| seen\\[1\\] != holder\\[1\\] \\|\\| seen\\[2\\] != s_versions\\[0\\] \\+ s_versions\\[1\\]\\) Inherit\\(",
       "law": "FerroLean.Bindings.Avalonia.SeenValues.what_was_seen_is_read"
     },
     {
@@ -61343,14 +61343,14 @@
     },
     {
       "id": "avalonia.values.new_slot_is_asked_for",
-      "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroChanges.cs",
+      "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroSlots.cs",
       "pattern": "if \\(\\(answer & 1L << 32\\) == 0 \\|\\| slot == 8 \\|\\| \\(state & s_higher\\) != 0\\) return false;",
       "law": "FerroLean.Bindings.Avalonia.DirectWrite.put_is_the_write_of_the_store"
     },
     {
       "id": "avalonia.values.borrowed_value_is_not_written",
-      "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroChanges.cs",
-      "pattern": "if \\(\\(meta & Borrows\\) != 0\\) return false;\\s*byte\\* at = store \\+ s_payloads \\+ slot \\* 8;\\s*if \\(\\(meta & s_arena\\) != 0\\) at = \\*\\(byte\\*\\*\\)at;",
+      "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroSlots.cs",
+      "pattern": "if \\(\\(meta & Borrows\\) != 0\\) return false;\\s*at = \\(byte\\*\\)target \\+ s_payloads \\+ slot \\* 8;\\s*if \\(\\(meta & s_arena\\) != 0\\) at = \\*\\(byte\\*\\*\\)at;",
       "law": "FerroLean.Bindings.Avalonia.DirectWrite.put_is_the_write_of_the_store"
     },
     {
@@ -61368,7 +61368,7 @@
     {
       "id": "avalonia.sets_of_changes.room_then_marked",
       "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroChanges.cs",
-      "pattern": "if \\(list->Count == list->Capacity\\) FerroNative\\.Check\\(TakeAll\\(\\)\\);\\s*uint before = record->Dirty;\\s*record->Dirty = before \\| effects;\\s*if \\(before != 0\\) return;",
+      "pattern": "if \\(list->Count == list->Capacity\\) FerroNative\\.Check\\(FerroImports\\.ChangesTake\\(\\)\\);\\s*uint before = record->Dirty;\\s*record->Dirty = before \\| effects;\\s*if \\(before != 0\\) return;",
       "law": "FerroLean.Bindings.Avalonia.ChangeTakes.making_room_first_keeps_it"
     },
     {

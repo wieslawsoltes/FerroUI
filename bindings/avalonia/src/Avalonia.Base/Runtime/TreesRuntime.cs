@@ -241,7 +241,7 @@ namespace Avalonia
         {
             if (FerroElementBridge.ElementOfData(FerroImports.OwnerOf((void*)NativeAddress)) is not StyledElement owner) return;
             if (owner._kept is List<object> { Count: >= 16 and var count } many && System.Numerics.BitOperations.IsPow2(count))
-                many.RemoveAll(one => one is StyledElement { _isMadeInFerro: true } part && part.LeavesFor(owner));
+                many.RemoveAll(one => one is StyledElement { _isOfFerro: true } part && part.LeavesFor(owner));
             owner.Keep(this);
         }
 
