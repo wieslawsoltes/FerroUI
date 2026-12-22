@@ -3,8 +3,16 @@
 //! told, with their old and new value and priority, in their order, what a handler reads while they are told, and after
 //! each step the value, priority and base value of every property.
 //!
+//! And the two forms of what a template gives an element (`property_store::template_part`): the same histories with the
+//! values and bindings of a template given as such and as entries of the element, at the engine that shares states.
+//!
+//! And the two ways to the resources of setters (`engine::found`, with a language binding): each element looks up its own,
+//! and elements that find the same share them. A change of resources or of a theme variant is told in the order in which
+//! the setters first gave the element a value, whatever its classes and its own values did since.
+//!
 //! `FERROUI_STYLE_SEEDS=<first>..<last>` runs other seeds, as many as there is time for; `FERROUI_STYLE_SEED=<seed>`
-//! prints the log of one.
+//! prints the log of one (`FERROUI_STYLE_TEMPLATES=entries` or `list`: with templates, `FERROUI_STYLE_RESOURCES=element` or
+//! `shared`: with resources).
 
 use super::test_support::*;
 use super::*;
@@ -32,7 +40,13 @@ crate::ferro_property!(fn large() -> AttachedProperty<Thickness> {
     FerroProperty::register_attached::<Class1, StyledElement, _>("DiffLarge", Thickness::uniform(5.0))
 });
 
+crate::ferro_property!(fn anything() -> AttachedProperty<Option<BoxedValue>> {
+    FerroProperty::register_attached::<Class1, StyledElement, _>("DiffAnything", None)
+});
+
 const PROPERTIES: usize = 5;
+/// The property that templates alone give, after those of the styles.
+const ANYTHING: usize = 5;
 
 struct Chance(u64);
 
@@ -82,6 +96,45 @@ struct World {
     reactions: Vec<(usize, usize, usize, usize)>,
     depth: Cell<usize>,
     steps: Cell<usize>,
+    templates: Templates,
+    resources: Resources,
+}
+
+/// Whether setters look up resources, and who does.
+#[derive(Clone, Copy, PartialEq)]
+enum Resources {
+    No,
+    ByElement,
+    Shared,
+}
+
+/// The keys of the resources; the last one is of the type of [`large`].
+const KEYS: [&str; 4] = ["first", "second", "third", "wide"];
+
+/// A resource that is made for each question.
+struct MadeAnew(i32);
+
+impl crate::controls::IDeferredContent for MadeAnew {
+    fn build(&self, _: Option<&Rc<dyn crate::metadata::IServiceProvider>>) -> Option<BoxedValue> {
+        Some(Rc::new(self.0))
+    }
+}
+
+/// Whether elements get values as a template gives them, and in which form.
+#[derive(Clone, Copy, PartialEq)]
+enum Templates {
+    No,
+    /// Values with the priority of a template, and binding expressions.
+    Entries,
+    /// The list of the element.
+    List,
+}
+
+/// The number or the kind of a value of the property for anything.
+fn thing(value: Option<&BoxedValue>) -> String {
+    let Some(value) = value else { return "null".to_string() };
+    let number = (**value).downcast_ref::<i32>().map(|value| value.to_string());
+    number.or_else(|| (**value).downcast_ref::<Option<i32>>().map(|value| format!("{value:?}"))).unwrap_or_else(|| "other".to_string())
 }
 
 impl World {
@@ -160,6 +213,11 @@ impl World {
                 continue;
             }
             used.push(property);
+            if self.resources != Resources::No && self.one_in(2) {
+                let key = if property == 4 { 3 } else { self.below(3) };
+                style.add_setter(Setter::new_binding_base(self.property(property), Rc::new(ResourceBinding(KEYS[key]))));
+                continue;
+            }
             if property == 4 {
                 style.add_setter(Setter::new(large(), Thickness::uniform(self.below(4) as f64)));
                 continue;
@@ -187,7 +245,128 @@ impl World {
         style
     }
 
-    fn new(seed: u64) -> Rc<Self> {
+    fn property(&self, index: usize) -> &'static FerroProperty {
+        match index {
+            4 => large().as_property(),
+            ANYTHING => anything().as_property(),
+            index => int_property(index).as_property(),
+        }
+    }
+
+    /// A value for the property for anything: some mean something to a binding, or are opened by it.
+    fn any_value(&self) -> Option<BoxedValue> {
+        match self.below(9) {
+            0 => None,
+            1 => Some(FerroProperty::unset_value()),
+            2 => Some(data::BindingOperations::do_nothing()),
+            3 => Some(Rc::new(Some(7_i32))),
+            4 => Some(Rc::new(None::<i32>)),
+            value => Some(Rc::new(value as i32)),
+        }
+    }
+
+    /// Gives an element what a template gives a part, as the build function of the template does.
+    fn build_part(&self, at: usize, element: &StyledElement) {
+        let list = self.templates == Templates::List;
+        for _ in 0..self.below(8) {
+            let index = self.below(PROPERTIES + 1);
+            if self.one_in(2) {
+                // Of another property of the same type, or of the same.
+                let source = match index {
+                    4 | ANYTHING => index,
+                    _ => self.below(4),
+                };
+                let (target, source) = (self.property(index), self.property(source));
+                self.say(format!(" {at}.{} follows {}", target.name(), source.name()));
+                if !(list && element.follow_templated_parent(target, source)) {
+                    let binding = data::TemplateBinding::default();
+                    binding.set_property(Some(source));
+                    let _ = element.bind_binding(target, &binding);
+                }
+                continue;
+            }
+            self.say(format!(" {at}.{} is given", self.property(index).name()));
+            match index {
+                4 => give(element, large(), Thickness::uniform(20.0 + self.below(3) as f64), list),
+                ANYTHING => give(element, anything(), self.any_value(), list),
+                _ => give(element, int_property(index), 300 + self.below(3) as i32, list),
+            }
+        }
+    }
+
+    /// A step that touches what templates give.
+    fn template_step(&self) {
+        let elements = self.elements.borrow().clone();
+        let parents: Vec<Ref<FerroObject>> = elements.iter().filter_map(|element| element.templated_parent()).collect();
+        let at = self.below(elements.len());
+        let action = self.below(10);
+        self.say(format!("template step {action} at {at}"));
+        let element = &elements[at];
+        match action {
+            0..=4 if !parents.is_empty() => {
+                let parent = &parents[self.below(parents.len())];
+                match self.below(8) {
+                    0 | 1 => parent.set_value(plain(), 400 + self.below(3) as i32),
+                    2 => parent.set_value(other(), 410 + self.below(3) as i32),
+                    3 => parent.set_value(large(), Thickness::uniform(30.0 + self.below(3) as f64)),
+                    4 => parent.clear_value(int_property(self.below(4))),
+                    5 => parent.clear_value(large()),
+                    _ => parent.set_value(anything(), self.any_value()),
+                }
+            }
+            5 => element.set_value(large(), Thickness::uniform(40.0)),
+            6 => element.clear_value(large()),
+            7 => {
+                let expression = data::BindingOperations::get_binding_expression_base(element, self.property(self.below(PROPERTIES + 1)));
+                self.say(format!(" {:?}", expression.map(|expression| (expression.priority(), expression.as_untyped().map(|untyped| untyped.description())))));
+            }
+            8 => {
+                let trace = crate::diagnostics::PropertyValueTrace::read(element, self.property(self.below(PROPERTIES + 1)));
+                let givers: Vec<String> = trace.contributors.iter().map(|one| format!("{:?} {:?} {:?}", one.kind, one.state, one.priority)).collect();
+                self.say(format!(" {}", givers.join(", ")));
+            }
+            _ => {
+                let parent = if self.one_in(3) { None } else { Some(elements[self.below(elements.len())].clone().upcast::<FerroObject>()) };
+                if parent.as_ref().is_none_or(|parent| *parent != element.clone().upcast::<FerroObject>()) {
+                    element.set_templated_parent(parent);
+                }
+            }
+        }
+    }
+
+    /// Gives a dictionary a resource, or takes one out.
+    fn change_resource(&self, of: &crate::controls::ResourceDictionary) {
+        let key = self.below(KEYS.len());
+        let value = 1000 + self.below(5) as i32;
+        match self.below(8) {
+            0 => { of.remove(&KEYS[key].into()); }
+            1 if key != 3 => {
+                of.remove(&KEYS[key].into());
+                of.add_not_shared_deferred(KEYS[key], Rc::new(MadeAnew(value)));
+            }
+            _ if key == 3 => of.set(KEYS[key], Some(Rc::new(Thickness::uniform(f64::from(value))))),
+            _ => of.set(KEYS[key], Some(Rc::new(value))),
+        }
+    }
+
+    /// A change of resources or of a theme variant, at the root or at an element.
+    fn resource_step(&self, root: &Ref<TestRoot>) {
+        let count = self.elements.borrow().len();
+        let element: Ref<StyledElement> = if self.one_in(2) { root.clone().upcast() } else { self.elements.borrow()[self.below(count)].clone() };
+        let variant = |index: usize| [ThemeVariant::light(), ThemeVariant::dark()][index].clone();
+        match self.below(6) {
+            0..=2 => self.change_resource(&element.resources()),
+            3 => {
+                let of = crate::controls::ResourceDictionary::new();
+                self.change_resource(&of);
+                element.resources().set_theme_dictionary(variant(self.below(2)), &of);
+            }
+            4 => element.set_value(ThemeVariant::actual_theme_variant_property(), Some(variant(self.below(2)))),
+            _ => element.clear_value(ThemeVariant::actual_theme_variant_property()),
+        }
+    }
+
+    fn new(seed: u64, templates: Templates, resources: Resources) -> Rc<Self> {
         let mut chance = Chance(seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1);
         (0..4).for_each(|_| { chance.below(2); });
         let mut world = World {
@@ -200,6 +379,8 @@ impl World {
             reactions: Vec::new(),
             depth: Cell::new(0),
             steps: Cell::new(0),
+            templates,
+            resources,
         };
         for _ in 0..3 {
             let theme = ControlTheme::with_target_type([Class1::TYPE, StyledElement::TYPE][world.below(2)]);
@@ -214,7 +395,10 @@ impl World {
         }
         if world.one_in(2) {
             world.reactions = (0..1 + world.below(3))
-                .map(|_| (world.below(8), world.below(PROPERTIES), world.below(3), world.below(6)))
+                .map(|_| {
+                    let of_templates = usize::from(templates != Templates::No);
+                    (world.below(8), world.below(PROPERTIES + of_templates), world.below(3 + of_templates), world.below(6))
+                })
                 .collect();
         }
         Rc::new(world)
@@ -253,16 +437,16 @@ impl World {
     }
 
     fn index_of(&self, property: &FerroProperty) -> Option<usize> {
-        (0..PROPERTIES).find(|index| match index {
-            4 => large().as_property().id() == property.id(),
-            index => int_property(*index).as_property().id() == property.id(),
-        })
+        (0..=ANYTHING).find(|index| self.property(*index).id() == property.id())
     }
 
     fn heard(&self, at: usize, property: usize, change: &FerroPropertyChangedEventArgs<'_>) {
         let element = self.elements.borrow()[at].clone();
         let values = if property == 4 {
             format!("{:?} {:?}", change.get_old_value::<Thickness>().map(|value| value.left), change.get_new_value::<Thickness>().left)
+        } else if property == ANYTHING {
+            let old = change.get_old_value::<Option<BoxedValue>>();
+            format!("{:?} {}", old.map(|old| thing(old.as_ref())), thing(change.get_new_value::<Option<BoxedValue>>().as_ref()))
         } else {
             format!("{:?} {:?}", change.get_old_value::<i32>(), change.get_new_value::<i32>())
         };
@@ -283,6 +467,11 @@ impl World {
                     element.pseudo_classes().set(class(*which), !has);
                 }
                 1 => element.set_value(int_property(*which % 4), 80 + *which as i32),
+                3 => {
+                    if let Some(parent) = element.templated_parent() {
+                        parent.set_value(int_property(*which % 4), 500 + *which as i32);
+                    }
+                }
                 _ => element.clear_value(int_property(*which % 4)),
             }
         }
@@ -291,7 +480,11 @@ impl World {
 
     fn values(&self, element: &StyledElement) -> String {
         let ints: Vec<String> = (0..4).map(|index| element.get_value(int_property(index)).to_string()).collect();
-        format!("{} {}", ints.join(" "), element.get_value(large()).left)
+        let thing = match self.templates {
+            Templates::No => String::new(),
+            _ => format!(" {}", thing(element.get_value(anything()).as_ref())),
+        };
+        format!("{} {}{thing}", ints.join(" "), element.get_value(large()).left)
     }
 
     fn look(&self) {
@@ -306,7 +499,8 @@ impl World {
                     element.values().is_overridden_current_value(property)
                 )
             };
-            let of: Vec<String> = (0..4).map(|index| of(int_property(index))).chain([of(large())]).collect();
+            let count = if self.templates == Templates::No { PROPERTIES } else { PROPERTIES + 1 };
+            let of: Vec<String> = (0..count).map(|index| of(self.property(index))).collect();
             self.say(format!(" {at} = {} | {}", self.values(element), of.join(" ")));
         }
     }
@@ -405,24 +599,39 @@ impl World {
                 let new = self.element();
                 let new = self.elements.borrow()[new].clone();
                 if self.one_in(2) {
+                    if self.templates != Templates::No {
+                        self.build_part(count, &new);
+                    }
                     new.set_templated_parent(element.clone().upcast::<FerroObject>());
                 }
                 element.logical_children().add(new);
             }
             _ => element.coerce_value(coerced()),
         }
+        if self.templates != Templates::No && self.one_in(2) {
+            self.template_step();
+        }
+        if self.resources != Resources::No && self.one_in(2) {
+            self.resource_step(root);
+        }
         let elements = self.elements.borrow().clone();
         elements.iter().filter(|element| element.is_attached_to_logical_tree()).for_each(|element| { element.apply_styling(); });
         self.look();
     }
 
-    fn run(seed: u64, shares: bool, steps: usize) -> Vec<String> {
+    fn run(seed: u64, (shares, templates, resources): Run, steps: usize) -> Vec<String> {
         testing::use_new_engine(shares);
+        #[cfg(feature = "language-binding")]
+        engine::found::ALONE.with(|alone| alone.set(resources == Resources::ByElement));
         // Values end in the order of the numbers of their properties, which the first use gives.
         (0..4).for_each(|index| { int_property(index).as_property().id(); });
         large().as_property().id();
-        let world = World::new(seed);
+        anything().as_property().id();
+        let world = World::new(seed, templates, resources);
         let root = TestRoot::new();
+        if resources != Resources::No {
+            (0..6).for_each(|_| world.change_resource(&root.resources()));
+        }
         for _ in 0..1 + world.below(9) {
             let style = world.style(false, false, 1);
             root.styles().add(&style);
@@ -434,6 +643,9 @@ impl World {
             let new = world.element();
             let new = world.elements.borrow()[new].clone();
             if world.one_in(2) {
+                if templates != Templates::No {
+                    world.build_part(count, &new);
+                }
                 new.set_templated_parent(above.clone().upcast::<FerroObject>());
             }
             if world.one_in(6) {
@@ -451,7 +663,21 @@ impl World {
             world.step(&root);
             world.say_styles();
         }
-        by_element(world.log.take())
+        let log = world.log.take();
+        // The two forms of a template tell the same in the same order.
+        if templates == Templates::No { by_element(log) } else { log }
+    }
+}
+
+/// The engine that shares states or the one with frames, and what the world has.
+type Run = (bool, Templates, Resources);
+
+/// Gives a property a value as a template does, in one of the two forms.
+fn give<T: StyledValue>(element: &StyledElement, property: &'static StyledProperty<T>, value: T, list: bool) {
+    if list {
+        element.set_template_value(property, value);
+    } else {
+        let _ = element.set_value_with_priority(property, value, data::BindingPriority::Template);
     }
 }
 
@@ -477,38 +703,77 @@ fn by_element(log: Vec<String>) -> Vec<String> {
 }
 
 fn compare(seed: u64, steps: usize) -> Result<(), String> {
-    let run = |shares| {
-        std::panic::catch_unwind(|| World::run(seed, shares, steps)).map_err(|error| {
+    compare_runs(seed, steps, ["frames", "states"], [(false, Templates::No, Resources::No), (true, Templates::No, Resources::No)])
+}
+
+fn compare_runs(seed: u64, steps: usize, names: [&str; 2], runs: [Run; 2]) -> Result<(), String> {
+    let run = |what: Run| {
+        std::panic::catch_unwind(|| World::run(seed, what, steps)).map_err(|error| {
             let text = error.downcast_ref::<String>().cloned().or_else(|| error.downcast_ref::<&str>().map(|text| text.to_string()));
             text.unwrap_or_default()
         })
     };
-    let (old, new) = (run(false), run(true));
+    let (old, new) = (run(runs[0]), run(runs[1]));
     let (old, new) = match (old, new) {
         (Ok(old), Ok(new)) => (old, new),
-        (Err(old), Err(new)) if old == new => return Ok(()),
-        (old, new) => return Err(format!("seed {seed}: frames {:?}, states {:?}", old.err(), new.err())),
+        (Err(old), Err(new)) if old == new && !old.contains("looks the resource up") => return Ok(()),
+        (old, new) => return Err(format!("seed {seed}: {} {:?}, {} {:?}", names[0], old.err(), names[1], new.err())),
     };
     let Some(at) = (0..old.len().max(new.len())).find(|at| old.get(*at) != new.get(*at)) else { return Ok(()) };
     let from = (0..=at.min(old.len() - 1)).rev().find(|line| !old[*line].starts_with(' ')).unwrap_or(0);
     let text = |log: &[String]| log[from..log.len().min(at + 3)].iter().filter(|line| !line.starts_with(" ") || line.starts_with("  ")).chain(log.get(at)).cloned().collect::<Vec<_>>().join("\n");
-    let told_by_handlers = if World::new(seed).reactions.is_empty() { "" } else { " (with handlers)" };
-    Err(format!("seed {seed}{told_by_handlers}, line {at}\nframes:\n{}\nstates:\n{}", text(&old), text(&new)))
+    let told_by_handlers = if World::new(seed, runs[0].1, runs[0].2).reactions.is_empty() { "" } else { " (with handlers)" };
+    Err(format!("seed {seed}{told_by_handlers}, line {at}\n{}:\n{}\n{}:\n{}", names[0], text(&old), names[1], text(&new)))
+}
+
+/// The seeds of `FERROUI_STYLE_SEEDS`, or 400.
+fn seeds() -> std::ops::Range<u64> {
+    let seeds = std::env::var("FERROUI_STYLE_SEEDS").ok().and_then(|seeds| {
+        let (first, last) = seeds.split_once("..")?;
+        Some(first.parse::<u64>().ok()?..last.parse::<u64>().ok()?)
+    });
+    seeds.unwrap_or(1..400)
+}
+
+fn assert_no_seed_differs(compare: impl Fn(u64) -> Result<(), String>) {
+    let wrong: Vec<String> = seeds().filter_map(|seed| compare(seed).err()).collect();
+    assert!(wrong.is_empty(), "{} seeds differ:\n{}", wrong.len(), wrong.iter().take(4).cloned().collect::<Vec<_>>().join("\n\n"));
+}
+
+/// The list of what a template gives an element and the entries it stands for give and tell the same, in the same order.
+#[test]
+fn both_forms_of_a_template_give_and_tell_the_same() {
+    let of = |templates| (true, templates, Resources::No);
+    assert_no_seed_differs(|seed| compare_runs(seed, 40, ["entries", "list"], [of(Templates::Entries), of(Templates::List)]));
+}
+
+/// Elements that share what the setters of resources give, and elements that look each up, have and tell the same.
+#[cfg(feature = "language-binding")]
+#[test]
+fn both_ways_to_the_resources_give_and_tell_the_same() {
+    let of = |resources| (true, Templates::No, resources);
+    assert_no_seed_differs(|seed| compare_runs(seed, 40, ["by element", "shared"], [of(Resources::ByElement), of(Resources::Shared)]));
 }
 
 #[test]
 fn both_engines_give_and_tell_the_same() {
     if let Ok(seed) = std::env::var("FERROUI_STYLE_SEED") {
         let seed = seed.parse().expect("a number");
-        println!("{}", World::run(seed, std::env::var("FERROUI_STYLE_ENGINE").as_deref() != Ok("old"), 40).join("\n"));
+        let templates = match std::env::var("FERROUI_STYLE_TEMPLATES").as_deref() {
+            Ok("entries") => Templates::Entries,
+            Ok("list") => Templates::List,
+            _ => Templates::No,
+        };
+        let resources = match std::env::var("FERROUI_STYLE_RESOURCES").as_deref() {
+            Ok("element") => Resources::ByElement,
+            Ok("shared") => Resources::Shared,
+            _ => Resources::No,
+        };
+        let shares = std::env::var("FERROUI_STYLE_ENGINE").as_deref() != Ok("old");
+        println!("{}", World::run(seed, (shares, templates, resources), 40).join("\n"));
         return;
     }
-    let seeds = std::env::var("FERROUI_STYLE_SEEDS").ok().and_then(|seeds| {
-        let (first, last) = seeds.split_once("..")?;
-        Some(first.parse::<u64>().ok()?..last.parse::<u64>().ok()?)
-    });
-    let wrong: Vec<String> = seeds.unwrap_or(1..400).filter_map(|seed| compare(seed, 40).err()).collect();
-    assert!(wrong.is_empty(), "{} seeds differ:\n{}", wrong.len(), wrong.iter().take(4).cloned().collect::<Vec<_>>().join("\n\n"));
+    assert_no_seed_differs(|seed| compare(seed, 40));
 }
 
 /// Histories in which the engines once differed: setters that are bindings of one source without a value yet, which begin in

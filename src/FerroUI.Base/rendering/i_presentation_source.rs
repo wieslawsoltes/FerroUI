@@ -24,7 +24,7 @@ pub trait IPresentationSource {
 
     /// The layout manager of the layout root and the renderer, lent: each element that becomes invalid tells both. For a source that is its own
     /// layout root and the owner of the layout manager; another one answers `None`, and is asked for them (FerroUI addition,
-    /// desktop-performance.md, section 9.116).
+    /// desktop-performance.md, section 9.118).
     #[doc(hidden)]
     #[cfg(feature = "language-binding")]
     fn layout_and_renderer(&self) -> Option<(&LayoutManager, &dyn IRenderer)> {

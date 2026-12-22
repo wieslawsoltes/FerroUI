@@ -1,20 +1,29 @@
 //! The word of a store for what few objects have: the rare part of the store, the state that the styles of the object
-//! give it, or both. An object with a state alone needs no rare part: the word is the state then, marked by its lowest
-//! bit, and the state moves into the rare part when that is made. A reader of the memory of the object (`StoreLayout`)
-//! sees a word that is not null in each of the cases.
+//! give it, what a template gives it, or several of them. An object with a state alone needs no rare part: the word is
+//! the state then, marked by its lowest bit. A part of a template with nothing more than that and its state has the
+//! small [`TemplatePart`], marked by the next bit, which holds the state as well. Both move into the rare part when
+//! that is made. A reader of the memory of the object (`StoreLayout`) sees a word that is not null in each of the cases.
 
+use super::template_part::TemplatePart;
 use super::ValueStoreRareExt;
 use crate::styling::engine::{StateRef, StyleState};
 use std::cell::Cell;
 use std::marker::PhantomData;
 
 const IS_STATE: usize = 1;
-const _: () = assert!(std::mem::align_of::<StyleState>() > IS_STATE && std::mem::align_of::<ValueStoreRareExt>() > IS_STATE);
+const IS_TEMPLATE: usize = 2;
+const MARKS: usize = IS_STATE | IS_TEMPLATE;
+const _: () = assert!(
+    std::mem::align_of::<StyleState>() > MARKS
+        && std::mem::align_of::<ValueStoreRareExt>() > MARKS
+        && std::mem::align_of::<TemplatePart>() > MARKS
+);
 
 pub(super) struct SideCell {
-    /// Null, the address of a `Box<ValueStoreRareExt>`, or that of a `StateRef` with [`IS_STATE`]; the cell owns it.
+    /// Null, the address of a `Box<ValueStoreRareExt>`, that of a `StateRef` with [`IS_STATE`], or that of a
+    /// `Box<TemplatePart>` with [`IS_TEMPLATE`]; the cell owns it.
     word: Cell<*mut u8>,
-    owns: PhantomData<(Box<ValueStoreRareExt>, StateRef)>,
+    owns: PhantomData<(Box<ValueStoreRareExt>, StateRef, Box<TemplatePart>)>,
 }
 
 impl SideCell {
@@ -27,10 +36,15 @@ impl SideCell {
         self.word.get().addr() & IS_STATE != 0
     }
 
+    #[inline(always)]
+    fn is_template(&self) -> bool {
+        self.word.get().addr() & IS_TEMPLATE != 0
+    }
+
     /// The rare part, which stays where it is once it was made.
     #[inline(always)]
     pub fn get(&self) -> Option<&ValueStoreRareExt> {
-        if self.is_state() {
+        if self.word.get().addr() & MARKS != 0 {
             return None;
         }
         // SAFETY: without the mark the word is null or the box of the cell, which only its drop releases.
@@ -50,13 +64,19 @@ impl SideCell {
     #[inline(never)]
     fn make(&self) -> &ValueStoreRareExt {
         let rare = Box::<ValueStoreRareExt>::default();
-        rare.style.set(self.take_state());
+        match self.take_lone_template() {
+            Some(part) => {
+                rare.style.set(part.style.take());
+                rare.template.set(Some(part));
+            }
+            None => rare.style.set(self.take_state()),
+        }
         self.word.set(Box::into_raw(rare) as *mut u8);
         self.get().expect("the rare part was made")
     }
 
     pub fn get_mut(&mut self) -> Option<&mut ValueStoreRareExt> {
-        if self.is_state() {
+        if self.word.get().addr() & MARKS != 0 {
             return None;
         }
         // SAFETY: as in `get`, and the cell is borrowed alone.
@@ -72,6 +92,66 @@ impl SideCell {
         Some(unsafe { StateRef::from_raw(word.map_addr(|word| word & !IS_STATE) as *const StyleState) })
     }
 
+    /// The template part of a cell without a rare part: the word is null afterwards.
+    fn take_lone_template(&self) -> Option<Box<TemplatePart>> {
+        if !self.is_template() {
+            return None;
+        }
+        let word = self.word.replace(std::ptr::null_mut());
+        // SAFETY: a word with this mark came from `Box::into_raw` in `set_lone_template`, and the cell gives it up here.
+        Some(unsafe { Box::from_raw(word.map_addr(|word| word & !MARKS) as *mut TemplatePart) })
+    }
+
+    fn set_lone_template(&self, part: Box<TemplatePart>) {
+        debug_assert!(self.word.get().is_null());
+        self.word.set((Box::into_raw(part) as *mut u8).map_addr(|word| word | IS_TEMPLATE));
+    }
+
+    /// What a template gives the object.
+    ///
+    /// # Safety
+    /// The part is not taken out while the reference is used. Moving it into a rare part leaves it where it is.
+    #[inline]
+    pub unsafe fn template(&self) -> Option<&TemplatePart> {
+        if self.is_template() {
+            // SAFETY: a word with this mark is a part that the cell holds.
+            return Some(unsafe { &*(self.word.get().map_addr(|word| word & !MARKS) as *const TemplatePart) });
+        }
+        // SAFETY: the caller keeps the part.
+        self.get().and_then(|rare| unsafe { rare.template.peek() }).map(|part| &**part)
+    }
+
+    /// The part for what a template gives the object, made now if there is none.
+    ///
+    /// # Safety
+    /// As for [`template`](Self::template).
+    pub unsafe fn template_or_make(&self) -> &TemplatePart {
+        // SAFETY: the caller's.
+        if unsafe { self.template() }.is_none() {
+            let part = Box::<TemplatePart>::default();
+            match self.get() {
+                Some(rare) => rare.template.set(Some(part)),
+                None => {
+                    part.style.set(self.take_state());
+                    self.set_lone_template(part);
+                }
+            }
+        }
+        // SAFETY: the caller's.
+        unsafe { self.template() }.expect("the part was made")
+    }
+
+    /// Takes what a template gives the object out. A state it held stays with the cell.
+    pub fn take_template(&self) -> Option<Box<TemplatePart>> {
+        if let Some(rare) = self.get() {
+            return rare.template.take();
+        }
+        let part = self.take_lone_template()?;
+        let state = part.style.take();
+        self.set_state(state);
+        Some(part)
+    }
+
     /// The state where it is.
     ///
     /// # Safety
@@ -85,6 +165,10 @@ impl SideCell {
         if self.is_state() {
             // SAFETY: a marked word is a state that the cell holds.
             return Some(unsafe { &*(word.map_addr(|word| word & !IS_STATE) as *const StyleState) });
+        }
+        if self.is_template() {
+            // SAFETY: as in `template`; the caller keeps the state.
+            return unsafe { (*(word.map_addr(|word| word & !MARKS) as *const TemplatePart)).style.peek() }.map(|state| &**state);
         }
         // SAFETY: as in `get`; the caller keeps the state.
         unsafe { (*(word as *const ValueStoreRareExt)).style.peek().map(|state| &**state) }
@@ -106,17 +190,26 @@ impl SideCell {
         if self.is_state() {
             return self.word.set(to.as_ptr().cast::<u8>().map_addr(|word| word | IS_STATE));
         }
-        let Some(rare) = self.get() else { return };
-        if let Some(state) = rare.style.take() {
+        let style = if self.is_template() {
+            // SAFETY: nothing takes the part out while its state is replaced.
+            unsafe { self.template() }.map(|part| &part.style)
+        } else {
+            self.get().map(|rare| &rare.style)
+        };
+        if let Some((style, state)) = style.and_then(|style| Some((style, style.take()?))) {
             state.into_raw();
             // SAFETY: the hold on the set that the other state gave away.
-            rare.style.set(Some(unsafe { StateRef::from_raw(to.as_ptr()) }));
+            style.set(Some(unsafe { StateRef::from_raw(to.as_ptr()) }));
         }
     }
 
     pub fn set_state(&self, state: Option<StateRef>) {
         if let Some(rare) = self.get() {
             return rare.style.set(state);
+        }
+        if self.is_template() {
+            // SAFETY: nothing takes the part out while its state is replaced: a state that goes runs no code of a store.
+            return unsafe { self.template() }.expect("the part is there").style.set(state);
         }
         let word = state.map_or(std::ptr::null(), |state| state.into_raw().map_addr(|word| word | IS_STATE));
         // The old one goes when the cell has the new one.
@@ -128,6 +221,7 @@ impl SideCell {
 
 impl Drop for SideCell {
     fn drop(&mut self) {
+        drop(self.take_lone_template());
         drop(self.take_state());
         let rare = self.word.replace(std::ptr::null_mut()) as *mut ValueStoreRareExt;
         if !rare.is_null() {

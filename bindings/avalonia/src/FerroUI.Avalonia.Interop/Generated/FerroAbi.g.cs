@@ -7,7 +7,7 @@ namespace FerroUI.Abi.FerroUI_Avalonia_Interop
     using FerroUI.Avalonia.Interop;
     internal static unsafe class FerroAbi
     {
-        internal const ulong Fingerprint = 2810134459474161986UL;
+        internal const ulong Fingerprint = 15820956420563535832UL;
         [global::System.Diagnostics.CodeAnalysis.FeatureSwitchDefinition(FerroNative.LinkedSwitch)] internal static bool IsLinked => false;
         private static readonly nint* s_table = FerroBound.Table(Fingerprint);
         internal static void Check(int status) { if (status != 0) FerroBound.Throw(status); }
@@ -15,17 +15,17 @@ namespace FerroUI.Abi.FerroUI_Avalonia_Interop
         internal static void CheckData(int status) { if (status != 0) FerroBound.ThrowData(status); }
         internal static void CheckArgument(int status) { if (status != 0) FerroBound.ThrowArgument(status); }
         internal static void CheckOperation(int status) { if (status != 0) FerroBound.ThrowOperation(status); }
-        internal static int ferro_dispatcher_frame_set_continue(ulong @this, byte value) => IsLinked ? Linked.ferro_dispatcher_frame_set_continue(@this, value) : ((delegate* unmanaged[Cdecl]<ulong, byte, int>)s_table[328])(@this, value);
-        internal static int ferro_dispatcher_frame_with_exit_when_requested(byte exit_when_requested, ulong* @out) => IsLinked ? Linked.ferro_dispatcher_frame_with_exit_when_requested(exit_when_requested, @out) : ((delegate* unmanaged[Cdecl]<byte, ulong*, int>)s_table[329])(exit_when_requested, @out);
-        internal static int ferro_dispatcher_has_jobs_with_priority(ulong @this, ulong priority, byte* @out) => IsLinked ? Linked.ferro_dispatcher_has_jobs_with_priority(@this, priority, @out) : ((delegate* unmanaged[Cdecl]<ulong, ulong, byte*, int>)s_table[330])(@this, priority, @out);
-        internal static int ferro_dispatcher_priority_from_value(int value, ulong* @out) => IsLinked ? Linked.ferro_dispatcher_priority_from_value(value, @out) : ((delegate* unmanaged[Cdecl]<int, ulong*, int>)s_table[331])(value, @out);
-        internal static int ferro_dispatcher_push_frame(ulong @this, ulong frame) => IsLinked ? Linked.ferro_dispatcher_push_frame(@this, frame) : ((delegate* unmanaged[Cdecl]<ulong, ulong, int>)s_table[335])(@this, frame);
-        internal static int ferro_dispatcher_run_jobs(ulong @this, ulong priority) => IsLinked ? Linked.ferro_dispatcher_run_jobs(@this, priority) : ((delegate* unmanaged[Cdecl]<ulong, ulong, int>)s_table[336])(@this, priority);
-        internal static int ferro_dispatcher_supports_run_loops(ulong @this, byte* @out) => IsLinked ? Linked.ferro_dispatcher_supports_run_loops(@this, @out) : ((delegate* unmanaged[Cdecl]<ulong, byte*, int>)s_table[337])(@this, @out);
-        internal static int ferro_dispatcher_ui_thread(ulong* @out) => IsLinked ? Linked.ferro_dispatcher_ui_thread(@out) : ((delegate* unmanaged[Cdecl]<ulong*, int>)s_table[338])(@out);
-        internal static int ferro_opaque_release(ulong handle) => IsLinked ? Linked.ferro_opaque_release(handle) : ((delegate* unmanaged[Cdecl]<ulong, int>)s_table[687])(handle);
-        internal static int ferro_slice_release(long token) => IsLinked ? Linked.ferro_slice_release(token) : ((delegate* unmanaged[Cdecl, SuppressGCTransition]<long, int>)s_table[861])(token);
-        internal static int ferro_uri_ref_to_string(ulong @this, byte* buffer, long capacity, long* length) => IsLinked ? Linked.ferro_uri_ref_to_string(@this, buffer, capacity, length) : ((delegate* unmanaged[Cdecl]<ulong, byte*, long, long*, int>)s_table[1015])(@this, buffer, capacity, length);
+        internal static int ferro_dispatcher_frame_set_continue(ulong @this, byte value) => IsLinked ? Linked.ferro_dispatcher_frame_set_continue(@this, value) : ((delegate* unmanaged[Cdecl]<ulong, byte, int>)s_table[396])(@this, value);
+        internal static int ferro_dispatcher_frame_with_exit_when_requested(byte exit_when_requested, ulong* @out) => IsLinked ? Linked.ferro_dispatcher_frame_with_exit_when_requested(exit_when_requested, @out) : ((delegate* unmanaged[Cdecl]<byte, ulong*, int>)s_table[397])(exit_when_requested, @out);
+        internal static int ferro_dispatcher_has_jobs_with_priority(ulong @this, ulong priority, byte* @out) => IsLinked ? Linked.ferro_dispatcher_has_jobs_with_priority(@this, priority, @out) : ((delegate* unmanaged[Cdecl]<ulong, ulong, byte*, int>)s_table[398])(@this, priority, @out);
+        internal static int ferro_dispatcher_priority_from_value(int value, ulong* @out) => IsLinked ? Linked.ferro_dispatcher_priority_from_value(value, @out) : ((delegate* unmanaged[Cdecl]<int, ulong*, int>)s_table[399])(value, @out);
+        internal static int ferro_dispatcher_push_frame(ulong @this, ulong frame) => IsLinked ? Linked.ferro_dispatcher_push_frame(@this, frame) : ((delegate* unmanaged[Cdecl]<ulong, ulong, int>)s_table[403])(@this, frame);
+        internal static int ferro_dispatcher_run_jobs(ulong @this, ulong priority) => IsLinked ? Linked.ferro_dispatcher_run_jobs(@this, priority) : ((delegate* unmanaged[Cdecl]<ulong, ulong, int>)s_table[404])(@this, priority);
+        internal static int ferro_dispatcher_supports_run_loops(ulong @this, byte* @out) => IsLinked ? Linked.ferro_dispatcher_supports_run_loops(@this, @out) : ((delegate* unmanaged[Cdecl]<ulong, byte*, int>)s_table[405])(@this, @out);
+        internal static int ferro_dispatcher_ui_thread(ulong* @out) => IsLinked ? Linked.ferro_dispatcher_ui_thread(@out) : ((delegate* unmanaged[Cdecl]<ulong*, int>)s_table[406])(@out);
+        internal static int ferro_opaque_release(ulong handle) => IsLinked ? Linked.ferro_opaque_release(handle) : ((delegate* unmanaged[Cdecl]<ulong, int>)s_table[769])(handle);
+        internal static int ferro_slice_release(long token) => IsLinked ? Linked.ferro_slice_release(token) : ((delegate* unmanaged[Cdecl, SuppressGCTransition]<long, int>)s_table[970])(token);
+        internal static int ferro_uri_ref_to_string(ulong @this, byte* buffer, long capacity, long* length) => IsLinked ? Linked.ferro_uri_ref_to_string(@this, buffer, capacity, length) : ((delegate* unmanaged[Cdecl]<ulong, byte*, long, long*, int>)s_table[1160])(@this, buffer, capacity, length);
 
         private static class Linked
         {
@@ -38,8 +38,13 @@ namespace FerroUI.Abi.FerroUI_Avalonia_Interop
             [global::System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_dispatcher_supports_run_loops(ulong @this, byte* @out);
             [global::System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_dispatcher_ui_thread(ulong* @out);
             [global::System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_opaque_release(ulong handle);
-            [global::System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true), global::System.Runtime.InteropServices.SuppressGCTransition] internal static extern int ferro_slice_release(long token);
+            internal static int ferro_slice_release(long token) => Leaf.ferro_slice_release(token);
             [global::System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_uri_ref_to_string(ulong @this, byte* buffer, long capacity, long* length);
+        }
+
+        private static class Leaf
+        {
+            [global::System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true), global::System.Runtime.InteropServices.SuppressGCTransition] internal static extern int ferro_slice_release(long token);
         }
     }
 }
