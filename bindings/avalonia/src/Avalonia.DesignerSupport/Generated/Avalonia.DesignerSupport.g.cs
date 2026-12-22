@@ -9,6 +9,12 @@ using GC = global::System.GC;
 
 namespace Avalonia.DesignerSupport
 {
+    [global::System.Diagnostics.CodeAnalysis.RequiresUnreferencedCodeAttribute("Remote designer relies on reflection")]
+    public partial class DesignWindowLoader
+    {
+        public DesignWindowLoader() { }
+        public static global::Avalonia.Controls.Window LoadDesignerWindow(string xaml, string assemblyPath, string xamlFileProjectPath) => global::Avalonia.DesignerSupport.DesignWindowLoader.LoadDesignerWindow(xaml, assemblyPath, xamlFileProjectPath, 1d);
+    }
 }
 
 namespace Avalonia.DesignerSupport.Remote

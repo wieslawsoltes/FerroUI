@@ -73,6 +73,17 @@ internal sealed class RuntimeKernelIndex
         }
     }
 
+    /// <summary>Whether the source generator of the functions of a library writes the interface of a class.</summary>
+    internal static bool HasInterface(TypeDeclarationSyntax tds)
+        => tds.Members.SelectMany(static member => member.AttributeLists).SelectMany(static list => list.Attributes).Any(static one => one.ArgumentList?.Arguments.Any(static a => a.NameEquals?.Name.Identifier.Text == "GenerateInterface") == true);
+
+    internal void AddInterface(string type)
+    {
+        var name = type.Insert(type.LastIndexOf('.') + 1, "I");
+        DeclaredTypes.Add(name);
+        LinkedTypes.Add(name);
+    }
+
     private static void IndexType(TypeDeclarationSyntax tds, string prefix, RuntimeKernelIndex idx)
     {
         var arity = tds.TypeParameterList?.Parameters.Count ?? 0;
@@ -88,12 +99,7 @@ internal sealed class RuntimeKernelIndex
         }
         if (tds is RecordDeclarationSyntax) idx.Records.Add(full);
         if (!tds.Modifiers.Any(SyntaxKind.PartialKeyword)) idx.LinkedTypes.Add(full);
-        // The source generator of the functions of a library writes the interface of the class.
-        if (tds.Members.SelectMany(static member => member.AttributeLists).SelectMany(static list => list.Attributes).Any(static one => one.ArgumentList?.Arguments.Any(static a => a.NameEquals?.Name.Identifier.Text == "GenerateInterface") == true))
-        {
-            idx.DeclaredTypes.Add($"{prefix}.I{name}");
-            idx.LinkedTypes.Add($"{prefix}.I{name}");
-        }
+        if (HasInterface(tds)) idx.AddInterface(full);
 
         foreach (var member in tds.Members)
         {

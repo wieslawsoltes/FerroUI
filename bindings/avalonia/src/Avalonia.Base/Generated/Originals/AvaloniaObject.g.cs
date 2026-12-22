@@ -76,8 +76,6 @@ namespace Avalonia
             }
         }
 
-        internal string DebugDisplay => GetDebugDisplay(true);
-
         public bool CheckAccess() => Dispatcher.CheckAccess();
         public void VerifyAccess()
         {
@@ -385,41 +383,10 @@ namespace Avalonia
             }
         }
 
-        internal void OnUpdateDataValidation(AvaloniaProperty property, BindingValueType state, Exception? error)
-        {
-            UpdateDataValidation(property, state, error);
-        }
-
-        private string GetDescription(object o)
-        {
-            var description = o as IDescription;
-            return description?.Description ?? o.ToString() ?? o.GetType().Name;
-        }
-
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private void LogPropertySet<T>(AvaloniaProperty<T> property, T value, BindingPriority priority)
         {
             Logger.TryGet(LogEventLevel.Verbose, LogArea.Property)?.Log(this, "Set {Property} to {$Value} with priority {Priority}", property, value, priority);
-        }
-
-        internal string GetDebugDisplay(bool includeContent)
-        {
-            var builder = new StringBuilder();
-            BuildDebugDisplay(builder, includeContent);
-            return builder.ToString();
-        }
-
-        internal virtual void BuildDebugDisplay(StringBuilder builder, bool includeContent)
-        {
-            var type = GetType();
-            if (type.Namespace is { } ns && (ns == "Avalonia" || ns.StartsWith("Avalonia.", StringComparison.Ordinal)))
-            {
-                builder.Append(type.Name);
-            }
-            else
-            {
-                builder.Append(ToString());
-            }
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]

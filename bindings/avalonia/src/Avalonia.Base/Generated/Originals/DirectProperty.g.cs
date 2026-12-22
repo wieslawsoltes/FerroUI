@@ -25,11 +25,6 @@ namespace Avalonia
         public Func<TOwner, TValue> Getter { get; }
         public Action<TOwner, TValue>? Setter { get; }
 
-        internal override TValue InvokeGetter(AvaloniaObject instance)
-        {
-            return Getter((TOwner)instance);
-        }
-
         internal override void InvokeSetter(AvaloniaObject instance, BindingValue<TValue> value)
         {
             if (Setter == null)
