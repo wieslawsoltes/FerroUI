@@ -233,31 +233,43 @@ pub unsafe extern "C" fn ferro_avalonia_transition_run(text: *const u8, length: 
     })
 }
 
-/// Puts elements where a transition of FerroUI has them at a progress, or gives one back as it was. The elements of `progress` are handles here. UI
-/// thread only.
+/// Puts elements where a transition of FerroUI has them at a progress. `numbers` are the progress and the length of a page, then the index
+/// and the offset from the center of each of `pages`. Without numbers `from` is given back as it was. UI thread only.
 ///
 /// # Safety
-/// `text` has `length` bytes, `progress` can be read, and its items are `count`.
+/// `text`, `pages` and `numbers` have as many items as they say.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_transition_update(text: *const u8, length: i64, progress: *const FerroPageProgress) -> FerroStatus {
+#[allow(clippy::too_many_arguments)]
+pub unsafe extern "C" fn ferro_avalonia_transition_update(
+    text: *const u8,
+    length: i64,
+    from: FerroHandle,
+    to: FerroHandle,
+    forward: bool,
+    pages: *const FerroHandle,
+    page_count: i64,
+    numbers: *const f64,
+    number_count: i64,
+) -> FerroStatus {
     // SAFETY: the caller's.
-    let (Some(transition), Some(step)) = (unsafe { (transition_from(text, length), progress.as_ref()) }) else {
+    let Some(transition) = (unsafe { transition_from(text, length) }) else {
         return FERRO_INVALID_ARGUMENT;
     };
     // SAFETY: the caller's.
-    let items = unsafe { slice(step.items, i64::from(step.count)) };
+    let (handles, numbers) = unsafe { (slice(pages, page_count), slice(numbers, number_count)) };
     call(|| {
         let Some(transition) = transition.as_progress_page_transition() else { return };
-        let (from, to) = (visual_of(step.from as FerroHandle), visual_of(step.to as FerroHandle));
-        if step.count < 0 {
+        let (from, to) = (visual_of(from), visual_of(to));
+        let &[progress, page_length, ref places @ ..] = numbers else {
             from.iter().for_each(|element| transition.reset(element));
             return;
-        }
-        let items: Vec<_> = items
+        };
+        let items: Vec<_> = handles
             .iter()
-            .filter_map(|item| Some(PageTransitionItem::new(item.index as i32, visual_of(item.page as FerroHandle)?, item.offset)))
+            .zip(places.chunks_exact(2))
+            .filter_map(|(page, place)| Some(PageTransitionItem::new(place[0] as i32, visual_of(*page)?, place[1])))
             .collect();
-        transition.update(step.progress, from.as_ref(), to.as_ref(), step.forward != 0, step.page_length, &items);
+        transition.update(progress, from.as_ref(), to.as_ref(), forward, page_length, &items);
     })
 }
 

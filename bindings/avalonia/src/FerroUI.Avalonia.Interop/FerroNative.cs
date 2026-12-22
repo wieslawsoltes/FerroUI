@@ -147,13 +147,9 @@ public static unsafe partial class FerroNative
         var message = Marshal.PtrToStringUTF8((nint)Api->LastError());
         // FerroUI refuses what an object cannot do now with a panic.
         const string Refused = "the framework panicked: ";
-        return (FerroStatus)status switch
-        {
-            FerroStatus.Panic when message?.StartsWith(Refused, StringComparison.Ordinal) == true => new InvalidOperationException(message[Refused.Length..]),
-            FerroStatus.InvalidState => new InvalidOperationException(message),
-            FerroStatus.InvalidArgument => new ArgumentException(message),
-            _ => new FerroInteropException(status, $"{message ?? "FerroUI C ABI error"} [status {status}]"),
-        };
+        if (status == (int)FerroStatus.Panic && message?.StartsWith(Refused, StringComparison.Ordinal) == true) (status, message) = ((int)FerroStatus.InvalidState, message[Refused.Length..]);
+        return status == (int)FerroStatus.InvalidState ? new InvalidOperationException(message) : status == (int)FerroStatus.InvalidArgument ? new ArgumentException(message)
+            : new FerroInteropException(status, $"{message ?? "FerroUI C ABI error"} [status {status}]");
     }
 
     /// <summary>Calls back with the time of the next frame of a window.</summary>

@@ -143,31 +143,20 @@ namespace Avalonia.Animation
         private static byte[] Sent(IPageTransition transition) { FerroSharedRing.FlushIfPending(); return Encoding.UTF8.GetBytes(KindOf(transition)); }
 
         // The members of the transitions of these packages: a call each, for who calls them without a control that has the transition.
-        internal static Task Start(IPageTransition transition, Visual? from, Visual? to, CancellationToken cancellationToken, bool forward = true)
+        internal static async Task Start(IPageTransition transition, Visual? from, Visual? to, CancellationToken cancellationToken, bool forward = true)
         {
-            if (cancellationToken.IsCancellationRequested) return Task.CompletedTask;
+            if (cancellationToken.IsCancellationRequested) return;
             var over = new TaskCompletionSource();
-            try
-            {
-                var run = NativeAnimations.Run(number => FerroCalls.TransitionRun(Sent(transition), from?.FerroHandle ?? 0, to?.FerroHandle ?? 0, forward, number), () => over.TrySetResult());
-                var cancellation = cancellationToken.Register(run.Dispose);
-                over.Task.ContinueWith(_ => cancellation.Dispose(), TaskContinuationOptions.ExecuteSynchronously);
-                return over.Task;
-            }
-            catch (Exception refused) { return Task.FromException(refused); }
+            var run = NativeAnimations.Run(number => FerroCalls.TransitionRun(Sent(transition), from?.FerroHandle ?? 0, to?.FerroHandle ?? 0, forward, number), over.SetResult);
+            using var cancellation = cancellationToken.Register(run.Dispose);
+            await over.Task;
         }
 
-        internal static void Reset(IPageTransition transition, Visual visual) => Update(transition, 0, visual, null, false, 0, null);
+        internal static void Reset(IPageTransition transition, Visual visual) => FerroCalls.TransitionUpdate(Sent(transition), visual.FerroHandle, 0, false, null, null);
 
-        internal static unsafe void Update(IPageTransition transition, double progress, Visual? from, Visual? to, bool forward, double pageLength, IReadOnlyList<PageTransitionItem>? visibleItems)
-        {
-            var items = visibleItems?.Select(static item => new FerroPageItem { Page = (void*)item.Visual.FerroHandle, Offset = item.ViewportCenterOffset, Index = item.Index }).ToArray();
-            fixed (FerroPageItem* first = items)
-            {
-                var step = new FerroPageProgress { Progress = progress, PageLength = pageLength, From = (void*)(from?.FerroHandle ?? 0), To = (void*)(to?.FerroHandle ?? 0), Forward = forward ? 1 : 0, Count = items?.Length ?? -1, Items = first };
-                FerroCalls.TransitionUpdate(Sent(transition), &step);
-            }
-        }
+        internal static void Update(IPageTransition transition, double progress, Visual? from, Visual? to, bool forward, double pageLength, IReadOnlyList<PageTransitionItem> visibleItems)
+            => FerroCalls.TransitionUpdate(Sent(transition), from?.FerroHandle ?? 0, to?.FerroHandle ?? 0, forward, visibleItems.Select(static item => item.Visual.FerroHandle).ToArray(),
+                [progress, pageLength, .. visibleItems.SelectMany(static item => (double[])[item.Index, item.ViewportCenterOffset])]);
     }
 
     /// <summary>The transitions applications write. FerroUI says when one starts, and waits for its end.</summary>

@@ -12,22 +12,29 @@ internal sealed partial class AbiBinder
     /// <summary>The object a class passes its members on to (<c>keeps</c>), and the last point it was given.</summary>
     public const string Kept = "_kept", LastPoint = "_at";
 
-    /// <summary>Whether the library of this package has functions for a type: its class is unsafe then.</summary>
-    public bool HasOwn(Type owner) => FormOf(owner).Type is { } type && (model.Members.GetValueOrDefault(type.Path) ?? []).Any(IsOwn);
+    /// <summary>Whether the library of this package has functions for a type, or for a member it overrides: its class is unsafe then.</summary>
+    public bool HasOwn(Type owner) => FormOf(owner).Type is { } type && (model.Members.GetValueOrDefault(type.Path) ?? []).Any(IsOwn)
+        || owner.GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly).Any(m => Overridden(owner, m) != null);
+
+    /// <summary>The function of this library for a member of an element that overrides one: a class of an application asks its base class.</summary>
+    private AbiItem? Overridden(Type owner, MethodInfo m)
+    {
+        if (m.IsStatic || m is not { IsVirtual: true, IsAbstract: false } || (m.Attributes & MethodAttributes.NewSlot) != 0 || FormOf(owner).Form != Form.Element) return null;
+        for (var above = owner; above != null; above = above.BaseType)
+            if (FormOf(above).Type is { } theirs && (model.Members.GetValueOrDefault(theirs.Path) ?? []).FirstOrDefault(i => IsOwn(i) && i.Receiver != null && i.Name == AbiModel.Snake(m.Name)) is { } found) return found;
+        return null;
+    }
 
     /// <summary>A member as a function that takes no object, but what the object has under the names of its properties, and then what the member takes.</summary>
     public string? Held(Type owner, MethodInfo m)
     {
         if (m.IsGenericMethod || FormOf(owner) is not (var form, { } type)) return null;
-        // What the class of FerroUI does for a class that overrides the member: one of an application asks its base class.
-        for (var above = form == Form.Element && !m.IsStatic && m is { IsVirtual: true, IsAbstract: false } && (m.Attributes & MethodAttributes.NewSlot) == 0 ? owner : null; above != null; above = above.BaseType)
-            if (FormOf(above).Type is { } theirs && (model.Members.GetValueOrDefault(theirs.Path) ?? []).FirstOrDefault(i => IsOwn(i) && i.Receiver != null && i.Name == AbiModel.Snake(m.Name)) is { } inherited
-                && Call(owner, form, type, inherited, m.GetParameters().Select(static p => (Name: p.Name!, Type: Passed(p), p.IsOut)).ToArray(), m.ReturnType.FullName == "System.Void" ? null : m.ReturnType, false, null) is { } answer)
-            {
-                Used.Add(inherited.Function!);
-                return answer;
-            }
         var parameters = m.GetParameters().Select(static p => (Name: p.Name!, Type: Passed(p), p.IsOut)).ToArray();
+        if (Overridden(owner, m) is { } inherited && Call(owner, form, type, inherited, parameters, m.ReturnType.FullName == "System.Void" ? null : m.ReturnType, false, null) is { } answer)
+        {
+            Used.Add(inherited.Function!);
+            return answer;
+        }
         int taken = parameters.Count(static p => !p.IsOut);
         foreach (var item in (model.Members.GetValueOrDefault(type.Path) ?? []).Where(i => IsOwn(i) && i.Receiver == null && i.Name == AbiModel.Snake(m.Name)))
         {

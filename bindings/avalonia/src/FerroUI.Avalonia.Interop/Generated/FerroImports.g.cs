@@ -1750,10 +1750,19 @@ public static unsafe partial class FerroImports
         fixed (byte* __text = &MemoryMarshal.GetReference(text)) return TransitionRun(__text, text.Length, from, to, forward, number);
     }
 
-    /// <summary>Puts elements where a transition of FerroUI has them at a progress, or gives one back as it
-    /// was. The elements of <c>progress</c> are handles here. UI thread only.</summary>
+    /// <summary>Puts elements where a transition of FerroUI has them at a progress. <c>numbers</c> are the
+    /// progress and the length of a page, then the index and the offset from the center of each of
+    /// <c>pages</c>. Without numbers <c>from</c> is given back as it was. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_transition_update")]
-    public static partial int TransitionUpdate(byte* text, long length, FerroPageProgress* progress);
+    public static partial int TransitionUpdate(byte* text, long length, ulong from, ulong to, [MarshalAs(UnmanagedType.U1)] bool forward, ulong* pages, long pageCount, double* numbers, long numberCount);
+
+    /// <summary>Puts elements where a transition of FerroUI has them at a progress. <c>numbers</c> are the
+    /// progress and the length of a page, then the index and the offset from the center of each of
+    /// <c>pages</c>. Without numbers <c>from</c> is given back as it was. UI thread only.</summary>
+    public static int TransitionUpdate(ReadOnlySpan<byte> text, ulong from, ulong to, bool forward, ReadOnlySpan<ulong> pages, ReadOnlySpan<double> numbers)
+    {
+        fixed (byte* __text = &MemoryMarshal.GetReference(text)) fixed (ulong* __pages = &MemoryMarshal.GetReference(pages)) fixed (double* __numbers = &MemoryMarshal.GetReference(numbers)) return TransitionUpdate(__text, text.Length, from, to, forward, __pages, pages.Length, __numbers, numbers.Length);
+    }
 
     /// <summary>Answers a question of <c>FerroPageEvent</c>: whether the page stays. UI thread
     /// only.</summary>
@@ -2643,12 +2652,13 @@ public static unsafe class FerroCalls
         finally { FerroElementBridge.Leave(); }
     }
 
-    /// <summary>Puts elements where a transition of FerroUI has them at a progress, or gives one back as it
-    /// was. The elements of <c>progress</c> are handles here. UI thread only.</summary>
-    public static void TransitionUpdate(ReadOnlySpan<byte> text, FerroPageProgress* progress)
+    /// <summary>Puts elements where a transition of FerroUI has them at a progress. <c>numbers</c> are the
+    /// progress and the length of a page, then the index and the offset from the center of each of
+    /// <c>pages</c>. Without numbers <c>from</c> is given back as it was. UI thread only.</summary>
+    public static void TransitionUpdate(ReadOnlySpan<byte> text, ulong from, ulong to, bool forward, ReadOnlySpan<ulong> pages, ReadOnlySpan<double> numbers)
     {
         FerroElementBridge.Enter();
-        try { fixed (byte* __text = &MemoryMarshal.GetReference(text)) if (FerroImports.TransitionUpdate(__text, text.Length, progress) is not 0 and var status) FerroBound.ThrowOperation(status); }
+        try { fixed (byte* __text = &MemoryMarshal.GetReference(text)) fixed (ulong* __pages = &MemoryMarshal.GetReference(pages)) fixed (double* __numbers = &MemoryMarshal.GetReference(numbers)) if (FerroImports.TransitionUpdate(__text, text.Length, from, to, forward, __pages, pages.Length, __numbers, numbers.Length) is not 0 and var status) FerroBound.ThrowOperation(status); }
         finally { FerroElementBridge.Leave(); }
     }
 
