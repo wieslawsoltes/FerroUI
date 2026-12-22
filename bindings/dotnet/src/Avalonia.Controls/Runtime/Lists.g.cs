@@ -157,6 +157,7 @@ namespace Avalonia.Controls
         private void OnItemsChanged(object? sender, NotifyCollectionChangedEventArgs e) => ItemsControl.Tell(this, ref _itemsChange, e, _itemsView!.Count);
 
         internal override object? ItemAt(int place) => ItemsControl.ItemOf(_itemsView, _itemsChange, place);
+        internal override System.Collections.IEnumerable? GivenItems => ItemsSource ?? Pages;
 
         private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {

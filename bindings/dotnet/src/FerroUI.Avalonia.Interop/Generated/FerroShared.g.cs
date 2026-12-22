@@ -180,6 +180,9 @@ public enum FerroByEvent
     /// <summary>Runs one of <c>members</c> that takes the event (<c>routed</c> in <c>bridge.json</c>): this,
     /// and the number of the member.</summary>
     Member = 16,
+    /// <summary>Runs <c>base.On…(e)</c> of the input events (<c>FerroInput</c>) with an event an application
+    /// made: this, and the number of the event.</summary>
+    Input = 32768,
 }
 
 /// <summary>What an element has above it, what an items control shows its items with, whose items a panel shows, and the calendar of a picker of dates.</summary>
