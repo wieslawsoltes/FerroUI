@@ -758,7 +758,7 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
             else if (t.IsConstructedGenericType && t.GetGenericTypeDefinition().FullName == "System.Collections.Generic.IReadOnlyDictionary`2" && t.GenericTypeArguments is [{ IsEnum: true } by, { FullName: "System.String" }] && Same(by))
                 { t = typeof(string); e = $"{e} is null ? null : string.Concat(global::System.Linq.Enumerable.Select({e}, static pair => $\"{{(int)pair.Key}}\\t{{pair.Value}}\\0\"))"; }
             // Values that are read from a text are one with commas between them.
-            else if (ListOf(t) is { } values && values.Item.GetMethods().Any(static m => m is { IsStatic: true, Name: "Parse" } && m.GetParameters() is [{ ParameterType.FullName: "System.String" }]))
+            else if (ListOf(t) is { } values && values.Item.FullName != "System.Char" && values.Item.GetMethods().Any(static m => m is { IsStatic: true, Name: "Parse" } && m.GetParameters() is [{ ParameterType.FullName: "System.String" }]))
                 { t = typeof(string); e = $"{e} is null ? null : string.Join(',', {e})"; }
             bool span = t.FullName?.StartsWith("System.ReadOnlySpan`1[[System.Char", StringComparison.Ordinal) == true;
             if (t.FullName != "System.String" && !span) return Fail($"text from {t.Name}");

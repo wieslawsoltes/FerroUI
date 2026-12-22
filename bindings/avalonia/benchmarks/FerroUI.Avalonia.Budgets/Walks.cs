@@ -48,7 +48,7 @@ internal static partial class Operations
     }
 
     /// <summary>All operations, some of which are in more than one group.</summary>
-    public static Operation[] Every => [.. new[] { All, Styles, s_walks, s_uses }.SelectMany(static group => group).DistinctBy(static one => one.Name)];
+    public static Operation[] Every => [.. new[] { All, Styles, s_walks, s_uses, s_media }.SelectMany(static group => group).DistinctBy(static one => one.Name)];
 
     private static readonly Operation[] s_walks =
     [
