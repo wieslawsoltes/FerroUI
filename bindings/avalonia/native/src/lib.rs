@@ -290,6 +290,7 @@ mod tests {
         managed::tests::an_event_is_told_from_its_first_handler_on();
         records::tests::a_record_goes_with_the_last_handle();
         managed_released::tests::what_another_thread_releases_goes_with_the_next_call();
+        managed_released::tests::objects_made_together_have_what_one_has();
         managed_collected::tests::an_element_is_in_one_list_until_its_object_is_gone();
         managed_content::tests::a_child_takes_one_call();
         store::tests::an_answer_is_what_a_callback_tells();

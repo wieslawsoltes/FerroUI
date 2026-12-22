@@ -153,7 +153,7 @@ public static unsafe class FerroClasses
     public static ref readonly FerroMade Make(object target)
     {
         var type = target.GetType();
-        ref var recent = ref s_recent[(type.GetHashCode() >> 4) & 63];
+        ref var recent = ref s_recent[(int)(type.TypeHandle.Value >> 6) & 63];
         var kind = recent;
         if (kind is null || kind.Of != type) recent = kind = s_made.GetOrAdd(type, MadeOf, target);
         return ref kind.Take(target);
