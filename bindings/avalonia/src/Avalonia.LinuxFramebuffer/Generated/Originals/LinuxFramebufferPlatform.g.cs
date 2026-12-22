@@ -24,93 +24,12 @@ using Avalonia.Threading;
 
 namespace Avalonia.LinuxFramebuffer
 {
-    partial class LinuxFramebufferLifetime : IControlledApplicationLifetime, ISingleViewApplicationLifetime, ISingleTopLevelApplicationLifetime, IScreenInfoProvider
+    partial class LinuxFramebufferLifetime : IScreenInfoProvider
     {
-        private readonly IOutputBackend _fb;
-        private readonly IInputBackend? _inputBackend;
-        private EmbeddableControlRoot? _topLevel;
-        private readonly CancellationTokenSource _cts = new CancellationTokenSource();
+        internal readonly CancellationTokenSource _cts = new CancellationTokenSource();
         public CancellationToken Token => _cts.Token;
 
-        public LinuxFramebufferLifetime(IOutputBackend fb)
-        {
-            _fb = fb;
-        }
-
-        public LinuxFramebufferLifetime(IOutputBackend fb, IInputBackend? input)
-        {
-            _fb = fb;
-            _inputBackend = input;
-        }
-
-        public Control? MainView
-        {
-            get => (Control? )_topLevel?.Content;
-            set
-            {
-                if (_topLevel == null)
-                {
-                    EnsureTopLevel();
-                }
-
-                _topLevel.Content = value;
-            }
-        }
-
-        Size IScreenInfoProvider.ScaledSize => _fb.PixelSize.ToSize(_fb.Scaling);
-        public int ExitCode { get; private set; }
-
-        public event EventHandler<ControlledApplicationLifetimeStartupEventArgs>? Startup;
-        public event EventHandler<ControlledApplicationLifetimeExitEventArgs>? Exit;
-        public void Start(string[] args)
-        {
-            Startup?.Invoke(this, new ControlledApplicationLifetimeStartupEventArgs(args));
-        }
-
-        public void Shutdown(int exitCode)
-        {
-            ExitCode = exitCode;
-            var e = new ControlledApplicationLifetimeExitEventArgs(exitCode);
-            Exit?.Invoke(this, e);
-            ExitCode = e.ApplicationExitCode;
-            _cts.Cancel();
-        }
-
-        public TopLevel? TopLevel
-        {
-            get
-            {
-                if (_topLevel == null)
-                {
-                    EnsureTopLevel();
-                }
-
-                return _topLevel;
-            }
-        }
-
-        [MemberNotNull(nameof(_topLevel))]
-        private unsafe void EnsureTopLevel()
-        {
-            var inputBackend = _inputBackend;
-            if (inputBackend == null)
-            {
-                if (Environment.GetEnvironmentVariable("AVALONIA_USE_EVDEV") == "1")
-                    inputBackend = EvDevBackend.CreateFromEnvironment();
-                else
-                    inputBackend = new LibInputBackend();
-            }
-
-            ulong top;
-            var input = inputBackend as FerroUI.Avalonia.Interop.IFerroOwned ?? new Input.NullInput.NullInputBackend();
-            FerroUI.Avalonia.Interop.FerroNative.Check(FerroUI.Avalonia.Interop.FerroImports.LinuxFramebufferTopLevel(input.FerroHandle, &top));
-            GC.KeepAlive(input);
-            _topLevel = FerroObjects.Take<EmbeddableControlRoot>(top)!;
-            if (ReferenceEquals(input, inputBackend))
-                return;
-            inputBackend.Initialize(this, static e => Dispatcher.UIThread.Post(() => e.Device.ProcessRawEvent(e), DispatcherPriority.Send));
-            inputBackend.SetInputRoot(_topLevel.PresentationSource);
-        }
+        Size IScreenInfoProvider.ScaledSize => TopLevel!.ClientSize;
     }
 }
 
@@ -118,14 +37,13 @@ public static partial class LinuxFramebufferPlatformExtensions
 {
     public static int StartLinuxDirect(this AppBuilder builder, string[] args, IOutputBackend outputBackend, IInputBackend? inputBackend = default)
     {
-        var output = outputBackend switch
-        {
-            FbdevOutput one => one._ferro,
-            DrmOutput one => one._ferro,
-            _ => throw new NotSupportedException("FerroUI draws on the output itself: it has none of .NET.")};
-        builder.UseFerroWindowing(FerroUI.Avalonia.Interop.FerroWindowings.LinuxFramebuffer, "fbdev", output);
-        var lifetime = new LinuxFramebufferLifetime(outputBackend, inputBackend);
+        var own = inputBackend is FerroUI.Avalonia.Interop.IFerroOwned ? null : inputBackend;
+        var lifetime = new LinuxFramebufferLifetime(outputBackend, own is null ? inputBackend : new Avalonia.LinuxFramebuffer.Input.NullInput.NullInputBackend());
+        builder.UseFerroWindowing(FerroUI.Avalonia.Interop.FerroWindowings.LinuxFramebuffer, "fbdev", lifetime._ferro);
         builder.SetupWithLifetime(lifetime);
+        own?.Initialize(lifetime, static e => Dispatcher.UIThread.Post(() => e.Device.ProcessRawEvent(e), DispatcherPriority.Send));
+        own?.SetInputRoot(lifetime.TopLevel!.PresentationSource);
+        lifetime.Exit += (_, _) => lifetime._cts.Cancel();
         lifetime.Start(args);
         builder.Instance!.Run(lifetime.Token);
         return lifetime.ExitCode;

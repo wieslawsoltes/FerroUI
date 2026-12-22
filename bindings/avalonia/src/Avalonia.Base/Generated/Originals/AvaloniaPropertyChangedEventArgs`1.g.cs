@@ -14,8 +14,29 @@ namespace Avalonia
             NewValue = newValue;
         }
 
-        public new Optional<T> OldValue { get; internal set; }
-        public new BindingValue<T> NewValue { get; internal set; }
+        public new Optional<T> OldValue
+        {
+            get
+            {
+                if ((_unmade & 1) != 0)
+                    Make(1);
+                return field;
+            }
+
+            internal set;
+        }
+
+        public new BindingValue<T> NewValue
+        {
+            get
+            {
+                if ((_unmade & 2) != 0)
+                    Make(2);
+                return field;
+            }
+
+            internal set;
+        }
 
         protected override object? GetOldValue() => OldValue.GetValueOrDefault(AvaloniaProperty.UnsetValue);
         protected override object? GetNewValue() => NewValue.GetValueOrDefault(AvaloniaProperty.UnsetValue);

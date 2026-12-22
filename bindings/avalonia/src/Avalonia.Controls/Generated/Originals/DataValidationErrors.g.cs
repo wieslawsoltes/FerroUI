@@ -52,14 +52,14 @@ namespace Avalonia.Controls
 
         public static void SetError(Control control, Exception? error)
         {
-            SetErrors(control, UnpackException(error)?.Select(UnpackDataValidationException).Where(e => e is not null).ToArray()!);
+            SetErrors(control, Among.Made(UnpackException(error), UnpackDataValidationException)!);
         }
 
         private static void OnErrorsOrConverterChanged(Control control)
         {
             var converter = GetErrorConverter(control);
             var originalErrors = control.GetValue(OriginalErrorsProperty);
-            var newErrors = (converter is null ? originalErrors : originalErrors?.Select(converter).Where(e => e is not null))?.ToArray();
+            var newErrors = converter is null && originalErrors != null ? new List<object>(originalErrors).ToArray() : Among.Made(originalErrors, converter!);
             control.SetCurrentValue(OverridingErrorsInternallyProperty, true);
             try
             {
@@ -70,7 +70,7 @@ namespace Avalonia.Controls
                 control.SetCurrentValue(OverridingErrorsInternallyProperty, false);
             }
 
-            control.SetValue(HasErrorsProperty, newErrors?.Any() == true);
+            control.SetValue(HasErrorsProperty, newErrors is { Length: > 0 });
         }
 
         public static void ClearErrors(Control control)
@@ -86,7 +86,7 @@ namespace Avalonia.Controls
                 {
                     exception
                 };
-                return exceptions.Where(x => !(x is BindingChainException)).ToArray();
+                return Array.FindAll(new List<Exception>(exceptions).ToArray(), static x => !(x is BindingChainException));
             }
 
             return null;

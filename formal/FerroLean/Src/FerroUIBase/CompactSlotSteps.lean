@@ -175,6 +175,6 @@ theorem what_is_given_stays_seen (style template : BitVec 64) (own : List Nat) (
   unfold maskAfter
   split
   · exact both
-  · rw [seen_or_mask, both]; rfl
+  · rw [seen_or_mask, both, Bool.true_or]
 
 end FerroLean.Src.FerroUIBase.CompactSlotSteps

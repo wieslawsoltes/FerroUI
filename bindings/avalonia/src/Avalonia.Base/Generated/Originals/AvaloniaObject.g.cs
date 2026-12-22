@@ -321,6 +321,18 @@ namespace Avalonia
                 RaisePropertyChanged(property, oldValue, newValue, BindingPriority.LocalValue, true);
         }
 
+        internal void RaisePropertyChanged<T>(AvaloniaPropertyChangedEventArgs<T> args, PropertyChangedEventArgs? inpcArgs)
+        {
+            OnPropertyChangedCore(args);
+            if (args.IsEffectiveValueChange && inpcArgs is not null)
+            {
+                args.Property.NotifyChanged(args);
+                _rare?.Hearers.Of(args.Property.Id)?.Invoke(this, args);
+                _propertyChanged?.Invoke(this, args);
+                _rare?.Listeners?.Invoke(this, inpcArgs);
+            }
+        }
+
         internal void RaisePropertyChanged<T>(AvaloniaProperty<T> property, Optional<T> oldValue, BindingValue<T> newValue, BindingPriority priority, bool isEffectiveValue)
         {
             var e = new AvaloniaPropertyChangedEventArgs<T>(this, property, oldValue, newValue, priority, isEffectiveValue);
@@ -328,10 +340,15 @@ namespace Avalonia
             if (isEffectiveValue)
             {
                 property.NotifyChanged(e);
-                _rare?.Hearers.Of(property.Id)?.Invoke(this, e);
-                _propertyChanged?.Invoke(this, e);
-                _rare?.Listeners?.Invoke(this, new PropertyChangedEventArgs(property.Name));
+                TellHearers(property, e);
             }
+        }
+
+        private void TellHearers(AvaloniaProperty property, AvaloniaPropertyChangedEventArgs e)
+        {
+            _rare?.Hearers.Of(property.Id)?.Invoke(this, e);
+            _propertyChanged?.Invoke(this, e);
+            _rare?.Listeners?.Invoke(this, new PropertyChangedEventArgs(property.Name));
         }
 
         protected bool SetAndRaise<T>(DirectPropertyBase<T> property, ref T field, T value)
@@ -387,6 +404,12 @@ namespace Avalonia
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private void LogPropertySet<T>(AvaloniaProperty<T> property, T value, BindingPriority priority)
+        {
+            if (Logger.Sink is not null)
+                LogSet(property, value, priority);
+        }
+
+        private void LogSet(AvaloniaProperty property, object? value, BindingPriority priority)
         {
             Logger.TryGet(LogEventLevel.Verbose, LogArea.Property)?.Log(this, "Set {Property} to {$Value} with priority {Priority}", property, value, priority);
         }

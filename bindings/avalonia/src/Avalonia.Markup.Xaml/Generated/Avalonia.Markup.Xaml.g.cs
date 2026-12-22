@@ -97,6 +97,7 @@ namespace Avalonia.Markup.Xaml
 
 namespace Avalonia.Markup.Xaml.Converters
 {
+    [global::System.Diagnostics.CodeAnalysis.RequiresUnreferencedCodeAttribute("XamlTypeResolver might require unreferenced code.")]
     public partial class AvaloniaPropertyTypeConverter : global::System.ComponentModel.TypeConverter
     {
         public AvaloniaPropertyTypeConverter() { }
@@ -141,17 +142,11 @@ namespace Avalonia.Markup.Xaml.Converters
 
 namespace Avalonia.Markup.Xaml.Diagnostics
 {
-    public partial class XamlSourceInfo : global::System.IEquatable<global::Avalonia.Markup.Xaml.Diagnostics.XamlSourceInfo>
+    public partial record class XamlSourceInfo : global::System.IEquatable<global::Avalonia.Markup.Xaml.Diagnostics.XamlSourceInfo>
     {
-        protected virtual global::System.Type EqualityContract { get => typeof(global::Avalonia.Markup.Xaml.Diagnostics.XamlSourceInfo); }
+        public global::System.Uri? SourceUri { get; }
         public int LineNumber { get; }
         public int LinePosition { get; }
-        public global::System.Uri? SourceUri { get; }
-        public override bool Equals(object? obj) => this.Equals((obj as global::Avalonia.Markup.Xaml.Diagnostics.XamlSourceInfo));
-        public virtual bool Equals(global::Avalonia.Markup.Xaml.Diagnostics.XamlSourceInfo? other) => other is not null && global::System.Collections.Generic.EqualityComparer<global::System.Uri>.Default.Equals(SourceUri, other.SourceUri) && global::System.Collections.Generic.EqualityComparer<int>.Default.Equals(LineNumber, other.LineNumber) && global::System.Collections.Generic.EqualityComparer<int>.Default.Equals(LinePosition, other.LinePosition);
-        public override int GetHashCode() => (((((global::System.Collections.Generic.EqualityComparer<global::System.Type>.Default.GetHashCode(this.EqualityContract) * -1521134295) + global::System.Collections.Generic.EqualityComparer<global::System.Uri>.Default.GetHashCode(this.SourceUri)) * -1521134295) + global::System.Collections.Generic.EqualityComparer<int>.Default.GetHashCode(this.LineNumber)) * -1521134295) + global::System.Collections.Generic.EqualityComparer<int>.Default.GetHashCode(this.LinePosition);
-        public static bool operator ==(global::Avalonia.Markup.Xaml.Diagnostics.XamlSourceInfo? left, global::Avalonia.Markup.Xaml.Diagnostics.XamlSourceInfo? right) => object.Equals(left, right);
-        public static bool operator !=(global::Avalonia.Markup.Xaml.Diagnostics.XamlSourceInfo? left, global::Avalonia.Markup.Xaml.Diagnostics.XamlSourceInfo? right) => !object.Equals(left, right);
     }
 }
 
@@ -229,6 +224,8 @@ namespace Avalonia.Markup.Xaml.MarkupExtensions
         [global::Avalonia.Metadata.ContentAttribute()]
         public TReturn? Content { get; set; }
     }
+    [global::System.Diagnostics.CodeAnalysis.RequiresUnreferencedCodeAttribute("BindingExpression and ReflectionBinding heavily use reflection. Consider using CompiledBindings instead.")]
+    [global::System.Diagnostics.CodeAnalysis.RequiresDynamicCodeAttribute("BindingExpression and ReflectionBinding require dynamic code. Consider using CompiledBindings instead.")]
     public sealed partial class ReflectionBindingExtension : global::Avalonia.Data.ReflectionBinding
     {
         public ReflectionBindingExtension() { }
@@ -276,6 +273,7 @@ namespace Avalonia.Markup.Xaml.Styling
         public MergeResourceInclude(global::System.IServiceProvider serviceProvider) : base(serviceProvider) { }
         protected internal MergeResourceInclude() : base((global::System.Uri)default!) { }
     }
+    [global::System.Diagnostics.CodeAnalysis.RequiresUnreferencedCodeAttribute("StyleInclude and ResourceInclude use AvaloniaXamlLoader.Load which dynamically loads referenced assembly with Avalonia resources. Note, StyleInclude and ResourceInclude defined in XAML are resolved compile time and are safe with trimming and AOT.")]
     public partial class ResourceInclude : global::Avalonia.Controls.IResourceProvider, global::Avalonia.Controls.IResourceNode, global::Avalonia.Controls.IThemeVariantProvider
     {
         public ResourceInclude(global::System.Uri? baseUri) { this._baseUri = baseUri; }
@@ -283,6 +281,7 @@ namespace Avalonia.Markup.Xaml.Styling
         public global::Avalonia.Controls.IResourceHost? Owner { get => this.Loaded.Owner; }
         public global::System.Uri? Source { get; set; }
     }
+    [global::System.Diagnostics.CodeAnalysis.RequiresUnreferencedCodeAttribute("StyleInclude and ResourceInclude use AvaloniaXamlLoader.Load which dynamically loads referenced assembly with Avalonia resources. Note, StyleInclude and ResourceInclude defined in XAML are resolved compile time and are safe with trimming and AOT.")]
     public partial class StyleInclude : global::Avalonia.Styling.IStyle, global::Avalonia.Controls.IResourceNode, global::Avalonia.Controls.IResourceProvider
     {
         public StyleInclude(global::System.Uri? baseUri) { this._baseUri = baseUri; }

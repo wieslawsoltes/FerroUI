@@ -39,10 +39,7 @@ namespace Avalonia
         {
         };
 
-        private AppBuilder()
-        {
-        }
-
+        private AppBuilder() => FerroNative.LoadAhead(Platform.AssetUris.Register);
         public static AppBuilder Configure<TApp>()
             where TApp : Application, new()
         {

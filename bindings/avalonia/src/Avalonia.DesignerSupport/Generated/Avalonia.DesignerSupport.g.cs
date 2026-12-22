@@ -23,7 +23,6 @@ namespace Avalonia.DesignerSupport.Remote
     public partial class RemoteDesignerEntryPoint
     {
         public RemoteDesignerEntryPoint() { }
-        public static void Main(string[] cmdline) { }
     }
 }
 

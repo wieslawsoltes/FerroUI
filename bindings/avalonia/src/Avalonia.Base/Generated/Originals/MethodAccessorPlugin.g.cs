@@ -16,11 +16,6 @@ internal partial class MethodAccessorPlugin
         _delegateType = delegateType;
     }
 
-    public bool Match(object obj, string propertyName)
-    {
-        throw new InvalidOperationException("The MethodAccessorPlugin does not support dynamic matching");
-    }
-
     public IPropertyAccessor Start(WeakReference<object?> reference, string propertyName)
     {
         Debug.Assert(_method.Name == propertyName);

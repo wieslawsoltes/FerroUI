@@ -14,17 +14,7 @@ namespace Avalonia.Platform
         public override bool Equals(object? obj) => obj is Screen other && Equals(other);
         public override string ToString()
         {
-            var sb = StringBuilderCache.Acquire();
-            sb.Append("Screen");
-            sb.Append(" { ");
-            sb.AppendFormat("{0} = {1}", nameof(DisplayName), DisplayName);
-            if (TryGetPlatformHandle()is { } platformHandle)
-            {
-                sb.AppendFormat(", {0}: {1}", platformHandle.HandleDescriptor, platformHandle.Handle);
-            }
-
-            sb.Append(" } ");
-            return StringBuilderCache.GetStringAndRelease(sb);
+            return $"Screen {{ DisplayName = {DisplayName}{(TryGetPlatformHandle()is { } handle ? $", {handle.HandleDescriptor}: {handle.Handle}" : null)} }} ";
         }
     }
 }

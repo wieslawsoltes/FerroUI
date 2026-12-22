@@ -71,45 +71,9 @@ namespace Avalonia.Interactivity
                 throw new ArgumentException("Cannot raise an event whose RoutedEvent is null.");
             }
 
-            if (!e.RoutedEvent.ReachesAnybody)
-                return;
-            e.Source ??= this;
-            if (Input.InputElement.Raise(FerroHandle, e))
-                return;
-            using var route = BuildEventRoute(e.RoutedEvent);
-            route.RaiseEvent(this, e);
-        }
-
-        protected EventRoute BuildEventRoute(RoutedEvent e)
-        {
-            e = e ?? throw new ArgumentNullException(nameof(e));
-            var result = new EventRoute(e);
-            var hasClassHandlers = e.HasRaisedSubscriptions;
-            if (e.RoutingStrategies.HasAllFlags(RoutingStrategies.Bubble) || e.RoutingStrategies.HasAllFlags(RoutingStrategies.Tunnel))
-            {
-                Interactive? element = this;
-                while (element != null)
-                {
-                    if (hasClassHandlers)
-                    {
-                        result.AddClassHandler(element);
-                    }
-
-                    element.AddToEventRoute(e, result);
-                    element = element.InteractiveParent;
-                }
-            }
-            else
-            {
-                if (hasClassHandlers)
-                {
-                    result.AddClassHandler(this);
-                }
-
-                AddToEventRoute(e, result);
-            }
-
-            return result;
+            e.Source = this;
+            if (e.RoutedEvent.ReachesAnybody)
+                Input.InputElement.Raise(FerroHandle, e);
         }
 
         private void AddEventSubscription(RoutedEvent routedEvent, EventSubscription subscription)
@@ -124,19 +88,6 @@ namespace Avalonia.Interactivity
             subscriptions.Add(subscription);
             if (subscriptions.Count == 1)
                 routedEvent.HearOn(this, true);
-        }
-
-        private void AddToEventRoute(RoutedEvent routedEvent, EventRoute route)
-        {
-            routedEvent = routedEvent ?? throw new ArgumentNullException(nameof(routedEvent));
-            route = route ?? throw new ArgumentNullException(nameof(route));
-            if (_eventHandlers != null && _eventHandlers.TryGetValue(routedEvent, out var subscriptions))
-            {
-                foreach (var sub in subscriptions)
-                {
-                    route.Add(this, sub.Handler, sub.Routes, sub.HandledEventsToo, sub.InvokeAdapter);
-                }
-            }
         }
 
         private readonly struct EventSubscription

@@ -6,7 +6,6 @@ using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using System.Text;
 using Avalonia.Metadata;
-using Avalonia.Platform.Interop;
 using static Avalonia.OpenGL.GlConsts;
 
 namespace Avalonia.OpenGL
@@ -59,10 +58,11 @@ namespace Avalonia.OpenGL
 
         public void ShaderSourceString(int shader, string source)
         {
-            using (var b = new Utf8Buffer(source))
+            var text = Encoding.UTF8.GetBytes(source + '\0');
+            fixed (byte* at = text)
             {
-                var ptr = b.DangerousGetHandle();
-                var len = new IntPtr(b.ByteLen);
+                var ptr = (IntPtr)at;
+                var len = new IntPtr(text.Length - 1);
                 ShaderSource(shader, 1, new IntPtr(&ptr), new IntPtr(&len));
             }
         }

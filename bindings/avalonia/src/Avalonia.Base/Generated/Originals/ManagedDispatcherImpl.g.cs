@@ -72,6 +72,8 @@ public partial class ManagedDispatcherImpl
     public bool HasPendingInput => _inputProvider?.HasInput ?? false;
     private Action? ReadyForBackgroundProcessing { get; set; }
 
+    event Action? IDispatcherImplWithExplicitBackgroundProcessing.ReadyForBackgroundProcessing { add => ReadyForBackgroundProcessing += value; remove => ReadyForBackgroundProcessing -= value; }
+
     void IDispatcherImplWithExplicitBackgroundProcessing.RequestBackgroundProcessing()
     {
         lock (_lock)

@@ -374,7 +374,7 @@ internal static partial class Program
     }
 
     /// <summary>What a drop-down, a menu and a tree say reaches the handlers, and a handler that cancels is asked before.</summary>
-    private static void TestEventsOfControls()
+    private static void TestEventsOfDropDowns()
     {
         var said = new List<string>();
         var combo = new ComboBox { ItemsSource = new[] { "one", "two" } };
@@ -483,7 +483,7 @@ internal static partial class Program
         panel.RaiseScrollInvalidated(EventArgs.Empty);
         Assert(scrolled == 1, $"The panel says that it scrolls, got {scrolled}");
 
-        var calendar = new Calendar { HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top };
+        var calendar = new global::Avalonia.Controls.Calendar { HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top };
         var window = new Window { Width = 400, Height = 400, Content = calendar };
         window.Show();
         Dispatcher.UIThread.RunJobs();

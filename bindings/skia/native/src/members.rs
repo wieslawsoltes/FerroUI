@@ -4158,7 +4158,7 @@ members! {
         this: Option<&mut RegionRectIterator>,
         rect: Option<&mut sk::IRect>,
     ) -> bool {
-        let next = this.and_then(|region| region.iterator.next());
+        let next = this.and_then(|region| std::iter::Iterator::next(&mut region.iterator));
         set(rect, next.unwrap_or_default());
         next.is_some()
     }
@@ -4173,7 +4173,7 @@ members! {
         this: Option<&mut RegionClipIterator>,
         rect: Option<&mut sk::IRect>,
     ) -> bool {
-        let next = this.and_then(|region| region.iterator.next());
+        let next = this.and_then(|region| std::iter::Iterator::next(&mut region.iterator));
         set(rect, next.unwrap_or_default());
         next.is_some()
     }
