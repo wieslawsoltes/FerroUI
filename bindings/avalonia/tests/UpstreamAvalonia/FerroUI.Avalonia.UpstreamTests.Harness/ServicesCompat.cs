@@ -4,7 +4,6 @@ using Avalonia.Controls.Presenters;
 using Avalonia.Data;
 using Avalonia.Input;
 using Avalonia.LogicalTree;
-using Avalonia.VisualTree;
 using FerroUI.Avalonia.Interop;
 using FerroAbi = FerroUI.Abi.Avalonia_Base.FerroAbi;
 
@@ -52,11 +51,6 @@ namespace Avalonia.UnitTests
         extension(ItemsPresenter presenter)
         {
             public Control? ContainerFromIndex(int index) => (presenter.TemplatedParent as ItemsControl)?.ContainerFromIndex(index);
-        }
-
-        extension(TableViewRow row)
-        {
-            public TableViewCellsPresenter? CellsPresenter => row.FindDescendantOfType<TableViewCellsPresenter>();
         }
     }
 }
