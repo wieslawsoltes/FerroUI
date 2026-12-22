@@ -951,7 +951,7 @@ internal static partial class Program
 
     private class Branch : Panel
     {
-        public Avalonia.Collections.IAvaloniaList<ILogical> Logical => LogicalChildren;
+        public global::Avalonia.Collections.IAvaloniaList<ILogical> Logical => LogicalChildren;
     }
 
     private sealed class Fork : Branch;
@@ -960,7 +960,7 @@ internal static partial class Program
     private sealed class Twig : ILogical, ISetLogicalParent
     {
         public ILogical? LogicalParent { get; private set; }
-        public Avalonia.Collections.IAvaloniaReadOnlyList<ILogical> LogicalChildren { get; init; } = new Avalonia.Collections.AvaloniaList<ILogical>();
+        public global::Avalonia.Collections.IAvaloniaReadOnlyList<ILogical> LogicalChildren { get; init; } = new global::Avalonia.Collections.AvaloniaList<ILogical>();
         public bool IsAttachedToLogicalTree => LogicalParent?.IsAttachedToLogicalTree == true;
         public event EventHandler<LogicalTreeAttachmentEventArgs>? AttachedToLogicalTree { add { } remove { } }
         public event EventHandler<LogicalTreeAttachmentEventArgs>? DetachedFromLogicalTree { add { } remove { } }
