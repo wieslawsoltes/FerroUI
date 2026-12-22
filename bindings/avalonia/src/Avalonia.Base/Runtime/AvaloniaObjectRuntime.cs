@@ -35,7 +35,7 @@ namespace Avalonia
             if (_record == 0)
             {
                 _weak = FerroWeak.For(this);
-                FerroElements.Add(WeakHandle, handle, 0);
+                FerroElements.Add(WeakHandle, handle);
                 _address = (nint)FerroImports.ObjectAddress(handle);
             }
             OnNativeObjectCreated(handle);
@@ -64,7 +64,8 @@ namespace Avalonia
         internal nint WeakHandle => GCHandle.ToIntPtr(_weak);
         private protected nint NativeRecord => _record;
         /// <summary>The address for a call: without an object of FerroUI there are no values.</summary>
-        internal nint NativeAddress => _address != 0 ? _address : throw new InvalidOperationException($"FerroUI is not there, so {GetType()} has no values.");
+        internal nint NativeAddress { [MethodImpl(MethodImplOptions.AggressiveInlining)] get => _address != 0 ? _address : NotThere(); }
+        private nint NotThere() => throw new InvalidOperationException($"FerroUI is not there, so {GetType()} has no values.");
         private protected nint Address => NativeAddress;
         internal void* There => (void*)NativeAddress;
 
@@ -199,7 +200,7 @@ namespace Avalonia
         }
 
         /// <summary>Whether a virtual member is one an application wrote. The delegate names it, also where the names of members are not kept (Native AOT).</summary>
-        private protected static bool IsOfApplication(Delegate member) => !OwnAssemblies.Contains(member.Method.DeclaringType!);
+        internal static bool IsOfApplication(Delegate member) => !OwnAssemblies.Contains(member.Method.DeclaringType!);
 
         /// <summary>The same for a property, which no delegate names: one whose name is not kept counts as written by the application.</summary>
         private protected bool IsOfApplication(string property)
@@ -224,6 +225,9 @@ namespace Avalonia
 
         /// <summary>Keeps an object as long as FerroUI has it.</summary>
         internal FerroObjectForm KeepValue(object? value) => _held.Keep(value, WeakHandle);
+
+        /// <summary>The item at a place, for a control with items: FerroUI knows them by that.</summary>
+        internal virtual object? ItemAt(int place) => null;
 
         /// <summary>A value in the form it crosses in as one of .NET: an object lies here, or with the one that gave it.</summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -298,15 +302,17 @@ namespace Avalonia
         /// <summary>Puts another object into the place of the one a slot has.</summary>
         private bool Replaces<T>(StyledProperty<T> property, T old, T value, int at, long answer)
         {
-            if (at < 0 || value is null || property.IsElement || property.NeedsSync && !TakesSync(property) || FerroSlots.PlaceAt(_address, at) is var place && place == null) return false;
+            if (at < 0 || value is null || property.IsElement || property.NeedsSync && !TakesSync(property)) return false;
             var record = (FerroRecord*)_record;
-            // The color of a brush that is one for good waits beside it for the property of FerroUI until FerroUI looks at what changed (`Place` in `managed_object.rs`),
-            // unless somebody there hears that at once. A record has room for one property.
-            ulong color = (answer & 1L << 37) != 0 && value is ISolidColorBrush brush and not AvaloniaObject && !record->IsWatched(property.OwnId)
-                && (record->Dirty >> 16 is var other && (other == 0 || other == property.OwnId)) ? 1UL << 32 | Media.NativeMedia.Paint(brush).Argb : 0;
-            if (!_held.Replace(place, value, WeakHandle, color)) return false;
-            FerroSlots.Changed(_address, record, (uint)answer & 0xff | (color != 0 ? property.OwnId << 16 : 0));
-            if (property.NeedsSync && color == 0) SyncPropertyToFerro(property, old, value);
+            // The color of a brush that is one for good, or a text, waits beside it for the property of FerroUI until FerroUI looks at what changed (`Place` in
+            // `managed_object.rs`), unless somebody there hears that at once. A record has room for one property.
+            bool waits = (answer & 1L << 37) != 0 && !record->IsWatched(property.Place.OwnId) && (record->Dirty >> 16 is var other && (other == 0 || other == property.Place.OwnId));
+            var text = typeof(T) == typeof(string) && waits ? Unsafe.As<T, string>(ref value) : null;
+            if (text != null && !FerroChanges.HasRoom(text.Length) || FerroSlots.PlaceAt(_address, at) is var place && place == null) return false;
+            ulong beside = text != null ? FerroChanges.Text(text) : waits && value is ISolidColorBrush brush and not AvaloniaObject ? 1UL << 32 | Media.NativeMedia.Paint(brush).Argb : 0;
+            if (!_held.Replace(place, value, WeakHandle, beside)) return false;
+            FerroSlots.Changed(_address, record, (uint)answer & 0xff | (beside != 0 ? property.Place.OwnId << 16 : 0));
+            if (property.NeedsSync && beside == 0) SyncPropertyToFerro(property, old, value);
             Tell(property, old, value, answer);
             return true;
         }
@@ -334,8 +340,8 @@ namespace Avalonia
             property.ToForm(this, value, room);
             var record = (FerroRecord*)_record;
             // Where nobody in .NET hears the change, one call gives both properties their value.
-            bool isBoth = StyledProperty<T>.HasObjects && property.OwnKind != 0 && !isCurrent && record != null && TakesSync(property) && !record->IsHeard(slot.Id) && !record->IsWatched(slot.Id)
-                && !AvaloniaProperty.IsTold(property.AnswerFor(this, record->Class)) && (property.OwnKind < 8 || !EqualityComparer<T>.Default.Equals(GetValue(property), value)) && GivesBeside(property, value, (FerroObjectForm*)room);
+            bool isBoth = StyledProperty<T>.HasObjects && property.Place.OwnKind != 0 && !isCurrent && record != null && TakesSync(property) && !record->IsHeard(slot.Id) && !record->IsWatched(slot.Id)
+                && !AvaloniaProperty.IsTold(property.AnswerFor(this, record->Class)) && (property.Place.OwnKind < 8 || !EqualityComparer<T>.Default.Equals(GetValue(property), value)) && GivesBeside(property, value, (FerroObjectForm*)room);
             if (!isBoth) FerroNative.Check(FerroImports.SlotWrite(There, slot.Address, slot.Kind, room, isCurrent));
             if (!StyledProperty<T>.HasObjects) return;
             GC.KeepAlive(value);
@@ -412,7 +418,7 @@ namespace Avalonia
 
         private void Give<T>(AvaloniaProperty property, T old, T value)
         {
-            if (property.OwnKind != 0 && GivesBeside(property, value, null) || !typeof(T).IsPrimitive && Media.MediaParts.Give(this, property, old, value)) return;
+            if (property.Place.OwnKind != 0 && GivesBeside(property, value, null) || !typeof(T).IsPrimitive && Media.MediaParts.Give(this, property, old, value)) return;
             switch ((object?)value)
             {
                 case Styling.ThemeVariant variant: FerroCalls.VariantRequest(There, variant.Number); break;
@@ -429,15 +435,15 @@ namespace Avalonia
             var (kind, bits, text) = Beside(property, value);
             if (kind < 0) return false;
             // No template is not the template of a theme.
-            if (kind == 0 && property.OwnKind == 9 && (kept != null || IsSet(property))) kind = 9;
+            if (kind == 0 && property.Place.OwnKind == 9 && (kept != null || IsSet(property))) kind = 9;
             FerroObjectForm form;
             // The default of its class is no value of the object.
             if (kind == 8 && kept == null && !IsSet(property)) { form = KeepValue(value); bits = (ulong)&form; }
             var matrix = kind == 7 ? (Matrix)(object)value! : default;
             fixed (char* chars = text)
             {
-                var own = new Counterpart { Property = property.Own, Id = property.FerroPropertyId, Kind = kind, Value = text != null ? (ulong)chars : kind == 7 ? (ulong)&matrix : bits, Length = text?.Length ?? sizeof(Matrix) / sizeof(double) };
-                FerroNative.Check(FerroImports.SlotWriteBoth(There, kept != null || kind == 8 ? property.Slot.Address : null, kept, &own));
+                var own = new Counterpart { Property = property.Place.Own, Id = property.FerroPropertyId, Kind = kind, Value = text != null ? (ulong)chars : kind == 7 ? (ulong)&matrix : bits, Length = text?.Length ?? sizeof(Matrix) / sizeof(double) };
+                FerroNative.Check(FerroImports.SlotWriteBoth(There, kept != null || property.Place.OwnKind == 8 ? property.Slot.Address : null, kept, &own));
             }
             GC.KeepAlive(value);
             FerroFreed.Take();
@@ -450,15 +456,15 @@ namespace Avalonia
             if (typeof(T) == typeof(double)) return (4, Unsafe.As<T, ulong>(ref value), null);
             if (typeof(T) == typeof(bool)) return (5, Unsafe.As<T, byte>(ref value), null);
             if (typeof(T) == typeof(int)) return (6, (ulong)Unsafe.As<T, int>(ref value), null);
-            if (property.OwnKind is 3 or 8 && value is string given) return (3, 0, given);
-            if (property.OwnKind is 8 or 9 or 10 && (object?)value is { } own and not UnsetValueType)
-                return property.OwnKind == 9 ? (9, (ulong)FerroElementBridge.TemplateId(own), null) : own is StyledElement { FerroHandle: not 0 and var element } ? (2, element, null)
-                    : property.OwnKind == 10 && OwnAssemblies.Contains(own.GetType()) ? (2, Media.NativeMedia.HandleOf(own), null) : (8, 0, null);
+            if (property.Place.OwnKind is 3 or 8 && value is string given) return (3, 0, given);
+            if (property.Place.OwnKind is 8 or 9 or 10 && (object?)value is { } own and not UnsetValueType)
+                return property.Place.OwnKind == 9 ? (9, (ulong)FerroElementBridge.TemplateId(own), null) : own is StyledElement { FerroHandle: not 0 and var element } ? (2, element, null)
+                    : property.Place.OwnKind == 10 && OwnAssemblies.Contains(own.GetType()) ? (2, Media.NativeMedia.HandleOf(own), null) : (8, 0, null);
             bool isRead = property.FerroKind is FerroPropKind.String or FerroPropKind.Parsed or FerroPropKind.Enum;
             return (object?)value switch
             {
                 // Null is a value where the default is another one, as of a check box with three states or the transition of a content.
-                null when property.OwnKind == 1 || property.OwnKind != 9 && property.GetDefaultValueUntyped(GetType()) is not null => (2, 0, null),
+                null when property.Place.OwnKind == 1 || property.Place.OwnKind != 9 && property.GetDefaultValueUntyped(GetType()) is not null => (2, 0, null),
                 null or UnsetValueType => (typeof(IBrush).IsAssignableFrom(property.PropertyType) ? 2 : 0, 0, null),
                 ISolidColorBrush brush and not AvaloniaObject when property.PropertyType != typeof(object) => (1, Media.NativeMedia.Paint(brush).Argb, null),
                 bool state => (5, state ? 1UL : 0, null),
@@ -480,7 +486,7 @@ namespace Avalonia
             string text => text,
             char letter => letter == 0 ? "" : letter.ToString(),
             Animation.IPageTransition transition => Animation.PageTransitions.TextOf(transition),
-            TextTrimming or Input.Cursor => value.ToString(),
+            TextTrimming => value.ToString(),
             // The same in every culture, as FerroUI reads it with its own.
             DateTime or DateTimeOffset => ((IFormattable)value).ToString("o", CultureInfo.InvariantCulture),
             decimal or TimeSpan => ((IFormattable)value).ToString(null, CultureInfo.InvariantCulture),

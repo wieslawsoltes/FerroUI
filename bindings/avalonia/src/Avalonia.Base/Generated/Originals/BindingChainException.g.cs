@@ -8,25 +8,12 @@ namespace Avalonia.Data
     public partial class BindingChainException
     {
         private readonly string _message;
-        public BindingChainException()
-        {
-            _message = "Binding error";
-        }
-
-        public BindingChainException(string message)
-        {
-            _message = message;
-        }
-
         public BindingChainException(string message, string expression, string errorPoint)
         {
             _message = message;
             Expression = expression;
             ExpressionErrorPoint = errorPoint;
         }
-
-        public string? Expression { get; protected set; }
-        public string? ExpressionErrorPoint { get; protected set; }
 
         public override string Message
         {

@@ -6,9 +6,10 @@
 use crate::managed::Addresses;
 use crate::managed::{callbacks, not_supported};
 use crate::managed_input::data_of;
-use crate::managed_resources::key_at;
+use crate::managed_resources::{change_of_classes, key_at};
 use ferroui_base::controls::{IPseudoClasses, ResourceKey};
 use ferroui_base::data::core::ValueTypes;
+use ferroui_base::language_binding::ClassesChange;
 use ferroui_base::media::ITransform;
 use ferroui_base::{BoxedValue, FerroObject, FerroProperty, FerroPropertyChangedEventArgs, StyledElement, TypeInfo};
 use ferroui_capi::{
@@ -171,23 +172,29 @@ pub unsafe extern "C" fn ferro_avalonia_classes_set(element: *const FerroObject,
     };
     call(|| {
         let classes = element.classes();
+        // The one that changes, as most of the time, comes or goes by itself: the element, whose class .NET has already, tells it nobody.
+        let give = |has: &dyn Fn()| {
+            IS_GIVEN.set(true);
+            has();
+            IS_GIVEN.set(false);
+        };
+        match change_of_classes(&classes, names) {
+            ClassesChange::Nothing => return,
+            ClassesChange::Came(place) => return if let Some(name) = text(&names[place]) { give(&|| classes.add_pseudo(&name)) },
+            ClassesChange::Went(place) => return give(&|| classes.take_at(place)),
+            ClassesChange::Some => {}
+        }
         let (now, wanted) = (classes.snapshot(), names.iter().filter_map(text).collect::<Vec<_>>());
         let came: Vec<&str> = wanted.iter().map(|name| &**name).filter(|name| !now.iter().any(|known| known == name)).collect();
         let gone: Vec<&str> = now.iter().map(String::as_str).filter(|name| !wanted.iter().any(|known| &**known == *name)).collect();
         // Pseudo classes come and go one by one. Of the others several are one change for the styles.
-        let is_one = gone.len() + came.len() == 1;
-        for (name, has) in gone.iter().map(|name| (name, false)).chain(came.iter().map(|name| (name, true))) {
-            if is_one || name.starts_with(':') {
-                IS_GIVEN.set(true);
-                if has {
-                    classes.add_pseudo(name);
-                } else {
-                    classes.remove_pseudo(name);
-                }
-                IS_GIVEN.set(false);
-            }
+        for name in gone.iter().filter(|name| name.starts_with(':')) {
+            give(&|| { classes.remove_pseudo(name); });
         }
-        if !is_one && gone.iter().chain(&came).any(|name| !name.starts_with(':')) {
+        for name in came.iter().filter(|name| name.starts_with(':')) {
+            give(&|| classes.add_pseudo(name));
+        }
+        if gone.iter().chain(&came).any(|name| !name.starts_with(':')) {
             classes.replace(&wanted.iter().map(|name| &**name).filter(|name| !name.starts_with(':')).collect::<Vec<_>>());
         }
     })
@@ -332,8 +339,7 @@ pub(crate) mod tests {
     use crate::managed_calls::ManagedCallbacks;
     use crate::managed_object::{Form, ManagedObject};
     use crate::managed_resources::tests::name;
-    use crate::slots::{ferro_avalonia_property, Counterpart, SlotProperty};
-    use crate::store::{ferro_avalonia_store_name, ferro_avalonia_store_pair};
+    use crate::slots::{ferro_avalonia_property, Counterpart, PropertyForm};
     use crate::values::give_counterpart;
     use ferroui_base::Upcast;
     use ferroui_controls::{ContentControl, TransitioningContentControl};
@@ -392,24 +398,24 @@ pub(crate) mod tests {
         // .NET has not used its property: it gets the value when it does.
         control.set_content(text("early"));
         assert!(told().is_empty());
-        let mut net = std::mem::MaybeUninit::<SlotProperty>::uninit();
-        // SAFETY: the name has its length, the default is a form as the kind says, and there is room for the property.
+        let none = Form::default();
+        // FerroUI has a property of the name, whose values have another form.
+        let form = PropertyForm { class: std::ptr::null(), default: std::ptr::from_ref(&none).cast(), first: std::ptr::null(), kind: 13, flags: 8, number: NUMBER };
+        let mut net = std::mem::MaybeUninit::uninit();
+        // SAFETY: the names have their lengths, the default is a form as the kind says, and there is room for the place.
         let net = unsafe {
-            assert!(ferro_avalonia_property(c"Content".as_ptr(), 7, class, 13, std::ptr::from_ref(&Form::default()).cast(), 0, net.as_mut_ptr()));
+            assert!(ferro_avalonia_property(c"Avalonia.Controls.ContentControl".as_ptr(), 32, c"Content".as_ptr(), 7, &form, net.as_mut_ptr()));
             net.assume_init()
         };
-        // SAFETY: both are properties, and the answers live as long as the program.
-        unsafe {
-            ferro_avalonia_store_pair(net.address, own, false);
-            ferro_avalonia_store_name(net.address, NUMBER, net.answers);
-        }
+        assert!(std::ptr::eq(net.own, own));
+        assert_eq!((net.own_id, net.own_kind, net.paired, net.beside), (own.id(), 8, 0, 1));
         assert_eq!(told(), [(NUMBER, FERRO_VALUE_TEXT)]);
         control.set_content(text("later"));
         control.set_content(None);
         assert_eq!(told(), [(NUMBER, FERRO_VALUE_TEXT), (NUMBER, FERRO_VALUE_NULL)]);
         // An object of .NET is there at once, and goes with the value.
         // SAFETY: a property lives as long as the program.
-        let beside = unsafe { &*net.address }.as_styled::<ManagedObject>().unwrap();
+        let beside = unsafe { &*net.slot.address }.as_styled::<ManagedObject>().unwrap();
         let form = Form { number: 3 << 16 | 1, serial: 8 };
         control.set_content(Some(Rc::new(ManagedObject::new(form)) as BoxedValue));
         assert_eq!(element.object.with_value(beside, ManagedObject::form), form);

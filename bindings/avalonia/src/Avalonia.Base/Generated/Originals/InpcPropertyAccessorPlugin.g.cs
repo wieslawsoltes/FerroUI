@@ -13,7 +13,6 @@ namespace Avalonia.Data.Core.Plugins
     internal partial class InpcPropertyAccessorPlugin : IPropertyAccessorPlugin
     {
         private readonly Dictionary<(Type, string), PropertyInfo?> _propertyLookup = new Dictionary<(Type, string), PropertyInfo?>();
-        public bool Match(object obj, string propertyName) => GetFirstPropertyWithName(obj, propertyName) != null;
         public IPropertyAccessor? Start(WeakReference<object?> reference, string propertyName)
         {
             _ = reference ?? throw new ArgumentNullException(nameof(reference));

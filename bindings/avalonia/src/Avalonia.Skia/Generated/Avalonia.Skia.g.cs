@@ -40,7 +40,7 @@ namespace Avalonia.Skia
     public partial interface ISkiaGpuRenderTarget : global::System.IDisposable
     {
         [global::Avalonia.Metadata.PrivateApiAttribute()]
-         global::Avalonia.Platform.RenderTargetProperties Properties { get { return default!; } }
+         global::Avalonia.Platform.RenderTargetProperties Properties { get => default(global::Avalonia.Platform.RenderTargetProperties); }
          global::Avalonia.Platform.PlatformRenderTargetState State { get => global::Avalonia.Platform.PlatformRenderTargetState.Ready; }
          global::Avalonia.Skia.ISkiaGpuRenderSession BeginRenderingSession(global::Avalonia.Platform.IRenderTarget.RenderTargetSceneInfo sceneInfo);
     }
@@ -83,6 +83,10 @@ namespace Avalonia.Skia.Helpers
     }
     public static unsafe partial class ImageSavingHelper
     {
+        [global::System.ObsoleteAttribute("Use the overload accepting BitmapEncoderOptions instead.")]
+        public static void SaveImage(global::SkiaSharp.SKImage image, string fileName, global::System.Nullable<int> quality = default) { global::Avalonia.Skia.Helpers.ImageSavingHelper.SaveImage(image, fileName, global::Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default); }
+        [global::System.ObsoleteAttribute("Use the overload accepting BitmapEncoderOptions instead.")]
+        public static void SaveImage(global::SkiaSharp.SKImage image, global::System.IO.Stream stream, global::System.Nullable<int> quality = default) { global::Avalonia.Skia.Helpers.ImageSavingHelper.SaveImage(image, stream, global::Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default); }
     }
 }
 

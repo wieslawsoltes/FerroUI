@@ -25,17 +25,6 @@ namespace Avalonia
         public Func<TOwner, TValue> Getter { get; }
         public Action<TOwner, TValue>? Setter { get; }
 
-        public DirectProperty<TNewOwner, TValue> AddOwner<TNewOwner>(Func<TNewOwner, TValue> getter, Action<TNewOwner, TValue>? setter = null, TValue unsetValue = default !, BindingMode defaultBindingMode = BindingMode.Default, bool enableDataValidation = false)
-            where TNewOwner : AvaloniaObject
-        {
-            var metadata = new DirectPropertyMetadata<TValue>(unsetValue: unsetValue, defaultBindingMode: defaultBindingMode, enableDataValidation: enableDataValidation);
-            metadata.Merge(GetMetadata<TOwner>(), this);
-            metadata.Freeze();
-            var result = new DirectProperty<TNewOwner, TValue>(this, getter, setter, metadata);
-            AvaloniaPropertyRegistry.Instance.Register(typeof(TNewOwner), result);
-            return result;
-        }
-
         internal override TValue InvokeGetter(AvaloniaObject instance)
         {
             return Getter((TOwner)instance);

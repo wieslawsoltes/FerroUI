@@ -61026,13 +61026,13 @@
     {
       "id": "avalonia.object_of_an_element.finalizer",
       "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroElements.cs",
-      "pattern": "else if \\(GCHandle\\.FromIntPtr\\(element\\.Weak\\)\\.Target is not \\{ \\} target\\)[\\s\\S]*?FerroHandleRegistry\\.ScheduleRelease\\(element\\.Handle, element\\.Weak\\);",
+      "pattern": "GCHandle\\.FromIntPtr\\(element->Peer\\)\\.Target is not \\{ \\} target \\? 2 :[\\s\\S]*?FerroImports\\.ElementsLooked\\(isFull,",
       "law": "FerroLean.Bindings.Avalonia.FinalizerOwner.an_owner_that_asks_outlives_its_object"
     },
     {
       "id": "avalonia.object_of_an_element.look",
       "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroElements.cs",
-      "pattern": "if \\(GCHandle\\.FromIntPtr\\(element\\.Weak\\)\\.Target is not \\{ \\} target\\)[\\s\\S]{0,400}?ScheduleRelease\\(element\\.Handle, element\\.Weak\\);\\s*\\}\\s*else if \\(areYoung && GC\\.GetGeneration\\(target\\) >= GC\\.MaxGeneration\\) grown\\.Add\\(element\\);",
+      "pattern": "Class\\) == 0\\) continue;\\s*nint found = GCHandle\\.FromIntPtr\\(element->Peer\\)\\.Target is not \\{ \\} target \\? 2 : !isFull && GC\\.GetGeneration\\(target\\) >= GC\\.MaxGeneration \\? 1 : 0;",
       "law": "FerroLean.Bindings.Avalonia.FinalizerOwner.a_look_gives_back_what_its_collection_took"
     },
     {
@@ -61122,13 +61122,31 @@
     {
       "id": "avalonia.release.in_one_pass",
       "file": "bindings/avalonia/native/src/managed_released.rs",
-      "pattern": "std::mem::replace\\(&mut \\*released[\\s\\S]*?release\\(&handles, peers\\.iter\\(\\)",
+      "pattern": "std::mem::take\\(&mut \\*released\\)[\\s\\S]*?give_back\\(&some\\[\\.\\.count\\]\\)",
       "law": "FerroLean.Bindings.Avalonia.OperationLaws.collector_work_for_elements"
+    },
+    {
+      "id": "avalonia.object_values.text_has_its_time",
+      "file": "bindings/avalonia/native/src/changes.rs",
+      "pattern": "beside >> 34 != u64::from\\(changes\\.text_time\\.get\\(\\) & TEXT_TIME\\)[\\s\\S]*?return None",
+      "law": "FerroLean.Bindings.Avalonia.WaitingTexts.a_text_is_read_only_by_its_object"
+    },
+    {
+      "id": "base.resources.hearers_mark_all_above",
+      "file": "src/FerroUI.Base/styled_element.rs",
+      "pattern": "self\\.hears_resources\\.replace\\(true\\) \\{\\s*return;\\s*\\}\\s*if let Some\\(parent\\) = self\\.parent\\(\\) \\{\\s*parent\\.hear_resources\\(\\)",
+      "law": "FerroLean.Src.FerroUIBase.HearersBelow.whoever_hears_is_told"
     },
     {
       "id": "avalonia.object_values.last_copy_frees",
       "file": "bindings/avalonia/native/src/managed_object.rs",
       "pattern": "place\\.count\\.set\\(left\\);\\s*if left == 0 \\{\\s*let form = place\\.form\\.get\\(\\);",
+      "law": "FerroLean.Bindings.Avalonia.ObjectPlaceResults.a_copy_finds_its_object"
+    },
+    {
+      "id": "avalonia.object_values.a_text_keeps_its_object",
+      "file": "bindings/avalonia/native/src/values.rs",
+      "pattern": "text_value\\(object_there\\(\\)\\.unwrap_or_default\\(\\), text_of\\(units\\(\\)\\)\\)",
       "law": "FerroLean.Bindings.Avalonia.ObjectPlaceResults.a_copy_finds_its_object"
     },
     {
@@ -61212,7 +61230,7 @@
     {
       "id": "avalonia.layout_results.read_in_place",
       "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/Generated/FerroManagedCalls.g.cs",
-      "pattern": "DesiredSize\\(nint element\\) \\{ FerroChanges\\.TakeIfPending\\(\\); return \\*\\(FerroSize\\*\\)\\(element \\+ \\(nint\\)s_places\\.DesiredSize\\);",
+      "pattern": "DesiredSize\\(nint element\\) \\{ FerroChanges\\.TakeIfPending\\(\\); return ref \\*\\(FerroSize\\*\\)\\(element \\+ s_desiredSize\\);",
       "law": "FerroLean.Bindings.Avalonia.OperationLaws.bounds_cost_no_call"
     },
     {
@@ -61344,7 +61362,7 @@
     {
       "id": "avalonia.values.promotion_calls_nobody",
       "file": "src/FerroUI.Base/property_store/value_store.rs",
-      "pattern": "let mut slot = self\\.take_inline_slot_at\\(idx\\);\\s*let vtable = vtable_for\\(slot\\.vtable_idx\\)\\.expect\\(\"inline slot has a valid vtable\"\\);\\s*let effective = unsafe \\{ \\(vtable\\.promote\\)\\(&mut slot, owner, property\\) \\};\\s*self\\.insert_rare_effective_value\\(owner, property, effective\\.clone\\(\\), false\\);",
+      "pattern": "let mut slot = self\\.take_inline_slot_at\\(idx\\);\\s*let vtable = vtable_for\\(slot\\.vtable_idx\\)\\.expect\\(\"inline slot has a valid vtable\"\\);\\s*(?://[^\\n]*\\n\\s*)*let effective = unsafe \\{ \\(vtable\\.promote\\)\\(&mut slot, owner, property\\) \\};\\s*(?://[^\\n]*\\n\\s*)*self\\.insert_rare_effective_value\\(owner, property, effective\\.clone\\(\\), false\\);",
       "law": "FerroLean.Bindings.Avalonia.SlotReading.promotion_has_a_gap"
     },
     {

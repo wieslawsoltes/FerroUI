@@ -370,6 +370,22 @@ internal sealed class PropertyFacts
         => double.IsNaN(value) ? "double.NaN" : double.IsPositiveInfinity(value) ? "double.PositiveInfinity" : double.IsNegativeInfinity(value) ? "double.NegativeInfinity"
             : value == double.MaxValue ? "double.MaxValue" : value == double.MinValue ? "double.MinValue" : value.ToString("R", CultureInfo.InvariantCulture) + "d";
 
+    /// <summary>A template that makes a control, as one of items makes their panel: by the class of what it makes, and what is set of that.</summary>
+    private static string? Built(object template, Type type)
+    {
+        if (type.GetMethod("Build", Type.EmptyTypes)!.Invoke(template, null) is not { } control) return null;
+        var (of, set) = (control.GetType(), new List<string>());
+        var isSet = of.GetMethods().First(static m => m.Name == "IsSet" && !m.IsGenericMethod);
+        foreach (var member in of.GetProperties(BindingFlags.Public | BindingFlags.Instance).Where(static p => p.GetSetMethod() != null))
+        {
+            var field = of.GetField(member.Name + "Property", BindingFlags.Public | BindingFlags.Static | BindingFlags.FlattenHierarchy);
+            if (field?.GetValue(null) is not { } property || Get(property, "IsDirect") is true || isSet.Invoke(control, [property]) is not true) continue;
+            if (member.GetValue(control) is not { } held || Literal(held) is not { } said) return null;
+            set.Add($"{member.Name} = {said}");
+        }
+        return $"new {TypeName(type)[..^1]}?>(static () => new {TypeName(of)}{(set.Count == 0 ? "()" : $" {{ {string.Join(", ", set)} }}")})";
+    }
+
     /// <summary>A value as C#, null for one that cannot be said.</summary>
     private static string? Literal(object value)
     {
@@ -415,6 +431,7 @@ internal sealed class PropertyFacts
                 var color = Get(value, "Color")!;
                 return $"new {TypeName(type)}(0x{color.GetType().GetMethod("ToUInt32")!.Invoke(color, null):X8}u)";
         }
+        if (type.IsGenericType && type.GetGenericTypeDefinition().FullName == "Avalonia.Controls.Templates.FuncTemplate`1") return Built(value, type);
         if (type.IsVisible && Number(value, BindingFlags.Public) is { } made) return made;
         // A value a static member of its class or of its base class names, as TextTrimming.None.
         for (var t = type; t != null && t != typeof(object); t = t.BaseType)

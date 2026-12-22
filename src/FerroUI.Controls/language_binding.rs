@@ -11,10 +11,12 @@
 pub mod content;
 
 use crate::primitives::SelectingItemsControl;
-use crate::selection::{ISelectionModel, IndexRange, InternalSelectionModel};
-use crate::{Control, ItemsSource, TextBlock, TreeView};
+use crate::selection::{ISelectionModel, IndexRange, InternalSelectionModel, SelectionModel};
+use crate::{ContentControl, Control, ItemsSource, TextBlock, TreeView};
+use ferroui_base::data::model::INotifyPropertyChanged;
+use ferroui_base::data::BindingBase;
 use ferroui_base::language_binding::is_own;
-use ferroui_base::{BoxedValue, FerroObject, StyledElement};
+use ferroui_base::{BoxedValue, FerroObject, FerroProperty, StyledElement};
 use std::cell::Cell;
 use std::rc::Rc;
 
@@ -78,6 +80,40 @@ pub struct Hooks {
     pub selection: fn(&SelectingItemsControl, SelectionChange<'_>),
     /// Items left the selection of a tree of the binding, and others joined it.
     pub tree_selection: fn(&TreeView, &[Option<BoxedValue>], &[Option<BoxedValue>]),
+    /// A control gives an element values that are from an object of the binding, as a table gives a cell those of the column, or takes them away.
+    /// The function given does it, once: what the binding has beside them goes with them.
+    pub copied: fn(&FerroObject, &[Copied<'_>], &mut dyn FnMut()),
+    /// Makes the binding of a content to the item an element of the binding shows, which is an object of the binding.
+    pub item: fn() -> Rc<dyn BindingBase>,
+}
+
+/// A value a control gives an element.
+#[derive(Clone, Copy)]
+pub struct Copied<'a> {
+    /// The property that gets it.
+    pub property: &'static FerroProperty,
+    /// Where it is from.
+    pub from: CopiedFrom<'a>,
+    /// Whether the element keeps who gives the property its value otherwise ([`FerroObject::set_current_value`]).
+    pub is_current: bool,
+}
+
+/// Where a value is from that a control gives an element.
+#[derive(Clone, Copy)]
+pub enum CopiedFrom<'a> {
+    /// There is none any more.
+    Nothing,
+    /// Another object has it, in a property.
+    Property(&'a FerroObject, &'static FerroProperty),
+    /// It is the item a container is prepared for.
+    Item,
+}
+
+impl<'a> Copied<'a> {
+    /// The value of a property of another object, or none.
+    pub(crate) fn of(property: &'static FerroProperty, from: Option<(&'a FerroObject, &'static FerroProperty)>) -> Self {
+        Self { property, from: from.map_or(CopiedFrom::Nothing, |(object, property)| CopiedFrom::Property(object, property)), is_current: false }
+    }
 }
 
 ferroui_base::ferro_thread_local! {
@@ -93,6 +129,28 @@ pub fn set_hooks(hooks: &'static Hooks) {
 #[inline]
 pub(crate) fn hooks_of(control: &FerroObject) -> Option<&'static Hooks> {
     HOOKS.with(Cell::get).filter(|hooks| (hooks.is_own)(control))
+}
+
+/// Gives an element values with `write`, and has the binding give it what it has beside them.
+pub(crate) fn copy_values(target: &FerroObject, values: &[Copied<'_>], write: impl FnOnce()) {
+    let Some(hooks) = HOOKS.with(Cell::get) else { return write() };
+    let mut write = Some(write);
+    (hooks.copied)(target, values, &mut || {
+        if let Some(write) = write.take() {
+            write();
+        }
+    });
+}
+
+/// Takes the theme, the template and the content away from a control an application gets from another one, with `write`.
+pub(crate) fn clear_content(control: &ContentControl, write: impl FnOnce()) {
+    let properties = [StyledElement::theme_property().as_property(), ContentControl::content_template_property().as_property(), ContentControl::content_property().as_property()];
+    copy_values(control, &properties.map(|property| Copied::of(property, None)), write);
+}
+
+/// The binding of a content to the item of an object of the binding.
+pub(crate) fn item_binding(object: &FerroObject) -> Option<Rc<dyn BindingBase>> {
+    hooks_of(object).map(|hooks| (hooks.item)())
 }
 
 /// Begins an update of a control: what is selected waits for its end.
@@ -142,6 +200,20 @@ pub fn own_model(control: &SelectingItemsControl) -> Rc<dyn ISelectionModel> {
     model
 }
 
+/// Has the own model of a control select what the list of the selected items of the binding has, in one change with `select`. The list does not follow
+/// it ([`is_listed`]).
+pub fn select_listed(control: &SelectingItemsControl, select: impl FnOnce(&SelectionModel<BoxedValue>)) {
+    if let Some(own) = own_model(control).as_internal_selection_model() {
+        own.select_listed(select);
+    }
+}
+
+/// Whether the list of the selected items of the binding follows the change of the selection it is told now: the list did not make it, and does not say
+/// afterwards what is selected.
+pub fn is_listed(control: &SelectingItemsControl) -> bool {
+    control.known_selection().is_some_and(|model| model.as_internal_selection_model().is_some_and(InternalSelectionModel::is_followed))
+}
+
 /// The model a control has.
 pub fn model_of(control: &SelectingItemsControl) -> Option<Rc<dyn ISelectionModel>> {
     control.known_selection()
@@ -155,9 +227,9 @@ pub enum Selected {
     Many(Rc<Vec<IndexRange>>),
 }
 
-/// What is selected in the model of a control: the ranges are those the model has, until it changes.
-pub fn selected(model: &InternalSelectionModel) -> Selected {
-    if model.single_select() {
+/// What is selected in a model: the ranges are those the model has, until it changes.
+pub fn selected(model: &SelectionModel<BoxedValue>) -> Selected {
+    if model.single_select() || !model.node().ranges_enabled() {
         Selected::One(model.selected_index())
     } else {
         Selected::Many(model.node().ranges())
@@ -165,17 +237,22 @@ pub fn selected(model: &InternalSelectionModel) -> Selected {
 }
 
 /// The items a model selects as soon as it has a source: they are among those of the source.
-pub fn select_with_source(model: &InternalSelectionModel, items: ItemsSource) {
+pub fn select_with_source(model: &SelectionModel<BoxedValue>, items: ItemsSource) {
     model.set_init_selected_items(items);
 }
 
-/// Holds back what a model selects from here on, or commits it: for a source and a selection that come together.
-pub fn hold(model: &InternalSelectionModel, is_held: bool) {
-    if is_held {
-        model.base_on_source_collection_change_started();
-    } else {
-        model.base_on_source_collection_change_finished();
-    }
+/// Has a binding be told what happens to a model that belongs to no control, as long as that lives: every property, and what the control would tell of
+/// it.
+pub fn follow(model: &SelectionModel<BoxedValue>, tell: Rc<dyn Fn(SelectionChange<'_>)>) {
+    let to = tell.clone();
+    model.property_changed().add(Rc::new(move |name: &str| to(SelectionChange::Property(name))));
+    let to = tell.clone();
+    model.selection_changed(move |e| e.tell(false, |change| to(change))).detach();
+    let to = tell.clone();
+    model.lost_selection(move || to(SelectionChange::Lost)).detach();
+    let to = tell.clone();
+    model.source_reset(move || to(SelectionChange::Reset)).detach();
+    model.indexes_changed(move |e| tell(SelectionChange::Indexes { start: e.start_index(), delta: e.delta() })).detach();
 }
 
 /// Has the binding be told every property of a model, and the indexes that are others.

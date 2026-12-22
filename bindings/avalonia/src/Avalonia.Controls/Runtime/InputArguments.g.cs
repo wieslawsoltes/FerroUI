@@ -28,6 +28,7 @@ namespace Avalonia.Controls
             type == typeof(DrawerClosingEventArgs) ? OfDrawerClosingEventArgs() :
             type == typeof(SizeChangedEventArgs) ? OfSizeChangedEventArgs() :
             type == typeof(TransitionCompletedEventArgs) ? OfTransitionCompletedEventArgs() :
+            type == typeof(RefreshRequestedEventArgs) ? OfRefreshRequestedEventArgs() :
             null;
 
         private static InputArguments OfSpinEventArgs() => new(
@@ -61,5 +62,9 @@ namespace Avalonia.Controls
         private static InputArguments OfTransitionCompletedEventArgs() => new(
             static (routedEvent, source, in input) => new TransitionCompletedEventArgs(global::Avalonia.Controls.NativeResources.Read((ValueForm*)input.Contents + 0)!, global::Avalonia.Controls.NativeResources.Read((ValueForm*)input.Contents + 1)!, input.Count != 0),
             static (args, ref input, ref text, ref root) => { if (args is not TransitionCompletedEventArgs e) return false; input.Count = e.HasRunToCompletion ? 1 : 0; return true; });
+
+        private static InputArguments OfRefreshRequestedEventArgs() => new(
+            static (routedEvent, source, in input) => new RefreshRequestedEventArgs(new RefreshCompletionDeferral((ulong)input.Transfer), routedEvent),
+            static (args, ref input, ref text, ref root) => { if (args is not RefreshRequestedEventArgs e) return false; input.Transfer = (long)(e._refreshCompletionDeferral?.FerroHandle ?? 0); return true; });
     }
 }

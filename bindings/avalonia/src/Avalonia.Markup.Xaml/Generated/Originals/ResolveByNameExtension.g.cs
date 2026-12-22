@@ -10,7 +10,6 @@ namespace Avalonia.Markup.Xaml.MarkupExtensions
 {
     public partial class ResolveByNameExtension
     {
-        public object? ProvideValue(IServiceProvider serviceProvider) => ProvideValue(serviceProvider, Name);
         [MethodImpl(MethodImplOptions.NoInlining)]
         private static object? ProvideValue(IServiceProvider serviceProvider, string name)
         {
