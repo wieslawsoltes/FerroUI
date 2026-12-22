@@ -31,6 +31,7 @@
 /* The members of `ferroui_ios::IosRenderingMode`. */
 #define FERRO_IOS_IOS_RENDERING_MODE_OPEN_GL 1
 #define FERRO_IOS_IOS_RENDERING_MODE_METAL 2
+#define FERRO_IOS_IOS_RENDERING_MODE_DAWN 3
 
 /* The members of `ferroui_ios::StatusBarStyle`. */
 #define FERRO_IOS_STATUS_BAR_STYLE_DEFAULT 0

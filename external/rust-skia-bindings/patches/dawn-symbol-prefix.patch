@@ -1,0 +1,124 @@
+FerroUI symbol-isolation patch for Google Dawn `f91da75afe31d4d6f47a6da307e1fbabd1b1691a`.
+
+Applies to `third_party/externals/dawn/` before running Dawn's CMake/Ninja build.
+Prefixes every C entrypoint emitted by `dawn_proc` with `skdawn_` and exposes
+`static inline` forwarding wrappers in native `webgpu.h` (internal linkage only),
+so `libdawn_combined.a` / `dawn_combined.lib` exports zero unprefixed `wgpu*` C
+symbols and never collides with `ferroui-progpu` (`wgpu-native`) when statically
+co-linked into the same executable or cdylib.
+
+diff --git a/generator/templates/dawn_proc.cpp b/generator/templates/dawn_proc.cpp
+--- a/generator/templates/dawn_proc.cpp
++++ b/generator/templates/dawn_proc.cpp
+@@ -27,6 +27,7 @@
+ 
+ {% set Prefix = metadata.proc_table_prefix %}
+ {% set prefix = Prefix.lower() %}
++#define DAWN_PROC_IMPLEMENTATION
+ #include "dawn/{{prefix}}_proc.h"
+ 
+ #include <algorithm>
+@@ -76,7 +77,7 @@ const uint8_t* {{prefix}}ProcGetVersion() {
+ 
+ {% for function in by_category["function"] %}
+     DAWN_NO_SANITIZE("cfi-icall")
+-    {{as_annotated_cType(function.returns)}} {{as_cMethod(None, function.name)}}(
++    {{as_annotated_cType(function.returns)}} skdawn_{{as_cMethod(None, function.name)}}(
+         {%- for arg in function.arguments -%}
+             {% if not loop.first %}, {% endif %}{{as_annotated_cType(arg)}}
+         {%- endfor -%}
+@@ -93,7 +94,7 @@ const uint8_t* {{prefix}}ProcGetVersion() {
+ {% for (type, methods) in c_methods_sorted_by_parent %}
+     {% for method in methods %}
+         DAWN_NO_SANITIZE("cfi-icall")
+-        {{as_annotated_cType(method.returns)}} {{as_cMethod(type.name, method.name)}}(
++        {{as_annotated_cType(method.returns)}} skdawn_{{as_cMethod(type.name, method.name)}}(
+             {{-as_cType(type.name)}} {{as_varName(type.name)}}
+             {%- for arg in method.arguments -%}
+                 , {{as_annotated_cType(arg)}}
+diff --git a/generator/templates/api.h b/generator/templates/api.h
+--- a/generator/templates/api.h
++++ b/generator/templates/api.h
+@@ -363,21 +363,69 @@ extern "C" {
+ #endif  // !defined({{API}}_SKIP_PROCS)
+ 
+ #if !defined({{API}}_SKIP_DECLARATIONS)
++{% if 'dawn' in enabled_tags %}
++    {% for function in by_category["function"] %}
++        {{API}}_EXPORT {{as_nullability_annotated_cType(function.returns)}} skdawn_{{as_cMethod(None, function.name)}}(
++        {{- render_c_function_args(function.arguments) -}}
++        ) {{API}}_FUNCTION_ATTRIBUTE;
++    {% endfor %}
++
++    {% for (type, methods) in c_methods_sorted_by_parent %}
++        // Methods of {{type.name.CamelCase()}}
++        {% for method in methods %}
++            {{API}}_EXPORT {{as_nullability_annotated_cType(method.returns)}} skdawn_{{as_cMethod(type.name, method.name)}}(
++            {{- render_c_method_args(type, method.arguments) -}}
++            ) {{API}}_FUNCTION_ATTRIBUTE;
++        {% endfor %}
++
++    {% endfor %}
++    #if !defined(DAWN_PROC_IMPLEMENTATION)
++    {% for function in by_category["function"] %}
++        static inline {{as_nullability_annotated_cType(function.returns)}} {{as_cMethod(None, function.name)}}(
++        {{- render_c_function_args(function.arguments) -}}
++        ) {
++            {% if function.returns %}return {% endif %}
++            skdawn_{{as_cMethod(None, function.name)}}(
++                {%- for arg in function.arguments -%}
++                    {% if not loop.first %}, {% endif %}{{as_varName(arg.name)}}
++                {%- endfor -%}
++            );
++        }
++    {% endfor %}
++
++    {% for (type, methods) in c_methods_sorted_by_parent %}
++        {% for method in methods %}
++            static inline {{as_nullability_annotated_cType(method.returns)}} {{as_cMethod(type.name, method.name)}}(
++            {{- render_c_method_args(type, method.arguments) -}}
++            ) {
++                {% if method.returns %}return {% endif %}
++                skdawn_{{as_cMethod(type.name, method.name)}}({{as_varName(type.name)}}
++                    {%- for arg in method.arguments -%}
++                        , {{as_varName(arg.name)}}
++                    {%- endfor -%}
++                );
++            }
++        {% endfor %}
++
++    {% endfor %}
++    #endif  // !defined(DAWN_PROC_IMPLEMENTATION)
++{% else %}
+-{% for function in by_category["function"] %}
+-    {{API}}_EXPORT {{as_nullability_annotated_cType(function.returns)}} {{as_cMethod(None, function.name)}}(
+-    {{- render_c_function_args(function.arguments) -}}
+-    ) {{API}}_FUNCTION_ATTRIBUTE;
+-{% endfor %}
++    {% for function in by_category["function"] %}
++        {{API}}_EXPORT {{as_nullability_annotated_cType(function.returns)}} {{as_cMethod(None, function.name)}}(
++        {{- render_c_function_args(function.arguments) -}}
++        ) {{API}}_FUNCTION_ATTRIBUTE;
++    {% endfor %}
+ 
+-{% for (type, methods) in c_methods_sorted_by_parent %}
+-    // Methods of {{type.name.CamelCase()}}
+-    {% for method in methods %}
+-        {{API}}_EXPORT {{as_nullability_annotated_cType(method.returns)}} {{as_cMethod(type.name, method.name)}}(
+-        {{- render_c_method_args(type, method.arguments) -}}
+-        ) {{API}}_FUNCTION_ATTRIBUTE;
+-    {% endfor %}
++    {% for (type, methods) in c_methods_sorted_by_parent %}
++        // Methods of {{type.name.CamelCase()}}
++        {% for method in methods %}
++            {{API}}_EXPORT {{as_nullability_annotated_cType(method.returns)}} {{as_cMethod(type.name, method.name)}}(
++            {{- render_c_method_args(type, method.arguments) -}}
++            ) {{API}}_FUNCTION_ATTRIBUTE;
++        {% endfor %}
+ 
+-{% endfor %}
++    {% endfor %}
++{% endif %}
+ #endif  // !defined({{API}}_SKIP_DECLARATIONS)
+ 
+ #ifdef __cplusplus

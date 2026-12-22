@@ -16,6 +16,7 @@ pub mod enums {
             1 => Ok(::ferroui_native::FerroNativeRenderingMode::OpenGl),
             2 => Ok(::ferroui_native::FerroNativeRenderingMode::Software),
             3 => Ok(::ferroui_native::FerroNativeRenderingMode::Metal),
+            4 => Ok(::ferroui_native::FerroNativeRenderingMode::Dawn),
             _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
         }
     }
@@ -26,6 +27,7 @@ pub mod enums {
             ::ferroui_native::FerroNativeRenderingMode::OpenGl => 1,
             ::ferroui_native::FerroNativeRenderingMode::Software => 2,
             ::ferroui_native::FerroNativeRenderingMode::Metal => 3,
+            ::ferroui_native::FerroNativeRenderingMode::Dawn => 4,
         }
     }
 

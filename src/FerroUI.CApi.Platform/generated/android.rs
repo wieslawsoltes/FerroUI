@@ -35,6 +35,7 @@ pub mod enums {
             1 => Ok(::ferroui_android::AndroidRenderingMode::Software),
             2 => Ok(::ferroui_android::AndroidRenderingMode::Egl),
             3 => Ok(::ferroui_android::AndroidRenderingMode::Vulkan),
+            4 => Ok(::ferroui_android::AndroidRenderingMode::Dawn),
             _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
         }
     }
@@ -45,6 +46,7 @@ pub mod enums {
             ::ferroui_android::AndroidRenderingMode::Software => 1,
             ::ferroui_android::AndroidRenderingMode::Egl => 2,
             ::ferroui_android::AndroidRenderingMode::Vulkan => 3,
+            ::ferroui_android::AndroidRenderingMode::Dawn => 4,
         }
     }
 

@@ -29,6 +29,8 @@ url.workspace = true
 # Printing through the print sheet of the system (`printing`, #1889): the print provider of a top
 # level and the PDF writer of its pages. Optional: an application that does not print links none of it.
 ferroui-printing = { workspace = true, optional = true }
+# Opt-in Dawn (WebGPU over Metal) platform contracts (feature `dawn`, #2419).
+ferroui-dawn = { workspace = true, optional = true }
 
 # What the example shows its content with. Optional, behind the feature the example requires.
 ferroui-themes-simple = { workspace = true, optional = true }
@@ -268,6 +270,9 @@ quartz-runtime-shaders = ["quartz-metal", "ferroui-quartz/runtime-shaders"]
 # its dependency on `ferroui-printing`; without it the managed print provider of that crate prints to
 # PDF files (docs/porting/printing.md).
 printing = ["dep:ferroui-printing"]
+# Opt-in Dawn (WebGPU over Metal) CAMetalLayer surface integration (#2419). Off by default so
+# default iOS native Graphite Metal builds carry zero Dawn dependency or startup overhead.
+dawn = ["dep:ferroui-dawn"]
 # Builds `examples/ios_view.rs`: a view with the Simple theme and the smoke mode.
 example = ["dep:ferroui-themes-simple"]
 inspector-example = ["example", "dep:ferroui-mcp", "dep:ferroui-view"]

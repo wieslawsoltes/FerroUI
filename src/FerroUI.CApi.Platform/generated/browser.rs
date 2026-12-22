@@ -154,6 +154,7 @@ pub mod enums {
             2 => Ok(::ferroui_browser::BrowserRenderingMode::WebGL1),
             3 => Ok(::ferroui_browser::BrowserRenderingMode::WebGL2),
             4 => Ok(::ferroui_browser::BrowserRenderingMode::WebGPU),
+            5 => Ok(::ferroui_browser::BrowserRenderingMode::DawnWebGPU),
             _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
         }
     }
@@ -165,6 +166,7 @@ pub mod enums {
             ::ferroui_browser::BrowserRenderingMode::WebGL1 => 2,
             ::ferroui_browser::BrowserRenderingMode::WebGL2 => 3,
             ::ferroui_browser::BrowserRenderingMode::WebGPU => 4,
+            ::ferroui_browser::BrowserRenderingMode::DawnWebGPU => 5,
         }
     }
 
@@ -280,6 +282,17 @@ pub unsafe extern "C" fn ferro_browser_render_target_kind_web_gpu(out: *mut i32)
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_browser::interop::canvas_helper::RENDER_TARGET_KIND_WEB_GPU;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_browser::interop::canvas_helper::RENDER_TARGET_KIND_DAWN_WEB_GPU` (generated; see `include/ferroui_browser.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_browser_render_target_kind_dawn_web_gpu(out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_browser::interop::canvas_helper::RENDER_TARGET_KIND_DAWN_WEB_GPU;
         out.set(result);
         Ok(())
     })
@@ -1419,6 +1432,126 @@ pub extern "C" fn ferro_browser_on_window_visibility_changed(window_id: i32, vis
     })
 }
 
+/// Calls `ferroui_browser::rendering::SkiaWebGpuRuntimeBridge::handles` (generated; see `include/ferroui_browser.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_skia_web_gpu_runtime_bridge_handles(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_browser::rendering::SkiaWebGpuRuntimeBridge, _>(this, |receiver| {
+            let result = ::ferroui_browser::rendering::SkiaWebGpuRuntimeBridge::handles(receiver);
+            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_browser::rendering::SkiaWebGpuHandles>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_browser::rendering::SkiaWebGpuRuntimeBridge::is_device_lost` (generated; see `include/ferroui_browser.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_skia_web_gpu_runtime_bridge_is_device_lost(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_browser::rendering::SkiaWebGpuRuntimeBridge, _>(this, |receiver| {
+            let result = ::ferroui_browser::rendering::SkiaWebGpuRuntimeBridge::is_device_lost(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_browser::rendering::SkiaWebGpuRuntimeBridge::device_loss_reason` (generated; see `include/ferroui_browser.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_skia_web_gpu_runtime_bridge_device_loss_reason(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let present = unsafe { shim::optional_out(present) };
+        shim::ui()?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_browser::rendering::SkiaWebGpuRuntimeBridge, _>(this, |receiver| {
+            let result = ::ferroui_browser::rendering::SkiaWebGpuRuntimeBridge::device_loss_reason(receiver);
+            buffer.set_optional(result.as_deref(), present)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_browser::rendering::SkiaWebGpuRuntimeBridge::configure_size` (generated; see `include/ferroui_browser.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_skia_web_gpu_runtime_bridge_configure_size(this: FerroHandle, size: ::ferroui_capi_base::FerroBasePixelSize) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_browser::rendering::SkiaWebGpuRuntimeBridge, _>(this, |receiver| {
+            if let Err(error) = ::ferroui_browser::rendering::SkiaWebGpuRuntimeBridge::configure_size(receiver, size.into_rust()?) {
+            return Err(shim::failed_display(&error));
+        }
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_browser::rendering::SkiaWebGpuRuntimeBridge::acquire_current_texture` (generated; see `include/ferroui_browser.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_skia_web_gpu_runtime_bridge_acquire_current_texture(this: FerroHandle, size: ::ferroui_capi_base::FerroBasePixelSize, out: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_browser::rendering::SkiaWebGpuRuntimeBridge, _>(this, |receiver| {
+            let result = match ::ferroui_browser::rendering::SkiaWebGpuRuntimeBridge::acquire_current_texture(receiver, size.into_rust()?) {
+            Ok(result) => result,
+            Err(error) => return Err(shim::failed_display(&error)),
+        };
+            out.set(shim::count(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_browser::rendering::SkiaWebGpuRuntimeBridge::release_current_texture` (generated; see `include/ferroui_browser.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_skia_web_gpu_runtime_bridge_release_current_texture(this: FerroHandle, texture_handle: i64) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_browser::rendering::SkiaWebGpuRuntimeBridge, _>(this, |receiver| {
+            ::ferroui_browser::rendering::SkiaWebGpuRuntimeBridge::release_current_texture(receiver, shim::index(texture_handle)?);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_browser::rendering::SkiaWebGpuRuntimeBridge::present_frame` (generated; see `include/ferroui_browser.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_skia_web_gpu_runtime_bridge_present_frame(this: FerroHandle, size: ::ferroui_capi_base::FerroBasePixelSize, scaling: f64) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_browser::rendering::SkiaWebGpuRuntimeBridge, _>(this, |receiver| {
+            ::ferroui_browser::rendering::SkiaWebGpuRuntimeBridge::present_frame(receiver, size.into_rust()?, scaling);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_browser::rendering::SkiaWebGpuRuntimeBridge::poll_work` (generated; see `include/ferroui_browser.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_skia_web_gpu_runtime_bridge_poll_work(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_browser::rendering::SkiaWebGpuRuntimeBridge, _>(this, |receiver| {
+            let result = ::ferroui_browser::rendering::SkiaWebGpuRuntimeBridge::poll_work(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_browser::rendering::schedule_webgl_completion` (generated; see `include/ferroui_browser.h`). UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_browser_schedule_webgl_completion(context: i32, completion: FerroHandle) -> FerroStatus {
@@ -2431,6 +2564,189 @@ pub unsafe extern "C" fn ferro_render_worker_page_thread(out: *mut i64) -> Ferro
     })
 }
 
+/// Calls `ferroui_browser::rendering::SkiaWebGpuHandles::is_valid` (generated; see `include/ferroui_browser.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_skia_web_gpu_handles_is_valid(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_browser::rendering::SkiaWebGpuHandles, _>(this, |receiver| {
+            let result = ::ferroui_browser::rendering::SkiaWebGpuHandles::is_valid(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_browser::rendering::SkiaWebGpuDevice::new` (generated; see `include/ferroui_browser.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_skia_web_gpu_device_new(handles: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let handles = ::ferroui_capi_base::opaque::clone_value::<::ferroui_browser::rendering::SkiaWebGpuHandles>(handles)?;
+        let result = match ::ferroui_browser::rendering::SkiaWebGpuDevice::new(handles) {
+            Ok(result) => result,
+            Err(error) => return Err(shim::failed_display(&error)),
+        };
+        out.set(::ferroui_capi_base::opaque::insert_arc::<::ferroui_browser::rendering::SkiaWebGpuDevice>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_browser::rendering::SkiaWebGpuDevice::mark_lost` (generated; see `include/ferroui_browser.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_skia_web_gpu_device_mark_lost(this: FerroHandle, reason: *const c_char, reason_length: i64) -> FerroStatus {
+    shim::run(|| {
+        let reason = unsafe { shim::text(reason, reason_length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_browser::rendering::SkiaWebGpuDevice, _>(this, |receiver| {
+            ::ferroui_browser::rendering::SkiaWebGpuDevice::mark_lost(receiver, reason);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_browser::rendering::SkiaWebGpuDevice::loss_reason` (generated; see `include/ferroui_browser.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_skia_web_gpu_device_loss_reason(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let present = unsafe { shim::optional_out(present) };
+        ::ferroui_capi_base::opaque::with::<::ferroui_browser::rendering::SkiaWebGpuDevice, _>(this, |receiver| {
+            let result = ::ferroui_browser::rendering::SkiaWebGpuDevice::loss_reason(receiver);
+            buffer.set_optional(result.as_deref(), present)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_browser::rendering::SkiaWebGpuDevice::recover` (generated; see `include/ferroui_browser.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_skia_web_gpu_device_recover(this: FerroHandle, handles: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let handles = ::ferroui_capi_base::opaque::clone_value::<::ferroui_browser::rendering::SkiaWebGpuHandles>(handles)?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_browser::rendering::SkiaWebGpuDevice, _>(this, |receiver| {
+            if let Err(error) = ::ferroui_browser::rendering::SkiaWebGpuDevice::recover(receiver, handles) {
+            return Err(shim::failed_display(&error));
+        }
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_browser::rendering::SkiaWebGpuContext::skia_device` (generated; see `include/ferroui_browser.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_skia_web_gpu_context_skia_device(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_browser::rendering::SkiaWebGpuContext, _>(this, |receiver| {
+            let result = ::ferroui_browser::rendering::SkiaWebGpuContext::skia_device(receiver);
+            out.set(::ferroui_capi_base::opaque::insert_arc::<::ferroui_browser::rendering::SkiaWebGpuDevice>(result.clone()));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_browser::rendering::SkiaWebGpuRenderTarget::with_bridge` (generated; see `include/ferroui_browser.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_skia_web_gpu_render_target_with_bridge(bridge: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let bridge = ::ferroui_capi_base::opaque::get_rc_dyn::<dyn ::ferroui_browser::rendering::SkiaWebGpuRuntimeBridge>(bridge)?;
+        let result = match ::ferroui_browser::rendering::SkiaWebGpuRenderTarget::with_bridge(bridge) {
+            Ok(result) => result,
+            Err(error) => return Err(shim::failed_display(&error)),
+        };
+        out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroui_browser::rendering::SkiaWebGpuRenderTarget>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_browser::rendering::SkiaWebGpuRenderTarget::dawn_context` (generated; see `include/ferroui_browser.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_skia_web_gpu_render_target_dawn_context(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_browser::rendering::SkiaWebGpuRenderTarget, _>(this, |receiver| {
+            let result = ::ferroui_browser::rendering::SkiaWebGpuRenderTarget::dawn_context(receiver);
+            out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroui_browser::rendering::SkiaWebGpuContext>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_browser::rendering::SkiaWebGpuRenderTarget::configured_size` (generated; see `include/ferroui_browser.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_skia_web_gpu_render_target_configured_size(this: FerroHandle, out: *mut ::ferroui_capi_base::FerroBasePixelSize) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_browser::rendering::SkiaWebGpuRenderTarget, _>(this, |receiver| {
+            let result = ::ferroui_browser::rendering::SkiaWebGpuRenderTarget::configured_size(receiver);
+            out.set(::ferroui_capi_base::FerroBasePixelSize::from_rust(&result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_browser::rendering::SkiaWebGpuRenderTarget::is_lost` (generated; see `include/ferroui_browser.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_skia_web_gpu_render_target_is_lost(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_browser::rendering::SkiaWebGpuRenderTarget, _>(this, |receiver| {
+            let result = ::ferroui_browser::rendering::SkiaWebGpuRenderTarget::is_lost(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_browser::rendering::SkiaWebGpuRenderTarget::on_device_lost` (generated; see `include/ferroui_browser.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_skia_web_gpu_render_target_on_device_lost(this: FerroHandle, reason: *const c_char, reason_length: i64) -> FerroStatus {
+    shim::run(|| {
+        let reason = unsafe { shim::text(reason, reason_length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_browser::rendering::SkiaWebGpuRenderTarget, _>(this, |receiver| {
+            ::ferroui_browser::rendering::SkiaWebGpuRenderTarget::on_device_lost(receiver, reason);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_browser::rendering::SkiaWebGpuRenderTarget::recover` (generated; see `include/ferroui_browser.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_skia_web_gpu_render_target_recover(this: FerroHandle, handles: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let handles = ::ferroui_capi_base::opaque::clone_value::<::ferroui_browser::rendering::SkiaWebGpuHandles>(handles)?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_browser::rendering::SkiaWebGpuRenderTarget, _>(this, |receiver| {
+            if let Err(error) = ::ferroui_browser::rendering::SkiaWebGpuRenderTarget::recover(receiver, handles) {
+            return Err(shim::failed_display(&error));
+        }
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_browser::rendering::SkiaWebGpuRenderTarget::dispose` (generated; see `include/ferroui_browser.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_skia_web_gpu_render_target_dispose(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        ::ferroui_capi_base::opaque::with::<::ferroui_browser::rendering::SkiaWebGpuRenderTarget, _>(this, |receiver| {
+            ::ferroui_browser::rendering::SkiaWebGpuRenderTarget::dispose(receiver);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_browser::rendering::BrowserRenderTarget::platform_graphics_context` (generated; see `include/ferroui_browser.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_browser_render_target_platform_graphics_context(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -2842,6 +3158,17 @@ pub unsafe extern "C" fn ferro_browser_rendering_mode_name(this: i32, buffer: *m
     })
 }
 
+/// Calls `ferroui_browser::BrowserRenderingMode::dawn_webgpu_fallback_chain` (generated; see `include/ferroui_browser.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_browser_rendering_mode_dawn_webgpu_fallback_chain(buffer: *mut i32, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        let result = ::ferroui_browser::BrowserRenderingMode::dawn_webgpu_fallback_chain();
+        buffer.set(result.iter().copied().map(crate::browser::enums::browser_rendering_mode_to))?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_browser::BrowserRenderer::parse` (generated; see `include/ferroui_browser.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_browser_renderer_parse(name: *const c_char, name_length: i64, out: *mut i32, present: *mut bool) -> FerroStatus {
@@ -2888,6 +3215,18 @@ pub unsafe extern "C" fn ferro_browser_renderer_rendering_modes(this: i32, modes
         let modes = unsafe { shim::slice(modes, modes_count) }?.iter().map(|&v| crate::browser::enums::browser_rendering_mode_from(v)).collect::<shim::Outcome<Vec<_>>>()?;
         let result = ::ferroui_browser::BrowserRenderer::rendering_modes(receiver, &modes);
         buffer.set(result.iter().copied().map(crate::browser::enums::browser_rendering_mode_to))?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_browser::BrowserPlatformOptions::with_dawn_webgpu` (generated; see `include/ferroui_browser.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_browser_platform_options_with_dawn_webgpu(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = ::ferroui_capi_base::opaque::clone_value::<::ferroui_browser::BrowserPlatformOptions>(this)?;
+        let result = ::ferroui_browser::BrowserPlatformOptions::with_dawn_webgpu(receiver);
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_browser::BrowserPlatformOptions>(result));
         Ok(())
     })
 }

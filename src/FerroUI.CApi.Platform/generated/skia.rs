@@ -35,6 +35,7 @@ pub mod enums {
             0 => Ok(::ferroui_skia::SkiaGpuBackendPreference::Auto),
             1 => Ok(::ferroui_skia::SkiaGpuBackendPreference::Graphite),
             2 => Ok(::ferroui_skia::SkiaGpuBackendPreference::Ganesh),
+            3 => Ok(::ferroui_skia::SkiaGpuBackendPreference::Dawn),
             _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
         }
     }
@@ -45,6 +46,7 @@ pub mod enums {
             ::ferroui_skia::SkiaGpuBackendPreference::Auto => 0,
             ::ferroui_skia::SkiaGpuBackendPreference::Graphite => 1,
             ::ferroui_skia::SkiaGpuBackendPreference::Ganesh => 2,
+            ::ferroui_skia::SkiaGpuBackendPreference::Dawn => 3,
         }
     }
 

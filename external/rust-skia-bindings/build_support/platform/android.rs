@@ -139,7 +139,7 @@ pub fn extra_skia_cflags() -> Vec<String> {
 
 pub fn link_libraries(features: &Features) -> Vec<&str> {
     let mut libs = vec!["log", "android", "c++_static", "c++abi"];
-    if features[feature::GL] {
+    if features[feature::GL] || features[feature::DAWN] {
         libs.extend(vec!["EGL", "GLESv2"])
     };
     libs

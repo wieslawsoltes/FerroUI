@@ -1,5 +1,6 @@
 use crate::interop::canvas_helper::{
-    RENDER_TARGET_KIND_SOFTWARE, RENDER_TARGET_KIND_WEB_GL, RENDER_TARGET_KIND_WEB_GPU,
+    RENDER_TARGET_KIND_DAWN_WEB_GPU, RENDER_TARGET_KIND_SOFTWARE, RENDER_TARGET_KIND_WEB_GL,
+    RENDER_TARGET_KIND_WEB_GPU,
 };
 use crate::interop::thread_proxy;
 use ferroui_base::PixelSize;
@@ -273,12 +274,12 @@ impl BrowserSurfaceShared {
         self.target_kind() != 0
     }
 
-    /// Whether the target renders with a graphics context (WebGL); `None`
+    /// Whether the target renders with a graphics context (WebGL or Skia Dawn WebGPU); `None`
     /// while there is no target.
     pub fn uses_contexts(&self) -> Option<bool> {
         match self.target_kind() {
             0 => None,
-            kind => Some(kind == RENDER_TARGET_KIND_WEB_GL),
+            kind => Some(kind == RENDER_TARGET_KIND_WEB_GL || kind == RENDER_TARGET_KIND_DAWN_WEB_GPU),
         }
     }
 
@@ -380,7 +381,8 @@ fn assert_target_kind(kind: i32) {
     assert!(
         kind == RENDER_TARGET_KIND_WEB_GL
             || kind == RENDER_TARGET_KIND_SOFTWARE
-            || kind == RENDER_TARGET_KIND_WEB_GPU,
+            || kind == RENDER_TARGET_KIND_WEB_GPU
+            || kind == RENDER_TARGET_KIND_DAWN_WEB_GPU,
         "{kind} is not a kind of render target"
     );
 }
@@ -418,6 +420,12 @@ mod tests {
 
         shared.set_target_kind(RENDER_TARGET_KIND_WEB_GL);
         assert_eq!(Some(true), shared.uses_contexts());
+
+        shared.set_target_kind(RENDER_TARGET_KIND_DAWN_WEB_GPU);
+        assert_eq!(Some(true), shared.uses_contexts());
+
+        shared.set_target_kind(RENDER_TARGET_KIND_WEB_GPU);
+        assert_eq!(Some(false), shared.uses_contexts());
 
         shared.dispose();
         assert!(shared.is_disposed());

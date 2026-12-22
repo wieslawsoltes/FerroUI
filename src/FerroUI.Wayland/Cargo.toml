@@ -26,6 +26,8 @@ ferroui-freedesktop.workspace = true
 ferroui-printing = { workspace = true, optional = true }
 ferroui-opengl.workspace = true
 ferroui-vulkan.workspace = true
+# Opt-in Dawn (WebGPU) platform contracts (feature `dawn`, #2420).
+ferroui-dawn = { workspace = true, optional = true }
 # Shared Linux windowing helpers (GLib dispatcher, raw event grouping, icon loader,
 # URI-list helper, scan-code map) live in `ferroui-linux-common` with zero X11 dependency.
 ferroui-linux-common.workspace = true
@@ -74,6 +76,9 @@ example-check = ["dep:wayland-protocols-wlr", "dep:wayland-protocols-misc"]
 # `ferroui-desktop`); without it the managed print provider of that crate is used
 # (docs/porting/printing.md, section 4.1).
 printing = ["dep:ferroui-printing", "ferroui-freedesktop/printing"]
+# Opt-in Dawn (WebGPU over Vulkan / OpenGLES / DesktopGL) Wayland surface integration (#2420).
+# Off by default so standard Wayland builds carry zero Dawn dependency or startup overhead.
+dawn = ["dep:ferroui-dawn"]
 
 [dev-dependencies]
 ferroui-base = { workspace = true, features = ["chromium-clipboard-map"] }
