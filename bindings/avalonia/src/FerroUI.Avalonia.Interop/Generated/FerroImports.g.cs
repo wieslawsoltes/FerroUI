@@ -1512,28 +1512,33 @@ public static unsafe partial class FerroImports
         return items.Take<T>();
     }
 
-    /// <summary>Does what <c>operation</c> says with the item of a path (<c>FERRO_STORAGE_*</c>) and gives
-    /// its answers, with a zero after each. Any thread.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_storage")]
-    public static partial int Storage(int operation, byte* path, long pathLength, [MarshalAs(UnmanagedType.U1)] bool isFolder, byte* argument, long argumentLength, FerroSlice* @out);
+    /// <summary>Finds an item by what <c>by</c> says of the text (<c>FERRO_STORAGE_*</c>): a new handle, or
+    /// 0 where there is none. Any thread.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_storage_find")]
+    public static partial ulong StorageFind(int by, byte* path, long pathLength);
 
-    /// <summary>Does what <c>operation</c> says with the item of a path (<c>FERRO_STORAGE_*</c>) and gives
-    /// its answers, with a zero after each. Any thread.</summary>
-    public static int Storage(int operation, string? path, bool isFolder, string? argument, FerroSlice* @out)
+    /// <summary>Finds an item by what <c>by</c> says of the text (<c>FERRO_STORAGE_*</c>): a new handle, or
+    /// 0 where there is none. Any thread.</summary>
+    public static ulong StorageFind(int by, string? path)
     {
         long __pathLength = 0;
-        long __argumentLength = 0;
-        fixed (byte* __path = path is null ? default : FerroBound.Utf8(path, stackalloc byte[256], out __pathLength)) fixed (byte* __argument = argument is null ? default : FerroBound.Utf8(argument, stackalloc byte[256], out __argumentLength)) return Storage(operation, __path, __pathLength, isFolder, __argument, __argumentLength, @out);
+        fixed (byte* __path = path is null ? default : FerroBound.Utf8(path, stackalloc byte[256], out __pathLength)) return StorageFind(by, __path, __pathLength);
     }
 
-    /// <summary>Does what <c>operation</c> says with the item of a path (<c>FERRO_STORAGE_*</c>) and gives
-    /// its answers, with a zero after each. Any thread.</summary>
-    public static T[] Storage<T>(int operation, string? path, bool isFolder, string? argument) where T : unmanaged
+    /// <summary>Whether an item is a folder. Any thread.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_storage_is_folder")]
+    [return: MarshalAs(UnmanagedType.U1)]
+    public static partial bool StorageIsFolder(ulong item);
+
+    /// <summary>The full path of an item. Any thread.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_storage_full_name")]
+    public static partial int StorageFullName(ulong item, FerroSlice* @out);
+
+    /// <summary>The full path of an item. Any thread.</summary>
+    public static T[] StorageFullName<T>(ulong item) where T : unmanaged
     {
-        long __pathLength = 0;
-        long __argumentLength = 0;
         FerroSlice items;
-        fixed (byte* __path = path is null ? default : FerroBound.Utf8(path, stackalloc byte[256], out __pathLength)) fixed (byte* __argument = argument is null ? default : FerroBound.Utf8(argument, stackalloc byte[256], out __argumentLength)) FerroNative.Check(Storage(operation, __path, __pathLength, isFolder, __argument, __argumentLength, &items));
+        FerroNative.Check(StorageFullName(item, &items));
         return items.Take<T>();
     }
 

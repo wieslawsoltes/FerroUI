@@ -77,6 +77,9 @@ pub mod members_controls;
 pub mod members_designer;
 #[cfg(feature = "headless")]
 pub mod members_headless;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod members_storage;
+pub mod members_windows;
 mod records;
 mod net_metadata;
 pub mod ring;

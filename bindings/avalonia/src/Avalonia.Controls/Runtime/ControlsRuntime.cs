@@ -242,7 +242,7 @@ namespace Avalonia.Controls
         /// <summary>The styles of the application are around those of every window.</summary>
         internal override Styling.IStyleHost? GetStylingParentCore() => base.GetStylingParentCore() ?? Application.Current;
 
-        public TopLevel(Avalonia.Platform.ITopLevelImpl? impl) => PlatformImpl = impl;
+        public TopLevel(Avalonia.Platform.ITopLevelImpl? impl) { if ((PlatformImpl = impl) != null) Hear(impl!); }
 
         public Avalonia.Platform.ITopLevelImpl? PlatformImpl { get; }
 
@@ -271,7 +271,7 @@ namespace Avalonia.Controls
 
     public partial class WindowBase
     {
-        public WindowBase(Avalonia.Platform.IWindowBaseImpl? impl) : base(impl) { }
+        public WindowBase(Avalonia.Platform.IWindowBaseImpl? impl) : base(impl) { if (impl != null) Hear(impl); }
     }
 
     /// <summary>FerroUI shows, moves and closes a window, and says when.</summary>
@@ -284,7 +284,7 @@ namespace Avalonia.Controls
         private Action? _ended;
 
         public Window() : this(AvaloniaLocator.Current.GetService<Avalonia.Platform.IWindowingPlatform>()?.CreateWindow()) { }
-        public Window(Avalonia.Platform.IWindowImpl? impl) : base(impl) { }
+        public Window(Avalonia.Platform.IWindowImpl? impl) : base(impl) { if (impl != null) Hear(impl); }
 
         public PixelPoint Position
         {

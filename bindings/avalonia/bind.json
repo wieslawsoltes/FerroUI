@@ -26,6 +26,9 @@
     "Avalonia.Input.GestureRecognizers.GestureRecognizerCollection.GetEnumerator()": "to_vec"
   },
   "net": {
+    "Avalonia.Platform.Storage.IStorageItem.CanBookmark()": "=> true;",
+    "Avalonia.Platform.Storage.IStorageItem.Dispose()": "{ }",
+    "Avalonia.Platform.Storage.IStorageBookmarkItem.ReleaseBookmarkAsync()": "=> global::System.Threading.Tasks.Task.CompletedTask;",
     "Avalonia.AvaloniaPropertyRegistry.UnregisterByModule(IEnumerable`1)": "{ global::System.ArgumentNullException.ThrowIfNull(types); foreach (var type in types) foreach (var property in global::Avalonia.AvaloniaProperty.Numbered) property?.Unregister(type); return true; }",
     "Avalonia.Styling.Selector.ToString()": "=> ToString(null);",
     "Avalonia.Controls.PseudoClassesExtensions.Set(IPseudoClasses,String,Boolean)": "{ global::System.ArgumentNullException.ThrowIfNull(classes); if (value) classes.Add(name); else classes.Remove(name); }",
@@ -116,7 +119,14 @@
   "backed": {
     "Avalonia.Media.TextFormatting.TextLine": "NativeTextLine",
     "Avalonia.Styling.Selector": "KnownSelector",
-    "Avalonia.Headless.IHeadlessTouchPointer": "FerroTouchPointer"
+    "Avalonia.Headless.IHeadlessTouchPointer": "FerroTouchPointer",
+    "Avalonia.Platform.Storage.IStorageBookmarkFile": "FerroStorageFile",
+    "Avalonia.Platform.Storage.IStorageBookmarkFolder": "FerroStorageFolder"
+  },
+  "heard": {
+    "Avalonia.Controls.TopLevel": "Avalonia.Platform.ITopLevelImpl",
+    "Avalonia.Controls.Window": "Avalonia.Platform.IWindowImpl",
+    "Avalonia.Controls.WindowBase": "Avalonia.Platform.IWindowBaseImpl"
   },
   "told": {
     "Avalonia.Controls.WaylandProperties": "AppId Avalonia.Controls.Platform.IWaylandOptionsToplevelImplFeature SetAppId",
@@ -225,6 +235,7 @@
   "handles": {
     "System.Net.Sockets.NetworkStream": "(ulong){0}.Socket.Handle",
     "Avalonia.Headless.IHeadlessTouchPointer": "({0} as global::Avalonia.Headless.FerroTouchPointer ?? throw new global::System.ArgumentException(\"The touch pointer was not created by TouchBegin.\", \"touchPointer\")).FerroHandle",
+    "Avalonia.Platform.Storage.IStorageFolder": "({0} is null ? null : global::Avalonia.Platform.Storage.StorageProviderExtensions.TryGetLocalPath({0}))",
     "Avalonia.Media.Fonts.IFontCollection": "global::Avalonia.Media.Fonts.FontCollectionBase.HandleOf({0})",
     "Avalonia.Media.IPen": "global::Avalonia.Media.NativeMedia.HandleOf({0})",
     "Avalonia.Media.IBrush": "global::Avalonia.Media.NativeMedia.HandleOf({0})",
@@ -236,6 +247,9 @@
   },
   "made": {
     "Avalonia.Headless.IHeadlessTouchPointer": "new global::Avalonia.Headless.FerroTouchPointer({0})",
+    "Avalonia.Platform.Storage.IStorageItem": "global::Avalonia.Platform.Storage.FerroFiles.Of({0})",
+    "Avalonia.Platform.Storage.IStorageFile": "(global::Avalonia.Platform.Storage.IStorageFile)global::Avalonia.Platform.Storage.FerroFiles.Of({0})",
+    "Avalonia.Platform.Storage.IStorageFolder": "(global::Avalonia.Platform.Storage.IStorageFolder)global::Avalonia.Platform.Storage.FerroFiles.Of({0})",
     "System.Uri": "FerroBound.AddressOf({0})",
     "Avalonia.Media.Typeface": "global::Avalonia.Media.FontManager.TypefaceOf({0})",
     "Avalonia.Visual": "global::Avalonia.FerroObjects.Take<global::Avalonia.Visual>({0})!",

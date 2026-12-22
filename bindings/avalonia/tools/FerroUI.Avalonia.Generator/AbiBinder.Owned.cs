@@ -161,7 +161,8 @@ internal sealed partial class AbiBinder
         {
             "System.ReadOnlySpan`1" or "System.Span`1" or "System.ReadOnlyMemory`1" => (t.GenericTypeArguments[0], true),
             "System.Collections.Generic.IReadOnlyList`1" or "System.Collections.Generic.IEnumerable`1" or "System.Collections.Generic.IList`1" or "System.Collections.Generic.IReadOnlyCollection`1"
-                or "System.Collections.Generic.List`1" or "System.Collections.Generic.IEnumerator`1" or "System.Collections.Immutable.ImmutableArray`1" => (t.GenericTypeArguments[0], false),
+                or "System.Collections.Generic.List`1" or "System.Collections.Generic.IEnumerator`1" or "System.Collections.Immutable.ImmutableArray`1"
+                or "System.Collections.Generic.IAsyncEnumerable`1" => (t.GenericTypeArguments[0], false),
             _ => null,
         };
     }
@@ -219,6 +220,7 @@ internal sealed partial class AbiBinder
         {
             "System.Collections.Immutable.ImmutableArray`1" => $"global::System.Runtime.InteropServices.ImmutableCollectionsMarshal.AsImmutableArray({array})",
             "System.Collections.Generic.List`1" => $"new({array})",
+            "System.Collections.Generic.IAsyncEnumerable`1" => $"global::System.Linq.AsyncEnumerable.ToAsyncEnumerable({array})",
             "System.Collections.Generic.IEnumerator`1" => $"((global::System.Collections.Generic.IEnumerable<{format(list.Item)}>){array}).GetEnumerator()",
             _ => null,
         } is { } other ? other : array;

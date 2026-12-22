@@ -64,7 +64,7 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
         if (t.IsEnum) return type.Variants.Length > 0 ? (Form.Enum, type) : (Form.None, type);
         // A class of functions only.
         if (IsStatic(t) && table.Owned.Contains(t.FullName ?? "")) return (Form.Owned, type);
-        if (t.IsInterface) return type.Kind == "trait" ? (table.Backed.ContainsKey(t.FullName ?? "") ? Form.Owned : Form.Interface, type) : (Form.None, type);
+        if (t.IsInterface) return type.Kind == "trait" ? (Form.Interface, type) : (Form.None, type);
         if (type.Struct != null) return t.IsValueType ? (Form.Value, type) : (Form.None, type);
         if (type.ValueStruct != null && t.IsValueType) return (Form.Value, type with { Struct = type.ValueStruct });
         if (type.ValueStruct != null && table.Inline.Contains(t.FullName!)) return (Form.Inline, type with { Struct = type.ValueStruct });
@@ -102,6 +102,22 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
             _view = (model.TypesByName[name].OrderBy(static t => t.Path.Length).First(), handle);
             try { if (bind() is { } body) return body; }
             finally { _view = null; }
+        }
+        return null;
+    }
+
+    /// <summary>Whether the member that is bound is one of an interface FerroUI has the object of.</summary>
+    private bool _isPromised;
+
+    /// <summary>Binds a member of an interface FerroUI has the objects of: that interface or one it extends has the function.</summary>
+    public string? Promised(Type of, Func<Type, string?> bind)
+    {
+        foreach (var one in of.GetInterfaces().Prepend(of))
+        {
+            if (FormOf(one).Type is not { } type) continue;
+            (_view, _isPromised) = ((type, "FerroHandle"), true);
+            try { if (bind(one) is { } body) return body; }
+            finally { (_view, _isPromised) = (null, false); }
         }
         return null;
     }
@@ -240,10 +256,10 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
         sb.AppendLine($"static TABLE: [Bound; {functions.Count}] = [");
         foreach (var name in functions)
         {
-            var feature = model.AreaOf.TryGetValue(name, out var area) ? table.Features[area] : model.FeatureOf.GetValueOrDefault(name);
-            if (feature != null) sb.AppendLine($"    #[cfg(feature = \"{feature}\")]");
+            var need = model.AreaOf.TryGetValue(name, out var area) ? $"feature = \"{table.Features[area]}\"" : model.NeedOf.GetValueOrDefault(name);
+            if (need != null) sb.AppendLine($"    #[cfg({need})]");
             sb.AppendLine($"    Bound({model.CrateOf[name]}::{(area == null ? "" : area + "::")}{name} as *const ()),");
-            if (feature != null) sb.AppendLine($"    #[cfg(not(feature = \"{feature}\"))]").AppendLine("    Bound(not_here as *const ()),");
+            if (need != null) sb.AppendLine($"    #[cfg({(need.StartsWith("not(", StringComparison.Ordinal) ? need[4..^1] : $"not({need})")})]").AppendLine("    Bound(not_here as *const ()),");
         }
         sb.AppendLine("];").AppendLine();
         sb.AppendLine("/// The table, or NULL for code generated for another one.").AppendLine("#[no_mangle]").AppendLine("pub extern \"C\" fn ferro_avalonia_bound(fingerprint: u64) -> *const Bound {");
@@ -282,10 +298,16 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
         // An event without arguments of its own is raised without them.
         if (m.Name.StartsWith("Raise", StringComparison.Ordinal) && ps is [{ ParameterType.FullName: "System.EventArgs" }]) ps = [];
         var returns = m.ReturnType.FullName == "System.Void" ? null : m.ReturnType;
-        // What FerroUI waits for is a task of .NET, for objects that belong to no thread.
-        if (IsOwned(owner) && m.ReturnType is { Namespace: "System.Threading.Tasks", Name: "Task" or "Task`1" })
-            return Bind(owner, [snake.EndsWith("_async", StringComparison.Ordinal) ? snake[..^"_async".Length] : snake], m.IsStatic, ps, m.ReturnType.IsGenericType ? m.ReturnType.GetGenericArguments()[0] : null, ["_"]) is { } waits
-                ? $"=> global::System.Threading.Tasks.Task.Run(() => {(waits.StartsWith("=> ", StringComparison.Ordinal) ? waits["=> ".Length..^1] : waits)});" : null;
+        // What FerroUI waits for is a task of .NET, for objects that belong to no thread; what an interface has a task for and FerroUI does at once is done then.
+        if ((_isPromised || IsOwned(owner)) && m.ReturnType is { Namespace: "System.Threading.Tasks", Name: "Task" or "Task`1" })
+        {
+            var gives = m.ReturnType.IsGenericType ? m.ReturnType.GetGenericArguments()[0] : null;
+            if (Bind(owner, [Awaited(snake)], m.IsStatic, ps, gives, ["_"]) is not { } does) return null;
+            const string Task = "global::System.Threading.Tasks.Task";
+            return !_isPromised ? $"=> {Task}.Run(() => {(does.StartsWith("=> ", StringComparison.Ordinal) ? does["=> ".Length..^1] : does)});"
+                : gives == null ? $"{{ Now(); return {Task}.CompletedTask; void Now() {does} }}" : $"{{ return {Task}.FromResult(Now()); {format(gives)} Now() {does} }}";
+        }
+        if (_isPromised && m.ReturnType.Name == "IAsyncEnumerable`1") snake = Awaited(snake);
         if (Bind(owner, [snake], m.IsStatic, ps, returns, ["_"]) is { } body) return Refuses?.Invoke(m) == "ArgumentException" ? body.Replace("CheckFormat(", "CheckArgument(", StringComparison.Ordinal) : body;
         // A static method that takes the instance: the original has both forms of some.
         var why = Why;
@@ -294,6 +316,8 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
             return $"=> {Escape(ps[0].Item1)}.{m.Name}({string.Join(", ", ps.Skip(1).Select(static p => Escape(p.Item1)))});";
         return No(why);
     }
+
+    private static string Awaited(string snake) => snake.EndsWith("_async", StringComparison.Ordinal) ? snake[..^"_async".Length] : snake;
 
     /// <summary>Whether what goes wrong is that a text names no member of an enumeration, for which .NET has another exception than for a wrong form.</summary>
     private bool IsOfEnumeration(string output)
@@ -311,6 +335,15 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
             : Bind(self.ParameterType, [AbiModel.Snake(m.Name)], false, rest.Select(static p => (p.Name!, Passed(p), p.IsOut)).ToArray(), m.ReturnType.FullName == "System.Void" ? null : m.ReturnType, ["_"], self: Escape(self.Name!), by: m.DeclaringType!.Name) is not { } body ? null
             // Nothing is found for no object.
             : rest.FirstOrDefault(p => p.ParameterType.FullName == of) is { } other && (!m.ReturnType.IsValueType || Nullable(m.ReturnType) != null) ? $"{{ if ({Escape(self.Name!)} is null || {Escape(other.Name!)} is null) return null;{body[1..]}" : body;
+
+    /// <summary>What the object of FerroUI does when a callback of a platform is called: its method `handle_…`, as a lambda.</summary>
+    public string? Handler(Type owner, PropertyInfo callback)
+    {
+        var call = callback.PropertyType.GetMethod("Invoke")!;
+        var ps = call.GetParameters().Select(static p => (p.Name!, p.ParameterType, false)).ToArray();
+        return Bind(owner, ["handle_" + AbiModel.Snake(callback.Name)], false, ps, call.ReturnType.FullName == "System.Void" ? null : call.ReturnType, []) is { } body
+            ? $"({string.Join(", ", ps.Select(static p => Escape(p.Item1)))}) => {ElementBinder.Entered(body)}" : null;
+    }
 
     public string? Constructor(Type owner, ConstructorInfo c)
     {
@@ -535,7 +568,7 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
         else if (returns == null) { if (c.Count > 0) return No("returns " + c.Peek().Type); }
         else
         {
-            if (Out(w, c, returns, null) is not { } value) return null;
+            if ((OutParts(w, c, returns) ?? Out(w, c, returns, null)) is not { } value) return null;
             // A value that was given comes back as the object it was given as.
             if (item.Receiver == null && !returns.IsValueType && IsOwned(returns) && parameters.Where(p => !p.IsOut && p.Type == returns).Select(static p => Escape(p.Name)).ToArray() is { Length: > 0 } given)
                 value = $"FerroBound.Same({value}, {string.Join(", ", given)})";
@@ -604,7 +637,9 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
         else if (Nullable(t) != null && p.Type != "FerroHandle") return Fail("nullable in " + p.Type);
         if (p.Type == "const char*")
         {
-            if (t.FullName == "System.Uri") { t = typeof(string); e = shape.Contains("option<", StringComparison.Ordinal) ? e + "?.OriginalString" : $"FerroBound.NotNull({e}).OriginalString"; }
+            // What stands for an object is a text here, as the path of a folder.
+            if (t.IsInterface && table.Handles.TryGetValue(t.FullName ?? "", out var says)) { t = typeof(string); e = string.Format(System.Globalization.CultureInfo.InvariantCulture, says, e); }
+            else if (t.FullName == "System.Uri") { t = typeof(string); e = shape.Contains("option<", StringComparison.Ordinal) ? e + "?.OriginalString" : $"FerroBound.NotNull({e}).OriginalString"; }
             else if (t.FullName == "System.Net.IPAddress") { t = typeof(string); e += ".ToString()"; }
             else if (TextsOf(t) != null) { t = typeof(string); e = $"FerroBound.Joined({e})"; }
             // A culture is its language.
@@ -726,6 +761,19 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
         => !t.IsConstructedGenericType || t.GetGenericArguments().Any(static of => of.FullName != "System.String") ? null
             : t.GetGenericTypeDefinition().FullName switch { "System.Collections.Generic.IReadOnlyList`1" => "Split", "System.Collections.Generic.Dictionary`2" => "Pairs", _ => null };
 
+    /// <summary>A class that is nothing but its values is made of them: FerroUI gives each under the name its constructor has for it.</summary>
+    private string? OutParts(Writer w, Queue<AbiParameter> c, Type t)
+    {
+        var names = c.Select(static p => p.Name).Where(static name => name != "present").ToArray();
+        if (names.Length < 2 || t.GetConstructors().FirstOrDefault(one => one.GetParameters().Select(static p => AbiModel.Snake(p.Name ?? "")).SequenceEqual(names)) is not { } made) return null;
+        var values = made.GetParameters().Select(p => Out(w, c, Nullable(p.ParameterType) ?? p.ParameterType, "present")).ToArray();
+        if (values.Contains(null)) return null;
+        var value = $"new {format(t)}({string.Join(", ", values)})";
+        if (c.Count == 0) return value;
+        c.Dequeue(); w.Before.Add("byte __present;"); w.Arguments.Add("&__present");
+        return $"__present != 0 ? {value} : new {format(t)}()";
+    }
+
     /// <summary>Takes the result of the C function: the expression of it in C#.</summary>
     private string? Out(Writer w, Queue<AbiParameter> c, Type t, string? present)
     {
@@ -758,6 +806,7 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
             w.Before.Add($"{number} {held};");
             if (Made(want, held) is { } token) value = token;
             else if (want.FullName == "System.TimeSpan") value = $"new global::System.TimeSpan({held} * 10)";
+            else if (want.FullName == "System.DateTimeOffset") value = $"new global::System.DateTimeOffset({held}, default)";
             else if (want.FullName == "System.Char") value = $"(char){held}";
             else if (want.IsEnum) { if (Converted(want, held, false) is not { } member) return No($"members of {want.Name}"); value = member; }
             else if (Numbers.TryGetValue(want.FullName ?? "", out var to)) value = to.Cs == number ? held : $"({to.Cs}){held}";
