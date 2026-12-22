@@ -17,12 +17,14 @@ mod making_times;
 mod pool;
 pub mod api_table;
 pub mod backend;
+mod beside;
 pub mod bound;
 pub mod by_event;
 pub mod changes;
 pub mod custom_draw;
 pub mod described;
 mod drawing;
+mod errors;
 pub mod graphics;
 pub mod managed;
 pub mod managed_calls;
@@ -46,6 +48,8 @@ pub mod managed_markup;
 pub mod managed_object;
 mod managed_mixins;
 mod managed_pages;
+#[cfg(feature = "color-picker")]
+mod managed_palette;
 mod managed_paths;
 mod managed_range;
 pub mod managed_hits;
@@ -81,6 +85,9 @@ pub mod members_controls;
 pub mod members_designer;
 #[cfg(feature = "headless")]
 pub mod members_headless;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod members_storage;
+pub mod members_windows;
 mod records;
 mod net_metadata;
 pub mod ring;
@@ -227,6 +234,7 @@ mod tests {
         managed_drawn::tests::a_value_counts_from_when_it_is_the_one_to_when_another_is();
         managed_drawn::tests::a_property_has_its_effect_on_a_class_of_dotnet();
         managed_input::tests::an_event_gets_the_arguments_of_its_class();
+        managed_input::tests::a_move_gives_all_its_points();
         managed_jobs::tests::a_job_that_fails_ends_who_runs_the_jobs_and_the_others_keep_their_places();
         managed_resources::tests::an_answer_is_given_again_until_a_resource_changes();
         managed_mixins::tests::a_class_of_dotnet_is_selectable();
@@ -237,6 +245,9 @@ mod tests {
         managed_automation::tests::a_member_of_a_refused_pattern_says_why();
         managed_automation::tests::a_change_of_net_is_not_told_to_it_again();
         managed_automation::tests::two_texts_cross_at_once();
+        managed_automation::tests::a_password_box_shows_its_mask();
+        managed_automation::tests::a_peer_is_of_a_control_of_its_class();
+        errors::tests::a_status_without_a_text_has_its_own();
         #[cfg(feature = "themes-simple")]
         backend::tests::a_theme_works_where_it_is();
         #[cfg(feature = "opengl")]

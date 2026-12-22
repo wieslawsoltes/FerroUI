@@ -3,7 +3,7 @@
   "generated_by": "scripts/generate_ferroui_crate_catalog.py",
   "crate_count": 189,
   "total_public_types": 12572,
-  "total_public_functions": 73006,
+  "total_public_functions": 73009,
   "categories": {
     "build-and-macros": 5,
     "controls": 1,
@@ -758,9 +758,9 @@
         "ui-profiling"
       ],
       "rs_files": 1779,
-      "source_lines": 489164,
+      "source_lines": 489173,
       "public_type_count": 2493,
-      "public_fn_count": 5328,
+      "public_fn_count": 5329,
       "sample_types": [
         "Absent",
         "AbsentCell",
@@ -1414,9 +1414,9 @@
       "nuget_package": "FerroUI.Avalonia.Crates",
       "features": [],
       "rs_files": 7,
-      "source_lines": 171667,
+      "source_lines": 171700,
       "public_type_count": 207,
-      "public_fn_count": 11800,
+      "public_fn_count": 11801,
       "sample_types": [
         "FerroBaseAccentColorShades",
         "FerroBaseAndroidScrollPhysics",
@@ -1811,7 +1811,7 @@
       "nuget_package": "FerroUI.Avalonia.Crates",
       "features": [],
       "rs_files": 14,
-      "source_lines": 15124,
+      "source_lines": 15150,
       "public_type_count": 28,
       "public_fn_count": 107,
       "sample_types": [
@@ -2037,9 +2037,9 @@
         "text-menu"
       ],
       "rs_files": 1245,
-      "source_lines": 444482,
+      "source_lines": 444733,
       "public_type_count": 1148,
-      "public_fn_count": 4953,
+      "public_fn_count": 4954,
       "sample_types": [
         "AccessText",
         "AccessibilityView",
@@ -4158,9 +4158,12 @@
       "description": "Designer support of FerroUI: the loader of the previewed window and the previewer that talks to an IDE over the remote protocol",
       "category": "core",
       "nuget_package": "FerroUI.Avalonia",
-      "features": [],
+      "features": [
+        "default",
+        "previewer"
+      ],
       "rs_files": 31,
-      "source_lines": 8426,
+      "source_lines": 8448,
       "public_type_count": 10,
       "public_fn_count": 22,
       "sample_types": [
@@ -11628,5 +11631,5 @@
       ]
     }
   ],
-  "catalog_fingerprint": "52292a513e4bafc8"
+  "catalog_fingerprint": "d063e07fd1a04c93"
 }

@@ -158,33 +158,6 @@
   </ItemGroup>
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Controls.ColorPicker'">
     <Linked Include="Avalonia.Controls.ColorPicker/Automation/Peers/ColorSpectrumAutomationPeer.cs" />
-    <Linked Include="Avalonia.Controls.ColorPicker/ColorChangedEventArgs.cs" />
-    <Linked Include="Avalonia.Controls.ColorPicker/ColorPalettes/FlatColorPalette.cs" />
-    <Linked Include="Avalonia.Controls.ColorPicker/ColorPalettes/FlatHalfColorPalette.cs" />
-    <Linked Include="Avalonia.Controls.ColorPicker/ColorPalettes/FluentColorPalette.cs" />
-    <Linked Include="Avalonia.Controls.ColorPicker/ColorPalettes/MaterialColorPalette.cs" />
-    <Linked Include="Avalonia.Controls.ColorPicker/ColorPalettes/MaterialHalfColorPalette.cs" />
-    <Linked Include="Avalonia.Controls.ColorPicker/ColorPalettes/SixteenColorPalette.cs" />
-    <Linked Include="Avalonia.Controls.ColorPicker/ColorPicker/ColorPicker.cs" />
-    <Linked Include="Avalonia.Controls.ColorPicker/ColorPreviewer/ColorPreviewer.Properties.cs" />
-    <Linked Include="Avalonia.Controls.ColorPicker/ColorPreviewer/ColorPreviewer.cs" />
-    <Linked Include="Avalonia.Controls.ColorPicker/ColorSlider/ColorSlider.Properties.cs" />
-    <Linked Include="Avalonia.Controls.ColorPicker/ColorSlider/ColorSlider.cs" />
-    <Linked Include="Avalonia.Controls.ColorPicker/ColorSpectrum/ColorSpectrum.Properties.cs" />
-    <Linked Include="Avalonia.Controls.ColorPicker/ColorSpectrum/ColorSpectrum.cs" />
-    <Linked Include="Avalonia.Controls.ColorPicker/ColorView/ColorView.Properties.cs" />
-    <Linked Include="Avalonia.Controls.ColorPicker/ColorView/ColorView.cs" />
-    <Linked Include="Avalonia.Controls.ColorPicker/Converters/AccentColorConverter.cs" />
-    <Linked Include="Avalonia.Controls.ColorPicker/Converters/ColorToDisplayNameConverter.cs" />
-    <Linked Include="Avalonia.Controls.ColorPicker/Converters/ColorToHexConverter.cs" />
-    <Linked Include="Avalonia.Controls.ColorPicker/Converters/ContrastBrushConverter.cs" />
-    <Linked Include="Avalonia.Controls.ColorPicker/Converters/DoNothingForNullConverter.cs" />
-    <Linked Include="Avalonia.Controls.ColorPicker/Converters/ToBrushConverter.cs" />
-    <Linked Include="Avalonia.Controls.ColorPicker/Converters/ToColorConverter.cs" />
-    <Linked Include="Avalonia.Controls.ColorPicker/Helpers/ColorHelper.cs" />
-    <Linked Include="Avalonia.Controls.ColorPicker/Helpers/ColorPickerHelpers.cs" />
-    <Linked Include="Avalonia.Controls.ColorPicker/Helpers/Hsv.cs" />
-    <Linked Include="Avalonia.Controls.ColorPicker/Helpers/Rgb.cs" />
   </ItemGroup>
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Controls'">
     <Linked Include="Avalonia.Controls/AppBuilder.cs" />

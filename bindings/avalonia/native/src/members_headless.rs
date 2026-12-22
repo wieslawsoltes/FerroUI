@@ -197,3 +197,61 @@ pub extern "C" fn ferro_avalonia_i_headless_touch_pointer_dispose(this: FerroHan
         })
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use ferroui_capi_base::ferro_opaque_release;
+
+    /// The laws of `FerroLean.Bindings.Avalonia.SharedOptions` on random histories: a change is seen by the next read, of the application and of
+    /// the platform, and nothing is read or changed through the handle of an object that is gone.
+    #[test]
+    fn a_change_is_seen_by_the_next_read_until_the_object_is_gone() {
+        struct Known {
+            handle: FerroHandle,
+            platform: SharedHeadlessOptions,
+            fps: i32,
+            is_there: bool,
+        }
+        fn fps(handle: FerroHandle) -> Option<i32> {
+            let mut value = -1;
+            // SAFETY: the result lives here.
+            let status = unsafe { ferro_avalonia_ferro_headless_platform_options_fps(handle, &mut value) };
+            (status == 0).then_some(value)
+        }
+        let mut seed = 2380_u32;
+        let mut random = |below: usize| {
+            seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+            (seed >> 16) as usize % below
+        };
+        let mut all = Vec::<Known>::new();
+        for _ in 0..4_000 {
+            let step = random(16);
+            if all.is_empty() || step == 0 {
+                let mut handle = 0;
+                // SAFETY: the result lives here.
+                assert_eq!(unsafe { ferro_avalonia_ferro_headless_platform_options_new(&mut handle) }, 0);
+                assert!(all.iter().all(|known| known.handle != handle));
+                all.push(Known { handle, platform: options(handle).ok().unwrap(), fps: 60, is_there: true });
+                continue;
+            }
+            let at = random(all.len());
+            let known = &mut all[at];
+            if step == 1 {
+                assert_eq!(ferro_opaque_release(known.handle) == 0, known.is_there);
+                known.is_there = false;
+            } else if step < 9 {
+                let value = random(1_000) as i32;
+                assert_eq!(ferro_avalonia_ferro_headless_platform_options_set_fps(known.handle, value) == 0, known.is_there);
+                known.fps = if known.is_there { value } else { known.fps };
+            }
+            for known in &all {
+                assert_eq!(fps(known.handle), known.is_there.then_some(known.fps));
+                assert_eq!(known.platform.read().fps, known.fps);
+            }
+        }
+        for known in all.iter().filter(|known| known.is_there) {
+            ferro_opaque_release(known.handle);
+        }
+    }
+}

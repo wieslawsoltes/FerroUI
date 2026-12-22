@@ -365,7 +365,9 @@ namespace Avalonia
 
         internal override void Adopt(AvaloniaObject target, in FerroValue value)
         {
-            if (TryRead<TValue>(in value, out var result) && !EqualityComparer<TValue>.Default.Equals(target.GetValue(this), result)) target.Adopt(this, result);
+            // An object FerroUI has is read with the property itself.
+            var result = OwnKind > 9 ? OfFerro(target) : TryRead<TValue>(in value, out var read) ? read : target.GetValue(this);
+            if (!EqualityComparer<TValue>.Default.Equals(target.GetValue(this), result)) target.Adopt(this, result);
         }
     }
 

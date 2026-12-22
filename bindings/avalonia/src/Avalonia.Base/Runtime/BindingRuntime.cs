@@ -107,8 +107,6 @@ namespace Avalonia.Data
     /// their elements, a control may give an element it made one, and may have a converter.</summary>
     internal static unsafe partial class NativeBindings
     {
-        internal static void Start() { }
-
         private static void Follow(BindingBase binding, AvaloniaObject target, int number, long source, Followed* answer)
         {
             var property = AvaloniaProperty.OfNumber(number);

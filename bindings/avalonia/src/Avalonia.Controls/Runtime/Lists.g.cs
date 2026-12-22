@@ -43,7 +43,7 @@ namespace Avalonia.Controls
     {
         public IReadOnlyList<Page> NavigationStack => Below<Page>(FerroBelow.Pages);
 
-        public IReadOnlyList<Page> ModalStack => Below<Page>(FerroBelow.Modals);
+        public IReadOnlyList<Page> ModalStack => Below<Page>(FerroBelow.Modal);
 
     }
 }

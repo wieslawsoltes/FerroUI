@@ -201,6 +201,10 @@ namespace Avalonia
         /// <summary>Whether a virtual member is one an application wrote. The delegate names it, also where the names of members are not kept (Native AOT).</summary>
         internal static bool IsOfApplication(Delegate member) => !OwnAssemblies.Contains(member.Method.DeclaringType!);
 
+        /// <summary>The same for a property, which no delegate names: one whose name is not kept counts as written by the application.</summary>
+        private protected bool IsOfApplication(string property)
+            => !OwnAssemblies.Contains(GetType()) && !(GetType().GetProperty(property, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)?.DeclaringType is { } type && OwnAssemblies.Contains(type));
+
         /// <summary>Whether the class is one of an application that hears the changes of its properties.</summary>
         internal bool HearsInApplication => IsOfApplication((Action<AvaloniaPropertyChangedEventArgs>)OnPropertyChanged) || IsOfApplication((Action<AvaloniaPropertyChangedEventArgs>)OnPropertyChangedCore);
 
@@ -450,8 +454,9 @@ namespace Avalonia
             if (typeof(T) == typeof(bool)) return (5, Unsafe.As<T, byte>(ref value), null);
             if (typeof(T) == typeof(int)) return (6, (ulong)Unsafe.As<T, int>(ref value), null);
             if (property.OwnKind is 3 or 8 && value is string given) return (3, 0, given);
-            if (property.OwnKind >= 8 && (object?)value is { } own and not UnsetValueType)
-                return property.OwnKind == 9 ? (9, (ulong)FerroElementBridge.TemplateId(own), null) : own is StyledElement { FerroHandle: not 0 and var element } ? (2, element, null) : (8, 0, null);
+            if (property.OwnKind is 8 or 9 or 10 && (object?)value is { } own and not UnsetValueType)
+                return property.OwnKind == 9 ? (9, (ulong)FerroElementBridge.TemplateId(own), null) : own is StyledElement { FerroHandle: not 0 and var element } ? (2, element, null)
+                    : property.OwnKind == 10 && OwnAssemblies.Contains(own.GetType()) ? (2, Media.NativeMedia.HandleOf(own), null) : (8, 0, null);
             bool isRead = property.FerroKind is FerroPropKind.String or FerroPropKind.Parsed or FerroPropKind.Enum;
             return (object?)value switch
             {

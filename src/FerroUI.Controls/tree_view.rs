@@ -1,3 +1,4 @@
+use crate::automation::peers::TreeViewAutomationPeer;
 use crate::generators::RecycleKey;
 use crate::items_source::{items_equal, ItemsChangedEventArgs, ItemsView};
 use crate::primitives::{
@@ -63,7 +64,7 @@ ferro_impl_classes!(
 
 impl ControlImpl for TreeView {
     fn on_create_automation_peer(this: &Self) -> Ref<crate::automation::peers::AutomationPeer> {
-        crate::automation::peers::TreeViewAutomationPeer::new(this).upcast()
+        TreeViewAutomationPeer::new(this).upcast()
     }
 }
 
@@ -661,21 +662,45 @@ impl TreeView {
             self.selected_items().to_vec().into_iter().filter(Option::is_some).collect();
         *self.reported_selection.borrow_mut() = reported;
 
-        if added.as_ref().is_some_and(|added| !added.is_empty())
-            || removed.as_ref().is_some_and(|removed| !removed.is_empty())
-        {
-            // A binding of another language raises the event itself, with its items.
-            #[cfg(feature = "language-binding")]
-            if let Some(hooks) = crate::language_binding::hooks_of(ferroui_base::Upcast::upcast(self)) {
-                (hooks.tree_selection)(self, &removed.unwrap_or_default(), &added.unwrap_or_default());
-                return;
+        let (removed, added) = (removed.unwrap_or_default(), added.unwrap_or_default());
+        if !added.is_empty() || !removed.is_empty() {
+            self.tell_selection_changed(removed, added);
+            // After the event, and whether or not a handler of it handled it.
+            if let Some(peer) = self.get_automation_peer().and_then(|peer| peer.cast::<TreeViewAutomationPeer>()) {
+                peer.raise_selection_changed();
             }
-            self.raise_event(&SelectionChangedEventArgs::new(
-                Some(SelectingItemsControl::selection_changed_event()),
-                removed.unwrap_or_default(),
-                added.unwrap_or_default(),
-            ));
         }
+    }
+
+    fn tell_selection_changed(&self, removed: Vec<Option<BoxedValue>>, added: Vec<Option<BoxedValue>>) {
+        // A binding of another language raises the event itself, with its items.
+        #[cfg(feature = "language-binding")]
+        if let Some(hooks) = crate::language_binding::hooks_of(ferroui_base::Upcast::upcast(self)) {
+            (hooks.tree_selection)(self, &removed, &added);
+            return;
+        }
+        self.raise_event(&SelectionChangedEventArgs::new(Some(SelectingItemsControl::selection_changed_event()), removed, added));
+    }
+
+    /// Selects the items of `rows`, which are rows of the tree, instead of all others or beside them: one change, however many they are. A row that
+    /// is not in the tree yet is marked, and its item joins the selection when it comes.
+    #[cfg(feature = "language-binding")]
+    pub fn select_rows(&self, rows: &[Ref<Control>], is_instead: bool) {
+        self.suppress_selection_changed.set(true);
+        let selected_items = self.selected_items();
+        if is_instead {
+            selected_items.clear();
+        }
+        for row in rows {
+            let item = self.tree_item_from_container(row);
+            if item.is_none() {
+                row.set_value(SelectingItemsControl::is_selected_property(), true);
+            } else if !selected_items.contains(&item) {
+                selected_items.add(item);
+            }
+        }
+        self.suppress_selection_changed.set(false);
+        self.raise_pending_selection_changed();
     }
 
     fn mark_item_selected(&self, item: &Option<BoxedValue>, selected: bool) {

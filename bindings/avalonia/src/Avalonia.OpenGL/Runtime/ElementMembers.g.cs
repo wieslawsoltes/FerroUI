@@ -13,17 +13,19 @@ namespace Avalonia.OpenGL.Controls
         /// <summary>The functions of the context FerroUI draws with, while the control has one.</summary>
         private GlInterface? _gl;
 
-        private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers() | FerroHooks.Members;
+        private protected override FerroHooks OverriddenMembers() =>
+            base.OverriddenMembers() | FerroHooks.Members;
 
-        internal override void ElementMemberWith(int member, long value)
+        internal override void ElementMemberWith(int member, System.Span<double> values)
         {
+            long value = System.BitConverter.DoubleToInt64Bits(values[0]);
             switch (member)
             {
                 case 74: OnOpenGlInit(_gl = new GlInterface(new GlVersion((GlProfileType)(value & 255), (int)(value >> 8 & 255), (int)(value >> 16 & 255), value >> 24 != 0), static name => FerroImports.GlAddress(System.Text.Encoding.UTF8.GetBytes(name)))); break;
                 case 75: OnOpenGlDeinit(_gl!); _gl = null; break;
                 case 76: OnOpenGlLost(); _gl = null; break;
                 case 77: OnOpenGlRender(_gl!, (int)value); break;
-                default: base.ElementMemberWith(member, value); break;
+                default: base.ElementMemberWith(member, values); break;
             }
         }
     }

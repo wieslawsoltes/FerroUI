@@ -231,7 +231,7 @@ namespace Avalonia.Controls
         /// <summary>The styles of the application are around those of every window.</summary>
         internal override Styling.IStyleHost? GetStylingParentCore() => base.GetStylingParentCore() ?? Application.Current;
 
-        public TopLevel(Avalonia.Platform.ITopLevelImpl? impl) => PlatformImpl = impl;
+        public TopLevel(Avalonia.Platform.ITopLevelImpl? impl) { if ((PlatformImpl = impl) != null) Hear(impl!); }
 
         public Avalonia.Platform.ITopLevelImpl? PlatformImpl { get; }
 
@@ -260,7 +260,7 @@ namespace Avalonia.Controls
 
     public partial class WindowBase
     {
-        public WindowBase(Avalonia.Platform.IWindowBaseImpl? impl) : base(impl) { }
+        public WindowBase(Avalonia.Platform.IWindowBaseImpl? impl) : base(impl) { if (impl != null) Hear(impl); }
     }
 
     /// <summary>FerroUI shows, moves and closes a window, and says when.</summary>
@@ -273,13 +273,7 @@ namespace Avalonia.Controls
         private Action? _ended;
 
         public Window() : this(AvaloniaLocator.Current.GetService<Avalonia.Platform.IWindowingPlatform>()?.CreateWindow()) { }
-        public Window(Avalonia.Platform.IWindowImpl? impl) : base(impl) { }
-
-        public PixelPoint Position
-        {
-            get => FerroImports.WindowPlace(FerroHandle) is var place ? new((int)place, (int)(place >> 32)) : default;
-            set => FerroImports.WindowMove(FerroHandle, value.X, value.Y);
-        }
+        public Window(Avalonia.Platform.IWindowImpl? impl) : base(impl) { if (impl != null) Hear(impl); }
 
         private Task<TResult>? ShowCore<TResult>(Window? owner, bool modal)
         {
@@ -314,9 +308,6 @@ namespace Avalonia.Controls
             FerroElementBridge.HideWindow(FerroHandle);
             _ended?.Invoke();
         }
-
-        public void BeginMoveDrag(Avalonia.Input.PointerPressedEventArgs e) => FerroImports.WindowDrag(FerroHandle, -1);
-        public void BeginResizeDrag(WindowEdge edge, Avalonia.Input.PointerPressedEventArgs e) => FerroImports.WindowDrag(FerroHandle, (int)edge);
 
         internal override bool ElementClosing(int reason, bool isProgrammatic)
         {
@@ -403,12 +394,6 @@ namespace Avalonia.Controls.Presenters
         {
             SetCurrentValue(ContentProperty, content);
             DataContext = dataContext;
-        }
-
-        internal override void ElementTree(int what, nint one, nint other, nint source)
-        {
-            if (what == 8) RaisePropertyChanged(ChildProperty, At(one) as Control, At(other) as Control);
-            else base.ElementTree(what, one, other, source);
         }
     }
 }

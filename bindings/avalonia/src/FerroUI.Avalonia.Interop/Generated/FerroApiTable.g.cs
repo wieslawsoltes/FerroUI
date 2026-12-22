@@ -9,13 +9,13 @@ namespace FerroUI.Avalonia.Interop;
 public unsafe struct FerroAvaloniaApiTableNative
 {
     /// <summary>The version of the table this assembly is written for (`FERRO_AVALONIA_API_TABLE_VERSION`).</summary>
-    internal const uint Expected = 18;
+    internal const uint Expected = 19;
     public uint Version;
     public uint StructSize;
     public delegate* unmanaged[Cdecl]<int> Init;
     public delegate* unmanaged[Cdecl, SuppressGCTransition]<byte> IsUiThread;
     public delegate* unmanaged[Cdecl, SuppressGCTransition]<long> ApiFingerprint;
-    public delegate* unmanaged[Cdecl]<byte*> LastError;
+    public delegate* unmanaged[Cdecl]<int, byte*> ErrorText;
     public delegate* unmanaged[Cdecl, SuppressGCTransition]<byte*, long, long> PropertyId;
     public delegate* unmanaged[Cdecl]<long, ulong> Create;
     public delegate* unmanaged[Cdecl, SuppressGCTransition]<ulong, int> Retain;

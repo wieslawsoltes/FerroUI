@@ -473,6 +473,14 @@ pub(crate) unsafe fn value_of(form: &ValueForm) -> ResourceValue {
     }
 }
 
+/// [`write()`] for a value nothing else keeps: its text lies there until the next one is written.
+pub(crate) fn write_kept(value: ResourceValue, out: &mut ValueForm) -> bool {
+    let is_written = write(&value, out);
+    let before = LAST.with(|last| last.replace(value));
+    drop(before);
+    is_written
+}
+
 /// Writes a resource for .NET: whether it has a form there.
 pub(crate) fn write(value: &ResourceValue, out: &mut ValueForm) -> bool {
     let Some(value) = value else { return true };

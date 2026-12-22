@@ -14,7 +14,7 @@ use crate::store::{call, number_of, Source, Takes};
 use ferroui_base::animation::{ICustomAnimator, InterpolatingAnimator};
 use ferroui_base::data::{BindingPriority, BindingValue, BindingValueType};
 use ferroui_base::input::XYFocusNavigationModes;
-use ferroui_base::media::{Color, FontWeight, IBrush};
+use ferroui_base::media::{Color, FontWeight, HslColor, HsvColor, IBrush};
 use ferroui_base::property_store::StoreLayout;
 use ferroui_base::reactive::{IDisposable, IObservable, IObserver, LightweightSubject};
 use ferroui_base::{BoxedValue, CornerRadius, FerroObject, FerroObjectImpl, FerroProperty, FerroPropertyRegistry, Point, Rect, Ref, RelativePoint, RelativeUnit, Size, StyledPropertyMetadata, StyledPropertyOptions, StyledValue, Thickness, TypeInfo, Upcast, Vector, WeakRef};
@@ -38,7 +38,7 @@ const NUMBER: u32 = 4;
 /// The number of a direct property nobody has given another value.
 static NO_CHANGE: i32 = 0;
 /// The first kind of flags (`flags!`), which come last: .NET has their types from the property.
-const FLAGS: u32 = 21;
+const FLAGS: u32 = 23;
 /// The kind of an element, as the child of a decorator.
 pub(crate) const ELEMENT: u32 = 16;
 
@@ -47,6 +47,8 @@ const _: () = {
     assert!(size_of::<Thickness>() == 32 && offset_of!(Thickness, left) == 0 && offset_of!(Thickness, bottom) == 24);
     assert!(size_of::<CornerRadius>() == 32 && offset_of!(CornerRadius, top_left) == 0 && offset_of!(CornerRadius, bottom_left) == 24);
     assert!(size_of::<Rect>() == 32 && offset_of!(Rect, x) == 0 && offset_of!(Rect, height) == 24);
+    assert!(size_of::<HsvColor>() == 32 && offset_of!(HsvColor, a) == 0 && offset_of!(HsvColor, h) == 8 && offset_of!(HsvColor, s) == 16 && offset_of!(HsvColor, v) == 24);
+    assert!(size_of::<HslColor>() == 32 && offset_of!(HslColor, a) == 0 && offset_of!(HslColor, h) == 8 && offset_of!(HslColor, s) == 16 && offset_of!(HslColor, l) == 24);
     assert!(size_of::<MaybeDecimal>() == 24 && offset_of!(MaybeDecimal, value) == 8);
     assert!(size_of::<FontWeight>() == 4 && size_of::<GridLength>() == size_of::<LengthForm>() && size_of::<RelativePoint>() == size_of::<RelativeForm>());
     assert!(offset_of!(RelativePoint, unit) == offset_of!(RelativeForm, unit) && offset_of!(RelativePoint, point) == 0);
@@ -143,7 +145,7 @@ macro_rules! plain {
     };
 }
 
-plain!(f64 bool i32 Thickness CornerRadius Rect Point Size Vector Color i64);
+plain!(f64 bool i32 Thickness CornerRadius Rect Point Size Vector Color HsvColor HslColor i64);
 
 /// Flags: .NET has the same bits, and reads and writes them as the number of an enumeration, in 64 bits. Above them the word of a slot has zeros.
 macro_rules! flags {
@@ -682,8 +684,10 @@ kinds! {
     18 => GridLength,
     19 => RelativePoint,
     20 => Option<bool>,
-    21 => SelectionMode,
-    22 => XYFocusNavigationModes,
+    21 => HsvColor,
+    22 => HslColor,
+    23 => SelectionMode,
+    24 => XYFocusNavigationModes,
 }
 
 /// The values of a source for an enumeration, which the store takes as members: each replaces the one before at the priority.
@@ -872,7 +876,9 @@ pub extern "C" fn ferro_avalonia_object_address(handle: FerroHandle) -> *const F
 pub unsafe extern "C" fn ferro_avalonia_slot_property(owner: *const c_char, owner_length: i32, name: *const c_char, name_length: i32, is_direct: bool, out: *mut SlotProperty) -> bool {
     // SAFETY: the caller's.
     let text = |at: *const c_char, length: i32| std::str::from_utf8(unsafe { std::slice::from_raw_parts(at.cast(), length as usize) }).unwrap_or_default();
-    let Some(property) = property_named(text(owner, owner_length), text(name, name_length)) else {
+    let owner = text(owner, owner_length);
+    crate::beside::is_known(owner);
+    let Some(property) = property_named(owner, text(name, name_length)) else {
         return false;
     };
     // An ID of a slot has 16 bits. One whose values have no form both sides know has the kind 0: .NET gives it what an object is in FerroUI.
@@ -962,7 +968,8 @@ const GIVEN_OTHERWISE: [&str; 9] = [
 ];
 
 /// Whether a property of FerroUI takes what [`ferro_avalonia_slot_write_both`] gives it: 1 for brushes, 3 for texts, 8 for any object and for
-/// bindings, 9 for templates of data, of controls, of the parts of one and of a panel, 0 for none of them.
+/// bindings, 9 for templates of data, of controls, of the parts of one and of a panel, 10 for an object FerroUI has or asks, 11 for a list of
+/// colors, which .NET gives as numbers, 0 for none of them.
 ///
 /// # Safety
 /// `property` is a property of FerroUI.
@@ -986,7 +993,7 @@ pub unsafe extern "C" fn ferro_avalonia_counterpart_kind(property: *const FerroP
     {
         9
     } else {
-        0
+        crate::beside::kind_of_property(of)
     }
 }
 

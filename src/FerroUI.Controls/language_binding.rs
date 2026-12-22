@@ -12,9 +12,10 @@ pub mod content;
 
 use crate::primitives::SelectingItemsControl;
 use crate::selection::{ISelectionModel, IndexRange, InternalSelectionModel, SelectionModel};
-use crate::{ContentControl, ItemsSource, TreeView};
+use crate::{ContentControl, Control, ItemsSource, TextBlock, TreeView};
 use ferroui_base::data::model::INotifyPropertyChanged;
 use ferroui_base::data::BindingBase;
+use ferroui_base::language_binding::is_own;
 use ferroui_base::{BoxedValue, FerroObject, FerroProperty, StyledElement};
 use std::cell::Cell;
 use std::rc::Rc;
@@ -49,6 +50,25 @@ pub enum SelectionChange<'a> {
     Reset,
     /// Nothing is selected any more.
     Lost,
+}
+
+/// The name of the class of a control. The type of a class of the binding has all of it, and a reader of a screen is told the name without the
+/// namespace, the classes around it and the types a generic one is for.
+pub(crate) fn class_name(control: &Control) -> &'static str {
+    let name = control.get_type().name();
+    if !is_own(control) {
+        return name;
+    }
+    let name = name.split('[').next().unwrap_or(name);
+    name.rsplit(['.', '+']).next().unwrap_or(name)
+}
+
+/// The first text the content of a control of the binding shows, itself or one below it in the logical tree: the name of an element that has none
+/// of its own. None for content that is no element.
+pub(crate) fn first_text(control: &Control, content: &BoxedValue) -> Option<String> {
+    let content = is_own(control).then(|| Control::from_boxed(content))??;
+    let shown = |element: &StyledElement| element.downcast_ref::<TextBlock>()?.text().filter(|text| !text.trim().is_empty());
+    content.get_self_and_logical_descendants().find_map(|element| shown(&element))
 }
 
 /// The functions of a binding FerroUI calls.
