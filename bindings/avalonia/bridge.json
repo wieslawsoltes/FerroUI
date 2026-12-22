@@ -379,7 +379,7 @@
     "src/FerroUI.CApi/buffers.rs": ["ferro_buffer_lock", "ferro_buffer_release"]
   },
   "guarded": {
-    "application": "", "application_styles": "", "application_variant": "", "classes_set": "", "dictionary_ask": "", "dictionary_put": "status", "has_resources": "",
+    "application": "", "application_variant": "", "classes_set": "", "dictionary_ask": "", "dictionary_put": "status", "has_resources": "",
     "list_change": "operation", "palette_set": "", "provider_own": "operation", "resource_find": "", "resource_follow": "", "resources_notify": "", "resources_set": "operation",
     "resources_watch": "", "style_attach": "", "style_selector": "operation", "theme_density": "", "theme_dictionary": "", "theme_palette": "", "theme_set": "operation", "variant_request": ""
   },

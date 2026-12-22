@@ -709,16 +709,26 @@ pub(crate) fn adopt() {
     }
 }
 
-/// Puts the styles of the application of .NET after those of the themes of FerroUI. UI thread only.
+/// Makes the styles of an application of .NET, which come after those of a theme FerroUI is configured with: a handle of them, 0 for a
+/// failure. Once for each application. UI thread only.
+///
+/// # Safety
+/// `object` is the address of an application.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_application_styles(styles: FerroHandle) -> FerroStatus {
-    let Some(styles) = object_of(styles).and_then(|object| object.cast::<Styles>()) else { return FERRO_BAD_HANDLE };
+pub unsafe extern "C" fn ferro_avalonia_application_styles(object: *const FerroObject) -> FerroHandle {
+    // SAFETY: the caller's.
+    let object = unsafe { &*object };
+    let Some(application) = application_of(object) else { return 0 };
+    let mut handle = 0;
     call(|| {
-        OWN.with(|own| own.borrow_mut().styles = Some(styles.clone()));
-        if let Some(application) = own_application() {
-            application.styles().add(styles);
+        let styles = Styles::new();
+        if is_own(object) {
+            OWN.with(|own| own.borrow_mut().styles = Some(styles.clone()));
         }
-    })
+        application.styles().add(styles.clone());
+        handle = handle_of(styles.upcast()).unwrap_or_default();
+    });
+    handle
 }
 
 /// Gives an element, a style, a list of styles or the application its dictionary. UI thread only.

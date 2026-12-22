@@ -283,7 +283,7 @@ namespace Avalonia.Controls
         private static void Native(FerroObjectForm* resource, ValueForm* native)
         {
             var value = ObjectAt(resource);
-            if (value is ControlTheme theme && FerroHeld.HolderOf(in *resource) is { } holder) s_found.GetOrCreateValue((holder as IResourceProvider)?.Owner ?? holder).Add(theme);
+            if (value is ControlTheme theme && FerroHeld.HolderOf(in *resource) is { } holder) Hold((holder as IResourceProvider)?.Owner ?? holder, theme);
             if (NativeMedia.HandleOf(value) is not 0 and var handle) (native->What, native->Value) = (4, handle);
             else if (value is not null && AvaloniaObject.TextOf(value) is { } text)
             {
@@ -307,25 +307,17 @@ namespace Avalonia.Controls
         private static void Told(object? target, int what, int number) => (target as IResourceListener)?.Told(what, number);
         private static void OwnerTold(FerroObjectForm* owner, int number) => (ObjectAt(owner) as IResourceHost)?.NotifyHostedResourcesChanged(new(number));
 
-        private static readonly ConditionalWeakTable<object, Found> s_found = new();
+        private static readonly ConditionalWeakTable<object, List<ControlTheme>> s_held = new();
 
-        /// <summary>The themes FerroUI uses from the dictionaries of an owner. Their brushes and templates are theirs, so the owner keeps them as long
-        /// as FerroUI uses them: a dictionary does not when a theme is made anew for each question, or was taken out.</summary>
-        private sealed class Found
+        /// <summary>Has the owner of a dictionary keep a theme FerroUI uses from it, as long as FerroUI does: the brushes and templates are those of the theme,
+        /// and the dictionary does not keep one that is made anew for each question, or was taken out.</summary>
+        private static void Hold(object owner, ControlTheme theme)
         {
-            private readonly List<ControlTheme> _themes = new();
-            private int _room = 8;
-
-            public void Add(ControlTheme theme)
-            {
-                if (_themes.Contains(theme)) return;
-                if (_themes.Count >= _room)
-                {
-                    _themes.RemoveAll(static known => !FerroImports.IsUsed((void*)known.NativeAddress));
-                    _room = Math.Max(8, _themes.Count * 2);
-                }
-                _themes.Add(theme);
-            }
+            var themes = s_held.GetOrCreateValue(owner);
+            if (themes.Contains(theme)) return;
+            // Those nobody uses any more go before the list takes more room.
+            if (themes.Count == themes.Capacity) themes.RemoveAll(static known => !FerroImports.IsUsed((void*)known.NativeAddress));
+            themes.Add(theme);
         }
     }
 

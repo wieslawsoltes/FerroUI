@@ -4,25 +4,18 @@ using Avalonia.Styling;
 
 namespace Avalonia
 {
-    public partial class Application
+    public unsafe partial class Application
     {
-        public unsafe Application()
+        public Application()
         {
             FerroCalls.Application((void*)NativeAddress);
             Name = "Avalonia Application";
         }
 
         /// <summary>The styles of the application, which FerroUI has after those of its theme.</summary>
-        public Styles Styles
-        {
-            get
-            {
-                if (_styles == null) FerroCalls.ApplicationStyles((_styles = new Styles()).FerroHandle);
-                return _styles;
-            }
-        }
+        public Styles Styles => _styles ??= FerroObjects.Take<Styles>(FerroImports.ApplicationStyles((void*)NativeAddress), static () => new Styles())!;
 
-        public unsafe ThemeVariant ActualThemeVariant => ThemeVariant.Of(FerroImports.VariantOf((void*)NativeAddress)) ?? ThemeVariant.Of(FerroCalls.ApplicationVariant((void*)NativeAddress)) ?? ThemeVariant.Light;
+        public ThemeVariant ActualThemeVariant => ThemeVariant.Of(FerroImports.VariantOf((void*)NativeAddress)) ?? ThemeVariant.Of(FerroCalls.ApplicationVariant((void*)NativeAddress)) ?? ThemeVariant.Light;
         public Platform.IPlatformSettings PlatformSettings => Platform.DefaultPlatformSettings.Current;
     }
 

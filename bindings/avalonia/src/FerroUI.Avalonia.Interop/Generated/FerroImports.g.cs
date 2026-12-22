@@ -1781,10 +1781,11 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_application")]
     public static partial int Application(void* @object);
 
-    /// <summary>Puts the styles of the application of .NET after those of the themes of FerroUI. UI thread
+    /// <summary>Makes the styles of an application of .NET, which come after those of a theme FerroUI is
+    /// configured with: a handle of them, 0 for a failure. Once for each application. UI thread
     /// only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_application_styles")]
-    public static partial int ApplicationStyles(ulong styles);
+    public static partial ulong ApplicationStyles(void* @object);
 
     /// <summary>Gives an element, a style, a list of styles or the application its dictionary. UI thread
     /// only.</summary>
@@ -2361,15 +2362,6 @@ public static unsafe class FerroCalls
     {
         FerroElementBridge.Enter();
         try { FerroNative.Check(FerroImports.Application(@object)); }
-        finally { FerroElementBridge.Leave(); }
-    }
-
-    /// <summary>Puts the styles of the application of .NET after those of the themes of FerroUI. UI thread
-    /// only.</summary>
-    public static void ApplicationStyles(ulong styles)
-    {
-        FerroElementBridge.Enter();
-        try { FerroNative.Check(FerroImports.ApplicationStyles(styles)); }
         finally { FerroElementBridge.Leave(); }
     }
 

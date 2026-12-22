@@ -47,7 +47,7 @@ pub fn element_answers_changed() {
 /// given holds as long as the number is the same. It is there as long as the thread.
 #[cfg(feature = "language-binding")]
 pub fn element_answers_version() -> *const u64 {
-    ELEMENTS.with(Cell::as_ptr)
+    ELEMENTS.with(|version| version.as_ptr().cast_const())
 }
 
 /// What an element has so that its answers end with it: the next one at its address may have others.
