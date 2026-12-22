@@ -64,7 +64,7 @@ namespace Avalonia.Input
                     visual = window;
                 }
                 static bool All(Visual _) => true;
-                var found = tester.Given.HitTestFirst(new(x, y), visual, All) ?? tester.Given.HitTest(new(x, y), visual, All)?.FirstOrDefault();
+                var found = tester.Given.HitTestFirst(new Point(x, y), visual, All) ?? tester.Given.HitTest(new Point(x, y), visual, All)?.FirstOrDefault();
                 return found?.FerroHandle ?? 0;
             }
             catch (Exception e)
@@ -122,6 +122,6 @@ namespace Avalonia.Controls.Primitives
     internal static class ToolTipCompat
     {
         /// <summary>What shows an open tool tip.</summary>
-        extension(ToolTip tip) { internal IPopupHost? PopupHost => tip.FindAncestorOfType<OverlayPopupHost>() ?? TopLevel.GetTopLevel(tip) as IPopupHost; }
+        extension(ToolTip tip) { internal IPopupHost? PopupHost => (IPopupHost?)tip.FindAncestorOfType<OverlayPopupHost>() ?? TopLevel.GetTopLevel(tip) as IPopupHost; }
     }
 }
