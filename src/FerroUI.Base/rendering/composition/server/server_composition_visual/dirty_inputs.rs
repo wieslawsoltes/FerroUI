@@ -83,6 +83,10 @@ const CACHED_ROOT_FIELDS_MASK: F = F::OPACITY_MASK_BRUSH.union(F::EFFECT).union(
 const HAS_DRAW_ITEMS: u8 = 1;
 /// Something of the drawing items changed since the update pass last took their changes.
 const DRAW_ITEMS_DIRTY: u8 = 2;
+/// The target's automatic kept-surface pool (#821) is tracking this visual.
+const KEPT_SURFACE_TRACKED: u8 = 4;
+/// Subtree content of a tracked visual changed since its kept surface was last valid (#821).
+const KEPT_SURFACE_DIRTY: u8 = 8;
 
 const READBACK_DIRTY_MASK: F =
     COMBINED_TRANSFORM_FIELDS_MASK.union(F::ROOT).union(F::VISIBLE).union(F::VISIBLE_ANIMATED);
@@ -105,6 +109,7 @@ impl ServerCompositionVisual {
             if let Some(cache) = self.cache() {
                 cache.invalidate_properties();
             }
+            self.invalidate_kept_surface();
         }
 
         if changed.intersects(OWN_BOUNDS_UPDATE_FIELDS_MASK) {
@@ -222,6 +227,7 @@ impl ServerCompositionVisual {
     }
 
     pub(crate) fn add_extra_dirty_rect(&self, rect: LtrbRect) {
+        self.invalidate_kept_surface();
         // A rect of zero size is what a change of the drawing items left there: it has
         // nothing to unite with.
         let current = self.extra_dirty_rect.get();
@@ -266,6 +272,7 @@ impl ServerCompositionVisual {
     /// visual, and the bounds of the content are computed again. The visual is not dirty for
     /// render: what else it shows is not drawn again for an item (section 9.42).
     pub(crate) fn content_items_changed(&self) {
+        self.invalidate_kept_surface();
         self.draw_item_flags.set(self.draw_item_flags.get() | DRAW_ITEMS_DIRTY);
         if !self.delay_propagate_has_extra_dirty_rects.get() {
             // A rect the update pass has not taken yet stays; one it took is not added again.
@@ -283,8 +290,47 @@ impl ServerCompositionVisual {
     }
 
     pub(crate) fn invalidate_content(&self) {
+        self.invalidate_kept_surface();
         self.content_changed.set(true);
         self.enqueue_for_own_bounds_recompute();
+    }
+
+    #[inline]
+    pub(crate) fn is_kept_surface_tracked(&self) -> bool {
+        self.draw_item_flags.get() & KEPT_SURFACE_TRACKED != 0
+    }
+
+    #[inline]
+    pub(crate) fn set_kept_surface_tracked(&self) {
+        self.draw_item_flags.set(self.draw_item_flags.get() | KEPT_SURFACE_TRACKED);
+    }
+
+    #[inline]
+    pub(crate) fn is_kept_surface_dirty(&self) -> bool {
+        self.draw_item_flags.get() & KEPT_SURFACE_DIRTY != 0
+    }
+
+    #[inline]
+    pub(crate) fn clear_kept_surface_dirty(&self) {
+        self.draw_item_flags.set(self.draw_item_flags.get() & !KEPT_SURFACE_DIRTY);
+    }
+
+    #[inline]
+    pub(crate) fn clear_kept_surface_flags(&self) {
+        self.draw_item_flags.set(self.draw_item_flags.get() & !(KEPT_SURFACE_TRACKED | KEPT_SURFACE_DIRTY));
+    }
+
+    /// Marks any automatic kept GPU surface for this visual dirty and drops its GPU layer (#821).
+    #[inline]
+    pub(crate) fn invalidate_kept_surface(&self) {
+        let flags = self.draw_item_flags.get();
+        if flags & KEPT_SURFACE_TRACKED == 0 {
+            return;
+        }
+        self.draw_item_flags.set(flags | KEPT_SURFACE_DIRTY);
+        if let Some(root) = self.root() {
+            root.invalidate_kept_surface(self);
+        }
     }
 
     fn enqueue_own_properties_recompute(&self) {

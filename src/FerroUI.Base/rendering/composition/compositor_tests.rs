@@ -5746,3 +5746,108 @@ fn compare_framebuffers_reports_counts_bounds_tolerance_and_size_mismatch() {
     let err = compare_framebuffers(&a, &small, 0, false).err().expect("size mismatch");
     assert_eq!(err.kind(), FrameCaptureErrorKind::InvalidArgument);
 }
+
+#[test]
+fn an_automatic_kept_gpu_surface_promotes_hits_invalidates_and_cleans_up() {
+    use crate::media::{Brushes, TranslateTransform};
+    use crate::platform::surfaces::IPlatformRenderSurface;
+    use crate::platform::{
+        IDrawingContextLayerImpl, IOptionalFeatureProvider, IPlatformGraphicsContext, IPlatformRenderInterfaceContext,
+        IRenderTarget,
+    };
+    use crate::rendering::composition::server::KEPT_SETTLED_FRAMES;
+    use crate::rendering::testing::{DrawingLog, MockDrawingContextLayerImpl, MockRenderTarget};
+    use std::any::{Any, TypeId};
+
+    struct GpuMockContext {
+        log: DrawingLog,
+    }
+    impl IOptionalFeatureProvider for GpuMockContext {
+        fn try_get_feature(&self, _feature_type: TypeId) -> Option<Rc<dyn Any>> {
+            None
+        }
+    }
+    impl IPlatformRenderInterfaceContext for GpuMockContext {
+        fn create_render_target(&self, _surfaces: &[Arc<dyn IPlatformRenderSurface>]) -> Rc<dyn IRenderTarget> {
+            MockRenderTarget::new(self.log.clone())
+        }
+        fn create_offscreen_render_target(
+            &self,
+            pixel_size: PixelSize,
+            _scaling: Vector,
+            _enable_text_antialiasing: bool,
+        ) -> Rc<dyn IDrawingContextLayerImpl> {
+            Rc::new(MockDrawingContextLayerImpl::new(self.log.clone(), pixel_size))
+        }
+        fn is_lost(&self) -> bool {
+            false
+        }
+        fn max_offscreen_render_target_pixel_size(&self) -> Option<PixelSize> {
+            Some(PixelSize::new(4096, 4096))
+        }
+        fn dispose(&self) {}
+    }
+
+    let s = CompositorCanvas::with_size_and_setup(Size::new(1000.0, 1000.0), |render_interface| {
+        render_interface.set_backend_context_factory(|log: &DrawingLog, _: Option<Rc<dyn IPlatformGraphicsContext>>| {
+            let context: Rc<dyn IPlatformRenderInterfaceContext> = Rc::new(GpuMockContext { log: log.clone() });
+            context
+        });
+    });
+    let log = s.render_interface.log().clone();
+
+    let shift = TranslateTransform::new();
+    let card = TestBorder::new();
+    card.set_bounds(Rect::new(0.0, 0.0, 200.0, 100.0));
+    card.set_render_transform(Some((&shift).into()));
+    let mut children = Vec::new();
+    for i in 0..40 {
+        let tile = TestBorder::filled((i % 10) as f64 * 18.0, (i / 10) as f64 * 22.0, 16.0, 18.0);
+        card.add(&tile);
+        children.push(tile);
+    }
+    s.canvas.add(&card);
+    s.run_jobs();
+
+    // Move the card every frame without changing its children until it promotes.
+    for frame in 1..=(KEPT_SETTLED_FRAMES + 2) {
+        log.clear();
+        shift.set_y(frame as f64 * 2.0);
+        s.run_jobs();
+    }
+
+    // Once promoted, moving the card again blits the kept surface with 0 child rectangle draws.
+    log.clear();
+    shift.set_y(100.0);
+    s.run_jobs();
+    assert_eq!(0, log.count("DrawRectangle Red"), "kept surface should skip 40 child draws: {:?}", log.entries());
+    assert!(
+        log.entries().iter().any(|e| e.starts_with("DrawBitmap")),
+        "expected a DrawBitmap blit from kept surface: {:?}",
+        log.entries()
+    );
+    let server_target = s
+        .compositor
+        .server()
+        .get::<ServerCompositionTarget>(s.renderer.composition_target().server())
+        .expect("server target");
+    let (tracked, active, vram) = server_target.kept_surfaces().stats_for_tests();
+    assert_eq!(tracked, 1);
+    assert_eq!(active, 1);
+    assert!(vram > 0);
+
+    // Mutating one child invalidates the kept surface immediately with zero stale frames.
+    log.clear();
+    children[0].set_background(Some(Brushes::blue()));
+    s.run_jobs();
+    assert_eq!(1, log.count("DrawRectangle Blue"), "mutated child must redraw immediately: {:?}", log.entries());
+    let (_, active_after_mut, vram_after_mut) = server_target.kept_surfaces().stats_for_tests();
+    assert_eq!(active_after_mut, 0);
+    assert_eq!(vram_after_mut, 0);
+
+    // Removing the card cleans up its tracking slot and GPU resources completely.
+    s.canvas.remove(&card);
+    s.run_jobs();
+    let (tracked_after_rm, active_after_rm, vram_after_rm) = server_target.kept_surfaces().stats_for_tests();
+    assert_eq!((tracked_after_rm, active_after_rm, vram_after_rm), (0, 0, 0));
+}

@@ -148,6 +148,17 @@ impl IServerTreeVisitor for UpdateContext {
         }
         let visit_children = node.is_dirty_for_render_in_subgraph.get() || node.needs_bounding_box_update.get();
 
+        // Any inner subtree or content change invalidates an automatic kept GPU surface (#821);
+        // own-transform/offset/opacity/clip changes leave these flags false so the surface stays hot.
+        if node.is_kept_surface_tracked()
+            && (node.is_dirty_for_render_in_subgraph.get()
+                || node.content_changed.get()
+                || node.draw_items_dirty()
+                || node.needs_to_add_extra_dirty_rect_to_dirty_region.get())
+        {
+            node.invalidate_kept_surface();
+        }
+
         // If this node has an alpha mask an we caused its inner bounds to change
         // then treat the node as if _isDirtyForRender was set.
         if node.needs_bounding_box_update.get() && node.opacity_mask_brush().is_some() {

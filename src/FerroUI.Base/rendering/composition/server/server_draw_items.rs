@@ -397,7 +397,7 @@ impl ServerDrawItems {
 
     /// Draws the items of `range` onto `canvas`, whose transform is `transform`, that of the
     /// holder: the ones that meet `clip` and the dirty region. Returns whether the transform of
-    /// the canvas is another one now.
+    /// the canvas is another one now and how many items were replayed.
     pub(super) fn render(
         &self,
         range: Range<usize>,
@@ -405,13 +405,14 @@ impl ServerDrawItems {
         transform: Matrix,
         clip: LtrbRect,
         dirty_rects: Option<&dyn IDirtyRectTracker>,
-    ) -> bool {
+    ) -> (bool, u32) {
         let items = self.items.borrow();
         let meets = |bounds: LtrbRect| {
             let world = bounds.transform_to_aabb(transform);
             clip.intersects(world) && dirty_rects.is_none_or(|dirty_rects| dirty_rects.intersects(world))
         };
         let mut moved = false;
+        let mut drawn = 0u32;
         let mut next = range.start.min(range.end);
         while next < range.end {
             // The items of `range` that are of one range of kept bounds: none of them is drawn
@@ -429,6 +430,7 @@ impl ServerDrawItems {
                 }
                 let Some(data) = item.data.get() else { continue };
                 crate::perf_count!(RenderItemsDrawn);
+                drawn = drawn.saturating_add(1);
                 let (x, y) = item.offset.get();
                 canvas.set_transform(Matrix::create_translation(x, y) * transform);
                 moved = true;
@@ -446,7 +448,7 @@ impl ServerDrawItems {
                 }
             }
         }
-        moved
+        (moved, drawn)
     }
 
     pub(super) fn clear_fragments(&self) {

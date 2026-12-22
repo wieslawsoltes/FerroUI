@@ -116,6 +116,8 @@ pub use server_composition_visual::{
     IServerVisualContent, ReadbackData, ServerCompositionVisual,
     ServerCompositionVisualCache, TreeWalkerFrame, VisualReadback,
 };
+#[cfg(test)]
+pub(crate) use server_composition_visual::KEPT_SETTLED_FRAMES;
 pub use server_composition_visual_collection::ServerCompositionVisualCollection;
 #[cfg(test)]
 pub(crate) use server_composition_visual_collection::{set_without_children_tables, take_children_left_out};

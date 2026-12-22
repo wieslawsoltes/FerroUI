@@ -3,6 +3,7 @@ use super::{
     IDirtyRectCollector, IDirtyRectTracker, IServerObject, MultiDirtyRectTracker, RegionDirtyRectTracker,
     ServerCompositionVisual, ServerCompositor, ServerObject, SingleDirtyRectTracker,
 };
+use super::server_composition_visual::KeptSurfacePool;
 use crate::media::Colors;
 use crate::platform::surfaces::IPlatformRenderSurface;
 use crate::platform::{
@@ -112,6 +113,8 @@ pub struct ServerCompositionTarget {
     /// visual that painted each and its area in device pixels. A dirty
     /// rectangle that touches one makes all of it dirty.
     backdrop_regions: RefCell<Vec<(Weak<ServerCompositionVisual>, LtrbRect)>>,
+    /// Automatic kept GPU surfaces for settled visual subtrees (#821).
+    kept_surfaces: KeptSurfacePool,
 }
 
 /// The side, in logical units, of the offscreen scene the effects are
@@ -223,6 +226,7 @@ impl ServerCompositionTarget {
                 only_presented_held_frame: Cell::new(false),
                 layer_unpresented: Cell::new(false),
                 backdrop_regions: RefCell::new(Vec::new()),
+                kept_surfaces: KeptSurfacePool::new(),
             }
         })
     }
@@ -449,6 +453,7 @@ impl ServerCompositionTarget {
     /// are final, with the backdrops they touch, and the frame is counted.
     fn begin_scene(&self, render_bounds: LtrbRect, pixel_size: PixelSize) {
         use crate::diagnostics::perf_counters::{add, PerfCounter};
+        self.kept_surfaces.begin_frame();
         super::take_backdrop_regions();
         self.dirty_rects.finalize_frame(render_bounds);
         self.expand_dirty_rects_over_backdrops(render_bounds);
@@ -460,6 +465,7 @@ impl ServerCompositionTarget {
 
     /// The end of a frame: nothing is dirty any more.
     fn end_frame(&self, render_bounds: LtrbRect) {
+        self.kept_surfaces.end_frame();
         self.rendered_visuals.set(0);
         self.visited_visuals.set(0);
         self.redraw_requested.set(false);
@@ -1013,6 +1019,7 @@ impl ServerCompositionTarget {
     /// the compositor current, without asking for a backend context (see
     /// [`ServerCompositor::release_gpu_resources`]).
     pub(crate) fn release_render_target(&self) {
+        self.kept_surfaces.clear();
         if let Some(layer) = self.layer.borrow_mut().take() {
             layer.dispose();
         }
@@ -1029,10 +1036,25 @@ impl ServerCompositionTarget {
     }
 
     pub fn remove_visual(&self, visual: &Rc<ServerCompositionVisual>) {
+        if visual.is_kept_surface_tracked() {
+            self.kept_surfaces.remove_visual(visual);
+        }
         let removed = self.attached_visuals.borrow_mut().remove(&Rc::as_ptr(visual)).is_some();
         if removed && self.is_enabled() {
             visual.deactivate();
         }
+    }
+
+    pub(crate) fn kept_surfaces(&self) -> &KeptSurfacePool {
+        &self.kept_surfaces
+    }
+
+    pub(crate) fn invalidate_kept_surface(&self, visual: &ServerCompositionVisual) {
+        self.kept_surfaces.invalidate_visual(visual);
+    }
+
+    pub(crate) fn remove_kept_surface(&self, visual: &ServerCompositionVisual) {
+        self.kept_surfaces.remove_visual(visual);
     }
 
     pub fn request_full_redraw(&self) {
@@ -1261,6 +1283,7 @@ impl IServerObject for ServerCompositionTarget {
         if let Some(summary) = self.frame_times_summary() {
             eprintln!("{summary}");
         }
+        self.kept_surfaces.clear();
         self.reset_render_target();
         if let (Some(compositor), Some(this)) = (self.compositor(), self.this.upgrade()) {
             compositor.remove_composition_target(&this);
