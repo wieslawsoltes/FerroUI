@@ -1732,6 +1732,38 @@ pub unsafe fn instantiate_in<T: ObjectType>(construct_in: impl FnOnce(*mut T)) -
     result
 }
 
+/// Names the members of a class that give what is in one cell of the object, and nothing else: `ferro_cells!(ScrollViewer { extent, viewport })`,
+/// with `state: ScrollViewerState { is_expanded }` after it for those whose cell is in a box of the object. The field has the name of the
+/// member. A binding of another language reads them where they are (`language_binding::CellPlace`), which is nothing without the feature
+/// `language-binding` of the crate. It does not compile where a member gives another type than its cell has.
+///
+/// Whoever changes such a member so that it does more than read the cell takes its name out.
+#[macro_export]
+macro_rules! ferro_cells {
+    ($class:ident { $($member:ident),* $(,)? } $($boxed:ident : $inner:ident { $($within:ident),+ $(,)? })?) => {
+        #[cfg(feature = "language-binding")]
+        impl $class {
+            /// Where the objects of the class have what its members give.
+            #[doc(hidden)]
+            pub const CELLS: &'static [$crate::language_binding::CellPlace] = &[
+                $($crate::language_binding::CellPlace { member: stringify!($member), place: ::std::mem::offset_of!($class, $member) as u32, inner: 0 },)*
+                $($($crate::language_binding::CellPlace {
+                    member: stringify!($within),
+                    place: ::std::mem::offset_of!($class, $boxed) as u32,
+                    inner: ::std::mem::offset_of!($inner, $within) as u32,
+                },)+)?
+            ];
+        }
+
+        #[cfg(feature = "language-binding")]
+        const _: () = {
+            $($crate::language_binding::gives_its_cell::<$class, _>(<$class>::$member, |object| &object.$member);)*
+            $($($crate::language_binding::gives_its_cell::<$class, _>(<$class>::$within, |object| &object.$boxed.$within);)+
+            $crate::language_binding::is_in_a_box::<$class, $inner>(|object| &object.$boxed);)?
+        };
+    };
+}
+
 /// Declares a class.
 ///
 /// ```ignore

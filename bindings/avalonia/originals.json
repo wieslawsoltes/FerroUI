@@ -3,10 +3,10 @@
   "Avalonia.Base": {
     "Avalonia.Base/Animation/Animation.AnimatorRegistry.cs": {
       "without": [
-        "Animation.static"
+        "Animation.static",
+        "Animation.RegisterAnimator"
       ],
       "replace": {
-        "(prop => typeof(T).IsAssignableFrom(prop.PropertyType), typeof(TAnimator)": "(static prop => prop is StyledProperty<T>, typeof(TAnimator)",
         "(prop => typeof(T).IsAssignableFrom(prop.PropertyType),\n            typeof(InterpolatingAnimator<T>.AnimatorWrapper)": "(static prop => prop is StyledProperty<T>,\n            typeof(InterpolatingAnimator<T>.AnimatorWrapper)"
       }
     },
@@ -238,14 +238,6 @@
         "KeyBinding": "TryHandle(KeyEventArgs)"
       }
     },
-    "Avalonia.Base/Input/Pointer.cs": {
-      "without": [
-        "CaptureSource"
-      ],
-      "only": {
-        "Pointer": "s_NextFreePointerId GetNextFreeId new(int,PointerType,bool)"
-      }
-    },
     "Avalonia.Base/Input/PointerEventArgs.cs": {
       "without": [
         "PointerCaptureChangingEventArgs",
@@ -289,11 +281,9 @@
     "Avalonia.Base/Media/DrawingContext.cs": {
       "without": [
         "DrawingContext.DrawBitmap",
+        "DrawingContext.DrawText",
         "DrawingContext.DrawGeometryCore(IBrush?, IPen?, Geometry)"
-      ],
-      "replace": {
-        "text.Draw(this, origin);": "((FerroDrawingContext)this).DrawText(text.FerroHandle, origin); GC.KeepAlive(text);"
-      }
+      ]
     },
     "Avalonia.Base/Media/TextFormatting/TextCharacters.cs": {
       "only": {
@@ -458,7 +448,6 @@
         "Observable": "Create Subscribe Select SingleValue Return Empty SingleValueImpl ReturnImpl EmptyImpl CreateWithDisposableObservable"
       }
     },
-    "Avalonia.Base/Animation/Transitions.cs": {},
     "Avalonia.Base/Utilities/MathUtilities.cs": {
       "only": {
         "MathUtilities": "DoubleEpsilon AreClose(double,double) AreClose(double,double,double) IsZero(double) Clamp(double,double,double) Clamp(int,int,int) ThrowCannotBeGreaterThanException"
@@ -656,6 +645,7 @@
         "return StorageProviderHelpers.": "return FileIO.StorageProviderHelpers."
       }
     },
+    "Avalonia.Base/Animation/Transitions.cs": {},
     "Avalonia.Base/Interactivity/EventRoute.cs": {
       "replace": {
         "using Avalonia.Collections.Pooled;": "using System.Collections.Generic;",
@@ -691,6 +681,12 @@
     "Avalonia.Base/Animation/ICustomAnimator.cs": {}
   },
   "Avalonia.Controls": {
+    "Avalonia.Controls/AppBuilder.cs": {
+      "replace": {
+        "ToConstant(options);": "ToConstant(options);\n                (options as IRendererOptions)?.Give();",
+        "ToFunc(options);": "ToFunc(options);\n                if (typeof(T).IsAssignableTo(typeof(IRendererOptions))) (options() as IRendererOptions)?.Give();"
+      }
+    },
     "Avalonia.Controls/Application.cs": {
       "replace": {
         "_dataTemplates ?? (_dataTemplates = new DataTemplates())": "_dataTemplates ??= NativeContent.Tie(this, new DataTemplates())"
@@ -799,7 +795,10 @@
         "ItemsControl": "_items Items ItemsView _itemContainerGenerator ItemContainerGenerator _childIndexChanged IChildIndexProvider.ChildIndexChanged IChildIndexProvider.GetChildIndex IChildIndexProvider.TryGetTotalCount DefaultRecycleKey ContainerFromItem ItemFromContainer ScrollIntoView(object) NeedsContainer ItemContainerPrepared ItemContainerIndexChanged GetEffectiveItemTemplate _displayMemberItemTemplate GetNextControl"
       },
       "replace": {
-        "private readonly ItemCollection _items": "private protected readonly ItemCollection _items"
+        "private readonly ItemCollection _items": "private protected readonly ItemCollection _items",
+        "add => _childIndexChanged += value;": "add { HearContainers(); _childIndexChanged += value; }",
+        "ContainerPrepared?.Invoke": "_containerPrepared?.Invoke",
+        "ContainerIndexChanged?.Invoke": "_containerIndexChanged?.Invoke"
       }
     },
     "Avalonia.Controls/Notifications/WindowNotificationManager.cs": {
@@ -836,7 +835,7 @@
     },
     "Avalonia.Controls/Primitives/SelectingItemsControl.cs": {
       "only": {
-        "SelectingItemsControl": "_selection _updateState UpdateState _isSelectionChangeActive _selectedValueBindingEvaluator _oldSelectedIndex _selectedItemsBeforeReset SelectedIndex SelectedItem SelectedItems Selection TryGetExistingSelection GetOrCreateSelectionModel CreateDefaultSelectionModel BeginInit EndInit OnDataContextBeginUpdate OnDataContextEndUpdate OnInitialized OnPropertyChanged SelectInlineItemsMarkedAsSelected OnItemsViewPreCollectionChanged OnSelectionModelPropertyChanged OnSelectionModelSelectionChanged OnSelectionModelLostSelection RaiseSelectionChanged SelectItemWithValue FindItemWithValue UpdateSelectedValueFromItem TryInitializeSelectionSource BeginUpdating EndUpdating GetSelectedValueBindingEvaluator ItemsControlFromItemContainer(Control)"
+        "SelectingItemsControl": "_selection UpdateState _isSelectionChangeActive _selectedValueBindingEvaluator _oldSelectedIndex _selectedItemsBeforeReset SelectedIndex SelectedItem SelectedItems Selection TryGetExistingSelection GetOrCreateSelectionModel CreateDefaultSelectionModel BeginInit EndInit OnInitialized OnPropertyChanged OnItemsViewPreCollectionChanged OnSelectionModelPropertyChanged OnSelectionModelSelectionChanged OnSelectionModelLostSelection RaiseSelectionChanged SelectItemWithValue FindItemWithValue UpdateSelectedValueFromItem TryInitializeSelectionSource BeginUpdating EndUpdating GetSelectedValueBindingEvaluator ItemsControlFromItemContainer(Control)"
       },
       "replace": {
         "            if (change.Property == AutoScrollToSelectedItemProperty)\n            {\n                AutoScrollToSelectedItemIfNecessary(GetAnchorIndex());\n            }\n            else if (change.Property == IsVisibleProperty)\n            {\n                if (change.GetNewValue<bool>())\n                {\n                    AutoScrollToSelectedItemIfNecessary(GetAnchorIndex());\n                }\n            }\n            else if (change.Property == SelectionModeProperty && _selection is object)\n            {\n                var newValue = change.GetNewValue<SelectionMode>();\n                _selection.SingleSelect = !newValue.HasAllFlags(SelectionMode.Multiple);\n            }\n            else if (change.Property == WrapSelectionProperty)\n            {\n                WrapFocus = WrapSelection;\n            }\n            else ": "            ",
@@ -853,7 +852,8 @@
         "            _updateState.UpdateCount++;": "            if (++_updateState.UpdateCount == 1) Do(FerroSelect.BeginUpdate);",
         "                _updateState = null;\n": "                _updateState = null;\n                Do(FerroSelect.EndUpdate);\n",
         "                if (AlwaysSelected && SelectedIndex == -1 && ItemCount > 0)\n                {\n                    SelectedIndex = ChooseFirstVisibleAndEnabledIndex();\n                }\n": "                if (AlwaysSelected) Do(FerroSelect.SelectFirst);\n",
-        "if (ItemsSource is not null || Selection.Count > 0)": "if (ItemsSource is not null || ItemsView.Count == 0 || Selection.Count > 0)",
+        "            SelectInlineItemsMarkedAsSelected();": "            Do(FerroSelect.SelectMarked);",
+        "                SelectItemWithValue(change.NewValue);": "                if (_selection != null) HearValue();\n                SelectItemWithValue(change.NewValue);",
         "_oldSelectedItems.SetTarget(result);": "_oldSelectedItems = result;",
         "                    _oldSelectedItems.TryGetTarget(out var oldSelectedItems);\n": "                    var oldSelectedItems = _oldSelectedItems;\n",
         "                        _oldSelectedItems.SetTarget(selectedItems);": "                        _oldSelectedItems = selectedItems;",
@@ -988,7 +988,6 @@
         "private RefreshCompletionDeferral _": "internal RefreshCompletionDeferral _"
       }
     },
-    "Avalonia.Controls/AppBuilder.cs": {},
     "Avalonia.Controls/Controls.cs": {},
     "Avalonia.Controls/Templates/FuncTreeDataTemplate`1.cs": {},
     "Avalonia.Controls/Generators/ItemContainerGenerator.cs": {

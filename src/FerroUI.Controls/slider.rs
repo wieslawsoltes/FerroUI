@@ -71,6 +71,8 @@ pub struct Slider {
     template_subscriptions: OptionCell<Box<[Subscription]>>,
 }
 
+ferroui_base::ferro_cells!(Slider { is_dragging, track });
+
 ferro_class! {
     Slider: RangeBase, virtuals SliderImpl: TemplatedControlImpl {
         /// Called when the user starts dragging the thumb.

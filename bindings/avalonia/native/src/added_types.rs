@@ -541,3 +541,20 @@ pub(crate) fn every_class() {
         enter();
     });
 }
+
+/// The properties whose values .NET has itself, whatever FerroUI has of the name.
+pub(crate) const OF_NET: [&str; 13] = [
+    "SelectingItemsControl.SelectedIndex",
+    "SelectingItemsControl.SelectedItem",
+    "SelectingItemsControl.SelectedValue",
+    "TreeView.SelectedItem",
+    "TreeView.SelectedItems",
+    "AutoCompleteBox.ItemsSource",
+    "AutoCompleteBox.SelectedItem",
+    "AutoCompleteBox.ValueMemberBinding",
+    "AutoCompleteBox.TextFilter",
+    "AutoCompleteBox.ItemFilter",
+    "AutoCompleteBox.TextSelector",
+    "AutoCompleteBox.ItemSelector",
+    "AutoCompleteBox.AsyncPopulator",
+];

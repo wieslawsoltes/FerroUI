@@ -15,8 +15,11 @@ namespace FerroUI.Avalonia.Generator;
 /// 3. Generates 100.00% public & protected C# API shim partial files + assembly metadata for every
 ///    Avalonia 12.2.1 assembly, merging cleanly with handcrafted Runtime Kernel files.
 /// </summary>
-internal static class Program
+internal static partial class Program
 {
+    [System.Text.RegularExpressions.GeneratedRegex(@"^using (?:static )?(?:global::)?(Avalonia[\w.]*);\n", System.Text.RegularExpressions.RegexOptions.Multiline)]
+    private static partial System.Text.RegularExpressions.Regex Used();
+
     private static readonly string[] TargetAssemblies =
     [
         "Avalonia.MicroCom",
@@ -61,7 +64,7 @@ internal static class Program
         string? attributesOf = null;
         string? fullModel = null;
         bool reportOnly = false;
-        // For each linked file whether the generator writes all it declares, or what it would have to guess.
+        // For each file of the original how many lines are taken of it, and what the generator would have to know instead.
         string? linkedReport = Environment.GetEnvironmentVariable("LINKED");
 
         for (int i = 0; i < args.Length; i++)
@@ -195,15 +198,21 @@ internal static class Program
         if (reportOnly) return BindReport.Run(abi!, repoRoot, TargetAssemblies.Where(upstreamDlls.ContainsKey).Select(n => mlc.LoadFromAssemblyPath(upstreamDlls[n])).ToList());
 
         var guesses = new List<string>();
-        var links = LinkedSource.Load(Path.Combine(avaloniaRoot, "links.props"), Path.Combine(repoRoot, "third_party", "Avalonia", "src"));
-        var originals = new OriginalSource(Path.Combine(avaloniaRoot, "originals.json"), Path.Combine(repoRoot, "third_party", "Avalonia", "src"));
-        var words = links.Words(avaloniaRoot, originals.Files);
-        var linked = new List<string>();
+        var upstreamSource = Path.Combine(repoRoot, "third_party", "Avalonia", "src");
+        var links = LinkedSource.Load(Path.Combine(avaloniaRoot, "links.props"), Path.Combine(avaloniaRoot, "whole.props"), upstreamSource);
+        var originals = new OriginalSource(Path.Combine(avaloniaRoot, "originals.json"), upstreamSource);
+        var words = links.Words(avaloniaRoot);
+        // The table writes code too.
+        foreach (System.Text.RegularExpressions.Match code in System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(Path.Combine(avaloniaRoot, "bind.json")), @": ""((?:=>|\{)(?:[^""\\]|\\.)*)""")) LinkedSource.Add(words, code.Groups[1].Value);
+        foreach (var from in facts.Properties.Values.Select(static fact => fact.From).Concat(facts.Events.Values.Select(static fact => fact.From))) if (from != null) words.Add(from[(from.LastIndexOf('.') + 1)..]);
+        var needed = new NeededSource(links.Needed, upstreamSource, words);
         // The numbers of the peers and of their members, which the packages with peers of their own need too.
         var peers = new RuntimeKernelIndex();
         peers.Add(Path.Combine(avaloniaRoot, "src", "Avalonia.Controls", "Runtime", "Peers.g.cs"));
         int totalTypes = 0, totalMembers = 0, totalAssemblies = 0;
 
+        // What exists before the generator, by assembly.
+        var before = new List<(string Name, string Dll, Assembly Assembly, RuntimeKernelIndex Kernel)>();
         foreach (var asmName in TargetAssemblies)
         {
             var windowing = bindTable.Windowing.TryGetValue(asmName, out var platforms) ? WindowingEmitter.Emit(platforms) : null;
@@ -213,45 +222,59 @@ internal static class Program
                 Console.WriteLine($"[SKIP] Upstream assembly not found: {asmName}");
                 continue;
             }
-
-            var projDir = Path.Combine(avaloniaRoot, "src", asmName);
-            var runtimeDir = Path.Combine(projDir, "Runtime");
-            var kernel = RuntimeKernelIndex.ScanDirectory(runtimeDir);
+            var kernel = RuntimeKernelIndex.ScanDirectory(Path.Combine(avaloniaRoot, "src", asmName, "Runtime"));
             if (windowing != null) kernel.Add(Microsoft.CodeAnalysis.CSharp.SyntaxFactory.ParseCompilationUnit(windowing));
             links.Declare(asmName, kernel);
-            var genDir = Path.Combine(projDir, "Generated");
             var asm = mlc.LoadFromAssemblyPath(dllPath);
-            var named = asm.GetTypes().Where(t => t.IsVisible || bindTable.Internals.Contains(t.FullName ?? "")).ToArray();
-            ShimEmitter Emitter(RuntimeKernelIndex of)
+            needed.Give(asmName, originals.Read(asmName, kernel), kernel);
+            before.Add((asmName, dllPath, asm, kernel));
+        }
+
+        // What the generator does not know is taken from the source, which may name something else it does not know.
+        var written = new List<(RuntimeKernelIndex Kernel, ShimEmitter Emitter, string Types)>();
+        int rounds = 0;
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        do
+        {
+            needed.IsChanged = false;
+            rounds++;
+            written.Clear();
+            ShimEmitter.Restart();
+            foreach (var (asmName, _, asm, scanned) in before)
             {
-                var made = new ShimEmitter(asmName, ferroModel, of, facts, bindTable) { Library = Path.Combine(avaloniaRoot, "native", "src"), Named = words, PeerNumbers = peers };
-                if (abi != null) made.Bind(new AbiBinder(abi, made.FormatType, bindTable));
-                return made;
+                var kernel = scanned.Copy();
+                var parts = needed.Declare(asmName, kernel, key => asm.GetType(key) is not { } type ? "it is not in the package" : ShimEmitter.IsAvaloniaObject(type) ? "a class of the property system" : null);
+                var emitter = new ShimEmitter(asmName, ferroModel, kernel, facts, bindTable) { Library = Path.Combine(avaloniaRoot, "native", "src"), Named = needed.Words, PeerNumbers = peers, Parts = parts, Mixed = needed.Mixed(asmName) };
+                if (abi != null) emitter.Bind(new AbiBinder(abi, emitter.FormatType, bindTable));
+                written.Add((kernel, emitter, emitter.EmitAssemblyTypes(asm)));
+                needed.Take(asmName, emitter);
             }
-            // What the generator writes as it is does not come from the originals, and nobody has to write it.
-            var here = kernel;
-            originals.Write(asmName, kernel = here.Copy(), named);
-            var plain = Emitter(kernel).WrittenToo(kernel.ExplicitMembers.ToHashSet(StringComparer.Ordinal), asm);
-            foreach (var name in plain.Keys.Where(here.ExplicitMembers.Contains).Order()) Console.WriteLine($"written in Runtime/ too: {name}");
-            List<(string Name, string Code)> taken;
-            ShimEmitter emitter;
-            // Without a member another one may be a guess, or the whole type.
-            for (; ;)
-            {
-                taken = originals.Write(asmName, kernel = here.Copy(), named, plain);
-                emitter = Emitter(kernel);
-                var again = emitter.WrittenToo(kernel.LeftMembers, asm);
-                if (kernel.LeftMembers.Count(name => again.GetValueOrDefault(name) != plain[name] && plain.Remove(name)) == 0) break;
-            }
+            // What the generator writes as it is does not come from the originals either.
+            if (!needed.IsChanged)
+                foreach (var ((asmName, _, asm, _), (_, emitter, _)) in before.Zip(written)) needed.Leave(asmName, emitter, asm);
+        }
+        while (needed.IsChanged);
+        Console.WriteLine($"The members of the original are known after {rounds} rounds, {clock.Elapsed.TotalSeconds:0.0} s.");
+
+        var spaces = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var ((asmName, dllPath, asm, _), (kernel, emitter, types)) in before.Zip(written))
+        {
+            var genDir = Path.Combine(avaloniaRoot, "src", asmName, "Generated");
+            foreach (var name in asm.GetExportedTypes().Select(static type => type.FullName!.Replace('+', '.')).Concat(kernel.DeclaredTypes)) spaces.UnionWith([name, name.LastIndexOf('.') is > 0 and var end ? name[..end] : name]);
+            var space = "";
+            foreach (System.Text.RegularExpressions.Match head in System.Text.RegularExpressions.Regex.Matches(types, @"^(?:namespace ([\w.]+)|    [\w ]*\b(?:class|struct|interface|enum) (\w+))", System.Text.RegularExpressions.RegexOptions.Multiline))
+                spaces.Add(head.Groups[1].Success ? space = head.Groups[1].Value : $"{space}.{head.Groups[2].Value}");
+            // Namespaces of the original that this package has nothing of.
+            var taken = needed.Write(asmName)
+                .Select(one => (one.Name, Code: Used().Replace(one.Code, use => spaces.Contains(use.Groups[1].Value) ? use.Value : ""))).ToList();
             foreach (var (name, code) in taken) WriteOrCheck(Path.Combine(genDir, "Originals", name), code, checkOnly, ref staleCount);
             foreach (var left in Directory.Exists(Path.Combine(genDir, "Originals")) ? Directory.GetFiles(Path.Combine(genDir, "Originals")) : [])
                 if (!taken.Exists(one => one.Name == Path.GetFileName(left)))
                     if (checkOnly) staleCount++; else File.Delete(left);
 
             var fwds = ReadForwardedTypes(dllPath);
-
             var attrCode = emitter.EmitAssemblyAttributes(asm, fwds);
-            var typesCode = emitter.EmitAssemblyTypes(asm);
+            var typesCode = types;
             if (asmName is "Avalonia.Base" or "Avalonia.Controls" or "Avalonia.Controls.ColorPicker" or "Avalonia.Themes.Fluent" && emitter.Binder is { } elements) typesCode = ElementBinder.Fill(typesCode, asm, elements, abi!, emitter.FormatType, bindTable);
             else typesCode = ElementBinder.WithAccessors(typesCode);
 
@@ -268,18 +291,13 @@ internal static class Program
             totalMembers += emitter.EmittedMembers;
             guesses.AddRange(emitter.Guessed);
             if (emitter.Binder?.InPlaceMembers > 0) Console.WriteLine($"{asmName}: {emitter.Binder.InPlaceMembers} members are written in place");
+            if (emitter.Binder?.InPlaceMembers > 0) Console.WriteLine($"{asmName}: {emitter.Binder.InPlaceMembers} members are written in place");
             foreach (var name in emitter.Unsure.Distinct()) Console.WriteLine($"not known: {name.Replace('\t', '.')}");
-            if (linkedReport != null)
-                foreach (var (file, types) in links.Files(asmName))
-                {
-                    var missing = string.Join("; ", emitter.MissingWithout(types, asm));
-                    linked.Add($"{(missing.Length == 0 ? "whole" : "needs")}\t{asmName}\t{file}\t{missing}");
-                }
             if (emitter.PlainMembers > 0) Console.WriteLine($"{asmName}: {emitter.PlainMembers} members are plain");
             Console.WriteLine($"Generated {asmName,-32} types={emitter.EmittedTypes,4} members={emitter.EmittedMembers,5} fwds={fwds.Count,2}");
         }
 
-        if (linkedReport != null) File.WriteAllLines(linkedReport, linked);
+        if (linkedReport != null) File.WriteAllLines(linkedReport, needed.Report().Append("").Concat(needed.Members()));
         // For those who look for handwritten members the generator has by now.
         if (Environment.GetEnvironmentVariable("GUESSED") is { } guessed) File.WriteAllLines(guessed, guesses);
         if (binders.Count > 0)
@@ -305,6 +323,12 @@ internal static class Program
                 """, checkOnly, ref staleCount);
             binders.Add(("FerroUI.Avalonia.Interop", Path.Combine(avaloniaRoot, "src", "FerroUI.Avalonia.Interop", "Generated"), kernelBinder));
             var table = binders.SelectMany(static b => b.Binder.Used).Distinct().Order(StringComparer.Ordinal).ToArray();
+            // For a library that is there already: the table it was built with, when it has all that is called.
+            if (Environment.GetEnvironmentVariable("TABLE") is { Length: > 0 } built && File.ReadLines(built).Where(static line => line.StartsWith("    Bound(", StringComparison.Ordinal)).Select(static line => line[(line.LastIndexOf("::", StringComparison.Ordinal) + 2)..line.IndexOf(" as ", StringComparison.Ordinal)]).ToArray() is var known)
+            {
+                if (table.Except(known).ToArray() is { Length: > 0 } others) Console.WriteLine($"not bound: the library does not have {string.Join(", ", others)}");
+                else table = known;
+            }
             var fingerprint = binders[0].Binder.Fingerprint(table);
             foreach (var (assembly, directory, binder) in binders)
                 WriteOrCheck(Path.Combine(directory, "FerroAbi.g.cs"), binder.EmitFunctions(ShimEmitter.AbiSpace(assembly), binder.Used, table, fingerprint), checkOnly, ref staleCount);
@@ -370,8 +394,12 @@ internal static class Program
         return 0;
     }
 
+    /// <summary>A member with room for a text on its stack need not clear that: what crosses is written before it is read, or its call fails.</summary>
+    private static readonly System.Text.RegularExpressions.Regex s_withRoom = new(@"^( +)((?:public|internal|protected|private) [^\n]*stackalloc byte\[256\])", System.Text.RegularExpressions.RegexOptions.Multiline);
+
     private static void WriteOrCheck(string path, string content, bool checkOnly, ref int staleCount)
     {
+        content = s_withRoom.Replace(content, "$1[global::System.Runtime.CompilerServices.SkipLocalsInit] $2");
         if (checkOnly)
         {
             if (!File.Exists(path) || File.ReadAllText(path) != content)

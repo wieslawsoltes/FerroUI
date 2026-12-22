@@ -3,13 +3,13 @@
 
 use crate::managed_media::{guarded, slice};
 use ferroui_base::media::fonts::{FontCollectionBase, FontCollectionBaseImpl, FontCollectionKey, IFontCollection, IFontCollectionBase};
-use ferroui_base::media::{FontFamily, FontManager, FontWeight, GlyphTypeface, Typeface};
+use ferroui_base::media::{FontFamily, FontManager, FontStretch, FontStyle, FontVariationSettings, FontWeight, GlyphTypeface, Typeface};
 use ferroui_base::platform::AssetLoader;
 use ferroui_base::utilities::{Locale, UriRef};
-use ferroui_capi::FerroHandle;
+use ferroui_capi::{shim, FerroHandle, FerroStatus};
 use ferroui_capi_base::{enums, opaque, FerroBaseFontCollectionKey};
 use std::cell::Cell;
-use std::ffi::c_void;
+use std::ffi::{c_char, c_void};
 use std::rc::Rc;
 
 // ---- assets -------------------------------------------------------------------------------------
@@ -54,33 +54,70 @@ pub(crate) fn asset(uri: &url::Url, is_folder: bool) -> Option<Vec<u8>> {
 
 // ---- typefaces ----------------------------------------------------------------------------------
 
-/// The glyphs of a family in a style, a weight and a stretch, as the font manager finds them. The handle, or `0`. UI thread only.
+/// A typeface as .NET has it.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct FerroTypeface {
+    /// The family, `0` for the one of the application.
+    pub font_family: FerroHandle,
+    /// The values of the axes, `0` for those of the font.
+    pub font_variations: FerroHandle,
+    pub style: i32,
+    pub weight: i32,
+    pub stretch: i32,
+}
+
+impl FerroTypeface {
+    pub(crate) fn typeface(&self) -> Typeface {
+        let family = opaque::clone_value::<FontFamily>(self.font_family).unwrap_or_default();
+        let (style, stretch) = (enums::font_style_from(self.style).unwrap_or(FontStyle::Normal), enums::font_stretch_from(self.stretch).unwrap_or(FontStretch::Normal));
+        Typeface::with_style(family, style, FontWeight(self.weight.max(1)), stretch).with_font_variations(opaque::clone_value::<FontVariationSettings>(self.font_variations).ok())
+    }
+}
+
+/// The fonts there are now: an application that starts has others. The handle. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_typeface_glyphs(family: FerroHandle, style: i32, weight: i32, stretch: i32) -> FerroHandle {
-    let (Ok(family), Ok(style), Ok(stretch)) = (opaque::clone_value::<FontFamily>(family), enums::font_style_from(style), enums::font_stretch_from(stretch)) else {
-        return 0;
-    };
-    guarded(0, || {
-        let typeface = Typeface::with_style(family, style, FontWeight(weight), stretch);
-        opaque::optional_insert_rc::<GlyphTypeface>(FontManager::current().try_get_glyph_typeface(&typeface))
+pub extern "C" fn ferro_avalonia_font_manager() -> FerroHandle {
+    guarded(0, || opaque::insert_rc::<FontManager>(FontManager::current()))
+}
+
+/// Makes a typeface of FerroUI for a call, whose handle is the caller's.
+///
+/// # Safety
+/// `out` can be written.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_typeface_of(look: FerroTypeface, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        // SAFETY: the caller's.
+        unsafe { shim::out(out) }?.set(opaque::insert(look.typeface()));
+        Ok(())
     })
 }
 
-/// Takes a typeface apart, which is released: the handle of its family, and in `look` its style, its weight and its stretch.
+/// The glyphs of a typeface, as the font manager finds them. The handle, or `0`. UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_typeface_glyphs(look: FerroTypeface) -> FerroHandle {
+    guarded(0, || opaque::optional_insert_rc::<GlyphTypeface>(FontManager::current().try_get_glyph_typeface(&look.typeface())))
+}
+
+/// Takes a typeface apart, which is released: the handles in `look` are the caller's. Whether there is one.
 ///
 /// # Safety
-/// `look` has room for three numbers.
+/// `look` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_typeface_take(typeface: FerroHandle, look: *mut i32) -> FerroHandle {
+pub unsafe extern "C" fn ferro_avalonia_typeface_take(typeface: FerroHandle, look: *mut FerroTypeface) -> bool {
     let known = opaque::with::<Typeface, _>(typeface, |known| {
-        Ok((known.font_family().clone(), [enums::font_style_to(known.style()), known.weight().0, enums::font_stretch_to(known.stretch())]))
+        Ok(FerroTypeface {
+            font_family: opaque::insert_value::<FontFamily>(known.font_family().clone()),
+            font_variations: opaque::optional_insert_cloned_value::<FontVariationSettings>(known.font_variations()),
+            style: enums::font_style_to(known.style()),
+            weight: known.weight().0,
+            stretch: enums::font_stretch_to(known.stretch()),
+        })
     });
     opaque::ferro_opaque_release(typeface);
-    known.map_or(0, |(family, numbers)| {
-        // SAFETY: as the caller says.
-        unsafe { look.cast::<[i32; 3]>().write(numbers) };
-        opaque::insert_value::<FontFamily>(family)
-    })
+    // SAFETY: as the caller says.
+    known.map(|known| unsafe { look.write(known) }).is_ok()
 }
 
 // ---- collections --------------------------------------------------------------------------------
@@ -130,11 +167,11 @@ impl FontCollectionBaseImpl for ManagedFontCollection {
 /// characters itself, with `find`, else null. UI thread only.
 ///
 /// # Safety
-/// `key` has `length` bytes, and `filled` is writable.
+/// `key` has `key_length` bytes, and `filled` is writable.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_font_collection(key: *const u8, length: i64, filled: *mut FerroHandle, own: *mut c_void, find: unsafe extern "C" fn(*mut c_void, i32, *const i32, *const u8, i64, *const u8, i64) -> u64) -> FerroHandle {
+pub unsafe extern "C" fn ferro_avalonia_font_collection(key: *const c_char, key_length: i64, filled: *mut FerroHandle, own: *mut c_void, find: unsafe extern "C" fn(*mut c_void, i32, *const i32, *const u8, i64, *const u8, i64) -> u64) -> FerroHandle {
     // SAFETY: as the caller says.
-    let key = std::str::from_utf8(unsafe { slice(key, length) }).ok().and_then(|key| UriRef::parse_absolute(key).ok());
+    let key = std::str::from_utf8(unsafe { slice(key.cast(), key_length) }).ok().and_then(|key| UriRef::parse_absolute(key).ok());
     let Some(key) = key else {
         return 0;
     };

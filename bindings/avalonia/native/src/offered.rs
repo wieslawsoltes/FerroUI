@@ -7,10 +7,12 @@
 
 use crate::backend::*;
 use crate::beside::Controls;
+use ferroui_base::platform::IPlatformRenderInterface;
 use ferroui_base::{StaticType, TypeInfo};
 use ferroui_capi::{FerroHandle, FerroStatus};
 use ferroui_controls::AppBuilder;
 use ferroui_markup_xaml::xaml_il::runtime::compiled::register_theme_parts_if_absent;
+use std::rc::Rc;
 use std::sync::atomic::{AtomicPtr, Ordering};
 
 /// What a window system may ask for.
@@ -32,6 +34,8 @@ pub(crate) struct Renderer {
     /// The numbers that ask for it.
     pub numbers: &'static [i32],
     pub used_by: fn(AppBuilder) -> AppBuilder,
+    /// Makes one for another thread, which makes and reads bitmaps with it.
+    pub on_thread: fn() -> Rc<dyn IPlatformRenderInterface>,
 }
 
 /// A theme (`FERRO_THEME_*`).
@@ -204,36 +208,42 @@ offers! {
     ferro_avalonia_offer_renderer_skia: renderer = Renderer {
         numbers: &[FERRO_RENDERER_SKIA],
         used_by: |builder| shaped(ferroui_skia::SkiaApplicationExtensions::use_skia(&builder)),
+        on_thread: || ferroui_skia::SkiaPlatform::create_standalone(ferroui_skia::SkiaPlatform::options().unwrap_or_default()).0,
     };
     /// Vello, with HarfBuzz.
     #[cfg(feature = "vello")]
     ferro_avalonia_offer_renderer_vello: renderer = Renderer {
         numbers: &[FERRO_RENDERER_VELLO_CPU, FERRO_RENDERER_VELLO_HYBRID, FERRO_RENDERER_VELLO_GPU],
         used_by: |builder| shaped(ferroui_vello::VelloApplicationExtensions::use_vello(&builder)),
+        on_thread: || ferroui_vello::VelloPlatform::create_standalone(ferroui_vello::VelloPlatform::options().unwrap_or_default()).0,
     };
     /// ProGPU, with HarfBuzz.
     #[cfg(feature = "progpu")]
     ferro_avalonia_offer_renderer_progpu: renderer = Renderer {
         numbers: &[FERRO_RENDERER_PROGPU],
         used_by: |builder| shaped(ferroui_progpu::ProGpuApplicationExtensions::use_progpu(&builder)),
+        on_thread: || ferroui_progpu::create_standalone().0,
     };
     /// ProGPU in Rust, with HarfBuzz.
     #[cfg(feature = "progpu-rust")]
     ferro_avalonia_offer_renderer_progpu_rust: renderer = Renderer {
         numbers: &[FERRO_RENDERER_PROGPU_RUST],
         used_by: |builder| shaped(ferroui_progpu_rust::ProGpuRustApplicationExtensions::use_progpu_rust(&builder)),
+        on_thread: || ferroui_progpu_rust::create_standalone().0,
     };
     /// Core Graphics, with the text of the system.
     #[cfg(all(any(target_os = "macos", target_os = "ios"), feature = "quartz"))]
     ferro_avalonia_offer_renderer_quartz: renderer = Renderer {
         numbers: &[FERRO_RENDERER_QUARTZ],
         used_by: |builder| ferroui_quartz::QuartzApplicationExtensions::use_quartz(&builder),
+        on_thread: || ferroui_quartz::QuartzRenderInterface::create_standalone().0,
     };
     /// Direct2D, with the text of the system.
     #[cfg(all(windows, feature = "direct2d"))]
     ferro_avalonia_offer_renderer_direct2d: renderer = Renderer {
         numbers: &[FERRO_RENDERER_DIRECT2D],
         used_by: |builder| ferroui_direct2d::Direct2DApplicationExtensions::use_direct2d(&builder),
+        on_thread: || ferroui_direct2d::Direct2DRenderInterface::create_standalone().0,
     };
     /// The Fluent theme, with its palettes. In a library without the tables of types it has the units of the classes that were named before it is
     /// made (`ferro_type_<class>`).
@@ -328,6 +338,9 @@ fn shaped(builder: AppBuilder) -> AppBuilder {
 #[cfg(feature = "headless")]
 fn headless(builder: AppBuilder, wanted: &Wanted) -> Result<AppBuilder, FerroStatus> {
     use ferroui_headless::{FerroHeadlessPlatformOptions, SharedHeadlessOptions};
+    if wanted.is_not_drawn {
+        ON_THREAD.get_or_init(|| ferroui_headless::headless_render_interface);
+    }
     let options = if wanted.headless_options == 0 {
         SharedHeadlessOptions::new(FerroHeadlessPlatformOptions { use_headless_drawing: wanted.is_not_drawn, ..FerroHeadlessPlatformOptions::default() })
     } else {
@@ -339,7 +352,7 @@ fn headless(builder: AppBuilder, wanted: &Wanted) -> Result<AppBuilder, FerroSta
 #[cfg(all(target_os = "linux", feature = "linuxfb"))]
 fn linux_framebuffer(builder: AppBuilder, _: &Wanted) -> Result<AppBuilder, FerroStatus> {
     use ferroui_linuxframebuffer::{output::FbdevOutput, LinuxFramebufferLifetime, LinuxFramebufferPlatformExtensions};
-    use std::{cell::RefCell, rc::Rc};
+    use std::cell::RefCell;
     ferroui_base::ferro_thread_local! {
         static LIFETIME: RefCell<Option<Rc<LinuxFramebufferLifetime>>> = const { RefCell::new(None) };
     }

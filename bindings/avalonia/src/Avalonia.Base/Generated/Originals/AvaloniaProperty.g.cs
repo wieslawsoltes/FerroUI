@@ -188,13 +188,7 @@ namespace Avalonia
             return TypeUtilities.TryConvertImplicit(PropertyType, value, out _);
         }
 
-        internal abstract void RouteClearValue(AvaloniaObject o);
-        internal abstract object? RouteGetValue(AvaloniaObject o);
-        internal abstract object? RouteGetBaseValue(AvaloniaObject o);
-        internal abstract IDisposable? RouteSetValue(AvaloniaObject o, object? value, BindingPriority priority);
-        internal abstract void RouteSetCurrentValue(AvaloniaObject o, object? value);
         internal virtual void RouteSetDirectValueUnchecked(AvaloniaObject o, IValueEntry entry) => throw new NotSupportedException();
-        internal abstract IDisposable RouteBind(AvaloniaObject o, IObservable<object?> source, BindingPriority priority);
         private protected void OverrideMetadata(Type type, AvaloniaPropertyMetadata metadata)
         {
             _ = type ?? throw new ArgumentNullException(nameof(type));
@@ -214,7 +208,6 @@ namespace Avalonia
             Overridden(type, baseMetadata);
         }
 
-        private protected abstract IObservable<AvaloniaPropertyChangedEventArgs> GetChanged();
         [MethodImpl(MethodImplOptions.NoInlining)]
         private AvaloniaPropertyMetadata GetMetadataFromCache(AvaloniaObject obj)
         {

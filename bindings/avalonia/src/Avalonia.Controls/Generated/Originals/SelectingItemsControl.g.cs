@@ -23,7 +23,6 @@ namespace Avalonia.Controls.Primitives
         private ISelectionModel? _selection;
         private int _oldSelectedIndex;
         private object? []? _selectedItemsBeforeReset;
-        private UpdateState? _updateState;
         private BindingEvaluator<object?>? _selectedValueBindingEvaluator;
         private bool _isSelectionChangeActive;
         public int SelectedIndex
@@ -171,39 +170,11 @@ namespace Avalonia.Controls.Primitives
         }
 
         private ISelectionModel? TryGetExistingSelection() => _updateState?.Selection.HasValue == true ? _updateState.Selection.Value : _selection;
-        protected override void OnDataContextBeginUpdate()
-        {
-            base.OnDataContextBeginUpdate();
-            BeginUpdating();
-        }
-
-        protected override void OnDataContextEndUpdate()
-        {
-            base.OnDataContextEndUpdate();
-            EndUpdating();
-        }
-
         protected override void OnInitialized()
         {
             base.OnInitialized();
             TryInitializeSelectionSource(_selection, _updateState is null);
-            SelectInlineItemsMarkedAsSelected();
-        }
-
-        private void SelectInlineItemsMarkedAsSelected()
-        {
-            if (ItemsSource is not null || ItemsView.Count == 0 || Selection.Count > 0)
-                return;
-            var multiple = SelectionMode.HasAllFlags(SelectionMode.Multiple);
-            for (var i = 0; i < ItemsView.Count; ++i)
-            {
-                if (ItemsView[i] is Control container && container.IsSet(IsSelectedProperty) && GetIsSelected(container))
-                {
-                    Selection.Select(i);
-                    if (!multiple)
-                        break;
-                }
-            }
+            Do(FerroSelect.SelectMarked);
         }
 
         protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
@@ -219,6 +190,8 @@ namespace Avalonia.Controls.Primitives
                     return;
                 }
 
+                if (_selection != null)
+                    HearValue();
                 SelectItemWithValue(change.NewValue);
             }
             else if (change.Property == SelectedValueBindingProperty)

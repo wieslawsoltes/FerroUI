@@ -26,6 +26,8 @@ pub struct MenuBase {
     interaction_handler: Rc<dyn IMenuInteractionHandler>,
 }
 
+ferroui_base::ferro_cells!(MenuBase { is_open });
+
 ferro_class! {
     MenuBase: SelectingItemsControl, virtuals MenuBaseImpl: SelectingItemsControlImpl {
         /// Closes the menu.

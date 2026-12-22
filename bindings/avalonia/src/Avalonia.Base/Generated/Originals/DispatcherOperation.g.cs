@@ -41,16 +41,6 @@ public partial class DispatcherOperation
         _executionContext = captureExecutionContext ? CulturePreservingExecutionContext.Capture() : null;
     }
 
-    internal string DebugDisplay
-    {
-        get
-        {
-            var method = (Callback as Delegate)?.Method;
-            var methodDisplay = method is null ? "???" : method.DeclaringType + "." + method.Name;
-            return $"{methodDisplay} [{Priority}]";
-        }
-    }
-
     public event EventHandler Aborted
     {
         add
@@ -241,7 +231,6 @@ public partial class DispatcherOperation
         }
     }
 
-    internal virtual object? GetResult() => null;
     protected virtual void AbortTask()
     {
         object? taskSource;
@@ -288,7 +277,6 @@ public partial class DispatcherOperation<T> : DispatcherOperation
 
     private TaskCompletionSource<T> TaskCompletionSource => (TaskCompletionSource<T>)TaskSource!;
 
-    internal override object? GetResult() => GetTask().Result;
     protected override void InvokeCore()
     {
         try

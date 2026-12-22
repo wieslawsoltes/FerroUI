@@ -139,7 +139,6 @@ namespace Avalonia.Controls
         public global::System.Collections.Generic.IEnumerable<global::Avalonia.Media.Color>? PaletteColors { get => GetValue(PaletteColorsProperty); set => SetValue(PaletteColorsProperty, value); }
         public int PaletteColumnCount { get => GetValue(PaletteColumnCountProperty); set => SetValue(PaletteColumnCountProperty, value); }
         public int SelectedIndex { get => GetValue(SelectedIndexProperty); set => SetValue(SelectedIndexProperty, value); }
-        public event global::System.EventHandler<global::Avalonia.Controls.ColorChangedEventArgs>? ColorChanged;
         protected override void OnApplyTemplate(global::Avalonia.Controls.Primitives.TemplateAppliedEventArgs e) { base.OnApplyTemplate(e); }
         protected override void OnPropertyChanged(global::Avalonia.AvaloniaPropertyChangedEventArgs change) { base.OnPropertyChanged(change); }
         [global::System.ObsoleteAttribute("The necessary validation is now handled by the TabControl. This method will be removed in the next major release.")]
@@ -782,7 +781,6 @@ namespace Avalonia.Controls.Primitives
         public ColorPreviewer() { }
         public global::Avalonia.Media.HsvColor HsvColor { get => GetValue(HsvColorProperty); set => SetValue(HsvColorProperty, value); }
         public bool IsAccentColorsVisible { get => GetValue(IsAccentColorsVisibleProperty); set => SetValue(IsAccentColorsVisibleProperty, value); }
-        public event global::System.EventHandler<global::Avalonia.Controls.ColorChangedEventArgs>? ColorChanged;
         protected override void OnApplyTemplate(global::Avalonia.Controls.Primitives.TemplateAppliedEventArgs e) { base.OnApplyTemplate(e); }
         protected override void OnPropertyChanged(global::Avalonia.AvaloniaPropertyChangedEventArgs change) { base.OnPropertyChanged(change); }
     }
@@ -807,7 +805,6 @@ namespace Avalonia.Controls.Primitives
         public bool IsAlphaVisible { get => GetValue(IsAlphaVisibleProperty); set => SetValue(IsAlphaVisibleProperty, value); }
         public bool IsPerceptive { get => GetValue(IsPerceptiveProperty); set => SetValue(IsPerceptiveProperty, value); }
         public bool IsRoundingEnabled { get => GetValue(IsRoundingEnabledProperty); set => SetValue(IsRoundingEnabledProperty, value); }
-        public event global::System.EventHandler<global::Avalonia.Controls.ColorChangedEventArgs>? ColorChanged;
         protected override void OnPropertyChanged(global::Avalonia.AvaloniaPropertyChangedEventArgs change) { base.OnPropertyChanged(change); }
     }
     [global::Avalonia.Controls.Metadata.TemplatePartAttribute("PART_InputTarget", typeof(global::Avalonia.Controls.Canvas))]
@@ -848,7 +845,6 @@ namespace Avalonia.Controls.Primitives
         public int MinValue { get => GetValue(MinValueProperty); set => SetValue(MinValueProperty, value); }
         public global::Avalonia.Controls.ColorSpectrumShape Shape { get => GetValue(ShapeProperty); set => SetValue(ShapeProperty, value); }
         unsafe public global::Avalonia.Controls.ColorComponent ThirdComponent { get { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); int __result; FerroAbi.Check(FerroAbi.ferro_color_spectrum_third_component(__object0, &__result)); return (global::Avalonia.Controls.ColorComponent)__result; } }
-        public event global::System.EventHandler<global::Avalonia.Controls.ColorChangedEventArgs>? ColorChanged;
         protected override void OnApplyTemplate(global::Avalonia.Controls.Primitives.TemplateAppliedEventArgs e) { base.OnApplyTemplate(e); }
         protected override void OnAttachedToVisualTree(global::Avalonia.VisualTreeAttachmentEventArgs e) { base.OnAttachedToVisualTree(e); }
         protected override global::Avalonia.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new global::Avalonia.Automation.Peers.ColorSpectrumAutomationPeer(this);
