@@ -460,6 +460,7 @@ internal sealed partial class ShimEmitter
         foreach (var field in FedFields(t)) sb.AppendLine($"{mIndent}private readonly {FormatType(field.FieldType)} {field.Name};");
 
         EmitKept(sb, t, mIndent);
+        foreach (var member in States(t)) sb.AppendLine(mIndent + member);
 
         bool derivesAvaloniaObject = DerivesFrom(t, "Avalonia.AvaloniaObject");
         bool derivesInteractive = DerivesFrom(t, "Avalonia.Interactivity.Interactive");
