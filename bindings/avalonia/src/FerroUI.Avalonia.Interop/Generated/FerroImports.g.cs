@@ -3202,10 +3202,10 @@ public static unsafe partial class FerroImports
     public static partial JobPlaces JobPlaces();
 
     /// <summary>Calls <c>function</c> once with <c>token</c>: with the time of the next frame of the window
-    /// <c>top_level</c>, on the UI thread only, or with 0 for that as a job at normal priority, from any
-    /// thread.</summary>
+    /// <c>top_level</c>, or with <c>is_end</c> when the dialog it is shown as ends, both on the UI thread
+    /// only; or with 0 for the window as a job at normal priority, from any thread.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_call_once")]
-    public static partial int CallOnce(ulong topLevel, delegate* unmanaged[Cdecl]<long, long, void> function, long token);
+    public static partial int CallOnce(ulong topLevel, [MarshalAs(UnmanagedType.U1)] bool isEnd, delegate* unmanaged[Cdecl]<long, long, void> function, long token);
 
     /// <summary>Runs the jobs of both sides down to the priority <c>least</c>. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_run_jobs")]
@@ -3276,15 +3276,6 @@ public static unsafe partial class FerroImports
     {
         fixed (byte* __name = &MemoryMarshal.GetReference(name)) return ThemeType(__name, name.Length);
     }
-
-    /// <summary>Sets the control a flyout is shown at (<c>FlyoutBase::set_target</c>, for derived classes).
-    /// UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_flyout_target")]
-    public static partial int FlyoutTarget(ulong flyout, ulong target);
-
-    /// <summary>The popup of a flyout: its handle, or <c>0</c>. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_flyout_popup")]
-    public static partial ulong FlyoutPopup(ulong flyout);
 
     /// <summary>The layer over the content around <c>element</c>: <c>kind</c> 0 of adorners, 1 of overlays,
     /// 2 of text handles. Its handle, or <c>0</c>. UI thread only.</summary>

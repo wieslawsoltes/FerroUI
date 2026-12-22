@@ -33,10 +33,5 @@ namespace Avalonia.Controls
             return part.FerroHandle;
         }
     }
-
-    /// <summary>FerroUI opens the menu where it belongs; <see cref="Open(Control)"/> does it from code.</summary>
-    public partial class ContextMenu : Styling.ISetterValue
-    {
-        public void Open(Control? control) => FerroElementBridge.ShowFlyout(FerroHandle, control?.FerroHandle ?? 0, false);
     }
 }

@@ -20,6 +20,7 @@
     "Avalonia.Input.KeyGesture.Matches(KeyEventArgs)": "matches_key",
     "Avalonia.Media.FontFamily.Default()": "default_family",
     "Avalonia.Styling.Selector.ToString(Style)": "to_string_with_owner",
+    "Avalonia.Styling.StyleQuery.ToString(ContainerQuery)": "to_string_with_owner",
     "Avalonia.Styling.Selectors.Is(Selector,Type)": "is_type_info",
     "Avalonia.Styling.Selectors.OfType(Selector,Type)": "of_type_info",
     "Avalonia.Media.GlyphRun.GlyphInfos()": "glyph_list",
@@ -95,7 +96,6 @@
     "Avalonia.Styling.Selectors.Not(Selector,Func`2)": "=> previous.Not(argument(null));",
     "Avalonia.Styling.Selectors.PropertyEquals(Selector,AvaloniaProperty`1,Object)": "=> NativeStyles.PropertyEquals(previous, property, value);",
     "Avalonia.Styling.Selectors.PropertyEquals(Selector,AvaloniaProperty,Object)": "=> NativeStyles.PropertyEquals(previous, property, value);",
-    "Avalonia.Controls.Primitives.FlyoutBase.set_Target()": "{ global::FerroUI.Avalonia.Interop.FerroNative.Check(global::FerroUI.Avalonia.Interop.FerroImports.FlyoutTarget(FerroHandle, value?.FerroHandle ?? 0)); }",
     "Avalonia.Media.FormattedText.Trimming()": "=> _ferro.Kept(7) as global::Avalonia.Media.TextTrimming ?? global::Avalonia.Media.TextTrimming.WordEllipsis;",
     "Avalonia.Input.InputElement.IsEffectivelyEnabled()": "=> global::FerroUI.Avalonia.Interop.FerroTrees.IsEffectivelyEnabled(Address);",
     "Avalonia.Input.InputElement.IsFocused()": "=> global::FerroUI.Avalonia.Interop.FerroTrees.IsFocused(Address);",
@@ -163,6 +163,8 @@
     "Avalonia.Media.Fonts.FontFamilyKey",
     "Avalonia.Styling.Selector",
     "Avalonia.Styling.Selectors",
+    "Avalonia.Styling.StyleQuery",
+    "Avalonia.Styling.StyleQueries",
     "Avalonia.Media.FormattedText",
     "Avalonia.Media.GlyphRun",
     "Avalonia.Media.GlyphTypeface",
@@ -189,6 +191,7 @@
     "Avalonia.Media.TextFormatting.TextLine": "NativeTextLine",
     "Avalonia.Input.TextInput.TextInputMethodClient": "FerroTextClient",
     "Avalonia.Styling.Selector": "KnownSelector",
+    "Avalonia.Styling.StyleQuery": "KnownStyleQuery",
     "Avalonia.Headless.IHeadlessTouchPointer": "FerroTouchPointer",
     "Avalonia.Platform.Storage.IStorageBookmarkFile": "FerroStorageFile",
     "Avalonia.Platform.Storage.IStorageBookmarkFolder": "FerroStorageFolder"
@@ -321,6 +324,7 @@
     "Avalonia.Media.StreamGeometry": "global::Avalonia.FerroObjects.Take<global::Avalonia.Media.StreamGeometry>({0})!",
     "Avalonia.Media.PathGeometry": "global::Avalonia.FerroObjects.Take<global::Avalonia.Media.PathGeometry>({0})!",
     "Avalonia.Styling.Selector": "({0} == 0 ? null! : new global::Avalonia.Styling.KnownSelector({0}))",
+    "Avalonia.Styling.StyleQuery": "({0} == 0 ? null! : new global::Avalonia.Styling.KnownStyleQuery({0}))",
     "Avalonia.Input.IInputElement": "global::Avalonia.FerroObjects.Take<global::Avalonia.Input.InputElement>({0})!",
     "Avalonia.Input.IFocusManager": "({0} == 0 ? null! : new global::Avalonia.Input.FocusManager({0}))",
     "Avalonia.Input.GestureRecognizers.GestureRecognizer": "global::Avalonia.FerroObjects.Take<global::Avalonia.Input.GestureRecognizers.GestureRecognizer>({0})!",
@@ -501,6 +505,7 @@
     "Avalonia.Controls.MenuItem": "MenuItem Separator"
   },
   "defaults": {
+    "Avalonia.Controls.AutoCompleteBox.TextFilterProperty": "FilterOf(global::Avalonia.Controls.AutoCompleteFilterMode.StartsWith)",
     "Avalonia.Controls.TransitioningContentControl.PageTransitionProperty": "new global::Avalonia.Animation.CrossFade(global::System.TimeSpan.FromMilliseconds(125))"
   },
   "mixed": [
@@ -587,11 +592,13 @@
   "kept": {
     "Avalonia.Input.InputElement.GestureRecognizers": "Extra.GestureRecognizers",
     "Avalonia.Controls.TopLevel.FocusManager": "field",
+    "Avalonia.Controls.Primitives.PopupFlyoutBase.Popup": "field",
     "Avalonia.StyledElement.Name": "field",
     "Avalonia.StyledElement.Styles": "Extra.Styles",
     "Avalonia.Styling.ControlTheme.BasedOn": "field",
     "Avalonia.Styling.ControlTheme.TargetType": "field",
-    "Avalonia.Styling.Style.Selector": "field"
+    "Avalonia.Styling.Style.Selector": "field",
+    "Avalonia.Styling.ContainerQuery.Query": "field"
   },
   "there": [
     "Avalonia.StyledElement.Name",

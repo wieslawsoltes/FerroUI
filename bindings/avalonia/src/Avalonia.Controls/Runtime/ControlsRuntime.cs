@@ -16,17 +16,9 @@ namespace Avalonia.Controls
         internal override bool IsOfTemplate => this is Primitives.DateTimePickerPanel || base.IsOfTemplate;
     }
 
-    public partial class ScrollViewer
-    {
-        internal override void ElementScrollChanged(double x, double y, double width, double height, double viewportWidth, double viewportHeight)
-            => OnScrollChanged(new(new(width, height), new(x, y), new(viewportWidth, viewportHeight)));
-    }
-
     /// <summary>FerroUI makes the containers of the items, places them and uses them again. What an item is, is known here: FerroUI knows the items by their places.</summary>
     public partial class ItemsControl
     {
-        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<object, System.Runtime.CompilerServices.StrongBox<long>> s_recycleKeys = new();
-        private static long s_nextRecycleKey;
         /// <summary>The change of the items FerroUI is being told: it names those that leave by their places in it.</summary>
         internal NotifyCollectionChangedEventArgs? Change;
         /// <summary>How many items FerroUI knows of.</summary>
@@ -49,24 +41,21 @@ namespace Avalonia.Controls
             };
         }
 
-        protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+        /// <summary>The collection tells the items that go and come before it says that its source is another one.</summary>
+        private void OnItemsSourceChanged(IEnumerable? source)
         {
-            base.OnPropertyChanged(change);
-            if (change.Property == ItemsSourceProperty)
-            {
-                // The collection tells the items that go and come before it says that its source is another one.
-                _isSourceNew = _isSourceChanging = true;
-                try { _items.SetItemsSource(ItemsSource); }
-                finally { _isSourceChanging = false; }
-            }
-            else if (change.Property == ItemTemplateProperty || change.Property == DisplayMemberBindingProperty)
-            {
-                if (ItemTemplate != null && DisplayMemberBinding != null) throw new InvalidOperationException("Cannot set both DisplayMemberBinding and ItemTemplate.");
-                if (change.Property == ItemTemplateProperty) return;
-                _displayMemberItemTemplate = null;
-                var template = GetEffectiveItemTemplate();
-                FerroCalls.MemberTemplate(NativeAddress, FerroElementBridge.TemplateId(template), KeepValue(template));
-            }
+            _isSourceNew = _isSourceChanging = true;
+            try { _items.SetItemsSource(source); }
+            finally { _isSourceChanging = false; }
+        }
+
+        private void OnItemTemplateChanged(bool isTemplate)
+        {
+            if (ItemTemplate != null && DisplayMemberBinding != null) throw new InvalidOperationException("Cannot set both DisplayMemberBinding and ItemTemplate.");
+            if (isTemplate) return;
+            _displayMemberItemTemplate = null;
+            var template = GetEffectiveItemTemplate();
+            FerroCalls.MemberTemplate(NativeAddress, FerroElementBridge.TemplateId(template), KeepValue(template));
         }
 
         /// <summary>The list of the items is another one. An empty one that gets its first items next is told with them.</summary>
@@ -149,12 +138,10 @@ namespace Avalonia.Controls
             return FerroElementBridge.Write(TextSearch.GetEffectiveText(item is HeaderedItemsControl { Header: { } header } headered && TextSearch.GetText(headered) is null ? header : item, evaluator), text);
         }
 
-        internal override ulong ElementItemControl(int index) => (ItemAt(index) as Control)?.FerroHandle ?? 0;
-
         internal override bool ElementNeedsContainer(int index, out long recycleKey)
         {
             bool needs = NeedsContainerOverride(ItemAt(index), index, out var key);
-            recycleKey = key is null ? 0 : s_recycleKeys.GetValue(key, static _ => new(System.Threading.Interlocked.Increment(ref s_nextRecycleKey))).Value;
+            recycleKey = FerroElementBridge.TemplateId(key);
             return needs;
         }
 
@@ -203,16 +190,6 @@ namespace Avalonia.Controls
 
         protected internal virtual void ClearContainerForItemOverride(Control container) => FerroCalls.ClearContainer(NativeAddress, container.NativeAddress);
 
-        internal override void ElementContainerPrepared(nint place, int index)
-        {
-            if (At(place) is Control container) ItemContainerPrepared(container, ItemAt(index), index);
-        }
-
-        internal override void ElementContainerIndexChanged(nint place, int oldIndex, int newIndex)
-        {
-            if (At(place) is Control container) ItemContainerIndexChanged(container, oldIndex, newIndex);
-        }
-
         internal override void ElementClearContainer(nint place, bool isReused)
         {
             if (At(place) is not Control container) return;
@@ -234,10 +211,6 @@ namespace Avalonia.Controls
         /// <summary>The styles of the application are around those of every window.</summary>
         internal override Styling.IStyleHost? GetStylingParentCore() => base.GetStylingParentCore() ?? Application.Current;
 
-        public TopLevel(Avalonia.Platform.ITopLevelImpl? impl) { if ((PlatformImpl = impl) != null) Hear(impl!); }
-
-        public Avalonia.Platform.ITopLevelImpl? PlatformImpl { get; }
-
         double Avalonia.Layout.ILayoutRoot.LayoutScaling => RenderScaling;
         Avalonia.Layout.ILayoutManager Avalonia.Layout.ILayoutRoot.LayoutManager => LayoutManager;
         Avalonia.Layout.Layoutable? Avalonia.Layout.ILayoutRoot.RootVisual => this;
@@ -246,24 +219,8 @@ namespace Avalonia.Controls
         public Screens Screens => _screens ??= new Screens(Feature<Avalonia.Platform.IScreenImpl>() ?? (_ownScreens = new FerroScreens(this)));
         public double RenderScaling => PlatformImpl is { RenderScaling: > 0 and var scaling } ? scaling : FerroNative.GetRenderScaling(FerroHandle);
 
-        public void RequestAnimationFrame(Action<TimeSpan> action)
-        {
-            FerroChanges.TakeIfPending();
-            FerroNative.RequestAnimationFrame(FerroHandle, action);
-        }
-
+        public void RequestAnimationFrame(Action<TimeSpan> action) => FerroNative.RequestAnimationFrame(FerroHandle, action);
         public static TopLevel? GetTopLevel(Visual? visual) => visual as TopLevel ?? visual?.VisualRoot as TopLevel ?? visual?.FindAncestorOfType<TopLevel>();
-
-        internal override void ElementMade(int what)
-        {
-            base.ElementMade(what);
-            if (what == 6) _ownScreens?.OnChanged();
-        }
-    }
-
-    public partial class WindowBase
-    {
-        public WindowBase(Avalonia.Platform.IWindowBaseImpl? impl) : base(impl) { if (impl != null) Hear(impl); }
     }
 
     /// <summary>FerroUI shows, moves and closes a window, and says when.</summary>
@@ -272,31 +229,23 @@ namespace Avalonia.Controls
         /// <summary>The windows that are open: one lives until it closes, whoever refers to it.</summary>
         private static readonly HashSet<Window> s_open = new();
 
-        /// <summary>Ends the task of a dialog.</summary>
-        private Action? _ended;
-
-        public Window() : this(AvaloniaLocator.Current.GetService<Avalonia.Platform.IWindowingPlatform>()?.CreateWindow()) { }
-        public Window(Avalonia.Platform.IWindowImpl? impl) : base(impl) { if (impl != null) Hear(impl); }
+        public Window() : this(AvaloniaLocator.Current.GetService<Avalonia.Platform.IWindowingPlatform>()?.CreateWindow()!) { }
 
         private Task<TResult>? ShowCore<TResult>(Window? owner, bool modal)
         {
             if (modal) ArgumentNullException.ThrowIfNull(owner);
-            var (before, result) = (_ended, modal ? new TaskCompletionSource<TResult>() : null);
-            if (result != null)
-            {
-                _ended = () => result.TrySetResult((TResult)(_dialogResult ?? default(TResult)!));
-                RequestHooks(FerroHooks.Closing);
-            }
             bool isOther = s_open.Add(this);
             try { FerroElementBridge.ShowWindow(FerroHandle, owner?.FerroHandle ?? 0, modal); }
             catch
             {
                 if (isOther) s_open.Remove(this);
-                _ended = before;
                 throw;
             }
             FerroStart.Shown(FerroHandle);
-            return result?.Task;
+            if (!modal) return null;
+            var result = new TaskCompletionSource<TResult>();
+            FerroNative.WhenDialogEnds(FerroHandle, () => result.TrySetResult((TResult)(_dialogResult ?? default(TResult)!)));
+            return result.Task;
         }
 
         /// <summary>It is shown by something else, as by <see cref="Visual.IsVisible"/>.</summary>
@@ -311,31 +260,10 @@ namespace Avalonia.Controls
             if (isClosed) ElementClosed();
         }
 
-        /// <summary>FerroUI takes the owner of a dialog that hides, as with its owner, while the window is still visible: what waits for the dialog
-        /// goes on afterwards.</summary>
-        private void OnOwnerChanged(WindowBase? before, WindowBase? now)
-        {
-            if (now is null && _ended is { } ended) Dispatcher.Post(ended);
-        }
-
-        public override void Hide()
-        {
-            FerroElementBridge.HideWindow(FerroHandle);
-            _ended?.Invoke();
-        }
-
-        internal override bool ElementClosing(int reason, bool isProgrammatic)
-        {
-            var args = new WindowClosingEventArgs((WindowCloseReason)reason, isProgrammatic);
-            OnClosing(args);
-            return args.Cancel;
-        }
-
         internal override void ElementClosed()
         {
             s_open.Remove(this);
             OnClosed(EventArgs.Empty);
-            _ended?.Invoke();
         }
     }
 }
@@ -359,12 +287,6 @@ namespace Avalonia.Controls.Primitives
             public void Register(string name, object element) => throw new InvalidOperationException("The template is complete.");
             public Avalonia.Utilities.SynchronousCompletionAsyncResult<object?> FindAsync(string name) => new(Find(name));
             public object? Find(string name) => FerroObjects.Take<AvaloniaObject>(FerroImports.Part(owner.FerroHandle, System.Text.Encoding.UTF8.GetBytes(name)));
-        }
-
-        private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
-        {
-            base.OnOwnPropertyChanged(change);
-            if (change.Property == TemplateProperty) OnTemplateChanged(change);
         }
 
         internal override ulong ElementBuildTemplate(object? template, long scope)

@@ -95,7 +95,7 @@
     },
     "Avalonia.Base/Controls/ResourceDictionary.cs": {
       "only": {
-        "ResourceDictionary": "new() new(IResourceHost) Values AddDeferred AddNotSharedDeferred GetEnumerator() ICollection<KeyValuePair<object,object?>>.CopyTo(KeyValuePair<object,object?>[],int) IEnumerable.GetEnumerator() ICollection<KeyValuePair<object,object?>>.IsReadOnly ICollection<KeyValuePair<object,object?>>.Add(KeyValuePair<object,object?>) DeferredItem NotSharedDeferredItem"
+        "ResourceDictionary": "new() new(IResourceHost) Values AddDeferred AddNotSharedDeferred GetEnumerator() ICollection<KeyValuePair<object,object?>>.CopyTo(KeyValuePair<object,object?>[],int) IEnumerable.GetEnumerator() ICollection<KeyValuePair<object,object?>>.IsReadOnly ICollection<KeyValuePair<object,object?>>.Add(KeyValuePair<object,object?>) IThemeVariantProvider.Key DeferredItem NotSharedDeferredItem"
       }
     },
     "Avalonia.Base/Data/Core/BindingExpression.cs": {
@@ -372,6 +372,14 @@
     "Avalonia.Base/Controls/ResourceNodeExtensions.cs": {
       "replace": {
         "current.TryGetResource(key, theme, out value)": "NativeResources.FindFrom(ref current, key, theme, out value)"
+      }
+    },
+    "Avalonia.Base/Styling/ContainerQuery.cs": {
+      "only": {
+        "ContainerQuery": "new() new(Func<StyleQuery?,StyleQuery>,string?) ToString()"
+      },
+      "replace": {
+        "_name = containerName;": "Name = containerName;"
       }
     },
     "Avalonia.Base/Styling/ControlTheme.cs": {
