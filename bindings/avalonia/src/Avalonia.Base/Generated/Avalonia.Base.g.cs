@@ -2047,7 +2047,7 @@ namespace Avalonia.Input
     }
     public partial class PinchEndedEventArgs : global::Avalonia.Interactivity.RoutedEventArgs
     {
-        public PinchEndedEventArgs() { }
+        public PinchEndedEventArgs() : base(global::Avalonia.Input.InputElement.PinchEndedEvent) { }
     }
     public partial class PinchEventArgs : global::Avalonia.Interactivity.RoutedEventArgs
     {
@@ -5769,7 +5769,7 @@ namespace Avalonia.Media.TextFormatting
     }
     public partial class TextEndOfParagraph : global::Avalonia.Media.TextFormatting.TextEndOfLine
     {
-        public TextEndOfParagraph() : base((int)default!) { }
+        public TextEndOfParagraph() : base(1) { }
         public TextEndOfParagraph(int textSourceLength) : base(textSourceLength) { }
     }
     public abstract partial class TextFormatter
@@ -8062,56 +8062,6 @@ namespace Avalonia.Rendering.Composition.Transport
 
 namespace Avalonia.Rendering.SceneGraph
 {
-}
-
-namespace Avalonia.SourceGenerator
-{
-    [global::System.AttributeUsageAttribute((global::System.AttributeTargets)12)]
-    internal sealed partial class DefinitelyNotARecordAttribute : global::System.Attribute
-    {
-        public DefinitelyNotARecordAttribute() { }
-    }
-    [global::System.AttributeUsageAttribute((global::System.AttributeTargets)1024, Inherited = false, AllowMultiple = false)]
-    internal sealed partial class GenerateCrossThreadProxyAttribute : global::System.Attribute
-    {
-        public GenerateCrossThreadProxyAttribute(global::System.Type priorityType, string defaultPriorityExpression) : base() { this.PriorityType = priorityType; this.DefaultPriorityExpression = defaultPriorityExpression; }
-        protected internal GenerateCrossThreadProxyAttribute() { }
-        public string DefaultPriorityExpression { get; }
-        public string? GeneratedClassName { get; set; }
-        public global::System.Type PriorityType { get; }
-    }
-    [global::System.AttributeUsageAttribute((global::System.AttributeTargets)64)]
-    internal sealed partial class GenerateCrossThreadProxyReturnTaskAttribute : global::System.Attribute
-    {
-        public GenerateCrossThreadProxyReturnTaskAttribute() { }
-    }
-    [global::System.AttributeUsageAttribute((global::System.AttributeTargets)64)]
-    internal sealed partial class GenerateEnumValueDictionaryAttribute : global::System.Attribute
-    {
-        public GenerateEnumValueDictionaryAttribute() { }
-    }
-    [global::System.AttributeUsageAttribute((global::System.AttributeTargets)64)]
-    internal sealed partial class GenerateEnumValueListAttribute : global::System.Attribute
-    {
-        public GenerateEnumValueListAttribute() { }
-    }
-    [global::System.AttributeUsageAttribute((global::System.AttributeTargets)64)]
-    internal sealed partial class GetProcAddressAttribute : global::System.Attribute
-    {
-        public GetProcAddressAttribute() { }
-        public GetProcAddressAttribute(string proc) : base() { }
-        public GetProcAddressAttribute(bool optional) : base() { }
-        public GetProcAddressAttribute(string proc, bool optional = false) : base() { }
-        public bool GenerateInterface { get; set; }
-    }
-    [global::System.AttributeUsageAttribute((global::System.AttributeTargets)64, Inherited = false, AllowMultiple = true)]
-    internal sealed partial class SubtypesFactoryAttribute : global::System.Attribute
-    {
-        public SubtypesFactoryAttribute(global::System.Type baseType, string @namespace) : base() { this.BaseType = baseType; this.Namespace = @namespace; }
-        protected internal SubtypesFactoryAttribute() { }
-        public global::System.Type BaseType { get; }
-        public string Namespace { get; }
-    }
 }
 
 namespace Avalonia.Styling

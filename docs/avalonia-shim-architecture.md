@@ -444,7 +444,8 @@ So that the whole surface is there, and each member does what it says:
 | Section | What it says |
 |---|---|
 | `hooks` | What an object can be asked about (layout, rendering, templates, items, scrolling, input, members, trees). A class or an object that asks for none is never called |
-| `members` | Members of FerroUI classes a .NET class can override or call |
+| `members` | Members of FerroUI classes a .NET class can override or call. One whose arguments cross (`parameters`) crosses with one number of them (`value`); .NET asks for the rest while the call runs (`within`), and `args` is what the member of .NET gets |
+| `classes` | The crate and the namespace of each class. One of a crate that is a feature of the library has three words more: the feature, the package, and the class that stands for it without the feature. `OpenGlControlBase` is such a class |
 | `events`, `plain_events` | Events FerroUI raises for .NET: with their arguments, or that say only that something happens |
 | `input_event` | The fields an event of the input has in both languages |
 | `reports` | Properties .NET keeps that FerroUI changes too. A direct property is none of them: FerroUI has its value |
@@ -506,12 +507,12 @@ Metadata does not say what a default value is, which values a property refuses, 
 
 ### 4.7 Linked Upstream Source
 
-What exists in .NET only (rule 10) is not generated and not written again: the projects compile the upstream file as it is, from the submodule `third_party/Avalonia`, which is the release the packages replace. These are collections of .NET objects, observables, weak events, logging, converters, the dispatcher, data and file transfer, assets, the desktop lifetime, the headless session, attributes, options and arguments of events, the remote protocol, and the interfaces of OpenGL and Vulkan.
+What exists in .NET only (rule 10) is not generated and not written again: the projects compile the upstream file as it is, from the submodule `third_party/Avalonia`, which is the release the packages replace. These are collections of .NET objects, observables, weak events, logging, converters, the dispatcher, data and file transfer, assets, the desktop lifetime, the headless session, attributes, options and arguments of events, the remote protocol, and the contexts of EGL, which run on any thread while the objects of FerroUI belong to the UI thread.
 
 - `bindings/avalonia/links.props` is the one list: a group for each project, a `Linked` item for each file, with its path below `third_party/Avalonia/src`. A `LinkedResource` is embedded under its `LogicalName`.
 - `Directory.Build.targets` adds the files to the compilation of the project. When the submodule is not there, the build stops and says the command: `git submodule update --init --checkout third_party/Avalonia`.
 - The generator (`LinkedSource.cs`) reads the same list. A type that a linked file declares counts as a whole, and nothing is generated for it. `Runtime/` may add members to a linked type that is `partial`, as to `Dispatcher`; the compiler reports anything declared twice.
-- Files that need a source generator of Avalonia (`GetProcAddress`) get it from `tools/FerroUI.Avalonia.SourceGenerators`, which compiles that generator from the submodule too. It is not part of a package.
+- A class that is a table of functions of a native library (`GlInterface`, `EglInterface`) is not linked: the generator (`ShimEmitter.EntryPoints.cs`) writes it from the attributes the metadata has for each method, which say the names of the function, the version or the extension that has it, and whether it may be missing. A method is one call of its address.
 
 **A source with members of our own.** `bindings/avalonia/originals.json` names sources that cannot be linked as they are, because FerroUI has a part of the class. The generator (`OriginalSource.cs`) writes such a source as `partial` classes into `Generated/Originals`, without every member that `Runtime/` declares with the same signature. So a member is replaced by writing it, and comes back by deleting it. For a class FerroUI has most of, `only` lists the members that are taken, and the declarations in the file are the generator's; `without` leaves members out, and `named` gives one another name, so that the member that replaces it can call it. Take a member only when it has no part of the engine in it: it reads and writes the public API, throws for its arguments, or keeps an object of .NET.
 
@@ -520,7 +521,9 @@ To link a file: add its line to the group of the project, delete the handwritten
 - What FerroUI does in Rust: properties, styles, layout, input, rendering, text, animation and the behaviour of controls. A file that registers an `AvaloniaProperty` belongs here, except for the controls below.
 - Files under another license than MIT or BSD. The notices of the others are in `NOTICE.md`, which every package with managed assemblies carries as `THIRD-PARTY-NOTICES.txt`.
 
-An interface with members that have a body has to be linked: the metadata gives the generator the member, not its body.
+A member of an interface that has a body is written with it where that is one call or a constant (`PlainCode.cs`), and else as one that answers nothing. An interface whose members do more has to be linked.
+
+A class whose work FerroUI does itself and that no application makes is in `absent` of `bind.json`, with the reason: its members are declared, and it throws `NotSupportedException` with that reason when it is made. So nothing answers as if it had worked.
 
 **Controls.** The source of a control is linked only when all of this holds:
 

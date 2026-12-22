@@ -22,7 +22,7 @@ internal static class AttributeCheck
     private static bool IsChecked(string name)
         => name.StartsWith("Avalonia.Metadata.", StringComparison.Ordinal) || name.StartsWith("Avalonia.Controls.Metadata.", StringComparison.Ordinal)
             || name is "System.ComponentModel.TypeConverterAttribute" or "Avalonia.Data.AssignBindingAttribute" or "Avalonia.Controls.ResolveByNameAttribute"
-                or "System.Reflection.DefaultMemberAttribute";
+                or "System.Reflection.DefaultMemberAttribute" or "System.Diagnostics.CodeAnalysis.ExperimentalAttribute";
 
     private static bool IsIgnored(string name) => name is "Avalonia.Metadata.PrivateApiAttribute" or "Avalonia.Metadata.UnstableAttribute" or "Avalonia.Metadata.NotClientImplementableAttribute";
 

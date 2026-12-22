@@ -218,7 +218,7 @@ internal static class Program
             links.Declare(asmName, kernel);
             var genDir = Path.Combine(projDir, "Generated");
             var asm = mlc.LoadFromAssemblyPath(dllPath);
-            var taken = originals.Write(asmName, kernel, asm.GetExportedTypes());
+            var taken = originals.Write(asmName, kernel, asm.GetTypes().Where(t => t.IsVisible || bindTable.Internals.Contains(t.FullName ?? "")));
             foreach (var (name, code) in taken) WriteOrCheck(Path.Combine(genDir, "Originals", name), code, checkOnly, ref staleCount);
             foreach (var left in Directory.Exists(Path.Combine(genDir, "Originals")) ? Directory.GetFiles(Path.Combine(genDir, "Originals")) : [])
                 if (!taken.Exists(one => one.Name == Path.GetFileName(left)))

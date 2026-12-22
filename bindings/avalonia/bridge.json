@@ -73,7 +73,8 @@
     "ContextMenu": ["ferroui_controls", "Avalonia.Controls"],
     "HeaderedItemsControl": ["ferroui_controls::primitives", "Avalonia.Controls.Primitives"],
     "HeaderedSelectingItemsControl": ["ferroui_controls::primitives", "Avalonia.Controls.Primitives"],
-    "TemplatedControl": ["ferroui_controls::primitives", "Avalonia.Controls.Primitives"]
+    "TemplatedControl": ["ferroui_controls::primitives", "Avalonia.Controls.Primitives"],
+    "OpenGlControlBase": ["ferroui_opengl::controls", "Avalonia.OpenGL.Controls", "opengl", "Avalonia.OpenGL", "ferroui_controls::Control"]
   },
   "members": [
     {"class": "Button", "slot": "on_click", "name": "OnClick"},
@@ -149,8 +150,16 @@
     {"class": "Popup", "slot": "closed", "name": "Closed", "signal": true},
     {"class": "ContentPresenter", "slot": "apply_template", "name": "ApplyTemplate", "call": "sealed override"},
     {"class": "TemplatedControl", "slot": "apply_template", "name": "ApplyTemplate", "call": "sealed override"},
-    {"class": "ContextMenu", "slot": "close", "name": "Close", "call": "override"}
+    {"class": "ContextMenu", "slot": "close", "name": "Close", "call": "override"},
+    {"class": "OpenGlControlBase", "slot": "on_open_gl_init", "name": "OnOpenGlInit", "parameters": "gl: &ferroui_opengl::GlInterface", "within": "crate::graphics::Current::of(gl)", "value": "crate::graphics::version_of(gl)", "args": "_gl = new GlInterface(new GlVersion((GlProfileType)(value & 255), (int)(value >> 8 & 255), (int)(value >> 16 & 255), value >> 24 != 0), static name => FerroImports.GlAddress(System.Text.Encoding.UTF8.GetBytes(name)))"},
+    {"class": "OpenGlControlBase", "slot": "on_open_gl_deinit", "name": "OnOpenGlDeinit", "parameters": "gl: &ferroui_opengl::GlInterface", "within": "crate::graphics::Current::of(gl)", "args": "_gl!", "after": "_gl = null"},
+    {"class": "OpenGlControlBase", "slot": "on_open_gl_lost", "name": "OnOpenGlLost", "parameters": "", "after": "_gl = null"},
+    {"class": "OpenGlControlBase", "slot": "on_open_gl_render", "name": "OnOpenGlRender", "parameters": "gl: &ferroui_opengl::GlInterface, framebuffer: i32", "within": "crate::graphics::Current::of(gl)", "value": "i64::from(framebuffer)", "args": "_gl!, (int)value"},
+    {"class": "OpenGlControlBase", "slot": "request_next_frame_rendering", "name": "RequestNextFrameRendering", "call": true}
   ],
+  "kept": {
+    "OpenGlControlBase": ["GlInterface? _gl", "The functions of the context FerroUI draws with, while the control has one."]
+  },
   "plain_events": {
     "AutoCompleteBox": ["TextChanged"],
     "CommandBar": ["Closed", "Closing", "Opened", "Opening"],
@@ -399,6 +408,7 @@
     "Avalonia.Controls.NavigationPage": ["managed_pages.rs", {"done": "Done(nint, Page?, int, string)"}]
   },
   "imports": {
+    "bindings/avalonia/native/src/graphics.rs": [],
     "bindings/avalonia/native/src/values.rs": ["ferro_avalonia_set_numbers", "ferro_avalonia_cursor_of", "ferro_avalonia_icon_of"],
     "bindings/avalonia/native/src/managed_input.rs": ["ferro_avalonia_focus_options", "ferro_avalonia_event_of", "ferro_avalonia_listen", "ferro_avalonia_hears", "FerroRoutedEvent"],
     "bindings/avalonia/native/src/managed_fonts.rs": [],
@@ -553,7 +563,8 @@
     {"name": "page_event", "args": ["what memory"], "returns": "i32", "doc": "Something happened to a page (`FerroPageEvent` in `managed_pages`): 1 for a page that stays where it is asked, 2 for one that answers later."},
     {"name": "turn", "args": ["priority i32"], "returns": "status", "to": "FerroJobs.RunTurn", "failed": "FerroJobs.Failed", "doc": "The turn of a job of .NET has come (`managed_jobs`): the first of its priority."},
     {"name": "timer", "returns": "status", "to": "FerroJobs.Timer?.Invoke", "failed": "FerroJobs.Failed", "doc": "The time .NET gave its dispatcher is over (`managed_jobs`)."},
-    {"name": "let_go", "to": "FerroFreed.Take", "doc": "FerroUI let go of objects of .NET with handles it took back (`managed_released`)."}
+    {"name": "let_go", "to": "FerroFreed.Take", "doc": "FerroUI let go of objects of .NET with handles it took back (`managed_released`)."},
+    {"name": "member_with", "args": ["member i32", "value i64"], "doc": "Calls the member a class overrides, by its number in `members`, with a number of what it takes."}
   ],
   "enums": [
     {"name": "FerroWindowingBackend", "of": ["bindings/avalonia/native/src/backend.rs"], "prefix": "FERRO_WINDOWING_", "backend": "SetWindowing", "doc": "The platform the windows are of (`FERRO_WINDOWING_*`)."},
