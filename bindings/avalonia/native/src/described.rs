@@ -6,7 +6,8 @@
 //! opacity, the spread, the center, the angle, and the stops. The stops are their count, then the place and the color of each. After a brush
 //! comes 0, or 1 with the nine numbers of its transform and its origin. A blur is 10 and its radius; a shadow 11, its offset, its blur, its
 //! color and its opacity; a transform 20 and nine numbers; a relative point 21, two numbers and its unit. A point is written as a relative
-//! one, a relative length as a number and its unit.
+//! one, a relative length as a number and its unit. What the platform says of itself (`managed_platform.rs`) is written so too: its colors are
+//! 30, the theme, the contrast and three colors; a size 31 and two numbers; a time 32 and its milliseconds.
 
 use crate::managed_media::give;
 use ferroui_base::media::effects::Effect;

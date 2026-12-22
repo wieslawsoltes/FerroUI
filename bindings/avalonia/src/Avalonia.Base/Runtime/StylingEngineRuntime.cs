@@ -82,7 +82,7 @@ namespace Avalonia.Styling
             if (property.IsDirect) { form->What = 3; Put(this); return; }
             form->Property = (void*)property.Slot.Address;
             FollowedForm source = default;
-            if (Value is IFollowedBinding followed && followed.IsFollowed(property, &source)) (form->What, form->Value) = (5, (ulong)FerroCalls.Follow(null, form->Property, &source, 0, null));
+            if (Value is IFollowedBinding followed && followed.Followed(property, &source) is not null) (form->What, form->Value) = (5, (ulong)FerroCalls.Follow(null, form->Property, &source, 0, null));
             else if (Value is BindingBase) { NativeBindings.Start(); form->What = 1; Put(Value); }
             else if (Value is ITemplate template && (property.PropertyType == typeof(object) || !property.PropertyType.IsInstanceOfType(template))) { form->What = 2; Put(Value); }
             else

@@ -1361,23 +1361,19 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_typeface_varied")]
     public static partial ulong TypefaceVaried(ulong typeface, ulong settings, int instance);
 
-    /// <summary>A setting of the platform as a number, for the kind of pointer <c>pointer</c> (0 a mouse, 1
-    /// a finger, 2 a pen) where it differs by it: the width (0) and height (1) of a tap, those of a double
-    /// tap (2, 3) and its time in milliseconds (4), and how long a press is held (5).</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_platform_number")]
-    public static partial double PlatformNumber(int setting, int pointer);
+    /// <summary>A setting of the platform (<c>FERRO_PLATFORM_*</c>) as numbers of <c>crate::described</c>,
+    /// for the kind of pointer <c>pointer</c> (0 a mouse, 1 a finger, 2 a pen) where it differs by it. Any
+    /// thread. The list is the caller's (<c>ferro_slice_release</c>).</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_platform_setting")]
+    public static partial int PlatformSetting(int setting, int pointer, FerroSlice* @out);
 
-    /// <summary>The colors of the platform as numbers: 1 for a dark theme, 1 for a high contrast, and the
-    /// three accent colors as ARGB. The list is the caller's (<c>ferro_slice_release</c>).</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_platform_colors")]
-    public static partial int PlatformColors(FerroSlice* @out);
-
-    /// <summary>The colors of the platform as numbers: 1 for a dark theme, 1 for a high contrast, and the
-    /// three accent colors as ARGB. The list is the caller's (<c>ferro_slice_release</c>).</summary>
-    public static T[] PlatformColors<T>() where T : unmanaged
+    /// <summary>A setting of the platform (<c>FERRO_PLATFORM_*</c>) as numbers of <c>crate::described</c>,
+    /// for the kind of pointer <c>pointer</c> (0 a mouse, 1 a finger, 2 a pen) where it differs by it. Any
+    /// thread. The list is the caller's (<c>ferro_slice_release</c>).</summary>
+    public static T[] PlatformSetting<T>(int setting, int pointer) where T : unmanaged
     {
         FerroSlice items;
-        FerroNative.Check(PlatformColors(&items));
+        FerroNative.Check(PlatformSetting(setting, pointer, &items));
         return items.Take<T>();
     }
 
@@ -2053,20 +2049,20 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_markup_host")]
     public static partial void MarkupHost(MarkupCalls* host);
 
-    /// <summary>Starts a group of documents, which may include each other, and returns its number.
+    /// <summary>Starts a group of documents, which may include each other, and returns its handle.
     /// <c>local</c> is the assembly of names without one; <c>flags</c> are 1 for compiled bindings by
     /// default, 2 for the design mode, 4 for the places of the objects in their documents;
     /// <c>diagnostics</c> is the delegate that is told what is found in the documents, or nothing. Its
     /// handle is this side's.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_markup_group")]
-    public static partial long MarkupGroup(byte* local, long localLength, int flags, ManagedItem* diagnostics);
+    public static partial ulong MarkupGroup(byte* local, long localLength, int flags, ManagedItem* diagnostics);
 
-    /// <summary>Starts a group of documents, which may include each other, and returns its number.
+    /// <summary>Starts a group of documents, which may include each other, and returns its handle.
     /// <c>local</c> is the assembly of names without one; <c>flags</c> are 1 for compiled bindings by
     /// default, 2 for the design mode, 4 for the places of the objects in their documents;
     /// <c>diagnostics</c> is the delegate that is told what is found in the documents, or nothing. Its
     /// handle is this side's.</summary>
-    public static long MarkupGroup(string? local, int flags, ManagedItem* diagnostics)
+    public static ulong MarkupGroup(string? local, int flags, ManagedItem* diagnostics)
     {
         long __localLength = 0;
         fixed (byte* __local = local is null ? default : FerroBound.Utf8(local, stackalloc byte[256], out __localLength)) return MarkupGroup(__local, __localLength, flags, diagnostics);
@@ -2076,12 +2072,12 @@ public static unsafe partial class FerroImports
     /// <c>given</c> are the services around it, and the object it sets up, or nothing for a document that
     /// makes its own; their handles are this side's.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_markup_document")]
-    public static partial int MarkupDocument(long group, byte* text, long textLength, byte* name, long nameLength, byte* baseUri, long baseUriLength, ManagedItem* given);
+    public static partial int MarkupDocument(ulong group, byte* text, long textLength, byte* name, long nameLength, byte* baseUri, long baseUriLength, ManagedItem* given);
 
     /// <summary>Adds a document to a group: its text, its name in diagnostics and its address, each UTF-8.
     /// <c>given</c> are the services around it, and the object it sets up, or nothing for a document that
     /// makes its own; their handles are this side's.</summary>
-    public static int MarkupDocument(long group, string? text, string? name, string? baseUri, ManagedItem* given)
+    public static int MarkupDocument(ulong group, string? text, string? name, string? baseUri, ManagedItem* given)
     {
         long __textLength = 0;
         long __nameLength = 0;
@@ -2093,19 +2089,14 @@ public static unsafe partial class FerroImports
     /// object of each, or sets up the one it was given. The results are the objects in their order, or, when
     /// it fails, the first is the exception to throw.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_markup_load")]
-    public static partial int MarkupLoad(long group, ManagedItem* results, int count);
+    public static partial int MarkupLoad(ulong group, ManagedItem* results, int count);
 
-    /// <summary>Builds content that was left for later, by its number. <c>given</c> are the services it is
+    /// <summary>Builds content that was left for later, by its handle. <c>given</c> are the services it is
     /// built with and the object it sets up, or nothing; their handles are this side's. The result is an
-    /// object of .NET or a number, or the exception to throw when it fails. On the thread the number is
+    /// object of .NET or a number, or the exception to throw when it fails. On the thread the handle is
     /// from.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_markup_build")]
-    public static partial int MarkupBuild(long id, ManagedItem* given, ManagedItem* result);
-
-    /// <summary>Releases content that was left for later, or a group that is not to be loaded, by its
-    /// number. On the thread the number is from.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_markup_free")]
-    public static partial void MarkupFree(long id);
+    public static partial int MarkupBuild(ulong content, ManagedItem* given, ManagedItem* result);
 
     /// <summary>Gives FerroUI what .NET does for a binding. Once, before the first binding.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_binding_calls")]

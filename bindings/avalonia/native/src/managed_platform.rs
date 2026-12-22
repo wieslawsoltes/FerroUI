@@ -5,13 +5,14 @@ use ferroui_base::input::platform::PlatformHotkeyConfiguration;
 use ferroui_base::input::{KeyModifiers, PointerType};
 use ferroui_base::platform::{DefaultPlatformSettings, IPlatformSettings};
 use ferroui_base::reactive::IDisposable;
-use ferroui_base::{FerroLocator, LocatorExtensions, PixelPoint, Upcast, Visual};
+use ferroui_base::{FerroLocator, LocatorExtensions, PixelPoint, Size, Upcast, Visual};
 use ferroui_controls::{TopLevel, Window};
 use ferroui_capi::{object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_INVALID_VALUE, FERRO_NOT_SUPPORTED, FERRO_OK};
 use ferroui_capi_base::FerroSlice;
 use std::cell::RefCell;
 use std::ffi::c_void;
 use std::rc::Rc;
+use std::time::Duration;
 
 ferroui_base::ferro_thread_local! {
     static WATCH: RefCell<Option<Rc<dyn IDisposable>>> = const { RefCell::new(None) };
@@ -30,44 +31,51 @@ fn hotkeys() -> Rc<PlatformHotkeyConfiguration> {
     }
 }
 
-/// A setting of the platform as a number, for the kind of pointer `pointer` (0 a mouse, 1 a finger, 2 a pen) where it differs by it: the
-/// width (0) and height (1) of a tap, those of a double tap (2, 3) and its time in milliseconds (4), and how long a press is held (5).
+/// The theme, the contrast and the three accent colors (kind 30 of [`crate::described`]).
+pub const FERRO_PLATFORM_COLORS: i32 = 0;
+/// How far a pointer may move in a tap (kind 31).
+pub const FERRO_PLATFORM_TAP_SIZE: i32 = 1;
+/// How far apart the taps of a double tap may be (kind 31).
+pub const FERRO_PLATFORM_DOUBLE_TAP_SIZE: i32 = 2;
+/// How long after a tap another one makes a double tap (kind 32).
+pub const FERRO_PLATFORM_DOUBLE_TAP_TIME: i32 = 3;
+/// How long a pointer is held for a press that is long (kind 32).
+pub const FERRO_PLATFORM_HOLD_TIME: i32 = 4;
+
+/// A setting of the platform (`FERRO_PLATFORM_*`) as numbers of [`crate::described`], for the kind of pointer `pointer` (0 a mouse, 1 a finger,
+/// 2 a pen) where it differs by it. Any thread. The list is the caller's (`ferro_slice_release`).
+///
+/// # Safety
+/// `out` can be written.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_platform_number(setting: i32, pointer: i32) -> f64 {
+pub unsafe extern "C" fn ferro_avalonia_platform_setting(setting: i32, pointer: i32, out: *mut FerroSlice) -> FerroStatus {
     let pointer = match pointer {
         1 => PointerType::Touch,
         2 => PointerType::Pen,
         _ => PointerType::Mouse,
     };
-    let milliseconds = |time: std::time::Duration| time.as_secs_f64() * 1000.0;
-    guarded(0.0, || match setting {
-        0 => settings().get_tap_size(pointer).width,
-        1 => settings().get_tap_size(pointer).height,
-        2 => settings().get_double_tap_size(pointer).width,
-        3 => settings().get_double_tap_size(pointer).height,
-        4 => milliseconds(settings().get_double_tap_time(pointer)),
-        5 => milliseconds(settings().hold_wait_duration()),
-        _ => 0.0,
-    })
-}
-
-/// The colors of the platform as numbers: 1 for a dark theme, 1 for a high contrast, and the three accent colors as ARGB. The list is the
-/// caller's (`ferro_slice_release`).
-///
-/// # Safety
-/// `out` can be written.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_platform_colors(out: *mut FerroSlice) -> FerroStatus {
-    let colors = guarded(None, || {
-        let colors = settings().get_color_values();
-        let accents = [colors.accent_color1(), colors.accent_color2(), colors.accent_color3()].map(|color| color.to_uint32());
-        Some([[colors.theme_variant() as u32, colors.contrast_preference() as u32].as_slice(), &accents].concat())
+    let size = |size: Size| vec![31.0, size.width, size.height];
+    let time = |time: Duration| vec![32.0, time.as_secs_f64() * 1000.0];
+    let numbers = guarded(None, || {
+        let settings = settings();
+        Some(match setting {
+            FERRO_PLATFORM_COLORS => {
+                let colors = settings.get_color_values();
+                let accents = [colors.accent_color1(), colors.accent_color2(), colors.accent_color3()].map(|color| f64::from(color.to_uint32()));
+                [[30.0, f64::from(colors.theme_variant() as i32), f64::from(colors.contrast_preference() as i32)], accents].concat()
+            }
+            FERRO_PLATFORM_TAP_SIZE => size(settings.get_tap_size(pointer)),
+            FERRO_PLATFORM_DOUBLE_TAP_SIZE => size(settings.get_double_tap_size(pointer)),
+            FERRO_PLATFORM_DOUBLE_TAP_TIME => time(settings.get_double_tap_time(pointer)),
+            FERRO_PLATFORM_HOLD_TIME => time(settings.hold_wait_duration()),
+            _ => return None,
+        })
     });
-    let Some(colors) = colors else {
+    let Some(numbers) = numbers else {
         return FERRO_INVALID_VALUE;
     };
     // SAFETY: the caller's.
-    unsafe { give(colors, out) }
+    unsafe { give(numbers, out) }
 }
 
 /// The language of the user as text, whose bytes are the caller's (`ferro_slice_release`).

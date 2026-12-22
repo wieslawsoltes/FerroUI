@@ -35,6 +35,9 @@ fn texts_of(node: &Node) -> Vec<String> {
 
 /// Whether a path names its source, and its nodes in the order they are read: what is negated is negated last.
 fn path_of(text: &str) -> Result<Vec<String>, ExpressionParseError> {
+    if let Some(at) = text.find(NEXT) {
+        return Err(ExpressionParseError::new(text[..at].chars().count() as i32, "A path cannot have the character U+001F."));
+    }
     let (nodes, _) = BindingExpressionGrammar::parse(text)?;
     let is_rooted = nodes.iter().any(|node| matches!(node, Node::SelfNode | Node::Name { .. } | Node::Ancestor { .. }));
     let (last, first): (Vec<&Node>, Vec<&Node>) = nodes.iter().partition(|node| node.is_transform_node());
@@ -96,6 +99,12 @@ mod tests {
     #[test]
     fn what_is_negated_is_negated_last() {
         assert_eq!(texts("!!Foo"), "|property||Foo|not|not");
+    }
+
+    #[test]
+    fn what_separates_the_texts_is_in_none() {
+        let error = path_of("Items[a\u{1f}not]").unwrap_err();
+        assert_eq!(error.column(), 7);
     }
 
     #[test]

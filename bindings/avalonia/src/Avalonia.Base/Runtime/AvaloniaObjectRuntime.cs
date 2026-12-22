@@ -93,13 +93,6 @@ namespace Avalonia
             /// <summary>Who hears one property each. The bindings do.</summary>
             public Few<EventHandler<AvaloniaPropertyChangedEventArgs>> Hearers;
             public PropertyChangedEventHandler? Listeners;
-
-            /// <summary>Has a binding give a property its local value, in place of the one before.</summary>
-            public void Bind(AvaloniaProperty property, BindingExpressionBase binding)
-            {
-                Bindings.Of(property.Id)?.Dispose();
-                Bindings.At(property.Id) = binding;
-            }
         }
 
         /// <summary>What an object has for few of its properties, by their numbers, which are not 0.</summary>
@@ -497,14 +490,18 @@ namespace Avalonia
         {
             VerifyAccess();
             FollowedForm form = default;
-            var expression = !property.IsDirect && binding is IFollowedBinding followed && followed.IsFollowed(property, &form) ? new FollowedExpression(followed) : binding.CreateInstance(this, property, anchor);
+            var expression = !property.IsDirect && binding is IFollowedBinding followed && followed.Followed(property, &form) is { } priority ? new FollowedExpression(followed, priority) : binding.CreateInstance(this, property, anchor);
             return Bind(property, expression, property.IsDirect ? BindingPriority.LocalValue : expression.DefaultPriority);
         }
 
         /// <summary>Has a property follow an expression, whose values are local ones, which this object has it for, or come at another priority.</summary>
         internal BindingExpressionBase Bind(AvaloniaProperty property, BindingExpressionBase expression, BindingPriority priority)
         {
-            if (priority == BindingPriority.LocalValue) (_rare ??= new()).Bind(property, expression);
+            if (priority == BindingPriority.LocalValue)
+            {
+                _rare?.Bindings.Of(property.Id)?.Dispose();
+                (_rare ??= new()).Bindings.At(property.Id) = expression;
+            }
             else if (expression is not FollowedExpression)
             {
                 property.Follow(this, expression, priority, 0, null);
@@ -524,8 +521,11 @@ namespace Avalonia
 
         void Data.Core.IBindingExpressionSink.OnCompleted(BindingExpressionBase instance)
         {
-            if (instance.IsDataValidationEnabled) UpdateDataValidation(instance.TargetProperty!, BindingValueType.UnsetValue, null);
-            _values.OnLocalValueBindingCompleted(instance.TargetProperty!, instance);
+            var property = instance.TargetProperty!;
+            if (instance.IsDataValidationEnabled) UpdateDataValidation(property, BindingValueType.UnsetValue, null);
+            if (!ReferenceEquals(_rare?.Bindings.Of(property.Id), instance)) return;
+            _rare!.Bindings.At(property.Id) = null;
+            ClearValue(property);
         }
 
         /// <summary>Has a property follow a binding at a priority. Where FerroUI asked for it, it has the <paramref name="number"/> for the values, and gets with the
@@ -591,10 +591,9 @@ namespace Avalonia
                 if (hasErrorChanged && _validates && ((IValueEntry)instance).GetDataValidationState(out var type, out var error)) owner.UpdateDataValidation(_property, type, error);
             }
 
-            /// <summary>Gives FerroUI the value there is now, or that there is none: false where the source has ended.</summary>
-            public bool Give(AvaloniaObject owner, bool hasValue, T value)
+            /// <summary>Gives FerroUI the value there is now, or that there is none.</summary>
+            private void Give(AvaloniaObject owner, bool hasValue, T value)
             {
-                if (_number == 0) return false;
                 var answer = Answer;
                 ulong* own = stackalloc ulong[4], room = answer != null ? (ulong*)answer->Value : own;
                 // Nobody has the object of an answer another one takes the place of, or of a value whose source ended meanwhile.
@@ -604,7 +603,6 @@ namespace Avalonia
                 else if (FerroImports.StoreNext(_number, hasValue ? 2 : 0, room) is not 1 and var status) FerroNative.Check(status);
                 else if (hasValue) Forget(owner, room);
                 FerroFreed.Take();
-                return true;
             }
 
             private void Forget(AvaloniaObject owner, void* room)
@@ -637,7 +635,7 @@ namespace Avalonia
             private BindingValue<T> _value;
             private BindingValueType _state;
 
-            internal override void Attach(Data.Core.IBindingExpressionSink sink, PropertyStore.ImmediateValueFrame? frame, AvaloniaObject target, AvaloniaProperty targetProperty, BindingPriority priority)
+            internal override void Attach(Data.Core.IBindingExpressionSink sink, object? frame, AvaloniaObject target, AvaloniaProperty targetProperty, BindingPriority priority)
                 => (_to, _target, TargetProperty, Priority, IsDataValidationEnabled) = (sink as ValueSource<T>, new(target), property, priority, property.GetMetadata(target).EnableDataValidation == true);
 
             internal override void Start(bool produceValue) => _subscription = source.Subscribe(this);
@@ -733,14 +731,6 @@ namespace Avalonia.PropertyStore
 
         public IDisposable AddBinding<T>(AvaloniaProperty<T> property, IObservable<object?> source, BindingPriority priority = BindingPriority.LocalValue)
             => owner.Bind(property, new AvaloniaObject.Observed<T, object?>(property, source, static (value, type) => BindingValue<T>.FromUntyped(value, type)), priority);
-
-        /// <summary>The binding of a local value has no more values.</summary>
-        public void OnLocalValueBindingCompleted(AvaloniaProperty property, IDisposable binding)
-        {
-            if (owner._rare is not { } rare || !ReferenceEquals(rare.Bindings.Of(property.Id), binding)) return;
-            rare.Bindings.At(property.Id) = null;
-            ClearValue(property);
-        }
 
         internal BindingExpressionBase? GetExpression(AvaloniaProperty property)
         {

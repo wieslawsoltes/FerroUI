@@ -1727,9 +1727,6 @@ namespace Avalonia.Data.Core
     public partial class ReflectionClrPropertyInfo : global::Avalonia.Data.Core.ClrPropertyInfo
     {
     }
-    internal partial class TypedBindingExpression<TSource, TValue> : global::Avalonia.Data.BindingExpressionBase, global::Avalonia.IDescription, global::Avalonia.PropertyStore.IValueEntry<TValue>, global::Avalonia.Utilities.IWeakEventSubscriber<global::System.ComponentModel.PropertyChangedEventArgs> where TSource : class
-    {
-    }
     public abstract partial class UntypedBindingExpressionBase : global::Avalonia.Data.BindingExpressionBase, global::Avalonia.IDescription
     {
     }

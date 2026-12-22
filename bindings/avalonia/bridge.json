@@ -395,17 +395,21 @@
     }],
     "Avalonia.Data.Core.ExpressionNodes.ElementNode": ["managed_elements.rs", {"found": "ElementNode.Take(AvaloniaObject?)", "is": "ElementNode.IsWanted(AvaloniaObject?)"}],
     "Avalonia.Data.NativeBindings": ["managed_binding.rs", {
-      "follow": "Follow(BindingBase, AvaloniaObject, int, long, Followed*)", "end": "BindingExpressionBase.Dispose()", "convert": "Convert(Converters.IValueConverter, bool, ValueForm*, bool)"
+      "follow": "Follow(BindingBase, AvaloniaObject, int, long, Followed*)", "end": "BindingExpressionBase.Dispose()", "convert": "Convert(Converters.IValueConverter, bool, ValueForm*, bool) quiet"
     }],
     "Avalonia.Media.ImmediateDrawingContext": ["custom_draw.rs", {
       "FerroCustomDrawRenderFn": "Render(Rendering.SceneGraph.ICustomDrawOperation, nint, double)", "FerroCustomDrawHitTestFn": "HitTest(Rendering.SceneGraph.ICustomDrawOperation, double, double)", "FerroCustomDrawDisposeFn": "Drop(long)"
     }],
+    "Avalonia.Platform.DefaultPlatformSettings": ["managed_platform.rs", {"changed": "OnChanged()"}],
     "Avalonia.Rendering.FerroPresentationSource": ["managed_hits.rs", {"filter": "Counts(Func<Visual, bool>, Visual?)"}],
     "Avalonia.Media.Fonts.FontAssets": ["managed_fonts.rs", {"read": "Read(string, bool, void*)"}],
     "Avalonia.Media.Fonts.FontCollectionBase": ["managed_fonts.rs", {"find": "Find(FontCollectionBase, int, FontCollectionKey*, string?, string?)"}]
   },
   "control_receivers": {
     "Avalonia.Controls.NavigationPage": ["managed_pages.rs", {"done": "Done(nint, Page?, int, string)"}]
+  },
+  "markup_receivers": {
+    "Avalonia.Markup.Xaml.XamlIl.Runtime.MarkupHost": ["managed_markup.rs", {"resolve": "Resolve(int, int) quiet", "place": "Place(int, int*)", "invoke": "Invoke(int, ManagedItem*, int, ManagedItem*) throws Write", "release": "Release(nint)"}]
   },
   "imports": {
     "bindings/avalonia/native/src/graphics.rs": [],
@@ -495,6 +499,9 @@
     "11": ["ImmutableDropShadowEffect", "x:Next y:Next blur:Next color:Color opacity:Next", "x, y, blur, color, opacity"],
     "20": ["ImmutableTransform", "matrix:Matrix", "matrix"],
     "21": ["", "point:Point", "point"],
+    "30": ["PlatformColorValues", "theme:#PlatformThemeVariant contrast:#ColorContrastPreference first:Color second:Color third:Color", "{ ThemeVariant = theme, ContrastPreference = contrast, AccentColor1 = first, AccentColor2 = second, AccentColor3 = third }"],
+    "31": ["Size", "width:Next height:Next", "width, height"],
+    "32": ["", "time:Next", "TimeSpan.FromMilliseconds(time)"],
     "Point": ["RelativePoint", "x:Next y:Next unit:#RelativeUnit", "x, y, unit"],
     "Scalar": ["RelativeScalar", "scalar:Next unit:#RelativeUnit", "scalar, unit"],
     "Stop": ["ImmutableGradientStop", "offset:Next color:Color", "offset, color"],
@@ -598,6 +605,7 @@
     {"name": "FerroBson", "of": ["bindings/avalonia/native/src/managed_remote.rs"], "prefix": "FERRO_BSON_", "doc": "What a number in the JSON of a message stands for (`FERRO_BSON_*`)."},
     {"name": "FerroStorage", "of": ["bindings/avalonia/native/src/managed_storage.rs"], "prefix": "FERRO_STORAGE_", "doc": "What is asked of a file or a folder (`FERRO_STORAGE_*`)."},
     {"name": "FerroFound", "of": ["bindings/avalonia/native/src/managed_storage.rs"], "prefix": "FERRO_FOUND_", "doc": "What an answer about files is: the character before its text (`FERRO_FOUND_*`)."},
+    {"name": "FerroPlatform", "of": ["bindings/avalonia/native/src/managed_platform.rs"], "prefix": "FERRO_PLATFORM_", "doc": "What the platform says of itself (`FERRO_PLATFORM_*`)."},
     {"name": "FerroStatus", "of": ["src/FerroUI.CApi/lib.rs", "bindings/avalonia/native/src/store.rs"], "prefix": "FERRO_(?:AVALONIA_)?", "type": "FerroStatus", "doc": "What a call of the C ABI answers: 0, or why it failed."}
   ],
   "entries": [

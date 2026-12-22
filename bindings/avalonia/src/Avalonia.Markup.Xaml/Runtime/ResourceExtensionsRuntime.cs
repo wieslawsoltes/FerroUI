@@ -9,8 +9,7 @@ namespace Avalonia.Markup.Xaml.MarkupExtensions
 {
     public sealed unsafe partial class DynamicResourceExtension : IFollowedBinding
     {
-        BindingPriority IFollowedBinding.Priority => _priority;
-        bool IFollowedBinding.IsFollowed(AvaloniaProperty property, FollowedForm* form) => NativeResources.Follow(ResourceKey, _anchor, _themeVariant, form);
+        BindingPriority? IFollowedBinding.Followed(AvaloniaProperty property, FollowedForm* form) => NativeResources.Follow(ResourceKey, _anchor, _themeVariant, form) ? _priority : null;
 
         /// <summary>The values of the resource for what is no property of the store.</summary>
         private IObservable<object?> ValuesFor(AvaloniaObject target, AvaloniaProperty? property)
@@ -27,17 +26,14 @@ namespace Avalonia.Markup.Xaml.MarkupExtensions
         /// <summary>Gives a property of .NET its resource when its object is initialized: then the object is in its tree, where it looks.</summary>
         private static void GiveLater(Control target, IPropertyInfo property, object key, Type? type)
         {
-            void Give(object? sender, EventArgs? e)
+            void Give() => property.Set(target, ColorToBrushConverter.Convert(target.FindResource(key), type));
+            if (target.IsInitialized) Give();
+            // Raised once in the life of an element.
+            else target.Initialized += (_, _) =>
             {
-                target.Initialized -= Give;
-                try { property.Set(target, ColorToBrushConverter.Convert(target.FindResource(key), type)); }
-                catch (Exception error) when (sender != null)
-                {
-                    Logger.TryGet(LogEventLevel.Error, LogArea.Property)?.Log(target, "Error setting {Property} on {Target}: {Exception}", property.Name, target, error);
-                }
-            }
-            if (target.IsInitialized) Give(null, null);
-            else target.Initialized += Give;
+                try { Give(); }
+                catch (Exception error) { Logger.TryGet(LogEventLevel.Error, LogArea.Property)?.Log(target, "Error setting {Property} on {Target}: {Exception}", property.Name, target, error); }
+            };
         }
     }
 }

@@ -120,7 +120,7 @@ namespace Avalonia.Data
         private static byte ConvertCalled(FerroObjectForm* p0, byte p1, ValueForm* p2, byte p3)
         {
             try { return default(FerroHeld).Read(in *p0, 0) is Converters.IValueConverter o0 ? (Convert(o0, p1 != 0, p2, p3 != 0) ? (byte)1 : (byte)0) : default; }
-            catch (Exception e) { FerroElementBridge.Failed(e); return default; }
+            catch (Exception) { return default; }
         }
     }
 }
@@ -145,6 +145,19 @@ namespace Avalonia.Media
         private static void DropCalled(long p0)
         {
             try { Drop(p0); }
+            catch (Exception e) { FerroElementBridge.Failed(e); }
+        }
+    }
+}
+
+namespace Avalonia.Platform
+{
+    unsafe partial class DefaultPlatformSettings
+    {
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static void OnChangedCalled()
+        {
+            try { OnChanged(); }
             catch (Exception e) { FerroElementBridge.Failed(e); }
         }
     }

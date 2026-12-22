@@ -20,14 +20,12 @@ namespace Avalonia.Data
     /// <summary>A binding FerroUI follows by itself: to a resource, or to a property of the control a template is for.</summary>
     internal unsafe interface IFollowedBinding
     {
-        BindingPriority Priority { get; }
-
-        /// <summary>Says what FerroUI follows for a property, for the next call; false where .NET converts the values.</summary>
-        bool IsFollowed(AvaloniaProperty property, FollowedForm* form);
+        /// <summary>Says what FerroUI follows for a property, for the next call, and gives the priority; none where .NET converts the values.</summary>
+        BindingPriority? Followed(AvaloniaProperty property, FollowedForm* form);
     }
 
     /// <summary>The expression of such a binding: FerroUI has its value.</summary>
-    internal sealed unsafe class FollowedExpression(IFollowedBinding binding) : UntypedBindingExpressionBase(binding.Priority)
+    internal sealed unsafe class FollowedExpression(IFollowedBinding binding, BindingPriority priority) : UntypedBindingExpressionBase(priority)
     {
         private long _number;
 
@@ -38,7 +36,7 @@ namespace Avalonia.Data
             if (!TryGetTarget(out var target)) return;
             FollowedForm form = default;
             var kept = target.KeepValue(this);
-            binding.IsFollowed(TargetProperty!, &form);
+            binding.Followed(TargetProperty!, &form);
             _number = FerroCalls.Follow((void*)target.NativeAddress, (void*)TargetProperty!.Slot.Address, &form, (int)DefaultPriority, &kept);
         }
 
@@ -47,13 +45,11 @@ namespace Avalonia.Data
 
     public sealed unsafe partial class TemplateBinding : IFollowedBinding
     {
-        BindingPriority IFollowedBinding.Priority => BindingPriority.Template;
-
-        bool IFollowedBinding.IsFollowed(AvaloniaProperty property, FollowedForm* form)
+        BindingPriority? IFollowedBinding.Followed(AvaloniaProperty property, FollowedForm* form)
         {
-            if (Converter is not null || Mode is not (BindingMode.Default or BindingMode.OneWay) || Property is not { IsDirect: false } source || source.PropertyType != property.PropertyType) return false;
+            if (Converter is not null || Mode is not (BindingMode.Default or BindingMode.OneWay) || Property is not { IsDirect: false } source || source.PropertyType != property.PropertyType) return null;
             form->Source = (void*)source.Slot.Address;
-            return source.Slot.Kind == property.Slot.Kind;
+            return source.Slot.Kind == property.Slot.Kind ? BindingPriority.Template : null;
         }
 
         /// <summary>The nodes for a property whose values .NET converts.</summary>
@@ -119,18 +115,13 @@ namespace Avalonia.Data
             property.Follow(target, binding.CreateInstance(target, property, null), BindingPriority.Style, source, answer);
         }
 
-        /// <summary>A text as a number or a number as a text: what the controls convert.</summary>
+        /// <summary>A text as a number or a number as a text: what the controls convert. A value the converter refuses is no value: the control keeps what it has.</summary>
         private static bool Convert(IValueConverter converter, bool isBack, ValueForm* value, bool toText)
         {
             var (given, type) = (NativeResources.Read(value), toText ? typeof(string) : typeof(decimal?));
-            try
-            {
-                var answer = isBack ? converter.ConvertBack(given, type, null, CultureInfo.CurrentCulture) : converter.Convert(given, type, null, CultureInfo.CurrentCulture);
-                NativeResources.WriteOwn(answer is null || toText ? answer?.ToString() : System.Convert.ToDecimal(answer, CultureInfo.InvariantCulture), value);
-                return true;
-            }
-            // A value the converter refuses is no value: the control keeps what it has.
-            catch (Exception) { return false; }
+            var answer = isBack ? converter.ConvertBack(given, type, null, CultureInfo.CurrentCulture) : converter.Convert(given, type, null, CultureInfo.CurrentCulture);
+            NativeResources.WriteOwn(answer is null || toText ? answer?.ToString() : System.Convert.ToDecimal(answer, CultureInfo.InvariantCulture), value);
+            return true;
         }
     }
 }

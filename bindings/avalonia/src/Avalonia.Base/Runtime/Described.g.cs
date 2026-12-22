@@ -74,6 +74,26 @@ namespace Avalonia.Media
                     var point = Point();
                     return point;
                 }
+                case 30:
+                {
+                    var theme = (PlatformThemeVariant)(int)Next();
+                    var contrast = (ColorContrastPreference)(int)Next();
+                    var first = Color();
+                    var second = Color();
+                    var third = Color();
+                    return new PlatformColorValues { ThemeVariant = theme, ContrastPreference = contrast, AccentColor1 = first, AccentColor2 = second, AccentColor3 = third };
+                }
+                case 31:
+                {
+                    var width = Next();
+                    var height = Next();
+                    return new Size(width, height);
+                }
+                case 32:
+                {
+                    var time = Next();
+                    return TimeSpan.FromMilliseconds(time);
+                }
                 default: return null;
             }
         }
