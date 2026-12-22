@@ -13,6 +13,7 @@
 pub mod content;
 pub mod menus;
 
+use crate::application_lifetimes::ClassicDesktopStyleApplicationLifetime;
 use crate::notifications::{NotificationCard, WindowNotificationManager};
 use crate::platform::PlatformRequestedDrawnDecoration;
 use crate::presenters::ScrollContentPresenter;
@@ -205,6 +206,26 @@ pub fn set_actual_width(column: &TableViewColumn, value: f64) {
 /// Gives the header of a column its column, as the presenter of the headers does.
 pub fn set_header_column(header: &TableViewColumnHeader, column: Option<Ref<TableViewColumn>>) {
     header.set_column(column);
+}
+
+/// Who runs the main loop of an application and shuts its dispatcher down where that is not FerroUI: the dispatcher of a language binding, whose loops
+/// run the jobs of both.
+#[derive(Clone, Copy)]
+pub struct MainLoopHost {
+    /// Runs a main loop until the dispatcher shuts down.
+    pub run: fn(),
+    /// Shuts the dispatcher down.
+    pub end: fn(),
+}
+
+/// Has the dispatcher of a binding run the main loop of an application.
+pub fn host_main_loop(lifetime: &ClassicDesktopStyleApplicationLifetime, host: MainLoopHost) {
+    lifetime.set_main_loop_host(host);
+}
+
+/// Asks a lifetime for a shutdown as a platform does, and says whether somebody cancelled it. One that was disposed does not listen.
+pub fn request_shutdown(lifetime: &ClassicDesktopStyleApplicationLifetime, is_os_shutdown: bool) -> bool {
+    lifetime.request_shutdown(is_os_shutdown)
 }
 
 /// Installs a manager of notifications in the adorner layer of a window, as one that is made for the window does.

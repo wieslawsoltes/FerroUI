@@ -2,6 +2,7 @@
   "lines": 34355,
   "unexplained": 6998,
   "kept": {
+    "Avalonia.Controls/taken/ClassicDesktopStyleApplicationLifetime": "Methods of `AppBuilder`, which calls the functions of the application, around a lifetime that is FerroUI's.",
     "Avalonia.Base/Platform/AssetLoader.cs": "Asks the loader of the application, which may be its own, and names the scheme of its addresses to the runtime.",
     "Avalonia.Base/Platform/IScopedResource.cs": "Generic over a type of the application, whose function it calls once at the end.",
     "Avalonia.Base/Platform/LockedFramebuffer.cs": "Memory an application lends to a surface of its own, with the function that takes it back.",
@@ -186,7 +187,6 @@
     "Avalonia.Base/taken/*AccessorNode": "Nodes that read properties of .NET, those of the application among them, with the listeners of .NET.",
     "Avalonia.Markup.Xaml/taken/*Template": "Builds a template with the function the compiled code of applications has for it.",
     "Avalonia.Controls/taken/AppBuilder": "It keeps the functions an application configures itself with and calls them in their order, once at the start.",
-    "Avalonia.Controls/ApplicationLifetimes/ClassicDesktopStyleApplicationLifetime.cs": "It raises the events of the application around the main loop of the dispatcher of .NET, which its cancellation token ends.",
     "Avalonia.Controls/taken/ActivatableLifetimeBase": "Members platforms and applications derive from and override; they raise events of .NET.",
     "Avalonia.Controls/taken/StartupEventArgs": "The arguments as the array the application handed in.",
     "Avalonia.Controls/WindowTransparencyLevel.cs": "A record of .NET around a name, whose equality the compiler writes, and a collection to derive from.",

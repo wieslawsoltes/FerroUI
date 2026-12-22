@@ -10,6 +10,7 @@ use ferroui_base::threading::{
     IDispatcherImplWithPendingInput, IDispatcherSignal, TurnHost,
 };
 use ferroui_capi::{ferro_is_ui_thread, ferro_post, shim, FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_NULL_POINTER, FERRO_OK};
+use ferroui_controls::language_binding::MainLoopHost;
 use ferroui_controls::Window;
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -34,6 +35,10 @@ pub const FERRO_ASK_NOW: i32 = 4;
 pub const FERRO_ASK_INPUT: i32 = 5;
 /// The platform is to call when there is time for the jobs below input.
 pub const FERRO_ASK_READY: i32 = 6;
+/// The dispatcher is to run a main loop, until it shuts down.
+pub const FERRO_ASK_LOOP: i32 = 7;
+/// The dispatcher is to shut down.
+pub const FERRO_ASK_END: i32 = 8;
 
 /// The jobs down to a priority.
 pub const FERRO_RUN_JOBS: i32 = 0;
@@ -233,7 +238,19 @@ struct Timer {
 ferroui_base::ferro_thread_local! {
     /// Those of the dispatchers of this thread, by their numbers.
     static TIMERS: RefCell<HashMap<i64, Timer>> = RefCell::new(HashMap::new());
+    /// The jobs of the dispatcher .NET has for this thread, which are those it made last.
+    static OF_THREAD: RefCell<Weak<Host>> = const { RefCell::new(Weak::new()) };
 }
+
+/// Asks the dispatcher .NET has for this thread, where there is one.
+fn ask_dispatcher(what: i32) {
+    if let Some(host) = OF_THREAD.with_borrow(Weak::upgrade) {
+        host.ask(what, 0);
+    }
+}
+
+/// The dispatcher .NET has for this thread, for the main loop of an application.
+pub(crate) const MAIN_LOOP: MainLoopHost = MainLoopHost { run: || ask_dispatcher(FERRO_ASK_LOOP), end: || ask_dispatcher(FERRO_ASK_END) };
 
 /// Ends the timer with a number, where it runs.
 fn end_timer(number: i64) {
@@ -360,6 +377,7 @@ pub unsafe extern "C" fn ferro_avalonia_jobs_new(jobs: *mut c_void, ask: AskJobs
     if let Some(before) = unsafe { before.as_ref() } {
         move_timers(&before.host, &dispatcher, &host);
     }
+    OF_THREAD.set(Arc::downgrade(&host));
     let words = dispatcher.queue_words();
     let places = JobPlaces {
         jobs: std::ptr::null(),

@@ -2121,6 +2121,7 @@ The .NET packages with the public API of the original over FerroUI ([dotnet-arch
 | What ends the start on Wayland is an `AvaloniaWaylandException` or one derived from it, as `AvaloniaWaylandProtocolErrorException`. | It is an `InvalidOperationException` with the text of FerroUI, which has the code and the message of a protocol error. | Behaviour | FerroUI starts the platform and says as one status why it did not start. | #2380 |
 | `AncestorFinder.Create(control, ancestorType)` finds the nearest element that has an interface too. | The type is a class. An interface is a `NotSupportedException`. | Behaviour | FerroUI follows the elements above by their classes, and an interface of .NET is none of them. | #2380 |
 | `Panel.ChildrenChanged` puts the children into the logical and the visual tree, so a class that overrides it without calling the base leaves them out. | FerroUI has put them there before the member is called. An override hears each change, and cannot keep a child out of the trees. | Behaviour | The children of a panel are one list in FerroUI, which its own panels change too. | #2380 |
+| `Windows` of the lifetime of a desktop application is one list for good, which changes as windows open and close. | It is a list of its own for each call, with the windows open at that time, in the same order. | Behaviour | The lifetime is FerroUI's, and .NET has no list that follows it. A loop over the windows that closes them goes on to its end. | #2380 |
 
 ## Corrected divergences
 

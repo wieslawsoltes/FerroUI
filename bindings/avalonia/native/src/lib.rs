@@ -107,6 +107,7 @@ pub mod members_given;
 mod members_input;
 pub mod members_items;
 pub mod members_layout;
+pub mod members_lifetime;
 pub mod members_menus;
 #[cfg(feature = "opengl")]
 pub mod members_opengl;

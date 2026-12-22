@@ -107,7 +107,6 @@
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Controls.ColorPicker'">
   </ItemGroup>
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Controls'">
-    <Linked Include="Avalonia.Controls/ApplicationLifetimes/ClassicDesktopStyleApplicationLifetime.cs" />
     <Linked Include="Avalonia.Controls/Converters/PlatformKeyGestureConverter.cs" />
     <Linked Include="Avalonia.Controls/Converters/StringFormatConverter.cs" />
     <Linked Include="Avalonia.Controls/DesktopApplicationExtensions.cs" />

@@ -85,15 +85,15 @@ internal sealed partial class AbiBinder
         return body;
     }
 
-    /// <summary>A method of an interface an element answers with a function named after both: of its class, or of one it derives from.</summary>
+    /// <summary>A method of an interface an element or an owner answers with a function named after both: of its class, or of one it derives from.</summary>
     public string? Explicit(Type owner, MethodInfo asked)
     {
         var name = $"{AbiModel.Snake(asked.DeclaringType!.Name)}_{AbiModel.Snake(asked.Name)}";
         for (var above = owner; above != null; above = above.BaseType)
         {
-            if (FormOf(above) is not (Form.Element, { } type)) return null;
+            if (FormOf(above) is not (var form, { } type) || form != Form.Element && !IsOwned(above)) return null;
             if (model.Members.GetValueOrDefault(type.Path)?.FirstOrDefault(i => IsOwn(i) && i.Name == name) is not { } item) continue;
-            if (Call(owner, Form.Element, type, item, [.. asked.GetParameters().Select(static p => (p.Name!, Passed(p), p.IsOut))], asked.ReturnType.FullName == "System.Void" ? null : asked.ReturnType, false, null) is not { } body) return null;
+            if (Call(owner, form, type, item, [.. asked.GetParameters().Select(static p => (p.Name!, Passed(p), p.IsOut))], asked.ReturnType.FullName == "System.Void" ? null : asked.ReturnType, false, null) is not { } body) return null;
             Used.Add(item.Function!);
             return body;
         }

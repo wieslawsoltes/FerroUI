@@ -797,6 +797,11 @@
     }
   },
   "Avalonia.Controls": {
+    "Avalonia.Controls/ApplicationLifetimes/ClassicDesktopStyleApplicationLifetime.cs": {
+      "only": {
+        "ClassicDesktopStyleApplicationLifetimeExtensions": "CreateLifetime SetupWithClassicDesktopLifetime StartWithClassicDesktopLifetime"
+      }
+    },
     "Avalonia.Controls/AppBuilder.cs": {
       "replace": {
         "private AppBuilder()\n        {\n        }": "private AppBuilder() => FerroNative.LoadAhead(Platform.AssetUris.Register);",

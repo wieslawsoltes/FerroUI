@@ -48,6 +48,9 @@
     "Avalonia.X11.XEmbedPlug.Create(IntPtr)": "create_in"
   },
   "net": {
+    "Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime.Avalonia.Controls.ApplicationLifetimes.ISetupApplicationLifetime.AfterAppInit()": "{ FerroAbi.Check(FerroAbi.ferro_avalonia_classic_desktop_style_application_lifetime_after_app_init(FerroHandle)); if (global::Avalonia.AvaloniaLocator.Current.GetService<global::Avalonia.Platform.IPlatformLifetimeEventsImpl>() is { } platform) platform.ShutdownRequested += (_, e) => { byte isCancelled; FerroAbi.Check(FerroAbi.ferro_avalonia_classic_desktop_style_application_lifetime_request_shutdown(FerroHandle, (byte)(e.IsOSShutdown ? 1 : 0), &isCancelled)); e.Cancel = isCancelled != 0; }; }",
+    "Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime.Start()": "=> Start(Args ?? []);",
+    "Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime.Start(String[])": "=> global::System.Environment.ExitCode = StartCore(args);",
     "Avalonia.Controls.Notifications.WindowNotificationManager.Show(Object)": "{ if (content is global::Avalonia.Controls.Notifications.INotification notification) Show(notification); else Show(content, global::Avalonia.Controls.Notifications.NotificationType.Information); }",
     "Avalonia.Rendering.Composition.Compositor.TryGetRenderInterfaceFeature(Type)": "=> default;",
     "Avalonia.Rendering.Composition.ICompositionGpuInterop.ImportSemaphore(ICompositionImportableSharedGpuContextSemaphore)": "=> throw new global::System.NotSupportedException();",
@@ -219,6 +222,7 @@
     "Avalonia.OpenGL.IGlContext.TryGetFeature(Type)": "=> null;"
   },
   "owned": [
+    "Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime",
     "Avalonia.Controls.FlatColorPalette",
     "Avalonia.Controls.FlatHalfColorPalette",
     "Avalonia.Controls.FluentColorPalette",
@@ -545,7 +549,9 @@
       "ferro_visual_layer_manager_set_enable_popup_overlay_layer",
       "ferro_selecting_items_control_selected_index",
       "ferro_selecting_items_control_set_selected_index",
-      "ferro_control_automation_peer_create_peer_for_element"
+      "ferro_control_automation_peer_create_peer_for_element",
+      "ferro_avalonia_classic_desktop_style_application_lifetime_after_app_init",
+      "ferro_avalonia_classic_desktop_style_application_lifetime_request_shutdown"
     ],
     "Avalonia.X11": [
       "ferro_avalonia_x_embed_plug_root",
@@ -759,6 +765,9 @@
     "Avalonia.Rendering.Composition.CompositionPropertySet": "Nothing makes a set of properties: the animations take the values of their expressions themselves."
   },
   "internals": [
+    "Avalonia.Controls.ApplicationLifetimes.ShutdownRequestedEventArgs.set_IsOSShutdown",
+    "Avalonia.Controls.ApplicationLifetimes.ShutdownRequestedEventArgs.get_IsOSShutdown",
+    "Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime.StartCore",
     "Avalonia.Animation.IClock",
     "Avalonia.Vulkan.UnmanagedInterop.VkResult",
     "Avalonia.AvaloniaPropertyRegistry.get_Properties",
