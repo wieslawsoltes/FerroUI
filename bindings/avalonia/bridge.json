@@ -21,7 +21,7 @@
     ["Presenters", "The class overrides `RegisterContentPresenter`."]
   ],
   "classes": {
-    "Visual": ["ferroui_base", "Avalonia"], "Layoutable": ["ferroui_base::layout", "Avalonia.Layout"], "GestureRecognizer": ["ferroui_base::input::gesture_recognizers", "Avalonia.Input.GestureRecognizers"],
+    "StyledElement": ["ferroui_base", "Avalonia"], "Visual": ["ferroui_base", "Avalonia"], "Layoutable": ["ferroui_base::layout", "Avalonia.Layout"], "GestureRecognizer": ["ferroui_base::input::gesture_recognizers", "Avalonia.Input.GestureRecognizers"],
     "Control": ["ferroui_controls", "Avalonia.Controls"],
     "AutoCompleteBox": ["ferroui_controls", "Avalonia.Controls"],
     "DateTimePickerPanel": ["ferroui_controls::date_time_pickers", "Avalonia.Controls.Primitives"],
@@ -250,12 +250,16 @@
     }
   },
   "overrides": {
+    "StyledElement": {"DataContext": "OnDataContextBeginUpdate() OnDataContextEndUpdate()", "Trees": "OnAttachedToLogicalTree(LogicalTreeAttachmentEventArgs) OnDetachedFromLogicalTree(LogicalTreeAttachmentEventArgs) OnInitialized()",
+      "Places": "HearsInApplication", "Root": "IsRootItself"},
     "Visual": {"Render": "Render(DrawingContext)", "Bounds": "HearsInApplication", "Trees": "OnAttachedToVisualTree(VisualTreeAttachmentEventArgs) OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs) OnAttachedToVisualTreeCore(VisualTreeAttachmentEventArgs) OnDetachedFromVisualTreeCore(VisualTreeAttachmentEventArgs)", "Places": "OnVisualParentChanged(Visual,Visual) InvalidateMirrorTransform()"},
     "Layoutable": {"Measure": "MeasureOverride(Size):Size", "Arrange": "ArrangeOverride(Size):Size", "MeasureInvalidated": "OnMeasureInvalidated()"},
     "WindowNotificationManager": { "Template": "true" },
     "GestureRecognizer": {"Gestures": "PointerPressed(PointerPressedEventArgs) PointerMoved(PointerEventArgs) PointerReleased(PointerReleasedEventArgs) PointerCaptureLost(IPointer)"}
   },
   "subscribed": {
+    "StyledElement": {"Initialized": ["", "HearTrees()"], "AttachedToLogicalTree": ["LogicalTreeAttachmentEventArgs", "HearTrees()"], "DetachedFromLogicalTree": ["LogicalTreeAttachmentEventArgs", "HearTrees()"],
+      "DataContextChanged": ["", "Hear(DataContextProperty)"]},
     "Visual": {"AttachedToVisualTree": ["VisualTreeAttachmentEventArgs", "HearTrees()"], "DetachedFromVisualTree": ["VisualTreeAttachmentEventArgs", "HearTrees()"]},
     "Layoutable": {"EffectiveViewportChanged": ["EffectiveViewportChangedEventArgs", "FerroElementBridge.LayoutEvents(FerroHandle, 1, true)", "FerroElementBridge.LayoutEvents(FerroHandle, 1, false)"], "LayoutUpdated": ["", "FerroElementBridge.LayoutEvents(FerroHandle, 2, true)", "FerroElementBridge.LayoutEvents(FerroHandle, 2, false)"]}
   },
@@ -379,9 +383,9 @@
     "src/FerroUI.CApi/buffers.rs": ["ferro_buffer_lock", "ferro_buffer_release"]
   },
   "guarded": {
-    "application": "", "application_styles": "", "application_variant": "", "classes_set": "", "dictionary_ask": "", "dictionary_put": "status", "has_resources": "",
+    "application": "", "application_styles": "", "application_variant": "", "classes_set": "", "dictionary_ask": "", "dictionary_put": "status", "has_resources": "", "initialized": "",
     "list_change": "operation", "provider_own": "operation", "resource_find": "", "resource_follow": "", "resources_notify": "", "resources_set": "operation",
-    "resources_watch": "", "style_attach": "", "style_selector": "operation", "theme_dictionary": "", "theme_set": "operation", "variant_request": ""
+    "resources_watch": "", "style_attach": "", "style_selector": "operation", "theme_dictionary": "", "theme_set": "operation", "tree_change": "", "tree_move": "", "tree_notify": "", "tree_parent": "", "variant_request": ""
   },
   "answers": {
     "bindings/avalonia/native/src/managed_resources.rs": {"ResourceCalls": "Avalonia.Controls.NativeResources"},

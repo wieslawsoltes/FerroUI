@@ -18,12 +18,6 @@ namespace Avalonia.Controls
 
         public bool IsLoaded => (FerroImports.InputState(FerroHandle) & 16) != 0;
 
-        protected override void OnNativeHandleCreated(ulong handle)
-        {
-            base.OnNativeHandleCreated(handle);
-            if (this is ILogicalScrollable && !OwnAssemblies.Contains(GetType())) RequestHooks(handle, FerroHooks.Scroll);
-        }
-
         /// <summary><see cref="SizeChanged"/> follows the bounds, which FerroUI tells an object somebody asked for.</summary>
         private protected override void OnHandlerAdded(RoutedEvent routedEvent)
         {

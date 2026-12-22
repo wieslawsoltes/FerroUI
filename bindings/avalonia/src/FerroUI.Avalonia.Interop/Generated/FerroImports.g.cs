@@ -2284,6 +2284,52 @@ public static unsafe class FerroCalls
         finally { FerroElementBridge.Leave(); }
     }
 
+    /// <summary>An element has all its first values: it is initialized, as by the end of its markup. UI
+    /// thread only.</summary>
+    public static void Initialized(void* @object)
+    {
+        FerroElementBridge.Enter();
+        try { FerroNative.Check(FerroImports.Initialized(@object)); }
+        finally { FerroElementBridge.Leave(); }
+    }
+
+    /// <summary>Changes a list of the children of an element as .NET changed its own: at <c>at</c> the
+    /// <c>gone</c> go, and then the <c>came</c> come. Where the list has others at that place, those that go
+    /// are looked for. A visual child leaves where it was. One that is no child of such a list, or is the
+    /// element itself or above it, is an error before anything changes. UI thread only.</summary>
+    public static void TreeChange(void* @object, int which, int at, void** gone, int goneCount, void** came, int cameCount)
+    {
+        FerroElementBridge.Enter();
+        try { FerroNative.Check(FerroImports.TreeChange(@object, which, at, gone, goneCount, came, cameCount)); }
+        finally { FerroElementBridge.Leave(); }
+    }
+
+    /// <summary>Moves <c>count</c> children of a list of an element. UI thread only.</summary>
+    public static void TreeMove(void* @object, int which, int from, int count, int to)
+    {
+        FerroElementBridge.Enter();
+        try { FerroNative.Check(FerroImports.TreeMove(@object, which, from, count, to)); }
+        finally { FerroElementBridge.Leave(); }
+    }
+
+    /// <summary>Gives an element the parent <c>what</c> says, 0 the logical one and 2 the control whose
+    /// template it is of, or none with null. UI thread only.</summary>
+    public static void TreeParent(void* @object, int what, void* parent)
+    {
+        FerroElementBridge.Enter();
+        try { FerroNative.Check(FerroImports.TreeParent(@object, what, parent)); }
+        finally { FerroElementBridge.Leave(); }
+    }
+
+    /// <summary>Tells an element that it came into the logical tree of <c>root</c>, or left it, as a parent
+    /// does whose child it is without being in its list. UI thread only.</summary>
+    public static void TreeNotify(void* @object, bool isAttached, void* root, void* parent)
+    {
+        FerroElementBridge.Enter();
+        try { FerroNative.Check(FerroImports.TreeNotify(@object, isAttached, root, parent)); }
+        finally { FerroElementBridge.Leave(); }
+    }
+
     /// <summary>The variant of the application, which it takes from the platform with the first question
     /// where it has none. UI thread only.</summary>
     public static int ApplicationVariant(void* @object)

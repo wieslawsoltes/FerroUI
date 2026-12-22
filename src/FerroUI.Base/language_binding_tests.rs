@@ -1,6 +1,7 @@
 use super::*;
 use crate::animation::{Animatable, DoubleTransition, Transitions};
 use crate::data::BindingPriority;
+use crate::input::InputElement;
 use crate::property_store::StoreLayout;
 use crate::styling::test_support::{set_child, Class1, TestRoot};
 use crate::styling::{testing, Selectors, Setter, Style};
@@ -116,6 +117,12 @@ fn an_object_with_a_transition_hears_everything() {
     assert_eq!((watched_by(&element), TOLD.get()), (Marks::default(), Marks::default()), "a list without transitions starts none");
     transitions.add(transition_of_the_height());
     assert_eq!((watched_by(&element), TOLD.get()), (Marks::ALL, Marks::ALL), "one that comes later is told");
+}
+
+fn opacity_transition() -> Rc<dyn crate::animation::ITransition> {
+    let transition = DoubleTransition::new();
+    transition.set_property(Some(Visual::opacity_property()));
+    transition.into()
 }
 
 #[test]
@@ -397,9 +404,7 @@ fn what_somebody_reacts_to_is_never_settled() {
     assert_eq!(questions(), 1);
     element.enable_transitions();
     let animated: &Animatable = (*element).upcast();
-    let transition = DoubleTransition::new();
-    transition.set_property(Some(Visual::opacity_property()));
-    animated.set_transitions(Some(Transitions::from_items([transition.into()])));
+    animated.set_transitions(Some(Transitions::from_items([opacity_transition()])));
     questions();
     element.set_min_width(2.0);
     assert_eq!(questions(), 0);
@@ -448,5 +453,34 @@ fn marks_of_several_properties_miss_none() {
         if count == 0 {
             assert!((0..5000).all(|id| !marks.have(id)));
         }
+    }
+}
+
+/// The value `construct_in` writes where the object stays is that of `construct`.
+#[test]
+fn an_element_made_where_it_stays_is_one_that_was_moved_there() {
+    fn seen(element: &InputElement) -> (bool, bool, bool, bool, bool, bool, crate::Rect, crate::Size, usize) {
+        (
+            element.is_effectively_enabled(),
+            element.is_focused(),
+            element.is_effectively_visible(),
+            element.is_initialized(),
+            element.is_measure_valid(),
+            element.is_arrange_valid(),
+            element.bounds(),
+            element.desired_size(),
+            element.classes().count(),
+        )
+    }
+    // SAFETY: `construct_in` writes every field.
+    let there = unsafe { crate::instantiate_in(|place| InputElement::construct_in(place)) };
+    let moved = crate::instantiate(InputElement::construct());
+    assert_eq!(seen(&there), seen(&moved));
+    // Transitions wait for the tree in both, and a value has its effects.
+    for element in [&there, &moved] {
+        assert_eq!(watched_by(element), Marks::default());
+        element.set_width(7.0);
+        element.measure(crate::Size::new(100.0, 100.0));
+        assert_eq!(element.desired_size().width, 7.0);
     }
 }

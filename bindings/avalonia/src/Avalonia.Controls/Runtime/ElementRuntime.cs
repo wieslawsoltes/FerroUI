@@ -1,5 +1,6 @@
 #nullable enable
 using System.Windows.Input;
+using Avalonia.Controls.Primitives;
 using Avalonia.Utilities;
 
 namespace Avalonia.Controls
@@ -23,7 +24,8 @@ namespace Avalonia.Controls
 
         static Control() => Templates.NativeContent.Start();
 
-        private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers() | OverriddenLoad() | (IsOfApplication((Action<SizeChangedEventArgs>)OnSizeChanged) ? FerroHooks.Bounds : 0);
+        private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers() | OverriddenLoad() | (IsOfApplication((Action<SizeChangedEventArgs>)OnSizeChanged) ? FerroHooks.Bounds : 0)
+            | (this is ILogicalScrollable && !OwnAssemblies.Contains(GetType()) ? FerroHooks.Scroll : 0);
 
         private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
