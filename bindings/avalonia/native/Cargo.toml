@@ -1,6 +1,6 @@
 [package]
 name = "ferroui-avalonia-native"
-description = "Shared-memory C ABI runtime bridge for FerroUI.Avalonia (.NET 11): command ring, versioned function-pointer table, multi-backend windowing/rendering router, zero-copy headless framebuffer, and full crate catalog bridge"
+description = "Shared-memory C ABI runtime bridge for FerroUI.DotNet (.NET 11): command ring, versioned function-pointer table, multi-backend windowing/rendering router, zero-copy headless framebuffer, and full crate catalog bridge"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -77,7 +77,7 @@ linked-android = ["android-skia", "vello", "all-themes", "color-picker", "remote
 linked-ios = ["ios-skia", "quartz", "vello", "all-themes", "color-picker", "remote-protocol", "opengl"]
 linked-browser = ["browser-skia", "browser-vello", "all-themes", "color-picker", "remote-protocol", "opengl"]
 
-# Full per-OS release profiles shipped in FerroUI.Avalonia.Native.<rid>
+# Full per-OS release profiles shipped in FerroUI.DotNet.Native.<rid>
 all-linux = ["linked-linux", "own-markup", "all-types"]
 all-windows = ["linked-windows", "own-markup", "all-types"]
 all-windows-direct2d = ["linked-windows-direct2d", "own-markup", "all-types"]
@@ -86,7 +86,7 @@ all-android = ["linked-android", "own-markup", "all-types"]
 all-ios = ["linked-ios", "own-markup", "all-types"]
 all-browser = ["linked-browser", "own-markup", "all-types"]
 
-# Every control, one renderer (Skia) and the two standard themes, FerroUI.Avalonia.Native.Standard.<rid>: the full profile without the second and
+# Every control, one renderer (Skia) and the two standard themes, FerroUI.DotNet.Native.Standard.<rid>: the full profile without the second and
 # third renderer and without the themes WinUI, Material and macOS.
 standard = ["skia", "themes-fluent", "themes-simple", "color-picker", "remote-protocol", "opengl", "own-markup", "all-types"]
 standard-desktop = ["standard", "headless", "designer-support", "dialogs"]
@@ -97,7 +97,7 @@ standard-android = ["standard", "android-skia"]
 standard-ios = ["standard", "ios-skia"]
 standard-browser = ["standard", "browser-skia"]
 
-# Granular slim zero-Skia flavors shipped in FerroUI.Avalonia.Native.<Flavor>.<rid>
+# Granular slim zero-Skia flavors shipped in FerroUI.DotNet.Native.<Flavor>.<rid>
 slim-headless = ["headless", "vello", "themes-fluent", "themes-simple", "own-markup", "all-types"]
 slim-vello-linux = ["headless", "vello", "x11", "wayland", "linuxfb", "themes-fluent", "themes-simple", "own-markup", "all-types"]
 slim-vello-windows = ["headless", "vello", "win32", "themes-fluent", "themes-simple", "own-markup", "all-types"]

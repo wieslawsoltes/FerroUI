@@ -1,14 +1,19 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.Specialized;
+using System.Linq;
 using Avalonia;
+using Avalonia.Collections;
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
 using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Primitives.PopupPositioning;
+using Avalonia.Controls.Templates;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Layout;
+using Avalonia.LogicalTree;
 using Avalonia.Media;
 using Avalonia.Media.TextFormatting;
 using Avalonia.Threading;
@@ -307,6 +312,136 @@ internal static partial class Program
         inlines.RemoveAt(0);
         inlines.Again();
         Assert(told == 4 && block.Inlines!.Text == "two", $"The list says each change, got {told} and '{block.Inlines!.Text}'");
+        window.Close();
+    }
+
+    /// <summary>The pages .NET gives a page with several are those FerroUI shows, each change is told with what changed, and items have the pages of a template.</summary>
+    private static void TestPagesOfAPage()
+    {
+        var page = new TabbedPage();
+        Assert(page.Pages is AvaloniaList<Page> { Count: 0 } && new CarouselPage().Pages is AvaloniaList<Page> { Count: 0 }, $"A new page has a list of its own, got {page.Pages}");
+        var pages = (AvaloniaList<Page>)page.Pages!;
+        var told = new List<NotifyCollectionChangedEventArgs>();
+        page.PagesChanged += (sender, e) => { if (ReferenceEquals(sender, page)) told.Add(e); };
+        var (one, two, three) = (new ContentPage { Header = "one" }, new ContentPage { Header = "two" }, new ContentPage { Header = "three" });
+        pages.Add(one);
+        pages.AddRange([two, three]);
+        Assert(told is [{ Action: NotifyCollectionChangedAction.Add, NewItems: [var first] }, { Action: NotifyCollectionChangedAction.Add, NewItems.Count: 2, NewStartingIndex: 1 }] && ReferenceEquals(first, one), $"Each change is told once with what came, got {string.Join(", ", told.ConvertAll(static e => $"{e.Action} {e.NewItems?.Count}"))}");
+        Assert(ReferenceEquals(one.Parent, page) && ReferenceEquals(three.Parent, page), $"The pages are children of the page, got {one.Parent} and {three.Parent}");
+
+        var window = new Window { Width = 400, Height = 300, Content = page };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        Assert(ReferenceEquals(page.SelectedPage, one) && page.SelectedIndex == 0, $"The first page is shown, got {page.SelectedPage?.Header} at {page.SelectedIndex}");
+        page.SelectedIndex = 2;
+        Dispatcher.UIThread.RunJobs();
+        Assert(ReferenceEquals(page.SelectedPage, three) && ReferenceEquals(page.CurrentPage, three), $"The selected page is the current one, got {page.SelectedPage?.Header} and {page.CurrentPage?.Header}");
+        pages.Remove(three);
+        Dispatcher.UIThread.RunJobs();
+        Assert(told is [_, _, { Action: NotifyCollectionChangedAction.Remove, OldStartingIndex: 2 }] && three.Parent is null && page.SelectedPage is { } left && pages.Contains(left), $"A page that goes is no longer selected, got {page.SelectedPage?.Header} after {told.Count}");
+        page.Pages = null;
+        Assert(one.Parent is null && page.CurrentPage is null, $"Without pages there is none, got {page.CurrentPage?.Header}");
+
+        page.PageTemplate = new FuncDataTemplate<string>((text, _) => new ContentPage { Header = text, Content = new TextBlock { Text = $"of {text}" } });
+        page.ItemsSource = new AvaloniaList<string> { "red", "green" };
+        Dispatcher.UIThread.RunJobs();
+        Assert(page.GetVisualDescendants().OfType<TextBlock>().Any(static block => block.Text == "of red"), "An item has the page of the template");
+        window.Close();
+    }
+
+    /// <summary>Events that nobody raised: the buttons of a calendar hear the pointer, and the panel of a picker says that it scrolls.</summary>
+    private static void TestEventsOfParts()
+    {
+        int scrolled = 0;
+        var panel = new DateTimePickerPanel();
+        panel.ScrollInvalidated += (sender, _) => scrolled += ReferenceEquals(sender, panel) ? 1 : 0;
+        panel.RaiseScrollInvalidated(EventArgs.Empty);
+        Assert(scrolled == 1, $"The panel says that it scrolls, got {scrolled}");
+
+        var calendar = new Calendar { HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top };
+        var window = new Window { Width = 400, Height = 400, Content = calendar };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        var heard = new List<string>();
+        void Press(Control part)
+        {
+            var at = part.TranslatePoint(new Point(part.Bounds.Width / 2, part.Bounds.Height / 2), window)!.Value;
+            window.MouseMove(at);
+            window.MouseDown(at, MouseButton.Left);
+            window.MouseUp(at, MouseButton.Left);
+        }
+
+        var day = window.GetVisualDescendants().OfType<CalendarDayButton>().Skip(10).First();
+        day.CalendarDayButtonMouseDown += (sender, e) => heard.Add($"down {ReferenceEquals(sender, day)} {e.GetCurrentPoint(day).Properties.IsLeftButtonPressed}");
+        day.CalendarDayButtonMouseUp += (sender, e) => heard.Add($"up {ReferenceEquals(sender, day)} {e.InitialPressMouseButton}");
+        Press(day);
+        Assert(heard.SequenceEqual(["down True True", "up True Left"]), $"A day hears the pointer once each, got {string.Join(", ", heard)}");
+
+        heard.Clear();
+        calendar.DisplayMode = CalendarMode.Year;
+        Dispatcher.UIThread.RunJobs();
+        var month = window.GetVisualDescendants().OfType<CalendarButton>().First(static button => button.IsEffectivelyVisible);
+        month.CalendarLeftMouseButtonDown += (sender, _) => heard.Add($"down {ReferenceEquals(sender, month)}");
+        month.CalendarLeftMouseButtonUp += (sender, _) => heard.Add($"up {ReferenceEquals(sender, month)}");
+        Press(month);
+        Assert(heard.SequenceEqual(["down True", "up True"]), $"A month hears it as well, got {string.Join(", ", heard)}");
+        window.Close();
+    }
+
+    /// <summary>What a class answers through an interface only: the function of FerroUI for the interface takes the element.</summary>
+    private static void TestMembersOfInterfaces()
+    {
+        var (one, two) = (new Border { Width = 40, Height = 20 }, new Border { Width = 40, Height = 20 });
+        var panel = new StackPanel { Children = { one, two } };
+        var places = (IChildIndexProvider)panel;
+        var changed = new List<ChildIndexChangedAction>();
+        places.ChildIndexChanged += (sender, e) => { if (ReferenceEquals(sender, panel)) changed.Add(e.Action); };
+        Assert(places.GetChildIndex(two) == 1 && places.GetChildIndex(new Border()) == -1 && places.TryGetTotalCount(out int count) && count == 2, $"A panel knows the places of its children, got {places.GetChildIndex(two)}");
+        panel.Children.Insert(0, new Border());
+        Assert(places.GetChildIndex(two) == 2 && changed.Contains(ChildIndexChangedAction.ChildIndexesReset), $"It says that they changed, got {places.GetChildIndex(two)} and {string.Join(", ", changed)}");
+
+        var carousel = new Carousel { ItemsSource = new[] { "one", "two", "three" } };
+        var tree = new TreeView { ItemsSource = new[] { "first", "second" } };
+        var scroller = new ScrollViewer { Height = 60, Content = new StackPanel { Children = { new Border { Height = 100 }, new Border { Height = 100 } } } };
+        var target = new Border { Width = 30, Height = 10 };
+        var window = new Window { Width = 300, Height = 400, Content = new StackPanel { Children = { carousel, tree, scroller, target } } };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+
+        // A carousel scrolls by its items: its panel does, and the presenter of the items passes it on.
+        var items = carousel.GetVisualDescendants().OfType<ItemsPresenter>().First();
+        ILogicalScrollable presenter = items, slides = (VirtualizingCarouselPanel)items.Panel!;
+        int invalidated = 0;
+        slides.ScrollInvalidated += (sender, _) => invalidated += ReferenceEquals(sender, slides) ? 1 : 0;
+        Assert(presenter.IsLogicalScrollEnabled && presenter.ScrollSize == new Size(1, 1) && slides.Extent.Width == 3 && presenter.Extent == slides.Extent && presenter.Viewport.Width == 1, $"The presenter answers as its panel, got {presenter.Extent} of {slides.Extent} and {presenter.Viewport}");
+        presenter.CanHorizontallyScroll = true;
+        Assert(slides.CanHorizontallyScroll && ((IScrollable)presenter).CanHorizontallyScroll, "What is set at the presenter reaches the panel");
+        presenter.Offset = new Vector(1, 0);
+        Assert(slides.Offset == new Vector(1, 0), $"An offset does as well, got {slides.Offset}");
+        slides.RaiseScrollInvalidated(EventArgs.Empty);
+        Assert(invalidated > 0 && presenter.GetControlInDirection(NavigationDirection.Next, null) is null, $"The panel says that it scrolls, got {invalidated}");
+
+        var leaves = (ICustomKeyboardNavigation)tree;
+        Assert(leaves.GetNext(target, NavigationDirection.Next) is (true, TreeViewItem { Header: "first" }), $"A tree is entered at its first item, got {leaves.GetNext(target, NavigationDirection.Next)}");
+        Assert(leaves.GetNext(tree.ContainerFromIndex(0)!, NavigationDirection.Next) is (true, null) && leaves.GetNext(target, NavigationDirection.Down) is (false, null), "It is left from an item, and has nothing to say of an arrow");
+
+        var anchors = (IScrollAnchorProvider)scroller.GetVisualDescendants().OfType<ScrollContentPresenter>().First();
+        var anchor = (Control)((Panel)scroller.Content!).Children[1];
+        anchors.RegisterAnchorCandidate(anchor);
+        anchors.UnregisterAnchorCandidate(anchor);
+        Assert(anchors.CurrentAnchor is null, $"One that is taken back is no anchor, got {anchors.CurrentAnchor}");
+
+        var popup = new Popup { PlacementTarget = target, ShouldUseOverlayLayer = true, Child = new Border { Width = 50, Height = 50 } };
+        ((StackPanel)window.Content!).Children.Add(popup);
+        popup.Open();
+        Dispatcher.UIThread.RunJobs();
+        IManagedPopupPositionerPopup host = TopLevel.GetTopLevel((Visual)popup.Child!) is { } root ? root.GetVisualDescendants().OfType<OverlayPopupHost>().First() : throw new InvalidOperationException("The popup is in the window");
+        Assert(host.Screens is [{ Bounds: var bounds }] && bounds.Size == window.ClientSize && host.ParentClientAreaScreenGeometry.Size == window.ClientSize && host.Scaling == 1, $"The layer is the screen of a popup on it, got {string.Join(", ", host.Screens.Select(static screen => screen.Bounds))}");
+        host.MoveAndResize(new Point(7, 9), new Size(50, 50));
+        window.CaptureRenderedFrame()?.Dispose();
+        Dispatcher.UIThread.RunJobs();
+        Assert(Canvas.GetLeft((OverlayPopupHost)host) == 7 && Canvas.GetTop((OverlayPopupHost)host) == 9, $"It is moved where it is asked to, got {Canvas.GetLeft((OverlayPopupHost)host)}, {Canvas.GetTop((OverlayPopupHost)host)}");
+        popup.Close();
         window.Close();
     }
 }

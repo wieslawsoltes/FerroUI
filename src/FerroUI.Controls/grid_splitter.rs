@@ -369,12 +369,13 @@ ferroui_base::ferro_properties! { impl GridSplitter {
 
 impl GridSplitter {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: Thumb::construct(), resize_data: RefCell::new(None), is_focus_engaged: Cell::new(false) }
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Indicates whether the splitter resizes the columns, rows, or both.
@@ -936,7 +937,7 @@ impl PreviewAdorner {
     fn new(preview_control: Option<Ref<Control>>) -> Ref<Self> {
         // Add a decorator to perform translations.
         let translation = TranslateTransform::new();
-        let this = instantiate(Self { base: Decorator::construct(), translation: translation.clone() });
+        let this = instantiate!(Self { base: Decorator::construct(), translation: translation.clone() });
 
         let decorator = Decorator::new();
         decorator.set_child(preview_control);

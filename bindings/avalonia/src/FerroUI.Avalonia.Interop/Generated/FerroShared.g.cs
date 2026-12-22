@@ -198,7 +198,7 @@ public enum FerroTree
     Calendar = 10,
 }
 
-/// <summary>The lists of what an element has: those below it, the children of a panel, which are in both of these, the columns and rows of a grid, and the inlines of a text. Then what FerroUI has of a control beside its children: the commands of a command bar as .NET has them, those it shows and those in its overflow, the popups that are open in a window, the pages of a navigation page and those over all, and the columns of a table.</summary>
+/// <summary>The lists of what an element has: those below it, the children of a panel, which are in both of these, the columns and rows of a grid, and the inlines of a text. Then what FerroUI has of a control beside its children: the commands of a command bar as .NET has them, those it shows and those in its overflow, the popups that are open in a window, the pages of a navigation page and those over all, the columns of a table, and the pages .NET gives a page with several.</summary>
 public enum FerroBelow
 {
     Logical = 0,
@@ -215,6 +215,7 @@ public enum FerroBelow
     Pages = 11,
     Modal = 12,
     TableColumns = 13,
+    Given = 14,
 }
 
 /// <summary>What is read of a selection, and done to it (<c>managed_selection.rs</c>).</summary>
@@ -623,7 +624,7 @@ unsafe partial class FerroNative
 {
     /// <summary>The library of FerroUI.</summary>
     public const string LibraryName = "ferroui_avalonia";
-    private const string Package = "FerroUI.Avalonia.Native", Variable = "FERROUI_AVALONIA_LIBRARY", Program = "__Internal", ProgramHas = "ferro_avalonia_api_table";
+    private const string Package = "FerroUI.DotNet.Native", Variable = "FERROUI_AVALONIA_LIBRARY", Program = "__Internal", ProgramHas = "ferro_avalonia_api_table";
     private static string? Given => Environment.GetEnvironmentVariable("FERROUI_AVALONIA_LIBRARY") ?? Environment.GetEnvironmentVariable("FERROUI_LIBRARY");
     private static string[] Places(string application, string file) =>
     [

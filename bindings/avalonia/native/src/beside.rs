@@ -103,6 +103,7 @@ pub(crate) fn document_of(uri: &str) -> Option<UriRef> {
 /// `uri` has `length` bytes of UTF-8, and `out` can be written.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_document(uri: *const c_char, length: i64, out: *mut FerroHandle) -> FerroStatus {
+    crate::changes::take_first!();
     shim::run(|| {
         // SAFETY: the caller's, for both.
         let (uri, out) = unsafe { (shim::text(uri, length)?, shim::out(out)?) };

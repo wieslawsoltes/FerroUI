@@ -11,6 +11,7 @@ namespace Avalonia.Controls
     partial class DatePicker { internal override bool ReactsTo(string property) => property is "SelectedDate" || base.ReactsTo(property); }
     partial class ItemsControl { internal override bool ReactsTo(string property) => property is "DisplayMemberBinding" or "ItemTemplate" or "ItemsSource" || base.ReactsTo(property); }
     partial class MenuFlyout { internal override bool ReactsTo(string property) => property is "ItemsSource" || base.ReactsTo(property); }
+    partial class MultiPage { internal override bool ReactsTo(string property) => property is "ItemsSource" or "Pages" || base.ReactsTo(property); }
     partial class NavigationPage { internal override bool ReactsTo(string property) => property is "Pages" || base.ReactsTo(property); }
     partial class NumericUpDown { internal override bool ReactsTo(string property) => property is "Value" || base.ReactsTo(property); }
     partial class PageNavigationHost { internal override bool ReactsTo(string property) => property is "Content" or "Page" || base.ReactsTo(property); }

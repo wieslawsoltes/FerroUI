@@ -45,6 +45,7 @@ impl RibbonUniformGridPanel {
             Self::spacing_property().as_property(),
         ]);
     }
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Panel::construct(),
@@ -53,7 +54,7 @@ impl RibbonUniformGridPanel {
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     pub fn columns(&self) -> i32 {
         self.get_value(Self::columns_property())

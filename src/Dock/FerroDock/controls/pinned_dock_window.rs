@@ -35,6 +35,7 @@ impl ControlImpl for PinnedDockWindow {
 }
 impl PinnedDockWindow {
     /// Constructs the original native window base for inheritance.
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Window::construct(ferroui_controls::platform::PlatformManager::create_window()),
@@ -42,6 +43,6 @@ impl PinnedDockWindow {
     }
     /// Creates an unshown native pinned-dock window.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 }

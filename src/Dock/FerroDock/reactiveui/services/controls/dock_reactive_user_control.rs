@@ -75,6 +75,7 @@ impl FerroObjectImpl for DockReactiveUserControlBase {
 }
 impl DockReactiveUserControlBase {
     /// Initializes fields for this class or a derived view's composition.
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: ReactiveUserControlBase::construct(),
@@ -105,7 +106,7 @@ impl IReactiveViewClass for DockReactiveUserControlBase {
 }
 impl ITypedReactiveViewClass for DockReactiveUserControlBase {
     fn create() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     fn set_view_model_filter(&self, filter: Option<ViewModelFilter>) {
         self.base.set_view_model_filter(filter);

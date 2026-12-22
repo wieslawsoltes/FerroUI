@@ -507,6 +507,7 @@ impl ListViewBase {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: SelectingItemsControl::construct(),
@@ -530,7 +531,7 @@ impl ListViewBase {
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Whether the items show the check boxes of `Multiple` (WinUI's `MultiSelectEnabled` state of

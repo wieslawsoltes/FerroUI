@@ -66,13 +66,14 @@ impl ExecuteCommandOnLostFocusBehavior {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: ExecuteCommandRoutedEventBehaviorBase::construct() }
     }
 
     /// Creates a behavior.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     fn on_lost_focus(&self, _sender: &Interactive, e: &dyn IRoutedEventArgs) {

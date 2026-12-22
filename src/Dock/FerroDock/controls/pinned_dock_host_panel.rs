@@ -114,6 +114,7 @@ impl PinnedDockHostPanel {
         ]);
     }
     /// Constructs native state for inheritance.
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Panel::construct(),
@@ -121,7 +122,7 @@ impl PinnedDockHostPanel {
     }
     /// Creates the original pinned host panel.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     /// Gets PinnedDockDisplayMode.
     pub fn pinned_dock_display_mode(&self) -> PinnedDockDisplayMode {

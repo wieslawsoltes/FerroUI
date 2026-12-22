@@ -509,6 +509,7 @@ impl VirtualizingCarouselPanel {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: VirtualizingPanel::construct(),
@@ -552,7 +553,7 @@ impl VirtualizingCarouselPanel {
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     pub(crate) fn is_managing_interaction_offset(&self) -> bool {

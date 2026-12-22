@@ -1081,6 +1081,7 @@ impl MediaTransportControls {
     const FULL_WINDOW_STATES: &'static [&'static str] = &[Self::PC_FULL_WINDOW_STATE];
     const REPEAT: &'static [&'static str] = &[Self::PC_REPEAT_ONE_STATE, Self::PC_REPEAT_ALL_STATE];
 
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: ferroui_controls::primitives::TemplatedControl::construct(),
@@ -1104,7 +1105,7 @@ impl MediaTransportControls {
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     pub fn is_compact(&self) -> bool {
         self.get_value(Self::is_compact_property())

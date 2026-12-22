@@ -617,7 +617,7 @@ impl Button {
 
     /// Creates a button.
     pub fn new() -> Ref<Self> {
-        ferroui_base::ferro_new!(Button)
+        ferroui_base::instantiate!(Self::construct())
     }
 
     /// Raised when the user clicks the button.

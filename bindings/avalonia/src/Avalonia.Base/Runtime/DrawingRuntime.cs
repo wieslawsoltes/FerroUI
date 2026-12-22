@@ -4,6 +4,15 @@ using Avalonia.Rendering.SceneGraph;
 
 namespace Avalonia.Media
 {
+    public abstract partial class DrawingContext
+    {
+        public void DrawRectangle(IBrush? brush, IPen? pen, Rect rect, double radiusX = 0, double radiusY = 0, BoxShadows boxShadows = default)
+            => DrawRectangleCore(brush, pen, new(rect, radiusX == 0 ? 0 : Math.Min(radiusX, rect.Width / 2), radiusY == 0 ? 0 : Math.Min(radiusY, rect.Height / 2)), boxShadows);
+
+        public void DrawEllipse(IBrush? brush, IPen? pen, Point center, double radiusX, double radiusY)
+            => DrawEllipseCore(brush, pen, new(center.X - radiusX, center.Y - radiusY, radiusX * 2, radiusY * 2));
+    }
+
     /// <summary>A drawing of FerroUI. Its calls are records in the ring (<c>drawing.rs</c>), which FerroUI draws when `Render` returns, and before anything that may change what they name.</summary>
     /// <param name="isOwn">Whether the caller ends the drawing, as one into a bitmap or a group.</param>
     internal sealed unsafe partial class FerroDrawingContext(long drawing, bool isOwn = false) : DrawingContext
@@ -77,7 +86,6 @@ namespace Avalonia.Media
         [ThreadStatic] private static ImmediateDrawingContext? t_free;
         internal readonly OperationRecords Records = new();
         private IDisposable? _feature;
-        private int _level;
         private List<object?> Kept => Records.Kept;
 
         public Matrix CurrentTransform
@@ -93,13 +101,6 @@ namespace Avalonia.Media
             => FerroImports.ImmediateLends(Records.Drawing) && type.IsInstanceOfType(_feature ??= (Attribute.GetCustomAttribute(type, typeof(LentByAttribute)) as LentByAttribute)?.Make(this)) ? _feature : null;
 
         private void Record(FerroDraw what, ulong known, in FerroPaint fill, in FerroStroke stroke, params ReadOnlySpan<double> numbers) => Records.Add(what, known, fill, stroke, numbers);
-
-        private void Pop(int level)
-        {
-            if (level != _level) throw new InvalidOperationException("Wrong Push/Pop state order");
-            Record(FerroDraw.Pop, 0, default, default);
-            _level--;
-        }
 
         public void Dispose()
         {
@@ -124,14 +125,6 @@ namespace Avalonia.Media
                 context.Records.Drawing = null;
                 t_free = context;
             }
-        }
-
-        public readonly partial struct PushedState
-        {
-            private readonly ImmediateDrawingContext? _context;
-            private readonly int _level;
-            internal PushedState(ImmediateDrawingContext context, int level) => (_context, _level) = (context, level);
-            public void Dispose() => _context?.Pop(_level);
         }
     }
 

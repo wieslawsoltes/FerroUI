@@ -132,6 +132,7 @@ ferro_properties! {impl ToolTabStripItem {
 }}
 impl ToolTabStripItem {
     /// Constructs the native source class state for inheritance.
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TabStripItem::construct(),
@@ -142,7 +143,7 @@ impl ToolTabStripItem {
     }
     /// Creates an original source tab item.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Gets TabContextMenu.

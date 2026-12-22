@@ -102,6 +102,6 @@ namespace Avalonia.Markup.Xaml
             return (object[])MarkupHost.Build(null, texts.ToString(), [.. given])!;
         }
 
-        private static XamlLoadException NoMetadata() => new("A program that is compiled ahead of time has no metadata to load a document with: compile its documents with it (docs/avalonia-build-configuration.md).");
+        private static XamlLoadException NoMetadata() => new("A program that is compiled ahead of time has no metadata to load a document with: compile its documents with it (docs/dotnet-build-configuration.md).");
     }
 }

@@ -87,6 +87,7 @@ impl ControlImpl for MaterialDateCell {
     }
 }
 impl MaterialDateCell {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Button::construct(),
@@ -96,7 +97,7 @@ impl MaterialDateCell {
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     pub fn is_selected(&self) -> bool {
         self.get_value(Self::is_selected_property())
@@ -277,6 +278,7 @@ ferro_class_info!(MaterialDateMonthView {
 ferro_impl_classes!(MaterialDateMonthView: FerroObjectImpl, StyledElementImpl, InteractiveImpl,
     InputElementImpl, ControlImpl, PanelImpl);
 impl MaterialDateMonthView {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Panel::construct(),
@@ -286,7 +288,7 @@ impl MaterialDateMonthView {
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     pub(crate) fn set_month(&self, owner: &MaterialDatePicker, month: DateTime) {
         let changed = self.owner.borrow().is_none() || self.month.get() != month;
@@ -434,6 +436,7 @@ ferro_class_info!(MaterialDateMonthsPanel {
 ferro_impl_classes!(MaterialDateMonthsPanel: FerroObjectImpl, StyledElementImpl, VisualImpl,
     InteractiveImpl, InputElementImpl, ControlImpl, PanelImpl);
 impl MaterialDateMonthsPanel {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Panel::construct(),
@@ -445,7 +448,7 @@ impl MaterialDateMonthsPanel {
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     pub(crate) fn set_owner(&self, owner: &MaterialDatePicker) {
         *self.owner.borrow_mut() = Some(owner.to_ref().downgrade());

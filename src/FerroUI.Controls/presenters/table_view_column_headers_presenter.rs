@@ -146,12 +146,13 @@ impl LayoutableImpl for TableViewColumnHeadersPresenter {
 
 impl TableViewColumnHeadersPresenter {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: Panel::construct(), table_view: RefCell::new(None), scroll_subscription: RefCell::new(None) }
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     pub(crate) fn table_view(&self) -> Option<Ref<TableView>> {

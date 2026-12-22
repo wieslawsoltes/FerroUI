@@ -104,6 +104,7 @@ impl BusyOverlayControl {
             .detach();
     }
     /// Constructs the original field defaults without subscribing to services.
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TemplatedControl::construct(),
@@ -121,7 +122,7 @@ impl BusyOverlayControl {
     }
     /// Creates the native control.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     /// Gets BusyService.
     pub fn busy_service(&self) -> Option<Rc<dyn IDockBusyService>> {

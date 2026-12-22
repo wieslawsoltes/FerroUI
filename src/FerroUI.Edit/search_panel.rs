@@ -98,14 +98,11 @@ ferro_properties! {impl SearchPanel{
     pub fn use_regex_property()->StyledProperty<bool>{FerroProperty::register::<SearchPanel,_>("UseRegex",false)}
 }}
 impl SearchPanel {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
-            base: {
-                // Anchored inside the scrolled text area: follow it when layout moves it.
-                let base = Popup::construct();
-                base.set_follows_placement_target_layout(true);
-                base
-            },
+            // Anchored inside the scrolled text area: follow it when layout moves it.
+            base: Popup::construct_following(true),
             editor: RefCell::new(None),
             query: OnceCell::new(),
             replacement: OnceCell::new(),
@@ -125,7 +122,7 @@ impl SearchPanel {
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     pub fn install(editor: &Ref<TextEditor>) -> Ref<Self> {
         if let Some(panel) = editor.installed_search_panel() {

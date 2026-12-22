@@ -31,8 +31,10 @@ namespace Avalonia.Interactivity
         /// <summary>The event FerroUI routes. It calls an override of one nobody asked for yet, too.</summary>
         internal static RoutedEvent Of(in FerroInputEvent input)
         {
-            int number = input.Kind;
-            return input.RoutedEvent != 0 ? (RoutedEvent)GCHandle.FromIntPtr(input.RoutedEvent).Target! : RoutedEventRegistry.Instance.GetAllRegistered().ToArray().First(known => known.Number == number);
+            if (input.RoutedEvent != 0) return (RoutedEvent)GCHandle.FromIntPtr(input.RoutedEvent).Target!;
+            // The number of one may be the first anybody asks for, which registers more.
+            foreach (var known in new List<RoutedEvent>(RoutedEventRegistry.Instance.GetAllRegistered())) if (known.Number == input.Kind) return known;
+            throw new InvalidOperationException($"There is no routed event {input.Kind}.");
         }
 
         /// <summary>Whether raising the event reaches anybody, on either side.</summary>

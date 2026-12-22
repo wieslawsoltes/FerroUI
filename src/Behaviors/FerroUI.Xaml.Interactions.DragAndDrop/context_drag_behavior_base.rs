@@ -221,6 +221,7 @@ pub(crate) fn do_drag_drop(trigger_event: &PointerPressedEventArgs, value: Optio
 
 impl ContextDragBehaviorBase {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: StyledElementBehaviorOfT::construct(<Control as StaticType>::TYPE),

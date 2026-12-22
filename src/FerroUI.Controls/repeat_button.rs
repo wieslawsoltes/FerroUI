@@ -99,13 +99,14 @@ ferroui_base::ferro_properties! { impl RepeatButton {
 
 impl RepeatButton {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: Button::construct(), repeat_timer: RefCell::new(None) }
     }
 
     /// Creates a repeat button.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// The amount of time, in milliseconds, of repeating clicks.

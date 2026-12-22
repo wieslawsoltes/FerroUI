@@ -104,6 +104,7 @@ ferroui_base::ferro_overrides! {
 
 impl WriteableBitmapRenderBehavior {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: StyledElementBehaviorOfT::construct(<Image as StaticType>::TYPE),
@@ -114,7 +115,7 @@ impl WriteableBitmapRenderBehavior {
 
     /// Creates a behavior.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Gets or sets the width of the bitmap in pixels. This is a property of the object model.

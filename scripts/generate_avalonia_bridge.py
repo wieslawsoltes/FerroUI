@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The calls between FerroUI and the .NET objects of `FerroUI.Avalonia`, written on both sides from one
+"""The calls between FerroUI and the .NET objects of `FerroUI.DotNet`, written on both sides from one
 table (`bindings/avalonia/bridge.json`): the struct of function pointers, its empty form for the tests and
 the hooks in Rust (`managed_calls.rs`); the same struct, the receivers and the interface of an element in
 C# (`FerroManagedCalls.g.cs`); and the events of the input: what they carry, the slots that call an
@@ -954,13 +954,16 @@ def rust_members(table: dict) -> list:
         # One with a number: that is above the number of the member. One with values of a type gives them where they lie.
         # A list of them is there for the call.
         handler = (f"{{ let tell = crate::managed_input::signal_{'lists' if m['values'][0].endswith('[]') else 'values'}(object, {number}); move |e| tell([{', '.join(m['values'][1:])}]) }}" if "values" in m
-                   else f"{{ let tell = crate::managed_input::signal_with(object, {number}); move |{'e' if 'e.' in m['value'] else '_'}| tell({m['value']}) }}" if "value" in m
+                   else f"{{ let tell = crate::managed_input::signal_with(object, {number}); move |{f"e: &{m['event']}" if 'event' in m else 'e' if 'e.' in m['value'] else '_'}| tell({m['value']}) }}" if "value" in m
                    else f"crate::by_event::signal::<{m['args']}>(object, {number})" if "routed" in m
                    else f"crate::managed_input::signal(object, {number})")
-        # A crate beside the controls gives what ends the subscription when it is disposed of.
-        made = f"this.{m['slot']}({handler})"
+        # `sender`: FerroUI gives the object too, which .NET knows. `shared`: it is the event of this interface, with a handler that is shared; the object
+        # has what implements it where there is `by`.
+        handler = f"{{ let tell = {handler}; move |_, e| tell(e) }}" if m.get("sender") else f"std::rc::Rc::new({handler})" if m.get("shared") else handler
+        # A crate beside the controls gives what ends the subscription when it is disposed of, and an interface does.
+        made = f"{m['shared']}::{m['slot']}({'&*own' if 'by' in m else 'this'}, {handler})" if m.get("shared") else f"this.{m['slot']}({handler})"
         out += [*("        " + attribute for attribute in [feature_of(table, m["class"])] if attribute),
-                f"        {number} => object.downcast_ref::<{m['class']}>().map(|this| {f'Subscription::from({made})' if feature_of(table, m['class']) else made}),"]
+                f"        {number} => object.downcast_ref::<{m['class']}>(){f".and_then(|this| this.{m['by']}()).map(|own|" if 'by' in m else '.map(|this|'} {f'Subscription::from({made})' if feature_of(table, m['class']) or m.get('shared') else made}),"]
     return out + ["        _ => None,", "    }", "}", ""]
 
 
@@ -1166,7 +1169,8 @@ def csharp_signals(signals: list) -> list:
         given = signal_args(m) or "System.EventArgs"
         kind, field = m.get("handler", "System.EventHandler" + ("" if given == "System.EventArgs" else f"<{given}>")), handlers_of(m)
         out += [f"        private {kind}? {field};",
-                f"        public event {kind}? {m['name']} {{ add {{ if ({field} is null) FerroElementBridge.HearSignal(FerroHandle, {i}); {field} += value; }} remove => {field} -= value; }}"]
+                # `of`: the class has the event through this interface only.
+                f"        {f'event {kind}? global::{m["of"]}.' if 'of' in m else f'public event {kind}? '}{m['name']} {{ add {{ if ({field} is null) FerroElementBridge.HearSignal(FerroHandle, {i}); {field} += value; }} remove => {field} -= value; }}"]
         if m["signal"] is not True:
             taken, e = (f"{given} e", "e") if "args" in m else ("", "System.EventArgs.Empty")
             out.append(f"        protected virtual void {m['signal']}({taken}) => {field}?.Invoke(this, {e});")
@@ -1308,21 +1312,41 @@ def csharp_raised(members: dict, is_base: bool) -> list:
 
 
 def csharp_elements(members: dict, calls: list) -> list:
-    """What an element does when FerroUI calls it (`elements`), by the name of the call: a method that takes what the call has, which is a drawing context by
-    its number; or after `=` a property whose value was the first of the two the call has and is the other, and their type, which lies there as it is."""
-    out = []
+    """What an element does when FerroUI calls it (`elements`), by the name of the call: a member with what it takes, which is made of all the call has, where a
+    drawing context is known by its number. `Event?(XEventArgs Y)` raises an event of the rare ones with arguments made of a `Y`, which lies there as it is. What a
+    member answers goes to the places the call has for it; after `>` is the wrapper FerroUI's own member is called with, which is what the member does by itself, as
+    `MeasureOverride(Size availableSize): Size > BaseMeasure`. After `=` is a property whose value was the first of the two the call has and is the other, and
+    their type."""
+    out, bases = [], []
     for call in calls:
         if call.name not in members:
             continue
-        member, taken = re.fullmatch(r"(=?\w+)[( ](\w+)\)?", members[call.name]).groups()
-        given = [camel(name) for name, _ in call.told]
+        member, words, answer, base = re.fullmatch(r"(=?\w+\??)[( ]([\w ]*)\)?(?:: (\w+))?(?: > (\w+))?", members[call.name]).groups()
+        given = [camel(name) for name, kind in call.told if not kind[2].startswith("out ")]
+        answers = [camel(name) for name, kind in call.told if kind[2].startswith("out ")]
+        taken, _, named = words.partition(" ")
         if member.startswith("="):
             body = [f"RaisePropertyChanged({member[1:]}Property, {', '.join(f'Unsafe.BitCast<{kind[2].split()[-1]}, {taken}>({camel(name)})' for name, kind in call.told)});"]
-        else:
+        elif member.endswith("?"):
+            body = [f"_extra?.{member}.Invoke(this, new {taken}(Unsafe.BitCast<{call.told[0][1][2].split()[-1]}, {named}>({given[0]})));"]
+        elif answer:
+            body = [f"var answer = {member}(new {taken}({', '.join(given)}));", f"({', '.join(answers)}) = answer;"]
+        elif taken:
             body = [f"using var made = new Ferro{taken}({given[0]});", f"{member}(made);"]
+        else:
+            body = [f"{member}();"]
+        if base:
+            parts = [f"{named}.{pascal(name)}" for name, kind in call.told if not kind[2].startswith("out ")]
+            bases += ["", f"        protected virtual {answer} {member}({taken} {named})", "        {",
+                      f"            var answer = FerroElementBridge.{base}(FerroHandle, {', '.join(parts)});", f"            return new {answer}(answer.X, answer.Y);", "        }"]
         args = ", ".join(f"{kind[2]} {camel(name)}" for name, kind in call.told)
         out += ["", f"        internal override void Element{pascal(call.name)}({args})", "        {", *(f"            {line}" for line in body), "        }"]
-    return out
+    return bases + out
+
+
+def csharp_extra(fields: list) -> list:
+    """What an element has once somebody uses it, a type and a name each, in the one object it has for all of that: the handlers of its events and its resources."""
+    return ["namespace Avalonia", "{", "    internal sealed partial class ElementExtra", "    {", *(f"        public {kind}? {name};" for kind, name in fields), "    }", "}", ""]
 
 
 def csharp_overrides(table: dict, crate: str) -> list:
@@ -1362,6 +1386,9 @@ def csharp_overrides(table: dict, crate: str) -> list:
         out += csharp_trees(table["trees"][name]) if name in table["trees"] else []
         out += csharp_elements(table["elements"].get(name, {}), [Call(entry) for entry in table["calls"]])
         out += ["    }", "}", ""]
+    if crate == "ferroui_base":
+        out += csharp_extra([(f"System.EventHandler{f'<{args}>' if args else ''}", event)
+                             for name, events in table["subscribed"].items() if table["classes"][name][0].startswith("ferroui_base::") for event, (args, *_) in events.items()])
     return out
 
 
@@ -1512,6 +1539,9 @@ def csharp_arguments(table: dict, package: str) -> str:
     out = ["// <auto-generated>scripts/generate_avalonia_bridge.py, from bindings/avalonia/bridge.json</auto-generated>", "#nullable enable", "using System;",
            "using System.Collections.Generic;", "using System.Runtime.CompilerServices;", "using Avalonia.Input;", "using Avalonia.Input.TextInput;", "using Avalonia.Interactivity;",
            "using Avalonia.Media;", "using FerroUI.Avalonia.Interop;", ""]
+    coercers = coercers_of(SLOTS.read_text(encoding="utf-8"))
+    if not is_base:
+        out += [*coercer_entries(coercers, f"{package}.InputArgumentsOfControls", True), ""]
     if is_base:
         out += ["namespace Avalonia.Interactivity", "{",
                 "    /// <summary>What there is to know of a class of arguments of the events FerroUI routes: how .NET makes them, what of them FerroUI gets where .NET",
@@ -1524,7 +1554,8 @@ def csharp_arguments(table: dict, package: str) -> str:
                 "        /// <summary>Those of the packages above.</summary>", "        internal static event Func<Type, string?, InputArguments?>? Others;", ""]
     else:
         out += [f"namespace {package}", "{", "    internal static unsafe class InputArgumentsOfControls", "    {", "        [ModuleInitializer]", "        internal static void Register()", "        {",
-                "            ValueKind<GridLength>.Given = ValueKind<GridLength>.Length;", "            InputArguments.Others += Of;", "        }", ""]
+                "            ValueKind<GridLength>.Given = ValueKind<GridLength>.Length;", "            InputArguments.Others += Of;", "        }", "",
+                "        // `FerroCoercers`, for the types of this assembly.", *coercer_classes(coercers, True), ""]
     out += ["        /// <summary>What there is to know of a class of arguments: a program compiles the methods of those it uses.</summary>",
             f"        {'internal' if is_base else 'private'} static InputArguments? Of(Type type, string? name = null)", "        {",
             *([f"            if (name is {' or '.join(above)}) return Others?.Invoke(type, name);"] if is_base and above else []),
@@ -1703,9 +1734,14 @@ def with_list(name: str, returned: str, rust: str, arguments: list, doc: list) -
             "        FerroSlice items;", f"        {''.join(pins)}FerroNative.Check({name}({''.join(one + ', ' for one in passed)}&items));", "        return items.Take<T>();", "    }"]
 
 
-def guarded(name: str, returned: str, rust: str, arguments: list, doc: list, how: str) -> list:
-    """A function that may run code of .NET (`guarded` of the table): what .NET wrote is there first, and what that code threw is thrown
-    here. Its status is checked, as that of an operation with `operation`, or given with `status`; with `numbers` the addresses of objects are numbers."""
+# The line a function begins with that takes what .NET wrote itself (`take_first` in `changes.rs`).
+TAKES_FIRST = "\n    crate::changes::take_first!();\n"
+
+
+def guarded(name: str, returned: str, rust: str, arguments: list, doc: list, how: str, takes: bool) -> list:
+    """A function that may run code of .NET (`guarded` of the table): what .NET wrote is there first, which it sees to itself with `takes`, and what that
+    code threw is thrown here. Its status is checked, as that of an operation with `operation`, or given with `status`; with `numbers` the addresses of
+    objects are numbers."""
     taken, passed, pins, before = spans_of(rust, arguments, True)
     if how == "numbers":
         how, passed = "", [f"(void*){one}" if f"void* {one}" in taken else one for one in passed]
@@ -1715,7 +1751,7 @@ def guarded(name: str, returned: str, rust: str, arguments: list, doc: list, how
     kind, after = returned, "return result;" if returned != "void" else ""
     if rust.endswith("FerroStatus") and how != "status":
         returned, after = "void", "FerroNative.Check(result);" if not how else "if (result != 0) FerroBound.ThrowOperation(result);"
-    return ["", *doc, *uncleared(pins), f"    public static {returned} {name}({', '.join(taken)})", "    {", *(f"        {one}" for one in before), "        FerroElementBridge.Enter();",
+    return ["", *doc, *uncleared(pins), f"    public static {returned} {name}({', '.join(taken)})", "    {", *(f"        {one}" for one in before), f"        FerroElementBridge.{'Begin' if takes else 'Enter'}();",
             *([f"        {kind} result;"] if after and pins else []), f"        {''.join(pins)}{'result = ' if after and pins else f'{kind} result = ' if after else ''}{call};", "        FerroElementBridge.Leave();", *([f"        {after}"] if after else []), "    }"]
 
 
@@ -1762,7 +1798,8 @@ def csharp_imports(table: dict) -> str:
             functions += with_spans(pascal(found[3]), returned, found[4], arguments, documentation(found[1], "    "))
             functions += with_list(pascal(found[3]), returned, found[4], arguments, documentation(found[1], "    "))
             if found[3] in table["guarded"]:
-                calls += guarded(pascal(found[3]), returned, f"{found[4]} {(found[5] or '').strip()}", arguments, documentation(found[1], "    "), table["guarded"][found[3]])
+                calls += guarded(pascal(found[3]), returned, f"{found[4]} {(found[5] or '').strip()}", arguments, documentation(found[1], "    "), table["guarded"][found[3]],
+                                 TAKES_FIRST in source[found.end():source.index("\n}\n", found.end())])
     return "\n".join([
         "// <auto-generated/>",
         "// Generated by scripts/generate_avalonia_bridge.py from the Rust source. Do not edit by hand.",
@@ -1799,12 +1836,35 @@ KIND_TYPES = {
     "f32": "float", "u8": "byte", "i16": "short", "u16": "ushort", "u32": "uint", "u64": "ulong",
     "Option<DateTime>": "DateTime?", "Option<DateTimeOffset>": "DateTimeOffset?", "SignedDuration": "TimeSpan", "Option<SignedDuration>": "TimeSpan?", "Duration": "TimeSpan",
 }
+# The types of kinds that are in Avalonia.Controls, which has the entries for them itself.
+KINDS_ELSEWHERE = ("GridLength", "SelectionMode")
 KINDS_APART = ("Decimal", "Option<Decimal>", "Option<bool>", "DateTime", "Option<DateTime>", "DateTimeOffset", "Option<DateTimeOffset>", "SignedDuration", "Option<SignedDuration>")
 
 
 def flags_of(source: str) -> int:
     """The first kind of flags in the table of Rust, which come after all others."""
     return int(re.search(r"^pub(?:\(crate\))? const FLAGS: u32 = (\d+);", source, re.M)[1])
+
+
+def coercers_of(source: str) -> list[tuple[str, str, str]]:
+    """The numbers of the kinds, their types in .NET and the functions a program has where it has a function that coerces values of the type (`coercers!`)."""
+    return [(number, KIND_TYPES.get(rust, "Input." + rust if rust.startswith("XY") else rust), function)
+            for number, rust, function in re.findall(r"^    (\d+) => (.+): (ferro_avalonia_coerces_\w+);$", source, re.M)]
+
+
+def coercer_entries(coercers: list[tuple[str, str, str]], holder: str, is_elsewhere: bool) -> list[str]:
+    """The entries of the type map: a program has one where it makes a function of the type `StyledPropertyMetadata.CoerceValue` has."""
+    plain = ("double", "bool", "int", "decimal", "float", "byte", "short", "ushort", "uint", "ulong", "DateTime", "DateTimeOffset", "TimeSpan")
+    space = "Avalonia.Controls." if is_elsewhere else "Avalonia."
+    names = [(number, name if name.rstrip("?") in plain else space + name) for number, name, _ in coercers if (name in KINDS_ELSEWHERE) == is_elsewhere]
+    return [f'[assembly: System.Runtime.InteropServices.TypeMap<FerroClassMap>("coerces {number}", typeof({holder}.Kind{number}), typeof(Func<Avalonia.AvaloniaObject, {name}, {name}>))]'
+            for number, name in names]
+
+
+def coercer_classes(coercers: list[tuple[str, str, str]], is_elsewhere: bool) -> list[str]:
+    """What the entries are."""
+    return [f"        [Kind{number}] internal sealed class Kind{number} : FerroClass {{ public override void Enter() => FerroKinds.{function}(); }}"
+            for number, name, function in coercers if (name in KINDS_ELSEWHERE) == is_elsewhere]
 
 
 def csharp_kinds() -> str:
@@ -1814,6 +1874,7 @@ def csharp_kinds() -> str:
     numbers = {rust: number for number, rust in kinds}
     # Those of which a program has only the ones it uses.
     by_use = re.findall(r"^    \d+ => (.+): (ferro_avalonia_kind_\w+);$", source, re.M)
+    coercers = coercers_of(source)
     # Flags are enumerations of any assembly, which FerroUI has the names of (`FerroEnums`).
     flags = flags_of(source)
     known = [(number, KIND_TYPES.get(rust, rust)) for number, rust in kinds if rust not in ("ManagedObject", "Option<Ref<Control>>", "GridLength", "i64", "Duration") and int(number) < flags]
@@ -1822,6 +1883,8 @@ def csharp_kinds() -> str:
         "// Generated by scripts/generate_avalonia_bridge.py from the Rust source. Do not edit by hand.",
         "#nullable enable",
         "using FerroUI.Avalonia.Interop;",
+        "",
+        *coercer_entries(coercers, "Avalonia.FerroCoercers", False),
         "",
         "namespace Avalonia",
         "{",
@@ -1865,7 +1928,29 @@ def csharp_kinds() -> str:
         "    /// <summary>The functions that have a program know what is done with the values of a type (<c>slots.rs</c>).</summary>",
         "    internal static class FerroKinds",
         "    {",
-        *(f"        [System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void {function}();" for _, function in by_use),
+        *(f"        [System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void {function}();" for function in [function for _, function in by_use] + [function for *_, function in coercers]),
+        "    }",
+        "",
+        "    /// <summary>What has FerroUI ask .NET what a value is coerced to, by the kind of the values: a program the library is linked into has it for the types it makes a function",
+        "    /// for that takes and gives one.</summary>",
+        "    internal static class FerroCoercers",
+        "    {",
+        "        private static ulong s_entered;",
+        "",
+        "        /// <summary>FerroUI asks .NET from now on what the values of a property are coerced to, for the objects of a class.</summary>",
+        "        internal static unsafe void Give(AvaloniaProperty property, void* known, void* type, uint kind, int id)",
+        "        {",
+        "            if (FerroNative.IsLinked && (s_entered >> (int)kind & 1) == 0)",
+        "            {",
+        "                s_entered |= 1UL << (int)kind;",
+        '                FerroClassMap.Enter("coerces " + kind.ToString(System.Globalization.CultureInfo.InvariantCulture));',
+        "            }",
+        "            // A function that takes more than an `AvaloniaObject` can be in its place, and is of another type: a program is not known to have it when it is trimmed.",
+        "            if (!FerroImports.PropertyCoerce(known, type, kind, id) && FerroNative.IsLinked && kind != 1)",
+        '                throw new InvalidOperationException($"The function that coerces the values of {property} has to be one that takes an AvaloniaObject.");',
+        "        }",
+        "",
+        *coercer_classes(coercers, False),
         "    }",
         "}",
         "",
@@ -1988,6 +2073,8 @@ def csharp_resources(table: dict, package: str) -> str:
                     "        void IResourceProvider.AddOwner(IResourceHost owner) => NativeResources.SetOwner(this, owner, isAdded: true);",
                     "        void IResourceProvider.RemoveOwner(IResourceHost owner) => NativeResources.SetOwner(this, owner, isAdded: false);"]
         out += ["    }", "}", ""]
+        if keeps:
+            out += csharp_extra([("IResourceDictionary", "Resources"), *((RESOURCE_EVENTS[event][0], event) for event in events)])
     return "\n".join(out)
 
 
@@ -2726,7 +2813,8 @@ def csharp_list(member: str, entry: dict, link: str) -> list:
 def csharp_lists(table: dict) -> str:
     """The lists of what is below an element (`lists`), which are those of FerroUI (`ChildrenLink`): `list` is their type, `of` that of what is in them,
     and `which` the list of FerroUI. One FerroUI fills is only `read`, or shown by the collection a class `fills` with it, one that is `styled` follows its
-    property, and FerroUI says what it changes in one that is `told`; one that `calls` a member does so for each change where a class overrides it. Any list a property has `gives` FerroUI all that is in it when it changes. Then the member of a control that says whether a presenter in its template shows its content (`presenters`)."""
+    property, and FerroUI says what it changes in one that is `told`; one that `calls` a member does so for each change where a class overrides it. Any list a property has `gives` FerroUI all that is in it when it changes, or each of its `changes`, with which FerroUI raises the event of that name.
+    The `items` of a control that is no items control are of any type, and FerroUI knows them by their places: `own` is one that says itself what is at one. Then the member of a control that says whether a presenter in its template shows its content (`presenters`)."""
     out = ["// <auto-generated>scripts/generate_avalonia_bridge.py, from bindings/avalonia/bridge.json</auto-generated>", "#nullable enable", "#pragma warning disable CS1591",
            "using System.Collections.Generic;", "using System.Collections.Specialized;", "using System.Linq;", "using Avalonia.Collections;", "using Avalonia.Controls.Documents;",
            "using Avalonia.Controls.Presenters;", "using FerroUI.Avalonia.Interop;", ""]
@@ -2735,13 +2823,38 @@ def csharp_lists(table: dict) -> str:
         out += [f"namespace {space}", "{", f"    public partial class {name}", "    {"]
         told, own = [], []
         for member, entry in lists.items():
-            which = f"FerroBelow.{entry['which']}"
+            which = f"FerroBelow.{entry.get('which')}"
             if "fills" in entry:
                 told.append((entry["which"], f"Fill({entry['fills']}, {which}, at, removed, added)"))
                 continue
+            if "items" in entry:
+                shown = f"Give{member}"
+                out += ["        private ItemsSourceView? _itemsView;", *([] if entry["items"] == "own" else ["        private NotifyCollectionChangedEventArgs? _itemsChange;"]), "",
+                        f"        private void {shown}(System.Collections.IEnumerable? items)", "        {",
+                        "            if (_itemsView != null) _itemsView.CollectionChanged -= OnItemsChanged;",
+                        "            _itemsView = items is null ? null : ItemsSourceView.GetOrCreate(items);",
+                        "            if (_itemsView != null) _itemsView.CollectionChanged += OnItemsChanged;",
+                        f"            FerroElementBridge.ItemsChanged(FerroHandle, null, _itemsView?.Count ?? {entry.get('none', 0)});", "        }", ""]
+                out += ["        private void OnItemsChanged(object? sender, NotifyCollectionChangedEventArgs e) => FerroElementBridge.ItemsChanged(FerroHandle, e, _itemsView!.Count);", ""] if entry["items"] == "own" else [
+                        "        private void OnItemsChanged(object? sender, NotifyCollectionChangedEventArgs e) => ItemsControl.Tell(this, ref _itemsChange, e, _itemsView!.Count);", "",
+                        "        internal override object? ItemAt(int place) => ItemsControl.ItemOf(_itemsView, _itemsChange, place);", ""]
+                own.append(f"            if (change.Property == {member}Property) {shown}(change.NewValue as System.Collections.IEnumerable);")
+                continue
+            if "changes" in entry:
+                gives, given = f"Give{member}", f"_{camel(snake(member))}Change"
+                out += [f"        /// <summary>What {entry['changes']} has: FerroUI raises it while it is given the change.</summary>", f"        private NotifyCollectionChangedEventArgs? {given};", "",
+                        f"        private void {gives}(object? sender, NotifyCollectionChangedEventArgs? e)", "        {", f"            var (all, before) = (GetValue({member}Property), {given});", f"            {given} = e;",
+                        "            try", "            {",
+                        "                // Where the change is, or -1 for all, -2 for another list and -3 for none (managed_lists.rs).",
+                        f"                if (e is null) ChangeBelow({which}, all is null ? -3 : -2, null, all?.ToArray());",
+                        f"                else if (e.Action == NotifyCollectionChangedAction.Reset || System.Math.Max(e.NewStartingIndex, e.OldStartingIndex) < 0) ChangeBelow({which}, -1, null, all?.ToArray());",
+                        f"                else if (e.Action == NotifyCollectionChangedAction.Move) MoveBelow({which}, e.OldStartingIndex, e.OldItems!.Count, e.NewStartingIndex);",
+                        f"                else ChangeBelow({which}, e.NewItems is null ? e.OldStartingIndex : e.NewStartingIndex, e.OldItems, e.NewItems);",
+                        "            }", f"            finally {{ {given} = before; }}", "        }", ""]
             if "gives" in entry:
                 gives = f"Give{member}"
                 out += [f"        private void {gives}(object? sender, NotifyCollectionChangedEventArgs? e) => ChangeBelow({which}, 0, null, GetValue({member}Property)?.ToArray());", ""]
+            if "gives" in entry or "changes" in entry:
                 own += [f"            if (change.Property == {member}Property)", "            {",
                         f"                if (change.OldValue is INotifyCollectionChanged before) before.CollectionChanged -= {gives};",
                         f"                if (change.NewValue is INotifyCollectionChanged now) now.CollectionChanged += {gives};",
@@ -2759,7 +2872,8 @@ def csharp_lists(table: dict) -> str:
                 # A class that overrides the member hears the changes from the first on, whoever makes them.
                 out += ["        private protected override void HearChildren()", "        {", "            base.HearChildren();", f"            {member}.CollectionChanged += {entry['calls']};",
                         f"            {link}!.Follow();", "        }", ""]
-        if own:
+        # A class of `changed` answers its properties there.
+        if own and not any(full in classes for classes in table["changed"].values()):
             out += ["        private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)", "        {", "            base.OnOwnPropertyChanged(change);",
                     *own, "        }", ""]
         if told:
@@ -2830,7 +2944,7 @@ def received(rust: str, at: int, wanted: str, rest: list = ()) -> tuple:
 
 def given_table(source: str, name: str, methods: dict) -> list:
     """The constructor of a class that gives FerroUI its functions, where the class has all of a table."""
-    called = {known: ("Set" if text.startswith("set ") else "") + re.match(r"(?:get |set )?([\w.]+)(?:\(|\|| \+= )", text)[1].rpartition(".")[2] for known, text in methods.items()}
+    called = {known: pascal(known) if "?." in text else ("Set" if text.startswith("set ") else "") + re.match(r"(?:get |set )?([\w.]+)(?:\(|\|| \+= )", text)[1].rpartition(".")[2] for known, text in methods.items()}
     for struct, body in re.findall(r"^pub struct (\w+) \{$(.*?)^\}$", source, re.S | re.M):
         giver = re.search(rf'extern "C" fn ferro_avalonia_(\w+)\(\w+: \*const {struct}\)', source)
         if giver and set(re.findall(r"^    pub (\w+): ", body, re.M)) == set(called):
@@ -2909,6 +3023,24 @@ def heard_event(owner: str, events: list, call: str) -> list:
             "            catch (Exception e) { FerroElementBridge.Failed(e); }", "        }"]
 
 
+# How what an object answers goes to the place FerroUI has for it: a list or a text to one that takes bytes.
+ANSWERED = {"string": "FerroImports.AssetGive(p{0}, Encoding.UTF8.GetBytes(found))", "int[]": "FerroImports.AssetGive(p{0}, MemoryMarshal.AsBytes<int>(found))",
+            "double[]": "FerroImports.AssetGive(p{0}, MemoryMarshal.AsBytes<double>(global::Avalonia.Media.Described.Write(found)))"}
+
+
+def answered_by(known: str, said: re.Match, rust: list) -> list:
+    """What the object answers that a member of a class of .NET has at the time, if any: 0 where that has none, or the object has no answer. A `double[]` is
+    what `Described` writes for the answer (`written`)."""
+    of, method, wanted, written = said.groups()
+    at = len(rust) - 1
+    given = "" if wanted is None else f"({', '.join(received(rust[i], i, kind)[1] for i, kind in enumerate(filter(None, wanted.split(', '))))})"
+    gives = ANSWERED.get(written, f"*({written}*)p{{0}} = found").format(at)
+    parameters = ", ".join(f"{'byte' if kind == 'bool' else imported(kind)} p{i}" for i, kind in enumerate(rust))
+    return ["        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]", f"        private static byte {pascal(known)}Called({parameters})", "        {", "            try", "            {",
+            f"                if ({of}?.{method}{given} is not {{ }} found) return 0;", f"                {gives};", "                return 1;", "            }",
+            "            catch (Exception e) { FerroElementBridge.Failed(e); return 0; }", "        }"]
+
+
 def csharp_receivers(receivers: dict, before: list) -> str:
     """What FerroUI calls in .NET through a function it was given: one that takes what crosses, turns it into what the method of .NET
     takes, and keeps what that throws from crossing back. An object is given by its weak handle or by its form; the method is not called for
@@ -2918,6 +3050,7 @@ def csharp_receivers(receivers: dict, before: list) -> str:
     throws is told, or answered with nothing after `quiet`; `last` frees the handle of the object after the call; or it is given by the method after `throws` to the place of the result, which is the last argument, with -1.
     `Type.Event += Call` has FerroUI hear an event by the number it gives (`heard_event`), and `Type.One|Other += Call` several. `set Type.Property(T*)` sets a
     property to a value that lies there, and `GCHandle.Free()` frees the handle. What one that is `logged` throws goes to the log, as nobody waits for it. With `handle` the answer is the handle of the object, and one that `gives Call` gives it to a call.
+    `Class.Member?.Property to Type`, or with `(what it takes)` a method, asks the object a member has at the time (`answered_by`).
     One that finds an object in a last parameter of its own answers with `out handle` the handle of it, 0 where it found none, and with `out Struct` whether it found one, which it writes at the last parameter as the struct.
     A class with all functions of a table gives it to FerroUI before it is used, for which it has a `Start`, and does what its `Started` has to do then."""
     out = []
@@ -2937,6 +3070,9 @@ def csharp_receivers(receivers: dict, before: list) -> str:
                 out += heard_event(event[1], event[2].split("|"), event[3])
                 continue
             answers = found[2] in ("bool", "u8")
+            if said := re.fullmatch(r"([\w.]+)\?\.(\w+)(?:\((.*?)\))? to ([\w.]+(?:\[\])?)", text):
+                out += answered_by(known, said, rust)
+                continue
             returned = "byte" if answers else imported(found[2] or "c_void")
             is_logged, text = text.endswith(" logged"), text.removesuffix(" logged")
             is_read, own, method, wanted, written, other, quiet, is_last, throws, gives, found_as = re.fullmatch(r"(get |set )?(?:([\w.]+)\.)?(\w+)\((.*?)\)(?: to ([\w.]+)| else (\d+)| (quiet)| (last)| throws (\w+)| finds| handle| gives (\w+)| out (\w+))?", text).groups()

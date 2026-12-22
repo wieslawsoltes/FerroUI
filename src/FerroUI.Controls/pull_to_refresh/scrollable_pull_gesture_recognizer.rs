@@ -121,6 +121,7 @@ ferroui_base::ferro_properties! { impl ScrollablePullGestureRecognizer {
 
 impl ScrollablePullGestureRecognizer {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: GestureRecognizer::construct(),
@@ -134,7 +135,7 @@ impl ScrollablePullGestureRecognizer {
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Creates a recognizer for pulls in the given direction.

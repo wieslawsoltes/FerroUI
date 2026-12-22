@@ -2,7 +2,7 @@
   "about": "The calls FerroUI makes into the .NET object of an element (scripts/generate_avalonia_bridge.py). A call marked custom has a hand-written receiver in FerroElementBridge.cs.",
   "library": {
     "name": "ferroui_avalonia",
-    "package": "FerroUI.Avalonia.Native",
+    "package": "FerroUI.DotNet.Native",
     "given": [
       "FERROUI_AVALONIA_LIBRARY",
       "FERROUI_LIBRARY"
@@ -218,6 +218,14 @@
     "Calendar": [
       "ferroui_controls",
       "Avalonia.Controls"
+    ],
+    "CalendarButton": [
+      "ferroui_controls::primitives",
+      "Avalonia.Controls.Primitives"
+    ],
+    "CalendarDayButton": [
+      "ferroui_controls::primitives",
+      "Avalonia.Controls.Primitives"
     ],
     "CalendarDatePicker": [
       "ferroui_controls",
@@ -1485,6 +1493,71 @@
       "told": "PlatformImpl?.PointToClient(point) ?? default",
       "given": "point: PixelPoint",
       "answers": "Point"
+    },
+    {
+      "class": "Panel",
+      "slot": "child_index_changed",
+      "name": "ChildIndexChanged",
+      "signal": true,
+      "of": "Avalonia.LogicalTree.IChildIndexProvider",
+      "shared": "ferroui_base::logical_tree::IChildIndexProvider",
+      "by": "child_index_provider",
+      "event": "ferroui_base::logical_tree::ChildIndexChangedEventArgs",
+      "handler": "System.EventHandler<LogicalTree.ChildIndexChangedEventArgs>",
+      "value": "i32::from(e.action() == ferroui_base::logical_tree::ChildIndexChangedAction::TotalCountChanged)",
+      "args": "value == 0 ? LogicalTree.ChildIndexChangedEventArgs.ChildIndexesReset : LogicalTree.ChildIndexChangedEventArgs.TotalCountChanged"
+    },
+    {
+      "class": "MultiPage",
+      "slot": "pages_changed",
+      "name": "PagesChanged",
+      "signal": true,
+      "handler": "System.EventHandler<NotifyCollectionChangedEventArgs>",
+      "value": "0",
+      "args": "_pagesChange!"
+    },
+    {
+      "class": "DateTimePickerPanel",
+      "slot": "scroll_invalidated",
+      "name": "ScrollInvalidated",
+      "signal": true,
+      "shared": "ferroui_controls::primitives::ILogicalScrollable"
+    },
+    {
+      "class": "CalendarButton",
+      "slot": "calendar_left_mouse_button_down",
+      "name": "CalendarLeftMouseButtonDown",
+      "signal": true,
+      "sender": true,
+      "args": "PointerPressedEventArgs",
+      "routed": "PointerPressedEvent"
+    },
+    {
+      "class": "CalendarButton",
+      "slot": "calendar_left_mouse_button_up",
+      "name": "CalendarLeftMouseButtonUp",
+      "signal": true,
+      "sender": true,
+      "args": "PointerReleasedEventArgs",
+      "routed": "PointerReleasedEvent"
+    },
+    {
+      "class": "CalendarDayButton",
+      "slot": "calendar_day_button_mouse_down",
+      "name": "CalendarDayButtonMouseDown",
+      "signal": true,
+      "sender": true,
+      "args": "PointerPressedEventArgs",
+      "routed": "PointerPressedEvent"
+    },
+    {
+      "class": "CalendarDayButton",
+      "slot": "calendar_day_button_mouse_up",
+      "name": "CalendarDayButtonMouseUp",
+      "signal": true,
+      "sender": true,
+      "args": "PointerReleasedEventArgs",
+      "routed": "PointerReleasedEvent"
     }
   ],
   "kept": {
@@ -2248,6 +2321,11 @@
     }
   },
   "lists": {
+    "Avalonia.Controls.AutoCompleteBox": {
+      "ItemsSource": {
+        "items": "own"
+      }
+    },
     "Avalonia.Controls.CommandBar": {
       "PrimaryCommands": {
         "gives": true,
@@ -2286,6 +2364,16 @@
         "of": "RowDefinition",
         "which": "Rows",
         "set": true
+      }
+    },
+    "Avalonia.Controls.MultiPage": {
+      "Pages": {
+        "changes": "PagesChanged",
+        "which": "Given"
+      },
+      "ItemsSource": {
+        "items": true,
+        "none": -1
       }
     },
     "Avalonia.Controls.NavigationPage": {
@@ -2526,7 +2614,7 @@
         "TemplatedParent": "(now as ItemsControl)?.OnPresenterChanged()"
       },
       "Avalonia.Controls.AutoCompleteBox": {
-        "ItemsSource": "ShowItems(now)",
+        "ItemsSource": "GiveItemsSource(now)",
         "SelectedItem": "Select(now)",
         "FilterMode": "SetCurrentValue(TextFilterProperty, FilterOf(now))",
         "TextFilter": "UseFilter(now)",
@@ -2784,6 +2872,12 @@
     "Visual": {
       "render": "Render(DrawingContext)",
       "bounds_changed": "=Bounds Rect"
+    },
+    "Layoutable": {
+      "measure": "MeasureOverride(Size availableSize): Size > BaseMeasure",
+      "arrange": "ArrangeOverride(Size finalSize): Size > BaseArrange",
+      "measure_invalidated": "OnMeasureInvalidated()",
+      "effective_viewport_changed": "EffectiveViewportChanged?(EffectiveViewportChangedEventArgs Rect)"
     }
   },
   "reports": {
@@ -3023,8 +3117,19 @@
     "Avalonia.Platform.DefaultPlatformSettings": [
       "managed_platform.rs",
       {
-        "changed": "OnChanged(bool)",
-        "ask": "Ask(int, int, void*)"
+        "changed": "OnChanged(bool)"
+      }
+    ],
+    "Avalonia.Platform.AskedSettings": [
+      "managed_platform.rs",
+      {
+        "colors": "DefaultPlatformSettings.Own?.GetColorValues() to double[]",
+        "tap_size": "DefaultPlatformSettings.Own?.GetTapSize(PointerType) to Size",
+        "double_tap_size": "DefaultPlatformSettings.Own?.GetDoubleTapSize(PointerType) to Size",
+        "double_tap_time": "DefaultPlatformSettings.Own?.GetDoubleTapTime(PointerType) to TimeSpan",
+        "hold_time": "DefaultPlatformSettings.Own?.HoldWaitDuration to TimeSpan",
+        "language": "DefaultPlatformSettings.Own?.PreferredApplicationLanguage to string",
+        "hotkeys": "DefaultPlatformSettings.Keys?.Numbers to int[]"
       }
     ],
     "Avalonia.Controls.PresentationSource": [
@@ -3776,6 +3881,10 @@
       "IPen",
       "it.Thickness, (int)it.LineCap, (int)it.LineJoin, it.MiterLimit, .. it.DashStyle is { Dashes: { Count: > 0 } dashes } style ? [1, dashes.Count, .. dashes, style.Offset] : (double[])[0]"
     ],
+    "30": [
+      "PlatformColorValues",
+      "(int)it.ThemeVariant, (int)it.ContrastPreference, it.AccentColor1.ToUInt32(), it.AccentColor2.ToUInt32(), it.AccentColor3.ToUInt32()"
+    ],
     "Point": [
       "RelativePoint",
       "it.Point.X, it.Point.Y, (int)it.Unit"
@@ -3794,7 +3903,7 @@
     ],
     "Stops": [
       "IReadOnlyList<IGradientStop>",
-      "it.Count, .. it.SelectMany(static stop => new double[] { stop.Offset, stop.Color.ToUInt32() })"
+      "it.Count, .. global::Avalonia.Among.Into(new List<double>(2 * it.Count), it, static (into, stop) => { into.Add(stop.Offset); into.Add(stop.Color.ToUInt32()); })"
     ],
     "Turned": [
       "IBrush",
@@ -4469,10 +4578,10 @@
       ],
       "from": [
         "LOGICAL_CHILDREN",
-        "TABLE_COLUMNS"
+        "GIVEN_PAGES"
       ],
       "without": "_CHILDREN|_COMMANDS|OPENED_|_PAGES",
-      "doc": "The lists of what an element has: those below it, the children of a panel, which are in both of these, the columns and rows of a grid, and the inlines of a text. Then what FerroUI has of a control beside its children: the commands of a command bar as .NET has them, those it shows and those in its overflow, the popups that are open in a window, the pages of a navigation page and those over all, and the columns of a table."
+      "doc": "The lists of what an element has: those below it, the children of a panel, which are in both of these, the columns and rows of a grid, and the inlines of a text. Then what FerroUI has of a control beside its children: the commands of a command bar as .NET has them, those it shows and those in its overflow, the popups that are open in a window, the pages of a navigation page and those over all, the columns of a table, and the pages .NET gives a page with several."
     },
     {
       "name": "FerroSelect",

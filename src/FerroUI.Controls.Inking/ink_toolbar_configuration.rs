@@ -68,13 +68,14 @@ impl FerroObjectImpl for InkToolbarStrokeWidthSlider {
     }
 }
 impl InkToolbarStrokeWidthSlider {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Slider::construct(),
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 }
 
@@ -276,6 +277,7 @@ impl InkToolbarPenConfigurationControl {
             Self::border_thickness_property().as_property(),
         ]);
     }
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: StackPanel::construct(),
@@ -293,7 +295,7 @@ impl InkToolbarPenConfigurationControl {
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     pub fn for_pen(pen: &InkToolbarPenButton) -> Ref<Self> {
         let result = Self::new();
@@ -667,6 +669,7 @@ impl ToggleButtonImpl for InkToolbarFlyoutItem {
 }
 ferro_properties! {impl InkToolbarFlyoutItem{pub fn kind_property()->StyledProperty<InkToolbarFlyoutItemKind>{FerroProperty::register::<InkToolbarFlyoutItem,_>("Kind",InkToolbarFlyoutItemKind::Simple)}}}
 impl InkToolbarFlyoutItem {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: ToggleButton::construct(),
@@ -675,7 +678,7 @@ impl InkToolbarFlyoutItem {
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     /// As WinUI (`ForAllOthersInGroup`): a radio item that becomes checked unchecks the other
     /// items of its kind in the same panel of the flyout.

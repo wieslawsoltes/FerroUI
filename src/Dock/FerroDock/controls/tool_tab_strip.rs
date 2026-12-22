@@ -197,6 +197,7 @@ impl ItemsControlImpl for ToolTabStrip {
 }
 impl ToolTabStrip {
     /// Constructs the native source class state for inheritance.
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TabStrip::construct(),
@@ -213,7 +214,7 @@ impl ToolTabStrip {
     }
     /// Creates the original tool tab strip.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     fn add_template_observable(&self, subscription: Rc<dyn IDisposable>) {
         self.template_observables.borrow_mut().push(subscription);

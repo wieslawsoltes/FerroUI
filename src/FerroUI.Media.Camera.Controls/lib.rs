@@ -129,6 +129,7 @@ impl VisualImpl for CameraPreview {
     }
 }
 impl CameraPreview {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Panel::construct(),
@@ -149,7 +150,7 @@ impl CameraPreview {
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     pub fn stretch(&self) -> Stretch {
         self.get_value(Self::stretch_property())

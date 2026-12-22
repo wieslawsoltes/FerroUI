@@ -352,6 +352,7 @@ ferro_properties! { impl TitleBar {
 } }
 
 impl TitleBar {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TemplatedControl::construct(),
@@ -369,7 +370,7 @@ impl TitleBar {
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     pub fn title(&self) -> String {

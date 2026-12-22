@@ -39,7 +39,7 @@ internal static class Program
 
     private static unsafe int RunHeadlessValidation()
     {
-        Console.WriteLine($"Avalonia ControlCatalog — FerroUI.Avalonia End-to-End Validation (.NET {Environment.Version})");
+        Console.WriteLine($"ControlCatalog - FerroUI.DotNet End-to-End Validation (.NET {Environment.Version})");
         Console.WriteLine("===================================================================================");
 
         var appBuilder = AppBuilder.Configure<App>()

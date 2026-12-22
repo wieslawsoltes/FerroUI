@@ -51,9 +51,7 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for OverlayPopupHost {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
 
-        let popup: Rc<dyn IManagedPopupPositionerPopup> =
-            Rc::new(OverlayPopupHostPositionerPopup(this.to_ref().downgrade()));
-        let positioner: Rc<dyn IPopupPositioner> = Rc::new(ManagedPopupPositioner::new(popup));
+        let positioner: Rc<dyn IPopupPositioner> = Rc::new(ManagedPopupPositioner::new(this.placed_popup()));
         if this.positioner.set(positioner).is_err() {
             unreachable!("the host is constructed once");
         }
@@ -122,7 +120,7 @@ impl OverlayPopupHost {
 
     /// Creates a host that is shown on `overlay_layer` (internal upstream).
     pub fn new(overlay_layer: &Ref<PopupOverlayLayer>) -> Ref<Self> {
-        instantiate(Self {
+        instantiate!(Self {
             base: ContentControl::construct(),
             overlay_layer: overlay_layer.downgrade(),
             positioner: OnceCell::new(),
@@ -223,6 +221,11 @@ impl OverlayPopupHost {
     /// upstream).
     pub fn to_popup_host(&self) -> Rc<dyn IPopupHost> {
         Rc::new(OverlayPopupHostHost(self.to_ref()))
+    }
+
+    /// The host as what its positioner places.
+    pub(crate) fn placed_popup(&self) -> Rc<dyn IManagedPopupPositionerPopup> {
+        Rc::new(OverlayPopupHostPositionerPopup(self.to_ref().downgrade()))
     }
 
     /// Creates the popup host for a popup placed relative to `target`: a

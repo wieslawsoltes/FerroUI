@@ -89,7 +89,7 @@ impl ResizeGripLayer {
     pub(crate) fn new() -> Ref<Self> {
         use StandardCursorType as C;
         use WindowDecorationsElementRole as R;
-        instantiate(Self {
+        instantiate!(Self {
             base: Control::construct(),
             top: Self::create_grip(R::ResizeN, C::TopSide),
             bottom: Self::create_grip(R::ResizeS, C::BottomSide),

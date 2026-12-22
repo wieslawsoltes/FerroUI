@@ -45,12 +45,13 @@ ferroui_base::ferro_overrides! { impl ButtonImpl for DropDownButton {
 
 impl DropDownButton {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: Button::construct() }
     }
 
     /// Creates a drop-down button.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 }

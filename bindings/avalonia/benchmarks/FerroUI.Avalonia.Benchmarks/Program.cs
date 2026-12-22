@@ -29,7 +29,7 @@ internal static class Program
             })
             .SetupWithoutStarting();
 
-        Console.WriteLine($"FerroUI.Avalonia .NET 11 Shared-Memory & Shim Benchmark Suite (.NET {Environment.Version})");
+        Console.WriteLine($"FerroUI.DotNet .NET 11 Shared-Memory & Shim Benchmark Suite (.NET {Environment.Version})");
         Console.WriteLine($"Native library: {FerroNative.LoadedLibraryPath}");
         Console.WriteLine();
 
@@ -85,7 +85,7 @@ internal static class Program
 
         // 6. Avalonia Shim Property Roundtrip (TextBlock.Text UTF-16 -> native SetStr16)
         var tb = new TextBlock { Text = "Hello" };
-        string[] texts = ["FerroUI.Avalonia #0", "FerroUI.Avalonia #1"];
+        string[] texts = ["FerroUI.DotNet #0", "FerroUI.DotNet #1"];
         int ti = 0;
         results[5] = Measure("avalonia_textblock_text_utf16", warmup: 5_000, iters: 50_000, rounds: 9, () =>
         {

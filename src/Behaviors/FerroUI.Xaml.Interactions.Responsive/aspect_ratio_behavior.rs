@@ -130,6 +130,7 @@ ferroui_base::ferro_overrides! {
 
 impl AspectRatioBehavior {
     /// Creates the class data; see [`FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: StyledElementBehaviorOfT::construct(<Control as StaticType>::TYPE),
@@ -141,7 +142,7 @@ impl AspectRatioBehavior {
 
     /// Creates a behavior.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Gets or sets the control whose bounds are observed. If not set, the associated object is

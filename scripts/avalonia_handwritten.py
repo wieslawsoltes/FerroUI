@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The C# of FerroUI.Avalonia that is written by hand: it only becomes less.
+"""The C# of FerroUI.DotNet that is written by hand: it only becomes less.
 
     python3 scripts/avalonia_handwritten.py            what there is, by project
     python3 scripts/avalonia_handwritten.py --check    fails when there is more than `bindings/avalonia/handwritten.json` says
@@ -11,7 +11,7 @@ Counted are, in the C# sources of `bindings/avalonia/src` that nothing generates
 - `imports`: functions of the library declared by hand, where the generator of the C ABI writes them;
 - `unsafe`: places with `unsafe`, which generated code may use and other code only where memory is shared.
 
-The rules are in docs/avalonia-shim-architecture.md, section 2.1: code is generated from the model and the C ABI, else it is upstream
+The rules are in docs/dotnet-architecture.md, section 2.1: code is generated from the model and the C ABI, else it is upstream
 source that is linked unchanged, and is written by hand last.
 """
 
@@ -91,7 +91,7 @@ def main():
             print(f"{RECORD.relative_to(ROOT)} is missing: run with --write")
             return 1
         if more:
-            print("\nFerroUI.Avalonia has more C# written by hand than before (docs/avalonia-shim-architecture.md, section 2.1):")
+            print("\nFerroUI.DotNet has more C# written by hand than before (docs/dotnet-architecture.md, section 2.1):")
             print("  " + "\n  ".join(more))
             print("Generate it from the C ABI, or link the upstream source. Where neither is possible: --write --because <reason>.")
             return 1

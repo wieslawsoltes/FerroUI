@@ -77,6 +77,7 @@ impl CompletionWindowBaseImpl for OverloadInsightWindow {
     }
 }
 impl OverloadInsightWindow {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: InsightWindow::construct(),
@@ -84,7 +85,7 @@ impl OverloadInsightWindow {
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     pub fn show_for(
         editor: &Ref<TextEditor>,

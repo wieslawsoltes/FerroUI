@@ -10,7 +10,7 @@ public static unsafe class FerroBound
     {
         FerroNative.EnsureLoaded();
         var table = FerroImports.Bound(fingerprint);
-        return table != null ? table : throw new InvalidOperationException("The library of FerroUI is not the one FerroUI.Avalonia was generated for.");
+        return table != null ? table : throw new InvalidOperationException("The library of FerroUI is not the one FerroUI.DotNet was generated for.");
     }
 
     public static void Throw(int status) => FerroNative.Check(status);

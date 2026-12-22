@@ -25,13 +25,14 @@ impl StyledElementImpl for CompletionListBox {
     }
 }
 impl CompletionListBox {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: ListBox::construct(),
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     pub fn first_visible_item(&self) -> usize {
         let count = self.item_count().max(0) as usize;

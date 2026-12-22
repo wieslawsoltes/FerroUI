@@ -109,6 +109,7 @@ pub unsafe extern "C" fn ferro_avalonia_style_changed(style: *const FerroObject)
 /// `style` is the address of a style, and `setters` has `count` of them.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_style_setters(style: *const StyleBase, setters: *const SetterForm, count: i32) -> FerroStatus {
+    crate::changes::take_first!();
     let mut is_known = true;
     let status = call(|| {
         for at in 0..count as usize {
@@ -169,6 +170,7 @@ pub unsafe extern "C" fn ferro_avalonia_style_setters(style: *const StyleBase, s
 /// `style` is the address of a style, and `animation` that of the form of an object.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_style_animation(style: *const StyleBase, animation: *const Form) -> FerroStatus {
+    crate::changes::take_first!();
     // SAFETY: the caller's.
     let (style, animation) = unsafe { (&*style, StyleAnimation(ManagedObject::new(animation.read()))) };
     call(|| style.add_animation(Rc::new(animation) as Rc<dyn IAnimation>))
@@ -248,6 +250,7 @@ pub(crate) fn style_in(object: &Ref<FerroObject>) -> Option<Rc<dyn IStyle>> {
 /// `owner` is the address of one of them; `added` has `count` handles, of templates as `ferro_avalonia_template` gives them.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_list_change(owner: *const FerroObject, length: i32, from: i32, removed: i32, to: i32, added: *const FerroHandle, count: i32) -> FerroStatus {
+    crate::changes::take_first!();
     // SAFETY: the caller's.
     let (owner, added) = unsafe { (&*owner, if count == 0 { &[][..] } else { std::slice::from_raw_parts(added, count as usize) }) };
     let (from, removed, to) = (from as usize, removed as usize, to as usize);
@@ -293,6 +296,7 @@ pub unsafe extern "C" fn ferro_avalonia_list_change(owner: *const FerroObject, l
 /// Both are addresses of objects.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_style_attach(style: *const FerroObject, element: *const FerroObject) -> FerroStatus {
+    crate::changes::take_first!();
     // SAFETY: the caller's.
     let (style, element) = unsafe { (&*style, &*element) };
     let (Some(style), Some(element)) = (style.downcast_ref::<Style>(), element.downcast_ref::<StyledElement>()) else { return FERRO_BAD_HANDLE };

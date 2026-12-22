@@ -50,6 +50,21 @@ internal sealed partial class AbiBinder
         return null;
     }
 
+    /// <summary>A static member as a function that is given more than the member takes: <paramref name="known"/> says what each of its parameters is, by the name.</summary>
+    public string? With(Type owner, MethodInfo m, Func<string, (string Value, Type Type)?> known)
+    {
+        if (FormOf(owner).Type is not { } type) return null;
+        foreach (var item in (model.Members.GetValueOrDefault(type.Path) ?? []).Where(i => IsOwn(i) && i.Receiver == null && i.Name == AbiModel.Snake(m.Name)))
+        {
+            var given = item.Parameters.Select(p => (p.Name, Is: known(p.Name))).ToArray();
+            if (given.Any(static one => one.Is == null) || Call(owner, Form.None, type, item, [.. given.Select(static one => ("__" + one.Name, one.Is!.Value.Type, false))], m.ReturnType.FullName == "System.Void" ? null : m.ReturnType, false, null) is not { } body) continue;
+            Used.Add(item.Function!);
+            // Each is asked for once: a template builds something else each time.
+            return $"{{ {string.Concat(given.Select(static one => $"var __{one.Name} = {one.Is!.Value.Value}; "))}{body[2..]}";
+        }
+        return null;
+    }
+
     /// <summary>A property of a list of .NET that FerroUI tells from what is in it: a function that takes the <c>items</c>.</summary>
     public string? OfItems(Type owner, PropertyInfo p)
     {
@@ -82,6 +97,57 @@ internal sealed partial class AbiBinder
             Used.Add(item.Function!);
             return body;
         }
+        return null;
+    }
+
+    /// <summary>The functions of the interface that asks for a member an element answers through the interface only (<c>viewed</c>), and of those it extends:
+    /// they take the element, as its class gives them its view of it (<c>native/src/managed_views.rs</c>).</summary>
+    private IEnumerable<(AbiType Type, AbiItem Item)> Viewed(Type owner, Type asked, string[] names)
+        => table.Viewed.GetValueOrDefault(owner.FullName ?? "")?.Split('|').Contains(asked.Name) != true ? []
+            : from type in asked.GetInterfaces().Prepend(asked).Select(one => FormOf(one).Type).OfType<AbiType>()
+              from item in model.Members.GetValueOrDefault(type.Path) ?? []
+              where item is { Function: not null, Receiver: not null } && names.Contains(item.Name)
+              from way in new[] { item.ByValue != null ? item with { Function = item.ByValue } : null, item }.OfType<AbiItem>()
+              select (type, way);
+
+    /// <summary>The getter or the setter of a property, or a method, of an interface an element answers through that interface only.</summary>
+    public string? Viewed(Type owner, MethodInfo asked)
+    {
+        var name = AbiModel.Snake(asked.IsSpecialName ? asked.Name[4..] : asked.Name);
+        bool isSet = asked.IsSpecialName && asked.Name.StartsWith("set_", StringComparison.Ordinal);
+        // An event without arguments of its own is raised without them.
+        var parameters = asked.GetParameters().Where(static p => p.ParameterType.FullName != "System.EventArgs").Select(p => (p.Name!, Type: Passed(p), p.IsOut)).ToArray();
+        // FerroUI has the elements of a logical tree, and no other object is in one: it has no place there.
+        string? place = null;
+        for (int i = 0; i < parameters.Length; i++)
+            if (parameters[i].Type.FullName == "Avalonia.LogicalTree.ILogical" && Styled(owner) is { } styled && asked.ReturnType.FullName == "System.Int32")
+            {
+                place = $"if ({Escape(parameters[i].Item1)} is not {format(styled)} __{parameters[i].Item1}) return -1;";
+                parameters[i] = ("__" + parameters[i].Item1, styled, false);
+            }
+        string[] names = isSet ? ["set_" + name] : asked.IsSpecialName ? [name, "is_" + name] : [name];
+        foreach (var (type, item) in Viewed(owner, asked.DeclaringType!, names))
+        {
+            if (Call(owner, Form.Element, type, item, parameters, asked.ReturnType.FullName == "System.Void" ? null : asked.ReturnType, false, null) is not { } body) continue;
+            Used.Add(item.Function!);
+            // What does something may run handlers.
+            body = isSet || asked.ReturnType.FullName == "System.Void" ? ElementBinder.Entered(body) : body;
+            return place == null ? body : $"{{ {place}{body[1..]}";
+        }
+        return null;
+    }
+
+    /// <summary>The function that subscribes to an event without arguments an element has through an interface only.</summary>
+    public string? Viewed(Type owner, EventInfo asked)
+    {
+        if (Viewed(owner, asked.DeclaringType!, [AbiModel.Snake(asked.Name)]).Select(static one => one.Item.Function!).FirstOrDefault(IsSubscription) is not { } function) return null;
+        Used.Add(function);
+        return function;
+    }
+
+    private static Type? Styled(Type of)
+    {
+        for (var above = of; above != null; above = above.BaseType) if (above.FullName == "Avalonia.StyledElement") return above;
         return null;
     }
 

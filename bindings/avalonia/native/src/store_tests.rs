@@ -359,3 +359,91 @@ pub(crate) fn what_a_theme_gives_is_read_where_net_gives_nothing() {
     clear(&all[1], &text);
     assert_eq!(read(), [0, 2, 2]);
 }
+
+/// What .NET was told: whose object it was, the number of the property, or below 0 what happened to it in a tree, and the elements before and after.
+type Placed = (usize, i32, [u64; 2]);
+
+ferroui_base::ferro_thread_local! {
+    static PLACED: RefCell<Vec<Placed>> = const { RefCell::new(Vec::new()) };
+    /// What a handler does that hears of a tree.
+    static THEN: Cell<Option<Box<dyn FnOnce()>>> = const { Cell::new(None) };
+}
+
+unsafe extern "C" fn child_changed(data: *mut c_void, property: i32, _: i32, _: i32, values: *const c_void) {
+    // SAFETY: FerroUI gives eight numbers.
+    let values = unsafe { &*values.cast::<[u64; 8]>() };
+    PLACED.with(|placed| placed.borrow_mut().push((data as usize, property, [values[0], values[4]])));
+}
+
+unsafe extern "C" fn child_placed(data: *mut c_void, what: i32, _: *const c_void, _: *const c_void, _: *const c_void) {
+    PLACED.with(|placed| placed.borrow_mut().push((data as usize, -1 - what, [0; 2])));
+    if let Some(then) = THEN.take() {
+        then();
+    }
+}
+
+/// The first child of a decorator is told with the answer of the write, though it comes into a tree meanwhile and .NET hears of that. Another child in its place,
+/// and one somebody listens to, are told at once; and a write a handler makes meanwhile comes after the one that waits. Needs the UI thread: called by
+/// `tests::on_the_ui_thread` of the crate.
+pub(crate) fn a_first_child_is_told_with_the_answer() {
+    const CHILD: i32 = 93;
+    const CLASS: u16 = 7;
+    /// The class names no property it hears, and an element has an owner to tell (`AvaloniaProperty.About`).
+    const KEEPS: u32 = 4;
+    assert_eq!(ferroui_capi::ferro_init(), FERRO_OK);
+    let calls = ManagedCallbacks { value_changed: child_changed, tree: child_placed, ..ManagedCallbacks::none() };
+    // SAFETY: the functions live as long as the process.
+    assert_eq!(unsafe { crate::managed::ferro_avalonia_managed_callbacks(&calls) }, FERRO_OK);
+    let (owner, name, none) = ("Avalonia.Controls.Decorator", "Child", [0u64; 4]);
+    let form = PropertyForm { class: std::ptr::null(), default: none.as_ptr().cast(), first: std::ptr::null(), kind: ELEMENT, flags: 8, number: CHILD };
+    let mut place = std::mem::MaybeUninit::<PropertyPlace>::uninit();
+    // SAFETY: the names have their lengths, the default is no element, and there is room for the answer.
+    let of = unsafe {
+        assert!(ferro_avalonia_property(owner.as_ptr().cast(), owner.len() as i32, name.as_ptr().cast(), name.len() as i32, &form, place.as_mut_ptr()));
+        place.assume_init().slot
+    };
+    let [property, kind, answers] = [of.address as usize, of.kind as usize, of.answers as usize];
+    let make_root = || {
+        let root = make(class("Border", crate::managed_calls::HOOK_ROOT));
+        record_of(&root.object).unwrap().class.set(CLASS);
+        root
+    };
+    let [root, late] = [(); 2].map(|()| make_root());
+    let [first, second] = [(); 2].map(|()| make(class("Border", crate::managed_calls::HOOK_TREES)));
+    // SAFETY: the addresses are those of an object, a property and its answers.
+    unsafe { crate::changes::ferro_avalonia_quiet(root.at(), property as *const FerroProperty, answers as *const Answers, kind as u32, KEEPS) };
+    let write = move |to: usize, child: u64| {
+        let (mut room, value) = ([0u64; TOLD_NUMBERS], [child, 0, 0, 0]);
+        // SAFETY: the value is the address of an element or none, and there is room for a change.
+        let status = unsafe { ferro_avalonia_slot_write(to as *const FerroObject, property as *const FerroProperty, kind as u32, value.as_ptr().cast(), 0, room.as_mut_ptr()) };
+        (status, [room[1], room[5]])
+    };
+    let [one, other] = [&first, &second].map(|element| element.at() as u64);
+    let (at, late_at) = (root.at() as usize, late.at() as usize);
+    let told = || PLACED.with(RefCell::take);
+    let changes = |told: Vec<Placed>| told.into_iter().filter(|placed| placed.1 == CHILD).collect::<Vec<_>>();
+
+    assert_eq!(write(at, one), (FERRO_AVALONIA_TOLD, [0, one]));
+    let placed = told();
+    assert!(placed.contains(&(first.data, -1, [0; 2])), "the child is in the tree");
+    assert!(changes(placed).is_empty(), "and no change was told");
+    assert_eq!(write(at, other).0, FERRO_OK, "the element before may be gone when the write is over");
+    assert_eq!(changes(told()), [(root.data, CHILD, [one, other])]);
+    assert_eq!(write(at, 0).0, FERRO_OK);
+    assert_eq!(changes(told()), [(root.data, CHILD, [other, 0])]);
+
+    // Somebody listens.
+    let record = record_of(&root.object).unwrap();
+    record.heard.store(u64::MAX, Ordering::Relaxed);
+    record.heard_high.store(u32::MAX, Ordering::Relaxed);
+    assert_eq!(write(at, one).0, FERRO_OK);
+    assert_eq!(told()[0], (root.data, CHILD, [0, one]), "heard before the child is in the tree");
+    assert_eq!(write(at, 0).0, FERRO_OK);
+    told();
+
+    // Who hears of the first child in the tree writes another one.
+    THEN.set(Some(Box::new(move || assert_eq!(write(late_at, other).0, FERRO_OK))));
+    assert_eq!(write(late_at, one).0, FERRO_OK, "it was told before the other one");
+    assert_eq!(changes(told()), [(late.data, CHILD, [0, one]), (late.data, CHILD, [one, other])]);
+    [root, late, first, second].iter().for_each(Element::release);
+}
