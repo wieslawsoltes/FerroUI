@@ -8,7 +8,8 @@ use crate::{
     AttachedProperty, BoxedValue, DirectProperty, DirectPropertyBase, FerroObject, FerroProperty,
     FerroPropertyChangedEventArgs, ObjectType, PropertyValue, StyledProperty, WeakRef,
 };
-use std::cell::{Cell, RefCell};
+use ferroui_system::cell::RefCell;
+use std::cell::Cell;
 use std::rc::{Rc, Weak};
 
 /// Converts an observable to a binding (`source.ToBinding()`).

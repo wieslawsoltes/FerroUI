@@ -56,6 +56,52 @@ const FAST_DEFAULT_FAMILIES: [(&str, &str); 10] = [
 #[cfg(not(any(target_vendor = "apple", target_os = "windows", unix)))]
 const FAST_DEFAULT_FAMILIES: [(&str, &str); 0] = [];
 
+/// The font manager of Skia over the fonts of the system: one for all threads, which the thread that
+/// needs it first makes and the others wait for.
+///
+/// It is the list of the families of the system, which takes 13 ms on a Mac, so it is made while the
+/// application is still starting ([`read_system_fonts`]).
+#[cfg(feature = "language-binding")]
+fn first_font_mgr() -> FontMgr {
+    struct SystemFonts(FontMgr);
+    // SAFETY: a font manager of Skia is shared by threads: it does not change once it is made, what it
+    // looks up it keeps behind locks of its own, and its reference count is atomic.
+    unsafe impl Send for SystemFonts {}
+    // SAFETY: as above.
+    unsafe impl Sync for SystemFonts {}
+    static SYSTEM_FONTS: std::sync::OnceLock<SystemFonts> = std::sync::OnceLock::new();
+    SYSTEM_FONTS
+        .get_or_init(|| {
+            ferroui_base::start_time!(FontList);
+            SystemFonts(FontMgr::new())
+        })
+        .0
+        .clone()
+}
+
+#[cfg(not(feature = "language-binding"))]
+fn first_font_mgr() -> FontMgr {
+    FontMgr::new()
+}
+
+/// Has a thread of its own read the fonts of the system, and find the face an application has that names
+/// none: whoever needs them before that is done waits for the rest of it only.
+#[cfg(feature = "language-binding")]
+#[doc(hidden)]
+pub fn read_system_fonts() {
+    static IS_ASKED: std::sync::Once = std::sync::Once::new();
+    IS_ASKED.call_once(|| {
+        // Where there is no thread, the first who needs them reads them.
+        let _ = std::thread::Builder::new().name("ferroui-fonts".into()).spawn(|| {
+            let fonts = first_font_mgr();
+            let is_there = |(_, path): &&(&str, &str)| std::path::Path::new(path).is_file();
+            if let Some((family, _)) = FAST_DEFAULT_FAMILIES.iter().find(is_there) {
+                drop(fonts.match_family_style(family, skia_safe::FontStyle::normal()));
+            }
+        });
+    });
+}
+
 /// The Skia font manager: system fonts through Skia's default font manager, initialized lazily.
 pub struct FontManagerImpl {
     sk_font_manager: RefCell<Option<FontMgr>>,
@@ -71,7 +117,7 @@ impl FontManagerImpl {
 
     fn font_mgr(&self) -> std::cell::Ref<'_, FontMgr> {
         if self.sk_font_manager.borrow().is_none() {
-            *self.sk_font_manager.borrow_mut() = Some(FontMgr::new());
+            *self.sk_font_manager.borrow_mut() = Some(first_font_mgr());
         }
         std::cell::Ref::map(self.sk_font_manager.borrow(), |mgr| mgr.as_ref().unwrap())
     }
@@ -258,6 +304,7 @@ impl IFontManagerImpl for FontManagerImpl {
         let font_style =
             skia_safe::FontStyle::new(Weight::from(weight.0), Width::from(stretch as i32), font_style_to_slant(style));
 
+        ferroui_base::start_time!(Typeface);
         let sk_typeface = self.font_mgr().match_family_style(family_name, font_style).or_else(|| {
             // If the default family name alias (e.g. Android "sans-serif" or FAST_DEFAULT_FAMILIES)
             // fails a direct lookup in SkFontMgr, fall back to Skia's platform default typeface so

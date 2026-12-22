@@ -29,6 +29,7 @@ impl Dispatcher {
     }
 
     pub(crate) fn on_ready_for_explicit_background_processing(&self) {
+        crate::count_activity!(turns);
         self.lock().explicit_background_processing_requested = false;
         self.execute_jobs_core(true);
     }
@@ -152,6 +153,7 @@ impl Dispatcher {
     }
 
     pub(crate) fn signaled(&self) {
+        crate::count_activity!(turns);
         self.lock().signaled = false;
 
         self.execute_jobs_core(false);

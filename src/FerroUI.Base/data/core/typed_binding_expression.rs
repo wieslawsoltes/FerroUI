@@ -811,7 +811,7 @@ struct TypedBindingVTable {
 
 fn vtable_for<TSource: 'static, TValue: PropertyValue>() -> &'static TypedBindingVTable {
     fn property_name<TSource: 'static, TValue: PropertyValue>(info: &dyn Any) -> &str {
-        info.downcast_ref::<TypedClrPropertyInfo<TSource, TValue>>().expect("typed property info").name()
+        ferroui_system::expected!(info.downcast_ref::<TypedClrPropertyInfo<TSource, TValue>>(), "typed property info").name()
     }
     fn as_inpc<'a, TSource: 'static, TValue: PropertyValue>(
         info: &dyn Any,
@@ -826,7 +826,7 @@ fn vtable_for<TSource: 'static, TValue: PropertyValue>() -> &'static TypedBindin
         owner: &Rc<dyn Any>,
         slot: &mut ErasedValueSlot,
     ) -> Result<bool, BindingError> {
-        let info = info.downcast_ref::<TypedClrPropertyInfo<TSource, TValue>>().expect("typed property info");
+        let info = ferroui_system::expected!(info.downcast_ref::<TypedClrPropertyInfo<TSource, TValue>>(), "typed property info");
         let owner = Rc::downcast::<TSource>(owner.clone()).expect("typed binding owner");
         let value = info.try_get_from(&owner)?;
         Ok(store_erased_value(slot, Some(value)))
@@ -842,7 +842,7 @@ fn vtable_for<TSource: 'static, TValue: PropertyValue>() -> &'static TypedBindin
             None => try_get_target_value::<TValue>(target),
         };
         if let Some(value) = value {
-            let info = info.downcast_ref::<TypedClrPropertyInfo<TSource, TValue>>().expect("typed property info");
+            let info = ferroui_system::expected!(info.downcast_ref::<TypedClrPropertyInfo<TSource, TValue>>(), "typed property info");
             let owner = Rc::downcast::<TSource>(owner.clone()).expect("typed binding owner");
             info.set_on(&owner, value);
         }
