@@ -495,7 +495,8 @@ struct PropertyObservable<TResult: Clone + 'static> {
     value: RefCell<Option<TResult>>,
     observers: RefCell<Vec<(u64, Rc<dyn IObserver<TResult>>)>>,
     next_id: Cell<u64>,
-    subscription: RefCell<Option<Subscription>>,
+    /// The subscription to the changes of the property on the object.
+    token: Cell<Option<u64>>,
 }
 
 impl<TResult: Clone + 'static> PropertyObservable<TResult> {
@@ -516,7 +517,7 @@ impl<TResult: Clone + 'static> PropertyObservable<TResult> {
             value: RefCell::new(None),
             observers: RefCell::new(Vec::new()),
             next_id: Cell::new(0),
-            subscription: RefCell::new(None),
+            token: Cell::new(None),
         })
     }
 
@@ -527,13 +528,13 @@ impl<TResult: Clone + 'static> PropertyObservable<TResult> {
         // The handler keeps the observable alive for as long as it has
         // observers, even if the caller dropped its own reference.
         let Some(this) = self.this.upgrade() else { return };
-        *self.subscription.borrow_mut() = Some(target.property_changed(move |e| this.property_changed(e)));
+        // For this property alone: the changes of the others do not reach it.
+        self.token.set(Some(target.add_property_changed_handler_for(self.property.id(), Rc::new(move |e| this.property_changed(e)))));
     }
 
     fn deinitialize(&self) {
-        let subscription = self.subscription.take();
-        if let Some(subscription) = subscription {
-            subscription.dispose();
+        if let (Some(token), Some(target)) = (self.token.take(), self.target.upgrade()) {
+            target.remove_property_changed_handler(token);
         }
         if self.clear_value_on_deinitialize {
             *self.value.borrow_mut() = None;
@@ -541,9 +542,6 @@ impl<TResult: Clone + 'static> PropertyObservable<TResult> {
     }
 
     fn property_changed(&self, e: &FerroPropertyChangedEventArgs<'_>) {
-        if e.property() != self.property {
-            return;
-        }
         let new_value = (self.read)(e.sender());
         let changed = match &*self.value.borrow() {
             Some(current) => !(self.same)(&new_value, current),

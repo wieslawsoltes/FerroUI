@@ -3,16 +3,36 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace FerroUI.Avalonia.Generator;
 
-internal sealed class FerroApiModel
+internal sealed partial class FerroApiModel
 {
     public int AbiVersion { get; set; }
     public long Fingerprint { get; set; }
     public Dictionary<string, FerroClassInfo> Classes { get; } = new(StringComparer.Ordinal);
     public Dictionary<string, FerroPropertyInfo> Properties { get; } = new(StringComparer.Ordinal);
     public Dictionary<string, FerroEventInfo> Events { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>The functions that offer what the binding has for one class alone, by that class (<c>native/src/class_parts.rs</c>).</summary>
+    public Dictionary<string, string> Parts { get; } = new(StringComparer.Ordinal);
+
+    [GeneratedRegex(@"^    (ferro_avalonia_class_\w+): (\w+) \{", RegexOptions.Multiline)]
+    private static partial Regex Part();
+
+    /// <summary>Reads the parts, each of a class FerroUI has.</summary>
+    public void ReadParts(string source)
+    {
+        foreach (Match part in Part().Matches(source)) Parts.Add(Classes[part.Groups[2].Value].Name, part.Groups[1].Value);
+    }
+
+    /// <summary>The parts of a class and of those above it, the highest first.</summary>
+    public IEnumerable<string> PartsOf(FerroClassInfo of)
+    {
+        var above = of.BaseName is { } name && Classes.TryGetValue(name, out var known) ? PartsOf(known) : [];
+        return Parts.TryGetValue(of.Name, out var part) ? above.Append(part) : above;
+    }
 
     public static FerroApiModel Load(string jsonPath)
     {

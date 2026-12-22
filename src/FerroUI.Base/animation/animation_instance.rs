@@ -1,4 +1,4 @@
-use crate::animation::animators::{interpolation_handler, value_of_frame, Animator, AnimatorBase};
+use crate::animation::animators::{interpolation_handler, Animator, AnimatorBase};
 use crate::animation::easings::Easing;
 use crate::animation::{
     Animatable, Animation, AnimatorKeyFrame, Clock, FillMode, IClock, IterationType, PlayState, PlaybackDirection,
@@ -170,7 +170,7 @@ impl<A: Animator> RunValues for AnimationInstance<A> {
     }
 
     fn take_initial_value(&self, frame: &AnimatorKeyFrame) {
-        let value = value_of_frame(&*self.animator, frame).unwrap_or_else(|| self.neutral_value.borrow().clone());
+        let value = self.animator.key_value(frame).unwrap_or_else(|| self.neutral_value.borrow().clone());
         *self.initial_kf_value.borrow_mut() = value;
     }
 
@@ -192,9 +192,8 @@ impl<A: Animator> RunValues for AnimationInstance<A> {
 
     fn apply_final_fill(&self) {
         let value = self.last_interp_value.borrow().clone();
-        let property = self.animator.base().styled_property::<A::Value>();
         if let Some(control) = self.run.target_control.upgrade() {
-            control.set_value(property, value);
+            self.animator.keep_value(&control, value);
         }
     }
 

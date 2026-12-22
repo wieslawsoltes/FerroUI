@@ -190,7 +190,7 @@ internal sealed partial class ShimEmitter
             yield return (length, $"{Esc(text.Name!)}.Length");
         // What the parameters that are left make together: one class of the type of a property has a constructor with just those.
         if (parameters.Where(p => !p.ParameterType.IsByRef && !known.Contains(p.Name!)).ToArray() is { Length: > 1 } rest && own.Where(p => !known.Contains(p.Name) && p.PropertyType.IsClass && p.GetSetMethod() is null).ToArray() is [var whole]
-            && whole.PropertyType.Assembly.GetExportedTypes().Where(t => !t.IsAbstract && whole.PropertyType.IsAssignableFrom(t) && t.GetConstructor([.. rest.Select(static p => p.ParameterType)]) != null).ToArray() is [var one])
+            && whole.PropertyType.Assembly.GetExportedTypes().Where(t => !t.IsAbstract && t != owner && whole.PropertyType.IsAssignableFrom(t) && t.GetConstructor([.. rest.Select(static p => p.ParameterType)]) != null).ToArray() is [var one])
             yield return (whole, $"new {FormatType(one)}({string.Join(", ", rest.Select(static p => Esc(p.Name!)))})");
     }
 

@@ -48,3 +48,5 @@ mod layout_manager_bring_into_view_tests;
 mod layout_manager_look_tests;
 #[cfg(test)]
 mod layout_queue_tests;
+#[cfg(all(test, feature = "language-binding"))]
+mod layout_ways_tests;

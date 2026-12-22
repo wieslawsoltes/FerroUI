@@ -59,7 +59,7 @@ pub const HOOK_PREPARED: u32 = 1 << 24;
 pub const HOOK_CHILDREN: u32 = 1 << 25;
 /// The class is one of an application, whose properties may have defaults of its own.
 pub const HOOK_DEFAULTS: u32 = 1 << 26;
-/// Somebody may keep a window from closing, or hears that it has closed: its class overrides `OnClosing` or `OnClosed`, or an event has a handler.
+/// Somebody may keep a window from closing: its class overrides `OnClosing`, or an event has a handler.
 pub const HOOK_CLOSING: u32 = 1 << 27;
 /// No member: an update of a selecting control runs, in which what is to be selected waits. FerroUI writes it, .NET reads it.
 pub const HOOK_UPDATING: u32 = 1 << 28;
@@ -170,7 +170,7 @@ pub struct ManagedCallbacks {
     /// What a box that completes the text asks or tells (`managed_search`), with the text it searches for,
     /// that of an item (-1 bytes for none) and numbers; a text it asks for is written as `item_text` does.
     pub search: unsafe extern "C" fn(*mut c_void, what: i32, search: *const u8, search_length: i32, text: *const u8, length: i32, numbers: *const i32, count: i32, reply: *mut u8, capacity: i32) -> i32,
-    /// FerroUI changed the pages of a pager (1) or the screens (6).
+    /// FerroUI changed the pages of a pager, of which there are `what` now, or the screens (6).
     pub made: unsafe extern "C" fn(*mut c_void, what: i32),
     /// Something happened to a page (`FerroPageEvent` in `managed_pages`): 1 for a page that stays where it
     /// is asked, 2 for one that answers later.

@@ -5,8 +5,10 @@ using System.Globalization;
 
 namespace FerroUI.Avalonia.Interop;
 
-/// <summary>A class of .NET that FerroUI has, in a program the library is linked into.</summary>
-public abstract class FerroClass
+/// <summary>A class of .NET that FerroUI has, in a program the library is linked into. It is an attribute of itself: a compiler ahead of time keeps the type of an
+/// entry of the map for what it is, not for the objects it has, and the attributes of a type it keeps are made with their code.</summary>
+[AttributeUsage(AttributeTargets.Class)]
+public abstract class FerroClass : Attribute
 {
     /// <summary>Has FerroUI know the class, with how one is made and what the theme has for it.</summary>
     public abstract void Enter();
@@ -23,9 +25,6 @@ public sealed class FerroClassMap
 
     private FerroClassMap() { }
 
-    [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("Trimming", "IL2067", Justification = "A type of the map is kept whole, and these have no constructor to call.")]
-    private static FerroClass One(Type type) => (FerroClass)RuntimeHelpers.GetUninitializedObject(type);
-
     /// <summary>Has FerroUI know the classes. Before a theme is made: it has what it needs for these.</summary>
     internal static void Enter()
     {
@@ -33,7 +32,7 @@ public sealed class FerroClassMap
         for (int number = 1; number < s_classes.Length; number++)
         {
             if (!map.TryGetValue(number.ToString(CultureInfo.InvariantCulture), out var type)) continue;
-            var known = s_classes[number] = One(type);
+            var known = s_classes[number] = (FerroClass)type.GetCustomAttributes(typeof(FerroClass), false)[0];
             known.Enter();
         }
         FerroImports.ClassesEntered();

@@ -155,3 +155,39 @@ fn an_element_begins_as_it_would_with_a_pass_of_its_own() {
     }
     assert!(in_one_step > 300, "{in_one_step} elements began so");
 }
+
+/// A list with nothing for an element is none of those it is known by: the parts of a template find each other's rules though each instance has a list of
+/// its own for one of them.
+#[test]
+fn a_list_with_nothing_for_an_element_does_not_set_it_apart() {
+    let of = |type_| Selectors::of_type_info(None, type_);
+    let root = TestRoot::new();
+    root.styles().add(&style(of(Class1::TYPE), &[0], 30.0));
+    let panels: Vec<Ref<TestPanel>> = (0..4)
+        .map(|_| {
+            let panel = TestPanel::new();
+            panel.styles().add(&style(of(TestPanel::TYPE), &[0], 5.0));
+            set_child(&root, &panel);
+            panel.apply_styling();
+            panel
+        })
+        .collect();
+    take_beginnings();
+    let all: Vec<Ref<Class1>> = panels
+        .iter()
+        .map(|panel| {
+            let element = Class1::new();
+            panel.add_child(&element);
+            element.apply_styling();
+            element
+        })
+        .collect();
+    let widths = || all.iter().map(|element| element.min_width()).collect::<Vec<_>>();
+    assert_eq!((take_beginnings(), widths()), (3, vec![30.0; 4]));
+    // With its first style for such an element the list counts for it.
+    panels[3].styles().add(&style(of(Class1::TYPE), &[0], 50.0));
+    all.iter().for_each(|element| {
+        element.apply_styling();
+    });
+    assert_eq!(widths(), [30.0, 30.0, 30.0, 50.0]);
+}

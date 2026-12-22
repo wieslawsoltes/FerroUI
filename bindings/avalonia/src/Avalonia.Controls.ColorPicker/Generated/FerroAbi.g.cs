@@ -39,10 +39,10 @@ namespace FerroUI.Abi.Avalonia_Controls_ColorPicker
 
         private static class Linked
         {
-            [global::System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true), global::System.Runtime.InteropServices.SuppressGCTransition] internal static extern int ferro_accent_color_converter_get_accent(global::Avalonia.Media.HsvColor hsv_color, int accent_step, void* @out);
-            [global::System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true), global::System.Runtime.InteropServices.SuppressGCTransition] internal static extern int ferro_color_helper_get_relative_luminance(global::Avalonia.Media.Color color, double* @out);
+            internal static int ferro_accent_color_converter_get_accent(global::Avalonia.Media.HsvColor hsv_color, int accent_step, void* @out) => Leaf.ferro_accent_color_converter_get_accent(hsv_color, accent_step, @out);
+            internal static int ferro_color_helper_get_relative_luminance(global::Avalonia.Media.Color color, double* @out) => Leaf.ferro_color_helper_get_relative_luminance(color, @out);
             [global::System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_color_helper_to_display_name(global::Avalonia.Media.Color color, byte* buffer, long capacity, long* length);
-            [global::System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true), global::System.Runtime.InteropServices.SuppressGCTransition] internal static extern int ferro_color_helper_to_display_name_exists(byte* @out);
+            internal static int ferro_color_helper_to_display_name_exists(byte* @out) => Leaf.ferro_color_helper_to_display_name_exists(@out);
             [global::System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_color_spectrum_automation_peer_new(ulong owner, ulong* @out);
             [global::System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_color_spectrum_third_component(ulong @object, int* @out);
             [global::System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_color_to_hex_converter_parse_hex_string(byte* hex_color, long hex_color_length, int alpha_position, void* @out, byte* present);
@@ -60,6 +60,13 @@ namespace FerroUI.Abi.Avalonia_Controls_ColorPicker
             [global::System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_material_half_color_palette_init_color_chart(ulong @this);
             [global::System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_material_half_color_palette_new(ulong* @out);
             [global::System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_sixteen_color_palette_new(ulong* @out);
+        }
+
+        private static class Leaf
+        {
+            [global::System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true), global::System.Runtime.InteropServices.SuppressGCTransition] internal static extern int ferro_accent_color_converter_get_accent(global::Avalonia.Media.HsvColor hsv_color, int accent_step, void* @out);
+            [global::System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true), global::System.Runtime.InteropServices.SuppressGCTransition] internal static extern int ferro_color_helper_get_relative_luminance(global::Avalonia.Media.Color color, double* @out);
+            [global::System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true), global::System.Runtime.InteropServices.SuppressGCTransition] internal static extern int ferro_color_helper_to_display_name_exists(byte* @out);
         }
     }
 }

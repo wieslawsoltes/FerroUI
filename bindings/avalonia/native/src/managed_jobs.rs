@@ -296,6 +296,6 @@ pub(crate) mod tests {
             FERRO_OK
         );
         assert_eq!(TURNS.with_borrow(Vec::len), 4);
-        assert!(next() < DispatcherPriority::MINIMUM_ACTIVE_VALUE.value());
+        assert!(next() <= DispatcherPriority::INACTIVE.value());
     }
 }

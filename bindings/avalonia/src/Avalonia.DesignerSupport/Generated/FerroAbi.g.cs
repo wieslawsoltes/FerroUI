@@ -45,7 +45,7 @@ namespace FerroUI.Abi.Avalonia_DesignerSupport
             [global::System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_avalonia_simple_web_socket_http_request_accept_web_socket(ulong @this, byte has_protocol, byte* protocol, long protocol_length, ulong* @out);
             [global::System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_avalonia_simple_web_socket_http_request_dispose(ulong @this);
             [global::System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_avalonia_simple_web_socket_http_request_headers(ulong @this, byte* buffer, long capacity, long* length);
-            [global::System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true), global::System.Runtime.InteropServices.SuppressGCTransition] internal static extern int ferro_avalonia_simple_web_socket_http_request_is_websocket_request(ulong @this, byte* @out);
+            internal static int ferro_avalonia_simple_web_socket_http_request_is_websocket_request(ulong @this, byte* @out) => Leaf.ferro_avalonia_simple_web_socket_http_request_is_websocket_request(@this, @out);
             [global::System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_avalonia_simple_web_socket_http_request_new(ulong stream, byte* path, long path_length, byte* headers, long headers_length, ulong* @out);
             [global::System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_avalonia_simple_web_socket_http_request_path(ulong @this, byte* buffer, long capacity, long* length);
             [global::System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_avalonia_simple_web_socket_http_request_respond(ulong @this, int code, byte* data, long data_count, byte* content_type, long content_type_length);
@@ -56,7 +56,7 @@ namespace FerroUI.Abi.Avalonia_DesignerSupport
             [global::System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_avalonia_simple_web_socket_http_server_new(byte* address, long address_length, int port, ulong* @out);
             [global::System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_avalonia_simple_web_socket_message_as_string(ulong @this, byte* buffer, long capacity, long* length);
             [global::System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_avalonia_simple_web_socket_message_data(ulong @this, byte* buffer, long capacity, long* count);
-            [global::System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true), global::System.Runtime.InteropServices.SuppressGCTransition] internal static extern int ferro_avalonia_simple_web_socket_message_is_text(ulong @this, byte* @out);
+            internal static int ferro_avalonia_simple_web_socket_message_is_text(ulong @this, byte* @out) => Leaf.ferro_avalonia_simple_web_socket_message_is_text(@this, @out);
             [global::System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_avalonia_simple_web_socket_message_new(ulong* @out);
             [global::System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_avalonia_simple_web_socket_message_set_data(ulong @this, byte* value, long value_count);
             [global::System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_avalonia_simple_web_socket_message_set_is_text(ulong @this, byte value);
@@ -64,6 +64,12 @@ namespace FerroUI.Abi.Avalonia_DesignerSupport
             [global::System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_avalonia_simple_web_socket_send_message(ulong @this, byte is_text, byte* data, long data_count);
             [global::System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_avalonia_simple_web_socket_send_message_part(ulong @this, byte is_text, byte* data, long data_count, int offset, int length);
             [global::System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_avalonia_simple_web_socket_send_message_text(ulong @this, byte* text, long text_length);
+        }
+
+        private static class Leaf
+        {
+            [global::System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true), global::System.Runtime.InteropServices.SuppressGCTransition] internal static extern int ferro_avalonia_simple_web_socket_http_request_is_websocket_request(ulong @this, byte* @out);
+            [global::System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true), global::System.Runtime.InteropServices.SuppressGCTransition] internal static extern int ferro_avalonia_simple_web_socket_message_is_text(ulong @this, byte* @out);
         }
     }
 }
