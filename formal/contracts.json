@@ -53563,7 +53563,7 @@
       "id": "src.ferro_ui_base.shared_answers_go_with_a_change",
       "file": "src/FerroUI.Base/controls/shared_lookups.rs",
       "law": "FerroLean.Src.FerroUIBase.SharedLookups.kept_answers_hold_until_a_change",
-      "pattern": "pub\\(crate\\) fn changed\\(\\) \\{\\s*CHANGES\\.set\\(CHANGES\\.get\\(\\)\\.wrapping_add\\(1\\)\\);"
+      "pattern": "fn count\\(\\) \\{\\s*CHANGES\\.set\\(CHANGES\\.get\\(\\)\\.wrapping_add\\(1\\)\\);[\\s\\S]*?pub\\(crate\\) fn changed\\(\\) \\{\\s*count\\(\\);"
     },
     {
       "id": "src.ferro_ui_base.style_engine_side_cell_keeps_the_state",
@@ -61074,7 +61074,7 @@
     {
       "id": "avalonia.tree.second_list",
       "file": "bindings/avalonia/src/Avalonia.Base/Runtime/TreesRuntime.cs",
-      "pattern": "private readonly AvaloniaList<T> _list;",
+      "pattern": "internal AvaloniaList<T> List \\{ get; \\}",
       "law": "FerroLean.Bindings.Avalonia.BoundaryRules.breaches_are_the_named_debts"
     },
     {
@@ -61086,13 +61086,13 @@
     {
       "id": "avalonia.tree.read_after_more_than_given",
       "file": "bindings/avalonia/src/Avalonia.Base/Runtime/TreesRuntime.cs",
-      "pattern": "if \\(told != _told\\) Read\\(\\);[\\s\\S]*?if \\(!wasGiving && _told - told > own\\) Read\\(\\);",
+      "pattern": "if \\(told != _told\\) Read\\(\\);[\\s\\S]*?if \\(!wasGiving && _told - told > \\(gone \\? 1 : 0\\) \\+ \\(came && !isMove \\? 1 : 0\\)\\) Read\\(\\);",
       "law": "FerroLean.Bindings.Avalonia.OneTreeLaws.one_tree"
     },
     {
       "id": "avalonia.tree.owner_is_asked_for",
       "file": "bindings/avalonia/src/Avalonia.Base/Runtime/TreesRuntime.cs",
-      "pattern": "part\\.LeavesFor\\(owner\\)[\\s\\S]{0,700}?if \\(ReferenceEquals\\(around, owner\\)\\) return false;\\s*around\\.Keep\\(this\\);",
+      "pattern": "if \\(around != owner\\) around\\?\\.Keep\\(this\\);\\s*return around is null[\\s\\S]*?part\\.LeavesFor\\(owner\\)",
       "law": "FerroLean.Bindings.Avalonia.TakenObjects.kept_as_long_as_its_owner"
     },
     {
@@ -61164,7 +61164,7 @@
     {
       "id": "avalonia.bindings.asked_for_with_a_number",
       "file": "bindings/avalonia/src/Avalonia.Base/Runtime/BindingRuntime.cs",
-      "pattern": "followed\\.Follow\\(element, known\\.CreateInstance\\(element, followed, null\\), BindingPriority\\.Style, number, answer\\);",
+      "pattern": "property\\.Follow\\(target, binding\\.CreateInstance\\(target, property, null\\), BindingPriority\\.Style, source, answer\\);",
       "law": "FerroLean.Bindings.Avalonia.SourceTable.an_old_number_finds_no_other_source"
     },
     {
@@ -61218,7 +61218,7 @@
     {
       "id": "avalonia.text.pinned_for_the_call",
       "file": "bindings/avalonia/src/Avalonia.Base/Runtime/TextRuntime.cs",
-      "pattern": "fixed \\(char\\* characters = CollectionsMarshal\\.AsSpan\\(_characters\\)[\\s\\S]{0,300}?fixed \\(ulong\\* decorations = CollectionsMarshal\\.AsSpan\\(_decorations\\)\\)",
+      "pattern": "FerroImports\\.TextCreate\\(text, isLayout, shortened, CollectionsMarshal\\.AsSpan\\(_characters\\)",
       "law": "FerroLean.Bindings.Avalonia.LifetimeRules.lifetime_breaches_are_the_named_debts"
     },
     {
@@ -61452,7 +61452,7 @@
     {
       "id": "avalonia.layout_overrides.told_for_the_next_object",
       "file": "bindings/avalonia/native/src/managed.rs",
-      "pattern": "class\\.hooks\\.set\\(Some\\(hooks\\)\\);[^;]*class\\.maker\\.set\\(None\\);",
+      "pattern": "class\\.hooks\\.set\\(Some\\(hooks\\)\\);[\\s\\S]{0,200}?class\\.maker\\.set\\(None\\);",
       "law": "FerroLean.Bindings.Avalonia.OperationLaws.layout_crosses_for_overrides_only"
     },
     {

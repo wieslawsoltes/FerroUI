@@ -121,7 +121,7 @@ def placesOf : Area → Places
       code := [native "managed_trees" "ferro_avalonia_above", native "managed_trees" "ferro_avalonia_tree_children",
         native "managed_trees" "ferro_avalonia_tree_change", native "managed_trees" "ferro_avalonia_tree_watch",
         native "managed_trees" "ferro_avalonia_tree_notify", native "managed_trees" "ferro_avalonia_owner_of", native "records" "unleave",
-        base "Trees" "ChildrenLink", base "Trees" "Told", base "Trees" "KeepTaken"]
+        base "Trees" "ChildrenLink", base "Trees" "Told", base "Trees" "Around"]
       tests := ["TestVisualTreeAndPanelOps", "TestManyChildren", "TestAChildIsOneValue", "TestShownStaysWithoutHolders"]
       laws := [``OneTreeLaws.one_tree, ``OneTreeLaws.places_alone_are_wrong, ``OneTreeLaws.two_may_be_one_too_many,
         ``OneTreeLaws.a_change_in_between_is_missed, ``TakenObjects.kept_as_long_as_its_owner, ``TakenObjects.parts_of_what_is_not_shown_are_lost,
@@ -146,7 +146,7 @@ def placesOf : Area → Places
       tests := ["TestSingleDispatcher"], contracts := ["static_table"] }
   | .layoutOverrides => {
       code := [native "managed" "measure_slot", native "managed" "arrange_slot", native "managed" "ferro_avalonia_class_hooks",
-        interop "FerroClasses" "SetHooks", base "StylingAndVisual" "OverriddenMembers"]
+        interop "FerroClasses" "SetHooks", base "Objects" "OverriddenMembers"]
       tests := ["TestForeignControl"], costs := [``OperationLaws.layout_crosses_for_overrides_only]
       contracts := ["call_back", "told_for_the_next_object"] }
   | .layoutResults => {
