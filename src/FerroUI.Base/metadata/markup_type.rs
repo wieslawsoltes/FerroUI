@@ -919,6 +919,20 @@ impl MarkupConstructor {
     }
 }
 
+/// The members of a declaration that only a document or a binding of FerroUI finds by name
+/// (constructors with arguments, methods, static properties), as the declaration records them:
+/// none in the library of a language that compiles its documents itself (the feature
+/// `compiled-documents` of this crate without `named-members`). The value of a table is made at
+/// compile time, so what is not recorded is not referred to, and is not linked.
+#[doc(hidden)]
+pub const fn __named_members<T>(members: &'static [T]) -> &'static [T] {
+    if cfg!(all(feature = "compiled-documents", not(feature = "named-members"), not(test))) {
+        &[]
+    } else {
+        members
+    }
+}
+
 /// A constructor with arguments. (The parameterless constructor of a class
 /// is its [`TypeInfo::default_constructor`]; other types list it here with
 /// no parameters.)
@@ -960,7 +974,9 @@ pub struct MarkupProperty {
     /// property, for a property with a fallible setter and for a declaration
     /// whose instance type cannot be such a handle (a class of the object
     /// model, a `struct` or a contract without `this:`). See
-    /// [`typed_path`](super::typed_path).
+    /// [`typed_path`](super::typed_path). Without the feature `typed-path-metadata` of this
+    /// crate, which the run-time XAML loader enables, `None` for every property whose getter
+    /// cannot fail: generated code names the typed functions of such a property itself.
     pub typed_path_element: Option<super::typed_path::TypedPathElement>,
     /// The typed accessor functions the declaration generated for the
     /// getter and the setter (see [`MarkupEmit`]); `None` for an accessor
