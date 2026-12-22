@@ -61,8 +61,19 @@ internal sealed class BindTable
     public HashSet<string> Leaves { get; private init; } = [];
     /// <summary>Members that give one object as long as the element lives, and where it keeps it.</summary>
     public Dictionary<string, string> Kept { get; private init; } = [];
-    /// <summary>Internal members that linked source needs.</summary>
+    /// <summary>Internal members and declarations (an interface, an enum, a class that keeps what it is given) that linked source needs.</summary>
     public HashSet<string> Internals { get; private init; } = [];
+
+    /// <summary>Members of the classes of elements of which the official code says it all, as `Type.Member`.</summary>
+    public HashSet<string> Says { get; private init; } = [];
+    /// <summary>The converters FerroUI has, with the number <c>ferro_avalonia_convert</c> knows them by.</summary>
+    public Dictionary<string, string> Converting { get; private init; } = new(StringComparer.Ordinal);
+
+    /// <summary>The classes of the items of a control that need no container.</summary>
+    public Dictionary<string, string> Containers { get; private init; } = new(StringComparer.Ordinal);
+
+    /// <summary>The defaults of properties that are objects nobody can read, by the field of the property.</summary>
+    public Dictionary<string, string> Defaults { get; private init; } = new(StringComparer.Ordinal);
 
     /// <summary>Classes whose members are those of an interface of FerroUI.</summary>
     public Dictionary<string, string> Through { get; private init; } = new(StringComparer.Ordinal);
@@ -76,6 +87,18 @@ internal sealed class BindTable
 
     /// <summary>Static classes whose methods go through a tree, with the name of the tree.</summary>
     public Dictionary<string, string> Walks { get; private init; } = new(StringComparer.Ordinal);
+    /// <summary>Formats of FerroUI that are providers of formats in .NET.</summary>
+    public HashSet<string> Formats { get; private init; } = [];
+    /// <summary>What a class gives the class above it for a parameter none of its own constructors has: <c>type=Wheel</c>.</summary>
+    public Dictionary<string, string> Above { get; private init; } = [];
+    /// <summary>Constructors that take no null, though what they do is only to keep what they are given.</summary>
+    public HashSet<string> Refused { get; private init; } = [];
+    /// <summary>Classes that keep the lists FerroUI has for what a constructor is given: the function of the library that gives them as numbers, and what
+    /// its first argument says from 1 on (a static property, <c>new</c>, <c>given</c>).</summary>
+    public Dictionary<string, string> Listed { get; private init; } = [];
+    /// <summary>The headers whose functions the library has with a feature of its own, by the name without <c>ferroui_</c>, and the feature. Without
+    /// it a call answers that there is no such thing.</summary>
+    public Dictionary<string, string> Features { get; private init; } = new(StringComparer.Ordinal);
 
     /// <summary>The methods of each package that have an application run on a platform, with the platform of FerroUI, and after a colon the name it
     /// goes by where that is another one.</summary>
@@ -89,6 +112,6 @@ internal sealed class BindTable
         Dictionary<string, string> Texts(JsonElement of) => of.EnumerateObject().ToDictionary(static p => p.Name, static p => p.Value.GetString()!, StringComparer.Ordinal);
         Dictionary<string, string> Read(string name) => Texts(doc.RootElement.GetProperty(name));
         string[] Names(string name) => doc.RootElement.GetProperty(name).EnumerateArray().Select(static f => f.GetString()!).ToArray();
-        return new() { Members = Read("members"), Net = Read("net"), Idle = [.. Names("idle")], There = [.. Names("there")], Leaves = [.. Names("leaves")], Kept = Read("kept"), Internals = [.. Names("internals")], Through = Read("through"), Extends = Read("extends"), Walks = Read("walks"), Views = Read("views"), Handles = Read("handles"), Made = Read("made"), Backed = Read("backed"), Measured = Read("measured"), Parts = Read("parts"), Temporary = Read("temporary"), Texts = Read("texts"), Converters = Read("converters"), Calls = doc.RootElement.GetProperty("calls").EnumerateObject().ToDictionary(static p => p.Name, static p => p.Value.EnumerateArray().Select(static f => f.GetString()!).ToArray(), StringComparer.Ordinal), Owned = [.. Names("owned")], Inline = [.. Names("inline")], Asked = [.. Names("asked")], Recorded = Read("recorded"), Twins = Read("twins"), TextParts = Read("text_parts"), Kernel = Names("kernel"), Windowing = doc.RootElement.GetProperty("windowing").EnumerateObject().ToDictionary(static p => p.Name, p => Texts(p.Value), StringComparer.Ordinal), Tests = Names("tests") };
+        return new() { Members = Read("members"), Net = Read("net"), Idle = [.. Names("idle")], There = [.. Names("there")], Leaves = [.. Names("leaves")], Kept = Read("kept"), Internals = [.. Names("internals")], Says = [.. Names("says")], Converting = Read("converting"), Defaults = Read("defaults"), Containers = Read("containers"), Through = Read("through"), Extends = Read("extends"), Walks = Read("walks"), Views = Read("views"), Handles = Read("handles"), Made = Read("made"), Backed = Read("backed"), Measured = Read("measured"), Parts = Read("parts"), Temporary = Read("temporary"), Texts = Read("texts"), Converters = Read("converters"), Calls = doc.RootElement.GetProperty("calls").EnumerateObject().ToDictionary(static p => p.Name, static p => p.Value.EnumerateArray().Select(static f => f.GetString()!).ToArray(), StringComparer.Ordinal), Owned = [.. Names("owned")], Inline = [.. Names("inline")], Asked = [.. Names("asked")], Recorded = Read("recorded"), Twins = Read("twins"), TextParts = Read("text_parts"), Kernel = Names("kernel"), Windowing = doc.RootElement.GetProperty("windowing").EnumerateObject().ToDictionary(static p => p.Name, p => Texts(p.Value), StringComparer.Ordinal), Tests = Names("tests"), Formats = [.. Names("formats")], Above = Read("above"), Refused = [.. Names("refused")], Listed = Read("listed"), Features = Read("features") };
     }
 }

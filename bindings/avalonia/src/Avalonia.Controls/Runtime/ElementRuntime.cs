@@ -35,7 +35,12 @@ namespace Avalonia.Controls
         private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
             base.OnOwnPropertyChanged(change);
-            if (_command != null || change.Property.PropertyType == typeof(ICommand)) OnCommandChanged(change);
+            if ((_command != null || change.Property.PropertyType == typeof(ICommand)) && this is ICommandSource)
+            {
+                var link = _command;
+                CommandLink.Changed(this, ref link, change);
+                _command = link;
+            }
         }
 
         /// <summary>Builds a part of the control, as an adorner: FerroUI writes the data context of one.</summary>
@@ -49,36 +54,35 @@ namespace Avalonia.Controls
             return part.FerroHandle;
         }
 
-        /// <summary>The command of a control that has one: FerroUI runs it, and asks whether it can run.</summary>
-        private void OnCommandChanged(AvaloniaPropertyChangedEventArgs change)
+        internal override bool ElementCommand(bool execute) => this is not ICommandSource source || CommandLink.Run(source.Command, source.CommandParameter, execute);
+    }
+
+    /// <summary>The command of an object that has one: FerroUI runs it, and asks whether it can run. The command lives longer than the object, which has this one.</summary>
+    internal sealed class CommandLink(AvaloniaObject owner) : IWeakEventSubscriber<EventArgs>
+    {
+        internal static void Changed(AvaloniaObject owner, ref CommandLink? link, AvaloniaPropertyChangedEventArgs change)
         {
-            if (this is not ICommandSource) return;
             if (change.Property.PropertyType == typeof(ICommand))
             {
-                if (change.OldValue is ICommand before && _command is { } link) WeakEvents.CommandCanExecuteChanged.Unsubscribe(before, link);
-                if (change.NewValue is ICommand now) WeakEvents.CommandCanExecuteChanged.Subscribe(now, _command = new CommandLink(this));
-                else _command = null;
+                if (change.OldValue is ICommand before && link != null) WeakEvents.CommandCanExecuteChanged.Unsubscribe(before, link);
+                link = change.NewValue is ICommand ? new CommandLink(owner) : null;
+                if (change.NewValue is ICommand now) WeakEvents.CommandCanExecuteChanged.Subscribe(now, link!);
             }
-            else if (change.Property.Name != nameof(ICommandSource.CommandParameter)) return;
-            FerroElementBridge.SetCommand(FerroHandle, _command != null);
+            else if (link is null || change.Property.Name != nameof(ICommandSource.CommandParameter)) return;
+            FerroElementBridge.SetCommand(owner.FerroHandle, link != null);
         }
 
-        internal override bool ElementCommand(bool execute)
+        internal static bool Run(ICommand? command, object? parameter, bool execute)
         {
-            if (this is not ICommandSource { Command: { } command } source) return true;
-            if (!execute) return command.CanExecute(source.CommandParameter);
-            command.Execute(source.CommandParameter);
+            if (!execute || command is null) return command is null || command.CanExecute(parameter);
+            command.Execute(parameter);
             return true;
         }
 
-        /// <summary>Hears a command that lives longer than the control, which has this object.</summary>
-        private sealed class CommandLink(Control control) : IWeakEventSubscriber<EventArgs>
+        void IWeakEventSubscriber<EventArgs>.OnEvent(object? sender, WeakEvent ev, EventArgs e)
         {
-            void IWeakEventSubscriber<EventArgs>.OnEvent(object? sender, WeakEvent ev, EventArgs e)
-            {
-                if (control.CheckAccess()) FerroElementBridge.SetCommand(control.FerroHandle, control._command != null);
-                else control.Dispatcher.Post(() => FerroElementBridge.SetCommand(control.FerroHandle, control._command != null));
-            }
+            if (owner.CheckAccess()) FerroElementBridge.SetCommand(owner.FerroHandle, true);
+            else owner.Dispatcher.Post(() => ((IWeakEventSubscriber<EventArgs>)this).OnEvent(sender, ev, e));
         }
     }
 

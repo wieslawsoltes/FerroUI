@@ -12,11 +12,23 @@
 use crate::types::*;
 use std::ffi::{c_char, c_void};
 
-#[cfg(any(all(target_vendor = "apple", not(ferro_skia_apple_ganesh)), feature = "graphite-vulkan"))]
+#[cfg(any(
+    all(target_vendor = "apple", not(ferro_skia_apple_ganesh)),
+    feature = "graphite-vulkan",
+    feature = "graphite-dawn"
+))]
 use crate::ops::{box_ptr, checked_pixel_bytes, drop_ptr, utf8_slice};
-#[cfg(any(all(target_vendor = "apple", not(ferro_skia_apple_ganesh)), feature = "graphite-vulkan"))]
+#[cfg(any(
+    all(target_vendor = "apple", not(ferro_skia_apple_ganesh)),
+    feature = "graphite-vulkan",
+    feature = "graphite-dawn"
+))]
 use skia_safe as sk;
-#[cfg(any(all(target_vendor = "apple", not(ferro_skia_apple_ganesh)), feature = "graphite-vulkan"))]
+#[cfg(any(
+    all(target_vendor = "apple", not(ferro_skia_apple_ganesh)),
+    feature = "graphite-vulkan",
+    feature = "graphite-dawn"
+))]
 use skia_safe::gpu::graphite;
 
 /// Backend kind identifiers matching `SKGraphiteBackend` / `GRBackend`:
@@ -44,11 +56,25 @@ pub extern "C" fn ferro_skia_graphite_is_backend_available(backend: i32) -> bool
                 false
             }
         }
+        2 => {
+            #[cfg(feature = "graphite-dawn")]
+            {
+                true
+            }
+            #[cfg(not(feature = "graphite-dawn"))]
+            {
+                false
+            }
+        }
         _ => false,
     }
 }
 
-#[cfg(any(all(target_vendor = "apple", not(ferro_skia_apple_ganesh)), feature = "graphite-vulkan"))]
+#[cfg(any(
+    all(target_vendor = "apple", not(ferro_skia_apple_ganesh)),
+    feature = "graphite-vulkan",
+    feature = "graphite-dawn"
+))]
 unsafe fn make_context_options(opts: *const FerroSkiaGraphiteContextOptions) -> graphite::ContextOptions {
     let mut out = graphite::ContextOptions::new();
     if !opts.is_null() {
@@ -60,11 +86,11 @@ unsafe fn make_context_options(opts: *const FerroSkiaGraphiteContextOptions) -> 
         native.fSetBackendLabels = o.set_backend_labels != 0;
         if o.internal_multisample_count > 0 {
             native.fInternalMultisampleCount = match o.internal_multisample_count {
-                2..=3 => skia_bindings::skgpu_graphite_SampleCount::k2,
-                4..=7 => skia_bindings::skgpu_graphite_SampleCount::k4,
-                8..=15 => skia_bindings::skgpu_graphite_SampleCount::k8,
-                16.. => skia_bindings::skgpu_graphite_SampleCount::k16,
-                _ => skia_bindings::skgpu_graphite_SampleCount::k1,
+                1 => skia_bindings::skgpu_graphite_SampleCount::k1,
+                2 => skia_bindings::skgpu_graphite_SampleCount::k2,
+                8 => skia_bindings::skgpu_graphite_SampleCount::k8,
+                16 => skia_bindings::skgpu_graphite_SampleCount::k16,
+                _ => skia_bindings::skgpu_graphite_SampleCount::k4,
             };
         }
         if o.gpu_budget_in_bytes > 0 {
@@ -74,7 +100,11 @@ unsafe fn make_context_options(opts: *const FerroSkiaGraphiteContextOptions) -> 
     out
 }
 
-#[cfg(any(all(target_vendor = "apple", not(ferro_skia_apple_ganesh)), feature = "graphite-vulkan"))]
+#[cfg(any(
+    all(target_vendor = "apple", not(ferro_skia_apple_ganesh)),
+    feature = "graphite-vulkan",
+    feature = "graphite-dawn"
+))]
 fn backend_api_to_i32(api: sk::gpu::BackendApi) -> i32 {
     match api {
         sk::gpu::BackendApi::Metal => 0,
@@ -150,9 +180,17 @@ pub unsafe extern "C" fn ferro_skia_graphite_context_make_vulkan(
 
 #[no_mangle]
 pub unsafe extern "C" fn ferro_skia_graphite_context_destroy(ctx: *mut c_void) {
-    #[cfg(any(all(target_vendor = "apple", not(ferro_skia_apple_ganesh)), feature = "graphite-vulkan"))]
+    #[cfg(any(
+    all(target_vendor = "apple", not(ferro_skia_apple_ganesh)),
+    feature = "graphite-vulkan",
+    feature = "graphite-dawn"
+))]
     drop_ptr::<graphite::Context>(ctx);
-    #[cfg(not(any(all(target_vendor = "apple", not(ferro_skia_apple_ganesh)), feature = "graphite-vulkan")))]
+    #[cfg(not(any(
+    all(target_vendor = "apple", not(ferro_skia_apple_ganesh)),
+    feature = "graphite-vulkan",
+    feature = "graphite-dawn"
+)))]
     let _ = ctx;
 }
 
@@ -162,7 +200,11 @@ pub unsafe extern "C" fn ferro_skia_graphite_context_make_recorder(
     gpu_budget_bytes: i64,
     require_ordered: bool,
 ) -> *mut c_void {
-    #[cfg(any(all(target_vendor = "apple", not(ferro_skia_apple_ganesh)), feature = "graphite-vulkan"))]
+    #[cfg(any(
+    all(target_vendor = "apple", not(ferro_skia_apple_ganesh)),
+    feature = "graphite-vulkan",
+    feature = "graphite-dawn"
+))]
     {
         if ctx.is_null() {
             return std::ptr::null_mut();
@@ -177,7 +219,11 @@ pub unsafe extern "C" fn ferro_skia_graphite_context_make_recorder(
         }))
         .unwrap_or(std::ptr::null_mut());
     }
-    #[cfg(not(any(all(target_vendor = "apple", not(ferro_skia_apple_ganesh)), feature = "graphite-vulkan")))]
+    #[cfg(not(any(
+    all(target_vendor = "apple", not(ferro_skia_apple_ganesh)),
+    feature = "graphite-vulkan",
+    feature = "graphite-dawn"
+)))]
     {
         let _ = (ctx, gpu_budget_bytes, require_ordered);
         std::ptr::null_mut()
@@ -189,7 +235,11 @@ pub unsafe extern "C" fn ferro_skia_graphite_context_insert_recording(
     ctx: *mut c_void,
     info: *const FerroSkiaGraphiteInsertInfo,
 ) -> i32 {
-    #[cfg(any(all(target_vendor = "apple", not(ferro_skia_apple_ganesh)), feature = "graphite-vulkan"))]
+    #[cfg(any(
+    all(target_vendor = "apple", not(ferro_skia_apple_ganesh)),
+    feature = "graphite-vulkan",
+    feature = "graphite-dawn"
+))]
     {
         if ctx.is_null() || info.is_null() || (*info).recording.is_null() {
             return 1; // InvalidRecording
@@ -216,7 +266,11 @@ pub unsafe extern "C" fn ferro_skia_graphite_context_insert_recording(
         }))
         .unwrap_or(1);
     }
-    #[cfg(not(any(all(target_vendor = "apple", not(ferro_skia_apple_ganesh)), feature = "graphite-vulkan")))]
+    #[cfg(not(any(
+    all(target_vendor = "apple", not(ferro_skia_apple_ganesh)),
+    feature = "graphite-vulkan",
+    feature = "graphite-dawn"
+)))]
     {
         let _ = (ctx, info);
         1
@@ -228,7 +282,11 @@ pub unsafe extern "C" fn ferro_skia_graphite_context_submit(
     ctx: *mut c_void,
     info: *const FerroSkiaGraphiteSubmitInfo,
 ) -> bool {
-    #[cfg(any(all(target_vendor = "apple", not(ferro_skia_apple_ganesh)), feature = "graphite-vulkan"))]
+    #[cfg(any(
+    all(target_vendor = "apple", not(ferro_skia_apple_ganesh)),
+    feature = "graphite-vulkan",
+    feature = "graphite-dawn"
+))]
     {
         if ctx.is_null() {
             return false;
@@ -254,7 +312,11 @@ pub unsafe extern "C" fn ferro_skia_graphite_context_submit(
         }))
         .unwrap_or(false);
     }
-    #[cfg(not(any(all(target_vendor = "apple", not(ferro_skia_apple_ganesh)), feature = "graphite-vulkan")))]
+    #[cfg(not(any(
+    all(target_vendor = "apple", not(ferro_skia_apple_ganesh)),
+    feature = "graphite-vulkan",
+    feature = "graphite-dawn"
+)))]
     {
         let _ = (ctx, info);
         false
@@ -263,24 +325,40 @@ pub unsafe extern "C" fn ferro_skia_graphite_context_submit(
 
 #[no_mangle]
 pub unsafe extern "C" fn ferro_skia_graphite_context_check_async_work(ctx: *mut c_void) {
-    #[cfg(any(all(target_vendor = "apple", not(ferro_skia_apple_ganesh)), feature = "graphite-vulkan"))]
+    #[cfg(any(
+    all(target_vendor = "apple", not(ferro_skia_apple_ganesh)),
+    feature = "graphite-vulkan",
+    feature = "graphite-dawn"
+))]
     if !ctx.is_null() {
         (*(ctx as *mut graphite::Context)).check_async_work_completion();
     }
-    #[cfg(not(any(all(target_vendor = "apple", not(ferro_skia_apple_ganesh)), feature = "graphite-vulkan")))]
+    #[cfg(not(any(
+    all(target_vendor = "apple", not(ferro_skia_apple_ganesh)),
+    feature = "graphite-vulkan",
+    feature = "graphite-dawn"
+)))]
     let _ = ctx;
 }
 
 #[no_mangle]
 pub unsafe extern "C" fn ferro_skia_graphite_context_is_device_lost(ctx: *mut c_void) -> bool {
-    #[cfg(any(all(target_vendor = "apple", not(ferro_skia_apple_ganesh)), feature = "graphite-vulkan"))]
+    #[cfg(any(
+    all(target_vendor = "apple", not(ferro_skia_apple_ganesh)),
+    feature = "graphite-vulkan",
+    feature = "graphite-dawn"
+))]
     {
         if ctx.is_null() {
             return true;
         }
         (*(ctx as *const graphite::Context)).is_device_lost()
     }
-    #[cfg(not(any(all(target_vendor = "apple", not(ferro_skia_apple_ganesh)), feature = "graphite-vulkan")))]
+    #[cfg(not(any(
+    all(target_vendor = "apple", not(ferro_skia_apple_ganesh)),
+    feature = "graphite-vulkan",
+    feature = "graphite-dawn"
+)))]
     {
         let _ = ctx;
         true
@@ -292,11 +370,19 @@ pub unsafe extern "C" fn ferro_skia_graphite_context_delete_backend_texture(
     ctx: *mut c_void,
     tex: *mut c_void,
 ) {
-    #[cfg(any(all(target_vendor = "apple", not(ferro_skia_apple_ganesh)), feature = "graphite-vulkan"))]
+    #[cfg(any(
+    all(target_vendor = "apple", not(ferro_skia_apple_ganesh)),
+    feature = "graphite-vulkan",
+    feature = "graphite-dawn"
+))]
     if !ctx.is_null() && !tex.is_null() {
         (*(ctx as *mut graphite::Context)).delete_backend_texture(&*(tex as *const graphite::BackendTexture));
     }
-    #[cfg(not(any(all(target_vendor = "apple", not(ferro_skia_apple_ganesh)), feature = "graphite-vulkan")))]
+    #[cfg(not(any(
+    all(target_vendor = "apple", not(ferro_skia_apple_ganesh)),
+    feature = "graphite-vulkan",
+    feature = "graphite-dawn"
+)))]
     let _ = (ctx, tex);
 }
 
@@ -305,14 +391,22 @@ pub unsafe extern "C" fn ferro_skia_graphite_context_perform_deferred_cleanup(
     ctx: *mut c_void,
     ms_not_used: i64,
 ) {
-    #[cfg(any(all(target_vendor = "apple", not(ferro_skia_apple_ganesh)), feature = "graphite-vulkan"))]
+    #[cfg(any(
+    all(target_vendor = "apple", not(ferro_skia_apple_ganesh)),
+    feature = "graphite-vulkan",
+    feature = "graphite-dawn"
+))]
     if !ctx.is_null() {
         let age: skia_bindings::std_chrono_milliseconds = std::mem::transmute(ms_not_used.max(0));
         let no_limit = skia_bindings::__BindgenOpaqueArray([0u64; 2]);
         let native = *(ctx as *mut graphite::Context).cast::<*mut skia_bindings::skgpu_graphite_Context>();
         (*native).performDeferredCleanup(age, no_limit);
     }
-    #[cfg(not(any(all(target_vendor = "apple", not(ferro_skia_apple_ganesh)), feature = "graphite-vulkan")))]
+    #[cfg(not(any(
+    all(target_vendor = "apple", not(ferro_skia_apple_ganesh)),
+    feature = "graphite-vulkan",
+    feature = "graphite-dawn"
+)))]
     let _ = (ctx, ms_not_used);
 }
 
@@ -326,7 +420,11 @@ pub unsafe extern "C" fn ferro_skia_graphite_context_read_pixels(
     src_x: i32,
     src_y: i32,
 ) -> bool {
-    #[cfg(any(all(target_vendor = "apple", not(ferro_skia_apple_ganesh)), feature = "graphite-vulkan"))]
+    #[cfg(any(
+    all(target_vendor = "apple", not(ferro_skia_apple_ganesh)),
+    feature = "graphite-vulkan",
+    feature = "graphite-dawn"
+))]
     {
         if ctx.is_null() || surface.is_null() || dst_info.is_null() || dst_pixels.is_null() || dst_row_bytes == 0 {
             return false;
@@ -347,7 +445,11 @@ pub unsafe extern "C" fn ferro_skia_graphite_context_read_pixels(
         }))
         .unwrap_or(false);
     }
-    #[cfg(not(any(all(target_vendor = "apple", not(ferro_skia_apple_ganesh)), feature = "graphite-vulkan")))]
+    #[cfg(not(any(
+    all(target_vendor = "apple", not(ferro_skia_apple_ganesh)),
+    feature = "graphite-vulkan",
+    feature = "graphite-dawn"
+)))]
     {
         let _ = (ctx, surface, dst_info, dst_pixels, dst_row_bytes, src_x, src_y);
         false
@@ -358,15 +460,27 @@ pub unsafe extern "C" fn ferro_skia_graphite_context_read_pixels(
 
 #[no_mangle]
 pub unsafe extern "C" fn ferro_skia_graphite_recorder_destroy(rec: *mut c_void) {
-    #[cfg(any(all(target_vendor = "apple", not(ferro_skia_apple_ganesh)), feature = "graphite-vulkan"))]
+    #[cfg(any(
+    all(target_vendor = "apple", not(ferro_skia_apple_ganesh)),
+    feature = "graphite-vulkan",
+    feature = "graphite-dawn"
+))]
     drop_ptr::<graphite::Recorder>(rec);
-    #[cfg(not(any(all(target_vendor = "apple", not(ferro_skia_apple_ganesh)), feature = "graphite-vulkan")))]
+    #[cfg(not(any(
+    all(target_vendor = "apple", not(ferro_skia_apple_ganesh)),
+    feature = "graphite-vulkan",
+    feature = "graphite-dawn"
+)))]
     let _ = rec;
 }
 
 #[no_mangle]
 pub unsafe extern "C" fn ferro_skia_graphite_recorder_snap(rec: *mut c_void) -> *mut c_void {
-    #[cfg(any(all(target_vendor = "apple", not(ferro_skia_apple_ganesh)), feature = "graphite-vulkan"))]
+    #[cfg(any(
+    all(target_vendor = "apple", not(ferro_skia_apple_ganesh)),
+    feature = "graphite-vulkan",
+    feature = "graphite-dawn"
+))]
     {
         if rec.is_null() {
             return std::ptr::null_mut();
@@ -376,7 +490,11 @@ pub unsafe extern "C" fn ferro_skia_graphite_recorder_snap(rec: *mut c_void) -> 
             None => std::ptr::null_mut(),
         }
     }
-    #[cfg(not(any(all(target_vendor = "apple", not(ferro_skia_apple_ganesh)), feature = "graphite-vulkan")))]
+    #[cfg(not(any(
+    all(target_vendor = "apple", not(ferro_skia_apple_ganesh)),
+    feature = "graphite-vulkan",
+    feature = "graphite-dawn"
+)))]
     {
         let _ = rec;
         std::ptr::null_mut()
@@ -385,14 +503,22 @@ pub unsafe extern "C" fn ferro_skia_graphite_recorder_snap(rec: *mut c_void) -> 
 
 #[no_mangle]
 pub unsafe extern "C" fn ferro_skia_graphite_recorder_backend(rec: *mut c_void) -> i32 {
-    #[cfg(any(all(target_vendor = "apple", not(ferro_skia_apple_ganesh)), feature = "graphite-vulkan"))]
+    #[cfg(any(
+    all(target_vendor = "apple", not(ferro_skia_apple_ganesh)),
+    feature = "graphite-vulkan",
+    feature = "graphite-dawn"
+))]
     {
         if rec.is_null() {
             return -1;
         }
         backend_api_to_i32((*(rec as *const graphite::Recorder)).backend())
     }
-    #[cfg(not(any(all(target_vendor = "apple", not(ferro_skia_apple_ganesh)), feature = "graphite-vulkan")))]
+    #[cfg(not(any(
+    all(target_vendor = "apple", not(ferro_skia_apple_ganesh)),
+    feature = "graphite-vulkan",
+    feature = "graphite-dawn"
+)))]
     {
         let _ = rec;
         -1
@@ -405,7 +531,11 @@ pub unsafe extern "C" fn ferro_skia_graphite_recorder_make_deferred_canvas(
     info: *const FerroSkiaImageInfo,
     tex_info: *mut c_void,
 ) -> *mut c_void {
-    #[cfg(any(all(target_vendor = "apple", not(ferro_skia_apple_ganesh)), feature = "graphite-vulkan"))]
+    #[cfg(any(
+    all(target_vendor = "apple", not(ferro_skia_apple_ganesh)),
+    feature = "graphite-vulkan",
+    feature = "graphite-dawn"
+))]
     {
         if rec.is_null() || info.is_null() || tex_info.is_null() {
             return std::ptr::null_mut();
@@ -418,7 +548,11 @@ pub unsafe extern "C" fn ferro_skia_graphite_recorder_make_deferred_canvas(
             None => std::ptr::null_mut(),
         }
     }
-    #[cfg(not(any(all(target_vendor = "apple", not(ferro_skia_apple_ganesh)), feature = "graphite-vulkan")))]
+    #[cfg(not(any(
+    all(target_vendor = "apple", not(ferro_skia_apple_ganesh)),
+    feature = "graphite-vulkan",
+    feature = "graphite-dawn"
+)))]
     {
         let _ = (rec, info, tex_info);
         std::ptr::null_mut()
@@ -430,22 +564,38 @@ pub unsafe extern "C" fn ferro_skia_graphite_recorder_perform_deferred_cleanup(
     rec: *mut c_void,
     ms_not_used: i64,
 ) {
-    #[cfg(any(all(target_vendor = "apple", not(ferro_skia_apple_ganesh)), feature = "graphite-vulkan"))]
+    #[cfg(any(
+    all(target_vendor = "apple", not(ferro_skia_apple_ganesh)),
+    feature = "graphite-vulkan",
+    feature = "graphite-dawn"
+))]
     if !rec.is_null() {
         let age: skia_bindings::std_chrono_milliseconds = std::mem::transmute(ms_not_used.max(0));
         let no_limit = skia_bindings::__BindgenOpaqueArray([0u64; 2]);
         let native = *(rec as *mut graphite::Recorder).cast::<*mut skia_bindings::skgpu_graphite_Recorder>();
         (*native).performDeferredCleanup(age, no_limit);
     }
-    #[cfg(not(any(all(target_vendor = "apple", not(ferro_skia_apple_ganesh)), feature = "graphite-vulkan")))]
+    #[cfg(not(any(
+    all(target_vendor = "apple", not(ferro_skia_apple_ganesh)),
+    feature = "graphite-vulkan",
+    feature = "graphite-dawn"
+)))]
     let _ = (rec, ms_not_used);
 }
 
 #[no_mangle]
 pub unsafe extern "C" fn ferro_skia_graphite_recording_destroy(recording: *mut c_void) {
-    #[cfg(any(all(target_vendor = "apple", not(ferro_skia_apple_ganesh)), feature = "graphite-vulkan"))]
+    #[cfg(any(
+    all(target_vendor = "apple", not(ferro_skia_apple_ganesh)),
+    feature = "graphite-vulkan",
+    feature = "graphite-dawn"
+))]
     drop_ptr::<graphite::Recording>(recording);
-    #[cfg(not(any(all(target_vendor = "apple", not(ferro_skia_apple_ganesh)), feature = "graphite-vulkan")))]
+    #[cfg(not(any(
+    all(target_vendor = "apple", not(ferro_skia_apple_ganesh)),
+    feature = "graphite-vulkan",
+    feature = "graphite-dawn"
+)))]
     let _ = recording;
 }
 
@@ -510,22 +660,38 @@ pub unsafe extern "C" fn ferro_skia_graphite_backend_texture_make_vulkan(
 
 #[no_mangle]
 pub unsafe extern "C" fn ferro_skia_graphite_backend_texture_destroy(tex: *mut c_void) {
-    #[cfg(any(all(target_vendor = "apple", not(ferro_skia_apple_ganesh)), feature = "graphite-vulkan"))]
+    #[cfg(any(
+    all(target_vendor = "apple", not(ferro_skia_apple_ganesh)),
+    feature = "graphite-vulkan",
+    feature = "graphite-dawn"
+))]
     drop_ptr::<graphite::BackendTexture>(tex);
-    #[cfg(not(any(all(target_vendor = "apple", not(ferro_skia_apple_ganesh)), feature = "graphite-vulkan")))]
+    #[cfg(not(any(
+    all(target_vendor = "apple", not(ferro_skia_apple_ganesh)),
+    feature = "graphite-vulkan",
+    feature = "graphite-dawn"
+)))]
     let _ = tex;
 }
 
 #[no_mangle]
 pub unsafe extern "C" fn ferro_skia_graphite_backend_texture_is_valid(tex: *mut c_void) -> bool {
-    #[cfg(any(all(target_vendor = "apple", not(ferro_skia_apple_ganesh)), feature = "graphite-vulkan"))]
+    #[cfg(any(
+    all(target_vendor = "apple", not(ferro_skia_apple_ganesh)),
+    feature = "graphite-vulkan",
+    feature = "graphite-dawn"
+))]
     {
         if tex.is_null() {
             return false;
         }
         (*(tex as *const graphite::BackendTexture)).is_valid()
     }
-    #[cfg(not(any(all(target_vendor = "apple", not(ferro_skia_apple_ganesh)), feature = "graphite-vulkan")))]
+    #[cfg(not(any(
+    all(target_vendor = "apple", not(ferro_skia_apple_ganesh)),
+    feature = "graphite-vulkan",
+    feature = "graphite-dawn"
+)))]
     {
         let _ = tex;
         false
@@ -538,14 +704,22 @@ pub unsafe extern "C" fn ferro_skia_graphite_backend_texture_dimensions(
     out_w: *mut i32,
     out_h: *mut i32,
 ) {
-    #[cfg(any(all(target_vendor = "apple", not(ferro_skia_apple_ganesh)), feature = "graphite-vulkan"))]
+    #[cfg(any(
+    all(target_vendor = "apple", not(ferro_skia_apple_ganesh)),
+    feature = "graphite-vulkan",
+    feature = "graphite-dawn"
+))]
     if !tex.is_null() {
         let sz = (*(tex as *const graphite::BackendTexture)).dimensions();
         if !out_w.is_null() { *out_w = sz.width; }
         if !out_h.is_null() { *out_h = sz.height; }
         return;
     }
-    #[cfg(not(any(all(target_vendor = "apple", not(ferro_skia_apple_ganesh)), feature = "graphite-vulkan")))]
+    #[cfg(not(any(
+    all(target_vendor = "apple", not(ferro_skia_apple_ganesh)),
+    feature = "graphite-vulkan",
+    feature = "graphite-dawn"
+)))]
     let _ = tex;
     if !out_w.is_null() { *out_w = 0; }
     if !out_h.is_null() { *out_h = 0; }
@@ -553,14 +727,22 @@ pub unsafe extern "C" fn ferro_skia_graphite_backend_texture_dimensions(
 
 #[no_mangle]
 pub unsafe extern "C" fn ferro_skia_graphite_backend_texture_info(tex: *mut c_void) -> *mut c_void {
-    #[cfg(any(all(target_vendor = "apple", not(ferro_skia_apple_ganesh)), feature = "graphite-vulkan"))]
+    #[cfg(any(
+    all(target_vendor = "apple", not(ferro_skia_apple_ganesh)),
+    feature = "graphite-vulkan",
+    feature = "graphite-dawn"
+))]
     {
         if tex.is_null() {
             return std::ptr::null_mut();
         }
         box_ptr((*(tex as *const graphite::BackendTexture)).info())
     }
-    #[cfg(not(any(all(target_vendor = "apple", not(ferro_skia_apple_ganesh)), feature = "graphite-vulkan")))]
+    #[cfg(not(any(
+    all(target_vendor = "apple", not(ferro_skia_apple_ganesh)),
+    feature = "graphite-vulkan",
+    feature = "graphite-dawn"
+)))]
     {
         let _ = tex;
         std::ptr::null_mut()
@@ -569,22 +751,38 @@ pub unsafe extern "C" fn ferro_skia_graphite_backend_texture_info(tex: *mut c_vo
 
 #[no_mangle]
 pub unsafe extern "C" fn ferro_skia_graphite_texture_info_destroy(ti: *mut c_void) {
-    #[cfg(any(all(target_vendor = "apple", not(ferro_skia_apple_ganesh)), feature = "graphite-vulkan"))]
+    #[cfg(any(
+    all(target_vendor = "apple", not(ferro_skia_apple_ganesh)),
+    feature = "graphite-vulkan",
+    feature = "graphite-dawn"
+))]
     drop_ptr::<graphite::TextureInfo>(ti);
-    #[cfg(not(any(all(target_vendor = "apple", not(ferro_skia_apple_ganesh)), feature = "graphite-vulkan")))]
+    #[cfg(not(any(
+    all(target_vendor = "apple", not(ferro_skia_apple_ganesh)),
+    feature = "graphite-vulkan",
+    feature = "graphite-dawn"
+)))]
     let _ = ti;
 }
 
 #[no_mangle]
 pub unsafe extern "C" fn ferro_skia_graphite_texture_info_is_valid(ti: *mut c_void) -> bool {
-    #[cfg(any(all(target_vendor = "apple", not(ferro_skia_apple_ganesh)), feature = "graphite-vulkan"))]
+    #[cfg(any(
+    all(target_vendor = "apple", not(ferro_skia_apple_ganesh)),
+    feature = "graphite-vulkan",
+    feature = "graphite-dawn"
+))]
     {
         if ti.is_null() {
             return false;
         }
         (*(ti as *const graphite::TextureInfo)).is_valid()
     }
-    #[cfg(not(any(all(target_vendor = "apple", not(ferro_skia_apple_ganesh)), feature = "graphite-vulkan")))]
+    #[cfg(not(any(
+    all(target_vendor = "apple", not(ferro_skia_apple_ganesh)),
+    feature = "graphite-vulkan",
+    feature = "graphite-dawn"
+)))]
     {
         let _ = ti;
         false
@@ -593,14 +791,22 @@ pub unsafe extern "C" fn ferro_skia_graphite_texture_info_is_valid(ti: *mut c_vo
 
 #[no_mangle]
 pub unsafe extern "C" fn ferro_skia_graphite_texture_info_backend(ti: *mut c_void) -> i32 {
-    #[cfg(any(all(target_vendor = "apple", not(ferro_skia_apple_ganesh)), feature = "graphite-vulkan"))]
+    #[cfg(any(
+    all(target_vendor = "apple", not(ferro_skia_apple_ganesh)),
+    feature = "graphite-vulkan",
+    feature = "graphite-dawn"
+))]
     {
         if ti.is_null() {
             return -1;
         }
         backend_api_to_i32((*(ti as *const graphite::TextureInfo)).backend())
     }
-    #[cfg(not(any(all(target_vendor = "apple", not(ferro_skia_apple_ganesh)), feature = "graphite-vulkan")))]
+    #[cfg(not(any(
+    all(target_vendor = "apple", not(ferro_skia_apple_ganesh)),
+    feature = "graphite-vulkan",
+    feature = "graphite-dawn"
+)))]
     {
         let _ = ti;
         -1
@@ -616,7 +822,11 @@ pub unsafe extern "C" fn ferro_skia_graphite_surface_render_target(
     mipmapped: bool,
     label: *const c_char,
 ) -> *mut c_void {
-    #[cfg(any(all(target_vendor = "apple", not(ferro_skia_apple_ganesh)), feature = "graphite-vulkan"))]
+    #[cfg(any(
+    all(target_vendor = "apple", not(ferro_skia_apple_ganesh)),
+    feature = "graphite-vulkan",
+    feature = "graphite-dawn"
+))]
     {
         if rec.is_null() || info.is_null() {
             return std::ptr::null_mut();
@@ -629,7 +839,11 @@ pub unsafe extern "C" fn ferro_skia_graphite_surface_render_target(
             None => std::ptr::null_mut(),
         }
     }
-    #[cfg(not(any(all(target_vendor = "apple", not(ferro_skia_apple_ganesh)), feature = "graphite-vulkan")))]
+    #[cfg(not(any(
+    all(target_vendor = "apple", not(ferro_skia_apple_ganesh)),
+    feature = "graphite-vulkan",
+    feature = "graphite-dawn"
+)))]
     {
         let _ = (rec, info, mipmapped, label);
         std::ptr::null_mut()
@@ -643,7 +857,11 @@ pub unsafe extern "C" fn ferro_skia_graphite_surface_wrap_backend_texture(
     color_type: i32,
     cs: *mut c_void,
 ) -> *mut c_void {
-    #[cfg(any(all(target_vendor = "apple", not(ferro_skia_apple_ganesh)), feature = "graphite-vulkan"))]
+    #[cfg(any(
+    all(target_vendor = "apple", not(ferro_skia_apple_ganesh)),
+    feature = "graphite-vulkan",
+    feature = "graphite-dawn"
+))]
     {
         if rec.is_null() || tex.is_null() {
             return std::ptr::null_mut();
@@ -660,7 +878,11 @@ pub unsafe extern "C" fn ferro_skia_graphite_surface_wrap_backend_texture(
             None => std::ptr::null_mut(),
         }
     }
-    #[cfg(not(any(all(target_vendor = "apple", not(ferro_skia_apple_ganesh)), feature = "graphite-vulkan")))]
+    #[cfg(not(any(
+    all(target_vendor = "apple", not(ferro_skia_apple_ganesh)),
+    feature = "graphite-vulkan",
+    feature = "graphite-dawn"
+)))]
     {
         let _ = (rec, tex, color_type, cs);
         std::ptr::null_mut()
@@ -674,7 +896,11 @@ pub unsafe extern "C" fn ferro_skia_graphite_surface_as_image(
     subset: *const FerroSkiaIRect,
     mipmapped: bool,
 ) -> *mut c_void {
-    #[cfg(any(all(target_vendor = "apple", not(ferro_skia_apple_ganesh)), feature = "graphite-vulkan"))]
+    #[cfg(any(
+    all(target_vendor = "apple", not(ferro_skia_apple_ganesh)),
+    feature = "graphite-vulkan",
+    feature = "graphite-dawn"
+))]
     {
         if surface.is_null() {
             return std::ptr::null_mut();
@@ -692,7 +918,11 @@ pub unsafe extern "C" fn ferro_skia_graphite_surface_as_image(
             None => std::ptr::null_mut(),
         }
     }
-    #[cfg(not(any(all(target_vendor = "apple", not(ferro_skia_apple_ganesh)), feature = "graphite-vulkan")))]
+    #[cfg(not(any(
+    all(target_vendor = "apple", not(ferro_skia_apple_ganesh)),
+    feature = "graphite-vulkan",
+    feature = "graphite-dawn"
+)))]
     {
         let _ = (surface, copy, subset, mipmapped);
         std::ptr::null_mut()
@@ -707,7 +937,11 @@ pub unsafe extern "C" fn ferro_skia_graphite_image_wrap_texture(
     alpha_type: i32,
     cs: *mut c_void,
 ) -> *mut c_void {
-    #[cfg(any(all(target_vendor = "apple", not(ferro_skia_apple_ganesh)), feature = "graphite-vulkan"))]
+    #[cfg(any(
+    all(target_vendor = "apple", not(ferro_skia_apple_ganesh)),
+    feature = "graphite-vulkan",
+    feature = "graphite-dawn"
+))]
     {
         if rec.is_null() || tex.is_null() {
             return std::ptr::null_mut();
@@ -724,7 +958,11 @@ pub unsafe extern "C" fn ferro_skia_graphite_image_wrap_texture(
             None => std::ptr::null_mut(),
         }
     }
-    #[cfg(not(any(all(target_vendor = "apple", not(ferro_skia_apple_ganesh)), feature = "graphite-vulkan")))]
+    #[cfg(not(any(
+    all(target_vendor = "apple", not(ferro_skia_apple_ganesh)),
+    feature = "graphite-vulkan",
+    feature = "graphite-dawn"
+)))]
     {
         let _ = (rec, tex, color_type, alpha_type, cs);
         std::ptr::null_mut()
@@ -737,7 +975,11 @@ pub unsafe extern "C" fn ferro_skia_graphite_image_texture_from_image(
     img: *mut c_void,
     subset: *const FerroSkiaIRect,
 ) -> *mut c_void {
-    #[cfg(any(all(target_vendor = "apple", not(ferro_skia_apple_ganesh)), feature = "graphite-vulkan"))]
+    #[cfg(any(
+    all(target_vendor = "apple", not(ferro_skia_apple_ganesh)),
+    feature = "graphite-vulkan",
+    feature = "graphite-dawn"
+))]
     {
         if rec.is_null() || img.is_null() {
             return std::ptr::null_mut();
@@ -754,9 +996,258 @@ pub unsafe extern "C" fn ferro_skia_graphite_image_texture_from_image(
             None => std::ptr::null_mut(),
         }
     }
-    #[cfg(not(any(all(target_vendor = "apple", not(ferro_skia_apple_ganesh)), feature = "graphite-vulkan")))]
+    #[cfg(not(any(
+    all(target_vendor = "apple", not(ferro_skia_apple_ganesh)),
+    feature = "graphite-vulkan",
+    feature = "graphite-dawn"
+)))]
     {
         let _ = (rec, img, subset);
+        std::ptr::null_mut()
+    }
+}
+
+// ---- Graphite Dawn (WebGPU) extensions (v3 append-only) ----------------------------------------
+
+#[cfg(feature = "graphite-dawn")]
+mod dawn_ffi {
+    use std::ffi::{c_int, c_void};
+
+    unsafe extern "C" {
+        pub fn C_Graphite_MakeDawnContext(
+            instance: *mut c_void,
+            device: *mut c_void,
+            queue: *mut c_void,
+            tick_on_yield: bool,
+            options: *const skia_bindings::skgpu_graphite_ContextOptions,
+        ) -> *mut skia_bindings::skgpu_graphite_Context;
+
+        pub fn C_BackendTextures_MakeDawn(
+            uninitialized: *mut skia_bindings::skgpu_graphite_BackendTexture,
+            texture: *mut c_void,
+        );
+
+        pub fn C_BackendTextures_MakeDawnWithInfo(
+            uninitialized: *mut skia_bindings::skgpu_graphite_BackendTexture,
+            width: c_int,
+            height: c_int,
+            sample_count: u8,
+            mipmapped: bool,
+            format: u32,
+            view_format: u32,
+            usage: u64,
+            aspect: u32,
+            slice: u32,
+            texture: *mut c_void,
+        );
+
+        pub fn C_BackendTextures_MakeDawnTextureView(
+            uninitialized: *mut skia_bindings::skgpu_graphite_BackendTexture,
+            width: c_int,
+            height: c_int,
+            sample_count: u8,
+            mipmapped: bool,
+            format: u32,
+            view_format: u32,
+            usage: u64,
+            aspect: u32,
+            slice: u32,
+            texture_view: *mut c_void,
+        );
+    }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn ferro_skia_graphite_context_make_dawn(
+    backend: *const FerroSkiaGraphiteDawnBackendContext,
+    options: *const FerroSkiaGraphiteContextOptions,
+) -> *mut c_void {
+    #[cfg(feature = "graphite-dawn")]
+    {
+        if backend.is_null() {
+            return std::ptr::null_mut();
+        }
+        let b = &*backend;
+        if b.instance.is_null() || b.device.is_null() || b.queue.is_null() {
+            return std::ptr::null_mut();
+        }
+        return std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            let opts = make_context_options(options);
+            let raw = dawn_ffi::C_Graphite_MakeDawnContext(
+                b.instance,
+                b.device,
+                b.queue,
+                b.non_yielding == 0,
+                (&opts as *const graphite::ContextOptions)
+                    .cast::<skia_bindings::skgpu_graphite_ContextOptions>(),
+            );
+            let Some(ptr) = std::ptr::NonNull::new(raw) else {
+                return std::ptr::null_mut();
+            };
+            const _: () = assert!(
+                std::mem::size_of::<graphite::Context>()
+                    == std::mem::size_of::<std::ptr::NonNull<skia_bindings::skgpu_graphite_Context>>()
+            );
+            let ctx: graphite::Context = std::mem::transmute(ptr);
+            box_ptr(ctx)
+        }))
+        .unwrap_or(std::ptr::null_mut());
+    }
+    #[cfg(not(feature = "graphite-dawn"))]
+    {
+        let _ = (backend, options);
+        std::ptr::null_mut()
+    }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn ferro_skia_graphite_context_has_unfinished_gpu_work(ctx: *mut c_void) -> bool {
+    #[cfg(any(
+        all(target_vendor = "apple", not(ferro_skia_apple_ganesh)),
+        feature = "graphite-vulkan",
+        feature = "graphite-dawn"
+    ))]
+    {
+        if ctx.is_null() {
+            return false;
+        }
+        let c = &*(ctx as *const graphite::Context);
+        if c.is_device_lost() {
+            return false;
+        }
+        let native = *(ctx as *const graphite::Context)
+            .cast::<*const skia_bindings::skgpu_graphite_Context>();
+        (*native).hasUnfinishedGpuWork()
+    }
+    #[cfg(not(any(
+        all(target_vendor = "apple", not(ferro_skia_apple_ganesh)),
+        feature = "graphite-vulkan",
+        feature = "graphite-dawn"
+    )))]
+    {
+        let _ = ctx;
+        false
+    }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn ferro_skia_graphite_backend_texture_make_dawn(
+    wgpu_texture: *mut c_void,
+) -> *mut c_void {
+    #[cfg(feature = "graphite-dawn")]
+    {
+        if wgpu_texture.is_null() {
+            return std::ptr::null_mut();
+        }
+        return std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            let mut tex = graphite::BackendTexture::new();
+            let native = (&mut tex as *mut graphite::BackendTexture)
+                .cast::<skia_bindings::skgpu_graphite_BackendTexture>();
+            skia_bindings::C_BackendTexture_destruct(native);
+            dawn_ffi::C_BackendTextures_MakeDawn(native, wgpu_texture);
+            if tex.is_valid() {
+                box_ptr(tex)
+            } else {
+                std::ptr::null_mut()
+            }
+        }))
+        .unwrap_or(std::ptr::null_mut());
+    }
+    #[cfg(not(feature = "graphite-dawn"))]
+    {
+        let _ = wgpu_texture;
+        std::ptr::null_mut()
+    }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn ferro_skia_graphite_backend_texture_make_dawn_with_info(
+    width: i32,
+    height: i32,
+    info: *const FerroSkiaGraphiteDawnTextureInfo,
+    wgpu_texture: *mut c_void,
+) -> *mut c_void {
+    #[cfg(feature = "graphite-dawn")]
+    {
+        if width <= 0 || height <= 0 || info.is_null() || wgpu_texture.is_null() {
+            return std::ptr::null_mut();
+        }
+        return std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            let di = &*info;
+            let mut tex = graphite::BackendTexture::new();
+            let native = (&mut tex as *mut graphite::BackendTexture)
+                .cast::<skia_bindings::skgpu_graphite_BackendTexture>();
+            skia_bindings::C_BackendTexture_destruct(native);
+            dawn_ffi::C_BackendTextures_MakeDawnWithInfo(
+                native,
+                width,
+                height,
+                di.sample_count.max(1),
+                di.mipmapped != 0,
+                di.format,
+                di.view_format,
+                di.usage,
+                if di.aspect == 0 { 1 } else { di.aspect },
+                di.slice,
+                wgpu_texture,
+            );
+            if tex.is_valid() {
+                box_ptr(tex)
+            } else {
+                std::ptr::null_mut()
+            }
+        }))
+        .unwrap_or(std::ptr::null_mut());
+    }
+    #[cfg(not(feature = "graphite-dawn"))]
+    {
+        let _ = (width, height, info, wgpu_texture);
+        std::ptr::null_mut()
+    }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn ferro_skia_graphite_backend_texture_make_dawn_view(
+    width: i32,
+    height: i32,
+    info: *const FerroSkiaGraphiteDawnTextureInfo,
+    wgpu_texture_view: *mut c_void,
+) -> *mut c_void {
+    #[cfg(feature = "graphite-dawn")]
+    {
+        if width <= 0 || height <= 0 || info.is_null() || wgpu_texture_view.is_null() {
+            return std::ptr::null_mut();
+        }
+        return std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            let di = &*info;
+            let mut tex = graphite::BackendTexture::new();
+            let native = (&mut tex as *mut graphite::BackendTexture)
+                .cast::<skia_bindings::skgpu_graphite_BackendTexture>();
+            skia_bindings::C_BackendTexture_destruct(native);
+            dawn_ffi::C_BackendTextures_MakeDawnTextureView(
+                native,
+                width,
+                height,
+                di.sample_count.max(1),
+                di.mipmapped != 0,
+                di.format,
+                di.view_format,
+                di.usage,
+                if di.aspect == 0 { 1 } else { di.aspect },
+                di.slice,
+                wgpu_texture_view,
+            );
+            if tex.is_valid() {
+                box_ptr(tex)
+            } else {
+                std::ptr::null_mut()
+            }
+        }))
+        .unwrap_or(std::ptr::null_mut());
+    }
+    #[cfg(not(feature = "graphite-dawn"))]
+    {
+        let _ = (width, height, info, wgpu_texture_view);
         std::ptr::null_mut()
     }
 }

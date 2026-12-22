@@ -2,6 +2,7 @@
 
 use crate::managed::status_of;
 use crate::managed_input::data_of;
+use ferroui_base::language_binding::input_filter;
 use ferroui_base::media::{Geometry, GeometryHitTestResult, IntersectionResult};
 use ferroui_base::{Point, Upcast, Visual};
 use ferroui_capi::{object_of, FerroHandle};
@@ -24,8 +25,9 @@ ferroui_base::ferro_thread_local! {
 }
 
 /// Finds the elements at the point `x`, `y` of `visual`, or those `geometry` meets where it is not 0, the topmost first and with `first`
-/// only that, and writes to `count` how many there are. They are there until the next test. `filter` says with `state` whether an element
-/// counts; one that does not takes what is in it along. Without a `state` all count. UI thread only.
+/// only that, and writes to `count` how many there are. They are there until the next test. Of `elements` all count with 0, the visible
+/// ones with 1, those that take input with 2, and of these the enabled ones with 3. `filter` says with `state` whether an element that does
+/// counts for the caller, too; without a `state` it is not asked. An element that does not count takes what is in it along. UI thread only.
 ///
 /// # Safety
 /// `filter` can be called with `state` through the call, and `count` is writable.
@@ -36,14 +38,20 @@ pub unsafe extern "C" fn ferro_avalonia_hit_test(
     y: f64,
     geometry: FerroHandle,
     first: bool,
+    elements: i32,
     state: *mut c_void,
     filter: unsafe extern "C" fn(*mut c_void, *mut c_void) -> bool,
     count: *mut i32,
 ) -> *const FerroHit {
     let shape = object_of(geometry).and_then(|object| object.cast::<Geometry>());
     let object = |visual: &Visual| data_of(visual.upcast());
+    let takes: Option<fn(&Visual) -> bool> = match elements {
+        1 => Some(Visual::is_visible),
+        2 | 3 => Some(input_filter(elements == 3)),
+        _ => None,
+    };
     // SAFETY: the caller's.
-    let counts = |visual: &Visual| state.is_null() || unsafe { filter(state, object(visual)) };
+    let counts = |visual: &Visual| takes.is_none_or(|takes| takes(visual)) && (state.is_null() || unsafe { filter(state, object(visual)) });
     let mut found: Vec<FerroHit> = Vec::new();
     if let Some(visual) = object_of(visual).and_then(|object| object.cast::<Visual>()) {
         status_of(|| {

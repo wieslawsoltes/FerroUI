@@ -9,6 +9,8 @@
 
 pub mod wayland_dmabuf_feedback;
 pub mod wayland_vulkan_platform_graphics;
+#[cfg(feature = "dawn")]
+pub mod wayland_dawn;
 
 #[cfg(target_os = "linux")]
 pub mod i_wayland_framebuffer_surface;

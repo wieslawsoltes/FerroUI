@@ -17,11 +17,12 @@ fn main() -> Result<(), io::Error> {
     let skia_debug = env::is_skia_debug();
     let cargo_target = cargo::target();
 
+    println!("cargo:rerun-if-env-changed=FERROUI_SKIA_DAWN");
     let features = {
         let mut features = features::Features::from_cargo_env();
         if features.backend_without_engine() {
             return Err(io::Error::other(
-                "the `vulkan` and `metal` features require at least one rendering engine: `ganesh` or `graphite`",
+                "the `vulkan`, `metal`, and `dawn` features require at least one rendering engine: `ganesh` or `graphite`",
             ));
         }
         let missing_dependencies = features.missing_dependencies();
@@ -143,6 +144,11 @@ fn main() -> Result<(), io::Error> {
                 cargo::warning("FerroUI Graphite Metal ownership fix: using patched Skia source");
                 true
             }
+        } else if features[features::feature::DAWN] && cargo::env_var("SKIA_BINARIES_URL").is_none() {
+            // Upstream rust-skia binary releases do not ship Graphite Dawn archives;
+            // build from patched Skia + Dawn sources unless a custom SKIA_BINARIES_URL is set.
+            cargo::warning("FerroUI Graphite Dawn: using patched Skia + Dawn source build");
+            true
         } else {
             build_support::binary_cache::try_prepare_download(&binaries_config)
         };
@@ -194,6 +200,11 @@ fn main() -> Result<(), io::Error> {
     }
 
     binaries_config.commit_to_cargo();
+
+    if features[features::feature::DAWN] {
+        // Exposed to dependent crates (`links = "skia"`) as `DEP_SKIA_GRAPHITE_DAWN=1`.
+        println!("cargo:graphite_dawn=1");
+    }
 
     #[cfg(feature = "binary-cache")]
     if let Some(staging_directory) = build_support::binary_cache::should_export() {

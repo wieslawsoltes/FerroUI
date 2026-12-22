@@ -67,7 +67,7 @@ namespace Avalonia
         internal unsafe AvaloniaObject?[] Below(FerroBelow which, int from = 0, int count = int.MaxValue)
         {
             if (!FerroNative.IsUiThread) VerifyAccess();
-            FerroSharedRing.FlushIfPending();
+            FerroChanges.TakeIfPending();
             count = Math.Min(count, CountBelow(which) - from);
             if (count <= 0) return [];
             var children = count <= 64 ? stackalloc TreeChild[count] : new TreeChild[count];
@@ -421,7 +421,7 @@ namespace Avalonia
         /// <summary>The direction of the element or of its parent is another one, which FerroUI draws it with.</summary>
         protected internal virtual unsafe void InvalidateMirrorTransform()
         {
-            FerroSharedRing.FlushIfPending();
+            FerroChanges.TakeIfPending();
             FerroNative.Check(FerroImports.Mirror((void*)Address));
         }
 

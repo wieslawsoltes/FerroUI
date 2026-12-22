@@ -70,6 +70,7 @@ namespace Avalonia.Controls
     {
         private ChildrenLink<Inline>? _inlinesLink;
 
+        private InlineCollection? _inlines;
         [global::Avalonia.Metadata.Content]
         public InlineCollection? Inlines
         {

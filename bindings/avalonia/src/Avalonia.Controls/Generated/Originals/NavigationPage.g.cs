@@ -27,8 +27,6 @@ namespace Avalonia.Controls
     public partial class NavigationPage
     {
         private bool _restoringPagesProperty;
-        public static object? GetHeader(Page page) => page.GetValue(Page.HeaderProperty);
-        public static void SetHeader(Page page, object? header) => page.SetValue(Page.HeaderProperty, header);
         protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
             if (change.Property == PagesProperty && !_restoringPagesProperty)

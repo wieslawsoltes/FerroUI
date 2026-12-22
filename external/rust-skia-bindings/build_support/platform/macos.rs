@@ -57,6 +57,20 @@ impl PlatformDetails for MacOs {
             libs.push("framework=MetalKit");
             libs.push("framework=Foundation");
         }
+        if features[feature::DAWN] {
+            for lib in [
+                "framework=Foundation",
+                "framework=IOSurface",
+                "framework=IOKit",
+                "framework=Metal",
+                "framework=QuartzCore",
+                "framework=Cocoa",
+            ] {
+                if !libs.contains(&lib) {
+                    libs.push(lib);
+                }
+            }
+        }
 
         libs.iter().map(|l| l.to_string()).collect()
     }

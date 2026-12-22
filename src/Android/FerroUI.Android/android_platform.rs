@@ -13,6 +13,35 @@ pub enum AndroidRenderingMode {
 
     /// Enables Vulkan rendering
     Vulkan = 3,
+
+    /// Enables Dawn (WebGPU over Vulkan / OpenGLES) rendering on `ANativeWindow` (#2421).
+    /// Requires the opt-in `dawn` feature; otherwise skipped during mode resolution.
+    Dawn = 4,
+}
+
+impl AndroidRenderingMode {
+    /// Parses a rendering mode name (case-insensitive).
+    #[cfg(any(feature = "dawn", test))]
+    pub fn parse(value: &str) -> Option<Self> {
+        match value.trim().to_ascii_lowercase().as_str() {
+            "software" => Some(Self::Software),
+            "egl" | "opengl" | "opengles" | "gles" => Some(Self::Egl),
+            "vulkan" => Some(Self::Vulkan),
+            "dawn" | "webgpu" => Some(Self::Dawn),
+            _ => None,
+        }
+    }
+}
+
+impl std::fmt::Display for AndroidRenderingMode {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            Self::Software => "Software",
+            Self::Egl => "Egl",
+            Self::Vulkan => "Vulkan",
+            Self::Dawn => "Dawn",
+        })
+    }
 }
 
 /// The options of the Android platform, registered with the application
@@ -63,6 +92,7 @@ pub(crate) fn initialize_graphics_core<G>(
     opts: &AndroidPlatformOptions,
     try_create_egl: &mut dyn FnMut() -> Option<G>,
     try_create_vulkan: &mut dyn FnMut() -> Option<G>,
+    try_create_dawn: &mut dyn FnMut() -> Option<G>,
 ) -> Option<G> {
     if opts.rendering_mode.is_empty() {
         panic!("AndroidPlatformOptions.rendering_mode must not be empty or null");
@@ -79,6 +109,11 @@ pub(crate) fn initialize_graphics_core<G>(
             AndroidRenderingMode::Vulkan => {
                 if let Some(vulkan) = try_create_vulkan() {
                     return Some(vulkan);
+                }
+            }
+            AndroidRenderingMode::Dawn => {
+                if let Some(dawn) = try_create_dawn() {
+                    return Some(dawn);
                 }
             }
         }
@@ -317,7 +352,34 @@ mod imp {
                     }
                     Self::try_create_vulkan()
                 },
+                &mut || {
+                    if !supports_dawn {
+                        return None;
+                    }
+                    Self::try_create_dawn()
+                },
             )
+        }
+
+        /// The platform graphics of Dawn (`AndroidRenderingMode::Dawn`, #2421).
+        #[cfg(feature = "dawn")]
+        fn try_create_dawn() -> Option<Arc<dyn IPlatformGraphics>> {
+            crate::platform::dawn::AndroidDawnSupport::try_initialize(None, None, None)
+                .map(|dawn| dawn as Arc<dyn IPlatformGraphics>)
+        }
+
+        /// Without the opt-in `dawn` feature, skip Dawn cleanly so EGL/Software fallback applies.
+        #[cfg(not(feature = "dawn"))]
+        fn try_create_dawn() -> Option<Arc<dyn IPlatformGraphics>> {
+            use ferroui_base::logging::{LogEventLevel, Logger};
+
+            if let Some(logger) = Logger::try_get(LogEventLevel::Warning, "Dawn") {
+                logger.log(
+                    None,
+                    "The Dawn rendering mode needs the feature `dawn` of ferroui-android; the mode is passed over",
+                );
+            }
+            None
         }
 
         /// The platform graphics of Vulkan, with the options an application
@@ -367,6 +429,10 @@ mod tests {
         assert_eq!(AndroidRenderingMode::Software as i32, 1);
         assert_eq!(AndroidRenderingMode::Egl as i32, 2);
         assert_eq!(AndroidRenderingMode::Vulkan as i32, 3);
+        assert_eq!(AndroidRenderingMode::Dawn as i32, 4);
+        assert_eq!(AndroidRenderingMode::parse("dawn"), Some(AndroidRenderingMode::Dawn));
+        assert_eq!(AndroidRenderingMode::parse("webgpu"), Some(AndroidRenderingMode::Dawn));
+        assert_eq!(AndroidRenderingMode::Dawn.to_string(), "Dawn");
     }
 
     #[test]
@@ -379,6 +445,7 @@ mod tests {
                 Some(7)
             },
             &mut || panic!("Vulkan is not in the default order"),
+            &mut || panic!("Dawn is not in the default order"),
         );
         assert_eq!(graphics, Some(7));
         assert_eq!(asked, 1);
@@ -394,6 +461,7 @@ mod tests {
                 None
             },
             &mut || panic!("Vulkan is not in the default order"),
+            &mut || panic!("Dawn is not in the default order"),
         );
         assert_eq!(graphics, None);
         assert_eq!(asked, 1);
@@ -405,6 +473,7 @@ mod tests {
             &options(vec![AndroidRenderingMode::Software, AndroidRenderingMode::Egl]),
             &mut || panic!("EGL must not be asked for"),
             &mut || panic!("Vulkan must not be asked for"),
+            &mut || panic!("Dawn must not be asked for"),
         );
         assert_eq!(graphics, None);
     }
@@ -412,7 +481,7 @@ mod tests {
     #[test]
     #[should_panic(expected = "must not be empty or null")]
     fn an_empty_list_fails() {
-        initialize_graphics_core::<i32>(&options(vec![]), &mut || None, &mut || None);
+        initialize_graphics_core::<i32>(&options(vec![]), &mut || None, &mut || None, &mut || None);
     }
 
     #[test]
@@ -420,6 +489,7 @@ mod tests {
     fn a_list_in_which_nothing_applies_fails() {
         initialize_graphics_core::<i32>(
             &options(vec![AndroidRenderingMode::Egl, AndroidRenderingMode::Vulkan]),
+            &mut || None,
             &mut || None,
             &mut || None,
         );
@@ -438,6 +508,7 @@ mod tests {
                 asked.borrow_mut().push("vulkan");
                 Some(3)
             },
+            &mut || panic!("Dawn is not in the list"),
         );
         assert_eq!(graphics, Some(3));
         assert_eq!(*asked.borrow(), vec!["vulkan"]);
@@ -456,6 +527,7 @@ mod tests {
                 asked.borrow_mut().push("vulkan");
                 None
             },
+            &mut || panic!("Dawn is not in the list"),
         );
         assert_eq!(graphics, Some(2));
         assert_eq!(*asked.borrow(), vec!["vulkan", "egl"]);
@@ -482,8 +554,44 @@ mod tests {
                 asked.borrow_mut().push("vulkan");
                 Some(3)
             },
+            &mut || panic!("Dawn is not in the list"),
         );
         assert_eq!(graphics, Some(3));
         assert_eq!(*asked.borrow(), vec!["vulkan"]);
+    }
+
+    #[test]
+    fn dawn_is_selected_when_available_and_falls_back_to_egl_and_software() {
+        let asked = std::cell::RefCell::new(Vec::new());
+        let selected = initialize_graphics_core(
+            &options(vec![AndroidRenderingMode::Dawn, AndroidRenderingMode::Egl, AndroidRenderingMode::Software]),
+            &mut || {
+                asked.borrow_mut().push("egl");
+                Some(2)
+            },
+            &mut || panic!("Vulkan is not in the list"),
+            &mut || {
+                asked.borrow_mut().push("dawn");
+                Some(4)
+            },
+        );
+        assert_eq!(selected, Some(4));
+        assert_eq!(*asked.borrow(), vec!["dawn"]);
+
+        asked.borrow_mut().clear();
+        let fallback = initialize_graphics_core(
+            &options(vec![AndroidRenderingMode::Dawn, AndroidRenderingMode::Egl, AndroidRenderingMode::Software]),
+            &mut || {
+                asked.borrow_mut().push("egl");
+                Some(2)
+            },
+            &mut || panic!("Vulkan is not in the list"),
+            &mut || {
+                asked.borrow_mut().push("dawn");
+                None
+            },
+        );
+        assert_eq!(fallback, Some(2));
+        assert_eq!(*asked.borrow(), vec!["dawn", "egl"]);
     }
 }

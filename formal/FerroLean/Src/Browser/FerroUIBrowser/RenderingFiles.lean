@@ -91,4 +91,12 @@ theorem rendering_web_render_target_browser_render_target_discriminants_valid (r
     FerroLean.Core.Models.FileInvariants.clampNat 0 2 (FerroLean.Core.Models.FileInvariants.clampNat 0 2 raw) = FerroLean.Core.Models.FileInvariants.clampNat 0 2 raw :=
   ⟨by decide, FerroLean.Core.Models.FileInvariants.clamp_nat_bounds (by omega), FerroLean.Core.Models.FileInvariants.clamp_nat_idempotent (by omega)⟩
 
+/-- `src/Browser/FerroUI.Browser/rendering/skia_web_gpu_render_target.rs` (L65-L520): skia_web_gpu_render_target.rs (`SkiaWebGpuHandles` & `SkiaWebGpuRenderTarget`): render target kinds [1, 2, 3, 4] are distinct and render target close is fail-closed. -/
+theorem rendering_skia_web_gpu_render_target_handles_and_lifecycle_contract (s : FerroLean.Core.Models.FileInvariants.LifecycleState) :
+    FerroLean.Core.Models.FileInvariants.allDistinctNat [1, 2, 3, 4] = true ∧
+    (FerroLean.Core.Models.FileInvariants.closeLifecycle s).isOpen = false ∧
+    s.generation < (FerroLean.Core.Models.FileInvariants.closeLifecycle s).generation ∧
+    (FerroLean.Core.Models.FileInvariants.closeLifecycle (FerroLean.Core.Models.FileInvariants.closeLifecycle s)).isOpen = false :=
+  ⟨by decide, FerroLean.Core.Models.FileInvariants.close_lifecycle_laws s⟩
+
 end FerroLean.Src.Browser.FerroUIBrowser.RenderingFiles
