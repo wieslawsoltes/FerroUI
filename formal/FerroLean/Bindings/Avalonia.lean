@@ -17,6 +17,7 @@ import FerroLean.Bindings.Avalonia.DialogEnds
 import FerroLean.Bindings.Avalonia.DirectWrite
 import FerroLean.Bindings.Avalonia.ElementsThatLeft
 import FerroLean.Bindings.Avalonia.FinalizerOwner
+import FerroLean.Bindings.Avalonia.FirstElements
 import FerroLean.Bindings.Avalonia.Followed
 import FerroLean.Bindings.Avalonia.Givers
 import FerroLean.Bindings.Avalonia.Islands

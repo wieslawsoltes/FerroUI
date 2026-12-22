@@ -874,6 +874,7 @@ pub unsafe extern "C" fn ferro_avalonia_peer_calls(calls: *const PeerCalls) {
 /// `made` points to a handle.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_peer_new(kind: i32, owner: FerroHandle, made: *mut FerroHandle) -> FerroStatus {
+    crate::changes::take_first!();
     if made.is_null() {
         return FERRO_NULL_POINTER;
     }
@@ -914,6 +915,7 @@ pub extern "C" fn ferro_avalonia_peer_owner(handle: FerroHandle) -> FerroHandle 
 /// `value` is a value of .NET, whose text and handles are where it says.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_peer_base(handle: FerroHandle, member: i32, value: *mut PeerValue) -> FerroStatus {
+    crate::changes::take_first!();
     // SAFETY: the caller's.
     let value = unsafe { &mut *value };
     with_peer(handle, |peer| run_member(peer, member, value) || run_password(peer, member, value) || run_pattern(peer, member, value))
@@ -1093,6 +1095,7 @@ fn tell(peer: &AutomationPeer, property: i32, before: Option<&BoxedValue>, after
 /// The values are values of .NET, whose texts are where they say.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_peer_raise(handle: FerroHandle, property: i32, before: *const PeerValue, after: *const PeerValue) -> FerroStatus {
+    crate::changes::take_first!();
     // SAFETY: the caller's.
     let (before, after) = unsafe { (boxed(&*before), boxed(&*after)) };
     with_peer(handle, |peer| {

@@ -79,6 +79,7 @@ pub unsafe extern "C" fn ferro_avalonia_text_client_text(text: *const c_char, le
 /// selection; or asks: 4 to begin again, 5 for the keyboard on the screen. UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_text_client_changed(number: i64, what: i32) -> FerroStatus {
+    crate::changes::take_first!();
     let client = CLIENTS.with(|clients| clients.borrow().iter().filter_map(Weak::upgrade).find(|client| client.number == number));
     status_of(|| {
         let Some(client) = client else { return };

@@ -412,6 +412,9 @@ const WAITING: i32 = 16;
 /// The flag of a change of a direct property that has the new value too: .NET need not ask its object for it.
 const NEW: i32 = 32;
 
+/// The flag of a first element nobody in .NET hears of: only its object is kept there ([`is_only_kept`]).
+const KEPT: u64 = 64;
+
 /// The flag of a change whose value the property of FerroUI beside has: .NET need not send it on.
 pub(crate) const GIVEN: u64 = 4;
 
@@ -453,7 +456,7 @@ fn keep(entry: Entry) -> i64 {
 
 ferroui_base::ferro_thread_local! {
     /// The value .NET writes, in the innermost of its writes.
-    static WRITTEN: Cell<Written> = const { Cell::new(Written { object: std::ptr::null(), property: 0, hearing: Hearing::Told, has_changed: false, told: std::ptr::null_mut() }) };
+    static WRITTEN: Cell<Written> = const { Cell::new(Written { object: std::ptr::null(), property: 0, hearing: Hearing::Told, has_changed: false, told: std::ptr::null_mut(), above: std::ptr::null() }) };
 }
 
 /// A write of .NET.
@@ -467,6 +470,8 @@ struct Written {
     has_changed: bool,
     /// Where a change goes that .NET is told with the answer, null for nowhere.
     told: *mut u64,
+    /// The write this one was made in, which lies in the frame of [`written`] or [`second_half`], null for none.
+    above: *const Self,
 }
 
 /// What .NET is told of a write.
@@ -496,7 +501,8 @@ pub(crate) fn written(object: &FerroObject, property: &FerroProperty, hearing: H
         unsafe { *told = 0 };
     }
     WRITTEN.with(|written| {
-        let above = written.replace(Written { object, property: property.id(), hearing, has_changed: false, told });
+        let above = written.get();
+        written.set(Written { object, property: property.id(), hearing, has_changed: false, told, above: &above });
         if above.hearing == Hearing::Beside && std::ptr::eq(above.object, object) && above.property == property.id() {
             // What .NET writes from the other property is a value after the one that waits.
             deliver(object, property, above.told);
@@ -514,7 +520,8 @@ pub(crate) fn second_half(object: &FerroObject, property: &FerroProperty, told: 
         // SAFETY: as in `written`. The property beside has the value when .NET hears of it.
         unsafe { *told |= GIVEN };
     }
-    let above = WRITTEN.with(|written| written.replace(Written { object, property: property.id(), hearing: Hearing::Beside, has_changed: false, told }));
+    let above = WRITTEN.with(Cell::get);
+    WRITTEN.with(|written| written.set(Written { object, property: property.id(), hearing: Hearing::Beside, has_changed: false, told, above: &above }));
     let status = write();
     WRITTEN.with(|written| written.set(above));
     answered(object, property, status, told)
@@ -565,10 +572,12 @@ pub(crate) fn waits(told: *mut u64) -> bool {
     !told.is_null() && unsafe { *told } != 0
 }
 
-/// Whether a change of the write that is under way waits: until that is over .NET is told nothing else.
+/// Whether a change of the write that is under way waits: until that is over .NET is told nothing else. That of an element whose object .NET only keeps
+/// ([`KEPT`]) waits while the element comes into the trees, of which .NET may be told.
 pub(crate) fn is_waiting() -> bool {
     let written = WRITTEN.with(Cell::get);
-    written.hearing != Hearing::Beside && waits(written.told)
+    // SAFETY: as in `written`.
+    written.hearing != Hearing::Beside && waits(written.told) && unsafe { *written.told } & KEPT == 0
 }
 
 /// Writes a value to a property of .NET for a control of FerroUI, before that has its own beside it: what [`tell_given`] tells .NET then, when
@@ -627,6 +636,29 @@ fn deliver(this: &FerroObject, property: &FerroProperty, told: *mut u64) {
         // SAFETY: .NET gave the function and the data; the numbers live through the call.
         unsafe { (calls.value_changed)(data, number_of(property), (numbers[0] >> 32) as i32, numbers[0] as i32, numbers[1..].as_ptr().cast()) };
     }
+}
+
+/// Tells .NET what waits of the changes of a property in the writes that are under way, from the innermost to the outermost: the next change of
+/// it comes after them. Only the change of an element that is kept waits while other writes run.
+fn deliver_all(this: &FerroObject, property: &FerroProperty) {
+    let mut written = WRITTEN.with(Cell::get);
+    loop {
+        if std::ptr::eq(written.object, this) && written.property == property.id() {
+            deliver(this, property, written.told);
+        }
+        // SAFETY: a write that is under way has its frame, and with it the one above.
+        let Some(above) = (unsafe { written.above.as_ref() }) else { return };
+        written = *above;
+    }
+}
+
+/// Whether .NET is told a change of a property with an element only to keep the object of that element: nobody there hears it, and nobody can tell
+/// when it does so.
+fn is_only_kept(this: &FerroObject, property: &'static FerroProperty) -> bool {
+    let id = property.id();
+    let answers = KNOWN.with(|known| known.borrow().get(id as usize).filter(|known| known.own.is_none()).and_then(|known| known.answers));
+    let class = record_of(this).filter(|record| !record.is_heard(id)).map(|record| record.class());
+    answers.zip(class).is_some_and(|(answers, class)| answers.is_only_kept_by(class))
 }
 
 /// The write a change is that of, which hears of it so.
@@ -1044,11 +1076,13 @@ pub(crate) fn tell(this: &FerroObject, change: &FerroPropertyChangedEventArgs<'_
         return;
     }
     let told = written.map(|written| written.told).filter(|told| !told.is_null());
-    if let Some(told) = told {
+    let kind = kind_of(change.property());
+    if kind == ELEMENT {
+        deliver_all(this, change.property());
+    } else if let Some(told) = told {
         deliver(this, change.property(), told);
     }
     let Some((data, calls)) = managed_of(this) else { return };
-    let kind = kind_of(change.property());
     let mut numbers = [0; TOLD_NUMBERS];
     let (before, after) = numbers[1..].split_at_mut(4);
     let is_direct = change.property().is_direct();
@@ -1061,9 +1095,10 @@ pub(crate) fn tell(this: &FerroObject, change: &FerroPropertyChangedEventArgs<'_
     }
     let is_weaker = !is_given && change.is_effective_value_change() && own.is_some_and(|own| this.value_priority(own) > change.priority());
     let flags = i32::from(change.is_effective_value_change()) | i32::from(had) << 1 | i32::from(is_given) * GIVEN as i32 | i32::from(is_direct && has_new) * NEW | if is_weaker { WEAKER } else { 0 };
-    // An element that was the value may be gone when the write is over.
-    if let Some(told) = told.filter(|_| kind != ELEMENT && !is_direct && ends_with_binding(this, change.property())) {
-        numbers[0] = (change.priority() as i32 as u64) << 32 | (flags | WAITING) as u64;
+    // An element that was the value may be gone when the write is over. The new one is there: who writes it has it.
+    let told = told.filter(|_| !is_direct && if kind == ELEMENT { numbers[1] == 0 && is_only_kept(this, change.property()) } else { ends_with_binding(this, change.property()) });
+    if let Some(told) = told {
+        numbers[0] = (change.priority() as i32 as u64) << 32 | (flags | WAITING) as u64 | if kind == ELEMENT { KEPT } else { 0 };
         // SAFETY: as in `written`.
         unsafe { *told.cast::<[u64; TOLD_NUMBERS]>() = numbers };
         return;

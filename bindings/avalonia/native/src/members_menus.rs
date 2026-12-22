@@ -143,6 +143,7 @@ pub unsafe extern "C" fn ferro_avalonia_handler_new(is_context_menu: bool, overr
 /// Runs what a delay function of .NET was given, which can run it again. UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_run(action: FerroHandle) -> FerroStatus {
+    crate::changes::take_first!();
     shim::run(|| {
         opaque::get_rc_dyn::<dyn Fn()>(action)?();
         Ok(())
@@ -153,6 +154,7 @@ pub extern "C" fn ferro_avalonia_run(action: FerroHandle) -> FerroStatus {
 /// of a pointer, -1 for another. UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_handler_base(this: FerroHandle, member: i32, value: i32) -> FerroStatus {
+    crate::changes::take_first!();
     shim::run(|| {
         let handler = opaque::get_rc::<DefaultMenuInteractionHandler>(this)?;
         match member {
@@ -172,6 +174,7 @@ fn handler_and_menu(this: FerroHandle, menu: FerroHandle) -> Outcome<(Rc<Default
 /// Attaches a handler to a menu. UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_handler_attach(this: FerroHandle, menu: FerroHandle) -> FerroStatus {
+    crate::changes::take_first!();
     shim::run(|| {
         let (handler, menu) = handler_and_menu(this, menu)?;
         handler.attach(&menu);
@@ -182,6 +185,7 @@ pub extern "C" fn ferro_avalonia_handler_attach(this: FerroHandle, menu: FerroHa
 /// Detaches a handler from the menu it is attached to. UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_handler_detach(this: FerroHandle, menu: FerroHandle) -> FerroStatus {
+    crate::changes::take_first!();
     shim::run(|| {
         let (handler, menu) = handler_and_menu(this, menu)?;
         handler.detach(&menu);

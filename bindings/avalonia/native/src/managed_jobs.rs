@@ -410,6 +410,7 @@ pub unsafe extern "C" fn ferro_avalonia_jobs_has_loops(jobs: *const Jobs) -> boo
 /// `jobs` is of [`ferro_avalonia_jobs_new`], and not freed, and has a platform of FerroUI for a loop.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_jobs_run(jobs: *const Jobs, how: i32, least: i32) -> FerroStatus {
+    crate::changes::take_first!();
     // SAFETY: by the contract of this function.
     let jobs = unsafe { &*jobs };
     let Some(least) = DispatcherPriority::try_from(least).ok().filter(|_| (FERRO_RUN_JOBS..=FERRO_RUN_READY).contains(&how)) else {

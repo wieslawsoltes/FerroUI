@@ -13,7 +13,7 @@ use ferroui_base::language_binding::{apply_effects, hearing_version, is_coerced,
 use ferroui_base::media::IBrush;
 use ferroui_base::threading::{Dispatcher, DispatcherPriority};
 use ferroui_base::{FerroObject, FerroProperty, Ref, TypeInfo};
-use ferroui_capi::{call, FerroStatus};
+use ferroui_capi::{call, FerroStatus, FERRO_OK};
 use ferroui_controls::TextBlock;
 use std::cell::{Cell, RefCell};
 use std::mem::offset_of;
@@ -127,6 +127,11 @@ impl Answers {
     /// Whether nobody hears a change on the objects of a class, as far as .NET was asked.
     pub(crate) fn is_unheard_by(&self, class: u32) -> bool {
         !self.is_heard.load(Ordering::Acquire) && self.room.borrow().get(class as usize).is_some_and(|answer| *answer != 0 && answer & (TOLD | ALWAYS) == 0)
+    }
+
+    /// Whether a change on the objects of a class is told though nobody hears it, as far as .NET was asked: the object of a value is kept there.
+    pub(crate) fn is_only_kept_by(&self, class: u32) -> bool {
+        !self.is_heard.load(Ordering::Acquire) && self.room.borrow().get(class as usize).is_some_and(|answer| answer & (TOLD | ALWAYS) == ALWAYS)
     }
 
     /// Keeps the answer `make` gives for a class, which it tells whether somebody listens to all objects.
@@ -254,6 +259,20 @@ pub(crate) fn write_text(text: &str) -> u64 {
     u64::from(changes.text_time.get() & TEXT_TIME) << 34 | u64::from(end - place) << 16 | u64::from(place)
 }
 
+/// Notes an effect of a value as .NET does (`FerroChanges.Note`), and gives how many notes wait.
+#[cfg(test)]
+pub(crate) fn note(object: &FerroObject, effects: u8) -> &'static Cell<u32> {
+    // SAFETY: the list lives as long as the program.
+    let changes: &'static Changes = unsafe { &*ferro_avalonia_changes() };
+    let record = record_of(object).unwrap();
+    let count = changes.count.get();
+    if record.dirty.replace(record.dirty.get() | u32::from(effects)) == 0 {
+        changes.records[count as usize].set(record);
+        changes.count.set(count + 1);
+    }
+    &changes.count
+}
+
 /// The list is not empty any more: FerroUI takes it with its next job at the latest. Once is enough for as long as that job waits (`is_awaited`),
 /// however often the list is taken before. UI thread only.
 #[no_mangle]
@@ -277,6 +296,25 @@ pub extern "C" fn ferro_avalonia_changes_wait() -> FerroStatus {
 pub extern "C" fn ferro_avalonia_changes_take() -> FerroStatus {
     call(take)
 }
+
+/// Takes the list for a function that looks at what is in it ([`take_first`]).
+#[inline]
+pub(crate) fn take_noted() -> FerroStatus {
+    let is_noted = CHANGES.with(Cell::get).is_some_and(|changes| changes.count.get() != 0);
+    if is_noted { ferro_avalonia_changes_take() } else { FERRO_OK }
+}
+
+/// What a function begins with that .NET calls after it wrote values, and that looks at them: it takes the list itself, so .NET makes no call for that
+/// before. The generator of the bridge reads the line, and leaves that call out (`FerroElementBridge.Begin`). Where the list could not be taken the function does nothing.
+macro_rules! take_first {
+    () => {
+        let taken = $crate::changes::take_noted();
+        if taken != ferroui_capi::FERRO_OK {
+            return taken;
+        }
+    };
+}
+pub(crate) use take_first;
 
 /// Keeps what .NET noted for an object when its record goes. It calls nothing: the table of the handles may be open.
 /// The list, which the record is in, is taken before anything looks.
@@ -343,6 +381,8 @@ mod tests {
         // The table grows, and has the first one still.
         answers.keep(300, |_| 1 << 33 | TOLD);
         answers.keep(301, |_| i64::MIN | ALWAYS);
+        answers.keep(302, |_| i64::MIN | ALWAYS | TOLD);
+        assert_eq!([3, 4, 300, 301, 302].map(|class| answers.is_only_kept_by(class)), [false, false, false, true, false]);
         assert_eq!((seen(answers, 3), seen(answers, 300)), (Some(1 << 33), Some(1 << 33 | TOLD)));
         assert!(!answers.is_unheard_by(300) && !answers.is_unheard_by(301));
         // An object of no class .NET told has none.
@@ -354,7 +394,8 @@ mod tests {
     fn who_listens_to_all_objects_is_heard_from_then_on() {
         let answers = Answers::new();
         answers.keep(3, |_| 1 << 33);
-        answers.keep(4, |_| 1 << 33);
+        answers.keep(4, |_| 1 << 33 | ALWAYS);
+        assert!(answers.is_only_kept_by(4));
         // SAFETY: the answers live as long as the program.
         std::thread::spawn({
             let answers = std::ptr::from_ref(answers) as usize;
@@ -362,7 +403,7 @@ mod tests {
         })
         .join()
         .unwrap();
-        assert_eq!((seen(answers, 3), answers.is_unheard_by(3)), (None, false));
+        assert_eq!((seen(answers, 3), answers.is_unheard_by(3), answers.is_only_kept_by(4)), (None, false, false));
         answers.keep(3, |is_heard| {
             assert!(is_heard);
             1 << 33 | TOLD
