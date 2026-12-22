@@ -252,6 +252,7 @@ jobs:
           python3 scripts/generate_avalonia_ids.py --check
           python3 scripts/generate_avalonia_bridge.py --check
           python3 bindings/avalonia/tools/hears.py
+          python3 scripts/generate_lean4_bindings.py --check
       - name: The C# of FerroUI.Avalonia that is written by hand only becomes less
         run: |
           python3 scripts/avalonia_handwritten.py --check

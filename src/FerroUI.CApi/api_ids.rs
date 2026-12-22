@@ -5,10 +5,10 @@
 
 /// The fingerprint of the tables below ([`ferro_api_fingerprint`](crate::ferro_api_fingerprint)):
 /// a binding generated from the same model has the same one.
-pub(crate) const API_FINGERPRINT: i64 = -7582793884368408517;
+pub(crate) const API_FINGERPRINT: i64 = -2557767658648850763;
 
 /// The classes, by type ID.
-pub(crate) static TYPE_NAMES: [&str; 544] = [
+pub(crate) static TYPE_NAMES: [&str; 545] = [
     "AccessText",
     "AcrylicBrush",
     "AdaptiveTrigger",
@@ -553,10 +553,11 @@ pub(crate) static TYPE_NAMES: [&str; 544] = [
     "XamlLight",
     "XamlUICommand",
     "BitmapImage",
+    "TableViewRowAutomationPeer",
 ];
 
 /// The properties, by property ID (`Owner.Name` for an attached one).
-pub(crate) static PROPERTY_NAMES: [&str; 1175] = [
+pub(crate) static PROPERTY_NAMES: [&str; 1180] = [
     "AcceptsExpression",
     "AcceptsReturn",
     "AcceptsTab",
@@ -1732,6 +1733,11 @@ pub(crate) static PROPERTY_NAMES: [&str; 1175] = [
     "PlatformMenu.UseSystemMenu",
     "Autofill.Group",
     "Autofill.IsEnabled",
+    "BackdropEffect",
+    "BackdropEffectBoundsSource",
+    "BackdropEffectCache",
+    "FontVariations",
+    "TextElement.FontVariations",
 ];
 
 /// The number of routed events in the API model.

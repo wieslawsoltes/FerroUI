@@ -8,7 +8,6 @@
 -->
 <ResourceDictionary xmlns="https://github.com/ferroui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:winui="using:FerroUI.Themes.WinUI"
                     x:ClassModifier="internal">
   <ResourceDictionary.ThemeDictionaries>
     <ResourceDictionary x:Key="Default">
@@ -35,7 +34,7 @@
       <StaticResource x:Key="ToolTipForegroundBrush" ResourceKey="TextFillColorPrimaryBrush" />
       <StaticResource x:Key="ToolTipBackgroundBrush" ResourceKey="AcrylicInAppFillColorDefaultBrush" />
     </ResourceDictionary>
-    <ResourceDictionary x:Key="{x:Static winui:WinUITheme.HighContrast}">
+    <ResourceDictionary x:Key="{x:Static WinUITheme.HighContrast}">
       <x:Double x:Key="ToolTipContentThemeFontSize">12</x:Double>
       <Thickness x:Key="ToolTipBorderThemeThickness">1</Thickness>
       <StaticResource x:Key="ToolTipForeground" ResourceKey="SystemControlForegroundBaseHighBrush" />

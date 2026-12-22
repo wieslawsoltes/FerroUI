@@ -1508,6 +1508,16 @@
         "values": [],
         "attached": false
       },
+      "UseFloatingPlaceholder": {
+        "name": "UseFloatingPlaceholder",
+        "type_name": "bool",
+        "documentation": "AutoCompleteBox.UseFloatingPlaceholder: bool",
+        "values": [
+          "True",
+          "False"
+        ],
+        "attached": false
+      },
       "MinimumPrefixLength": {
         "name": "MinimumPrefixLength",
         "type_name": "i32",
@@ -12220,6 +12230,30 @@
     "namespace_aliases": [
       "using:FerroUI.Controls",
       "clr-namespace:FerroUI.Controls;assembly=FerroUI.Controls"
+    ]
+  },
+  {
+    "name": "FontVariationSettings",
+    "namespace": "https://github.com/ferroui",
+    "documentation": "ferroui_base::media::FontVariationSettings",
+    "base": null,
+    "constructible": false,
+    "properties": {},
+    "namespace_aliases": [
+      "using:FerroUI.Media",
+      "clr-namespace:FerroUI.Media;assembly=FerroUI.Base"
+    ]
+  },
+  {
+    "name": "FontVariationSettingsTransition",
+    "namespace": "https://github.com/ferroui",
+    "documentation": "ferroui_base::animation::FontVariationSettingsTransition",
+    "base": "TransitionBase",
+    "constructible": true,
+    "properties": {},
+    "namespace_aliases": [
+      "using:FerroUI.Animation",
+      "clr-namespace:FerroUI.Animation;assembly=FerroUI.Base"
     ]
   },
   {
@@ -29764,6 +29798,13 @@
         "values": [],
         "attached": false
       },
+      "FontVariations": {
+        "name": "FontVariations",
+        "type_name": "Option<FontVariationSettings>",
+        "documentation": "RichTextBlock.FontVariations: Option<FontVariationSettings>",
+        "values": [],
+        "attached": false
+      },
       "Language": {
         "name": "Language",
         "type_name": "ferroui_base::utilities::Locale",
@@ -36321,7 +36362,22 @@
     "documentation": "ferroui_controls::primitives::TabStripItem",
     "base": "ListBoxItem",
     "constructible": true,
-    "properties": {},
+    "properties": {
+      "Icon": {
+        "name": "Icon",
+        "type_name": "Option<BoxedValue>",
+        "documentation": "TabStripItem.Icon: Option<BoxedValue>",
+        "values": [],
+        "attached": false
+      },
+      "IconTemplate": {
+        "name": "IconTemplate",
+        "type_name": "Option<Rc<dyn IDataTemplate>>",
+        "documentation": "TabStripItem.IconTemplate: Option<Rc<dyn IDataTemplate>>",
+        "values": [],
+        "attached": false
+      }
+    },
     "namespace_aliases": [
       "using:FerroUI.Controls.Primitives",
       "clr-namespace:FerroUI.Controls.Primitives;assembly=FerroUI.Controls"
@@ -36916,6 +36972,20 @@
         "values": [],
         "attached": false
       },
+      "MinWidth": {
+        "name": "MinWidth",
+        "type_name": "f64",
+        "documentation": "TableViewColumn.MinWidth: f64",
+        "values": [],
+        "attached": false
+      },
+      "MaxWidth": {
+        "name": "MaxWidth",
+        "type_name": "f64",
+        "documentation": "TableViewColumn.MaxWidth: f64",
+        "values": [],
+        "attached": false
+      },
       "CellTheme": {
         "name": "CellTheme",
         "type_name": "Option<Ref<ControlTheme>>",
@@ -37126,6 +37196,18 @@
     "namespace_aliases": [
       "using:FerroUI.Controls",
       "clr-namespace:FerroUI.Controls;assembly=FerroUI.Controls"
+    ]
+  },
+  {
+    "name": "TableViewRowAutomationPeer",
+    "namespace": "https://github.com/ferroui",
+    "documentation": "TableViewRowAutomationPeer",
+    "base": "ListItemAutomationPeer",
+    "constructible": false,
+    "properties": {},
+    "namespace_aliases": [
+      "using:FerroUI.Automation.Peers",
+      "clr-namespace:FerroUI.Automation.Peers;assembly=FerroUI.Controls"
     ]
   },
   {
@@ -37395,6 +37477,13 @@
         "name": "FontFeatures",
         "type_name": "Option<FontFeatureCollection>",
         "documentation": "TemplatedControl.FontFeatures: Option<FontFeatureCollection>",
+        "values": [],
+        "attached": false
+      },
+      "FontVariations": {
+        "name": "FontVariations",
+        "type_name": "Option<FontVariationSettings>",
+        "documentation": "TemplatedControl.FontVariations: Option<FontVariationSettings>",
         "values": [],
         "attached": false
       },
@@ -37826,6 +37915,13 @@
         "name": "FontFeatures",
         "type_name": "Option<FontFeatureCollection>",
         "documentation": "TextBlock.FontFeatures: Option<FontFeatureCollection>",
+        "values": [],
+        "attached": false
+      },
+      "FontVariations": {
+        "name": "FontVariations",
+        "type_name": "Option<FontVariationSettings>",
+        "documentation": "TextBlock.FontVariations: Option<FontVariationSettings>",
         "values": [],
         "attached": false
       },
@@ -38408,6 +38504,13 @@
         "values": [],
         "attached": true
       },
+      "FontVariations": {
+        "name": "FontVariations",
+        "type_name": "Option<FontVariationSettings>",
+        "documentation": "TextElement.FontVariations: Option<FontVariationSettings>",
+        "values": [],
+        "attached": true
+      },
       "FontSize": {
         "name": "FontSize",
         "type_name": "f64",
@@ -38924,6 +39027,12 @@
         "name": "FontFeatures",
         "type_name": "Option<FontFeatureCollection>",
         "documentation": "TextPresenter.FontFeatures: Option<FontFeatureCollection>",
+        "values": []
+      },
+      "FontVariations": {
+        "name": "FontVariations",
+        "type_name": "Option<FontVariationSettings>",
+        "documentation": "TextPresenter.FontVariations: Option<FontVariationSettings>",
         "values": []
       },
       "FontSize": {
@@ -43502,6 +43611,34 @@
         "type_name": "Option<Rc<dyn IEffect>>",
         "documentation": "Visual.Effect: Option<Rc<dyn IEffect>>",
         "values": [],
+        "attached": false
+      },
+      "BackdropEffect": {
+        "name": "BackdropEffect",
+        "type_name": "Option<Rc<dyn IEffect>>",
+        "documentation": "Visual.BackdropEffect: Option<Rc<dyn IEffect>>",
+        "values": [],
+        "attached": false
+      },
+      "BackdropEffectBoundsSource": {
+        "name": "BackdropEffectBoundsSource",
+        "type_name": "BackdropEffectBoundsSource",
+        "documentation": "Visual.BackdropEffectBoundsSource: BackdropEffectBoundsSource",
+        "values": [
+          "Layout",
+          "Subtree"
+        ],
+        "attached": false
+      },
+      "BackdropEffectCache": {
+        "name": "BackdropEffectCache",
+        "type_name": "BackdropEffectCache",
+        "documentation": "Visual.BackdropEffectCache: BackdropEffectCache",
+        "values": [
+          "Default",
+          "Retained",
+          "Volatile"
+        ],
         "attached": false
       },
       "OpacityMask": {

@@ -1,9 +1,9 @@
 {
   "format": 1,
   "generated_by": "scripts/generate_ferroui_crate_catalog.py",
-  "crate_count": 187,
-  "total_public_types": 12129,
-  "total_public_functions": 68301,
+  "crate_count": 188,
+  "total_public_types": 12429,
+  "total_public_functions": 72561,
   "categories": {
     "build-and-macros": 5,
     "controls": 1,
@@ -13,7 +13,7 @@
     "fonts": 3,
     "framework": 14,
     "media-and-text": 42,
-    "other": 31,
+    "other": 32,
     "rendering-backend": 10,
     "theme": 5,
     "tooling-and-diagnostics": 17,
@@ -23,7 +23,7 @@
     "FerroUI.Avalonia": 14,
     "FerroUI.Avalonia.Backends": 15,
     "FerroUI.Avalonia.Controls.ColorPicker": 1,
-    "FerroUI.Avalonia.Crates": 141,
+    "FerroUI.Avalonia.Crates": 142,
     "FerroUI.Avalonia.Desktop": 6,
     "FerroUI.Avalonia.Fonts.Inter": 3,
     "FerroUI.Avalonia.Headless": 2,
@@ -503,6 +503,7 @@
       "nuget_package": "FerroUI.Avalonia",
       "features": [
         "alerts",
+        "autofill",
         "board",
         "browser",
         "browser-vello",
@@ -519,6 +520,7 @@
         "dock-serializer",
         "dynamic-data",
         "fluent",
+        "haptics",
         "headless",
         "inking",
         "livecharts",
@@ -527,12 +529,18 @@
         "media3d",
         "metal",
         "opengl",
+        "passkeys",
+        "platform-menu",
         "pretext",
+        "printing",
         "reactive",
         "reactiveui",
         "repeater",
         "ribbon",
+        "share",
         "simple",
+        "system-pickers",
+        "text-menu",
         "trackpad-scroll",
         "treedatagrid",
         "vello",
@@ -544,7 +552,7 @@
         "xaml"
       ],
       "rs_files": 1,
-      "source_lines": 306,
+      "source_lines": 315,
       "public_type_count": 0,
       "public_fn_count": 0,
       "sample_types": [],
@@ -574,23 +582,31 @@
       "nuget_package": "FerroUI.Avalonia.Backends",
       "features": [
         "alerts",
+        "autofill",
         "default",
         "inspector-example",
         "live-inspector",
+        "passkeys",
+        "printing",
+        "share",
         "skia",
+        "system-pickers",
         "vulkan"
       ],
-      "rs_files": 85,
-      "source_lines": 22650,
-      "public_type_count": 53,
-      "public_fn_count": 146,
+      "rs_files": 100,
+      "source_lines": 30182,
+      "public_type_count": 56,
+      "public_fn_count": 151,
       "sample_types": [
         "ActivityResultHandler",
         "AndroidActivatableLifetime",
         "AndroidAppNotificationManager",
         "AndroidApplicationExtensions",
+        "AndroidBackEvent",
+        "AndroidBackGesturePhase",
         "AndroidBackRequestedEventArgs",
         "AndroidDispatcherImpl",
+        "AndroidImageFetcher",
         "AndroidInsetsManager",
         "AndroidJumpList",
         "AndroidKeyInterop",
@@ -621,10 +637,7 @@
         "INodeInfoProvider",
         "Intent",
         "JavaCallback",
-        "JavaCallbackArgs",
-        "JavaClass",
-        "JavaLocal",
-        "JavaObject"
+        "JavaCallbackArgs"
       ],
       "sample_functions": [
         "accessibility_virtual_view_id",
@@ -731,6 +744,7 @@
         "full-reflection",
         "full-themes",
         "hot-reload",
+        "language-binding",
         "markup-functions",
         "memory-diagnostics",
         "perf-counters",
@@ -740,10 +754,10 @@
         "type-tables",
         "ui-profiling"
       ],
-      "rs_files": 1739,
-      "source_lines": 469511,
-      "public_type_count": 2409,
-      "public_fn_count": 5106,
+      "rs_files": 1779,
+      "source_lines": 488204,
+      "public_type_count": 2493,
+      "public_fn_count": 5309,
       "sample_types": [
         "Absent",
         "AbsentCell",
@@ -821,18 +835,24 @@
       "category": "windowing-backend",
       "nuget_package": "FerroUI.Avalonia.Backends",
       "features": [
+        "autofill",
         "default",
+        "haptics",
         "harfbuzz",
         "inspector-example",
         "live-inspector",
+        "passkeys",
+        "printing",
         "progpu",
+        "share",
         "skia",
+        "system-pickers",
         "vello"
       ],
-      "rs_files": 81,
-      "source_lines": 28323,
-      "public_type_count": 93,
-      "public_fn_count": 427,
+      "rs_files": 104,
+      "source_lines": 33651,
+      "public_type_count": 97,
+      "public_fn_count": 475,
       "sample_types": [
         "BlobReadableStream",
         "BrowserAccessibility",
@@ -842,6 +862,8 @@
         "BrowserAppNotificationManager",
         "BrowserAppState",
         "BrowserBadgeNotificationManager",
+        "BrowserBitmapDecoder",
+        "BrowserCredentialImpl",
         "BrowserElement",
         "BrowserElementAction",
         "BrowserElementBridge",
@@ -852,6 +874,7 @@
         "BrowserElementOptions",
         "BrowserElementRequestState",
         "BrowserIconLoader",
+        "BrowserImageFetcher",
         "BrowserInputHandler",
         "BrowserInputPane",
         "BrowserInsetsManager",
@@ -864,42 +887,39 @@
         "BrowserPlatformLifetimeEvents",
         "BrowserPlatformOptions",
         "BrowserPlatformSettings",
+        "BrowserPrintProvider",
         "BrowserRenderSurface",
         "BrowserRenderTarget",
         "BrowserRenderTimer",
         "BrowserRenderer",
         "BrowserRenderingMode",
-        "BrowserRuntimePlatform",
-        "BrowserRuntimePlatformServices",
-        "BrowserScreen",
-        "BrowserScreenKey",
-        "BrowserScreens"
+        "BrowserRuntimePlatform"
       ],
       "sample_functions": [
+        "abort",
         "abort_async",
+        "abort_conditional",
         "accessibility",
         "accessibility_host",
         "acquire",
+        "acquire_at",
         "activate",
         "active_window_id",
         "add_animation_frame",
         "add_back_handler",
         "add_bytes_to_writeable_clipboard_item",
         "add_css_class",
+        "add_image_page",
         "add_option",
         "add_render_target_registered",
         "add_size_changed",
         "add_string_to_writeable_clipboard_item",
+        "add_svg_page",
         "animations_enabled_changed",
         "apply",
         "as_i32",
         "attach",
-        "attach_js_surface",
-        "attach_to",
-        "auto_persist_windows",
-        "await_promise",
-        "begin_move_drag",
-        "begin_resize_drag"
+        "attach_input"
       ]
     },
     {
@@ -944,7 +964,7 @@
         "shader-effects"
       ],
       "rs_files": 20,
-      "source_lines": 12736,
+      "source_lines": 12763,
       "public_type_count": 37,
       "public_fn_count": 100,
       "sample_types": [
@@ -1022,7 +1042,7 @@
       "nuget_package": "FerroUI.Avalonia.Crates",
       "features": [],
       "rs_files": 24,
-      "source_lines": 15209,
+      "source_lines": 15223,
       "public_type_count": 78,
       "public_fn_count": 126,
       "sample_types": [
@@ -1130,18 +1150,20 @@
         "markup",
         "native-menus",
         "operations",
+        "platform-menu",
         "services",
         "shim",
         "system",
+        "text-menu",
         "theming",
         "transitions",
         "type-tables",
         "values"
       ],
-      "rs_files": 54,
-      "source_lines": 29517,
+      "rs_files": 55,
+      "source_lines": 30037,
       "public_type_count": 56,
-      "public_fn_count": 939,
+      "public_fn_count": 950,
       "sample_types": [
         "Callback",
         "Fault",
@@ -1185,6 +1207,7 @@
         "FerroStr"
       ],
       "sample_functions": [
+        "base_type_of",
         "bitmap_of_handle",
         "bytes",
         "call",
@@ -1207,8 +1230,7 @@
         "ferro_animation_key_frame_str",
         "ferro_animation_pause",
         "ferro_animation_resume",
-        "ferro_animation_seek",
-        "ferro_animation_set_easing"
+        "ferro_animation_seek"
       ]
     },
     {
@@ -1388,27 +1410,38 @@
       "category": "other",
       "nuget_package": "FerroUI.Avalonia.Crates",
       "features": [],
-      "rs_files": 6,
-      "source_lines": 148096,
-      "public_type_count": 171,
-      "public_fn_count": 10110,
+      "rs_files": 7,
+      "source_lines": 171583,
+      "public_type_count": 207,
+      "public_fn_count": 11797,
       "sample_types": [
         "FerroBaseAccentColorShades",
         "FerroBaseAndroidScrollPhysics",
         "FerroBaseAppleScrollPhysics",
+        "FerroBaseAutofillFieldId",
+        "FerroBaseAutofillSessionId",
+        "FerroBaseBackEasingFunction",
+        "FerroBaseBounceEasingFunction",
         "FerroBaseBoxShadow",
         "FerroBaseBrightnessContrastEffect",
         "FerroBaseBurningFlameShaderEffect",
+        "FerroBaseCharacterHit",
+        "FerroBaseCircleEasingFunction",
         "FerroBaseClipboardContentOptions",
         "FerroBaseCmapEncoding",
         "FerroBaseCmapFormat",
         "FerroBaseCmapSubtableEntry",
+        "FerroBaseCodepoint",
         "FerroBaseCodepointRange",
         "FerroBaseColor",
         "FerroBaseColorMatrix",
         "FerroBaseConstantExpression",
         "FerroBaseCornerRadius",
+        "FerroBaseCue",
         "FerroBaseCustomDrawSlice",
+        "FerroBaseDataLayout",
+        "FerroBaseDateTime",
+        "FerroBaseDispatcherPriority",
         "FerroBaseDispatcherPriorityOutOfRangeError",
         "FerroBaseDrawBitmapPayload",
         "FerroBaseDrawCustomPayload",
@@ -1421,18 +1454,7 @@
         "FerroBaseDropShadowRecipe",
         "FerroBaseEdgeDetectEffect",
         "FerroBaseEffectRasterRegion",
-        "FerroBaseEncodingIDs",
-        "FerroBaseExpressionObjectKey",
-        "FerroBaseFixedF2",
-        "FerroBaseFontCollectionKey",
-        "FerroBaseFontDirectionHint",
-        "FerroBaseFontFamilyLineMetrics",
-        "FerroBaseFontMetrics",
-        "FerroBaseFontVersion",
-        "FerroBaseFontWeight",
-        "FerroBaseFrameBudgetLimits",
-        "FerroBaseFrameBudgetUsage",
-        "FerroBaseFrameIdentity"
+        "FerroBaseEffectiveViewportChangedEventArgs"
       ],
       "sample_functions": [
         "acceleration_from",
@@ -1447,6 +1469,8 @@
         "alignment_y_to",
         "alpha_format_from",
         "alpha_format_to",
+        "ambient_light_changed_fields_from",
+        "ambient_light_changed_fields_to",
         "animation_controller_progress_behavior_from",
         "animation_controller_progress_behavior_to",
         "animation_delay_behavior_from",
@@ -1455,10 +1479,8 @@
         "animation_iteration_behavior_to",
         "animation_stop_behavior_from",
         "animation_stop_behavior_to",
-        "app_notification_image_crop_from",
-        "app_notification_image_crop_to",
-        "app_notification_scenario_from",
-        "app_notification_scenario_to"
+        "app_notification_button_style_from",
+        "app_notification_button_style_to"
       ]
     },
     {
@@ -1469,24 +1491,34 @@
       "category": "other",
       "nuget_package": "FerroUI.Avalonia.Crates",
       "features": [],
-      "rs_files": 4,
-      "source_lines": 83817,
-      "public_type_count": 13,
-      "public_fn_count": 6217,
+      "rs_files": 5,
+      "source_lines": 91016,
+      "public_type_count": 23,
+      "public_fn_count": 6753,
       "sample_types": [
+        "FerroControlsAcrylicPlatformCompensationLevels",
         "FerroControlsEditorSelection",
         "FerroControlsEmbeddedControlRunLengthError",
+        "FerroControlsFlexBasis",
+        "FerroControlsGridLength",
+        "FerroControlsIndexRange",
+        "FerroControlsItemIndexRange",
+        "FerroControlsManagedPopupPositionerScreenInfo",
         "FerroControlsNumberBoxValueChangedEventArgs",
         "FerroControlsNumberExpressionError",
         "FerroControlsPagerControlSelectedIndexChangedEventArgs",
+        "FerroControlsPixelPointEventArgs",
         "FerroControlsRichTextLineMetrics",
         "FerroControlsRichTextSelectionChangedEventArgs",
         "FerroControlsRtfLimits",
+        "FerroControlsSafeAreaChangedArgs",
         "FerroControlsScrollingScrollOptions",
         "FerroControlsScrollingZoomOptions",
+        "FerroControlsSelectionModelIndexesChangedEventArgs",
         "FerroControlsTextPosition",
         "FerroControlsTextRange",
-        "FerroControlsTextStreamOptions"
+        "FerroControlsTextStreamOptions",
+        "FerroControlsWindowResizedEventArgs"
       ],
       "sample_functions": [
         "accessibility_view_from",
@@ -1562,12 +1594,13 @@
         "wizard"
       ],
       "rs_files": 69,
-      "source_lines": 102784,
-      "public_type_count": 65,
-      "public_fn_count": 7269,
+      "source_lines": 110282,
+      "public_type_count": 69,
+      "public_fn_count": 7815,
       "sample_types": [
         "ColumnarTable",
         "FerroChartsNumericRange",
+        "FerroColorPickerColorChangedEventArgs",
         "FerroColumnarRange",
         "FerroColumnarView",
         "FerroContextHelpHelpCalloutOptions",
@@ -1604,8 +1637,7 @@
         "FerroLivechartsCoreSankeyChordRibbonBox",
         "FerroLivechartsCoreSankeyNodeBox",
         "FerroLivechartsCoreSankeyRibbonBox",
-        "FerroLivechartsCoreStackedValue",
-        "FerroLivechartsCoreTickOptions"
+        "FerroLivechartsCoreStackedValue"
       ],
       "sample_functions": [
         "alpha_component_position_from",
@@ -1695,14 +1727,18 @@
         "xaml-interactivity"
       ],
       "rs_files": 100,
-      "source_lines": 75135,
-      "public_type_count": 59,
-      "public_fn_count": 5274,
+      "source_lines": 80007,
+      "public_type_count": 64,
+      "public_fn_count": 5617,
       "sample_types": [
         "FerroDependencyInjectionServiceProviderOptions",
         "FerroDynamicDataBindingOptions",
+        "FerroDynamicDataPageRequest",
+        "FerroDynamicDataPageResponse",
         "FerroDynamicDataSortAndPageOptions",
         "FerroDynamicDataSortAndVirtualizeOptions",
+        "FerroDynamicDataVirtualRequest",
+        "FerroDynamicDataVirtualResponse",
         "FerroFontsWebCoreFontFaceId",
         "FerroFontsWebCoreFontFeatureSetting",
         "FerroFontsWebCoreFontVariationSetting",
@@ -1734,11 +1770,7 @@
         "FerroPretextLineStats",
         "FerroPretextPrepareOptions",
         "FerroPretextPrepareProfile",
-        "FerroPretextPreparedLineChunk",
-        "FerroPretextRichInlineCursor",
-        "FerroPretextRichInlineFragmentRange",
-        "FerroPretextRichInlineStats",
-        "FerroProtranslateCoreTranslationCacheOptions"
+        "FerroPretextPreparedLineChunk"
       ],
       "sample_functions": [
         "aggregate_type_from",
@@ -1776,9 +1808,9 @@
       "nuget_package": "FerroUI.Avalonia.Crates",
       "features": [],
       "rs_files": 13,
-      "source_lines": 12944,
+      "source_lines": 13812,
       "public_type_count": 27,
-      "public_fn_count": 97,
+      "public_fn_count": 106,
       "sample_types": [
         "ApiItem",
         "AreaSpec",
@@ -1912,10 +1944,11 @@
         "x11"
       ],
       "rs_files": 130,
-      "source_lines": 120537,
-      "public_type_count": 181,
-      "public_fn_count": 8506,
+      "source_lines": 126303,
+      "public_type_count": 194,
+      "public_fn_count": 8916,
       "sample_types": [
+        "FerroAndroidAndroidBackEvent",
         "FerroAndroidRangeInfo",
         "FerroBrowserGlInfo",
         "FerroDesignerAnimationCurvePoint",
@@ -1954,8 +1987,7 @@
         "FerroFerroboardControlsKeyboardVisibilityMode",
         "FerroFerroboardCoreCapitalizationMode",
         "FerroFerroboardCoreEmojiCategory",
-        "FerroFerroboardCoreEmojiSkinTone",
-        "FerroFerroboardCoreEnterAction"
+        "FerroFerroboardCoreEmojiSkinTone"
       ],
       "sample_functions": [
         "access_from",
@@ -1964,8 +1996,12 @@
         "accessibility_container_type_to",
         "accessibility_scroll_direction_from",
         "accessibility_scroll_direction_to",
+        "advanced_feature_flags_from",
+        "advanced_feature_flags_to",
         "alignment_from",
         "alignment_to",
+        "android_back_gesture_phase_from",
+        "android_back_gesture_phase_to",
         "android_rendering_mode_from",
         "android_rendering_mode_to",
         "asset_view_mode_from",
@@ -1974,14 +2010,10 @@
         "attribute_layout_to",
         "authentication_method_from",
         "authentication_method_to",
+        "autofill_text_content_type_from",
+        "autofill_text_content_type_to",
         "axis_from",
-        "axis_to",
-        "breakpoint_field_kind_from",
-        "breakpoint_field_kind_to",
-        "breakpoint_kind_from",
-        "breakpoint_kind_to",
-        "breakpoint_status_from",
-        "breakpoint_status_to"
+        "axis_to"
       ]
     },
     {
@@ -1992,15 +2024,17 @@
       "category": "core",
       "nuget_package": "FerroUI.Avalonia",
       "features": [
+        "autofill",
         "calendar-systems",
         "perf-counters",
         "rtf-codepages",
-        "testing"
+        "testing",
+        "text-menu"
       ],
-      "rs_files": 1222,
-      "source_lines": 433082,
-      "public_type_count": 1126,
-      "public_fn_count": 4879,
+      "rs_files": 1243,
+      "source_lines": 443754,
+      "public_type_count": 1140,
+      "public_fn_count": 4937,
       "sample_types": [
         "AccessText",
         "AccessibilityView",
@@ -2038,10 +2072,10 @@
         "AutoSuggestBoxSuggestionChosenEventArgs",
         "AutoSuggestBoxTextChangedEventArgs",
         "AutoSuggestionBoxTextChangeReason",
+        "Autofill",
         "AutomationControlType",
         "AutomationElementIdentifiers",
-        "AutomationError",
-        "AutomationLandmarkType"
+        "AutomationError"
       ],
       "sample_functions": [
         "above_property",
@@ -2153,7 +2187,7 @@
         "document-assets"
       ],
       "rs_files": 65,
-      "source_lines": 9427,
+      "source_lines": 9453,
       "public_type_count": 34,
       "public_fn_count": 168,
       "sample_types": [
@@ -2534,18 +2568,15 @@
         "markup-functions"
       ],
       "rs_files": 25,
-      "source_lines": 11333,
+      "source_lines": 11342,
       "public_type_count": 64,
       "public_fn_count": 584,
       "sample_types": [
         "AngularTicksVisual",
-        "AreaSeries",
         "Axes",
-        "Axis",
         "BoxSeries",
         "CandlesticksSeries",
         "CartesianChart",
-        "Chart",
         "ChartAutomationPeer",
         "ChartKind",
         "ChartLegend",
@@ -2553,11 +2584,9 @@
         "ChartPointerEventArgs",
         "ChartPoints",
         "ChartSeries",
-        "ChartSeriesCollection",
         "ChartVisualElement",
         "ChartVisualElements",
         "ColumnSeries",
-        "DateTimeAxis",
         "GaugeGenerator",
         "GaugeItem",
         "GeoMap",
@@ -2569,7 +2598,12 @@
         "HeatLegend",
         "HeatSeries",
         "LegendPosition",
-        "LineSeries",
+        "LiveAreaSeries",
+        "LiveAxis",
+        "LiveChart",
+        "LiveChartSeriesCollection",
+        "LiveDateTimeAxis",
+        "LiveLineSeries",
         "MapInteractionMode",
         "NativeScene",
         "NeedleVisual",
@@ -4166,24 +4200,33 @@
       "nuget_package": "FerroUI.Avalonia.Desktop",
       "features": [
         "alerts",
+        "autofill",
         "default",
         "direct2d",
         "direct2d-runtime-shaders",
         "frame-capture",
+        "haptics",
+        "image-fetcher",
+        "passkeys",
+        "platform-menu",
         "platform-wheel-delta",
+        "printing",
         "quartz",
         "quartz-metal",
         "quartz-runtime-shaders",
+        "share",
         "simulated-typefaces",
         "skia",
+        "system-pickers",
         "text-editor",
+        "text-menu",
         "trackpad-scroll",
         "vello",
         "vello-gpu",
         "vello-hybrid"
       ],
       "rs_files": 2,
-      "source_lines": 352,
+      "source_lines": 398,
       "public_type_count": 1,
       "public_fn_count": 1,
       "sample_types": [
@@ -4325,7 +4368,7 @@
       "nuget_package": "FerroUI.Avalonia",
       "features": [],
       "rs_files": 25,
-      "source_lines": 3442,
+      "source_lines": 3450,
       "public_type_count": 18,
       "public_fn_count": 85,
       "sample_types": [
@@ -4389,10 +4432,10 @@
         "media-controls",
         "runtime-shaders"
       ],
-      "rs_files": 18,
-      "source_lines": 10252,
+      "rs_files": 19,
+      "source_lines": 10520,
       "public_type_count": 25,
-      "public_fn_count": 124,
+      "public_fn_count": 130,
       "sample_types": [
         "Bitmap",
         "BitmapInner",
@@ -4422,6 +4465,7 @@
       ],
       "sample_functions": [
         "affine",
+        "applied_simulations",
         "bitmap",
         "bytes",
         "combine",
@@ -4443,8 +4487,7 @@
         "d2_device_generation",
         "d2_device_luid",
         "d2_draw_batch",
-        "d2_draw_image",
-        "d2_draw_positioned_glyph_run"
+        "d2_draw_image"
       ]
     },
     {
@@ -4536,8 +4579,8 @@
       "category": "editor",
       "nuget_package": "FerroUI.Avalonia.Crates",
       "features": [],
-      "rs_files": 110,
-      "source_lines": 49977,
+      "rs_files": 112,
+      "source_lines": 50482,
       "public_type_count": 126,
       "public_fn_count": 506,
       "sample_types": [
@@ -4862,10 +4905,12 @@
       "description": "The FreeDesktop services of FerroUI for Linux desktops: D-Bus input methods, portals, menus, tray icons and accessibility over AT-SPI",
       "category": "windowing-backend",
       "nuget_package": "FerroUI.Avalonia.Desktop",
-      "features": [],
-      "rs_files": 77,
-      "source_lines": 18234,
-      "public_type_count": 54,
+      "features": [
+        "printing"
+      ],
+      "rs_files": 79,
+      "source_lines": 20688,
+      "public_type_count": 57,
       "public_fn_count": 66,
       "sample_types": [
         "AtSpiAccessibilityWatcher",
@@ -4899,6 +4944,7 @@
         "IBusModifierMask",
         "IBusX11TextInputMethod",
         "IPortalParentLease",
+        "IPortalParentWindow",
         "IX11InputMethodControl",
         "IX11InputMethodFactory",
         "IconConverter",
@@ -4906,8 +4952,7 @@
         "InputContext1",
         "InputMethod",
         "InputMethod1",
-        "KnownMethod",
-        "LinuxMountedVolumeInfoListener"
+        "KnownMethod"
       ],
       "sample_functions": [
         "add_disposable",
@@ -4948,7 +4993,7 @@
         "styled-value"
       ],
       "rs_files": 24,
-      "source_lines": 7462,
+      "source_lines": 7471,
       "public_type_count": 26,
       "public_fn_count": 163,
       "sample_types": [
@@ -5433,17 +5478,22 @@
       "nuget_package": "FerroUI.Avalonia.Backends",
       "features": [
         "alerts",
+        "autofill",
         "default",
         "example",
         "inspector-example",
+        "passkeys",
+        "printing",
         "quartz-metal",
         "quartz-runtime-shaders",
-        "skia"
+        "share",
+        "skia",
+        "system-pickers"
       ],
-      "rs_files": 49,
-      "source_lines": 14796,
-      "public_type_count": 80,
-      "public_fn_count": 123,
+      "rs_files": 59,
+      "source_lines": 22258,
+      "public_type_count": 105,
+      "public_fn_count": 199,
       "sample_types": [
         "AccessibilityContainerType",
         "AccessibilityScrollDirection",
@@ -5452,11 +5502,15 @@
         "ActivatableLifetime",
         "AlertAction",
         "AppDelegateEvents",
+        "AssertionRequest",
+        "AutofillTextContentType",
+        "BackSwipeTargetIvars",
         "CFOptionFlags",
         "CFRunLoopObserverCallBack",
         "CFRunLoopTimerCallBack",
         "ClipboardImpl",
         "CombinedSpan3",
+        "CreationRequest",
         "CursorFactoryStub",
         "DefaultFerroViewController",
         "DefaultFerroViewControllerIvars",
@@ -5466,51 +5520,47 @@
         "DisplayLinkTimer",
         "EaglLayerSurface",
         "EaglPlatformGraphics",
+        "EdgeSwipe",
         "FerroAppDelegate",
         "FerroAppDelegateIvars",
         "FerroApplicationDelegate",
+        "FerroBackSwipeTarget",
         "FerroSceneDelegate",
         "FerroSceneDelegateIvars",
         "FerroView",
         "FerroViewIvars",
         "FrameCapture",
         "GlContext",
+        "Haptic",
         "IFerroAppDelegate",
         "IFerroViewController",
-        "ISystemSettings",
-        "IconStub",
-        "ImpactStyle",
-        "InsetsManager",
-        "IosAppNotificationManager",
-        "IosApplicationExtensions",
-        "IosBadgeNotificationManager",
-        "IosJumpList"
+        "ISystemSettings"
       ],
       "sample_functions": [
+        "abandon",
+        "accessibility_status_did_change",
+        "action_identifier",
         "action_sheet_actions",
         "active_scroll_delta",
+        "adopt",
         "alert_actions",
+        "as_array",
+        "as_str",
+        "assertion",
         "attach",
+        "attachment_name",
+        "autofill_text_content_type",
+        "await_elapsed",
+        "base64url_decode",
+        "base64url_encode",
         "begin",
+        "bold_text_status_did_change",
+        "build_main_menu",
         "cached_scroll_location",
+        "calendar_identifier",
+        "capture",
         "capture_next_frame",
-        "character_range_by_extending",
-        "color_component",
-        "color_components",
-        "color_values",
-        "combine",
-        "content",
-        "context",
-        "continue_user_activity",
-        "controller",
-        "convert_modifier_keys",
-        "copy_to",
-        "create_item",
-        "date_from_time_interval_since_1970",
-        "device_kind",
-        "dispatch_async_f",
-        "dispatch_get_main_queue",
-        "display_edge_to_edge_changed"
+        "character_range_by_extending"
       ]
     },
     {
@@ -5589,7 +5639,7 @@
         "example"
       ],
       "rs_files": 44,
-      "source_lines": 9060,
+      "source_lines": 8980,
       "public_type_count": 68,
       "public_fn_count": 91,
       "sample_types": [
@@ -5864,9 +5914,9 @@
         "source-overlays"
       ],
       "rs_files": 108,
-      "source_lines": 28768,
-      "public_type_count": 156,
-      "public_fn_count": 423,
+      "source_lines": 28918,
+      "public_type_count": 157,
+      "public_fn_count": 424,
       "sample_types": [
         "AddChildOfOn",
         "BindingPathImport",
@@ -5948,15 +5998,16 @@
         "compiler",
         "default",
         "emitter",
+        "foreign",
         "hot-reload",
         "runtime",
         "source-overlays",
         "testing"
       ],
-      "rs_files": 158,
-      "source_lines": 67603,
-      "public_type_count": 318,
-      "public_fn_count": 345,
+      "rs_files": 159,
+      "source_lines": 68115,
+      "public_type_count": 322,
+      "public_fn_count": 348,
       "sample_types": [
         "AddNameScopeRegistration",
         "AssignmentPlan",
@@ -7427,15 +7478,24 @@
       "nuget_package": "FerroUI.Avalonia.Desktop",
       "features": [
         "alerts",
+        "autofill",
         "chromium-clipboard-map",
+        "haptics",
+        "image-fetcher",
+        "passkeys",
+        "platform-menu",
         "platform-wheel-delta",
+        "printing",
+        "share",
+        "system-pickers",
         "text-editor",
+        "text-menu",
         "trackpad-scroll"
       ],
-      "rs_files": 58,
-      "source_lines": 18639,
+      "rs_files": 68,
+      "source_lines": 23167,
       "public_type_count": 46,
-      "public_fn_count": 80,
+      "public_fn_count": 81,
       "sample_types": [
         "ClipboardImpl",
         "CursorFactory",
@@ -7517,10 +7577,10 @@
         "default",
         "scene3d"
       ],
-      "rs_files": 55,
-      "source_lines": 11080,
-      "public_type_count": 66,
-      "public_fn_count": 138,
+      "rs_files": 56,
+      "source_lines": 11905,
+      "public_type_count": 69,
+      "public_fn_count": 154,
       "sample_types": [
         "BeginImageDrawError",
         "CompositionGlContextOptions",
@@ -7539,6 +7599,9 @@
         "EglGlPlatformSurfaceBase",
         "EglImage",
         "EglInterface",
+        "EglPartialPresentation",
+        "EglPartialPresentationSupport",
+        "EglPartialSession",
         "EglPlatformGraphics",
         "EglPlatformImageSurfaceRenderTarget",
         "EglPlatformImageSurfaceRenderTargetBase",
@@ -7558,10 +7621,7 @@
         "ICompositionGlContext",
         "ICompositionGlTexture",
         "ICompositionGlTextureLease",
-        "ICompositionImportableOpenGlSharedTexture",
-        "IEglWindowGlPlatformSurfaceInfo",
-        "IEglWindowGlPlatformSurfaceInfoWithWaitPolicy",
-        "IGlContext"
+        "ICompositionImportableOpenGlSharedTexture"
       ],
       "sample_functions": [
         "api",
@@ -7569,6 +7629,8 @@
         "begin_draw",
         "bind_api",
         "bind_attrib_location_string",
+        "can_present",
+        "cancel",
         "choose_config",
         "choose_configs",
         "clear_depth",
@@ -7585,9 +7647,7 @@
         "create_display",
         "create_image_khr",
         "create_output_texture",
-        "create_pbuffer_from_client_buffer",
-        "create_pbuffer_surface",
-        "create_window_surface"
+        "create_pbuffer_from_client_buffer"
       ]
     },
     {
@@ -7881,6 +7941,89 @@
       ]
     },
     {
+      "name": "ferroui-printing",
+      "pascal_name": "FerroUIPrinting",
+      "path": "src/FerroUI.Printing",
+      "description": "Printing for FerroUI: the print provider of a top level, print tickets and capabilities, print jobs, the document model, page rendering, print to PDF and the PrintPreview control with its control themes",
+      "category": "other",
+      "nuget_package": "FerroUI.Avalonia.Crates",
+      "features": [
+        "document-assets"
+      ],
+      "rs_files": 44,
+      "source_lines": 11521,
+      "public_type_count": 85,
+      "public_fn_count": 241,
+      "sample_types": [
+        "AddPagesEventArgs",
+        "BandRect",
+        "Collation",
+        "ConflictStatus",
+        "DevModeSettings",
+        "DocumentPage",
+        "DocumentPaginator",
+        "Duplexing",
+        "GetPreviewPageEventArgs",
+        "IPrintDocumentSource",
+        "IPrintProvider",
+        "IPrintProviderFactory",
+        "IPrintSpooler",
+        "ManagedPrintDialog",
+        "ManagedPrintProvider",
+        "OutputColor",
+        "PageBand",
+        "PageBrush",
+        "PageClip",
+        "PageCommand",
+        "PageCount",
+        "PageDecorationFactory",
+        "PageFont",
+        "PageGlyph",
+        "PageGlyphRun",
+        "PageGradientStop",
+        "PageGroup",
+        "PageImageData",
+        "PageMediaSize",
+        "PageMediaSizeName",
+        "PageOrientation",
+        "PagePen",
+        "PageRange",
+        "PageRangeParseError",
+        "PageRasterizer",
+        "PageRecorder",
+        "PageResolution",
+        "PageScaling",
+        "PageSetupOptions",
+        "PaginateEventArgs"
+      ],
+      "sample_functions": [
+        "accept",
+        "add_page",
+        "add_pages",
+        "add_pages_complete",
+        "all",
+        "all_printers",
+        "as_style",
+        "block",
+        "can_collate",
+        "can_go_to_next_page",
+        "can_go_to_next_page_property",
+        "can_go_to_previous_page",
+        "can_go_to_previous_page_property",
+        "cancel",
+        "capabilities",
+        "capabilities_of",
+        "complete",
+        "completed",
+        "compose",
+        "construct",
+        "contains",
+        "count",
+        "current_page",
+        "current_page_property"
+      ]
+    },
+    {
       "name": "ferroui-progpu",
       "pascal_name": "FerroUIProGPU",
       "path": "src/ProGPU/FerroUI.ProGPU",
@@ -7893,7 +8036,7 @@
         "text-quality-example"
       ],
       "rs_files": 52,
-      "source_lines": 39918,
+      "source_lines": 39922,
       "public_type_count": 41,
       "public_fn_count": 150,
       "sample_types": [
@@ -7977,7 +8120,7 @@
         "default"
       ],
       "rs_files": 46,
-      "source_lines": 39754,
+      "source_lines": 39757,
       "public_type_count": 29,
       "public_fn_count": 135,
       "sample_types": [
@@ -8368,9 +8511,9 @@
         "runtime-shaders"
       ],
       "rs_files": 21,
-      "source_lines": 11996,
+      "source_lines": 12141,
       "public_type_count": 24,
-      "public_fn_count": 124,
+      "public_fn_count": 128,
       "sample_types": [
         "Bitmap",
         "BitmapInner",
@@ -8408,6 +8551,7 @@
         "create_standalone",
         "create_variable_typeface_from_stream",
         "decode",
+        "decode_at_size",
         "decode_to_size",
         "draw_to",
         "drawing",
@@ -8420,8 +8564,7 @@
         "from_raw_texture",
         "get_segment",
         "image",
-        "is_quartz_supported",
-        "length"
+        "interpolation_quality"
       ]
     },
     {
@@ -8646,7 +8789,7 @@
       "nuget_package": "FerroUI.Avalonia.Crates",
       "features": [],
       "rs_files": 36,
-      "source_lines": 4343,
+      "source_lines": 4346,
       "public_type_count": 45,
       "public_fn_count": 91,
       "sample_types": [
@@ -8792,7 +8935,7 @@
       "nuget_package": "FerroUI.Avalonia",
       "features": [],
       "rs_files": 31,
-      "source_lines": 8753,
+      "source_lines": 8756,
       "public_type_count": 122,
       "public_fn_count": 85,
       "sample_types": [
@@ -9069,6 +9212,7 @@
       "nuget_package": "FerroUI.Avalonia.Backends",
       "features": [
         "app-builder",
+        "async-bitmap-decode",
         "default",
         "frame-capture",
         "graphite-vulkan",
@@ -9077,13 +9221,14 @@
         "native-frame-tests",
         "opengl",
         "outline-text",
+        "printing",
         "vulkan",
         "vulkan-interop"
       ],
       "rs_files": 104,
-      "source_lines": 40547,
+      "source_lines": 40947,
       "public_type_count": 83,
-      "public_fn_count": 154,
+      "public_fn_count": 156,
       "sample_types": [
         "AutoReleasePool",
         "CanvasSource",
@@ -9430,9 +9575,9 @@
         "url"
       ],
       "rs_files": 41,
-      "source_lines": 7707,
+      "source_lines": 7714,
       "public_type_count": 64,
-      "public_fn_count": 150,
+      "public_fn_count": 151,
       "sample_types": [
         "AbortHandle",
         "AccessError",
@@ -9496,10 +9641,10 @@
         "contains",
         "contains_key",
         "count",
+        "count_in_order",
         "current_schedule",
         "detach",
-        "disarm",
-        "dispose"
+        "disarm"
       ]
     },
     {
@@ -9620,13 +9765,12 @@
         "dialogs"
       ],
       "rs_files": 12,
-      "source_lines": 45112,
-      "public_type_count": 6,
-      "public_fn_count": 96,
+      "source_lines": 45141,
+      "public_type_count": 5,
+      "public_fn_count": 95,
       "sample_types": [
         "ColorPaletteResources",
         "ColorPaletteResourcesCollection",
-        "DensityStyle",
         "ExcludedDocument",
         "FluentTheme",
         "SystemAccentColors"
@@ -9648,14 +9792,14 @@
         "base_medium_high",
         "base_medium_low",
         "build_accents_basecolorspalette_xaml",
-        "build_controls_fluentcontrols_xaml",
         "build_densitystyles_compact_xaml",
         "calculate_accent_shades",
         "chrome_alt_low",
         "chrome_black_high",
         "chrome_black_low",
         "chrome_black_medium",
-        "chrome_black_medium_low"
+        "chrome_black_medium_low",
+        "chrome_disabled_high"
       ]
     },
     {
@@ -9667,14 +9811,13 @@
       "nuget_package": "FerroUI.Avalonia.Themes.Extras",
       "features": [],
       "rs_files": 16,
-      "source_lines": 97107,
-      "public_type_count": 9,
+      "source_lines": 97521,
+      "public_type_count": 8,
       "public_fn_count": 69,
       "sample_types": [
         "ControlSize",
         "CornerRadiusToThicknessConverter",
         "CornerRadiusToThicknessConverterKind",
-        "DensityStyle",
         "ExcludedDocument",
         "InfoBarPanel",
         "MacOSTheme",
@@ -9721,13 +9864,12 @@
         "embedded-font-assets"
       ],
       "rs_files": 51,
-      "source_lines": 29125,
-      "public_type_count": 92,
+      "source_lines": 29118,
+      "public_type_count": 91,
       "public_fn_count": 638,
       "sample_types": [
         "CornerRadiusToThicknessConverter",
         "CornerRadiusToThicknessConverterKind",
-        "DensityStyle",
         "ExcludedDocument",
         "InfoBarPanel",
         "MaterialAndroidColorError",
@@ -9764,7 +9906,8 @@
         "MaterialDynamicColorOptions",
         "MaterialDynamicPalette",
         "MaterialExtendedFab",
-        "MaterialExtendedFabLayout"
+        "MaterialExtendedFabLayout",
+        "MaterialExtendedFabSize"
       ],
       "sample_functions": [
         "accent_colors",
@@ -9802,16 +9945,15 @@
       "nuget_package": "FerroUI.Avalonia.Themes.Simple",
       "features": [],
       "rs_files": 8,
-      "source_lines": 32996,
+      "source_lines": 33324,
       "public_type_count": 2,
-      "public_fn_count": 15,
+      "public_fn_count": 14,
       "sample_types": [
         "ExcludedDocument",
         "SimpleTheme"
       ],
       "sample_functions": [
         "as_style",
-        "build_controls_simplecontrols_xaml",
         "construct",
         "excluded_documents",
         "new",
@@ -9841,13 +9983,12 @@
         "media-controls"
       ],
       "rs_files": 17,
-      "source_lines": 104560,
-      "public_type_count": 9,
+      "source_lines": 104980,
+      "public_type_count": 8,
       "public_fn_count": 56,
       "sample_types": [
         "CornerRadiusToThicknessConverter",
         "CornerRadiusToThicknessConverterKind",
-        "DensityStyle",
         "ExcludedDocument",
         "InfoBarPanel",
         "SystemAccentColors",
@@ -9980,7 +10121,7 @@
         "wgpu-device"
       ],
       "rs_files": 97,
-      "source_lines": 51291,
+      "source_lines": 51352,
       "public_type_count": 95,
       "public_fn_count": 182,
       "sample_types": [
@@ -10069,10 +10210,12 @@
         "hot-reload",
         "inking",
         "markdown",
+        "platform-menu",
         "quartz",
         "quartz-metal",
         "reactiveui",
         "repeater",
+        "text-menu",
         "treedatagrid",
         "vello",
         "vello-gpu",
@@ -10080,8 +10223,8 @@
         "xaml"
       ],
       "rs_files": 56,
-      "source_lines": 29173,
-      "public_type_count": 430,
+      "source_lines": 29343,
+      "public_type_count": 432,
       "public_fn_count": 504,
       "sample_types": [
         "AccessTextProps",
@@ -10115,6 +10258,7 @@
         "BindableTo",
         "BindingEvaluatorProps",
         "BitmapCacheProps",
+        "BitmapImageProps",
         "BlockProps",
         "BlurEffectProps",
         "BorderProps",
@@ -10122,8 +10266,7 @@
         "BoxShadowOptions",
         "BreadcrumbBarProps",
         "BreakpointRange",
-        "BrushProps",
-        "Builder"
+        "BrushProps"
       ],
       "sample_functions": [
         "about_ferro_dialog",
@@ -10292,12 +10435,13 @@
       "nuget_package": "FerroUI.Avalonia.Desktop",
       "features": [
         "example",
-        "example-check"
+        "example-check",
+        "printing"
       ],
-      "rs_files": 90,
-      "source_lines": 22227,
-      "public_type_count": 151,
-      "public_fn_count": 330,
+      "rs_files": 91,
+      "source_lines": 22584,
+      "public_type_count": 153,
+      "public_fn_count": 336,
       "sample_types": [
         "AxisFrame",
         "ChangeCause",
@@ -10349,6 +10493,7 @@
         "address",
         "anchor_to_wayland",
         "any_thread_wakeup_render_loop",
+        "apply_to",
         "as_mut_slice",
         "as_shell_surface",
         "as_slice",
@@ -10363,8 +10508,7 @@
         "calculate_max_size",
         "can_commit_out_of_band",
         "char_index_from_utf8_offset",
-        "clamp_surrounding_for_wayland",
-        "clear"
+        "clamp_surrounding_for_wayland"
       ]
     },
     {
@@ -10378,13 +10522,17 @@
         "angle",
         "default",
         "native-d3d11",
+        "passkeys",
+        "printing",
+        "share",
+        "text-menu",
         "uia-trace",
         "vulkan"
       ],
-      "rs_files": 156,
-      "source_lines": 49372,
-      "public_type_count": 216,
-      "public_fn_count": 496,
+      "rs_files": 164,
+      "source_lines": 56925,
+      "public_type_count": 217,
+      "public_fn_count": 512,
       "sample_types": [
         "ADVANCED_FEATURE_FLAGS",
         "APPBARDATA",
@@ -10410,6 +10558,7 @@
         "ClipboardImpl",
         "ComVariant",
         "ComVariantMarshaller",
+        "CompositionSwapchainSurface",
         "Condition",
         "Cursor",
         "CursorFactory",
@@ -10424,8 +10573,7 @@
         "D3D9AngleWin32PlatformGraphics",
         "D3D_DRIVER_TYPE",
         "D3D_FEATURE_LEVEL",
-        "DCOMPOSITION_FRAME_STATISTICS",
-        "DEVICECAP"
+        "DCOMPOSITION_FRAME_STATISTICS"
       ],
       "sample_functions": [
         "accelerator_key",
@@ -10499,7 +10647,7 @@
       "nuget_package": "FerroUI.Avalonia.Backends",
       "features": [],
       "rs_files": 36,
-      "source_lines": 9456,
+      "source_lines": 9560,
       "public_type_count": 6,
       "public_fn_count": 23,
       "sample_types": [
@@ -10544,12 +10692,13 @@
       "category": "windowing-backend",
       "nuget_package": "FerroUI.Avalonia.Desktop",
       "features": [
-        "example"
+        "example",
+        "printing"
       ],
       "rs_files": 97,
-      "source_lines": 30722,
+      "source_lines": 31061,
       "public_type_count": 196,
-      "public_fn_count": 449,
+      "public_fn_count": 451,
       "sample_types": [
         "Atom",
         "ChangeWindowFlags",
@@ -10803,10 +10952,10 @@
       "features": [
         "default"
       ],
-      "rs_files": 402,
-      "source_lines": 35843,
-      "public_type_count": 342,
-      "public_fn_count": 555,
+      "rs_files": 403,
+      "source_lines": 36236,
+      "public_type_count": 345,
+      "public_fn_count": 583,
       "sample_types": [
         "ActiveScreenBehavior",
         "ActualThemeVariantChangedBehavior",
@@ -10818,6 +10967,8 @@
         "AnimateOnAttachedBehavior",
         "AnimationBuilderRef",
         "AnimationCompletedTrigger",
+        "AppNotificationButtonDefinition",
+        "AppNotificationButtonDefinitions",
         "ApplyTreeViewFilterAction",
         "AsyncLoadBehavior",
         "AttachedToLogicalTreeBehavior",
@@ -10845,9 +10996,7 @@
         "ButtonHideFlyoutBehavior",
         "ButtonHideFlyoutOnClickBehavior",
         "ButtonHidePopupOnClickBehavior",
-        "ButtonUploadFileBehavior",
-        "CallMethodAsyncAction",
-        "CapturePointerAction"
+        "ButtonUploadFileBehavior"
       ],
       "sample_functions": [
         "accept_key",
@@ -10860,6 +11009,8 @@
         "active_screen_property",
         "added_actions",
         "added_actions_property",
+        "additional_text",
+        "additional_text_property",
         "adorned_element",
         "animation",
         "animation_builder",
@@ -10869,11 +11020,9 @@
         "applies_to_property",
         "argument",
         "argument_property",
-        "as_image",
-        "as_render_target_bitmap_render_host",
-        "auto_complete_box",
-        "auto_complete_box_property",
-        "automation_id"
+        "arguments",
+        "arguments_property",
+        "as_image"
       ]
     },
     {
@@ -11245,11 +11394,12 @@
       "nuget_package": "FerroUI.Avalonia.Crates",
       "features": [],
       "rs_files": 6,
-      "source_lines": 1480,
-      "public_type_count": 13,
-      "public_fn_count": 13,
+      "source_lines": 1737,
+      "public_type_count": 14,
+      "public_fn_count": 14,
       "sample_types": [
         "Attribute",
+        "CppOptions",
         "Directive",
         "Enum",
         "EnumMember",
@@ -11271,6 +11421,7 @@
         "directive_values",
         "find_interface",
         "generate",
+        "generate_with",
         "has_attr",
         "is_class_enum",
         "is_const",
@@ -11290,9 +11441,9 @@
         "testing"
       ],
       "rs_files": 76,
-      "source_lines": 14778,
-      "public_type_count": 214,
-      "public_fn_count": 266,
+      "source_lines": 14969,
+      "public_type_count": 215,
+      "public_fn_count": 268,
       "sample_types": [
         "AdderSetter",
         "AnonymousParameterInfo",
@@ -11350,6 +11501,7 @@
         "add_parameter_attribute",
         "add_property",
         "add_property_with",
+        "add_xmlns_type_alias",
         "adder",
         "aliases",
         "apply",
@@ -11358,10 +11510,9 @@
         "as_bool",
         "as_str",
         "as_type",
-        "as_type_system",
-        "as_xml_exception"
+        "as_type_system"
       ]
     }
   ],
-  "catalog_fingerprint": "92bf642da405c19a"
+  "catalog_fingerprint": "ea3713e793917dba"
 }

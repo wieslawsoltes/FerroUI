@@ -1,6 +1,10 @@
 use crate::gpu::ganesh::GaneshGrContext;
 use crate::gpu::{ISkiaGpuRenderSession, ISkiaGpuRenderTarget, ISkiaGrContext, SkiaSurfaceOrigin};
-use ferroui_base::platform::{PlatformRenderTargetState, RenderTargetError, RenderTargetSceneInfo};
+use ferroui_base::platform::{
+    IPartialPresentationBuffer, IPartialPresentationFeature, PlatformRenderTargetState, RenderTargetError,
+    RenderTargetProperties, RenderTargetSceneInfo,
+};
+use ferroui_base::PixelRect;
 #[cfg(not(target_os = "emscripten"))]
 use ferroui_opengl::gl_consts::GL_FRAMEBUFFER_BINDING;
 use ferroui_opengl::gl_consts::GL_RGBA8;
@@ -92,7 +96,30 @@ impl GlRenderTarget {
 }
 
 /// One frame rendered with Skia to an OpenGL framebuffer.
+/// The partial presentation of the OpenGL session, which says the drawing succeeded only
+/// once the flush of the frame did (upstream: the flush can fail during the disposal).
+struct GlPartialPresentation {
+    inner: Rc<dyn IPartialPresentationFeature>,
+    succeeded: Cell<bool>,
+}
+
+impl IPartialPresentationFeature for GlPartialPresentation {
+    fn buffer(&self) -> Option<Rc<dyn IPartialPresentationBuffer>> {
+        self.inner.buffer()
+    }
+
+    fn set_dirty_rects(&self, frame_dirty_rects: &[PixelRect], buffer_dirty_rects: &[PixelRect]) -> bool {
+        self.inner.set_dirty_rects(frame_dirty_rects, buffer_dirty_rects)
+    }
+
+    fn succeeded(&self) {
+        self.succeeded.set(true);
+    }
+}
+
 struct GlGpuSession {
+    /// Taken from the OpenGL session when the drawing context is asked for it.
+    partial_presentation: RefCell<Option<Rc<GlPartialPresentation>>>,
     gr_context: Rc<GaneshGrContext>,
     cached_surface: Rc<RefCell<Option<CachedGlSurface>>>,
     surface_key: GlSurfaceKey,
@@ -115,6 +142,7 @@ impl GlGpuSession {
         let surface_origin =
             if gl_session.is_y_flipped() { SkiaSurfaceOrigin::TopLeft } else { SkiaSurfaceOrigin::BottomLeft };
         Self {
+            partial_presentation: RefCell::new(None),
             gr_context,
             cached_surface,
             surface_key,
@@ -158,6 +186,10 @@ impl ISkiaGpuRenderSession for GlGpuSession {
         } else {
             self.gr_context.flush();
         }
+        // The frame is complete once it is flushed.
+        if let Some(partial) = self.partial_presentation.borrow().as_ref().filter(|partial| partial.succeeded.get()) {
+            partial.inner.succeeded();
+        }
         if !self.gr_context.is_disposed() {
             if let (Some(surface), Some(backend_render_target)) = (flushed_surface, backend_render_target) {
                 *self.cached_surface.borrow_mut() = Some(CachedGlSurface {
@@ -168,6 +200,16 @@ impl ISkiaGpuRenderSession for GlGpuSession {
             }
         }
         self.gl_session.dispose();
+    }
+
+    fn partial_presentation(&self) -> Option<Rc<dyn IPartialPresentationFeature>> {
+        if let Some(partial) = self.partial_presentation.borrow().as_ref() {
+            return Some(partial.clone());
+        }
+        let inner = self.gl_session.partial_presentation()?;
+        let partial = Rc::new(GlPartialPresentation { inner, succeeded: Cell::new(false) });
+        *self.partial_presentation.borrow_mut() = Some(partial.clone());
+        Some(partial)
     }
 }
 
@@ -187,6 +229,18 @@ impl Drop for SessionGuard {
 }
 
 impl ISkiaGpuRenderTarget for GlRenderTarget {
+    fn properties(&self) -> RenderTargetProperties {
+        self.surface.properties()
+    }
+
+    fn supports_partial_presentation(&self) -> bool {
+        self.surface.supports_partial_presentation()
+    }
+
+    fn required_rotation_for_orientation(&self) -> ferroui_base::platform::SurfaceOrientation {
+        self.surface.required_rotation_for_orientation()
+    }
+
     fn begin_rendering_session(
         &self,
         scene_info: &RenderTargetSceneInfo,

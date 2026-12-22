@@ -8,7 +8,7 @@ pub struct Bound(*const ());
 // SAFETY: the addresses of functions, which are the same on every thread.
 unsafe impl Sync for Bound {}
 
-static TABLE: [Bound; 668] = [
+static TABLE: [Bound; 670] = [
     Bound(ferroui_capi_controls::ferro_access_text_access_key as *const ()),
     Bound(ferroui_capi_controls::ferro_access_text_remove_access_key_marker as *const ()),
     Bound(ferroui_capi_controls::ferro_acrylic_platform_compensation_levels_new_by_value as *const ()),
@@ -566,6 +566,7 @@ static TABLE: [Bound; 668] = [
     Bound(ferroui_capi_controls::ferro_text_presenter_font_size as *const ()),
     Bound(ferroui_capi_controls::ferro_text_presenter_font_stretch as *const ()),
     Bound(ferroui_capi_controls::ferro_text_presenter_font_style as *const ()),
+    Bound(ferroui_capi_controls::ferro_text_presenter_font_variations as *const ()),
     Bound(ferroui_capi_controls::ferro_text_presenter_font_weight as *const ()),
     Bound(ferroui_capi_controls::ferro_text_presenter_get_next_character_hit_by_value as *const ()),
     Bound(ferroui_capi_controls::ferro_text_presenter_move_caret_horizontal as *const ()),
@@ -577,6 +578,7 @@ static TABLE: [Bound; 668] = [
     Bound(ferroui_capi_controls::ferro_text_presenter_set_font_size as *const ()),
     Bound(ferroui_capi_controls::ferro_text_presenter_set_font_stretch as *const ()),
     Bound(ferroui_capi_controls::ferro_text_presenter_set_font_style as *const ()),
+    Bound(ferroui_capi_controls::ferro_text_presenter_set_font_variations as *const ()),
     Bound(ferroui_capi_controls::ferro_text_presenter_set_font_weight as *const ()),
     Bound(ferroui_capi_controls::ferro_text_presenter_set_foreground as *const ()),
     Bound(ferroui_capi_controls::ferro_text_presenter_text_layout as *const ()),
@@ -682,7 +684,7 @@ static TABLE: [Bound; 668] = [
 /// The table, or NULL for code generated for another one.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_bound(fingerprint: u64) -> *const Bound {
-    if fingerprint == 8777755791490077960 {
+    if fingerprint == 2713851501003153651 {
         TABLE.as_ptr()
     } else {
         std::ptr::null()

@@ -17,7 +17,8 @@ use ferroui_base::data::BindingMode;
 use ferroui_base::input::navigation::XYFocusHelpers;
 use ferroui_base::input::{
     FocusChangedEventArgs, InputElement, InputElementImpl, InputElementImplExt, Key, KeyEventArgs, KeyModifiers, KeyboardNavigation,
-    NavigationMethod, PointerCaptureLostEventArgs, PointerEventArgs, PointerPressedEventArgs, PointerReleasedEventArgs, PointerUpdateKind,
+    NavigationMethod, PointerCaptureLostEventArgs, PointerEventArgs, PointerPressedEventArgs,
+    PointerReleasedEventArgs, PointerUpdateKind,
     PointerWheelEventArgs,
 };
 use ferroui_base::interactivity::{IRoutedEventArgs, InteractiveImpl};
@@ -263,6 +264,11 @@ impl InputElementImpl for ComboBox {
         }
     }
 
+    fn on_pointer_capture_lost(this: &Self, e: &PointerCaptureLostEventArgs) {
+        Self::parent_on_pointer_capture_lost(this, e);
+        this.pseudo_classes().set(Self::PC_PRESSED, false);
+    }
+
     fn on_pointer_released(this: &Self, e: &PointerReleasedEventArgs) {
         // If the user clicked in the input text we don't want to open the
         // dropdown.
@@ -293,12 +299,6 @@ impl InputElementImpl for ComboBox {
 
         this.pseudo_classes().set(Self::PC_PRESSED, false);
         Self::parent_on_pointer_released(this, e);
-    }
-
-    fn on_pointer_capture_lost(this: &Self, e: &PointerCaptureLostEventArgs) {
-        Self::parent_on_pointer_capture_lost(this, e);
-
-        this.pseudo_classes().set(Self::PC_PRESSED, false);
     }
 
     fn on_got_focus(this: &Self, e: &FocusChangedEventArgs) {
@@ -849,6 +849,7 @@ impl ComboBox {
 
         let count = self.item_count();
 
+        // Every item is inspected at most once, so that nothing to select ends the search.
         let mut i = start_index;
         for _ in 0..count {
             i += step;
@@ -857,7 +858,6 @@ impl ComboBox {
                 if !wrap {
                     return false;
                 }
-
                 i = i.rem_euclid(count);
             }
 

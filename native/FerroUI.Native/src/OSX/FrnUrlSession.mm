@@ -161,10 +161,12 @@ extern "C" HRESULT FrnStartUrlDownload(const char* url, IFrnUrlDownloadEvents* e
             return E_INVALIDARG;
         NSURLSessionDataTask* task = [UrlSession() dataTaskWithURL:nsUrl];
         // The events of the task are known before it resumes, so that its first callback finds them.
+        ComPtr<IFrnUrlDownloadEvents> retainedEvents;
+        retainedEvents._microcom_attach(events, false);
         os_unfair_lock_lock(&s_downloadsLock);
-        Downloads()[task.taskIdentifier] = FrnUrlDownloadState { events, [NSMutableData new] };
+        Downloads()[task.taskIdentifier] = FrnUrlDownloadState { std::move(retainedEvents), [NSMutableData new] };
         os_unfair_lock_unlock(&s_downloadsLock);
-        *ppv = new FrnUrlDownload(task);
+        *ppv = comnew<FrnUrlDownload>(task)._microcom_detach();
         [task resume];
         return S_OK;
     }

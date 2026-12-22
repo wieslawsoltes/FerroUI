@@ -364,6 +364,16 @@ typedef struct FerroWin32DxgiGammaControlCapabilities {
     float control_point_positions[1025];
 } FerroWin32DxgiGammaControlCapabilities;
 
+/* `ferroui_win32::direct_x::DXGI_MATRIX_3X2_F` as a C struct. */
+typedef struct FerroWin32DxgiMatrix3X2F {
+    float _11;
+    float _12;
+    float _21;
+    float _22;
+    float _31;
+    float _32;
+} FerroWin32DxgiMatrix3X2F;
+
 /* `ferroui_win32::direct_x::DXGI_MODE_ROTATION` as a C struct. */
 typedef struct FerroWin32DxgiModeRotation {
     int32_t field0;
@@ -735,6 +745,20 @@ typedef struct FerroWin32MINMAXINFO {
 #ifdef __cplusplus
 extern "C" {
 #endif
+
+// The slot of `IDXGISwapChain2::SetMatrixTransform` in its vtable:
+// `IUnknown` (3), `IDXGIObject` (4), `IDXGIDeviceSubObject` (1),
+// `IDXGISwapChain` (10), `IDXGISwapChain1` (11), then `SetSourceSize`,
+// `GetSourceSize`, `SetMaximumFrameLatency`, `GetMaximumFrameLatency` and
+// `GetFrameLatencyWaitableObject` (5). Any thread.
+//
+// Calls `ferroui_win32::direct_x::SET_MATRIX_TRANSFORM_SLOT`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_win32_set_matrix_transform_slot(int64_t* out);
+
+// Calls `ferroui_win32::direct_x::inverse_scale_transform`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_win32_inverse_scale_transform(double scaling, FerroWin32DxgiMatrix3X2F* out, bool* present);
 
 // Calls `ferroui_win32::direct_x::IDirect3D11TexturePlatformSurface::create_render_target`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -2009,6 +2033,22 @@ FerroStatus ferro_handle_to_string(const FerroWin32HANDLE* this, char* buffer, i
 // Calls `ferroui_win32::input::KeyInterop::virtual_key_from_key`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_key_interop_virtual_key_from_key(int32_t key, int32_t* out);
+
+// Calls `ferroui_win32::input::KeyInterop::is_control_char`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_key_interop_is_control_char(uint16_t c, bool* out);
+
+// Calls `ferroui_win32::input::KeyInterop::is_printable`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_key_interop_is_printable(bool has_text, const char* text, int64_t text_length, bool* out);
+
+// Calls `ferroui_win32::input::KeyInterop::filter_key_symbol`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_key_interop_filter_key_symbol(bool has_text, const char* text, int64_t text_length, char* buffer, int64_t capacity, int64_t* length, bool* present);
+
+// Calls `ferroui_win32::input::KeyInterop::native_scan_code`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_key_interop_native_scan_code(int32_t key_data, uint32_t* out);
 
 // Calls `ferroui_win32::input::WindowsKeyboardDevice::modifiers_from_key_states`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -7232,7 +7272,7 @@ FerroStatus ferro_angle_options_open_gl_es_profiles_by_value(FerroHandle this, F
 
 // Calls `ferroui_win32::SwapChainTopLevelImpl::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
-FerroStatus ferro_swap_chain_top_level_impl_new(FerroHandle gl_surface, FerroHandle* out);
+FerroStatus ferro_swap_chain_top_level_impl_new(FerroHandle surface, FerroHandle* out);
 
 // Calls `ferroui_win32::SwapChainTopLevelImpl::set_client_size`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

@@ -289,8 +289,8 @@ pub fn runApp(start: StartFn, token: i64) Error!void {
 }
 
 const abi_version: i32 = 1;
-const api_fingerprint: i64 = -7582793884368408517;
-const selection_fingerprint: i64 = 634352179988322223;
+const api_fingerprint: i64 = -2557767658648850763;
+const selection_fingerprint: i64 = 451800134412617823;
 
 const builtin = @import("builtin");
 
@@ -353,49 +353,65 @@ pub fn requireSymbol(comptime FnType: type, name: [:0]const u8) Error!FnType {
     return Error.NotSupported;
 }
 
-/// Asynchronous C ABI operation (`ferro_operation_*`, docs/c-abi.md, section 21), resolved lazily.
+/// Per-function lazy symbol cache (zero global roots; Zig lazy analysis emits 0 bytes when uncalled).
+pub fn requireSymbolCached(comptime FnType: type, cache: *?FnType, name: [:0]const u8) Error!FnType {
+    if (cache.*) |fn_ptr| return fn_ptr;
+    const fn_ptr = try requireSymbol(FnType, name);
+    cache.* = fn_ptr;
+    return fn_ptr;
+}
+
+/// Asynchronous C ABI operation (`ferro_operation_*`, docs/c-abi.md, section 21), resolved lazily once per symbol.
 pub const Operation = struct {
     id: i64,
 
     pub fn create() Error!Operation {
-        const fn_ptr = try requireSymbol(*const fn () callconv(.c) i64, "ferro_operation_new");
+        const S = struct { var ptr: ?*const fn () callconv(.c) i64 = null; };
+        const fn_ptr = try requireSymbolCached(*const fn () callconv(.c) i64, &S.ptr, "ferro_operation_new");
         const id = fn_ptr();
         if (id <= 0) return Error.FerroFailed;
         return .{ .id = id };
     }
 
     pub fn status(self: Operation) Error!Status {
-        const fn_ptr = try requireSymbol(*const fn (i64) callconv(.c) Status, "ferro_operation_status");
+        const S = struct { var ptr: ?*const fn (i64) callconv(.c) Status = null; };
+        const fn_ptr = try requireSymbolCached(*const fn (i64) callconv(.c) Status, &S.ptr, "ferro_operation_status");
         return fn_ptr(self.id);
     }
 
     pub fn progress(self: Operation) Error!f64 {
-        const fn_ptr = try requireSymbol(*const fn (i64) callconv(.c) f64, "ferro_operation_progress");
+        const S = struct { var ptr: ?*const fn (i64) callconv(.c) f64 = null; };
+        const fn_ptr = try requireSymbolCached(*const fn (i64) callconv(.c) f64, &S.ptr, "ferro_operation_progress");
         return fn_ptr(self.id);
     }
 
     pub fn setProgress(self: Operation, v: f64) Error!void {
-        const fn_ptr = try requireSymbol(*const fn (i64, f64) callconv(.c) Status, "ferro_operation_set_progress");
+        const S = struct { var ptr: ?*const fn (i64, f64) callconv(.c) Status = null; };
+        const fn_ptr = try requireSymbolCached(*const fn (i64, f64) callconv(.c) Status, &S.ptr, "ferro_operation_set_progress");
         return check(fn_ptr(self.id, v));
     }
 
     pub fn value(self: Operation) Error!i64 {
-        const fn_ptr = try requireSymbol(*const fn (i64) callconv(.c) i64, "ferro_operation_value");
+        const S = struct { var ptr: ?*const fn (i64) callconv(.c) i64 = null; };
+        const fn_ptr = try requireSymbolCached(*const fn (i64) callconv(.c) i64, &S.ptr, "ferro_operation_value");
         return fn_ptr(self.id);
     }
 
     pub fn setValue(self: Operation, v: i64) Error!void {
-        const fn_ptr = try requireSymbol(*const fn (i64, i64) callconv(.c) Status, "ferro_operation_set_value");
+        const S = struct { var ptr: ?*const fn (i64, i64) callconv(.c) Status = null; };
+        const fn_ptr = try requireSymbolCached(*const fn (i64, i64) callconv(.c) Status, &S.ptr, "ferro_operation_set_value");
         return check(fn_ptr(self.id, v));
     }
 
     pub fn complete(self: Operation, st: Status, message: []const u8) Error!void {
-        const fn_ptr = try requireSymbol(*const fn (i64, Status, ?[*]const u8, i64) callconv(.c) Status, "ferro_operation_complete");
+        const S = struct { var ptr: ?*const fn (i64, Status, ?[*]const u8, i64) callconv(.c) Status = null; };
+        const fn_ptr = try requireSymbolCached(*const fn (i64, Status, ?[*]const u8, i64) callconv(.c) Status, &S.ptr, "ferro_operation_complete");
         return check(fn_ptr(self.id, st, if (message.len == 0) null else message.ptr, @intCast(message.len)));
     }
 
     pub fn cancel(self: Operation) Error!void {
-        const fn_ptr = try requireSymbol(*const fn (i64) callconv(.c) Status, "ferro_operation_cancel");
+        const S = struct { var ptr: ?*const fn (i64) callconv(.c) Status = null; };
+        const fn_ptr = try requireSymbolCached(*const fn (i64) callconv(.c) Status, &S.ptr, "ferro_operation_cancel");
         return check(fn_ptr(self.id));
     }
 
@@ -403,7 +419,8 @@ pub const Operation = struct {
         const id = self.id;
         self.id = 0;
         if (id != 0) {
-            const fn_ptr = try requireSymbol(*const fn (i64) callconv(.c) Status, "ferro_operation_release");
+            const S = struct { var ptr: ?*const fn (i64) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (i64) callconv(.c) Status, &S.ptr, "ferro_operation_release");
             return check(fn_ptr(id));
         }
     }
@@ -431,7 +448,8 @@ pub fn SliceView(comptime T: type) type {
             self.data = null;
             self.count = 0;
             if (tok != 0) {
-                const fn_ptr = try requireSymbol(*const fn (i64) callconv(.c) Status, "ferro_slice_release");
+                const S = struct { var ptr: ?*const fn (i64) callconv(.c) Status = null; };
+                const fn_ptr = try requireSymbolCached(*const fn (i64) callconv(.c) Status, &S.ptr, "ferro_slice_release");
                 return check(fn_ptr(tok));
             }
         }
@@ -443,7 +461,8 @@ pub const OpaqueHandle = struct {
     handle: Handle,
 
     pub fn retain(self: OpaqueHandle) Error!void {
-        const fn_ptr = try requireSymbol(*const fn (Handle) callconv(.c) Status, "ferro_opaque_retain");
+        const S = struct { var ptr: ?*const fn (Handle) callconv(.c) Status = null; };
+        const fn_ptr = try requireSymbolCached(*const fn (Handle) callconv(.c) Status, &S.ptr, "ferro_opaque_retain");
         return check(fn_ptr(self.handle));
     }
 
@@ -451,10 +470,1276 @@ pub const OpaqueHandle = struct {
         const h = self.handle;
         self.handle = 0;
         if (h != 0) {
-            const fn_ptr = try requireSymbol(*const fn (Handle) callconv(.c) Status, "ferro_opaque_release");
+            const S = struct { var ptr: ?*const fn (Handle) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (Handle) callconv(.c) Status, &S.ptr, "ferro_opaque_release");
             return check(fn_ptr(h));
         }
     }
+};
+
+/// C-layout mirror of `FerroSignalTable` for lock-free shared-memory signals.
+pub const SignalTableRaw = extern struct {
+    layout: u32,
+    capacity: u32,
+    values: [*]u64,
+    versions: [*]u64,
+    dirty: [*]u64,
+    changed: [*]u64,
+    kinds: [*]const u32,
+};
+
+const sig_c = struct {
+    extern "ferroui_capi" fn ferro_signal_table(capacity: i64) ?*const SignalTableRaw;
+    extern "ferroui_capi" fn ferro_signal_new(kind: i32) i64;
+    extern "ferroui_capi" fn ferro_signal_free(slot: i64) Status;
+    extern "ferroui_capi" fn ferro_signal_bind(slot: i64, object: Handle, property: i64) i64;
+    extern "ferroui_capi" fn ferro_signal_unbind(binding: i64) Status;
+    extern "ferroui_capi" fn ferro_signals_apply() i64;
+    extern "ferroui_capi" fn ferro_frame_commit_bytes(root: Handle, bytes: [*]const u8, length: i64) Status;
+    extern "ferroui_capi" fn ferro_frame_find(root: Handle, key: i64) Handle;
+    extern "ferroui_capi" fn ferro_frame_clear(root: Handle) Status;
+};
+
+threadlocal var batch_depth: i32 = 0;
+
+/// Coalesces signal updates so `ferro_signals_apply` runs once on outermost `end()`.
+pub const BatchScope = struct {
+    pub fn begin() BatchScope {
+        batch_depth += 1;
+        return .{};
+    }
+
+    pub fn end(self: BatchScope) Error!void {
+        _ = self;
+        batch_depth -= 1;
+        if (batch_depth == 0) {
+            if (sig_c.ferro_signals_apply() < 0) return Error.FerroFailed;
+        }
+    }
+};
+
+/// Lock-free shared-memory signal slot (0 FFI calls per read/write; equality short-circuiting).
+pub const Signal = struct {
+    table: *const SignalTableRaw,
+    slot: i64,
+
+    pub inline fn getF64(self: Signal) f64 {
+        const bits = @atomicLoad(u64, &self.table.values[@intCast(self.slot)], .acquire);
+        return @bitCast(bits);
+    }
+
+    pub inline fn getI64(self: Signal) i64 {
+        const bits = @atomicLoad(u64, &self.table.values[@intCast(self.slot)], .acquire);
+        return @bitCast(bits);
+    }
+
+    pub inline fn getBool(self: Signal) bool {
+        return @atomicLoad(u64, &self.table.values[@intCast(self.slot)], .acquire) != 0;
+    }
+
+    inline fn writeBits(self: Signal, bits: u64) void {
+        const idx: usize = @intCast(self.slot);
+        @atomicStore(u64, &self.table.values[idx], bits, .release);
+        _ = @atomicRmw(u64, &self.table.dirty[idx >> 6], .Or, @as(u64, 1) << @intCast(idx & 63), .release);
+    }
+
+    inline fn writeBitsIfChanged(self: Signal, bits: u64) bool {
+        const idx: usize = @intCast(self.slot);
+        if (@atomicLoad(u64, &self.table.values[idx], .acquire) == bits) return false;
+        @atomicStore(u64, &self.table.values[idx], bits, .release);
+        _ = @atomicRmw(u64, &self.table.dirty[idx >> 6], .Or, @as(u64, 1) << @intCast(idx & 63), .release);
+        return true;
+    }
+
+    pub inline fn setF64(self: Signal, v: f64) void { self.writeBits(@bitCast(v)); }
+    pub inline fn setI64(self: Signal, v: i64) void { self.writeBits(@bitCast(v)); }
+    pub inline fn setBool(self: Signal, v: bool) void { self.writeBits(if (v) 1 else 0); }
+
+    pub inline fn setF64IfChanged(self: Signal, v: f64) bool { return self.writeBitsIfChanged(@bitCast(v)); }
+    pub inline fn setI64IfChanged(self: Signal, v: i64) bool { return self.writeBitsIfChanged(@bitCast(v)); }
+    pub inline fn setBoolIfChanged(self: Signal, v: bool) bool { return self.writeBitsIfChanged(if (v) 1 else 0); }
+
+    pub fn bind(self: Signal, element: anytype, property_id: i64) Error!i64 {
+        const binding = sig_c.ferro_signal_bind(self.slot, element.handle, property_id);
+        if (binding <= 0) return Error.FerroFailed;
+        return binding;
+    }
+
+    pub fn unbind(binding: i64) Error!void {
+        if (binding > 0) try check(sig_c.ferro_signal_unbind(binding));
+    }
+
+    pub fn free(self: *Signal) void {
+        if (self.slot >= 0) {
+            const s = self.slot;
+            self.slot = -1;
+            _ = sig_c.ferro_signal_free(s);
+        }
+    }
+};
+
+/// Process-wide shared-memory signal table.
+pub const SignalTable = struct {
+    raw: *const SignalTableRaw,
+
+    pub fn init(capacity: i64) Error!SignalTable {
+        const raw = sig_c.ferro_signal_table(capacity) orelse return Error.FerroFailed;
+        return .{ .raw = raw };
+    }
+
+    pub fn createF64(self: SignalTable, initial: f64) Error!Signal {
+        const slot = sig_c.ferro_signal_new(2);
+        if (slot < 0) return Error.FerroFailed;
+        const sig = Signal{ .table = self.raw, .slot = slot };
+        sig.setF64(initial);
+        return sig;
+    }
+
+    pub fn createI64(self: SignalTable, initial: i64) Error!Signal {
+        const slot = sig_c.ferro_signal_new(1);
+        if (slot < 0) return Error.FerroFailed;
+        const sig = Signal{ .table = self.raw, .slot = slot };
+        sig.setI64(initial);
+        return sig;
+    }
+
+    pub fn createBool(self: SignalTable, initial: bool) Error!Signal {
+        const slot = sig_c.ferro_signal_new(3);
+        if (slot < 0) return Error.FerroFailed;
+        const sig = Signal{ .table = self.raw, .slot = slot };
+        sig.setBool(initial);
+        return sig;
+    }
+
+    pub fn apply(_: SignalTable) Error!i64 {
+        if (batch_depth == 0) {
+            const applied = sig_c.ferro_signals_apply();
+            if (applied < 0) return Error.FerroFailed;
+            return applied;
+        }
+        return 0;
+    }
+};
+
+/// Reusable 8-byte aligned binary frame encoder (`ferro_frame_commit_bytes`).
+pub const FrameEncoder = struct {
+    allocator: std.mem.Allocator,
+    buf: std.ArrayListUnmanaged(u8) = .empty,
+
+    pub fn init(allocator: std.mem.Allocator) FrameEncoder {
+        return .{ .allocator = allocator };
+    }
+
+    pub fn deinit(self: *FrameEncoder) void {
+        self.buf.deinit(self.allocator);
+    }
+
+    pub fn reset(self: *FrameEncoder) void {
+        self.buf.clearRetainingCapacity();
+    }
+
+    pub fn len(self: FrameEncoder) usize {
+        return self.buf.items.len;
+    }
+
+    fn appendU32(self: *FrameEncoder, v: u32) !void {
+        var bytes: [4]u8 = undefined;
+        std.mem.writeInt(u32, &bytes, v, .little);
+        try self.buf.appendSlice(self.allocator, &bytes);
+    }
+
+    fn appendU64(self: *FrameEncoder, v: u64) !void {
+        var bytes: [8]u8 = undefined;
+        std.mem.writeInt(u64, &bytes, v, .little);
+        try self.buf.appendSlice(self.allocator, &bytes);
+    }
+
+    fn appendI64(self: *FrameEncoder, v: i64) !void {
+        try self.appendU64(@bitCast(v));
+    }
+
+    pub fn open(self: *FrameEncoder, type_id: i64, key: i64) !void {
+        try self.appendU32(1);
+        try self.appendU32(24);
+        try self.appendI64(type_id);
+        try self.appendI64(key);
+    }
+
+    pub fn close(self: *FrameEncoder) !void {
+        try self.appendU32(2);
+        try self.appendU32(8);
+    }
+
+    pub fn str(self: *FrameEncoder, property_id: i64, value: []const u8) !void {
+        const padded = (value.len + 7) & ~@as(usize, 7);
+        try self.appendU32(3);
+        try self.appendU32(@intCast(24 + padded));
+        try self.appendI64(property_id);
+        try self.appendI64(@intCast(value.len));
+        try self.buf.appendSlice(self.allocator, value);
+        if (padded > value.len) {
+            try self.buf.appendNTimes(self.allocator, 0, padded - value.len);
+        }
+    }
+
+    pub fn f64Val(self: *FrameEncoder, property_id: i64, value: f64) !void {
+        try self.appendU32(4);
+        try self.appendU32(24);
+        try self.appendI64(property_id);
+        try self.appendU64(@bitCast(value));
+    }
+
+    pub fn i64Val(self: *FrameEncoder, property_id: i64, value: i64) !void {
+        try self.appendU32(5);
+        try self.appendU32(24);
+        try self.appendI64(property_id);
+        try self.appendI64(value);
+    }
+
+    pub fn boolVal(self: *FrameEncoder, property_id: i64, value: bool) !void {
+        try self.appendU32(6);
+        try self.appendU32(24);
+        try self.appendI64(property_id);
+        try self.appendI64(if (value) 1 else 0);
+    }
+
+    pub fn on(self: *FrameEncoder, event_id: i64, tag: i64, value_property: i64) !void {
+        try self.appendU32(7);
+        try self.appendU32(32);
+        try self.appendI64(event_id);
+        try self.appendI64(tag);
+        try self.appendI64(value_property);
+    }
+
+    pub fn bind(self: *FrameEncoder, property_id: i64, slot: i64) !void {
+        try self.appendU32(12);
+        try self.appendU32(24);
+        try self.appendI64(property_id);
+        try self.appendI64(slot);
+    }
+
+    pub fn commit(self: FrameEncoder, root: anytype) Error!void {
+        return check(sig_c.ferro_frame_commit_bytes(root.handle, self.buf.items.ptr, @intCast(self.buf.items.len)));
+    }
+
+    pub fn find(root: anytype, key: i64) ?Object {
+        const h = sig_c.ferro_frame_find(root.handle, key);
+        return if (h != 0) Object{ .handle = h } else null;
+    }
+
+    pub fn clear(root: anytype) Error!void {
+        return check(sig_c.ferro_frame_clear(root.handle));
+    }
+};
+
+// ---- full C ABI surface: per-area lazy wrappers (zero global roots, Zig lazy DCE) ----
+pub const abi = struct {
+    pub const controls = struct {
+        pub fn raise(p_object: Handle, p_event: i64) Error!Status {
+            const S = struct { var ptr: ?*const fn (Handle, i64) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (Handle, i64) callconv(.c) Status, &S.ptr, "ferro_raise");
+            return fn_ptr(p_object, p_event);
+        }
+        pub fn layout_result(p_width: f64, p_height: f64) Error!Status {
+            const S = struct { var ptr: ?*const fn (f64, f64) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (f64, f64) callconv(.c) Status, &S.ptr, "ferro_layout_result");
+            return fn_ptr(p_width, p_height);
+        }
+        pub fn class_register(p_name: ?[*:0]const u8, p_length: i64, p_base: i32) Error!i64 {
+            const S = struct { var ptr: ?*const fn (?[*:0]const u8, i64, i32) callconv(.c) i64 = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (?[*:0]const u8, i64, i32) callconv(.c) i64, &S.ptr, "ferro_class_register");
+            return fn_ptr(p_name, p_length, p_base);
+        }
+        pub fn class_on_create(p_class_id: i64, p_callback: ?*const anyopaque) Error!Status {
+            const S = struct { var ptr: ?*const fn (i64, ?*const anyopaque) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (i64, ?*const anyopaque) callconv(.c) Status, &S.ptr, "ferro_class_on_create");
+            return fn_ptr(p_class_id, p_callback);
+        }
+        pub fn class_on_measure(p_class_id: i64, p_callback: ?*const anyopaque) Error!Status {
+            const S = struct { var ptr: ?*const fn (i64, ?*const anyopaque) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (i64, ?*const anyopaque) callconv(.c) Status, &S.ptr, "ferro_class_on_measure");
+            return fn_ptr(p_class_id, p_callback);
+        }
+        pub fn class_on_arrange(p_class_id: i64, p_callback: ?*const anyopaque) Error!Status {
+            const S = struct { var ptr: ?*const fn (i64, ?*const anyopaque) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (i64, ?*const anyopaque) callconv(.c) Status, &S.ptr, "ferro_class_on_arrange");
+            return fn_ptr(p_class_id, p_callback);
+        }
+        pub fn class_on_render(p_class_id: i64, p_callback: ?*const anyopaque) Error!Status {
+            const S = struct { var ptr: ?*const fn (i64, ?*const anyopaque) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (i64, ?*const anyopaque) callconv(.c) Status, &S.ptr, "ferro_class_on_render");
+            return fn_ptr(p_class_id, p_callback);
+        }
+        pub fn class_on_property_changed(p_class_id: i64, p_callback: ?*const anyopaque) Error!Status {
+            const S = struct { var ptr: ?*const fn (i64, ?*const anyopaque) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (i64, ?*const anyopaque) callconv(.c) Status, &S.ptr, "ferro_class_on_property_changed");
+            return fn_ptr(p_class_id, p_callback);
+        }
+        pub fn class_on_attached(p_class_id: i64, p_callback: ?*const anyopaque) Error!Status {
+            const S = struct { var ptr: ?*const fn (i64, ?*const anyopaque) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (i64, ?*const anyopaque) callconv(.c) Status, &S.ptr, "ferro_class_on_attached");
+            return fn_ptr(p_class_id, p_callback);
+        }
+        pub fn class_on_detached(p_class_id: i64, p_callback: ?*const anyopaque) Error!Status {
+            const S = struct { var ptr: ?*const fn (i64, ?*const anyopaque) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (i64, ?*const anyopaque) callconv(.c) Status, &S.ptr, "ferro_class_on_detached");
+            return fn_ptr(p_class_id, p_callback);
+        }
+        pub fn class_on_apply_template(p_class_id: i64, p_callback: ?*const anyopaque) Error!Status {
+            const S = struct { var ptr: ?*const fn (i64, ?*const anyopaque) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (i64, ?*const anyopaque) callconv(.c) Status, &S.ptr, "ferro_class_on_apply_template");
+            return fn_ptr(p_class_id, p_callback);
+        }
+        pub fn class_on_pointer(p_class_id: i64, p_callback: ?*const anyopaque) Error!Status {
+            const S = struct { var ptr: ?*const fn (i64, ?*const anyopaque) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (i64, ?*const anyopaque) callconv(.c) Status, &S.ptr, "ferro_class_on_pointer");
+            return fn_ptr(p_class_id, p_callback);
+        }
+        pub fn class_on_key(p_class_id: i64, p_callback: ?*const anyopaque) Error!Status {
+            const S = struct { var ptr: ?*const fn (i64, ?*const anyopaque) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (i64, ?*const anyopaque) callconv(.c) Status, &S.ptr, "ferro_class_on_key");
+            return fn_ptr(p_class_id, p_callback);
+        }
+        pub fn class_set_data(p_class_id: i64, p_data: ?*anyopaque) Error!Status {
+            const S = struct { var ptr: ?*const fn (i64, ?*anyopaque) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (i64, ?*anyopaque) callconv(.c) Status, &S.ptr, "ferro_class_set_data");
+            return fn_ptr(p_class_id, p_data);
+        }
+        pub fn object_set_data(p_object: Handle, p_data: ?*anyopaque, p_release: ?*const anyopaque) Error!Status {
+            const S = struct { var ptr: ?*const fn (Handle, ?*anyopaque, ?*const anyopaque) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (Handle, ?*anyopaque, ?*const anyopaque) callconv(.c) Status, &S.ptr, "ferro_object_set_data");
+            return fn_ptr(p_object, p_data, p_release);
+        }
+        pub fn object_data(p_object: Handle) Error!?*anyopaque {
+            const S = struct { var ptr: ?*const fn (Handle) callconv(.c) ?*anyopaque = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (Handle) callconv(.c) ?*anyopaque, &S.ptr, "ferro_object_data");
+            return fn_ptr(p_object);
+        }
+        pub fn property_register(p_owner: i64, p_name: ?[*:0]const u8, p_length: i64, p_kind: i32, p_default_number: f64, p_default_text: ?[*:0]const u8, p_flags: i64) Error!i64 {
+            const S = struct { var ptr: ?*const fn (i64, ?[*:0]const u8, i64, i32, f64, ?[*:0]const u8, i64) callconv(.c) i64 = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (i64, ?[*:0]const u8, i64, i32, f64, ?[*:0]const u8, i64) callconv(.c) i64, &S.ptr, "ferro_property_register");
+            return fn_ptr(p_owner, p_name, p_length, p_kind, p_default_number, p_default_text, p_flags);
+        }
+        pub fn layout_measure(p_object: Handle, p_width: f64, p_height: f64) Error!Status {
+            const S = struct { var ptr: ?*const fn (Handle, f64, f64) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (Handle, f64, f64) callconv(.c) Status, &S.ptr, "ferro_layout_measure");
+            return fn_ptr(p_object, p_width, p_height);
+        }
+        pub fn layout_arrange(p_object: Handle, p_x: f64, p_y: f64, p_width: f64, p_height: f64) Error!Status {
+            const S = struct { var ptr: ?*const fn (Handle, f64, f64, f64, f64) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (Handle, f64, f64, f64, f64) callconv(.c) Status, &S.ptr, "ferro_layout_arrange");
+            return fn_ptr(p_object, p_x, p_y, p_width, p_height);
+        }
+        pub fn layout_desired_width(p_object: Handle) Error!f64 {
+            const S = struct { var ptr: ?*const fn (Handle) callconv(.c) f64 = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (Handle) callconv(.c) f64, &S.ptr, "ferro_layout_desired_width");
+            return fn_ptr(p_object);
+        }
+        pub fn layout_desired_height(p_object: Handle) Error!f64 {
+            const S = struct { var ptr: ?*const fn (Handle) callconv(.c) f64 = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (Handle) callconv(.c) f64, &S.ptr, "ferro_layout_desired_height");
+            return fn_ptr(p_object);
+        }
+        pub fn layout_bounds_width(p_object: Handle) Error!f64 {
+            const S = struct { var ptr: ?*const fn (Handle) callconv(.c) f64 = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (Handle) callconv(.c) f64, &S.ptr, "ferro_layout_bounds_width");
+            return fn_ptr(p_object);
+        }
+        pub fn layout_bounds_height(p_object: Handle) Error!f64 {
+            const S = struct { var ptr: ?*const fn (Handle) callconv(.c) f64 = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (Handle) callconv(.c) f64, &S.ptr, "ferro_layout_bounds_height");
+            return fn_ptr(p_object);
+        }
+        pub fn panel_child_count(p_object: Handle) Error!i64 {
+            const S = struct { var ptr: ?*const fn (Handle) callconv(.c) i64 = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (Handle) callconv(.c) i64, &S.ptr, "ferro_panel_child_count");
+            return fn_ptr(p_object);
+        }
+        pub fn panel_child(p_object: Handle, p_index: i64) Error!Handle {
+            const S = struct { var ptr: ?*const fn (Handle, i64) callconv(.c) Handle = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (Handle, i64) callconv(.c) Handle, &S.ptr, "ferro_panel_child");
+            return fn_ptr(p_object, p_index);
+        }
+        pub fn template_part(p_object: Handle, p_name: ?[*:0]const u8, p_length: i64) Error!Handle {
+            const S = struct { var ptr: ?*const fn (Handle, ?[*:0]const u8, i64) callconv(.c) Handle = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (Handle, ?[*:0]const u8, i64) callconv(.c) Handle, &S.ptr, "ferro_template_part");
+            return fn_ptr(p_object, p_name, p_length);
+        }
+        pub fn draw_brush(p_argb: i64) Error!i64 {
+            const S = struct { var ptr: ?*const fn (i64) callconv(.c) i64 = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (i64) callconv(.c) i64, &S.ptr, "ferro_draw_brush");
+            return fn_ptr(p_argb);
+        }
+        pub fn draw_pen(p_argb: i64, p_thickness: f64) Error!i64 {
+            const S = struct { var ptr: ?*const fn (i64, f64) callconv(.c) i64 = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (i64, f64) callconv(.c) i64, &S.ptr, "ferro_draw_pen");
+            return fn_ptr(p_argb, p_thickness);
+        }
+        pub fn draw_rect(p_context: i64, p_x: f64, p_y: f64, p_width: f64, p_height: f64, p_radius_x: f64, p_radius_y: f64, p_brush: i64, p_pen: i64) Error!Status {
+            const S = struct { var ptr: ?*const fn (i64, f64, f64, f64, f64, f64, f64, i64, i64) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (i64, f64, f64, f64, f64, f64, f64, i64, i64) callconv(.c) Status, &S.ptr, "ferro_draw_rect");
+            return fn_ptr(p_context, p_x, p_y, p_width, p_height, p_radius_x, p_radius_y, p_brush, p_pen);
+        }
+        pub fn draw_ellipse(p_context: i64, p_x: f64, p_y: f64, p_width: f64, p_height: f64, p_brush: i64, p_pen: i64) Error!Status {
+            const S = struct { var ptr: ?*const fn (i64, f64, f64, f64, f64, i64, i64) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (i64, f64, f64, f64, f64, i64, i64) callconv(.c) Status, &S.ptr, "ferro_draw_ellipse");
+            return fn_ptr(p_context, p_x, p_y, p_width, p_height, p_brush, p_pen);
+        }
+        pub fn draw_line(p_context: i64, p_x1: f64, p_y1: f64, p_x2: f64, p_y2: f64, p_pen: i64) Error!Status {
+            const S = struct { var ptr: ?*const fn (i64, f64, f64, f64, f64, i64) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (i64, f64, f64, f64, f64, i64) callconv(.c) Status, &S.ptr, "ferro_draw_line");
+            return fn_ptr(p_context, p_x1, p_y1, p_x2, p_y2, p_pen);
+        }
+        pub fn draw_path(p_context: i64, p_data: ?[*:0]const u8, p_length: i64, p_brush: i64, p_pen: i64) Error!Status {
+            const S = struct { var ptr: ?*const fn (i64, ?[*:0]const u8, i64, i64, i64) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (i64, ?[*:0]const u8, i64, i64, i64) callconv(.c) Status, &S.ptr, "ferro_draw_path");
+            return fn_ptr(p_context, p_data, p_length, p_brush, p_pen);
+        }
+        pub fn draw_text(p_context: i64, p_text: ?[*:0]const u8, p_length: i64, p_x: f64, p_y: f64, p_size: f64, p_brush: i64) Error!Status {
+            const S = struct { var ptr: ?*const fn (i64, ?[*:0]const u8, i64, f64, f64, f64, i64) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (i64, ?[*:0]const u8, i64, f64, f64, f64, i64) callconv(.c) Status, &S.ptr, "ferro_draw_text");
+            return fn_ptr(p_context, p_text, p_length, p_x, p_y, p_size, p_brush);
+        }
+        pub fn draw_push_clip(p_context: i64, p_x: f64, p_y: f64, p_width: f64, p_height: f64) Error!Status {
+            const S = struct { var ptr: ?*const fn (i64, f64, f64, f64, f64) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (i64, f64, f64, f64, f64) callconv(.c) Status, &S.ptr, "ferro_draw_push_clip");
+            return fn_ptr(p_context, p_x, p_y, p_width, p_height);
+        }
+        pub fn draw_push_transform(p_context: i64, p_m11: f64, p_m12: f64, p_m21: f64, p_m22: f64, p_dx: f64, p_dy: f64) Error!Status {
+            const S = struct { var ptr: ?*const fn (i64, f64, f64, f64, f64, f64, f64) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (i64, f64, f64, f64, f64, f64, f64) callconv(.c) Status, &S.ptr, "ferro_draw_push_transform");
+            return fn_ptr(p_context, p_m11, p_m12, p_m21, p_m22, p_dx, p_dy);
+        }
+        pub fn draw_push_opacity(p_context: i64, p_opacity: f64) Error!Status {
+            const S = struct { var ptr: ?*const fn (i64, f64) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (i64, f64) callconv(.c) Status, &S.ptr, "ferro_draw_push_opacity");
+            return fn_ptr(p_context, p_opacity);
+        }
+        pub fn draw_pop(p_context: i64) Error!Status {
+            const S = struct { var ptr: ?*const fn (i64) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (i64) callconv(.c) Status, &S.ptr, "ferro_draw_pop");
+            return fn_ptr(p_context);
+        }
+    };
+    pub const core = struct {
+        pub fn abi_version() Error!i32 {
+            const S = struct { var ptr: ?*const fn () callconv(.c) i32 = null; };
+            const fn_ptr = try requireSymbolCached(*const fn () callconv(.c) i32, &S.ptr, "ferro_abi_version");
+            return fn_ptr();
+        }
+        pub fn show(p_window: Handle) Error!Status {
+            const S = struct { var ptr: ?*const fn (Handle) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (Handle) callconv(.c) Status, &S.ptr, "ferro_show");
+            return fn_ptr(p_window);
+        }
+        pub fn close(p_window: Handle) Error!Status {
+            const S = struct { var ptr: ?*const fn (Handle) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (Handle) callconv(.c) Status, &S.ptr, "ferro_close");
+            return fn_ptr(p_window);
+        }
+        pub fn quit() Error!Status {
+            const S = struct { var ptr: ?*const fn () callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn () callconv(.c) Status, &S.ptr, "ferro_quit");
+            return fn_ptr();
+        }
+        pub fn app_run(p_options: ?*anyopaque, p_on_start: ?*const anyopaque, p_token: i64) Error!Status {
+            const S = struct { var ptr: ?*const fn (?*anyopaque, ?*const anyopaque, i64) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (?*anyopaque, ?*const anyopaque, i64) callconv(.c) Status, &S.ptr, "ferro_app_run");
+            return fn_ptr(p_options, p_on_start, p_token);
+        }
+        pub fn app_init_hosted(p_flags: i64) Error!Status {
+            const S = struct { var ptr: ?*const fn (i64) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (i64) callconv(.c) Status, &S.ptr, "ferro_app_init_hosted");
+            return fn_ptr(p_flags);
+        }
+        pub fn app_pump(p_timeout_ms: i64) Error!Status {
+            const S = struct { var ptr: ?*const fn (i64) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (i64) callconv(.c) Status, &S.ptr, "ferro_app_pump");
+            return fn_ptr(p_timeout_ms);
+        }
+        pub fn app_next_wake() Error!i64 {
+            const S = struct { var ptr: ?*const fn () callconv(.c) i64 = null; };
+            const fn_ptr = try requireSymbolCached(*const fn () callconv(.c) i64, &S.ptr, "ferro_app_next_wake");
+            return fn_ptr();
+        }
+        pub fn app_set_wake(p_wake: ?*const anyopaque, p_token: i64) Error!Status {
+            const S = struct { var ptr: ?*const fn (?*const anyopaque, i64) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (?*const anyopaque, i64) callconv(.c) Status, &S.ptr, "ferro_app_set_wake");
+            return fn_ptr(p_wake, p_token);
+        }
+        pub fn app_wait_handle() Error!i64 {
+            const S = struct { var ptr: ?*const fn () callconv(.c) i64 = null; };
+            const fn_ptr = try requireSymbolCached(*const fn () callconv(.c) i64, &S.ptr, "ferro_app_wait_handle");
+            return fn_ptr();
+        }
+        pub fn app_loop_kind() Error!i64 {
+            const S = struct { var ptr: ?*const fn () callconv(.c) i64 = null; };
+            const fn_ptr = try requireSymbolCached(*const fn () callconv(.c) i64, &S.ptr, "ferro_app_loop_kind");
+            return fn_ptr();
+        }
+        pub fn last_error() Error!?[*:0]const u8 {
+            const S = struct { var ptr: ?*const fn () callconv(.c) ?[*:0]const u8 = null; };
+            const fn_ptr = try requireSymbolCached(*const fn () callconv(.c) ?[*:0]const u8, &S.ptr, "ferro_last_error");
+            return fn_ptr();
+        }
+        pub fn last_error_code() Error!Status {
+            const S = struct { var ptr: ?*const fn () callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn () callconv(.c) Status, &S.ptr, "ferro_last_error_code");
+            return fn_ptr();
+        }
+        pub fn clear_error() Error!void {
+            const S = struct { var ptr: ?*const fn () callconv(.c) void = null; };
+            const fn_ptr = try requireSymbolCached(*const fn () callconv(.c) void, &S.ptr, "ferro_clear_error");
+            return fn_ptr();
+        }
+        pub fn event_x(p_relative_to: Handle) Error!f64 {
+            const S = struct { var ptr: ?*const fn (Handle) callconv(.c) f64 = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (Handle) callconv(.c) f64, &S.ptr, "ferro_event_x");
+            return fn_ptr(p_relative_to);
+        }
+        pub fn event_y(p_relative_to: Handle) Error!f64 {
+            const S = struct { var ptr: ?*const fn (Handle) callconv(.c) f64 = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (Handle) callconv(.c) f64, &S.ptr, "ferro_event_y");
+            return fn_ptr(p_relative_to);
+        }
+        pub fn event_button() Error!i64 {
+            const S = struct { var ptr: ?*const fn () callconv(.c) i64 = null; };
+            const fn_ptr = try requireSymbolCached(*const fn () callconv(.c) i64, &S.ptr, "ferro_event_button");
+            return fn_ptr();
+        }
+        pub fn event_key() Error!?[*:0]const u8 {
+            const S = struct { var ptr: ?*const fn () callconv(.c) ?[*:0]const u8 = null; };
+            const fn_ptr = try requireSymbolCached(*const fn () callconv(.c) ?[*:0]const u8, &S.ptr, "ferro_event_key");
+            return fn_ptr();
+        }
+        pub fn focus(p_object: Handle) Error!Status {
+            const S = struct { var ptr: ?*const fn (Handle) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (Handle) callconv(.c) Status, &S.ptr, "ferro_focus");
+            return fn_ptr(p_object);
+        }
+        pub fn subscribe(p_object: Handle, p_event: i64, p_function: ?*const anyopaque, p_token: i64) Error!i64 {
+            const S = struct { var ptr: ?*const fn (Handle, i64, ?*const anyopaque, i64) callconv(.c) i64 = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (Handle, i64, ?*const anyopaque, i64) callconv(.c) i64, &S.ptr, "ferro_subscribe");
+            return fn_ptr(p_object, p_event, p_function, p_token);
+        }
+        pub fn subscribe_data(p_object: Handle, p_event: i64, p_function: ?*const anyopaque, p_user_data: ?*anyopaque, p_release: ?*const anyopaque) Error!i64 {
+            const S = struct { var ptr: ?*const fn (Handle, i64, ?*const anyopaque, ?*anyopaque, ?*const anyopaque) callconv(.c) i64 = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (Handle, i64, ?*const anyopaque, ?*anyopaque, ?*const anyopaque) callconv(.c) i64, &S.ptr, "ferro_subscribe_data");
+            return fn_ptr(p_object, p_event, p_function, p_user_data, p_release);
+        }
+        pub fn unsubscribe(p_subscription: i64) Error!Status {
+            const S = struct { var ptr: ?*const fn (i64) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (i64) callconv(.c) Status, &S.ptr, "ferro_unsubscribe");
+            return fn_ptr(p_subscription);
+        }
+        pub fn create(p_type_id: i64) Error!Handle {
+            const S = struct { var ptr: ?*const fn (i64) callconv(.c) Handle = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (i64) callconv(.c) Handle, &S.ptr, "ferro_create");
+            return fn_ptr(p_type_id);
+        }
+        pub fn retain(p_object: Handle) Error!Status {
+            const S = struct { var ptr: ?*const fn (Handle) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (Handle) callconv(.c) Status, &S.ptr, "ferro_retain");
+            return fn_ptr(p_object);
+        }
+        pub fn release(p_object: Handle) Error!Status {
+            const S = struct { var ptr: ?*const fn (Handle) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (Handle) callconv(.c) Status, &S.ptr, "ferro_release");
+            return fn_ptr(p_object);
+        }
+        pub fn type_of(p_object: Handle) Error!i64 {
+            const S = struct { var ptr: ?*const fn (Handle) callconv(.c) i64 = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (Handle) callconv(.c) i64, &S.ptr, "ferro_type_of");
+            return fn_ptr(p_object);
+        }
+        pub fn api_fingerprint() Error!i64 {
+            const S = struct { var ptr: ?*const fn () callconv(.c) i64 = null; };
+            const fn_ptr = try requireSymbolCached(*const fn () callconv(.c) i64, &S.ptr, "ferro_api_fingerprint");
+            return fn_ptr();
+        }
+        pub fn selection_fingerprint() Error!i64 {
+            const S = struct { var ptr: ?*const fn () callconv(.c) i64 = null; };
+            const fn_ptr = try requireSymbolCached(*const fn () callconv(.c) i64, &S.ptr, "ferro_selection_fingerprint");
+            return fn_ptr();
+        }
+        pub fn type_id(p_name: ?[*:0]const u8, p_length: i64) Error!i64 {
+            const S = struct { var ptr: ?*const fn (?[*:0]const u8, i64) callconv(.c) i64 = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (?[*:0]const u8, i64) callconv(.c) i64, &S.ptr, "ferro_type_id");
+            return fn_ptr(p_name, p_length);
+        }
+        pub fn property_id(p_name: ?[*:0]const u8, p_length: i64) Error!i64 {
+            const S = struct { var ptr: ?*const fn (?[*:0]const u8, i64) callconv(.c) i64 = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (?[*:0]const u8, i64) callconv(.c) i64, &S.ptr, "ferro_property_id");
+            return fn_ptr(p_name, p_length);
+        }
+        pub fn event_id(p_name: ?[*:0]const u8, p_length: i64) Error!i64 {
+            const S = struct { var ptr: ?*const fn (?[*:0]const u8, i64) callconv(.c) i64 = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (?[*:0]const u8, i64) callconv(.c) i64, &S.ptr, "ferro_event_id");
+            return fn_ptr(p_name, p_length);
+        }
+        pub fn init() Error!Status {
+            const S = struct { var ptr: ?*const fn () callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn () callconv(.c) Status, &S.ptr, "ferro_init");
+            return fn_ptr();
+        }
+        pub fn is_ui_thread() Error!bool {
+            const S = struct { var ptr: ?*const fn () callconv(.c) bool = null; };
+            const fn_ptr = try requireSymbolCached(*const fn () callconv(.c) bool, &S.ptr, "ferro_is_ui_thread");
+            return fn_ptr();
+        }
+        pub fn post(p_function: ?*const anyopaque, p_token: i64) Error!Status {
+            const S = struct { var ptr: ?*const fn (?*const anyopaque, i64) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (?*const anyopaque, i64) callconv(.c) Status, &S.ptr, "ferro_post");
+            return fn_ptr(p_function, p_token);
+        }
+        pub fn post_data(p_function: ?*const anyopaque, p_user_data: ?*anyopaque) Error!Status {
+            const S = struct { var ptr: ?*const fn (?*const anyopaque, ?*anyopaque) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (?*const anyopaque, ?*anyopaque) callconv(.c) Status, &S.ptr, "ferro_post_data");
+            return fn_ptr(p_function, p_user_data);
+        }
+        pub fn run_jobs() Error!Status {
+            const S = struct { var ptr: ?*const fn () callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn () callconv(.c) Status, &S.ptr, "ferro_run_jobs");
+            return fn_ptr();
+        }
+        pub fn timer_start(p_interval: i64, p_function: ?*const anyopaque, p_token: i64) Error!i64 {
+            const S = struct { var ptr: ?*const fn (i64, ?*const anyopaque, i64) callconv(.c) i64 = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (i64, ?*const anyopaque, i64) callconv(.c) i64, &S.ptr, "ferro_timer_start");
+            return fn_ptr(p_interval, p_function, p_token);
+        }
+        pub fn timer_stop(p_timer: i64) Error!Status {
+            const S = struct { var ptr: ?*const fn (i64) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (i64) callconv(.c) Status, &S.ptr, "ferro_timer_stop");
+            return fn_ptr(p_timer);
+        }
+        pub fn add_child(p_parent: Handle, p_child: Handle) Error!Status {
+            const S = struct { var ptr: ?*const fn (Handle, Handle) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (Handle, Handle) callconv(.c) Status, &S.ptr, "ferro_add_child");
+            return fn_ptr(p_parent, p_child);
+        }
+        pub fn remove_child(p_parent: Handle, p_child: Handle) Error!Status {
+            const S = struct { var ptr: ?*const fn (Handle, Handle) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (Handle, Handle) callconv(.c) Status, &S.ptr, "ferro_remove_child");
+            return fn_ptr(p_parent, p_child);
+        }
+        pub fn set_str(p_object: Handle, p_property: i64, p_text: ?[*:0]const u8, p_length: i64) Error!Status {
+            const S = struct { var ptr: ?*const fn (Handle, i64, ?[*:0]const u8, i64) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (Handle, i64, ?[*:0]const u8, i64) callconv(.c) Status, &S.ptr, "ferro_set_str");
+            return fn_ptr(p_object, p_property, p_text, p_length);
+        }
+        pub fn set_f64(p_object: Handle, p_property: i64, p_value: f64) Error!Status {
+            const S = struct { var ptr: ?*const fn (Handle, i64, f64) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (Handle, i64, f64) callconv(.c) Status, &S.ptr, "ferro_set_f64");
+            return fn_ptr(p_object, p_property, p_value);
+        }
+        pub fn set_i64(p_object: Handle, p_property: i64, p_value: i64) Error!Status {
+            const S = struct { var ptr: ?*const fn (Handle, i64, i64) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (Handle, i64, i64) callconv(.c) Status, &S.ptr, "ferro_set_i64");
+            return fn_ptr(p_object, p_property, p_value);
+        }
+        pub fn set_bool(p_object: Handle, p_property: i64, p_value: bool) Error!Status {
+            const S = struct { var ptr: ?*const fn (Handle, i64, bool) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (Handle, i64, bool) callconv(.c) Status, &S.ptr, "ferro_set_bool");
+            return fn_ptr(p_object, p_property, p_value);
+        }
+        pub fn set_handle(p_object: Handle, p_property: i64, p_value: Handle) Error!Status {
+            const S = struct { var ptr: ?*const fn (Handle, i64, Handle) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (Handle, i64, Handle) callconv(.c) Status, &S.ptr, "ferro_set_handle");
+            return fn_ptr(p_object, p_property, p_value);
+        }
+        pub fn clear(p_object: Handle, p_property: i64) Error!Status {
+            const S = struct { var ptr: ?*const fn (Handle, i64) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (Handle, i64) callconv(.c) Status, &S.ptr, "ferro_clear");
+            return fn_ptr(p_object, p_property);
+        }
+        pub fn get_f64(p_object: Handle, p_property: i64, p_result: ?*f64) Error!Status {
+            const S = struct { var ptr: ?*const fn (Handle, i64, ?*f64) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (Handle, i64, ?*f64) callconv(.c) Status, &S.ptr, "ferro_get_f64");
+            return fn_ptr(p_object, p_property, p_result);
+        }
+        pub fn get_i64(p_object: Handle, p_property: i64, p_result: ?*i64) Error!Status {
+            const S = struct { var ptr: ?*const fn (Handle, i64, ?*i64) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (Handle, i64, ?*i64) callconv(.c) Status, &S.ptr, "ferro_get_i64");
+            return fn_ptr(p_object, p_property, p_result);
+        }
+        pub fn get_bool(p_object: Handle, p_property: i64, p_result: ?*bool) Error!Status {
+            const S = struct { var ptr: ?*const fn (Handle, i64, ?*bool) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (Handle, i64, ?*bool) callconv(.c) Status, &S.ptr, "ferro_get_bool");
+            return fn_ptr(p_object, p_property, p_result);
+        }
+        pub fn get_str(p_object: Handle, p_property: i64, p_buffer: ?[*]u8, p_capacity: i64, p_length: ?*i64) Error!Status {
+            const S = struct { var ptr: ?*const fn (Handle, i64, ?[*]u8, i64, ?*i64) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (Handle, i64, ?[*]u8, i64, ?*i64) callconv(.c) Status, &S.ptr, "ferro_get_str");
+            return fn_ptr(p_object, p_property, p_buffer, p_capacity, p_length);
+        }
+        pub fn get_cstr(p_object: Handle, p_property: i64) Error!?[*:0]const u8 {
+            const S = struct { var ptr: ?*const fn (Handle, i64) callconv(.c) ?[*:0]const u8 = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (Handle, i64) callconv(.c) ?[*:0]const u8, &S.ptr, "ferro_get_cstr");
+            return fn_ptr(p_object, p_property);
+        }
+        pub fn get_handle(p_object: Handle, p_property: i64, p_result: ?*Handle) Error!Status {
+            const S = struct { var ptr: ?*const fn (Handle, i64, ?*Handle) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (Handle, i64, ?*Handle) callconv(.c) Status, &S.ptr, "ferro_get_handle");
+            return fn_ptr(p_object, p_property, p_result);
+        }
+        pub fn get_f64_or(p_object: Handle, p_property: i64, p_fallback: f64) Error!f64 {
+            const S = struct { var ptr: ?*const fn (Handle, i64, f64) callconv(.c) f64 = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (Handle, i64, f64) callconv(.c) f64, &S.ptr, "ferro_get_f64_or");
+            return fn_ptr(p_object, p_property, p_fallback);
+        }
+        pub fn get_i64_or(p_object: Handle, p_property: i64, p_fallback: i64) Error!i64 {
+            const S = struct { var ptr: ?*const fn (Handle, i64, i64) callconv(.c) i64 = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (Handle, i64, i64) callconv(.c) i64, &S.ptr, "ferro_get_i64_or");
+            return fn_ptr(p_object, p_property, p_fallback);
+        }
+        pub fn get_bool_or(p_object: Handle, p_property: i64, p_fallback: bool) Error!bool {
+            const S = struct { var ptr: ?*const fn (Handle, i64, bool) callconv(.c) bool = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (Handle, i64, bool) callconv(.c) bool, &S.ptr, "ferro_get_bool_or");
+            return fn_ptr(p_object, p_property, p_fallback);
+        }
+        pub fn get_cstr_or(p_object: Handle, p_property: i64, p_fallback: ?[*:0]const u8) Error!?[*:0]const u8 {
+            const S = struct { var ptr: ?*const fn (Handle, i64, ?[*:0]const u8) callconv(.c) ?[*:0]const u8 = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (Handle, i64, ?[*:0]const u8) callconv(.c) ?[*:0]const u8, &S.ptr, "ferro_get_cstr_or");
+            return fn_ptr(p_object, p_property, p_fallback);
+        }
+        pub fn set_str16(p_object: Handle, p_property: i64, p_text: ?[*]const u16, p_units: i64) Error!Status {
+            const S = struct { var ptr: ?*const fn (Handle, i64, ?[*]const u16, i64) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (Handle, i64, ?[*]const u16, i64) callconv(.c) Status, &S.ptr, "ferro_set_str16");
+            return fn_ptr(p_object, p_property, p_text, p_units);
+        }
+    };
+    pub const frames = struct {
+        pub fn subscribe_dispatch(p_object: Handle, p_event: i64, p_tag: i64) Error!i64 {
+            const S = struct { var ptr: ?*const fn (Handle, i64, i64) callconv(.c) i64 = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (Handle, i64, i64) callconv(.c) i64, &S.ptr, "ferro_subscribe_dispatch");
+            return fn_ptr(p_object, p_event, p_tag);
+        }
+        pub fn frame_begin() Error!Status {
+            const S = struct { var ptr: ?*const fn () callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn () callconv(.c) Status, &S.ptr, "ferro_frame_begin");
+            return fn_ptr();
+        }
+        pub fn frame_open(p_type_id: i64, p_key: i64) Error!Status {
+            const S = struct { var ptr: ?*const fn (i64, i64) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (i64, i64) callconv(.c) Status, &S.ptr, "ferro_frame_open");
+            return fn_ptr(p_type_id, p_key);
+        }
+        pub fn frame_key_str(p_text: ?[*:0]const u8, p_length: i64) Error!Status {
+            const S = struct { var ptr: ?*const fn (?[*:0]const u8, i64) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (?[*:0]const u8, i64) callconv(.c) Status, &S.ptr, "ferro_frame_key_str");
+            return fn_ptr(p_text, p_length);
+        }
+        pub fn frame_close() Error!Status {
+            const S = struct { var ptr: ?*const fn () callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn () callconv(.c) Status, &S.ptr, "ferro_frame_close");
+            return fn_ptr();
+        }
+        pub fn frame_str(p_property: i64, p_text: ?[*:0]const u8, p_length: i64) Error!Status {
+            const S = struct { var ptr: ?*const fn (i64, ?[*:0]const u8, i64) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (i64, ?[*:0]const u8, i64) callconv(.c) Status, &S.ptr, "ferro_frame_str");
+            return fn_ptr(p_property, p_text, p_length);
+        }
+        pub fn frame_str16(p_property: i64, p_text: ?[*]const u16, p_units: i64) Error!Status {
+            const S = struct { var ptr: ?*const fn (i64, ?[*]const u16, i64) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (i64, ?[*]const u16, i64) callconv(.c) Status, &S.ptr, "ferro_frame_str16");
+            return fn_ptr(p_property, p_text, p_units);
+        }
+        pub fn frame_f64(p_property: i64, p_value: f64) Error!Status {
+            const S = struct { var ptr: ?*const fn (i64, f64) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (i64, f64) callconv(.c) Status, &S.ptr, "ferro_frame_f64");
+            return fn_ptr(p_property, p_value);
+        }
+        pub fn frame_i64(p_property: i64, p_value: i64) Error!Status {
+            const S = struct { var ptr: ?*const fn (i64, i64) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (i64, i64) callconv(.c) Status, &S.ptr, "ferro_frame_i64");
+            return fn_ptr(p_property, p_value);
+        }
+        pub fn frame_bool(p_property: i64, p_value: bool) Error!Status {
+            const S = struct { var ptr: ?*const fn (i64, bool) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (i64, bool) callconv(.c) Status, &S.ptr, "ferro_frame_bool");
+            return fn_ptr(p_property, p_value);
+        }
+        pub fn frame_on(p_event: i64, p_tag: i64, p_value_property: i64) Error!Status {
+            const S = struct { var ptr: ?*const fn (i64, i64, i64) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (i64, i64, i64) callconv(.c) Status, &S.ptr, "ferro_frame_on");
+            return fn_ptr(p_event, p_tag, p_value_property);
+        }
+        pub fn frame_bind(p_property: i64, p_slot: i64) Error!Status {
+            const S = struct { var ptr: ?*const fn (i64, i64) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (i64, i64) callconv(.c) Status, &S.ptr, "ferro_frame_bind");
+            return fn_ptr(p_property, p_slot);
+        }
+        pub fn frame_memo(p_version: i64, p_tag_base: i64) Error!Status {
+            const S = struct { var ptr: ?*const fn (i64, i64) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (i64, i64) callconv(.c) Status, &S.ptr, "ferro_frame_memo");
+            return fn_ptr(p_version, p_tag_base);
+        }
+        pub fn frame_reuse(p_root: Handle, p_key: i64, p_version: i64, p_tag_base: i64) Error!i64 {
+            const S = struct { var ptr: ?*const fn (Handle, i64, i64, i64) callconv(.c) i64 = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (Handle, i64, i64, i64) callconv(.c) i64, &S.ptr, "ferro_frame_reuse");
+            return fn_ptr(p_root, p_key, p_version, p_tag_base);
+        }
+        pub fn frame_commit(p_root: Handle) Error!Status {
+            const S = struct { var ptr: ?*const fn (Handle) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (Handle) callconv(.c) Status, &S.ptr, "ferro_frame_commit");
+            return fn_ptr(p_root);
+        }
+        pub fn frame_commit_bytes(p_root: Handle, p_data: ?[*]const u8, p_length: i64) Error!Status {
+            const S = struct { var ptr: ?*const fn (Handle, ?[*]const u8, i64) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (Handle, ?[*]const u8, i64) callconv(.c) Status, &S.ptr, "ferro_frame_commit_bytes");
+            return fn_ptr(p_root, p_data, p_length);
+        }
+        pub fn frame_dispatcher(p_function: ?*const anyopaque) Error!Status {
+            const S = struct { var ptr: ?*const fn (?*const anyopaque) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (?*const anyopaque) callconv(.c) Status, &S.ptr, "ferro_frame_dispatcher");
+            return fn_ptr(p_function);
+        }
+        pub fn frame_dispatch(p_tag: i64, p_sender: Handle, p_arg: i64) Error!i64 {
+            const S = struct { var ptr: ?*const fn (i64, Handle, i64) callconv(.c) i64 = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (i64, Handle, i64) callconv(.c) i64, &S.ptr, "ferro_frame_dispatch");
+            return fn_ptr(p_tag, p_sender, p_arg);
+        }
+        pub fn frame_event_text() Error!?[*:0]const u8 {
+            const S = struct { var ptr: ?*const fn () callconv(.c) ?[*:0]const u8 = null; };
+            const fn_ptr = try requireSymbolCached(*const fn () callconv(.c) ?[*:0]const u8, &S.ptr, "ferro_frame_event_text");
+            return fn_ptr();
+        }
+        pub fn frame_event_f64() Error!f64 {
+            const S = struct { var ptr: ?*const fn () callconv(.c) f64 = null; };
+            const fn_ptr = try requireSymbolCached(*const fn () callconv(.c) f64, &S.ptr, "ferro_frame_event_f64");
+            return fn_ptr();
+        }
+        pub fn frame_find(p_root: Handle, p_key: i64) Error!Handle {
+            const S = struct { var ptr: ?*const fn (Handle, i64) callconv(.c) Handle = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (Handle, i64) callconv(.c) Handle, &S.ptr, "ferro_frame_find");
+            return fn_ptr(p_root, p_key);
+        }
+        pub fn frame_clear(p_root: Handle) Error!Status {
+            const S = struct { var ptr: ?*const fn (Handle) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (Handle) callconv(.c) Status, &S.ptr, "ferro_frame_clear");
+            return fn_ptr(p_root);
+        }
+    };
+    pub const signals = struct {
+        pub fn signal_table(p_capacity: i64) Error!?*const anyopaque {
+            const S = struct { var ptr: ?*const fn (i64) callconv(.c) ?*const anyopaque = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (i64) callconv(.c) ?*const anyopaque, &S.ptr, "ferro_signal_table");
+            return fn_ptr(p_capacity);
+        }
+        pub fn signals_init(p_capacity: i64) Error!Status {
+            const S = struct { var ptr: ?*const fn (i64) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (i64) callconv(.c) Status, &S.ptr, "ferro_signals_init");
+            return fn_ptr(p_capacity);
+        }
+        pub fn signal_new(p_kind: i32) Error!i64 {
+            const S = struct { var ptr: ?*const fn (i32) callconv(.c) i64 = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (i32) callconv(.c) i64, &S.ptr, "ferro_signal_new");
+            return fn_ptr(p_kind);
+        }
+        pub fn signal_free(p_slot: i64) Error!Status {
+            const S = struct { var ptr: ?*const fn (i64) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (i64) callconv(.c) Status, &S.ptr, "ferro_signal_free");
+            return fn_ptr(p_slot);
+        }
+        pub fn signal_set_i64(p_slot: i64, p_value: i64) Error!Status {
+            const S = struct { var ptr: ?*const fn (i64, i64) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (i64, i64) callconv(.c) Status, &S.ptr, "ferro_signal_set_i64");
+            return fn_ptr(p_slot, p_value);
+        }
+        pub fn signal_set_f64(p_slot: i64, p_value: f64) Error!Status {
+            const S = struct { var ptr: ?*const fn (i64, f64) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (i64, f64) callconv(.c) Status, &S.ptr, "ferro_signal_set_f64");
+            return fn_ptr(p_slot, p_value);
+        }
+        pub fn signal_set_bool(p_slot: i64, p_value: bool) Error!Status {
+            const S = struct { var ptr: ?*const fn (i64, bool) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (i64, bool) callconv(.c) Status, &S.ptr, "ferro_signal_set_bool");
+            return fn_ptr(p_slot, p_value);
+        }
+        pub fn signal_set_handle(p_slot: i64, p_value: Handle) Error!Status {
+            const S = struct { var ptr: ?*const fn (i64, Handle) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (i64, Handle) callconv(.c) Status, &S.ptr, "ferro_signal_set_handle");
+            return fn_ptr(p_slot, p_value);
+        }
+        pub fn signal_set_str(p_slot: i64, p_text: ?[*:0]const u8, p_length: i64) Error!Status {
+            const S = struct { var ptr: ?*const fn (i64, ?[*:0]const u8, i64) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (i64, ?[*:0]const u8, i64) callconv(.c) Status, &S.ptr, "ferro_signal_set_str");
+            return fn_ptr(p_slot, p_text, p_length);
+        }
+        pub fn signal_get_i64(p_slot: i64) Error!i64 {
+            const S = struct { var ptr: ?*const fn (i64) callconv(.c) i64 = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (i64) callconv(.c) i64, &S.ptr, "ferro_signal_get_i64");
+            return fn_ptr(p_slot);
+        }
+        pub fn signal_get_f64(p_slot: i64) Error!f64 {
+            const S = struct { var ptr: ?*const fn (i64) callconv(.c) f64 = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (i64) callconv(.c) f64, &S.ptr, "ferro_signal_get_f64");
+            return fn_ptr(p_slot);
+        }
+        pub fn signal_get_bool(p_slot: i64) Error!bool {
+            const S = struct { var ptr: ?*const fn (i64) callconv(.c) bool = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (i64) callconv(.c) bool, &S.ptr, "ferro_signal_get_bool");
+            return fn_ptr(p_slot);
+        }
+        pub fn signal_version(p_slot: i64) Error!i64 {
+            const S = struct { var ptr: ?*const fn (i64) callconv(.c) i64 = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (i64) callconv(.c) i64, &S.ptr, "ferro_signal_version");
+            return fn_ptr(p_slot);
+        }
+        pub fn signal_get_cstr(p_slot: i64) Error!?[*:0]const u8 {
+            const S = struct { var ptr: ?*const fn (i64) callconv(.c) ?[*:0]const u8 = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (i64) callconv(.c) ?[*:0]const u8, &S.ptr, "ferro_signal_get_cstr");
+            return fn_ptr(p_slot);
+        }
+        pub fn signal_bind(p_slot: i64, p_object: Handle, p_property: i64) Error!i64 {
+            const S = struct { var ptr: ?*const fn (i64, Handle, i64) callconv(.c) i64 = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (i64, Handle, i64) callconv(.c) i64, &S.ptr, "ferro_signal_bind");
+            return fn_ptr(p_slot, p_object, p_property);
+        }
+        pub fn signal_watch(p_slot: i64, p_object: Handle, p_property: i64) Error!i64 {
+            const S = struct { var ptr: ?*const fn (i64, Handle, i64) callconv(.c) i64 = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (i64, Handle, i64) callconv(.c) i64, &S.ptr, "ferro_signal_watch");
+            return fn_ptr(p_slot, p_object, p_property);
+        }
+        pub fn signal_unbind(p_binding: i64) Error!Status {
+            const S = struct { var ptr: ?*const fn (i64) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (i64) callconv(.c) Status, &S.ptr, "ferro_signal_unbind");
+            return fn_ptr(p_binding);
+        }
+        pub fn signals_apply() Error!i64 {
+            const S = struct { var ptr: ?*const fn () callconv(.c) i64 = null; };
+            const fn_ptr = try requireSymbolCached(*const fn () callconv(.c) i64, &S.ptr, "ferro_signals_apply");
+            return fn_ptr();
+        }
+        pub fn signal_take_changed(p_slot: i64) Error!bool {
+            const S = struct { var ptr: ?*const fn (i64) callconv(.c) bool = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (i64) callconv(.c) bool, &S.ptr, "ferro_signal_take_changed");
+            return fn_ptr(p_slot);
+        }
+    };
+};
+
+/// All FERRO_* integer constants from ferroui.h (0 bytes when unreferenced in Zig).
+pub const constants = struct {
+    pub const FERRO_ABI_VERSION: i64 = 1;
+    pub const FERRO_ACCESS_DENIED: i64 = -18;
+    pub const FERRO_ALPHA_OPAQUE: i64 = 2;
+    pub const FERRO_ALPHA_PREMUL: i64 = 0;
+    pub const FERRO_ALPHA_UNPREMUL: i64 = 1;
+    pub const FERRO_ANIMATION_FILL_BACKWARD: i64 = 2;
+    pub const FERRO_ANIMATION_FILL_BOTH: i64 = 3;
+    pub const FERRO_ANIMATION_FILL_FORWARD: i64 = 1;
+    pub const FERRO_ANIMATION_FILL_NONE: i64 = 0;
+    pub const FERRO_ASSET_PENDING: i64 = 1;
+    pub const FERRO_AUTOMATION_ADD_TO_SELECTION: i64 = 27;
+    pub const FERRO_AUTOMATION_BOUNDS: i64 = 13;
+    pub const FERRO_AUTOMATION_COLLAPSE: i64 = 25;
+    pub const FERRO_AUTOMATION_EXPAND: i64 = 24;
+    pub const FERRO_AUTOMATION_EXPAND_STATE: i64 = 10;
+    pub const FERRO_AUTOMATION_HELP_TEXT: i64 = 2;
+    pub const FERRO_AUTOMATION_INVOKE: i64 = 20;
+    pub const FERRO_AUTOMATION_IS_READ_ONLY: i64 = 12;
+    pub const FERRO_AUTOMATION_IS_SELECTED: i64 = 11;
+    pub const FERRO_AUTOMATION_NAME: i64 = 1;
+    pub const FERRO_AUTOMATION_RANGE_LARGE_CHANGE: i64 = 8;
+    pub const FERRO_AUTOMATION_RANGE_MAXIMUM: i64 = 6;
+    pub const FERRO_AUTOMATION_RANGE_MINIMUM: i64 = 5;
+    pub const FERRO_AUTOMATION_RANGE_SMALL_CHANGE: i64 = 7;
+    pub const FERRO_AUTOMATION_RANGE_VALUE: i64 = 4;
+    pub const FERRO_AUTOMATION_REMOVE_FROM_SELECTION: i64 = 28;
+    pub const FERRO_AUTOMATION_SELECT: i64 = 26;
+    pub const FERRO_AUTOMATION_SET_RANGE_VALUE: i64 = 22;
+    pub const FERRO_AUTOMATION_SET_VALUE: i64 = 21;
+    pub const FERRO_AUTOMATION_TOGGLE: i64 = 23;
+    pub const FERRO_AUTOMATION_TOGGLE_STATE: i64 = 9;
+    pub const FERRO_AUTOMATION_VALUE: i64 = 3;
+    pub const FERRO_BAD_HANDLE: i64 = -6;
+    pub const FERRO_BASE_CONTENT_CONTROL: i64 = 4;
+    pub const FERRO_BASE_CONTROL: i64 = 1;
+    pub const FERRO_BASE_DECORATOR: i64 = 3;
+    pub const FERRO_BASE_PANEL: i64 = 2;
+    pub const FERRO_BITMAP_WRITEABLE: i64 = 1;
+    pub const FERRO_BUFFER_FIELD_ALPHA: i64 = 6;
+    pub const FERRO_BUFFER_FIELD_DATA: i64 = 1;
+    pub const FERRO_BUFFER_FIELD_FORMAT: i64 = 5;
+    pub const FERRO_BUFFER_FIELD_GENERATION: i64 = 8;
+    pub const FERRO_BUFFER_FIELD_HEIGHT: i64 = 4;
+    pub const FERRO_BUFFER_FIELD_LENGTH: i64 = 7;
+    pub const FERRO_BUFFER_FIELD_STRIDE: i64 = 2;
+    pub const FERRO_BUFFER_FIELD_WIDTH: i64 = 3;
+    pub const FERRO_BUFFER_LAYOUT: i64 = 1;
+    pub const FERRO_BUFFER_READ: i64 = 1;
+    pub const FERRO_BUFFER_READ_WRITE: i64 = 3;
+    pub const FERRO_BUFFER_TOO_SMALL: i64 = -14;
+    pub const FERRO_BUFFER_WRITE: i64 = 2;
+    pub const FERRO_BUTTON_BARREL: i64 = 8;
+    pub const FERRO_BUTTON_ERASER: i64 = 16;
+    pub const FERRO_BUTTON_LEFT: i64 = 1;
+    pub const FERRO_BUTTON_MIDDLE: i64 = 4;
+    pub const FERRO_BUTTON_RIGHT: i64 = 2;
+    pub const FERRO_CANCELED: i64 = -17;
+    pub const FERRO_CAP_FLAT: i64 = 0;
+    pub const FERRO_CAP_ROUND: i64 = 1;
+    pub const FERRO_CAP_SQUARE: i64 = 2;
+    pub const FERRO_COMBINE_EXCLUDE: i64 = 3;
+    pub const FERRO_COMBINE_INTERSECT: i64 = 1;
+    pub const FERRO_COMBINE_UNION: i64 = 0;
+    pub const FERRO_COMBINE_XOR: i64 = 2;
+    pub const FERRO_CONTROL_BUTTON: i64 = 1;
+    pub const FERRO_CONTROL_CHECK_BOX: i64 = 3;
+    pub const FERRO_CONTROL_COMBO_BOX: i64 = 4;
+    pub const FERRO_CONTROL_CUSTOM: i64 = 27;
+    pub const FERRO_CONTROL_DOCUMENT: i64 = 32;
+    pub const FERRO_CONTROL_EDIT: i64 = 6;
+    pub const FERRO_CONTROL_GROUP: i64 = 28;
+    pub const FERRO_CONTROL_IMAGE: i64 = 8;
+    pub const FERRO_CONTROL_LIST: i64 = 10;
+    pub const FERRO_CONTROL_LIST_ITEM: i64 = 9;
+    pub const FERRO_CONTROL_PANE: i64 = 35;
+    pub const FERRO_CONTROL_PROGRESS_BAR: i64 = 14;
+    pub const FERRO_CONTROL_RADIO_BUTTON: i64 = 15;
+    pub const FERRO_CONTROL_SLIDER: i64 = 17;
+    pub const FERRO_CONTROL_SPINNER: i64 = 18;
+    pub const FERRO_CONTROL_TEXT: i64 = 22;
+    pub const FERRO_CONTROL_TREE_ITEM: i64 = 26;
+    pub const FERRO_DIRECTION_ALTERNATE: i64 = 2;
+    pub const FERRO_DIRECTION_ALTERNATE_REVERSE: i64 = 3;
+    pub const FERRO_DIRECTION_NORMAL: i64 = 0;
+    pub const FERRO_DIRECTION_REVERSE: i64 = 1;
+    pub const FERRO_DRAG_COPY: i64 = 1;
+    pub const FERRO_DRAG_LINK: i64 = 4;
+    pub const FERRO_DRAG_MOVE: i64 = 2;
+    pub const FERRO_ERROR: i64 = -1;
+    pub const FERRO_EVENT_ANGLE: i64 = 23;
+    pub const FERRO_EVENT_ANGLE_DELTA: i64 = 24;
+    pub const FERRO_EVENT_BUTTONS: i64 = 15;
+    pub const FERRO_EVENT_CARET: i64 = 30;
+    pub const FERRO_EVENT_CLICK_COUNT: i64 = 16;
+    pub const FERRO_EVENT_CONTACT_HEIGHT: i64 = 14;
+    pub const FERRO_EVENT_CONTACT_WIDTH: i64 = 13;
+    pub const FERRO_EVENT_DELTA_X: i64 = 25;
+    pub const FERRO_EVENT_DELTA_Y: i64 = 26;
+    pub const FERRO_EVENT_FROM_INPUT_METHOD: i64 = 31;
+    pub const FERRO_EVENT_HANDLED: i64 = 27;
+    pub const FERRO_EVENT_KEY: i64 = 2;
+    pub const FERRO_EVENT_KEY_DEVICE: i64 = 4;
+    pub const FERRO_EVENT_MODIFIERS: i64 = 1;
+    pub const FERRO_EVENT_NAVIGATION_METHOD: i64 = 29;
+    pub const FERRO_EVENT_PHYSICAL_KEY: i64 = 3;
+    pub const FERRO_EVENT_POINTER_ID: i64 = 6;
+    pub const FERRO_EVENT_POINTER_TYPE: i64 = 7;
+    pub const FERRO_EVENT_PRESSURE: i64 = 9;
+    pub const FERRO_EVENT_PRIMARY: i64 = 8;
+    pub const FERRO_EVENT_REPEAT: i64 = 5;
+    pub const FERRO_EVENT_ROUTE: i64 = 28;
+    pub const FERRO_EVENT_SCALE: i64 = 22;
+    pub const FERRO_EVENT_TILT_X: i64 = 11;
+    pub const FERRO_EVENT_TILT_Y: i64 = 12;
+    pub const FERRO_EVENT_TIMESTAMP: i64 = 17;
+    pub const FERRO_EVENT_TWIST: i64 = 10;
+    pub const FERRO_EVENT_WHEEL_PIXELS_X: i64 = 20;
+    pub const FERRO_EVENT_WHEEL_PIXELS_Y: i64 = 21;
+    pub const FERRO_EVENT_WHEEL_X: i64 = 18;
+    pub const FERRO_EVENT_WHEEL_Y: i64 = 19;
+    pub const FERRO_FEATURE_ANDROID: i64 = 8;
+    pub const FERRO_FEATURE_API_TABLE: i64 = 32;
+    pub const FERRO_FEATURE_ASSETS: i64 = 128;
+    pub const FERRO_FEATURE_BROWSER: i64 = 1024;
+    pub const FERRO_FEATURE_COMPILED_MARKUP: i64 = 2048;
+    pub const FERRO_FEATURE_DESKTOP: i64 = 2;
+    pub const FERRO_FEATURE_HOST_FRAMES: i64 = 256;
+    pub const FERRO_FEATURE_IOS: i64 = 512;
+    pub const FERRO_FEATURE_LIFETIMES: i64 = 64;
+    pub const FERRO_FEATURE_MARKUP: i64 = 4;
+    pub const FERRO_FEATURE_TYPE_TABLES: i64 = 1;
+    pub const FERRO_FEATURE_VALUES: i64 = 16;
+    pub const FERRO_FILL_EVEN_ODD: i64 = 0;
+    pub const FERRO_FILL_NONZERO: i64 = 1;
+    pub const FERRO_FONT_ITALIC: i64 = 1;
+    pub const FERRO_FONT_NORMAL: i64 = 0;
+    pub const FERRO_FONT_OBLIQUE: i64 = 2;
+    pub const FERRO_FORMAT_APPLICATION: i64 = 0;
+    pub const FERRO_FORMAT_IN_PROCESS: i64 = 3;
+    pub const FERRO_FORMAT_PLATFORM: i64 = 1;
+    pub const FERRO_FORMAT_UNIVERSAL: i64 = 2;
+    pub const FERRO_GROUP_API: i64 = 16;
+    pub const FERRO_GROUP_ASSETS: i64 = 64;
+    pub const FERRO_GROUP_COMPILED: i64 = 256;
+    pub const FERRO_GROUP_CONTROLS: i64 = 4;
+    pub const FERRO_GROUP_FRAMES: i64 = 1;
+    pub const FERRO_GROUP_HOST: i64 = 128;
+    pub const FERRO_GROUP_LIFETIMES: i64 = 32;
+    pub const FERRO_GROUP_SIGNALS: i64 = 2;
+    pub const FERRO_GROUP_VALUES: i64 = 8;
+    pub const FERRO_HEADLESS_ACCENT: i64 = 4278221015;
+    pub const FERRO_HEADLESS_CANCEL: i64 = 4;
+    pub const FERRO_HEADLESS_MOVE: i64 = 2;
+    pub const FERRO_HEADLESS_PRESS: i64 = 1;
+    pub const FERRO_HEADLESS_RELEASE: i64 = 3;
+    pub const FERRO_HIT_INSIDE: i64 = 1;
+    pub const FERRO_HIT_TRAILING: i64 = 2;
+    pub const FERRO_HOSTED_ACCESSIBILITY_ENABLED: i64 = 2;
+    pub const FERRO_HOSTED_ALLOW_SOFTWARE_WEBGL: i64 = 4;
+    pub const FERRO_HOSTED_GLIB: i64 = 1;
+    pub const FERRO_INPUT_CAPTURE_LOST: i64 = 5;
+    pub const FERRO_INPUT_COMPOSITION: i64 = 12;
+    pub const FERRO_INPUT_DOUBLE_TAPPED: i64 = 9;
+    pub const FERRO_INPUT_GOT_FOCUS: i64 = 3;
+    pub const FERRO_INPUT_HOLDING: i64 = 11;
+    pub const FERRO_INPUT_LOST_FOCUS: i64 = 4;
+    pub const FERRO_INPUT_POINTER_ENTERED: i64 = 6;
+    pub const FERRO_INPUT_POINTER_EXITED: i64 = 7;
+    pub const FERRO_INPUT_RIGHT_TAPPED: i64 = 10;
+    pub const FERRO_INPUT_TAPPED: i64 = 8;
+    pub const FERRO_INPUT_TEXT: i64 = 2;
+    pub const FERRO_INPUT_WHEEL: i64 = 1;
+    pub const FERRO_INTERPOLATION_DEFAULT: i64 = 0;
+    pub const FERRO_INTERPOLATION_HIGH: i64 = 4;
+    pub const FERRO_INTERPOLATION_LOW: i64 = 2;
+    pub const FERRO_INTERPOLATION_MEDIUM: i64 = 3;
+    pub const FERRO_INTERPOLATION_NONE: i64 = 1;
+    pub const FERRO_INVALID_ARGUMENT: i64 = -2;
+    pub const FERRO_INVALID_STATE: i64 = -13;
+    pub const FERRO_INVALID_UTF8: i64 = -4;
+    pub const FERRO_INVALID_VALUE: i64 = -11;
+    pub const FERRO_JOIN_BEVEL: i64 = 0;
+    pub const FERRO_JOIN_MITER: i64 = 1;
+    pub const FERRO_JOIN_ROUND: i64 = 2;
+    pub const FERRO_KEY_DEVICE_GAMEPAD: i64 = 1;
+    pub const FERRO_KEY_DEVICE_KEYBOARD: i64 = 0;
+    pub const FERRO_KEY_DEVICE_REMOTE: i64 = 2;
+    pub const FERRO_KEY_DOWN: i64 = 1;
+    pub const FERRO_KEY_UP: i64 = 2;
+    pub const FERRO_LIST_KEYS: i64 = 0;
+    pub const FERRO_LIST_TEXT: i64 = 1;
+    pub const FERRO_LIVE_ASSERTIVE: i64 = 2;
+    pub const FERRO_LIVE_OFF: i64 = 0;
+    pub const FERRO_LIVE_POLITE: i64 = 1;
+    pub const FERRO_LOG_DEBUG: i64 = 1;
+    pub const FERRO_LOG_ERROR: i64 = 4;
+    pub const FERRO_LOG_FATAL: i64 = 5;
+    pub const FERRO_LOG_INFORMATION: i64 = 2;
+    pub const FERRO_LOG_VERBOSE: i64 = 0;
+    pub const FERRO_LOG_WARNING: i64 = 3;
+    pub const FERRO_LOOP_PUMPED: i64 = 1;
+    pub const FERRO_LOOP_SYSTEM: i64 = 0;
+    pub const FERRO_MODIFIER_ALT: i64 = 1;
+    pub const FERRO_MODIFIER_CONTROL: i64 = 2;
+    pub const FERRO_MODIFIER_META: i64 = 8;
+    pub const FERRO_MODIFIER_SHIFT: i64 = 4;
+    pub const FERRO_NAVIGATE_DOWN: i64 = 7;
+    pub const FERRO_NAVIGATE_FIRST: i64 = 2;
+    pub const FERRO_NAVIGATE_LAST: i64 = 3;
+    pub const FERRO_NAVIGATE_LEFT: i64 = 4;
+    pub const FERRO_NAVIGATE_NEXT: i64 = 0;
+    pub const FERRO_NAVIGATE_PREVIOUS: i64 = 1;
+    pub const FERRO_NAVIGATE_RIGHT: i64 = 5;
+    pub const FERRO_NAVIGATE_UP: i64 = 6;
+    pub const FERRO_NOT_FOUND: i64 = -5;
+    pub const FERRO_NOT_INITIALIZED: i64 = -8;
+    pub const FERRO_NOT_SUPPORTED: i64 = -12;
+    pub const FERRO_NULL_POINTER: i64 = -3;
+    pub const FERRO_OK: i64 = 0;
+    pub const FERRO_OVERLAY_DIRTY_RECTS: i64 = 2;
+    pub const FERRO_OVERLAY_FPS: i64 = 1;
+    pub const FERRO_OVERLAY_LAYOUT_TIME: i64 = 4;
+    pub const FERRO_OVERLAY_RENDER_TIME: i64 = 8;
+    pub const FERRO_PANIC: i64 = -15;
+    pub const FERRO_PATTERN_EXPAND_COLLAPSE: i64 = 16;
+    pub const FERRO_PATTERN_INVOKE: i64 = 1;
+    pub const FERRO_PATTERN_RANGE_VALUE: i64 = 4;
+    pub const FERRO_PATTERN_SELECTION_ITEM: i64 = 32;
+    pub const FERRO_PATTERN_TOGGLE: i64 = 8;
+    pub const FERRO_PATTERN_VALUE: i64 = 2;
+    pub const FERRO_PENDING: i64 = 1;
+    pub const FERRO_PIXEL_BGRA8888: i64 = 1;
+    pub const FERRO_PIXEL_GRAY8: i64 = 4;
+    pub const FERRO_PIXEL_RGB565: i64 = 3;
+    pub const FERRO_PIXEL_RGBA8888: i64 = 2;
+    pub const FERRO_PIXEL_UNKNOWN: i64 = 0;
+    pub const FERRO_PLATFORM_ANDROID: i64 = 4;
+    pub const FERRO_PLATFORM_BROWSER: i64 = 6;
+    pub const FERRO_PLATFORM_IOS: i64 = 5;
+    pub const FERRO_PLATFORM_LINUX: i64 = 3;
+    pub const FERRO_PLATFORM_MACOS: i64 = 1;
+    pub const FERRO_PLATFORM_OTHER: i64 = 0;
+    pub const FERRO_PLATFORM_WINDOWS: i64 = 2;
+    pub const FERRO_POINTER_MOUSE: i64 = 0;
+    pub const FERRO_POINTER_MOVED: i64 = 3;
+    pub const FERRO_POINTER_PEN: i64 = 2;
+    pub const FERRO_POINTER_PRESSED: i64 = 1;
+    pub const FERRO_POINTER_RELEASED: i64 = 2;
+    pub const FERRO_POINTER_TOUCH: i64 = 1;
+    pub const FERRO_PROPERTY_AFFECTS_ARRANGE: i64 = 2;
+    pub const FERRO_PROPERTY_AFFECTS_MEASURE: i64 = 1;
+    pub const FERRO_PROPERTY_AFFECTS_RENDER: i64 = 4;
+    pub const FERRO_PROPERTY_ATTACHED: i64 = 16;
+    pub const FERRO_PROPERTY_INHERITS: i64 = 8;
+    pub const FERRO_READ_ONLY: i64 = -10;
+    pub const FERRO_ROUTE_BUBBLE: i64 = 4;
+    pub const FERRO_ROUTE_DIRECT: i64 = 1;
+    pub const FERRO_ROUTE_TUNNEL: i64 = 2;
+    pub const FERRO_SCREEN_BOUNDS: i64 = 0;
+    pub const FERRO_SCREEN_WORKING_AREA: i64 = 1;
+    pub const FERRO_SETTING_ACCENT_COLOR: i64 = 6;
+    pub const FERRO_SETTING_DARK_MODE: i64 = 1;
+    pub const FERRO_SETTING_ENERGY_SAVER: i64 = 5;
+    pub const FERRO_SETTING_HIGH_CONTRAST: i64 = 2;
+    pub const FERRO_SETTING_REDUCED_MOTION: i64 = 3;
+    pub const FERRO_SETTING_TRANSPARENCY: i64 = 4;
+    pub const FERRO_SIGNAL_BOOL: i64 = 3;
+    pub const FERRO_SIGNAL_F64: i64 = 2;
+    pub const FERRO_SIGNAL_FREE: i64 = 0;
+    pub const FERRO_SIGNAL_HANDLE: i64 = 4;
+    pub const FERRO_SIGNAL_I64: i64 = 1;
+    pub const FERRO_SIGNAL_LAYOUT: i64 = 1;
+    pub const FERRO_SIGNAL_TEXT: i64 = 5;
+    pub const FERRO_SPREAD_PAD: i64 = 0;
+    pub const FERRO_SPREAD_REFLECT: i64 = 1;
+    pub const FERRO_SPREAD_REPEAT: i64 = 2;
+    pub const FERRO_START_FAILED: i64 = -16;
+    pub const FERRO_TEXT_ALIGN_CENTER: i64 = 1;
+    pub const FERRO_TEXT_ALIGN_JUSTIFY: i64 = 3;
+    pub const FERRO_TEXT_ALIGN_LEFT: i64 = 0;
+    pub const FERRO_TEXT_ALIGN_RIGHT: i64 = 2;
+    pub const FERRO_TEXT_TRIM_CHARACTER: i64 = 1;
+    pub const FERRO_TEXT_TRIM_NONE: i64 = 0;
+    pub const FERRO_TEXT_TRIM_WORD: i64 = 2;
+    pub const FERRO_TEXT_WRAP: i64 = 1;
+    pub const FERRO_TEXT_WRAP_NONE: i64 = 0;
+    pub const FERRO_TEXT_WRAP_OVERFLOW: i64 = 2;
+    pub const FERRO_THEME_DARK: i64 = 1;
+    pub const FERRO_THEME_LIGHT: i64 = 0;
+    pub const FERRO_TYPE_MISMATCH: i64 = -9;
+    pub const FERRO_VALUE_BOOL: i64 = 1;
+    pub const FERRO_VALUE_BUFFER: i64 = 12;
+    pub const FERRO_VALUE_COLOR: i64 = 6;
+    pub const FERRO_VALUE_ENUM: i64 = 11;
+    pub const FERRO_VALUE_F64: i64 = 3;
+    pub const FERRO_VALUE_HANDLE: i64 = 5;
+    pub const FERRO_VALUE_I64: i64 = 2;
+    pub const FERRO_VALUE_NULL: i64 = 0;
+    pub const FERRO_VALUE_POINT: i64 = 8;
+    pub const FERRO_VALUE_RECT: i64 = 10;
+    pub const FERRO_VALUE_SIZE: i64 = 9;
+    pub const FERRO_VALUE_TEXT: i64 = 4;
+    pub const FERRO_VALUE_THICKNESS: i64 = 7;
+    pub const FERRO_VALUE_UNSET: i64 = 13;
+    pub const FERRO_VIEW_ANDROID: i64 = 4;
+    pub const FERRO_VIEW_BROWSER: i64 = 6;
+    pub const FERRO_VIEW_DETACHED: i64 = 0;
+    pub const FERRO_VIEW_HWND: i64 = 2;
+    pub const FERRO_VIEW_NSVIEW: i64 = 1;
+    pub const FERRO_VIEW_UIVIEW: i64 = 5;
+    pub const FERRO_VIEW_X11: i64 = 3;
+    pub const FERRO_WAKE_NONE: i64 = 9223372036854775807;
+    pub const FERRO_WINDOW_ACTIVATED: i64 = 1;
+    pub const FERRO_WINDOW_DEACTIVATED: i64 = 2;
+    pub const FERRO_WINDOW_MOVED: i64 = 3;
+    pub const FERRO_WINDOW_RESIZED: i64 = 4;
+    pub const FERRO_WINDOW_SAFE_AREA: i64 = 6;
+    pub const FERRO_WINDOW_SCALING: i64 = 5;
+    pub const FERRO_WRONG_THREAD: i64 = -7;
 };
 
 fn registerTypes() void {
@@ -463,6 +1748,25 @@ fn registerTypes() void {
     _ = @extern(*const fn () callconv(.c) i64, .{ .name = "ferro_type_text_block", .library_name = "ferroui_capi" })();
     _ = @extern(*const fn () callconv(.c) i64, .{ .name = "ferro_type_window", .library_name = "ferroui_capi" })();
 }
+
+/// Specifies which bounds of a visual its backdrop effect is limited to
+/// (`Visual::backdrop_effect`).
+pub const BackdropEffectBoundsSource = enum(i64) {
+    layout = 0,
+    subtree = 1,
+    _,
+};
+
+/// Selects whether a backdrop effect keeps a snapshot of what is behind the visual, or reads it
+/// again on every draw. With `Default` the compositor chooses. FerroUI draws every backdrop effect
+/// from the tree behind the visual, on the GPU of each backend, with no read-back of the target:
+/// the mode is a hint that the compositor may follow (`docs/porting/DEVIATIONS.md`).
+pub const BackdropEffectCache = enum(i64) {
+    default = 0,
+    retained = 1,
+    @"volatile" = 2,
+    _,
+};
 
 /// Defines how a background is drawn relative to its border.
 pub const BackgroundSizing = enum(i64) {
@@ -864,6 +2168,16 @@ pub const props = struct {
     /// soft keyboard) covers, so that the focused element can be scrolled above it (#1810). Not in
     /// the original.
     pub const top_level_auto_input_pane_padding = Property(bool, .boolean, 1172, &.{"TopLevel"}, true, false);
+    /// BackdropEffect. Defines the `BackdropEffect` property: the effect applied to what is drawn
+    /// behind the visual.
+    pub const backdrop_effect = Property([]const u8, .text, 1176, &.{"Visual"}, false, false);
+    /// BackdropEffectBoundsSource. Defines the `BackdropEffectBoundsSource` property.
+    pub const backdrop_effect_bounds_source = Property(BackdropEffectBoundsSource, .enumeration, 1177, &.{"Visual"}, false, false);
+    /// BackdropEffectCache. Defines the `BackdropEffectCache` property.
+    pub const backdrop_effect_cache = Property(BackdropEffectCache, .enumeration, 1178, &.{"Visual"}, false, false);
+    /// FontVariations. Defines the `FontVariations` property: the values of the variation axes of a
+    /// variable font ([`TextElement::font_variations_property`]).
+    pub const font_variations = Property([]const u8, .text, 1179, &.{"TemplatedControl", "TextBlock"}, false, false);
 };
 
 /// The events of the selection, by name.

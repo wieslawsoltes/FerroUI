@@ -80,7 +80,8 @@ pub(crate) fn bounds_in_screen_of(top_left: PixelPoint, bottom_right: PixelPoint
 
 /// What the helper asks of the view it belongs to and of its top-level.
 pub(crate) trait IAccessHelperView {
-    /// A pixel of the view as a point of the client area of the top-level.
+    /// A pixel of the view (not of the screen: hover events are relative to the view) as a
+    /// point of the client area of the top-level.
     fn point_to_client(&self, point: PixelPoint) -> Point;
 
     /// A point of the root element of the top-level on the screen, or
@@ -510,7 +511,7 @@ impl IExploreByTouchCallbacks for FerroAccessHelper {
         }
 
         // UI debug metadata
-        node_info.class_name = Some(peer.get_class_name());
+        node_info.class_name = Some(crate::android_access_role_helper::get_class_name(&peer));
         let automation_id = peer.get_automation_id();
         node_info.unique_id = automation_id.clone();
         node_info.view_id_resource_name = automation_id;
@@ -584,7 +585,7 @@ mod jni {
     impl IAccessHelperView for TopLevelAccessView {
         fn point_to_client(&self, point: PixelPoint) -> Point {
             match self.top_level_impl.upgrade() {
-                Some(top_level_impl) => ITopLevelImpl::point_to_client(&*top_level_impl, point),
+                Some(top_level_impl) => point.to_point(ITopLevelImpl::render_scaling(&*top_level_impl)),
                 None => Point::default(),
             }
         }
@@ -941,7 +942,7 @@ mod tests {
         let fixture = helper_of(&panel);
         let id = id_of(&fixture, &button);
         let node = fixture.helper.create_node_for_virtual_view(id);
-        assert_eq!(Some("Button".to_string()), node.class_name);
+        assert_eq!(Some("android.widget.Button".to_string()), node.class_name);
         assert_eq!(Some("Press".to_string()), node.text);
         assert_eq!(Some("Presses".to_string()), node.content_description);
         assert_eq!(Some("press-button".to_string()), node.unique_id);
@@ -985,7 +986,7 @@ mod tests {
         let fixture = helper_of(&panel);
         let id = id_of(&fixture, &check_box);
         let node = fixture.helper.create_node_for_virtual_view(id);
-        assert_eq!(Some("CheckBox".to_string()), node.class_name);
+        assert_eq!(Some("android.widget.CheckBox".to_string()), node.class_name);
         assert!(node.checkable && node.clickable);
         assert_eq!(CHECKED_STATE_FALSE, node.checked);
         assert!(node.has_action(ACTION_CLICK));
@@ -1017,10 +1018,10 @@ mod tests {
         assert_eq!(ACCESSIBILITY_LIVE_REGION_POLITE, node.live_region);
         assert!(node.has_action(ACTION_SET_TEXT));
 
-        // The text of the action is appended to the value, as in the reference.
+        // The text of the action replaces the value.
         let arguments = NodeActionArguments { set_text_char_sequence: Some("cd".to_string()) };
         assert!(fixture.helper.perform_action(id, ACTION_SET_TEXT, Some(&arguments)));
-        assert_eq!(Some("ab\u{1F600}cd".to_string()), text_box.text());
+        assert_eq!(Some("cd".to_string()), text_box.text());
 
         // A change of the value is sent as a change of the text of the virtual view.
         assert!(fixture.host.content_changes.borrow().contains(&(id, CONTENT_CHANGE_TYPE_TEXT)));
@@ -1065,7 +1066,7 @@ mod tests {
         let fixture = helper_of(&panel);
         let id = id_of(&fixture, &slider);
         let node = fixture.helper.create_node_for_virtual_view(id);
-        assert_eq!(Some("Slider".to_string()), node.class_name);
+        assert_eq!(Some("android.widget.SeekBar".to_string()), node.class_name);
         assert_eq!(Some("Volume".to_string()), node.text);
         assert_eq!(Some(RangeInfo { range_type: RANGE_TYPE_FLOAT, min: 0.0, max: 10.0, current: 4.0 }), node.range_info);
         // The reference gives a range no action: only the focus actions of the helper.

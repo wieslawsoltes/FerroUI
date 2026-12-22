@@ -11,7 +11,7 @@ public enum FerroPropKind : byte { Bool = 1, Number = 2, Integer = 3, String = 4
 public static class FerroIds
 {
     public const int AbiVersion = 1;
-    public const long Fingerprint = -7582793884368408517L;
+    public const long Fingerprint = -2557767658648850763L;
 
     public static class Types
     {
@@ -559,6 +559,7 @@ public static class FerroIds
         public const long XamlLight = 542L;
         public const long XamlUICommand = 543L;
         public const long BitmapImage = 544L;
+        public const long TableViewRowAutomationPeer = 545L;
     }
 
     public static class Properties
@@ -1738,6 +1739,11 @@ public static class FerroIds
         public const long PlatformMenu_UseSystemMenu = 1173L;
         public const long Autofill_Group = 1174L;
         public const long Autofill_IsEnabled = 1175L;
+        public const long BackdropEffect = 1176L;
+        public const long BackdropEffectBoundsSource = 1177L;
+        public const long BackdropEffectCache = 1178L;
+        public const long FontVariations = 1179L;
+        public const long TextElement_FontVariations = 1180L;
     }
 
     public static class Events
@@ -2303,6 +2309,7 @@ public static class FerroIds
         ["TableViewGroupHeader"] = 447L,
         ["TableViewGroupInfo"] = 448L,
         ["TableViewRow"] = 449L,
+        ["TableViewRowAutomationPeer"] = 545L,
         ["TableViewTemplateColumn"] = 450L,
         ["TableViewTextColumn"] = 451L,
         ["TemplatedControl"] = 452L,
@@ -2475,6 +2482,9 @@ public static class FerroIds
         ["BackButtonVisibility"] = (70L, FerroPropKind.Bool),
         ["BackStackDepth"] = (71L, FerroPropKind.Integer),
         ["BackdropBrush"] = (72L, FerroPropKind.Parsed),
+        ["BackdropEffect"] = (1176L, FerroPropKind.Parsed),
+        ["BackdropEffectBoundsSource"] = (1177L, FerroPropKind.Enum),
+        ["BackdropEffectCache"] = (1178L, FerroPropKind.Enum),
         ["Background"] = (73L, FerroPropKind.Parsed),
         ["BackgroundSizing"] = (74L, FerroPropKind.Enum),
         ["BackgroundSource"] = (75L, FerroPropKind.Enum),
@@ -2733,6 +2743,7 @@ public static class FerroIds
         ["FontSize"] = (324L, FerroPropKind.Number),
         ["FontStretch"] = (325L, FerroPropKind.Enum),
         ["FontStyle"] = (326L, FerroPropKind.Enum),
+        ["FontVariations"] = (1179L, FerroPropKind.Parsed),
         ["FontWeight"] = (327L, FerroPropKind.Parsed),
         ["Foo"] = (328L, FerroPropKind.String),
         ["Footer"] = (329L, FerroPropKind.Content),
@@ -3380,6 +3391,7 @@ public static class FerroIds
         ["TextElement.FontSize"] = (962L, FerroPropKind.Number),
         ["TextElement.FontStretch"] = (963L, FerroPropKind.Enum),
         ["TextElement.FontStyle"] = (964L, FerroPropKind.Enum),
+        ["TextElement.FontVariations"] = (1180L, FerroPropKind.Parsed),
         ["TextElement.FontWeight"] = (965L, FerroPropKind.Parsed),
         ["TextElement.Foreground"] = (966L, FerroPropKind.Parsed),
         ["TextElement.IsTextScaleFactorEnabled"] = (1163L, FerroPropKind.Bool),

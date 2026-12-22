@@ -72,13 +72,6 @@ theorem open_gl_angle_mod_module_exports_contract (off len total subOff subLen :
     FerroLean.Core.Models.FileInvariants.sliceSafe (off + subOff) subLen total :=
   ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.subslice_safe h1 h2⟩
 
-/-- `src/Windows/FerroUI.Win32/open_gl/angle/swap_chain_gl_surface.rs` (L62-L82): swap_chain_gl_surface.rs: resource lifecycle closes fail-closed, strictly advances generation, and keeps repeated close closed. -/
-theorem open_gl_angle_swap_chain_gl_surface_lifecycle_close_fail_closed (s : FerroLean.Core.Models.FileInvariants.LifecycleState) :
-    (FerroLean.Core.Models.FileInvariants.closeLifecycle s).isOpen = false ∧
-    s.generation < (FerroLean.Core.Models.FileInvariants.closeLifecycle s).generation ∧
-    (FerroLean.Core.Models.FileInvariants.closeLifecycle (FerroLean.Core.Models.FileInvariants.closeLifecycle s)).isOpen = false :=
-  FerroLean.Core.Models.FileInvariants.close_lifecycle_laws s
-
 /-- `src/Windows/FerroUI.Win32/open_gl/mod.rs` (L3-L21): mod.rs: 11 exported module/API symbol(s) have pairwise-distinct registry IDs and safe slice-range indexing. -/
 theorem open_gl_mod_module_exports_contract (off len total subOff subLen : Nat)
     (h1 : FerroLean.Core.Models.FileInvariants.sliceSafe off len total) (h2 : subOff + subLen ≤ len) :

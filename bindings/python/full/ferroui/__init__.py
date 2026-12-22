@@ -8,6 +8,7 @@
 import ctypes as _c
 import enum as _enum
 import os as _os
+import struct as _struct
 import sys as _sys
 
 
@@ -176,14 +177,21 @@ def _get_bool(handle, prop):
     return bool(_get_bool_raw(handle, prop, False))
 
 
+_STR_BUF = _c.create_string_buffer(256)
+_STR_LEN = _I(0)
+
+
 def _get_str(handle, prop):
-    length = _I(0)
-    buffer = _c.create_string_buffer(256)
-    status = _get_str_raw(handle, prop, buffer, 256, _c.byref(length))
+    _STR_LEN.value = 0
+    status = _get_str_raw(handle, prop, _STR_BUF, 256, _c.byref(_STR_LEN))
+    if status == _OK:
+        return _STR_BUF.raw[:_STR_LEN.value].decode("utf-8")
     if status == _BUFFER_TOO_SMALL:
-        buffer = _c.create_string_buffer(length.value + 1)
-        status = _get_str_raw(handle, prop, buffer, length.value + 1, _c.byref(length))
-    return buffer.raw[:length.value].decode("utf-8") if status == _OK else ""
+        needed = _STR_LEN.value + 1
+        buffer = _c.create_string_buffer(needed)
+        status = _get_str_raw(handle, prop, buffer, needed, _c.byref(_STR_LEN))
+        return buffer.raw[:_STR_LEN.value].decode("utf-8") if status == _OK else ""
+    return ""
 
 
 def _get_object(handle, prop):
@@ -555,7 +563,7 @@ def run_app(start):
 
 _ABI_VERSION = 1
 _BUFFER_TOO_SMALL = -14
-_API_FINGERPRINT = -7582793884368408517
+_API_FINGERPRINT = -2557767658648850763
 _SELECTION_FINGERPRINT = 0
 
 
@@ -1108,6 +1116,235 @@ class Operation:
         self.release()
 
 
+_slice_release = _fn("ferro_slice_release", _S, _I)
+_opaque_retain = _fn("ferro_opaque_retain", _S, _H)
+_opaque_release = _fn("ferro_opaque_release", _S, _H)
+
+
+class _FerroSignalTable(_c.Structure):
+    _fields_ = [
+        ("layout", _c.c_uint32),
+        ("capacity", _c.c_uint32),
+        ("values", _c.POINTER(_c.c_uint64)),
+        ("versions", _c.POINTER(_c.c_uint64)),
+        ("dirty", _c.POINTER(_c.c_uint64)),
+        ("changed", _c.POINTER(_c.c_uint64)),
+        ("kinds", _c.POINTER(_c.c_uint32)),
+    ]
+
+
+_signal_table_raw = _fn("ferro_signal_table", _c.POINTER(_FerroSignalTable), _I)
+_signal_new_raw = _fn("ferro_signal_new", _I, _S)
+_signal_free_raw = _fn("ferro_signal_free", _S, _I)
+_signal_bind_raw = _fn("ferro_signal_bind", _I, _I, _H, _I)
+_signal_unbind_raw = _fn("ferro_signal_unbind", _S, _I)
+_signals_apply_raw = _fn("ferro_signals_apply", _I)
+_frame_commit_bytes_raw = _fn("ferro_frame_commit_bytes", _S, _H, _c.c_void_p, _I)
+_frame_find_raw = _fn("ferro_frame_find", _H, _H, _I)
+_frame_clear_raw = _fn("ferro_frame_clear", _S, _H)
+
+_SIGNAL_I64 = 1
+_SIGNAL_F64 = 2
+_SIGNAL_BOOL = 3
+_batch_depth = [0]
+
+
+class BatchScope:
+    """Coalesces signal writes so `ferro_signals_apply` runs once on outermost exit."""
+
+    def __enter__(self):
+        _batch_depth[0] += 1
+        return self
+
+    def __exit__(self, *_):
+        _batch_depth[0] -= 1
+        if _batch_depth[0] == 0:
+            applied = _signals_apply_raw()
+            if applied < 0:
+                raise FerroError(applied, _error_text())
+
+
+class Signal:
+    """Shared-memory signal slot (0 FFI calls per read/write; equality short-circuiting)."""
+
+    __slots__ = ("_table", "slot", "_kind")
+
+    def __init__(self, table, slot, kind):
+        self._table = table
+        self.slot = int(slot)
+        self._kind = kind
+
+    def get(self):
+        bits = self._table.values[self.slot]
+        if self._kind == _SIGNAL_F64:
+            return _struct.unpack("<d", _struct.pack("<Q", bits))[0]
+        if self._kind == _SIGNAL_BOOL:
+            return bits != 0
+        return _struct.unpack("<q", _struct.pack("<Q", bits))[0]
+
+    def _encode(self, value):
+        if self._kind == _SIGNAL_F64:
+            return _struct.unpack("<Q", _struct.pack("<d", float(value)))[0]
+        if self._kind == _SIGNAL_BOOL:
+            return 1 if value else 0
+        return _struct.unpack("<Q", _struct.pack("<q", int(value)))[0]
+
+    def set(self, value):
+        bits = self._encode(value)
+        self._table.values[self.slot] = bits
+        word = self.slot >> 6
+        self._table.dirty[word] = self._table.dirty[word] | (1 << (self.slot & 63))
+
+    def set_if_changed(self, value):
+        bits = self._encode(value)
+        if self._table.values[self.slot] == bits:
+            return False
+        self._table.values[self.slot] = bits
+        word = self.slot >> 6
+        self._table.dirty[word] = self._table.dirty[word] | (1 << (self.slot & 63))
+        return True
+
+    def bind(self, element, prop_id):
+        binding = _signal_bind_raw(self.slot, element.handle, int(prop_id))
+        if binding <= 0:
+            raise FerroError(binding, _error_text())
+        return binding
+
+    @staticmethod
+    def unbind(binding):
+        if binding > 0:
+            _check(_signal_unbind_raw(int(binding)))
+
+    def free(self):
+        if self.slot >= 0:
+            slot, self.slot = self.slot, -1
+            _signal_free_raw(slot)
+
+
+class SignalTable:
+    """Process-wide shared-memory signal table."""
+
+    __slots__ = ("_table",)
+
+    def __init__(self, capacity=256):
+        ptr = _signal_table_raw(int(capacity))
+        if not ptr:
+            raise FerroError(-1, _error_text())
+        self._table = ptr.contents
+
+    @property
+    def capacity(self):
+        return self._table.capacity
+
+    def _create(self, kind, initial):
+        slot = _signal_new_raw(kind)
+        if slot < 0:
+            raise FerroError(slot, _error_text())
+        sig = Signal(self._table, slot, kind)
+        sig.set(initial)
+        return sig
+
+    def create_f64(self, initial=0.0):
+        return self._create(_SIGNAL_F64, initial)
+
+    def create_i64(self, initial=0):
+        return self._create(_SIGNAL_I64, initial)
+
+    def create_bool(self, initial=False):
+        return self._create(_SIGNAL_BOOL, initial)
+
+    def apply(self):
+        if _batch_depth[0] == 0:
+            applied = _signals_apply_raw()
+            if applied < 0:
+                raise FerroError(applied, _error_text())
+            return applied
+        return 0
+
+
+class FrameEncoder:
+    """Reusable 8-byte aligned binary frame encoder (`ferro_frame_commit_bytes`)."""
+
+    __slots__ = ("_buf",)
+
+    def __init__(self):
+        self._buf = bytearray()
+
+    def reset(self):
+        self._buf.clear()
+        return self
+
+    def __len__(self):
+        return len(self._buf)
+
+    def open(self, type_id, key=0):
+        self._buf += _struct.pack("<IIqq", 1, 24, int(type_id), int(key))
+        return self
+
+    def close(self):
+        self._buf += _struct.pack("<II", 2, 8)
+        return self
+
+    def str(self, prop_id, value):
+        raw = str(value).encode("utf-8")
+        padded = (len(raw) + 7) & ~7
+        self._buf += _struct.pack("<IIqq", 3, 24 + padded, int(prop_id), len(raw))
+        self._buf += raw
+        if padded > len(raw):
+            self._buf += b"\x00" * (padded - len(raw))
+        return self
+
+    def f64(self, prop_id, value):
+        self._buf += _struct.pack("<IIqd", 4, 24, int(prop_id), float(value))
+        return self
+
+    def i64(self, prop_id, value):
+        self._buf += _struct.pack("<IIqq", 5, 24, int(prop_id), int(value))
+        return self
+
+    def bool_(self, prop_id, value):
+        self._buf += _struct.pack("<IIqq", 6, 24, int(prop_id), 1 if value else 0)
+        return self
+
+    def on(self, event_id, tag, value_prop=0):
+        self._buf += _struct.pack("<IIqqq", 7, 32, int(event_id), int(tag), int(value_prop))
+        return self
+
+    def key_str(self, key):
+        raw = str(key).encode("utf-8")
+        padded = (len(raw) + 7) & ~7
+        self._buf += _struct.pack("<IIq", 9, 16 + padded, len(raw))
+        self._buf += raw
+        if padded > len(raw):
+            self._buf += b"\x00" * (padded - len(raw))
+        return self
+
+    def memo(self, version, tag_base=0):
+        self._buf += _struct.pack("<IIqq", 10, 24, int(version), int(tag_base))
+        return self
+
+    def reuse(self, key, version, tag_base=0):
+        self._buf += _struct.pack("<IIqqq", 11, 32, int(key), int(version), int(tag_base))
+        return self
+
+    def bind(self, prop_id, slot):
+        self._buf += _struct.pack("<IIqq", 12, 24, int(prop_id), int(slot))
+        return self
+
+    def commit(self, root):
+        arr = (_c.c_ubyte * len(self._buf)).from_buffer(self._buf)
+        _check(_frame_commit_bytes_raw(root.handle, arr, len(self._buf)))
+
+    @staticmethod
+    def find(root, key):
+        h = _frame_find_raw(root.handle, int(key))
+        return FerroObject(h) if h else None
+
+    @staticmethod
+    def clear(root):
+        _check(_frame_clear_raw(root.handle))
+
+
 class SliceView:
     """Zero-copy view over a `FerroSlice` returned by a generated `*_view` function
     (docs/c-abi-generator.md, section 8). Exposes `memory` (ctypes array) and `view` (Python
@@ -1146,7 +1383,7 @@ class SliceView:
                 self.view = None
             self.memory = None
             token, self._token = self._token, 0
-            _check(_fn("ferro_slice_release", _S, _I)(token))
+            _check(_slice_release(token))
 
 
 class OpaqueHandle:
@@ -1158,12 +1395,12 @@ class OpaqueHandle:
         self.handle = int(handle)
 
     def retain(self):
-        _check(_fn("ferro_opaque_retain", _S, _H)(self.handle))
+        _check(_opaque_retain(self.handle))
 
     def release(self):
         if self.handle:
             handle, self.handle = self.handle, 0
-            _check(_fn("ferro_opaque_release", _S, _H)(handle))
+            _check(_opaque_release(handle))
 
     def __enter__(self):
         return self
@@ -1287,6 +1524,25 @@ class AutoCompleteFilterMode(_enum.IntEnum):
     EQUALS_ORDINAL = 11
     EQUALS_ORDINAL_CASE_SENSITIVE = 12
     CUSTOM = 13
+
+
+class BackdropEffectBoundsSource(_enum.IntEnum):
+    """Specifies which bounds of a visual its backdrop effect is limited to
+    (`Visual::backdrop_effect`).
+    """
+    LAYOUT = 0
+    SUBTREE = 1
+
+
+class BackdropEffectCache(_enum.IntEnum):
+    """Selects whether a backdrop effect keeps a snapshot of what is behind the visual, or reads it
+    again on every draw. With `Default` the compositor chooses. FerroUI draws every backdrop
+    effect from the tree behind the visual, on the GPU of each backend, with no read-back of the
+    target: the mode is a hint that the compositor may follow (`docs/porting/DEVIATIONS.md`).
+    """
+    DEFAULT = 0
+    RETAINED = 1
+    VOLATILE = 2
 
 
 class BackgroundSizing(_enum.IntEnum):
@@ -2959,6 +3215,35 @@ class Visual(StyledElement):
     CREATABLE = True
 
     @property
+    def backdrop_effect(self) -> str:
+        """BackdropEffect. Defines the `BackdropEffect` property: the effect applied to what is
+        drawn behind the visual.
+        """
+        return _get_str(self.handle, 1176)
+
+    @backdrop_effect.setter
+    def backdrop_effect(self, value: str) -> None:
+        _set_str(self.handle, 1176, value)
+
+    @property
+    def backdrop_effect_bounds_source(self) -> "BackdropEffectBoundsSource":
+        """BackdropEffectBoundsSource. Defines the `BackdropEffectBoundsSource` property."""
+        return _enum_value(BackdropEffectBoundsSource, _get_i64(self.handle, 1177))
+
+    @backdrop_effect_bounds_source.setter
+    def backdrop_effect_bounds_source(self, value: "BackdropEffectBoundsSource") -> None:
+        _set_i64(self.handle, 1177, value)
+
+    @property
+    def backdrop_effect_cache(self) -> "BackdropEffectCache":
+        """BackdropEffectCache. Defines the `BackdropEffectCache` property."""
+        return _enum_value(BackdropEffectCache, _get_i64(self.handle, 1178))
+
+    @backdrop_effect_cache.setter
+    def backdrop_effect_cache(self, value: "BackdropEffectCache") -> None:
+        _set_i64(self.handle, 1178, value)
+
+    @property
     def bounds(self) -> str:
         """Bounds. Defines the `Bounds` property."""
         return _get_str(self.handle, 96)
@@ -3607,6 +3892,17 @@ class TextBlock(Control):
         _set_i64(self.handle, 326, value)
 
     @property
+    def font_variations(self) -> str:
+        """FontVariations. Defines the `FontVariations` property: the values of the variation axes
+        of a variable font ([`TextElement::font_variations_property`]).
+        """
+        return _get_str(self.handle, 1179)
+
+    @font_variations.setter
+    def font_variations(self, value: str) -> None:
+        _set_str(self.handle, 1179, value)
+
+    @property
     def font_weight(self) -> str:
         """FontWeight. Defines the `FontWeight` property."""
         return _get_str(self.handle, 327)
@@ -4193,6 +4489,17 @@ class TemplatedControl(Control):
     @font_style.setter
     def font_style(self, value: "FontStyle") -> None:
         _set_i64(self.handle, 326, value)
+
+    @property
+    def font_variations(self) -> str:
+        """FontVariations. Defines the `FontVariations` property: the values of the variation axes
+        of a variable font ([`TextElement::font_variations_property`]).
+        """
+        return _get_str(self.handle, 1179)
+
+    @font_variations.setter
+    def font_variations(self, value: str) -> None:
+        _set_str(self.handle, 1179, value)
 
     @property
     def font_weight(self) -> str:
@@ -4961,6 +5268,15 @@ class AutoCompleteBox(TemplatedControl):
         _set_str(self.handle, 944, value)
 
     @property
+    def use_floating_placeholder(self) -> bool:
+        """UseFloatingPlaceholder. Defines the `UseFloatingPlaceholder` property."""
+        return _get_bool(self.handle, 1092)
+
+    @use_floating_placeholder.setter
+    def use_floating_placeholder(self, value: bool) -> None:
+        _set_bool(self.handle, 1092, value)
+
+    @property
     def value_member_binding(self) -> str:
         """ValueMemberBinding."""
         return _get_str(self.handle, 1101)
@@ -5365,6 +5681,22 @@ class TextElement(StyledElement):
     @staticmethod
     def set_font_style(target: "FerroObject", value: "FontStyle") -> None:
         _set_i64(target.handle, 964, value)
+
+    @staticmethod
+    def get_font_variations(target: "FerroObject") -> str:
+        """TextElement.FontVariations (attached). Defines the `FontVariations` property (upstream
+        dfee7f224b): the values of the variation axes of a variable font (`wght=650, wdth=85` in
+        markup), inherited like the other font properties and folded into the [`Typeface`] of
+        the text, so that shaping and drawing use the instance of the font at those values. Each
+        value is clamped to its axis and an axis the font does not have is ignored; `None` gives
+        the design defaults. Animations interpolate it per axis
+        ([`FontVariationSettings::interpolate`]).
+        """
+        return _get_str(target.handle, 1180)
+
+    @staticmethod
+    def set_font_variations(target: "FerroObject", value: str) -> None:
+        _set_str(target.handle, 1180, value)
 
     @staticmethod
     def get_font_weight(target: "FerroObject") -> str:
@@ -17930,6 +18262,15 @@ class RichTextBlock(Control):
         _set_i64(self.handle, 326, value)
 
     @property
+    def font_variations(self) -> str:
+        """FontVariations."""
+        return _get_str(self.handle, 1179)
+
+    @font_variations.setter
+    def font_variations(self, value: str) -> None:
+        _set_str(self.handle, 1179, value)
+
+    @property
     def font_weight(self) -> str:
         """FontWeight."""
         return _get_str(self.handle, 327)
@@ -19450,6 +19791,23 @@ class TabStripItem(ListBoxItem):
     __slots__ = ()
     TYPE_ID = 431
     CREATABLE = True
+
+    @property
+    def icon(self) -> str:
+        """Icon. Defines the `Icon` property."""
+        return _get_str(self.handle, 391)
+
+    @icon.setter
+    def icon(self, value: str) -> None:
+        _set_str(self.handle, 391, value)
+
+    @property
+    def icon_object(self) -> "FerroObject | None":
+        return _get_object(self.handle, 391)
+
+    @icon_object.setter
+    def icon_object(self, value: "FerroObject | None") -> None:
+        _set_object(self.handle, 391, value)
 
 
 class SelectorBarItem(TabStripItem):
@@ -21158,6 +21516,24 @@ class TableViewColumn(StyledElement):
     @is_visible.setter
     def is_visible(self, value: bool) -> None:
         _set_bool(self.handle, 510, value)
+
+    @property
+    def max_width(self) -> float:
+        """MaxWidth. Defines the `MaxWidth` property."""
+        return _get_f64(self.handle, 601)
+
+    @max_width.setter
+    def max_width(self, value: float) -> None:
+        _set_f64(self.handle, 601, value)
+
+    @property
+    def min_width(self) -> float:
+        """MinWidth. Defines the `MinWidth` property."""
+        return _get_f64(self.handle, 615)
+
+    @min_width.setter
+    def min_width(self, value: float) -> None:
+        _set_f64(self.handle, 615, value)
 
     @property
     def sort_cycle(self) -> "TableViewSortCycle":
@@ -23563,3 +23939,1854 @@ class BitmapImage(FerroObject):
     @uri_source.setter
     def uri_source(self, value: str) -> None:
         _set_str(self.handle, 1170, value)
+
+
+class TableViewRowAutomationPeer(ListItemAutomationPeer):
+    """An automation peer of a row of a `TableView`: a data item named after the content of its
+    visible cells, joined by spaces, where it has no name of its own (upstream c4d24e9dab).
+    """
+    __slots__ = ()
+    TYPE_ID = 545
+    CREATABLE = False
+
+
+TYPES = {
+    "Animatable": 7,
+    "StyledElement": 417,
+    "Visual": 525,
+    "Layoutable": 202,
+    "Interactive": 180,
+    "InputElement": 176,
+    "Control": 81,
+    "TextBlock": 463,
+    "AccessText": 1,
+    "Brush": 32,
+    "XamlCompositionBrushBase": 541,
+    "AcrylicBrush": 2,
+    "StateTriggerBase": 411,
+    "AdaptiveTrigger": 3,
+    "Panel": 276,
+    "Canvas": 45,
+    "AdornerLayer": 4,
+    "TemplatedControl": 452,
+    "ItemsControl": 187,
+    "SelectingItemsControl": 383,
+    "AlwaysSelectedTestSelectorDisablingFirstContainers": 5,
+    "AlwaysSelectedTestSelectorHidingFirstContainers": 6,
+    "Animation": 8,
+    "AnimatorKeyFrame": 9,
+    "AnnotatedScrollBar": 10,
+    "Application": 11,
+    "Shape": 393,
+    "Arc": 12,
+    "PathSegment": 283,
+    "ArcSegment": 13,
+    "AutoCompleteBox": 14,
+    "AutomationPeer": 18,
+    "ControlAutomationPeer": 82,
+    "AutoCompleteBoxAutomationPeer": 15,
+    "HeaderedItemsControl": 156,
+    "AutoSuggestBox": 16,
+    "AutoSuggestBoxAutomationPeer": 17,
+    "EasingFunctionBase": 117,
+    "BackEase": 19,
+    "BezierSegment": 20,
+    "BindingEvaluator": 21,
+    "CacheMode": 36,
+    "BitmapCache": 22,
+    "TextElement": 468,
+    "Block": 23,
+    "Effect": 119,
+    "BlurEffect": 24,
+    "Inline": 174,
+    "Span": 399,
+    "Bold": 25,
+    "Decorator": 94,
+    "Border": 26,
+    "BounceEase": 27,
+    "BreadcrumbBar": 28,
+    "ContentControl": 74,
+    "BreadcrumbBarItem": 29,
+    "BreadcrumbBarItemAutomationPeer": 30,
+    "BreadcrumbBarPanel": 31,
+    "Button": 33,
+    "ContentControlAutomationPeer": 75,
+    "ButtonAutomationPeer": 34,
+    "Spinner": 400,
+    "ButtonSpinner": 35,
+    "Calendar": 37,
+    "CalendarAutomationPeer": 38,
+    "CalendarButton": 39,
+    "CalendarDatePicker": 40,
+    "CalendarDatePickerAutomationPeer": 41,
+    "CalendarDayButton": 42,
+    "CalendarDayButtonAutomationPeer": 43,
+    "CalendarItem": 44,
+    "Carousel": 46,
+    "Page": 269,
+    "MultiPage": 237,
+    "SelectingMultiPage": 385,
+    "CarouselPage": 47,
+    "CarouselPageAutomationPeer": 48,
+    "ToggleButton": 489,
+    "CheckBox": 49,
+    "CircleEase": 50,
+    "Class1": 51,
+    "Class2": 52,
+    "Class3": 53,
+    "CollectionViewSource": 54,
+    "Timeline": 485,
+    "ColorAnimation": 55,
+    "ColorAnimationUsingKeyFrames": 56,
+    "ColorKeyFrame": 57,
+    "DefinitionBase": 95,
+    "ColumnDefinition": 58,
+    "Geometry": 138,
+    "CombinedGeometry": 59,
+    "ComboBox": 60,
+    "ItemsControlAutomationPeer": 188,
+    "SelectingItemsControlAutomationPeer": 384,
+    "ComboBoxAutomationPeer": 61,
+    "ListBoxItem": 214,
+    "ComboBoxItem": 62,
+    "CommandBar": 63,
+    "CommandBarButton": 64,
+    "FlyoutBase": 132,
+    "PopupFlyoutBase": 311,
+    "CommandBarFlyout": 65,
+    "CommandBarFlyoutCommandBar": 66,
+    "Separator": 391,
+    "CommandBarSeparator": 67,
+    "CommandBarToggleButton": 68,
+    "GradientBrush": 143,
+    "ConicGradientBrush": 69,
+    "ConnectedAnimationProxy": 70,
+    "ConnectedAnimationService": 71,
+    "Contact": 72,
+    "StyleBase": 415,
+    "ContainerQuery": 73,
+    "ContentDialog": 76,
+    "ContentPage": 77,
+    "ContentPageAutomationPeer": 78,
+    "ContentPresenter": 79,
+    "MenuBase": 229,
+    "ContextMenu": 80,
+    "ControlTheme": 83,
+    "CroppedBitmap": 84,
+    "CubicEase": 85,
+    "DashStyle": 86,
+    "DataTemplateSelector": 87,
+    "DataValidationErrors": 88,
+    "DatePicker": 89,
+    "DatePickerAutomationPeer": 90,
+    "PickerPresenterBase": 288,
+    "DatePickerPresenter": 91,
+    "DateTimePickerPanel": 92,
+    "DecorationsOverlaysAutomationPeer": 93,
+    "SystemBackdrop": 425,
+    "DesktopAcrylicBackdrop": 96,
+    "DiscreteColorKeyFrame": 97,
+    "DoubleKeyFrame": 104,
+    "DiscreteDoubleKeyFrame": 98,
+    "ObjectKeyFrame": 265,
+    "DiscreteObjectKeyFrame": 99,
+    "PointKeyFrame": 303,
+    "DiscretePointKeyFrame": 100,
+    "DockPanel": 101,
+    "DoubleAnimation": 102,
+    "DoubleAnimationUsingKeyFrames": 103,
+    "DrawerPage": 105,
+    "DrawerPageAutomationPeer": 106,
+    "Drawing": 107,
+    "TileBrush": 481,
+    "DrawingBrush": 108,
+    "DrawingGroup": 109,
+    "DrawingImage": 110,
+    "DropDownButton": 111,
+    "DropShadowEffectBase": 114,
+    "DropShadowDirectionEffect": 112,
+    "DropShadowEffect": 113,
+    "EasingColorKeyFrame": 115,
+    "EasingDoubleKeyFrame": 116,
+    "EasingPointKeyFrame": 118,
+    "ElasticEase": 120,
+    "Ellipse": 121,
+    "EllipseGeometry": 122,
+    "TopLevel": 496,
+    "EmbeddableControlRoot": 123,
+    "EmbeddableControlRootAutomationPeer": 124,
+    "HeaderedContentControl": 155,
+    "Expander": 125,
+    "ExpanderAutomationPeer": 126,
+    "ExperimentalAcrylicBorder": 127,
+    "ExperimentalAcrylicMaterial": 128,
+    "ExponentialEase": 129,
+    "FlexPanel": 130,
+    "Flyout": 131,
+    "FlyoutPresenter": 133,
+    "IconElement": 161,
+    "FontIcon": 134,
+    "IconSource": 162,
+    "FontIconSource": 135,
+    "Frame": 136,
+    "UserControl": 516,
+    "FramePage": 137,
+    "GeometryDrawing": 139,
+    "GeometryGroup": 140,
+    "GestureRecognizer": 141,
+    "GlyphRunDrawing": 142,
+    "GradientStop": 144,
+    "Grid": 145,
+    "GridLinesRenderer": 146,
+    "Thumb": 478,
+    "GridSplitter": 147,
+    "ListViewBase": 218,
+    "GridView": 148,
+    "ListViewBaseAutomationPeer": 219,
+    "GridViewAutomationPeer": 149,
+    "ListViewBaseHeaderItem": 220,
+    "GridViewHeaderItem": 150,
+    "ListViewBaseItem": 221,
+    "GridViewItem": 151,
+    "ListItemAutomationPeer": 215,
+    "ListViewBaseItemAutomationPeer": 222,
+    "GridViewItemAutomationPeer": 152,
+    "GroupBox": 153,
+    "GroupStyle": 154,
+    "HeaderedSelectingItemsControl": 157,
+    "Hyperlink": 158,
+    "HyperlinkAutomationPeer": 159,
+    "HyperlinkButton": 160,
+    "Image": 163,
+    "ImageAutomationPeer": 164,
+    "ImageBrush": 165,
+    "ImageDrawing": 166,
+    "ImmutableGeometry": 167,
+    "InfoBadge": 168,
+    "InfoBadgeTemplateSettings": 169,
+    "InfoBar": 170,
+    "InfoBarAutomationPeer": 171,
+    "InfoBarPanel": 172,
+    "InfoBarTemplateSettings": 173,
+    "InlineUIContainer": 175,
+    "InputPaneAwareDecorator": 177,
+    "InputScope": 178,
+    "InputScopeName": 179,
+    "InteractiveBurningFlameEffect": 181,
+    "InteractivePointerSpotlightEffect": 182,
+    "InteractiveReactiveGridEffect": 183,
+    "InteractiveWaterRippleEffect": 184,
+    "InteropAutomationPeer": 185,
+    "Italic": 186,
+    "ItemsPresenter": 189,
+    "VirtualizingPanel": 522,
+    "VirtualizingStackPanel": 523,
+    "ItemsStackPanel": 190,
+    "WrapPanel": 539,
+    "ItemsWrapGrid": 191,
+    "KeyBinding": 192,
+    "KeyFrame": 193,
+    "KeySpline": 194,
+    "KeyboardAccelerator": 195,
+    "Label": 196,
+    "LabelAutomationPeer": 197,
+    "LayerWrapper": 198,
+    "LayoutTestControl": 199,
+    "TestRoot": 459,
+    "LayoutTestRoot": 200,
+    "LayoutTransformControl": 201,
+    "LightDismissOverlayLayer": 203,
+    "Line": 204,
+    "LineBreak": 205,
+    "LineGeometry": 206,
+    "LineSegment": 207,
+    "LinearColorKeyFrame": 208,
+    "LinearDoubleKeyFrame": 209,
+    "LinearGradientBrush": 210,
+    "LinearPointKeyFrame": 211,
+    "ListBox": 212,
+    "ListBoxAutomationPeer": 213,
+    "ListView": 216,
+    "ListViewAutomationPeer": 217,
+    "ListViewHeaderItem": 223,
+    "ListViewItem": 224,
+    "ListViewItemAutomationPeer": 225,
+    "TextBox": 465,
+    "MaskedTextBox": 226,
+    "Transform": 501,
+    "MatrixTransform": 227,
+    "Menu": 228,
+    "MenuFlyout": 230,
+    "MenuFlyoutPresenter": 231,
+    "MenuItem": 232,
+    "MenuItemAutomationPeer": 233,
+    "MicaBackdrop": 234,
+    "MockHostParent": 235,
+    "MockParent": 236,
+    "NativeControlHost": 238,
+    "NativeControlHostPeer": 239,
+    "NativeMenu": 240,
+    "NativeMenuBar": 241,
+    "NativeMenuBarAutomationPeer": 242,
+    "NativeMenuBarPresenter": 243,
+    "NativeMenuItemBase": 245,
+    "NativeMenuItem": 244,
+    "NativeMenuItemPresenter": 246,
+    "NativeMenuItemSeparator": 247,
+    "NavigationPage": 248,
+    "NavigationPageAutomationPeer": 249,
+    "NavigationView": 250,
+    "NavigationViewAutomationPeer": 251,
+    "NavigationViewItemBase": 254,
+    "NavigationViewItem": 252,
+    "NavigationViewItemAutomationPeer": 253,
+    "NavigationViewItemHeader": 255,
+    "NavigationViewItemSeparator": 256,
+    "NavigationViewTemplateSettings": 257,
+    "NoneAutomationPeer": 258,
+    "NotificationCard": 259,
+    "NumberBox": 260,
+    "NumberBoxAutomationPeer": 261,
+    "NumericUpDown": 262,
+    "NumericUpDownAutomationPeer": 263,
+    "ObjectAnimationUsingKeyFrames": 264,
+    "OffscreenTopLevel": 266,
+    "OverlayLayer": 267,
+    "OverlayPopupHost": 268,
+    "PageNavigationHost": 270,
+    "PageStackEntry": 271,
+    "PagerControl": 272,
+    "PagerControlAutomationPeer": 273,
+    "PagerControlTemplateSettings": 274,
+    "Painted": 275,
+    "Paragraph": 277,
+    "Path": 278,
+    "PathFigure": 279,
+    "StreamGeometry": 413,
+    "PathGeometry": 280,
+    "PathIcon": 281,
+    "PathIconSource": 282,
+    "Pen": 284,
+    "PersonPicture": 285,
+    "PersonPictureAutomationPeer": 286,
+    "PersonPictureTemplateSettings": 287,
+    "PinchGestureRecognizer": 289,
+    "PipsPager": 290,
+    "PipsPagerAutomationPeer": 291,
+    "PipsPagerTemplateSettings": 292,
+    "Pivot": 293,
+    "PivotAutomationPeer": 294,
+    "PivotHeaderItem": 295,
+    "PivotHeaderPanel": 296,
+    "PivotItem": 297,
+    "PivotItemAutomationPeer": 298,
+    "PivotPanel": 299,
+    "PlatformGeometry": 300,
+    "PointAnimation": 301,
+    "PointAnimationUsingKeyFrames": 302,
+    "PolyBezierSegment": 304,
+    "PolyLineSegment": 305,
+    "Polygon": 306,
+    "Polyline": 307,
+    "PolylineGeometry": 308,
+    "Popup": 309,
+    "PopupAutomationPeer": 310,
+    "PopupItemsControl": 312,
+    "PopupOverlayLayer": 313,
+    "WindowBase": 534,
+    "PopupRoot": 314,
+    "WindowBaseAutomationPeer": 535,
+    "PopupRootAutomationPeer": 315,
+    "PowerEase": 316,
+    "PreviewAdorner": 317,
+    "RangeBase": 335,
+    "ProgressBar": 318,
+    "RangeBaseAutomationPeer": 336,
+    "ProgressBarAutomationPeer": 319,
+    "ProgressBarTemplateSettings": 320,
+    "ProgressRing": 321,
+    "ProgressRingAutomationPeer": 322,
+    "ProgressRingTemplateSettings": 323,
+    "PullGestureRecognizer": 324,
+    "QuadraticBezierSegment": 325,
+    "QuadraticEase": 326,
+    "QuarticEase": 327,
+    "QuinticEase": 328,
+    "RadialGradientBrush": 329,
+    "RadioButton": 330,
+    "ToggleButtonAutomationPeer": 490,
+    "RadioButtonAutomationPeer": 331,
+    "RadioButtons": 332,
+    "RadioButtonsAutomationPeer": 333,
+    "RadioButtonsPanel": 334,
+    "RatingControl": 337,
+    "RatingControlAutomationPeer": 338,
+    "RatingItemInfo": 341,
+    "RatingItemFontInfo": 339,
+    "RatingItemImageInfo": 340,
+    "Rectangle": 342,
+    "RectangleGeometry": 343,
+    "RefreshContainer": 344,
+    "RefreshInfoProvider": 345,
+    "RefreshVisualizer": 346,
+    "RelativePanel": 347,
+    "RemoteWidget": 348,
+    "RepeatButton": 349,
+    "ResizeGripLayer": 350,
+    "ResourceProvider": 352,
+    "ResourceDictionary": 351,
+    "RevealBrush": 356,
+    "RevealBackgroundBrush": 353,
+    "RevealBorderBrush": 354,
+    "XamlLight": 542,
+    "RevealBorderLight": 355,
+    "RevealHoverLight": 357,
+    "StackPanel": 408,
+    "ReversibleStackPanel": 358,
+    "RichEditBox": 359,
+    "RichEditBoxAutomationPeer": 360,
+    "RichTextBlock": 363,
+    "RichEditBoxTextPresenter": 361,
+    "RichEditBoxTextPresenterAutomationPeer": 362,
+    "RichTextBlockAutomationPeer": 364,
+    "RichTextBlockOverflow": 365,
+    "Rotate3DTransform": 366,
+    "RotateTransform": 367,
+    "RowDefinition": 368,
+    "Run": 369,
+    "SampleApplication": 370,
+    "ScaleTransform": 371,
+    "ScrollBar": 372,
+    "ScrollBarAutomationPeer": 373,
+    "ScrollContentPresenter": 374,
+    "ScrollGestureRecognizer": 375,
+    "ScrollPresenter": 376,
+    "ScrollView": 377,
+    "ScrollViewer": 378,
+    "ScrollViewerAutomationPeer": 379,
+    "ScrollablePullGestureRecognizer": 380,
+    "Sector": 381,
+    "SelectableTextBlock": 382,
+    "SelectionIndicator": 386,
+    "TabStrip": 430,
+    "SelectorBar": 387,
+    "TabStripItem": 431,
+    "SelectorBarItem": 388,
+    "SemanticZoom": 389,
+    "SemanticZoomAutomationPeer": 390,
+    "Shadow": 392,
+    "SineEase": 394,
+    "SkewTransform": 395,
+    "Slider": 396,
+    "SliderAutomationPeer": 397,
+    "SolidColorBrush": 398,
+    "SplineColorKeyFrame": 401,
+    "SplineDoubleKeyFrame": 402,
+    "SplinePointKeyFrame": 403,
+    "SplitButton": 404,
+    "SplitButtonAutomationPeer": 405,
+    "SplitView": 406,
+    "SplitViewTemplateSettings": 407,
+    "XamlUICommand": 543,
+    "StandardUICommand": 409,
+    "StateTrigger": 410,
+    "Storyboard": 412,
+    "Style": 414,
+    "StyledAsClass1": 416,
+    "Styles": 418,
+    "SwipeControl": 419,
+    "SwipeGestureRecognizer": 420,
+    "SwipeItem": 421,
+    "SwipeItems": 422,
+    "SymbolIcon": 423,
+    "SymbolIconSource": 424,
+    "SystemBackdropElement": 426,
+    "SystemBackdropHostBrush": 427,
+    "TabControl": 428,
+    "TabItem": 429,
+    "TabView": 432,
+    "TabViewAutomationPeer": 433,
+    "TabViewItem": 434,
+    "TabViewItemAutomationPeer": 435,
+    "TabViewItemTemplateSettings": 436,
+    "TabViewListView": 437,
+    "TabbedPage": 438,
+    "TabbedPageAutomationPeer": 439,
+    "TableView": 440,
+    "TableViewBindingProbe": 441,
+    "TableViewCell": 442,
+    "TableViewCellsPresenter": 443,
+    "TableViewColumn": 444,
+    "TableViewColumnHeader": 445,
+    "TableViewColumnHeadersPresenter": 446,
+    "TableViewGroupHeader": 447,
+    "TableViewGroupInfo": 448,
+    "TableViewRow": 449,
+    "TableViewTemplateColumn": 450,
+    "TableViewTextColumn": 451,
+    "TestCanvas": 453,
+    "TestContainer": 454,
+    "TestControl": 455,
+    "TestGeometry": 456,
+    "TestLayoutable": 457,
+    "TestPanel": 458,
+    "TestScrollable": 460,
+    "TestSelector": 461,
+    "TestSelectorWithContainers": 462,
+    "TextBlockAutomationPeer": 464,
+    "TextBoxAutomationPeer": 466,
+    "TextDecoration": 467,
+    "TextHighlighter": 469,
+    "TextPresenter": 470,
+    "TextSelectionHandle": 471,
+    "TextSelectionHandleCanvas": 472,
+    "TextSelectorLayer": 473,
+    "ThemeShadow": 474,
+    "ThemeVariantScope": 475,
+    "ThemedControl": 476,
+    "ThemedControl2": 477,
+    "ThumbAutomationPeer": 479,
+    "TickBar": 480,
+    "TimePicker": 482,
+    "TimePickerAutomationPeer": 483,
+    "TimePickerPresenter": 484,
+    "TitleBar": 486,
+    "TitleBarAutomationPeer": 487,
+    "TitleBarTemplateSettings": 488,
+    "ToggleSplitButton": 491,
+    "ToggleSplitButtonAutomationPeer": 492,
+    "ToggleSwitch": 493,
+    "ToolTip": 494,
+    "ToolTipAutomationPeer": 495,
+    "TopLevelHost": 497,
+    "TopLevelHostAutomationPeer": 498,
+    "Track": 499,
+    "TrackingPage": 500,
+    "TransformGroup": 502,
+    "TransitionBase": 503,
+    "TransitioningContentControl": 504,
+    "TranslateTransform": 505,
+    "TrayIcon": 506,
+    "TreeView": 507,
+    "TreeViewAutomationPeer": 508,
+    "TreeViewItem": 509,
+    "TreeViewItemAutomationPeer": 510,
+    "Underline": 511,
+    "UniformGrid": 512,
+    "UnitTestApplication": 513,
+    "UnrealizedElementAutomationPeer": 514,
+    "UnrealizedSelectionPeer": 515,
+    "UserControlAutomationPeer": 517,
+    "VariableSizedWrapGrid": 518,
+    "Viewbox": 519,
+    "ViewboxContainer": 520,
+    "VirtualizingCarouselPanel": 521,
+    "VisibilityChangingCommandBarButton": 524,
+    "VisualBrush": 526,
+    "VisualLayerManager": 527,
+    "VisualState": 528,
+    "VisualStateGroup": 529,
+    "VisualStateManager": 530,
+    "VisualTransition": 531,
+    "Window": 532,
+    "WindowAutomationPeer": 533,
+    "WindowDrawnDecorations": 536,
+    "WindowDrawnDecorationsContent": 537,
+    "WindowNotificationManager": 538,
+    "XamlAmbientLight": 540,
+    "BitmapImage": 544,
+    "TableViewRowAutomationPeer": 545,
+}
+
+PROPS = {
+    "accepts_expression": 1,
+    "accepts_return": 2,
+    "accepts_tab": 3,
+    "access_key": 4,
+    "access_key_handler_show_access_key": 5,
+    "access_text_show_access_key": 6,
+    "action_button": 7,
+    "actual_image_brush": 8,
+    "actual_initials": 9,
+    "actual_theme_variant": 10,
+    "actual_transparency_level": 11,
+    "actual_width": 12,
+    "add_tab_button_command": 13,
+    "add_tab_button_command_parameter": 14,
+    "adorner_layer_adorned_element": 15,
+    "adorner_layer_adorner": 16,
+    "adorner_layer_is_clip_enabled": 17,
+    "align_content": 18,
+    "align_items": 19,
+    "alignment_x": 20,
+    "alignment_y": 21,
+    "allow_auto_hide": 22,
+    "allow_drop_tabs": 23,
+    "allow_focus_on_interaction": 24,
+    "allow_spin": 25,
+    "allow_tap_range_selection": 26,
+    "alternating_row_background": 27,
+    "always_expanded": 28,
+    "always_show_header": 29,
+    "always_use_fallback": 30,
+    "amplitude": 31,
+    "angle": 32,
+    "angle_x": 33,
+    "angle_y": 34,
+    "angle_z": 35,
+    "are_horizontal_snap_points_regular": 36,
+    "are_sticky_group_headers_enabled": 37,
+    "are_vertical_snap_points_regular": 38,
+    "ascii_only": 39,
+    "async_populator": 40,
+    "auto_refresh_drag_regions": 41,
+    "auto_reverse": 42,
+    "auto_scroll_to_selected_item": 43,
+    "auto_suggest_box": 44,
+    "automatically_apply_safe_area_padding": 45,
+    "automation_properties_accelerator_key": 46,
+    "automation_properties_access_key": 47,
+    "automation_properties_accessibility_view": 48,
+    "automation_properties_automation_id": 49,
+    "automation_properties_class_name_override": 50,
+    "automation_properties_control_type_override": 51,
+    "automation_properties_full_description": 52,
+    "automation_properties_heading_level": 53,
+    "automation_properties_help_text": 54,
+    "automation_properties_is_column_header": 55,
+    "automation_properties_is_control_element_override": 56,
+    "automation_properties_is_dialog": 57,
+    "automation_properties_is_offscreen_behavior": 58,
+    "automation_properties_is_required_for_form": 59,
+    "automation_properties_is_row_header": 60,
+    "automation_properties_item_status": 61,
+    "automation_properties_item_type": 62,
+    "automation_properties_labeled_by": 63,
+    "automation_properties_landmark_type": 64,
+    "automation_properties_live_setting": 65,
+    "automation_properties_localized_landmark_type": 66,
+    "automation_properties_name": 67,
+    "automation_properties_position_in_set": 68,
+    "automation_properties_size_of_set": 69,
+    "back_button_visibility": 70,
+    "back_stack_depth": 71,
+    "backdrop_brush": 72,
+    "background": 73,
+    "background_sizing": 74,
+    "background_source": 75,
+    "badge_glyph": 76,
+    "badge_image_source": 77,
+    "badge_number": 78,
+    "badge_text": 79,
+    "bar_height": 80,
+    "baseline_alignment": 81,
+    "baseline_offset": 82,
+    "begin_time": 83,
+    "behavior": 84,
+    "behavior_on_invoked": 85,
+    "binding": 86,
+    "blend_mode": 87,
+    "blur_radius": 88,
+    "bold_state": 89,
+    "border_brush": 90,
+    "border_thickness": 91,
+    "bottom_command_bar": 92,
+    "bottom_items": 93,
+    "bounces": 94,
+    "bounciness": 95,
+    "bounds": 96,
+    "box_shadow": 97,
+    "brush": 98,
+    "button_panel_always_show_first_last_page_index": 99,
+    "button_spinner_location": 100,
+    "by": 101,
+    "cache_length": 102,
+    "cache_mode": 103,
+    "cache_size": 104,
+    "calendar_identifier": 105,
+    "can_change_views": 106,
+    "can_copy": 107,
+    "can_cut": 108,
+    "can_drag_items": 109,
+    "can_drag_tabs": 110,
+    "can_format": 111,
+    "can_go_back": 112,
+    "can_go_forward": 113,
+    "can_horizontally_scroll": 114,
+    "can_horizontally_swipe": 115,
+    "can_maximize": 116,
+    "can_minimize": 117,
+    "can_paste": 118,
+    "can_redo": 119,
+    "can_reorder_items": 120,
+    "can_reorder_tabs": 121,
+    "can_resize": 122,
+    "can_sort": 123,
+    "can_tear_out_tabs": 124,
+    "can_undo": 125,
+    "can_user_effectively_resize": 126,
+    "can_user_effectively_sort": 127,
+    "can_user_resize": 128,
+    "can_user_resize_columns": 129,
+    "can_user_sort_columns": 130,
+    "can_vertically_scroll": 131,
+    "can_vertically_swipe": 132,
+    "canvas_bottom": 133,
+    "canvas_left": 134,
+    "canvas_right": 135,
+    "canvas_top": 136,
+    "caption": 137,
+    "caret_blink_interval": 138,
+    "caret_brush": 139,
+    "caret_index": 140,
+    "cell_editing_template": 141,
+    "cell_template": 142,
+    "cell_theme": 143,
+    "cell_tool_tip_binding": 144,
+    "center": 145,
+    "center_x": 146,
+    "center_y": 147,
+    "center_z": 148,
+    "character_casing": 149,
+    "child": 150,
+    "children": 151,
+    "clear_selection_on_lost_focus": 152,
+    "click_mode": 153,
+    "client_size": 154,
+    "clip": 155,
+    "clip_geometry": 156,
+    "clip_to_bounds": 157,
+    "clip_value_to_min_max": 158,
+    "clipboard_copy_format": 159,
+    "clock": 160,
+    "clock_identifier": 161,
+    "close_button_command": 162,
+    "close_button_command_parameter": 163,
+    "close_button_overlay_mode": 164,
+    "close_button_style": 165,
+    "close_button_text": 166,
+    "closed_pane_height": 167,
+    "closed_pane_width": 168,
+    "closing_behavior": 169,
+    "color": 170,
+    "column": 171,
+    "column_spacing": 172,
+    "columns": 173,
+    "command": 174,
+    "command_parameter": 175,
+    "compact_drawer_length": 176,
+    "compact_mode_threshold_width": 177,
+    "compact_pane_length": 178,
+    "computed_horizontal_scroll_bar_visibility": 179,
+    "computed_horizontal_scroll_mode": 180,
+    "computed_vertical_scroll_bar_visibility": 181,
+    "computed_vertical_scroll_mode": 182,
+    "contact": 183,
+    "container_name": 184,
+    "container_sizing": 185,
+    "container2_animation_end_position": 186,
+    "container2_animation_start_position": 187,
+    "container2_width": 188,
+    "container_animation_end_position": 189,
+    "container_animation_start_position": 190,
+    "container_width": 191,
+    "content": 192,
+    "content_orientation": 193,
+    "content_overlay": 194,
+    "content_source": 195,
+    "content_template": 196,
+    "content_template_selector": 197,
+    "content_transition": 198,
+    "context_flyout": 199,
+    "context_menu": 200,
+    "corner_radius": 201,
+    "culture": 202,
+    "current_page": 203,
+    "current_source_page_type": 204,
+    "cursor": 205,
+    "custom_date_format_string": 206,
+    "custom_popup_placement_callback": 207,
+    "dash_style": 208,
+    "dashes": 209,
+    "data": 210,
+    "data_context": 211,
+    "data_fetch_size": 212,
+    "data_validation_errors_error_converter": 213,
+    "data_validation_errors_errors": 214,
+    "data_validation_errors_has_errors": 215,
+    "date": 216,
+    "day_format": 217,
+    "day_title_template": 218,
+    "day_visible": 219,
+    "decrease_button": 220,
+    "default_button": 221,
+    "default_focus_adorner": 222,
+    "default_frame_thickness": 223,
+    "default_label_position": 224,
+    "default_shadow_thickness": 225,
+    "default_tab_stop": 226,
+    "default_title_bar_height": 227,
+    "defer_thumb_drag": 228,
+    "definition_base_shared_size_group": 229,
+    "delay": 230,
+    "density": 231,
+    "depth": 232,
+    "description": 233,
+    "design_data_context": 234,
+    "design_design_style": 235,
+    "design_height": 236,
+    "design_preview_with": 237,
+    "design_width": 238,
+    "desired_size": 239,
+    "destination_rect": 240,
+    "detail_label_template": 241,
+    "direct": 242,
+    "direction": 243,
+    "disabled_formatting_accelerators": 244,
+    "disabled_glyph": 245,
+    "disabled_image": 246,
+    "display_date": 247,
+    "display_date_end": 248,
+    "display_date_start": 249,
+    "display_member_binding": 250,
+    "display_mode": 251,
+    "display_name": 252,
+    "display_name_override": 253,
+    "dock_panel_dock": 254,
+    "double": 255,
+    "drag_drop_allow_drop": 256,
+    "drag_increment": 257,
+    "drag_start_policy": 258,
+    "drawer": 259,
+    "drawer_background": 260,
+    "drawer_behavior": 261,
+    "drawer_breakpoint_length": 262,
+    "drawer_footer": 263,
+    "drawer_footer_background": 264,
+    "drawer_footer_foreground": 265,
+    "drawer_footer_template": 266,
+    "drawer_header": 267,
+    "drawer_header_background": 268,
+    "drawer_header_foreground": 269,
+    "drawer_header_template": 270,
+    "drawer_icon": 271,
+    "drawer_icon_template": 272,
+    "drawer_layout_behavior": 273,
+    "drawer_length": 274,
+    "drawer_placement": 275,
+    "drawer_template": 276,
+    "drawing": 277,
+    "duration": 278,
+    "dynamic_overflow_order": 279,
+    "easing": 280,
+    "easing_function": 281,
+    "easing_mode": 282,
+    "effect": 283,
+    "effective_bar_height": 284,
+    "ellipse_diameter": 285,
+    "ellipse_offset": 286,
+    "empty_template": 287,
+    "enable_clear_type": 288,
+    "enable_dependent_animation": 289,
+    "end_point": 290,
+    "error_template": 291,
+    "execution_ratio": 292,
+    "expand_direction": 293,
+    "expanded_mode_threshold_width": 294,
+    "exponent": 295,
+    "extend_client_area_title_bar_height_hint": 296,
+    "extend_client_area_to_decorations_hint": 297,
+    "extent": 298,
+    "fallback_color": 299,
+    "figures": 300,
+    "fill": 301,
+    "fill_behavior": 302,
+    "fill_rule": 303,
+    "filter_mode": 304,
+    "first_button_command": 305,
+    "first_button_style": 306,
+    "first_button_visibility": 307,
+    "first_column": 308,
+    "first_day_of_week": 309,
+    "first_name": 310,
+    "flex_align_self": 311,
+    "flex_basis": 312,
+    "flex_grow": 313,
+    "flex_order": 314,
+    "flex_shrink": 315,
+    "flow_direction": 316,
+    "flyout": 317,
+    "flyout_base_attached_flyout": 318,
+    "flyout_presenter_theme": 319,
+    "focus_adorner": 320,
+    "focusable": 321,
+    "font_family": 322,
+    "font_features": 323,
+    "font_size": 324,
+    "font_stretch": 325,
+    "font_style": 326,
+    "font_weight": 327,
+    "foo": 328,
+    "footer": 329,
+    "footer_menu_items": 330,
+    "footer_menu_items_source": 331,
+    "footer_template": 332,
+    "foreground": 333,
+    "format_string": 334,
+    "frame": 335,
+    "frame_size": 336,
+    "frame_thickness": 337,
+    "from": 338,
+    "frozen_edge": 339,
+    "full_size_desired": 340,
+    "geometry": 341,
+    "geometry1": 342,
+    "geometry2": 343,
+    "geometry_combine_mode": 344,
+    "gesture": 345,
+    "glyph": 346,
+    "glyph_run": 347,
+    "gradient_origin": 348,
+    "gradient_stops": 349,
+    "grid_column": 350,
+    "grid_column_span": 351,
+    "grid_is_shared_size_scope": 352,
+    "grid_row": 353,
+    "grid_row_span": 354,
+    "grid_lines_visibility": 355,
+    "group_header_placement": 356,
+    "group_header_template": 357,
+    "group_name": 358,
+    "group_padding": 359,
+    "has_border": 360,
+    "has_mirror_transform": 361,
+    "has_overflow_content": 362,
+    "has_secondary_commands": 363,
+    "has_shadow": 364,
+    "has_title_bar": 365,
+    "has_unrealized_children": 366,
+    "header": 367,
+    "header_background": 368,
+    "header_container_style": 369,
+    "header_focus_visual_placement": 370,
+    "header_template": 371,
+    "header_theme": 372,
+    "header_tool_tip": 373,
+    "height": 374,
+    "hide_delay": 375,
+    "hide_prompt_on_leave": 376,
+    "hides_if_empty": 377,
+    "horizontal_alignment": 378,
+    "horizontal_anchor_ratio": 379,
+    "horizontal_children_alignment": 380,
+    "horizontal_content_alignment": 381,
+    "horizontal_offset": 382,
+    "horizontal_orientation_padding": 383,
+    "horizontal_scroll_bar_visibility": 384,
+    "horizontal_scroll_chain_mode": 385,
+    "horizontal_scroll_mode": 386,
+    "horizontal_scroll_rail_mode": 387,
+    "horizontal_spacing": 388,
+    "hot_key": 389,
+    "hot_key_manager_hot_key": 390,
+    "icon": 391,
+    "icon_element": 392,
+    "icon_source": 393,
+    "icon_template": 394,
+    "id": 395,
+    "ignore_thumb_drag": 396,
+    "ignored_input_kinds": 397,
+    "image": 398,
+    "image_source": 399,
+    "increase_button": 400,
+    "increment": 401,
+    "incremental_loading_threshold": 402,
+    "incremental_loading_trigger": 403,
+    "indeterminate_ending_offset": 404,
+    "indeterminate_starting_offset": 405,
+    "indicator_template": 406,
+    "info_badge": 407,
+    "info_badge_corner_radius": 408,
+    "info_bar_panel_horizontal_orientation_margin": 409,
+    "info_bar_panel_vertical_orientation_margin": 410,
+    "inherits_transform": 411,
+    "initial_set_value": 412,
+    "initials": 413,
+    "inline_text_decorations": 414,
+    "inlines": 415,
+    "inner_left_content": 416,
+    "inner_right_content": 417,
+    "input_gesture": 418,
+    "input_method_is_input_method_enabled": 419,
+    "input_scope": 420,
+    "interaction_ratio": 421,
+    "interval": 422,
+    "is_active": 423,
+    "is_add_tab_button_visible": 424,
+    "is_back_button_effectively_visible": 425,
+    "is_back_button_enabled": 426,
+    "is_back_button_visible": 427,
+    "is_back_enabled": 428,
+    "is_bold": 429,
+    "is_cancel": 430,
+    "is_checked": 431,
+    "is_child_selected": 432,
+    "is_clear_enabled": 433,
+    "is_closable": 434,
+    "is_closed": 435,
+    "is_closing": 436,
+    "is_compact": 437,
+    "is_default": 438,
+    "is_direction_reversed": 439,
+    "is_drop_down_open": 440,
+    "is_dynamic_overflow_enabled": 441,
+    "is_editable": 442,
+    "is_editing": 443,
+    "is_effectively_enabled": 444,
+    "is_enabled": 445,
+    "is_expandable": 446,
+    "is_expanded": 447,
+    "is_extended_into_window_decorations": 448,
+    "is_filled": 449,
+    "is_focused": 450,
+    "is_gesture_enabled": 451,
+    "is_group": 452,
+    "is_group_label_visible": 453,
+    "is_header_items_carousel_enabled": 454,
+    "is_hit_test_visible": 455,
+    "is_icon_visible": 456,
+    "is_in_navigation_page": 457,
+    "is_in_overflow": 458,
+    "is_inactive_selection_highlight_enabled": 459,
+    "is_indeterminate": 460,
+    "is_interacting_for_refresh": 461,
+    "is_italic": 462,
+    "is_item_click_enabled": 463,
+    "is_keyboard_focus_within": 464,
+    "is_keyboard_navigation_enabled": 465,
+    "is_large_arc": 466,
+    "is_light_dismiss_enabled": 467,
+    "is_locked": 468,
+    "is_mouse_enabled": 469,
+    "is_multi_select_check_box_enabled": 470,
+    "is_navigating": 471,
+    "is_navigation_stack_enabled": 472,
+    "is_next_button_visible": 473,
+    "is_open": 474,
+    "is_out_of_scope_enabled": 475,
+    "is_overflow_button_visible": 476,
+    "is_pane_open": 477,
+    "is_pane_toggle_button_visible": 478,
+    "is_pane_visible": 479,
+    "is_pointer_over": 480,
+    "is_pressed": 481,
+    "is_previous_button_visible": 482,
+    "is_primary_button_enabled": 483,
+    "is_read_only": 484,
+    "is_scroll_inertia_enabled": 485,
+    "is_secondary_button_enabled": 486,
+    "is_selected": 487,
+    "is_settings_visible": 488,
+    "is_snap_to_tick_enabled": 489,
+    "is_source_grouped": 490,
+    "is_spell_check_enabled": 491,
+    "is_sticky": 492,
+    "is_stroked": 493,
+    "is_sub_menu_open": 494,
+    "is_suggestion_list_open": 495,
+    "is_swipe_enabled": 496,
+    "is_swiping": 497,
+    "is_tab_stop": 498,
+    "is_text_completion_enabled": 499,
+    "is_text_prediction_enabled": 500,
+    "is_text_search_enabled": 501,
+    "is_text_selection_enabled": 502,
+    "is_text_trimmed": 503,
+    "is_three_state": 504,
+    "is_today_highlighted": 505,
+    "is_transition_reversed": 506,
+    "is_underlined": 507,
+    "is_undo_enabled": 508,
+    "is_using_overlay_layer": 509,
+    "is_visible": 510,
+    "is_visited": 511,
+    "is_week_number_visible": 512,
+    "is_wrap_enabled": 513,
+    "is_zoom_out_button_enabled": 514,
+    "is_zoomed_in_view_active": 515,
+    "italic_state": 516,
+    "item_container_theme": 517,
+    "item_count": 518,
+    "item_count_text": 519,
+    "item_filter": 520,
+    "item_format": 521,
+    "item_height": 522,
+    "item_info": 523,
+    "item_selector": 524,
+    "item_spacing": 525,
+    "item_template": 526,
+    "item_template_selector": 527,
+    "item_width": 528,
+    "item_width_bottom": 529,
+    "item_width_collapsed": 530,
+    "item_width_right": 531,
+    "items_alignment": 532,
+    "items_panel": 533,
+    "items_path": 534,
+    "items_source": 535,
+    "items_stretch": 536,
+    "items_updating_scroll_mode": 537,
+    "justify_content": 538,
+    "key": 539,
+    "key_spline": 540,
+    "key_text": 541,
+    "key_time": 542,
+    "keyboard_increment": 543,
+    "keyboard_navigation_is_tab_stop": 544,
+    "keyboard_navigation_tab_index": 545,
+    "keyboard_navigation_tab_navigation": 546,
+    "keyboard_navigation_tab_once_active_element": 547,
+    "kind": 548,
+    "knob_transitions": 549,
+    "label": 550,
+    "label_position": 551,
+    "label_template": 552,
+    "labels": 553,
+    "language": 554,
+    "large_change": 555,
+    "large_display_picture": 556,
+    "last_button_command": 557,
+    "last_button_style": 558,
+    "last_button_visibility": 559,
+    "last_child_fill": 560,
+    "last_name": 561,
+    "layout_transform": 562,
+    "left_header": 563,
+    "left_header_template": 564,
+    "left_indent": 565,
+    "left_items": 566,
+    "left_pane_visibility": 567,
+    "letter_spacing": 568,
+    "level": 569,
+    "line_cap": 570,
+    "line_height": 571,
+    "line_join": 572,
+    "line_spacing": 573,
+    "line_spacing_rule": 574,
+    "line_stacking_strategy": 575,
+    "list_alignment": 576,
+    "list_level_index": 577,
+    "list_start": 578,
+    "list_style": 579,
+    "list_tab": 580,
+    "list_type": 581,
+    "location": 582,
+    "mac_os_properties_is_template_icon": 583,
+    "margin": 584,
+    "mask": 585,
+    "mask_completed": 586,
+    "mask_full": 587,
+    "material": 588,
+    "material_opacity": 589,
+    "matrix": 590,
+    "max_columns": 591,
+    "max_drop_down_height": 592,
+    "max_height": 593,
+    "max_items": 594,
+    "max_length": 595,
+    "max_lines": 596,
+    "max_rating": 597,
+    "max_side_length": 598,
+    "max_suggestion_list_height": 599,
+    "max_visible_pips": 600,
+    "max_width": 601,
+    "max_year": 602,
+    "max_zoom_factor": 603,
+    "maximum": 604,
+    "maximum_rows_or_columns": 605,
+    "menu": 606,
+    "menu_item_container_style": 607,
+    "menu_item_template": 608,
+    "menu_item_template_selector": 609,
+    "menu_items": 610,
+    "menu_items_source": 611,
+    "message": 612,
+    "min_height": 613,
+    "min_lines": 614,
+    "min_width": 615,
+    "min_window_height": 616,
+    "min_window_width": 617,
+    "min_year": 618,
+    "min_zoom_factor": 619,
+    "minimum": 620,
+    "minimum_populate_delay": 621,
+    "minimum_prefix_length": 622,
+    "minute_increment": 623,
+    "mirrored_when_right_to_left": 624,
+    "miter_limit": 625,
+    "modal_transition": 626,
+    "mode": 627,
+    "modifiers": 628,
+    "month_format": 629,
+    "month_visible": 630,
+    "name": 631,
+    "name_scope_name_scope": 632,
+    "name_value": 633,
+    "native_dock_menu": 634,
+    "native_menu_info_is_native_menu_exported": 635,
+    "native_menu_info_menu": 636,
+    "navigate_uri": 637,
+    "navigation": 638,
+    "navigation_cache_mode": 639,
+    "navigation_page_back_button_content": 640,
+    "navigation_page_bar_height_override": 641,
+    "navigation_page_bar_layout_behavior": 642,
+    "navigation_page_bottom_command_bar": 643,
+    "navigation_page_has_back_button": 644,
+    "navigation_page_has_navigation_bar": 645,
+    "navigation_page_is_back_button_enabled": 646,
+    "navigation_page_top_command_bar": 647,
+    "new_line": 648,
+    "next_button_command": 649,
+    "next_button_style": 650,
+    "next_button_theme": 651,
+    "next_button_visibility": 652,
+    "notification_card_close_on_click": 653,
+    "notification_type": 654,
+    "number_format": 655,
+    "number_formatter": 656,
+    "number_of_pages": 657,
+    "number_panel_items": 658,
+    "numeric_up_down_text_alignment": 659,
+    "off": 660,
+    "off_content_template": 661,
+    "off_screen_margin": 662,
+    "offset": 663,
+    "offset_x": 664,
+    "offset_y": 665,
+    "on": 666,
+    "on_content_template": 667,
+    "opacity": 668,
+    "opacity_mask": 669,
+    "open_pane_length": 670,
+    "orientation": 671,
+    "oscillations": 672,
+    "overflow_button_visibility": 673,
+    "overflow_content_target": 674,
+    "overlay_dismiss_event_pass_through": 675,
+    "overlay_input_pass_through_element": 676,
+    "owner": 677,
+    "padding": 678,
+    "page": 679,
+    "page_template": 680,
+    "page_transition": 681,
+    "pager_input_command": 682,
+    "pages": 683,
+    "pane": 684,
+    "pane_background": 685,
+    "pane_column_grid_length": 686,
+    "pane_custom_content": 687,
+    "pane_display_mode": 688,
+    "pane_footer": 689,
+    "pane_header": 690,
+    "pane_placement": 691,
+    "pane_row_grid_length": 692,
+    "pane_template": 693,
+    "pane_title": 694,
+    "pane_toggle_button_style": 695,
+    "pane_toggle_button_visibility": 696,
+    "pane_toggle_button_width": 697,
+    "panel_type": 698,
+    "parent": 699,
+    "parsing_number_style": 700,
+    "password_char": 701,
+    "pen": 702,
+    "percentage": 703,
+    "pips": 704,
+    "pivot_slide_in_animation_group": 705,
+    "placeholder_foreground": 706,
+    "placeholder_glyph": 707,
+    "placeholder_image": 708,
+    "placeholder_text": 709,
+    "placeholder_value": 710,
+    "placement": 711,
+    "placement_anchor": 712,
+    "placement_constraint_adjustment": 713,
+    "placement_gravity": 714,
+    "placement_rect": 715,
+    "placement_target": 716,
+    "platform_dialog_destructive_button": 717,
+    "platform_dialog_use_system_dialog": 718,
+    "platform_feedback_feedback_type": 719,
+    "platform_transparency_compensation_level": 720,
+    "point": 721,
+    "point1": 722,
+    "point2": 723,
+    "point3": 724,
+    "pointer_over_glyph": 725,
+    "pointer_over_image": 726,
+    "pointer_over_placeholder_glyph": 727,
+    "pointer_over_placeholder_image": 728,
+    "points": 729,
+    "popup_takes_focus_from_native_control": 730,
+    "position": 731,
+    "power": 732,
+    "preedit_text": 733,
+    "preedit_text_cursor_position": 734,
+    "prefer_small_image": 735,
+    "prefix_text": 736,
+    "preview_content": 737,
+    "previous_button_command": 738,
+    "previous_button_style": 739,
+    "previous_button_theme": 740,
+    "previous_button_visibility": 741,
+    "primary_button_command": 742,
+    "primary_button_command_parameter": 743,
+    "primary_button_text": 744,
+    "primary_commands": 745,
+    "profile_picture": 746,
+    "progress": 747,
+    "progress_text_format": 748,
+    "prompt_char": 749,
+    "property": 750,
+    "pull_direction": 751,
+    "query_icon": 752,
+    "radius": 753,
+    "radius_x": 754,
+    "radius_y": 755,
+    "recognizes_access_key": 756,
+    "rect": 757,
+    "refresh_visualizer_size": 758,
+    "refresh_visualizer_state": 759,
+    "relative_panel_above": 760,
+    "relative_panel_align_bottom_with": 761,
+    "relative_panel_align_bottom_with_panel": 762,
+    "relative_panel_align_horizontal_center_with": 763,
+    "relative_panel_align_horizontal_center_with_panel": 764,
+    "relative_panel_align_left_with": 765,
+    "relative_panel_align_left_with_panel": 766,
+    "relative_panel_align_right_with": 767,
+    "relative_panel_align_right_with_panel": 768,
+    "relative_panel_align_top_with": 769,
+    "relative_panel_align_top_with_panel": 770,
+    "relative_panel_align_vertical_center_with": 771,
+    "relative_panel_align_vertical_center_with_panel": 772,
+    "relative_panel_below": 773,
+    "relative_panel_left_of": 774,
+    "relative_panel_right_of": 775,
+    "relative_transform": 776,
+    "render_at_scale": 777,
+    "render_transform": 778,
+    "render_transform_origin": 779,
+    "reorder_mode": 780,
+    "repeat_behavior": 781,
+    "requested_theme_variant": 782,
+    "reserved_space": 783,
+    "reset_on_prompt": 784,
+    "reset_on_space": 785,
+    "resize_behavior": 786,
+    "resize_direction": 787,
+    "reveal_brush_is_container": 788,
+    "reveal_brush_state": 789,
+    "reveal_password": 790,
+    "reverse_order": 791,
+    "rich_document": 792,
+    "right_header": 793,
+    "right_header_template": 794,
+    "right_indent": 795,
+    "right_items": 796,
+    "rotation_angle": 797,
+    "row_background": 798,
+    "row_spacing": 799,
+    "rows": 800,
+    "safe_area_padding": 801,
+    "scale_x": 802,
+    "scale_y": 803,
+    "scroll": 804,
+    "scroll_bar_maximum": 805,
+    "scroll_content_presenter_horizontal_snap_points_alignment": 806,
+    "scroll_content_presenter_horizontal_snap_points_type": 807,
+    "scroll_content_presenter_is_scroll_chaining_enabled": 808,
+    "scroll_content_presenter_vertical_snap_points_alignment": 809,
+    "scroll_content_presenter_vertical_snap_points_type": 810,
+    "scroll_start_distance": 811,
+    "scroll_viewer_allow_auto_hide": 812,
+    "scroll_viewer_bring_into_view_on_focus_change": 813,
+    "scroll_viewer_horizontal_scroll_bar_visibility": 814,
+    "scroll_viewer_horizontal_snap_points_alignment": 815,
+    "scroll_viewer_horizontal_snap_points_type": 816,
+    "scroll_viewer_is_deferred_scrolling_enabled": 817,
+    "scroll_viewer_is_scroll_chaining_enabled": 818,
+    "scroll_viewer_is_scroll_inertia_enabled": 819,
+    "scroll_viewer_vertical_scroll_bar_visibility": 820,
+    "scroll_viewer_vertical_snap_points_alignment": 821,
+    "scroll_viewer_vertical_snap_points_type": 822,
+    "search_text": 823,
+    "second_increment": 824,
+    "secondary_button_command": 825,
+    "secondary_button_command_parameter": 826,
+    "secondary_button_text": 827,
+    "secondary_commands": 828,
+    "segments": 829,
+    "selected_content": 830,
+    "selected_content_template": 831,
+    "selected_date": 832,
+    "selected_date_format": 833,
+    "selected_index": 834,
+    "selected_item": 835,
+    "selected_items": 836,
+    "selected_page": 837,
+    "selected_page_index": 838,
+    "selected_text": 839,
+    "selected_time": 840,
+    "selected_value": 841,
+    "selected_value_binding": 842,
+    "selecting_items_control_is_selected": 843,
+    "selection": 844,
+    "selection_box_item": 845,
+    "selection_box_item_template": 846,
+    "selection_brush": 847,
+    "selection_end": 848,
+    "selection_follows_focus": 849,
+    "selection_foreground_brush": 850,
+    "selection_highlight_color": 851,
+    "selection_highlight_color_when_not_focused": 852,
+    "selection_mode": 853,
+    "selection_start": 854,
+    "selects_on_invoked": 855,
+    "settings_item": 856,
+    "severity": 857,
+    "shadow": 858,
+    "shadow_depth": 859,
+    "shadow_thickness": 860,
+    "should_loop": 861,
+    "should_use_overlay_layer": 862,
+    "show_activated": 863,
+    "show_button_spinner": 864,
+    "show_delay": 865,
+    "show_error": 866,
+    "show_grid_lines": 867,
+    "show_in_taskbar": 868,
+    "show_mode": 869,
+    "show_paused": 870,
+    "show_progress_text": 871,
+    "show_selection_highlight": 872,
+    "shows_preview": 873,
+    "shows_scrolling_placeholders": 874,
+    "single_selection_follows_focus": 875,
+    "size": 876,
+    "size_to_content": 877,
+    "small_change": 878,
+    "small_display_picture": 879,
+    "smaller_pane_toggle_button_width": 880,
+    "snaps_to": 881,
+    "snaps_to_device_pixels": 882,
+    "sort_cycle": 883,
+    "sort_direction": 884,
+    "sort_member_path": 885,
+    "source": 886,
+    "source_display_picture": 887,
+    "source_page_type": 888,
+    "source_rect": 889,
+    "spacing": 890,
+    "speed_ratio": 891,
+    "spin_button_placement_mode": 892,
+    "spread_method": 893,
+    "springiness": 894,
+    "start_angle": 895,
+    "start_point": 896,
+    "state": 897,
+    "stays_open_on_click": 898,
+    "step_frequency": 899,
+    "storyboard_target_name": 900,
+    "storyboard_target_property": 901,
+    "stretch": 902,
+    "stretch_direction": 903,
+    "stroke": 904,
+    "stroke_dash_array": 905,
+    "stroke_dash_offset": 906,
+    "stroke_join": 907,
+    "stroke_line_cap": 908,
+    "stroke_miter_limit": 909,
+    "stroke_offset": 910,
+    "stroke_offset_unit": 911,
+    "stroke_thickness": 912,
+    "stroke_thickness_unit": 913,
+    "subtitle": 914,
+    "suffix_text": 915,
+    "sweep_angle": 916,
+    "sweep_direction": 917,
+    "symbol": 918,
+    "system_backdrop": 919,
+    "tab_geometry": 920,
+    "tab_index": 921,
+    "tab_item_template": 922,
+    "tab_items": 923,
+    "tab_items_source": 924,
+    "tab_placement": 925,
+    "tab_stops": 926,
+    "tab_strip_footer": 927,
+    "tab_strip_footer_template": 928,
+    "tab_strip_header": 929,
+    "tab_strip_header_template": 930,
+    "tab_strip_placement": 931,
+    "tab_view_template_settings": 932,
+    "tab_width_mode": 933,
+    "tabbed_page_is_tab_enabled": 934,
+    "table_view": 935,
+    "tag": 936,
+    "target": 937,
+    "target_name": 938,
+    "target_theme": 939,
+    "template": 940,
+    "template_settings": 941,
+    "templated_control_is_template_focus_target": 942,
+    "templated_parent": 943,
+    "text": 944,
+    "text_alignment": 945,
+    "text_block_baseline_offset": 946,
+    "text_block_layout_rounding_placement": 947,
+    "text_block_line_height": 948,
+    "text_block_line_spacing": 949,
+    "text_block_max_lines": 950,
+    "text_block_text_alignment": 951,
+    "text_block_text_line_bounds": 952,
+    "text_block_text_trimming": 953,
+    "text_block_text_wrapping": 954,
+    "text_box_line_height": 955,
+    "text_box_text_alignment": 956,
+    "text_box_text_wrapping": 957,
+    "text_converter": 958,
+    "text_decorations": 959,
+    "text_element_font_family": 960,
+    "text_element_font_features": 961,
+    "text_element_font_size": 962,
+    "text_element_font_stretch": 963,
+    "text_element_font_style": 964,
+    "text_element_font_weight": 965,
+    "text_element_foreground": 966,
+    "text_element_language": 967,
+    "text_element_letter_spacing": 968,
+    "text_filter": 969,
+    "text_indent": 970,
+    "text_input_options_auto_capitalization": 971,
+    "text_input_options_content_type": 972,
+    "text_input_options_input_scope_names": 973,
+    "text_input_options_is_sensitive": 974,
+    "text_input_options_locale_hints": 975,
+    "text_input_options_lowercase": 976,
+    "text_input_options_multiline": 977,
+    "text_input_options_return_key_type": 978,
+    "text_input_options_show_suggestions": 979,
+    "text_input_options_uppercase": 980,
+    "text_line_bounds": 981,
+    "text_member_path": 982,
+    "text_paragraph_styles": 983,
+    "text_presenter_letter_spacing": 984,
+    "text_presenter_line_height": 985,
+    "text_presenter_text_alignment": 986,
+    "text_presenter_text_wrapping": 987,
+    "text_search_text": 988,
+    "text_search_text_binding": 989,
+    "text_selector": 990,
+    "text_style_overrides": 991,
+    "text_trimming": 992,
+    "text_wrapping": 993,
+    "theme": 994,
+    "thickness": 995,
+    "threshold": 996,
+    "thumb": 997,
+    "thumbnail": 998,
+    "tick_frequency": 999,
+    "tick_placement": 1000,
+    "ticks": 1001,
+    "tile_mode": 1002,
+    "time": 1003,
+    "tint_color": 1004,
+    "tint_luminosity_opacity": 1005,
+    "tint_opacity": 1006,
+    "tint_transition_duration": 1007,
+    "title": 1008,
+    "title_bar_is_drag_region": 1009,
+    "title_bar_height": 1010,
+    "title_template": 1011,
+    "to": 1012,
+    "toggle_type": 1013,
+    "tool_tip": 1014,
+    "tool_tip_between_show_delay": 1015,
+    "tool_tip_custom_popup_placement_callback": 1016,
+    "tool_tip_horizontal_offset": 1017,
+    "tool_tip_is_open": 1018,
+    "tool_tip_keyboard_accelerator_placement_mode": 1019,
+    "tool_tip_placement": 1020,
+    "tool_tip_service_enabled": 1021,
+    "tool_tip_should_use_overlay_layer": 1022,
+    "tool_tip_show_delay": 1023,
+    "tool_tip_show_on_disabled": 1024,
+    "tool_tip_tip": 1025,
+    "tool_tip_tool_tip": 1026,
+    "tool_tip_vertical_offset": 1027,
+    "tool_tip_text": 1028,
+    "top_command_bar": 1029,
+    "top_items": 1030,
+    "top_level_auto_safe_area_padding": 1031,
+    "top_level_system_bar_color": 1032,
+    "top_padding": 1033,
+    "top_pane_visibility": 1034,
+    "topmost": 1035,
+    "transform": 1036,
+    "transform_origin": 1037,
+    "transitions": 1038,
+    "translation": 1039,
+    "transparency_background_fallback": 1040,
+    "transparency_level_hint": 1041,
+    "tray_icon_icons": 1042,
+    "typography_annotation_alternates": 1043,
+    "typography_capital_spacing": 1044,
+    "typography_capitals": 1045,
+    "typography_case_sensitive_forms": 1046,
+    "typography_contextual_alternates": 1047,
+    "typography_contextual_ligatures": 1048,
+    "typography_contextual_swashes": 1049,
+    "typography_discretionary_ligatures": 1050,
+    "typography_east_asian_expert_forms": 1051,
+    "typography_east_asian_language": 1052,
+    "typography_east_asian_widths": 1053,
+    "typography_fraction": 1054,
+    "typography_historical_forms": 1055,
+    "typography_historical_ligatures": 1056,
+    "typography_kerning": 1057,
+    "typography_mathematical_greek": 1058,
+    "typography_numeral_alignment": 1059,
+    "typography_numeral_style": 1060,
+    "typography_slashed_zero": 1061,
+    "typography_standard_ligatures": 1062,
+    "typography_standard_swashes": 1063,
+    "typography_stylistic_alternates": 1064,
+    "typography_stylistic_set1": 1065,
+    "typography_stylistic_set10": 1066,
+    "typography_stylistic_set11": 1067,
+    "typography_stylistic_set12": 1068,
+    "typography_stylistic_set13": 1069,
+    "typography_stylistic_set14": 1070,
+    "typography_stylistic_set15": 1071,
+    "typography_stylistic_set16": 1072,
+    "typography_stylistic_set17": 1073,
+    "typography_stylistic_set18": 1074,
+    "typography_stylistic_set19": 1075,
+    "typography_stylistic_set2": 1076,
+    "typography_stylistic_set20": 1077,
+    "typography_stylistic_set3": 1078,
+    "typography_stylistic_set4": 1079,
+    "typography_stylistic_set5": 1080,
+    "typography_stylistic_set6": 1081,
+    "typography_stylistic_set7": 1082,
+    "typography_stylistic_set8": 1083,
+    "typography_stylistic_set9": 1084,
+    "typography_variants": 1085,
+    "underline_state": 1086,
+    "underline_style": 1087,
+    "undo_limit": 1088,
+    "unset_glyph": 1089,
+    "unset_image": 1090,
+    "update_text_on_select": 1091,
+    "use_floating_placeholder": 1092,
+    "use_layout_rounding": 1093,
+    "use_light_dismiss_overlay_mode": 1094,
+    "use_render_transform": 1095,
+    "use_seconds": 1096,
+    "use_win_ui_measure_rounding": 1097,
+    "valid_spin_direction": 1098,
+    "validation_mode": 1099,
+    "value": 1100,
+    "value_member_binding": 1101,
+    "variable_sized_wrap_grid_column_span": 1102,
+    "variable_sized_wrap_grid_row_span": 1103,
+    "vertical_alignment": 1104,
+    "vertical_anchor_ratio": 1105,
+    "vertical_children_alignment": 1106,
+    "vertical_content_alignment": 1107,
+    "vertical_offset": 1108,
+    "vertical_orientation_padding": 1109,
+    "vertical_scroll_bar_visibility": 1110,
+    "vertical_scroll_chain_mode": 1111,
+    "vertical_scroll_mode": 1112,
+    "vertical_scroll_rail_mode": 1113,
+    "vertical_spacing": 1114,
+    "viewbox": 1115,
+    "viewport": 1116,
+    "viewport_fraction": 1117,
+    "viewport_size": 1118,
+    "visibility": 1119,
+    "visual": 1120,
+    "visual_flow_direction": 1121,
+    "visual_parent": 1122,
+    "visual_state_manager_custom_visual_state_manager": 1123,
+    "visual_state_manager_visual_state_groups": 1124,
+    "visualizer": 1125,
+    "wayland_properties_app_id": 1126,
+    "week_number_rule": 1127,
+    "width": 1128,
+    "win32_properties_non_client_hit_test_result": 1129,
+    "win32_properties_window_corner_preference": 1130,
+    "window_decoration_margin": 1131,
+    "window_decoration_properties_element_role": 1132,
+    "window_decorations": 1133,
+    "window_decorations_theme": 1134,
+    "window_drawn_decorations_title_bar_decorations": 1135,
+    "window_manager_add_shadow_hint": 1136,
+    "window_startup_location": 1137,
+    "window_state": 1138,
+    "wrap": 1139,
+    "wrap_mode": 1140,
+    "wrap_selection": 1141,
+    "x": 1142,
+    "x11_properties_net_wm_window_type": 1143,
+    "x11_properties_wm_class": 1144,
+    "xy_focus_navigation_modes": 1145,
+    "xaml_ambient_light_is_target": 1146,
+    "xaml_binding_helper_data_template_component": 1147,
+    "y": 1148,
+    "year_format": 1149,
+    "year_visible": 1150,
+    "z_index": 1151,
+    "zoom_chain_mode": 1152,
+    "zoom_factor": 1153,
+    "zoom_mode": 1154,
+    "zoomed_in_view": 1155,
+    "zoomed_out_view": 1156,
+    "haptic_feedback_is_enabled": 1157,
+    "scroll_viewer_overscroll_effect": 1158,
+    "scroll_viewer_scroll_physics": 1159,
+    "is_title_bar_auto_padding_enabled": 1160,
+    "shoulder_navigation_enabled": 1161,
+    "is_text_scale_factor_enabled": 1162,
+    "text_element_is_text_scale_factor_enabled": 1163,
+    "system_navigation_manager_is_back_gesture_enabled": 1164,
+    "platform_picker_use_system_picker": 1165,
+    "create_options": 1166,
+    "decode_pixel_height": 1167,
+    "decode_pixel_type": 1168,
+    "decode_pixel_width": 1169,
+    "uri_source": 1170,
+    "text_menu_use_system_menu": 1171,
+    "top_level_auto_input_pane_padding": 1172,
+    "platform_menu_use_system_menu": 1173,
+    "autofill_group": 1174,
+    "autofill_is_enabled": 1175,
+    "backdrop_effect": 1176,
+    "backdrop_effect_bounds_source": 1177,
+    "backdrop_effect_cache": 1178,
+    "font_variations": 1179,
+    "text_element_font_variations": 1180,
+}
+
+EVENTS = {
+    "access_key": 1,
+    "access_key_pressed": 2,
+    "back_requested": 3,
+    "beginning_edit": 4,
+    "cell_edit_ending": 5,
+    "click": 6,
+    "closed": 7,
+    "closing": 8,
+    "collapsed": 9,
+    "collapsing": 10,
+    "context_canceled": 11,
+    "context_menu_opening": 12,
+    "context_requested": 13,
+    "copying_to_clipboard": 14,
+    "cutting_to_clipboard": 15,
+    "double_tapped": 16,
+    "drag_completed": 17,
+    "drag_delta": 18,
+    "drag_enter": 19,
+    "drag_leave": 20,
+    "drag_over": 21,
+    "drag_started": 22,
+    "drop": 23,
+    "expanded": 24,
+    "expanding": 25,
+    "getting_focus": 26,
+    "got_focus": 27,
+    "holding": 28,
+    "horizontal_snap_points_changed": 29,
+    "image_failed": 30,
+    "image_opened": 31,
+    "is_checked_changed": 32,
+    "is_selected_changed": 33,
+    "is_text_trimmed_changed": 34,
+    "key_down": 35,
+    "key_up": 36,
+    "loaded": 37,
+    "losing_focus": 38,
+    "lost_focus": 39,
+    "notification_closed": 40,
+    "opened": 41,
+    "opening": 42,
+    "page_navigation_system_back_button_pressed": 43,
+    "pane_closed": 44,
+    "pane_closing": 45,
+    "pane_opened": 46,
+    "pane_opening": 47,
+    "pasting_from_clipboard": 48,
+    "pinch": 49,
+    "pinch_ended": 50,
+    "pointer_capture_changing": 51,
+    "pointer_capture_lost": 52,
+    "pointer_entered": 53,
+    "pointer_entered_item": 54,
+    "pointer_exited": 55,
+    "pointer_exited_item": 56,
+    "pointer_moved": 57,
+    "pointer_pressed": 58,
+    "pointer_released": 59,
+    "pointer_touch_pad_gesture_magnify": 60,
+    "pointer_touch_pad_gesture_rotate": 61,
+    "pointer_touch_pad_gesture_swipe": 62,
+    "pointer_wheel_changed": 63,
+    "pull_gesture": 64,
+    "pull_gesture_ended": 65,
+    "query_submitted": 66,
+    "refresh_completed": 67,
+    "refresh_requested": 68,
+    "refresh_started": 69,
+    "refresh_state_changed": 70,
+    "request_bring_into_view": 71,
+    "right_tapped": 72,
+    "scroll_changed": 73,
+    "scroll_gesture": 74,
+    "scroll_gesture_ended": 75,
+    "scroll_gesture_inertia_starting": 76,
+    "selected_index_changed": 77,
+    "selection_changed": 78,
+    "selection_changing": 79,
+    "size_changed": 80,
+    "sorted": 81,
+    "spin": 82,
+    "submenu_opened": 83,
+    "swipe_gesture": 84,
+    "swipe_gesture_ended": 85,
+    "tapped": 86,
+    "template_applied": 87,
+    "text_changed": 88,
+    "text_changing": 89,
+    "text_composition_changed": 90,
+    "text_composition_ended": 91,
+    "text_composition_started": 92,
+    "text_input": 93,
+    "text_input_method_client_requested": 94,
+    "toggle_requested": 95,
+    "tool_tip_closing": 96,
+    "tool_tip_opening": 97,
+    "transition_completed": 98,
+    "unloaded": 99,
+    "value_changed": 100,
+    "vertical_snap_points_changed": 101,
+    "window_closed": 102,
+    "window_opened": 103,
+    "text_input_method_client_requery_requested": 104,
+    "back_gesture_cancelled": 105,
+    "back_gesture_progressed": 106,
+    "back_gesture_started": 107,
+}

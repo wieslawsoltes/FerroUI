@@ -97,7 +97,7 @@ pub extern "C" fn ferro_type_arc_segment() -> i64 {
 /// Registers `AutoCompleteBox` (with its default constructor) and returns its type ID, 14. Never fails. Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_type_auto_complete_box() -> i64 {
-    entry::<::ferroui_controls::AutoCompleteBox>(14, units!(THEME_UNIT_3, THEME_UNIT_14, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_29, THEME_UNIT_30, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_58, THEME_UNIT_59, THEME_UNIT_61, THEME_UNIT_69, THEME_UNIT_70, THEME_UNIT_80))
+    entry::<::ferroui_controls::AutoCompleteBox>(14, units!(THEME_UNIT_3, THEME_UNIT_14, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_29, THEME_UNIT_30, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_58, THEME_UNIT_59, THEME_UNIT_61, THEME_UNIT_70, THEME_UNIT_80))
 }
 
 /// Registers `AutoCompleteBoxAutomationPeer` (without a constructor) and returns its type ID, 15. Never fails. Any thread.
@@ -253,7 +253,7 @@ pub extern "C" fn ferro_type_calendar_button() -> i64 {
 /// Registers `CalendarDatePicker` (with its default constructor) and returns its type ID, 40. Never fails. Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_type_calendar_date_picker() -> i64 {
-    entry::<::ferroui_controls::CalendarDatePicker>(40, units!(THEME_UNIT_3, THEME_UNIT_16, THEME_UNIT_17, THEME_UNIT_18, THEME_UNIT_19, THEME_UNIT_20, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_58, THEME_UNIT_59, THEME_UNIT_61, THEME_UNIT_69, THEME_UNIT_70, THEME_UNIT_80))
+    entry::<::ferroui_controls::CalendarDatePicker>(40, units!(THEME_UNIT_3, THEME_UNIT_16, THEME_UNIT_17, THEME_UNIT_18, THEME_UNIT_19, THEME_UNIT_20, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_58, THEME_UNIT_59, THEME_UNIT_61, THEME_UNIT_70, THEME_UNIT_80))
 }
 
 /// Registers `CalendarDatePickerAutomationPeer` (without a constructor) and returns its type ID, 41. Never fails. Any thread.
@@ -289,13 +289,13 @@ pub extern "C" fn ferro_type_canvas() -> i64 {
 /// Registers `Carousel` (with its default constructor) and returns its type ID, 46. Never fails. Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_type_carousel() -> i64 {
-    entry::<::ferroui_controls::Carousel>(46, units!(THEME_UNIT_3, THEME_UNIT_21, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_59, THEME_UNIT_69))
+    entry::<::ferroui_controls::Carousel>(46, units!(THEME_UNIT_3, THEME_UNIT_21, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_59))
 }
 
 /// Registers `CarouselPage` (with its default constructor) and returns its type ID, 47. Never fails. Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_type_carousel_page() -> i64 {
-    entry::<::ferroui_controls::CarouselPage>(47, units!(THEME_UNIT_3, THEME_UNIT_6, THEME_UNIT_21, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_59, THEME_UNIT_69))
+    entry::<::ferroui_controls::CarouselPage>(47, units!(THEME_UNIT_3, THEME_UNIT_6, THEME_UNIT_21, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_59))
 }
 
 /// Registers `CarouselPageAutomationPeer` (without a constructor) and returns its type ID, 48. Never fails. Any thread.
@@ -355,7 +355,7 @@ pub extern "C" fn ferro_type_combined_geometry() -> i64 {
 /// Registers `ComboBox` (with its default constructor) and returns its type ID, 60. Never fails. Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_type_combo_box() -> i64 {
-    entry::<::ferroui_controls::ComboBox>(60, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_30, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_58, THEME_UNIT_59, THEME_UNIT_61, THEME_UNIT_67, THEME_UNIT_68, THEME_UNIT_69, THEME_UNIT_70, THEME_UNIT_80))
+    entry::<::ferroui_controls::ComboBox>(60, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_30, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_58, THEME_UNIT_59, THEME_UNIT_61, THEME_UNIT_67, THEME_UNIT_68, THEME_UNIT_70, THEME_UNIT_80))
 }
 
 /// Registers `ComboBoxAutomationPeer` (without a constructor) and returns its type ID, 61. Never fails. Any thread.
@@ -373,37 +373,37 @@ pub extern "C" fn ferro_type_combo_box_item() -> i64 {
 /// Registers `CommandBar` (with its default constructor) and returns its type ID, 63. Never fails. Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_type_command_bar() -> i64 {
-    entry::<::ferroui_controls::CommandBar>(63, units!(THEME_UNIT_5, THEME_UNIT_27, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_47, THEME_UNIT_59))
+    entry::<::ferroui_controls::CommandBar>(63, units!(THEME_UNIT_3, THEME_UNIT_5, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_59))
 }
 
 /// Registers `CommandBarButton` (with its default constructor) and returns its type ID, 64. Never fails. Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_type_command_bar_button() -> i64 {
-    entry::<::ferroui_controls::CommandBarButton>(64, units!(THEME_UNIT_5, THEME_UNIT_27, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_47, THEME_UNIT_59))
+    entry::<::ferroui_controls::CommandBarButton>(64, units!(THEME_UNIT_3, THEME_UNIT_5, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_59))
 }
 
 /// Registers `CommandBarFlyout` (with its default constructor) and returns its type ID, 65. Never fails. Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_type_command_bar_flyout() -> i64 {
-    entry::<::ferroui_controls::CommandBarFlyout>(65, units!(THEME_UNIT_3, THEME_UNIT_5, THEME_UNIT_22, THEME_UNIT_23, THEME_UNIT_27, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_59, THEME_UNIT_69))
+    entry::<::ferroui_controls::CommandBarFlyout>(65, units!(THEME_UNIT_3, THEME_UNIT_5, THEME_UNIT_22, THEME_UNIT_23, THEME_UNIT_27, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_59))
 }
 
 /// Registers `CommandBarFlyoutCommandBar` (with its default constructor) and returns its type ID, 66. Never fails. Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_type_command_bar_flyout_command_bar() -> i64 {
-    entry::<::ferroui_controls::primitives::CommandBarFlyoutCommandBar>(66, units!(THEME_UNIT_5, THEME_UNIT_27, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_47, THEME_UNIT_59))
+    entry::<::ferroui_controls::primitives::CommandBarFlyoutCommandBar>(66, units!(THEME_UNIT_3, THEME_UNIT_5, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_59))
 }
 
 /// Registers `CommandBarSeparator` (with its default constructor) and returns its type ID, 67. Never fails. Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_type_command_bar_separator() -> i64 {
-    entry::<::ferroui_controls::CommandBarSeparator>(67, units!(THEME_UNIT_5, THEME_UNIT_27, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_47, THEME_UNIT_59))
+    entry::<::ferroui_controls::CommandBarSeparator>(67, units!(THEME_UNIT_3, THEME_UNIT_5, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_59))
 }
 
 /// Registers `CommandBarToggleButton` (with its default constructor) and returns its type ID, 68. Never fails. Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_type_command_bar_toggle_button() -> i64 {
-    entry::<::ferroui_controls::CommandBarToggleButton>(68, units!(THEME_UNIT_5, THEME_UNIT_27, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_47, THEME_UNIT_59))
+    entry::<::ferroui_controls::CommandBarToggleButton>(68, units!(THEME_UNIT_3, THEME_UNIT_5, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_59))
 }
 
 /// Registers `ConicGradientBrush` (with its default constructor) and returns its type ID, 69. Never fails. Any thread.
@@ -523,7 +523,7 @@ pub extern "C" fn ferro_type_data_validation_errors() -> i64 {
 /// Registers `DatePicker` (with its default constructor) and returns its type ID, 89. Never fails. Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_type_date_picker() -> i64 {
-    entry::<::ferroui_controls::DatePicker>(89, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_30, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_59, THEME_UNIT_61, THEME_UNIT_69, THEME_UNIT_70, THEME_UNIT_71, THEME_UNIT_72))
+    entry::<::ferroui_controls::DatePicker>(89, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_30, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_59, THEME_UNIT_61, THEME_UNIT_70, THEME_UNIT_71, THEME_UNIT_72))
 }
 
 /// Registers `DatePickerAutomationPeer` (without a constructor) and returns its type ID, 90. Never fails. Any thread.
@@ -535,7 +535,7 @@ pub extern "C" fn ferro_type_date_picker_automation_peer() -> i64 {
 /// Registers `DatePickerPresenter` (with its default constructor) and returns its type ID, 91. Never fails. Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_type_date_picker_presenter() -> i64 {
-    entry::<::ferroui_controls::DatePickerPresenter>(91, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_30, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_59, THEME_UNIT_61, THEME_UNIT_69, THEME_UNIT_70, THEME_UNIT_71, THEME_UNIT_72))
+    entry::<::ferroui_controls::DatePickerPresenter>(91, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_30, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_59, THEME_UNIT_61, THEME_UNIT_70, THEME_UNIT_71, THEME_UNIT_72))
 }
 
 /// Registers `DateTimePickerPanel` (with its default constructor) and returns its type ID, 92. Never fails. Any thread.
@@ -769,7 +769,7 @@ pub extern "C" fn ferro_type_flex_panel() -> i64 {
 /// Registers `Flyout` (with its default constructor) and returns its type ID, 131. Never fails. Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_type_flyout() -> i64 {
-    entry::<::ferroui_controls::Flyout>(131, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_23, THEME_UNIT_27, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_59, THEME_UNIT_69))
+    entry::<::ferroui_controls::Flyout>(131, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_23, THEME_UNIT_27, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_59))
 }
 
 /// Registers `FlyoutBase` (without a constructor) and returns its type ID, 132. Never fails. Any thread.
@@ -781,7 +781,7 @@ pub extern "C" fn ferro_type_flyout_base() -> i64 {
 /// Registers `FlyoutPresenter` (with its default constructor) and returns its type ID, 133. Never fails. Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_type_flyout_presenter() -> i64 {
-    entry::<::ferroui_controls::FlyoutPresenter>(133, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_23, THEME_UNIT_27, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_59, THEME_UNIT_69))
+    entry::<::ferroui_controls::FlyoutPresenter>(133, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_23, THEME_UNIT_27, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_59))
 }
 
 /// Registers `FontIcon` (with its default constructor) and returns its type ID, 134. Never fails. Any thread.
@@ -1219,7 +1219,7 @@ pub extern "C" fn ferro_type_linear_point_key_frame() -> i64 {
 /// Registers `ListBox` (with its default constructor) and returns its type ID, 212. Never fails. Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_type_list_box() -> i64 {
-    entry::<::ferroui_controls::ListBox>(212, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_29, THEME_UNIT_30, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_59, THEME_UNIT_69))
+    entry::<::ferroui_controls::ListBox>(212, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_29, THEME_UNIT_30, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_59))
 }
 
 /// Registers `ListBoxAutomationPeer` (without a constructor) and returns its type ID, 213. Never fails. Any thread.
@@ -1279,7 +1279,7 @@ pub extern "C" fn ferro_type_list_view_item() -> i64 {
 /// Registers `MaskedTextBox` (with its default constructor) and returns its type ID, 226. Never fails. Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_type_masked_text_box() -> i64 {
-    entry::<::ferroui_controls::MaskedTextBox>(226, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_58, THEME_UNIT_59, THEME_UNIT_61, THEME_UNIT_69, THEME_UNIT_70, THEME_UNIT_80))
+    entry::<::ferroui_controls::MaskedTextBox>(226, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_58, THEME_UNIT_59, THEME_UNIT_61, THEME_UNIT_70, THEME_UNIT_80))
 }
 
 /// Registers `MatrixTransform` (with its default constructor) and returns its type ID, 227. Never fails. Any thread.
@@ -1291,31 +1291,31 @@ pub extern "C" fn ferro_type_matrix_transform() -> i64 {
 /// Registers `Menu` (with its default constructor) and returns its type ID, 228. Never fails. Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_type_menu() -> i64 {
-    entry::<::ferroui_controls::Menu>(228, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_59, THEME_UNIT_69))
+    entry::<::ferroui_controls::Menu>(228, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_59))
 }
 
 /// Registers `MenuBase` (without a constructor) and returns its type ID, 229. Never fails. Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_type_menu_base() -> i64 {
-    entry_static::<::ferroui_controls::MenuBase>(229, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_59, THEME_UNIT_69))
+    entry_static::<::ferroui_controls::MenuBase>(229, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_59))
 }
 
 /// Registers `MenuFlyout` (with its default constructor) and returns its type ID, 230. Never fails. Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_type_menu_flyout() -> i64 {
-    entry::<::ferroui_controls::MenuFlyout>(230, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_59, THEME_UNIT_69))
+    entry::<::ferroui_controls::MenuFlyout>(230, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_59))
 }
 
 /// Registers `MenuFlyoutPresenter` (with its default constructor) and returns its type ID, 231. Never fails. Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_type_menu_flyout_presenter() -> i64 {
-    entry::<::ferroui_controls::MenuFlyoutPresenter>(231, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_59, THEME_UNIT_69))
+    entry::<::ferroui_controls::MenuFlyoutPresenter>(231, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_59))
 }
 
 /// Registers `MenuItem` (with its default constructor) and returns its type ID, 232. Never fails. Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_type_menu_item() -> i64 {
-    entry::<::ferroui_controls::MenuItem>(232, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_59, THEME_UNIT_69))
+    entry::<::ferroui_controls::MenuItem>(232, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_59))
 }
 
 /// Registers `MenuItemAutomationPeer` (without a constructor) and returns its type ID, 233. Never fails. Any thread.
@@ -1358,7 +1358,7 @@ pub extern "C" fn ferro_type_native_menu() -> i64 {
 /// Registers `NativeMenuBar` (with its default constructor) and returns its type ID, 241. Never fails. Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_type_native_menu_bar() -> i64 {
-    entry::<::ferroui_controls::NativeMenuBar>(241, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_59, THEME_UNIT_69))
+    entry::<::ferroui_controls::NativeMenuBar>(241, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_59))
 }
 
 /// Registers `NativeMenuBarAutomationPeer` (without a constructor) and returns its type ID, 242. Never fails. Any thread.
@@ -1475,7 +1475,7 @@ pub extern "C" fn ferro_type_number_box_automation_peer() -> i64 {
 /// Registers `NumericUpDown` (with its default constructor) and returns its type ID, 262. Never fails. Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_type_numeric_up_down() -> i64 {
-    entry::<::ferroui_controls::NumericUpDown>(262, units!(THEME_UNIT_3, THEME_UNIT_15, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_36, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_58, THEME_UNIT_59, THEME_UNIT_61, THEME_UNIT_69, THEME_UNIT_70, THEME_UNIT_80))
+    entry::<::ferroui_controls::NumericUpDown>(262, units!(THEME_UNIT_3, THEME_UNIT_15, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_36, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_58, THEME_UNIT_59, THEME_UNIT_61, THEME_UNIT_70, THEME_UNIT_80))
 }
 
 /// Registers `NumericUpDownAutomationPeer` (without a constructor) and returns its type ID, 263. Never fails. Any thread.
@@ -1637,7 +1637,7 @@ pub extern "C" fn ferro_type_pinch_gesture_recognizer() -> i64 {
 /// Registers `PipsPager` (with its default constructor) and returns its type ID, 290. Never fails. Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_type_pips_pager() -> i64 {
-    entry::<::ferroui_controls::PipsPager>(290, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_29, THEME_UNIT_30, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_43, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_59, THEME_UNIT_69))
+    entry::<::ferroui_controls::PipsPager>(290, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_29, THEME_UNIT_30, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_43, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_59))
 }
 
 /// Registers `PipsPagerAutomationPeer` (without a constructor) and returns its type ID, 291. Never fails. Any thread.
@@ -2081,7 +2081,7 @@ pub extern "C" fn ferro_type_scale_transform() -> i64 {
 /// Registers `ScrollBar` (with its default constructor) and returns its type ID, 372. Never fails. Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_type_scroll_bar() -> i64 {
-    entry::<::ferroui_controls::primitives::ScrollBar>(372, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_59, THEME_UNIT_69))
+    entry::<::ferroui_controls::primitives::ScrollBar>(372, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_59))
 }
 
 /// Registers `ScrollBarAutomationPeer` (without a constructor) and returns its type ID, 373. Never fails. Any thread.
@@ -2105,7 +2105,7 @@ pub extern "C" fn ferro_type_scroll_gesture_recognizer() -> i64 {
 /// Registers `ScrollPresenter` (with its default constructor) and returns its type ID, 376. Never fails. Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_type_scroll_presenter() -> i64 {
-    entry::<::ferroui_controls::primitives::ScrollPresenter>(376, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_59, THEME_UNIT_69))
+    entry::<::ferroui_controls::primitives::ScrollPresenter>(376, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_59))
 }
 
 /// Registers `ScrollView` (with its default constructor) and returns its type ID, 377. Never fails. Any thread.
@@ -2117,7 +2117,7 @@ pub extern "C" fn ferro_type_scroll_view() -> i64 {
 /// Registers `ScrollViewer` (with its default constructor) and returns its type ID, 378. Never fails. Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_type_scroll_viewer() -> i64 {
-    entry::<::ferroui_controls::ScrollViewer>(378, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_59, THEME_UNIT_69))
+    entry::<::ferroui_controls::ScrollViewer>(378, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_59))
 }
 
 /// Registers `ScrollViewerAutomationPeer` (without a constructor) and returns its type ID, 379. Never fails. Any thread.
@@ -2135,7 +2135,7 @@ pub extern "C" fn ferro_type_sector() -> i64 {
 /// Registers `SelectableTextBlock` (with its default constructor) and returns its type ID, 382. Never fails. Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_type_selectable_text_block() -> i64 {
-    entry::<::ferroui_controls::SelectableTextBlock>(382, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_59, THEME_UNIT_69, THEME_UNIT_77))
+    entry::<::ferroui_controls::SelectableTextBlock>(382, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_59, THEME_UNIT_77))
 }
 
 /// Registers `SelectingItemsControl` (with its default constructor) and returns its type ID, 383. Never fails. Any thread.
@@ -2351,7 +2351,7 @@ pub extern "C" fn ferro_type_styles() -> i64 {
 /// Registers `SwipeControl` (with its default constructor) and returns its type ID, 419. Never fails. Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_type_swipe_control() -> i64 {
-    entry::<::ferroui_controls::SwipeControl>(419, units!(THEME_UNIT_5, THEME_UNIT_27, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_47, THEME_UNIT_59))
+    entry::<::ferroui_controls::SwipeControl>(419, units!(THEME_UNIT_3, THEME_UNIT_5, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_59))
 }
 
 /// Registers `SwipeGestureRecognizer` (with its default constructor) and returns its type ID, 420. Never fails. Any thread.
@@ -2471,19 +2471,19 @@ pub extern "C" fn ferro_type_tabbed_page_automation_peer() -> i64 {
 /// Registers `TableView` (with its default constructor) and returns its type ID, 440. Never fails. Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_type_table_view() -> i64 {
-    entry::<::ferroui_controls::TableView>(440, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_29, THEME_UNIT_30, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_52, THEME_UNIT_53, THEME_UNIT_54, THEME_UNIT_55, THEME_UNIT_58, THEME_UNIT_59, THEME_UNIT_61, THEME_UNIT_69, THEME_UNIT_70, THEME_UNIT_80))
+    entry::<::ferroui_controls::TableView>(440, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_29, THEME_UNIT_30, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_52, THEME_UNIT_53, THEME_UNIT_54, THEME_UNIT_55, THEME_UNIT_58, THEME_UNIT_59, THEME_UNIT_61, THEME_UNIT_70, THEME_UNIT_80))
 }
 
 /// Registers `TableViewCell` (with its default constructor) and returns its type ID, 442. Never fails. Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_type_table_view_cell() -> i64 {
-    entry::<::ferroui_controls::TableViewCell>(442, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_53, THEME_UNIT_58, THEME_UNIT_59, THEME_UNIT_61, THEME_UNIT_69, THEME_UNIT_70, THEME_UNIT_80))
+    entry::<::ferroui_controls::TableViewCell>(442, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_53, THEME_UNIT_58, THEME_UNIT_59, THEME_UNIT_61, THEME_UNIT_70, THEME_UNIT_80))
 }
 
 /// Registers `TableViewCellsPresenter` (with its default constructor) and returns its type ID, 443. Never fails. Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_type_table_view_cells_presenter() -> i64 {
-    entry::<::ferroui_controls::presenters::TableViewCellsPresenter>(443, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_53, THEME_UNIT_58, THEME_UNIT_59, THEME_UNIT_61, THEME_UNIT_69, THEME_UNIT_70, THEME_UNIT_80))
+    entry::<::ferroui_controls::presenters::TableViewCellsPresenter>(443, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_53, THEME_UNIT_58, THEME_UNIT_59, THEME_UNIT_61, THEME_UNIT_70, THEME_UNIT_80))
 }
 
 /// Registers `TableViewColumn` (with its default constructor) and returns its type ID, 444. Never fails. Any thread.
@@ -2495,31 +2495,31 @@ pub extern "C" fn ferro_type_table_view_column() -> i64 {
 /// Registers `TableViewColumnHeader` (with its default constructor) and returns its type ID, 445. Never fails. Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_type_table_view_column_header() -> i64 {
-    entry::<::ferroui_controls::TableViewColumnHeader>(445, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_53, THEME_UNIT_54, THEME_UNIT_58, THEME_UNIT_59, THEME_UNIT_61, THEME_UNIT_69, THEME_UNIT_70, THEME_UNIT_80))
+    entry::<::ferroui_controls::TableViewColumnHeader>(445, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_53, THEME_UNIT_54, THEME_UNIT_58, THEME_UNIT_59, THEME_UNIT_61, THEME_UNIT_70, THEME_UNIT_80))
 }
 
 /// Registers `TableViewColumnHeadersPresenter` (with its default constructor) and returns its type ID, 446. Never fails. Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_type_table_view_column_headers_presenter() -> i64 {
-    entry::<::ferroui_controls::presenters::TableViewColumnHeadersPresenter>(446, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_53, THEME_UNIT_54, THEME_UNIT_58, THEME_UNIT_59, THEME_UNIT_61, THEME_UNIT_69, THEME_UNIT_70, THEME_UNIT_80))
+    entry::<::ferroui_controls::presenters::TableViewColumnHeadersPresenter>(446, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_53, THEME_UNIT_54, THEME_UNIT_58, THEME_UNIT_59, THEME_UNIT_61, THEME_UNIT_70, THEME_UNIT_80))
 }
 
 /// Registers `TableViewGroupHeader` (with its default constructor) and returns its type ID, 447. Never fails. Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_type_table_view_group_header() -> i64 {
-    entry::<::ferroui_controls::TableViewGroupHeader>(447, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_29, THEME_UNIT_30, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_52, THEME_UNIT_53, THEME_UNIT_54, THEME_UNIT_55, THEME_UNIT_58, THEME_UNIT_59, THEME_UNIT_61, THEME_UNIT_69, THEME_UNIT_70, THEME_UNIT_80))
+    entry::<::ferroui_controls::TableViewGroupHeader>(447, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_29, THEME_UNIT_30, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_52, THEME_UNIT_53, THEME_UNIT_54, THEME_UNIT_55, THEME_UNIT_58, THEME_UNIT_59, THEME_UNIT_61, THEME_UNIT_70, THEME_UNIT_80))
 }
 
 /// Registers `TableViewGroupInfo` (without a constructor) and returns its type ID, 448. Never fails. Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_type_table_view_group_info() -> i64 {
-    entry_static::<::ferroui_controls::TableViewGroupInfo>(448, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_29, THEME_UNIT_30, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_52, THEME_UNIT_53, THEME_UNIT_54, THEME_UNIT_55, THEME_UNIT_58, THEME_UNIT_59, THEME_UNIT_61, THEME_UNIT_69, THEME_UNIT_70, THEME_UNIT_80))
+    entry_static::<::ferroui_controls::TableViewGroupInfo>(448, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_29, THEME_UNIT_30, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_52, THEME_UNIT_53, THEME_UNIT_54, THEME_UNIT_55, THEME_UNIT_58, THEME_UNIT_59, THEME_UNIT_61, THEME_UNIT_70, THEME_UNIT_80))
 }
 
 /// Registers `TableViewRow` (with its default constructor) and returns its type ID, 449. Never fails. Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_type_table_view_row() -> i64 {
-    entry::<::ferroui_controls::TableViewRow>(449, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_30, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_53, THEME_UNIT_55, THEME_UNIT_58, THEME_UNIT_59, THEME_UNIT_61, THEME_UNIT_69, THEME_UNIT_70, THEME_UNIT_80))
+    entry::<::ferroui_controls::TableViewRow>(449, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_30, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_53, THEME_UNIT_55, THEME_UNIT_58, THEME_UNIT_59, THEME_UNIT_61, THEME_UNIT_70, THEME_UNIT_80))
 }
 
 /// Registers `TableViewTemplateColumn` (with its default constructor) and returns its type ID, 450. Never fails. Any thread.
@@ -2555,7 +2555,7 @@ pub extern "C" fn ferro_type_text_block_automation_peer() -> i64 {
 /// Registers `TextBox` (with its default constructor) and returns its type ID, 465. Never fails. Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_type_text_box() -> i64 {
-    entry::<::ferroui_controls::TextBox>(465, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_58, THEME_UNIT_59, THEME_UNIT_61, THEME_UNIT_69, THEME_UNIT_70, THEME_UNIT_80))
+    entry::<::ferroui_controls::TextBox>(465, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_58, THEME_UNIT_59, THEME_UNIT_61, THEME_UNIT_70, THEME_UNIT_80))
 }
 
 /// Registers `TextBoxAutomationPeer` (without a constructor) and returns its type ID, 466. Never fails. Any thread.
@@ -2645,7 +2645,7 @@ pub extern "C" fn ferro_type_tile_brush() -> i64 {
 /// Registers `TimePicker` (with its default constructor) and returns its type ID, 482. Never fails. Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_type_time_picker() -> i64 {
-    entry::<::ferroui_controls::TimePicker>(482, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_30, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_59, THEME_UNIT_61, THEME_UNIT_69, THEME_UNIT_70, THEME_UNIT_71, THEME_UNIT_72, THEME_UNIT_73))
+    entry::<::ferroui_controls::TimePicker>(482, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_30, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_59, THEME_UNIT_61, THEME_UNIT_70, THEME_UNIT_71, THEME_UNIT_72, THEME_UNIT_73))
 }
 
 /// Registers `TimePickerAutomationPeer` (without a constructor) and returns its type ID, 483. Never fails. Any thread.
@@ -2657,7 +2657,7 @@ pub extern "C" fn ferro_type_time_picker_automation_peer() -> i64 {
 /// Registers `TimePickerPresenter` (with its default constructor) and returns its type ID, 484. Never fails. Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_type_time_picker_presenter() -> i64 {
-    entry::<::ferroui_controls::TimePickerPresenter>(484, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_30, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_59, THEME_UNIT_61, THEME_UNIT_69, THEME_UNIT_70, THEME_UNIT_71, THEME_UNIT_72, THEME_UNIT_73))
+    entry::<::ferroui_controls::TimePickerPresenter>(484, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_30, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_59, THEME_UNIT_61, THEME_UNIT_70, THEME_UNIT_71, THEME_UNIT_72, THEME_UNIT_73))
 }
 
 /// Registers `Timeline` (without a constructor) and returns its type ID, 485. Never fails. Any thread.
@@ -2777,7 +2777,7 @@ pub extern "C" fn ferro_type_tray_icon() -> i64 {
 /// Registers `TreeView` (with its default constructor) and returns its type ID, 507. Never fails. Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_type_tree_view() -> i64 {
-    entry::<::ferroui_controls::TreeView>(507, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_59, THEME_UNIT_63, THEME_UNIT_64, THEME_UNIT_69))
+    entry::<::ferroui_controls::TreeView>(507, units!(THEME_UNIT_3, THEME_UNIT_22, THEME_UNIT_27, THEME_UNIT_31, THEME_UNIT_32, THEME_UNIT_33, THEME_UNIT_34, THEME_UNIT_37, THEME_UNIT_38, THEME_UNIT_44, THEME_UNIT_45, THEME_UNIT_46, THEME_UNIT_47, THEME_UNIT_59, THEME_UNIT_63, THEME_UNIT_64))
 }
 
 /// Registers `TreeViewAutomationPeer` (without a constructor) and returns its type ID, 508. Never fails. Any thread.

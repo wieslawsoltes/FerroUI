@@ -4039,6 +4039,13 @@ mod native {
         unsafe { kbm::ReleaseCapture() != 0 }
     }
 
+    /// `GetKeyState`: the state of a virtual key as the messages of the thread have seen it,
+    /// negative while the key is down.
+    pub fn get_key_state(virtual_key: i32) -> i16 {
+        // SAFETY: a plain value.
+        unsafe { kbm::GetKeyState(virtual_key) }
+    }
+
     /// The state of the 256 virtual keys as the thread has seen it.
     pub fn get_keyboard_state() -> [u8; 256] {
         let mut state = [0u8; 256];
@@ -4051,6 +4058,22 @@ mod native {
     pub fn map_virtual_key(code: u32, map_type: u32) -> u32 {
         // SAFETY: plain values.
         unsafe { kbm::MapVirtualKeyW(code, map_type) }
+    }
+
+    /// `MapVirtualKeyEx` with a [`MapVirtualKeyMapTypes`] in a keyboard layout.
+    pub fn map_virtual_key_ex(code: u32, map_type: u32, layout: isize) -> u32 {
+        // SAFETY: plain values; a stale layout maps nothing.
+        unsafe { kbm::MapVirtualKeyExW(code, map_type, h(layout)) }
+    }
+
+    /// `PeekMessage` of one message kind for a window: its `wParam` and `lParam`, if one is in the
+    /// queue. `flags` are the `PM_*` flags (`PM_REMOVE` takes it off the queue).
+    pub fn peek_message_of(hwnd: isize, message: u32, flags: u32) -> Option<(usize, isize)> {
+        // SAFETY: zeroed plain data, filled by the call.
+        let mut msg: wm::MSG = unsafe { std::mem::zeroed() };
+        // SAFETY: a valid out structure; the window is a number, a stale one finds nothing.
+        let found = unsafe { wm::PeekMessageW(&mut msg, h(hwnd), message, message, flags) != 0 };
+        found.then_some((msg.wParam, msg.lParam))
     }
 
     /// The keyboard layout of a thread (0: the calling thread).

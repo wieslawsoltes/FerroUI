@@ -196,6 +196,7 @@ pub(super) fn page_sections() -> (Vec<Rc<HomeSection>>, Vec<UnavailablePage>) {
             s.add_page(crate::media_samples::camera_page, "Camera", Icons::IMAGE, "Camera discovery, consent, preview and still photos");
             s.add_page(crate::media_samples::qr_page, "QR codes", Icons::TARGET, "Offline QR images and optional live camera recognition");
             s.add("/Pages/AcrylicPage.xaml", "Acrylic", Icons::BLUR, "Translucent acrylic window materials");
+            s.add("/Pages/BackdropEffectPage.xaml", "BackdropEffect", Icons::BLUR, "Displays backdrop effects under visuals");
             // Not from upstream: AnimatedIcon and AnimatedVisualPlayer of WinUI (ferroui-animated-visuals, #557).
             s.add("/Pages/AnimatedIconPage.xaml", "AnimatedIcon", Icons::SPARKLE, "Icons that animate between the states of their control");
             s.add("/Pages/AnimatedVisualPlayerPage.xaml", "AnimatedVisualPlayer", Icons::MEDIA, "Lottie animations and animated visuals on the compositor");
@@ -298,6 +299,9 @@ pub(super) fn page_sections() -> (Vec<Rc<HomeSection>>, Vec<UnavailablePage>) {
             s.add("/Pages/NativeEmbedPage.xaml", "Native Embed", Icons::PUZZLE, "Host native platform controls");
             s.add("/Pages/PlatformInfoPage.xaml", "Platform Information", Icons::INFO, "Runtime platform and capability info");
             s.add("/Pages/PlatformSettingsPage.xaml", "Platform Settings", Icons::TUNE, "Platform-specific system settings");
+            // Not from upstream: printing (ferroui-printing, docs/printing.md).
+            s.add("/Pages/PrintingPage.xaml", "Printing", Icons::DOCUMENT, "Print visuals, reports and rich text through the platform or the managed provider");
+            s.add("/Pages/PrintPreviewDemoPage.xaml", "PrintPreview", Icons::DOCUMENT, "A document as it prints, with zoom, page layouts and thumbnails");
             // Not from upstream: a list of the platform next to a FerroUI list (#1841).
             s.add_page(|| crate::pages::scroll_physics_page::page().upcast(), "Scroll physics", Icons::SCROLL, "A list of the platform next to a FerroUI list: fling and edge effect");
             s.add_page(|| crate::pages::ScreenPage::new().upcast(), "Screens", Icons::MONITOR, "Enumerate displays and their bounds");

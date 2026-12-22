@@ -315,6 +315,20 @@ fn applies_relative_flex_basis_properties() {
 }
 
 #[test]
+fn applies_parsed_percentage_flex_basis_properties() {
+    let target = FlexPanel::new();
+    target.set_width(100.0);
+    target.children().add(border_with_basis(FlexBasis::parse("25%").unwrap()));
+    target.children().add(border_with_basis(FlexBasis::parse("75%").unwrap()));
+
+    measure_and_arrange(&target);
+
+    assert_eq!(target.bounds().size(), Size::new(100.0, 15.0));
+    assert_eq!(bounds(&target, 0), Rect::new(0.0, 0.0, 25.0, 15.0));
+    assert_eq!(bounds(&target, 1), Rect::new(25.0, 0.0, 75.0, 15.0));
+}
+
+#[test]
 fn growing_items_can_be_measured_with_infinite_main_axis() {
     for direction in [FlexDirection::Row, FlexDirection::Column] {
         let is_column = direction == FlexDirection::Column;
@@ -382,20 +396,6 @@ fn empty_panel_does_not_take_up_available_space() {
 }
 
 // Additional tests (not ports).
-
-
-#[test]
-fn applies_parsed_percentage_flex_basis_properties() {
-    let target = FlexPanel::new();
-    target.set_width(50.0);
-    target.children().add(border_with_basis(FlexBasis::parse("50%").unwrap()));
-    target.children().add(border_with_basis(FlexBasis::parse("50%").unwrap()));
-
-    measure_and_arrange(&target);
-
-    assert_eq!(bounds(&target, 0), Rect::new(0.0, 0.0, 25.0, 15.0));
-    assert_eq!(bounds(&target, 1), Rect::new(25.0, 0.0, 25.0, 15.0));
-}
 
 #[test]
 fn applies_an_order_set_after_the_child_is_added() {

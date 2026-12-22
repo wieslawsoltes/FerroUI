@@ -1174,3 +1174,8 @@
 1173	PlatformMenu.UseSystemMenu
 1174	Autofill.Group
 1175	Autofill.IsEnabled
+1176	BackdropEffect
+1177	BackdropEffectBoundsSource
+1178	BackdropEffectCache
+1179	FontVariations
+1180	TextElement.FontVariations

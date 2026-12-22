@@ -405,12 +405,12 @@ pub extern "C" fn ferro_iw_surface_event_sink_on_touch_cancel(this: FerroHandle,
 
 /// Calls `ferroui_wayland::server::persistent::i_w_surface_event_sink::IWSurfaceEventSink::on_key_down` (generated; see `include/ferroui_wayland.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_iw_surface_event_sink_on_key_down(this: FerroHandle, timestamp: u64, key: i32, modifiers: i32, physical_key: i32, has_key_symbol: bool, key_symbol: *const c_char, key_symbol_length: i64) -> FerroStatus {
+pub extern "C" fn ferro_iw_surface_event_sink_on_key_down(this: FerroHandle, timestamp: u64, modifiers: i32, key: FerroHandle) -> FerroStatus {
     shim::run(|| {
         shim::ui()?;
-        let key_symbol = if has_key_symbol { Some(unsafe { shim::text(key_symbol, key_symbol_length) }?) } else { None };
+        let key = ::ferroui_capi_base::opaque::clone_value::<::ferroui_wayland::server::persistent::wayland_key_info::WaylandKeyInfo>(key)?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_wayland::server::persistent::i_w_surface_event_sink::IWSurfaceEventSink, _>(this, |receiver| {
-            ::ferroui_wayland::server::persistent::i_w_surface_event_sink::IWSurfaceEventSink::on_key_down(receiver, timestamp, ::ferroui_capi_base::enums::key_from(key)?, ::ferroui_capi_base::enums::raw_input_modifiers_from(modifiers)?, ::ferroui_capi_base::enums::physical_key_from(physical_key)?, key_symbol.map(str::to_owned));
+            ::ferroui_wayland::server::persistent::i_w_surface_event_sink::IWSurfaceEventSink::on_key_down(receiver, timestamp, ::ferroui_capi_base::enums::raw_input_modifiers_from(modifiers)?, key);
             Ok(())
         })?;
         Ok(())
@@ -419,12 +419,26 @@ pub unsafe extern "C" fn ferro_iw_surface_event_sink_on_key_down(this: FerroHand
 
 /// Calls `ferroui_wayland::server::persistent::i_w_surface_event_sink::IWSurfaceEventSink::on_key_up` (generated; see `include/ferroui_wayland.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_iw_surface_event_sink_on_key_up(this: FerroHandle, timestamp: u64, key: i32, modifiers: i32, physical_key: i32, has_key_symbol: bool, key_symbol: *const c_char, key_symbol_length: i64) -> FerroStatus {
+pub extern "C" fn ferro_iw_surface_event_sink_on_key_up(this: FerroHandle, timestamp: u64, modifiers: i32, key: FerroHandle) -> FerroStatus {
     shim::run(|| {
         shim::ui()?;
-        let key_symbol = if has_key_symbol { Some(unsafe { shim::text(key_symbol, key_symbol_length) }?) } else { None };
+        let key = ::ferroui_capi_base::opaque::clone_value::<::ferroui_wayland::server::persistent::wayland_key_info::WaylandKeyInfo>(key)?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_wayland::server::persistent::i_w_surface_event_sink::IWSurfaceEventSink, _>(this, |receiver| {
-            ::ferroui_wayland::server::persistent::i_w_surface_event_sink::IWSurfaceEventSink::on_key_up(receiver, timestamp, ::ferroui_capi_base::enums::key_from(key)?, ::ferroui_capi_base::enums::raw_input_modifiers_from(modifiers)?, ::ferroui_capi_base::enums::physical_key_from(physical_key)?, key_symbol.map(str::to_owned));
+            ::ferroui_wayland::server::persistent::i_w_surface_event_sink::IWSurfaceEventSink::on_key_up(receiver, timestamp, ::ferroui_capi_base::enums::raw_input_modifiers_from(modifiers)?, key);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_wayland::server::persistent::i_w_surface_event_sink::IWSurfaceEventSink::on_held_key_changed` (generated; see `include/ferroui_wayland.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_iw_surface_event_sink_on_held_key_changed(this: FerroHandle, modifiers: i32, key: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        let key = ::ferroui_capi_base::opaque::clone_value::<::ferroui_wayland::server::persistent::wayland_key_info::WaylandKeyInfo>(key)?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_wayland::server::persistent::i_w_surface_event_sink::IWSurfaceEventSink, _>(this, |receiver| {
+            ::ferroui_wayland::server::persistent::i_w_surface_event_sink::IWSurfaceEventSink::on_held_key_changed(receiver, ::ferroui_capi_base::enums::raw_input_modifiers_from(modifiers)?, key);
             Ok(())
         })?;
         Ok(())
@@ -1327,11 +1341,11 @@ pub extern "C" fn ferro_w_surface_event_sink_proxy_on_touch_cancel(this: FerroHa
 
 /// Calls `ferroui_wayland::server::persistent::i_w_surface_event_sink::WSurfaceEventSinkProxy::on_key_down` (generated; see `include/ferroui_wayland.h`). Any thread.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_w_surface_event_sink_proxy_on_key_down(this: FerroHandle, timestamp: u64, key: i32, modifiers: i32, physical_key: i32, has_key_symbol: bool, key_symbol: *const c_char, key_symbol_length: i64) -> FerroStatus {
+pub extern "C" fn ferro_w_surface_event_sink_proxy_on_key_down(this: FerroHandle, timestamp: u64, modifiers: i32, key: FerroHandle) -> FerroStatus {
     shim::run(|| {
-        let key_symbol = if has_key_symbol { Some(unsafe { shim::text(key_symbol, key_symbol_length) }?) } else { None };
+        let key = ::ferroui_capi_base::opaque::clone_value::<::ferroui_wayland::server::persistent::wayland_key_info::WaylandKeyInfo>(key)?;
         ::ferroui_capi_base::opaque::with::<::ferroui_wayland::server::persistent::i_w_surface_event_sink::WSurfaceEventSinkProxy, _>(this, |receiver| {
-            ::ferroui_wayland::server::persistent::i_w_surface_event_sink::WSurfaceEventSinkProxy::on_key_down(receiver, timestamp, ::ferroui_capi_base::enums::key_from(key)?, ::ferroui_capi_base::enums::raw_input_modifiers_from(modifiers)?, ::ferroui_capi_base::enums::physical_key_from(physical_key)?, key_symbol.map(str::to_owned));
+            ::ferroui_wayland::server::persistent::i_w_surface_event_sink::WSurfaceEventSinkProxy::on_key_down(receiver, timestamp, ::ferroui_capi_base::enums::raw_input_modifiers_from(modifiers)?, key);
             Ok(())
         })?;
         Ok(())
@@ -1340,11 +1354,24 @@ pub unsafe extern "C" fn ferro_w_surface_event_sink_proxy_on_key_down(this: Ferr
 
 /// Calls `ferroui_wayland::server::persistent::i_w_surface_event_sink::WSurfaceEventSinkProxy::on_key_up` (generated; see `include/ferroui_wayland.h`). Any thread.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_w_surface_event_sink_proxy_on_key_up(this: FerroHandle, timestamp: u64, key: i32, modifiers: i32, physical_key: i32, has_key_symbol: bool, key_symbol: *const c_char, key_symbol_length: i64) -> FerroStatus {
+pub extern "C" fn ferro_w_surface_event_sink_proxy_on_key_up(this: FerroHandle, timestamp: u64, modifiers: i32, key: FerroHandle) -> FerroStatus {
     shim::run(|| {
-        let key_symbol = if has_key_symbol { Some(unsafe { shim::text(key_symbol, key_symbol_length) }?) } else { None };
+        let key = ::ferroui_capi_base::opaque::clone_value::<::ferroui_wayland::server::persistent::wayland_key_info::WaylandKeyInfo>(key)?;
         ::ferroui_capi_base::opaque::with::<::ferroui_wayland::server::persistent::i_w_surface_event_sink::WSurfaceEventSinkProxy, _>(this, |receiver| {
-            ::ferroui_wayland::server::persistent::i_w_surface_event_sink::WSurfaceEventSinkProxy::on_key_up(receiver, timestamp, ::ferroui_capi_base::enums::key_from(key)?, ::ferroui_capi_base::enums::raw_input_modifiers_from(modifiers)?, ::ferroui_capi_base::enums::physical_key_from(physical_key)?, key_symbol.map(str::to_owned));
+            ::ferroui_wayland::server::persistent::i_w_surface_event_sink::WSurfaceEventSinkProxy::on_key_up(receiver, timestamp, ::ferroui_capi_base::enums::raw_input_modifiers_from(modifiers)?, key);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_wayland::server::persistent::i_w_surface_event_sink::WSurfaceEventSinkProxy::on_held_key_changed` (generated; see `include/ferroui_wayland.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_w_surface_event_sink_proxy_on_held_key_changed(this: FerroHandle, modifiers: i32, key: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let key = ::ferroui_capi_base::opaque::clone_value::<::ferroui_wayland::server::persistent::wayland_key_info::WaylandKeyInfo>(key)?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_wayland::server::persistent::i_w_surface_event_sink::WSurfaceEventSinkProxy, _>(this, |receiver| {
+            ::ferroui_wayland::server::persistent::i_w_surface_event_sink::WSurfaceEventSinkProxy::on_held_key_changed(receiver, ::ferroui_capi_base::enums::raw_input_modifiers_from(modifiers)?, key);
             Ok(())
         })?;
         Ok(())
@@ -1497,6 +1524,21 @@ pub unsafe extern "C" fn ferro_w_surface_id_new(out: *mut FerroHandle) -> FerroS
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_wayland::server::persistent::w_surface::WSurfaceId::new();
         out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_wayland::server::persistent::w_surface::WSurfaceId>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_wayland::server::persistent::wayland_key_info::WaylandKeyInfo::apply_to` (generated; see `include/ferroui_wayland.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_wayland_key_info_apply_to(this: FerroHandle, args: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        ::ferroui_capi_base::opaque::with::<::ferroui_wayland::server::persistent::wayland_key_info::WaylandKeyInfo, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroui_base::input::raw::RawKeyEventArgs, _>(args, |args| {
+                ::ferroui_wayland::server::persistent::wayland_key_info::WaylandKeyInfo::apply_to(receiver, args);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
         Ok(())
     })
 }
@@ -2257,6 +2299,20 @@ pub unsafe extern "C" fn ferro_xkb_key_transform_resolve_key_with_fallback(keyma
             let tuple_result = result;
             { let result = tuple_result.0; out.set(::ferroui_capi_base::enums::key_to(result)); }
             { let result = tuple_result.1; buffer.set_optional(result.as_deref(), present)?; }
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_wayland::xkb_key_transform::XkbKeyTransform::resolve_key_with_text` (generated; see `include/ferroui_wayland.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_xkb_key_transform_resolve_key_with_text(keymap: FerroHandle, evdev_keycode: u32, physical_key: i32, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_wayland::xkb_key_transform::IXkbKeymap, _>(keymap, |keymap| {
+            let result = ::ferroui_wayland::xkb_key_transform::XkbKeyTransform::resolve_key_with_text(keymap, evdev_keycode, ::ferroui_capi_base::enums::physical_key_from(physical_key)?);
+            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_wayland::xkb_key_transform::ResolvedKey>(result));
             Ok(())
         })?;
         Ok(())

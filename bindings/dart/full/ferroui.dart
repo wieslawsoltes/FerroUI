@@ -6,7 +6,7 @@ import 'dart:async' show Timer;
 import 'dart:convert' show utf8;
 import 'dart:ffi' as ffi;
 import 'dart:io' show Platform, stderr;
-import 'dart:typed_data' show Float32List, Int64List, Uint8List;
+import 'dart:typed_data' show ByteData, Endian, Float32List, Int64List, Uint64List, Uint8List;
 
 import 'package:ffi/ffi.dart' as pkg;
 
@@ -142,8 +142,19 @@ double _getF64(int object, int property) => _ferroGetF64(object, property, 0.0);
 int _getI64(int object, int property) => _ferroGetI64(object, property, 0);
 bool _getBool(int object, int property) => _ferroGetBool(object, property, false);
 
+final ffi.Pointer<ffi.Uint8> _scratchStrBuf = pkg.malloc<ffi.Uint8>(256);
+final ffi.Pointer<ffi.Int64> _scratchLen = pkg.malloc<ffi.Int64>();
+final ffi.Pointer<ffi.Uint64> _scratchHandle = pkg.malloc<ffi.Uint64>();
+
 void _setString(int object, int property, String value) {
   final bytes = utf8.encode(value);
+  if (bytes.length < 256) {
+    final view = _scratchStrBuf.asTypedList(bytes.length + 1);
+    view.setAll(0, bytes);
+    view[bytes.length] = 0;
+    _check(_ferroSetStr(object, property, _scratchStrBuf, bytes.length));
+    return;
+  }
   final data = pkg.malloc<ffi.Uint8>(bytes.length + 1);
   try {
     data.asTypedList(bytes.length + 1)
@@ -156,31 +167,25 @@ void _setString(int object, int property, String value) {
 }
 
 String _getString(int object, int property) {
-  final length = pkg.malloc<ffi.Int64>();
-  var capacity = 256;
-  var buffer = pkg.malloc<ffi.Uint8>(capacity);
-  try {
-    var status = _ferroGetStr(object, property, buffer, capacity, length);
-    if (status == _bufferTooSmall) {
-      pkg.malloc.free(buffer);
-      capacity = length.value + 1;
-      buffer = pkg.malloc<ffi.Uint8>(capacity);
-      status = _ferroGetStr(object, property, buffer, capacity, length);
-    }
-    return status == _ok ? utf8.decode(buffer.asTypedList(length.value)) : '';
-  } finally {
-    pkg.malloc.free(buffer);
-    pkg.malloc.free(length);
+  var status = _ferroGetStr(object, property, _scratchStrBuf, 256, _scratchLen);
+  if (status == _ok) {
+    return utf8.decode(_scratchStrBuf.asTypedList(_scratchLen.value));
   }
+  if (status == _bufferTooSmall) {
+    final capacity = _scratchLen.value + 1;
+    final buffer = pkg.malloc<ffi.Uint8>(capacity);
+    try {
+      status = _ferroGetStr(object, property, buffer, capacity, _scratchLen);
+      return status == _ok ? utf8.decode(buffer.asTypedList(_scratchLen.value)) : '';
+    } finally {
+      pkg.malloc.free(buffer);
+    }
+  }
+  return '';
 }
 
 int _getObject(int object, int property) {
-  final result = pkg.malloc<ffi.Uint64>();
-  try {
-    return _ferroGetHandle(object, property, result) == _ok ? result.value : 0;
-  } finally {
-    pkg.malloc.free(result);
-  }
+  return _ferroGetHandle(object, property, _scratchHandle) == _ok ? _scratchHandle.value : 0;
 }
 
 // One callback for every handler: the data of a subscription is the key of its handler.
@@ -462,7 +467,7 @@ extension type HostView(int handle) implements FerroObject {
 
 const int _abiVersion = 1;
 const int _bufferTooSmall = -14;
-const int _apiFingerprint = -7582793884368408517;
+const int _apiFingerprint = -2557767658648850763;
 const int _selectionFingerprint = 0;
 
 final _ferroEventValue =
@@ -758,6 +763,20 @@ void animationClockManual(bool enabled) => _check(_ferroAnimationClockManual(ena
 
 void animationClockAdvance(double seconds) => _check(_ferroAnimationClockAdvance(seconds));
 
+late final _opNew = _requireLib('ferro_operation_new').lookupFunction<ffi.Int64 Function(), int Function()>('ferro_operation_new');
+late final _opStatus = _requireLib('ferro_operation_status').lookupFunction<ffi.Int32 Function(ffi.Int64), int Function(int)>('ferro_operation_status');
+late final _opProgress = _requireLib('ferro_operation_progress').lookupFunction<ffi.Double Function(ffi.Int64), double Function(int)>('ferro_operation_progress');
+late final _opSetProgress = _requireLib('ferro_operation_set_progress').lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Double), int Function(int, double)>('ferro_operation_set_progress');
+late final _opValue = _requireLib('ferro_operation_value').lookupFunction<ffi.Int64 Function(ffi.Int64), int Function(int)>('ferro_operation_value');
+late final _opSetValue = _requireLib('ferro_operation_set_value').lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Int64), int Function(int, int)>('ferro_operation_set_value');
+late final _opError = _requireLib('ferro_operation_error').lookupFunction<ffi.Pointer<pkg.Utf8> Function(ffi.Int64), ffi.Pointer<pkg.Utf8> Function(int)>('ferro_operation_error');
+late final _opComplete = _requireLib('ferro_operation_complete').lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Int32, ffi.Pointer<ffi.Uint8>, ffi.Int64), int Function(int, int, ffi.Pointer<ffi.Uint8>, int)>('ferro_operation_complete');
+late final _opCancel = _requireLib('ferro_operation_cancel').lookupFunction<ffi.Int32 Function(ffi.Int64), int Function(int)>('ferro_operation_cancel');
+late final _opRelease = _requireLib('ferro_operation_release').lookupFunction<ffi.Int32 Function(ffi.Int64), int Function(int)>('ferro_operation_release');
+late final _sliceRelease = _requireLib('ferro_slice_release').lookupFunction<ffi.Int32 Function(ffi.Int64), int Function(int)>('ferro_slice_release');
+late final _opaqueRetain = _requireLib('ferro_opaque_retain').lookupFunction<ffi.Int32 Function(ffi.Uint64), int Function(int)>('ferro_opaque_retain');
+late final _opaqueRelease = _requireLib('ferro_opaque_release').lookupFunction<ffi.Int32 Function(ffi.Uint64), int Function(int)>('ferro_opaque_release');
+
 /// An asynchronous C ABI operation (`ferro_operation_*`, docs/c-abi.md, section 21).
 class FerroOperation {
   FerroOperation(this.id);
@@ -765,58 +784,46 @@ class FerroOperation {
   int id;
 
   static FerroOperation create() {
-    final fn = _requireLib('ferro_operation_new').lookupFunction<ffi.Int64 Function(), int Function()>('ferro_operation_new');
-    final opId = fn();
+    final opId = _opNew();
     if (opId <= 0) {
       throw FerroError(opId, _lastError());
     }
     return FerroOperation(opId);
   }
 
-  int get status => _requireLib('ferro_operation_status').lookupFunction<ffi.Int32 Function(ffi.Int64), int Function(int)>('ferro_operation_status')(id);
-
-  double get progress =>
-      _requireLib('ferro_operation_progress').lookupFunction<ffi.Double Function(ffi.Int64), double Function(int)>('ferro_operation_progress')(id);
-
-  set progress(double value) =>
-      _check(_requireLib('ferro_operation_set_progress').lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Double), int Function(int, double)>('ferro_operation_set_progress')(id, value));
-
-  int get value => _requireLib('ferro_operation_value').lookupFunction<ffi.Int64 Function(ffi.Int64), int Function(int)>('ferro_operation_value')(id);
-
-  set value(int v) =>
-      _check(_requireLib('ferro_operation_set_value').lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Int64), int Function(int, int)>('ferro_operation_set_value')(id, v));
+  int get status => _opStatus(id);
+  double get progress => _opProgress(id);
+  set progress(double value) => _check(_opSetProgress(id, value));
+  int get value => _opValue(id);
+  set value(int v) => _check(_opSetValue(id, v));
 
   String? get error {
-    final ptr = _requireLib('ferro_operation_error').lookupFunction<ffi.Pointer<pkg.Utf8> Function(ffi.Int64), ffi.Pointer<pkg.Utf8> Function(int)>(
-      'ferro_operation_error',
-    )(id);
+    final ptr = _opError(id);
     return ptr == ffi.nullptr ? null : ptr.toDartString();
   }
 
   void complete([int status = ferroOk, String message = '']) {
-    final fn = _requireLib('ferro_operation_complete').lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Int32, ffi.Pointer<ffi.Uint8>, ffi.Int64),
-        int Function(int, int, ffi.Pointer<ffi.Uint8>, int)>('ferro_operation_complete');
     if (message.isEmpty) {
-      _check(fn(id, status, ffi.nullptr, 0));
+      _check(_opComplete(id, status, ffi.nullptr, 0));
       return;
     }
     final bytes = utf8.encode(message);
     final data = pkg.malloc<ffi.Uint8>(bytes.length);
     try {
       data.asTypedList(bytes.length).setAll(0, bytes);
-      _check(fn(id, status, data, bytes.length));
+      _check(_opComplete(id, status, data, bytes.length));
     } finally {
       pkg.malloc.free(data);
     }
   }
 
-  void cancel() => _check(_requireLib('ferro_operation_cancel').lookupFunction<ffi.Int32 Function(ffi.Int64), int Function(int)>('ferro_operation_cancel')(id));
+  void cancel() => _check(_opCancel(id));
 
   void release() {
     final current = id;
     id = 0;
     if (current != 0) {
-      _check(_requireLib('ferro_operation_release').lookupFunction<ffi.Int32 Function(ffi.Int64), int Function(int)>('ferro_operation_release')(current));
+      _check(_opRelease(current));
     }
   }
 }
@@ -844,18 +851,3312 @@ class SliceView {
     final current = _token;
     _token = 0;
     if (current != 0) {
-      _check(_requireLib('ferro_slice_release').lookupFunction<ffi.Int32 Function(ffi.Int64), int Function(int)>('ferro_slice_release')(current));
+      _check(_sliceRelease(current));
     }
   }
 }
 
 /// Reference-counted opaque handle returned by generated area functions (#2099).
 extension type OpaqueHandle(int handle) {
-  void retain() =>
-      _check(_requireLib('ferro_opaque_retain').lookupFunction<ffi.Int32 Function(ffi.Uint64), int Function(int)>('ferro_opaque_retain')(handle));
+  void retain() => _check(_opaqueRetain(handle));
+  void release() => _check(_opaqueRelease(handle));
+}
 
-  void release() =>
-      _check(_requireLib('ferro_opaque_release').lookupFunction<ffi.Int32 Function(ffi.Uint64), int Function(int)>('ferro_opaque_release')(handle));
+final class _FerroSignalTableStruct extends ffi.Struct {
+  @ffi.Uint32()
+  external int layout;
+  @ffi.Uint32()
+  external int capacity;
+  external ffi.Pointer<ffi.Uint64> values;
+  external ffi.Pointer<ffi.Uint64> versions;
+  external ffi.Pointer<ffi.Uint64> dirty;
+  external ffi.Pointer<ffi.Uint64> changed;
+  external ffi.Pointer<ffi.Uint32> kinds;
+}
+
+late final _sigTable = _lib.lookupFunction<ffi.Pointer<_FerroSignalTableStruct> Function(ffi.Int64), ffi.Pointer<_FerroSignalTableStruct> Function(int)>('ferro_signal_table');
+late final _sigNew = _lib.lookupFunction<ffi.Int64 Function(ffi.Int32), int Function(int)>('ferro_signal_new');
+late final _sigFree = _lib.lookupFunction<ffi.Int32 Function(ffi.Int64), int Function(int)>('ferro_signal_free');
+late final _sigBind = _lib.lookupFunction<ffi.Int64 Function(ffi.Int64, ffi.Uint64, ffi.Int64), int Function(int, int, int)>('ferro_signal_bind');
+late final _sigUnbind = _lib.lookupFunction<ffi.Int32 Function(ffi.Int64), int Function(int)>('ferro_signal_unbind');
+late final _sigApply = _lib.lookupFunction<ffi.Int64 Function(), int Function()>('ferro_signals_apply');
+late final _frameCommitBytes = _lib.lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Pointer<ffi.Uint8>, ffi.Int64), int Function(int, ffi.Pointer<ffi.Uint8>, int)>('ferro_frame_commit_bytes');
+late final _frameFind = _lib.lookupFunction<ffi.Uint64 Function(ffi.Uint64, ffi.Int64), int Function(int, int)>('ferro_frame_find', isLeaf: true);
+late final _frameClear = _lib.lookupFunction<ffi.Int32 Function(ffi.Uint64), int Function(int)>('ferro_frame_clear');
+
+int _batchDepth = 0;
+final ByteData _bitsConv = ByteData(8);
+
+/// Coalesces signal updates so `ferro_signals_apply` runs once on outermost exit.
+R withFerroBatch<R>(R Function() body) {
+  _batchDepth += 1;
+  try {
+    return body();
+  } finally {
+    _batchDepth -= 1;
+    if (_batchDepth == 0) {
+      final applied = _sigApply();
+      if (applied < 0) {
+        throw FerroError(applied, _lastError());
+      }
+    }
+  }
+}
+
+/// Direct shared-memory signal slot (0 FFI calls per read/write; equality short-circuiting).
+class FerroSignal {
+  FerroSignal._(this._values, this._dirty, this.slot);
+
+  final Uint64List _values;
+  final Uint64List _dirty;
+  int slot;
+
+  double getF64() {
+    _bitsConv.setUint64(0, _values[slot], Endian.little);
+    return _bitsConv.getFloat64(0, Endian.little);
+  }
+
+  int getI64() => _values[slot];
+  bool getBool() => _values[slot] != 0;
+
+  void _writeBits(int bits) {
+    _values[slot] = bits;
+    _dirty[slot >> 6] = _dirty[slot >> 6] | (1 << (slot & 63));
+  }
+
+  bool _writeBitsIfChanged(int bits) {
+    if (_values[slot] == bits) return false;
+    _writeBits(bits);
+    return true;
+  }
+
+  void setF64(double v) {
+    _bitsConv.setFloat64(0, v, Endian.little);
+    _writeBits(_bitsConv.getUint64(0, Endian.little));
+  }
+
+  void setI64(int v) => _writeBits(v);
+  void setBool(bool v) => _writeBits(v ? 1 : 0);
+
+  bool setF64IfChanged(double v) {
+    _bitsConv.setFloat64(0, v, Endian.little);
+    return _writeBitsIfChanged(_bitsConv.getUint64(0, Endian.little));
+  }
+
+  bool setI64IfChanged(int v) => _writeBitsIfChanged(v);
+  bool setBoolIfChanged(bool v) => _writeBitsIfChanged(v ? 1 : 0);
+
+  int bind(FerroObject element, int propertyId) {
+    final binding = _sigBind(slot, element.handle, propertyId);
+    if (binding <= 0) throw FerroError(binding, _lastError());
+    return binding;
+  }
+
+  static void unbind(int binding) {
+    if (binding > 0) _check(_sigUnbind(binding));
+  }
+
+  void free() {
+    if (slot >= 0) {
+      final s = slot;
+      slot = -1;
+      _sigFree(s);
+    }
+  }
+}
+
+/// Process-wide shared-memory signal table.
+class FerroSignalTable {
+  factory FerroSignalTable([int capacity = 256]) {
+    final ptr = _sigTable(capacity);
+    if (ptr == ffi.nullptr) throw FerroError(-1, _lastError());
+    final cap = ptr.ref.capacity;
+    return FerroSignalTable._(ptr.ref.values.asTypedList(cap), ptr.ref.dirty.asTypedList(cap ~/ 64), cap);
+  }
+
+  FerroSignalTable._(this._values, this._dirty, this.capacity);
+
+  final Uint64List _values;
+  final Uint64List _dirty;
+  final int capacity;
+
+  FerroSignal createF64([double initial = 0.0]) {
+    final slot = _sigNew(2);
+    if (slot < 0) throw FerroError(slot, _lastError());
+    return FerroSignal._(_values, _dirty, slot)..setF64(initial);
+  }
+
+  FerroSignal createI64([int initial = 0]) {
+    final slot = _sigNew(1);
+    if (slot < 0) throw FerroError(slot, _lastError());
+    return FerroSignal._(_values, _dirty, slot)..setI64(initial);
+  }
+
+  FerroSignal createBool([bool initial = false]) {
+    final slot = _sigNew(3);
+    if (slot < 0) throw FerroError(slot, _lastError());
+    return FerroSignal._(_values, _dirty, slot)..setBool(initial);
+  }
+
+  int apply() {
+    if (_batchDepth == 0) {
+      final applied = _sigApply();
+      if (applied < 0) throw FerroError(applied, _lastError());
+      return applied;
+    }
+    return 0;
+  }
+}
+
+/// Reusable 8-byte aligned binary frame encoder (`ferro_frame_commit_bytes`).
+class FerroFrameEncoder {
+  FerroFrameEncoder([int initialCapacity = 4096]) : _buf = Uint8List(initialCapacity) {
+    _bd = ByteData.sublistView(_buf);
+  }
+
+  Uint8List _buf;
+  late ByteData _bd;
+  int _len = 0;
+
+  int get length => _len;
+  void reset() => _len = 0;
+
+  void _ensure(int extra) {
+    if (_len + extra <= _buf.length) return;
+    var cap = _buf.length * 2;
+    while (cap < _len + extra) {
+      cap *= 2;
+    }
+    final next = Uint8List(cap)..setRange(0, _len, _buf);
+    _buf = next;
+    _bd = ByteData.sublistView(_buf);
+  }
+
+  void _u32(int v) {
+    _ensure(4);
+    _bd.setUint32(_len, v, Endian.little);
+    _len += 4;
+  }
+
+  void _i64(int v) {
+    _ensure(8);
+    _bd.setInt64(_len, v, Endian.little);
+    _len += 8;
+  }
+
+  void _f64(double v) {
+    _ensure(8);
+    _bd.setFloat64(_len, v, Endian.little);
+    _len += 8;
+  }
+
+  FerroFrameEncoder open(int typeId, [int key = 0]) {
+    _u32(1); _u32(24); _i64(typeId); _i64(key);
+    return this;
+  }
+
+  FerroFrameEncoder close() {
+    _u32(2); _u32(8);
+    return this;
+  }
+
+  FerroFrameEncoder str(int propertyId, String value) {
+    final raw = utf8.encode(value);
+    final padded = (raw.length + 7) & ~7;
+    _ensure(24 + padded);
+    _u32(3); _u32(24 + padded); _i64(propertyId); _i64(raw.length);
+    _buf.setRange(_len, _len + raw.length, raw);
+    _buf.fillRange(_len + raw.length, _len + padded, 0);
+    _len += padded;
+    return this;
+  }
+
+  FerroFrameEncoder f64(int propertyId, double value) {
+    _u32(4); _u32(24); _i64(propertyId); _f64(value);
+    return this;
+  }
+
+  FerroFrameEncoder i64(int propertyId, int value) {
+    _u32(5); _u32(24); _i64(propertyId); _i64(value);
+    return this;
+  }
+
+  FerroFrameEncoder boolVal(int propertyId, bool value) {
+    _u32(6); _u32(24); _i64(propertyId); _i64(value ? 1 : 0);
+    return this;
+  }
+
+  FerroFrameEncoder on(int eventId, int tag, [int valueProp = 0]) {
+    _u32(7); _u32(32); _i64(eventId); _i64(tag); _i64(valueProp);
+    return this;
+  }
+
+  FerroFrameEncoder bind(int propertyId, int slot) {
+    _u32(12); _u32(24); _i64(propertyId); _i64(slot);
+    return this;
+  }
+
+  void commit(FerroObject root) {
+    final ptr = pkg.malloc<ffi.Uint8>(_len > 0 ? _len : 1);
+    try {
+      if (_len > 0) ptr.asTypedList(_len).setRange(0, _len, _buf);
+      _check(_frameCommitBytes(root.handle, ptr, _len));
+    } finally {
+      pkg.malloc.free(ptr);
+    }
+  }
+
+  static FerroObject? find(FerroObject root, int key) {
+    final h = _frameFind(root.handle, key);
+    return h != 0 ? FerroObject(h) : null;
+  }
+
+  static void clear(FerroObject root) => _check(_frameClear(root.handle));
+}
+
+// ---- full C ABI surface: tree-shakeable per-area lazy lookups (0 bytes when uncalled) ----
+
+abstract final class FerroAbiAccessibility {
+  static late final _automationResult = _requireLib('ferro_automation_result').lookupFunction<ffi.Int32 Function(ffi.Double), int Function(double)>('ferro_automation_result');
+  static int automationResult(double valueValue) => _automationResult(valueValue);
+  static late final _automationResultText = _requireLib('ferro_automation_result_text').lookupFunction<ffi.Int32 Function(ffi.Pointer<pkg.Utf8>, ffi.Int64), int Function(ffi.Pointer<pkg.Utf8>, int)>('ferro_automation_result_text');
+  static int automationResultText(ffi.Pointer<pkg.Utf8> text, int length) => _automationResultText(text, length);
+  static late final _automationResultRect = _requireLib('ferro_automation_result_rect').lookupFunction<ffi.Int32 Function(ffi.Double, ffi.Double, ffi.Double, ffi.Double), int Function(double, double, double, double)>('ferro_automation_result_rect');
+  static int automationResultRect(double x, double y, double width, double height) => _automationResultRect(x, y, width, height);
+  static late final _automationText = _requireLib('ferro_automation_text').lookupFunction<ffi.Pointer<pkg.Utf8> Function(), ffi.Pointer<pkg.Utf8> Function()>('ferro_automation_text');
+  static ffi.Pointer<pkg.Utf8> automationText() => _automationText();
+  static late final _classSetAutomation = _requireLib('ferro_class_set_automation').lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Int32, ffi.Int64, ffi.Pointer<ffi.Void>), int Function(int, int, int, ffi.Pointer<ffi.Void>)>('ferro_class_set_automation');
+  static int classSetAutomation(int class_id, int control_type, int patterns, ffi.Pointer<ffi.Void> callback) => _classSetAutomation(class_id, control_type, patterns, callback);
+  static late final _automationChanged = _requireLib('ferro_automation_changed').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Int32), int Function(int, int)>('ferro_automation_changed');
+  static int automationChanged(int object, int query) => _automationChanged(object, query);
+  static late final _automationAnnounce = _requireLib('ferro_automation_announce').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Pointer<pkg.Utf8>, ffi.Int64, ffi.Int32), int Function(int, ffi.Pointer<pkg.Utf8>, int, int)>('ferro_automation_announce');
+  static int automationAnnounce(int object, ffi.Pointer<pkg.Utf8> text, int length, int politeness) => _automationAnnounce(object, text, length, politeness);
+}
+
+abstract final class FerroAbiAnimations {
+  static late final _animationCreate = _requireLib('ferro_animation_create').lookupFunction<ffi.Uint64 Function(ffi.Double), int Function(double)>('ferro_animation_create');
+  static int animationCreate(double duration) => _animationCreate(duration);
+  static late final _animationKeyFrame = _requireLib('ferro_animation_key_frame').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Double, ffi.Int64, ffi.Double), int Function(int, double, int, double)>('ferro_animation_key_frame');
+  static int animationKeyFrame(int animation, double cue, int property, double valueValue) => _animationKeyFrame(animation, cue, property, valueValue);
+  static late final _animationKeyFrameStr = _requireLib('ferro_animation_key_frame_str').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Double, ffi.Int64, ffi.Pointer<pkg.Utf8>, ffi.Int64), int Function(int, double, int, ffi.Pointer<pkg.Utf8>, int)>('ferro_animation_key_frame_str');
+  static int animationKeyFrameStr(int animation, double cue, int property, ffi.Pointer<pkg.Utf8> text, int length) => _animationKeyFrameStr(animation, cue, property, text, length);
+  static late final _animationSetEasing = _requireLib('ferro_animation_set_easing').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Pointer<pkg.Utf8>, ffi.Int64), int Function(int, ffi.Pointer<pkg.Utf8>, int)>('ferro_animation_set_easing');
+  static int animationSetEasing(int animation, ffi.Pointer<pkg.Utf8> easing, int length) => _animationSetEasing(animation, easing, length);
+  static late final _animationSetTiming = _requireLib('ferro_animation_set_timing').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Double, ffi.Int64, ffi.Int32, ffi.Int32, ffi.Double), int Function(int, double, int, int, int, double)>('ferro_animation_set_timing');
+  static int animationSetTiming(int animation, double delay, int iterations, int direction, int fill, double speed) => _animationSetTiming(animation, delay, iterations, direction, fill, speed);
+  static late final _animationStart = _requireLib('ferro_animation_start').lookupFunction<ffi.Int64 Function(ffi.Uint64, ffi.Uint64, ffi.Pointer<ffi.Void>, ffi.Int64), int Function(int, int, ffi.Pointer<ffi.Void>, int)>('ferro_animation_start');
+  static int animationStart(int animation, int target, ffi.Pointer<ffi.Void> on_complete, int token) => _animationStart(animation, target, on_complete, token);
+  static late final _animationPause = _requireLib('ferro_animation_pause').lookupFunction<ffi.Int32 Function(ffi.Int64), int Function(int)>('ferro_animation_pause');
+  static int animationPause(int run) => _animationPause(run);
+  static late final _animationResume = _requireLib('ferro_animation_resume').lookupFunction<ffi.Int32 Function(ffi.Int64), int Function(int)>('ferro_animation_resume');
+  static int animationResume(int run) => _animationResume(run);
+  static late final _animationSeek = _requireLib('ferro_animation_seek').lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Double), int Function(int, double)>('ferro_animation_seek');
+  static int animationSeek(int run, double position) => _animationSeek(run, position);
+  static late final _animationStop = _requireLib('ferro_animation_stop').lookupFunction<ffi.Int32 Function(ffi.Int64), int Function(int)>('ferro_animation_stop');
+  static int animationStop(int run) => _animationStop(run);
+  static late final _animationClockManual = _requireLib('ferro_animation_clock_manual').lookupFunction<ffi.Int32 Function(ffi.Bool), int Function(bool)>('ferro_animation_clock_manual');
+  static int animationClockManual(bool enabled) => _animationClockManual(enabled);
+  static late final _animationClockAdvance = _requireLib('ferro_animation_clock_advance').lookupFunction<ffi.Int32 Function(ffi.Double), int Function(double)>('ferro_animation_clock_advance');
+  static int animationClockAdvance(double seconds) => _animationClockAdvance(seconds);
+  static late final _animationClockAttach = _requireLib('ferro_animation_clock_attach').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Bool), int Function(int, bool)>('ferro_animation_clock_attach');
+  static int animationClockAttach(int object, bool attach) => _animationClockAttach(object, attach);
+}
+
+abstract final class FerroAbiApi {
+  static late final _getApi = _requireLib('ferro_get_api').lookupFunction<ffi.Int32 Function(ffi.Int32, ffi.Pointer<ffi.Void>), int Function(int, ffi.Pointer<ffi.Void>)>('ferro_get_api');
+  static int getApi(int abi_version, ffi.Pointer<ffi.Void> table) => _getApi(abi_version, table);
+  static late final _apiFeatures = _requireLib('ferro_api_features').lookupFunction<ffi.Uint64 Function(), int Function()>('ferro_api_features');
+  static int apiFeatures() => _apiFeatures();
+}
+
+abstract final class FerroAbiAppName {
+  static late final _appSetName = _requireLib('ferro_app_set_name').lookupFunction<ffi.Int32 Function(ffi.Pointer<pkg.Utf8>, ffi.Int64), int Function(ffi.Pointer<pkg.Utf8>, int)>('ferro_app_set_name');
+  static int appSetName(ffi.Pointer<pkg.Utf8> name, int length) => _appSetName(name, length);
+}
+
+abstract final class FerroAbiAssets {
+  static late final _assetScheme = _requireLib('ferro_asset_scheme').lookupFunction<ffi.Int32 Function(ffi.Pointer<pkg.Utf8>, ffi.Int64, ffi.Pointer<ffi.Void>, ffi.Int64), int Function(ffi.Pointer<pkg.Utf8>, int, ffi.Pointer<ffi.Void>, int)>('ferro_asset_scheme');
+  static int assetScheme(ffi.Pointer<pkg.Utf8> scheme, int length, ffi.Pointer<ffi.Void> loader, int token) => _assetScheme(scheme, length, loader, token);
+  static late final _assetAddBytes = _requireLib('ferro_asset_add_bytes').lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Pointer<ffi.Uint8>, ffi.Int64), int Function(int, ffi.Pointer<ffi.Uint8>, int)>('ferro_asset_add_bytes');
+  static int assetAddBytes(int request, ffi.Pointer<ffi.Uint8> data, int length) => _assetAddBytes(request, data, length);
+  static late final _assetAddBorrowed = _requireLib('ferro_asset_add_borrowed').lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Pointer<ffi.Uint8>, ffi.Int64, ffi.Pointer<ffi.Void>, ffi.Pointer<ffi.Void>), int Function(int, ffi.Pointer<ffi.Uint8>, int, ffi.Pointer<ffi.Void>, ffi.Pointer<ffi.Void>)>('ferro_asset_add_borrowed');
+  static int assetAddBorrowed(int request, ffi.Pointer<ffi.Uint8> data, int length, ffi.Pointer<ffi.Void> releaseValue, ffi.Pointer<ffi.Void> user_data) => _assetAddBorrowed(request, data, length, releaseValue, user_data);
+  static late final _assetComplete = _requireLib('ferro_asset_complete').lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Int32, ffi.Pointer<pkg.Utf8>, ffi.Int64), int Function(int, int, ffi.Pointer<pkg.Utf8>, int)>('ferro_asset_complete');
+  static int assetComplete(int request, int code, ffi.Pointer<pkg.Utf8> message, int length) => _assetComplete(request, code, message, length);
+  static late final _assetFetch = _requireLib('ferro_asset_fetch').lookupFunction<ffi.Int64 Function(ffi.Pointer<pkg.Utf8>, ffi.Int64, ffi.Pointer<ffi.Void>, ffi.Int64), int Function(ffi.Pointer<pkg.Utf8>, int, ffi.Pointer<ffi.Void>, int)>('ferro_asset_fetch');
+  static int assetFetch(ffi.Pointer<pkg.Utf8> uri, int length, ffi.Pointer<ffi.Void> done, int token) => _assetFetch(uri, length, done, token);
+  static late final _assetEvict = _requireLib('ferro_asset_evict').lookupFunction<ffi.Int32 Function(ffi.Pointer<pkg.Utf8>, ffi.Int64), int Function(ffi.Pointer<pkg.Utf8>, int)>('ferro_asset_evict');
+  static int assetEvict(ffi.Pointer<pkg.Utf8> uri, int length) => _assetEvict(uri, length);
+}
+
+abstract final class FerroAbiCollections {
+  static late final _listNew = _requireLib('ferro_list_new').lookupFunction<ffi.Int64 Function(ffi.Int64), int Function(int)>('ferro_list_new');
+  static int listNew(int kind) => _listNew(kind);
+  static late final _listRelease = _requireLib('ferro_list_release').lookupFunction<ffi.Int32 Function(ffi.Int64), int Function(int)>('ferro_list_release');
+  static int listRelease(int list) => _listRelease(list);
+  static late final _listCount = _requireLib('ferro_list_count').lookupFunction<ffi.Int64 Function(ffi.Int64), int Function(int)>('ferro_list_count');
+  static int listCount(int list) => _listCount(list);
+  static late final _listKey = _requireLib('ferro_list_key').lookupFunction<ffi.Int64 Function(ffi.Int64, ffi.Int64), int Function(int, int)>('ferro_list_key');
+  static int listKey(int list, int index) => _listKey(list, index);
+  static late final _listText = _requireLib('ferro_list_text').lookupFunction<ffi.Pointer<pkg.Utf8> Function(ffi.Int64, ffi.Int64), ffi.Pointer<pkg.Utf8> Function(int, int)>('ferro_list_text');
+  static ffi.Pointer<pkg.Utf8> listText(int list, int index) => _listText(list, index);
+  static late final _listInsert = _requireLib('ferro_list_insert').lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Int64, ffi.Pointer<ffi.Int64>, ffi.Int64), int Function(int, int, ffi.Pointer<ffi.Int64>, int)>('ferro_list_insert');
+  static int listInsert(int list, int index, ffi.Pointer<ffi.Int64> keys, int count) => _listInsert(list, index, keys, count);
+  static late final _listInsertKey = _requireLib('ferro_list_insert_key').lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Int64, ffi.Int64), int Function(int, int, int)>('ferro_list_insert_key');
+  static int listInsertKey(int list, int index, int key) => _listInsertKey(list, index, key);
+  static late final _listInsertText = _requireLib('ferro_list_insert_text').lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Int64, ffi.Pointer<pkg.Utf8>, ffi.Int64), int Function(int, int, ffi.Pointer<pkg.Utf8>, int)>('ferro_list_insert_text');
+  static int listInsertText(int list, int index, ffi.Pointer<pkg.Utf8> text, int length) => _listInsertText(list, index, text, length);
+  static late final _listRemove = _requireLib('ferro_list_remove').lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Int64, ffi.Int64), int Function(int, int, int)>('ferro_list_remove');
+  static int listRemove(int list, int index, int count) => _listRemove(list, index, count);
+  static late final _listReplace = _requireLib('ferro_list_replace').lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Int64, ffi.Int64), int Function(int, int, int)>('ferro_list_replace');
+  static int listReplace(int list, int index, int key) => _listReplace(list, index, key);
+  static late final _listReplaceText = _requireLib('ferro_list_replace_text').lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Int64, ffi.Pointer<pkg.Utf8>, ffi.Int64), int Function(int, int, ffi.Pointer<pkg.Utf8>, int)>('ferro_list_replace_text');
+  static int listReplaceText(int list, int index, ffi.Pointer<pkg.Utf8> text, int length) => _listReplaceText(list, index, text, length);
+  static late final _listMove = _requireLib('ferro_list_move').lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Int64, ffi.Int64), int Function(int, int, int)>('ferro_list_move');
+  static int listMove(int list, int from, int to) => _listMove(list, from, to);
+  static late final _listReset = _requireLib('ferro_list_reset').lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Pointer<ffi.Int64>, ffi.Int64), int Function(int, ffi.Pointer<ffi.Int64>, int)>('ferro_list_reset');
+  static int listReset(int list, ffi.Pointer<ffi.Int64> keys, int count) => _listReset(list, keys, count);
+  static late final _itemsSetList = _requireLib('ferro_items_set_list').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Int64), int Function(int, int)>('ferro_items_set_list');
+  static int itemsSetList(int control, int list) => _itemsSetList(control, list);
+  static late final _itemsSetTemplate = _requireLib('ferro_items_set_template').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Pointer<ffi.Void>, ffi.Pointer<ffi.Void>, ffi.Int64), int Function(int, ffi.Pointer<ffi.Void>, ffi.Pointer<ffi.Void>, int)>('ferro_items_set_template');
+  static int itemsSetTemplate(int control, ffi.Pointer<ffi.Void> build, ffi.Pointer<ffi.Void> children, int token) => _itemsSetTemplate(control, build, children, token);
+  static late final _selectionCount = _requireLib('ferro_selection_count').lookupFunction<ffi.Int64 Function(ffi.Uint64), int Function(int)>('ferro_selection_count');
+  static int selectionCount(int control) => _selectionCount(control);
+  static late final _selectionIndex = _requireLib('ferro_selection_index').lookupFunction<ffi.Int64 Function(ffi.Uint64, ffi.Int64), int Function(int, int)>('ferro_selection_index');
+  static int selectionIndex(int control, int n) => _selectionIndex(control, n);
+  static late final _selectionSelect = _requireLib('ferro_selection_select').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Int64), int Function(int, int)>('ferro_selection_select');
+  static int selectionSelect(int control, int index) => _selectionSelect(control, index);
+  static late final _selectionDeselect = _requireLib('ferro_selection_deselect').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Int64), int Function(int, int)>('ferro_selection_deselect');
+  static int selectionDeselect(int control, int index) => _selectionDeselect(control, index);
+  static late final _selectionClear = _requireLib('ferro_selection_clear').lookupFunction<ffi.Int32 Function(ffi.Uint64), int Function(int)>('ferro_selection_clear');
+  static int selectionClear(int control) => _selectionClear(control);
+  static late final _commandNew = _requireLib('ferro_command_new').lookupFunction<ffi.Int64 Function(ffi.Pointer<ffi.Void>, ffi.Pointer<ffi.Void>, ffi.Int64), int Function(ffi.Pointer<ffi.Void>, ffi.Pointer<ffi.Void>, int)>('ferro_command_new');
+  static int commandNew(ffi.Pointer<ffi.Void> execute, ffi.Pointer<ffi.Void> can_execute, int token) => _commandNew(execute, can_execute, token);
+  static late final _commandAttach = _requireLib('ferro_command_attach').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Int64, ffi.Int64), int Function(int, int, int)>('ferro_command_attach');
+  static int commandAttach(int object, int property, int command) => _commandAttach(object, property, command);
+  static late final _commandChanged = _requireLib('ferro_command_changed').lookupFunction<ffi.Int32 Function(ffi.Int64), int Function(int)>('ferro_command_changed');
+  static int commandChanged(int command) => _commandChanged(command);
+  static late final _commandRelease = _requireLib('ferro_command_release').lookupFunction<ffi.Int32 Function(ffi.Int64), int Function(int)>('ferro_command_release');
+  static int commandRelease(int command) => _commandRelease(command);
+}
+
+abstract final class FerroAbiCompiled {
+  static late final _compiledLoad = _requireLib('ferro_compiled_load').lookupFunction<ffi.Uint64 Function(ffi.Pointer<pkg.Utf8>, ffi.Int64, ffi.Pointer<ffi.Void>, ffi.Int64, ffi.Pointer<ffi.Uint64>), int Function(ffi.Pointer<pkg.Utf8>, int, ffi.Pointer<ffi.Void>, int, ffi.Pointer<ffi.Uint64>)>('ferro_compiled_load');
+  static int compiledLoad(ffi.Pointer<pkg.Utf8> uri, int length, ffi.Pointer<ffi.Void> names, int count, ffi.Pointer<ffi.Uint64> elements) => _compiledLoad(uri, length, names, count, elements);
+}
+
+abstract final class FerroAbiCompositionAnimations {
+  static late final _compositionAnimate = _requireLib('ferro_composition_animate').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Pointer<pkg.Utf8>, ffi.Int64, ffi.Pointer<ffi.Double>, ffi.Pointer<ffi.Double>, ffi.Int32, ffi.Double, ffi.Int32, ffi.Pointer<pkg.Utf8>, ffi.Int64), int Function(int, ffi.Pointer<pkg.Utf8>, int, ffi.Pointer<ffi.Double>, ffi.Pointer<ffi.Double>, int, double, int, ffi.Pointer<pkg.Utf8>, int)>('ferro_composition_animate');
+  static int compositionAnimate(int object, ffi.Pointer<pkg.Utf8> property, int length, ffi.Pointer<ffi.Double> keys, ffi.Pointer<ffi.Double> values, int count, double duration, int iterations, ffi.Pointer<pkg.Utf8> easing, int easing_length) => _compositionAnimate(object, property, length, keys, values, count, duration, iterations, easing, easing_length);
+  static late final _compositionStop = _requireLib('ferro_composition_stop').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Pointer<pkg.Utf8>, ffi.Int64), int Function(int, ffi.Pointer<pkg.Utf8>, int)>('ferro_composition_stop');
+  static int compositionStop(int object, ffi.Pointer<pkg.Utf8> property, int length) => _compositionStop(object, property, length);
+}
+
+abstract final class FerroAbiControls {
+  static late final _raise = _requireLib('ferro_raise').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Int64), int Function(int, int)>('ferro_raise');
+  static int raise(int object, int event) => _raise(object, event);
+  static late final _layoutResult = _requireLib('ferro_layout_result').lookupFunction<ffi.Int32 Function(ffi.Double, ffi.Double), int Function(double, double)>('ferro_layout_result');
+  static int layoutResult(double width, double height) => _layoutResult(width, height);
+  static late final _classRegister = _requireLib('ferro_class_register').lookupFunction<ffi.Int64 Function(ffi.Pointer<pkg.Utf8>, ffi.Int64, ffi.Int32), int Function(ffi.Pointer<pkg.Utf8>, int, int)>('ferro_class_register');
+  static int classRegister(ffi.Pointer<pkg.Utf8> name, int length, int baseValue) => _classRegister(name, length, baseValue);
+  static late final _classOnCreate = _requireLib('ferro_class_on_create').lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Pointer<ffi.Void>), int Function(int, ffi.Pointer<ffi.Void>)>('ferro_class_on_create');
+  static int classOnCreate(int class_id, ffi.Pointer<ffi.Void> callback) => _classOnCreate(class_id, callback);
+  static late final _classOnMeasure = _requireLib('ferro_class_on_measure').lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Pointer<ffi.Void>), int Function(int, ffi.Pointer<ffi.Void>)>('ferro_class_on_measure');
+  static int classOnMeasure(int class_id, ffi.Pointer<ffi.Void> callback) => _classOnMeasure(class_id, callback);
+  static late final _classOnArrange = _requireLib('ferro_class_on_arrange').lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Pointer<ffi.Void>), int Function(int, ffi.Pointer<ffi.Void>)>('ferro_class_on_arrange');
+  static int classOnArrange(int class_id, ffi.Pointer<ffi.Void> callback) => _classOnArrange(class_id, callback);
+  static late final _classOnRender = _requireLib('ferro_class_on_render').lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Pointer<ffi.Void>), int Function(int, ffi.Pointer<ffi.Void>)>('ferro_class_on_render');
+  static int classOnRender(int class_id, ffi.Pointer<ffi.Void> callback) => _classOnRender(class_id, callback);
+  static late final _classOnPropertyChanged = _requireLib('ferro_class_on_property_changed').lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Pointer<ffi.Void>), int Function(int, ffi.Pointer<ffi.Void>)>('ferro_class_on_property_changed');
+  static int classOnPropertyChanged(int class_id, ffi.Pointer<ffi.Void> callback) => _classOnPropertyChanged(class_id, callback);
+  static late final _classOnAttached = _requireLib('ferro_class_on_attached').lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Pointer<ffi.Void>), int Function(int, ffi.Pointer<ffi.Void>)>('ferro_class_on_attached');
+  static int classOnAttached(int class_id, ffi.Pointer<ffi.Void> callback) => _classOnAttached(class_id, callback);
+  static late final _classOnDetached = _requireLib('ferro_class_on_detached').lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Pointer<ffi.Void>), int Function(int, ffi.Pointer<ffi.Void>)>('ferro_class_on_detached');
+  static int classOnDetached(int class_id, ffi.Pointer<ffi.Void> callback) => _classOnDetached(class_id, callback);
+  static late final _classOnApplyTemplate = _requireLib('ferro_class_on_apply_template').lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Pointer<ffi.Void>), int Function(int, ffi.Pointer<ffi.Void>)>('ferro_class_on_apply_template');
+  static int classOnApplyTemplate(int class_id, ffi.Pointer<ffi.Void> callback) => _classOnApplyTemplate(class_id, callback);
+  static late final _classOnPointer = _requireLib('ferro_class_on_pointer').lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Pointer<ffi.Void>), int Function(int, ffi.Pointer<ffi.Void>)>('ferro_class_on_pointer');
+  static int classOnPointer(int class_id, ffi.Pointer<ffi.Void> callback) => _classOnPointer(class_id, callback);
+  static late final _classOnKey = _requireLib('ferro_class_on_key').lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Pointer<ffi.Void>), int Function(int, ffi.Pointer<ffi.Void>)>('ferro_class_on_key');
+  static int classOnKey(int class_id, ffi.Pointer<ffi.Void> callback) => _classOnKey(class_id, callback);
+  static late final _classSetData = _requireLib('ferro_class_set_data').lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Pointer<ffi.Void>), int Function(int, ffi.Pointer<ffi.Void>)>('ferro_class_set_data');
+  static int classSetData(int class_id, ffi.Pointer<ffi.Void> data) => _classSetData(class_id, data);
+  static late final _objectSetData = _requireLib('ferro_object_set_data').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Pointer<ffi.Void>, ffi.Pointer<ffi.Void>), int Function(int, ffi.Pointer<ffi.Void>, ffi.Pointer<ffi.Void>)>('ferro_object_set_data');
+  static int objectSetData(int object, ffi.Pointer<ffi.Void> data, ffi.Pointer<ffi.Void> releaseValue) => _objectSetData(object, data, releaseValue);
+  static late final _objectData = _requireLib('ferro_object_data').lookupFunction<ffi.Pointer<ffi.Void> Function(ffi.Uint64), ffi.Pointer<ffi.Void> Function(int)>('ferro_object_data');
+  static ffi.Pointer<ffi.Void> objectData(int object) => _objectData(object);
+  static late final _propertyRegister = _requireLib('ferro_property_register').lookupFunction<ffi.Int64 Function(ffi.Int64, ffi.Pointer<pkg.Utf8>, ffi.Int64, ffi.Int32, ffi.Double, ffi.Pointer<pkg.Utf8>, ffi.Int64), int Function(int, ffi.Pointer<pkg.Utf8>, int, int, double, ffi.Pointer<pkg.Utf8>, int)>('ferro_property_register');
+  static int propertyRegister(int owner, ffi.Pointer<pkg.Utf8> name, int length, int kind, double default_number, ffi.Pointer<pkg.Utf8> default_text, int flags) => _propertyRegister(owner, name, length, kind, default_number, default_text, flags);
+  static late final _layoutMeasure = _requireLib('ferro_layout_measure').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Double, ffi.Double), int Function(int, double, double)>('ferro_layout_measure');
+  static int layoutMeasure(int object, double width, double height) => _layoutMeasure(object, width, height);
+  static late final _layoutArrange = _requireLib('ferro_layout_arrange').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Double, ffi.Double, ffi.Double, ffi.Double), int Function(int, double, double, double, double)>('ferro_layout_arrange');
+  static int layoutArrange(int object, double x, double y, double width, double height) => _layoutArrange(object, x, y, width, height);
+  static late final _layoutDesiredWidth = _requireLib('ferro_layout_desired_width').lookupFunction<ffi.Double Function(ffi.Uint64), double Function(int)>('ferro_layout_desired_width');
+  static double layoutDesiredWidth(int object) => _layoutDesiredWidth(object);
+  static late final _layoutDesiredHeight = _requireLib('ferro_layout_desired_height').lookupFunction<ffi.Double Function(ffi.Uint64), double Function(int)>('ferro_layout_desired_height');
+  static double layoutDesiredHeight(int object) => _layoutDesiredHeight(object);
+  static late final _layoutBoundsWidth = _requireLib('ferro_layout_bounds_width').lookupFunction<ffi.Double Function(ffi.Uint64), double Function(int)>('ferro_layout_bounds_width');
+  static double layoutBoundsWidth(int object) => _layoutBoundsWidth(object);
+  static late final _layoutBoundsHeight = _requireLib('ferro_layout_bounds_height').lookupFunction<ffi.Double Function(ffi.Uint64), double Function(int)>('ferro_layout_bounds_height');
+  static double layoutBoundsHeight(int object) => _layoutBoundsHeight(object);
+  static late final _panelChildCount = _requireLib('ferro_panel_child_count').lookupFunction<ffi.Int64 Function(ffi.Uint64), int Function(int)>('ferro_panel_child_count');
+  static int panelChildCount(int object) => _panelChildCount(object);
+  static late final _panelChild = _requireLib('ferro_panel_child').lookupFunction<ffi.Uint64 Function(ffi.Uint64, ffi.Int64), int Function(int, int)>('ferro_panel_child');
+  static int panelChild(int object, int index) => _panelChild(object, index);
+  static late final _templatePart = _requireLib('ferro_template_part').lookupFunction<ffi.Uint64 Function(ffi.Uint64, ffi.Pointer<pkg.Utf8>, ffi.Int64), int Function(int, ffi.Pointer<pkg.Utf8>, int)>('ferro_template_part');
+  static int templatePart(int object, ffi.Pointer<pkg.Utf8> name, int length) => _templatePart(object, name, length);
+  static late final _drawBrush = _requireLib('ferro_draw_brush').lookupFunction<ffi.Int64 Function(ffi.Int64), int Function(int)>('ferro_draw_brush');
+  static int drawBrush(int argb) => _drawBrush(argb);
+  static late final _drawPen = _requireLib('ferro_draw_pen').lookupFunction<ffi.Int64 Function(ffi.Int64, ffi.Double), int Function(int, double)>('ferro_draw_pen');
+  static int drawPen(int argb, double thickness) => _drawPen(argb, thickness);
+  static late final _drawRect = _requireLib('ferro_draw_rect').lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Double, ffi.Double, ffi.Double, ffi.Double, ffi.Double, ffi.Double, ffi.Int64, ffi.Int64), int Function(int, double, double, double, double, double, double, int, int)>('ferro_draw_rect');
+  static int drawRect(int context, double x, double y, double width, double height, double radius_x, double radius_y, int brush, int pen) => _drawRect(context, x, y, width, height, radius_x, radius_y, brush, pen);
+  static late final _drawEllipse = _requireLib('ferro_draw_ellipse').lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Double, ffi.Double, ffi.Double, ffi.Double, ffi.Int64, ffi.Int64), int Function(int, double, double, double, double, int, int)>('ferro_draw_ellipse');
+  static int drawEllipse(int context, double x, double y, double width, double height, int brush, int pen) => _drawEllipse(context, x, y, width, height, brush, pen);
+  static late final _drawLine = _requireLib('ferro_draw_line').lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Double, ffi.Double, ffi.Double, ffi.Double, ffi.Int64), int Function(int, double, double, double, double, int)>('ferro_draw_line');
+  static int drawLine(int context, double x1, double y1, double x2, double y2, int pen) => _drawLine(context, x1, y1, x2, y2, pen);
+  static late final _drawPath = _requireLib('ferro_draw_path').lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Pointer<pkg.Utf8>, ffi.Int64, ffi.Int64, ffi.Int64), int Function(int, ffi.Pointer<pkg.Utf8>, int, int, int)>('ferro_draw_path');
+  static int drawPath(int context, ffi.Pointer<pkg.Utf8> data, int length, int brush, int pen) => _drawPath(context, data, length, brush, pen);
+  static late final _drawText = _requireLib('ferro_draw_text').lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Pointer<pkg.Utf8>, ffi.Int64, ffi.Double, ffi.Double, ffi.Double, ffi.Int64), int Function(int, ffi.Pointer<pkg.Utf8>, int, double, double, double, int)>('ferro_draw_text');
+  static int drawText(int context, ffi.Pointer<pkg.Utf8> text, int length, double x, double y, double size, int brush) => _drawText(context, text, length, x, y, size, brush);
+  static late final _drawPushClip = _requireLib('ferro_draw_push_clip').lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Double, ffi.Double, ffi.Double, ffi.Double), int Function(int, double, double, double, double)>('ferro_draw_push_clip');
+  static int drawPushClip(int context, double x, double y, double width, double height) => _drawPushClip(context, x, y, width, height);
+  static late final _drawPushTransform = _requireLib('ferro_draw_push_transform').lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Double, ffi.Double, ffi.Double, ffi.Double, ffi.Double, ffi.Double), int Function(int, double, double, double, double, double, double)>('ferro_draw_push_transform');
+  static int drawPushTransform(int context, double m11, double m12, double m21, double m22, double dx, double dy) => _drawPushTransform(context, m11, m12, m21, m22, dx, dy);
+  static late final _drawPushOpacity = _requireLib('ferro_draw_push_opacity').lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Double), int Function(int, double)>('ferro_draw_push_opacity');
+  static int drawPushOpacity(int context, double opacity) => _drawPushOpacity(context, opacity);
+  static late final _drawPop = _requireLib('ferro_draw_pop').lookupFunction<ffi.Int32 Function(ffi.Int64), int Function(int)>('ferro_draw_pop');
+  static int drawPop(int context) => _drawPop(context);
+}
+
+abstract final class FerroAbiCore {
+  static late final _abiVersion = _requireLib('ferro_abi_version').lookupFunction<ffi.Int32 Function(), int Function()>('ferro_abi_version');
+  static int abiVersion() => _abiVersion();
+  static late final _showValue = _requireLib('ferro_show').lookupFunction<ffi.Int32 Function(ffi.Uint64), int Function(int)>('ferro_show');
+  static int showValue(int window) => _showValue(window);
+  static late final _closeValue = _requireLib('ferro_close').lookupFunction<ffi.Int32 Function(ffi.Uint64), int Function(int)>('ferro_close');
+  static int closeValue(int window) => _closeValue(window);
+  static late final _quit = _requireLib('ferro_quit').lookupFunction<ffi.Int32 Function(), int Function()>('ferro_quit');
+  static int quit() => _quit();
+  static late final _appRun = _requireLib('ferro_app_run').lookupFunction<ffi.Int32 Function(ffi.Pointer<ffi.Void>, ffi.Pointer<ffi.Void>, ffi.Int64), int Function(ffi.Pointer<ffi.Void>, ffi.Pointer<ffi.Void>, int)>('ferro_app_run');
+  static int appRun(ffi.Pointer<ffi.Void> options, ffi.Pointer<ffi.Void> on_start, int token) => _appRun(options, on_start, token);
+  static late final _appInitHosted = _requireLib('ferro_app_init_hosted').lookupFunction<ffi.Int32 Function(ffi.Int64), int Function(int)>('ferro_app_init_hosted');
+  static int appInitHosted(int flags) => _appInitHosted(flags);
+  static late final _appPump = _requireLib('ferro_app_pump').lookupFunction<ffi.Int32 Function(ffi.Int64), int Function(int)>('ferro_app_pump');
+  static int appPump(int timeout_ms) => _appPump(timeout_ms);
+  static late final _appNextWake = _requireLib('ferro_app_next_wake').lookupFunction<ffi.Int64 Function(), int Function()>('ferro_app_next_wake');
+  static int appNextWake() => _appNextWake();
+  static late final _appSetWake = _requireLib('ferro_app_set_wake').lookupFunction<ffi.Int32 Function(ffi.Pointer<ffi.Void>, ffi.Int64), int Function(ffi.Pointer<ffi.Void>, int)>('ferro_app_set_wake');
+  static int appSetWake(ffi.Pointer<ffi.Void> wake, int token) => _appSetWake(wake, token);
+  static late final _appWaitHandle = _requireLib('ferro_app_wait_handle').lookupFunction<ffi.Int64 Function(), int Function()>('ferro_app_wait_handle');
+  static int appWaitHandle() => _appWaitHandle();
+  static late final _appLoopKind = _requireLib('ferro_app_loop_kind').lookupFunction<ffi.Int64 Function(), int Function()>('ferro_app_loop_kind');
+  static int appLoopKind() => _appLoopKind();
+  static late final _lastError = _requireLib('ferro_last_error').lookupFunction<ffi.Pointer<pkg.Utf8> Function(), ffi.Pointer<pkg.Utf8> Function()>('ferro_last_error');
+  static ffi.Pointer<pkg.Utf8> lastError() => _lastError();
+  static late final _lastErrorCode = _requireLib('ferro_last_error_code').lookupFunction<ffi.Int32 Function(), int Function()>('ferro_last_error_code');
+  static int lastErrorCode() => _lastErrorCode();
+  static late final _clearError = _requireLib('ferro_clear_error').lookupFunction<ffi.Void Function(), void Function()>('ferro_clear_error');
+  static void clearError() => _clearError();
+  static late final _eventX = _requireLib('ferro_event_x').lookupFunction<ffi.Double Function(ffi.Uint64), double Function(int)>('ferro_event_x');
+  static double eventX(int relative_to) => _eventX(relative_to);
+  static late final _eventY = _requireLib('ferro_event_y').lookupFunction<ffi.Double Function(ffi.Uint64), double Function(int)>('ferro_event_y');
+  static double eventY(int relative_to) => _eventY(relative_to);
+  static late final _eventButton = _requireLib('ferro_event_button').lookupFunction<ffi.Int64 Function(), int Function()>('ferro_event_button');
+  static int eventButton() => _eventButton();
+  static late final _eventKey = _requireLib('ferro_event_key').lookupFunction<ffi.Pointer<pkg.Utf8> Function(), ffi.Pointer<pkg.Utf8> Function()>('ferro_event_key');
+  static ffi.Pointer<pkg.Utf8> eventKey() => _eventKey();
+  static late final _focus = _requireLib('ferro_focus').lookupFunction<ffi.Int32 Function(ffi.Uint64), int Function(int)>('ferro_focus');
+  static int focus(int object) => _focus(object);
+  static late final _subscribe = _requireLib('ferro_subscribe').lookupFunction<ffi.Int64 Function(ffi.Uint64, ffi.Int64, ffi.Pointer<ffi.Void>, ffi.Int64), int Function(int, int, ffi.Pointer<ffi.Void>, int)>('ferro_subscribe');
+  static int subscribe(int object, int event, ffi.Pointer<ffi.Void> functionValue, int token) => _subscribe(object, event, functionValue, token);
+  static late final _subscribeData = _requireLib('ferro_subscribe_data').lookupFunction<ffi.Int64 Function(ffi.Uint64, ffi.Int64, ffi.Pointer<ffi.Void>, ffi.Pointer<ffi.Void>, ffi.Pointer<ffi.Void>), int Function(int, int, ffi.Pointer<ffi.Void>, ffi.Pointer<ffi.Void>, ffi.Pointer<ffi.Void>)>('ferro_subscribe_data');
+  static int subscribeData(int object, int event, ffi.Pointer<ffi.Void> functionValue, ffi.Pointer<ffi.Void> user_data, ffi.Pointer<ffi.Void> releaseValue) => _subscribeData(object, event, functionValue, user_data, releaseValue);
+  static late final _unsubscribe = _requireLib('ferro_unsubscribe').lookupFunction<ffi.Int32 Function(ffi.Int64), int Function(int)>('ferro_unsubscribe');
+  static int unsubscribe(int subscription) => _unsubscribe(subscription);
+  static late final _create = _requireLib('ferro_create').lookupFunction<ffi.Uint64 Function(ffi.Int64), int Function(int)>('ferro_create');
+  static int create(int type_id) => _create(type_id);
+  static late final _retainValue = _requireLib('ferro_retain').lookupFunction<ffi.Int32 Function(ffi.Uint64), int Function(int)>('ferro_retain');
+  static int retainValue(int object) => _retainValue(object);
+  static late final _releaseValue = _requireLib('ferro_release').lookupFunction<ffi.Int32 Function(ffi.Uint64), int Function(int)>('ferro_release');
+  static int releaseValue(int object) => _releaseValue(object);
+  static late final _typeOf = _requireLib('ferro_type_of').lookupFunction<ffi.Int64 Function(ffi.Uint64), int Function(int)>('ferro_type_of');
+  static int typeOf(int object) => _typeOf(object);
+  static late final _apiFingerprint = _requireLib('ferro_api_fingerprint').lookupFunction<ffi.Int64 Function(), int Function()>('ferro_api_fingerprint');
+  static int apiFingerprint() => _apiFingerprint();
+  static late final _selectionFingerprint = _requireLib('ferro_selection_fingerprint').lookupFunction<ffi.Int64 Function(), int Function()>('ferro_selection_fingerprint');
+  static int selectionFingerprint() => _selectionFingerprint();
+  static late final _typeIdValue = _requireLib('ferro_type_id').lookupFunction<ffi.Int64 Function(ffi.Pointer<pkg.Utf8>, ffi.Int64), int Function(ffi.Pointer<pkg.Utf8>, int)>('ferro_type_id');
+  static int typeIdValue(ffi.Pointer<pkg.Utf8> name, int length) => _typeIdValue(name, length);
+  static late final _propertyId = _requireLib('ferro_property_id').lookupFunction<ffi.Int64 Function(ffi.Pointer<pkg.Utf8>, ffi.Int64), int Function(ffi.Pointer<pkg.Utf8>, int)>('ferro_property_id');
+  static int propertyId(ffi.Pointer<pkg.Utf8> name, int length) => _propertyId(name, length);
+  static late final _eventId = _requireLib('ferro_event_id').lookupFunction<ffi.Int64 Function(ffi.Pointer<pkg.Utf8>, ffi.Int64), int Function(ffi.Pointer<pkg.Utf8>, int)>('ferro_event_id');
+  static int eventId(ffi.Pointer<pkg.Utf8> name, int length) => _eventId(name, length);
+  static late final _init = _requireLib('ferro_init').lookupFunction<ffi.Int32 Function(), int Function()>('ferro_init');
+  static int init() => _init();
+  static late final _isUiThread = _requireLib('ferro_is_ui_thread').lookupFunction<ffi.Bool Function(), bool Function()>('ferro_is_ui_thread');
+  static bool isUiThread() => _isUiThread();
+  static late final _post = _requireLib('ferro_post').lookupFunction<ffi.Int32 Function(ffi.Pointer<ffi.Void>, ffi.Int64), int Function(ffi.Pointer<ffi.Void>, int)>('ferro_post');
+  static int post(ffi.Pointer<ffi.Void> functionValue, int token) => _post(functionValue, token);
+  static late final _postData = _requireLib('ferro_post_data').lookupFunction<ffi.Int32 Function(ffi.Pointer<ffi.Void>, ffi.Pointer<ffi.Void>), int Function(ffi.Pointer<ffi.Void>, ffi.Pointer<ffi.Void>)>('ferro_post_data');
+  static int postData(ffi.Pointer<ffi.Void> functionValue, ffi.Pointer<ffi.Void> user_data) => _postData(functionValue, user_data);
+  static late final _runJobs = _requireLib('ferro_run_jobs').lookupFunction<ffi.Int32 Function(), int Function()>('ferro_run_jobs');
+  static int runJobs() => _runJobs();
+  static late final _timerStart = _requireLib('ferro_timer_start').lookupFunction<ffi.Int64 Function(ffi.Int64, ffi.Pointer<ffi.Void>, ffi.Int64), int Function(int, ffi.Pointer<ffi.Void>, int)>('ferro_timer_start');
+  static int timerStart(int interval, ffi.Pointer<ffi.Void> functionValue, int token) => _timerStart(interval, functionValue, token);
+  static late final _timerStop = _requireLib('ferro_timer_stop').lookupFunction<ffi.Int32 Function(ffi.Int64), int Function(int)>('ferro_timer_stop');
+  static int timerStop(int timer) => _timerStop(timer);
+  static late final _addChildValue = _requireLib('ferro_add_child').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Uint64), int Function(int, int)>('ferro_add_child');
+  static int addChildValue(int parent, int child) => _addChildValue(parent, child);
+  static late final _removeChildValue = _requireLib('ferro_remove_child').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Uint64), int Function(int, int)>('ferro_remove_child');
+  static int removeChildValue(int parent, int child) => _removeChildValue(parent, child);
+  static late final _setStr = _requireLib('ferro_set_str').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Int64, ffi.Pointer<pkg.Utf8>, ffi.Int64), int Function(int, int, ffi.Pointer<pkg.Utf8>, int)>('ferro_set_str');
+  static int setStr(int object, int property, ffi.Pointer<pkg.Utf8> text, int length) => _setStr(object, property, text, length);
+  static late final _setF64 = _requireLib('ferro_set_f64').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Int64, ffi.Double), int Function(int, int, double)>('ferro_set_f64');
+  static int setF64(int object, int property, double valueValue) => _setF64(object, property, valueValue);
+  static late final _setI64 = _requireLib('ferro_set_i64').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Int64, ffi.Int64), int Function(int, int, int)>('ferro_set_i64');
+  static int setI64(int object, int property, int valueValue) => _setI64(object, property, valueValue);
+  static late final _setBool = _requireLib('ferro_set_bool').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Int64, ffi.Bool), int Function(int, int, bool)>('ferro_set_bool');
+  static int setBool(int object, int property, bool valueValue) => _setBool(object, property, valueValue);
+  static late final _setHandle = _requireLib('ferro_set_handle').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Int64, ffi.Uint64), int Function(int, int, int)>('ferro_set_handle');
+  static int setHandle(int object, int property, int valueValue) => _setHandle(object, property, valueValue);
+  static late final _clearValue = _requireLib('ferro_clear').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Int64), int Function(int, int)>('ferro_clear');
+  static int clearValue(int object, int property) => _clearValue(object, property);
+  static late final _getF64 = _requireLib('ferro_get_f64').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Int64, ffi.Pointer<ffi.Double>), int Function(int, int, ffi.Pointer<ffi.Double>)>('ferro_get_f64');
+  static int getF64(int object, int property, ffi.Pointer<ffi.Double> result) => _getF64(object, property, result);
+  static late final _getI64 = _requireLib('ferro_get_i64').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Int64, ffi.Pointer<ffi.Int64>), int Function(int, int, ffi.Pointer<ffi.Int64>)>('ferro_get_i64');
+  static int getI64(int object, int property, ffi.Pointer<ffi.Int64> result) => _getI64(object, property, result);
+  static late final _getBool = _requireLib('ferro_get_bool').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Int64, ffi.Pointer<ffi.Bool>), int Function(int, int, ffi.Pointer<ffi.Bool>)>('ferro_get_bool');
+  static int getBool(int object, int property, ffi.Pointer<ffi.Bool> result) => _getBool(object, property, result);
+  static late final _getStr = _requireLib('ferro_get_str').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Int64, ffi.Pointer<ffi.Uint8>, ffi.Int64, ffi.Pointer<ffi.Int64>), int Function(int, int, ffi.Pointer<ffi.Uint8>, int, ffi.Pointer<ffi.Int64>)>('ferro_get_str');
+  static int getStr(int object, int property, ffi.Pointer<ffi.Uint8> buffer, int capacity, ffi.Pointer<ffi.Int64> length) => _getStr(object, property, buffer, capacity, length);
+  static late final _getCstr = _requireLib('ferro_get_cstr').lookupFunction<ffi.Pointer<pkg.Utf8> Function(ffi.Uint64, ffi.Int64), ffi.Pointer<pkg.Utf8> Function(int, int)>('ferro_get_cstr');
+  static ffi.Pointer<pkg.Utf8> getCstr(int object, int property) => _getCstr(object, property);
+  static late final _getHandle = _requireLib('ferro_get_handle').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Int64, ffi.Pointer<ffi.Uint64>), int Function(int, int, ffi.Pointer<ffi.Uint64>)>('ferro_get_handle');
+  static int getHandle(int object, int property, ffi.Pointer<ffi.Uint64> result) => _getHandle(object, property, result);
+  static late final _getF64Or = _requireLib('ferro_get_f64_or').lookupFunction<ffi.Double Function(ffi.Uint64, ffi.Int64, ffi.Double), double Function(int, int, double)>('ferro_get_f64_or');
+  static double getF64Or(int object, int property, double fallback) => _getF64Or(object, property, fallback);
+  static late final _getI64Or = _requireLib('ferro_get_i64_or').lookupFunction<ffi.Int64 Function(ffi.Uint64, ffi.Int64, ffi.Int64), int Function(int, int, int)>('ferro_get_i64_or');
+  static int getI64Or(int object, int property, int fallback) => _getI64Or(object, property, fallback);
+  static late final _getBoolOr = _requireLib('ferro_get_bool_or').lookupFunction<ffi.Bool Function(ffi.Uint64, ffi.Int64, ffi.Bool), bool Function(int, int, bool)>('ferro_get_bool_or');
+  static bool getBoolOr(int object, int property, bool fallback) => _getBoolOr(object, property, fallback);
+  static late final _getCstrOr = _requireLib('ferro_get_cstr_or').lookupFunction<ffi.Pointer<pkg.Utf8> Function(ffi.Uint64, ffi.Int64, ffi.Pointer<pkg.Utf8>), ffi.Pointer<pkg.Utf8> Function(int, int, ffi.Pointer<pkg.Utf8>)>('ferro_get_cstr_or');
+  static ffi.Pointer<pkg.Utf8> getCstrOr(int object, int property, ffi.Pointer<pkg.Utf8> fallback) => _getCstrOr(object, property, fallback);
+  static late final _setStr16 = _requireLib('ferro_set_str16').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Int64, ffi.Pointer<ffi.Uint16>, ffi.Int64), int Function(int, int, ffi.Pointer<ffi.Uint16>, int)>('ferro_set_str16');
+  static int setStr16(int object, int property, ffi.Pointer<ffi.Uint16> text, int units) => _setStr16(object, property, text, units);
+}
+
+abstract final class FerroAbiDiagnostics {
+  static late final _logSetSink = _requireLib('ferro_log_set_sink').lookupFunction<ffi.Int32 Function(ffi.Pointer<ffi.Void>, ffi.Int64, ffi.Int64), int Function(ffi.Pointer<ffi.Void>, int, int)>('ferro_log_set_sink');
+  static int logSetSink(ffi.Pointer<ffi.Void> functionValue, int token, int minimum_level) => _logSetSink(functionValue, token, minimum_level);
+  static late final _lastErrorLocation = _requireLib('ferro_last_error_location').lookupFunction<ffi.Pointer<pkg.Utf8> Function(), ffi.Pointer<pkg.Utf8> Function()>('ferro_last_error_location');
+  static ffi.Pointer<pkg.Utf8> lastErrorLocation() => _lastErrorLocation();
+  static late final _devtoolsAttach = _requireLib('ferro_devtools_attach').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Pointer<pkg.Utf8>, ffi.Int64), int Function(int, ffi.Pointer<pkg.Utf8>, int)>('ferro_devtools_attach');
+  static int devtoolsAttach(int element, ffi.Pointer<pkg.Utf8> gesture, int length) => _devtoolsAttach(element, gesture, length);
+  static late final _diagnosticsLayout = _requireLib('ferro_diagnostics_layout').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Pointer<ffi.Int64>, ffi.Pointer<ffi.Double>), int Function(int, ffi.Pointer<ffi.Int64>, ffi.Pointer<ffi.Double>)>('ferro_diagnostics_layout');
+  static int diagnosticsLayout(int element, ffi.Pointer<ffi.Int64> passes, ffi.Pointer<ffi.Double> last_ms) => _diagnosticsLayout(element, passes, last_ms);
+  static late final _diagnosticsSetOverlays = _requireLib('ferro_diagnostics_set_overlays').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Int64), int Function(int, int)>('ferro_diagnostics_set_overlays');
+  static int diagnosticsSetOverlays(int element, int overlays) => _diagnosticsSetOverlays(element, overlays);
+  static late final _diagnosticsOverlays = _requireLib('ferro_diagnostics_overlays').lookupFunction<ffi.Int64 Function(ffi.Uint64), int Function(int)>('ferro_diagnostics_overlays');
+  static int diagnosticsOverlays(int element) => _diagnosticsOverlays(element);
+}
+
+abstract final class FerroAbiDrawing {
+  static late final _drawLinearGradient = _requireLib('ferro_draw_linear_gradient').lookupFunction<ffi.Int64 Function(ffi.Double, ffi.Double, ffi.Double, ffi.Double, ffi.Pointer<ffi.Void>, ffi.Int32, ffi.Int32), int Function(double, double, double, double, ffi.Pointer<ffi.Void>, int, int)>('ferro_draw_linear_gradient');
+  static int drawLinearGradient(double x1, double y1, double x2, double y2, ffi.Pointer<ffi.Void> stops, int count, int spread) => _drawLinearGradient(x1, y1, x2, y2, stops, count, spread);
+  static late final _drawRadialGradient = _requireLib('ferro_draw_radial_gradient').lookupFunction<ffi.Int64 Function(ffi.Double, ffi.Double, ffi.Double, ffi.Double, ffi.Double, ffi.Double, ffi.Pointer<ffi.Void>, ffi.Int32, ffi.Int32), int Function(double, double, double, double, double, double, ffi.Pointer<ffi.Void>, int, int)>('ferro_draw_radial_gradient');
+  static int drawRadialGradient(double center_x, double center_y, double radius_x, double radius_y, double origin_x, double origin_y, ffi.Pointer<ffi.Void> stops, int count, int spread) => _drawRadialGradient(center_x, center_y, radius_x, radius_y, origin_x, origin_y, stops, count, spread);
+  static late final _drawConicGradient = _requireLib('ferro_draw_conic_gradient').lookupFunction<ffi.Int64 Function(ffi.Double, ffi.Double, ffi.Double, ffi.Pointer<ffi.Void>, ffi.Int32, ffi.Int32), int Function(double, double, double, ffi.Pointer<ffi.Void>, int, int)>('ferro_draw_conic_gradient');
+  static int drawConicGradient(double center_x, double center_y, double angle, ffi.Pointer<ffi.Void> stops, int count, int spread) => _drawConicGradient(center_x, center_y, angle, stops, count, spread);
+  static late final _drawBrushObject = _requireLib('ferro_draw_brush_object').lookupFunction<ffi.Int64 Function(ffi.Uint64), int Function(int)>('ferro_draw_brush_object');
+  static int drawBrushObject(int brush) => _drawBrushObject(brush);
+  static late final _drawStroke = _requireLib('ferro_draw_stroke').lookupFunction<ffi.Int64 Function(ffi.Int64, ffi.Double, ffi.Int32, ffi.Int32, ffi.Double, ffi.Pointer<ffi.Double>, ffi.Int32, ffi.Double), int Function(int, double, int, int, double, ffi.Pointer<ffi.Double>, int, double)>('ferro_draw_stroke');
+  static int drawStroke(int brush, double thickness, int cap, int join, double miter_limit, ffi.Pointer<ffi.Double> dashes, int dash_count, double dash_offset) => _drawStroke(brush, thickness, cap, join, miter_limit, dashes, dash_count, dash_offset);
+  static late final _pathBegin = _requireLib('ferro_path_begin').lookupFunction<ffi.Int64 Function(ffi.Int32), int Function(int)>('ferro_path_begin');
+  static int pathBegin(int fill_rule) => _pathBegin(fill_rule);
+  static late final _pathFigure = _requireLib('ferro_path_figure').lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Double, ffi.Double, ffi.Bool), int Function(int, double, double, bool)>('ferro_path_figure');
+  static int pathFigure(int path, double x, double y, bool filled) => _pathFigure(path, x, y, filled);
+  static late final _pathLineTo = _requireLib('ferro_path_line_to').lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Double, ffi.Double), int Function(int, double, double)>('ferro_path_line_to');
+  static int pathLineTo(int path, double x, double y) => _pathLineTo(path, x, y);
+  static late final _pathQuadraticTo = _requireLib('ferro_path_quadratic_to').lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Double, ffi.Double, ffi.Double, ffi.Double), int Function(int, double, double, double, double)>('ferro_path_quadratic_to');
+  static int pathQuadraticTo(int path, double control_x, double control_y, double x, double y) => _pathQuadraticTo(path, control_x, control_y, x, y);
+  static late final _pathCubicTo = _requireLib('ferro_path_cubic_to').lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Double, ffi.Double, ffi.Double, ffi.Double, ffi.Double, ffi.Double), int Function(int, double, double, double, double, double, double)>('ferro_path_cubic_to');
+  static int pathCubicTo(int path, double control1_x, double control1_y, double control2_x, double control2_y, double x, double y) => _pathCubicTo(path, control1_x, control1_y, control2_x, control2_y, x, y);
+  static late final _pathArcTo = _requireLib('ferro_path_arc_to').lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Double, ffi.Double, ffi.Double, ffi.Double, ffi.Double, ffi.Bool, ffi.Bool), int Function(int, double, double, double, double, double, bool, bool)>('ferro_path_arc_to');
+  static int pathArcTo(int path, double x, double y, double radius_x, double radius_y, double rotation, bool large_arc, bool clockwise) => _pathArcTo(path, x, y, radius_x, radius_y, rotation, large_arc, clockwise);
+  static late final _pathEndFigure = _requireLib('ferro_path_end_figure').lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Bool), int Function(int, bool)>('ferro_path_end_figure');
+  static int pathEndFigure(int path, bool closed) => _pathEndFigure(path, closed);
+  static late final _pathFinish = _requireLib('ferro_path_finish').lookupFunction<ffi.Uint64 Function(ffi.Int64), int Function(int)>('ferro_path_finish');
+  static int pathFinish(int path) => _pathFinish(path);
+  static late final _geometryRectangle = _requireLib('ferro_geometry_rectangle').lookupFunction<ffi.Uint64 Function(ffi.Double, ffi.Double, ffi.Double, ffi.Double, ffi.Double, ffi.Double), int Function(double, double, double, double, double, double)>('ferro_geometry_rectangle');
+  static int geometryRectangle(double x, double y, double width, double height, double radius_x, double radius_y) => _geometryRectangle(x, y, width, height, radius_x, radius_y);
+  static late final _geometryEllipse = _requireLib('ferro_geometry_ellipse').lookupFunction<ffi.Uint64 Function(ffi.Double, ffi.Double, ffi.Double, ffi.Double), int Function(double, double, double, double)>('ferro_geometry_ellipse');
+  static int geometryEllipse(double x, double y, double width, double height) => _geometryEllipse(x, y, width, height);
+  static late final _geometryCombine = _requireLib('ferro_geometry_combine').lookupFunction<ffi.Uint64 Function(ffi.Uint64, ffi.Uint64, ffi.Int32), int Function(int, int, int)>('ferro_geometry_combine');
+  static int geometryCombine(int first, int second, int mode) => _geometryCombine(first, second, mode);
+  static late final _geometryStrokeBounds = _requireLib('ferro_geometry_stroke_bounds').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Int64, ffi.Pointer<ffi.Void>), int Function(int, int, ffi.Pointer<ffi.Void>)>('ferro_geometry_stroke_bounds');
+  static int geometryStrokeBounds(int geometry, int pen, ffi.Pointer<ffi.Void> bounds) => _geometryStrokeBounds(geometry, pen, bounds);
+  static late final _geometryContains = _requireLib('ferro_geometry_contains').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Double, ffi.Double), int Function(int, double, double)>('ferro_geometry_contains');
+  static int geometryContains(int geometry, double x, double y) => _geometryContains(geometry, x, y);
+  static late final _geometryStrokeContains = _requireLib('ferro_geometry_stroke_contains').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Int64, ffi.Double, ffi.Double), int Function(int, int, double, double)>('ferro_geometry_stroke_contains');
+  static int geometryStrokeContains(int geometry, int pen, double x, double y) => _geometryStrokeContains(geometry, pen, x, y);
+  static late final _drawGeometry = _requireLib('ferro_draw_geometry').lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Uint64, ffi.Int64, ffi.Int64), int Function(int, int, int, int)>('ferro_draw_geometry');
+  static int drawGeometry(int context, int geometry, int brush, int pen) => _drawGeometry(context, geometry, brush, pen);
+  static late final _drawPushGeometryClip = _requireLib('ferro_draw_push_geometry_clip').lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Uint64), int Function(int, int)>('ferro_draw_push_geometry_clip');
+  static int drawPushGeometryClip(int context, int geometry) => _drawPushGeometryClip(context, geometry);
+  static late final _drawShadow = _requireLib('ferro_draw_shadow').lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Double, ffi.Double, ffi.Double, ffi.Double, ffi.Double, ffi.Int64, ffi.Int64, ffi.Double, ffi.Double, ffi.Double, ffi.Double, ffi.Bool), int Function(int, double, double, double, double, double, int, int, double, double, double, double, bool)>('ferro_draw_shadow');
+  static int drawShadow(int context, double x, double y, double width, double height, double radius, int brush, int argb, double offset_x, double offset_y, double blur, double spread, bool inset) => _drawShadow(context, x, y, width, height, radius, brush, argb, offset_x, offset_y, blur, spread, inset);
+  static late final _drawPushBlur = _requireLib('ferro_draw_push_blur').lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Double, ffi.Double, ffi.Double, ffi.Double, ffi.Double), int Function(int, double, double, double, double, double)>('ferro_draw_push_blur');
+  static int drawPushBlur(int context, double radius, double x, double y, double width, double height) => _drawPushBlur(context, radius, x, y, width, height);
+  static late final _drawPushDropShadow = _requireLib('ferro_draw_push_drop_shadow').lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Double, ffi.Double, ffi.Double, ffi.Int64, ffi.Double, ffi.Double, ffi.Double, ffi.Double), int Function(int, double, double, double, int, double, double, double, double)>('ferro_draw_push_drop_shadow');
+  static int drawPushDropShadow(int context, double offset_x, double offset_y, double blur, int argb, double x, double y, double width, double height) => _drawPushDropShadow(context, offset_x, offset_y, blur, argb, x, y, width, height);
+  static late final _textLayoutCreate = _requireLib('ferro_text_layout_create').lookupFunction<ffi.Uint64 Function(ffi.Pointer<pkg.Utf8>, ffi.Int64, ffi.Pointer<pkg.Utf8>, ffi.Int64, ffi.Double, ffi.Int32, ffi.Int32), int Function(ffi.Pointer<pkg.Utf8>, int, ffi.Pointer<pkg.Utf8>, int, double, int, int)>('ferro_text_layout_create');
+  static int textLayoutCreate(ffi.Pointer<pkg.Utf8> text, int length, ffi.Pointer<pkg.Utf8> family, int family_length, double size, int weight, int style) => _textLayoutCreate(text, length, family, family_length, size, weight, style);
+  static late final _textLayoutSetMaxSize = _requireLib('ferro_text_layout_set_max_size').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Double, ffi.Double), int Function(int, double, double)>('ferro_text_layout_set_max_size');
+  static int textLayoutSetMaxSize(int layout, double width, double height) => _textLayoutSetMaxSize(layout, width, height);
+  static late final _textLayoutSetWrapping = _requireLib('ferro_text_layout_set_wrapping').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Int32), int Function(int, int)>('ferro_text_layout_set_wrapping');
+  static int textLayoutSetWrapping(int layout, int wrapping) => _textLayoutSetWrapping(layout, wrapping);
+  static late final _textLayoutSetTrimming = _requireLib('ferro_text_layout_set_trimming').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Int32), int Function(int, int)>('ferro_text_layout_set_trimming');
+  static int textLayoutSetTrimming(int layout, int trimming) => _textLayoutSetTrimming(layout, trimming);
+  static late final _textLayoutSetAlignment = _requireLib('ferro_text_layout_set_alignment').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Int32), int Function(int, int)>('ferro_text_layout_set_alignment');
+  static int textLayoutSetAlignment(int layout, int alignment) => _textLayoutSetAlignment(layout, alignment);
+  static late final _textLayoutSetLines = _requireLib('ferro_text_layout_set_lines').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Double, ffi.Int32), int Function(int, double, int)>('ferro_text_layout_set_lines');
+  static int textLayoutSetLines(int layout, double line_height, int max_lines) => _textLayoutSetLines(layout, line_height, max_lines);
+  static late final _textLayoutSetBrush = _requireLib('ferro_text_layout_set_brush').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Int64), int Function(int, int)>('ferro_text_layout_set_brush');
+  static int textLayoutSetBrush(int layout, int brush) => _textLayoutSetBrush(layout, brush);
+  static late final _textLayoutMetrics = _requireLib('ferro_text_layout_metrics').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Pointer<ffi.Void>), int Function(int, ffi.Pointer<ffi.Void>)>('ferro_text_layout_metrics');
+  static int textLayoutMetrics(int layout, ffi.Pointer<ffi.Void> metrics) => _textLayoutMetrics(layout, metrics);
+  static late final _textLayoutWidth = _requireLib('ferro_text_layout_width').lookupFunction<ffi.Double Function(ffi.Uint64), double Function(int)>('ferro_text_layout_width');
+  static double textLayoutWidth(int layout) => _textLayoutWidth(layout);
+  static late final _textLayoutHeight = _requireLib('ferro_text_layout_height').lookupFunction<ffi.Double Function(ffi.Uint64), double Function(int)>('ferro_text_layout_height');
+  static double textLayoutHeight(int layout) => _textLayoutHeight(layout);
+  static late final _textLayoutLine = _requireLib('ferro_text_layout_line').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Int64, ffi.Pointer<ffi.Void>), int Function(int, int, ffi.Pointer<ffi.Void>)>('ferro_text_layout_line');
+  static int textLayoutLine(int layout, int index, ffi.Pointer<ffi.Void> line) => _textLayoutLine(layout, index, line);
+  static late final _textLayoutHitTest = _requireLib('ferro_text_layout_hit_test').lookupFunction<ffi.Int64 Function(ffi.Uint64, ffi.Double, ffi.Double, ffi.Pointer<ffi.Int32>), int Function(int, double, double, ffi.Pointer<ffi.Int32>)>('ferro_text_layout_hit_test');
+  static int textLayoutHitTest(int layout, double x, double y, ffi.Pointer<ffi.Int32> flags) => _textLayoutHitTest(layout, x, y, flags);
+  static late final _textLayoutCaretRect = _requireLib('ferro_text_layout_caret_rect').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Int64, ffi.Pointer<ffi.Void>), int Function(int, int, ffi.Pointer<ffi.Void>)>('ferro_text_layout_caret_rect');
+  static int textLayoutCaretRect(int layout, int offset, ffi.Pointer<ffi.Void> rect) => _textLayoutCaretRect(layout, offset, rect);
+  static late final _textLayoutRangeRects = _requireLib('ferro_text_layout_range_rects').lookupFunction<ffi.Int64 Function(ffi.Uint64, ffi.Int64, ffi.Int64, ffi.Pointer<ffi.Void>, ffi.Int64), int Function(int, int, int, ffi.Pointer<ffi.Void>, int)>('ferro_text_layout_range_rects');
+  static int textLayoutRangeRects(int layout, int start, int length, ffi.Pointer<ffi.Void> rects, int capacity) => _textLayoutRangeRects(layout, start, length, rects, capacity);
+  static late final _textMeasure = _requireLib('ferro_text_measure').lookupFunction<ffi.Int32 Function(ffi.Pointer<pkg.Utf8>, ffi.Int64, ffi.Double, ffi.Pointer<ffi.Double>, ffi.Pointer<ffi.Double>), int Function(ffi.Pointer<pkg.Utf8>, int, double, ffi.Pointer<ffi.Double>, ffi.Pointer<ffi.Double>)>('ferro_text_measure');
+  static int textMeasure(ffi.Pointer<pkg.Utf8> text, int length, double size, ffi.Pointer<ffi.Double> width, ffi.Pointer<ffi.Double> height) => _textMeasure(text, length, size, width, height);
+  static late final _drawTextLayout = _requireLib('ferro_draw_text_layout').lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Uint64, ffi.Double, ffi.Double), int Function(int, int, double, double)>('ferro_draw_text_layout');
+  static int drawTextLayout(int context, int layout, double x, double y) => _drawTextLayout(context, layout, x, y);
+}
+
+abstract final class FerroAbiFrames {
+  static late final _subscribeDispatch = _requireLib('ferro_subscribe_dispatch').lookupFunction<ffi.Int64 Function(ffi.Uint64, ffi.Int64, ffi.Int64), int Function(int, int, int)>('ferro_subscribe_dispatch');
+  static int subscribeDispatch(int object, int event, int tag) => _subscribeDispatch(object, event, tag);
+  static late final _frameBegin = _requireLib('ferro_frame_begin').lookupFunction<ffi.Int32 Function(), int Function()>('ferro_frame_begin');
+  static int frameBegin() => _frameBegin();
+  static late final _frameOpen = _requireLib('ferro_frame_open').lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Int64), int Function(int, int)>('ferro_frame_open');
+  static int frameOpen(int type_id, int key) => _frameOpen(type_id, key);
+  static late final _frameKeyStr = _requireLib('ferro_frame_key_str').lookupFunction<ffi.Int32 Function(ffi.Pointer<pkg.Utf8>, ffi.Int64), int Function(ffi.Pointer<pkg.Utf8>, int)>('ferro_frame_key_str');
+  static int frameKeyStr(ffi.Pointer<pkg.Utf8> text, int length) => _frameKeyStr(text, length);
+  static late final _frameClose = _requireLib('ferro_frame_close').lookupFunction<ffi.Int32 Function(), int Function()>('ferro_frame_close');
+  static int frameClose() => _frameClose();
+  static late final _frameStr = _requireLib('ferro_frame_str').lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Pointer<pkg.Utf8>, ffi.Int64), int Function(int, ffi.Pointer<pkg.Utf8>, int)>('ferro_frame_str');
+  static int frameStr(int property, ffi.Pointer<pkg.Utf8> text, int length) => _frameStr(property, text, length);
+  static late final _frameStr16 = _requireLib('ferro_frame_str16').lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Pointer<ffi.Uint16>, ffi.Int64), int Function(int, ffi.Pointer<ffi.Uint16>, int)>('ferro_frame_str16');
+  static int frameStr16(int property, ffi.Pointer<ffi.Uint16> text, int units) => _frameStr16(property, text, units);
+  static late final _frameF64 = _requireLib('ferro_frame_f64').lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Double), int Function(int, double)>('ferro_frame_f64');
+  static int frameF64(int property, double valueValue) => _frameF64(property, valueValue);
+  static late final _frameI64 = _requireLib('ferro_frame_i64').lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Int64), int Function(int, int)>('ferro_frame_i64');
+  static int frameI64(int property, int valueValue) => _frameI64(property, valueValue);
+  static late final _frameBool = _requireLib('ferro_frame_bool').lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Bool), int Function(int, bool)>('ferro_frame_bool');
+  static int frameBool(int property, bool valueValue) => _frameBool(property, valueValue);
+  static late final _frameOn = _requireLib('ferro_frame_on').lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Int64, ffi.Int64), int Function(int, int, int)>('ferro_frame_on');
+  static int frameOn(int event, int tag, int value_property) => _frameOn(event, tag, value_property);
+  static late final _frameBind = _requireLib('ferro_frame_bind').lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Int64), int Function(int, int)>('ferro_frame_bind');
+  static int frameBind(int property, int slot) => _frameBind(property, slot);
+  static late final _frameMemo = _requireLib('ferro_frame_memo').lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Int64), int Function(int, int)>('ferro_frame_memo');
+  static int frameMemo(int version, int tag_base) => _frameMemo(version, tag_base);
+  static late final _frameReuse = _requireLib('ferro_frame_reuse').lookupFunction<ffi.Int64 Function(ffi.Uint64, ffi.Int64, ffi.Int64, ffi.Int64), int Function(int, int, int, int)>('ferro_frame_reuse');
+  static int frameReuse(int root, int key, int version, int tag_base) => _frameReuse(root, key, version, tag_base);
+  static late final _frameCommit = _requireLib('ferro_frame_commit').lookupFunction<ffi.Int32 Function(ffi.Uint64), int Function(int)>('ferro_frame_commit');
+  static int frameCommit(int root) => _frameCommit(root);
+  static late final _frameCommitBytes = _requireLib('ferro_frame_commit_bytes').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Pointer<ffi.Uint8>, ffi.Int64), int Function(int, ffi.Pointer<ffi.Uint8>, int)>('ferro_frame_commit_bytes');
+  static int frameCommitBytes(int root, ffi.Pointer<ffi.Uint8> data, int length) => _frameCommitBytes(root, data, length);
+  static late final _frameDispatcher = _requireLib('ferro_frame_dispatcher').lookupFunction<ffi.Int32 Function(ffi.Pointer<ffi.Void>), int Function(ffi.Pointer<ffi.Void>)>('ferro_frame_dispatcher');
+  static int frameDispatcher(ffi.Pointer<ffi.Void> functionValue) => _frameDispatcher(functionValue);
+  static late final _frameDispatch = _requireLib('ferro_frame_dispatch').lookupFunction<ffi.Int64 Function(ffi.Int64, ffi.Uint64, ffi.Int64), int Function(int, int, int)>('ferro_frame_dispatch');
+  static int frameDispatch(int tag, int sender, int arg) => _frameDispatch(tag, sender, arg);
+  static late final _frameEventText = _requireLib('ferro_frame_event_text').lookupFunction<ffi.Pointer<pkg.Utf8> Function(), ffi.Pointer<pkg.Utf8> Function()>('ferro_frame_event_text');
+  static ffi.Pointer<pkg.Utf8> frameEventText() => _frameEventText();
+  static late final _frameEventF64 = _requireLib('ferro_frame_event_f64').lookupFunction<ffi.Double Function(), double Function()>('ferro_frame_event_f64');
+  static double frameEventF64() => _frameEventF64();
+  static late final _frameFind = _requireLib('ferro_frame_find').lookupFunction<ffi.Uint64 Function(ffi.Uint64, ffi.Int64), int Function(int, int)>('ferro_frame_find');
+  static int frameFind(int root, int key) => _frameFind(root, key);
+  static late final _frameClear = _requireLib('ferro_frame_clear').lookupFunction<ffi.Int32 Function(ffi.Uint64), int Function(int)>('ferro_frame_clear');
+  static int frameClear(int root) => _frameClear(root);
+}
+
+abstract final class FerroAbiHeadless {
+  static late final _windowCapturePng = _requireLib('ferro_window_capture_png').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Pointer<pkg.Utf8>, ffi.Int64), int Function(int, ffi.Pointer<pkg.Utf8>, int)>('ferro_window_capture_png');
+  static int windowCapturePng(int window, ffi.Pointer<pkg.Utf8> path, int length) => _windowCapturePng(window, path, length);
+  static late final _windowCompareFrame = _requireLib('ferro_window_compare_frame').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Uint64, ffi.Int32, ffi.Pointer<ffi.Int64>, ffi.Pointer<ffi.Int64>, ffi.Pointer<ffi.Int32>, ffi.Pointer<ffi.Int32>, ffi.Pointer<ffi.Int32>, ffi.Pointer<ffi.Int32>, ffi.Pointer<ffi.Uint64>), int Function(int, int, int, ffi.Pointer<ffi.Int64>, ffi.Pointer<ffi.Int64>, ffi.Pointer<ffi.Int32>, ffi.Pointer<ffi.Int32>, ffi.Pointer<ffi.Int32>, ffi.Pointer<ffi.Int32>, ffi.Pointer<ffi.Uint64>)>('ferro_window_compare_frame');
+  static int windowCompareFrame(int window, int reference, int tolerance, ffi.Pointer<ffi.Int64> differing_pixels, ffi.Pointer<ffi.Int64> total_pixels, ffi.Pointer<ffi.Int32> diff_x, ffi.Pointer<ffi.Int32> diff_y, ffi.Pointer<ffi.Int32> diff_width, ffi.Pointer<ffi.Int32> diff_height, ffi.Pointer<ffi.Uint64> diff_image) => _windowCompareFrame(window, reference, tolerance, differing_pixels, total_pixels, diff_x, diff_y, diff_width, diff_height, diff_image);
+  static late final _headlessInit = _requireLib('ferro_headless_init').lookupFunction<ffi.Int32 Function(ffi.Int32, ffi.Int64), int Function(int, int)>('ferro_headless_init');
+  static int headlessInit(int theme, int accent) => _headlessInit(theme, accent);
+  static late final _headlessSetText = _requireLib('ferro_headless_set_text').lookupFunction<ffi.Int32 Function(ffi.Double, ffi.Double, ffi.Int32), int Function(double, double, int)>('ferro_headless_set_text');
+  static int headlessSetText(double contrast, double gamma, int outlines) => _headlessSetText(contrast, gamma, outlines);
+  static late final _headlessResize = _requireLib('ferro_headless_resize').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Double, ffi.Double, ffi.Double), int Function(int, double, double, double)>('ferro_headless_resize');
+  static int headlessResize(int window, double width, double height, double scale) => _headlessResize(window, width, height, scale);
+  static late final _headlessRender = _requireLib('ferro_headless_render').lookupFunction<ffi.Int64 Function(ffi.Uint64), int Function(int)>('ferro_headless_render');
+  static int headlessRender(int window) => _headlessRender(window);
+  static late final _headlessAdvance = _requireLib('ferro_headless_advance').lookupFunction<ffi.Int32 Function(ffi.Double), int Function(double)>('ferro_headless_advance');
+  static int headlessAdvance(double seconds) => _headlessAdvance(seconds);
+  static late final _headlessTime = _requireLib('ferro_headless_time').lookupFunction<ffi.Double Function(), double Function()>('ferro_headless_time');
+  static double headlessTime() => _headlessTime();
+  static late final _headlessPointer = _requireLib('ferro_headless_pointer').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Int32, ffi.Double, ffi.Double, ffi.Int64, ffi.Int64), int Function(int, int, double, double, int, int)>('ferro_headless_pointer');
+  static int headlessPointer(int window, int action, double x, double y, int button, int modifiers) => _headlessPointer(window, action, x, y, button, modifiers);
+  static late final _headlessWheel = _requireLib('ferro_headless_wheel').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Double, ffi.Double, ffi.Double, ffi.Double, ffi.Int64), int Function(int, double, double, double, double, int)>('ferro_headless_wheel');
+  static int headlessWheel(int window, double x, double y, double delta_x, double delta_y, int modifiers) => _headlessWheel(window, x, y, delta_x, delta_y, modifiers);
+  static late final _headlessTouch = _requireLib('ferro_headless_touch').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Int32, ffi.Int64, ffi.Double, ffi.Double, ffi.Int64), int Function(int, int, int, double, double, int)>('ferro_headless_touch');
+  static int headlessTouch(int window, int action, int contact, double x, double y, int modifiers) => _headlessTouch(window, action, contact, x, y, modifiers);
+  static late final _headlessKey = _requireLib('ferro_headless_key').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Int32, ffi.Int64, ffi.Int64, ffi.Int64, ffi.Int64), int Function(int, int, int, int, int, int)>('ferro_headless_key');
+  static int headlessKey(int window, int action, int key, int physical_key, int modifiers, int device) => _headlessKey(window, action, key, physical_key, modifiers, device);
+  static late final _headlessText = _requireLib('ferro_headless_text').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Pointer<pkg.Utf8>, ffi.Int64), int Function(int, ffi.Pointer<pkg.Utf8>, int)>('ferro_headless_text');
+  static int headlessText(int window, ffi.Pointer<pkg.Utf8> text, int length) => _headlessText(window, text, length);
+  static late final _headlessFocused = _requireLib('ferro_headless_focused').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Pointer<ffi.Uint64>), int Function(int, ffi.Pointer<ffi.Uint64>)>('ferro_headless_focused');
+  static int headlessFocused(int window, ffi.Pointer<ffi.Uint64> focused) => _headlessFocused(window, focused);
+  static late final _headlessAccessibility = _requireLib('ferro_headless_accessibility').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Pointer<ffi.Uint8>, ffi.Int64, ffi.Pointer<ffi.Int64>), int Function(int, ffi.Pointer<ffi.Uint8>, int, ffi.Pointer<ffi.Int64>)>('ferro_headless_accessibility');
+  static int headlessAccessibility(int window, ffi.Pointer<ffi.Uint8> buffer, int capacity, ffi.Pointer<ffi.Int64> length) => _headlessAccessibility(window, buffer, capacity, length);
+  static late final _headlessPngWrite = _requireLib('ferro_headless_png_write').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Pointer<pkg.Utf8>, ffi.Int64), int Function(int, ffi.Pointer<pkg.Utf8>, int)>('ferro_headless_png_write');
+  static int headlessPngWrite(int object, ffi.Pointer<pkg.Utf8> path, int length) => _headlessPngWrite(object, path, length);
+  static late final _headlessPngEncode = _requireLib('ferro_headless_png_encode').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Pointer<ffi.Uint8>, ffi.Int64, ffi.Pointer<ffi.Int64>), int Function(int, ffi.Pointer<ffi.Uint8>, int, ffi.Pointer<ffi.Int64>)>('ferro_headless_png_encode');
+  static int headlessPngEncode(int object, ffi.Pointer<ffi.Uint8> data, int capacity, ffi.Pointer<ffi.Int64> length) => _headlessPngEncode(object, data, capacity, length);
+  static late final _headlessPngRead = _requireLib('ferro_headless_png_read').lookupFunction<ffi.Uint64 Function(ffi.Pointer<pkg.Utf8>, ffi.Int64), int Function(ffi.Pointer<pkg.Utf8>, int)>('ferro_headless_png_read');
+  static int headlessPngRead(ffi.Pointer<pkg.Utf8> path, int length) => _headlessPngRead(path, length);
+  static late final _headlessCapture = _requireLib('ferro_headless_capture').lookupFunction<ffi.Uint64 Function(ffi.Uint64, ffi.Double), int Function(int, double)>('ferro_headless_capture');
+  static int headlessCapture(int element, double scale) => _headlessCapture(element, scale);
+  static late final _headlessCompare = _requireLib('ferro_headless_compare').lookupFunction<ffi.Int64 Function(ffi.Uint64, ffi.Uint64, ffi.Int32, ffi.Pointer<ffi.Uint64>), int Function(int, int, int, ffi.Pointer<ffi.Uint64>)>('ferro_headless_compare');
+  static int headlessCompare(int actual, int expected, int tolerance, ffi.Pointer<ffi.Uint64> diff) => _headlessCompare(actual, expected, tolerance, diff);
+}
+
+abstract final class FerroAbiHost {
+  static late final _appFramesFromHost = _requireLib('ferro_app_frames_from_host').lookupFunction<ffi.Int32 Function(ffi.Pointer<ffi.Void>, ffi.Int64), int Function(ffi.Pointer<ffi.Void>, int)>('ferro_app_frames_from_host');
+  static int appFramesFromHost(ffi.Pointer<ffi.Void> request, int token) => _appFramesFromHost(request, token);
+  static late final _appFrame = _requireLib('ferro_app_frame').lookupFunction<ffi.Int64 Function(ffi.Int64), int Function(int)>('ferro_app_frame');
+  static int appFrame(int time_us) => _appFrame(time_us);
+  static late final _appWantsFrame = _requireLib('ferro_app_wants_frame').lookupFunction<ffi.Bool Function(), bool Function()>('ferro_app_wants_frame');
+  static bool appWantsFrame() => _appWantsFrame();
+  static late final _appSetClock = _requireLib('ferro_app_set_clock').lookupFunction<ffi.Int32 Function(ffi.Pointer<ffi.Void>, ffi.Int64), int Function(ffi.Pointer<ffi.Void>, int)>('ferro_app_set_clock');
+  static int appSetClock(ffi.Pointer<ffi.Void> clock, int token) => _appSetClock(clock, token);
+  static late final _viewCreate = _requireLib('ferro_view_create').lookupFunction<ffi.Uint64 Function(ffi.Pointer<ffi.Void>, ffi.Int64), int Function(ffi.Pointer<ffi.Void>, int)>('ferro_view_create');
+  static int viewCreate(ffi.Pointer<ffi.Void> parent, int kind) => _viewCreate(parent, kind);
+  static late final _viewNativeHandle = _requireLib('ferro_view_native_handle').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Pointer<ffi.Void>), int Function(int, ffi.Pointer<ffi.Void>)>('ferro_view_native_handle');
+  static int viewNativeHandle(int view, ffi.Pointer<ffi.Void> handleValue) => _viewNativeHandle(view, handleValue);
+  static late final _viewSetBounds = _requireLib('ferro_view_set_bounds').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Double, ffi.Double, ffi.Double, ffi.Double), int Function(int, double, double, double, double)>('ferro_view_set_bounds');
+  static int viewSetBounds(int view, double x, double y, double width, double height) => _viewSetBounds(view, x, y, width, height);
+  static late final _viewClose = _requireLib('ferro_view_close').lookupFunction<ffi.Int32 Function(ffi.Uint64), int Function(int)>('ferro_view_close');
+  static int viewClose(int view) => _viewClose(view);
+}
+
+abstract final class FerroAbiImages {
+  static late final _bufferLock = _requireLib('ferro_buffer_lock').lookupFunction<ffi.Int64 Function(ffi.Uint64, ffi.Int32, ffi.Pointer<ffi.Void>), int Function(int, int, ffi.Pointer<ffi.Void>)>('ferro_buffer_lock');
+  static int bufferLock(int object, int access, ffi.Pointer<ffi.Void> buffer) => _bufferLock(object, access, buffer);
+  static late final _bufferField = _requireLib('ferro_buffer_field').lookupFunction<ffi.Int64 Function(ffi.Int64, ffi.Int32), int Function(int, int)>('ferro_buffer_field');
+  static int bufferField(int lock, int field) => _bufferField(lock, field);
+  static late final _bufferRelease = _requireLib('ferro_buffer_release').lookupFunction<ffi.Int32 Function(ffi.Int64), int Function(int)>('ferro_buffer_release');
+  static int bufferRelease(int lock) => _bufferRelease(lock);
+  static late final _bufferGeneration = _requireLib('ferro_buffer_generation').lookupFunction<ffi.Int64 Function(ffi.Uint64), int Function(int)>('ferro_buffer_generation');
+  static int bufferGeneration(int object) => _bufferGeneration(object);
+  static late final _bufferRead = _requireLib('ferro_buffer_read').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Int32, ffi.Int32, ffi.Int32, ffi.Int32, ffi.Int32, ffi.Pointer<ffi.Uint8>, ffi.Int64), int Function(int, int, int, int, int, int, ffi.Pointer<ffi.Uint8>, int)>('ferro_buffer_read');
+  static int bufferRead(int object, int x, int y, int width, int height, int stride, ffi.Pointer<ffi.Uint8> pixels, int capacity) => _bufferRead(object, x, y, width, height, stride, pixels, capacity);
+  static late final _bufferWrite = _requireLib('ferro_buffer_write').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Int32, ffi.Int32, ffi.Int32, ffi.Int32, ffi.Int32, ffi.Pointer<ffi.Uint8>, ffi.Int64), int Function(int, int, int, int, int, int, ffi.Pointer<ffi.Uint8>, int)>('ferro_buffer_write');
+  static int bufferWrite(int object, int x, int y, int width, int height, int stride, ffi.Pointer<ffi.Uint8> pixels, int length) => _bufferWrite(object, x, y, width, height, stride, pixels, length);
+  static late final _bitmapCreate = _requireLib('ferro_bitmap_create').lookupFunction<ffi.Uint64 Function(ffi.Int32, ffi.Int32, ffi.Int32, ffi.Int32), int Function(int, int, int, int)>('ferro_bitmap_create');
+  static int bitmapCreate(int width, int height, int format, int alpha) => _bitmapCreate(width, height, format, alpha);
+  static late final _bitmapFromPixels = _requireLib('ferro_bitmap_from_pixels').lookupFunction<ffi.Uint64 Function(ffi.Int32, ffi.Int32, ffi.Int32, ffi.Int32, ffi.Int32, ffi.Pointer<ffi.Uint8>, ffi.Int64), int Function(int, int, int, int, int, ffi.Pointer<ffi.Uint8>, int)>('ferro_bitmap_from_pixels');
+  static int bitmapFromPixels(int width, int height, int format, int alpha, int stride, ffi.Pointer<ffi.Uint8> pixels, int length) => _bitmapFromPixels(width, height, format, alpha, stride, pixels, length);
+  static late final _bitmapDecode = _requireLib('ferro_bitmap_decode').lookupFunction<ffi.Uint64 Function(ffi.Pointer<ffi.Uint8>, ffi.Int64, ffi.Int32), int Function(ffi.Pointer<ffi.Uint8>, int, int)>('ferro_bitmap_decode');
+  static int bitmapDecode(ffi.Pointer<ffi.Uint8> data, int length, int flags) => _bitmapDecode(data, length, flags);
+  static late final _bitmapPixelWidth = _requireLib('ferro_bitmap_pixel_width').lookupFunction<ffi.Int64 Function(ffi.Uint64), int Function(int)>('ferro_bitmap_pixel_width');
+  static int bitmapPixelWidth(int bitmap) => _bitmapPixelWidth(bitmap);
+  static late final _bitmapPixelHeight = _requireLib('ferro_bitmap_pixel_height').lookupFunction<ffi.Int64 Function(ffi.Uint64), int Function(int)>('ferro_bitmap_pixel_height');
+  static int bitmapPixelHeight(int bitmap) => _bitmapPixelHeight(bitmap);
+  static late final _bitmapNativeFormat = _requireLib('ferro_bitmap_native_format').lookupFunction<ffi.Int64 Function(), int Function()>('ferro_bitmap_native_format');
+  static int bitmapNativeFormat() => _bitmapNativeFormat();
+  static late final _drawImage = _requireLib('ferro_draw_image').lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Uint64, ffi.Double, ffi.Double, ffi.Double, ffi.Double, ffi.Double, ffi.Double, ffi.Double, ffi.Double, ffi.Int32), int Function(int, int, double, double, double, double, double, double, double, double, int)>('ferro_draw_image');
+  static int drawImage(int context, int image, double source_x, double source_y, double source_width, double source_height, double x, double y, double width, double height, int interpolation) => _drawImage(context, image, source_x, source_y, source_width, source_height, x, y, width, height, interpolation);
+}
+
+abstract final class FerroAbiInput {
+  static late final _subscribeRoutes = _requireLib('ferro_subscribe_routes').lookupFunction<ffi.Int64 Function(ffi.Uint64, ffi.Int64, ffi.Int32, ffi.Bool, ffi.Pointer<ffi.Void>, ffi.Int64), int Function(int, int, int, bool, ffi.Pointer<ffi.Void>, int)>('ferro_subscribe_routes');
+  static int subscribeRoutes(int object, int event, int routes, bool handled_too, ffi.Pointer<ffi.Void> functionValue, int token) => _subscribeRoutes(object, event, routes, handled_too, functionValue, token);
+  static late final _classOnInput = _requireLib('ferro_class_on_input').lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Pointer<ffi.Void>), int Function(int, ffi.Pointer<ffi.Void>)>('ferro_class_on_input');
+  static int classOnInput(int class_id, ffi.Pointer<ffi.Void> callback) => _classOnInput(class_id, callback);
+  static late final _classSetTextInput = _requireLib('ferro_class_set_text_input').lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Bool), int Function(int, bool)>('ferro_class_set_text_input');
+  static int classSetTextInput(int class_id, bool enabled) => _classSetTextInput(class_id, enabled);
+  static late final _textInputSetCaret = _requireLib('ferro_text_input_set_caret').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Double, ffi.Double, ffi.Double, ffi.Double), int Function(int, double, double, double, double)>('ferro_text_input_set_caret');
+  static int textInputSetCaret(int object, double x, double y, double width, double height) => _textInputSetCaret(object, x, y, width, height);
+  static late final _eventValue = _requireLib('ferro_event_value').lookupFunction<ffi.Double Function(ffi.Int32), double Function(int)>('ferro_event_value');
+  static double eventValue(int field) => _eventValue(field);
+  static late final _eventText = _requireLib('ferro_event_text').lookupFunction<ffi.Pointer<pkg.Utf8> Function(), ffi.Pointer<pkg.Utf8> Function()>('ferro_event_text');
+  static ffi.Pointer<pkg.Utf8> eventText() => _eventText();
+  static late final _eventSetHandled = _requireLib('ferro_event_set_handled').lookupFunction<ffi.Int32 Function(ffi.Bool), int Function(bool)>('ferro_event_set_handled');
+  static int eventSetHandled(bool handled) => _eventSetHandled(handled);
+  static late final _eventSource = _requireLib('ferro_event_source').lookupFunction<ffi.Uint64 Function(), int Function()>('ferro_event_source');
+  static int eventSource() => _eventSource();
+  static late final _eventCapture = _requireLib('ferro_event_capture').lookupFunction<ffi.Int32 Function(ffi.Uint64), int Function(int)>('ferro_event_capture');
+  static int eventCapture(int object) => _eventCapture(object);
+  static late final _focusMove = _requireLib('ferro_focus_move').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Int32), int Function(int, int)>('ferro_focus_move');
+  static int focusMove(int from, int direction) => _focusMove(from, direction);
+  static late final _focusSetAdorner = _requireLib('ferro_focus_set_adorner').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Pointer<ffi.Void>, ffi.Pointer<ffi.Void>, ffi.Pointer<ffi.Void>), int Function(int, ffi.Pointer<ffi.Void>, ffi.Pointer<ffi.Void>, ffi.Pointer<ffi.Void>)>('ferro_focus_set_adorner');
+  static int focusSetAdorner(int control, ffi.Pointer<ffi.Void> build, ffi.Pointer<ffi.Void> user_data, ffi.Pointer<ffi.Void> releaseValue) => _focusSetAdorner(control, build, user_data, releaseValue);
+}
+
+abstract final class FerroAbiLifetimes {
+  static late final _releaseAny = _requireLib('ferro_release_any').lookupFunction<ffi.Int32 Function(ffi.Uint64), int Function(int)>('ferro_release_any');
+  static int releaseAny(int object) => _releaseAny(object);
+  static late final _releaseDrain = _requireLib('ferro_release_drain').lookupFunction<ffi.Int64 Function(), int Function()>('ferro_release_drain');
+  static int releaseDrain() => _releaseDrain();
+  static late final _releasePending = _requireLib('ferro_release_pending').lookupFunction<ffi.Int64 Function(), int Function()>('ferro_release_pending');
+  static int releasePending() => _releasePending();
+  static late final _weakNew = _requireLib('ferro_weak_new').lookupFunction<ffi.Int64 Function(ffi.Uint64), int Function(int)>('ferro_weak_new');
+  static int weakNew(int object) => _weakNew(object);
+  static late final _weakGet = _requireLib('ferro_weak_get').lookupFunction<ffi.Uint64 Function(ffi.Int64), int Function(int)>('ferro_weak_get');
+  static int weakGet(int weak) => _weakGet(weak);
+  static late final _weakFree = _requireLib('ferro_weak_free').lookupFunction<ffi.Int32 Function(ffi.Int64), int Function(int)>('ferro_weak_free');
+  static int weakFree(int weak) => _weakFree(weak);
+  static late final _wrapperSet = _requireLib('ferro_wrapper_set').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Pointer<ffi.Void>, ffi.Pointer<ffi.Void>), int Function(int, ffi.Pointer<ffi.Void>, ffi.Pointer<ffi.Void>)>('ferro_wrapper_set');
+  static int wrapperSet(int object, ffi.Pointer<ffi.Void> data, ffi.Pointer<ffi.Void> destroy) => _wrapperSet(object, data, destroy);
+  static late final _wrapperGet = _requireLib('ferro_wrapper_get').lookupFunction<ffi.Pointer<ffi.Void> Function(ffi.Uint64), ffi.Pointer<ffi.Void> Function(int)>('ferro_wrapper_get');
+  static ffi.Pointer<ffi.Void> wrapperGet(int object) => _wrapperGet(object);
+  static late final _handleCount = _requireLib('ferro_handle_count').lookupFunction<ffi.Int64 Function(), int Function()>('ferro_handle_count');
+  static int handleCount() => _handleCount();
+  static late final _handleCounts = _requireLib('ferro_handle_counts').lookupFunction<ffi.Int64 Function(ffi.Int64, ffi.Pointer<ffi.Int64>, ffi.Pointer<ffi.Int64>), int Function(int, ffi.Pointer<ffi.Int64>, ffi.Pointer<ffi.Int64>)>('ferro_handle_counts');
+  static int handleCounts(int capacity, ffi.Pointer<ffi.Int64> types, ffi.Pointer<ffi.Int64> counts) => _handleCounts(capacity, types, counts);
+}
+
+abstract final class FerroAbiMarkup {
+  static late final _markupLoad = _requireLib('ferro_markup_load').lookupFunction<ffi.Uint64 Function(ffi.Pointer<pkg.Utf8>, ffi.Int64), int Function(ffi.Pointer<pkg.Utf8>, int)>('ferro_markup_load');
+  static int markupLoad(ffi.Pointer<pkg.Utf8> text, int length) => _markupLoad(text, length);
+  static late final _markupFind = _requireLib('ferro_markup_find').lookupFunction<ffi.Uint64 Function(ffi.Uint64, ffi.Pointer<pkg.Utf8>, ffi.Int64), int Function(int, ffi.Pointer<pkg.Utf8>, int)>('ferro_markup_find');
+  static int markupFind(int root, ffi.Pointer<pkg.Utf8> name, int length) => _markupFind(root, name, length);
+}
+
+abstract final class FerroAbiOperations {
+  static late final _operationStatus = _requireLib('ferro_operation_status').lookupFunction<ffi.Int32 Function(ffi.Int64), int Function(int)>('ferro_operation_status');
+  static int operationStatus(int operation) => _operationStatus(operation);
+  static late final _operationOnComplete = _requireLib('ferro_operation_on_complete').lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Pointer<ffi.Void>, ffi.Int64), int Function(int, ffi.Pointer<ffi.Void>, int)>('ferro_operation_on_complete');
+  static int operationOnComplete(int operation, ffi.Pointer<ffi.Void> functionValue, int token) => _operationOnComplete(operation, functionValue, token);
+  static late final _operationOnCompleteData = _requireLib('ferro_operation_on_complete_data').lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Pointer<ffi.Void>, ffi.Pointer<ffi.Void>, ffi.Pointer<ffi.Void>), int Function(int, ffi.Pointer<ffi.Void>, ffi.Pointer<ffi.Void>, ffi.Pointer<ffi.Void>)>('ferro_operation_on_complete_data');
+  static int operationOnCompleteData(int operation, ffi.Pointer<ffi.Void> functionValue, ffi.Pointer<ffi.Void> user_data, ffi.Pointer<ffi.Void> releaseValue) => _operationOnCompleteData(operation, functionValue, user_data, releaseValue);
+  static late final _operationOnProgress = _requireLib('ferro_operation_on_progress').lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Pointer<ffi.Void>, ffi.Int64), int Function(int, ffi.Pointer<ffi.Void>, int)>('ferro_operation_on_progress');
+  static int operationOnProgress(int operation, ffi.Pointer<ffi.Void> functionValue, int token) => _operationOnProgress(operation, functionValue, token);
+  static late final _operationProgress = _requireLib('ferro_operation_progress').lookupFunction<ffi.Double Function(ffi.Int64), double Function(int)>('ferro_operation_progress');
+  static double operationProgress(int operation) => _operationProgress(operation);
+  static late final _operationCancel = _requireLib('ferro_operation_cancel').lookupFunction<ffi.Int32 Function(ffi.Int64), int Function(int)>('ferro_operation_cancel');
+  static int operationCancel(int operation) => _operationCancel(operation);
+  static late final _operationRelease = _requireLib('ferro_operation_release').lookupFunction<ffi.Int32 Function(ffi.Int64), int Function(int)>('ferro_operation_release');
+  static int operationRelease(int operation) => _operationRelease(operation);
+  static late final _operationError = _requireLib('ferro_operation_error').lookupFunction<ffi.Pointer<pkg.Utf8> Function(ffi.Int64), ffi.Pointer<pkg.Utf8> Function(int)>('ferro_operation_error');
+  static ffi.Pointer<pkg.Utf8> operationError(int operation) => _operationError(operation);
+  static late final _operationValue = _requireLib('ferro_operation_value').lookupFunction<ffi.Int64 Function(ffi.Int64), int Function(int)>('ferro_operation_value');
+  static int operationValue(int operation) => _operationValue(operation);
+  static late final _operationCount = _requireLib('ferro_operation_count').lookupFunction<ffi.Int64 Function(ffi.Int64), int Function(int)>('ferro_operation_count');
+  static int operationCount(int operation) => _operationCount(operation);
+  static late final _operationStr = _requireLib('ferro_operation_str').lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Int64, ffi.Pointer<ffi.Uint8>, ffi.Int64, ffi.Pointer<ffi.Int64>), int Function(int, int, ffi.Pointer<ffi.Uint8>, int, ffi.Pointer<ffi.Int64>)>('ferro_operation_str');
+  static int operationStr(int operation, int index, ffi.Pointer<ffi.Uint8> buffer, int capacity, ffi.Pointer<ffi.Int64> length) => _operationStr(operation, index, buffer, capacity, length);
+  static late final _operationCstr = _requireLib('ferro_operation_cstr').lookupFunction<ffi.Pointer<pkg.Utf8> Function(ffi.Int64, ffi.Int64), ffi.Pointer<pkg.Utf8> Function(int, int)>('ferro_operation_cstr');
+  static ffi.Pointer<pkg.Utf8> operationCstr(int operation, int index) => _operationCstr(operation, index);
+  static late final _operationBytes = _requireLib('ferro_operation_bytes').lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Int64, ffi.Pointer<ffi.Void>, ffi.Pointer<ffi.Int64>), int Function(int, int, ffi.Pointer<ffi.Void>, ffi.Pointer<ffi.Int64>)>('ferro_operation_bytes');
+  static int operationBytes(int operation, int index, ffi.Pointer<ffi.Void> data, ffi.Pointer<ffi.Int64> length) => _operationBytes(operation, index, data, length);
+  static late final _operationNew = _requireLib('ferro_operation_new').lookupFunction<ffi.Int64 Function(), int Function()>('ferro_operation_new');
+  static int operationNew() => _operationNew();
+  static late final _operationSetProgress = _requireLib('ferro_operation_set_progress').lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Double), int Function(int, double)>('ferro_operation_set_progress');
+  static int operationSetProgress(int operation, double progress) => _operationSetProgress(operation, progress);
+  static late final _operationSetValue = _requireLib('ferro_operation_set_value').lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Int64), int Function(int, int)>('ferro_operation_set_value');
+  static int operationSetValue(int operation, int valueValue) => _operationSetValue(operation, valueValue);
+  static late final _operationAddStr = _requireLib('ferro_operation_add_str').lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Pointer<pkg.Utf8>, ffi.Int64), int Function(int, ffi.Pointer<pkg.Utf8>, int)>('ferro_operation_add_str');
+  static int operationAddStr(int operation, ffi.Pointer<pkg.Utf8> text, int length) => _operationAddStr(operation, text, length);
+  static late final _operationAddBytes = _requireLib('ferro_operation_add_bytes').lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Pointer<ffi.Uint8>, ffi.Int64), int Function(int, ffi.Pointer<ffi.Uint8>, int)>('ferro_operation_add_bytes');
+  static int operationAddBytes(int operation, ffi.Pointer<ffi.Uint8> data, int length) => _operationAddBytes(operation, data, length);
+  static late final _operationComplete = _requireLib('ferro_operation_complete').lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Int32, ffi.Pointer<pkg.Utf8>, ffi.Int64), int Function(int, int, ffi.Pointer<pkg.Utf8>, int)>('ferro_operation_complete');
+  static int operationComplete(int operation, int code, ffi.Pointer<pkg.Utf8> message, int length) => _operationComplete(operation, code, message, length);
+}
+
+abstract final class FerroAbiServices {
+  static late final _pickFiles = _requireLib('ferro_pick_files').lookupFunction<ffi.Int64 Function(ffi.Uint64, ffi.Pointer<pkg.Utf8>, ffi.Int64, ffi.Pointer<pkg.Utf8>, ffi.Int64, ffi.Bool), int Function(int, ffi.Pointer<pkg.Utf8>, int, ffi.Pointer<pkg.Utf8>, int, bool)>('ferro_pick_files');
+  static int pickFiles(int element, ffi.Pointer<pkg.Utf8> title, int title_length, ffi.Pointer<pkg.Utf8> filter, int filter_length, bool multiple) => _pickFiles(element, title, title_length, filter, filter_length, multiple);
+  static late final _pickSaveFile = _requireLib('ferro_pick_save_file').lookupFunction<ffi.Int64 Function(ffi.Uint64, ffi.Pointer<pkg.Utf8>, ffi.Int64, ffi.Pointer<pkg.Utf8>, ffi.Int64, ffi.Pointer<pkg.Utf8>, ffi.Int64), int Function(int, ffi.Pointer<pkg.Utf8>, int, ffi.Pointer<pkg.Utf8>, int, ffi.Pointer<pkg.Utf8>, int)>('ferro_pick_save_file');
+  static int pickSaveFile(int element, ffi.Pointer<pkg.Utf8> title, int title_length, ffi.Pointer<pkg.Utf8> filter, int filter_length, ffi.Pointer<pkg.Utf8> suggested_name, int suggested_name_length) => _pickSaveFile(element, title, title_length, filter, filter_length, suggested_name, suggested_name_length);
+  static late final _pickFolders = _requireLib('ferro_pick_folders').lookupFunction<ffi.Int64 Function(ffi.Uint64, ffi.Pointer<pkg.Utf8>, ffi.Int64, ffi.Bool), int Function(int, ffi.Pointer<pkg.Utf8>, int, bool)>('ferro_pick_folders');
+  static int pickFolders(int element, ffi.Pointer<pkg.Utf8> title, int title_length, bool multiple) => _pickFolders(element, title, title_length, multiple);
+  static late final _launchUri = _requireLib('ferro_launch_uri').lookupFunction<ffi.Int64 Function(ffi.Uint64, ffi.Pointer<pkg.Utf8>, ffi.Int64), int Function(int, ffi.Pointer<pkg.Utf8>, int)>('ferro_launch_uri');
+  static int launchUri(int element, ffi.Pointer<pkg.Utf8> uri, int length) => _launchUri(element, uri, length);
+  static late final _launchFile = _requireLib('ferro_launch_file').lookupFunction<ffi.Int64 Function(ffi.Uint64, ffi.Pointer<pkg.Utf8>, ffi.Int64), int Function(int, ffi.Pointer<pkg.Utf8>, int)>('ferro_launch_file');
+  static int launchFile(int element, ffi.Pointer<pkg.Utf8> path, int length) => _launchFile(element, path, length);
+  static late final _notificationsSupported = _requireLib('ferro_notifications_supported').lookupFunction<ffi.Bool Function(), bool Function()>('ferro_notifications_supported');
+  static bool notificationsSupported() => _notificationsSupported();
+  static late final _notificationsRegister = _requireLib('ferro_notifications_register').lookupFunction<ffi.Int32 Function(), int Function()>('ferro_notifications_register');
+  static int notificationsRegister() => _notificationsRegister();
+  static late final _notificationShow = _requireLib('ferro_notification_show').lookupFunction<ffi.Int64 Function(ffi.Pointer<pkg.Utf8>, ffi.Int64, ffi.Pointer<pkg.Utf8>, ffi.Int64, ffi.Pointer<pkg.Utf8>, ffi.Int64), int Function(ffi.Pointer<pkg.Utf8>, int, ffi.Pointer<pkg.Utf8>, int, ffi.Pointer<pkg.Utf8>, int)>('ferro_notification_show');
+  static int notificationShow(ffi.Pointer<pkg.Utf8> title, int title_length, ffi.Pointer<pkg.Utf8> body, int body_length, ffi.Pointer<pkg.Utf8> arguments_text, int arguments_length) => _notificationShow(title, title_length, body, body_length, arguments_text, arguments_length);
+  static late final _notificationRemove = _requireLib('ferro_notification_remove').lookupFunction<ffi.Int32 Function(ffi.Int64), int Function(int)>('ferro_notification_remove');
+  static int notificationRemove(int notification) => _notificationRemove(notification);
+  static late final _notificationRemoveAll = _requireLib('ferro_notification_remove_all').lookupFunction<ffi.Int32 Function(), int Function()>('ferro_notification_remove_all');
+  static int notificationRemoveAll() => _notificationRemoveAll();
+  static late final _notificationOnInvoked = _requireLib('ferro_notification_on_invoked').lookupFunction<ffi.Int32 Function(ffi.Pointer<ffi.Void>, ffi.Int64), int Function(ffi.Pointer<ffi.Void>, int)>('ferro_notification_on_invoked');
+  static int notificationOnInvoked(ffi.Pointer<ffi.Void> functionValue, int token) => _notificationOnInvoked(functionValue, token);
+  static late final _notificationArgument = _requireLib('ferro_notification_argument').lookupFunction<ffi.Pointer<pkg.Utf8> Function(), ffi.Pointer<pkg.Utf8> Function()>('ferro_notification_argument');
+  static ffi.Pointer<pkg.Utf8> notificationArgument() => _notificationArgument();
+  static late final _notificationInput = _requireLib('ferro_notification_input').lookupFunction<ffi.Pointer<pkg.Utf8> Function(ffi.Pointer<pkg.Utf8>, ffi.Int64), ffi.Pointer<pkg.Utf8> Function(ffi.Pointer<pkg.Utf8>, int)>('ferro_notification_input');
+  static ffi.Pointer<pkg.Utf8> notificationInput(ffi.Pointer<pkg.Utf8> key, int length) => _notificationInput(key, length);
+  static late final _dataNew = _requireLib('ferro_data_new').lookupFunction<ffi.Int64 Function(), int Function()>('ferro_data_new');
+  static int dataNew() => _dataNew();
+  static late final _dataAddText = _requireLib('ferro_data_add_text').lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Pointer<pkg.Utf8>, ffi.Int64), int Function(int, ffi.Pointer<pkg.Utf8>, int)>('ferro_data_add_text');
+  static int dataAddText(int data, ffi.Pointer<pkg.Utf8> text, int length) => _dataAddText(data, text, length);
+  static late final _dataAddBytes = _requireLib('ferro_data_add_bytes').lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Int64, ffi.Pointer<pkg.Utf8>, ffi.Int64, ffi.Pointer<ffi.Uint8>, ffi.Int64), int Function(int, int, ffi.Pointer<pkg.Utf8>, int, ffi.Pointer<ffi.Uint8>, int)>('ferro_data_add_bytes');
+  static int dataAddBytes(int data, int kind, ffi.Pointer<pkg.Utf8> name, int name_length, ffi.Pointer<ffi.Uint8> bytes, int length) => _dataAddBytes(data, kind, name, name_length, bytes, length);
+  static late final _dataAddFile = _requireLib('ferro_data_add_file').lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Pointer<pkg.Utf8>, ffi.Int64), int Function(int, ffi.Pointer<pkg.Utf8>, int)>('ferro_data_add_file');
+  static int dataAddFile(int data, ffi.Pointer<pkg.Utf8> path, int length) => _dataAddFile(data, path, length);
+  static late final _dataFormatCount = _requireLib('ferro_data_format_count').lookupFunction<ffi.Int64 Function(ffi.Int64), int Function(int)>('ferro_data_format_count');
+  static int dataFormatCount(int data) => _dataFormatCount(data);
+  static late final _dataFormat = _requireLib('ferro_data_format').lookupFunction<ffi.Pointer<pkg.Utf8> Function(ffi.Int64, ffi.Int64), ffi.Pointer<pkg.Utf8> Function(int, int)>('ferro_data_format');
+  static ffi.Pointer<pkg.Utf8> dataFormat(int data, int index) => _dataFormat(data, index);
+  static late final _dataFormatKind = _requireLib('ferro_data_format_kind').lookupFunction<ffi.Int64 Function(ffi.Int64, ffi.Int64), int Function(int, int)>('ferro_data_format_kind');
+  static int dataFormatKind(int data, int index) => _dataFormatKind(data, index);
+  static late final _dataContains = _requireLib('ferro_data_contains').lookupFunction<ffi.Bool Function(ffi.Int64, ffi.Int64, ffi.Pointer<pkg.Utf8>, ffi.Int64), bool Function(int, int, ffi.Pointer<pkg.Utf8>, int)>('ferro_data_contains');
+  static bool dataContains(int data, int kind, ffi.Pointer<pkg.Utf8> name, int length) => _dataContains(data, kind, name, length);
+  static late final _dataText = _requireLib('ferro_data_text').lookupFunction<ffi.Pointer<pkg.Utf8> Function(ffi.Int64), ffi.Pointer<pkg.Utf8> Function(int)>('ferro_data_text');
+  static ffi.Pointer<pkg.Utf8> dataText(int data) => _dataText(data);
+  static late final _dataBytes = _requireLib('ferro_data_bytes').lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Int64, ffi.Pointer<pkg.Utf8>, ffi.Int64, ffi.Pointer<ffi.Void>, ffi.Pointer<ffi.Int64>), int Function(int, int, ffi.Pointer<pkg.Utf8>, int, ffi.Pointer<ffi.Void>, ffi.Pointer<ffi.Int64>)>('ferro_data_bytes');
+  static int dataBytes(int data, int kind, ffi.Pointer<pkg.Utf8> name, int name_length, ffi.Pointer<ffi.Void> bytes, ffi.Pointer<ffi.Int64> length) => _dataBytes(data, kind, name, name_length, bytes, length);
+  static late final _dataFileCount = _requireLib('ferro_data_file_count').lookupFunction<ffi.Int64 Function(ffi.Int64), int Function(int)>('ferro_data_file_count');
+  static int dataFileCount(int data) => _dataFileCount(data);
+  static late final _dataFile = _requireLib('ferro_data_file').lookupFunction<ffi.Pointer<pkg.Utf8> Function(ffi.Int64, ffi.Int64), ffi.Pointer<pkg.Utf8> Function(int, int)>('ferro_data_file');
+  static ffi.Pointer<pkg.Utf8> dataFile(int data, int index) => _dataFile(data, index);
+  static late final _dataRelease = _requireLib('ferro_data_release').lookupFunction<ffi.Int32 Function(ffi.Int64), int Function(int)>('ferro_data_release');
+  static int dataRelease(int data) => _dataRelease(data);
+  static late final _clipboardGetText = _requireLib('ferro_clipboard_get_text').lookupFunction<ffi.Int64 Function(ffi.Uint64), int Function(int)>('ferro_clipboard_get_text');
+  static int clipboardGetText(int element) => _clipboardGetText(element);
+  static late final _clipboardGetBytes = _requireLib('ferro_clipboard_get_bytes').lookupFunction<ffi.Int64 Function(ffi.Uint64, ffi.Int64, ffi.Pointer<pkg.Utf8>, ffi.Int64), int Function(int, int, ffi.Pointer<pkg.Utf8>, int)>('ferro_clipboard_get_bytes');
+  static int clipboardGetBytes(int element, int kind, ffi.Pointer<pkg.Utf8> name, int length) => _clipboardGetBytes(element, kind, name, length);
+  static late final _clipboardGetFiles = _requireLib('ferro_clipboard_get_files').lookupFunction<ffi.Int64 Function(ffi.Uint64), int Function(int)>('ferro_clipboard_get_files');
+  static int clipboardGetFiles(int element) => _clipboardGetFiles(element);
+  static late final _clipboardGetFormats = _requireLib('ferro_clipboard_get_formats').lookupFunction<ffi.Int64 Function(ffi.Uint64), int Function(int)>('ferro_clipboard_get_formats');
+  static int clipboardGetFormats(int element) => _clipboardGetFormats(element);
+  static late final _clipboardSet = _requireLib('ferro_clipboard_set').lookupFunction<ffi.Int64 Function(ffi.Uint64, ffi.Int64), int Function(int, int)>('ferro_clipboard_set');
+  static int clipboardSet(int element, int data) => _clipboardSet(element, data);
+  static late final _clipboardSetText = _requireLib('ferro_clipboard_set_text').lookupFunction<ffi.Int64 Function(ffi.Uint64, ffi.Pointer<pkg.Utf8>, ffi.Int64), int Function(int, ffi.Pointer<pkg.Utf8>, int)>('ferro_clipboard_set_text');
+  static int clipboardSetText(int element, ffi.Pointer<pkg.Utf8> text, int length) => _clipboardSetText(element, text, length);
+  static late final _clipboardClear = _requireLib('ferro_clipboard_clear').lookupFunction<ffi.Int64 Function(ffi.Uint64), int Function(int)>('ferro_clipboard_clear');
+  static int clipboardClear(int element) => _clipboardClear(element);
+  static late final _dragStart = _requireLib('ferro_drag_start').lookupFunction<ffi.Int64 Function(ffi.Int64, ffi.Int64), int Function(int, int)>('ferro_drag_start');
+  static int dragStart(int data, int allowed_effects) => _dragStart(data, allowed_effects);
+  static late final _dragAllow = _requireLib('ferro_drag_allow').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Bool), int Function(int, bool)>('ferro_drag_allow');
+  static int dragAllow(int element, bool allow) => _dragAllow(element, allow);
+  static late final _eventDragData = _requireLib('ferro_event_drag_data').lookupFunction<ffi.Int64 Function(), int Function()>('ferro_event_drag_data');
+  static int eventDragData() => _eventDragData();
+  static late final _eventDragEffects = _requireLib('ferro_event_drag_effects').lookupFunction<ffi.Int64 Function(), int Function()>('ferro_event_drag_effects');
+  static int eventDragEffects() => _eventDragEffects();
+  static late final _eventSetDragEffects = _requireLib('ferro_event_set_drag_effects').lookupFunction<ffi.Int32 Function(ffi.Int64), int Function(int)>('ferro_event_set_drag_effects');
+  static int eventSetDragEffects(int effects) => _eventSetDragEffects(effects);
+}
+
+abstract final class FerroAbiSignals {
+  static late final _signalTable = _requireLib('ferro_signal_table').lookupFunction<ffi.Pointer<ffi.Void> Function(ffi.Int64), ffi.Pointer<ffi.Void> Function(int)>('ferro_signal_table');
+  static ffi.Pointer<ffi.Void> signalTable(int capacity) => _signalTable(capacity);
+  static late final _signalsInit = _requireLib('ferro_signals_init').lookupFunction<ffi.Int32 Function(ffi.Int64), int Function(int)>('ferro_signals_init');
+  static int signalsInit(int capacity) => _signalsInit(capacity);
+  static late final _signalNew = _requireLib('ferro_signal_new').lookupFunction<ffi.Int64 Function(ffi.Int32), int Function(int)>('ferro_signal_new');
+  static int signalNew(int kind) => _signalNew(kind);
+  static late final _signalFree = _requireLib('ferro_signal_free').lookupFunction<ffi.Int32 Function(ffi.Int64), int Function(int)>('ferro_signal_free');
+  static int signalFree(int slot) => _signalFree(slot);
+  static late final _signalSetI64 = _requireLib('ferro_signal_set_i64').lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Int64), int Function(int, int)>('ferro_signal_set_i64');
+  static int signalSetI64(int slot, int valueValue) => _signalSetI64(slot, valueValue);
+  static late final _signalSetF64 = _requireLib('ferro_signal_set_f64').lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Double), int Function(int, double)>('ferro_signal_set_f64');
+  static int signalSetF64(int slot, double valueValue) => _signalSetF64(slot, valueValue);
+  static late final _signalSetBool = _requireLib('ferro_signal_set_bool').lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Bool), int Function(int, bool)>('ferro_signal_set_bool');
+  static int signalSetBool(int slot, bool valueValue) => _signalSetBool(slot, valueValue);
+  static late final _signalSetHandle = _requireLib('ferro_signal_set_handle').lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Uint64), int Function(int, int)>('ferro_signal_set_handle');
+  static int signalSetHandle(int slot, int valueValue) => _signalSetHandle(slot, valueValue);
+  static late final _signalSetStr = _requireLib('ferro_signal_set_str').lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Pointer<pkg.Utf8>, ffi.Int64), int Function(int, ffi.Pointer<pkg.Utf8>, int)>('ferro_signal_set_str');
+  static int signalSetStr(int slot, ffi.Pointer<pkg.Utf8> text, int length) => _signalSetStr(slot, text, length);
+  static late final _signalGetI64 = _requireLib('ferro_signal_get_i64').lookupFunction<ffi.Int64 Function(ffi.Int64), int Function(int)>('ferro_signal_get_i64');
+  static int signalGetI64(int slot) => _signalGetI64(slot);
+  static late final _signalGetF64 = _requireLib('ferro_signal_get_f64').lookupFunction<ffi.Double Function(ffi.Int64), double Function(int)>('ferro_signal_get_f64');
+  static double signalGetF64(int slot) => _signalGetF64(slot);
+  static late final _signalGetBool = _requireLib('ferro_signal_get_bool').lookupFunction<ffi.Bool Function(ffi.Int64), bool Function(int)>('ferro_signal_get_bool');
+  static bool signalGetBool(int slot) => _signalGetBool(slot);
+  static late final _signalVersion = _requireLib('ferro_signal_version').lookupFunction<ffi.Int64 Function(ffi.Int64), int Function(int)>('ferro_signal_version');
+  static int signalVersion(int slot) => _signalVersion(slot);
+  static late final _signalGetCstr = _requireLib('ferro_signal_get_cstr').lookupFunction<ffi.Pointer<pkg.Utf8> Function(ffi.Int64), ffi.Pointer<pkg.Utf8> Function(int)>('ferro_signal_get_cstr');
+  static ffi.Pointer<pkg.Utf8> signalGetCstr(int slot) => _signalGetCstr(slot);
+  static late final _signalBind = _requireLib('ferro_signal_bind').lookupFunction<ffi.Int64 Function(ffi.Int64, ffi.Uint64, ffi.Int64), int Function(int, int, int)>('ferro_signal_bind');
+  static int signalBind(int slot, int object, int property) => _signalBind(slot, object, property);
+  static late final _signalWatch = _requireLib('ferro_signal_watch').lookupFunction<ffi.Int64 Function(ffi.Int64, ffi.Uint64, ffi.Int64), int Function(int, int, int)>('ferro_signal_watch');
+  static int signalWatch(int slot, int object, int property) => _signalWatch(slot, object, property);
+  static late final _signalUnbind = _requireLib('ferro_signal_unbind').lookupFunction<ffi.Int32 Function(ffi.Int64), int Function(int)>('ferro_signal_unbind');
+  static int signalUnbind(int binding) => _signalUnbind(binding);
+  static late final _signalsApply = _requireLib('ferro_signals_apply').lookupFunction<ffi.Int64 Function(), int Function()>('ferro_signals_apply');
+  static int signalsApply() => _signalsApply();
+  static late final _signalTakeChanged = _requireLib('ferro_signal_take_changed').lookupFunction<ffi.Bool Function(ffi.Int64), bool Function(int)>('ferro_signal_take_changed');
+  static bool signalTakeChanged(int slot) => _signalTakeChanged(slot);
+}
+
+abstract final class FerroAbiSystem {
+  static late final _screenCount = _requireLib('ferro_screen_count').lookupFunction<ffi.Int64 Function(ffi.Uint64), int Function(int)>('ferro_screen_count');
+  static int screenCount(int element) => _screenCount(element);
+  static late final _screenPrimary = _requireLib('ferro_screen_primary').lookupFunction<ffi.Int64 Function(ffi.Uint64), int Function(int)>('ferro_screen_primary');
+  static int screenPrimary(int element) => _screenPrimary(element);
+  static late final _screenOf = _requireLib('ferro_screen_of').lookupFunction<ffi.Int64 Function(ffi.Uint64), int Function(int)>('ferro_screen_of');
+  static int screenOf(int element) => _screenOf(element);
+  static late final _screenRect = _requireLib('ferro_screen_rect').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Int64, ffi.Int64, ffi.Pointer<ffi.Int64>, ffi.Pointer<ffi.Int64>, ffi.Pointer<ffi.Int64>, ffi.Pointer<ffi.Int64>), int Function(int, int, int, ffi.Pointer<ffi.Int64>, ffi.Pointer<ffi.Int64>, ffi.Pointer<ffi.Int64>, ffi.Pointer<ffi.Int64>)>('ferro_screen_rect');
+  static int screenRect(int element, int index, int kind, ffi.Pointer<ffi.Int64> x, ffi.Pointer<ffi.Int64> y, ffi.Pointer<ffi.Int64> width, ffi.Pointer<ffi.Int64> height) => _screenRect(element, index, kind, x, y, width, height);
+  static late final _screenScaling = _requireLib('ferro_screen_scaling').lookupFunction<ffi.Double Function(ffi.Uint64, ffi.Int64), double Function(int, int)>('ferro_screen_scaling');
+  static double screenScaling(int element, int index) => _screenScaling(element, index);
+  static late final _screensOnChanged = _requireLib('ferro_screens_on_changed').lookupFunction<ffi.Int64 Function(ffi.Uint64, ffi.Pointer<ffi.Void>, ffi.Int64), int Function(int, ffi.Pointer<ffi.Void>, int)>('ferro_screens_on_changed');
+  static int screensOnChanged(int element, ffi.Pointer<ffi.Void> functionValue, int token) => _screensOnChanged(element, functionValue, token);
+  static late final _windowPosition = _requireLib('ferro_window_position').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Pointer<ffi.Int64>, ffi.Pointer<ffi.Int64>), int Function(int, ffi.Pointer<ffi.Int64>, ffi.Pointer<ffi.Int64>)>('ferro_window_position');
+  static int windowPosition(int window, ffi.Pointer<ffi.Int64> x, ffi.Pointer<ffi.Int64> y) => _windowPosition(window, x, y);
+  static late final _windowSetPosition = _requireLib('ferro_window_set_position').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Int64, ffi.Int64), int Function(int, int, int)>('ferro_window_set_position');
+  static int windowSetPosition(int window, int x, int y) => _windowSetPosition(window, x, y);
+  static late final _windowClientSize = _requireLib('ferro_window_client_size').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Pointer<ffi.Double>, ffi.Pointer<ffi.Double>, ffi.Pointer<ffi.Double>), int Function(int, ffi.Pointer<ffi.Double>, ffi.Pointer<ffi.Double>, ffi.Pointer<ffi.Double>)>('ferro_window_client_size');
+  static int windowClientSize(int element, ffi.Pointer<ffi.Double> width, ffi.Pointer<ffi.Double> height, ffi.Pointer<ffi.Double> scaling) => _windowClientSize(element, width, height, scaling);
+  static late final _windowActivate = _requireLib('ferro_window_activate').lookupFunction<ffi.Int32 Function(ffi.Uint64), int Function(int)>('ferro_window_activate');
+  static int windowActivate(int window) => _windowActivate(window);
+  static late final _windowOnEvent = _requireLib('ferro_window_on_event').lookupFunction<ffi.Int64 Function(ffi.Uint64, ffi.Pointer<ffi.Void>, ffi.Int64), int Function(int, ffi.Pointer<ffi.Void>, int)>('ferro_window_on_event');
+  static int windowOnEvent(int element, ffi.Pointer<ffi.Void> functionValue, int token) => _windowOnEvent(element, functionValue, token);
+  static late final _windowOnClosing = _requireLib('ferro_window_on_closing').lookupFunction<ffi.Int64 Function(ffi.Uint64, ffi.Pointer<ffi.Void>, ffi.Int64), int Function(int, ffi.Pointer<ffi.Void>, int)>('ferro_window_on_closing');
+  static int windowOnClosing(int window, ffi.Pointer<ffi.Void> functionValue, int token) => _windowOnClosing(window, functionValue, token);
+  static late final _windowSafeArea = _requireLib('ferro_window_safe_area').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Pointer<ffi.Double>, ffi.Pointer<ffi.Double>, ffi.Pointer<ffi.Double>, ffi.Pointer<ffi.Double>), int Function(int, ffi.Pointer<ffi.Double>, ffi.Pointer<ffi.Double>, ffi.Pointer<ffi.Double>, ffi.Pointer<ffi.Double>)>('ferro_window_safe_area');
+  static int windowSafeArea(int element, ffi.Pointer<ffi.Double> left, ffi.Pointer<ffi.Double> top, ffi.Pointer<ffi.Double> right, ffi.Pointer<ffi.Double> bottom) => _windowSafeArea(element, left, top, right, bottom);
+  static late final _windowSetTitleBar = _requireLib('ferro_window_set_title_bar').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Bool, ffi.Double), int Function(int, bool, double)>('ferro_window_set_title_bar');
+  static int windowSetTitleBar(int window, bool extend, double title_bar_height) => _windowSetTitleBar(window, extend, title_bar_height);
+  static late final _systemSetting = _requireLib('ferro_system_setting').lookupFunction<ffi.Int64 Function(ffi.Int64), int Function(int)>('ferro_system_setting');
+  static int systemSetting(int setting) => _systemSetting(setting);
+  static late final _systemOnChanged = _requireLib('ferro_system_on_changed').lookupFunction<ffi.Int64 Function(ffi.Pointer<ffi.Void>, ffi.Int64), int Function(ffi.Pointer<ffi.Void>, int)>('ferro_system_on_changed');
+  static int systemOnChanged(ffi.Pointer<ffi.Void> functionValue, int token) => _systemOnChanged(functionValue, token);
+}
+
+abstract final class FerroAbiTheming {
+  static late final _themeSetVariant = _requireLib('ferro_theme_set_variant').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Pointer<pkg.Utf8>, ffi.Int64), int Function(int, ffi.Pointer<pkg.Utf8>, int)>('ferro_theme_set_variant');
+  static int themeSetVariant(int target, ffi.Pointer<pkg.Utf8> variant, int length) => _themeSetVariant(target, variant, length);
+  static late final _themeVariant = _requireLib('ferro_theme_variant').lookupFunction<ffi.Pointer<pkg.Utf8> Function(ffi.Uint64), ffi.Pointer<pkg.Utf8> Function(int)>('ferro_theme_variant');
+  static ffi.Pointer<pkg.Utf8> themeVariant(int target) => _themeVariant(target);
+  static late final _themeSetAccent = _requireLib('ferro_theme_set_accent').lookupFunction<ffi.Int32 Function(ffi.Int64), int Function(int)>('ferro_theme_set_accent');
+  static int themeSetAccent(int argb) => _themeSetAccent(argb);
+  static late final _resourceSetColor = _requireLib('ferro_resource_set_color').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Pointer<pkg.Utf8>, ffi.Int64, ffi.Int64), int Function(int, ffi.Pointer<pkg.Utf8>, int, int)>('ferro_resource_set_color');
+  static int resourceSetColor(int target, ffi.Pointer<pkg.Utf8> key, int length, int argb) => _resourceSetColor(target, key, length, argb);
+  static late final _resourceSetF64 = _requireLib('ferro_resource_set_f64').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Pointer<pkg.Utf8>, ffi.Int64, ffi.Double), int Function(int, ffi.Pointer<pkg.Utf8>, int, double)>('ferro_resource_set_f64');
+  static int resourceSetF64(int target, ffi.Pointer<pkg.Utf8> key, int length, double valueValue) => _resourceSetF64(target, key, length, valueValue);
+  static late final _resourceSetStr = _requireLib('ferro_resource_set_str').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Pointer<pkg.Utf8>, ffi.Int64, ffi.Pointer<pkg.Utf8>, ffi.Int64), int Function(int, ffi.Pointer<pkg.Utf8>, int, ffi.Pointer<pkg.Utf8>, int)>('ferro_resource_set_str');
+  static int resourceSetStr(int target, ffi.Pointer<pkg.Utf8> key, int length, ffi.Pointer<pkg.Utf8> valueValue, int value_length) => _resourceSetStr(target, key, length, valueValue, value_length);
+  static late final _resourceSetHandle = _requireLib('ferro_resource_set_handle').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Pointer<pkg.Utf8>, ffi.Int64, ffi.Uint64), int Function(int, ffi.Pointer<pkg.Utf8>, int, int)>('ferro_resource_set_handle');
+  static int resourceSetHandle(int target, ffi.Pointer<pkg.Utf8> key, int length, int object) => _resourceSetHandle(target, key, length, object);
+  static late final _resourceRemove = _requireLib('ferro_resource_remove').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Pointer<pkg.Utf8>, ffi.Int64), int Function(int, ffi.Pointer<pkg.Utf8>, int)>('ferro_resource_remove');
+  static int resourceRemove(int target, ffi.Pointer<pkg.Utf8> key, int length) => _resourceRemove(target, key, length);
+  static late final _resourcesAddDictionary = _requireLib('ferro_resources_add_dictionary').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Uint64, ffi.Pointer<pkg.Utf8>, ffi.Int64), int Function(int, int, ffi.Pointer<pkg.Utf8>, int)>('ferro_resources_add_dictionary');
+  static int resourcesAddDictionary(int target, int dictionary, ffi.Pointer<pkg.Utf8> variant, int variant_length) => _resourcesAddDictionary(target, dictionary, variant, variant_length);
+  static late final _resourcesRemoveDictionary = _requireLib('ferro_resources_remove_dictionary').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Uint64, ffi.Pointer<pkg.Utf8>, ffi.Int64), int Function(int, int, ffi.Pointer<pkg.Utf8>, int)>('ferro_resources_remove_dictionary');
+  static int resourcesRemoveDictionary(int target, int dictionary, ffi.Pointer<pkg.Utf8> variant, int variant_length) => _resourcesRemoveDictionary(target, dictionary, variant, variant_length);
+  static late final _resourceFindColor = _requireLib('ferro_resource_find_color').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Pointer<pkg.Utf8>, ffi.Int64, ffi.Pointer<ffi.Int64>), int Function(int, ffi.Pointer<pkg.Utf8>, int, ffi.Pointer<ffi.Int64>)>('ferro_resource_find_color');
+  static int resourceFindColor(int element, ffi.Pointer<pkg.Utf8> key, int length, ffi.Pointer<ffi.Int64> argb) => _resourceFindColor(element, key, length, argb);
+  static late final _resourceFindF64 = _requireLib('ferro_resource_find_f64').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Pointer<pkg.Utf8>, ffi.Int64, ffi.Pointer<ffi.Double>), int Function(int, ffi.Pointer<pkg.Utf8>, int, ffi.Pointer<ffi.Double>)>('ferro_resource_find_f64');
+  static int resourceFindF64(int element, ffi.Pointer<pkg.Utf8> key, int length, ffi.Pointer<ffi.Double> valueValue) => _resourceFindF64(element, key, length, valueValue);
+  static late final _resourceFindHandle = _requireLib('ferro_resource_find_handle').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Pointer<pkg.Utf8>, ffi.Int64, ffi.Pointer<ffi.Uint64>), int Function(int, ffi.Pointer<pkg.Utf8>, int, ffi.Pointer<ffi.Uint64>)>('ferro_resource_find_handle');
+  static int resourceFindHandle(int element, ffi.Pointer<pkg.Utf8> key, int length, ffi.Pointer<ffi.Uint64> object) => _resourceFindHandle(element, key, length, object);
+  static late final _themeOnChanged = _requireLib('ferro_theme_on_changed').lookupFunction<ffi.Int64 Function(ffi.Uint64, ffi.Pointer<ffi.Void>, ffi.Int64), int Function(int, ffi.Pointer<ffi.Void>, int)>('ferro_theme_on_changed');
+  static int themeOnChanged(int element, ffi.Pointer<ffi.Void> functionValue, int token) => _themeOnChanged(element, functionValue, token);
+  static late final _styleClassAdd = _requireLib('ferro_style_class_add').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Pointer<pkg.Utf8>, ffi.Int64), int Function(int, ffi.Pointer<pkg.Utf8>, int)>('ferro_style_class_add');
+  static int styleClassAdd(int element, ffi.Pointer<pkg.Utf8> name, int length) => _styleClassAdd(element, name, length);
+  static late final _styleClassRemove = _requireLib('ferro_style_class_remove').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Pointer<pkg.Utf8>, ffi.Int64), int Function(int, ffi.Pointer<pkg.Utf8>, int)>('ferro_style_class_remove');
+  static int styleClassRemove(int element, ffi.Pointer<pkg.Utf8> name, int length) => _styleClassRemove(element, name, length);
+  static late final _styleClassHas = _requireLib('ferro_style_class_has').lookupFunction<ffi.Bool Function(ffi.Uint64, ffi.Pointer<pkg.Utf8>, ffi.Int64), bool Function(int, ffi.Pointer<pkg.Utf8>, int)>('ferro_style_class_has');
+  static bool styleClassHas(int element, ffi.Pointer<pkg.Utf8> name, int length) => _styleClassHas(element, name, length);
+  static late final _pseudoClassSet = _requireLib('ferro_pseudo_class_set').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Pointer<pkg.Utf8>, ffi.Int64, ffi.Bool), int Function(int, ffi.Pointer<pkg.Utf8>, int, bool)>('ferro_pseudo_class_set');
+  static int pseudoClassSet(int element, ffi.Pointer<pkg.Utf8> name, int length, bool valueValue) => _pseudoClassSet(element, name, length, valueValue);
+  static late final _stylesAdd = _requireLib('ferro_styles_add').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Uint64), int Function(int, int)>('ferro_styles_add');
+  static int stylesAdd(int target, int styles) => _stylesAdd(target, styles);
+  static late final _stylesRemove = _requireLib('ferro_styles_remove').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Uint64), int Function(int, int)>('ferro_styles_remove');
+  static int stylesRemove(int target, int styles) => _stylesRemove(target, styles);
+}
+
+abstract final class FerroAbiTransitions {
+  static late final _transitionAdd = _requireLib('ferro_transition_add').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Int64, ffi.Double, ffi.Double, ffi.Pointer<pkg.Utf8>, ffi.Int64), int Function(int, int, double, double, ffi.Pointer<pkg.Utf8>, int)>('ferro_transition_add');
+  static int transitionAdd(int object, int property, double duration, double delay, ffi.Pointer<pkg.Utf8> easing, int easing_length) => _transitionAdd(object, property, duration, delay, easing, easing_length);
+  static late final _transitionClear = _requireLib('ferro_transition_clear').lookupFunction<ffi.Int32 Function(ffi.Uint64), int Function(int)>('ferro_transition_clear');
+  static int transitionClear(int object) => _transitionClear(object);
+}
+
+abstract final class FerroAbiValues {
+  static late final _setValues = _requireLib('ferro_set_values').lookupFunction<ffi.Int64 Function(ffi.Pointer<ffi.Void>, ffi.Int64), int Function(ffi.Pointer<ffi.Void>, int)>('ferro_set_values');
+  static int setValues(ffi.Pointer<ffi.Void> records, int count) => _setValues(records, count);
+  static late final _setValue = _requireLib('ferro_set_value').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Int64, ffi.Pointer<ffi.Void>), int Function(int, int, ffi.Pointer<ffi.Void>)>('ferro_set_value');
+  static int setValue(int object, int property, ffi.Pointer<ffi.Void> valueValue) => _setValue(object, property, valueValue);
+  static late final _getValues = _requireLib('ferro_get_values').lookupFunction<ffi.Int64 Function(ffi.Pointer<ffi.Void>, ffi.Int64), int Function(ffi.Pointer<ffi.Void>, int)>('ferro_get_values');
+  static int getValues(ffi.Pointer<ffi.Void> records, int count) => _getValues(records, count);
+  static late final _getValue = _requireLib('ferro_get_value').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Int64, ffi.Int32, ffi.Pointer<ffi.Void>), int Function(int, int, int, ffi.Pointer<ffi.Void>)>('ferro_get_value');
+  static int getValue(int object, int property, int kind, ffi.Pointer<ffi.Void> valueValue) => _getValue(object, property, kind, valueValue);
+  static late final _subscribeValues = _requireLib('ferro_subscribe_values').lookupFunction<ffi.Int64 Function(ffi.Uint64, ffi.Int64, ffi.Int64, ffi.Pointer<ffi.Void>, ffi.Int64), int Function(int, int, int, ffi.Pointer<ffi.Void>, int)>('ferro_subscribe_values');
+  static int subscribeValues(int object, int event, int value_property, ffi.Pointer<ffi.Void> functionValue, int token) => _subscribeValues(object, event, value_property, functionValue, token);
+}
+
+abstract final class FerroConstants {
+  static const int FERRO_ABI_VERSION = 1;
+  static const int FERRO_ACCESS_DENIED = -18;
+  static const int FERRO_ALPHA_OPAQUE = 2;
+  static const int FERRO_ALPHA_PREMUL = 0;
+  static const int FERRO_ALPHA_UNPREMUL = 1;
+  static const int FERRO_ANIMATION_FILL_BACKWARD = 2;
+  static const int FERRO_ANIMATION_FILL_BOTH = 3;
+  static const int FERRO_ANIMATION_FILL_FORWARD = 1;
+  static const int FERRO_ANIMATION_FILL_NONE = 0;
+  static const int FERRO_ASSET_PENDING = 1;
+  static const int FERRO_AUTOMATION_ADD_TO_SELECTION = 27;
+  static const int FERRO_AUTOMATION_BOUNDS = 13;
+  static const int FERRO_AUTOMATION_COLLAPSE = 25;
+  static const int FERRO_AUTOMATION_EXPAND = 24;
+  static const int FERRO_AUTOMATION_EXPAND_STATE = 10;
+  static const int FERRO_AUTOMATION_HELP_TEXT = 2;
+  static const int FERRO_AUTOMATION_INVOKE = 20;
+  static const int FERRO_AUTOMATION_IS_READ_ONLY = 12;
+  static const int FERRO_AUTOMATION_IS_SELECTED = 11;
+  static const int FERRO_AUTOMATION_NAME = 1;
+  static const int FERRO_AUTOMATION_RANGE_LARGE_CHANGE = 8;
+  static const int FERRO_AUTOMATION_RANGE_MAXIMUM = 6;
+  static const int FERRO_AUTOMATION_RANGE_MINIMUM = 5;
+  static const int FERRO_AUTOMATION_RANGE_SMALL_CHANGE = 7;
+  static const int FERRO_AUTOMATION_RANGE_VALUE = 4;
+  static const int FERRO_AUTOMATION_REMOVE_FROM_SELECTION = 28;
+  static const int FERRO_AUTOMATION_SELECT = 26;
+  static const int FERRO_AUTOMATION_SET_RANGE_VALUE = 22;
+  static const int FERRO_AUTOMATION_SET_VALUE = 21;
+  static const int FERRO_AUTOMATION_TOGGLE = 23;
+  static const int FERRO_AUTOMATION_TOGGLE_STATE = 9;
+  static const int FERRO_AUTOMATION_VALUE = 3;
+  static const int FERRO_BAD_HANDLE = -6;
+  static const int FERRO_BASE_CONTENT_CONTROL = 4;
+  static const int FERRO_BASE_CONTROL = 1;
+  static const int FERRO_BASE_DECORATOR = 3;
+  static const int FERRO_BASE_PANEL = 2;
+  static const int FERRO_BITMAP_WRITEABLE = 1;
+  static const int FERRO_BUFFER_FIELD_ALPHA = 6;
+  static const int FERRO_BUFFER_FIELD_DATA = 1;
+  static const int FERRO_BUFFER_FIELD_FORMAT = 5;
+  static const int FERRO_BUFFER_FIELD_GENERATION = 8;
+  static const int FERRO_BUFFER_FIELD_HEIGHT = 4;
+  static const int FERRO_BUFFER_FIELD_LENGTH = 7;
+  static const int FERRO_BUFFER_FIELD_STRIDE = 2;
+  static const int FERRO_BUFFER_FIELD_WIDTH = 3;
+  static const int FERRO_BUFFER_LAYOUT = 1;
+  static const int FERRO_BUFFER_READ = 1;
+  static const int FERRO_BUFFER_READ_WRITE = 3;
+  static const int FERRO_BUFFER_TOO_SMALL = -14;
+  static const int FERRO_BUFFER_WRITE = 2;
+  static const int FERRO_BUTTON_BARREL = 8;
+  static const int FERRO_BUTTON_ERASER = 16;
+  static const int FERRO_BUTTON_LEFT = 1;
+  static const int FERRO_BUTTON_MIDDLE = 4;
+  static const int FERRO_BUTTON_RIGHT = 2;
+  static const int FERRO_CANCELED = -17;
+  static const int FERRO_CAP_FLAT = 0;
+  static const int FERRO_CAP_ROUND = 1;
+  static const int FERRO_CAP_SQUARE = 2;
+  static const int FERRO_COMBINE_EXCLUDE = 3;
+  static const int FERRO_COMBINE_INTERSECT = 1;
+  static const int FERRO_COMBINE_UNION = 0;
+  static const int FERRO_COMBINE_XOR = 2;
+  static const int FERRO_CONTROL_BUTTON = 1;
+  static const int FERRO_CONTROL_CHECK_BOX = 3;
+  static const int FERRO_CONTROL_COMBO_BOX = 4;
+  static const int FERRO_CONTROL_CUSTOM = 27;
+  static const int FERRO_CONTROL_DOCUMENT = 32;
+  static const int FERRO_CONTROL_EDIT = 6;
+  static const int FERRO_CONTROL_GROUP = 28;
+  static const int FERRO_CONTROL_IMAGE = 8;
+  static const int FERRO_CONTROL_LIST = 10;
+  static const int FERRO_CONTROL_LIST_ITEM = 9;
+  static const int FERRO_CONTROL_PANE = 35;
+  static const int FERRO_CONTROL_PROGRESS_BAR = 14;
+  static const int FERRO_CONTROL_RADIO_BUTTON = 15;
+  static const int FERRO_CONTROL_SLIDER = 17;
+  static const int FERRO_CONTROL_SPINNER = 18;
+  static const int FERRO_CONTROL_TEXT = 22;
+  static const int FERRO_CONTROL_TREE_ITEM = 26;
+  static const int FERRO_DIRECTION_ALTERNATE = 2;
+  static const int FERRO_DIRECTION_ALTERNATE_REVERSE = 3;
+  static const int FERRO_DIRECTION_NORMAL = 0;
+  static const int FERRO_DIRECTION_REVERSE = 1;
+  static const int FERRO_DRAG_COPY = 1;
+  static const int FERRO_DRAG_LINK = 4;
+  static const int FERRO_DRAG_MOVE = 2;
+  static const int FERRO_ERROR = -1;
+  static const int FERRO_EVENT_ANGLE = 23;
+  static const int FERRO_EVENT_ANGLE_DELTA = 24;
+  static const int FERRO_EVENT_BUTTONS = 15;
+  static const int FERRO_EVENT_CARET = 30;
+  static const int FERRO_EVENT_CLICK_COUNT = 16;
+  static const int FERRO_EVENT_CONTACT_HEIGHT = 14;
+  static const int FERRO_EVENT_CONTACT_WIDTH = 13;
+  static const int FERRO_EVENT_DELTA_X = 25;
+  static const int FERRO_EVENT_DELTA_Y = 26;
+  static const int FERRO_EVENT_FROM_INPUT_METHOD = 31;
+  static const int FERRO_EVENT_HANDLED = 27;
+  static const int FERRO_EVENT_KEY = 2;
+  static const int FERRO_EVENT_KEY_DEVICE = 4;
+  static const int FERRO_EVENT_MODIFIERS = 1;
+  static const int FERRO_EVENT_NAVIGATION_METHOD = 29;
+  static const int FERRO_EVENT_PHYSICAL_KEY = 3;
+  static const int FERRO_EVENT_POINTER_ID = 6;
+  static const int FERRO_EVENT_POINTER_TYPE = 7;
+  static const int FERRO_EVENT_PRESSURE = 9;
+  static const int FERRO_EVENT_PRIMARY = 8;
+  static const int FERRO_EVENT_REPEAT = 5;
+  static const int FERRO_EVENT_ROUTE = 28;
+  static const int FERRO_EVENT_SCALE = 22;
+  static const int FERRO_EVENT_TILT_X = 11;
+  static const int FERRO_EVENT_TILT_Y = 12;
+  static const int FERRO_EVENT_TIMESTAMP = 17;
+  static const int FERRO_EVENT_TWIST = 10;
+  static const int FERRO_EVENT_WHEEL_PIXELS_X = 20;
+  static const int FERRO_EVENT_WHEEL_PIXELS_Y = 21;
+  static const int FERRO_EVENT_WHEEL_X = 18;
+  static const int FERRO_EVENT_WHEEL_Y = 19;
+  static const int FERRO_FEATURE_ANDROID = 8;
+  static const int FERRO_FEATURE_API_TABLE = 32;
+  static const int FERRO_FEATURE_ASSETS = 128;
+  static const int FERRO_FEATURE_BROWSER = 1024;
+  static const int FERRO_FEATURE_COMPILED_MARKUP = 2048;
+  static const int FERRO_FEATURE_DESKTOP = 2;
+  static const int FERRO_FEATURE_HOST_FRAMES = 256;
+  static const int FERRO_FEATURE_IOS = 512;
+  static const int FERRO_FEATURE_LIFETIMES = 64;
+  static const int FERRO_FEATURE_MARKUP = 4;
+  static const int FERRO_FEATURE_TYPE_TABLES = 1;
+  static const int FERRO_FEATURE_VALUES = 16;
+  static const int FERRO_FILL_EVEN_ODD = 0;
+  static const int FERRO_FILL_NONZERO = 1;
+  static const int FERRO_FONT_ITALIC = 1;
+  static const int FERRO_FONT_NORMAL = 0;
+  static const int FERRO_FONT_OBLIQUE = 2;
+  static const int FERRO_FORMAT_APPLICATION = 0;
+  static const int FERRO_FORMAT_IN_PROCESS = 3;
+  static const int FERRO_FORMAT_PLATFORM = 1;
+  static const int FERRO_FORMAT_UNIVERSAL = 2;
+  static const int FERRO_GROUP_API = 16;
+  static const int FERRO_GROUP_ASSETS = 64;
+  static const int FERRO_GROUP_COMPILED = 256;
+  static const int FERRO_GROUP_CONTROLS = 4;
+  static const int FERRO_GROUP_FRAMES = 1;
+  static const int FERRO_GROUP_HOST = 128;
+  static const int FERRO_GROUP_LIFETIMES = 32;
+  static const int FERRO_GROUP_SIGNALS = 2;
+  static const int FERRO_GROUP_VALUES = 8;
+  static const int FERRO_HEADLESS_ACCENT = 4278221015;
+  static const int FERRO_HEADLESS_CANCEL = 4;
+  static const int FERRO_HEADLESS_MOVE = 2;
+  static const int FERRO_HEADLESS_PRESS = 1;
+  static const int FERRO_HEADLESS_RELEASE = 3;
+  static const int FERRO_HIT_INSIDE = 1;
+  static const int FERRO_HIT_TRAILING = 2;
+  static const int FERRO_HOSTED_ACCESSIBILITY_ENABLED = 2;
+  static const int FERRO_HOSTED_ALLOW_SOFTWARE_WEBGL = 4;
+  static const int FERRO_HOSTED_GLIB = 1;
+  static const int FERRO_INPUT_CAPTURE_LOST = 5;
+  static const int FERRO_INPUT_COMPOSITION = 12;
+  static const int FERRO_INPUT_DOUBLE_TAPPED = 9;
+  static const int FERRO_INPUT_GOT_FOCUS = 3;
+  static const int FERRO_INPUT_HOLDING = 11;
+  static const int FERRO_INPUT_LOST_FOCUS = 4;
+  static const int FERRO_INPUT_POINTER_ENTERED = 6;
+  static const int FERRO_INPUT_POINTER_EXITED = 7;
+  static const int FERRO_INPUT_RIGHT_TAPPED = 10;
+  static const int FERRO_INPUT_TAPPED = 8;
+  static const int FERRO_INPUT_TEXT = 2;
+  static const int FERRO_INPUT_WHEEL = 1;
+  static const int FERRO_INTERPOLATION_DEFAULT = 0;
+  static const int FERRO_INTERPOLATION_HIGH = 4;
+  static const int FERRO_INTERPOLATION_LOW = 2;
+  static const int FERRO_INTERPOLATION_MEDIUM = 3;
+  static const int FERRO_INTERPOLATION_NONE = 1;
+  static const int FERRO_INVALID_ARGUMENT = -2;
+  static const int FERRO_INVALID_STATE = -13;
+  static const int FERRO_INVALID_UTF8 = -4;
+  static const int FERRO_INVALID_VALUE = -11;
+  static const int FERRO_JOIN_BEVEL = 0;
+  static const int FERRO_JOIN_MITER = 1;
+  static const int FERRO_JOIN_ROUND = 2;
+  static const int FERRO_KEY_DEVICE_GAMEPAD = 1;
+  static const int FERRO_KEY_DEVICE_KEYBOARD = 0;
+  static const int FERRO_KEY_DEVICE_REMOTE = 2;
+  static const int FERRO_KEY_DOWN = 1;
+  static const int FERRO_KEY_UP = 2;
+  static const int FERRO_LIST_KEYS = 0;
+  static const int FERRO_LIST_TEXT = 1;
+  static const int FERRO_LIVE_ASSERTIVE = 2;
+  static const int FERRO_LIVE_OFF = 0;
+  static const int FERRO_LIVE_POLITE = 1;
+  static const int FERRO_LOG_DEBUG = 1;
+  static const int FERRO_LOG_ERROR = 4;
+  static const int FERRO_LOG_FATAL = 5;
+  static const int FERRO_LOG_INFORMATION = 2;
+  static const int FERRO_LOG_VERBOSE = 0;
+  static const int FERRO_LOG_WARNING = 3;
+  static const int FERRO_LOOP_PUMPED = 1;
+  static const int FERRO_LOOP_SYSTEM = 0;
+  static const int FERRO_MODIFIER_ALT = 1;
+  static const int FERRO_MODIFIER_CONTROL = 2;
+  static const int FERRO_MODIFIER_META = 8;
+  static const int FERRO_MODIFIER_SHIFT = 4;
+  static const int FERRO_NAVIGATE_DOWN = 7;
+  static const int FERRO_NAVIGATE_FIRST = 2;
+  static const int FERRO_NAVIGATE_LAST = 3;
+  static const int FERRO_NAVIGATE_LEFT = 4;
+  static const int FERRO_NAVIGATE_NEXT = 0;
+  static const int FERRO_NAVIGATE_PREVIOUS = 1;
+  static const int FERRO_NAVIGATE_RIGHT = 5;
+  static const int FERRO_NAVIGATE_UP = 6;
+  static const int FERRO_NOT_FOUND = -5;
+  static const int FERRO_NOT_INITIALIZED = -8;
+  static const int FERRO_NOT_SUPPORTED = -12;
+  static const int FERRO_NULL_POINTER = -3;
+  static const int FERRO_OK = 0;
+  static const int FERRO_OVERLAY_DIRTY_RECTS = 2;
+  static const int FERRO_OVERLAY_FPS = 1;
+  static const int FERRO_OVERLAY_LAYOUT_TIME = 4;
+  static const int FERRO_OVERLAY_RENDER_TIME = 8;
+  static const int FERRO_PANIC = -15;
+  static const int FERRO_PATTERN_EXPAND_COLLAPSE = 16;
+  static const int FERRO_PATTERN_INVOKE = 1;
+  static const int FERRO_PATTERN_RANGE_VALUE = 4;
+  static const int FERRO_PATTERN_SELECTION_ITEM = 32;
+  static const int FERRO_PATTERN_TOGGLE = 8;
+  static const int FERRO_PATTERN_VALUE = 2;
+  static const int FERRO_PENDING = 1;
+  static const int FERRO_PIXEL_BGRA8888 = 1;
+  static const int FERRO_PIXEL_GRAY8 = 4;
+  static const int FERRO_PIXEL_RGB565 = 3;
+  static const int FERRO_PIXEL_RGBA8888 = 2;
+  static const int FERRO_PIXEL_UNKNOWN = 0;
+  static const int FERRO_PLATFORM_ANDROID = 4;
+  static const int FERRO_PLATFORM_BROWSER = 6;
+  static const int FERRO_PLATFORM_IOS = 5;
+  static const int FERRO_PLATFORM_LINUX = 3;
+  static const int FERRO_PLATFORM_MACOS = 1;
+  static const int FERRO_PLATFORM_OTHER = 0;
+  static const int FERRO_PLATFORM_WINDOWS = 2;
+  static const int FERRO_POINTER_MOUSE = 0;
+  static const int FERRO_POINTER_MOVED = 3;
+  static const int FERRO_POINTER_PEN = 2;
+  static const int FERRO_POINTER_PRESSED = 1;
+  static const int FERRO_POINTER_RELEASED = 2;
+  static const int FERRO_POINTER_TOUCH = 1;
+  static const int FERRO_PROPERTY_AFFECTS_ARRANGE = 2;
+  static const int FERRO_PROPERTY_AFFECTS_MEASURE = 1;
+  static const int FERRO_PROPERTY_AFFECTS_RENDER = 4;
+  static const int FERRO_PROPERTY_ATTACHED = 16;
+  static const int FERRO_PROPERTY_INHERITS = 8;
+  static const int FERRO_READ_ONLY = -10;
+  static const int FERRO_ROUTE_BUBBLE = 4;
+  static const int FERRO_ROUTE_DIRECT = 1;
+  static const int FERRO_ROUTE_TUNNEL = 2;
+  static const int FERRO_SCREEN_BOUNDS = 0;
+  static const int FERRO_SCREEN_WORKING_AREA = 1;
+  static const int FERRO_SETTING_ACCENT_COLOR = 6;
+  static const int FERRO_SETTING_DARK_MODE = 1;
+  static const int FERRO_SETTING_ENERGY_SAVER = 5;
+  static const int FERRO_SETTING_HIGH_CONTRAST = 2;
+  static const int FERRO_SETTING_REDUCED_MOTION = 3;
+  static const int FERRO_SETTING_TRANSPARENCY = 4;
+  static const int FERRO_SIGNAL_BOOL = 3;
+  static const int FERRO_SIGNAL_F64 = 2;
+  static const int FERRO_SIGNAL_FREE = 0;
+  static const int FERRO_SIGNAL_HANDLE = 4;
+  static const int FERRO_SIGNAL_I64 = 1;
+  static const int FERRO_SIGNAL_LAYOUT = 1;
+  static const int FERRO_SIGNAL_TEXT = 5;
+  static const int FERRO_SPREAD_PAD = 0;
+  static const int FERRO_SPREAD_REFLECT = 1;
+  static const int FERRO_SPREAD_REPEAT = 2;
+  static const int FERRO_START_FAILED = -16;
+  static const int FERRO_TEXT_ALIGN_CENTER = 1;
+  static const int FERRO_TEXT_ALIGN_JUSTIFY = 3;
+  static const int FERRO_TEXT_ALIGN_LEFT = 0;
+  static const int FERRO_TEXT_ALIGN_RIGHT = 2;
+  static const int FERRO_TEXT_TRIM_CHARACTER = 1;
+  static const int FERRO_TEXT_TRIM_NONE = 0;
+  static const int FERRO_TEXT_TRIM_WORD = 2;
+  static const int FERRO_TEXT_WRAP = 1;
+  static const int FERRO_TEXT_WRAP_NONE = 0;
+  static const int FERRO_TEXT_WRAP_OVERFLOW = 2;
+  static const int FERRO_THEME_DARK = 1;
+  static const int FERRO_THEME_LIGHT = 0;
+  static const int FERRO_TYPE_MISMATCH = -9;
+  static const int FERRO_VALUE_BOOL = 1;
+  static const int FERRO_VALUE_BUFFER = 12;
+  static const int FERRO_VALUE_COLOR = 6;
+  static const int FERRO_VALUE_ENUM = 11;
+  static const int FERRO_VALUE_F64 = 3;
+  static const int FERRO_VALUE_HANDLE = 5;
+  static const int FERRO_VALUE_I64 = 2;
+  static const int FERRO_VALUE_NULL = 0;
+  static const int FERRO_VALUE_POINT = 8;
+  static const int FERRO_VALUE_RECT = 10;
+  static const int FERRO_VALUE_SIZE = 9;
+  static const int FERRO_VALUE_TEXT = 4;
+  static const int FERRO_VALUE_THICKNESS = 7;
+  static const int FERRO_VALUE_UNSET = 13;
+  static const int FERRO_VIEW_ANDROID = 4;
+  static const int FERRO_VIEW_BROWSER = 6;
+  static const int FERRO_VIEW_DETACHED = 0;
+  static const int FERRO_VIEW_HWND = 2;
+  static const int FERRO_VIEW_NSVIEW = 1;
+  static const int FERRO_VIEW_UIVIEW = 5;
+  static const int FERRO_VIEW_X11 = 3;
+  static const int FERRO_WAKE_NONE = 9223372036854775807;
+  static const int FERRO_WINDOW_ACTIVATED = 1;
+  static const int FERRO_WINDOW_DEACTIVATED = 2;
+  static const int FERRO_WINDOW_MOVED = 3;
+  static const int FERRO_WINDOW_RESIZED = 4;
+  static const int FERRO_WINDOW_SAFE_AREA = 6;
+  static const int FERRO_WINDOW_SCALING = 5;
+  static const int FERRO_WRONG_THREAD = -7;
+}
+
+abstract final class FerroTypes {
+  static const int Animatable = 7;
+  static const int StyledElement = 417;
+  static const int Visual = 525;
+  static const int Layoutable = 202;
+  static const int Interactive = 180;
+  static const int InputElement = 176;
+  static const int Control = 81;
+  static const int TextBlock = 463;
+  static const int AccessText = 1;
+  static const int Brush = 32;
+  static const int XamlCompositionBrushBase = 541;
+  static const int AcrylicBrush = 2;
+  static const int StateTriggerBase = 411;
+  static const int AdaptiveTrigger = 3;
+  static const int Panel = 276;
+  static const int Canvas = 45;
+  static const int AdornerLayer = 4;
+  static const int TemplatedControl = 452;
+  static const int ItemsControl = 187;
+  static const int SelectingItemsControl = 383;
+  static const int AlwaysSelectedTestSelectorDisablingFirstContainers = 5;
+  static const int AlwaysSelectedTestSelectorHidingFirstContainers = 6;
+  static const int Animation = 8;
+  static const int AnimatorKeyFrame = 9;
+  static const int AnnotatedScrollBar = 10;
+  static const int Application = 11;
+  static const int Shape = 393;
+  static const int Arc = 12;
+  static const int PathSegment = 283;
+  static const int ArcSegment = 13;
+  static const int AutoCompleteBox = 14;
+  static const int AutomationPeer = 18;
+  static const int ControlAutomationPeer = 82;
+  static const int AutoCompleteBoxAutomationPeer = 15;
+  static const int HeaderedItemsControl = 156;
+  static const int AutoSuggestBox = 16;
+  static const int AutoSuggestBoxAutomationPeer = 17;
+  static const int EasingFunctionBase = 117;
+  static const int BackEase = 19;
+  static const int BezierSegment = 20;
+  static const int BindingEvaluator = 21;
+  static const int CacheMode = 36;
+  static const int BitmapCache = 22;
+  static const int TextElement = 468;
+  static const int Block = 23;
+  static const int Effect = 119;
+  static const int BlurEffect = 24;
+  static const int Inline = 174;
+  static const int Span = 399;
+  static const int Bold = 25;
+  static const int Decorator = 94;
+  static const int Border = 26;
+  static const int BounceEase = 27;
+  static const int BreadcrumbBar = 28;
+  static const int ContentControl = 74;
+  static const int BreadcrumbBarItem = 29;
+  static const int BreadcrumbBarItemAutomationPeer = 30;
+  static const int BreadcrumbBarPanel = 31;
+  static const int Button = 33;
+  static const int ContentControlAutomationPeer = 75;
+  static const int ButtonAutomationPeer = 34;
+  static const int Spinner = 400;
+  static const int ButtonSpinner = 35;
+  static const int Calendar = 37;
+  static const int CalendarAutomationPeer = 38;
+  static const int CalendarButton = 39;
+  static const int CalendarDatePicker = 40;
+  static const int CalendarDatePickerAutomationPeer = 41;
+  static const int CalendarDayButton = 42;
+  static const int CalendarDayButtonAutomationPeer = 43;
+  static const int CalendarItem = 44;
+  static const int Carousel = 46;
+  static const int Page = 269;
+  static const int MultiPage = 237;
+  static const int SelectingMultiPage = 385;
+  static const int CarouselPage = 47;
+  static const int CarouselPageAutomationPeer = 48;
+  static const int ToggleButton = 489;
+  static const int CheckBox = 49;
+  static const int CircleEase = 50;
+  static const int Class1 = 51;
+  static const int Class2 = 52;
+  static const int Class3 = 53;
+  static const int CollectionViewSource = 54;
+  static const int Timeline = 485;
+  static const int ColorAnimation = 55;
+  static const int ColorAnimationUsingKeyFrames = 56;
+  static const int ColorKeyFrame = 57;
+  static const int DefinitionBase = 95;
+  static const int ColumnDefinition = 58;
+  static const int Geometry = 138;
+  static const int CombinedGeometry = 59;
+  static const int ComboBox = 60;
+  static const int ItemsControlAutomationPeer = 188;
+  static const int SelectingItemsControlAutomationPeer = 384;
+  static const int ComboBoxAutomationPeer = 61;
+  static const int ListBoxItem = 214;
+  static const int ComboBoxItem = 62;
+  static const int CommandBar = 63;
+  static const int CommandBarButton = 64;
+  static const int FlyoutBase = 132;
+  static const int PopupFlyoutBase = 311;
+  static const int CommandBarFlyout = 65;
+  static const int CommandBarFlyoutCommandBar = 66;
+  static const int Separator = 391;
+  static const int CommandBarSeparator = 67;
+  static const int CommandBarToggleButton = 68;
+  static const int GradientBrush = 143;
+  static const int ConicGradientBrush = 69;
+  static const int ConnectedAnimationProxy = 70;
+  static const int ConnectedAnimationService = 71;
+  static const int Contact = 72;
+  static const int StyleBase = 415;
+  static const int ContainerQuery = 73;
+  static const int ContentDialog = 76;
+  static const int ContentPage = 77;
+  static const int ContentPageAutomationPeer = 78;
+  static const int ContentPresenter = 79;
+  static const int MenuBase = 229;
+  static const int ContextMenu = 80;
+  static const int ControlTheme = 83;
+  static const int CroppedBitmap = 84;
+  static const int CubicEase = 85;
+  static const int DashStyle = 86;
+  static const int DataTemplateSelector = 87;
+  static const int DataValidationErrors = 88;
+  static const int DatePicker = 89;
+  static const int DatePickerAutomationPeer = 90;
+  static const int PickerPresenterBase = 288;
+  static const int DatePickerPresenter = 91;
+  static const int DateTimePickerPanel = 92;
+  static const int DecorationsOverlaysAutomationPeer = 93;
+  static const int SystemBackdrop = 425;
+  static const int DesktopAcrylicBackdrop = 96;
+  static const int DiscreteColorKeyFrame = 97;
+  static const int DoubleKeyFrame = 104;
+  static const int DiscreteDoubleKeyFrame = 98;
+  static const int ObjectKeyFrame = 265;
+  static const int DiscreteObjectKeyFrame = 99;
+  static const int PointKeyFrame = 303;
+  static const int DiscretePointKeyFrame = 100;
+  static const int DockPanel = 101;
+  static const int DoubleAnimation = 102;
+  static const int DoubleAnimationUsingKeyFrames = 103;
+  static const int DrawerPage = 105;
+  static const int DrawerPageAutomationPeer = 106;
+  static const int Drawing = 107;
+  static const int TileBrush = 481;
+  static const int DrawingBrush = 108;
+  static const int DrawingGroup = 109;
+  static const int DrawingImage = 110;
+  static const int DropDownButton = 111;
+  static const int DropShadowEffectBase = 114;
+  static const int DropShadowDirectionEffect = 112;
+  static const int DropShadowEffect = 113;
+  static const int EasingColorKeyFrame = 115;
+  static const int EasingDoubleKeyFrame = 116;
+  static const int EasingPointKeyFrame = 118;
+  static const int ElasticEase = 120;
+  static const int Ellipse = 121;
+  static const int EllipseGeometry = 122;
+  static const int TopLevel = 496;
+  static const int EmbeddableControlRoot = 123;
+  static const int EmbeddableControlRootAutomationPeer = 124;
+  static const int HeaderedContentControl = 155;
+  static const int Expander = 125;
+  static const int ExpanderAutomationPeer = 126;
+  static const int ExperimentalAcrylicBorder = 127;
+  static const int ExperimentalAcrylicMaterial = 128;
+  static const int ExponentialEase = 129;
+  static const int FlexPanel = 130;
+  static const int Flyout = 131;
+  static const int FlyoutPresenter = 133;
+  static const int IconElement = 161;
+  static const int FontIcon = 134;
+  static const int IconSource = 162;
+  static const int FontIconSource = 135;
+  static const int Frame = 136;
+  static const int UserControl = 516;
+  static const int FramePage = 137;
+  static const int GeometryDrawing = 139;
+  static const int GeometryGroup = 140;
+  static const int GestureRecognizer = 141;
+  static const int GlyphRunDrawing = 142;
+  static const int GradientStop = 144;
+  static const int Grid = 145;
+  static const int GridLinesRenderer = 146;
+  static const int Thumb = 478;
+  static const int GridSplitter = 147;
+  static const int ListViewBase = 218;
+  static const int GridView = 148;
+  static const int ListViewBaseAutomationPeer = 219;
+  static const int GridViewAutomationPeer = 149;
+  static const int ListViewBaseHeaderItem = 220;
+  static const int GridViewHeaderItem = 150;
+  static const int ListViewBaseItem = 221;
+  static const int GridViewItem = 151;
+  static const int ListItemAutomationPeer = 215;
+  static const int ListViewBaseItemAutomationPeer = 222;
+  static const int GridViewItemAutomationPeer = 152;
+  static const int GroupBox = 153;
+  static const int GroupStyle = 154;
+  static const int HeaderedSelectingItemsControl = 157;
+  static const int Hyperlink = 158;
+  static const int HyperlinkAutomationPeer = 159;
+  static const int HyperlinkButton = 160;
+  static const int Image = 163;
+  static const int ImageAutomationPeer = 164;
+  static const int ImageBrush = 165;
+  static const int ImageDrawing = 166;
+  static const int ImmutableGeometry = 167;
+  static const int InfoBadge = 168;
+  static const int InfoBadgeTemplateSettings = 169;
+  static const int InfoBar = 170;
+  static const int InfoBarAutomationPeer = 171;
+  static const int InfoBarPanel = 172;
+  static const int InfoBarTemplateSettings = 173;
+  static const int InlineUIContainer = 175;
+  static const int InputPaneAwareDecorator = 177;
+  static const int InputScope = 178;
+  static const int InputScopeName = 179;
+  static const int InteractiveBurningFlameEffect = 181;
+  static const int InteractivePointerSpotlightEffect = 182;
+  static const int InteractiveReactiveGridEffect = 183;
+  static const int InteractiveWaterRippleEffect = 184;
+  static const int InteropAutomationPeer = 185;
+  static const int Italic = 186;
+  static const int ItemsPresenter = 189;
+  static const int VirtualizingPanel = 522;
+  static const int VirtualizingStackPanel = 523;
+  static const int ItemsStackPanel = 190;
+  static const int WrapPanel = 539;
+  static const int ItemsWrapGrid = 191;
+  static const int KeyBinding = 192;
+  static const int KeyFrame = 193;
+  static const int KeySpline = 194;
+  static const int KeyboardAccelerator = 195;
+  static const int Label = 196;
+  static const int LabelAutomationPeer = 197;
+  static const int LayerWrapper = 198;
+  static const int LayoutTestControl = 199;
+  static const int TestRoot = 459;
+  static const int LayoutTestRoot = 200;
+  static const int LayoutTransformControl = 201;
+  static const int LightDismissOverlayLayer = 203;
+  static const int Line = 204;
+  static const int LineBreak = 205;
+  static const int LineGeometry = 206;
+  static const int LineSegment = 207;
+  static const int LinearColorKeyFrame = 208;
+  static const int LinearDoubleKeyFrame = 209;
+  static const int LinearGradientBrush = 210;
+  static const int LinearPointKeyFrame = 211;
+  static const int ListBox = 212;
+  static const int ListBoxAutomationPeer = 213;
+  static const int ListView = 216;
+  static const int ListViewAutomationPeer = 217;
+  static const int ListViewHeaderItem = 223;
+  static const int ListViewItem = 224;
+  static const int ListViewItemAutomationPeer = 225;
+  static const int TextBox = 465;
+  static const int MaskedTextBox = 226;
+  static const int Transform = 501;
+  static const int MatrixTransform = 227;
+  static const int Menu = 228;
+  static const int MenuFlyout = 230;
+  static const int MenuFlyoutPresenter = 231;
+  static const int MenuItem = 232;
+  static const int MenuItemAutomationPeer = 233;
+  static const int MicaBackdrop = 234;
+  static const int MockHostParent = 235;
+  static const int MockParent = 236;
+  static const int NativeControlHost = 238;
+  static const int NativeControlHostPeer = 239;
+  static const int NativeMenu = 240;
+  static const int NativeMenuBar = 241;
+  static const int NativeMenuBarAutomationPeer = 242;
+  static const int NativeMenuBarPresenter = 243;
+  static const int NativeMenuItemBase = 245;
+  static const int NativeMenuItem = 244;
+  static const int NativeMenuItemPresenter = 246;
+  static const int NativeMenuItemSeparator = 247;
+  static const int NavigationPage = 248;
+  static const int NavigationPageAutomationPeer = 249;
+  static const int NavigationView = 250;
+  static const int NavigationViewAutomationPeer = 251;
+  static const int NavigationViewItemBase = 254;
+  static const int NavigationViewItem = 252;
+  static const int NavigationViewItemAutomationPeer = 253;
+  static const int NavigationViewItemHeader = 255;
+  static const int NavigationViewItemSeparator = 256;
+  static const int NavigationViewTemplateSettings = 257;
+  static const int NoneAutomationPeer = 258;
+  static const int NotificationCard = 259;
+  static const int NumberBox = 260;
+  static const int NumberBoxAutomationPeer = 261;
+  static const int NumericUpDown = 262;
+  static const int NumericUpDownAutomationPeer = 263;
+  static const int ObjectAnimationUsingKeyFrames = 264;
+  static const int OffscreenTopLevel = 266;
+  static const int OverlayLayer = 267;
+  static const int OverlayPopupHost = 268;
+  static const int PageNavigationHost = 270;
+  static const int PageStackEntry = 271;
+  static const int PagerControl = 272;
+  static const int PagerControlAutomationPeer = 273;
+  static const int PagerControlTemplateSettings = 274;
+  static const int Painted = 275;
+  static const int Paragraph = 277;
+  static const int Path = 278;
+  static const int PathFigure = 279;
+  static const int StreamGeometry = 413;
+  static const int PathGeometry = 280;
+  static const int PathIcon = 281;
+  static const int PathIconSource = 282;
+  static const int Pen = 284;
+  static const int PersonPicture = 285;
+  static const int PersonPictureAutomationPeer = 286;
+  static const int PersonPictureTemplateSettings = 287;
+  static const int PinchGestureRecognizer = 289;
+  static const int PipsPager = 290;
+  static const int PipsPagerAutomationPeer = 291;
+  static const int PipsPagerTemplateSettings = 292;
+  static const int Pivot = 293;
+  static const int PivotAutomationPeer = 294;
+  static const int PivotHeaderItem = 295;
+  static const int PivotHeaderPanel = 296;
+  static const int PivotItem = 297;
+  static const int PivotItemAutomationPeer = 298;
+  static const int PivotPanel = 299;
+  static const int PlatformGeometry = 300;
+  static const int PointAnimation = 301;
+  static const int PointAnimationUsingKeyFrames = 302;
+  static const int PolyBezierSegment = 304;
+  static const int PolyLineSegment = 305;
+  static const int Polygon = 306;
+  static const int Polyline = 307;
+  static const int PolylineGeometry = 308;
+  static const int Popup = 309;
+  static const int PopupAutomationPeer = 310;
+  static const int PopupItemsControl = 312;
+  static const int PopupOverlayLayer = 313;
+  static const int WindowBase = 534;
+  static const int PopupRoot = 314;
+  static const int WindowBaseAutomationPeer = 535;
+  static const int PopupRootAutomationPeer = 315;
+  static const int PowerEase = 316;
+  static const int PreviewAdorner = 317;
+  static const int RangeBase = 335;
+  static const int ProgressBar = 318;
+  static const int RangeBaseAutomationPeer = 336;
+  static const int ProgressBarAutomationPeer = 319;
+  static const int ProgressBarTemplateSettings = 320;
+  static const int ProgressRing = 321;
+  static const int ProgressRingAutomationPeer = 322;
+  static const int ProgressRingTemplateSettings = 323;
+  static const int PullGestureRecognizer = 324;
+  static const int QuadraticBezierSegment = 325;
+  static const int QuadraticEase = 326;
+  static const int QuarticEase = 327;
+  static const int QuinticEase = 328;
+  static const int RadialGradientBrush = 329;
+  static const int RadioButton = 330;
+  static const int ToggleButtonAutomationPeer = 490;
+  static const int RadioButtonAutomationPeer = 331;
+  static const int RadioButtons = 332;
+  static const int RadioButtonsAutomationPeer = 333;
+  static const int RadioButtonsPanel = 334;
+  static const int RatingControl = 337;
+  static const int RatingControlAutomationPeer = 338;
+  static const int RatingItemInfo = 341;
+  static const int RatingItemFontInfo = 339;
+  static const int RatingItemImageInfo = 340;
+  static const int Rectangle = 342;
+  static const int RectangleGeometry = 343;
+  static const int RefreshContainer = 344;
+  static const int RefreshInfoProvider = 345;
+  static const int RefreshVisualizer = 346;
+  static const int RelativePanel = 347;
+  static const int RemoteWidget = 348;
+  static const int RepeatButton = 349;
+  static const int ResizeGripLayer = 350;
+  static const int ResourceProvider = 352;
+  static const int ResourceDictionary = 351;
+  static const int RevealBrush = 356;
+  static const int RevealBackgroundBrush = 353;
+  static const int RevealBorderBrush = 354;
+  static const int XamlLight = 542;
+  static const int RevealBorderLight = 355;
+  static const int RevealHoverLight = 357;
+  static const int StackPanel = 408;
+  static const int ReversibleStackPanel = 358;
+  static const int RichEditBox = 359;
+  static const int RichEditBoxAutomationPeer = 360;
+  static const int RichTextBlock = 363;
+  static const int RichEditBoxTextPresenter = 361;
+  static const int RichEditBoxTextPresenterAutomationPeer = 362;
+  static const int RichTextBlockAutomationPeer = 364;
+  static const int RichTextBlockOverflow = 365;
+  static const int Rotate3DTransform = 366;
+  static const int RotateTransform = 367;
+  static const int RowDefinition = 368;
+  static const int Run = 369;
+  static const int SampleApplication = 370;
+  static const int ScaleTransform = 371;
+  static const int ScrollBar = 372;
+  static const int ScrollBarAutomationPeer = 373;
+  static const int ScrollContentPresenter = 374;
+  static const int ScrollGestureRecognizer = 375;
+  static const int ScrollPresenter = 376;
+  static const int ScrollView = 377;
+  static const int ScrollViewer = 378;
+  static const int ScrollViewerAutomationPeer = 379;
+  static const int ScrollablePullGestureRecognizer = 380;
+  static const int Sector = 381;
+  static const int SelectableTextBlock = 382;
+  static const int SelectionIndicator = 386;
+  static const int TabStrip = 430;
+  static const int SelectorBar = 387;
+  static const int TabStripItem = 431;
+  static const int SelectorBarItem = 388;
+  static const int SemanticZoom = 389;
+  static const int SemanticZoomAutomationPeer = 390;
+  static const int Shadow = 392;
+  static const int SineEase = 394;
+  static const int SkewTransform = 395;
+  static const int Slider = 396;
+  static const int SliderAutomationPeer = 397;
+  static const int SolidColorBrush = 398;
+  static const int SplineColorKeyFrame = 401;
+  static const int SplineDoubleKeyFrame = 402;
+  static const int SplinePointKeyFrame = 403;
+  static const int SplitButton = 404;
+  static const int SplitButtonAutomationPeer = 405;
+  static const int SplitView = 406;
+  static const int SplitViewTemplateSettings = 407;
+  static const int XamlUICommand = 543;
+  static const int StandardUICommand = 409;
+  static const int StateTrigger = 410;
+  static const int Storyboard = 412;
+  static const int Style = 414;
+  static const int StyledAsClass1 = 416;
+  static const int Styles = 418;
+  static const int SwipeControl = 419;
+  static const int SwipeGestureRecognizer = 420;
+  static const int SwipeItem = 421;
+  static const int SwipeItems = 422;
+  static const int SymbolIcon = 423;
+  static const int SymbolIconSource = 424;
+  static const int SystemBackdropElement = 426;
+  static const int SystemBackdropHostBrush = 427;
+  static const int TabControl = 428;
+  static const int TabItem = 429;
+  static const int TabView = 432;
+  static const int TabViewAutomationPeer = 433;
+  static const int TabViewItem = 434;
+  static const int TabViewItemAutomationPeer = 435;
+  static const int TabViewItemTemplateSettings = 436;
+  static const int TabViewListView = 437;
+  static const int TabbedPage = 438;
+  static const int TabbedPageAutomationPeer = 439;
+  static const int TableView = 440;
+  static const int TableViewBindingProbe = 441;
+  static const int TableViewCell = 442;
+  static const int TableViewCellsPresenter = 443;
+  static const int TableViewColumn = 444;
+  static const int TableViewColumnHeader = 445;
+  static const int TableViewColumnHeadersPresenter = 446;
+  static const int TableViewGroupHeader = 447;
+  static const int TableViewGroupInfo = 448;
+  static const int TableViewRow = 449;
+  static const int TableViewTemplateColumn = 450;
+  static const int TableViewTextColumn = 451;
+  static const int TestCanvas = 453;
+  static const int TestContainer = 454;
+  static const int TestControl = 455;
+  static const int TestGeometry = 456;
+  static const int TestLayoutable = 457;
+  static const int TestPanel = 458;
+  static const int TestScrollable = 460;
+  static const int TestSelector = 461;
+  static const int TestSelectorWithContainers = 462;
+  static const int TextBlockAutomationPeer = 464;
+  static const int TextBoxAutomationPeer = 466;
+  static const int TextDecoration = 467;
+  static const int TextHighlighter = 469;
+  static const int TextPresenter = 470;
+  static const int TextSelectionHandle = 471;
+  static const int TextSelectionHandleCanvas = 472;
+  static const int TextSelectorLayer = 473;
+  static const int ThemeShadow = 474;
+  static const int ThemeVariantScope = 475;
+  static const int ThemedControl = 476;
+  static const int ThemedControl2 = 477;
+  static const int ThumbAutomationPeer = 479;
+  static const int TickBar = 480;
+  static const int TimePicker = 482;
+  static const int TimePickerAutomationPeer = 483;
+  static const int TimePickerPresenter = 484;
+  static const int TitleBar = 486;
+  static const int TitleBarAutomationPeer = 487;
+  static const int TitleBarTemplateSettings = 488;
+  static const int ToggleSplitButton = 491;
+  static const int ToggleSplitButtonAutomationPeer = 492;
+  static const int ToggleSwitch = 493;
+  static const int ToolTip = 494;
+  static const int ToolTipAutomationPeer = 495;
+  static const int TopLevelHost = 497;
+  static const int TopLevelHostAutomationPeer = 498;
+  static const int Track = 499;
+  static const int TrackingPage = 500;
+  static const int TransformGroup = 502;
+  static const int TransitionBase = 503;
+  static const int TransitioningContentControl = 504;
+  static const int TranslateTransform = 505;
+  static const int TrayIcon = 506;
+  static const int TreeView = 507;
+  static const int TreeViewAutomationPeer = 508;
+  static const int TreeViewItem = 509;
+  static const int TreeViewItemAutomationPeer = 510;
+  static const int Underline = 511;
+  static const int UniformGrid = 512;
+  static const int UnitTestApplication = 513;
+  static const int UnrealizedElementAutomationPeer = 514;
+  static const int UnrealizedSelectionPeer = 515;
+  static const int UserControlAutomationPeer = 517;
+  static const int VariableSizedWrapGrid = 518;
+  static const int Viewbox = 519;
+  static const int ViewboxContainer = 520;
+  static const int VirtualizingCarouselPanel = 521;
+  static const int VisibilityChangingCommandBarButton = 524;
+  static const int VisualBrush = 526;
+  static const int VisualLayerManager = 527;
+  static const int VisualState = 528;
+  static const int VisualStateGroup = 529;
+  static const int VisualStateManager = 530;
+  static const int VisualTransition = 531;
+  static const int Window = 532;
+  static const int WindowAutomationPeer = 533;
+  static const int WindowDrawnDecorations = 536;
+  static const int WindowDrawnDecorationsContent = 537;
+  static const int WindowNotificationManager = 538;
+  static const int XamlAmbientLight = 540;
+  static const int BitmapImage = 544;
+  static const int TableViewRowAutomationPeer = 545;
+}
+
+abstract final class FerroProps {
+  static const int acceptsExpression = 1;
+  static const int acceptsReturn = 2;
+  static const int acceptsTab = 3;
+  static const int accessKey = 4;
+  static const int accessKeyHandlerShowAccessKey = 5;
+  static const int accessTextShowAccessKey = 6;
+  static const int actionButton = 7;
+  static const int actualImageBrush = 8;
+  static const int actualInitials = 9;
+  static const int actualThemeVariant = 10;
+  static const int actualTransparencyLevel = 11;
+  static const int actualWidth = 12;
+  static const int addTabButtonCommand = 13;
+  static const int addTabButtonCommandParameter = 14;
+  static const int adornerLayerAdornedElement = 15;
+  static const int adornerLayerAdorner = 16;
+  static const int adornerLayerIsClipEnabled = 17;
+  static const int alignContent = 18;
+  static const int alignItems = 19;
+  static const int alignmentX = 20;
+  static const int alignmentY = 21;
+  static const int allowAutoHide = 22;
+  static const int allowDropTabs = 23;
+  static const int allowFocusOnInteraction = 24;
+  static const int allowSpin = 25;
+  static const int allowTapRangeSelection = 26;
+  static const int alternatingRowBackground = 27;
+  static const int alwaysExpanded = 28;
+  static const int alwaysShowHeader = 29;
+  static const int alwaysUseFallback = 30;
+  static const int amplitude = 31;
+  static const int angle = 32;
+  static const int angleX = 33;
+  static const int angleY = 34;
+  static const int angleZ = 35;
+  static const int areHorizontalSnapPointsRegular = 36;
+  static const int areStickyGroupHeadersEnabled = 37;
+  static const int areVerticalSnapPointsRegular = 38;
+  static const int asciiOnly = 39;
+  static const int asyncPopulator = 40;
+  static const int autoRefreshDragRegions = 41;
+  static const int autoReverse = 42;
+  static const int autoScrollToSelectedItem = 43;
+  static const int autoSuggestBox = 44;
+  static const int automaticallyApplySafeAreaPadding = 45;
+  static const int automationPropertiesAcceleratorKey = 46;
+  static const int automationPropertiesAccessKey = 47;
+  static const int automationPropertiesAccessibilityView = 48;
+  static const int automationPropertiesAutomationId = 49;
+  static const int automationPropertiesClassNameOverride = 50;
+  static const int automationPropertiesControlTypeOverride = 51;
+  static const int automationPropertiesFullDescription = 52;
+  static const int automationPropertiesHeadingLevel = 53;
+  static const int automationPropertiesHelpText = 54;
+  static const int automationPropertiesIsColumnHeader = 55;
+  static const int automationPropertiesIsControlElementOverride = 56;
+  static const int automationPropertiesIsDialog = 57;
+  static const int automationPropertiesIsOffscreenBehavior = 58;
+  static const int automationPropertiesIsRequiredForForm = 59;
+  static const int automationPropertiesIsRowHeader = 60;
+  static const int automationPropertiesItemStatus = 61;
+  static const int automationPropertiesItemType = 62;
+  static const int automationPropertiesLabeledBy = 63;
+  static const int automationPropertiesLandmarkType = 64;
+  static const int automationPropertiesLiveSetting = 65;
+  static const int automationPropertiesLocalizedLandmarkType = 66;
+  static const int automationPropertiesName = 67;
+  static const int automationPropertiesPositionInSet = 68;
+  static const int automationPropertiesSizeOfSet = 69;
+  static const int backButtonVisibility = 70;
+  static const int backStackDepth = 71;
+  static const int backdropBrush = 72;
+  static const int background = 73;
+  static const int backgroundSizing = 74;
+  static const int backgroundSource = 75;
+  static const int badgeGlyph = 76;
+  static const int badgeImageSource = 77;
+  static const int badgeNumber = 78;
+  static const int badgeText = 79;
+  static const int barHeight = 80;
+  static const int baselineAlignment = 81;
+  static const int baselineOffset = 82;
+  static const int beginTime = 83;
+  static const int behavior = 84;
+  static const int behaviorOnInvoked = 85;
+  static const int binding = 86;
+  static const int blendMode = 87;
+  static const int blurRadius = 88;
+  static const int boldState = 89;
+  static const int borderBrush = 90;
+  static const int borderThickness = 91;
+  static const int bottomCommandBar = 92;
+  static const int bottomItems = 93;
+  static const int bounces = 94;
+  static const int bounciness = 95;
+  static const int bounds = 96;
+  static const int boxShadow = 97;
+  static const int brush = 98;
+  static const int buttonPanelAlwaysShowFirstLastPageIndex = 99;
+  static const int buttonSpinnerLocation = 100;
+  static const int by = 101;
+  static const int cacheLength = 102;
+  static const int cacheMode = 103;
+  static const int cacheSize = 104;
+  static const int calendarIdentifier = 105;
+  static const int canChangeViews = 106;
+  static const int canCopy = 107;
+  static const int canCut = 108;
+  static const int canDragItems = 109;
+  static const int canDragTabs = 110;
+  static const int canFormat = 111;
+  static const int canGoBack = 112;
+  static const int canGoForward = 113;
+  static const int canHorizontallyScroll = 114;
+  static const int canHorizontallySwipe = 115;
+  static const int canMaximize = 116;
+  static const int canMinimize = 117;
+  static const int canPaste = 118;
+  static const int canRedo = 119;
+  static const int canReorderItems = 120;
+  static const int canReorderTabs = 121;
+  static const int canResize = 122;
+  static const int canSort = 123;
+  static const int canTearOutTabs = 124;
+  static const int canUndo = 125;
+  static const int canUserEffectivelyResize = 126;
+  static const int canUserEffectivelySort = 127;
+  static const int canUserResize = 128;
+  static const int canUserResizeColumns = 129;
+  static const int canUserSortColumns = 130;
+  static const int canVerticallyScroll = 131;
+  static const int canVerticallySwipe = 132;
+  static const int canvasBottom = 133;
+  static const int canvasLeft = 134;
+  static const int canvasRight = 135;
+  static const int canvasTop = 136;
+  static const int caption = 137;
+  static const int caretBlinkInterval = 138;
+  static const int caretBrush = 139;
+  static const int caretIndex = 140;
+  static const int cellEditingTemplate = 141;
+  static const int cellTemplate = 142;
+  static const int cellTheme = 143;
+  static const int cellToolTipBinding = 144;
+  static const int center = 145;
+  static const int centerX = 146;
+  static const int centerY = 147;
+  static const int centerZ = 148;
+  static const int characterCasing = 149;
+  static const int child = 150;
+  static const int children = 151;
+  static const int clearSelectionOnLostFocus = 152;
+  static const int clickMode = 153;
+  static const int clientSize = 154;
+  static const int clip = 155;
+  static const int clipGeometry = 156;
+  static const int clipToBounds = 157;
+  static const int clipValueToMinMax = 158;
+  static const int clipboardCopyFormat = 159;
+  static const int clock = 160;
+  static const int clockIdentifier = 161;
+  static const int closeButtonCommand = 162;
+  static const int closeButtonCommandParameter = 163;
+  static const int closeButtonOverlayMode = 164;
+  static const int closeButtonStyle = 165;
+  static const int closeButtonText = 166;
+  static const int closedPaneHeight = 167;
+  static const int closedPaneWidth = 168;
+  static const int closingBehavior = 169;
+  static const int color = 170;
+  static const int column = 171;
+  static const int columnSpacing = 172;
+  static const int columns = 173;
+  static const int command = 174;
+  static const int commandParameter = 175;
+  static const int compactDrawerLength = 176;
+  static const int compactModeThresholdWidth = 177;
+  static const int compactPaneLength = 178;
+  static const int computedHorizontalScrollBarVisibility = 179;
+  static const int computedHorizontalScrollMode = 180;
+  static const int computedVerticalScrollBarVisibility = 181;
+  static const int computedVerticalScrollMode = 182;
+  static const int contact = 183;
+  static const int containerName = 184;
+  static const int containerSizing = 185;
+  static const int container2AnimationEndPosition = 186;
+  static const int container2AnimationStartPosition = 187;
+  static const int container2Width = 188;
+  static const int containerAnimationEndPosition = 189;
+  static const int containerAnimationStartPosition = 190;
+  static const int containerWidth = 191;
+  static const int content = 192;
+  static const int contentOrientation = 193;
+  static const int contentOverlay = 194;
+  static const int contentSource = 195;
+  static const int contentTemplate = 196;
+  static const int contentTemplateSelector = 197;
+  static const int contentTransition = 198;
+  static const int contextFlyout = 199;
+  static const int contextMenu = 200;
+  static const int cornerRadius = 201;
+  static const int culture = 202;
+  static const int currentPage = 203;
+  static const int currentSourcePageType = 204;
+  static const int cursor = 205;
+  static const int customDateFormatString = 206;
+  static const int customPopupPlacementCallback = 207;
+  static const int dashStyle = 208;
+  static const int dashes = 209;
+  static const int data = 210;
+  static const int dataContext = 211;
+  static const int dataFetchSize = 212;
+  static const int dataValidationErrorsErrorConverter = 213;
+  static const int dataValidationErrorsErrors = 214;
+  static const int dataValidationErrorsHasErrors = 215;
+  static const int date = 216;
+  static const int dayFormat = 217;
+  static const int dayTitleTemplate = 218;
+  static const int dayVisible = 219;
+  static const int decreaseButton = 220;
+  static const int defaultButton = 221;
+  static const int defaultFocusAdorner = 222;
+  static const int defaultFrameThickness = 223;
+  static const int defaultLabelPosition = 224;
+  static const int defaultShadowThickness = 225;
+  static const int defaultTabStop = 226;
+  static const int defaultTitleBarHeight = 227;
+  static const int deferThumbDrag = 228;
+  static const int definitionBaseSharedSizeGroup = 229;
+  static const int delay = 230;
+  static const int density = 231;
+  static const int depth = 232;
+  static const int description = 233;
+  static const int designDataContext = 234;
+  static const int designDesignStyle = 235;
+  static const int designHeight = 236;
+  static const int designPreviewWith = 237;
+  static const int designWidth = 238;
+  static const int desiredSize = 239;
+  static const int destinationRect = 240;
+  static const int detailLabelTemplate = 241;
+  static const int direct = 242;
+  static const int direction = 243;
+  static const int disabledFormattingAccelerators = 244;
+  static const int disabledGlyph = 245;
+  static const int disabledImage = 246;
+  static const int displayDate = 247;
+  static const int displayDateEnd = 248;
+  static const int displayDateStart = 249;
+  static const int displayMemberBinding = 250;
+  static const int displayMode = 251;
+  static const int displayName = 252;
+  static const int displayNameOverride = 253;
+  static const int dockPanelDock = 254;
+  static const int doubleValue = 255;
+  static const int dragDropAllowDrop = 256;
+  static const int dragIncrement = 257;
+  static const int dragStartPolicy = 258;
+  static const int drawer = 259;
+  static const int drawerBackground = 260;
+  static const int drawerBehavior = 261;
+  static const int drawerBreakpointLength = 262;
+  static const int drawerFooter = 263;
+  static const int drawerFooterBackground = 264;
+  static const int drawerFooterForeground = 265;
+  static const int drawerFooterTemplate = 266;
+  static const int drawerHeader = 267;
+  static const int drawerHeaderBackground = 268;
+  static const int drawerHeaderForeground = 269;
+  static const int drawerHeaderTemplate = 270;
+  static const int drawerIcon = 271;
+  static const int drawerIconTemplate = 272;
+  static const int drawerLayoutBehavior = 273;
+  static const int drawerLength = 274;
+  static const int drawerPlacement = 275;
+  static const int drawerTemplate = 276;
+  static const int drawing = 277;
+  static const int duration = 278;
+  static const int dynamicOverflowOrder = 279;
+  static const int easing = 280;
+  static const int easingFunction = 281;
+  static const int easingMode = 282;
+  static const int effect = 283;
+  static const int effectiveBarHeight = 284;
+  static const int ellipseDiameter = 285;
+  static const int ellipseOffset = 286;
+  static const int emptyTemplate = 287;
+  static const int enableClearType = 288;
+  static const int enableDependentAnimation = 289;
+  static const int endPoint = 290;
+  static const int errorTemplate = 291;
+  static const int executionRatio = 292;
+  static const int expandDirection = 293;
+  static const int expandedModeThresholdWidth = 294;
+  static const int exponent = 295;
+  static const int extendClientAreaTitleBarHeightHint = 296;
+  static const int extendClientAreaToDecorationsHint = 297;
+  static const int extent = 298;
+  static const int fallbackColor = 299;
+  static const int figures = 300;
+  static const int fill = 301;
+  static const int fillBehavior = 302;
+  static const int fillRule = 303;
+  static const int filterMode = 304;
+  static const int firstButtonCommand = 305;
+  static const int firstButtonStyle = 306;
+  static const int firstButtonVisibility = 307;
+  static const int firstColumn = 308;
+  static const int firstDayOfWeek = 309;
+  static const int firstName = 310;
+  static const int flexAlignSelf = 311;
+  static const int flexBasis = 312;
+  static const int flexGrow = 313;
+  static const int flexOrder = 314;
+  static const int flexShrink = 315;
+  static const int flowDirection = 316;
+  static const int flyout = 317;
+  static const int flyoutBaseAttachedFlyout = 318;
+  static const int flyoutPresenterTheme = 319;
+  static const int focusAdorner = 320;
+  static const int focusable = 321;
+  static const int fontFamily = 322;
+  static const int fontFeatures = 323;
+  static const int fontSize = 324;
+  static const int fontStretch = 325;
+  static const int fontStyle = 326;
+  static const int fontWeight = 327;
+  static const int foo = 328;
+  static const int footer = 329;
+  static const int footerMenuItems = 330;
+  static const int footerMenuItemsSource = 331;
+  static const int footerTemplate = 332;
+  static const int foreground = 333;
+  static const int formatString = 334;
+  static const int frame = 335;
+  static const int frameSize = 336;
+  static const int frameThickness = 337;
+  static const int from = 338;
+  static const int frozenEdge = 339;
+  static const int fullSizeDesired = 340;
+  static const int geometry = 341;
+  static const int geometry1 = 342;
+  static const int geometry2 = 343;
+  static const int geometryCombineMode = 344;
+  static const int gesture = 345;
+  static const int glyph = 346;
+  static const int glyphRun = 347;
+  static const int gradientOrigin = 348;
+  static const int gradientStops = 349;
+  static const int gridColumn = 350;
+  static const int gridColumnSpan = 351;
+  static const int gridIsSharedSizeScope = 352;
+  static const int gridRow = 353;
+  static const int gridRowSpan = 354;
+  static const int gridLinesVisibility = 355;
+  static const int groupHeaderPlacement = 356;
+  static const int groupHeaderTemplate = 357;
+  static const int groupName = 358;
+  static const int groupPadding = 359;
+  static const int hasBorder = 360;
+  static const int hasMirrorTransform = 361;
+  static const int hasOverflowContent = 362;
+  static const int hasSecondaryCommands = 363;
+  static const int hasShadow = 364;
+  static const int hasTitleBar = 365;
+  static const int hasUnrealizedChildren = 366;
+  static const int header = 367;
+  static const int headerBackground = 368;
+  static const int headerContainerStyle = 369;
+  static const int headerFocusVisualPlacement = 370;
+  static const int headerTemplate = 371;
+  static const int headerTheme = 372;
+  static const int headerToolTip = 373;
+  static const int height = 374;
+  static const int hideDelay = 375;
+  static const int hidePromptOnLeave = 376;
+  static const int hidesIfEmpty = 377;
+  static const int horizontalAlignment = 378;
+  static const int horizontalAnchorRatio = 379;
+  static const int horizontalChildrenAlignment = 380;
+  static const int horizontalContentAlignment = 381;
+  static const int horizontalOffset = 382;
+  static const int horizontalOrientationPadding = 383;
+  static const int horizontalScrollBarVisibility = 384;
+  static const int horizontalScrollChainMode = 385;
+  static const int horizontalScrollMode = 386;
+  static const int horizontalScrollRailMode = 387;
+  static const int horizontalSpacing = 388;
+  static const int hotKey = 389;
+  static const int hotKeyManagerHotKey = 390;
+  static const int icon = 391;
+  static const int iconElement = 392;
+  static const int iconSource = 393;
+  static const int iconTemplate = 394;
+  static const int id = 395;
+  static const int ignoreThumbDrag = 396;
+  static const int ignoredInputKinds = 397;
+  static const int image = 398;
+  static const int imageSource = 399;
+  static const int increaseButton = 400;
+  static const int increment = 401;
+  static const int incrementalLoadingThreshold = 402;
+  static const int incrementalLoadingTrigger = 403;
+  static const int indeterminateEndingOffset = 404;
+  static const int indeterminateStartingOffset = 405;
+  static const int indicatorTemplate = 406;
+  static const int infoBadge = 407;
+  static const int infoBadgeCornerRadius = 408;
+  static const int infoBarPanelHorizontalOrientationMargin = 409;
+  static const int infoBarPanelVerticalOrientationMargin = 410;
+  static const int inheritsTransform = 411;
+  static const int initialSetValue = 412;
+  static const int initials = 413;
+  static const int inlineTextDecorations = 414;
+  static const int inlines = 415;
+  static const int innerLeftContent = 416;
+  static const int innerRightContent = 417;
+  static const int inputGesture = 418;
+  static const int inputMethodIsInputMethodEnabled = 419;
+  static const int inputScope = 420;
+  static const int interactionRatio = 421;
+  static const int interval = 422;
+  static const int isActive = 423;
+  static const int isAddTabButtonVisible = 424;
+  static const int isBackButtonEffectivelyVisible = 425;
+  static const int isBackButtonEnabled = 426;
+  static const int isBackButtonVisible = 427;
+  static const int isBackEnabled = 428;
+  static const int isBold = 429;
+  static const int isCancel = 430;
+  static const int isChecked = 431;
+  static const int isChildSelected = 432;
+  static const int isClearEnabled = 433;
+  static const int isClosable = 434;
+  static const int isClosed = 435;
+  static const int isClosing = 436;
+  static const int isCompact = 437;
+  static const int isDefault = 438;
+  static const int isDirectionReversed = 439;
+  static const int isDropDownOpen = 440;
+  static const int isDynamicOverflowEnabled = 441;
+  static const int isEditable = 442;
+  static const int isEditing = 443;
+  static const int isEffectivelyEnabled = 444;
+  static const int isEnabled = 445;
+  static const int isExpandable = 446;
+  static const int isExpanded = 447;
+  static const int isExtendedIntoWindowDecorations = 448;
+  static const int isFilled = 449;
+  static const int isFocused = 450;
+  static const int isGestureEnabled = 451;
+  static const int isGroup = 452;
+  static const int isGroupLabelVisible = 453;
+  static const int isHeaderItemsCarouselEnabled = 454;
+  static const int isHitTestVisible = 455;
+  static const int isIconVisible = 456;
+  static const int isInNavigationPage = 457;
+  static const int isInOverflow = 458;
+  static const int isInactiveSelectionHighlightEnabled = 459;
+  static const int isIndeterminate = 460;
+  static const int isInteractingForRefresh = 461;
+  static const int isItalic = 462;
+  static const int isItemClickEnabled = 463;
+  static const int isKeyboardFocusWithin = 464;
+  static const int isKeyboardNavigationEnabled = 465;
+  static const int isLargeArc = 466;
+  static const int isLightDismissEnabled = 467;
+  static const int isLocked = 468;
+  static const int isMouseEnabled = 469;
+  static const int isMultiSelectCheckBoxEnabled = 470;
+  static const int isNavigating = 471;
+  static const int isNavigationStackEnabled = 472;
+  static const int isNextButtonVisible = 473;
+  static const int isOpen = 474;
+  static const int isOutOfScopeEnabled = 475;
+  static const int isOverflowButtonVisible = 476;
+  static const int isPaneOpen = 477;
+  static const int isPaneToggleButtonVisible = 478;
+  static const int isPaneVisible = 479;
+  static const int isPointerOver = 480;
+  static const int isPressed = 481;
+  static const int isPreviousButtonVisible = 482;
+  static const int isPrimaryButtonEnabled = 483;
+  static const int isReadOnly = 484;
+  static const int isScrollInertiaEnabled = 485;
+  static const int isSecondaryButtonEnabled = 486;
+  static const int isSelected = 487;
+  static const int isSettingsVisible = 488;
+  static const int isSnapToTickEnabled = 489;
+  static const int isSourceGrouped = 490;
+  static const int isSpellCheckEnabled = 491;
+  static const int isSticky = 492;
+  static const int isStroked = 493;
+  static const int isSubMenuOpen = 494;
+  static const int isSuggestionListOpen = 495;
+  static const int isSwipeEnabled = 496;
+  static const int isSwiping = 497;
+  static const int isTabStop = 498;
+  static const int isTextCompletionEnabled = 499;
+  static const int isTextPredictionEnabled = 500;
+  static const int isTextSearchEnabled = 501;
+  static const int isTextSelectionEnabled = 502;
+  static const int isTextTrimmed = 503;
+  static const int isThreeState = 504;
+  static const int isTodayHighlighted = 505;
+  static const int isTransitionReversed = 506;
+  static const int isUnderlined = 507;
+  static const int isUndoEnabled = 508;
+  static const int isUsingOverlayLayer = 509;
+  static const int isVisible = 510;
+  static const int isVisited = 511;
+  static const int isWeekNumberVisible = 512;
+  static const int isWrapEnabled = 513;
+  static const int isZoomOutButtonEnabled = 514;
+  static const int isZoomedInViewActive = 515;
+  static const int italicState = 516;
+  static const int itemContainerTheme = 517;
+  static const int itemCount = 518;
+  static const int itemCountText = 519;
+  static const int itemFilter = 520;
+  static const int itemFormat = 521;
+  static const int itemHeight = 522;
+  static const int itemInfo = 523;
+  static const int itemSelector = 524;
+  static const int itemSpacing = 525;
+  static const int itemTemplate = 526;
+  static const int itemTemplateSelector = 527;
+  static const int itemWidth = 528;
+  static const int itemWidthBottom = 529;
+  static const int itemWidthCollapsed = 530;
+  static const int itemWidthRight = 531;
+  static const int itemsAlignment = 532;
+  static const int itemsPanel = 533;
+  static const int itemsPath = 534;
+  static const int itemsSource = 535;
+  static const int itemsStretch = 536;
+  static const int itemsUpdatingScrollMode = 537;
+  static const int justifyContent = 538;
+  static const int key = 539;
+  static const int keySpline = 540;
+  static const int keyText = 541;
+  static const int keyTime = 542;
+  static const int keyboardIncrement = 543;
+  static const int keyboardNavigationIsTabStop = 544;
+  static const int keyboardNavigationTabIndex = 545;
+  static const int keyboardNavigationTabNavigation = 546;
+  static const int keyboardNavigationTabOnceActiveElement = 547;
+  static const int kind = 548;
+  static const int knobTransitions = 549;
+  static const int label = 550;
+  static const int labelPosition = 551;
+  static const int labelTemplate = 552;
+  static const int labels = 553;
+  static const int language = 554;
+  static const int largeChange = 555;
+  static const int largeDisplayPicture = 556;
+  static const int lastButtonCommand = 557;
+  static const int lastButtonStyle = 558;
+  static const int lastButtonVisibility = 559;
+  static const int lastChildFill = 560;
+  static const int lastName = 561;
+  static const int layoutTransform = 562;
+  static const int leftHeader = 563;
+  static const int leftHeaderTemplate = 564;
+  static const int leftIndent = 565;
+  static const int leftItems = 566;
+  static const int leftPaneVisibility = 567;
+  static const int letterSpacing = 568;
+  static const int level = 569;
+  static const int lineCap = 570;
+  static const int lineHeight = 571;
+  static const int lineJoin = 572;
+  static const int lineSpacing = 573;
+  static const int lineSpacingRule = 574;
+  static const int lineStackingStrategy = 575;
+  static const int listAlignment = 576;
+  static const int listLevelIndex = 577;
+  static const int listStart = 578;
+  static const int listStyle = 579;
+  static const int listTab = 580;
+  static const int listType = 581;
+  static const int location = 582;
+  static const int macOsPropertiesIsTemplateIcon = 583;
+  static const int margin = 584;
+  static const int mask = 585;
+  static const int maskCompleted = 586;
+  static const int maskFull = 587;
+  static const int material = 588;
+  static const int materialOpacity = 589;
+  static const int matrix = 590;
+  static const int maxColumns = 591;
+  static const int maxDropDownHeight = 592;
+  static const int maxHeight = 593;
+  static const int maxItems = 594;
+  static const int maxLength = 595;
+  static const int maxLines = 596;
+  static const int maxRating = 597;
+  static const int maxSideLength = 598;
+  static const int maxSuggestionListHeight = 599;
+  static const int maxVisiblePips = 600;
+  static const int maxWidth = 601;
+  static const int maxYear = 602;
+  static const int maxZoomFactor = 603;
+  static const int maximum = 604;
+  static const int maximumRowsOrColumns = 605;
+  static const int menu = 606;
+  static const int menuItemContainerStyle = 607;
+  static const int menuItemTemplate = 608;
+  static const int menuItemTemplateSelector = 609;
+  static const int menuItems = 610;
+  static const int menuItemsSource = 611;
+  static const int message = 612;
+  static const int minHeight = 613;
+  static const int minLines = 614;
+  static const int minWidth = 615;
+  static const int minWindowHeight = 616;
+  static const int minWindowWidth = 617;
+  static const int minYear = 618;
+  static const int minZoomFactor = 619;
+  static const int minimum = 620;
+  static const int minimumPopulateDelay = 621;
+  static const int minimumPrefixLength = 622;
+  static const int minuteIncrement = 623;
+  static const int mirroredWhenRightToLeft = 624;
+  static const int miterLimit = 625;
+  static const int modalTransition = 626;
+  static const int mode = 627;
+  static const int modifiers = 628;
+  static const int monthFormat = 629;
+  static const int monthVisible = 630;
+  static const int name = 631;
+  static const int nameScopeNameScope = 632;
+  static const int nameValue = 633;
+  static const int nativeDockMenu = 634;
+  static const int nativeMenuInfoIsNativeMenuExported = 635;
+  static const int nativeMenuInfoMenu = 636;
+  static const int navigateUri = 637;
+  static const int navigation = 638;
+  static const int navigationCacheMode = 639;
+  static const int navigationPageBackButtonContent = 640;
+  static const int navigationPageBarHeightOverride = 641;
+  static const int navigationPageBarLayoutBehavior = 642;
+  static const int navigationPageBottomCommandBar = 643;
+  static const int navigationPageHasBackButton = 644;
+  static const int navigationPageHasNavigationBar = 645;
+  static const int navigationPageIsBackButtonEnabled = 646;
+  static const int navigationPageTopCommandBar = 647;
+  static const int newLine = 648;
+  static const int nextButtonCommand = 649;
+  static const int nextButtonStyle = 650;
+  static const int nextButtonTheme = 651;
+  static const int nextButtonVisibility = 652;
+  static const int notificationCardCloseOnClick = 653;
+  static const int notificationType = 654;
+  static const int numberFormat = 655;
+  static const int numberFormatter = 656;
+  static const int numberOfPages = 657;
+  static const int numberPanelItems = 658;
+  static const int numericUpDownTextAlignment = 659;
+  static const int off = 660;
+  static const int offContentTemplate = 661;
+  static const int offScreenMargin = 662;
+  static const int offset = 663;
+  static const int offsetX = 664;
+  static const int offsetY = 665;
+  static const int onValue = 666;
+  static const int onContentTemplate = 667;
+  static const int opacity = 668;
+  static const int opacityMask = 669;
+  static const int openPaneLength = 670;
+  static const int orientation = 671;
+  static const int oscillations = 672;
+  static const int overflowButtonVisibility = 673;
+  static const int overflowContentTarget = 674;
+  static const int overlayDismissEventPassThrough = 675;
+  static const int overlayInputPassThroughElement = 676;
+  static const int owner = 677;
+  static const int padding = 678;
+  static const int page = 679;
+  static const int pageTemplate = 680;
+  static const int pageTransition = 681;
+  static const int pagerInputCommand = 682;
+  static const int pages = 683;
+  static const int pane = 684;
+  static const int paneBackground = 685;
+  static const int paneColumnGridLength = 686;
+  static const int paneCustomContent = 687;
+  static const int paneDisplayMode = 688;
+  static const int paneFooter = 689;
+  static const int paneHeader = 690;
+  static const int panePlacement = 691;
+  static const int paneRowGridLength = 692;
+  static const int paneTemplate = 693;
+  static const int paneTitle = 694;
+  static const int paneToggleButtonStyle = 695;
+  static const int paneToggleButtonVisibility = 696;
+  static const int paneToggleButtonWidth = 697;
+  static const int panelType = 698;
+  static const int parent = 699;
+  static const int parsingNumberStyle = 700;
+  static const int passwordChar = 701;
+  static const int pen = 702;
+  static const int percentage = 703;
+  static const int pips = 704;
+  static const int pivotSlideInAnimationGroup = 705;
+  static const int placeholderForeground = 706;
+  static const int placeholderGlyph = 707;
+  static const int placeholderImage = 708;
+  static const int placeholderText = 709;
+  static const int placeholderValue = 710;
+  static const int placement = 711;
+  static const int placementAnchor = 712;
+  static const int placementConstraintAdjustment = 713;
+  static const int placementGravity = 714;
+  static const int placementRect = 715;
+  static const int placementTarget = 716;
+  static const int platformDialogDestructiveButton = 717;
+  static const int platformDialogUseSystemDialog = 718;
+  static const int platformFeedbackFeedbackType = 719;
+  static const int platformTransparencyCompensationLevel = 720;
+  static const int point = 721;
+  static const int point1 = 722;
+  static const int point2 = 723;
+  static const int point3 = 724;
+  static const int pointerOverGlyph = 725;
+  static const int pointerOverImage = 726;
+  static const int pointerOverPlaceholderGlyph = 727;
+  static const int pointerOverPlaceholderImage = 728;
+  static const int points = 729;
+  static const int popupTakesFocusFromNativeControl = 730;
+  static const int position = 731;
+  static const int power = 732;
+  static const int preeditText = 733;
+  static const int preeditTextCursorPosition = 734;
+  static const int preferSmallImage = 735;
+  static const int prefixText = 736;
+  static const int previewContent = 737;
+  static const int previousButtonCommand = 738;
+  static const int previousButtonStyle = 739;
+  static const int previousButtonTheme = 740;
+  static const int previousButtonVisibility = 741;
+  static const int primaryButtonCommand = 742;
+  static const int primaryButtonCommandParameter = 743;
+  static const int primaryButtonText = 744;
+  static const int primaryCommands = 745;
+  static const int profilePicture = 746;
+  static const int progress = 747;
+  static const int progressTextFormat = 748;
+  static const int promptChar = 749;
+  static const int property = 750;
+  static const int pullDirection = 751;
+  static const int queryIcon = 752;
+  static const int radius = 753;
+  static const int radiusX = 754;
+  static const int radiusY = 755;
+  static const int recognizesAccessKey = 756;
+  static const int rect = 757;
+  static const int refreshVisualizerSize = 758;
+  static const int refreshVisualizerState = 759;
+  static const int relativePanelAbove = 760;
+  static const int relativePanelAlignBottomWith = 761;
+  static const int relativePanelAlignBottomWithPanel = 762;
+  static const int relativePanelAlignHorizontalCenterWith = 763;
+  static const int relativePanelAlignHorizontalCenterWithPanel = 764;
+  static const int relativePanelAlignLeftWith = 765;
+  static const int relativePanelAlignLeftWithPanel = 766;
+  static const int relativePanelAlignRightWith = 767;
+  static const int relativePanelAlignRightWithPanel = 768;
+  static const int relativePanelAlignTopWith = 769;
+  static const int relativePanelAlignTopWithPanel = 770;
+  static const int relativePanelAlignVerticalCenterWith = 771;
+  static const int relativePanelAlignVerticalCenterWithPanel = 772;
+  static const int relativePanelBelow = 773;
+  static const int relativePanelLeftOf = 774;
+  static const int relativePanelRightOf = 775;
+  static const int relativeTransform = 776;
+  static const int renderAtScale = 777;
+  static const int renderTransform = 778;
+  static const int renderTransformOrigin = 779;
+  static const int reorderMode = 780;
+  static const int repeatBehavior = 781;
+  static const int requestedThemeVariant = 782;
+  static const int reservedSpace = 783;
+  static const int resetOnPrompt = 784;
+  static const int resetOnSpace = 785;
+  static const int resizeBehavior = 786;
+  static const int resizeDirection = 787;
+  static const int revealBrushIsContainer = 788;
+  static const int revealBrushState = 789;
+  static const int revealPassword = 790;
+  static const int reverseOrder = 791;
+  static const int richDocument = 792;
+  static const int rightHeader = 793;
+  static const int rightHeaderTemplate = 794;
+  static const int rightIndent = 795;
+  static const int rightItems = 796;
+  static const int rotationAngle = 797;
+  static const int rowBackground = 798;
+  static const int rowSpacing = 799;
+  static const int rows = 800;
+  static const int safeAreaPadding = 801;
+  static const int scaleX = 802;
+  static const int scaleY = 803;
+  static const int scroll = 804;
+  static const int scrollBarMaximum = 805;
+  static const int scrollContentPresenterHorizontalSnapPointsAlignment = 806;
+  static const int scrollContentPresenterHorizontalSnapPointsType = 807;
+  static const int scrollContentPresenterIsScrollChainingEnabled = 808;
+  static const int scrollContentPresenterVerticalSnapPointsAlignment = 809;
+  static const int scrollContentPresenterVerticalSnapPointsType = 810;
+  static const int scrollStartDistance = 811;
+  static const int scrollViewerAllowAutoHide = 812;
+  static const int scrollViewerBringIntoViewOnFocusChange = 813;
+  static const int scrollViewerHorizontalScrollBarVisibility = 814;
+  static const int scrollViewerHorizontalSnapPointsAlignment = 815;
+  static const int scrollViewerHorizontalSnapPointsType = 816;
+  static const int scrollViewerIsDeferredScrollingEnabled = 817;
+  static const int scrollViewerIsScrollChainingEnabled = 818;
+  static const int scrollViewerIsScrollInertiaEnabled = 819;
+  static const int scrollViewerVerticalScrollBarVisibility = 820;
+  static const int scrollViewerVerticalSnapPointsAlignment = 821;
+  static const int scrollViewerVerticalSnapPointsType = 822;
+  static const int searchText = 823;
+  static const int secondIncrement = 824;
+  static const int secondaryButtonCommand = 825;
+  static const int secondaryButtonCommandParameter = 826;
+  static const int secondaryButtonText = 827;
+  static const int secondaryCommands = 828;
+  static const int segments = 829;
+  static const int selectedContent = 830;
+  static const int selectedContentTemplate = 831;
+  static const int selectedDate = 832;
+  static const int selectedDateFormat = 833;
+  static const int selectedIndex = 834;
+  static const int selectedItem = 835;
+  static const int selectedItems = 836;
+  static const int selectedPage = 837;
+  static const int selectedPageIndex = 838;
+  static const int selectedText = 839;
+  static const int selectedTime = 840;
+  static const int selectedValue = 841;
+  static const int selectedValueBinding = 842;
+  static const int selectingItemsControlIsSelected = 843;
+  static const int selection = 844;
+  static const int selectionBoxItem = 845;
+  static const int selectionBoxItemTemplate = 846;
+  static const int selectionBrush = 847;
+  static const int selectionEnd = 848;
+  static const int selectionFollowsFocus = 849;
+  static const int selectionForegroundBrush = 850;
+  static const int selectionHighlightColor = 851;
+  static const int selectionHighlightColorWhenNotFocused = 852;
+  static const int selectionMode = 853;
+  static const int selectionStart = 854;
+  static const int selectsOnInvoked = 855;
+  static const int settingsItem = 856;
+  static const int severity = 857;
+  static const int shadow = 858;
+  static const int shadowDepth = 859;
+  static const int shadowThickness = 860;
+  static const int shouldLoop = 861;
+  static const int shouldUseOverlayLayer = 862;
+  static const int showActivated = 863;
+  static const int showButtonSpinner = 864;
+  static const int showDelay = 865;
+  static const int showError = 866;
+  static const int showGridLines = 867;
+  static const int showInTaskbar = 868;
+  static const int showMode = 869;
+  static const int showPaused = 870;
+  static const int showProgressText = 871;
+  static const int showSelectionHighlight = 872;
+  static const int showsPreview = 873;
+  static const int showsScrollingPlaceholders = 874;
+  static const int singleSelectionFollowsFocus = 875;
+  static const int size = 876;
+  static const int sizeToContent = 877;
+  static const int smallChange = 878;
+  static const int smallDisplayPicture = 879;
+  static const int smallerPaneToggleButtonWidth = 880;
+  static const int snapsTo = 881;
+  static const int snapsToDevicePixels = 882;
+  static const int sortCycle = 883;
+  static const int sortDirection = 884;
+  static const int sortMemberPath = 885;
+  static const int source = 886;
+  static const int sourceDisplayPicture = 887;
+  static const int sourcePageType = 888;
+  static const int sourceRect = 889;
+  static const int spacing = 890;
+  static const int speedRatio = 891;
+  static const int spinButtonPlacementMode = 892;
+  static const int spreadMethod = 893;
+  static const int springiness = 894;
+  static const int startAngle = 895;
+  static const int startPoint = 896;
+  static const int state = 897;
+  static const int staysOpenOnClick = 898;
+  static const int stepFrequency = 899;
+  static const int storyboardTargetName = 900;
+  static const int storyboardTargetProperty = 901;
+  static const int stretch = 902;
+  static const int stretchDirection = 903;
+  static const int stroke = 904;
+  static const int strokeDashArray = 905;
+  static const int strokeDashOffset = 906;
+  static const int strokeJoin = 907;
+  static const int strokeLineCap = 908;
+  static const int strokeMiterLimit = 909;
+  static const int strokeOffset = 910;
+  static const int strokeOffsetUnit = 911;
+  static const int strokeThickness = 912;
+  static const int strokeThicknessUnit = 913;
+  static const int subtitle = 914;
+  static const int suffixText = 915;
+  static const int sweepAngle = 916;
+  static const int sweepDirection = 917;
+  static const int symbol = 918;
+  static const int systemBackdrop = 919;
+  static const int tabGeometry = 920;
+  static const int tabIndex = 921;
+  static const int tabItemTemplate = 922;
+  static const int tabItems = 923;
+  static const int tabItemsSource = 924;
+  static const int tabPlacement = 925;
+  static const int tabStops = 926;
+  static const int tabStripFooter = 927;
+  static const int tabStripFooterTemplate = 928;
+  static const int tabStripHeader = 929;
+  static const int tabStripHeaderTemplate = 930;
+  static const int tabStripPlacement = 931;
+  static const int tabViewTemplateSettings = 932;
+  static const int tabWidthMode = 933;
+  static const int tabbedPageIsTabEnabled = 934;
+  static const int tableView = 935;
+  static const int tag = 936;
+  static const int target = 937;
+  static const int targetName = 938;
+  static const int targetTheme = 939;
+  static const int template = 940;
+  static const int templateSettings = 941;
+  static const int templatedControlIsTemplateFocusTarget = 942;
+  static const int templatedParent = 943;
+  static const int text = 944;
+  static const int textAlignment = 945;
+  static const int textBlockBaselineOffset = 946;
+  static const int textBlockLayoutRoundingPlacement = 947;
+  static const int textBlockLineHeight = 948;
+  static const int textBlockLineSpacing = 949;
+  static const int textBlockMaxLines = 950;
+  static const int textBlockTextAlignment = 951;
+  static const int textBlockTextLineBounds = 952;
+  static const int textBlockTextTrimming = 953;
+  static const int textBlockTextWrapping = 954;
+  static const int textBoxLineHeight = 955;
+  static const int textBoxTextAlignment = 956;
+  static const int textBoxTextWrapping = 957;
+  static const int textConverter = 958;
+  static const int textDecorations = 959;
+  static const int textElementFontFamily = 960;
+  static const int textElementFontFeatures = 961;
+  static const int textElementFontSize = 962;
+  static const int textElementFontStretch = 963;
+  static const int textElementFontStyle = 964;
+  static const int textElementFontWeight = 965;
+  static const int textElementForeground = 966;
+  static const int textElementLanguage = 967;
+  static const int textElementLetterSpacing = 968;
+  static const int textFilter = 969;
+  static const int textIndent = 970;
+  static const int textInputOptionsAutoCapitalization = 971;
+  static const int textInputOptionsContentType = 972;
+  static const int textInputOptionsInputScopeNames = 973;
+  static const int textInputOptionsIsSensitive = 974;
+  static const int textInputOptionsLocaleHints = 975;
+  static const int textInputOptionsLowercase = 976;
+  static const int textInputOptionsMultiline = 977;
+  static const int textInputOptionsReturnKeyType = 978;
+  static const int textInputOptionsShowSuggestions = 979;
+  static const int textInputOptionsUppercase = 980;
+  static const int textLineBounds = 981;
+  static const int textMemberPath = 982;
+  static const int textParagraphStyles = 983;
+  static const int textPresenterLetterSpacing = 984;
+  static const int textPresenterLineHeight = 985;
+  static const int textPresenterTextAlignment = 986;
+  static const int textPresenterTextWrapping = 987;
+  static const int textSearchText = 988;
+  static const int textSearchTextBinding = 989;
+  static const int textSelector = 990;
+  static const int textStyleOverrides = 991;
+  static const int textTrimming = 992;
+  static const int textWrapping = 993;
+  static const int theme = 994;
+  static const int thickness = 995;
+  static const int threshold = 996;
+  static const int thumb = 997;
+  static const int thumbnail = 998;
+  static const int tickFrequency = 999;
+  static const int tickPlacement = 1000;
+  static const int ticks = 1001;
+  static const int tileMode = 1002;
+  static const int time = 1003;
+  static const int tintColor = 1004;
+  static const int tintLuminosityOpacity = 1005;
+  static const int tintOpacity = 1006;
+  static const int tintTransitionDuration = 1007;
+  static const int title = 1008;
+  static const int titleBarIsDragRegion = 1009;
+  static const int titleBarHeight = 1010;
+  static const int titleTemplate = 1011;
+  static const int to = 1012;
+  static const int toggleType = 1013;
+  static const int toolTip = 1014;
+  static const int toolTipBetweenShowDelay = 1015;
+  static const int toolTipCustomPopupPlacementCallback = 1016;
+  static const int toolTipHorizontalOffset = 1017;
+  static const int toolTipIsOpen = 1018;
+  static const int toolTipKeyboardAcceleratorPlacementMode = 1019;
+  static const int toolTipPlacement = 1020;
+  static const int toolTipServiceEnabled = 1021;
+  static const int toolTipShouldUseOverlayLayer = 1022;
+  static const int toolTipShowDelay = 1023;
+  static const int toolTipShowOnDisabled = 1024;
+  static const int toolTipTip = 1025;
+  static const int toolTipToolTip = 1026;
+  static const int toolTipVerticalOffset = 1027;
+  static const int toolTipText = 1028;
+  static const int topCommandBar = 1029;
+  static const int topItems = 1030;
+  static const int topLevelAutoSafeAreaPadding = 1031;
+  static const int topLevelSystemBarColor = 1032;
+  static const int topPadding = 1033;
+  static const int topPaneVisibility = 1034;
+  static const int topmost = 1035;
+  static const int transform = 1036;
+  static const int transformOrigin = 1037;
+  static const int transitions = 1038;
+  static const int translation = 1039;
+  static const int transparencyBackgroundFallback = 1040;
+  static const int transparencyLevelHint = 1041;
+  static const int trayIconIcons = 1042;
+  static const int typographyAnnotationAlternates = 1043;
+  static const int typographyCapitalSpacing = 1044;
+  static const int typographyCapitals = 1045;
+  static const int typographyCaseSensitiveForms = 1046;
+  static const int typographyContextualAlternates = 1047;
+  static const int typographyContextualLigatures = 1048;
+  static const int typographyContextualSwashes = 1049;
+  static const int typographyDiscretionaryLigatures = 1050;
+  static const int typographyEastAsianExpertForms = 1051;
+  static const int typographyEastAsianLanguage = 1052;
+  static const int typographyEastAsianWidths = 1053;
+  static const int typographyFraction = 1054;
+  static const int typographyHistoricalForms = 1055;
+  static const int typographyHistoricalLigatures = 1056;
+  static const int typographyKerning = 1057;
+  static const int typographyMathematicalGreek = 1058;
+  static const int typographyNumeralAlignment = 1059;
+  static const int typographyNumeralStyle = 1060;
+  static const int typographySlashedZero = 1061;
+  static const int typographyStandardLigatures = 1062;
+  static const int typographyStandardSwashes = 1063;
+  static const int typographyStylisticAlternates = 1064;
+  static const int typographyStylisticSet1 = 1065;
+  static const int typographyStylisticSet10 = 1066;
+  static const int typographyStylisticSet11 = 1067;
+  static const int typographyStylisticSet12 = 1068;
+  static const int typographyStylisticSet13 = 1069;
+  static const int typographyStylisticSet14 = 1070;
+  static const int typographyStylisticSet15 = 1071;
+  static const int typographyStylisticSet16 = 1072;
+  static const int typographyStylisticSet17 = 1073;
+  static const int typographyStylisticSet18 = 1074;
+  static const int typographyStylisticSet19 = 1075;
+  static const int typographyStylisticSet2 = 1076;
+  static const int typographyStylisticSet20 = 1077;
+  static const int typographyStylisticSet3 = 1078;
+  static const int typographyStylisticSet4 = 1079;
+  static const int typographyStylisticSet5 = 1080;
+  static const int typographyStylisticSet6 = 1081;
+  static const int typographyStylisticSet7 = 1082;
+  static const int typographyStylisticSet8 = 1083;
+  static const int typographyStylisticSet9 = 1084;
+  static const int typographyVariants = 1085;
+  static const int underlineState = 1086;
+  static const int underlineStyle = 1087;
+  static const int undoLimit = 1088;
+  static const int unsetGlyph = 1089;
+  static const int unsetImage = 1090;
+  static const int updateTextOnSelect = 1091;
+  static const int useFloatingPlaceholder = 1092;
+  static const int useLayoutRounding = 1093;
+  static const int useLightDismissOverlayMode = 1094;
+  static const int useRenderTransform = 1095;
+  static const int useSeconds = 1096;
+  static const int useWinUiMeasureRounding = 1097;
+  static const int validSpinDirection = 1098;
+  static const int validationMode = 1099;
+  static const int valueValue = 1100;
+  static const int valueMemberBinding = 1101;
+  static const int variableSizedWrapGridColumnSpan = 1102;
+  static const int variableSizedWrapGridRowSpan = 1103;
+  static const int verticalAlignment = 1104;
+  static const int verticalAnchorRatio = 1105;
+  static const int verticalChildrenAlignment = 1106;
+  static const int verticalContentAlignment = 1107;
+  static const int verticalOffset = 1108;
+  static const int verticalOrientationPadding = 1109;
+  static const int verticalScrollBarVisibility = 1110;
+  static const int verticalScrollChainMode = 1111;
+  static const int verticalScrollMode = 1112;
+  static const int verticalScrollRailMode = 1113;
+  static const int verticalSpacing = 1114;
+  static const int viewbox = 1115;
+  static const int viewport = 1116;
+  static const int viewportFraction = 1117;
+  static const int viewportSize = 1118;
+  static const int visibility = 1119;
+  static const int visual = 1120;
+  static const int visualFlowDirection = 1121;
+  static const int visualParent = 1122;
+  static const int visualStateManagerCustomVisualStateManager = 1123;
+  static const int visualStateManagerVisualStateGroups = 1124;
+  static const int visualizer = 1125;
+  static const int waylandPropertiesAppId = 1126;
+  static const int weekNumberRule = 1127;
+  static const int width = 1128;
+  static const int win32PropertiesNonClientHitTestResult = 1129;
+  static const int win32PropertiesWindowCornerPreference = 1130;
+  static const int windowDecorationMargin = 1131;
+  static const int windowDecorationPropertiesElementRole = 1132;
+  static const int windowDecorations = 1133;
+  static const int windowDecorationsTheme = 1134;
+  static const int windowDrawnDecorationsTitleBarDecorations = 1135;
+  static const int windowManagerAddShadowHint = 1136;
+  static const int windowStartupLocation = 1137;
+  static const int windowState = 1138;
+  static const int wrap = 1139;
+  static const int wrapMode = 1140;
+  static const int wrapSelection = 1141;
+  static const int x = 1142;
+  static const int x11PropertiesNetWmWindowType = 1143;
+  static const int x11PropertiesWmClass = 1144;
+  static const int xyFocusNavigationModes = 1145;
+  static const int xamlAmbientLightIsTarget = 1146;
+  static const int xamlBindingHelperDataTemplateComponent = 1147;
+  static const int y = 1148;
+  static const int yearFormat = 1149;
+  static const int yearVisible = 1150;
+  static const int zIndex = 1151;
+  static const int zoomChainMode = 1152;
+  static const int zoomFactor = 1153;
+  static const int zoomMode = 1154;
+  static const int zoomedInView = 1155;
+  static const int zoomedOutView = 1156;
+  static const int hapticFeedbackIsEnabled = 1157;
+  static const int scrollViewerOverscrollEffect = 1158;
+  static const int scrollViewerScrollPhysics = 1159;
+  static const int isTitleBarAutoPaddingEnabled = 1160;
+  static const int shoulderNavigationEnabled = 1161;
+  static const int isTextScaleFactorEnabled = 1162;
+  static const int textElementIsTextScaleFactorEnabled = 1163;
+  static const int systemNavigationManagerIsBackGestureEnabled = 1164;
+  static const int platformPickerUseSystemPicker = 1165;
+  static const int createOptions = 1166;
+  static const int decodePixelHeight = 1167;
+  static const int decodePixelType = 1168;
+  static const int decodePixelWidth = 1169;
+  static const int uriSource = 1170;
+  static const int textMenuUseSystemMenu = 1171;
+  static const int topLevelAutoInputPanePadding = 1172;
+  static const int platformMenuUseSystemMenu = 1173;
+  static const int autofillGroup = 1174;
+  static const int autofillIsEnabled = 1175;
+  static const int backdropEffect = 1176;
+  static const int backdropEffectBoundsSource = 1177;
+  static const int backdropEffectCache = 1178;
+  static const int fontVariations = 1179;
+  static const int textElementFontVariations = 1180;
+}
+
+abstract final class FerroEvents {
+  static const int accessKey = 1;
+  static const int accessKeyPressed = 2;
+  static const int backRequested = 3;
+  static const int beginningEdit = 4;
+  static const int cellEditEnding = 5;
+  static const int click = 6;
+  static const int closed = 7;
+  static const int closing = 8;
+  static const int collapsed = 9;
+  static const int collapsing = 10;
+  static const int contextCanceled = 11;
+  static const int contextMenuOpening = 12;
+  static const int contextRequested = 13;
+  static const int copyingToClipboard = 14;
+  static const int cuttingToClipboard = 15;
+  static const int doubleTapped = 16;
+  static const int dragCompleted = 17;
+  static const int dragDelta = 18;
+  static const int dragEnter = 19;
+  static const int dragLeave = 20;
+  static const int dragOver = 21;
+  static const int dragStarted = 22;
+  static const int drop = 23;
+  static const int expanded = 24;
+  static const int expanding = 25;
+  static const int gettingFocus = 26;
+  static const int gotFocus = 27;
+  static const int holding = 28;
+  static const int horizontalSnapPointsChanged = 29;
+  static const int imageFailed = 30;
+  static const int imageOpened = 31;
+  static const int isCheckedChanged = 32;
+  static const int isSelectedChanged = 33;
+  static const int isTextTrimmedChanged = 34;
+  static const int keyDown = 35;
+  static const int keyUp = 36;
+  static const int loaded = 37;
+  static const int losingFocus = 38;
+  static const int lostFocus = 39;
+  static const int notificationClosed = 40;
+  static const int opened = 41;
+  static const int opening = 42;
+  static const int pageNavigationSystemBackButtonPressed = 43;
+  static const int paneClosed = 44;
+  static const int paneClosing = 45;
+  static const int paneOpened = 46;
+  static const int paneOpening = 47;
+  static const int pastingFromClipboard = 48;
+  static const int pinch = 49;
+  static const int pinchEnded = 50;
+  static const int pointerCaptureChanging = 51;
+  static const int pointerCaptureLost = 52;
+  static const int pointerEntered = 53;
+  static const int pointerEnteredItem = 54;
+  static const int pointerExited = 55;
+  static const int pointerExitedItem = 56;
+  static const int pointerMoved = 57;
+  static const int pointerPressed = 58;
+  static const int pointerReleased = 59;
+  static const int pointerTouchPadGestureMagnify = 60;
+  static const int pointerTouchPadGestureRotate = 61;
+  static const int pointerTouchPadGestureSwipe = 62;
+  static const int pointerWheelChanged = 63;
+  static const int pullGesture = 64;
+  static const int pullGestureEnded = 65;
+  static const int querySubmitted = 66;
+  static const int refreshCompleted = 67;
+  static const int refreshRequested = 68;
+  static const int refreshStarted = 69;
+  static const int refreshStateChanged = 70;
+  static const int requestBringIntoView = 71;
+  static const int rightTapped = 72;
+  static const int scrollChanged = 73;
+  static const int scrollGesture = 74;
+  static const int scrollGestureEnded = 75;
+  static const int scrollGestureInertiaStarting = 76;
+  static const int selectedIndexChanged = 77;
+  static const int selectionChanged = 78;
+  static const int selectionChanging = 79;
+  static const int sizeChanged = 80;
+  static const int sorted = 81;
+  static const int spin = 82;
+  static const int submenuOpened = 83;
+  static const int swipeGesture = 84;
+  static const int swipeGestureEnded = 85;
+  static const int tapped = 86;
+  static const int templateApplied = 87;
+  static const int textChanged = 88;
+  static const int textChanging = 89;
+  static const int textCompositionChanged = 90;
+  static const int textCompositionEnded = 91;
+  static const int textCompositionStarted = 92;
+  static const int textInput = 93;
+  static const int textInputMethodClientRequested = 94;
+  static const int toggleRequested = 95;
+  static const int toolTipClosing = 96;
+  static const int toolTipOpening = 97;
+  static const int transitionCompleted = 98;
+  static const int unloaded = 99;
+  static const int valueChanged = 100;
+  static const int verticalSnapPointsChanged = 101;
+  static const int windowClosed = 102;
+  static const int windowOpened = 103;
+  static const int textInputMethodClientRequeryRequested = 104;
+  static const int backGestureCancelled = 105;
+  static const int backGestureProgressed = 106;
+  static const int backGestureStarted = 107;
 }
 
 // ---- model format 2: generated structs, constants and lazy area functions (#2105) ----
@@ -941,70 +4242,44 @@ final class FerroSlice extends ffi.Struct {
   external int token;
 }
 
-int ferro_slice_release(int token) {
-  final fn = _requireLib('ferro_slice_release').lookupFunction<ffi.Int32 Function(ffi.Int64), int Function(int)>('ferro_slice_release');
-  return fn(token);
-}
+late final _gen_ferro_slice_release = _requireLib('ferro_slice_release').lookupFunction<ffi.Int32 Function(ffi.Int64), int Function(int)>('ferro_slice_release');
+int ferro_slice_release(int token) => _gen_ferro_slice_release(token);
 
-int ferro_opaque_retain(int handleValue) {
-  final fn = _requireLib('ferro_opaque_retain').lookupFunction<ffi.Int32 Function(ffi.Uint64), int Function(int)>('ferro_opaque_retain');
-  return fn(handleValue);
-}
+late final _gen_ferro_opaque_retain = _requireLib('ferro_opaque_retain').lookupFunction<ffi.Int32 Function(ffi.Uint64), int Function(int)>('ferro_opaque_retain');
+int ferro_opaque_retain(int handleValue) => _gen_ferro_opaque_retain(handleValue);
 
-int ferro_opaque_release(int handleValue) {
-  final fn = _requireLib('ferro_opaque_release').lookupFunction<ffi.Int32 Function(ffi.Uint64), int Function(int)>('ferro_opaque_release');
-  return fn(handleValue);
-}
+late final _gen_ferro_opaque_release = _requireLib('ferro_opaque_release').lookupFunction<ffi.Int32 Function(ffi.Uint64), int Function(int)>('ferro_opaque_release');
+int ferro_opaque_release(int handleValue) => _gen_ferro_opaque_release(handleValue);
 
-int ferro_bidi_algorithm_is_left_to_right_text(ffi.Pointer<ffi.Uint16> text, int text_count, ffi.Pointer<ffi.Bool> out) {
-  final fn = _requireLib('ferro_bidi_algorithm_is_left_to_right_text').lookupFunction<ffi.Int32 Function(ffi.Pointer<ffi.Uint16>, ffi.Int64, ffi.Pointer<ffi.Bool>), int Function(ffi.Pointer<ffi.Uint16>, int, ffi.Pointer<ffi.Bool>)>('ferro_bidi_algorithm_is_left_to_right_text');
-  return fn(text, text_count, out);
-}
+late final _gen_ferro_bidi_algorithm_is_left_to_right_text = _requireLib('ferro_bidi_algorithm_is_left_to_right_text').lookupFunction<ffi.Int32 Function(ffi.Pointer<ffi.Uint16>, ffi.Int64, ffi.Pointer<ffi.Bool>), int Function(ffi.Pointer<ffi.Uint16>, int, ffi.Pointer<ffi.Bool>)>('ferro_bidi_algorithm_is_left_to_right_text');
+int ferro_bidi_algorithm_is_left_to_right_text(ffi.Pointer<ffi.Uint16> text, int text_count, ffi.Pointer<ffi.Bool> out) => _gen_ferro_bidi_algorithm_is_left_to_right_text(text, text_count, out);
 
-int ferro_color_matrix_apply_to_rgba8(ffi.Pointer<FerroBaseColorMatrix> thisValue, int mode, ffi.Pointer<ffi.Uint8> pixels, int pixels_count) {
-  final fn = _requireLib('ferro_color_matrix_apply_to_rgba8').lookupFunction<ffi.Int32 Function(ffi.Pointer<FerroBaseColorMatrix>, ffi.Int32, ffi.Pointer<ffi.Uint8>, ffi.Int64), int Function(ffi.Pointer<FerroBaseColorMatrix>, int, ffi.Pointer<ffi.Uint8>, int)>('ferro_color_matrix_apply_to_rgba8');
-  return fn(thisValue, mode, pixels, pixels_count);
-}
+late final _gen_ferro_color_matrix_apply_to_rgba8 = _requireLib('ferro_color_matrix_apply_to_rgba8').lookupFunction<ffi.Int32 Function(ffi.Pointer<FerroBaseColorMatrix>, ffi.Int32, ffi.Pointer<ffi.Uint8>, ffi.Int64), int Function(ffi.Pointer<FerroBaseColorMatrix>, int, ffi.Pointer<ffi.Uint8>, int)>('ferro_color_matrix_apply_to_rgba8');
+int ferro_color_matrix_apply_to_rgba8(ffi.Pointer<FerroBaseColorMatrix> thisValue, int mode, ffi.Pointer<ffi.Uint8> pixels, int pixels_count) => _gen_ferro_color_matrix_apply_to_rgba8(thisValue, mode, pixels, pixels_count);
 
-int ferro_sharpen_effect_kernel(ffi.Pointer<FerroBaseSharpenEffect> thisValue, ffi.Pointer<ffi.Float> buffer, int capacity, ffi.Pointer<ffi.Int64> count) {
-  final fn = _requireLib('ferro_sharpen_effect_kernel').lookupFunction<ffi.Int32 Function(ffi.Pointer<FerroBaseSharpenEffect>, ffi.Pointer<ffi.Float>, ffi.Int64, ffi.Pointer<ffi.Int64>), int Function(ffi.Pointer<FerroBaseSharpenEffect>, ffi.Pointer<ffi.Float>, int, ffi.Pointer<ffi.Int64>)>('ferro_sharpen_effect_kernel');
-  return fn(thisValue, buffer, capacity, count);
-}
+late final _gen_ferro_sharpen_effect_kernel = _requireLib('ferro_sharpen_effect_kernel').lookupFunction<ffi.Int32 Function(ffi.Pointer<FerroBaseSharpenEffect>, ffi.Pointer<ffi.Float>, ffi.Int64, ffi.Pointer<ffi.Int64>), int Function(ffi.Pointer<FerroBaseSharpenEffect>, ffi.Pointer<ffi.Float>, int, ffi.Pointer<ffi.Int64>)>('ferro_sharpen_effect_kernel');
+int ferro_sharpen_effect_kernel(ffi.Pointer<FerroBaseSharpenEffect> thisValue, ffi.Pointer<ffi.Float> buffer, int capacity, ffi.Pointer<ffi.Int64> count) => _gen_ferro_sharpen_effect_kernel(thisValue, buffer, capacity, count);
 
-int ferro_sharpen_effect_kernel_view(ffi.Pointer<FerroBaseSharpenEffect> thisValue, ffi.Pointer<FerroSlice> out) {
-  final fn = _requireLib('ferro_sharpen_effect_kernel_view').lookupFunction<ffi.Int32 Function(ffi.Pointer<FerroBaseSharpenEffect>, ffi.Pointer<FerroSlice>), int Function(ffi.Pointer<FerroBaseSharpenEffect>, ffi.Pointer<FerroSlice>)>('ferro_sharpen_effect_kernel_view');
-  return fn(thisValue, out);
-}
+late final _gen_ferro_sharpen_effect_kernel_view = _requireLib('ferro_sharpen_effect_kernel_view').lookupFunction<ffi.Int32 Function(ffi.Pointer<FerroBaseSharpenEffect>, ffi.Pointer<FerroSlice>), int Function(ffi.Pointer<FerroBaseSharpenEffect>, ffi.Pointer<FerroSlice>)>('ferro_sharpen_effect_kernel_view');
+int ferro_sharpen_effect_kernel_view(ffi.Pointer<FerroBaseSharpenEffect> thisValue, ffi.Pointer<FerroSlice> out) => _gen_ferro_sharpen_effect_kernel_view(thisValue, out);
 
-int ferro_border_set_border_thickness(int object, FerroBaseThickness valueValue) {
-  final fn = _requireLib('ferro_border_set_border_thickness').lookupFunction<ffi.Int32 Function(ffi.Uint64, FerroBaseThickness), int Function(int, FerroBaseThickness)>('ferro_border_set_border_thickness');
-  return fn(object, valueValue);
-}
+late final _gen_ferro_border_set_border_thickness = _requireLib('ferro_border_set_border_thickness').lookupFunction<ffi.Int32 Function(ffi.Uint64, FerroBaseThickness), int Function(int, FerroBaseThickness)>('ferro_border_set_border_thickness');
+int ferro_border_set_border_thickness(int object, FerroBaseThickness valueValue) => _gen_ferro_border_set_border_thickness(object, valueValue);
 
-int ferro_border_border_thickness(int object, ffi.Pointer<FerroBaseThickness> out) {
-  final fn = _requireLib('ferro_border_border_thickness').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Pointer<FerroBaseThickness>), int Function(int, ffi.Pointer<FerroBaseThickness>)>('ferro_border_border_thickness');
-  return fn(object, out);
-}
+late final _gen_ferro_border_border_thickness = _requireLib('ferro_border_border_thickness').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Pointer<FerroBaseThickness>), int Function(int, ffi.Pointer<FerroBaseThickness>)>('ferro_border_border_thickness');
+int ferro_border_border_thickness(int object, ffi.Pointer<FerroBaseThickness> out) => _gen_ferro_border_border_thickness(object, out);
 
-int ferro_button_set_click_mode(int object, int valueValue) {
-  final fn = _requireLib('ferro_button_set_click_mode').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Int32), int Function(int, int)>('ferro_button_set_click_mode');
-  return fn(object, valueValue);
-}
+late final _gen_ferro_button_set_click_mode = _requireLib('ferro_button_set_click_mode').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Int32), int Function(int, int)>('ferro_button_set_click_mode');
+int ferro_button_set_click_mode(int object, int valueValue) => _gen_ferro_button_set_click_mode(object, valueValue);
 
-int ferro_button_click_mode(int object, ffi.Pointer<ffi.Int32> out) {
-  final fn = _requireLib('ferro_button_click_mode').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Pointer<ffi.Int32>), int Function(int, ffi.Pointer<ffi.Int32>)>('ferro_button_click_mode');
-  return fn(object, out);
-}
+late final _gen_ferro_button_click_mode = _requireLib('ferro_button_click_mode').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Pointer<ffi.Int32>), int Function(int, ffi.Pointer<ffi.Int32>)>('ferro_button_click_mode');
+int ferro_button_click_mode(int object, ffi.Pointer<ffi.Int32> out) => _gen_ferro_button_click_mode(object, out);
 
-int ferro_button_subscribe_click(int object, ffi.Pointer<ffi.NativeFunction<_EventNative>> functionValue, ffi.Pointer<ffi.Void> user_data, ffi.Pointer<ffi.NativeFunction<_ReleaseNative>> releaseValue, ffi.Pointer<ffi.Int64> subscription) {
-  final fn = _requireLib('ferro_button_subscribe_click').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Pointer<ffi.NativeFunction<_EventNative>>, ffi.Pointer<ffi.Void>, ffi.Pointer<ffi.NativeFunction<_ReleaseNative>>, ffi.Pointer<ffi.Int64>), int Function(int, ffi.Pointer<ffi.NativeFunction<_EventNative>>, ffi.Pointer<ffi.Void>, ffi.Pointer<ffi.NativeFunction<_ReleaseNative>>, ffi.Pointer<ffi.Int64>)>('ferro_button_subscribe_click');
-  return fn(object, functionValue, user_data, releaseValue, subscription);
-}
+late final _gen_ferro_button_subscribe_click = _requireLib('ferro_button_subscribe_click').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Pointer<ffi.NativeFunction<_EventNative>>, ffi.Pointer<ffi.Void>, ffi.Pointer<ffi.NativeFunction<_ReleaseNative>>, ffi.Pointer<ffi.Int64>), int Function(int, ffi.Pointer<ffi.NativeFunction<_EventNative>>, ffi.Pointer<ffi.Void>, ffi.Pointer<ffi.NativeFunction<_ReleaseNative>>, ffi.Pointer<ffi.Int64>)>('ferro_button_subscribe_click');
+int ferro_button_subscribe_click(int object, ffi.Pointer<ffi.NativeFunction<_EventNative>> functionValue, ffi.Pointer<ffi.Void> user_data, ffi.Pointer<ffi.NativeFunction<_ReleaseNative>> releaseValue, ffi.Pointer<ffi.Int64> subscription) => _gen_ferro_button_subscribe_click(object, functionValue, user_data, releaseValue, subscription);
 
-int ferro_text_block_text(int object, ffi.Pointer<ffi.Uint8> buffer, int capacity, ffi.Pointer<ffi.Int64> length, ffi.Pointer<ffi.Bool> present) {
-  final fn = _requireLib('ferro_text_block_text').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Pointer<ffi.Uint8>, ffi.Int64, ffi.Pointer<ffi.Int64>, ffi.Pointer<ffi.Bool>), int Function(int, ffi.Pointer<ffi.Uint8>, int, ffi.Pointer<ffi.Int64>, ffi.Pointer<ffi.Bool>)>('ferro_text_block_text');
-  return fn(object, buffer, capacity, length, present);
-}
+late final _gen_ferro_text_block_text = _requireLib('ferro_text_block_text').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Pointer<ffi.Uint8>, ffi.Int64, ffi.Pointer<ffi.Int64>, ffi.Pointer<ffi.Bool>), int Function(int, ffi.Pointer<ffi.Uint8>, int, ffi.Pointer<ffi.Int64>, ffi.Pointer<ffi.Bool>)>('ferro_text_block_text');
+int ferro_text_block_text(int object, ffi.Pointer<ffi.Uint8> buffer, int capacity, ffi.Pointer<ffi.Int64> length, ffi.Pointer<ffi.Bool> present) => _gen_ferro_text_block_text(object, buffer, capacity, length, present);
 
 void _registerTypes() {
 }
@@ -1061,6 +4336,23 @@ extension type const AutoCompleteFilterMode(int value) {
   static const AutoCompleteFilterMode equalsOrdinal = AutoCompleteFilterMode(11);
   static const AutoCompleteFilterMode equalsOrdinalCaseSensitive = AutoCompleteFilterMode(12);
   static const AutoCompleteFilterMode custom = AutoCompleteFilterMode(13);
+}
+
+/// Specifies which bounds of a visual its backdrop effect is limited to
+/// (`Visual::backdrop_effect`).
+extension type const BackdropEffectBoundsSource(int value) {
+  static const BackdropEffectBoundsSource layout = BackdropEffectBoundsSource(0);
+  static const BackdropEffectBoundsSource subtree = BackdropEffectBoundsSource(1);
+}
+
+/// Selects whether a backdrop effect keeps a snapshot of what is behind the visual, or reads it
+/// again on every draw. With `Default` the compositor chooses. FerroUI draws every backdrop
+/// effect from the tree behind the visual, on the GPU of each backend, with no read-back of the
+/// target: the mode is a hint that the compositor may follow (`docs/porting/DEVIATIONS.md`).
+extension type const BackdropEffectCache(int value) {
+  static const BackdropEffectCache defaultValue = BackdropEffectCache(0);
+  static const BackdropEffectCache retained = BackdropEffectCache(1);
+  static const BackdropEffectCache volatile = BackdropEffectCache(2);
 }
 
 /// Defines how a background is drawn relative to its border.
@@ -2636,6 +5928,16 @@ extension type Visual._(int handle) implements StyledElement {
   static const int typeId = 525;
   factory Visual() => Visual._(_create(typeId));
   Visual.of(FerroObject object) : this._(object.handle);
+  /// BackdropEffect. Defines the `BackdropEffect` property: the effect applied to what is drawn
+  /// behind the visual.
+  String get backdropEffect => _getString(handle, 1176);
+  set backdropEffect(String value) => _setString(handle, 1176, value);
+  /// BackdropEffectBoundsSource. Defines the `BackdropEffectBoundsSource` property.
+  BackdropEffectBoundsSource get backdropEffectBoundsSource => BackdropEffectBoundsSource(_getI64(handle, 1177));
+  set backdropEffectBoundsSource(BackdropEffectBoundsSource value) => _setI64(handle, 1177, value.value);
+  /// BackdropEffectCache. Defines the `BackdropEffectCache` property.
+  BackdropEffectCache get backdropEffectCache => BackdropEffectCache(_getI64(handle, 1178));
+  set backdropEffectCache(BackdropEffectCache value) => _setI64(handle, 1178, value.value);
   /// Bounds. Defines the `Bounds` property.
   String get bounds => _getString(handle, 96);
   /// CacheMode. Defines the `CacheMode` property.
@@ -2938,6 +6240,10 @@ extension type TextBlock._(int handle) implements Control {
   /// FontStyle. Defines the `FontStyle` property.
   FontStyle get fontStyle => FontStyle(_getI64(handle, 326));
   set fontStyle(FontStyle value) => _setI64(handle, 326, value.value);
+  /// FontVariations. Defines the `FontVariations` property: the values of the variation axes of
+  /// a variable font ([`TextElement::font_variations_property`]).
+  String get fontVariations => _getString(handle, 1179);
+  set fontVariations(String value) => _setString(handle, 1179, value);
   /// FontWeight. Defines the `FontWeight` property.
   String get fontWeight => _getString(handle, 327);
   set fontWeight(String value) => _setString(handle, 327, value);
@@ -3210,6 +6516,10 @@ extension type TemplatedControl._(int handle) implements Control {
   /// FontStyle. Defines the `FontStyle` property.
   FontStyle get fontStyle => FontStyle(_getI64(handle, 326));
   set fontStyle(FontStyle value) => _setI64(handle, 326, value.value);
+  /// FontVariations. Defines the `FontVariations` property: the values of the variation axes of
+  /// a variable font ([`TextElement::font_variations_property`]).
+  String get fontVariations => _getString(handle, 1179);
+  set fontVariations(String value) => _setString(handle, 1179, value);
   /// FontWeight. Defines the `FontWeight` property.
   String get fontWeight => _getString(handle, 327);
   set fontWeight(String value) => _setString(handle, 327, value);
@@ -3545,6 +6855,9 @@ extension type AutoCompleteBox._(int handle) implements TemplatedControl {
   /// Text. Identifies the `Text` property.
   String get text => _getString(handle, 944);
   set text(String value) => _setString(handle, 944, value);
+  /// UseFloatingPlaceholder. Defines the `UseFloatingPlaceholder` property.
+  bool get useFloatingPlaceholder => _getBool(handle, 1092);
+  set useFloatingPlaceholder(bool value) => _setBool(handle, 1092, value);
   /// ValueMemberBinding.
   String get valueMemberBinding => _getString(handle, 1101);
   set valueMemberBinding(String value) => _setString(handle, 1101, value);
@@ -3753,6 +7066,15 @@ extension type TextElement._(int handle) implements StyledElement {
   /// TextElement.FontStyle (attached). Defines the `FontStyle` property.
   static FontStyle getFontStyle(FerroObject target) => FontStyle(_getI64(target.handle, 964));
   static void setFontStyle(FerroObject target, FontStyle value) => _setI64(target.handle, 964, value.value);
+  /// TextElement.FontVariations (attached). Defines the `FontVariations` property (upstream
+  /// dfee7f224b): the values of the variation axes of a variable font (`wght=650, wdth=85` in
+  /// markup), inherited like the other font properties and folded into the [`Typeface`] of the
+  /// text, so that shaping and drawing use the instance of the font at those values. Each value
+  /// is clamped to its axis and an axis the font does not have is ignored; `None` gives the
+  /// design defaults. Animations interpolate it per axis
+  /// ([`FontVariationSettings::interpolate`]).
+  static String getFontVariations(FerroObject target) => _getString(target.handle, 1180);
+  static void setFontVariations(FerroObject target, String value) => _setString(target.handle, 1180, value);
   /// TextElement.FontWeight (attached). Defines the `FontWeight` property.
   static String getFontWeight(FerroObject target) => _getString(target.handle, 965);
   static void setFontWeight(FerroObject target, String value) => _setString(target.handle, 965, value);
@@ -9974,6 +13296,9 @@ extension type RichTextBlock._(int handle) implements Control {
   /// FontStyle.
   FontStyle get fontStyle => FontStyle(_getI64(handle, 326));
   set fontStyle(FontStyle value) => _setI64(handle, 326, value.value);
+  /// FontVariations.
+  String get fontVariations => _getString(handle, 1179);
+  set fontVariations(String value) => _setString(handle, 1179, value);
   /// FontWeight.
   String get fontWeight => _getString(handle, 327);
   set fontWeight(String value) => _setString(handle, 327, value);
@@ -10646,6 +13971,11 @@ extension type TabStripItem._(int handle) implements ListBoxItem {
   static const int typeId = 431;
   factory TabStripItem() => TabStripItem._(_create(typeId));
   TabStripItem.of(FerroObject object) : this._(object.handle);
+  /// Icon. Defines the `Icon` property.
+  String get icon => _getString(handle, 391);
+  set icon(String value) => _setString(handle, 391, value);
+  FerroObject get iconObject => FerroObject(_getObject(handle, 391));
+  set iconObject(FerroObject value) => _setObject(handle, 391, value.handle);
 }
 
 /// An item of a [`SelectorBar`]: its `Text` beside its optional `Icon`.
@@ -11503,6 +14833,12 @@ extension type TableViewColumn._(int handle) implements StyledElement {
   /// IsVisible. Defines the `IsVisible` property.
   bool get isVisible => _getBool(handle, 510);
   set isVisible(bool value) => _setBool(handle, 510, value);
+  /// MaxWidth. Defines the `MaxWidth` property.
+  double get maxWidth => _getF64(handle, 601);
+  set maxWidth(double value) => _setF64(handle, 601, value);
+  /// MinWidth. Defines the `MinWidth` property.
+  double get minWidth => _getF64(handle, 615);
+  set minWidth(double value) => _setF64(handle, 615, value);
   /// SortCycle. Defines the `SortCycle` property (WinUI).
   TableViewSortCycle get sortCycle => TableViewSortCycle(_getI64(handle, 883));
   set sortCycle(TableViewSortCycle value) => _setI64(handle, 883, value.value);
@@ -12743,4 +16079,11 @@ extension type BitmapImage._(int handle) implements FerroObject {
   /// UriSource. Defines the `UriSource` property.
   String get uriSource => _getString(handle, 1170);
   set uriSource(String value) => _setString(handle, 1170, value);
+}
+
+/// An automation peer of a row of a `TableView`: a data item named after the content of its
+/// visible cells, joined by spaces, where it has no name of its own (upstream c4d24e9dab).
+extension type TableViewRowAutomationPeer._(int handle) implements ListItemAutomationPeer {
+  static const int typeId = 545;
+  TableViewRowAutomationPeer.of(FerroObject object) : this._(object.handle);
 }

@@ -5439,6 +5439,10 @@ FerroStatus ferro_list_item_automation_peer_selection_container(FerroHandle obje
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_list_item_automation_peer_select(FerroHandle object);
 
+// Calls `ferroui_controls::automation::peers::TableViewRowAutomationPeer::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_table_view_row_automation_peer_new(FerroHandle owner, FerroHandle* out);
+
 // Calls `ferroui_controls::automation::peers::ListViewBaseAutomationPeer::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_list_view_base_automation_peer_new(FerroHandle owner, FerroHandle* out);
@@ -5934,6 +5938,10 @@ FerroStatus ferro_tool_tip_automation_peer_owner(FerroHandle object, FerroHandle
 // Calls `ferroui_controls::automation::peers::TreeViewAutomationPeer::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tree_view_automation_peer_new(FerroHandle owner, FerroHandle* out);
+
+// Calls `ferroui_controls::automation::peers::TreeViewItemAutomationPeer::expand_collapse_state`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_tree_view_item_automation_peer_expand_collapse_state(FerroHandle object, int32_t* out);
 
 // Calls `ferroui_controls::automation::peers::TreeViewItemAutomationPeer::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -7791,6 +7799,14 @@ FerroStatus ferro_text_presenter_font_features(FerroHandle object, FerroHandle* 
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_presenter_set_font_features(FerroHandle object, FerroHandle value);
 
+// Calls `ferroui_controls::presenters::TextPresenter::font_variations`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_text_presenter_font_variations(FerroHandle object, FerroHandle* out);
+
+// Calls `ferroui_controls::presenters::TextPresenter::set_font_variations`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_text_presenter_set_font_variations(FerroHandle object, FerroHandle value);
+
 // Calls `ferroui_controls::presenters::TextPresenter::font_size`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_presenter_font_size(FerroHandle object, double* out);
@@ -8653,6 +8669,14 @@ FerroStatus ferro_templated_control_font_features(FerroHandle object, FerroHandl
 // Calls `ferroui_controls::primitives::TemplatedControl::set_font_features`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_templated_control_set_font_features(FerroHandle object, FerroHandle value);
+
+// Calls `ferroui_controls::primitives::TemplatedControl::font_variations`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_templated_control_font_variations(FerroHandle object, FerroHandle* out);
+
+// Calls `ferroui_controls::primitives::TemplatedControl::set_font_variations`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_templated_control_set_font_variations(FerroHandle object, FerroHandle value);
 
 // Calls `ferroui_controls::primitives::TemplatedControl::font_size`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -9643,6 +9667,14 @@ FerroStatus ferro_selecting_items_control_update_selection(FerroHandle object, i
 // Calls `ferroui_controls::primitives::TabStrip::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tab_strip_new(FerroHandle* out);
+
+// Calls `ferroui_controls::primitives::TabStripItem::icon`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_tab_strip_item_icon(FerroHandle object, FerroHandle* out);
+
+// Calls `ferroui_controls::primitives::TabStripItem::set_icon`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_tab_strip_item_set_icon(FerroHandle object, FerroHandle value);
 
 // Calls `ferroui_controls::primitives::TabStripItem::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -17971,6 +18003,14 @@ FerroStatus ferro_text_element_font_features(FerroHandle object, FerroHandle* ou
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_element_set_font_features(FerroHandle object, FerroHandle value);
 
+// Calls `ferroui_controls::documents::TextElement::font_variations`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_text_element_font_variations(FerroHandle object, FerroHandle* out);
+
+// Calls `ferroui_controls::documents::TextElement::set_font_variations`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_text_element_set_font_variations(FerroHandle object, FerroHandle value);
+
 // Calls `ferroui_controls::documents::TextElement::font_size`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_element_font_size(FerroHandle object, double* out);
@@ -18042,6 +18082,14 @@ FerroStatus ferro_text_element_get_font_features(FerroHandle control, FerroHandl
 // Calls `ferroui_controls::documents::TextElement::set_font_features_on`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_element_set_font_features_on(FerroHandle control, FerroHandle value);
+
+// Calls `ferroui_controls::documents::TextElement::get_font_variations`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_text_element_get_font_variations(FerroHandle control, FerroHandle* out);
+
+// Calls `ferroui_controls::documents::TextElement::set_font_variations_on`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_text_element_set_font_variations_on(FerroHandle control, FerroHandle value);
 
 // Calls `ferroui_controls::documents::TextElement::get_letter_spacing`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -19011,6 +19059,14 @@ FerroStatus ferro_text_block_font_features(FerroHandle object, FerroHandle* out)
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_block_set_font_features(FerroHandle object, FerroHandle value);
 
+// Calls `ferroui_controls::TextBlock::font_variations`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_text_block_font_variations(FerroHandle object, FerroHandle* out);
+
+// Calls `ferroui_controls::TextBlock::set_font_variations`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_text_block_set_font_variations(FerroHandle object, FerroHandle value);
+
 // Calls `ferroui_controls::TextBlock::inlines`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_block_inlines(FerroHandle object, FerroHandle* out);
@@ -19414,6 +19470,14 @@ FerroStatus ferro_rich_text_block_set_language(FerroHandle object, const char* v
 // Calls `ferroui_controls::RichTextBlock::set_font_features`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rich_text_block_set_font_features(FerroHandle object, FerroHandle value);
+
+// Calls `ferroui_controls::RichTextBlock::font_variations`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_rich_text_block_font_variations(FerroHandle object, FerroHandle* out);
+
+// Calls `ferroui_controls::RichTextBlock::set_font_variations`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_rich_text_block_set_font_variations(FerroHandle object, FerroHandle value);
 
 // Calls `ferroui_controls::RichTextBlock::foreground`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -23473,6 +23537,14 @@ FerroStatus ferro_auto_complete_box_placeholder_text(FerroHandle object, char* b
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_auto_complete_box_set_placeholder_text(FerroHandle object, bool has_value, const char* value, int64_t value_length_);
 
+// Calls `ferroui_controls::AutoCompleteBox::use_floating_placeholder`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_auto_complete_box_use_floating_placeholder(FerroHandle object, bool* out);
+
+// Calls `ferroui_controls::AutoCompleteBox::set_use_floating_placeholder`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_auto_complete_box_set_use_floating_placeholder(FerroHandle object, bool value);
+
 // Calls `ferroui_controls::AutoCompleteBox::placeholder_foreground`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_auto_complete_box_placeholder_foreground(FerroHandle object, FerroHandle* out);
@@ -26066,6 +26138,22 @@ FerroStatus ferro_table_view_column_width(FerroHandle object, FerroHandle* out);
 // Calls `ferroui_controls::TableViewColumn::width`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_table_view_column_width_by_value(FerroHandle object, FerroControlsGridLength* out);
+
+// Calls `ferroui_controls::TableViewColumn::min_width`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_table_view_column_min_width(FerroHandle object, double* out);
+
+// Calls `ferroui_controls::TableViewColumn::set_min_width`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_table_view_column_set_min_width(FerroHandle object, double value);
+
+// Calls `ferroui_controls::TableViewColumn::max_width`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_table_view_column_max_width(FerroHandle object, double* out);
+
+// Calls `ferroui_controls::TableViewColumn::set_max_width`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_table_view_column_set_max_width(FerroHandle object, double value);
 
 // Calls `ferroui_controls::TableViewColumn::set_width`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.

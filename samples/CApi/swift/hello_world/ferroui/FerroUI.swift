@@ -120,11 +120,19 @@ private let ferroSubscribeData = Library.function(
 private let ferroUnsubscribe = Library.function("ferro_unsubscribe", (@convention(c) (Int64) -> Int32).self)
 private let ferroAppRun = Library.function(
     "ferro_app_run", (@convention(c) (UnsafeRawPointer?, StartFunction?, Int64) -> Int32).self)
+private enum _MarkupLoadSym {
+    static let fn = Library.optional("ferro_markup_load", (@convention(c) (UnsafePointer<CChar>?, Int64) -> UInt64).self)
+}
+private enum _MarkupFindSym {
+    static let fn = Library.optional("ferro_markup_find", (@convention(c) (UInt64, UnsafePointer<CChar>?, Int64) -> UInt64).self)
+}
 private func requireMarkupLoad() throws -> (@convention(c) (UnsafePointer<CChar>?, Int64) -> UInt64) {
-    try Library.require("ferro_markup_load", (@convention(c) (UnsafePointer<CChar>?, Int64) -> UInt64).self)
+    guard let fn = _MarkupLoadSym.fn else { throw ferroNotSupportedError("ferro_markup_load") }
+    return fn
 }
 private func requireMarkupFind() throws -> (@convention(c) (UInt64, UnsafePointer<CChar>?, Int64) -> UInt64) {
-    try Library.require("ferro_markup_find", (@convention(c) (UInt64, UnsafePointer<CChar>?, Int64) -> UInt64).self)
+    guard let fn = _MarkupFindSym.fn else { throw ferroNotSupportedError("ferro_markup_find") }
+    return fn
 }
 
 private func lastError() -> String {
@@ -172,13 +180,18 @@ func ferroSetStringValue(_ object: UInt64, _ property: Int64, _ value: String) {
 
 func ferroGetStringValue(_ object: UInt64, _ property: Int64) -> String {
     var length: Int64 = 0
-    var buffer = [UInt8](repeating: 0, count: 256)
-    var status = ferroGetStr(object, property, &buffer, Int64(buffer.count), &length)
-    if status == ferroBufferTooSmall {
-        buffer = [UInt8](repeating: 0, count: Int(length) + 1)
-        status = ferroGetStr(object, property, &buffer, Int64(buffer.count), &length)
+    return withUnsafeTemporaryAllocation(of: UInt8.self, capacity: 256) { stackBuf in
+        let status = ferroGetStr(object, property, stackBuf.baseAddress, 256, &length)
+        if status == 0 {
+            return String(decoding: stackBuf[0..<Int(length)], as: UTF8.self)
+        }
+        if status == ferroBufferTooSmall {
+            var buffer = [UInt8](repeating: 0, count: Int(length) + 1)
+            let retry = ferroGetStr(object, property, &buffer, Int64(buffer.count), &length)
+            return retry == 0 ? String(decoding: buffer[0..<Int(length)], as: UTF8.self) : ""
+        }
+        return ""
     }
-    return status == 0 ? String(decoding: buffer[0..<Int(length)], as: UTF8.self) : ""
 }
 
 func ferroGetObjectValue(_ object: UInt64, _ property: Int64) -> FerroObject {
@@ -324,8 +337,8 @@ public func runApp(_ start: @escaping () throws -> Void) throws {
 
 let ferroAbiVersionOfBindings: Int32 = 1
 let ferroBufferTooSmall: Int32 = -14
-let ferroApiFingerprintOfBindings: Int64 = -7582793884368408517
-let ferroSelectionFingerprintOfBindings: Int64 = 634352179988322223
+let ferroApiFingerprintOfBindings: Int64 = -2557767658648850763
+let ferroSelectionFingerprintOfBindings: Int64 = 451800134412617823
 
 typealias CompletionDataFunction = @convention(c) (UnsafeMutableRawPointer?, Int64, Int32) -> Int64
 
@@ -345,53 +358,63 @@ private let releaseOpCallback: ReleaseFunction = { data in
 }
 
 /// An asynchronous C ABI operation (`ferro_operation_*`, docs/c-abi.md, section 21).
+/// Every symbol is cached lazily once per function (`static let` dispatch_once; 0 global roots).
 public final class FerroOperation {
     public private(set) var id: Int64
 
     public init(id: Int64) { self.id = id }
 
+    private enum _SymNew { static let fn = Library.optional("ferro_operation_new", (@convention(c) () -> Int64).self) }
+    private enum _SymStatus { static let fn = Library.optional("ferro_operation_status", (@convention(c) (Int64) -> Int32).self) }
+    private enum _SymProgress { static let fn = Library.optional("ferro_operation_progress", (@convention(c) (Int64) -> Double).self) }
+    private enum _SymSetProgress { static let fn = Library.optional("ferro_operation_set_progress", (@convention(c) (Int64, Double) -> Int32).self) }
+    private enum _SymValue { static let fn = Library.optional("ferro_operation_value", (@convention(c) (Int64) -> Int64).self) }
+    private enum _SymSetValue { static let fn = Library.optional("ferro_operation_set_value", (@convention(c) (Int64, Int64) -> Int32).self) }
+    private enum _SymError { static let fn = Library.optional("ferro_operation_error", (@convention(c) (Int64) -> UnsafePointer<CChar>?).self) }
+    private enum _SymOnComplete { static let fn = Library.optional("ferro_operation_on_complete_data", (@convention(c) (Int64, CompletionDataFunction?, UnsafeMutableRawPointer?, ReleaseFunction?) -> Int32).self) }
+    private enum _SymComplete { static let fn = Library.optional("ferro_operation_complete", (@convention(c) (Int64, Int32, UnsafePointer<CChar>?, Int64) -> Int32).self) }
+    private enum _SymCancel { static let fn = Library.optional("ferro_operation_cancel", (@convention(c) (Int64) -> Int32).self) }
+    private enum _SymRelease { static let fn = Library.optional("ferro_operation_release", (@convention(c) (Int64) -> Int32).self) }
+
     public static func create() throws -> FerroOperation {
-        let fn = try Library.require("ferro_operation_new", (@convention(c) () -> Int64).self)
+        guard let fn = _SymNew.fn else { throw ferroNotSupportedError("ferro_operation_new") }
         let opId = fn()
         if opId <= 0 { throw FerroError(status: opId, message: lastError()) }
         return FerroOperation(id: opId)
     }
 
     public func status() throws -> Int32 {
-        let fn = try Library.require("ferro_operation_status", (@convention(c) (Int64) -> Int32).self)
+        guard let fn = _SymStatus.fn else { throw ferroNotSupportedError("ferro_operation_status") }
         return fn(id)
     }
 
     public func progress() throws -> Double {
-        let fn = try Library.require("ferro_operation_progress", (@convention(c) (Int64) -> Double).self)
+        guard let fn = _SymProgress.fn else { throw ferroNotSupportedError("ferro_operation_progress") }
         return fn(id)
     }
 
     public func setProgress(_ value: Double) throws {
-        let fn = try Library.require("ferro_operation_set_progress", (@convention(c) (Int64, Double) -> Int32).self)
+        guard let fn = _SymSetProgress.fn else { throw ferroNotSupportedError("ferro_operation_set_progress") }
         try ferroCheck(fn(id, value))
     }
 
     public func value() throws -> Int64 {
-        let fn = try Library.require("ferro_operation_value", (@convention(c) (Int64) -> Int64).self)
+        guard let fn = _SymValue.fn else { throw ferroNotSupportedError("ferro_operation_value") }
         return fn(id)
     }
 
     public func setValue(_ value: Int64) throws {
-        let fn = try Library.require("ferro_operation_set_value", (@convention(c) (Int64, Int64) -> Int32).self)
+        guard let fn = _SymSetValue.fn else { throw ferroNotSupportedError("ferro_operation_set_value") }
         try ferroCheck(fn(id, value))
     }
 
     public func error() throws -> String? {
-        let fn = try Library.require("ferro_operation_error", (@convention(c) (Int64) -> UnsafePointer<CChar>?).self)
+        guard let fn = _SymError.fn else { throw ferroNotSupportedError("ferro_operation_error") }
         return fn(id).map { String(cString: $0) }
     }
 
     public func onComplete(_ callback: @escaping (Int64, Int32) -> Void) throws {
-        let fn = try Library.require(
-            "ferro_operation_on_complete_data",
-            (@convention(c) (Int64, CompletionDataFunction?, UnsafeMutableRawPointer?, ReleaseFunction?) -> Int32).self
-        )
+        guard let fn = _SymOnComplete.fn else { throw ferroNotSupportedError("ferro_operation_on_complete_data") }
         let table = OpCallbacks.shared
         let key = table.next
         table.next += 1
@@ -400,10 +423,7 @@ public final class FerroOperation {
     }
 
     public func complete(status: Int32 = 0, message: String = "") throws {
-        let fn = try Library.require(
-            "ferro_operation_complete",
-            (@convention(c) (Int64, Int32, UnsafePointer<CChar>?, Int64) -> Int32).self
-        )
+        guard let fn = _SymComplete.fn else { throw ferroNotSupportedError("ferro_operation_complete") }
         if message.isEmpty {
             try ferroCheck(fn(id, status, nil, 0))
         } else {
@@ -412,7 +432,7 @@ public final class FerroOperation {
     }
 
     public func cancel() throws {
-        let fn = try Library.require("ferro_operation_cancel", (@convention(c) (Int64) -> Int32).self)
+        guard let fn = _SymCancel.fn else { throw ferroNotSupportedError("ferro_operation_cancel") }
         try ferroCheck(fn(id))
     }
 
@@ -420,16 +440,26 @@ public final class FerroOperation {
         let current = id
         id = 0
         if current != 0 {
-            let fn = try Library.require("ferro_operation_release", (@convention(c) (Int64) -> Int32).self)
+            guard let fn = _SymRelease.fn else { throw ferroNotSupportedError("ferro_operation_release") }
             try ferroCheck(fn(current))
         }
     }
 
     deinit {
-        if id != 0, let fn = Library.optional("ferro_operation_release", (@convention(c) (Int64) -> Int32).self) {
+        if id != 0, let fn = _SymRelease.fn {
             _ = fn(id)
         }
     }
+}
+
+private enum _SymSliceRelease {
+    static let fn = Library.optional("ferro_slice_release", (@convention(c) (Int64) -> Int32).self)
+}
+private enum _SymOpaqueRetain {
+    static let fn = Library.optional("ferro_opaque_retain", (@convention(c) (UInt64) -> Int32).self)
+}
+private enum _SymOpaqueRelease {
+    static let fn = Library.optional("ferro_opaque_release", (@convention(c) (UInt64) -> Int32).self)
 }
 
 /// Zero-copy typed buffer view over a `FerroSlice` returned by a generated `*_view` function
@@ -453,13 +483,13 @@ public final class SliceView<Element> {
         let current = token
         token = 0
         if current != 0 {
-            let fn = try Library.require("ferro_slice_release", (@convention(c) (Int64) -> Int32).self)
+            guard let fn = _SymSliceRelease.fn else { throw ferroNotSupportedError("ferro_slice_release") }
             try ferroCheck(fn(current))
         }
     }
 
     deinit {
-        if token != 0, let fn = Library.optional("ferro_slice_release", (@convention(c) (Int64) -> Int32).self) {
+        if token != 0, let fn = _SymSliceRelease.fn {
             _ = fn(token)
         }
     }
@@ -471,14 +501,1458 @@ public struct OpaqueHandle: Hashable {
     public init(handle: UInt64) { self.handle = handle }
 
     public func retain() throws {
-        let fn = try Library.require("ferro_opaque_retain", (@convention(c) (UInt64) -> Int32).self)
+        guard let fn = _SymOpaqueRetain.fn else { throw ferroNotSupportedError("ferro_opaque_retain") }
         try ferroCheck(fn(handle))
     }
 
     public func release() throws {
-        let fn = try Library.require("ferro_opaque_release", (@convention(c) (UInt64) -> Int32).self)
+        guard let fn = _SymOpaqueRelease.fn else { throw ferroNotSupportedError("ferro_opaque_release") }
         try ferroCheck(fn(handle))
     }
+}
+
+/// C-layout mirror of `FerroSignalTable` for zero-copy shared-memory signals.
+public struct FerroSignalTableLayout {
+    public var layout: UInt32
+    public var capacity: UInt32
+    public var values: UnsafeMutablePointer<UInt64>?
+    public var versions: UnsafeMutablePointer<UInt64>?
+    public var dirty: UnsafeMutablePointer<UInt64>?
+    public var changed: UnsafeMutablePointer<UInt64>?
+    public var kinds: UnsafePointer<UInt32>?
+}
+
+private enum _SigSyms {
+    static let table = Library.function("ferro_signal_table", (@convention(c) (Int64) -> UnsafeRawPointer?).self)
+    static let create = Library.function("ferro_signal_new", (@convention(c) (Int32) -> Int64).self)
+    static let free = Library.function("ferro_signal_free", (@convention(c) (Int64) -> Int32).self)
+    static let bind = Library.function("ferro_signal_bind", (@convention(c) (Int64, UInt64, Int64) -> Int64).self)
+    static let unbind = Library.function("ferro_signal_unbind", (@convention(c) (Int64) -> Int32).self)
+    static let apply = Library.function("ferro_signals_apply", (@convention(c) () -> Int64).self)
+    static let frameCommitBytes = Library.function("ferro_frame_commit_bytes", (@convention(c) (UInt64, UnsafeRawPointer?, Int64) -> Int32).self)
+    static let frameFind = Library.function("ferro_frame_find", (@convention(c) (UInt64, Int64) -> UInt64).self)
+    static let frameClear = Library.function("ferro_frame_clear", (@convention(c) (UInt64) -> Int32).self)
+}
+
+private final class _BatchState: @unchecked Sendable {
+    static let shared = _BatchState()
+    var depth: Int = 0
+}
+
+/// Coalesces signal updates so `ferro_signals_apply` runs once on outermost exit.
+public func withFerroBatch<R>(_ body: () throws -> R) throws -> R {
+    _BatchState.shared.depth += 1
+    defer {
+        _BatchState.shared.depth -= 1
+        if _BatchState.shared.depth == 0 {
+            _ = _SigSyms.apply()
+        }
+    }
+    return try body()
+}
+
+/// Shared-memory signal slot (0 FFI calls per read/write; equality short-circuiting).
+public struct FerroSignal {
+    private let values: UnsafeMutablePointer<UInt64>
+    private let dirty: UnsafeMutablePointer<UInt64>
+    public private(set) var slot: Int64
+
+    init(values: UnsafeMutablePointer<UInt64>, dirty: UnsafeMutablePointer<UInt64>, slot: Int64) {
+        self.values = values
+        self.dirty = dirty
+        self.slot = slot
+    }
+
+    @inline(__always) public func getF64() -> Double { Double(bitPattern: values[Int(slot)]) }
+    @inline(__always) public func getI64() -> Int64 { Int64(bitPattern: values[Int(slot)]) }
+    @inline(__always) public func getBool() -> Bool { values[Int(slot)] != 0 }
+
+    @inline(__always) private func writeBits(_ bits: UInt64) {
+        let idx = Int(slot)
+        values[idx] = bits
+        dirty[idx >> 6] |= (UInt64(1) << UInt64(idx & 63))
+    }
+
+    @inline(__always) private func writeBitsIfChanged(_ bits: UInt64) -> Bool {
+        let idx = Int(slot)
+        if values[idx] == bits { return false }
+        values[idx] = bits
+        dirty[idx >> 6] |= (UInt64(1) << UInt64(idx & 63))
+        return true
+    }
+
+    @inline(__always) public func setF64(_ v: Double) { writeBits(v.bitPattern) }
+    @inline(__always) public func setI64(_ v: Int64) { writeBits(UInt64(bitPattern: v)) }
+    @inline(__always) public func setBool(_ v: Bool) { writeBits(v ? 1 : 0) }
+
+    @discardableResult @inline(__always) public func setF64IfChanged(_ v: Double) -> Bool { writeBitsIfChanged(v.bitPattern) }
+    @discardableResult @inline(__always) public func setI64IfChanged(_ v: Int64) -> Bool { writeBitsIfChanged(UInt64(bitPattern: v)) }
+    @discardableResult @inline(__always) public func setBoolIfChanged(_ v: Bool) -> Bool { writeBitsIfChanged(v ? 1 : 0) }
+
+    public func bind<T: FerroObjectProtocol>(_ element: T, property: Int64) throws -> Int64 {
+        let binding = _SigSyms.bind(slot, element.handle, property)
+        if binding <= 0 { throw FerroError(status: binding, message: lastError()) }
+        return binding
+    }
+
+    public static func unbind(_ binding: Int64) throws {
+        if binding > 0 { try ferroCheck(_SigSyms.unbind(binding)) }
+    }
+
+    public mutating func free() {
+        if slot >= 0 {
+            let s = slot
+            slot = -1
+            _ = _SigSyms.free(s)
+        }
+    }
+}
+
+/// Process-wide shared-memory signal table.
+public struct FerroSignalTable {
+    private let values: UnsafeMutablePointer<UInt64>
+    private let dirty: UnsafeMutablePointer<UInt64>
+    public let capacity: UInt32
+
+    public init(capacity: Int64 = 256) throws {
+        guard let raw = _SigSyms.table(capacity) else {
+            throw FerroError(status: -1, message: lastError())
+        }
+        // C struct FerroSignalTable: u32 layout @0, u32 capacity @4, u64* values @8, u64* versions @16, u64* dirty @24.
+        let cap = raw.load(fromByteOffset: 4, as: UInt32.self)
+        guard let values = raw.load(fromByteOffset: 8, as: UnsafeMutablePointer<UInt64>?.self),
+              let dirty = raw.load(fromByteOffset: 24, as: UnsafeMutablePointer<UInt64>?.self) else {
+            throw FerroError(status: -1, message: lastError())
+        }
+        self.values = values
+        self.dirty = dirty
+        self.capacity = cap
+    }
+
+    public func createF64(_ initial: Double = 0.0) throws -> FerroSignal {
+        let slot = _SigSyms.create(2)
+        if slot < 0 { throw FerroError(status: slot, message: lastError()) }
+        let sig = FerroSignal(values: values, dirty: dirty, slot: slot)
+        sig.setF64(initial)
+        return sig
+    }
+
+    public func createI64(_ initial: Int64 = 0) throws -> FerroSignal {
+        let slot = _SigSyms.create(1)
+        if slot < 0 { throw FerroError(status: slot, message: lastError()) }
+        let sig = FerroSignal(values: values, dirty: dirty, slot: slot)
+        sig.setI64(initial)
+        return sig
+    }
+
+    public func createBool(_ initial: Bool = false) throws -> FerroSignal {
+        let slot = _SigSyms.create(3)
+        if slot < 0 { throw FerroError(status: slot, message: lastError()) }
+        let sig = FerroSignal(values: values, dirty: dirty, slot: slot)
+        sig.setBool(initial)
+        return sig
+    }
+
+    @discardableResult
+    public func apply() throws -> Int64 {
+        if _BatchState.shared.depth == 0 {
+            let applied = _SigSyms.apply()
+            if applied < 0 { throw FerroError(status: applied, message: lastError()) }
+            return applied
+        }
+        return 0
+    }
+}
+
+/// Reusable 8-byte aligned binary frame encoder (`ferro_frame_commit_bytes`).
+public final class FerroFrameEncoder {
+    private var buf: [UInt8]
+
+    public init(capacity: Int = 4096) {
+        self.buf = []
+        self.buf.reserveCapacity(capacity)
+    }
+
+    public var count: Int { buf.count }
+    public func reset() { buf.removeAll(keepingCapacity: true) }
+
+    private func appendU32(_ v: UInt32) {
+        var le = v.littleEndian
+        withUnsafeBytes(of: &le) { buf.append(contentsOf: $0) }
+    }
+    private func appendU64(_ v: UInt64) {
+        var le = v.littleEndian
+        withUnsafeBytes(of: &le) { buf.append(contentsOf: $0) }
+    }
+    private func appendI64(_ v: Int64) { appendU64(UInt64(bitPattern: v)) }
+
+    @discardableResult public func open(typeId: Int64, key: Int64 = 0) -> Self {
+        appendU32(1); appendU32(24); appendI64(typeId); appendI64(key); return self
+    }
+    @discardableResult public func close() -> Self {
+        appendU32(2); appendU32(8); return self
+    }
+    @discardableResult public func str(property: Int64, _ value: String) -> Self {
+        let bytes = Array(value.utf8)
+        let padded = (bytes.count + 7) & ~7
+        appendU32(3); appendU32(UInt32(24 + padded)); appendI64(property); appendI64(Int64(bytes.count))
+        buf.append(contentsOf: bytes)
+        if padded > bytes.count { buf.append(contentsOf: repeatElement(0, count: padded - bytes.count)) }
+        return self
+    }
+    @discardableResult public func f64(property: Int64, _ value: Double) -> Self {
+        appendU32(4); appendU32(24); appendI64(property); appendU64(value.bitPattern); return self
+    }
+    @discardableResult public func i64(property: Int64, _ value: Int64) -> Self {
+        appendU32(5); appendU32(24); appendI64(property); appendI64(value); return self
+    }
+    @discardableResult public func bool(property: Int64, _ value: Bool) -> Self {
+        appendU32(6); appendU32(24); appendI64(property); appendI64(value ? 1 : 0); return self
+    }
+    @discardableResult public func on(event: Int64, tag: Int64, valueProperty: Int64 = 0) -> Self {
+        appendU32(7); appendU32(32); appendI64(event); appendI64(tag); appendI64(valueProperty); return self
+    }
+    @discardableResult public func memo(version: Int64, tagBase: Int64 = 0) -> Self {
+        appendU32(10); appendU32(24); appendI64(version); appendI64(tagBase); return self
+    }
+    @discardableResult public func reuse(key: Int64, version: Int64, tagBase: Int64 = 0) -> Self {
+        appendU32(11); appendU32(32); appendI64(key); appendI64(version); appendI64(tagBase); return self
+    }
+    @discardableResult public func bind(property: Int64, slot: Int64) -> Self {
+        appendU32(12); appendU32(24); appendI64(property); appendI64(slot); return self
+    }
+
+    public func commit<T: FerroObjectProtocol>(root: T) throws {
+        let status = buf.withUnsafeBytes { raw in
+            _SigSyms.frameCommitBytes(root.handle, raw.baseAddress, Int64(raw.count))
+        }
+        try ferroCheck(status)
+    }
+
+    public static func find<T: FerroObjectProtocol>(root: T, key: Int64) -> FerroObject? {
+        let h = _SigSyms.frameFind(root.handle, key)
+        return h != 0 ? FerroObject(handle: h) : nil
+    }
+
+    public static func clear<T: FerroObjectProtocol>(root: T) throws {
+        try ferroCheck(_SigSyms.frameClear(root.handle))
+    }
+}
+
+// ---- full C ABI surface: per-area lazy wrappers (zero global roots, dead-strippable) ----
+public enum FerroAbi {
+    public enum Controls {
+        public static func raise(_ object: UInt64, _ event: Int64) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_raise", (@convention(c) (UInt64, Int64) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_raise") }
+            return fn(object, event)
+        }
+        public static func layoutResult(_ width: Double, _ height: Double) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_layout_result", (@convention(c) (Double, Double) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_layout_result") }
+            return fn(width, height)
+        }
+        public static func classRegister(_ name: UnsafePointer<CChar>?, _ length: Int64, _ base: Int32) throws -> Int64 {
+            enum _Sym { static let fn = Library.optional("ferro_class_register", (@convention(c) (UnsafePointer<CChar>?, Int64, Int32) -> Int64).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_class_register") }
+            return fn(name, length, base)
+        }
+        public static func classOnCreate(_ class_id: Int64, _ callback: UnsafeRawPointer?) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_class_on_create", (@convention(c) (Int64, UnsafeRawPointer?) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_class_on_create") }
+            return fn(class_id, callback)
+        }
+        public static func classOnMeasure(_ class_id: Int64, _ callback: UnsafeRawPointer?) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_class_on_measure", (@convention(c) (Int64, UnsafeRawPointer?) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_class_on_measure") }
+            return fn(class_id, callback)
+        }
+        public static func classOnArrange(_ class_id: Int64, _ callback: UnsafeRawPointer?) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_class_on_arrange", (@convention(c) (Int64, UnsafeRawPointer?) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_class_on_arrange") }
+            return fn(class_id, callback)
+        }
+        public static func classOnRender(_ class_id: Int64, _ callback: UnsafeRawPointer?) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_class_on_render", (@convention(c) (Int64, UnsafeRawPointer?) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_class_on_render") }
+            return fn(class_id, callback)
+        }
+        public static func classOnPropertyChanged(_ class_id: Int64, _ callback: UnsafeRawPointer?) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_class_on_property_changed", (@convention(c) (Int64, UnsafeRawPointer?) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_class_on_property_changed") }
+            return fn(class_id, callback)
+        }
+        public static func classOnAttached(_ class_id: Int64, _ callback: UnsafeRawPointer?) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_class_on_attached", (@convention(c) (Int64, UnsafeRawPointer?) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_class_on_attached") }
+            return fn(class_id, callback)
+        }
+        public static func classOnDetached(_ class_id: Int64, _ callback: UnsafeRawPointer?) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_class_on_detached", (@convention(c) (Int64, UnsafeRawPointer?) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_class_on_detached") }
+            return fn(class_id, callback)
+        }
+        public static func classOnApplyTemplate(_ class_id: Int64, _ callback: UnsafeRawPointer?) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_class_on_apply_template", (@convention(c) (Int64, UnsafeRawPointer?) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_class_on_apply_template") }
+            return fn(class_id, callback)
+        }
+        public static func classOnPointer(_ class_id: Int64, _ callback: UnsafeRawPointer?) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_class_on_pointer", (@convention(c) (Int64, UnsafeRawPointer?) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_class_on_pointer") }
+            return fn(class_id, callback)
+        }
+        public static func classOnKey(_ class_id: Int64, _ callback: UnsafeRawPointer?) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_class_on_key", (@convention(c) (Int64, UnsafeRawPointer?) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_class_on_key") }
+            return fn(class_id, callback)
+        }
+        public static func classSetData(_ class_id: Int64, _ data: UnsafeMutableRawPointer?) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_class_set_data", (@convention(c) (Int64, UnsafeMutableRawPointer?) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_class_set_data") }
+            return fn(class_id, data)
+        }
+        public static func objectSetData(_ object: UInt64, _ data: UnsafeMutableRawPointer?, _ `release`: UnsafeRawPointer?) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_object_set_data", (@convention(c) (UInt64, UnsafeMutableRawPointer?, UnsafeRawPointer?) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_object_set_data") }
+            return fn(object, data, `release`)
+        }
+        public static func objectData(_ object: UInt64) throws -> UnsafeMutableRawPointer? {
+            enum _Sym { static let fn = Library.optional("ferro_object_data", (@convention(c) (UInt64) -> UnsafeMutableRawPointer?).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_object_data") }
+            return fn(object)
+        }
+        public static func propertyRegister(_ owner: Int64, _ name: UnsafePointer<CChar>?, _ length: Int64, _ kind: Int32, _ default_number: Double, _ default_text: UnsafePointer<CChar>?, _ flags: Int64) throws -> Int64 {
+            enum _Sym { static let fn = Library.optional("ferro_property_register", (@convention(c) (Int64, UnsafePointer<CChar>?, Int64, Int32, Double, UnsafePointer<CChar>?, Int64) -> Int64).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_property_register") }
+            return fn(owner, name, length, kind, default_number, default_text, flags)
+        }
+        public static func layoutMeasure(_ object: UInt64, _ width: Double, _ height: Double) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_layout_measure", (@convention(c) (UInt64, Double, Double) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_layout_measure") }
+            return fn(object, width, height)
+        }
+        public static func layoutArrange(_ object: UInt64, _ x: Double, _ y: Double, _ width: Double, _ height: Double) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_layout_arrange", (@convention(c) (UInt64, Double, Double, Double, Double) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_layout_arrange") }
+            return fn(object, x, y, width, height)
+        }
+        public static func layoutDesiredWidth(_ object: UInt64) throws -> Double {
+            enum _Sym { static let fn = Library.optional("ferro_layout_desired_width", (@convention(c) (UInt64) -> Double).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_layout_desired_width") }
+            return fn(object)
+        }
+        public static func layoutDesiredHeight(_ object: UInt64) throws -> Double {
+            enum _Sym { static let fn = Library.optional("ferro_layout_desired_height", (@convention(c) (UInt64) -> Double).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_layout_desired_height") }
+            return fn(object)
+        }
+        public static func layoutBoundsWidth(_ object: UInt64) throws -> Double {
+            enum _Sym { static let fn = Library.optional("ferro_layout_bounds_width", (@convention(c) (UInt64) -> Double).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_layout_bounds_width") }
+            return fn(object)
+        }
+        public static func layoutBoundsHeight(_ object: UInt64) throws -> Double {
+            enum _Sym { static let fn = Library.optional("ferro_layout_bounds_height", (@convention(c) (UInt64) -> Double).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_layout_bounds_height") }
+            return fn(object)
+        }
+        public static func panelChildCount(_ object: UInt64) throws -> Int64 {
+            enum _Sym { static let fn = Library.optional("ferro_panel_child_count", (@convention(c) (UInt64) -> Int64).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_panel_child_count") }
+            return fn(object)
+        }
+        public static func panelChild(_ object: UInt64, _ index: Int64) throws -> UInt64 {
+            enum _Sym { static let fn = Library.optional("ferro_panel_child", (@convention(c) (UInt64, Int64) -> UInt64).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_panel_child") }
+            return fn(object, index)
+        }
+        public static func templatePart(_ object: UInt64, _ name: UnsafePointer<CChar>?, _ length: Int64) throws -> UInt64 {
+            enum _Sym { static let fn = Library.optional("ferro_template_part", (@convention(c) (UInt64, UnsafePointer<CChar>?, Int64) -> UInt64).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_template_part") }
+            return fn(object, name, length)
+        }
+        public static func drawBrush(_ argb: Int64) throws -> Int64 {
+            enum _Sym { static let fn = Library.optional("ferro_draw_brush", (@convention(c) (Int64) -> Int64).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_draw_brush") }
+            return fn(argb)
+        }
+        public static func drawPen(_ argb: Int64, _ thickness: Double) throws -> Int64 {
+            enum _Sym { static let fn = Library.optional("ferro_draw_pen", (@convention(c) (Int64, Double) -> Int64).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_draw_pen") }
+            return fn(argb, thickness)
+        }
+        public static func drawRect(_ context: Int64, _ x: Double, _ y: Double, _ width: Double, _ height: Double, _ radius_x: Double, _ radius_y: Double, _ brush: Int64, _ pen: Int64) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_draw_rect", (@convention(c) (Int64, Double, Double, Double, Double, Double, Double, Int64, Int64) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_draw_rect") }
+            return fn(context, x, y, width, height, radius_x, radius_y, brush, pen)
+        }
+        public static func drawEllipse(_ context: Int64, _ x: Double, _ y: Double, _ width: Double, _ height: Double, _ brush: Int64, _ pen: Int64) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_draw_ellipse", (@convention(c) (Int64, Double, Double, Double, Double, Int64, Int64) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_draw_ellipse") }
+            return fn(context, x, y, width, height, brush, pen)
+        }
+        public static func drawLine(_ context: Int64, _ x1: Double, _ y1: Double, _ x2: Double, _ y2: Double, _ pen: Int64) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_draw_line", (@convention(c) (Int64, Double, Double, Double, Double, Int64) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_draw_line") }
+            return fn(context, x1, y1, x2, y2, pen)
+        }
+        public static func drawPath(_ context: Int64, _ data: UnsafePointer<CChar>?, _ length: Int64, _ brush: Int64, _ pen: Int64) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_draw_path", (@convention(c) (Int64, UnsafePointer<CChar>?, Int64, Int64, Int64) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_draw_path") }
+            return fn(context, data, length, brush, pen)
+        }
+        public static func drawText(_ context: Int64, _ text: UnsafePointer<CChar>?, _ length: Int64, _ x: Double, _ y: Double, _ size: Double, _ brush: Int64) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_draw_text", (@convention(c) (Int64, UnsafePointer<CChar>?, Int64, Double, Double, Double, Int64) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_draw_text") }
+            return fn(context, text, length, x, y, size, brush)
+        }
+        public static func drawPushClip(_ context: Int64, _ x: Double, _ y: Double, _ width: Double, _ height: Double) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_draw_push_clip", (@convention(c) (Int64, Double, Double, Double, Double) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_draw_push_clip") }
+            return fn(context, x, y, width, height)
+        }
+        public static func drawPushTransform(_ context: Int64, _ m11: Double, _ m12: Double, _ m21: Double, _ m22: Double, _ dx: Double, _ dy: Double) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_draw_push_transform", (@convention(c) (Int64, Double, Double, Double, Double, Double, Double) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_draw_push_transform") }
+            return fn(context, m11, m12, m21, m22, dx, dy)
+        }
+        public static func drawPushOpacity(_ context: Int64, _ opacity: Double) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_draw_push_opacity", (@convention(c) (Int64, Double) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_draw_push_opacity") }
+            return fn(context, opacity)
+        }
+        public static func drawPop(_ context: Int64) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_draw_pop", (@convention(c) (Int64) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_draw_pop") }
+            return fn(context)
+        }
+    }
+    public enum Core {
+        public static func abiVersion() throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_abi_version", (@convention(c) () -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_abi_version") }
+            return fn()
+        }
+        public static func `show`(_ window: UInt64) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_show", (@convention(c) (UInt64) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_show") }
+            return fn(window)
+        }
+        public static func `close`(_ window: UInt64) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_close", (@convention(c) (UInt64) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_close") }
+            return fn(window)
+        }
+        public static func quit() throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_quit", (@convention(c) () -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_quit") }
+            return fn()
+        }
+        public static func appRun(_ options: UnsafeMutableRawPointer?, _ on_start: UnsafeRawPointer?, _ token: Int64) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_app_run", (@convention(c) (UnsafeMutableRawPointer?, UnsafeRawPointer?, Int64) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_app_run") }
+            return fn(options, on_start, token)
+        }
+        public static func appInitHosted(_ flags: Int64) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_app_init_hosted", (@convention(c) (Int64) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_app_init_hosted") }
+            return fn(flags)
+        }
+        public static func appPump(_ timeout_ms: Int64) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_app_pump", (@convention(c) (Int64) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_app_pump") }
+            return fn(timeout_ms)
+        }
+        public static func appNextWake() throws -> Int64 {
+            enum _Sym { static let fn = Library.optional("ferro_app_next_wake", (@convention(c) () -> Int64).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_app_next_wake") }
+            return fn()
+        }
+        public static func appSetWake(_ wake: UnsafeRawPointer?, _ token: Int64) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_app_set_wake", (@convention(c) (UnsafeRawPointer?, Int64) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_app_set_wake") }
+            return fn(wake, token)
+        }
+        public static func appWaitHandle() throws -> Int64 {
+            enum _Sym { static let fn = Library.optional("ferro_app_wait_handle", (@convention(c) () -> Int64).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_app_wait_handle") }
+            return fn()
+        }
+        public static func appLoopKind() throws -> Int64 {
+            enum _Sym { static let fn = Library.optional("ferro_app_loop_kind", (@convention(c) () -> Int64).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_app_loop_kind") }
+            return fn()
+        }
+        public static func lastError() throws -> UnsafePointer<CChar>? {
+            enum _Sym { static let fn = Library.optional("ferro_last_error", (@convention(c) () -> UnsafePointer<CChar>?).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_last_error") }
+            return fn()
+        }
+        public static func lastErrorCode() throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_last_error_code", (@convention(c) () -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_last_error_code") }
+            return fn()
+        }
+        public static func clearError() throws -> Void {
+            enum _Sym { static let fn = Library.optional("ferro_clear_error", (@convention(c) () -> Void).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_clear_error") }
+            fn()
+        }
+        public static func eventX(_ relative_to: UInt64) throws -> Double {
+            enum _Sym { static let fn = Library.optional("ferro_event_x", (@convention(c) (UInt64) -> Double).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_event_x") }
+            return fn(relative_to)
+        }
+        public static func eventY(_ relative_to: UInt64) throws -> Double {
+            enum _Sym { static let fn = Library.optional("ferro_event_y", (@convention(c) (UInt64) -> Double).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_event_y") }
+            return fn(relative_to)
+        }
+        public static func eventButton() throws -> Int64 {
+            enum _Sym { static let fn = Library.optional("ferro_event_button", (@convention(c) () -> Int64).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_event_button") }
+            return fn()
+        }
+        public static func eventKey() throws -> UnsafePointer<CChar>? {
+            enum _Sym { static let fn = Library.optional("ferro_event_key", (@convention(c) () -> UnsafePointer<CChar>?).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_event_key") }
+            return fn()
+        }
+        public static func focus(_ object: UInt64) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_focus", (@convention(c) (UInt64) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_focus") }
+            return fn(object)
+        }
+        public static func subscribe(_ object: UInt64, _ event: Int64, _ function: UnsafeRawPointer?, _ token: Int64) throws -> Int64 {
+            enum _Sym { static let fn = Library.optional("ferro_subscribe", (@convention(c) (UInt64, Int64, UnsafeRawPointer?, Int64) -> Int64).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_subscribe") }
+            return fn(object, event, function, token)
+        }
+        public static func subscribeData(_ object: UInt64, _ event: Int64, _ function: UnsafeRawPointer?, _ user_data: UnsafeMutableRawPointer?, _ `release`: UnsafeRawPointer?) throws -> Int64 {
+            enum _Sym { static let fn = Library.optional("ferro_subscribe_data", (@convention(c) (UInt64, Int64, UnsafeRawPointer?, UnsafeMutableRawPointer?, UnsafeRawPointer?) -> Int64).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_subscribe_data") }
+            return fn(object, event, function, user_data, `release`)
+        }
+        public static func unsubscribe(_ subscription: Int64) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_unsubscribe", (@convention(c) (Int64) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_unsubscribe") }
+            return fn(subscription)
+        }
+        public static func create(_ type_id: Int64) throws -> UInt64 {
+            enum _Sym { static let fn = Library.optional("ferro_create", (@convention(c) (Int64) -> UInt64).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_create") }
+            return fn(type_id)
+        }
+        public static func `retain`(_ object: UInt64) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_retain", (@convention(c) (UInt64) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_retain") }
+            return fn(object)
+        }
+        public static func `release`(_ object: UInt64) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_release", (@convention(c) (UInt64) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_release") }
+            return fn(object)
+        }
+        public static func typeOf(_ object: UInt64) throws -> Int64 {
+            enum _Sym { static let fn = Library.optional("ferro_type_of", (@convention(c) (UInt64) -> Int64).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_type_of") }
+            return fn(object)
+        }
+        public static func apiFingerprint() throws -> Int64 {
+            enum _Sym { static let fn = Library.optional("ferro_api_fingerprint", (@convention(c) () -> Int64).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_api_fingerprint") }
+            return fn()
+        }
+        public static func selectionFingerprint() throws -> Int64 {
+            enum _Sym { static let fn = Library.optional("ferro_selection_fingerprint", (@convention(c) () -> Int64).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_selection_fingerprint") }
+            return fn()
+        }
+        public static func `typeId`(_ name: UnsafePointer<CChar>?, _ length: Int64) throws -> Int64 {
+            enum _Sym { static let fn = Library.optional("ferro_type_id", (@convention(c) (UnsafePointer<CChar>?, Int64) -> Int64).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_type_id") }
+            return fn(name, length)
+        }
+        public static func propertyId(_ name: UnsafePointer<CChar>?, _ length: Int64) throws -> Int64 {
+            enum _Sym { static let fn = Library.optional("ferro_property_id", (@convention(c) (UnsafePointer<CChar>?, Int64) -> Int64).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_property_id") }
+            return fn(name, length)
+        }
+        public static func eventId(_ name: UnsafePointer<CChar>?, _ length: Int64) throws -> Int64 {
+            enum _Sym { static let fn = Library.optional("ferro_event_id", (@convention(c) (UnsafePointer<CChar>?, Int64) -> Int64).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_event_id") }
+            return fn(name, length)
+        }
+        public static func `init`() throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_init", (@convention(c) () -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_init") }
+            return fn()
+        }
+        public static func isUiThread() throws -> Bool {
+            enum _Sym { static let fn = Library.optional("ferro_is_ui_thread", (@convention(c) () -> Bool).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_is_ui_thread") }
+            return fn()
+        }
+        public static func post(_ function: UnsafeRawPointer?, _ token: Int64) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_post", (@convention(c) (UnsafeRawPointer?, Int64) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_post") }
+            return fn(function, token)
+        }
+        public static func postData(_ function: UnsafeRawPointer?, _ user_data: UnsafeMutableRawPointer?) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_post_data", (@convention(c) (UnsafeRawPointer?, UnsafeMutableRawPointer?) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_post_data") }
+            return fn(function, user_data)
+        }
+        public static func runJobs() throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_run_jobs", (@convention(c) () -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_run_jobs") }
+            return fn()
+        }
+        public static func timerStart(_ interval: Int64, _ function: UnsafeRawPointer?, _ token: Int64) throws -> Int64 {
+            enum _Sym { static let fn = Library.optional("ferro_timer_start", (@convention(c) (Int64, UnsafeRawPointer?, Int64) -> Int64).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_timer_start") }
+            return fn(interval, function, token)
+        }
+        public static func timerStop(_ timer: Int64) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_timer_stop", (@convention(c) (Int64) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_timer_stop") }
+            return fn(timer)
+        }
+        public static func `addChild`(_ parent: UInt64, _ child: UInt64) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_add_child", (@convention(c) (UInt64, UInt64) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_add_child") }
+            return fn(parent, child)
+        }
+        public static func `removeChild`(_ parent: UInt64, _ child: UInt64) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_remove_child", (@convention(c) (UInt64, UInt64) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_remove_child") }
+            return fn(parent, child)
+        }
+        public static func setStr(_ object: UInt64, _ property: Int64, _ text: UnsafePointer<CChar>?, _ length: Int64) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_set_str", (@convention(c) (UInt64, Int64, UnsafePointer<CChar>?, Int64) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_set_str") }
+            return fn(object, property, text, length)
+        }
+        public static func setF64(_ object: UInt64, _ property: Int64, _ value: Double) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_set_f64", (@convention(c) (UInt64, Int64, Double) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_set_f64") }
+            return fn(object, property, value)
+        }
+        public static func setI64(_ object: UInt64, _ property: Int64, _ value: Int64) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_set_i64", (@convention(c) (UInt64, Int64, Int64) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_set_i64") }
+            return fn(object, property, value)
+        }
+        public static func setBool(_ object: UInt64, _ property: Int64, _ value: Bool) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_set_bool", (@convention(c) (UInt64, Int64, Bool) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_set_bool") }
+            return fn(object, property, value)
+        }
+        public static func setHandle(_ object: UInt64, _ property: Int64, _ value: UInt64) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_set_handle", (@convention(c) (UInt64, Int64, UInt64) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_set_handle") }
+            return fn(object, property, value)
+        }
+        public static func `clear`(_ object: UInt64, _ property: Int64) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_clear", (@convention(c) (UInt64, Int64) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_clear") }
+            return fn(object, property)
+        }
+        public static func getF64(_ object: UInt64, _ property: Int64, _ result: UnsafeMutablePointer<Double>?) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_get_f64", (@convention(c) (UInt64, Int64, UnsafeMutablePointer<Double>?) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_get_f64") }
+            return fn(object, property, result)
+        }
+        public static func getI64(_ object: UInt64, _ property: Int64, _ result: UnsafeMutablePointer<Int64>?) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_get_i64", (@convention(c) (UInt64, Int64, UnsafeMutablePointer<Int64>?) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_get_i64") }
+            return fn(object, property, result)
+        }
+        public static func getBool(_ object: UInt64, _ property: Int64, _ result: UnsafeMutablePointer<Bool>?) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_get_bool", (@convention(c) (UInt64, Int64, UnsafeMutablePointer<Bool>?) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_get_bool") }
+            return fn(object, property, result)
+        }
+        public static func getStr(_ object: UInt64, _ property: Int64, _ buffer: UnsafeMutablePointer<CChar>?, _ capacity: Int64, _ length: UnsafeMutablePointer<Int64>?) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_get_str", (@convention(c) (UInt64, Int64, UnsafeMutablePointer<CChar>?, Int64, UnsafeMutablePointer<Int64>?) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_get_str") }
+            return fn(object, property, buffer, capacity, length)
+        }
+        public static func getCstr(_ object: UInt64, _ property: Int64) throws -> UnsafePointer<CChar>? {
+            enum _Sym { static let fn = Library.optional("ferro_get_cstr", (@convention(c) (UInt64, Int64) -> UnsafePointer<CChar>?).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_get_cstr") }
+            return fn(object, property)
+        }
+        public static func getHandle(_ object: UInt64, _ property: Int64, _ result: UnsafeMutablePointer<UInt64>?) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_get_handle", (@convention(c) (UInt64, Int64, UnsafeMutablePointer<UInt64>?) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_get_handle") }
+            return fn(object, property, result)
+        }
+        public static func getF64Or(_ object: UInt64, _ property: Int64, _ fallback: Double) throws -> Double {
+            enum _Sym { static let fn = Library.optional("ferro_get_f64_or", (@convention(c) (UInt64, Int64, Double) -> Double).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_get_f64_or") }
+            return fn(object, property, fallback)
+        }
+        public static func getI64Or(_ object: UInt64, _ property: Int64, _ fallback: Int64) throws -> Int64 {
+            enum _Sym { static let fn = Library.optional("ferro_get_i64_or", (@convention(c) (UInt64, Int64, Int64) -> Int64).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_get_i64_or") }
+            return fn(object, property, fallback)
+        }
+        public static func getBoolOr(_ object: UInt64, _ property: Int64, _ fallback: Bool) throws -> Bool {
+            enum _Sym { static let fn = Library.optional("ferro_get_bool_or", (@convention(c) (UInt64, Int64, Bool) -> Bool).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_get_bool_or") }
+            return fn(object, property, fallback)
+        }
+        public static func getCstrOr(_ object: UInt64, _ property: Int64, _ fallback: UnsafePointer<CChar>?) throws -> UnsafePointer<CChar>? {
+            enum _Sym { static let fn = Library.optional("ferro_get_cstr_or", (@convention(c) (UInt64, Int64, UnsafePointer<CChar>?) -> UnsafePointer<CChar>?).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_get_cstr_or") }
+            return fn(object, property, fallback)
+        }
+        public static func setStr16(_ object: UInt64, _ property: Int64, _ text: UnsafePointer<UInt16>?, _ units: Int64) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_set_str16", (@convention(c) (UInt64, Int64, UnsafePointer<UInt16>?, Int64) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_set_str16") }
+            return fn(object, property, text, units)
+        }
+    }
+    public enum Frames {
+        public static func subscribeDispatch(_ object: UInt64, _ event: Int64, _ tag: Int64) throws -> Int64 {
+            enum _Sym { static let fn = Library.optional("ferro_subscribe_dispatch", (@convention(c) (UInt64, Int64, Int64) -> Int64).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_subscribe_dispatch") }
+            return fn(object, event, tag)
+        }
+        public static func frameBegin() throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_frame_begin", (@convention(c) () -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_frame_begin") }
+            return fn()
+        }
+        public static func frameOpen(_ type_id: Int64, _ key: Int64) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_frame_open", (@convention(c) (Int64, Int64) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_frame_open") }
+            return fn(type_id, key)
+        }
+        public static func frameKeyStr(_ text: UnsafePointer<CChar>?, _ length: Int64) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_frame_key_str", (@convention(c) (UnsafePointer<CChar>?, Int64) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_frame_key_str") }
+            return fn(text, length)
+        }
+        public static func frameClose() throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_frame_close", (@convention(c) () -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_frame_close") }
+            return fn()
+        }
+        public static func frameStr(_ property: Int64, _ text: UnsafePointer<CChar>?, _ length: Int64) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_frame_str", (@convention(c) (Int64, UnsafePointer<CChar>?, Int64) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_frame_str") }
+            return fn(property, text, length)
+        }
+        public static func frameStr16(_ property: Int64, _ text: UnsafePointer<UInt16>?, _ units: Int64) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_frame_str16", (@convention(c) (Int64, UnsafePointer<UInt16>?, Int64) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_frame_str16") }
+            return fn(property, text, units)
+        }
+        public static func frameF64(_ property: Int64, _ value: Double) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_frame_f64", (@convention(c) (Int64, Double) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_frame_f64") }
+            return fn(property, value)
+        }
+        public static func frameI64(_ property: Int64, _ value: Int64) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_frame_i64", (@convention(c) (Int64, Int64) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_frame_i64") }
+            return fn(property, value)
+        }
+        public static func frameBool(_ property: Int64, _ value: Bool) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_frame_bool", (@convention(c) (Int64, Bool) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_frame_bool") }
+            return fn(property, value)
+        }
+        public static func frameOn(_ event: Int64, _ tag: Int64, _ value_property: Int64) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_frame_on", (@convention(c) (Int64, Int64, Int64) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_frame_on") }
+            return fn(event, tag, value_property)
+        }
+        public static func frameBind(_ property: Int64, _ slot: Int64) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_frame_bind", (@convention(c) (Int64, Int64) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_frame_bind") }
+            return fn(property, slot)
+        }
+        public static func frameMemo(_ version: Int64, _ tag_base: Int64) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_frame_memo", (@convention(c) (Int64, Int64) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_frame_memo") }
+            return fn(version, tag_base)
+        }
+        public static func frameReuse(_ root: UInt64, _ key: Int64, _ version: Int64, _ tag_base: Int64) throws -> Int64 {
+            enum _Sym { static let fn = Library.optional("ferro_frame_reuse", (@convention(c) (UInt64, Int64, Int64, Int64) -> Int64).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_frame_reuse") }
+            return fn(root, key, version, tag_base)
+        }
+        public static func frameCommit(_ root: UInt64) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_frame_commit", (@convention(c) (UInt64) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_frame_commit") }
+            return fn(root)
+        }
+        public static func frameCommitBytes(_ root: UInt64, _ data: UnsafeRawPointer?, _ length: Int64) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_frame_commit_bytes", (@convention(c) (UInt64, UnsafeRawPointer?, Int64) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_frame_commit_bytes") }
+            return fn(root, data, length)
+        }
+        public static func frameDispatcher(_ function: UnsafeRawPointer?) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_frame_dispatcher", (@convention(c) (UnsafeRawPointer?) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_frame_dispatcher") }
+            return fn(function)
+        }
+        public static func frameDispatch(_ tag: Int64, _ sender: UInt64, _ arg: Int64) throws -> Int64 {
+            enum _Sym { static let fn = Library.optional("ferro_frame_dispatch", (@convention(c) (Int64, UInt64, Int64) -> Int64).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_frame_dispatch") }
+            return fn(tag, sender, arg)
+        }
+        public static func frameEventText() throws -> UnsafePointer<CChar>? {
+            enum _Sym { static let fn = Library.optional("ferro_frame_event_text", (@convention(c) () -> UnsafePointer<CChar>?).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_frame_event_text") }
+            return fn()
+        }
+        public static func frameEventF64() throws -> Double {
+            enum _Sym { static let fn = Library.optional("ferro_frame_event_f64", (@convention(c) () -> Double).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_frame_event_f64") }
+            return fn()
+        }
+        public static func frameFind(_ root: UInt64, _ key: Int64) throws -> UInt64 {
+            enum _Sym { static let fn = Library.optional("ferro_frame_find", (@convention(c) (UInt64, Int64) -> UInt64).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_frame_find") }
+            return fn(root, key)
+        }
+        public static func frameClear(_ root: UInt64) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_frame_clear", (@convention(c) (UInt64) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_frame_clear") }
+            return fn(root)
+        }
+    }
+    public enum Signals {
+        public static func signalTable(_ capacity: Int64) throws -> UnsafeRawPointer? {
+            enum _Sym { static let fn = Library.optional("ferro_signal_table", (@convention(c) (Int64) -> UnsafeRawPointer?).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_signal_table") }
+            return fn(capacity)
+        }
+        public static func signalsInit(_ capacity: Int64) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_signals_init", (@convention(c) (Int64) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_signals_init") }
+            return fn(capacity)
+        }
+        public static func signalNew(_ kind: Int32) throws -> Int64 {
+            enum _Sym { static let fn = Library.optional("ferro_signal_new", (@convention(c) (Int32) -> Int64).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_signal_new") }
+            return fn(kind)
+        }
+        public static func signalFree(_ slot: Int64) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_signal_free", (@convention(c) (Int64) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_signal_free") }
+            return fn(slot)
+        }
+        public static func signalSetI64(_ slot: Int64, _ value: Int64) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_signal_set_i64", (@convention(c) (Int64, Int64) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_signal_set_i64") }
+            return fn(slot, value)
+        }
+        public static func signalSetF64(_ slot: Int64, _ value: Double) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_signal_set_f64", (@convention(c) (Int64, Double) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_signal_set_f64") }
+            return fn(slot, value)
+        }
+        public static func signalSetBool(_ slot: Int64, _ value: Bool) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_signal_set_bool", (@convention(c) (Int64, Bool) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_signal_set_bool") }
+            return fn(slot, value)
+        }
+        public static func signalSetHandle(_ slot: Int64, _ value: UInt64) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_signal_set_handle", (@convention(c) (Int64, UInt64) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_signal_set_handle") }
+            return fn(slot, value)
+        }
+        public static func signalSetStr(_ slot: Int64, _ text: UnsafePointer<CChar>?, _ length: Int64) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_signal_set_str", (@convention(c) (Int64, UnsafePointer<CChar>?, Int64) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_signal_set_str") }
+            return fn(slot, text, length)
+        }
+        public static func signalGetI64(_ slot: Int64) throws -> Int64 {
+            enum _Sym { static let fn = Library.optional("ferro_signal_get_i64", (@convention(c) (Int64) -> Int64).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_signal_get_i64") }
+            return fn(slot)
+        }
+        public static func signalGetF64(_ slot: Int64) throws -> Double {
+            enum _Sym { static let fn = Library.optional("ferro_signal_get_f64", (@convention(c) (Int64) -> Double).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_signal_get_f64") }
+            return fn(slot)
+        }
+        public static func signalGetBool(_ slot: Int64) throws -> Bool {
+            enum _Sym { static let fn = Library.optional("ferro_signal_get_bool", (@convention(c) (Int64) -> Bool).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_signal_get_bool") }
+            return fn(slot)
+        }
+        public static func signalVersion(_ slot: Int64) throws -> Int64 {
+            enum _Sym { static let fn = Library.optional("ferro_signal_version", (@convention(c) (Int64) -> Int64).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_signal_version") }
+            return fn(slot)
+        }
+        public static func signalGetCstr(_ slot: Int64) throws -> UnsafePointer<CChar>? {
+            enum _Sym { static let fn = Library.optional("ferro_signal_get_cstr", (@convention(c) (Int64) -> UnsafePointer<CChar>?).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_signal_get_cstr") }
+            return fn(slot)
+        }
+        public static func signalBind(_ slot: Int64, _ object: UInt64, _ property: Int64) throws -> Int64 {
+            enum _Sym { static let fn = Library.optional("ferro_signal_bind", (@convention(c) (Int64, UInt64, Int64) -> Int64).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_signal_bind") }
+            return fn(slot, object, property)
+        }
+        public static func signalWatch(_ slot: Int64, _ object: UInt64, _ property: Int64) throws -> Int64 {
+            enum _Sym { static let fn = Library.optional("ferro_signal_watch", (@convention(c) (Int64, UInt64, Int64) -> Int64).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_signal_watch") }
+            return fn(slot, object, property)
+        }
+        public static func signalUnbind(_ binding: Int64) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_signal_unbind", (@convention(c) (Int64) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_signal_unbind") }
+            return fn(binding)
+        }
+        public static func signalsApply() throws -> Int64 {
+            enum _Sym { static let fn = Library.optional("ferro_signals_apply", (@convention(c) () -> Int64).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_signals_apply") }
+            return fn()
+        }
+        public static func signalTakeChanged(_ slot: Int64) throws -> Bool {
+            enum _Sym { static let fn = Library.optional("ferro_signal_take_changed", (@convention(c) (Int64) -> Bool).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_signal_take_changed") }
+            return fn(slot)
+        }
+    }
+}
+
+public enum FerroConstants {
+    public static let FERRO_ABI_VERSION: Int64 = 1
+    public static let FERRO_ACCESS_DENIED: Int64 = -18
+    public static let FERRO_ALPHA_OPAQUE: Int64 = 2
+    public static let FERRO_ALPHA_PREMUL: Int64 = 0
+    public static let FERRO_ALPHA_UNPREMUL: Int64 = 1
+    public static let FERRO_ANIMATION_FILL_BACKWARD: Int64 = 2
+    public static let FERRO_ANIMATION_FILL_BOTH: Int64 = 3
+    public static let FERRO_ANIMATION_FILL_FORWARD: Int64 = 1
+    public static let FERRO_ANIMATION_FILL_NONE: Int64 = 0
+    public static let FERRO_ASSET_PENDING: Int64 = 1
+    public static let FERRO_AUTOMATION_ADD_TO_SELECTION: Int64 = 27
+    public static let FERRO_AUTOMATION_BOUNDS: Int64 = 13
+    public static let FERRO_AUTOMATION_COLLAPSE: Int64 = 25
+    public static let FERRO_AUTOMATION_EXPAND: Int64 = 24
+    public static let FERRO_AUTOMATION_EXPAND_STATE: Int64 = 10
+    public static let FERRO_AUTOMATION_HELP_TEXT: Int64 = 2
+    public static let FERRO_AUTOMATION_INVOKE: Int64 = 20
+    public static let FERRO_AUTOMATION_IS_READ_ONLY: Int64 = 12
+    public static let FERRO_AUTOMATION_IS_SELECTED: Int64 = 11
+    public static let FERRO_AUTOMATION_NAME: Int64 = 1
+    public static let FERRO_AUTOMATION_RANGE_LARGE_CHANGE: Int64 = 8
+    public static let FERRO_AUTOMATION_RANGE_MAXIMUM: Int64 = 6
+    public static let FERRO_AUTOMATION_RANGE_MINIMUM: Int64 = 5
+    public static let FERRO_AUTOMATION_RANGE_SMALL_CHANGE: Int64 = 7
+    public static let FERRO_AUTOMATION_RANGE_VALUE: Int64 = 4
+    public static let FERRO_AUTOMATION_REMOVE_FROM_SELECTION: Int64 = 28
+    public static let FERRO_AUTOMATION_SELECT: Int64 = 26
+    public static let FERRO_AUTOMATION_SET_RANGE_VALUE: Int64 = 22
+    public static let FERRO_AUTOMATION_SET_VALUE: Int64 = 21
+    public static let FERRO_AUTOMATION_TOGGLE: Int64 = 23
+    public static let FERRO_AUTOMATION_TOGGLE_STATE: Int64 = 9
+    public static let FERRO_AUTOMATION_VALUE: Int64 = 3
+    public static let FERRO_BAD_HANDLE: Int64 = -6
+    public static let FERRO_BASE_CONTENT_CONTROL: Int64 = 4
+    public static let FERRO_BASE_CONTROL: Int64 = 1
+    public static let FERRO_BASE_DECORATOR: Int64 = 3
+    public static let FERRO_BASE_PANEL: Int64 = 2
+    public static let FERRO_BITMAP_WRITEABLE: Int64 = 1
+    public static let FERRO_BUFFER_FIELD_ALPHA: Int64 = 6
+    public static let FERRO_BUFFER_FIELD_DATA: Int64 = 1
+    public static let FERRO_BUFFER_FIELD_FORMAT: Int64 = 5
+    public static let FERRO_BUFFER_FIELD_GENERATION: Int64 = 8
+    public static let FERRO_BUFFER_FIELD_HEIGHT: Int64 = 4
+    public static let FERRO_BUFFER_FIELD_LENGTH: Int64 = 7
+    public static let FERRO_BUFFER_FIELD_STRIDE: Int64 = 2
+    public static let FERRO_BUFFER_FIELD_WIDTH: Int64 = 3
+    public static let FERRO_BUFFER_LAYOUT: Int64 = 1
+    public static let FERRO_BUFFER_READ: Int64 = 1
+    public static let FERRO_BUFFER_READ_WRITE: Int64 = 3
+    public static let FERRO_BUFFER_TOO_SMALL: Int64 = -14
+    public static let FERRO_BUFFER_WRITE: Int64 = 2
+    public static let FERRO_BUTTON_BARREL: Int64 = 8
+    public static let FERRO_BUTTON_ERASER: Int64 = 16
+    public static let FERRO_BUTTON_LEFT: Int64 = 1
+    public static let FERRO_BUTTON_MIDDLE: Int64 = 4
+    public static let FERRO_BUTTON_RIGHT: Int64 = 2
+    public static let FERRO_CANCELED: Int64 = -17
+    public static let FERRO_CAP_FLAT: Int64 = 0
+    public static let FERRO_CAP_ROUND: Int64 = 1
+    public static let FERRO_CAP_SQUARE: Int64 = 2
+    public static let FERRO_COMBINE_EXCLUDE: Int64 = 3
+    public static let FERRO_COMBINE_INTERSECT: Int64 = 1
+    public static let FERRO_COMBINE_UNION: Int64 = 0
+    public static let FERRO_COMBINE_XOR: Int64 = 2
+    public static let FERRO_CONTROL_BUTTON: Int64 = 1
+    public static let FERRO_CONTROL_CHECK_BOX: Int64 = 3
+    public static let FERRO_CONTROL_COMBO_BOX: Int64 = 4
+    public static let FERRO_CONTROL_CUSTOM: Int64 = 27
+    public static let FERRO_CONTROL_DOCUMENT: Int64 = 32
+    public static let FERRO_CONTROL_EDIT: Int64 = 6
+    public static let FERRO_CONTROL_GROUP: Int64 = 28
+    public static let FERRO_CONTROL_IMAGE: Int64 = 8
+    public static let FERRO_CONTROL_LIST: Int64 = 10
+    public static let FERRO_CONTROL_LIST_ITEM: Int64 = 9
+    public static let FERRO_CONTROL_PANE: Int64 = 35
+    public static let FERRO_CONTROL_PROGRESS_BAR: Int64 = 14
+    public static let FERRO_CONTROL_RADIO_BUTTON: Int64 = 15
+    public static let FERRO_CONTROL_SLIDER: Int64 = 17
+    public static let FERRO_CONTROL_SPINNER: Int64 = 18
+    public static let FERRO_CONTROL_TEXT: Int64 = 22
+    public static let FERRO_CONTROL_TREE_ITEM: Int64 = 26
+    public static let FERRO_DIRECTION_ALTERNATE: Int64 = 2
+    public static let FERRO_DIRECTION_ALTERNATE_REVERSE: Int64 = 3
+    public static let FERRO_DIRECTION_NORMAL: Int64 = 0
+    public static let FERRO_DIRECTION_REVERSE: Int64 = 1
+    public static let FERRO_DRAG_COPY: Int64 = 1
+    public static let FERRO_DRAG_LINK: Int64 = 4
+    public static let FERRO_DRAG_MOVE: Int64 = 2
+    public static let FERRO_ERROR: Int64 = -1
+    public static let FERRO_EVENT_ANGLE: Int64 = 23
+    public static let FERRO_EVENT_ANGLE_DELTA: Int64 = 24
+    public static let FERRO_EVENT_BUTTONS: Int64 = 15
+    public static let FERRO_EVENT_CARET: Int64 = 30
+    public static let FERRO_EVENT_CLICK_COUNT: Int64 = 16
+    public static let FERRO_EVENT_CONTACT_HEIGHT: Int64 = 14
+    public static let FERRO_EVENT_CONTACT_WIDTH: Int64 = 13
+    public static let FERRO_EVENT_DELTA_X: Int64 = 25
+    public static let FERRO_EVENT_DELTA_Y: Int64 = 26
+    public static let FERRO_EVENT_FROM_INPUT_METHOD: Int64 = 31
+    public static let FERRO_EVENT_HANDLED: Int64 = 27
+    public static let FERRO_EVENT_KEY: Int64 = 2
+    public static let FERRO_EVENT_KEY_DEVICE: Int64 = 4
+    public static let FERRO_EVENT_MODIFIERS: Int64 = 1
+    public static let FERRO_EVENT_NAVIGATION_METHOD: Int64 = 29
+    public static let FERRO_EVENT_PHYSICAL_KEY: Int64 = 3
+    public static let FERRO_EVENT_POINTER_ID: Int64 = 6
+    public static let FERRO_EVENT_POINTER_TYPE: Int64 = 7
+    public static let FERRO_EVENT_PRESSURE: Int64 = 9
+    public static let FERRO_EVENT_PRIMARY: Int64 = 8
+    public static let FERRO_EVENT_REPEAT: Int64 = 5
+    public static let FERRO_EVENT_ROUTE: Int64 = 28
+    public static let FERRO_EVENT_SCALE: Int64 = 22
+    public static let FERRO_EVENT_TILT_X: Int64 = 11
+    public static let FERRO_EVENT_TILT_Y: Int64 = 12
+    public static let FERRO_EVENT_TIMESTAMP: Int64 = 17
+    public static let FERRO_EVENT_TWIST: Int64 = 10
+    public static let FERRO_EVENT_WHEEL_PIXELS_X: Int64 = 20
+    public static let FERRO_EVENT_WHEEL_PIXELS_Y: Int64 = 21
+    public static let FERRO_EVENT_WHEEL_X: Int64 = 18
+    public static let FERRO_EVENT_WHEEL_Y: Int64 = 19
+    public static let FERRO_FEATURE_ANDROID: Int64 = 8
+    public static let FERRO_FEATURE_API_TABLE: Int64 = 32
+    public static let FERRO_FEATURE_ASSETS: Int64 = 128
+    public static let FERRO_FEATURE_BROWSER: Int64 = 1024
+    public static let FERRO_FEATURE_COMPILED_MARKUP: Int64 = 2048
+    public static let FERRO_FEATURE_DESKTOP: Int64 = 2
+    public static let FERRO_FEATURE_HOST_FRAMES: Int64 = 256
+    public static let FERRO_FEATURE_IOS: Int64 = 512
+    public static let FERRO_FEATURE_LIFETIMES: Int64 = 64
+    public static let FERRO_FEATURE_MARKUP: Int64 = 4
+    public static let FERRO_FEATURE_TYPE_TABLES: Int64 = 1
+    public static let FERRO_FEATURE_VALUES: Int64 = 16
+    public static let FERRO_FILL_EVEN_ODD: Int64 = 0
+    public static let FERRO_FILL_NONZERO: Int64 = 1
+    public static let FERRO_FONT_ITALIC: Int64 = 1
+    public static let FERRO_FONT_NORMAL: Int64 = 0
+    public static let FERRO_FONT_OBLIQUE: Int64 = 2
+    public static let FERRO_FORMAT_APPLICATION: Int64 = 0
+    public static let FERRO_FORMAT_IN_PROCESS: Int64 = 3
+    public static let FERRO_FORMAT_PLATFORM: Int64 = 1
+    public static let FERRO_FORMAT_UNIVERSAL: Int64 = 2
+    public static let FERRO_GROUP_API: Int64 = 16
+    public static let FERRO_GROUP_ASSETS: Int64 = 64
+    public static let FERRO_GROUP_COMPILED: Int64 = 256
+    public static let FERRO_GROUP_CONTROLS: Int64 = 4
+    public static let FERRO_GROUP_FRAMES: Int64 = 1
+    public static let FERRO_GROUP_HOST: Int64 = 128
+    public static let FERRO_GROUP_LIFETIMES: Int64 = 32
+    public static let FERRO_GROUP_SIGNALS: Int64 = 2
+    public static let FERRO_GROUP_VALUES: Int64 = 8
+    public static let FERRO_HEADLESS_ACCENT: Int64 = 4278221015
+    public static let FERRO_HEADLESS_CANCEL: Int64 = 4
+    public static let FERRO_HEADLESS_MOVE: Int64 = 2
+    public static let FERRO_HEADLESS_PRESS: Int64 = 1
+    public static let FERRO_HEADLESS_RELEASE: Int64 = 3
+    public static let FERRO_HIT_INSIDE: Int64 = 1
+    public static let FERRO_HIT_TRAILING: Int64 = 2
+    public static let FERRO_HOSTED_ACCESSIBILITY_ENABLED: Int64 = 2
+    public static let FERRO_HOSTED_ALLOW_SOFTWARE_WEBGL: Int64 = 4
+    public static let FERRO_HOSTED_GLIB: Int64 = 1
+    public static let FERRO_INPUT_CAPTURE_LOST: Int64 = 5
+    public static let FERRO_INPUT_COMPOSITION: Int64 = 12
+    public static let FERRO_INPUT_DOUBLE_TAPPED: Int64 = 9
+    public static let FERRO_INPUT_GOT_FOCUS: Int64 = 3
+    public static let FERRO_INPUT_HOLDING: Int64 = 11
+    public static let FERRO_INPUT_LOST_FOCUS: Int64 = 4
+    public static let FERRO_INPUT_POINTER_ENTERED: Int64 = 6
+    public static let FERRO_INPUT_POINTER_EXITED: Int64 = 7
+    public static let FERRO_INPUT_RIGHT_TAPPED: Int64 = 10
+    public static let FERRO_INPUT_TAPPED: Int64 = 8
+    public static let FERRO_INPUT_TEXT: Int64 = 2
+    public static let FERRO_INPUT_WHEEL: Int64 = 1
+    public static let FERRO_INTERPOLATION_DEFAULT: Int64 = 0
+    public static let FERRO_INTERPOLATION_HIGH: Int64 = 4
+    public static let FERRO_INTERPOLATION_LOW: Int64 = 2
+    public static let FERRO_INTERPOLATION_MEDIUM: Int64 = 3
+    public static let FERRO_INTERPOLATION_NONE: Int64 = 1
+    public static let FERRO_INVALID_ARGUMENT: Int64 = -2
+    public static let FERRO_INVALID_STATE: Int64 = -13
+    public static let FERRO_INVALID_UTF8: Int64 = -4
+    public static let FERRO_INVALID_VALUE: Int64 = -11
+    public static let FERRO_JOIN_BEVEL: Int64 = 0
+    public static let FERRO_JOIN_MITER: Int64 = 1
+    public static let FERRO_JOIN_ROUND: Int64 = 2
+    public static let FERRO_KEY_DEVICE_GAMEPAD: Int64 = 1
+    public static let FERRO_KEY_DEVICE_KEYBOARD: Int64 = 0
+    public static let FERRO_KEY_DEVICE_REMOTE: Int64 = 2
+    public static let FERRO_KEY_DOWN: Int64 = 1
+    public static let FERRO_KEY_UP: Int64 = 2
+    public static let FERRO_LIST_KEYS: Int64 = 0
+    public static let FERRO_LIST_TEXT: Int64 = 1
+    public static let FERRO_LIVE_ASSERTIVE: Int64 = 2
+    public static let FERRO_LIVE_OFF: Int64 = 0
+    public static let FERRO_LIVE_POLITE: Int64 = 1
+    public static let FERRO_LOG_DEBUG: Int64 = 1
+    public static let FERRO_LOG_ERROR: Int64 = 4
+    public static let FERRO_LOG_FATAL: Int64 = 5
+    public static let FERRO_LOG_INFORMATION: Int64 = 2
+    public static let FERRO_LOG_VERBOSE: Int64 = 0
+    public static let FERRO_LOG_WARNING: Int64 = 3
+    public static let FERRO_LOOP_PUMPED: Int64 = 1
+    public static let FERRO_LOOP_SYSTEM: Int64 = 0
+    public static let FERRO_MODIFIER_ALT: Int64 = 1
+    public static let FERRO_MODIFIER_CONTROL: Int64 = 2
+    public static let FERRO_MODIFIER_META: Int64 = 8
+    public static let FERRO_MODIFIER_SHIFT: Int64 = 4
+    public static let FERRO_NAVIGATE_DOWN: Int64 = 7
+    public static let FERRO_NAVIGATE_FIRST: Int64 = 2
+    public static let FERRO_NAVIGATE_LAST: Int64 = 3
+    public static let FERRO_NAVIGATE_LEFT: Int64 = 4
+    public static let FERRO_NAVIGATE_NEXT: Int64 = 0
+    public static let FERRO_NAVIGATE_PREVIOUS: Int64 = 1
+    public static let FERRO_NAVIGATE_RIGHT: Int64 = 5
+    public static let FERRO_NAVIGATE_UP: Int64 = 6
+    public static let FERRO_NOT_FOUND: Int64 = -5
+    public static let FERRO_NOT_INITIALIZED: Int64 = -8
+    public static let FERRO_NOT_SUPPORTED: Int64 = -12
+    public static let FERRO_NULL_POINTER: Int64 = -3
+    public static let FERRO_OK: Int64 = 0
+    public static let FERRO_OVERLAY_DIRTY_RECTS: Int64 = 2
+    public static let FERRO_OVERLAY_FPS: Int64 = 1
+    public static let FERRO_OVERLAY_LAYOUT_TIME: Int64 = 4
+    public static let FERRO_OVERLAY_RENDER_TIME: Int64 = 8
+    public static let FERRO_PANIC: Int64 = -15
+    public static let FERRO_PATTERN_EXPAND_COLLAPSE: Int64 = 16
+    public static let FERRO_PATTERN_INVOKE: Int64 = 1
+    public static let FERRO_PATTERN_RANGE_VALUE: Int64 = 4
+    public static let FERRO_PATTERN_SELECTION_ITEM: Int64 = 32
+    public static let FERRO_PATTERN_TOGGLE: Int64 = 8
+    public static let FERRO_PATTERN_VALUE: Int64 = 2
+    public static let FERRO_PENDING: Int64 = 1
+    public static let FERRO_PIXEL_BGRA8888: Int64 = 1
+    public static let FERRO_PIXEL_GRAY8: Int64 = 4
+    public static let FERRO_PIXEL_RGB565: Int64 = 3
+    public static let FERRO_PIXEL_RGBA8888: Int64 = 2
+    public static let FERRO_PIXEL_UNKNOWN: Int64 = 0
+    public static let FERRO_PLATFORM_ANDROID: Int64 = 4
+    public static let FERRO_PLATFORM_BROWSER: Int64 = 6
+    public static let FERRO_PLATFORM_IOS: Int64 = 5
+    public static let FERRO_PLATFORM_LINUX: Int64 = 3
+    public static let FERRO_PLATFORM_MACOS: Int64 = 1
+    public static let FERRO_PLATFORM_OTHER: Int64 = 0
+    public static let FERRO_PLATFORM_WINDOWS: Int64 = 2
+    public static let FERRO_POINTER_MOUSE: Int64 = 0
+    public static let FERRO_POINTER_MOVED: Int64 = 3
+    public static let FERRO_POINTER_PEN: Int64 = 2
+    public static let FERRO_POINTER_PRESSED: Int64 = 1
+    public static let FERRO_POINTER_RELEASED: Int64 = 2
+    public static let FERRO_POINTER_TOUCH: Int64 = 1
+    public static let FERRO_PROPERTY_AFFECTS_ARRANGE: Int64 = 2
+    public static let FERRO_PROPERTY_AFFECTS_MEASURE: Int64 = 1
+    public static let FERRO_PROPERTY_AFFECTS_RENDER: Int64 = 4
+    public static let FERRO_PROPERTY_ATTACHED: Int64 = 16
+    public static let FERRO_PROPERTY_INHERITS: Int64 = 8
+    public static let FERRO_READ_ONLY: Int64 = -10
+    public static let FERRO_ROUTE_BUBBLE: Int64 = 4
+    public static let FERRO_ROUTE_DIRECT: Int64 = 1
+    public static let FERRO_ROUTE_TUNNEL: Int64 = 2
+    public static let FERRO_SCREEN_BOUNDS: Int64 = 0
+    public static let FERRO_SCREEN_WORKING_AREA: Int64 = 1
+    public static let FERRO_SETTING_ACCENT_COLOR: Int64 = 6
+    public static let FERRO_SETTING_DARK_MODE: Int64 = 1
+    public static let FERRO_SETTING_ENERGY_SAVER: Int64 = 5
+    public static let FERRO_SETTING_HIGH_CONTRAST: Int64 = 2
+    public static let FERRO_SETTING_REDUCED_MOTION: Int64 = 3
+    public static let FERRO_SETTING_TRANSPARENCY: Int64 = 4
+    public static let FERRO_SIGNAL_BOOL: Int64 = 3
+    public static let FERRO_SIGNAL_F64: Int64 = 2
+    public static let FERRO_SIGNAL_FREE: Int64 = 0
+    public static let FERRO_SIGNAL_HANDLE: Int64 = 4
+    public static let FERRO_SIGNAL_I64: Int64 = 1
+    public static let FERRO_SIGNAL_LAYOUT: Int64 = 1
+    public static let FERRO_SIGNAL_TEXT: Int64 = 5
+    public static let FERRO_SPREAD_PAD: Int64 = 0
+    public static let FERRO_SPREAD_REFLECT: Int64 = 1
+    public static let FERRO_SPREAD_REPEAT: Int64 = 2
+    public static let FERRO_START_FAILED: Int64 = -16
+    public static let FERRO_TEXT_ALIGN_CENTER: Int64 = 1
+    public static let FERRO_TEXT_ALIGN_JUSTIFY: Int64 = 3
+    public static let FERRO_TEXT_ALIGN_LEFT: Int64 = 0
+    public static let FERRO_TEXT_ALIGN_RIGHT: Int64 = 2
+    public static let FERRO_TEXT_TRIM_CHARACTER: Int64 = 1
+    public static let FERRO_TEXT_TRIM_NONE: Int64 = 0
+    public static let FERRO_TEXT_TRIM_WORD: Int64 = 2
+    public static let FERRO_TEXT_WRAP: Int64 = 1
+    public static let FERRO_TEXT_WRAP_NONE: Int64 = 0
+    public static let FERRO_TEXT_WRAP_OVERFLOW: Int64 = 2
+    public static let FERRO_THEME_DARK: Int64 = 1
+    public static let FERRO_THEME_LIGHT: Int64 = 0
+    public static let FERRO_TYPE_MISMATCH: Int64 = -9
+    public static let FERRO_VALUE_BOOL: Int64 = 1
+    public static let FERRO_VALUE_BUFFER: Int64 = 12
+    public static let FERRO_VALUE_COLOR: Int64 = 6
+    public static let FERRO_VALUE_ENUM: Int64 = 11
+    public static let FERRO_VALUE_F64: Int64 = 3
+    public static let FERRO_VALUE_HANDLE: Int64 = 5
+    public static let FERRO_VALUE_I64: Int64 = 2
+    public static let FERRO_VALUE_NULL: Int64 = 0
+    public static let FERRO_VALUE_POINT: Int64 = 8
+    public static let FERRO_VALUE_RECT: Int64 = 10
+    public static let FERRO_VALUE_SIZE: Int64 = 9
+    public static let FERRO_VALUE_TEXT: Int64 = 4
+    public static let FERRO_VALUE_THICKNESS: Int64 = 7
+    public static let FERRO_VALUE_UNSET: Int64 = 13
+    public static let FERRO_VIEW_ANDROID: Int64 = 4
+    public static let FERRO_VIEW_BROWSER: Int64 = 6
+    public static let FERRO_VIEW_DETACHED: Int64 = 0
+    public static let FERRO_VIEW_HWND: Int64 = 2
+    public static let FERRO_VIEW_NSVIEW: Int64 = 1
+    public static let FERRO_VIEW_UIVIEW: Int64 = 5
+    public static let FERRO_VIEW_X11: Int64 = 3
+    public static let FERRO_WAKE_NONE: Int64 = 9223372036854775807
+    public static let FERRO_WINDOW_ACTIVATED: Int64 = 1
+    public static let FERRO_WINDOW_DEACTIVATED: Int64 = 2
+    public static let FERRO_WINDOW_MOVED: Int64 = 3
+    public static let FERRO_WINDOW_RESIZED: Int64 = 4
+    public static let FERRO_WINDOW_SAFE_AREA: Int64 = 6
+    public static let FERRO_WINDOW_SCALING: Int64 = 5
+    public static let FERRO_WRONG_THREAD: Int64 = -7
+}
+
+public enum FerroTypes {
+    public static let Animatable: Int64 = 7
+    public static let StyledElement: Int64 = 417
+    public static let Visual: Int64 = 525
+    public static let Layoutable: Int64 = 202
+    public static let Interactive: Int64 = 180
+    public static let InputElement: Int64 = 176
+    public static let Control: Int64 = 81
+    public static let TemplatedControl: Int64 = 452
+    public static let ContentControl: Int64 = 74
+    public static let Button: Int64 = 33
+    public static let Panel: Int64 = 276
+    public static let StackPanel: Int64 = 408
+    public static let TextBlock: Int64 = 463
+    public static let TopLevel: Int64 = 496
+    public static let WindowBase: Int64 = 534
+    public static let Window: Int64 = 532
+}
+
+public enum FerroProps {
+    public static let actualThemeVariant: Int64 = 10
+    public static let actualTransparencyLevel: Int64 = 11
+    public static let allowFocusOnInteraction: Int64 = 24
+    public static let areHorizontalSnapPointsRegular: Int64 = 36
+    public static let areVerticalSnapPointsRegular: Int64 = 38
+    public static let background: Int64 = 73
+    public static let backgroundSizing: Int64 = 74
+    public static let borderBrush: Int64 = 90
+    public static let borderThickness: Int64 = 91
+    public static let bounds: Int64 = 96
+    public static let cacheMode: Int64 = 103
+    public static let canMaximize: Int64 = 116
+    public static let canMinimize: Int64 = 117
+    public static let canResize: Int64 = 122
+    public static let clickMode: Int64 = 153
+    public static let clientSize: Int64 = 154
+    public static let clip: Int64 = 155
+    public static let clipToBounds: Int64 = 157
+    public static let clock: Int64 = 160
+    public static let closingBehavior: Int64 = 169
+    public static let command: Int64 = 174
+    public static let commandParameter: Int64 = 175
+    public static let content: Int64 = 192
+    public static let contentTemplate: Int64 = 196
+    public static let contentTemplateSelector: Int64 = 197
+    public static let contextFlyout: Int64 = 199
+    public static let contextMenu: Int64 = 200
+    public static let cornerRadius: Int64 = 201
+    public static let cursor: Int64 = 205
+    public static let dataContext: Int64 = 211
+    public static let desiredSize: Int64 = 239
+    public static let effect: Int64 = 283
+    public static let extendClientAreaTitleBarHeightHint: Int64 = 296
+    public static let extendClientAreaToDecorationsHint: Int64 = 297
+    public static let flyout: Int64 = 317
+    public static let focusAdorner: Int64 = 320
+    public static let focusable: Int64 = 321
+    public static let fontFamily: Int64 = 322
+    public static let fontFeatures: Int64 = 323
+    public static let fontSize: Int64 = 324
+    public static let fontStretch: Int64 = 325
+    public static let fontStyle: Int64 = 326
+    public static let fontWeight: Int64 = 327
+    public static let foreground: Int64 = 333
+    public static let frameSize: Int64 = 336
+    public static let hasMirrorTransform: Int64 = 361
+    public static let height: Int64 = 374
+    public static let horizontalAlignment: Int64 = 378
+    public static let horizontalContentAlignment: Int64 = 381
+    public static let hotKey: Int64 = 389
+    public static let icon: Int64 = 391
+    public static let inlines: Int64 = 415
+    public static let isActive: Int64 = 423
+    public static let isCancel: Int64 = 430
+    public static let isDefault: Int64 = 438
+    public static let isEffectivelyEnabled: Int64 = 444
+    public static let isEnabled: Int64 = 445
+    public static let isExtendedIntoWindowDecorations: Int64 = 448
+    public static let isFocused: Int64 = 450
+    public static let isHitTestVisible: Int64 = 455
+    public static let isKeyboardFocusWithin: Int64 = 464
+    public static let isPointerOver: Int64 = 480
+    public static let isPressed: Int64 = 481
+    public static let isTabStop: Int64 = 498
+    public static let isTextTrimmed: Int64 = 503
+    public static let isVisible: Int64 = 510
+    public static let letterSpacing: Int64 = 568
+    public static let margin: Int64 = 584
+    public static let maxHeight: Int64 = 593
+    public static let maxWidth: Int64 = 601
+    public static let minHeight: Int64 = 613
+    public static let minWidth: Int64 = 615
+    public static let name: Int64 = 631
+    public static let offScreenMargin: Int64 = 662
+    public static let opacity: Int64 = 668
+    public static let opacityMask: Int64 = 669
+    public static let orientation: Int64 = 671
+    public static let owner: Int64 = 677
+    public static let padding: Int64 = 678
+    public static let parent: Int64 = 699
+    public static let renderTransform: Int64 = 778
+    public static let renderTransformOrigin: Int64 = 779
+    public static let requestedThemeVariant: Int64 = 782
+    public static let shadow: Int64 = 858
+    public static let showActivated: Int64 = 863
+    public static let showInTaskbar: Int64 = 868
+    public static let sizeToContent: Int64 = 877
+    public static let spacing: Int64 = 890
+    public static let systemBackdrop: Int64 = 919
+    public static let tabIndex: Int64 = 921
+    public static let tag: Int64 = 936
+    public static let template: Int64 = 940
+    public static let templatedControlIsTemplateFocusTarget: Int64 = 942
+    public static let templatedParent: Int64 = 943
+    public static let text: Int64 = 944
+    public static let textBlockBaselineOffset: Int64 = 946
+    public static let textBlockLayoutRoundingPlacement: Int64 = 947
+    public static let textBlockLineHeight: Int64 = 948
+    public static let textBlockLineSpacing: Int64 = 949
+    public static let textBlockMaxLines: Int64 = 950
+    public static let textBlockTextAlignment: Int64 = 951
+    public static let textBlockTextLineBounds: Int64 = 952
+    public static let textBlockTextTrimming: Int64 = 953
+    public static let textBlockTextWrapping: Int64 = 954
+    public static let textDecorations: Int64 = 959
+    public static let theme: Int64 = 994
+    public static let title: Int64 = 1008
+    public static let topLevelAutoSafeAreaPadding: Int64 = 1031
+    public static let topLevelSystemBarColor: Int64 = 1032
+    public static let topmost: Int64 = 1035
+    public static let transitions: Int64 = 1038
+    public static let translation: Int64 = 1039
+    public static let transparencyBackgroundFallback: Int64 = 1040
+    public static let transparencyLevelHint: Int64 = 1041
+    public static let useLayoutRounding: Int64 = 1093
+    public static let useWinUiMeasureRounding: Int64 = 1097
+    public static let verticalAlignment: Int64 = 1104
+    public static let verticalContentAlignment: Int64 = 1107
+    public static let visualFlowDirection: Int64 = 1121
+    public static let visualParent: Int64 = 1122
+    public static let width: Int64 = 1128
+    public static let windowDecorationMargin: Int64 = 1131
+    public static let windowDecorations: Int64 = 1133
+    public static let windowDecorationsTheme: Int64 = 1134
+    public static let windowStartupLocation: Int64 = 1137
+    public static let windowState: Int64 = 1138
+    public static let zIndex: Int64 = 1151
+    public static let isTextScaleFactorEnabled: Int64 = 1162
+    public static let topLevelAutoInputPanePadding: Int64 = 1172
+    public static let backdropEffect: Int64 = 1176
+    public static let backdropEffectBoundsSource: Int64 = 1177
+    public static let backdropEffectCache: Int64 = 1178
+    public static let fontVariations: Int64 = 1179
+}
+
+public enum FerroEvents {
+    public static let backRequested: Int64 = 3
+    public static let click: Int64 = 6
+    public static let contextCanceled: Int64 = 11
+    public static let contextRequested: Int64 = 13
+    public static let doubleTapped: Int64 = 16
+    public static let gettingFocus: Int64 = 26
+    public static let gotFocus: Int64 = 27
+    public static let holding: Int64 = 28
+    public static let horizontalSnapPointsChanged: Int64 = 29
+    public static let isTextTrimmedChanged: Int64 = 34
+    public static let keyDown: Int64 = 35
+    public static let keyUp: Int64 = 36
+    public static let loaded: Int64 = 37
+    public static let losingFocus: Int64 = 38
+    public static let lostFocus: Int64 = 39
+    public static let pinch: Int64 = 49
+    public static let pinchEnded: Int64 = 50
+    public static let pointerCaptureChanging: Int64 = 51
+    public static let pointerCaptureLost: Int64 = 52
+    public static let pointerEntered: Int64 = 53
+    public static let pointerExited: Int64 = 55
+    public static let pointerMoved: Int64 = 57
+    public static let pointerPressed: Int64 = 58
+    public static let pointerReleased: Int64 = 59
+    public static let pointerTouchPadGestureMagnify: Int64 = 60
+    public static let pointerTouchPadGestureRotate: Int64 = 61
+    public static let pointerTouchPadGestureSwipe: Int64 = 62
+    public static let pointerWheelChanged: Int64 = 63
+    public static let pullGesture: Int64 = 64
+    public static let pullGestureEnded: Int64 = 65
+    public static let requestBringIntoView: Int64 = 71
+    public static let rightTapped: Int64 = 72
+    public static let scrollGesture: Int64 = 74
+    public static let scrollGestureEnded: Int64 = 75
+    public static let scrollGestureInertiaStarting: Int64 = 76
+    public static let sizeChanged: Int64 = 80
+    public static let swipeGesture: Int64 = 84
+    public static let swipeGestureEnded: Int64 = 85
+    public static let tapped: Int64 = 86
+    public static let templateApplied: Int64 = 87
+    public static let textInput: Int64 = 93
+    public static let textInputMethodClientRequested: Int64 = 94
+    public static let unloaded: Int64 = 99
+    public static let verticalSnapPointsChanged: Int64 = 101
+    public static let windowClosed: Int64 = 102
+    public static let windowOpened: Int64 = 103
+    public static let backGestureCancelled: Int64 = 105
+    public static let backGestureProgressed: Int64 = 106
+    public static let backGestureStarted: Int64 = 107
 }
 
 func ferroRegisterTypes() {
@@ -486,6 +1960,27 @@ func ferroRegisterTypes() {
     _ = Library.function("ferro_type_stack_panel", (@convention(c) () -> Int64).self)()
     _ = Library.function("ferro_type_text_block", (@convention(c) () -> Int64).self)()
     _ = Library.function("ferro_type_window", (@convention(c) () -> Int64).self)()
+}
+
+/// Specifies which bounds of a visual its backdrop effect is limited to
+/// (`Visual::backdrop_effect`).
+public struct BackdropEffectBoundsSource: RawRepresentable, Hashable, Sendable {
+    public let rawValue: Int64
+    public init(rawValue: Int64) { self.rawValue = rawValue }
+    public static let layout = BackdropEffectBoundsSource(rawValue: 0)
+    public static let subtree = BackdropEffectBoundsSource(rawValue: 1)
+}
+
+/// Selects whether a backdrop effect keeps a snapshot of what is behind the visual, or reads it
+/// again on every draw. With `Default` the compositor chooses. FerroUI draws every backdrop effect
+/// from the tree behind the visual, on the GPU of each backend, with no read-back of the target:
+/// the mode is a hint that the compositor may follow (`docs/porting/DEVIATIONS.md`).
+public struct BackdropEffectCache: RawRepresentable, Hashable, Sendable {
+    public let rawValue: Int64
+    public init(rawValue: Int64) { self.rawValue = rawValue }
+    public static let defaultValue = BackdropEffectCache(rawValue: 0)
+    public static let retained = BackdropEffectCache(rawValue: 1)
+    public static let volatile = BackdropEffectCache(rawValue: 2)
 }
 
 /// Defines how a background is drawn relative to its border.
@@ -729,6 +2224,22 @@ public struct Visual: VisualProtocol, Hashable {
 }
 
 extension VisualProtocol {
+    /// BackdropEffect. Defines the `BackdropEffect` property: the effect applied to what is drawn
+    /// behind the visual.
+    public var backdropEffect: String {
+        get { ferroGetStringValue(handle, 1176) }
+        nonmutating set { ferroSetStringValue(handle, 1176, newValue) }
+    }
+    /// BackdropEffectBoundsSource. Defines the `BackdropEffectBoundsSource` property.
+    public var backdropEffectBoundsSource: BackdropEffectBoundsSource {
+        get { BackdropEffectBoundsSource(rawValue: ferroGetI64Value(handle, 1177)) }
+        nonmutating set { ferroSetI64Value(handle, 1177, newValue.rawValue) }
+    }
+    /// BackdropEffectCache. Defines the `BackdropEffectCache` property.
+    public var backdropEffectCache: BackdropEffectCache {
+        get { BackdropEffectCache(rawValue: ferroGetI64Value(handle, 1178)) }
+        nonmutating set { ferroSetI64Value(handle, 1178, newValue.rawValue) }
+    }
     /// Bounds. Defines the `Bounds` property.
     public var bounds: String { ferroGetStringValue(handle, 96) }
     /// CacheMode. Defines the `CacheMode` property.
@@ -1227,6 +2738,12 @@ extension TemplatedControlProtocol {
         get { FontStyle(rawValue: ferroGetI64Value(handle, 326)) }
         nonmutating set { ferroSetI64Value(handle, 326, newValue.rawValue) }
     }
+    /// FontVariations. Defines the `FontVariations` property: the values of the variation axes of a
+    /// variable font ([`TextElement::font_variations_property`]).
+    public var fontVariations: String {
+        get { ferroGetStringValue(handle, 1179) }
+        nonmutating set { ferroSetStringValue(handle, 1179, newValue) }
+    }
     /// FontWeight. Defines the `FontWeight` property.
     public var fontWeight: String {
         get { ferroGetStringValue(handle, 327) }
@@ -1482,6 +2999,12 @@ extension TextBlockProtocol {
     public var fontStyle: FontStyle {
         get { FontStyle(rawValue: ferroGetI64Value(handle, 326)) }
         nonmutating set { ferroSetI64Value(handle, 326, newValue.rawValue) }
+    }
+    /// FontVariations. Defines the `FontVariations` property: the values of the variation axes of a
+    /// variable font ([`TextElement::font_variations_property`]).
+    public var fontVariations: String {
+        get { ferroGetStringValue(handle, 1179) }
+        nonmutating set { ferroSetStringValue(handle, 1179, newValue) }
     }
     /// FontWeight. Defines the `FontWeight` property.
     public var fontWeight: String {

@@ -561,7 +561,12 @@ impl IFrnAutomationPeerImpl for FrnAutomationPeer {
     }
 
     fn is_expand_collapse_provider(&self) -> bool {
-        self.live_bool(|this| this.is_provider::<dyn IExpandCollapseProvider>())
+        // A leaf has nothing to expand, and macOS must not report it as expandable.
+        self.live_bool(|this| {
+            this.inner
+                .get_provider::<dyn IExpandCollapseProvider>()
+                .is_some_and(|provider| provider.expand_collapse_state() != ExpandCollapseState::LeafNode)
+        })
     }
 
     fn expand_collapse_provider_get_is_expanded(&self) -> bool {
@@ -1376,15 +1381,17 @@ mod tests {
 
     fn acquire_native_element(peer: &IFrnAutomationPeer) -> *mut c_void {
         // SAFETY: the linked native backend defines this class and selector.
-        // The function pointer matches +acquire:'s exact pointer signature;
-        // the borrowed COM peer lives throughout the synchronous call.
+        // `+acquire:` takes `const ComPtr<IFrnAutomationPeer>&`, whose layout
+        // is a single `IFrnAutomationPeer*` pointer (`comimpl.h`); the borrowed
+        // COM peer lives throughout the synchronous call.
         unsafe {
             let class = objc_getClass(c"FrnAccessibilityElement".as_ptr());
             assert!(!class.is_null());
             let selector = sel_registerName(c"acquire:".as_ptr());
-            let send: unsafe extern "C" fn(*mut c_void, *mut c_void, *const IFrnAutomationPeer) -> *mut c_void =
+            let raw: *const IFrnAutomationPeer = peer;
+            let send: unsafe extern "C" fn(*mut c_void, *mut c_void, *const *const IFrnAutomationPeer) -> *mut c_void =
                 std::mem::transmute(objc_msgSend as unsafe extern "C" fn());
-            send(class, selector, peer)
+            send(class, selector, &raw)
         }
     }
 

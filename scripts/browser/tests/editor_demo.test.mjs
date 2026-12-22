@@ -1299,7 +1299,7 @@ checks.push(["Accessibility: live multiline value and named editing focus", asyn
 checks.push(["Apple browser: Command shortcuts and Control rectangular selection", async () => {
     const page = await open(site, {
         query: "?RenderingMode=Software2D", width: 1180, height: 800,
-        initScript: 'Object.defineProperty(navigator, "platform", { value: "MacIntel" });',
+        initScript: 'Object.defineProperty(navigator, "platform", { value: "MacIntel" }); Object.defineProperty(navigator, "userAgentData", { value: { platform: "macOS" }, configurable: true });',
     });
     try {
         await page.waitFor("document.documentElement.dataset.editorReady === 'true'", 180_000);

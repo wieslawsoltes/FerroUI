@@ -9,7 +9,7 @@
 
 namespace ferroobjects;
 
-import ferroui::{accessibilityViewName, acrylicBackgroundSourceName, acrylicBrushBackgroundSourceName, alignmentXName, alignmentYName, applicationThemeName, autoCompleteFilterModeName, automationControlTypeName, automationLandmarkTypeName, automationLiveSettingName, backgroundSizingName, barLayoutBehaviorName, baselineAlignmentName, bitmapBlendingModeName, calendarDatePickerFormatName, calendarModeName, calendarSelectionModeName, calendarWeekRuleName, clickModeName, commandBarDefaultLabelPositionName, commandBarOverflowButtonVisibilityName, containerSizingName, contentDialogButtonName, dateTimePickerPanelTypeName, dayOfWeekName, decodePixelTypeName, dockName, drawerBehaviorName, drawerLayoutBehaviorName, drawerPlacementName, easingModeName, expandDirectionName, feedbackTypeName, ferro_create, ferro_get_bool_or, ferro_get_cstr_or, ferro_get_f64_or, ferro_get_i64_or, ferro_raise, ferro_set_bool, ferro_set_f64, ferro_set_handle, ferro_set_i64, ferro_set_str, ferro_subscribe_dispatch, fillBehaviorName, fillRuleName, flexAlignContentName, flexAlignItemsName, flexDirectionName, flexJustifyContentName, flexWrapName, flowDirectionName, flyoutShowModeName, fontCapitalsName, fontEastAsianLanguageName, fontEastAsianWidthsName, fontFractionName, fontNumeralAlignmentName, fontNumeralStyleName, fontStretchName, fontStyleName, fontVariantsName, geometryCombineModeName, gradientSpreadMethodName, gridResizeBehaviorName, gridResizeDirectionName, groupHeaderPlacementName, horizontalAlignmentName, incrementalLoadingTriggerName, infoBarSeverityName, inputPaneAwareBehaviorName, inputScopeNameValueName, isOffscreenBehaviorName, itemsUpdatingScrollModeName, keyName, keyboardAcceleratorPlacementModeName, keyboardNavigationModeName, lineSpacingRuleName, lineStackingStrategyName, listViewReorderModeName, listViewSelectionModeName, locationName, markerAlignmentName, markerStyleName, markerTypeName, menuItemToggleTypeName, micaKindName, navigationCacheModeName, navigationViewBackButtonVisibleName, navigationViewPaneDisplayModeName, navigationViewSelectionFollowsFocusName, navigationViewShoulderNavigationEnabledName, notificationPositionName, notificationTypeName, numberBoxSpinButtonPlacementModeName, numberBoxValidationModeName, orientationName, overscrollEffectName, pagerControlButtonVisibilityName, pagerControlDisplayModeName, penLineCapName, penLineJoinName, pipsPagerButtonVisibilityName, pipsPagerWrapModeName, pivotHeaderFocusVisualPlacementName, pivotSlideInAnimationGroupName, placementModeName, pullDirectionName, refreshVisualizerOrientationName, revealBrushStateName, richEditCharacterCasingName, richEditClipboardFormatName, scrollBarVisibilityName, scrollPhysicsKindName, scrollingChainModeName, scrollingContentOrientationName, scrollingRailModeName, scrollingScrollBarVisibilityName, scrollingScrollModeName, scrollingZoomModeName, sliderSnapsToName, snapPointsAlignmentName, snapPointsTypeName, splitViewDisplayModeName, splitViewPanePlacementName, standardUiCommandKindName, stretchDirectionName, stretchName, sweepDirectionName, swipeBehaviorOnInvokedName, swipeModeName, symbolName, tabPlacementName, tabViewCloseButtonOverlayModeName, tabViewWidthModeName, tableViewDensityName, tableViewFrozenEdgeName, tableViewGridLinesVisibilityName, tableViewSortCycleName, tableViewSortDirectionName, textAlignmentName, textDecorationLocationName, textDecorationUnitName, textInputContentTypeName, textInputReturnKeyTypeName, textLayoutRoundingPlacementName, textLineBoundsName, textWrappingName, thumbDragStartPolicyName, tickBarPlacementName, tickPlacementName, tileModeName, underlineStyleName, verticalAlignmentName, win32HitTestValueName, windowClosingBehaviorName, windowCornerPreferenceName, windowDecorationsElementRoleName, windowDecorationsName, windowStartupLocationName, windowStateName, wrapPanelItemsAlignmentName, wrapPanelItemsStretchName, x11NetWmWindowTypeName, zoomModeName}
+import ferroui::{accessibilityViewName, acrylicBackgroundSourceName, acrylicBrushBackgroundSourceName, alignmentXName, alignmentYName, applicationThemeName, autoCompleteFilterModeName, automationControlTypeName, automationLandmarkTypeName, automationLiveSettingName, backdropEffectBoundsSourceName, backdropEffectCacheName, backgroundSizingName, barLayoutBehaviorName, baselineAlignmentName, bitmapBlendingModeName, calendarDatePickerFormatName, calendarModeName, calendarSelectionModeName, calendarWeekRuleName, clickModeName, commandBarDefaultLabelPositionName, commandBarOverflowButtonVisibilityName, containerSizingName, contentDialogButtonName, dateTimePickerPanelTypeName, dayOfWeekName, decodePixelTypeName, dockName, drawerBehaviorName, drawerLayoutBehaviorName, drawerPlacementName, easingModeName, expandDirectionName, feedbackTypeName, ferro_create, ferro_get_bool_or, ferro_get_cstr_or, ferro_get_f64_or, ferro_get_i64_or, ferro_raise, ferro_set_bool, ferro_set_f64, ferro_set_handle, ferro_set_i64, ferro_set_str, ferro_subscribe_dispatch, fillBehaviorName, fillRuleName, flexAlignContentName, flexAlignItemsName, flexDirectionName, flexJustifyContentName, flexWrapName, flowDirectionName, flyoutShowModeName, fontCapitalsName, fontEastAsianLanguageName, fontEastAsianWidthsName, fontFractionName, fontNumeralAlignmentName, fontNumeralStyleName, fontStretchName, fontStyleName, fontVariantsName, geometryCombineModeName, gradientSpreadMethodName, gridResizeBehaviorName, gridResizeDirectionName, groupHeaderPlacementName, horizontalAlignmentName, incrementalLoadingTriggerName, infoBarSeverityName, inputPaneAwareBehaviorName, inputScopeNameValueName, isOffscreenBehaviorName, itemsUpdatingScrollModeName, keyName, keyboardAcceleratorPlacementModeName, keyboardNavigationModeName, lineSpacingRuleName, lineStackingStrategyName, listViewReorderModeName, listViewSelectionModeName, locationName, markerAlignmentName, markerStyleName, markerTypeName, menuItemToggleTypeName, micaKindName, navigationCacheModeName, navigationViewBackButtonVisibleName, navigationViewPaneDisplayModeName, navigationViewSelectionFollowsFocusName, navigationViewShoulderNavigationEnabledName, notificationPositionName, notificationTypeName, numberBoxSpinButtonPlacementModeName, numberBoxValidationModeName, orientationName, overscrollEffectName, pagerControlButtonVisibilityName, pagerControlDisplayModeName, penLineCapName, penLineJoinName, pipsPagerButtonVisibilityName, pipsPagerWrapModeName, pivotHeaderFocusVisualPlacementName, pivotSlideInAnimationGroupName, placementModeName, pullDirectionName, refreshVisualizerOrientationName, revealBrushStateName, richEditCharacterCasingName, richEditClipboardFormatName, scrollBarVisibilityName, scrollPhysicsKindName, scrollingChainModeName, scrollingContentOrientationName, scrollingRailModeName, scrollingScrollBarVisibilityName, scrollingScrollModeName, scrollingZoomModeName, sliderSnapsToName, snapPointsAlignmentName, snapPointsTypeName, splitViewDisplayModeName, splitViewPanePlacementName, standardUiCommandKindName, stretchDirectionName, stretchName, sweepDirectionName, swipeBehaviorOnInvokedName, swipeModeName, symbolName, tabPlacementName, tabViewCloseButtonOverlayModeName, tabViewWidthModeName, tableViewDensityName, tableViewFrozenEdgeName, tableViewGridLinesVisibilityName, tableViewSortCycleName, tableViewSortDirectionName, textAlignmentName, textDecorationLocationName, textDecorationUnitName, textInputContentTypeName, textInputReturnKeyTypeName, textLayoutRoundingPlacementName, textLineBoundsName, textWrappingName, thumbDragStartPolicyName, tickBarPlacementName, tickPlacementName, tileModeName, underlineStyleName, verticalAlignmentName, win32HitTestValueName, windowClosingBehaviorName, windowCornerPreferenceName, windowDecorationsElementRoleName, windowDecorationsName, windowStartupLocationName, windowStateName, wrapPanelItemsAlignmentName, wrapPanelItemsStretchName, x11NetWmWindowTypeName, zoomModeName}
 
 // ---- constructors --------------------------------------------------------------------------
 
@@ -4924,22 +4924,22 @@ fn hotKeyManagerHotKey(object, value) = {
 fn getHotKeyManagerHotKey(object) = "${ferro_get_cstr_or(object: object, property: 390, fallback: "")}"
 // icon(object: int, value: string) -> int: sets Icon (CommandBarButton,
 // CommandBarToggleButton, MenuItem, NativeMenuItem, NavigationViewItem, Page, SelectorBarItem,
-// TabItem, TrayIcon, Window). Defines the `Icon` property.
+// TabItem, TabStripItem, TrayIcon, Window). Defines the `Icon` property.
 fn icon(object, value) = {
     let _ = ferro_set_str(object: object, property: 391, text: value, length: -1)
     object
 }
 // iconObject(object: int, value: int) -> int: sets Icon (CommandBarButton,
 // CommandBarToggleButton, MenuItem, NativeMenuItem, NavigationViewItem, Page, SelectorBarItem,
-// TabItem, TrayIcon, Window) to an object; 0 is null.
+// TabItem, TabStripItem, TrayIcon, Window) to an object; 0 is null.
 fn iconObject(object, value) = {
     let _ = ferro_set_handle(object: object, property: 391, value: value)
     object
 }
 // getIcon(object: int) -> string: reads Icon (CommandBarButton, CommandBarToggleButton,
-// MenuItem, NativeMenuItem, NavigationViewItem, Page, SelectorBarItem, TabItem, TrayIcon,
-// Window); the fallback of its kind when the read fails (`failure()` tells): a plain value, no
-// Result.
+// MenuItem, NativeMenuItem, NavigationViewItem, Page, SelectorBarItem, TabItem, TabStripItem,
+// TrayIcon, Window); the fallback of its kind when the read fails (`failure()` tells): a plain
+// value, no Result.
 fn getIcon(object) = "${ferro_get_cstr_or(object: object, property: 391, fallback: "")}"
 // iconElementObject(object: int, value: int) -> int: sets IconElement
 // (InfoBadgeTemplateSettings, InfoBarTemplateSettings, TabViewItemTemplateSettings,
@@ -6610,14 +6610,15 @@ fn maxVisiblePips(object, value) = {
 // getMaxVisiblePips(object: int) -> int: reads MaxVisiblePips (PipsPager); the fallback of its
 // kind when the read fails (`failure()` tells): a plain value, no Result.
 fn getMaxVisiblePips(object) = ferro_get_i64_or(object: object, property: 600, fallback: 0)
-// maxWidth(object: int, value: float) -> int: sets MaxWidth (ColumnDefinition, Layoutable).
-// Defines the `MaxWidth` property.
+// maxWidth(object: int, value: float) -> int: sets MaxWidth (ColumnDefinition, Layoutable,
+// TableViewColumn). Defines the `MaxWidth` property.
 fn maxWidth(object, value) = {
     let _ = ferro_set_f64(object: object, property: 601, value: value)
     object
 }
-// getMaxWidth(object: int) -> float: reads MaxWidth (ColumnDefinition, Layoutable); the
-// fallback of its kind when the read fails (`failure()` tells): a plain value, no Result.
+// getMaxWidth(object: int) -> float: reads MaxWidth (ColumnDefinition, Layoutable,
+// TableViewColumn); the fallback of its kind when the read fails (`failure()` tells): a plain
+// value, no Result.
 fn getMaxWidth(object) = ferro_get_f64_or(object: object, property: 601, fallback: 0.0)
 // maxYear(object: int, value: string) -> int: sets MaxYear (DatePicker, DatePickerPresenter).
 // Defines the `MaxYear` property.
@@ -6719,14 +6720,15 @@ fn minLines(object, value) = {
 // getMinLines(object: int) -> int: reads MinLines (TextBox); the fallback of its kind when the
 // read fails (`failure()` tells): a plain value, no Result.
 fn getMinLines(object) = ferro_get_i64_or(object: object, property: 614, fallback: 0)
-// minWidth(object: int, value: float) -> int: sets MinWidth (ColumnDefinition, Layoutable).
-// Defines the `MinWidth` property.
+// minWidth(object: int, value: float) -> int: sets MinWidth (ColumnDefinition, Layoutable,
+// TableViewColumn). Defines the `MinWidth` property.
 fn minWidth(object, value) = {
     let _ = ferro_set_f64(object: object, property: 615, value: value)
     object
 }
-// getMinWidth(object: int) -> float: reads MinWidth (ColumnDefinition, Layoutable); the
-// fallback of its kind when the read fails (`failure()` tells): a plain value, no Result.
+// getMinWidth(object: int) -> float: reads MinWidth (ColumnDefinition, Layoutable,
+// TableViewColumn); the fallback of its kind when the read fails (`failure()` tells): a plain
+// value, no Result.
 fn getMinWidth(object) = ferro_get_f64_or(object: object, property: 615, fallback: 0.0)
 // minWindowHeight(object: int, value: float) -> int: sets MinWindowHeight (AdaptiveTrigger).
 // Defines the `MinWindowHeight` property: the smallest window height at which the trigger
@@ -10634,14 +10636,15 @@ fn updateTextOnSelect(object, value) = {
 // fallback of its kind when the read fails (`failure()` tells): a plain value, no Result.
 fn getUpdateTextOnSelect(object) = ferro_get_bool_or(object: object, property: 1091, fallback: false)
 // useFloatingPlaceholder(object: int, value: bool) -> int: sets UseFloatingPlaceholder
-// (CalendarDatePicker, TextBox). Defines the `UseFloatingPlaceholder` property.
+// (AutoCompleteBox, CalendarDatePicker, TextBox). Defines the `UseFloatingPlaceholder`
+// property.
 fn useFloatingPlaceholder(object, value) = {
     let _ = ferro_set_bool(object: object, property: 1092, value: value)
     object
 }
 // getUseFloatingPlaceholder(object: int) -> bool: reads UseFloatingPlaceholder
-// (CalendarDatePicker, TextBox); the fallback of its kind when the read fails (`failure()`
-// tells): a plain value, no Result.
+// (AutoCompleteBox, CalendarDatePicker, TextBox); the fallback of its kind when the read fails
+// (`failure()` tells): a plain value, no Result.
 fn getUseFloatingPlaceholder(object) = ferro_get_bool_or(object: object, property: 1092, fallback: false)
 // useLayoutRounding(object: int, value: bool) -> int: sets UseLayoutRounding (Layoutable).
 // Defines the `UseLayoutRounding` property.
@@ -11374,6 +11377,54 @@ fn autofillIsEnabled(object, value) = {
 // getAutofillIsEnabled(object: int) -> bool: reads Autofill.IsEnabled (Autofill); the fallback
 // of its kind when the read fails (`failure()` tells): a plain value, no Result.
 fn getAutofillIsEnabled(object) = ferro_get_bool_or(object: object, property: 1175, fallback: false)
+// backdropEffect(object: int, value: string) -> int: sets BackdropEffect (Visual). Defines the
+// `BackdropEffect` property: the effect applied to what is drawn behind the visual.
+fn backdropEffect(object, value) = {
+    let _ = ferro_set_str(object: object, property: 1176, text: value, length: -1)
+    object
+}
+// getBackdropEffect(object: int) -> string: reads BackdropEffect (Visual); the fallback of its
+// kind when the read fails (`failure()` tells): a plain value, no Result.
+fn getBackdropEffect(object) = "${ferro_get_cstr_or(object: object, property: 1176, fallback: "")}"
+// backdropEffectBoundsSource(object: int, value: BackdropEffectBoundsSource) -> int: sets
+// BackdropEffectBoundsSource (Visual). Defines the `BackdropEffectBoundsSource` property.
+fn backdropEffectBoundsSource(object, value) = {
+    let _ = ferro_set_str(object: object, property: 1177, text: backdropEffectBoundsSourceName(value: value), length: -1)
+    object
+}
+// backdropEffectCache(object: int, value: BackdropEffectCache) -> int: sets
+// BackdropEffectCache (Visual). Defines the `BackdropEffectCache` property.
+fn backdropEffectCache(object, value) = {
+    let _ = ferro_set_str(object: object, property: 1178, text: backdropEffectCacheName(value: value), length: -1)
+    object
+}
+// fontVariations(object: int, value: string) -> int: sets FontVariations (RichTextBlock,
+// TemplatedControl, TextBlock). Defines the `FontVariations` property: the values of the
+// variation axes of a variable font ([`TextElement::font_variations_property`]).
+fn fontVariations(object, value) = {
+    let _ = ferro_set_str(object: object, property: 1179, text: value, length: -1)
+    object
+}
+// getFontVariations(object: int) -> string: reads FontVariations (RichTextBlock,
+// TemplatedControl, TextBlock); the fallback of its kind when the read fails (`failure()`
+// tells): a plain value, no Result.
+fn getFontVariations(object) = "${ferro_get_cstr_or(object: object, property: 1179, fallback: "")}"
+// textElementFontVariations(object: int, value: string) -> int: sets
+// TextElement.FontVariations (TextElement). Defines the `FontVariations` property (upstream
+// dfee7f224b): the values of the variation axes of a variable font (`wght=650, wdth=85` in
+// markup), inherited like the other font properties and folded into the [`Typeface`] of the
+// text, so that shaping and drawing use the instance of the font at those values. Each value
+// is clamped to its axis and an axis the font does not have is ignored; `None` gives the
+// design defaults. Animations interpolate it per axis
+// ([`FontVariationSettings::interpolate`]).
+fn textElementFontVariations(object, value) = {
+    let _ = ferro_set_str(object: object, property: 1180, text: value, length: -1)
+    object
+}
+// getTextElementFontVariations(object: int) -> string: reads TextElement.FontVariations
+// (TextElement); the fallback of its kind when the read fails (`failure()` tells): a plain
+// value, no Result.
+fn getTextElementFontVariations(object) = "${ferro_get_cstr_or(object: object, property: 1180, fallback: "")}"
 
 // ---- events --------------------------------------------------------------------------------
 

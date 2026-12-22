@@ -1,4 +1,5 @@
-#import <AppKit/AppKit.h>
+#pragma once
+#include <cstdint>
 
 class CppAutoreleasePool
 {

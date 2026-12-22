@@ -225,10 +225,9 @@ impl InputElementImpl for TimePickerPresenter {
             Key::Tab => {
                 let focus_manager = FocusManager::get_focus_manager(this);
                 if let Some(focus) = focus_manager.and_then(|focus_manager| focus_manager.get_focused_element()) {
-                    let next_focus = {
-                        let direction = e.key.to_navigation_direction(e.key_modifiers).unwrap_or(NavigationDirection::Next);
-                        KeyboardNavigationHandler::get_next(&focus, direction)
-                    };
+                    let direction =
+                        e.key.to_navigation_direction(e.key_modifiers).unwrap_or(NavigationDirection::Next);
+                    let next_focus = KeyboardNavigationHandler::get_next(&focus, direction);
                     if let Some(next_focus) = next_focus {
                         next_focus.focus_with(NavigationMethod::Tab, KeyModifiers::NONE);
                     }
@@ -372,13 +371,6 @@ impl TimePickerPresenter {
         self.init_picker();
     }
 
-    /// Focuses the first column; before the popup is open the focus does not land.
-    pub(super) fn focus_first_selector(&self) {
-        if let Some(items) = self.items() {
-            items.hour_selector.focus();
-        }
-    }
-
     fn items(&self) -> Option<TemplateItems> {
         self.template_items.borrow().clone()
     }
@@ -422,7 +414,37 @@ impl TimePickerPresenter {
         items.period_selector.set_selected_value(if hr >= 12 { 1 } else { 0 });
 
         self.set_grid(&items);
-        items.hour_selector.focus();
+        items.hour_selector.focus_with(NavigationMethod::Unspecified, KeyModifiers::NONE);
+    }
+
+    /// Focuses the first selector, once the popup is open.
+    pub(super) fn focus_first_selector(&self) {
+        if let Some(items) = &*self.template_items.borrow() {
+            items.hour_selector.focus_with(NavigationMethod::Unspecified, KeyModifiers::NONE);
+        }
+    }
+
+    fn set_tab_order(items: &TemplateItems) {
+        let mut tab_index = 1;
+
+        items.hour_selector.set_tab_index(tab_index);
+        tab_index += 1;
+        items.minute_selector.set_tab_index(tab_index);
+        tab_index += 1;
+
+        if let Some(second_selector) = &items.second_selector {
+            second_selector.set_tab_index(tab_index);
+            tab_index += 1;
+        }
+
+        items.period_selector.set_tab_index(tab_index);
+        tab_index += 1;
+        items.accept_button.set_tab_index(tab_index);
+        tab_index += 1;
+
+        if let Some(dismiss_button) = &items.dismiss_button {
+            dismiss_button.set_tab_index(tab_index);
+        }
     }
 
     fn set_grid(&self, items: &TemplateItems) {
@@ -465,20 +487,6 @@ impl TimePickerPresenter {
 
         items.picker_container.set_column_definitions(columns_d);
         Self::set_tab_order(items);
-    }
-
-    /// Tab follows the columns on screen.
-    fn set_tab_order(items: &TemplateItems) {
-        items.hour_selector.set_tab_index(1);
-        items.minute_selector.set_tab_index(2);
-        if let Some(second_selector) = &items.second_selector {
-            second_selector.set_tab_index(3);
-        }
-        items.period_selector.set_tab_index(4);
-        items.accept_button.set_tab_index(5);
-        if let Some(dismiss_button) = &items.dismiss_button {
-            dismiss_button.set_tab_index(6);
-        }
     }
 
     fn on_dismiss_button_clicked(&self) {

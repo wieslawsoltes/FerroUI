@@ -353,7 +353,10 @@ impl RichTextSource {
                     view.font_weight(),
                 );
                 Rc::new(GenericTextRunProperties::with_all(
-                    Typeface::with_style(view.font_family(), view.font_style(), font_weight, view.font_stretch()),
+                    crate::documents::TextElement::with_font_variations_of(
+                        Typeface::with_style(view.font_family(), view.font_style(), font_weight, view.font_stretch()),
+                        view,
+                    ),
                     font_size,
                     view.text_decorations(),
                     view.foreground(),
@@ -371,7 +374,10 @@ impl RichTextSource {
                     block.font_weight(),
                 );
                 Rc::new(GenericTextRunProperties::with_all(
-                    Typeface::with_style(block.font_family(), block.font_style(), font_weight, block.font_stretch()),
+                    crate::documents::TextElement::with_font_variations_of(
+                        Typeface::with_style(block.font_family(), block.font_style(), font_weight, block.font_stretch()),
+                        &block,
+                    ),
                     font_size,
                     block.get_value(Inline::text_decorations_property()),
                     block.foreground(),

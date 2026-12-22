@@ -43,7 +43,7 @@
     {
       "path": "src/FerroUI.Base/media/text_types",
       "implementation": "coreFormatting",
-      "fileCount": 68,
+      "fileCount": 69,
       "primaryLaw": "FerroLean.Src.FerroUIBase.MediaPart03.character_hit_boundary_equiv"
     },
     {

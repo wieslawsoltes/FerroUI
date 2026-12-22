@@ -5,16 +5,19 @@
 
 #pragma once
 
+#include <atomic>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <exception>
 #include <stdexcept>
 #include <string>
 #include <string_view>
 #include <type_traits>
 #include <utility>
+#include <vector>
 #if defined(_WIN32)
 #include <windows.h>
 #else
@@ -78,17 +81,22 @@ inline void set_string(FerroHandle object, std::int64_t property, std::string_vi
 }
 
 inline std::string get_string(FerroHandle object, std::int64_t property) {
-    // The capacity counts the NUL the library writes after the text.
-    std::string text(64, '\0');
+    // Fast path: read into a 256-byte stack buffer first to avoid initial heap allocation/zeroing.
+    char stack_buf[256];
     std::int64_t length = 0;
-    FerroStatus status = ferro_get_str(object, property, text.data(), static_cast<std::int64_t>(text.size()), &length);
-    if (status == FERRO_BUFFER_TOO_SMALL) {
-        text.resize(static_cast<std::size_t>(length) + 1);
-        status = ferro_get_str(object, property, text.data(), length + 1, &length);
+    FerroStatus status = ferro_get_str(
+        object, property, stack_buf, static_cast<std::int64_t>(sizeof(stack_buf)), &length);
+    if (status == FERRO_OK) {
+        return std::string(stack_buf, static_cast<std::size_t>(length));
     }
-    check(status);
-    text.resize(static_cast<std::size_t>(length));
-    return text;
+    if (status == FERRO_BUFFER_TOO_SMALL) {
+        std::string text(static_cast<std::size_t>(length) + 1, '\0');
+        status = ferro_get_str(object, property, text.data(), length + 1, &length);
+        check(status);
+        text.resize(static_cast<std::size_t>(length));
+        return text;
+    }
+    fail(status);
 }
 
 inline double get_f64(FerroHandle object, std::int64_t property) {
@@ -233,8 +241,8 @@ protected:
     Self& self() noexcept { return static_cast<Self&>(*this); }
 };
 
-inline constexpr std::int64_t api_fingerprint = -7582793884368408517;
-inline constexpr std::int64_t selection_fingerprint = 634352179988322223;
+inline constexpr std::int64_t api_fingerprint = -2557767658648850763;
+inline constexpr std::int64_t selection_fingerprint = 451800134412617823;
 
 namespace detail {
 
@@ -275,12 +283,349 @@ inline Fn require_symbol(const char* name) {
     return reinterpret_cast<Fn>(sym);
 }
 
+/// Per-function lazy symbol cache (docs/c-abi-guidelines.md, section 3): zero global roots,
+/// resolved once on first call, ~1 ns acquire load on repeat calls, and FERRO_NOT_SUPPORTED when
+/// omitted from a trimmed library.
+template <class Fn>
+inline Fn resolve_cached(std::atomic<void*>& slot, const char* name) {
+    void* sym = slot.load(std::memory_order_acquire);
+    if (!sym) {
+        sym = resolve_raw_symbol(name);
+        if (!sym) {
+            throw Error(
+                FERRO_NOT_SUPPORTED,
+                std::string("symbol '") + name +
+                    "' is not exported by the loaded FerroUI library; add its area or function to ferroui.json and rebuild the library");
+        }
+        slot.store(sym, std::memory_order_release);
+    }
+    return reinterpret_cast<Fn>(sym);
+}
+
+inline std::uint64_t atomic_load_u64(const std::uint64_t* ptr) noexcept {
+#if defined(_MSC_VER)
+    return static_cast<std::uint64_t>(InterlockedCompareExchange64(
+        reinterpret_cast<volatile LONG64*>(const_cast<std::uint64_t*>(ptr)), 0, 0));
+#else
+    return __atomic_load_n(ptr, __ATOMIC_ACQUIRE);
+#endif
+}
+
+inline void atomic_store_u64(std::uint64_t* ptr, std::uint64_t value) noexcept {
+#if defined(_MSC_VER)
+    InterlockedExchange64(reinterpret_cast<volatile LONG64*>(ptr), static_cast<LONG64>(value));
+#else
+    __atomic_store_n(ptr, value, __ATOMIC_RELEASE);
+#endif
+}
+
+inline void atomic_or_u64(std::uint64_t* ptr, std::uint64_t mask) noexcept {
+#if defined(_MSC_VER)
+    InterlockedOr64(reinterpret_cast<volatile LONG64*>(ptr), static_cast<LONG64>(mask));
+#else
+    __atomic_fetch_or(ptr, mask, __ATOMIC_RELEASE);
+#endif
+}
+
+inline int& batch_depth() noexcept {
+    thread_local int depth = 0;
+    return depth;
+}
+
 }  // namespace detail
 
 /// Returns true when `name` is exported by the loaded FerroUI library (#2105, #2118).
 inline bool has_symbol(const char* name) noexcept {
     return detail::resolve_raw_symbol(name) != nullptr;
 }
+
+/// Coalesces signal writes inside a scope so `ferro_signals_apply` flushes once on outermost exit
+/// (docs/c-abi-guidelines.md, section 4.3).
+class BatchScope {
+public:
+    BatchScope() noexcept { detail::batch_depth() += 1; }
+    BatchScope(const BatchScope&) = delete;
+    BatchScope& operator=(const BatchScope&) = delete;
+    ~BatchScope() {
+        int& depth = detail::batch_depth();
+        depth -= 1;
+        if (depth == 0) {
+            ferro_signals_apply();
+        }
+    }
+};
+
+/// Shared-memory lock-free signal slot (docs/c-abi.md, section 14; docs/c-abi-guidelines.md §4.1).
+/// Reads and writes shared memory directly without FFI crossings per write; `set_if_changed`
+/// short-circuits identical writes with zero invalidation.
+template <class T>
+class Signal {
+public:
+    Signal() noexcept = default;
+    Signal(const FerroSignalTable* table, std::int64_t slot) noexcept : table_(table), slot_(slot) {}
+
+    std::int64_t slot() const noexcept { return slot_; }
+    explicit operator bool() const noexcept { return table_ != nullptr && slot_ >= 0; }
+
+    T get() const noexcept {
+        const std::uint64_t bits = detail::atomic_load_u64(&table_->values[slot_]);
+        if constexpr (std::is_same_v<T, double>) {
+            double out = 0.0;
+            std::memcpy(&out, &bits, sizeof(out));
+            return out;
+        } else if constexpr (std::is_same_v<T, bool>) {
+            return bits != 0;
+        } else {
+            return static_cast<T>(bits);
+        }
+    }
+
+    void set(T value) const noexcept {
+        std::uint64_t bits = 0;
+        if constexpr (std::is_same_v<T, double>) {
+            std::memcpy(&bits, &value, sizeof(bits));
+        } else if constexpr (std::is_same_v<T, bool>) {
+            bits = value ? 1ULL : 0ULL;
+        } else {
+            bits = static_cast<std::uint64_t>(value);
+        }
+        detail::atomic_store_u64(&table_->values[slot_], bits);
+        const std::size_t idx = static_cast<std::size_t>(slot_);
+        detail::atomic_or_u64(&table_->dirty[idx >> 6], std::uint64_t{1} << (idx & 63U));
+    }
+
+    /// Writes `value` only when its bit representation differs from the current slot value.
+    bool set_if_changed(T value) const noexcept {
+        std::uint64_t bits = 0;
+        if constexpr (std::is_same_v<T, double>) {
+            std::memcpy(&bits, &value, sizeof(bits));
+        } else if constexpr (std::is_same_v<T, bool>) {
+            bits = value ? 1ULL : 0ULL;
+        } else {
+            bits = static_cast<std::uint64_t>(value);
+        }
+        if (detail::atomic_load_u64(&table_->values[slot_]) == bits) {
+            return false;
+        }
+        detail::atomic_store_u64(&table_->values[slot_], bits);
+        const std::size_t idx = static_cast<std::size_t>(slot_);
+        detail::atomic_or_u64(&table_->dirty[idx >> 6], std::uint64_t{1} << (idx & 63U));
+        return true;
+    }
+
+    std::int64_t bind(const Object& element, std::int64_t property) const {
+        const std::int64_t binding = ferro_signal_bind(slot_, element.handle(), property);
+        if (binding <= 0) {
+            detail::fail(static_cast<FerroStatus>(binding));
+        }
+        return binding;
+    }
+
+    static void unbind(std::int64_t binding) {
+        if (binding > 0) {
+            detail::check(ferro_signal_unbind(binding));
+        }
+    }
+
+    void free() noexcept {
+        if (slot_ >= 0) {
+            ferro_signal_free(std::exchange(slot_, -1));
+        }
+    }
+
+private:
+    const FerroSignalTable* table_ = nullptr;
+    std::int64_t slot_ = -1;
+};
+
+/// Process-wide shared-memory signal table handle.
+class SignalTable {
+public:
+    explicit SignalTable(std::int64_t capacity = 256) : table_(ferro_signal_table(capacity)) {
+        if (!table_) {
+            detail::fail(ferro_last_error_code());
+        }
+    }
+
+    const FerroSignalTable* raw() const noexcept { return table_; }
+    std::uint32_t capacity() const noexcept { return table_->capacity; }
+
+    Signal<double> create_f64(double initial = 0.0) const {
+        const std::int64_t slot = ferro_signal_new(FERRO_SIGNAL_F64);
+        if (slot < 0) {
+            detail::fail(static_cast<FerroStatus>(slot));
+        }
+        Signal<double> sig(table_, slot);
+        sig.set(initial);
+        return sig;
+    }
+
+    Signal<std::int64_t> create_i64(std::int64_t initial = 0) const {
+        const std::int64_t slot = ferro_signal_new(FERRO_SIGNAL_I64);
+        if (slot < 0) {
+            detail::fail(static_cast<FerroStatus>(slot));
+        }
+        Signal<std::int64_t> sig(table_, slot);
+        sig.set(initial);
+        return sig;
+    }
+
+    Signal<bool> create_bool(bool initial = false) const {
+        const std::int64_t slot = ferro_signal_new(FERRO_SIGNAL_BOOL);
+        if (slot < 0) {
+            detail::fail(static_cast<FerroStatus>(slot));
+        }
+        Signal<bool> sig(table_, slot);
+        sig.set(initial);
+        return sig;
+    }
+
+    std::int64_t apply() const {
+        if (detail::batch_depth() == 0) {
+            const std::int64_t applied = ferro_signals_apply();
+            if (applied < 0) {
+                detail::fail(static_cast<FerroStatus>(applied));
+            }
+            return applied;
+        }
+        return 0;
+    }
+
+private:
+    const FerroSignalTable* table_ = nullptr;
+};
+
+/// Reusable 8-byte aligned binary frame encoder (`ferro_frame_commit_bytes`, docs/bindings-design.md §4).
+class FrameEncoder {
+public:
+    explicit FrameEncoder(std::size_t initial_capacity = 4096) { buf_.reserve(initial_capacity); }
+
+    void reset() noexcept { buf_.clear(); }
+    const std::uint8_t* data() const noexcept { return buf_.data(); }
+    std::size_t size() const noexcept { return buf_.size(); }
+
+    FrameEncoder& open(std::int64_t type_id, std::int64_t key = 0) {
+        append_header(1, 24);
+        append_i64(type_id);
+        append_i64(key);
+        return *this;
+    }
+
+    FrameEncoder& close() {
+        append_header(2, 8);
+        return *this;
+    }
+
+    FrameEncoder& str(std::int64_t property, std::string_view value) {
+        const std::size_t padded = (value.size() + 7U) & ~std::size_t{7U};
+        append_header(3, static_cast<std::uint32_t>(24U + padded));
+        append_i64(property);
+        append_i64(static_cast<std::int64_t>(value.size()));
+        const std::size_t pos = buf_.size();
+        buf_.resize(pos + padded, 0);
+        if (!value.empty()) {
+            std::memcpy(buf_.data() + pos, value.data(), value.size());
+        }
+        return *this;
+    }
+
+    FrameEncoder& f64(std::int64_t property, double value) {
+        append_header(4, 24);
+        append_i64(property);
+        std::uint64_t bits = 0;
+        std::memcpy(&bits, &value, sizeof(bits));
+        append_u64(bits);
+        return *this;
+    }
+
+    FrameEncoder& i64(std::int64_t property, std::int64_t value) {
+        append_header(5, 24);
+        append_i64(property);
+        append_i64(value);
+        return *this;
+    }
+
+    FrameEncoder& bool_(std::int64_t property, bool value) {
+        append_header(6, 24);
+        append_i64(property);
+        append_i64(value ? 1 : 0);
+        return *this;
+    }
+
+    FrameEncoder& on(std::int64_t event_id, std::int64_t tag, std::int64_t value_property = 0) {
+        append_header(7, 32);
+        append_i64(event_id);
+        append_i64(tag);
+        append_i64(value_property);
+        return *this;
+    }
+
+    FrameEncoder& key_str(std::string_view key) {
+        const std::size_t padded = (key.size() + 7U) & ~std::size_t{7U};
+        append_header(9, static_cast<std::uint32_t>(16U + padded));
+        append_i64(static_cast<std::int64_t>(key.size()));
+        const std::size_t pos = buf_.size();
+        buf_.resize(pos + padded, 0);
+        if (!key.empty()) {
+            std::memcpy(buf_.data() + pos, key.data(), key.size());
+        }
+        return *this;
+    }
+
+    FrameEncoder& memo(std::int64_t version, std::int64_t tag_base = 0) {
+        append_header(10, 24);
+        append_i64(version);
+        append_i64(tag_base);
+        return *this;
+    }
+
+    FrameEncoder& reuse(std::int64_t key, std::int64_t version, std::int64_t tag_base = 0) {
+        append_header(11, 32);
+        append_i64(key);
+        append_i64(version);
+        append_i64(tag_base);
+        return *this;
+    }
+
+    FrameEncoder& bind(std::int64_t property, std::int64_t slot) {
+        append_header(12, 24);
+        append_i64(property);
+        append_i64(slot);
+        return *this;
+    }
+
+    void commit(const Object& root) const {
+        detail::check(ferro_frame_commit_bytes(
+            root.handle(), buf_.data(), static_cast<std::int64_t>(buf_.size())));
+    }
+
+    static Object find(const Object& root, std::int64_t key) {
+        return Object(detail::Adopt{}, ferro_frame_find(root.handle(), key));
+    }
+
+    static void clear(const Object& root) {
+        detail::check(ferro_frame_clear(root.handle()));
+    }
+
+private:
+    void append_u32(std::uint32_t v) {
+        const std::size_t pos = buf_.size();
+        buf_.resize(pos + 4);
+        std::memcpy(buf_.data() + pos, &v, 4);
+    }
+    void append_u64(std::uint64_t v) {
+        const std::size_t pos = buf_.size();
+        buf_.resize(pos + 8);
+        std::memcpy(buf_.data() + pos, &v, 8);
+    }
+    void append_i64(std::int64_t v) { append_u64(static_cast<std::uint64_t>(v)); }
+    void append_header(std::uint32_t op, std::uint32_t byte_size) {
+        append_u32(op);
+        append_u32(byte_size);
+    }
+
+    std::vector<std::uint8_t> buf_;
+};
 
 /// Non-owning typed view matching `std::span<T>` in C++20 and usable under C++17 as well.
 #if defined(__cplusplus) && __cplusplus >= 202002L
@@ -321,7 +666,8 @@ public:
     ~Operation() { release_nothrow(); }
 
     static Operation create() {
-        auto fn = detail::require_symbol<std::int64_t (*)()>("ferro_operation_new");
+        static std::atomic<void*> sym_{nullptr};
+        auto fn = detail::resolve_cached<std::int64_t (*)()>(sym_, "ferro_operation_new");
         std::int64_t op = fn();
         if (op <= 0) {
             detail::fail(static_cast<FerroStatus>(op));
@@ -332,42 +678,51 @@ public:
     std::int64_t id() const noexcept { return id_; }
 
     FerroStatus status() const {
-        return detail::require_symbol<FerroStatus (*)(std::int64_t)>("ferro_operation_status")(id_);
+        static std::atomic<void*> sym_{nullptr};
+        return detail::resolve_cached<FerroStatus (*)(std::int64_t)>(sym_, "ferro_operation_status")(id_);
     }
 
     double progress() const {
-        return detail::require_symbol<double (*)(std::int64_t)>("ferro_operation_progress")(id_);
+        static std::atomic<void*> sym_{nullptr};
+        return detail::resolve_cached<double (*)(std::int64_t)>(sym_, "ferro_operation_progress")(id_);
     }
 
     void set_progress(double value) {
-        detail::check(detail::require_symbol<FerroStatus (*)(std::int64_t, double)>("ferro_operation_set_progress")(id_, value));
+        static std::atomic<void*> sym_{nullptr};
+        detail::check(detail::resolve_cached<FerroStatus (*)(std::int64_t, double)>(sym_, "ferro_operation_set_progress")(id_, value));
     }
 
     std::int64_t value() const {
-        return detail::require_symbol<std::int64_t (*)(std::int64_t)>("ferro_operation_value")(id_);
+        static std::atomic<void*> sym_{nullptr};
+        return detail::resolve_cached<std::int64_t (*)(std::int64_t)>(sym_, "ferro_operation_value")(id_);
     }
 
     void set_value(std::int64_t value) {
-        detail::check(detail::require_symbol<FerroStatus (*)(std::int64_t, std::int64_t)>("ferro_operation_set_value")(id_, value));
+        static std::atomic<void*> sym_{nullptr};
+        detail::check(detail::resolve_cached<FerroStatus (*)(std::int64_t, std::int64_t)>(sym_, "ferro_operation_set_value")(id_, value));
     }
 
     std::string error() const {
-        const char* msg = detail::require_symbol<const char* (*)(std::int64_t)>("ferro_operation_error")(id_);
+        static std::atomic<void*> sym_{nullptr};
+        const char* msg = detail::resolve_cached<const char* (*)(std::int64_t)>(sym_, "ferro_operation_error")(id_);
         return msg ? std::string(msg) : std::string();
     }
 
     void complete(FerroStatus status = FERRO_OK, std::string_view message = {}) {
-        auto fn = detail::require_symbol<FerroStatus (*)(std::int64_t, FerroStatus, const char*, std::int64_t)>("ferro_operation_complete");
+        static std::atomic<void*> sym_{nullptr};
+        auto fn = detail::resolve_cached<FerroStatus (*)(std::int64_t, FerroStatus, const char*, std::int64_t)>(sym_, "ferro_operation_complete");
         detail::check(fn(id_, status, message.empty() ? nullptr : message.data(), static_cast<std::int64_t>(message.size())));
     }
 
     void cancel() {
-        detail::check(detail::require_symbol<FerroStatus (*)(std::int64_t)>("ferro_operation_cancel")(id_));
+        static std::atomic<void*> sym_{nullptr};
+        detail::check(detail::resolve_cached<FerroStatus (*)(std::int64_t)>(sym_, "ferro_operation_cancel")(id_));
     }
 
     void release() {
         if (std::int64_t cur = std::exchange(id_, 0); cur != 0) {
-            detail::check(detail::require_symbol<FerroStatus (*)(std::int64_t)>("ferro_operation_release")(cur));
+            static std::atomic<void*> sym_{nullptr};
+            detail::check(detail::resolve_cached<FerroStatus (*)(std::int64_t)>(sym_, "ferro_operation_release")(cur));
         }
     }
 
@@ -411,7 +766,8 @@ public:
         if (std::int64_t cur = std::exchange(token_, 0); cur != 0) {
             data_ = nullptr;
             count_ = 0;
-            detail::check(detail::require_symbol<FerroStatus (*)(std::int64_t)>("ferro_slice_release")(cur));
+            static std::atomic<void*> sym_{nullptr};
+            detail::check(detail::resolve_cached<FerroStatus (*)(std::int64_t)>(sym_, "ferro_slice_release")(cur));
         }
     }
 
@@ -436,15 +792,34 @@ public:
     explicit OpaqueHandle(FerroHandle handle = 0) noexcept : handle_(handle) {}
     FerroHandle handle() const noexcept { return handle_; }
     void retain() const {
-        detail::check(detail::require_symbol<FerroStatus (*)(FerroHandle)>("ferro_opaque_retain")(handle_));
+        static std::atomic<void*> sym_{nullptr};
+        detail::check(detail::resolve_cached<FerroStatus (*)(FerroHandle)>(sym_, "ferro_opaque_retain")(handle_));
     }
     void release() {
         if (FerroHandle cur = std::exchange(handle_, 0); cur != 0) {
-            detail::check(detail::require_symbol<FerroStatus (*)(FerroHandle)>("ferro_opaque_release")(cur));
+            static std::atomic<void*> sym_{nullptr};
+            detail::check(detail::resolve_cached<FerroStatus (*)(FerroHandle)>(sym_, "ferro_opaque_release")(cur));
         }
     }
 private:
     FerroHandle handle_ = 0;
+};
+
+/// Specifies which bounds of a visual its backdrop effect is limited to
+/// (`Visual::backdrop_effect`).
+enum class BackdropEffectBoundsSource : std::int64_t {
+    Layout = 0,
+    Subtree = 1,
+};
+
+/// Selects whether a backdrop effect keeps a snapshot of what is behind the visual, or reads it
+/// again on every draw. With `Default` the compositor chooses. FerroUI draws every backdrop effect
+/// from the tree behind the visual, on the GPU of each backend, with no read-back of the target:
+/// the mode is a hint that the compositor may follow (`docs/porting/DEVIATIONS.md`).
+enum class BackdropEffectCache : std::int64_t {
+    Default = 0,
+    Retained = 1,
+    Volatile = 2,
 };
 
 /// Defines how a background is drawn relative to its border.
@@ -570,6 +945,214 @@ enum class WindowState : std::int64_t {
     FullScreen = 3,
 };
 
+// ---- compile-time raw ID tables (0 runtime lookups, 0 bytes when unused) ----
+namespace types {
+inline constexpr std::int64_t Animatable = 7;
+inline constexpr std::int64_t StyledElement = 417;
+inline constexpr std::int64_t Visual = 525;
+inline constexpr std::int64_t Layoutable = 202;
+inline constexpr std::int64_t Interactive = 180;
+inline constexpr std::int64_t InputElement = 176;
+inline constexpr std::int64_t Control = 81;
+inline constexpr std::int64_t TemplatedControl = 452;
+inline constexpr std::int64_t ContentControl = 74;
+inline constexpr std::int64_t Button = 33;
+inline constexpr std::int64_t Panel = 276;
+inline constexpr std::int64_t StackPanel = 408;
+inline constexpr std::int64_t TextBlock = 463;
+inline constexpr std::int64_t TopLevel = 496;
+inline constexpr std::int64_t WindowBase = 534;
+inline constexpr std::int64_t Window = 532;
+}  // namespace types
+
+namespace props {
+inline constexpr std::int64_t actual_theme_variant = 10;
+inline constexpr std::int64_t actual_transparency_level = 11;
+inline constexpr std::int64_t allow_focus_on_interaction = 24;
+inline constexpr std::int64_t are_horizontal_snap_points_regular = 36;
+inline constexpr std::int64_t are_vertical_snap_points_regular = 38;
+inline constexpr std::int64_t background = 73;
+inline constexpr std::int64_t background_sizing = 74;
+inline constexpr std::int64_t border_brush = 90;
+inline constexpr std::int64_t border_thickness = 91;
+inline constexpr std::int64_t bounds = 96;
+inline constexpr std::int64_t cache_mode = 103;
+inline constexpr std::int64_t can_maximize = 116;
+inline constexpr std::int64_t can_minimize = 117;
+inline constexpr std::int64_t can_resize = 122;
+inline constexpr std::int64_t click_mode = 153;
+inline constexpr std::int64_t client_size = 154;
+inline constexpr std::int64_t clip = 155;
+inline constexpr std::int64_t clip_to_bounds = 157;
+inline constexpr std::int64_t clock = 160;
+inline constexpr std::int64_t closing_behavior = 169;
+inline constexpr std::int64_t command = 174;
+inline constexpr std::int64_t command_parameter = 175;
+inline constexpr std::int64_t content = 192;
+inline constexpr std::int64_t content_template = 196;
+inline constexpr std::int64_t content_template_selector = 197;
+inline constexpr std::int64_t context_flyout = 199;
+inline constexpr std::int64_t context_menu = 200;
+inline constexpr std::int64_t corner_radius = 201;
+inline constexpr std::int64_t cursor = 205;
+inline constexpr std::int64_t data_context = 211;
+inline constexpr std::int64_t desired_size = 239;
+inline constexpr std::int64_t effect = 283;
+inline constexpr std::int64_t extend_client_area_title_bar_height_hint = 296;
+inline constexpr std::int64_t extend_client_area_to_decorations_hint = 297;
+inline constexpr std::int64_t flyout = 317;
+inline constexpr std::int64_t focus_adorner = 320;
+inline constexpr std::int64_t focusable = 321;
+inline constexpr std::int64_t font_family = 322;
+inline constexpr std::int64_t font_features = 323;
+inline constexpr std::int64_t font_size = 324;
+inline constexpr std::int64_t font_stretch = 325;
+inline constexpr std::int64_t font_style = 326;
+inline constexpr std::int64_t font_weight = 327;
+inline constexpr std::int64_t foreground = 333;
+inline constexpr std::int64_t frame_size = 336;
+inline constexpr std::int64_t has_mirror_transform = 361;
+inline constexpr std::int64_t height = 374;
+inline constexpr std::int64_t horizontal_alignment = 378;
+inline constexpr std::int64_t horizontal_content_alignment = 381;
+inline constexpr std::int64_t hot_key = 389;
+inline constexpr std::int64_t icon = 391;
+inline constexpr std::int64_t inlines = 415;
+inline constexpr std::int64_t is_active = 423;
+inline constexpr std::int64_t is_cancel = 430;
+inline constexpr std::int64_t is_default = 438;
+inline constexpr std::int64_t is_effectively_enabled = 444;
+inline constexpr std::int64_t is_enabled = 445;
+inline constexpr std::int64_t is_extended_into_window_decorations = 448;
+inline constexpr std::int64_t is_focused = 450;
+inline constexpr std::int64_t is_hit_test_visible = 455;
+inline constexpr std::int64_t is_keyboard_focus_within = 464;
+inline constexpr std::int64_t is_pointer_over = 480;
+inline constexpr std::int64_t is_pressed = 481;
+inline constexpr std::int64_t is_tab_stop = 498;
+inline constexpr std::int64_t is_text_trimmed = 503;
+inline constexpr std::int64_t is_visible = 510;
+inline constexpr std::int64_t letter_spacing = 568;
+inline constexpr std::int64_t margin = 584;
+inline constexpr std::int64_t max_height = 593;
+inline constexpr std::int64_t max_width = 601;
+inline constexpr std::int64_t min_height = 613;
+inline constexpr std::int64_t min_width = 615;
+inline constexpr std::int64_t name = 631;
+inline constexpr std::int64_t off_screen_margin = 662;
+inline constexpr std::int64_t opacity = 668;
+inline constexpr std::int64_t opacity_mask = 669;
+inline constexpr std::int64_t orientation = 671;
+inline constexpr std::int64_t owner = 677;
+inline constexpr std::int64_t padding = 678;
+inline constexpr std::int64_t parent = 699;
+inline constexpr std::int64_t render_transform = 778;
+inline constexpr std::int64_t render_transform_origin = 779;
+inline constexpr std::int64_t requested_theme_variant = 782;
+inline constexpr std::int64_t shadow = 858;
+inline constexpr std::int64_t show_activated = 863;
+inline constexpr std::int64_t show_in_taskbar = 868;
+inline constexpr std::int64_t size_to_content = 877;
+inline constexpr std::int64_t spacing = 890;
+inline constexpr std::int64_t system_backdrop = 919;
+inline constexpr std::int64_t tab_index = 921;
+inline constexpr std::int64_t tag = 936;
+inline constexpr std::int64_t template_ = 940;
+inline constexpr std::int64_t templated_control_is_template_focus_target = 942;
+inline constexpr std::int64_t templated_parent = 943;
+inline constexpr std::int64_t text = 944;
+inline constexpr std::int64_t text_block_baseline_offset = 946;
+inline constexpr std::int64_t text_block_layout_rounding_placement = 947;
+inline constexpr std::int64_t text_block_line_height = 948;
+inline constexpr std::int64_t text_block_line_spacing = 949;
+inline constexpr std::int64_t text_block_max_lines = 950;
+inline constexpr std::int64_t text_block_text_alignment = 951;
+inline constexpr std::int64_t text_block_text_line_bounds = 952;
+inline constexpr std::int64_t text_block_text_trimming = 953;
+inline constexpr std::int64_t text_block_text_wrapping = 954;
+inline constexpr std::int64_t text_decorations = 959;
+inline constexpr std::int64_t theme = 994;
+inline constexpr std::int64_t title = 1008;
+inline constexpr std::int64_t top_level_auto_safe_area_padding = 1031;
+inline constexpr std::int64_t top_level_system_bar_color = 1032;
+inline constexpr std::int64_t topmost = 1035;
+inline constexpr std::int64_t transitions = 1038;
+inline constexpr std::int64_t translation = 1039;
+inline constexpr std::int64_t transparency_background_fallback = 1040;
+inline constexpr std::int64_t transparency_level_hint = 1041;
+inline constexpr std::int64_t use_layout_rounding = 1093;
+inline constexpr std::int64_t use_win_ui_measure_rounding = 1097;
+inline constexpr std::int64_t vertical_alignment = 1104;
+inline constexpr std::int64_t vertical_content_alignment = 1107;
+inline constexpr std::int64_t visual_flow_direction = 1121;
+inline constexpr std::int64_t visual_parent = 1122;
+inline constexpr std::int64_t width = 1128;
+inline constexpr std::int64_t window_decoration_margin = 1131;
+inline constexpr std::int64_t window_decorations = 1133;
+inline constexpr std::int64_t window_decorations_theme = 1134;
+inline constexpr std::int64_t window_startup_location = 1137;
+inline constexpr std::int64_t window_state = 1138;
+inline constexpr std::int64_t z_index = 1151;
+inline constexpr std::int64_t is_text_scale_factor_enabled = 1162;
+inline constexpr std::int64_t top_level_auto_input_pane_padding = 1172;
+inline constexpr std::int64_t backdrop_effect = 1176;
+inline constexpr std::int64_t backdrop_effect_bounds_source = 1177;
+inline constexpr std::int64_t backdrop_effect_cache = 1178;
+inline constexpr std::int64_t font_variations = 1179;
+}  // namespace props
+
+namespace events {
+inline constexpr std::int64_t back_requested = 3;
+inline constexpr std::int64_t click = 6;
+inline constexpr std::int64_t context_canceled = 11;
+inline constexpr std::int64_t context_requested = 13;
+inline constexpr std::int64_t double_tapped = 16;
+inline constexpr std::int64_t getting_focus = 26;
+inline constexpr std::int64_t got_focus = 27;
+inline constexpr std::int64_t holding = 28;
+inline constexpr std::int64_t horizontal_snap_points_changed = 29;
+inline constexpr std::int64_t is_text_trimmed_changed = 34;
+inline constexpr std::int64_t key_down = 35;
+inline constexpr std::int64_t key_up = 36;
+inline constexpr std::int64_t loaded = 37;
+inline constexpr std::int64_t losing_focus = 38;
+inline constexpr std::int64_t lost_focus = 39;
+inline constexpr std::int64_t pinch = 49;
+inline constexpr std::int64_t pinch_ended = 50;
+inline constexpr std::int64_t pointer_capture_changing = 51;
+inline constexpr std::int64_t pointer_capture_lost = 52;
+inline constexpr std::int64_t pointer_entered = 53;
+inline constexpr std::int64_t pointer_exited = 55;
+inline constexpr std::int64_t pointer_moved = 57;
+inline constexpr std::int64_t pointer_pressed = 58;
+inline constexpr std::int64_t pointer_released = 59;
+inline constexpr std::int64_t pointer_touch_pad_gesture_magnify = 60;
+inline constexpr std::int64_t pointer_touch_pad_gesture_rotate = 61;
+inline constexpr std::int64_t pointer_touch_pad_gesture_swipe = 62;
+inline constexpr std::int64_t pointer_wheel_changed = 63;
+inline constexpr std::int64_t pull_gesture = 64;
+inline constexpr std::int64_t pull_gesture_ended = 65;
+inline constexpr std::int64_t request_bring_into_view = 71;
+inline constexpr std::int64_t right_tapped = 72;
+inline constexpr std::int64_t scroll_gesture = 74;
+inline constexpr std::int64_t scroll_gesture_ended = 75;
+inline constexpr std::int64_t scroll_gesture_inertia_starting = 76;
+inline constexpr std::int64_t size_changed = 80;
+inline constexpr std::int64_t swipe_gesture = 84;
+inline constexpr std::int64_t swipe_gesture_ended = 85;
+inline constexpr std::int64_t tapped = 86;
+inline constexpr std::int64_t template_applied = 87;
+inline constexpr std::int64_t text_input = 93;
+inline constexpr std::int64_t text_input_method_client_requested = 94;
+inline constexpr std::int64_t unloaded = 99;
+inline constexpr std::int64_t vertical_snap_points_changed = 101;
+inline constexpr std::int64_t window_closed = 102;
+inline constexpr std::int64_t window_opened = 103;
+inline constexpr std::int64_t back_gesture_cancelled = 105;
+inline constexpr std::int64_t back_gesture_progressed = 106;
+inline constexpr std::int64_t back_gesture_started = 107;
+}  // namespace events
+
 /// Base class for all animatable objects.
 template <class Self>
 class AnimatableApi : public ObjectApi<Self> {
@@ -640,6 +1223,17 @@ template <class Self>
 class VisualApi : public StyledElementApi<Self> {
 public:
     using StyledElementApi<Self>::StyledElementApi;
+    /// BackdropEffect. Defines the `BackdropEffect` property: the effect applied to what is drawn
+    /// behind the visual.
+    std::string backdrop_effect() const { return detail::get_string(this->handle(), 1176); }
+    Self& backdrop_effect(std::string_view value_) { detail::set_string(this->handle(), 1176, value_); return this->self(); }
+    Self& backdrop_effect(const char* value_) { return backdrop_effect(std::string_view(value_)); }
+    /// BackdropEffectBoundsSource. Defines the `BackdropEffectBoundsSource` property.
+    BackdropEffectBoundsSource backdrop_effect_bounds_source() const { return static_cast<BackdropEffectBoundsSource>(detail::get_i64(this->handle(), 1177)); }
+    Self& backdrop_effect_bounds_source(BackdropEffectBoundsSource value_) { detail::check(ferro_set_i64(this->handle(), 1177, static_cast<std::int64_t>(value_))); return this->self(); }
+    /// BackdropEffectCache. Defines the `BackdropEffectCache` property.
+    BackdropEffectCache backdrop_effect_cache() const { return static_cast<BackdropEffectCache>(detail::get_i64(this->handle(), 1178)); }
+    Self& backdrop_effect_cache(BackdropEffectCache value_) { detail::check(ferro_set_i64(this->handle(), 1178, static_cast<std::int64_t>(value_))); return this->self(); }
     /// Bounds. Defines the `Bounds` property.
     std::string bounds() const { return detail::get_string(this->handle(), 96); }
     /// CacheMode. Defines the `CacheMode` property.
@@ -1101,6 +1695,11 @@ public:
     /// FontStyle. Defines the `FontStyle` property.
     FontStyle font_style() const { return static_cast<FontStyle>(detail::get_i64(this->handle(), 326)); }
     Self& font_style(FontStyle value_) { detail::check(ferro_set_i64(this->handle(), 326, static_cast<std::int64_t>(value_))); return this->self(); }
+    /// FontVariations. Defines the `FontVariations` property: the values of the variation axes of a
+    /// variable font ([`TextElement::font_variations_property`]).
+    std::string font_variations() const { return detail::get_string(this->handle(), 1179); }
+    Self& font_variations(std::string_view value_) { detail::set_string(this->handle(), 1179, value_); return this->self(); }
+    Self& font_variations(const char* value_) { return font_variations(std::string_view(value_)); }
     /// FontWeight. Defines the `FontWeight` property.
     std::string font_weight() const { return detail::get_string(this->handle(), 327); }
     Self& font_weight(std::string_view value_) { detail::set_string(this->handle(), 327, value_); return this->self(); }
@@ -1294,6 +1893,11 @@ public:
     /// FontStyle. Defines the `FontStyle` property.
     FontStyle font_style() const { return static_cast<FontStyle>(detail::get_i64(this->handle(), 326)); }
     Self& font_style(FontStyle value_) { detail::check(ferro_set_i64(this->handle(), 326, static_cast<std::int64_t>(value_))); return this->self(); }
+    /// FontVariations. Defines the `FontVariations` property: the values of the variation axes of a
+    /// variable font ([`TextElement::font_variations_property`]).
+    std::string font_variations() const { return detail::get_string(this->handle(), 1179); }
+    Self& font_variations(std::string_view value_) { detail::set_string(this->handle(), 1179, value_); return this->self(); }
+    Self& font_variations(const char* value_) { return font_variations(std::string_view(value_)); }
     /// FontWeight. Defines the `FontWeight` property.
     std::string font_weight() const { return detail::get_string(this->handle(), 327); }
     Self& font_weight(std::string_view value_) { detail::set_string(this->handle(), 327, value_); return this->self(); }

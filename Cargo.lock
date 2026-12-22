@@ -594,6 +594,7 @@ dependencies = [
  "ferroui-media-video-controls",
  "ferroui-media3d",
  "ferroui-opengl",
+ "ferroui-printing",
  "ferroui-rendering-benchmarks",
  "ferroui-skia",
  "ferroui-themes-fluent",
@@ -604,6 +605,7 @@ dependencies = [
  "ferroui-vello",
  "image",
  "mini-mvvm",
+ "print-report",
  "treedatagrid-demo",
  "unicode-normalization",
  "url",
@@ -1707,6 +1709,7 @@ dependencies = [
  "ferroui-pretext",
  "ferroui-pretext-layout",
  "ferroui-pretext-media",
+ "ferroui-printing",
  "ferroui-reactive",
  "ferroui-reactiveui",
  "ferroui-reactiveui-controls",
@@ -1741,6 +1744,7 @@ dependencies = [
  "ferroui-harfbuzz",
  "ferroui-mcp",
  "ferroui-opengl",
+ "ferroui-printing",
  "ferroui-skia",
  "ferroui-system",
  "ferroui-themes-simple",
@@ -1855,6 +1859,7 @@ dependencies = [
  "ferroui-harfbuzz",
  "ferroui-inspect",
  "ferroui-opengl",
+ "ferroui-printing",
  "ferroui-progpu",
  "ferroui-skia",
  "ferroui-themes-fluent",
@@ -2987,6 +2992,7 @@ dependencies = [
  "bitflags 2.13.2",
  "ferroui-base",
  "ferroui-controls",
+ "ferroui-printing",
  "ferroui-system",
  "futures-util",
  "url",
@@ -3128,6 +3134,7 @@ dependencies = [
  "ferroui-mcp",
  "ferroui-metal",
  "ferroui-opengl",
+ "ferroui-printing",
  "ferroui-quartz",
  "ferroui-skia",
  "ferroui-system",
@@ -3644,6 +3651,7 @@ dependencies = [
  "ferroui-metal",
  "ferroui-microcom",
  "ferroui-opengl",
+ "ferroui-printing",
  "ferroui-skia",
  "microcom-codegen",
  "objc2",
@@ -3718,6 +3726,23 @@ version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-pretext",
+]
+
+[[package]]
+name = "ferroui-printing"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-base",
+ "ferroui-build",
+ "ferroui-controls",
+ "ferroui-markup-xaml",
+ "ferroui-markup-xaml-loader",
+ "ferroui-system",
+ "ferroui-themes-fluent",
+ "ferroui-themes-simple",
+ "ferroui-themes-winui",
+ "flate2",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -3958,6 +3983,7 @@ dependencies = [
  "ferroui-harfbuzz",
  "ferroui-headless",
  "ferroui-metal",
+ "ferroui-printing",
  "ferroui-progpu",
  "ferroui-progpu-rust",
  "ferroui-render3d",
@@ -4420,6 +4446,7 @@ dependencies = [
  "ferroui-harfbuzz",
  "ferroui-linux-common",
  "ferroui-opengl",
+ "ferroui-printing",
  "ferroui-skia",
  "ferroui-themes-simple",
  "libc",
@@ -4456,13 +4483,18 @@ dependencies = [
  "ferroui-controls",
  "ferroui-microcom",
  "ferroui-opengl",
+ "ferroui-printing",
  "ferroui-skia",
+ "ferroui-system",
  "ferroui-vello",
  "ferroui-vulkan",
  "microcom-codegen",
  "mozangle",
  "serde_json",
  "url",
+ "windows 0.62.2",
+ "windows-core 0.62.2",
+ "windows-future 0.3.2",
  "windows-sys 0.61.2",
 ]
 
@@ -4515,6 +4547,7 @@ dependencies = [
  "ferroui-harfbuzz",
  "ferroui-linux-common",
  "ferroui-opengl",
+ "ferroui-printing",
  "ferroui-skia",
  "ferroui-system",
  "ferroui-themes-simple",
@@ -7147,6 +7180,17 @@ checksum = "479ca8adacdd7ce8f1fb39ce9ecccbfe93a3f1344b3d0d97f20bc0196208f62b"
 dependencies = [
  "proc-macro2",
  "syn 2.0.119",
+]
+
+[[package]]
+name = "print-report"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-base",
+ "ferroui-controls",
+ "ferroui-desktop",
+ "ferroui-printing",
+ "ferroui-themes-winui",
 ]
 
 [[package]]

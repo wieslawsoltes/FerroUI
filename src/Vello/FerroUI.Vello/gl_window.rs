@@ -298,7 +298,17 @@ fn present_frame(
 
 impl IRenderTarget for VelloGlRenderTarget {
     fn properties(&self) -> RenderTargetProperties {
-        RenderTargetProperties { retains_previous_frame_contents: true, is_suitable_for_direct_rendering: true }
+        RenderTargetProperties {
+            retains_previous_frame_contents: true,
+            is_suitable_for_direct_rendering: true,
+        }
+    }
+
+    fn required_rotation_for_orientation(&self) -> ferroui_base::platform::SurfaceOrientation {
+        // The rotation of a surface mounted in another orientation (a DRM output) is drawn by
+        // the compositor (upstream 9b3e9c881b).
+        let target = self.target.borrow();
+        target.as_ref().map(|target| target.required_rotation_for_orientation()).unwrap_or_default()
     }
 
     fn create_drawing_context(

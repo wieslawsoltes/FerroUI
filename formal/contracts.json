@@ -6446,7 +6446,7 @@
       "id": "components.ferro_ribbon_ferro_ribbon_core.model_ribbon_icons_color_premul8_bounds",
       "file": "components/FerroRibbon/src/FerroRibbon.Core/model/ribbon_icons.rs",
       "law": "FerroLean.Components.FerroRibbon.FerroRibbonCore.ModelFiles.model_ribbon_icons_color_premul8_bounds",
-      "pattern": "pub\\ const\\ Color:\\ \\&'static\\ str\\ =\\ \"\ue790\";"
+      "pattern": "pub\\ const\\ Color:\\ \\&'static\\ str\\ =\\ \"\";"
     },
     {
       "id": "components.ferro_ribbon_ferro_ribbon_core.model_ribbon_item_containers_ribbon_button_group_model_type_contract",
@@ -20784,7 +20784,7 @@
       "id": "src.ferro_ui_base.markup_types_values_color_premul8_bounds",
       "file": "src/FerroUI.Base/markup_types/values.rs",
       "law": "FerroLean.Src.FerroUIBase.MarkupTypesFiles.markup_types_values_color_premul8_bounds",
-      "pattern": "BoxShadow,\\ BoxShadows,\\ Color,\\ FontFamily,\\ FontFeature,\\ FontFeatureCollection,\\ FontWeight,\\ HslColor,\\ HsvColor,"
+      "pattern": "BoxShadow,\\ BoxShadows,\\ Color,\\ FontFamily,\\ FontFeature,\\ FontFeatureCollection,\\ FontVariationSettings,\\ FontWeight,"
     },
     {
       "id": "src.ferro_ui_base.markup_types_well_known_property_slot_precedence",
@@ -46760,7 +46760,7 @@
       "id": "native.ferro_ui_native.src_osx_frn_string_module_exports_contract",
       "file": "native/FerroUI.Native/src/OSX/FrnString.h",
       "law": "FerroLean.Native.FerroUINative.OSXFilesPart01.src_osx_frn_string_module_exports_contract",
-      "pattern": "extern\\ IFrnString\\*\\ CreateFrnString\\(NSString\\*\\ string\\);"
+      "pattern": "extern\\ ComPtr<IFrnString>\\ CreateFrnString\\(NSString\\*\\ string\\);"
     },
     {
       "id": "native.ferro_ui_native.src_osx_frn_string_frn_string_impl_type_contract",
@@ -46778,7 +46778,7 @@
       "id": "native.ferro_ui_native.src_osx_frn_text_input_method_frn_text_input_method_type_contract",
       "file": "native/FerroUI.Native/src/OSX/FrnTextInputMethod.h",
       "law": "FerroLean.Native.FerroUINative.OSXFilesPart01.src_osx_frn_text_input_method_frn_text_input_method_type_contract",
-      "pattern": "class\\ FrnTextInputMethod:\\ public\\ virtual\\ ComObject,\\ public\\ virtual\\ IFrnTextInputMethod,\\ public\\ virtual\\ IFrnTex"
+      "pattern": "class\\ FrnTextInputMethod:\\ public\\ virtual\\ ComObject,\\ public\\ virtual\\ MicroComImpl<IFrnTextInputMethod>,"
     },
     {
       "id": "native.ferro_ui_native.src_osx_frn_text_input_method_module_exports_contract",
@@ -46838,7 +46838,7 @@
       "id": "native.ferro_ui_native.src_osx_platform_behavior_inhibition_platform_behavior_inhibition_type_c",
       "file": "native/FerroUI.Native/src/OSX/PlatformBehaviorInhibition.mm",
       "law": "FerroLean.Native.FerroUINative.OSXFilesPart01.src_osx_platform_behavior_inhibition_platform_behavior_inhibition_type_contract",
-      "pattern": "class\\ PlatformBehaviorInhibition\\ :\\ public\\ ComSingleObject<IFrnPlatformBehaviorInhibition,\\ \\&IID_IFrnCursorFacto"
+      "pattern": "class\\ PlatformBehaviorInhibition\\ :\\ public\\ ComSingleObject<IFrnPlatformBehaviorInhibition,\\ \\&IID_IFrnPlatformBehaviorInhibition>"
     },
     {
       "id": "native.ferro_ui_native.src_osx_platform_render_timer_platform_render_timer_type_contract",
@@ -46862,7 +46862,7 @@
       "id": "native.ferro_ui_native.src_osx_popup_impl_popup_impl_type_contract",
       "file": "native/FerroUI.Native/src/OSX/PopupImpl.mm",
       "law": "FerroLean.Native.FerroUINative.OSXFilesPart01.src_osx_popup_impl_popup_impl_type_contract",
-      "pattern": "class\\ PopupImpl\\ :\\ public\\ virtual\\ WindowBaseImpl,\\ public\\ IFrnPopup"
+      "pattern": "class\\ PopupImpl\\ :\\ public\\ virtual\\ WindowBaseImpl,\\ public\\ virtual\\ MicroComImpl<IFrnPopup>"
     },
     {
       "id": "native.ferro_ui_native.src_osx_resize_scope_resize_scope_type_contract",
@@ -46916,7 +46916,7 @@
       "id": "native.ferro_ui_native.src_osx_window_impl_window_impl_type_contract",
       "file": "native/FerroUI.Native/src/OSX/WindowImpl.h",
       "law": "FerroLean.Native.FerroUINative.OSXFilesPart02.src_osx_window_impl_window_impl_type_contract",
-      "pattern": "class\\ WindowImpl\\ :\\ public\\ virtual\\ WindowBaseImpl,\\ public\\ virtual\\ IFrnWindow,\\ public\\ IWindowStateChanged"
+      "pattern": "class\\ WindowImpl\\ :\\ public\\ virtual\\ WindowBaseImpl,\\ public\\ virtual\\ MicroComImpl<IFrnWindow>,\\ public\\ IWindowStateChanged"
     },
     {
       "id": "native.ferro_ui_native.src_osx_window_impl_color_premul8_bounds",
@@ -46946,7 +46946,7 @@
       "id": "native.ferro_ui_native.src_osx_automation_ifrn_automation_peer_type_contract",
       "file": "native/FerroUI.Native/src/OSX/automation.h",
       "law": "FerroLean.Native.FerroUINative.OSXFilesPart02.src_osx_automation_ifrn_automation_peer_type_contract",
-      "pattern": "class\\ IFrnAutomationPeer;"
+      "pattern": "\\+\\ \\(id\\ _Nullable\\)\\ acquire:\\(const\\ ComPtr<IFrnAutomationPeer>\\&\\)\\ peer;"
     },
     {
       "id": "native.ferro_ui_native.src_osx_automation_lifecycle_close_fail_closed",
@@ -47078,7 +47078,7 @@
       "id": "native.ferro_ui_native.src_osx_trayicon_module_exports_contract",
       "file": "native/FerroUI.Native/src/OSX/trayicon.mm",
       "law": "FerroLean.Native.FerroUINative.OSXFilesPart03.src_osx_trayicon_module_exports_contract",
-      "pattern": "extern\\ IFrnTrayIcon\\*\\ CreateTrayIcon\\(\\)"
+      "pattern": "extern\\ ComPtr<IFrnTrayIcon>\\ CreateTrayIcon\\(\\)"
     },
     {
       "id": "native.ferro_ui_native.inc_com_iunknown_type_contract",
@@ -47150,7 +47150,7 @@
       "id": "src.ferro_ui_android.cursor_factory_cursor_factory_type_contract",
       "file": "src/Android/FerroUI.Android/cursor_factory.rs",
       "law": "FerroLean.Src.Android.FerroUIAndroid.RootFiles.cursor_factory_cursor_factory_type_contract",
-      "pattern": "pub\\ struct\\ CursorFactory;"
+      "pattern": "pub\\ struct\\ CursorFactory\\ \\{"
     },
     {
       "id": "src.ferro_ui_android.explore_by_touch_helper_i32_const_bound",
@@ -47445,7 +47445,7 @@
       "id": "src.ferro_ui_android.platform_clip_data_to_data_transfer_wrapper_buffer_capacity_and_subslice",
       "file": "src/Android/FerroUI.Android/platform/clip_data_to_data_transfer_wrapper.rs",
       "law": "FerroLean.Src.Android.FerroUIAndroid.PlatformFilesPart01.platform_clip_data_to_data_transfer_wrapper_buffer_capacity_and_subslice_safe",
-      "pattern": "let\\ mut\\ formats\\ =\\ Vec::with_capacity\\(mime_types\\.len\\(\\)\\ \\+\\ 1\\);"
+      "pattern": "AndroidDataFormatHelper::mime_types_to_data_formats\\(mime_types\\.iter\\(\\)\\.map\\(String::as_str\\)\\)"
     },
     {
       "id": "src.ferro_ui_android.platform_clipboard_impl_clipboard_impl_type_contract",
@@ -51219,12 +51219,6 @@
       "pattern": "mod\\ angle_d3d_texture_feature;"
     },
     {
-      "id": "src.ferro_ui_win32.open_gl_angle_swap_chain_gl_surface_lifecycle_close_fail_closed",
-      "file": "src/Windows/FerroUI.Win32/open_gl/angle/swap_chain_gl_surface.rs",
-      "law": "FerroLean.Src.Windows.FerroUIWin32.OpenGlFiles.open_gl_angle_swap_chain_gl_surface_lifecycle_close_fail_closed",
-      "pattern": "pub\\(crate\\)\\ const\\ IDXGI_SWAP_CHAIN3_GUID:\\ Guid\\ ="
-    },
-    {
       "id": "src.ferro_ui_win32.open_gl_mod_module_exports_contract",
       "file": "src/Windows/FerroUI.Win32/open_gl/mod.rs",
       "law": "FerroLean.Src.Windows.FerroUIWin32.OpenGlFiles.open_gl_mod_module_exports_contract",
@@ -54137,6 +54131,42 @@
       "file": "bindings/python/full/ferroui/__init__.py",
       "law": "FerroLean.Bindings.CrossLanguageAbi.python_binding_ctypes_abi_version_and_handle_width",
       "pattern": "class FerroError\\(Exception\\):[\\s\\S]*?_H = _c\\.c_uint64[\\s\\S]*?\\\"ferro_abi_version\\\""
+    },
+    {
+      "id": "bindings.lean4.lean4_binding_abi_version_handle_and_status_guard",
+      "file": "bindings/lean4/full/FerroUI/Abi/Types.lean",
+      "law": "FerroLean.Bindings.Lean4Bindings.lean4_binding_abi_version_handle_and_status_guard",
+      "pattern": "abbrev Handle := UInt64[\\s\\S]*?def abiVersion : Int32 := 1[\\s\\S]*?def statusOk : Status := 0"
+    },
+    {
+      "id": "bindings.lean4.lean4_binding_c_shim_dlopen_and_signals",
+      "file": "bindings/lean4/full/c/ferro_shim_common.h",
+      "law": "FerroLean.Bindings.Lean4Bindings.lean4_binding_abi_version_handle_and_status_guard",
+      "pattern": "FERRO_ATOMIC_STORE_REL[\\s\\S]*?typedef uint64_t FerroHandle;[\\s\\S]*?#define FERRO_RESOLVE"
+    },
+    {
+      "id": "bindings.lean4.lean4_binding_frame_wire_alignment_and_opcodes",
+      "file": "bindings/lean4/full/FerroUI/Frame.lean",
+      "law": "FerroLean.Bindings.Lean4Bindings.lean4_binding_frame_wire_alignment_and_opcodes",
+      "pattern": "def pad8 \\(n : Nat\\) : Nat := \\(\\(n \\+ 7\\) / 8\\) \\* 8[\\s\\S]*?theorem netBalance_eq_zero"
+    },
+    {
+      "id": "bindings.lean4.lean4_binding_signal_table_bitset_and_kinds",
+      "file": "bindings/lean4/full/FerroUI/Signals.lean",
+      "law": "FerroLean.Bindings.Lean4Bindings.lean4_binding_signal_table_bitset_and_kinds",
+      "pattern": "theorem signal_bitset_bijection[\\s\\S]*?structure SharedSlot"
+    },
+    {
+      "id": "bindings.lean4.lean4_binding_verified_history_and_timer_invariants",
+      "file": "bindings/lean4/full/FerroUI/Verified.lean",
+      "law": "FerroLean.Bindings.Lean4Bindings.lean4_binding_verified_history_and_timer_invariants",
+      "pattern": "theorem redo_undo_push_exact[\\s\\S]*?structure BoundedTimer"
+    },
+    {
+      "id": "bindings.lean4.lean4_binding_full_surface_pay_for_use_trimming",
+      "file": "bindings/lean4/full/FerroUI/Generated.lean",
+      "law": "FerroLean.Bindings.Lean4Bindings.lean4_binding_full_surface_pay_for_use_trimming",
+      "pattern": "structure Operation[\\s\\S]*?structure SliceView[\\s\\S]*?structure OpaqueHandle"
     },
     {
       "id": "bindings.model.capi_canonical_id_table_bijection",
@@ -61975,7 +62005,7 @@
     {
       "id": "pickers.native.mm_show_finishes",
       "file": "native/FerroUI.Native/src/OSX/FrnPickerPanels.mm",
-      "pattern": "events:\\(IFrnPickerPanelEvents\\*\\)events\\s*\\{\\s*\\[self finish\\];\\s*NSColorPanel\\* panel",
+      "pattern": "events:\\(const ComPtr<IFrnPickerPanelEvents>&\\)events\\s*\\{\\s*\\[self finish\\];\\s*NSColorPanel\\* panel",
       "law": "FerroLean.Native.FerroUINative.OSXPickers.shared_panels_tell_each_picker_once"
     },
     {
@@ -63559,6 +63589,114 @@
       "file": "src/FerroUI.Native/mac_os_credentials.rs",
       "pattern": "pub\\(crate\\) fn credential_error\\(",
       "law": "FerroLean.Src.FerroUINative.MacOsCredentials.mac_credential_error_cancel_exclusive"
+    },
+    {
+      "id": "src.ferro_ui_printing.lib_exports",
+      "file": "src/FerroUI.Printing/lib.rs",
+      "pattern": "pub use i_print_provider::",
+      "law": "FerroLean.Src.FerroUIPrinting.RootFilesPart01.lib_module_exports_contract"
+    },
+    {
+      "id": "up122.android_access_role_helper_contract",
+      "file": "src/Android/FerroUI.Android/android_access_role_helper.rs",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.Upstream122.android_access_role_helper_contract",
+      "pattern": "fn\\ role\\(control_type:\\ AutomationControlType\\)\\ \\->\\ Option<\\&'static\\ str>\\ \\{"
+    },
+    {
+      "id": "up122.android_drag_drop_contract",
+      "file": "src/Android/FerroUI.Android/platform/android_drag_drop.rs",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.Upstream122.android_drag_drop_contract",
+      "pattern": "pub\\(crate\\)\\ struct\\ AndroidDragDrop\\ \\{"
+    },
+    {
+      "id": "up122.android_drag_drop_state_contract",
+      "file": "src/Android/FerroUI.Android/platform/android_drag_drop_state.rs",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.Upstream122.android_drag_drop_state_contract",
+      "pattern": "pub\\(crate\\)\\ const\\ ACTION_DRAG_STARTED:\\ i32\\ =\\ 1;"
+    },
+    {
+      "id": "up122.android_drag_source_contract",
+      "file": "src/Android/FerroUI.Android/platform/android_drag_source.rs",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.Upstream122.android_drag_source_contract",
+      "pattern": "pub\\(crate\\)\\ struct\\ AndroidDragSource;"
+    },
+    {
+      "id": "up122.android_clip_description_wrapper_contract",
+      "file": "src/Android/FerroUI.Android/platform/clip_description_to_data_transfer_wrapper.rs",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.Upstream122.android_clip_description_wrapper_contract",
+      "pattern": "pub\\(crate\\)\\ struct\\ ClipDescriptionToDataTransferWrapper\\ \\{"
+    },
+    {
+      "id": "up122.android_clip_data_helper_contract",
+      "file": "src/Android/FerroUI.Android/platform/specific/helpers/clip_data_helper.rs",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.Upstream122.android_clip_data_helper_contract",
+      "pattern": "pub\\(crate\\)\\ const\\ CLIP_DATA:\\ \\&str\\ =\\ \"android/content/ClipData\";"
+    },
+    {
+      "id": "up122.font_variation_settings_animator_contract",
+      "file": "src/FerroUI.Base/animation/animators/font_variation_settings_animator.rs",
+      "law": "FerroLean.Src.FerroUIBase.Upstream122.font_variation_settings_animator_contract",
+      "pattern": "pub\\ struct\\ FontVariationSettingsAnimator\\ \\{"
+    },
+    {
+      "id": "up122.font_variation_settings_transition_contract",
+      "file": "src/FerroUI.Base/animation/transitions/font_variation_settings_transition.rs",
+      "law": "FerroLean.Src.FerroUIBase.Upstream122.font_variation_settings_transition_contract",
+      "pattern": "fn\\ do_transition\\("
+    },
+    {
+      "id": "up122.platform_key_info_contract",
+      "file": "src/FerroUI.Base/input/platform_key_info.rs",
+      "law": "FerroLean.Src.FerroUIBase.Upstream122.platform_key_info_contract",
+      "pattern": "pub\\ struct\\ KnownPlatformKeyInfoFormats;"
+    },
+    {
+      "id": "up122.backdrop_effect_cache_contract",
+      "file": "src/FerroUI.Base/media/backdrop_effect_cache.rs",
+      "law": "FerroLean.Src.FerroUIBase.Upstream122.backdrop_effect_cache_contract",
+      "pattern": "pub\\ enum\\ BackdropEffectBoundsSource\\ \\{"
+    },
+    {
+      "id": "up122.i_partial_presentation_feature_contract",
+      "file": "src/FerroUI.Base/platform/i_partial_presentation_feature.rs",
+      "law": "FerroLean.Src.FerroUIBase.Upstream122.i_partial_presentation_feature_contract",
+      "pattern": "pub\\ trait\\ IPartialPresentationBuffer\\ \\{"
+    },
+    {
+      "id": "up122.partial_presentation_dirty_rect_history_contract",
+      "file": "src/FerroUI.Base/rendering/composition/server/dirty_rects/partial_presentation_dirty_rect_history.rs",
+      "law": "FerroLean.Src.FerroUIBase.Upstream122.partial_presentation_dirty_rect_history_contract",
+      "pattern": "const\\ MAX_HISTORY:\\ usize\\ =\\ 16;"
+    },
+    {
+      "id": "up122.table_view_row_automation_peer_contract",
+      "file": "src/FerroUI.Controls/automation/peers/table_view_row_automation_peer.rs",
+      "law": "FerroLean.Src.FerroUIControls.Upstream122.table_view_row_automation_peer_contract",
+      "pattern": "pub\\ struct\\ TableViewRowAutomationPeer\\ \\{"
+    },
+    {
+      "id": "up122.egl_partial_presentation_contract",
+      "file": "src/FerroUI.OpenGL/egl/egl_partial_presentation.rs",
+      "law": "FerroLean.Src.FerroUIOpenGL.Upstream122.egl_partial_presentation_contract",
+      "pattern": "const\\ HISTORY:\\ usize\\ =\\ 16;"
+    },
+    {
+      "id": "up122.wayland_key_info_contract",
+      "file": "src/FerroUI.Wayland/server/persistent/wayland_key_info.rs",
+      "law": "FerroLean.Src.FerroUIWayland.Upstream122.wayland_key_info_contract",
+      "pattern": "pub\\ struct\\ WaylandKeyInfo\\ \\{"
+    },
+    {
+      "id": "up122.composition_swapchain_render_target_contract",
+      "file": "src/Windows/FerroUI.Win32/direct_x/composition_swapchain_render_target.rs",
+      "law": "FerroLean.Src.Windows.FerroUIWin32.Upstream122.composition_swapchain_render_target_contract",
+      "pattern": "const\\ DXGI_USAGE_RENDER_TARGET_OUTPUT:\\ u32\\ =\\ 0x0000_0020;"
+    },
+    {
+      "id": "up122.keyboard_layout_table_contract",
+      "file": "src/Windows/FerroUI.Win32/input/keyboard_layout_table.rs",
+      "law": "FerroLean.Src.Windows.FerroUIWin32.Upstream122.keyboard_layout_table_contract",
+      "pattern": "const\\ SHIFT:\\ usize\\ =\\ 1;"
     }
   ]
 }

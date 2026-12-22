@@ -252,6 +252,21 @@ pub unsafe extern "C" fn ferro_i_skia_gpu_render_session_surface_origin(this: Fe
     })
 }
 
+/// Calls `ferroui_skia::gpu::ISkiaGpuRenderSession::partial_presentation` (generated; see `include/ferroui_skia.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_skia_gpu_render_session_partial_presentation(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_skia::gpu::ISkiaGpuRenderSession, _>(this, |receiver| {
+            let result = ::ferroui_skia::gpu::ISkiaGpuRenderSession::partial_presentation(receiver);
+            out.set(::ferroui_capi_base::opaque::optional_insert_rc_dyn::<dyn ::ferroui_base::platform::IPartialPresentationFeature>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_skia::gpu::ISkiaGpuRenderSession::dispose` (generated; see `include/ferroui_skia.h`). UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_i_skia_gpu_render_session_dispose(this: FerroHandle) -> FerroStatus {
@@ -259,6 +274,51 @@ pub extern "C" fn ferro_i_skia_gpu_render_session_dispose(this: FerroHandle) -> 
         shim::ui()?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_skia::gpu::ISkiaGpuRenderSession, _>(this, |receiver| {
             ::ferroui_skia::gpu::ISkiaGpuRenderSession::dispose(receiver);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_skia::gpu::ISkiaGpuRenderTarget::properties` (generated; see `include/ferroui_skia.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_skia_gpu_render_target_properties(this: FerroHandle, out: *mut ::ferroui_capi_base::FerroBaseRenderTargetProperties) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_skia::gpu::ISkiaGpuRenderTarget, _>(this, |receiver| {
+            let result = ::ferroui_skia::gpu::ISkiaGpuRenderTarget::properties(receiver);
+            out.set(::ferroui_capi_base::FerroBaseRenderTargetProperties::from_rust(&result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_skia::gpu::ISkiaGpuRenderTarget::supports_partial_presentation` (generated; see `include/ferroui_skia.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_skia_gpu_render_target_supports_partial_presentation(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_skia::gpu::ISkiaGpuRenderTarget, _>(this, |receiver| {
+            let result = ::ferroui_skia::gpu::ISkiaGpuRenderTarget::supports_partial_presentation(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_skia::gpu::ISkiaGpuRenderTarget::required_rotation_for_orientation` (generated; see `include/ferroui_skia.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_skia_gpu_render_target_required_rotation_for_orientation(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_skia::gpu::ISkiaGpuRenderTarget, _>(this, |receiver| {
+            let result = ::ferroui_skia::gpu::ISkiaGpuRenderTarget::required_rotation_for_orientation(receiver);
+            out.set(::ferroui_capi_base::enums::surface_orientation_to(result));
             Ok(())
         })?;
         Ok(())
@@ -1188,6 +1248,20 @@ pub unsafe extern "C" fn ferro_skia_region_impl_new(out: *mut FerroHandle) -> Fe
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_skia::SkiaRegionImpl::new();
         out.set(::ferroui_capi_base::opaque::insert::<::ferroui_skia::SkiaRegionImpl>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_skia::SkiaTypeface::platform_simulations` (generated; see `include/ferroui_skia.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_skia_typeface_platform_simulations(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_skia::SkiaTypeface, _>(this, |receiver| {
+            let result = ::ferroui_skia::SkiaTypeface::platform_simulations(receiver);
+            out.set(::ferroui_capi_base::enums::font_simulations_to(result));
+            Ok(())
+        })?;
         Ok(())
     })
 }

@@ -133,6 +133,7 @@ public static class FerroEnums
         "Avalonia.Media.AcrylicBackgroundSource",
         "Avalonia.Media.AlignmentX",
         "Avalonia.Media.AlignmentY",
+        "Avalonia.Media.BackdropEffectBoundsSource",
         "Avalonia.Media.BackgroundSizing",
         "Avalonia.Media.BaselineAlignment",
         "Avalonia.Media.BaselinePixelAlignment",

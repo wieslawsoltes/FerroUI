@@ -767,12 +767,9 @@ unsafe fn args_for(event: &InputEvent, element: &Ref<Interactive>, root: Option<
     let modifiers = KeyModifiers::from_bits_truncate(event.modifiers);
     let visual: &Visual = (**element).upcast();
     let visual_root = visual.visual_root();
-    // The position is one in the root .NET names, the arguments have one in the root of the tree.
-    let observer = visual_root.clone().or_else(|| root.cloned()).unwrap_or_else(|| element.clone().upcast());
-    let mut position = Point::new(event.x, event.y);
-    if let Some(root) = root.filter(|root| !root.ptr_eq(&observer)) {
-        position = root.translate_point(position, &observer).unwrap_or(position);
-    }
+    // The position is one in the root of the tree of the element .NET names, whatever that element is and wherever it moves to.
+    let observer = root.cloned().or(visual_root).unwrap_or_else(|| element.clone().upcast());
+    let position = Point::new(event.x, event.y);
     let properties = PointerPointProperties::with_pen_state_and_contact_rect(
         RawInputModifiers::from_bits_truncate(event.buttons),
         update_kind(event.update_kind),
@@ -900,7 +897,7 @@ pub(crate) unsafe fn press_of(element: FerroHandle, event: &InputEvent, root: Fe
 }
 
 /// Routes an event .NET raises on an element; its `sequence` is negative, and .NET finds its arguments by
-/// it. `root` is the element its position is in, 0 for the root of the tree. [`FERRO_NOT_SUPPORTED`]: only
+/// it. `root` is an element of the tree its position is one of the root of, 0 for the tree of the element. [`FERRO_NOT_SUPPORTED`]: only
 /// FerroUI raises the event. UI thread only.
 ///
 /// # Safety
