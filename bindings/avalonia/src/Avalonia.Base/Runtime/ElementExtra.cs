@@ -16,9 +16,7 @@ namespace Avalonia
         public EventHandler<ResourcesChangedEventArgs>? ResourcesChanged;
         public EventHandler<VisualTreeAttachmentEventArgs>? AttachedToVisualTree, DetachedFromVisualTree;
         public EventHandler<EffectiveViewportChangedEventArgs>? EffectiveViewportChanged;
-        /// <summary>The lists of the children somebody asked for, and what ties them to those of FerroUI.</summary>
-        public Avalonia.Collections.AvaloniaList<ILogical>? Logical;
-        public Avalonia.Collections.AvaloniaList<Visual>? Visuals;
+        /// <summary>The lists of the children somebody asked for, tied to those of FerroUI.</summary>
         public ChildrenLink<ILogical>? LogicalLink;
         public ChildrenLink<Visual>? VisualLink;
         public GestureRecognizerCollection? GestureRecognizers;

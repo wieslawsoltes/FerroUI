@@ -22,7 +22,7 @@ use ferroui_base::logical_tree::LogicalTreeAttachmentEventArgs;
 use ferroui_base::utilities::WeakEvents;
 use ferroui_base::reactive::{Disposable, Subscription};
 use ferroui_base::{
-    ferro_class, ferro_impl_classes, ferro_property, ferro_routed_event, instantiate, BoxedValue, DirectProperty,
+    ferro_class, ferro_impl_classes, ferro_property, ferro_routed_event, BoxedValue, DirectProperty,
     FerroObjectImpl, FerroObjectImplExt, FerroProperty, FerroPropertyChangedEventArgs, Nullable, Ref, StyledElementImpl,
     StyledElementImplExt, StyledProperty, StyledPropertyOptions, Visual, VisualImpl, VisualImplExt,
     VisualTreeAttachmentEventArgs,
@@ -593,22 +593,19 @@ impl Button {
         AccessKeyHandler::access_key_pressed_event().add_class_handler::<Button>(Self::on_access_key_pressed).detach();
     }
 
-    /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
-    pub fn construct() -> Self {
-        Self {
-            base: ContentControl::construct(),
-            hotkey: Cell::new(None),
-            rare: OnceCell::new(),
-            is_subscribed_to_command: Cell::new(false),
-            command_can_execute: Cell::new(true),
-            is_flyout_open: Cell::new(false),
-            is_pressed: Cell::new(false),
-        }
-    }
+    ferroui_base::ferro_construct!(Button {
+        base: ContentControl::construct(),
+        hotkey: Cell::new(None),
+        rare: OnceCell::new(),
+        is_subscribed_to_command: Cell::new(false),
+        command_can_execute: Cell::new(true),
+        is_flyout_open: Cell::new(false),
+        is_pressed: Cell::new(false),
+    });
 
     /// Creates a button.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        ferroui_base::ferro_new!(Button)
     }
 
     /// Raised when the user clicks the button.

@@ -1272,12 +1272,6 @@ impl FerroProperty {
     #[cfg(feature = "language-binding")]
     const FOREIGN: u32 = 1 << 31;
 
-    /// Where the number of [`holders`](Self::holders) is, for a language binding that reads it in place: it stays there.
-    #[cfg(feature = "language-binding")]
-    pub fn holders_address(&self) -> *const u32 {
-        self.shared.holders.as_ptr()
-    }
-
     pub(crate) fn add_holder(&self) {
         self.shared.holders.set(self.shared.holders.get() + 1);
     }

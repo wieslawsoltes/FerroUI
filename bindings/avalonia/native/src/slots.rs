@@ -20,17 +20,20 @@ use ferroui_base::{BoxedValue, CornerRadius, FerroObject, FerroObjectImpl, Ferro
 use ferroui_base::EnumMembers;
 use ferroui_capi::{object_of, property_named, FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_OK};
 use ferroui_base::utilities::Decimal;
-use ferroui_controls::templates::{IControlTemplate, IDataTemplate};
+use ferroui_controls::templates::{IControlTemplate, IDataTemplate, ITemplateOf};
 use ferroui_controls::{Control, GridLength, GridUnitType};
 use std::any::{Any, TypeId};
 use std::cell::{Cell, OnceCell, RefCell};
-use std::ffi::c_void;
+use std::ffi::{c_char, c_void};
 use std::marker::PhantomData;
 use std::rc::{Rc, Weak};
 use std::mem::{offset_of, size_of};
+use std::sync::atomic::AtomicU64;
 
 /// An enumeration: its number, in 64 bits.
 const ENUMERATION: u32 = 1;
+/// The kind of an element, as the child of a decorator.
+pub(crate) const ELEMENT: u32 = 16;
 
 // .NET declares the same structs.
 const _: () = {
@@ -360,6 +363,36 @@ macro_rules! kinds {
                     })
                 }
                 _ => FERRO_INVALID_ARGUMENT,
+            }
+        }
+
+        /// Gives an object the value at `value` as its local one over that of a style or the default, which is there then: whether it is
+        /// another one, and none where [`write`] has to do it (`ferroui_base::language_binding::put_over`).
+        ///
+        /// # Safety
+        /// `value` is the address of a value of the type of `kind`, and writable.
+        unsafe fn over(object: &FerroObject, property: &'static FerroProperty, kind: u32, value: *mut c_void) -> Option<bool> {
+            use ferroui_base::language_binding::{put_member_over, put_over};
+            match kind {
+                $($number => {
+                    if !<$type as Shared>::IS_FORM {
+                        return None;
+                    }
+                    // SAFETY: the caller's.
+                    let (before, is_other) = put_over(object, property.as_styled::<$type>()?, unsafe { taken::<$type>(value) })?;
+                    // SAFETY: the caller's.
+                    unsafe { value.cast::<<$type as Shared>::Form>().write(before.form()) };
+                    Some(is_other)
+                })*
+                ENUMERATION => {
+                    let number = value.cast::<i64>();
+                    // SAFETY: the caller's; an enumeration is a number in 64 bits.
+                    let (before, is_other) = put_member_over(object, property, unsafe { number.read() })?;
+                    // SAFETY: as above.
+                    unsafe { number.write(before) };
+                    Some(is_other)
+                }
+                _ => None,
             }
         }
 
@@ -693,9 +726,7 @@ pub struct SlotProperty {
     pub id: u32,
     /// The type of the values ([`kind_of`]): 0 for none .NET reads.
     pub kind: u32,
-    /// How many objects hold a value of it, where it is inherited: without one all have the default.
-    pub holders: *const u32,
-    /// Eight numbers for .NET: what an object inherited last of it.
+    /// Eight numbers for .NET where the property is inherited, else null: what an object inherited last of it.
     pub seen: *mut u64,
     /// Who in .NET hears its changes.
     pub answers: *const Answers,
@@ -703,7 +734,7 @@ pub struct SlotProperty {
 
 impl SlotProperty {
     fn of(property: &'static FerroProperty, kind: u32) -> Self {
-        Self { address: property, id: property.id(), kind, holders: property.holders_address(), seen: seen(property), answers: Answers::new() }
+        Self { address: property, id: property.id(), kind, seen: seen(property), answers: Answers::new() }
     }
 }
 
@@ -731,10 +762,10 @@ ferroui_base::ferro_impl_classes!(ManagedProperties: FerroObjectImpl);
 /// `name` has `length` bytes, `default` is the address of a value of the type of `kind`, and `out` is writable.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_property(
-    name: *const u8, length: i32, owner: *const TypeInfo, kind: u32, default: *const c_void, flags: u32, out: *mut SlotProperty,
+    name: *const c_char, length: i32, owner: *const TypeInfo, kind: u32, default: *const c_void, flags: u32, out: *mut SlotProperty,
 ) -> bool {
     // SAFETY: the caller's.
-    let name = std::str::from_utf8(unsafe { std::slice::from_raw_parts(name, length as usize) }).unwrap_or_default();
+    let name = std::str::from_utf8(unsafe { std::slice::from_raw_parts(name.cast(), length as usize) }).unwrap_or_default();
     // SAFETY: the caller's; a type lives as long as the process.
     let Some(property) = (unsafe { register(name, owner.as_ref::<'static>(), kind, default, flags) }) else {
         return false;
@@ -773,10 +804,11 @@ pub extern "C" fn ferro_avalonia_store_layout() -> StoreLayout {
     FerroObject::store_layout()
 }
 
-/// The address of two numbers that grow whenever an object may inherit another value than before (`property_store::inherited_versions`).
+/// The address of a number that grows whenever what is below a holder of inherited values may inherit another value than before
+/// (`property_store::inherited_version`).
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_inherited_versions() -> *const u64 {
-    ferroui_base::property_store::inherited_versions().as_ptr().cast()
+pub extern "C" fn ferro_avalonia_inherited_version() -> *const AtomicU64 {
+    ferroui_base::property_store::inherited_version()
 }
 
 /// The address of an object, which it has as long as the handle is held. UI thread only.
@@ -785,21 +817,22 @@ pub extern "C" fn ferro_avalonia_object_address(handle: FerroHandle) -> *const F
     object_of(handle).map_or(std::ptr::null(), |object| &*object as *const FerroObject)
 }
 
-/// The property `name` of the class `owner`, with the kind 0 when .NET can not read its values in memory. UI thread only.
+/// The property `name` of the class `owner`, a direct one with `is_direct` and else one with values in a store, with the kind 0 when .NET can
+/// not read its values in memory. UI thread only.
 ///
 /// # Safety
 /// The texts have their lengths, and `out` is writable.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_slot_property(owner: *const u8, owner_length: i32, name: *const u8, name_length: i32, out: *mut SlotProperty) -> bool {
+pub unsafe extern "C" fn ferro_avalonia_slot_property(owner: *const c_char, owner_length: i32, name: *const c_char, name_length: i32, is_direct: bool, out: *mut SlotProperty) -> bool {
     // SAFETY: the caller's.
-    let text = |at: *const u8, length: i32| std::str::from_utf8(unsafe { std::slice::from_raw_parts(at, length as usize) }).unwrap_or_default();
+    let text = |at: *const c_char, length: i32| std::str::from_utf8(unsafe { std::slice::from_raw_parts(at.cast(), length as usize) }).unwrap_or_default();
     let owner = text(owner, owner_length);
     crate::beside::is_known(owner);
     let Some(property) = property_named(owner, text(name, name_length)) else {
         return false;
     };
     // An ID of a slot has 16 bits. One whose values have no form both sides know has the kind 0: .NET gives it what an object is in FerroUI.
-    if property.is_direct() || property.id() >= u32::from(u16::MAX) {
+    if property.is_direct() != is_direct || property.id() >= u32::from(u16::MAX) {
         return false;
     }
     let kind = kind_of(property);
@@ -818,6 +851,20 @@ pub unsafe extern "C" fn ferro_avalonia_slot_write(object: *const FerroObject, p
     let (object, property): (&FerroObject, &'static FerroProperty) = unsafe { (&*object, &*property) };
     // SAFETY: the caller's.
     crate::store::settled(object, property, false, || unsafe { write(object, property, kind, value, current) })
+}
+
+/// Gives a property a local value where a style gives it the one it has, or where it has the default: 1 when the new value is the same, 2 when
+/// it is another one, and `value` has the one before then. 0 with nothing done where [`ferro_avalonia_slot_write`] has to. It is for what
+/// .NET may write itself ([`crate::changes::ferro_avalonia_quiet`]): nobody is told, and .NET notes the effects. It runs no code of .NET. UI thread only.
+///
+/// # Safety
+/// As [`ferro_avalonia_slot_write`]; `value` is writable.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_slot_over(object: *const FerroObject, property: *const FerroProperty, kind: u32, value: *mut c_void) -> i32 {
+    let mut is_other = None;
+    // SAFETY: the caller's; a property lives as long as the program.
+    ferroui_capi::call(|| is_other = unsafe { over(&*object, &*property, kind, value) });
+    is_other.map_or(0, |is_other| 1 + i32::from(is_other))
 }
 
 /// What a value of .NET is to a property of FerroUI whose values have another form.
@@ -869,8 +916,8 @@ const GIVEN_OTHERWISE: [&str; 8] =
     ["DataContext", "SelectedItem", "SelectedValue", "CommandParameter", "ItemTemplate", "SelectionBoxItemTemplate", "PageTemplate", "Tag"];
 
 /// Whether a property of FerroUI takes what [`ferro_avalonia_slot_write_both`] gives it: 1 for brushes, 3 for texts, 8 for any object, 9 for
-/// templates of data and of controls, 10 for an object FerroUI has or asks, 11 for a list of colors, which .NET gives as numbers, 0 for none
-/// of them.
+/// templates of data, of controls and of the parts of one, 10 for an object FerroUI has or asks, 11 for a list of colors, which .NET gives as
+/// numbers, 0 for none of them.
 ///
 /// # Safety
 /// `property` is a property of FerroUI.
@@ -887,7 +934,10 @@ pub unsafe extern "C" fn ferro_avalonia_counterpart_kind(property: *const FerroP
         0
     } else if of == TypeId::of::<Option<BoxedValue>>() {
         8
-    } else if of == TypeId::of::<Option<Rc<dyn IDataTemplate>>>() || of == TypeId::of::<Option<Rc<dyn IControlTemplate>>>() {
+    } else if of == TypeId::of::<Option<Rc<dyn IDataTemplate>>>()
+        || of == TypeId::of::<Option<Rc<dyn IControlTemplate>>>()
+        || of == TypeId::of::<Option<Rc<dyn ITemplateOf<Option<Ref<Control>>>>>>()
+    {
         9
     } else {
         crate::beside::kind_of_property(of)

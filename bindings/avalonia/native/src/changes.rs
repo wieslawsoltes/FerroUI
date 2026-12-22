@@ -5,14 +5,18 @@
 //! takes the list as a whole ([`take`]) before anything looks: a layout pass, a call of .NET, or its next job. The values themselves
 //! are never late, for they are written where every side reads them.
 
+use crate::managed::is_managed;
 use crate::records::{record_of, Record};
 use crate::slots::quiet;
-use ferroui_base::language_binding::{apply_effects, hearing_version, set_hooks, Hooks, Marks};
+use crate::store::own_beside;
+use ferroui_base::language_binding::{apply_effects, effects_on, hearing_version, set_hooks, Hooks, Marks};
+use ferroui_base::media::IBrush;
 use ferroui_base::threading::{Dispatcher, DispatcherPriority};
 use ferroui_base::{FerroObject, FerroProperty, Ref};
 use ferroui_capi::{call, FerroStatus};
 use std::cell::{Cell, RefCell};
 use std::mem::offset_of;
+use std::rc::Rc;
 use std::sync::atomic::{fence, AtomicBool, AtomicU32, Ordering};
 
 /// The records a list holds before .NET has it taken.
@@ -24,8 +28,8 @@ pub struct Changes {
     pub count: Cell<u32>,
     pub capacity: u32,
     records: [Cell<*const Record>; CAPACITY],
-    /// Objects whose record went with an effect that is not given yet. .NET does not know of them.
-    left: RefCell<Vec<(Ref<FerroObject>, u8)>>,
+    /// Objects whose record went with something that is not given yet. .NET does not know of them.
+    left: RefCell<Vec<(Ref<FerroObject>, u32)>>,
 }
 
 const _: () = assert!(offset_of!(Changes, records) == 8);
@@ -62,7 +66,7 @@ pub extern "C" fn ferro_avalonia_hearing_version() -> *const u32 {
 
 /// Has FerroUI tell this thread of listeners and before it looks at a layout.
 pub(crate) fn listen() {
-    set_hooks(&Hooks { watch, look: take, is_own: crate::managed::is_managed, hears: crate::store::hears, assets: crate::managed_fonts::asset });
+    set_hooks(&Hooks { watch, look: take, is_own: is_managed, hears: crate::store::hears, assets: crate::managed_fonts::asset });
 }
 
 /// An object hears more than it did.
@@ -90,6 +94,8 @@ pub struct Answers {
 const VALIDATED: i64 = 1 << 34;
 const TOLD: i64 = 1 << 35;
 const ALWAYS: i64 = 1 << 36;
+/// The property of FerroUI beside the one of .NET takes brushes, and a change of it has effects only: it may get a color when FerroUI looks.
+const BESIDE: i64 = 1 << 37;
 
 impl Answers {
     pub(crate) fn new() -> &'static Self {
@@ -151,7 +157,8 @@ pub unsafe extern "C" fn ferro_avalonia_heard(answers: *const Answers) {
 
 /// Whether .NET may write a property of the objects of the class of `object` itself: negative where a change has to be heard at once, else
 /// its effects in the lowest byte, and from bit 16 the meta word of a new slot, with bit 32 set where .NET may make one, and bit 33 in any case.
-/// From bit 40: how many members an enumeration has, which .NET writes as their numbers. Bit 35 says that somebody in .NET hears the change.
+/// From bit 40: how many members an enumeration has, which .NET writes as their numbers. Bit 35 says that somebody in .NET hears the change, and
+/// bit 37 that the property of FerroUI beside this one may get the color of a brush with the effects (`Place` in `managed_object.rs`).
 /// The answer stays in `answers` for the class. `property` is null for one only .NET has; `about` has 1 where the class of .NET hears the
 /// property, 2 where .NET refuses what FerroUI does, and 4 where it has to be told every change. UI thread only.
 ///
@@ -169,13 +176,16 @@ pub unsafe extern "C" fn ferro_avalonia_quiet(
     let (object, property, answers): (&FerroObject, Option<&'static FerroProperty>, &'static Answers) = unsafe { (&*object, property.as_ref(), &*answers) };
     let mut quietly = None;
     call(|| quietly = property.and_then(|property| quiet(object, property, kind)));
+    let beside = quietly.as_ref().and(property).and_then(own_beside).and_then(|own| own.as_styled::<Option<Rc<dyn IBrush>>>());
+    let beside = if beside.is_some_and(|own| effects_on(object, own, is_managed).is_some()) { BESIDE } else { 0 };
     // What FerroUI refuses, a property of .NET refuses before: one that does not leaves it to FerroUI.
     let quietly = quietly.filter(|quiet| !quiet.is_validated || about & 2 != 0);
     answers.keep(record_of(object).map_or(0, Record::class), |is_heard| {
         let told = if about & 1 != 0 || is_heard { TOLD } else { 0 } | if about & 4 != 0 { ALWAYS } else { 0 };
         match quietly {
             Some(quiet) => {
-                told | 1 << 33
+                told | beside
+                    | 1 << 33
                     | i64::from(quiet.effects)
                     | quiet.meta.map_or(0, |meta| i64::from(meta) << 16 | 1 << 32)
                     | if quiet.is_validated { VALIDATED } else { 0 }
@@ -208,33 +218,41 @@ pub extern "C" fn ferro_avalonia_changes_take() -> FerroStatus {
     call(take)
 }
 
-/// Keeps what changes of an object have an effect on when its record goes. It calls nothing: the table of the handles may be open.
+/// Keeps what .NET noted for an object when its record goes. It calls nothing: the table of the handles may be open.
 /// The list, which the record is in, is taken before anything looks.
-pub(crate) fn leave(object: &FerroObject, effects: u8) {
+pub(crate) fn leave(object: &FerroObject, noted: u32) {
     if let Some(changes) = CHANGES.with(Cell::get) {
-        changes.left.borrow_mut().push((object.to_ref(), effects));
+        changes.left.borrow_mut().push((object.to_ref(), noted));
     }
 }
 
-/// Gives the effects of everything in the list. What they call may write more, which is taken too.
+/// Gives what .NET noted for an object (`Record::dirty`): the effects, and a value to the property of FerroUI with the ID above them.
+fn give(object: &FerroObject, noted: u32) {
+    if noted >> 16 != 0 {
+        crate::store::give_beside(object, noted >> 16);
+    }
+    apply_effects(object, noted as u8);
+}
+
+/// Gives what is noted for everything in the list. What that calls may write more, which is taken too.
 pub(crate) fn take() {
     let Some(changes) = CHANGES.with(Cell::get) else { return };
     loop {
         // Both lists until both are empty: what hears of an invalid layout may write more, behind the place this one is at, or let go of
         // an object whose record is further on.
         let left = changes.left.borrow_mut().pop();
-        if let Some((object, effects)) = left {
-            apply_effects(&object, effects);
+        if let Some((object, noted)) = left {
+            give(&object, noted);
             continue;
         }
         let Some(place) = changes.count.get().checked_sub(1) else { break };
         changes.count.set(place);
         // SAFETY: a record lives as long as the process, and .NET writes no other address.
         let record = unsafe { &*changes.records[place as usize % CAPACITY].get() };
-        let effects = record.dirty.replace(0);
-        if effects != 0 {
+        let noted = record.dirty.replace(0);
+        if noted != 0 {
             if let Some(object) = record.object() {
-                apply_effects(&object, effects as u8);
+                give(&object, noted);
             }
         }
     }

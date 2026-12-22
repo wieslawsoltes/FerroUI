@@ -208,6 +208,7 @@ public static class FerroEnums
         "Avalonia.Rendering.RendererDebugOverlays",
         "Avalonia.Styling.ContainerSizing",
         "Avalonia.Styling.StyleQueryComparisonOperator",
+        "Avalonia.Themes.Fluent.DensityStyle",
         "Avalonia.Threading.DispatcherOperationStatus",
     };
 

@@ -8,8 +8,91 @@ use std::ffi::c_char;
 
 /// The conversions of the enumerations of the area between their members and `int32_t`.
 pub mod enums {
-    #[allow(unused_imports)]
     use ferroui_capi::shim::{self, Outcome};
+
+    /// The member of `ferroui_linuxframebuffer::output::DrmOutputBackendPreference` with the value `value`.
+    pub fn drm_output_backend_preference_from(value: i32) -> Outcome<::ferroui_linuxframebuffer::output::DrmOutputBackendPreference> {
+        match value {
+            0 => Ok(::ferroui_linuxframebuffer::output::DrmOutputBackendPreference::EglFirst),
+            1 => Ok(::ferroui_linuxframebuffer::output::DrmOutputBackendPreference::VulkanFirst),
+            2 => Ok(::ferroui_linuxframebuffer::output::DrmOutputBackendPreference::VulkanOnly),
+            3 => Ok(::ferroui_linuxframebuffer::output::DrmOutputBackendPreference::EglOnly),
+            4 => Ok(::ferroui_linuxframebuffer::output::DrmOutputBackendPreference::FbdevOnly),
+            _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
+        }
+    }
+
+    /// The value of a member of `ferroui_linuxframebuffer::output::DrmOutputBackendPreference`.
+    pub fn drm_output_backend_preference_to(value: ::ferroui_linuxframebuffer::output::DrmOutputBackendPreference) -> i32 {
+        match value {
+            ::ferroui_linuxframebuffer::output::DrmOutputBackendPreference::EglFirst => 0,
+            ::ferroui_linuxframebuffer::output::DrmOutputBackendPreference::VulkanFirst => 1,
+            ::ferroui_linuxframebuffer::output::DrmOutputBackendPreference::VulkanOnly => 2,
+            ::ferroui_linuxframebuffer::output::DrmOutputBackendPreference::EglOnly => 3,
+            ::ferroui_linuxframebuffer::output::DrmOutputBackendPreference::FbdevOnly => 4,
+        }
+    }
+
+    /// The member of `ferroui_linuxframebuffer::output::OutputBackendKind` with the value `value`.
+    pub fn output_backend_kind_from(value: i32) -> Outcome<::ferroui_linuxframebuffer::output::OutputBackendKind> {
+        match value {
+            0 => Ok(::ferroui_linuxframebuffer::output::OutputBackendKind::VulkanDisplayKhr),
+            1 => Ok(::ferroui_linuxframebuffer::output::OutputBackendKind::VulkanDrmDmaBuf),
+            2 => Ok(::ferroui_linuxframebuffer::output::OutputBackendKind::DrmEglGbm),
+            3 => Ok(::ferroui_linuxframebuffer::output::OutputBackendKind::Fbdev),
+            _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
+        }
+    }
+
+    /// The value of a member of `ferroui_linuxframebuffer::output::OutputBackendKind`.
+    pub fn output_backend_kind_to(value: ::ferroui_linuxframebuffer::output::OutputBackendKind) -> i32 {
+        match value {
+            ::ferroui_linuxframebuffer::output::OutputBackendKind::VulkanDisplayKhr => 0,
+            ::ferroui_linuxframebuffer::output::OutputBackendKind::VulkanDrmDmaBuf => 1,
+            ::ferroui_linuxframebuffer::output::OutputBackendKind::DrmEglGbm => 2,
+            ::ferroui_linuxframebuffer::output::OutputBackendKind::Fbdev => 3,
+        }
+    }
+
+    /// The member of `ferroui_linuxframebuffer::output::VulkanDrmPresentationMode` with the value `value`.
+    pub fn vulkan_drm_presentation_mode_from(value: i32) -> Outcome<::ferroui_linuxframebuffer::output::VulkanDrmPresentationMode> {
+        match value {
+            0 => Ok(::ferroui_linuxframebuffer::output::VulkanDrmPresentationMode::Auto),
+            1 => Ok(::ferroui_linuxframebuffer::output::VulkanDrmPresentationMode::DisplayKhr),
+            2 => Ok(::ferroui_linuxframebuffer::output::VulkanDrmPresentationMode::DrmKmsDmaBuf),
+            _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
+        }
+    }
+
+    /// The value of a member of `ferroui_linuxframebuffer::output::VulkanDrmPresentationMode`.
+    pub fn vulkan_drm_presentation_mode_to(value: ::ferroui_linuxframebuffer::output::VulkanDrmPresentationMode) -> i32 {
+        match value {
+            ::ferroui_linuxframebuffer::output::VulkanDrmPresentationMode::Auto => 0,
+            ::ferroui_linuxframebuffer::output::VulkanDrmPresentationMode::DisplayKhr => 1,
+            ::ferroui_linuxframebuffer::output::VulkanDrmPresentationMode::DrmKmsDmaBuf => 2,
+        }
+    }
+
+    /// The member of `ferroui_linuxframebuffer::output::output_backend_selection::ScanoutSlotState` with the value `value`.
+    pub fn scanout_slot_state_from(value: i32) -> Outcome<::ferroui_linuxframebuffer::output::output_backend_selection::ScanoutSlotState> {
+        match value {
+            0 => Ok(::ferroui_linuxframebuffer::output::output_backend_selection::ScanoutSlotState::Free),
+            1 => Ok(::ferroui_linuxframebuffer::output::output_backend_selection::ScanoutSlotState::Rendering),
+            2 => Ok(::ferroui_linuxframebuffer::output::output_backend_selection::ScanoutSlotState::QueuedFlip),
+            3 => Ok(::ferroui_linuxframebuffer::output::output_backend_selection::ScanoutSlotState::OnScreen),
+            _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
+        }
+    }
+
+    /// The value of a member of `ferroui_linuxframebuffer::output::output_backend_selection::ScanoutSlotState`.
+    pub fn scanout_slot_state_to(value: ::ferroui_linuxframebuffer::output::output_backend_selection::ScanoutSlotState) -> i32 {
+        match value {
+            ::ferroui_linuxframebuffer::output::output_backend_selection::ScanoutSlotState::Free => 0,
+            ::ferroui_linuxframebuffer::output::output_backend_selection::ScanoutSlotState::Rendering => 1,
+            ::ferroui_linuxframebuffer::output::output_backend_selection::ScanoutSlotState::QueuedFlip => 2,
+            ::ferroui_linuxframebuffer::output::output_backend_selection::ScanoutSlotState::OnScreen => 3,
+        }
+    }
 
 }
 
@@ -448,6 +531,74 @@ impl FerroLinuxframebufferDrmModeMapDumb {
     /// The C struct of a struct of the framework.
     pub fn from_rust(value: &::ferroui_linuxframebuffer::output::drm_scanout::drm_mode_map_dumb) -> Self {
         Self { handle: value.handle, pad: value.pad, offset: value.offset }
+    }
+}
+
+/// `ferroui_linuxframebuffer::output::output_backend_selection::DisplayModeCandidate` as a C struct.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FerroLinuxframebufferDisplayModeCandidate {
+    pub width: u32,
+    pub height: u32,
+    pub refresh_rate_mhz: u32,
+    pub is_preferred: bool,
+}
+
+impl FerroLinuxframebufferDisplayModeCandidate {
+    /// The struct of the framework.
+    pub fn into_rust(self) -> shim::Outcome<::ferroui_linuxframebuffer::output::output_backend_selection::DisplayModeCandidate> {
+        Ok(::ferroui_linuxframebuffer::output::output_backend_selection::DisplayModeCandidate { width: self.width, height: self.height, refresh_rate_mhz: self.refresh_rate_mhz, is_preferred: self.is_preferred })
+    }
+
+    /// The C struct of a struct of the framework.
+    pub fn from_rust(value: &::ferroui_linuxframebuffer::output::output_backend_selection::DisplayModeCandidate) -> Self {
+        Self { width: value.width, height: value.height, refresh_rate_mhz: value.refresh_rate_mhz, is_preferred: value.is_preferred }
+    }
+}
+
+/// `ferroui_linuxframebuffer::output::output_backend_selection::DisplayPlaneCandidate` as a C struct.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FerroLinuxframebufferDisplayPlaneCandidate {
+    pub plane_index: u32,
+    pub current_stack_index: u32,
+    pub supports_target_display: bool,
+    pub bound_to_target_display: bool,
+    pub bound_to_other_display: bool,
+}
+
+impl FerroLinuxframebufferDisplayPlaneCandidate {
+    /// The struct of the framework.
+    pub fn into_rust(self) -> shim::Outcome<::ferroui_linuxframebuffer::output::output_backend_selection::DisplayPlaneCandidate> {
+        Ok(::ferroui_linuxframebuffer::output::output_backend_selection::DisplayPlaneCandidate { plane_index: self.plane_index, current_stack_index: self.current_stack_index, supports_target_display: self.supports_target_display, bound_to_target_display: self.bound_to_target_display, bound_to_other_display: self.bound_to_other_display })
+    }
+
+    /// The C struct of a struct of the framework.
+    pub fn from_rust(value: &::ferroui_linuxframebuffer::output::output_backend_selection::DisplayPlaneCandidate) -> Self {
+        Self { plane_index: value.plane_index, current_stack_index: value.current_stack_index, supports_target_display: value.supports_target_display, bound_to_target_display: value.bound_to_target_display, bound_to_other_display: value.bound_to_other_display }
+    }
+}
+
+/// `ferroui_linuxframebuffer::output::output_backend_selection::DisplaySurfaceGeometry` as a C struct.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FerroLinuxframebufferDisplaySurfaceGeometry {
+    pub physical_resolution: ::ferroui_capi_base::FerroBasePixelSize,
+    pub scene_pixel_size: ::ferroui_capi_base::FerroBasePixelSize,
+    pub logical_size: ::ferroui_capi_base::FerroBaseSize,
+    pub scaling: f64,
+    pub orientation: i32,
+}
+
+impl FerroLinuxframebufferDisplaySurfaceGeometry {
+    /// The struct of the framework.
+    pub fn into_rust(self) -> shim::Outcome<::ferroui_linuxframebuffer::output::output_backend_selection::DisplaySurfaceGeometry> {
+        Ok(::ferroui_linuxframebuffer::output::output_backend_selection::DisplaySurfaceGeometry { physical_resolution: self.physical_resolution.into_rust()?, scene_pixel_size: self.scene_pixel_size.into_rust()?, logical_size: self.logical_size.into_rust()?, scaling: self.scaling, orientation: ::ferroui_capi_base::enums::surface_orientation_from(self.orientation)? })
+    }
+
+    /// The C struct of a struct of the framework.
+    pub fn from_rust(value: &::ferroui_linuxframebuffer::output::output_backend_selection::DisplaySurfaceGeometry) -> Self {
+        Self { physical_resolution: ::ferroui_capi_base::FerroBasePixelSize::from_rust(&value.physical_resolution), scene_pixel_size: ::ferroui_capi_base::FerroBasePixelSize::from_rust(&value.scene_pixel_size), logical_size: ::ferroui_capi_base::FerroBaseSize::from_rust(&value.logical_size), scaling: value.scaling, orientation: ::ferroui_capi_base::enums::surface_orientation_to(value.orientation) }
     }
 }
 
@@ -1874,6 +2025,151 @@ pub extern "C" fn ferro_i_output_backend_set_scaling(this: FerroHandle, value: f
     })
 }
 
+/// Calls `ferroui_linuxframebuffer::output::IOutputBackend::as_platform_graphics` (generated; see `include/ferroui_linuxframebuffer.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_output_backend_as_platform_graphics(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_linuxframebuffer::output::IOutputBackend, _>(this, |receiver| {
+            let result = ::ferroui_linuxframebuffer::output::IOutputBackend::as_platform_graphics(receiver);
+            out.set(::ferroui_capi_base::opaque::optional_insert_arc_dyn::<dyn ::ferroui_base::platform::IPlatformGraphics>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::output::output_backend_selection::DRM_FORMAT_XRGB8888` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_linuxframebuffer_drm_format_xrgb8888(out: *mut u32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_linuxframebuffer::output::output_backend_selection::DRM_FORMAT_XRGB8888;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::output::output_backend_selection::DRM_FORMAT_ARGB8888` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_linuxframebuffer_drm_format_argb8888(out: *mut u32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_linuxframebuffer::output::output_backend_selection::DRM_FORMAT_ARGB8888;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::output::output_backend_selection::DRM_FORMAT_XBGR8888` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_linuxframebuffer_drm_format_xbgr8888(out: *mut u32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_linuxframebuffer::output::output_backend_selection::DRM_FORMAT_XBGR8888;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::output::output_backend_selection::DRM_FORMAT_ABGR8888` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_linuxframebuffer_drm_format_abgr8888(out: *mut u32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_linuxframebuffer::output::output_backend_selection::DRM_FORMAT_ABGR8888;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::output::output_backend_selection::DRM_FORMAT_MOD_LINEAR` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_linuxframebuffer_drm_format_mod_linear(out: *mut u64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_linuxframebuffer::output::output_backend_selection::DRM_FORMAT_MOD_LINEAR;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::output::output_backend_selection::DRM_FORMAT_MOD_INVALID` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_linuxframebuffer_drm_format_mod_invalid(out: *mut u64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_linuxframebuffer::output::output_backend_selection::DRM_FORMAT_MOD_INVALID;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::output::output_backend_selection::DRM_MODE_FB_MODIFIERS` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_linuxframebuffer_drm_mode_fb_modifiers(out: *mut u32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_linuxframebuffer::output::output_backend_selection::DRM_MODE_FB_MODIFIERS;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::output::output_backend_selection::resolve_output_backend_order` (generated; see `include/ferroui_linuxframebuffer.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_linuxframebuffer_resolve_output_backend_order(preference: i32, presentation_mode: i32, supports_vulkan: bool, supports_open_gl: bool, buffer: *mut i32, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        shim::ui()?;
+        let result = ::ferroui_linuxframebuffer::output::output_backend_selection::resolve_output_backend_order(crate::linuxframebuffer::enums::drm_output_backend_preference_from(preference)?, crate::linuxframebuffer::enums::vulkan_drm_presentation_mode_from(presentation_mode)?, supports_vulkan, supports_open_gl);
+        buffer.set(result.iter().copied().map(crate::linuxframebuffer::enums::output_backend_kind_to))?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::output::output_backend_selection::select_display_mode` (generated; see `include/ferroui_linuxframebuffer.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_linuxframebuffer_select_display_mode(modes: *const crate::linuxframebuffer::FerroLinuxframebufferDisplayModeCandidate, modes_count: i64, has_requested_video_mode: bool, requested_video_mode: ::ferroui_capi_base::FerroBasePixelSize, out: *mut i64, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let present = unsafe { shim::out(present) }?;
+        shim::ui()?;
+        let modes = unsafe { shim::slice(modes, modes_count) }?.iter().map(|item| item.into_rust()).collect::<shim::Outcome<Vec<_>>>()?;
+        let requested_video_mode = if has_requested_video_mode { Some(requested_video_mode.into_rust()?) } else { None };
+        let result = ::ferroui_linuxframebuffer::output::output_backend_selection::select_display_mode(&modes, requested_video_mode);
+        match result { Some(result) => { present.set(true); out.set(shim::count(result)); } None => present.set(false), }
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::output::output_backend_selection::select_scanout_modifier_flags` (generated; see `include/ferroui_linuxframebuffer.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_linuxframebuffer_select_scanout_modifier_flags(modifier: u64, out: *mut bool, out_: *mut u32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let out_ = unsafe { shim::out(out_) }?;
+        shim::ui()?;
+        let result = ::ferroui_linuxframebuffer::output::output_backend_selection::select_scanout_modifier_flags(modifier);
+        let tuple_result = result;
+        { let result = tuple_result.0; out.set(result); }
+        { let result = tuple_result.1; out_.set(result); }
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::output::output_backend_selection::DEFAULT_SCANOUT_SLOTS` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_linuxframebuffer_default_scanout_slots(out: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_linuxframebuffer::output::output_backend_selection::DEFAULT_SCANOUT_SLOTS;
+        out.set(shim::count(result));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_linuxframebuffer::DrmConnectorType::NONE` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_drm_connector_type_none(out: *mut crate::linuxframebuffer::FerroLinuxframebufferDrmConnectorType) -> FerroStatus {
@@ -2958,6 +3254,165 @@ pub extern "C" fn ferro_fbdev_output_dispose(this: FerroHandle) -> FerroStatus {
     shim::run(|| {
         ::ferroui_capi_base::opaque::with::<::ferroui_linuxframebuffer::output::FbdevOutput, _>(this, |receiver| {
             ::ferroui_linuxframebuffer::output::FbdevOutput::dispose(receiver);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::output::output_backend_selection::DisplayModeCandidate::resolution` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_display_mode_candidate_resolution(this: *const crate::linuxframebuffer::FerroLinuxframebufferDisplayModeCandidate, out: *mut ::ferroui_capi_base::FerroBasePixelSize) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_linuxframebuffer::output::output_backend_selection::DisplayModeCandidate::resolution(&receiver);
+        out.set(::ferroui_capi_base::FerroBasePixelSize::from_rust(&result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::output::output_backend_selection::DisplaySurfaceGeometry::compute` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_display_surface_geometry_compute(physical_resolution: ::ferroui_capi_base::FerroBasePixelSize, scaling: f64, orientation: i32, out: *mut crate::linuxframebuffer::FerroLinuxframebufferDisplaySurfaceGeometry) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_linuxframebuffer::output::output_backend_selection::DisplaySurfaceGeometry::compute(physical_resolution.into_rust()?, scaling, ::ferroui_capi_base::enums::surface_orientation_from(orientation)?);
+        out.set(crate::linuxframebuffer::FerroLinuxframebufferDisplaySurfaceGeometry::from_rust(&result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::output::output_backend_selection::DmaBufScanoutRing::new` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_dma_buf_scanout_ring_new(slot_count: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_linuxframebuffer::output::output_backend_selection::DmaBufScanoutRing::new(shim::index(slot_count)?);
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_linuxframebuffer::output::output_backend_selection::DmaBufScanoutRing>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::output::output_backend_selection::DmaBufScanoutRing::slot_count` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_dma_buf_scanout_ring_slot_count(this: FerroHandle, out: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_linuxframebuffer::output::output_backend_selection::DmaBufScanoutRing, _>(this, |receiver| {
+            let result = ::ferroui_linuxframebuffer::output::output_backend_selection::DmaBufScanoutRing::slot_count(receiver);
+            out.set(shim::count(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::output::output_backend_selection::DmaBufScanoutRing::slot_state` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_dma_buf_scanout_ring_slot_state(this: FerroHandle, index: i64, out: *mut i32, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let present = unsafe { shim::out(present) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_linuxframebuffer::output::output_backend_selection::DmaBufScanoutRing, _>(this, |receiver| {
+            let result = ::ferroui_linuxframebuffer::output::output_backend_selection::DmaBufScanoutRing::slot_state(receiver, shim::index(index)?);
+            match result { Some(result) => { present.set(true); out.set(crate::linuxframebuffer::enums::scanout_slot_state_to(result)); } None => present.set(false), }
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::output::output_backend_selection::DmaBufScanoutRing::on_screen_slot` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_dma_buf_scanout_ring_on_screen_slot(this: FerroHandle, out: *mut i64, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let present = unsafe { shim::out(present) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_linuxframebuffer::output::output_backend_selection::DmaBufScanoutRing, _>(this, |receiver| {
+            let result = ::ferroui_linuxframebuffer::output::output_backend_selection::DmaBufScanoutRing::on_screen_slot(receiver);
+            match result { Some(result) => { present.set(true); out.set(shim::count(result)); } None => present.set(false), }
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::output::output_backend_selection::DmaBufScanoutRing::queued_flip_slot` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_dma_buf_scanout_ring_queued_flip_slot(this: FerroHandle, out: *mut i64, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let present = unsafe { shim::out(present) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_linuxframebuffer::output::output_backend_selection::DmaBufScanoutRing, _>(this, |receiver| {
+            let result = ::ferroui_linuxframebuffer::output::output_backend_selection::DmaBufScanoutRing::queued_flip_slot(receiver);
+            match result { Some(result) => { present.set(true); out.set(shim::count(result)); } None => present.set(false), }
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::output::output_backend_selection::DmaBufScanoutRing::try_acquire_free` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_dma_buf_scanout_ring_try_acquire_free(this: FerroHandle, out: *mut i64, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let present = unsafe { shim::out(present) }?;
+        ::ferroui_capi_base::opaque::with_mut::<::ferroui_linuxframebuffer::output::output_backend_selection::DmaBufScanoutRing, _>(this, |receiver| {
+            let result = ::ferroui_linuxframebuffer::output::output_backend_selection::DmaBufScanoutRing::try_acquire_free(receiver);
+            match result { Some(result) => { present.set(true); out.set(shim::count(result)); } None => present.set(false), }
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::output::output_backend_selection::DmaBufScanoutRing::mark_initial_on_screen` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_dma_buf_scanout_ring_mark_initial_on_screen(this: FerroHandle, index: i64) -> FerroStatus {
+    shim::run(|| {
+        ::ferroui_capi_base::opaque::with_mut::<::ferroui_linuxframebuffer::output::output_backend_selection::DmaBufScanoutRing, _>(this, |receiver| {
+            ::ferroui_linuxframebuffer::output::output_backend_selection::DmaBufScanoutRing::mark_initial_on_screen(receiver, shim::index(index)?);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::output::output_backend_selection::DmaBufScanoutRing::mark_flip_queued` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_dma_buf_scanout_ring_mark_flip_queued(this: FerroHandle, index: i64) -> FerroStatus {
+    shim::run(|| {
+        ::ferroui_capi_base::opaque::with_mut::<::ferroui_linuxframebuffer::output::output_backend_selection::DmaBufScanoutRing, _>(this, |receiver| {
+            ::ferroui_linuxframebuffer::output::output_backend_selection::DmaBufScanoutRing::mark_flip_queued(receiver, shim::index(index)?);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::output::output_backend_selection::DmaBufScanoutRing::release_rendering_slot` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_dma_buf_scanout_ring_release_rendering_slot(this: FerroHandle, index: i64) -> FerroStatus {
+    shim::run(|| {
+        ::ferroui_capi_base::opaque::with_mut::<::ferroui_linuxframebuffer::output::output_backend_selection::DmaBufScanoutRing, _>(this, |receiver| {
+            ::ferroui_linuxframebuffer::output::output_backend_selection::DmaBufScanoutRing::release_rendering_slot(receiver, shim::index(index)?);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::output::output_backend_selection::DmaBufScanoutRing::complete_pending_flip` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_dma_buf_scanout_ring_complete_pending_flip(this: FerroHandle, out: *mut i64, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let present = unsafe { shim::out(present) }?;
+        ::ferroui_capi_base::opaque::with_mut::<::ferroui_linuxframebuffer::output::output_backend_selection::DmaBufScanoutRing, _>(this, |receiver| {
+            let result = ::ferroui_linuxframebuffer::output::output_backend_selection::DmaBufScanoutRing::complete_pending_flip(receiver);
+            match result { Some(result) => { present.set(true); out.set(shim::count(result)); } None => present.set(false), }
             Ok(())
         })?;
         Ok(())

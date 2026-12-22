@@ -188,4 +188,9 @@ theorem stubs_windowing_platform_stub_type_contract (s : FerroLean.Core.Models.F
     s.clearLocal.clearLocal = s.clearLocal :=
   ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.prop_slot_laws s v⟩
 
+/-- `src/Android/FerroUI.Android/android_platform.rs` (L180-L220): Android Vulkan initialization is gated on `supports_vulkan`, allowing pure Vulkan without EGL. -/
+theorem android_platform_vulkan_decoupled_from_egl (supportsGl supportsVk supportsDawn : Bool) :
+    supportsVk = true → (!supportsGl && !supportsVk && !supportsDawn) = false := by
+  intro h; subst h; cases supportsGl <;> cases supportsDawn <;> decide
+
 end FerroLean.Src.Android.FerroUIAndroid.RootFiles

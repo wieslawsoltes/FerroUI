@@ -199,10 +199,7 @@ impl ContentControl {
         TemplatedControl::template_property().override_default_value::<ContentControl>(Some(template));
     }
 
-    /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
-    pub fn construct() -> Self {
-        Self { base: TemplatedControl::construct(), presenter: OptionCell::new() }
-    }
+    ferroui_base::ferro_construct!(ContentControl { base: TemplatedControl::construct(), presenter: OptionCell::new() });
 
     pub fn new() -> Ref<Self> {
         instantiate(Self::construct())

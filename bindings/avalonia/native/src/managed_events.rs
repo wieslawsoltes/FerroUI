@@ -10,10 +10,10 @@ use ferroui_base::interactivity::{IRoutedEventArgs, RoutedEvent, RoutedEventArgs
 use ferroui_capi_base::FerroBasePointerPointProperties;
 use ferroui_base::{FerroObject, ObjectType, Ref, Upcast};
 use ferroui_base::input::{DragDrop};
-use ferroui_controls::{AutoCompleteBox, Button, CalendarDatePicker, ComboBox, CommandBar, Control, DatePicker, DrawerPage, Expander, MenuItem, MultiPage, NotificationCard, RefreshContainer, RefreshVisualizer, ScrollViewer, SelectableTextBlock, Spinner, SplitView, TextBox, TimePicker, ToolTip, TopLevel, WindowBase};
+use ferroui_controls::{AutoCompleteBox, Button, CalendarDatePicker, ComboBox, CommandBar, ContextMenu, Control, DatePicker, DrawerPage, Expander, MenuItem, MultiPage, NotificationCard, RefreshContainer, RefreshVisualizer, ScrollViewer, SelectableTextBlock, Spinner, SplitView, TextBox, TimePicker, ToolTip, TopLevel, WindowBase};
 use ferroui_controls::date_time_pickers::{DateTimePickerPanel, PickerPresenterBase};
-use ferroui_controls::presenters::{TextPresenter};
-use ferroui_controls::primitives::{Popup, ScrollBar, Thumb, ToggleButton};
+use ferroui_controls::presenters::{ContentPresenter, TextPresenter};
+use ferroui_controls::primitives::{Popup, ScrollBar, TemplatedControl, Thumb, ToggleButton};
 #[cfg(feature = "color-picker")]
 use ferroui_controls_color_picker::{ColorView};
 #[cfg(feature = "color-picker")]
@@ -537,15 +537,20 @@ pub const MEMBER_TOP_LEVEL_OPENED: i32 = 59;
 pub const MEMBER_TOP_LEVEL_SCALING_CHANGED: i32 = 60;
 pub const MEMBER_WINDOW_BASE_POSITION_CHANGED: i32 = 61;
 pub const MEMBER_WINDOW_BASE_RESIZED: i32 = 62;
-pub const MEMBER_POPUP_OPENED: i32 = 63;
-pub const MEMBER_POPUP_CLOSED: i32 = 64;
-pub const MEMBER_COLOR_VIEW_ON_COERCE_COLOR: i32 = 65;
-pub const MEMBER_COLOR_VIEW_ON_COERCE_HSV_COLOR: i32 = 66;
-pub const MEMBER_COLOR_VIEW_COLOR_CHANGED: i32 = 67;
-pub const MEMBER_COLOR_PREVIEWER_COLOR_CHANGED: i32 = 68;
-pub const MEMBER_COLOR_SLIDER_COLOR_CHANGED: i32 = 69;
-pub const MEMBER_COLOR_SPECTRUM_COLOR_CHANGED: i32 = 70;
-pub const MEMBER_COLOR_SPECTRUM_RAISE_COLOR_CHANGED: i32 = 71;
+pub const MEMBER_AUTO_COMPLETE_BOX_DROP_DOWN_OPENED: i32 = 63;
+pub const MEMBER_AUTO_COMPLETE_BOX_DROP_DOWN_CLOSED: i32 = 64;
+pub const MEMBER_POPUP_OPENED: i32 = 65;
+pub const MEMBER_POPUP_CLOSED: i32 = 66;
+pub const MEMBER_CONTENT_PRESENTER_APPLY_TEMPLATE: i32 = 67;
+pub const MEMBER_TEMPLATED_CONTROL_APPLY_TEMPLATE: i32 = 68;
+pub const MEMBER_CONTEXT_MENU_CLOSE: i32 = 69;
+pub const MEMBER_COLOR_VIEW_ON_COERCE_COLOR: i32 = 70;
+pub const MEMBER_COLOR_VIEW_ON_COERCE_HSV_COLOR: i32 = 71;
+pub const MEMBER_COLOR_VIEW_COLOR_CHANGED: i32 = 72;
+pub const MEMBER_COLOR_PREVIEWER_COLOR_CHANGED: i32 = 73;
+pub const MEMBER_COLOR_SLIDER_COLOR_CHANGED: i32 = 74;
+pub const MEMBER_COLOR_SPECTRUM_COLOR_CHANGED: i32 = 75;
+pub const MEMBER_COLOR_SPECTRUM_RAISE_COLOR_CHANGED: i32 = 76;
 
 fn on_click_slot(this: &Button) {
     if !overridden_member(this.upcast(), MEMBER_BUTTON_ON_CLICK) {
@@ -683,6 +688,9 @@ pub(crate) fn call_member(object: &FerroObject, member: i32) -> bool {
         MEMBER_SCROLL_BAR_SCROLL_HERE => object.downcast_ref::<ScrollBar>().map(|this| this.scroll_here()).is_some(),
         MEMBER_SCROLL_BAR_SCROLL_TO_END => object.downcast_ref::<ScrollBar>().map(|this| this.scroll_to_end()).is_some(),
         MEMBER_SCROLL_BAR_SCROLL_TO_HOME => object.downcast_ref::<ScrollBar>().map(|this| this.scroll_to_home()).is_some(),
+        MEMBER_CONTENT_PRESENTER_APPLY_TEMPLATE => object.downcast_ref::<ContentPresenter>().map(|this| this.apply_template()).is_some(),
+        MEMBER_TEMPLATED_CONTROL_APPLY_TEMPLATE => object.downcast_ref::<TemplatedControl>().map(|this| this.apply_template()).is_some(),
+        MEMBER_CONTEXT_MENU_CLOSE => object.downcast_ref::<ContextMenu>().map(|this| this.close()).is_some(),
         #[cfg(feature = "color-picker")]
         MEMBER_COLOR_SPECTRUM_RAISE_COLOR_CHANGED => object.downcast_ref::<ColorSpectrum>().map(|this| this.raise_color_changed()).is_some(),
         _ => false,
@@ -742,6 +750,10 @@ pub(crate) fn connect_signals(object: &Ref<FerroObject>) {
     if let Some(this) = object.downcast_ref::<TopLevel>() {
         this.opened(crate::managed_input::signal(object, MEMBER_TOP_LEVEL_OPENED)).detach();
         this.scaling_changed(crate::managed_input::signal(object, MEMBER_TOP_LEVEL_SCALING_CHANGED)).detach();
+    }
+    if let Some(this) = object.downcast_ref::<AutoCompleteBox>() {
+        this.drop_down_opened(crate::managed_input::signal(object, MEMBER_AUTO_COMPLETE_BOX_DROP_DOWN_OPENED)).detach();
+        this.drop_down_closed(crate::managed_input::signal(object, MEMBER_AUTO_COMPLETE_BOX_DROP_DOWN_CLOSED)).detach();
     }
     if let Some(this) = object.downcast_ref::<Popup>() {
         this.opened(crate::managed_input::signal(object, MEMBER_POPUP_OPENED)).detach();

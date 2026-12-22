@@ -8,7 +8,7 @@ use ferroui_base::media::{DrawingContext, IBrush};
 use ferroui_base::reactive::{Disposable, IDisposable};
 use ferroui_base::utilities::HandlerList;
 use ferroui_base::{
-    ferro_class, ferro_impl_classes, ferro_property, instantiate_with, FerroObjectImpl, FerroObjectImplExt,
+    ferro_class, ferro_impl_classes, ferro_property, FerroObjectImpl, FerroObjectImplExt,
     FerroProperty, ObjectType, Rect, Ref, StyledElement, StyledElementImpl, StyledProperty, Upcast, Visual, VisualImpl, VisualImplExt,
     WeakRef,
 };
@@ -203,19 +203,16 @@ impl Panel {
         Visual::affects_render::<Panel>(&[Self::background_property().as_property()]);
     }
 
-    /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
-    pub fn construct() -> Self {
-        Self {
-            base: Control::construct(),
-            children: Controls::new(),
-            is_items_host: Cell::new(false),
-            child_index_changed: OnceCell::new(),
-            child_index_provider: OnceCell::new(),
-        }
-    }
+    ferroui_base::ferro_construct!(Panel {
+        base: Control::construct(),
+        children: Controls::new(),
+        is_items_host: Cell::new(false),
+        child_index_changed: OnceCell::new(),
+        child_index_provider: OnceCell::new(),
+    });
 
     pub fn new() -> Ref<Self> {
-        instantiate_with(Self::construct)
+        ferroui_base::ferro_new!(Panel)
     }
 
     /// Reorders the panel's children in place according to permutation `order`

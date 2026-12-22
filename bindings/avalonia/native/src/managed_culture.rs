@@ -2,6 +2,9 @@
 
 use ferroui_base::utilities::{set_current_ui_locale, CalendarWeekRule, CultureInfo, DateTimeFormatInfo, DayOfWeek, NumberFormatInfo};
 use ferroui_capi::{FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT};
+use ferroui_capi_base::ferro_opaque_release;
+use std::cell::RefCell;
+use std::ffi::c_char;
 use std::rc::Rc;
 use std::str::Split;
 
@@ -9,7 +12,7 @@ use std::str::Split;
 const VALUES: char = '\u{1f}';
 const PARTS: char = '\u{1e}';
 
-/// The values in the order `FerroCulture` of .NET writes them.
+/// The values in the order .NET writes them: `scripts/generate_avalonia_bridge.py` reads it from the two functions below.
 struct Values<'a>(Split<'a, char>);
 
 impl<'a> Values<'a> {
@@ -92,9 +95,9 @@ fn dates_of(values: &mut Values<'_>, info: &mut DateTimeFormatInfo) {
 /// # Safety
 /// `text` has `length` bytes.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_set_number_format(object: FerroHandle, property: i64, text: *const u8, length: i64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_avalonia_set_number_format(object: FerroHandle, property: i64, text: *const c_char, length: i64) -> FerroStatus {
     // SAFETY: the caller's.
-    let Ok(text) = std::str::from_utf8(unsafe { std::slice::from_raw_parts(text, length as usize) }) else {
+    let Ok(text) = std::str::from_utf8(unsafe { std::slice::from_raw_parts(text.cast(), length as usize) }) else {
         return FERRO_INVALID_ARGUMENT;
     };
     crate::values::give(object, property, Some(Rc::new(numbers_of(&mut Values(text.split(VALUES))))))
@@ -107,12 +110,12 @@ pub unsafe extern "C" fn ferro_avalonia_set_number_format(object: FerroHandle, p
 /// # Safety
 /// `text` has `length` bytes.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_set_culture(text: *const u8, length: i64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_avalonia_set_culture(text: *const c_char, length: i64) -> FerroStatus {
     let Ok(length) = usize::try_from(length) else {
         return FERRO_INVALID_ARGUMENT;
     };
     // SAFETY: the caller's.
-    let Ok(text) = std::str::from_utf8(unsafe { std::slice::from_raw_parts(text, length) }) else {
+    let Ok(text) = std::str::from_utf8(unsafe { std::slice::from_raw_parts(text.cast(), length) }) else {
         return FERRO_INVALID_ARGUMENT;
     };
     ferroui_capi::call(|| {
@@ -127,5 +130,64 @@ pub unsafe extern "C" fn ferro_avalonia_set_culture(text: *const u8, length: i64
         }
         CultureInfo::set_current_formatting(formatting);
         set_current_ui_locale(language.locale().clone());
+        if LAST.with_borrow(|last| last.as_ref().is_some_and(|last| last.name.is_none())) {
+            LAST.take();
+        }
     })
+}
+
+/// The culture .NET wrote or read a text in last.
+struct Last {
+    /// None for the current one.
+    name: Option<Box<str>>,
+    handle: FerroHandle,
+}
+
+impl Drop for Last {
+    fn drop(&mut self) {
+        ferro_opaque_release(self.handle);
+    }
+}
+
+ferroui_base::ferro_thread_local! {
+    static LAST: RefCell<Option<Last>> = const { RefCell::new(None) };
+}
+
+/// The handle of the culture with the name `name` (UTF-8), of the current one for NULL, 0 for a name that is no text. It is the one of the call before where
+/// that was for the same culture, as it nearly always is, and valid until the next call of this thread. Any thread.
+///
+/// # Safety
+/// `name` is NULL or has `length` bytes.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_culture(name: *const c_char, length: i64) -> FerroHandle {
+    // SAFETY: the caller's.
+    let name = (!name.is_null()).then(|| std::str::from_utf8(unsafe { std::slice::from_raw_parts(name.cast(), length as usize) }));
+    let Ok(name) = name.transpose() else { return 0 };
+    LAST.with_borrow_mut(|last| match last {
+        Some(last) if last.name.as_deref() == name => last.handle,
+        _ => {
+            let culture = name.map_or_else(CultureInfo::current_formatting, CultureInfo::get_culture_info);
+            let handle = ferroui_capi_base::opaque::insert(culture);
+            *last = Some(Last { name: name.map(Box::from), handle });
+            handle
+        }
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_culture_of_the_last_call_is_given_again() {
+        // SAFETY: the name has its length, or is NULL.
+        let named = |name: &str| unsafe { ferro_avalonia_culture(name.as_ptr().cast(), name.len() as i64) };
+        // SAFETY: as above.
+        let current = || unsafe { ferro_avalonia_culture(std::ptr::null(), 0) };
+        let german = named("de-DE");
+        assert!(german != 0 && german == named("de-DE"));
+        let now = current();
+        assert!(now != 0 && now == current());
+        assert!(named("de-DE") != 0);
+    }
 }

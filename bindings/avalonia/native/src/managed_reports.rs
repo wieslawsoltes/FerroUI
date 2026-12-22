@@ -21,8 +21,7 @@ use std::rc::Rc;
 /// A class whose objects report a property.
 #[derive(Clone, Copy)]
 struct Report {
-    /// The class of the objects, none for every class.
-    class: Option<&'static TypeInfo>,
+    class: &'static TypeInfo,
     /// The numbers of the property in FerroUI and in .NET.
     id: i64,
     number: i32,
@@ -33,23 +32,23 @@ ferroui_base::ferro_thread_local! {
     static REPORTS: RefCell<Addresses<Vec<Report>>> = RefCell::new(Addresses::default());
 }
 
-/// Has FerroUI tell .NET the changes of the property `id` of the elements of the class of `element`, or of
-/// every class with `any_class`, under the number `number`. UI thread only.
+/// Has FerroUI tell .NET the changes of the property `id` of the elements of the class of `element` under the number `number`. UI thread
+/// only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_report(element: FerroHandle, id: i64, number: i32, any_class: bool) -> FerroStatus {
+pub extern "C" fn ferro_avalonia_report(element: FerroHandle, id: i64, number: i32) -> FerroStatus {
     let Some(object) = object_of(element) else {
         return FERRO_BAD_HANDLE;
     };
     let Some(property) = property_of(&object, id) else {
         return FERRO_NOT_FOUND;
     };
-    let class = (!any_class).then(|| object.get_type());
+    let class = object.get_type();
     let key = property as *const FerroProperty as usize;
     let first = REPORTS.with(|reports| {
         let mut reports = reports.borrow_mut();
         let known = reports.entry(key).or_default();
         let first = known.is_empty();
-        if !known.iter().any(|report| same_class(report.class, class)) {
+        if !known.iter().any(|report| std::ptr::eq(report.class, class)) {
             known.push(Report { class, id, number });
         }
         first
@@ -200,14 +199,6 @@ fn give_class(object: &FerroObject, name: &str, has: bool) {
     }
 }
 
-fn same_class(one: Option<&'static TypeInfo>, other: Option<&'static TypeInfo>) -> bool {
-    match (one, other) {
-        (Some(one), Some(other)) => std::ptr::eq(one, other),
-        (None, None) => true,
-        _ => false,
-    }
-}
-
 /// Reads a transform as the object it is; `None` for a property of another type.
 ///
 /// # Safety
@@ -264,7 +255,7 @@ fn changed(key: usize, e: &FerroPropertyChangedEventArgs<'_>) {
     let report = REPORTS.with(|reports| {
         let reports = reports.borrow();
         let known = reports.get(&key)?;
-        known.iter().find(|report| report.class.is_none_or(|known| std::ptr::eq(known, class))).copied()
+        known.iter().find(|report| std::ptr::eq(report.class, class)).copied()
     });
     if let Some(report) = report {
         tell(report.id, report.number, e);

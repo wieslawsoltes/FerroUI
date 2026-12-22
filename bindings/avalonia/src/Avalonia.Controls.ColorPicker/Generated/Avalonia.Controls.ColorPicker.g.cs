@@ -735,7 +735,7 @@ namespace Avalonia.Controls.Converters
         public object Convert(object value, global::System.Type targetType, object parameter, global::System.Globalization.CultureInfo culture) => global::Avalonia.Controls.NativeResources.Convert(this, value, parameter, false);
         public object ConvertBack(object value, global::System.Type targetType, object parameter, global::System.Globalization.CultureInfo culture) => global::Avalonia.Controls.NativeResources.Convert(this, value, parameter, true);
         public static global::System.Nullable<global::Avalonia.Media.Color> ParseHexString(string hexColor, global::Avalonia.Controls.AlphaComponentPosition alphaPosition) { global::System.ArgumentNullException.ThrowIfNull(hexColor); global::Avalonia.Media.Color __result; byte __present; fixed (byte* hexColor_0 = FerroBound.Utf8(hexColor, stackalloc byte[256], out long hexColor_0_length)) FerroAbi.CheckFormat(FerroAbi.ferro_color_to_hex_converter_parse_hex_string(hexColor_0, hexColor_0_length, (int)alphaPosition, &__result, &__present)); return __present != 0 ? __result : null; }
-        public static string ToHexString(global::Avalonia.Media.Color color, global::Avalonia.Controls.AlphaComponentPosition alphaPosition, bool includeAlpha = true, bool includeSymbol = false) { byte* __room = stackalloc byte[256]; var __text = new FerroBound.Text(__room, 256); int __status; do __status = FerroAbi.ferro_color_to_hex_converter_to_hex_string(color, (int)alphaPosition, (byte)(includeAlpha ? 1 : 0), (byte)(includeSymbol ? 1 : 0), __text.Room, __text.Size, __text.Length); while (__text.Grow(__status)); FerroAbi.Check(__status); return __text.Take(); }
+        public static string ToHexString(global::Avalonia.Media.Color color, global::Avalonia.Controls.AlphaComponentPosition alphaPosition, bool includeAlpha = true, bool includeSymbol = false) { byte* __room = stackalloc byte[256]; var __text = new FerroBound.List<byte>(__room, 256); int __status; do __status = FerroAbi.ferro_color_to_hex_converter_to_hex_string(color, (int)alphaPosition, (byte)(includeAlpha ? 1 : 0), (byte)(includeSymbol ? 1 : 0), __text.Room, __text.Size, __text.Count); while (__text.Grow(__status)); FerroAbi.Check(__status); return __text.TakeText(); }
     }
     public unsafe partial class DoNothingForNullConverter : global::Avalonia.Data.Converters.IValueConverter, global::FerroUI.Avalonia.Interop.IFerroOwned
     {
@@ -775,7 +775,7 @@ namespace Avalonia.Controls.Primitives
     {
         public static bool ToDisplayNameExists { get { byte __result; FerroAbi.Check(FerroAbi.ferro_color_helper_to_display_name_exists(&__result)); return __result != 0; } }
         public static double GetRelativeLuminance(global::Avalonia.Media.Color color) { double __result; FerroAbi.Check(FerroAbi.ferro_color_helper_get_relative_luminance(color, &__result)); return __result; }
-        public static string ToDisplayName(global::Avalonia.Media.Color color) { byte* __room = stackalloc byte[256]; var __text = new FerroBound.Text(__room, 256); int __status; do __status = FerroAbi.ferro_color_helper_to_display_name(color, __text.Room, __text.Size, __text.Length); while (__text.Grow(__status)); FerroAbi.Check(__status); return __text.Take(); }
+        public static string ToDisplayName(global::Avalonia.Media.Color color) { byte* __room = stackalloc byte[256]; var __text = new FerroBound.List<byte>(__room, 256); int __status; do __status = FerroAbi.ferro_color_helper_to_display_name(color, __text.Room, __text.Size, __text.Count); while (__text.Grow(__status)); FerroAbi.Check(__status); return __text.TakeText(); }
     }
     [global::Avalonia.Controls.Metadata.TemplatePartAttribute("PART_AccentDecrement1Border", typeof(global::Avalonia.Controls.Border))]
     [global::Avalonia.Controls.Metadata.TemplatePartAttribute("PART_AccentDecrement2Border", typeof(global::Avalonia.Controls.Border))]
@@ -837,7 +837,7 @@ namespace Avalonia.Controls.Primitives
         public static readonly global::Avalonia.StyledProperty<int> MinSaturationProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.Primitives.ColorSpectrum, int>("MinSaturation");
         public static readonly global::Avalonia.StyledProperty<int> MinValueProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.Primitives.ColorSpectrum, int>("MinValue");
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Controls.ColorSpectrumShape> ShapeProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.Primitives.ColorSpectrum, global::Avalonia.Controls.ColorSpectrumShape>("Shape");
-        public static readonly global::Avalonia.DirectProperty<global::Avalonia.Controls.Primitives.ColorSpectrum, global::Avalonia.Controls.ColorComponent> ThirdComponentProperty = global::Avalonia.AvaloniaProperty.RegisterDirect<global::Avalonia.Controls.Primitives.ColorSpectrum, global::Avalonia.Controls.ColorComponent>("ThirdComponent", static _ => global::Avalonia.Controls.ColorComponent.Component3, null);
+        public static readonly global::Avalonia.DirectProperty<global::Avalonia.Controls.Primitives.ColorSpectrum, global::Avalonia.Controls.ColorComponent> ThirdComponentProperty = global::Avalonia.AvaloniaProperty.RegisterDirect<global::Avalonia.Controls.Primitives.ColorSpectrum, global::Avalonia.Controls.ColorComponent>("ThirdComponent", static o => o.ThirdComponent, null).InFerro();
         protected const string pcDarkSelector = ":dark-selector";
         protected const string pcLargeSelector = ":large-selector";
         protected const string pcLightSelector = ":light-selector";
@@ -853,7 +853,7 @@ namespace Avalonia.Controls.Primitives
         public int MinSaturation { get => GetValue(MinSaturationProperty); set => SetValue(MinSaturationProperty, value); }
         public int MinValue { get => GetValue(MinValueProperty); set => SetValue(MinValueProperty, value); }
         public global::Avalonia.Controls.ColorSpectrumShape Shape { get => GetValue(ShapeProperty); set => SetValue(ShapeProperty, value); }
-        public global::Avalonia.Controls.ColorComponent ThirdComponent { get => GetValue(ThirdComponentProperty); }
+        unsafe public global::Avalonia.Controls.ColorComponent ThirdComponent { get { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); int __result; FerroAbi.Check(FerroAbi.ferro_color_spectrum_third_component(__object0, &__result)); return (global::Avalonia.Controls.ColorComponent)__result; } }
         public event global::System.EventHandler<global::Avalonia.Controls.ColorChangedEventArgs> ColorChanged;
         protected override void OnApplyTemplate(global::Avalonia.Controls.Primitives.TemplateAppliedEventArgs e) { base.OnApplyTemplate(e); }
         protected override void OnAttachedToVisualTree(global::Avalonia.VisualTreeAttachmentEventArgs e) { base.OnAttachedToVisualTree(e); }

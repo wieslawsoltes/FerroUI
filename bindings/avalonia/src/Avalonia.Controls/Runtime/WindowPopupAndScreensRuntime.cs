@@ -60,15 +60,6 @@ namespace Avalonia.Controls.Primitives
     /// <summary>The window of a popup, which FerroUI opens: the root of the elements in it.</summary>
     public sealed partial class PopupRoot
     {
-        internal PopupRoot() { }
-    }
-
-    public partial class AdornerLayer
-    {
-        private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
-        {
-            base.OnOwnPropertyChanged(change);
-            if (change.Property == DefaultFocusAdornerProperty) SetPartTemplate(4, DefaultFocusAdorner, 1);
-        }
+        internal PopupRoot() : base(null) { }
     }
 }

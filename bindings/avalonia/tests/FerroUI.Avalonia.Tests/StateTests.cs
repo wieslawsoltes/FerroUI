@@ -526,6 +526,28 @@ internal static partial class Program
             window.Close();
         }
 
+        // A brush that takes the place of another: its color waits until FerroUI looks, and goes with a value that is taken away before.
+        var shown = new Border { Background = Brushes.Red };
+        var frame = new Window { Width = 40, Height = 40, Content = shown };
+        frame.Styles.Add(new Style(static x => x.OfType<Border>()) { Setters = { new Setter(Border.BackgroundProperty, Brushes.Blue) } });
+        frame.Show();
+        Assert(Drawn() == Colors.Red, $"The first brush, got {Drawn()}");
+        foreach (var brush in new[] { Brushes.Lime, Brushes.Yellow }) shown.Background = brush;
+        Assert(Drawn() == Colors.Yellow && shown.Background == Brushes.Yellow, $"The last brush, got {Drawn()}");
+        shown.Background = Brushes.Lime;
+        shown.Background = new SolidColorBrush(Colors.Red);
+        Assert(Drawn() == Colors.Red, $"A brush that may change, got {Drawn()}");
+        shown.Background = Brushes.Lime;
+        shown.ClearValue(Border.BackgroundProperty);
+        Assert(Drawn() == Colors.Blue, $"The brush of the style, got {Drawn()}");
+        frame.Close();
+
+        Color Drawn()
+        {
+            Dispatcher.UIThread.RunJobs();
+            return PixelAt(frame, 20, 20);
+        }
+
         static unsafe bool HasBrush(Button button)
         {
             ulong brush = 0;
