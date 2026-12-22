@@ -357,15 +357,46 @@
         "Visual": "Render(DrawingContext) IsAttachedToVisualTree"
       }
     },
-    "Avalonia.Base/Threading/Dispatcher.Queue.cs": {
+    "Avalonia.Base/Threading/Dispatcher.cs": {
+      "without": [
+        "Dispatcher._pendingInputImpl",
+        "Dispatcher._backgroundProcessingImpl"
+      ]
+    },
+    "Avalonia.Base/Threading/Dispatcher.Invoke.cs": {
       "replace": {
-        "            if (job.Priority < priority.Value)\n                return;\n": "            if (job.Priority < priority.Value)\n                return;\n            if (job is FerroTurns turns && !cancellationToken.CanBeCanceled)\n                turns.Least = priority.Value.Value;\n"
+        "succeeded = RequestProcessing();…_queue.RemoveItem(operation);\n                }": "succeeded = true;"
       }
     },
-    "Avalonia.Base/Threading/DispatcherOperation.cs": {},
-    "Avalonia.Base/Threading/DispatcherPriorityQueue.cs": {
+    "Avalonia.Base/Threading/Dispatcher.MainLoop.cs": {
       "replace": {
-        "private readonly SortedList<int, PriorityChain> _priorityChains;": "private protected readonly SortedList<int, PriorityChain> _priorityChains;"
+        "        _impl.Timer -= OnOSTimer;\n        _impl.Signaled -= Signaled;\n": ""
+      }
+    },
+    "Avalonia.Base/Threading/Dispatcher.Queue.cs": {
+      "only": {
+        "Dispatcher": "RunJobs ResetBeforeUnitTests Abort SetPriority HasJobsWithPriority"
+      },
+      "omit": [
+        "_queue.RemoveItem"
+      ]
+    },
+    "Avalonia.Base/Threading/DispatcherOperation.cs": {
+      "without": [
+        "DispatcherOperation.SequentialPrev",
+        "DispatcherOperation.SequentialNext",
+        "DispatcherOperation.PriorityPrev",
+        "DispatcherOperation.PriorityNext",
+        "DispatcherOperation.Chain"
+      ]
+    },
+    "Avalonia.Base/Threading/DispatcherTimer.cs": {
+      "without": [
+        "DispatcherTimer.Promote"
+      ],
+      "replace": {
+        "_dispatcher.RescheduleTimers();": "Arm();",
+        "_dispatcher.RemoveTimer(this);": "Arm();"
       }
     },
     "Avalonia.Base/Controls/ResourceNodeExtensions.cs": {
@@ -1037,15 +1068,6 @@
       },
       "replace": {
         "GetItemAt(_selectedIndex)": "GetItemAt(SelectedIndex)"
-      }
-    },
-    "Avalonia.Controls/Selection/SelectionModelSelectionChangedEventArgs.cs": {
-      "only": {
-        "SelectionModelSelectionChangedEventArgs": "new(IReadOnlyList<int>?,IReadOnlyList<int>?,IReadOnlyList<T?>?,IReadOnlyList<T?>?) _deselectedItems _selectedItems GetUntypedDeselectedItems GetUntypedSelectedItems"
-      },
-      "replace": {
-        "new SelectedItems<T>.Untyped(DeselectedItems)": "DeselectedItems.Cast<object?>().ToArray()",
-        "new SelectedItems<T>.Untyped(SelectedItems)": "SelectedItems.Cast<object?>().ToArray()"
       }
     },
     "Avalonia.Controls/VirtualizingPanel.cs": {

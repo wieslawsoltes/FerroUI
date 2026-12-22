@@ -45,7 +45,11 @@ fn is_unit_test_isolated() -> bool {
 }
 
 impl Dispatcher {
-    pub(crate) fn register_current_thread_dispatcher(dispatcher: &Arc<Dispatcher>, local: Rc<DispatcherLocal>) {
+    pub(crate) fn register_current_thread_dispatcher(
+        dispatcher: &Arc<Dispatcher>,
+        local: Rc<DispatcherLocal>,
+        can_be_ui_thread: bool,
+    ) {
         let thread = current_thread_id();
         {
             let mut global = global();
@@ -54,7 +58,7 @@ impl Dispatcher {
             }
 
             // The first created dispatcher becomes "UI thread one"
-            if global.ui_thread.is_none() && !is_unit_test_isolated() {
+            if can_be_ui_thread && global.ui_thread.is_none() && !is_unit_test_isolated() {
                 global.ui_thread = Some(dispatcher.clone());
                 UI_THREAD_GENERATION.fetch_add(1, Ordering::AcqRel);
             }
@@ -149,7 +153,14 @@ impl Dispatcher {
             None => Some(Self::current_dispatcher()),
         };
 
-        let global = global();
+        #[cfg_attr(not(feature = "language-binding"), allow(unused_mut))]
+        let mut global = global();
+        // The dispatcher a host made for this thread did not claim it.
+        #[cfg(feature = "language-binding")]
+        if global.ui_thread.is_none() {
+            global.ui_thread.clone_from(&current);
+            UI_THREAD_GENERATION.fetch_add(1, Ordering::AcqRel);
+        }
         match &global.ui_thread {
             Some(dispatcher) => {
                 let generation = UI_THREAD_GENERATION.load(Ordering::Acquire);

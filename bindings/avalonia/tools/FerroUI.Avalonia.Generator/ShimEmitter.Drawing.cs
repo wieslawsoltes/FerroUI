@@ -62,7 +62,7 @@ internal sealed partial class ShimEmitter
             var (name, type) = (Esc(p.Name!), p.ParameterType);
             if (type.FullName is "Avalonia.Media.IBrush" or "Avalonia.Media.IImmutableBrush") fill = $"{Media}.Paint({name}, Kept)";
             else if (type.FullName is "Avalonia.Media.IPen" or "Avalonia.Media.Immutable.ImmutablePen") stroke = $"{Media}.Stroke({name}, Kept)";
-            else if (type.IsInterface && type.Namespace == "Avalonia.Media")
+            else if (type.IsInterface && (type.Namespace == "Avalonia.Media" || _table.Backed.ContainsKey(type.FullName!)))
             {
                 known = $"{Media}.Named({name}, Kept)";
                 if (isOperation) check = $"global::System.ArgumentNullException.ThrowIfNull({name}); ";

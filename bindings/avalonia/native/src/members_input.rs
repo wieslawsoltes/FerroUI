@@ -8,8 +8,8 @@ use crate::managed_input::{name_pointer, with_active, WeakObject};
 use crate::members_bitmaps::bitmap_of;
 use ferroui_base::input::gesture_recognizers::GestureRecognizer;
 use ferroui_base::input::{
-    Cursor, FocusManager, IPointer, InputElement, KeyModifiers, KeyboardDevice, MouseDevice, ParseCursorError, Pointer, PointerEventArgs,
-    PointerPressedEventArgs, PointerReleasedEventArgs, StandardCursorType,
+    Cursor, DragDropDevice, FocusManager, IPointer, InputElement, KeyModifiers, KeyboardDevice, MouseDevice, ParseCursorError, Pointer,
+    PointerEventArgs, PointerPressedEventArgs, PointerReleasedEventArgs, StandardCursorType,
 };
 use ferroui_base::interactivity::IRoutedEventArgs;
 use ferroui_base::platform::ICursorFactory;
@@ -53,12 +53,12 @@ pub unsafe extern "C" fn ferro_avalonia_pointer_new(id: i32, type_: i32, is_prim
     })
 }
 
-/// Captures a pointer to an element; 0: releases it. UI thread only.
+/// Captures a pointer to an element for `source` (`CaptureSource`); 0: releases it. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_pointer_capture(this: FerroHandle, control: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_avalonia_pointer_capture(this: FerroHandle, control: FerroHandle, source: i32) -> FerroStatus {
     shim::run(|| {
         let control = shim::optional_object::<InputElement>(control)?;
-        opaque::get_rc::<Pointer>(this)?.capture(control.as_ref());
+        opaque::get_rc::<Pointer>(this)?.capture_with_source(control.as_ref(), enums::capture_source_from(source)?);
         Ok(())
     })
 }
@@ -148,6 +148,19 @@ pub unsafe extern "C" fn ferro_avalonia_mouse_device_new(pointer: FerroHandle, o
             None => MouseDevice::new(),
         };
         out.set(opaque::insert_rc::<MouseDevice>(device));
+        Ok(())
+    })
+}
+
+/// The device of the drags of a platform: each object of .NET has that of the thread, where the last target is.
+///
+/// # Safety
+/// `out` can be written; the caller releases the handle.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_drag_drop_device_new(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        // SAFETY: the caller's.
+        unsafe { shim::out(out)? }.set(opaque::insert_rc::<DragDropDevice>(DragDropDevice::instance()));
         Ok(())
     })
 }

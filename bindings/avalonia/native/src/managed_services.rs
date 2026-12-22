@@ -8,6 +8,7 @@
 use crate::managed_events::InputEvent;
 use crate::managed_input::press_of;
 use crate::managed_media::{guarded, slice};
+use crate::store::FERRO_AVALONIA_IO;
 use ferroui_base::input::platform::{ClipboardError, ClipboardErrorKind, ClipboardType};
 use ferroui_base::input::{
     DataFormat, DataFormatKind, DragDrop, DragDropEffects, DragEventArgs, IAsyncDataTransfer, IAsyncDataTransferItem, IDataTransfer,
@@ -21,7 +22,7 @@ use ferroui_base::reactive::IDisposable;
 use ferroui_base::threading::Dispatcher;
 use ferroui_base::{FerroObject, Ref, Visual};
 use ferroui_capi::{
-    object_of, shim, FerroHandle, FerroStatus, FERRO_ACCESS_DENIED, FERRO_CANCELED, FERRO_ERROR, FERRO_INVALID_ARGUMENT,
+    object_of, shim, FerroHandle, FerroStatus, FERRO_ACCESS_DENIED, FERRO_CANCELED, FERRO_INVALID_ARGUMENT,
     FERRO_INVALID_STATE, FERRO_NOT_SUPPORTED, FERRO_OK,
 };
 use ferroui_capi_base::opaque;
@@ -203,7 +204,7 @@ fn found_at(is_folder: bool, path: &str) -> String {
     format!("{}{path}", if is_folder { FERRO_FOUND_FOLDER } else { FERRO_FOUND_FILE } as u8 as char)
 }
 
-/// Why there is no answer. An error of files has the status [`FERRO_ERROR`], one of access its own, and any other [`FERRO_INVALID_STATE`].
+/// Why there is no answer. An error of files has the status [`FERRO_AVALONIA_IO`], one of access its own, and any other [`FERRO_INVALID_STATE`].
 struct Refused {
     status: FerroStatus,
     message: String,
@@ -220,7 +221,7 @@ impl From<std::io::Error> for Refused {
         let status = match error.kind() {
             std::io::ErrorKind::PermissionDenied => FERRO_ACCESS_DENIED,
             std::io::ErrorKind::Unsupported => FERRO_NOT_SUPPORTED,
-            _ => FERRO_ERROR,
+            _ => FERRO_AVALONIA_IO,
         };
         Self::new(status, error.to_string())
     }
@@ -959,6 +960,7 @@ mod tests {
         assert_eq!(ask(FERRO_ASKS_TRY_GET_FILE_FROM_PATH, 0, &[NULL]).2, "", "no address");
         assert_eq!(ask(FERRO_ASKS_OPEN_FILE_BOOKMARK, 0, &["no bookmark"]).2, "");
         assert_eq!(ask(FERRO_ASKS_TRY_GET_WELL_KNOWN_FOLDER, 0, &["17"]).0, FERRO_INVALID_ARGUMENT);
+        assert_eq!(Refused::from(std::io::Error::from(std::io::ErrorKind::NotFound)).status, FERRO_AVALONIA_IO);
         std::fs::remove_dir_all(&root).expect("nothing is left");
     }
 
