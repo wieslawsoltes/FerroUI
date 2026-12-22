@@ -104,6 +104,7 @@
     "Avalonia.Controls.Primitives.SelectingItemsControl.UpdateSelectionFromEventSource(Object,Boolean,Boolean,Boolean,Boolean,Boolean)": "{ var container = GetContainerFromEventSource(eventSource); if (container != null) UpdateSelection(container, select, rangeModifier, toggleModifier, rightButton, fromFocus); return container != null; }",
     "Avalonia.Controls.Primitives.SelectingItemsControl.GetContainerFromEventSource(Object)": "=> FerroObjects.Take<global::Avalonia.Controls.Control>(FerroImports.ContainerOf(FerroHandle, (eventSource as global::Avalonia.Visual)?.FerroHandle ?? 0));",
     "Avalonia.Controls.TreeView.TreeItemFromContainer(Control)": "=> ItemsControlFromItemContainer(container) is { } owner && (owner == this || (owner as global::Avalonia.Controls.TreeViewItem)?.TreeViewOwner == this) ? owner.ItemFromContainer(container) : null;",
+    "Avalonia.Visual.OnVisualParentChanged(Visual,Visual)": "=> RaisePropertyChanged(VisualParentProperty, oldParent!, newParent!);",
     "Avalonia.Controls.VirtualizingPanel.ItemContainerGenerator()": "=> ItemsControl?.ItemContainerGenerator;",
     "Avalonia.Controls.VirtualizingPanel.Items()": "=> ItemsControl?.ItemsView ?? (global::System.Collections.Generic.IReadOnlyList<object>)global::System.Array.Empty<object>();",
     "Avalonia.Controls.VirtualizingPanel.AddInternalChild(Control)": "{ Host.AddLogicalChild(control); Children.Add(control); }",
@@ -335,12 +336,14 @@
     "Avalonia.Media.Transform": "global::Avalonia.FerroObjects.Take<global::Avalonia.Media.Transform>({0})!",
     "Avalonia.Media.StreamGeometry": "global::Avalonia.FerroObjects.Take<global::Avalonia.Media.StreamGeometry>({0})!",
     "Avalonia.Media.PathGeometry": "global::Avalonia.FerroObjects.Take<global::Avalonia.Media.PathGeometry>({0})!",
-    "Avalonia.Styling.Selector": "new global::Avalonia.Styling.KnownSelector({0})",
+    "Avalonia.Styling.Selector": "({0} == 0 ? null! : new global::Avalonia.Styling.KnownSelector({0}))",
     "Avalonia.Input.IInputElement": "global::Avalonia.FerroObjects.Take<global::Avalonia.Input.InputElement>({0})!",
     "Avalonia.Input.IFocusManager": "({0} == 0 ? null! : new global::Avalonia.Input.FocusManager({0}))",
     "Avalonia.Input.GestureRecognizers.GestureRecognizer": "global::Avalonia.FerroObjects.Take<global::Avalonia.Input.GestureRecognizers.GestureRecognizer>({0})!",
     "Avalonia.Media.DrawingContext": "new global::Avalonia.Media.FerroDrawingContext({0}, isOwn: true)",
-    "Avalonia.Media.TextFormatting.TextLine": "(global::Avalonia.Media.TextFormatting.TextLine)new global::Avalonia.Media.TextFormatting.NativeTextLine({0}, _drawn, _textSource, _paragraphProperties)"
+    "Avalonia.Media.TextFormatting.TextLine": "(global::Avalonia.Media.TextFormatting.TextLine)new global::Avalonia.Media.TextFormatting.NativeTextLine({0}, _drawn, _textSource, _paragraphProperties)",
+    "Avalonia.Styling.IStyle": "FerroObjects.Take<global::Avalonia.Styling.StyleBase>({0})",
+    "System.Type": "global::FerroUI.Avalonia.Interop.FerroClasses.TypeOf({0})"
   },
   "temporary": {
     "Avalonia.Input.IDataTransfer": "global::FerroUI.Avalonia.Interop.FerroImports.TransferHandle(global::Avalonia.Input.FerroData.Given({0}), {1})|{0}",
@@ -364,8 +367,6 @@
       "ferro_gesture_recognizer_collection_add",
       "ferro_gesture_recognizer_collection_remove",
       "ferro_styled_element_apply_styling",
-      "ferro_styled_element_set_name",
-      "ferro_styled_element_styles",
       "ferro_font_manager_current",
       "ferro_font_manager_add_font_collection"
     ],
@@ -552,7 +553,8 @@
     "Avalonia.Data.Core.ExpressionNodes.ISettableNode",
     "Avalonia.Data.Core.Plugins.IDataValidationPlugin",
     "Avalonia.Data.Core.Plugins.IPropertyAccessorPlugin",
-    "Avalonia.Data.Core.Plugins.IStreamPlugin"
+    "Avalonia.Data.Core.Plugins.IStreamPlugin",
+    "Avalonia.Styling.Selector.get_TargetType"
   ],
   "idle": [
     "Avalonia.Animation.KeySpline.ControlPointY1",
@@ -563,9 +565,15 @@
   ],
   "kept": {
     "Avalonia.Input.InputElement.GestureRecognizers": "Extra.GestureRecognizers",
-    "Avalonia.Controls.TopLevel.FocusManager": "field"
+    "Avalonia.Controls.TopLevel.FocusManager": "field",
+    "Avalonia.StyledElement.Name": "field",
+    "Avalonia.StyledElement.Styles": "Extra.Styles",
+    "Avalonia.Styling.ControlTheme.BasedOn": "field",
+    "Avalonia.Styling.ControlTheme.TargetType": "field",
+    "Avalonia.Styling.Style.Selector": "field"
   },
   "there": [
+    "Avalonia.StyledElement.Name",
     "Avalonia.Controls.MenuBase.IsOpen",
     "Avalonia.Controls.Primitives.FlyoutBase.Target",
     "Avalonia.Controls.ProgressBar+ProgressBarTemplateSettings",

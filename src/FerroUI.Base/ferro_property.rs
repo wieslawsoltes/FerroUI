@@ -989,7 +989,7 @@ impl PropertyChangedObservable {
             snapshot
                 .iter()
                 .filter(|(token, _)| {
-                    let target = targets.iter().find(|(candidate, _)| candidate == token).and_then(|(_, target)| *target);
+                    let target = targets.iter().find(|(candidate, _)| candidate == *token).and_then(|(_, target)| *target);
                     target.is_none_or(|target| class.derives_from(target))
                 })
                 .map(|(_, handler)| handler.clone())

@@ -122,7 +122,7 @@ namespace Avalonia.Data
         {
             var (given, type) = (NativeResources.Read(value), toText ? typeof(string) : typeof(decimal?));
             var answer = isBack ? converter.ConvertBack(given, type, null, CultureInfo.CurrentCulture) : converter.Convert(given, type, null, CultureInfo.CurrentCulture);
-            NativeResources.WriteOwn(answer is null || toText ? answer?.ToString() : System.Convert.ToDecimal(answer, CultureInfo.InvariantCulture), value);
+            NativeResources.Write(null, answer is null || toText ? answer?.ToString() : System.Convert.ToDecimal(answer, CultureInfo.InvariantCulture), value);
             return true;
         }
     }

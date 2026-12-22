@@ -12,7 +12,6 @@ namespace Avalonia.Controls
 {
     public partial class WindowBase
     {
-        public new IWindowBaseImpl? PlatformImpl => (IWindowBaseImpl? )base.PlatformImpl;
         public new Screens Screens => base.Screens ?? throw new InvalidOperationException("Windowing backend wasn't properly initialized.");
     }
 }
