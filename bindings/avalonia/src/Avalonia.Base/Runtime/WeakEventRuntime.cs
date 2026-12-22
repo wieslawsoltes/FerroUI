@@ -49,7 +49,8 @@ public partial class WeakEvent<TSender, TEventArgs>
             using var others = _others?.AsEnumerable().GetEnumerator();
             bool isHeard = _first.TryGetTarget(out var first);
             if (isHeard) first!.OnEvent(target, of, e);
-            for (; others?.MoveNext() == true; isHeard = true) others.Current.Key.OnEvent(target, of, e);
+            for (; others?.MoveNext() == true; isHeard = true)
+                for (int times = others.Current.Value.Value; times > 0; times--) others.Current.Key.OnEvent(target, of, e);
             if (!isHeard) lock (_first) EndUnheard();
         }
     }

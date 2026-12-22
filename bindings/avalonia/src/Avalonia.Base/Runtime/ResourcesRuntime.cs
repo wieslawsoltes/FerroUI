@@ -412,9 +412,5 @@ namespace Avalonia.Styling
             0 => null, 1 => Default, 2 => Light, 3 => Dark,
             _ => s_known.TryGetValue(number, out var known) ? known : s_known[number] = NativeResources.VariantOf(number),
         };
-
-        public override bool Equals(object? obj) => obj is ThemeVariant variant && Equals(variant);
-        public static bool operator ==(ThemeVariant? left, ThemeVariant? right) => Equals(left, right);
-        public static bool operator !=(ThemeVariant? left, ThemeVariant? right) => !Equals(left, right);
     }
 }
