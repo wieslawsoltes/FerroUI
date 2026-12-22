@@ -758,7 +758,7 @@
         "ui-profiling"
       ],
       "rs_files": 1782,
-      "source_lines": 491339,
+      "source_lines": 491418,
       "public_type_count": 2498,
       "public_fn_count": 5344,
       "sample_types": [
@@ -9682,7 +9682,7 @@
         "url"
       ],
       "rs_files": 41,
-      "source_lines": 7714,
+      "source_lines": 7934,
       "public_type_count": 64,
       "public_fn_count": 151,
       "sample_types": [
@@ -11634,5 +11634,5 @@
       ]
     }
   ],
-  "catalog_fingerprint": "875772461ef9dc89"
+  "catalog_fingerprint": "b98158b01e63d1d3"
 }

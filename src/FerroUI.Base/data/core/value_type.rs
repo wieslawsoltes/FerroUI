@@ -309,6 +309,86 @@ fn nullable_operation<T: PropertyValue>(request: NullableRequest<'_>) -> Option<
         }
     }
 }
+
+/// What the handle types `Ref<T>` and `Option<Ref<T>>` of a class differ in from those of another class. The handles of all classes have one
+/// layout, so the code that makes, reads and converts them is one, and a class adds this row and the two functions that name its types.
+struct HandleForm {
+    class: &'static TypeInfo,
+    identity: &'static crate::type_system::TypeIdentity,
+    /// The numbers of `Ref<T>` and `Option<Ref<T>>`.
+    ids: fn() -> [TypeId; 2],
+    name: fn() -> &'static str,
+    from_object: FromObjectFn,
+    nullable: NullableOperation,
+    boxed: fn(Rc<Ref<FerroObject>>) -> BoxedValue,
+    boxed_nullable: fn(Rc<Option<Ref<FerroObject>>>) -> BoxedValue,
+}
+
+impl HandleForm {
+    const fn of<T: ObjectType>() -> Self {
+        fn boxed<T: ObjectType>(value: Rc<Ref<FerroObject>>) -> BoxedValue {
+            // SAFETY: `Ref` is transparent over a pointer whose type does not name the class, and who boxes has a handle of a `T`.
+            unsafe { Rc::from_raw(Rc::into_raw(value).cast::<Ref<T>>()) }
+        }
+        fn boxed_nullable<T: ObjectType>(value: Rc<Option<Ref<FerroObject>>>) -> BoxedValue {
+            // SAFETY: as above; so have the nullable forms one layout.
+            unsafe { Rc::from_raw(Rc::into_raw(value).cast::<Option<Ref<T>>>()) }
+        }
+        fn from_object<T: ObjectType>(value: Ref<FerroObject>) -> Option<BoxedValue> {
+            handle_from_object(const { &HandleForm::of::<T>() }, value)
+        }
+        fn nullable<T: ObjectType>(request: NullableRequest<'_>) -> Option<BoxedValue> {
+            handle_nullable_operation(const { &HandleForm::of::<T>() }, request)
+        }
+        Self {
+            class: T::TYPE,
+            identity: T::IDENTITY,
+            ids: || [TypeId::of::<Ref<T>>(), TypeId::of::<Option<Ref<T>>>()],
+            name: std::any::type_name::<Ref<T>>,
+            from_object: from_object::<T>,
+            nullable: nullable::<T>,
+            boxed: boxed::<T>,
+            boxed_nullable: boxed_nullable::<T>,
+        }
+    }
+}
+
+/// The object in a boxed handle of any class.
+///
+/// # Safety
+/// `value` is a `Ref<T>`: the registry has its type among those of handles.
+unsafe fn handle_in(value: &dyn std::any::Any) -> &Ref<FerroObject> {
+    // SAFETY: the caller's; `Ref` is transparent over a pointer whose type does not name the class.
+    unsafe { &*std::ptr::from_ref(value).cast::<Ref<FerroObject>>() }
+}
+
+fn handle_as_object(value: &dyn AnyValue) -> Option<Ref<FerroObject>> {
+    // SAFETY: `ValueTypes::as_object` finds this function by the type of the value.
+    Some(unsafe { handle_in(value.as_any()) }.clone())
+}
+
+#[inline(never)]
+fn handle_from_object(form: &'static HandleForm, value: Ref<FerroObject>) -> Option<BoxedValue> {
+    (*value).get_type().derives_from(form.identity).then(|| (form.boxed)(Rc::new(value)))
+}
+
+/// [`nullable_operation`] of the handles of a class. Who has the operation found it by the type of the value it gives.
+#[inline(never)]
+fn handle_nullable_operation(form: &'static HandleForm, request: NullableRequest<'_>) -> Option<BoxedValue> {
+    match request {
+        NullableRequest::Unwrap(value) => {
+            // SAFETY: the registry has the operation for the type `Option<Ref<T>>` of the value, whose layout is one for all classes.
+            let value = unsafe { &*std::ptr::from_ref(value.as_any()).cast::<Option<Ref<FerroObject>>>() };
+            value.clone().map(|value| (form.boxed)(Rc::new(value)))
+        }
+        NullableRequest::Null => Some((form.boxed_nullable)(Rc::new(None))),
+        NullableRequest::Wrap(value) => {
+            // SAFETY: the registry has the operation for the type `Ref<T>` of the value.
+            Some((form.boxed_nullable)(Rc::new(Some(unsafe { handle_in(value) }.clone()))))
+        }
+    }
+}
+
 /// The operation of the nullable form of an enumeration with tables
 /// ([`ValueTypes::register_nullable_enum`]): its two tables, and the code that every enumeration
 /// shares.
@@ -653,10 +733,13 @@ impl Conversion {
     }
 }
 
-fn insert_object(id: TypeId, as_object: ObjectFn, from_object: FromObjectFn, class: &'static TypeInfo) {
+#[inline(never)]
+fn insert_object(form: &'static HandleForm) {
+    let [id, nullable] = (form.ids)();
     with_registry(|r| {
-        r.objects.insert(id, (as_object, from_object, class));
+        r.objects.insert(id, (handle_as_object, form.from_object, form.class));
     });
+    insert_nullable(nullable, ValueType::new(id, (form.name)()), form.nullable);
 }
 
 fn insert_interface(interface: TypeId, class: &'static TypeInfo, convert: InterfaceFn) {
@@ -1068,18 +1151,7 @@ impl ValueTypes {
     /// bindings recognise values of it as objects with registered properties
     /// and can convert them to base class handles and nullable handles.
     pub fn register_object<T: ObjectType>() {
-        fn as_object<T: ObjectType>(value: &dyn AnyValue) -> Option<Ref<FerroObject>> {
-            let ptr = downcast_any_data(value.as_any(), TypeId::of::<Ref<T>>())?;
-            // SAFETY: `downcast_any_data` verified the runtime type is `Ref<T>`.
-            Some(unsafe { ptr.cast::<Ref<T>>().as_ref() }.clone().upcast::<FerroObject>())
-        }
-        fn from_object<T: ObjectType>(value: Ref<FerroObject>) -> Option<BoxedValue> {
-            let ptr = value.clone_if_derives(T::IDENTITY)?;
-            // SAFETY: `clone_if_derives` verified the runtime class derives from `T`.
-            Some(Rc::new(unsafe { Ref::<T>::from_checked_ptr(ptr) }) as BoxedValue)
-        }
-        insert_object(TypeId::of::<Ref<T>>(), as_object::<T>, from_object::<T>, T::TYPE);
-        Self::register_nullable::<Ref<T>>();
+        insert_object(const { &HandleForm::of::<T>() });
         // The conversions of the root handle to `Ref<T>` and `Option<Ref<T>>` are derived from
         // this entry when they are looked up (`Conversion::find`): no code per class.
     }

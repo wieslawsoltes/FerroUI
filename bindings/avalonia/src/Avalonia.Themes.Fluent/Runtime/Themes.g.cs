@@ -12,9 +12,4 @@ namespace Avalonia.Themes.Fluent
 
         public FluentTheme(IServiceProvider? sp = null) => Resources.MergedDictionaries.Add(OwnDocuments.Themes());
     }
-
-    public partial class ColorPaletteResources
-    {
-        static ColorPaletteResources() => _ = FerroThemes.Fluent;
-    }
 }

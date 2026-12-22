@@ -117,6 +117,14 @@
     [
       "Mirror",
       "The class overrides `BypassFlowDirectionPolicies`."
+    ],
+    [
+      "Children",
+      "The class overrides `LogicalChildrenCollectionChanged`: it hears its children from the first on."
+    ],
+    [
+      "Defaults",
+      "The class is one of an application, whose properties may have defaults of its own."
     ]
   ],
   "properties_of_net": [
@@ -1758,6 +1766,14 @@
     }
   },
   "changed": {
+    "Avalonia.Base": {
+      "Avalonia.StyledElement": {
+        "DataContext": "OnDataContextChanged(EventArgs)"
+      },
+      "Avalonia.Visual": {
+        "FlowDirection": "InvalidateMirrorTransform()"
+      }
+    },
     "Avalonia.Controls": {
       "Avalonia.Controls.Calendar": {
         "DisplayDate": "DisplayDateChanged CalendarDateChangedEventArgs",
@@ -1815,7 +1831,9 @@
       "DataContext": "OnDataContextBeginUpdate() OnDataContextEndUpdate()",
       "Trees": "OnAttachedToLogicalTree(LogicalTreeAttachmentEventArgs) OnDetachedFromLogicalTree(LogicalTreeAttachmentEventArgs) OnInitialized()",
       "Places": "HearsInApplication",
-      "Root": "IsRootItself"
+      "Root": "IsRootItself",
+      "Children": "LogicalChildrenCollectionChanged(object,NotifyCollectionChangedEventArgs)",
+      "Defaults": "!OwnAssemblies.Contains(GetType())"
     },
     "Visual": {
       "Render": "Render(DrawingContext)",
@@ -1943,7 +1961,9 @@
       "1": "OnDetachedFromLogicalTree LogicalTreeAttachmentEventArgs DetachedFromLogicalTree",
       "4": "OnInitialized",
       "5": "=Parent StyledElement",
-      "7": "=TemplatedParent AvaloniaObject"
+      "7": "=TemplatedParent AvaloniaObject",
+      "9": "OnDataContextBeginUpdate",
+      "10": "OnDataContextEndUpdate"
     },
     "Visual": {
       "2": "OnAttachedToVisualTreeCore VisualTreeAttachmentEventArgs",
@@ -1952,6 +1972,12 @@
     },
     "ContentPresenter": {
       "8": "=Child Control"
+    }
+  },
+  "elements": {
+    "Visual": {
+      "render": "Render(DrawingContext)",
+      "bounds_changed": "=Bounds Rect"
     }
   },
   "reports": {
@@ -2190,6 +2216,28 @@
       "managed_fonts.rs",
       {
         "find": "Find(FontCollectionBase, int, FontCollectionKey*, string?, string?)"
+      }
+    ],
+    "Avalonia.Controls.NativeResources": [
+      "managed_resources.rs",
+      {
+        "has": "get ResourceProvider.HasResources()",
+        "find": "ResourceProvider.TryGetResource(object key, ThemeVariant?) finds",
+        "owned": "ResourceProvider.Owned(IResourceHost, bool)",
+        "build": "Build(FerroObjectForm*, ValueForm*)",
+        "native": "Native(FerroObjectForm*, ValueForm*)",
+        "adapt": "Adapt(int, ValueForm*)",
+        "told": "IResourceListener.Told(int, int)",
+        "owner_told": "IResourceHost.NotifyHostedResourcesChanged(new ResourcesChangedEventArgs)"
+      }
+    ],
+    "Avalonia.Styling.NativeStyles": [
+      "managed_styles.rs",
+      {
+        "setters": "StyleBase.Give(void*)",
+        "build": "Build(ITemplate, AvaloniaObject, int, void*)",
+        "apply": "Setter.ApplyTo(AvaloniaObject, bool)",
+        "equal": "IsEqual(object?, object?, AvaloniaObject?, int)"
       }
     ]
   },
@@ -2438,7 +2486,7 @@
     "container_step": "numbers",
     "data_templates": "",
     "dictionary_ask": "",
-    "dictionary_put": "status",
+    "dictionary_put": "",
     "document": "",
     "element_follow": "",
     "follow": "",
@@ -2467,10 +2515,9 @@
     "selection_give": "",
     "selection_take": "",
     "style_attach": "",
+    "style_setters": "operation",
     "styled_element_apply_styling": "",
-    "style_selector": "operation",
     "theme_dictionary": "operation",
-    "theme_set": "operation",
     "transition_run": "operation",
     "transition_update": "operation",
     "tree_change": "",
@@ -2479,14 +2526,6 @@
     "tree_parent": "",
     "tree_select": "",
     "variant_request": ""
-  },
-  "answers": {
-    "bindings/avalonia/native/src/managed_resources.rs": {
-      "ResourceCalls": "Avalonia.Controls.NativeResources"
-    },
-    "bindings/avalonia/native/src/managed_styles.rs": {
-      "StyleCalls": "Avalonia.Styling.NativeStyles"
-    }
   },
   "control_answers": {
     "bindings/avalonia/native/src/managed_content.rs": {
@@ -2659,6 +2698,12 @@
         false,
         "FerroUI native macOS / Apple HIG theme (`ferroui-themes-macos`)."
       ]
+    },
+    "Avalonia.Themes.Fluent/Runtime/Themes.g.cs": {
+      "Avalonia.Themes.Fluent.FluentTheme": [
+        true,
+        "The Fluent theme of FerroUI, with its palettes and its density."
+      ]
     }
   },
   "resources": {
@@ -2769,13 +2814,6 @@
     {
       "name": "measure_invalidated",
       "doc": "The measure of the element is no longer valid."
-    },
-    {
-      "name": "data_context",
-      "args": [
-        "is_begin bool"
-      ],
-      "doc": "The update of the data context of the element begins, or ends."
     },
     {
       "name": "build_template",
