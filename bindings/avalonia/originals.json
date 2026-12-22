@@ -458,6 +458,12 @@
         "Observable": "Create Subscribe Select SingleValue Return Empty SingleValueImpl ReturnImpl EmptyImpl CreateWithDisposableObservable"
       }
     },
+    "Avalonia.Base/Animation/Transitions.cs": {},
+    "Avalonia.Base/Utilities/MathUtilities.cs": {
+      "only": {
+        "MathUtilities": "DoubleEpsilon AreClose(double,double) AreClose(double,double,double) IsZero(double) Clamp(double,double,double) Clamp(int,int,int) ThrowCannotBeGreaterThanException"
+      }
+    },
     "Avalonia.Base/Utilities/AvaloniaResourcesIndex.cs": {
       "without": [
         "AvaloniaResourcesIndexEntry",
