@@ -25,8 +25,6 @@ namespace Avalonia.Controls
     public partial class Window
     {
         private object? _dialogResult;
-        public new IWindowImpl? PlatformImpl => (IWindowImpl? )base.PlatformImpl;
-
         public void Close()
         {
             CloseCore(WindowCloseReason.WindowClosing, true, false);

@@ -23,8 +23,7 @@ namespace Avalonia
                 ThrowInvalidDefaultValue(name, metadata.DefaultValue, name);
             }
 
-            if (!HasOwnDefaults)
-                _singleDefaultValue = metadata.DefaultValue;
+            _singleDefaultValue = metadata.DefaultValue;
         }
 
         public Func<TValue, bool>? ValidateValue { get; }

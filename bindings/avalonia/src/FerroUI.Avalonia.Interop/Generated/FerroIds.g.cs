@@ -562,9 +562,6 @@ public static class FerroIds
         public const long TableViewRowAutomationPeer = 545L;
     }
 
-    /// <summary>The last number of a class.</summary>
-    public const int LastType = 545;
-
     public static class Properties
     {
         public const long AcceptsExpression = 1L;
