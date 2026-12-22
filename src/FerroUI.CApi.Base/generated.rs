@@ -48657,6 +48657,18 @@ pub unsafe extern "C" fn ferro_value_types_is_assignable(from: FerroHandle, to: 
     })
 }
 
+/// Calls `ferroui_base::data::core::ValueTypes::untyped_contents` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_value_types_untyped_contents(value: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let value = crate::opaque::get_rc_dyn::<dyn ::ferroui_base::AnyValue>(value)?;
+        let result = ::ferroui_base::data::core::ValueTypes::untyped_contents(&value);
+        out.set(crate::opaque::optional_insert_rc_dyn::<dyn ::ferroui_base::AnyValue>(result));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::data::core::ValueTypes::try_cast` (generated; see `include/ferroui_base.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_value_types_try_cast(value: FerroHandle, target_: FerroHandle, out: *mut FerroHandle) -> FerroStatus {

@@ -69,6 +69,7 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_enum_members_type_name(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_enum_members_type_name");
     assert!(unsafe { ferro_enum_members_number(0, 0, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_enum_members_number");
     assert!(unsafe { ferro_enum_members_index_of(0, 0, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_enum_members_index_of");
+    assert!(unsafe { ferro_enum_members_count_in_order(0, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_enum_members_count_in_order");
     assert!(unsafe { ferro_canceled_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_canceled_to_string");
     assert!(unsafe { ferro_foreground_executor_new(0, std::ptr::null_mut()) } < 0, "ferro_foreground_executor_new");
     assert!(ferro_foreground_executor_schedule_runnable(0, 0) < 0, "ferro_foreground_executor_schedule_runnable");
@@ -80,11 +81,11 @@ fn generated_functions_0() {
     assert!(ferro_abort_handle_abort(0) < 0, "ferro_abort_handle_abort");
     assert!(unsafe { ferro_join_error_is_canceled(0, std::ptr::null_mut()) } < 0, "ferro_join_error_is_canceled");
     assert!(unsafe { ferro_join_error_is_panic(0, std::ptr::null_mut()) } < 0, "ferro_join_error_is_panic");
-    assert!(unsafe { ferro_join_error_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_join_error_to_string");
 }
 
 #[test]
 fn generated_functions_1() {
+    assert!(unsafe { ferro_join_error_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_join_error_to_string");
     assert!(ferro_runnable_run(0) < 0, "ferro_runnable_run");
     assert!(unsafe { ferro_cancellation_token_new(std::ptr::null_mut()) } < 0, "ferro_cancellation_token_new");
     assert!(unsafe { ferro_cancellation_token_none(std::ptr::null_mut()) } < 0, "ferro_cancellation_token_none");

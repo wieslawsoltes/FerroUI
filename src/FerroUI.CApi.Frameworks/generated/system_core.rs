@@ -791,6 +791,21 @@ pub unsafe extern "C" fn ferro_enum_members_index_of(this: FerroHandle, number: 
     })
 }
 
+/// Calls `ferroui_system::EnumMembers::count_in_order` (generated; see `include/ferroui_system_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_enum_members_count_in_order(this: FerroHandle, out: *mut u16, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let present = unsafe { shim::out(present) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_system::EnumMembers, _>(this, |receiver| {
+            let result = ::ferroui_system::EnumMembers::count_in_order(receiver);
+            match result { Some(result) => { present.set(true); out.set(result); } None => present.set(false), }
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_system::task::Canceled::to_string` (generated; see `include/ferroui_system_core.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_canceled_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {

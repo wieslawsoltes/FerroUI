@@ -286,6 +286,10 @@ FerroStatus ferro_enum_members_number(FerroHandle this, int64_t index, int64_t* 
 // ferro_last_error(). Any thread.
 FerroStatus ferro_enum_members_index_of(FerroHandle this, int64_t number, int64_t* out, bool* present);
 
+// Calls `ferroui_system::EnumMembers::count_in_order`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_enum_members_count_in_order(FerroHandle this, uint16_t* out, bool* present);
+
 // Calls `ferroui_system::task::Canceled::to_string`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_canceled_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);

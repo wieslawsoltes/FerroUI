@@ -15425,6 +15425,10 @@ FerroStatus ferro_value_types_try_parse_text(FerroHandle value, FerroHandle targ
 // ferro_last_error(). Any thread.
 FerroStatus ferro_value_types_is_assignable(FerroHandle from, FerroHandle to, bool* out);
 
+// Calls `ferroui_base::data::core::ValueTypes::untyped_contents`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_value_types_untyped_contents(FerroHandle value, FerroHandle* out);
+
 // Calls `ferroui_base::data::core::ValueTypes::try_cast`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_value_types_try_cast(FerroHandle value, FerroHandle target_, FerroHandle* out);
