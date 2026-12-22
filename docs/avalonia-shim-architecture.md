@@ -239,7 +239,7 @@ The render thread walks the visuals and tells Skia what they draw; the threads o
 | Kept back | Until | Where |
 |---|---|---|
 | A transform | The next draw, clip or layer | `context_canvas.rs` (desktop-performance.md, 9.28) |
-| A clip, with the saved state it stands in | A draw that may touch a pixel the clip does not keep whole. The clips below it go first; those above it stay back. A clip that ends before it was needed never reaches Skia | `held_clips.rs` |
+| A clip, with the saved state it stands in | A draw that may touch a pixel the clip does not keep whole. The clips below it go first; those above it stay back. A clip that ends before it was needed never reaches Skia, and one that would be a shader (a rounded clip inside another) is never made | `held_clips.rs` |
 | A short glyph run of a recorded frame | A draw that may touch one of its pixels, a layer, a lease of the Skia API, or the end of the frame. The clear of a changed rectangle draws only the text that waits in that rectangle. Runs with the same font, size and settings are then one text blob, one draw for each colour | `merged_text.rs` |
 
 **The pixels of a draw.** Every draw names the pixels of the device it can touch, rounded outward, with the reach of its antialiasing or its pen. For text it is the box of the outlines, measured once for each run at 256 pixels per em and scaled (`glyph_ink.rs`), and a margin for what the rasterizer adds. A draw of which that is not known (a custom operation, an effect, a perspective, a colour font without outlines) first gives the canvas everything that is kept back. In a layer nothing is kept back: its pixels are not those of the device.

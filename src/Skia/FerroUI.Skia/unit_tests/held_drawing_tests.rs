@@ -3,7 +3,7 @@
 //! runs that are merged, against the same scenes given to the canvas at once.
 
 use crate::context_canvas::text_pixels;
-use crate::drawing_context_impl::{CanvasSource, CreateInfo, RecordedLeases};
+use crate::drawing_context_impl::{set_coverage_clips_on_raster, CanvasSource, CreateInfo, RecordedLeases};
 use crate::held_clips::DeviceTransform;
 use crate::{DrawingContextImpl, GlyphRunImpl};
 use ferroui_base::media::immutable::{ImmutablePen, ImmutableSolidColorBrush};
@@ -306,6 +306,34 @@ fn clips_that_wait_for_a_draw_they_change_give_the_pixels_of_clips_set_at_once()
     }
 }
 
+/// The rounded clips that are shaders on a GPU surface, made on a raster surface here, wait as the others do. The
+/// surface has a clip shader that covers everything, so that every draw takes the way of one under a clip shader.
+#[test]
+fn clip_shaders_that_wait_for_a_draw_they_change_give_the_pixels_of_those_set_at_once() {
+    let previous = set_coverage_clips_on_raster(true);
+    let runs = runs();
+    let mut operations = [0, 0];
+    for seed in 1..=300 {
+        let [held, at_once] = [true, false].map(|holds| {
+            let mut surface = surface();
+            surface.canvas().clip_shader(sk::shaders::color(sk::Color::WHITE), sk::ClipOp::Intersect);
+            let mut context = context(CreateInfo { surface: Some(surface.clone()), ..CreateInfo::default() });
+            if !holds {
+                context.context_canvas_for_tests().hold_nothing();
+            }
+            draw_scene(&mut context, seed, &runs);
+            context.dispose();
+            pixels(&mut surface)
+        });
+        assert_eq!(difference(&held, &at_once), None, "scene {seed}");
+        for (operations, holds) in operations.iter_mut().zip([true, false]) {
+            *operations += record(seed, &runs, 1, holds)[0].approximate_op_count();
+        }
+    }
+    set_coverage_clips_on_raster(previous);
+    assert!(operations[0] * 4 < operations[1] * 3, "{operations:?} operations held and at once");
+}
+
 #[test]
 fn a_recorded_frame_with_merged_text_gives_the_pixels_of_its_draws_one_by_one() {
     let runs = runs();
@@ -378,7 +406,7 @@ fn the_masks_of_glyphs_stay_within_their_ink() {
                     let mut surface = surface();
                     let canvas = surface.canvas();
                     canvas.clear(sk::Color::WHITE);
-                    canvas.set_matrix(&device.matrix);
+                    canvas.set_matrix(&device.matrix());
                     run.draw(canvas, options, Default::default(), origin, &sk::Paint::default());
                     let pixels = pixels(&mut surface);
                     for (at, pixel) in pixels.chunks_exact(4).enumerate() {
