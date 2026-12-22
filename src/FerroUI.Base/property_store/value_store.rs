@@ -562,7 +562,7 @@ impl ValueStore {
         };
         self.set_inline_len(last);
         if last == 0 && !self.has_rare_values() {
-            self.bloom_mask.set(self.style_presence());
+            self.bloom_mask.set(self.given_presence());
         } else {
             self.rebuild_bloom_mask();
         }
@@ -594,9 +594,15 @@ impl ValueStore {
         }
     }
 
+    /// The bits of the properties that have a value of the element's style or template, which need no value of its own.
+    #[inline]
+    fn given_presence(&self) -> u64 {
+        self.style_presence() | if self.has_template_part() { self.template_presence() } else { 0 }
+    }
+
     #[inline]
     fn rebuild_bloom_mask_with_rare(&self, rare_values: Option<&[(u32, EffectiveValueRef)]>) {
-        let mut mask = self.style_presence() | if self.has_template_part() { self.template_presence() } else { 0 };
+        let mut mask = self.given_presence();
         let len = self.inline_len();
         if len > 0 {
             // SAFETY: no mutable borrow exists.
@@ -2588,7 +2594,7 @@ impl ValueStore {
                 let is_empty = values.is_empty();
                 self.set_flag(FLAG_HAS_RARE_VALUES, !is_empty);
                 if is_empty && self.inline_len() == 0 {
-                    self.bloom_mask.set(self.style_presence());
+                    self.bloom_mask.set(self.given_presence());
                 } else {
                     self.rebuild_bloom_mask_with_rare(if is_empty { None } else { Some(&values) });
                 }

@@ -16,7 +16,7 @@ namespace Avalonia.Media
             AvaloniaObject known => known.Counterpart,
             Bitmap bitmap => bitmap.Shown,
             IFerroOwned owned => owned.FerroHandle,
-            IBrush or IPen or IDashStyle or IEffect or ITransform => s_twins.GetValue(value, static value => value is ITransform transform ? new MatrixTransform(transform.Value) : Make(value))?.FerroHandle ?? 0,
+            IFerroTwin or ITransform => s_twins.GetValue(value, static value => value is IFerroTwin of ? (AvaloniaObject)of.Twin() : new MatrixTransform(((ITransform)value).Value))?.FerroHandle ?? 0,
             _ => 0,
         };
 
@@ -50,10 +50,16 @@ namespace Avalonia.Media
         {
             if (brush is null) return default;
             if (brush is not ISolidColorBrush solid || brush is SolidColorBrush) return new FerroPaint { Object = Named(brush, kept), IsSet = 1 };
+            return new FerroPaint { Argb = Argb(solid), IsSet = 1 };
+        }
+
+        /// <summary>The color of a brush that is no object.</summary>
+        internal static uint Argb(ISolidColorBrush solid)
+        {
             // Its four bytes are alpha, red, green and blue.
             uint argb = System.Buffers.Binary.BinaryPrimitives.ReverseEndianness(Unsafe.BitCast<Color, uint>(solid.Color));
             if (solid.Opacity < 1.0) argb = (uint)Math.Clamp(Math.Round((argb >> 24) * solid.Opacity), 0, 255) << 24 | argb & 0x00FFFFFFu;
-            return new FerroPaint { Argb = argb, IsSet = 1 };
+            return argb;
         }
 
         /// <summary>A pen for a drawing call: its color and thickness where they are all of it and stay it.</summary>
@@ -77,8 +83,15 @@ namespace Avalonia.Media
         private static MediaParts Of(AvaloniaObject owner, AvaloniaProperty? property)
             => CollectionsMarshal.GetValueRefOrAddDefault(s_all.GetOrCreateValue(owner), property?.Id ?? -1, out _) ??= new(owner, property);
 
+        /// <summary>A property has collections for its values.</summary>
+        internal static T Bring<T>(T property) where T : AvaloniaProperty
+        {
+            AvaloniaObject.GivesParts = Give;
+            return property;
+        }
+
         /// <summary>Gives an object its collection, or another one; false for a value that is none.</summary>
-        internal static bool Give(AvaloniaObject owner, AvaloniaProperty property, object? old, object? value)
+        private static bool Give(AvaloniaObject owner, AvaloniaProperty property, object? old, object? value)
         {
             if (!AreNumbers(value) && (owner is StyledElement || (value ?? old) is not INotifyCollectionChanged or IFerroOwned)) return false;
             var own = Of(owner, property);
@@ -119,14 +132,14 @@ namespace Avalonia.Media
         {
             ReadOnlySpan<double> numbers = parts switch
             {
-                IEnumerable<Point> points => MemoryMarshal.Cast<Point, double>(points.ToArray()),
-                IEnumerable<Color> colors => colors.Select(static color => (double)color.ToUInt32()).ToArray(),
-                IEnumerable<double> some => some.ToArray(),
+                IEnumerable<Point> points => MemoryMarshal.Cast<Point, double>(CollectionsMarshal.AsSpan(new List<Point>(points))),
+                IEnumerable<Color> colors => CollectionsMarshal.AsSpan(new List<Color>(colors).ConvertAll(static color => (double)color.ToUInt32())),
+                IEnumerable<double> some => CollectionsMarshal.AsSpan(new List<double>(some)),
                 _ => default,
             };
             FerroChanges.TakeIfPending();
             if (AreNumbers(parts)) FerroImports.SetNumbers(owner.FerroHandle, property!.FerroPropertyId, numbers, isChange);
-            else FerroImports.SetParts(owner.FerroHandle, index, removed, parts?.Cast<object>().Select(NativeMedia.HandleOf).ToArray() ?? []);
+            else FerroImports.SetParts(owner.FerroHandle, index, removed, Among.Handles(parts as IList ?? Among.Of<object>(parts), NativeMedia.HandleOf));
         }
 
         /// <summary>What FerroUI does not take, as an item another menu has, is refused before the list has it.</summary>

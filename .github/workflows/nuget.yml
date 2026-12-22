@@ -1,13 +1,13 @@
-name: FerroUI Avalonia & SkiaSharp NuGet Release
+name: NuGet
 
 # Multi-platform native build, granular NuGet packaging, zero-Rust consumer smoke tests
-# (Avalonia 12.2.1 + dual-track SkiaSharp v3 & v4 + Skia Graphite), GitHub Release asset
-# attachment, and gated NuGet.org publishing for FerroUI.Avalonia.* and FerroUI.SkiaSharp.* (.NET 11).
+# (FerroUI.DotNet + dual-track SkiaSharp v3 & v4 + Skia Graphite), GitHub Release asset
+# attachment, and gated NuGet.org publishing for FerroUI.DotNet.* and FerroUI.SkiaSharp.* (.NET 11).
 #
-# Runs only on explicit `workflow_dispatch`, `workflow_call`, or `avalonia-v*` release tags so
-# pull requests incur zero extra CI runner usage (docs/avalonia-native-packaging.md, docs/release.md).
+# Runs only on explicit `workflow_dispatch`, `workflow_call`, or `dotnet-v*` release tags so
+# pull requests incur zero extra CI runner usage (docs/dotnet-native-packaging.md, docs/release.md).
 
-# DISABLED: the `avalonia-v*` tag trigger and `workflow_call` are removed, and the `verify` job, which
+# DISABLED: the `dotnet-v*` tag trigger and `workflow_call` are removed, and the `verify` job, which
 # every other job needs, never runs. To enable it again, revert the commit that added this note.
 
 on:
@@ -28,8 +28,8 @@ on:
         description: Bundle static archives (.a/.lib) alongside desktop shared libraries for NativeAOT DirectPInvoke
         type: boolean
         default: false
-      avalonia_version:
-        description: FerroUI.Avalonia.* NuGet package version (empty = bindings/native-platforms.json default)
+      dotnet_version:
+        description: FerroUI.DotNet.* NuGet package version (empty = bindings/native-platforms.json default)
         type: string
         default: ''
       skia_version:
@@ -46,7 +46,7 @@ on:
         default: false
 
 concurrency:
-  group: avalonia-nuget-${{ github.ref }}
+  group: nuget-${{ github.ref }}
   cancel-in-progress: false
 
 permissions:
@@ -65,7 +65,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     outputs:
-      avalonia_version: ${{ steps.versions.outputs.avalonia_version }}
+      dotnet_version: ${{ steps.versions.outputs.dotnet_version }}
       skia_version: ${{ steps.versions.outputs.skia_version }}
       skia_v4_version: ${{ steps.versions.outputs.skia_v4_version }}
       platforms: ${{ steps.versions.outputs.platforms }}
@@ -92,13 +92,13 @@ jobs:
           IN_PLATFORMS: ${{ inputs.platforms }}
           IN_FLAVORS: ${{ inputs.include_flavors }}
           IN_STATIC: ${{ inputs.include_static }}
-          IN_AV: ${{ inputs.avalonia_version }}
+          IN_AV: ${{ inputs.dotnet_version }}
           IN_SK: ${{ inputs.skia_version }}
           IN_SK4: ${{ inputs.skia_v4_version }}
           IN_PUBLISH: ${{ inputs.publish }}
         run: |
           set -euo pipefail
-          def_av="$(python3 scripts/release/nuget_packages.py version --field avalonia)"
+          def_av="$(python3 scripts/release/nuget_packages.py version --field dotnet)"
           def_sk="$(python3 scripts/release/nuget_packages.py version --field skia)"
           def_sk4="$(python3 scripts/release/nuget_packages.py version --field skia_v4)"
 
@@ -111,7 +111,7 @@ jobs:
           publish="${IN_PUBLISH:-false}"
 
           if [ "$EVENT" = "push" ]; then
-            tag_ver="${REF_NAME#avalonia-v}"
+            tag_ver="${REF_NAME#dotnet-v}"
             if [ "$tag_ver" != "$def_av" ]; then
               echo "::error::Tag $REF_NAME names version $tag_ver, but bindings/native-platforms.json is at $def_av (run scripts/release/set-nuget-version.sh first)"
               exit 1
@@ -122,9 +122,9 @@ jobs:
             publish="true"
           fi
 
-          release_tag="avalonia-v$av"
+          release_tag="dotnet-v$av"
           {
-            echo "avalonia_version=$av"
+            echo "dotnet_version=$av"
             echo "skia_version=$sk"
             echo "skia_v4_version=$sk4"
             echo "platforms=$platforms"
@@ -136,7 +136,7 @@ jobs:
 
           {
             echo "### FerroUI .NET 11 NuGet Release Plan"
-            echo "- **Avalonia shim:** \`$av\`"
+            echo "- **FerroUI.DotNet:** \`$av\`"
             echo "- **SkiaSharp v3 shim:** \`$sk\`"
             echo "- **SkiaSharp v4 (+ Graphite) shim:** \`$sk4\`"
             echo "- **Platforms:** \`$platforms\` | **Slim flavors:** \`$include_flavors\` | **Static NativeAOT:** \`$include_static\`"
@@ -166,7 +166,7 @@ jobs:
           targets: ${{ matrix.target }}
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
         with:
-          key: avalonia-native-${{ matrix.rid }}
+          key: dotnet-native-${{ matrix.rid }}
       - name: Linux system dependencies
         if: runner.os == 'Linux'
         run: |
@@ -193,7 +193,7 @@ jobs:
             IFS=',' read -ra flvs <<< "$SLIM_FLAVORS"
             for f in "${flvs[@]}"; do
               "$python" scripts/native_build.py build \
-                --rid "${{ matrix.rid }}" --crate avalonia --flavor "$f" \
+                --rid "${{ matrix.rid }}" --crate dotnet --flavor "$f" \
                 --out native-stage "${static_args[@]}"
             done
           fi
@@ -230,7 +230,7 @@ jobs:
       - uses: ./.github/actions/browser-toolchain
         if: matrix.kind == 'browser'
         with:
-          cache-key: avalonia-browser
+          cache-key: dotnet-browser
       - name: Android NDK setup
         if: matrix.kind == 'android'
         run: |
@@ -250,7 +250,7 @@ jobs:
             IFS=',' read -ra flvs <<< "$SLIM_FLAVORS"
             for f in "${flvs[@]}"; do
               python3 scripts/native_build.py build \
-                --rid "${{ matrix.rid }}" --crate avalonia --flavor "$f" \
+                --rid "${{ matrix.rid }}" --crate dotnet --flavor "$f" \
                 --out native-stage
             done
           fi
@@ -262,7 +262,7 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-  # 3. Assemble full granular NuGet suite (Avalonia + dual SkiaSharp v3 & v4) and run unit tests
+  # 3. Assemble full granular NuGet suite (FerroUI.DotNet + dual SkiaSharp v3 & v4) and run unit tests
   pack-nuget:
     name: Assemble, Test & Verify Granular NuGet Suite
     needs: [verify, native-desktop, native-mobile-browser]
@@ -272,7 +272,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       # The projects compile files of it unchanged (bindings/avalonia/links.props); no plain checkout fetches it.
-      - name: Source of Avalonia
+      - name: Upstream source
         run: git submodule update --init --checkout --depth 1 third_party/Avalonia
       - uses: actions/setup-dotnet@v4
         with:
@@ -289,11 +289,11 @@ jobs:
           pattern: native-stage-*
           path: native-stage
           merge-multiple: true
-      - name: Verify staged binaries, pack v3/v4/Avalonia NuGets & verify DAG
+      - name: Verify staged binaries, pack the NuGets of FerroUI.DotNet and SkiaSharp v3/v4 & verify DAG
         shell: bash
         env:
           REQ_RIDS: ${{ needs.verify.outputs.platforms }}
-          AV_VER: ${{ needs.verify.outputs.avalonia_version }}
+          AV_VER: ${{ needs.verify.outputs.dotnet_version }}
           SK_VER: ${{ needs.verify.outputs.skia_version }}
           SK4_VER: ${{ needs.verify.outputs.skia_v4_version }}
         run: |
@@ -303,19 +303,19 @@ jobs:
             --native-stage native-stage \
             --out nuget-out \
             --require-rids "$REQ_RIDS" \
-            --avalonia-version "$AV_VER" \
+            --dotnet-version "$AV_VER" \
             --skia-version "$SK_VER" \
             --skia-v4-version "$SK4_VER"
           python3 scripts/push_nuget_suite.py --dir nuget-out --dry-run
 
           # Run managed unit test suites against freshly staged linux-x64 native libraries
-          export FERROUI_AVALONIA_NATIVE_PATH="$(pwd)/native-stage/avalonia/full/linux-x64/libferroui_avalonia.so"
+          export FERROUI_AVALONIA_NATIVE_PATH="$(pwd)/native-stage/dotnet/full/linux-x64/libferroui_avalonia.so"
           export FERROUI_SKIA_NATIVE_PATH="$(pwd)/native-stage/skia/full/linux-x64/libferroui_skia_capi.so"
           dotnet run --project bindings/skia/tests/FerroUI.SkiaSharp.Tests/FerroUI.SkiaSharp.Tests.csproj -c Release --nologo
           dotnet run --project bindings/avalonia/tests/FerroUI.Avalonia.Tests/FerroUI.Avalonia.Tests.csproj -c Release --nologo
 
           # Create compressed release bundle archive + SHA-256 for GitHub Release attachment
-          archive="ferroui-avalonia-nuget-${AV_VER}.tar.gz"
+          archive="ferroui-dotnet-nuget-${AV_VER}.tar.gz"
           mkdir -p release-bundle
           tar -czf "release-bundle/$archive" -C nuget-out .
           (cd release-bundle && sha256sum "$archive" > "${archive}.sha256")
@@ -336,7 +336,7 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-  # 4. Zero-Rust-toolchain NuGet consumer smoke tests (Avalonia + SkiaSharp v3 AND SkiaSharp v4 + Graphite)
+  # 4. Zero-Rust-toolchain NuGet consumer smoke tests (FerroUI.DotNet + SkiaSharp v3 AND SkiaSharp v4 + Graphite)
   smoke-test-nuget:
     name: Zero-Build NuGet Consumer Smoke (${{ matrix.rid }})
     needs: pack-nuget
@@ -366,12 +366,12 @@ jobs:
           sudo find /etc/apt/sources.list.d -name 'microsoft*' -delete
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends libfontconfig1 libfreetype6
-      - name: Restore, run, and publish Avalonia + SkiaSharp v3 consumer without Rust toolchain
+      - name: Restore, run, and publish FerroUI.DotNet + SkiaSharp v3 consumer without Rust toolchain
         shell: bash
         run: |
           set -euo pipefail
           python=python3; command -v python3 >/dev/null || python=python
-          av_ver="$("$python" -c "import json; print(json.load(open('local-nuget/nuget-release-manifest.json'))['avalonia_version'])")"
+          av_ver="$("$python" -c "import json; print(json.load(open('local-nuget/nuget-release-manifest.json'))['dotnet_version'])")"
           mkdir -p smoke-app
           cat > smoke-app/SmokeApp.csproj <<EOF
           <Project Sdk="Microsoft.NET.Sdk">
@@ -381,8 +381,8 @@ jobs:
               <Nullable>enable</Nullable>
             </PropertyGroup>
             <ItemGroup>
-              <PackageReference Include="FerroUI.Avalonia.Desktop" Version="$av_ver" />
-              <PackageReference Include="FerroUI.Avalonia.Headless" Version="$av_ver" />
+              <PackageReference Include="FerroUI.DotNet.Desktop" Version="$av_ver" />
+              <PackageReference Include="FerroUI.DotNet.Headless" Version="$av_ver" />
             </ItemGroup>
           </Project>
           EOF
@@ -486,7 +486,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.verify.outputs.release_tag }}
-          AV_VER: ${{ needs.verify.outputs.avalonia_version }}
+          AV_VER: ${{ needs.verify.outputs.dotnet_version }}
           SK_VER: ${{ needs.verify.outputs.skia_version }}
           SK4_VER: ${{ needs.verify.outputs.skia_v4_version }}
         run: |
@@ -495,7 +495,7 @@ jobs:
             options=(
               --repo "$GITHUB_REPOSITORY"
               --target "$GITHUB_SHA"
-              --title "FerroUI.Avalonia $AV_VER & FerroUI.SkiaSharp $SK_VER / $SK4_VER"
+              --title "FerroUI.DotNet $AV_VER & FerroUI.SkiaSharp $SK_VER / $SK4_VER"
               --generate-notes
             )
             case "$AV_VER" in *-*) options+=(--prerelease) ;; esac

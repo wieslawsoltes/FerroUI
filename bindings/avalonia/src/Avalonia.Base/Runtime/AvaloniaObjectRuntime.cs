@@ -290,7 +290,7 @@ namespace Avalonia
             bool waits = (answer & 1L << 37) != 0 && !record->IsWatched(property.Place.OwnId) && (record->Dirty >> 16 is var other && (other == 0 || other == property.Place.OwnId));
             var text = typeof(T) == typeof(string) && waits ? Unsafe.As<T, string>(ref value) : null;
             if (text != null && !FerroChanges.HasRoom(text.Length) || FerroSlots.PlaceAt(_address, at) is var place && place == null) return false;
-            ulong beside = text != null ? FerroChanges.Text(text) : waits && value is ISolidColorBrush brush and not AvaloniaObject ? 1UL << 32 | Media.NativeMedia.Paint(brush).Argb : 0;
+            ulong beside = text != null ? FerroChanges.Text(text) : waits && value is ISolidColorBrush brush and not AvaloniaObject ? 1UL << 32 | Media.NativeMedia.Argb(brush) : 0;
             if (!_held.Replace(place, value, WeakHandle, beside)) return false;
             FerroSlots.Changed(_address, record, (uint)answer & 0xff | (beside != 0 ? property.Place.OwnId << 16 : 0));
             if (property.NeedsSync && beside == 0) SyncPropertyToFerro(property, old, value);
@@ -405,14 +405,32 @@ namespace Avalonia
             else SyncObjectToFerro(property, typeof(T).IsValueType ? null : (object?)old, value);
         }
 
+        /// <summary>What gives FerroUI the parts of a collection, and the conventions for numbers, and what has it call converters: they come with the first property that
+        /// has such values (<c>brought</c> in bind.json), so that a program without one has no code for them.</summary>
+        internal static Func<AvaloniaObject, AvaloniaProperty, object?, object?, bool>? GivesParts;
+        private static Action<ulong, long, NumberFormatInfo>? s_givesNumberFormat;
+        private static Action? s_startsConverters;
+
+        internal static T BringNumberFormats<T>(T property) where T : AvaloniaProperty
+        {
+            s_givesNumberFormat = FerroCulture.Give;
+            return property;
+        }
+
+        internal static T BringConverters<T>(T property) where T : AvaloniaProperty
+        {
+            s_startsConverters = Data.NativeBindings.Start;
+            return property;
+        }
+
         private void SyncObjectToFerro(AvaloniaProperty property, object? old, object? value)
         {
-            if (property.Place.OwnKind != 0 && GivesBeside(property, value) || Media.MediaParts.Give(this, property, old, value)) return;
+            if (property.Place.OwnKind != 0 && GivesBeside(property, value) || GivesParts?.Invoke(this, property, old, value) == true) return;
             switch (value)
             {
                 case Styling.ThemeVariant variant: FerroCalls.VariantRequest(There, variant.Number); break;
-                case NumberFormatInfo numbers: FerroChanges.TakeIfPending(); FerroCulture.Give(_ferroHandle, property.FerroPropertyId, numbers); break;
-                case Data.Converters.IValueConverter: Data.NativeBindings.Start(); goto default;
+                case NumberFormatInfo numbers: FerroChanges.TakeIfPending(); s_givesNumberFormat?.Invoke(_ferroHandle, property.FerroPropertyId, numbers); break;
+                case Data.Converters.IValueConverter: s_startsConverters?.Invoke(); goto default;
                 default: GivesBeside(property, value); break;
             }
         }
@@ -463,7 +481,7 @@ namespace Avalonia
                 // Null is a value where the default is another one, as of a check box with three states or the transition of a content.
                 null when property.Place.OwnKind == 1 || property.Place.OwnKind != 9 && property.GetDefaultValueUntyped(GetType()) is not null => (2, 0, null),
                 null or UnsetValueType => (typeof(IBrush).IsAssignableFrom(property.PropertyType) ? 2 : 0, 0, null),
-                ISolidColorBrush brush and not AvaloniaObject when !isAny => (1, Media.NativeMedia.Paint(brush).Argb, null),
+                ISolidColorBrush brush and not AvaloniaObject when !isAny => (1, Media.NativeMedia.Argb(brush), null),
                 bool state => (5, state ? 1UL : 0, null),
                 double or float => (4, BitConverter.DoubleToUInt64Bits(Convert.ToDouble(value, CultureInfo.InvariantCulture)), null),
                 int or long => (6, (ulong)Convert.ToInt64(value, CultureInfo.InvariantCulture), null),

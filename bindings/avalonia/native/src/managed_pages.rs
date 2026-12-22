@@ -214,6 +214,7 @@ fn visual_of(handle: FerroHandle) -> Option<Ref<Visual>> {
 /// `text` has as many bytes as said.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_transition_run(text: *const c_char, text_length: i64, from: FerroHandle, to: FerroHandle, forward: bool, number: i64) -> FerroStatus {
+    crate::changes::take_first!();
     // SAFETY: the caller's.
     let Some(transition) = (unsafe { transition_from(text, text_length) }) else {
         return FERRO_INVALID_ARGUMENT;
@@ -249,6 +250,7 @@ pub unsafe extern "C" fn ferro_avalonia_transition_update(
     numbers: *const f64,
     number_count: i64,
 ) -> FerroStatus {
+    crate::changes::take_first!();
     // SAFETY: the caller's.
     let Some(transition) = (unsafe { transition_from(text, text_length) }) else {
         return FERRO_INVALID_ARGUMENT;

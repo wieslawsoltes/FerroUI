@@ -28,5 +28,5 @@
   <PropertyGroup>
     <FerroUIAvaloniaEnabled>true</FerroUIAvaloniaEnabled>
   </PropertyGroup>
-  <Import Project="../../packages/buildTransitive/FerroUI.Avalonia.targets" />
+  <Import Project="../../packages/buildTransitive/FerroUI.DotNet.targets" />
 </Project>

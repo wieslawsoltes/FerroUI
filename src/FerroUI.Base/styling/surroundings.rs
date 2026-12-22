@@ -1,6 +1,6 @@
 //! What an element has above it that decides how it looks when it comes into a tree: the root, the hosts whose styles have rules, those that may have
 //! resources, and the control themes of the classes. It is the same for all elements with the same hosts above them, so they share one record of it, and
-//! two elements with one record find the same resources above them (`shared_lookups::Place`; docs/avalonia-shim-architecture.md, section 3.7; the laws:
+//! two elements with one record find the same resources above them (`shared_lookups::Place`; docs/dotnet-architecture.md, section 3.7; the laws:
 //! `formal/FerroLean/Src/FerroUIBase/Surroundings.lean`).
 //!
 //! An element keeps the number of its record in a word ([`Place`]), and the record of a parent answers for each child that comes: it is the parent's own

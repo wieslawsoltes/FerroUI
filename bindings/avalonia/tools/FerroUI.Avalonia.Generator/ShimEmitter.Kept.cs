@@ -41,6 +41,11 @@ internal sealed partial class ShimEmitter
         return kept.IsAssignableFrom(owner) && LastPoint(m) is { } point ? $"{{ {call} {AbiBinder.LastPoint} = {(ps.Contains(point) ? Esc(point.Name!) : "default")}; }}" : "=> " + call;
     }
 
+    /// <summary>The property a class has in place of one with an old name, as the message of the attribute for that says.</summary>
+    private static string? NowNamed(Type owner, PropertyInfo p)
+        => SafeCustomAttributes(p).FirstOrDefault(static a => a.AttributeType.FullName == "System.ObsoleteAttribute")?.ConstructorArguments is [{ Value: string text }, ..]
+            && text.Split(' ') is ["Use", var name, "instead."] && owner.GetProperty(name)?.PropertyType == p.PropertyType ? Esc(name) : null;
+
     /// <summary>What an interface asks for that a class of these packages leaves to the runtime, as a transition between pages: a call with the object
     /// and the parameters by their names.</summary>
     private string? Served(Type owner, MethodInfo m)

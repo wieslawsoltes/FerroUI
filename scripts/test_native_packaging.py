@@ -166,7 +166,7 @@ class NativePackagingTests(unittest.TestCase):
                     if flv == "full":
                         continue
                     res2 = subprocess.run(
-                        [sys.executable, str(REPO_ROOT / "scripts/native_build.py"), "build", "--rid", rid, "--crate", "avalonia", "--flavor", flv, "--out", tmp, "--dry-run"],
+                        [sys.executable, str(REPO_ROOT / "scripts/native_build.py"), "build", "--rid", rid, "--crate", "dotnet", "--flavor", flv, "--out", tmp, "--dry-run"],
                         cwd=REPO_ROOT,
                         capture_output=True,
                         text=True,
@@ -181,16 +181,16 @@ class NativePackagingTests(unittest.TestCase):
             out_dir = tdir / "nuget"
 
             for plat in self.matrix["platforms"]:
-                stage_dummy_platform(stage, self.matrix, "avalonia", "full", plat, include_static=plat["desktop"])
+                stage_dummy_platform(stage, self.matrix, "dotnet", "full", plat, include_static=plat["desktop"])
                 stage_dummy_platform(stage, self.matrix, "skia", "full", plat, include_static=False)
                 if "headless" in plat["flavors"]:
-                    stage_dummy_platform(stage, self.matrix, "avalonia", "headless", plat)
+                    stage_dummy_platform(stage, self.matrix, "dotnet", "headless", plat)
 
             # Verify stage passes --require-rids all
             summary = nb.verify_stage(self.matrix, stage, "all", "both")
-            self.assertEqual(len(summary["avalonia"]["full"]), 11)
+            self.assertEqual(len(summary["dotnet"]["full"]), 11)
             self.assertEqual(len(summary["skia"]["full"]), 11)
-            self.assertEqual(len(summary["avalonia"]["headless"]), 6)
+            self.assertEqual(len(summary["dotnet"]["headless"]), 6)
 
             # Pack all native + meta-packages
             env = os.environ.copy()
@@ -215,28 +215,28 @@ class NativePackagingTests(unittest.TestCase):
             manifest = json.loads((out_dir / "nuget-release-manifest.json").read_text(encoding="utf-8"))
             ids = {p["id"] for p in manifest["packages"]}
 
-            # 11 Avalonia RIDs + 11 Skia RIDs + 6 Headless RIDs + 1 Headless umbrella
-            # + 6 Avalonia OS + 6 Skia OS + 2 Desktop + 2 Runtime + 2 Umbrella = 47 packages!
+            # 11 DotNet RIDs + 11 Skia RIDs + 6 Headless RIDs + 1 Headless umbrella
+            # + 6 DotNet OS + 6 Skia OS + 2 Desktop + 2 Runtime + 2 Umbrella = 47 packages!
             self.assertEqual(len(ids), 47, f"Expected 47 native packages, got {len(ids)}: {sorted(ids)}")
             for rid in [p["rid"] for p in self.matrix["platforms"]]:
-                self.assertIn(f"FerroUI.Avalonia.Native.{rid}", ids)
+                self.assertIn(f"FerroUI.DotNet.Native.{rid}", ids)
                 self.assertIn(f"FerroUI.SkiaSharp.Native.{rid}", ids)
             for os_g in ("Linux", "Windows", "macOS", "Android", "iOS", "Browser", "Desktop", "Runtime"):
-                self.assertIn(f"FerroUI.Avalonia.Native.{os_g}", ids)
+                self.assertIn(f"FerroUI.DotNet.Native.{os_g}", ids)
                 self.assertIn(f"FerroUI.SkiaSharp.Native.{os_g}", ids)
-            self.assertIn("FerroUI.Avalonia.Native", ids)
+            self.assertIn("FerroUI.DotNet.Native", ids)
             self.assertIn("FerroUI.SkiaSharp.Native", ids)
-            self.assertIn("FerroUI.Avalonia.Native.Headless", ids)
-            self.assertIn("FerroUI.Avalonia.Native.Headless.linux-x64", ids)
+            self.assertIn("FerroUI.DotNet.Native.Headless", ids)
+            self.assertIn("FerroUI.DotNet.Native.Headless.linux-x64", ids)
 
-            # Check NuGet runtime.json owner key in FerroUI.Avalonia.Native.Runtime
-            rt_pkg = out_dir / f"FerroUI.Avalonia.Native.Runtime.{manifest['avalonia_version']}.nupkg"
+            # Check NuGet runtime.json owner key in FerroUI.DotNet.Native.Runtime
+            rt_pkg = out_dir / f"FerroUI.DotNet.Native.Runtime.{manifest['dotnet_version']}.nupkg"
             with zipfile.ZipFile(rt_pkg, "r") as zf:
                 rj = json.loads(zf.read("runtime.json").decode("utf-8"))
-                self.assertIn("FerroUI.Avalonia.Native.Runtime", rj["runtimes"]["linux-x64"])
+                self.assertIn("FerroUI.DotNet.Native.Runtime", rj["runtimes"]["linux-x64"])
                 self.assertEqual(
-                    rj["runtimes"]["linux-x64"]["FerroUI.Avalonia.Native.Runtime"],
-                    {"FerroUI.Avalonia.Native.linux-x64": manifest["avalonia_version"]},
+                    rj["runtimes"]["linux-x64"]["FerroUI.DotNet.Native.Runtime"],
+                    {"FerroUI.DotNet.Native.linux-x64": manifest["dotnet_version"]},
                 )
                 self.assertIn("win-arm64", rj["runtimes"])
                 self.assertIn("osx-arm64", rj["runtimes"])
@@ -244,36 +244,36 @@ class NativePackagingTests(unittest.TestCase):
                 self.assertIn("ios-arm64", rj["runtimes"])
                 self.assertIn("browser-wasm", rj["runtimes"])
 
-            # Check TFM-scoped dependencies in umbrella FerroUI.Avalonia.Native
-            umb_rec = next(p for p in manifest["packages"] if p["id"] == "FerroUI.Avalonia.Native")
+            # Check TFM-scoped dependencies in umbrella FerroUI.DotNet.Native
+            umb_rec = next(p for p in manifest["packages"] if p["id"] == "FerroUI.DotNet.Native")
             for tfm, expected_dep in [
-                ("net11.0", "FerroUI.Avalonia.Native.Desktop"),
-                ("net11.0-windows7.0", "FerroUI.Avalonia.Native.Windows"),
-                ("net11.0-macos12.0", "FerroUI.Avalonia.Native.macOS"),
-                ("net11.0-android26.0", "FerroUI.Avalonia.Native.Android"),
-                ("net11.0-ios15.0", "FerroUI.Avalonia.Native.iOS"),
-                ("net11.0-browser1.0", "FerroUI.Avalonia.Native.Browser"),
+                ("net11.0", "FerroUI.DotNet.Native.Desktop"),
+                ("net11.0-windows7.0", "FerroUI.DotNet.Native.Windows"),
+                ("net11.0-macos12.0", "FerroUI.DotNet.Native.macOS"),
+                ("net11.0-android26.0", "FerroUI.DotNet.Native.Android"),
+                ("net11.0-ios15.0", "FerroUI.DotNet.Native.iOS"),
+                ("net11.0-browser1.0", "FerroUI.DotNet.Native.Browser"),
             ]:
                 self.assertIn(tfm, umb_rec["dependencies"])
                 self.assertEqual([d["id"] for d in umb_rec["dependencies"][tfm]], [expected_dep])
 
             # Check platform MSBuild targets inside Android, iOS, Browser, and Desktop NativeAOT packages
-            ad_pkg = out_dir / f"FerroUI.Avalonia.Native.android-arm64.{manifest['avalonia_version']}.nupkg"
+            ad_pkg = out_dir / f"FerroUI.DotNet.Native.android-arm64.{manifest['dotnet_version']}.nupkg"
             with zipfile.ZipFile(ad_pkg, "r") as zf:
-                t = zf.read("buildTransitive/FerroUI.Avalonia.Native.android-arm64.targets").decode("utf-8")
+                t = zf.read("buildTransitive/FerroUI.DotNet.Native.android-arm64.targets").decode("utf-8")
                 self.assertIn("<AndroidNativeLibrary", t)
                 self.assertIn("<Abi>arm64-v8a</Abi>", t)
 
-            ios_pkg = out_dir / f"FerroUI.Avalonia.Native.ios-arm64.{manifest['avalonia_version']}.nupkg"
+            ios_pkg = out_dir / f"FerroUI.DotNet.Native.ios-arm64.{manifest['dotnet_version']}.nupkg"
             with zipfile.ZipFile(ios_pkg, "r") as zf:
-                t = zf.read("buildTransitive/FerroUI.Avalonia.Native.ios-arm64.targets").decode("utf-8")
+                t = zf.read("buildTransitive/FerroUI.DotNet.Native.ios-arm64.targets").decode("utf-8")
                 self.assertIn("<NativeReference", t)
                 self.assertIn("<Kind>Static</Kind>", t)
                 self.assertIn("Metal", t)
 
-            br_pkg = out_dir / f"FerroUI.Avalonia.Native.browser-wasm.{manifest['avalonia_version']}.nupkg"
+            br_pkg = out_dir / f"FerroUI.DotNet.Native.browser-wasm.{manifest['dotnet_version']}.nupkg"
             with zipfile.ZipFile(br_pkg, "r") as zf:
-                t = zf.read("buildTransitive/FerroUI.Avalonia.Native.browser-wasm.targets").decode("utf-8")
+                t = zf.read("buildTransitive/FerroUI.DotNet.Native.browser-wasm.targets").decode("utf-8")
                 self.assertIn("<NativeFileReference", t)
 
             # Check push topological DAG & SHA-256 verification
@@ -294,7 +294,7 @@ class NativePackagingTests(unittest.TestCase):
             source = (native / name).read_text(encoding="utf-8")
             asked |= {one for one in re.findall(r'\bask(?:_number)?\(\s*"([^"]+)",\s*"([^"]+)"', source) if one[0].startswith("System.")}
             asked |= {("System.Type", one) for one in re.findall(r'\bparts?\("(\w+)"\)', source)}
-        document = xml.etree.ElementTree.parse(REPO_ROOT / "bindings/avalonia/packages/buildTransitive/FerroUI.Avalonia.Markup.xml")
+        document = xml.etree.ElementTree.parse(REPO_ROOT / "bindings/avalonia/packages/buildTransitive/FerroUI.DotNet.Markup.xml")
         kept = {(of.attrib["fullname"], one.attrib["name"]) for of in document.iter("type") for one in of.iter("method")}
         self.assertEqual(sorted(asked), sorted(one for one in kept if one[1] != "Parse"))
         # The types the compiler of documents asks for before the first one, with those of the assemblies that may be in use by nothing yet.
@@ -306,7 +306,7 @@ class NativePackagingTests(unittest.TestCase):
 
     def test_trimmed_program_has_peers_where_an_assembly_names_one(self) -> None:
         """A trimmed program has the automation peers of .NET when the application or a library beside these packages names one, and only then."""
-        targets = REPO_ROOT / "bindings/avalonia/packages/buildTransitive/FerroUI.Avalonia.Deploy.targets"
+        targets = REPO_ROOT / "bindings/avalonia/packages/buildTransitive/FerroUI.DotNet.Deploy.targets"
         names = {"Avalonia.Controls": True, "FerroUI.Avalonia.Interop": True, "Avalonia.Controls.Grid": False, "Application": False}
         cases = {(): "false", ("Application",): "true", ("Avalonia.Controls.Grid",): "true"}
         with tempfile.TemporaryDirectory() as tmp:
@@ -346,20 +346,20 @@ class NativePackagingTests(unittest.TestCase):
         self.assertEqual(nb.count_paths(b"src/lib.rs", [home, inner, Path(os.sep)]), 0)
         with tempfile.TemporaryDirectory() as tmp:
             stage = Path(tmp) / "stage"
-            stage_dummy_platform(stage, self.matrix, "avalonia", "full", nb.platform_by_rid(self.matrix)["linux-x64"])
-            nb.verify_stage(self.matrix, stage, None, "avalonia")
-            manifest = stage / "avalonia" / "full" / "linux-x64" / "ferroui-native-manifest.json"
+            stage_dummy_platform(stage, self.matrix, "dotnet", "full", nb.platform_by_rid(self.matrix)["linux-x64"])
+            nb.verify_stage(self.matrix, stage, None, "dotnet")
+            manifest = stage / "dotnet" / "full" / "linux-x64" / "ferroui-native-manifest.json"
             read = json.loads(manifest.read_text(encoding="utf-8"))
             read["files"][0]["paths_of_the_build"] = 3
             manifest.write_text(json.dumps(read), encoding="utf-8")
             with self.assertRaises(SystemExit):
-                nb.verify_stage(self.matrix, stage, None, "avalonia")
+                nb.verify_stage(self.matrix, stage, None, "dotnet")
 
     def test_require_rids_fails_when_missing(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             stage = Path(tmp) / "stage"
             plats = nb.platform_by_rid(self.matrix)
-            stage_dummy_platform(stage, self.matrix, "avalonia", "full", plats["linux-x64"])
+            stage_dummy_platform(stage, self.matrix, "dotnet", "full", plats["linux-x64"])
             stage_dummy_platform(stage, self.matrix, "skia", "full", plats["linux-x64"])
             with self.assertRaises(SystemExit):
                 nb.verify_stage(self.matrix, stage, "desktop", "both")

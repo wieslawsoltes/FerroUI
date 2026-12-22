@@ -207,7 +207,7 @@ namespace Avalonia.Controls
             if (change.Property == ItemsSourceProperty)
             {
                 var (before, now) = change.ValuesOf(ItemsSourceProperty);
-                ShowItems(now);
+                GiveItemsSource(now);
             }
             if (change.Property == SelectedItemProperty)
             {

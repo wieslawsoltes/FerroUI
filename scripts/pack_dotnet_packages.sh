@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Backwards-compatible entry point for building & packing the FerroUI.Avalonia.* + FerroUI.SkiaSharp.*
+# Backwards-compatible entry point for building & packing the FerroUI.DotNet.* + FerroUI.SkiaSharp.*
 # NuGet suite. Delegates to the cross-platform Python build & packing engine (`scripts/native_build.py`
 # and `scripts/pack_nuget_suite.py`) using `bindings/native-platforms.json`.
 #
 # Environment variables:
 #   FERRO_CONFIG               Managed build configuration (default: Release)
-#   FERRO_PACKAGE_VERSION      Avalonia package version (default: 12.2.1-ferroui.1)
+#   FERRO_PACKAGE_VERSION      FerroUI.DotNet package version (default: 12.2.1-ferroui.1)
 #   FERRO_SKIA_PACKAGE_VERSION SkiaSharp package version (default: 3.119.4-ferroui.1)
 #   FERRO_NATIVE_PROFILE       Cargo profile ('auto': the one the packages ship, bindings/native-platforms.json)
 #   FERRO_NATIVE_RIDS          Comma-separated RIDs to build locally (default: host)
-#   FERRO_NATIVE_FLAVORS       Comma-separated Avalonia flavors to build (default: full; e.g. full,vello,headless)
+#   FERRO_NATIVE_FLAVORS       Comma-separated flavors to build (default: full; e.g. full,vello,headless)
 #   FERRO_NATIVE_STAGE         Existing pre-staged multi-platform native directory (skips local Rust build if set)
 #   FERRO_REQUIRE_RIDS         Optional required RIDs enforcement ('desktop', 'all', or csv)
 #   FERRO_INCLUDE_STATIC_LIB   Set to 1 to also stage .a/.lib archives for NativeAOT
@@ -51,12 +51,12 @@ else
     # Build Skia C ABI once per RID
     "$PYTHON_BIN" "$REPO_ROOT/scripts/native_build.py" build \
       --rid "$rid" --crate skia --profile "$NATIVE_PROFILE" --out "$STAGE_DIR" "${STATIC_ARGS[@]}"
-    # Build every requested Avalonia flavor for this RID
+    # Build every requested flavor for this RID
     for flv in "${FLAVORS[@]}"; do
       flv="${flv// /}"
       [[ -z "$flv" ]] && continue
       "$PYTHON_BIN" "$REPO_ROOT/scripts/native_build.py" build \
-        --rid "$rid" --crate avalonia --flavor "$flv" --profile "$NATIVE_PROFILE" --out "$STAGE_DIR" "${STATIC_ARGS[@]}"
+        --rid "$rid" --crate dotnet --flavor "$flv" --profile "$NATIVE_PROFILE" --out "$STAGE_DIR" "${STATIC_ARGS[@]}"
     done
   done
 fi
@@ -70,7 +70,7 @@ fi
   --native-stage "$STAGE_DIR" \
   --out "$OUT_DIR" \
   --config "$CONFIG" \
-  --avalonia-version "$VERSION" \
+  --dotnet-version "$VERSION" \
   --skia-version "$SKIA_VERSION" \
   --dotnet "$DOTNET_BIN" \
   "${REQ_ARGS[@]}"

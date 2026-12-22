@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
@@ -19,7 +20,7 @@ internal sealed class ByHand
     /// <summary>Reads the handwritten files of an assembly.</summary>
     public ByHand(string directory)
     {
-        foreach (var file in Directory.Exists(directory) ? Directory.GetFiles(directory, "*.cs", SearchOption.AllDirectories).Where(static file => !file.EndsWith(".g.cs", StringComparison.Ordinal)).Order(StringComparer.Ordinal) : [])
+        foreach (var file in (Directory.Exists(directory) ? Directory.GetFiles(directory, "*.cs", SearchOption.AllDirectories) : []).Where(static file => !file.EndsWith(".g.cs", StringComparison.Ordinal)).Order(StringComparer.Ordinal))
             foreach (var (type, name, member) in Members(File.ReadAllText(file)))
             {
                 if (!type.Modifiers.Any(SyntaxKind.PartialKeyword)) _types.Add(name);

@@ -125,7 +125,7 @@ pub(crate) fn transition_moved() {
 }
 
 /// Where an element has what is above it, what is below it, and what holds for it and those above it, in bytes from its start: a binding
-/// reads the trees there, with no copy of them and no call for a step (docs/avalonia-shim-architecture.md, section 3.7). Only the thread of
+/// reads the trees there, with no copy of them and no call for a step (docs/dotnet-architecture.md, section 3.7). Only the thread of
 /// the interface may, as only that one changes them.
 ///
 /// What is above is a weak reference: the first word is 0 for none, else the address of the counts of the other object, the first of which is
@@ -288,6 +288,44 @@ pub fn set_asset_scheme(scheme: &'static str) {
 /// Whether a scheme is that of the binding's assets.
 pub(crate) fn is_asset_scheme(scheme: &str) -> bool {
     ASSET_SCHEME.get().is_some_and(|own| *own == scheme)
+}
+
+/// FerroUI's loader for the assets of the assemblies of a binding, which makes the tables of them ([`AssemblyDescriptor::of`]) and says which assembly has a name.
+pub mod assets {
+    pub use crate::platform::internal::{AssemblyDescriptor, AssetMap, EmbeddedAssetDescriptor, IAssemblyDescriptor, IAssemblyDescriptorResolver};
+    use crate::platform::StandardAssetLoader;
+    use crate::utilities::UriRef;
+    use std::rc::Rc;
+
+    /// One question to the loader: on any thread, as it holds nothing of its own.
+    pub struct Question(StandardAssetLoader);
+
+    impl Question {
+        /// With the assembly that is meant where the address of a resource names none.
+        pub fn new(resolver: Box<dyn IAssemblyDescriptorResolver>, default: Option<Rc<dyn IAssemblyDescriptor>>) -> Self {
+            Self(StandardAssetLoader::with_resolver(resolver, default))
+        }
+
+        /// The asset at an address, with the assembly that has it.
+        pub fn asset(&self, uri: &UriRef, base: Option<&url::Url>) -> Option<(Rc<dyn IAssemblyDescriptor>, EmbeddedAssetDescriptor)> {
+            self.0.try_get_asset(uri, base)
+        }
+
+        /// The assembly an address names.
+        pub fn assembly(&self, uri: &UriRef, base: Option<&url::Url>) -> Option<Rc<dyn IAssemblyDescriptor>> {
+            self.0.assembly_at(uri, base)
+        }
+
+        /// The addresses of the assets in and below a folder, or of the resources with a text in their names.
+        pub fn assets(&self, uri: &UriRef, base: Option<&url::Url>) -> Vec<url::Url> {
+            self.0.assets_at(uri, base)
+        }
+    }
+}
+
+/// What a [`StringLogSink`](crate::logging::StringLogSink) writes of a message, without its source: with `None` for the values as of one that has none.
+pub fn log_message(area: &str, template: &str, values: Option<&[&dyn std::fmt::Display]>) -> String {
+    crate::logging::StringLogSink::format_message(area, template, values)
 }
 
 /// What the binding has at an address ([`Hooks::assets`]).

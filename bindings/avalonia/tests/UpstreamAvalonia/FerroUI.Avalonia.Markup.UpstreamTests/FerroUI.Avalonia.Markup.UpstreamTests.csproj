@@ -42,8 +42,9 @@
     <PackageDownload Include="Avalonia" Version="[$(AvaloniaBuildTasksVersion)]" />
   </ItemGroup>
   <Import Project="$(AvaloniaBuildTasksFolder)buildTransitive/AvaloniaBuildTasks.targets" Condition="'$(NuGetPackageRoot)' != ''" />
-  <!-- Upstream test files excluded because they depend on Avalonia private C#-only internal implementation classes -->
-  <ItemGroup>
+  <!-- Upstream test files excluded because they depend on Avalonia private C#-only internal implementation classes; scripts/avalonia_left_out.py finds those that compile -->
+  <Import Project="$(LeftOut)" Condition="'$(LeftOut)' != ''" />
+  <ItemGroup Condition="'$(LeftOut)' == ''">
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Markup.UnitTests/Data/BindingTests.cs" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Markup.UnitTests/Data/BindingTests_Converters.cs" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Markup.UnitTests/Data/BindingTests_DataValidation.cs" />

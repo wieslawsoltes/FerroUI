@@ -14,6 +14,10 @@ internal sealed partial class AbiModel
     public const string Own = "crate::members";
     /// <summary>An object of an application, which the function gets a handle of that keeps it alive (<c>Kept</c>).</summary>
     public const string Kept = "Kept";
+    /// <summary>An object of an application that keeps what the function makes: the handle of it does not keep it alive.</summary>
+    public const string Weak = "Weak";
+    /// <summary>A function that hears an event with arguments (<c>Said</c>): it gets a number and a text, and gives a number.</summary>
+    public const string Said = "said";
     /// <summary>The shape of a handle whose type only the function says.</summary>
     public const string AnyObject = "handle";
 
@@ -67,7 +71,9 @@ internal sealed partial class AbiModel
                 var given = isOptional ? declared[at].Name : p.Name;
                 // A text or a list that need not be there has its length after it too.
                 if (isOptional && at + 1 < declared.Length && (declared[at + 1].Name == given + "_length" || declared[at + 1].Name == given + "_count")) at++;
-                takes.Add(new(Named(given), isOptional || p.Type == "FerroHandle" && Regex.IsMatch(body, $@"\boptional_\w+(::<[^()]*>)?\({p.Name}\)") ? "option<>" : p.Type == "FerroHandle" ? AnyObject : p.Type));
+                // A function of the application has its data after it, and what frees that.
+                if (p.Type == "callback" && at + 2 < declared.Length && declared[at + 1].Type == "void*" && declared[at + 2].Type == "FerroReleaseFn") at += 2;
+                takes.Add(new(Named(given), isOptional || p.Type is "FerroHandle" or "callback" && Regex.IsMatch(body, $@"\boptional_\w+(::<[^()]*>)?\({p.Name}[,)]") ? "option<>" : p.Type == "FerroHandle" ? AnyObject : p.Type));
             }
             Functions[function] = declared;
             CrateOf[function] = crate;
@@ -80,7 +86,7 @@ internal sealed partial class AbiModel
     /// <summary>A type of a function in Rust as the headers of C write it.</summary>
     private static string InC(string rust)
         => rust.StartsWith("*mut ", StringComparison.Ordinal) ? InC(rust["*mut ".Length..]) + "*" : rust.StartsWith("*const ", StringComparison.Ordinal) ? $"const {InC(rust["*const ".Length..])}*"
-            : rust switch { "f64" => "double", "f32" => "float", "isize" => "intptr_t", "c_char" => "char", "c_void" => "void", "Handler" or "Completed" => "callback", _ when rust.EndsWith("Call", StringComparison.Ordinal) => "callback", _ when rust.Length <= 3 && char.IsDigit(rust[^1]) => $"{(rust[0] == 'u' ? "u" : "")}int{rust[1..]}_t", _ => rust };
+            : rust switch { "f64" => "double", "f32" => "float", "isize" => "intptr_t", "c_char" => "char", "c_void" => "void", "Handler" or "Completed" => "callback", "Said" => Said, _ when rust.EndsWith("Call", StringComparison.Ordinal) => "callback", _ when rust.Length <= 3 && char.IsDigit(rust[^1]) => $"{(rust[0] == 'u' ? "u" : "")}int{rust[1..]}_t", _ => rust };
 
     [GeneratedRegex(@"^(?:pub )?const KNOWN_([A-Z]\w*): i32 = (\d+);", RegexOptions.Multiline)] private static partial Regex KnownPattern();
     [GeneratedRegex(@"^macro_rules! (\w+) \{\s*\(\$\((.*?)\)\*\) => \{(.*?)^\}", RegexOptions.Multiline | RegexOptions.Singleline)] private static partial Regex MacroPattern();

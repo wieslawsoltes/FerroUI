@@ -62,6 +62,7 @@ macro_rules! gl_entry_points {
             $kind:ident $safety:tt $vis:vis fn $name:ident ( $($arg:ident : $ty:ty),* $(,)? ) $(-> $ret:ty)? = $loader:expr;
         )*
     ) => {
+        #[derive(Clone, Copy)]
         pub(crate) struct $Table {
             $( $name: Option<unsafe extern "system" fn($($ty),*) $(-> $ret)?>, )*
         }

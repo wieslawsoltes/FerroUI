@@ -251,7 +251,16 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Src.FerroUIBase.StoredCalls.smaller_by_the_second_copies" "coreFramework" "src/FerroUI.Base/stored_call.rs" "L11-L30" "Tables with the call alone leave out the code of every closure and of its drop once each.",
   LawEntry.mk "FerroLean.Src.FerroUIBase.StoredCalls.dropped_with_the_last" "coreFramework" "src/FerroUI.Base/stored_call.rs" "L11-L30" "What a stored closure holds is dropped with its last handle, once.",
   LawEntry.mk "FerroLean.Src.FerroUIBase.RefusedImports.only_what_was_given_is_shown" "coreFramework" "src/FerroUI.Base/platform/refused.rs" "L16-L74" "A surface shows a picture of a job that was not refused, or the one it had.",
-  LawEntry.mk "FerroLean.Src.FerroUIBase.RefusedImports.each_refusal_is_heard" "coreFramework" "src/FerroUI.Base/platform/refused.rs" "L16-L74" "Each refused import or picture is heard, once."
+  LawEntry.mk "FerroLean.Src.FerroUIBase.RefusedImports.each_refusal_is_heard" "coreFramework" "src/FerroUI.Base/platform/refused.rs" "L16-L74" "Each refused import or picture is heard, once.",
+  LawEntry.mk "FerroLean.Src.FerroUIBase.MadeAhead.given_once" "coreFramework" "src/FerroUI.Base/utilities/made_ahead.rs" "L49-L84" "A value made ahead is given once at most, whatever threads promise, make and ask, and in whatever order.",
+  LawEntry.mk "FerroLean.Src.FerroUIBase.MadeAhead.nobody_waits_for_what_was_not_promised" "coreFramework" "src/FerroUI.Base/utilities/made_ahead.rs" "L49-L84" "Who waits for a value waits for a promise that has not ended.",
+  LawEntry.mk "FerroLean.Src.FerroUIBase.MadeAhead.the_end_of_a_promise_ends_every_wait" "coreFramework" "src/FerroUI.Base/utilities/made_ahead.rs" "L49-L84" "A promise that is kept or broken lets all who wait go on.",
+  LawEntry.mk "FerroLean.Src.FerroUIBase.MadeAhead.given_to_whom_it_is_meant_for" "coreFramework" "src/FerroUI.Base/utilities/made_ahead.rs" "L49-L84" "A value is given to one it is meant for.",
+  LawEntry.mk "FerroLean.Src.FerroUIBase.MadeAhead.another_one_stays" "coreFramework" "src/FerroUI.Base/utilities/made_ahead.rs" "L49-L84" "A value that is not meant for who asks stays.",
+  LawEntry.mk "FerroLean.Src.FerroUIBase.MadeAhead.who_asks_first_makes_it" "coreFramework" "src/FerroUI.Base/utilities/made_ahead.rs" "L49-L84" "A value somebody asked for before it was promised is not made ahead any more.",
+  LawEntry.mk "FerroLean.Src.FerroUIBase.StartTimes.each_moment_counts_once" "coreFramework" "src/FerroUI.Base/diagnostics/start_times.rs" "L170-L181" "A part of the start that begins inside itself or beside itself is told with the time during which any of it went on.",
+  LawEntry.mk "FerroLean.Src.FerroUIBase.StartTimes.timed_each_for_itself_it_is_more" "coreFramework" "src/FerroUI.Base/diagnostics/start_times.rs" "L170-L181" "Counterexample: timed each for itself, the two parts are longer than the time that went by.",
+  LawEntry.mk "FerroLean.Src.FerroUIBase.StartTimes.begun_at_once_is_not_never_begun" "coreFramework" "src/FerroUI.Base/diagnostics/start_times.rs" "L170-L181" "A part that begins with the first call is told from one that never began."
 ]
 
 end FerroLean.Registry.CoreFrameworkPart07

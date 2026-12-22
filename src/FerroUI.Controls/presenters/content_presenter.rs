@@ -801,7 +801,7 @@ impl ContentPresenter {
 
     /// Takes the child from a presenter in no tree. Its template is gone, but what a template of another
     /// language bound to the control itself, and not to the templated parent, still gives it the content.
-    // Deviation (DEVIATIONS.md, FerroUI.Avalonia): upstream refuses the child.
+    // Deviation (DEVIATIONS.md, FerroUI.DotNet): upstream refuses the child.
     #[cfg(feature = "language-binding")]
     fn take_from_former_presenter(child: &Ref<Control>) {
         let Some(former) = child.visual_parent().and_then(|parent| parent.cast::<ContentPresenter>()) else {
