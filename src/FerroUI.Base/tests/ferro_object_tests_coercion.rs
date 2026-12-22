@@ -472,3 +472,37 @@ fn deactivating_style_respects_coerced_default_value() {
     assert_eq!(20, target.foo());
     assert_eq!(1, raised.get());
 }
+
+test_class!(Plain: FerroObject);
+test_class!(Coerced: Plain);
+test_class!(BelowCoerced: Coerced);
+
+impl Plain {
+    ferro_property!(pub fn size_property() -> StyledProperty<i32> {
+        FerroProperty::register::<Plain, _>("Size", 1)
+    });
+}
+
+/// A property that one class coerces stays what it is for all others: they keep it in a slot of the object, without an effective value.
+#[test]
+fn coercion_of_a_class_is_that_of_the_class() {
+    let property = Plain::size_property();
+    let plain = property.as_property();
+    assert!(!plain.has_coercion());
+    property.override_metadata::<Coerced>(StyledPropertyMetadata::new(None).with_coerce(|_, value: i32| value.min(10)));
+    assert!(plain.has_coercion());
+    assert!(!plain.coerces(|| Plain::TYPE));
+    assert!(plain.coerces(|| Coerced::TYPE) && plain.coerces(|| BelowCoerced::TYPE));
+    let (one, coerced, below) = (Plain::new(), Coerced::new(), BelowCoerced::new());
+    one.set_value(property, 20);
+    coerced.set_value(property, 20);
+    below.set_value(property, 20);
+    assert_eq!((one.get_value(property), coerced.get_value(property), below.get_value(property)), (20, 10, 10));
+    assert!(one.values().has_inline_slot(plain) && !coerced.values().has_inline_slot(plain) && !below.values().has_inline_slot(plain));
+    // Asked to, a value that nobody coerces stays.
+    one.coerce_value(plain);
+    assert_eq!(one.get_value(property), 20);
+    one.clear_value(property);
+    coerced.clear_value(property);
+    assert_eq!((one.get_value(property), coerced.get_value(property)), (1, 1));
+}
