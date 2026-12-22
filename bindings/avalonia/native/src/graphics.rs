@@ -125,7 +125,7 @@ pub(crate) mod tests {
     use crate::managed_calls::{ManagedCallbacks, HOOK_MEMBERS};
     use crate::managed_events::*;
     use crate::managed_input::ferro_avalonia_member;
-    use ferroui_capi::{ferro_init, ferro_last_error, FERRO_NOT_SUPPORTED, FERRO_OK};
+    use ferroui_capi::{ferro_init, ferro_last_error, FerroStatus, FERRO_NOT_SUPPORTED, FERRO_OK};
     use ferroui_opengl::controls::OpenGlControlBase;
     use ferroui_opengl::{GlInterface, GlProfileType, GlVersion};
     use std::cell::RefCell;
@@ -155,10 +155,11 @@ pub(crate) mod tests {
         unsafe { ferro_avalonia_gl_address(name.as_ptr(), name.len() as i32) }
     }
 
-    unsafe extern "C" fn member_with(_: *mut c_void, member: i32, values: *mut f64) {
+    unsafe extern "C" fn member_with(_: *mut c_void, member: i32, values: *mut f64) -> FerroStatus {
         // SAFETY: the number lies in the place of the first value.
         let value = unsafe { values.cast::<i64>().read() };
         CALLED.with(|called| called.borrow_mut().push((member, value, address("glGetError"))));
+        FERRO_OK
     }
 
     pub(crate) fn the_members_of_the_control_are_those_of_net() {
