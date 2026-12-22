@@ -201,10 +201,10 @@
     },
     {
       "id": "src.ferro_ui_skia.skia_perspective_light_w_guard",
-      "file": "src/Skia/FerroUI.Skia/composition_effects.rs",
+      "file": "src/Skia/FerroUI.Skia.Core/composition_effects.rs",
       "pattern": "float w = dot\\(toLightW\\[i\\], point\\);\\s*if \\(abs\\(w\\) < 1e-12\\)",
       "dotall": true,
-      "law": "FerroLean.Src.Skia.FerroUISkia.RootFilesPart01.composition_effects_lighting_output_discriminants_valid"
+      "law": "FerroLean.Src.Skia.FerroUISkiaCore.RootFilesPart01.composition_effects_lighting_output_discriminants_valid"
     },
     {
       "id": "src.ferro_ui_base.custom_effect_overlay_premul_clamp",
@@ -2364,20 +2364,20 @@
     },
     {
       "id": "src.ferro_ui_skia.skia_gpu_prewarm_fires_exactly_on_second_frame",
-      "file": "src/Skia/FerroUI.Skia/gpu/skia_gpu_render_target.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.Gpu.skia_gpu_prewarm_fires_exactly_on_second_frame",
+      "file": "src/Skia/FerroUI.Skia.Core/gpu/skia_gpu_render_target.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaCore.Gpu.skia_gpu_prewarm_fires_exactly_on_second_frame",
       "pattern": "frames\\[index\\]\\.1\\ =\\ frame\\.saturating_add\\(1\\);"
     },
     {
       "id": "src.ferro_ui_skia.skia_dash_interval_parity_doubling_even_and_idempotent",
-      "file": "src/Skia/FerroUI.Skia/helpers/drawing_context_helper.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.Helpers.skia_dash_interval_parity_doubling_even_and_idempotent",
+      "file": "src/Skia/FerroUI.Skia.Core/helpers/drawing_context_helper.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaCore.Helpers.skia_dash_interval_parity_doubling_even_and_idempotent",
       "pattern": "pub\\ fn\\ try_create_dash_effect\\(pen:\\ Option<\\&dyn\\ IPen>\\)\\ \\->\\ Option<PathEffect>\\ \\{"
     },
     {
       "id": "src.ferro_ui_skia.emscripten_longjmp_value_nonzero_and_idempotent",
-      "file": "src/Skia/FerroUI.Skia/emscripten/emscripten_sjlj.cpp",
-      "law": "FerroLean.Src.Skia.FerroUISkia.Emscripten.emscripten_longjmp_value_nonzero_and_idempotent",
+      "file": "src/Skia/FerroUI.Skia.Core/emscripten/emscripten_sjlj.cpp",
+      "law": "FerroLean.Src.Skia.FerroUISkiaCore.Emscripten.emscripten_longjmp_value_nonzero_and_idempotent",
       "pattern": "setThrew\\(env,\\ value\\ ==\\ 0\\ \\?\\ 1\\ :\\ value\\);"
     },
     {
@@ -6446,7 +6446,7 @@
       "id": "components.ferro_ribbon_ferro_ribbon_core.model_ribbon_icons_color_premul8_bounds",
       "file": "components/FerroRibbon/src/FerroRibbon.Core/model/ribbon_icons.rs",
       "law": "FerroLean.Components.FerroRibbon.FerroRibbonCore.ModelFiles.model_ribbon_icons_color_premul8_bounds",
-      "pattern": "pub\\ const\\ Color:\\ \\&'static\\ str\\ =\\ \"\";"
+      "pattern": "pub\\ const\\ Color:\\ \\&'static\\ str\\ =\\ \"\ue790\";"
     },
     {
       "id": "components.ferro_ribbon_ferro_ribbon_core.model_ribbon_item_containers_ribbon_button_group_model_type_contract",
@@ -42963,530 +42963,530 @@
     {
       "id": "src.ferro_ui_skia.build_buffer_capacity_and_subslice_safe",
       "file": "src/Skia/FerroUI.Skia/build.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.RootFilesPart01.build_buffer_capacity_and_subslice_safe",
+      "law": "FerroLean.Src.Skia.FerroUISkia.Root.build_buffer_capacity_and_subslice_safe",
       "pattern": "fn\\ main\\(\\)\\ \\{"
     },
     {
       "id": "src.ferro_ui_skia.combined_geometry_impl_rect_extents_nonneg",
-      "file": "src/Skia/FerroUI.Skia/combined_geometry_impl.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.RootFilesPart01.combined_geometry_impl_rect_extents_nonneg",
+      "file": "src/Skia/FerroUI.Skia.Core/combined_geometry_impl.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaCore.RootFilesPart01.combined_geometry_impl_rect_extents_nonneg",
       "pattern": "pub\\ struct\\ CombinedGeometryImpl\\ \\{"
     },
     {
       "id": "src.ferro_ui_skia.custom_shader_effects_lifecycle_close_fail_closed",
-      "file": "src/Skia/FerroUI.Skia/custom_shader_effects.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.RootFilesPart01.custom_shader_effects_lifecycle_close_fail_closed",
+      "file": "src/Skia/FerroUI.Skia.Core/custom_shader_effects.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaCore.RootFilesPart01.custom_shader_effects_lifecycle_close_fail_closed",
       "pattern": "fn\\ overlay_blender\\(blend_mode:\\ sk::BlendMode,\\ masked:\\ bool\\)\\ \\->\\ Option<sk::Blender>\\ \\{"
     },
     {
       "id": "src.ferro_ui_skia.drawing_context_impl_canvas_source_discriminants_valid",
-      "file": "src/Skia/FerroUI.Skia/context_canvas.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.RootFilesPart01.drawing_context_impl_canvas_source_discriminants_valid",
+      "file": "src/Skia/FerroUI.Skia.Core/context_canvas.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaCore.RootFilesPart01.drawing_context_impl_canvas_source_discriminants_valid",
       "pattern": "pub\\ enum\\ CanvasSource\\ \\{"
     },
     {
       "id": "src.ferro_ui_skia.ellipse_geometry_impl_rect_extents_nonneg",
-      "file": "src/Skia/FerroUI.Skia/ellipse_geometry_impl.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.RootFilesPart01.ellipse_geometry_impl_rect_extents_nonneg",
+      "file": "src/Skia/FerroUI.Skia.Core/ellipse_geometry_impl.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaCore.RootFilesPart01.ellipse_geometry_impl_rect_extents_nonneg",
       "pattern": "pub\\ struct\\ EllipseGeometryImpl\\ \\{"
     },
     {
       "id": "src.ferro_ui_skia.font_manager_impl_buffer_capacity_and_subslice_safe",
-      "file": "src/Skia/FerroUI.Skia/font_manager_impl.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.RootFilesPart01.font_manager_impl_buffer_capacity_and_subslice_safe",
+      "file": "src/Skia/FerroUI.Skia.Core/font_manager_impl.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaCore.RootFilesPart01.font_manager_impl_buffer_capacity_and_subslice_safe",
       "pattern": "let\\ mut\\ typefaces\\ =\\ Vec::with_capacity\\(count\\);"
     },
     {
       "id": "src.ferro_ui_skia.framebuffer_render_target_stride_align_idempotent",
-      "file": "src/Skia/FerroUI.Skia/framebuffer_render_target.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.RootFilesPart01.framebuffer_render_target_stride_align_idempotent",
+      "file": "src/Skia/FerroUI.Skia.Core/framebuffer_render_target.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaCore.RootFilesPart01.framebuffer_render_target_stride_align_idempotent",
       "pattern": "let\\ row_bytes\\ =\\ framebuffer\\.row_bytes\\(\\)\\.max\\(0\\)\\ as\\ usize;"
     },
     {
       "id": "src.ferro_ui_skia.geometry_group_impl_rect_extents_nonneg",
-      "file": "src/Skia/FerroUI.Skia/geometry_group_impl.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.RootFilesPart01.geometry_group_impl_rect_extents_nonneg",
+      "file": "src/Skia/FerroUI.Skia.Core/geometry_group_impl.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaCore.RootFilesPart01.geometry_group_impl_rect_extents_nonneg",
       "pattern": "pub\\ struct\\ GeometryGroupImpl\\ \\{"
     },
     {
       "id": "src.ferro_ui_skia.geometry_impl_fill_path_discriminants_valid",
-      "file": "src/Skia/FerroUI.Skia/geometry_impl.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.RootFilesPart01.geometry_impl_fill_path_discriminants_valid",
+      "file": "src/Skia/FerroUI.Skia.Core/geometry_impl.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaCore.RootFilesPart01.geometry_impl_fill_path_discriminants_valid",
       "pattern": "pub\\ enum\\ FillPath\\ \\{"
     },
     {
       "id": "src.ferro_ui_skia.glyph_bounds_cache_rect_extents_nonneg",
-      "file": "src/Skia/FerroUI.Skia/glyph_bounds_cache.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.RootFilesPart01.glyph_bounds_cache_rect_extents_nonneg",
+      "file": "src/Skia/FerroUI.Skia.Core/glyph_bounds_cache.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaCore.RootFilesPart01.glyph_bounds_cache_rect_extents_nonneg",
       "pattern": "const\\ PAGE:\\ usize\\ =\\ 256;"
     },
     {
       "id": "src.ferro_ui_skia.graphite_metal_ownership_module_exports_contract",
       "file": "src/Skia/FerroUI.Skia/graphite_metal_ownership.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.RootFilesPart01.graphite_metal_ownership_module_exports_contract",
+      "law": "FerroLean.Src.Skia.FerroUISkia.Root.graphite_metal_ownership_module_exports_contract",
       "pattern": "pub\\ fn\\ graphite_metal_ownership_fixed\\(\\)\\ \\->\\ Option<bool>\\ \\{"
     },
     {
       "id": "src.ferro_ui_skia.i_drawable_bitmap_impl_rect_extents_nonneg",
-      "file": "src/Skia/FerroUI.Skia/i_drawable_bitmap_impl.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.RootFilesPart01.i_drawable_bitmap_impl_rect_extents_nonneg",
+      "file": "src/Skia/FerroUI.Skia.Core/i_drawable_bitmap_impl.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaCore.RootFilesPart01.i_drawable_bitmap_impl_rect_extents_nonneg",
       "pattern": "pub\\ trait\\ IDrawableBitmapImpl:\\ IBitmapImpl\\ \\{"
     },
     {
       "id": "src.ferro_ui_skia.i_skia_api_lease_feature_iskia_api_lease_feature_type_contract",
-      "file": "src/Skia/FerroUI.Skia/i_skia_api_lease_feature.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.RootFilesPart01.i_skia_api_lease_feature_iskia_api_lease_feature_type_contract",
+      "file": "src/Skia/FerroUI.Skia.Core/i_skia_api_lease_feature.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaCore.RootFilesPart01.i_skia_api_lease_feature_iskia_api_lease_feature_type_contract",
       "pattern": "pub\\ trait\\ ISkiaApiLeaseFeature\\ \\{"
     },
     {
       "id": "src.ferro_ui_skia.immutable_bitmap_bounded_clamp_order_safe",
-      "file": "src/Skia/FerroUI.Skia/immutable_bitmap.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.RootFilesPart01.immutable_bitmap_bounded_clamp_order_safe",
+      "file": "src/Skia/FerroUI.Skia.Core/immutable_bitmap.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaCore.RootFilesPart01.immutable_bitmap_bounded_clamp_order_safe",
       "pattern": "if\\ data\\.len\\(\\)\\ <\\ abs_stride\\ \\*\\ height\\.saturating_sub\\(1\\)\\ \\+\\ if\\ height\\ >\\ 0\\ \\{\\ copy_bytes\\ \\}\\ else\\ \\{\\ 0\\ \\}\\ \\{"
     },
     {
       "id": "src.ferro_ui_skia.leased_gpu_bitmap_color_premul8_bounds",
-      "file": "src/Skia/FerroUI.Skia/leased_gpu_bitmap.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.RootFilesPart01.leased_gpu_bitmap_color_premul8_bounds",
+      "file": "src/Skia/FerroUI.Skia.Core/leased_gpu_bitmap.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaCore.RootFilesPart01.leased_gpu_bitmap_color_premul8_bounds",
       "pattern": "FrameColor::Srgb\\ =>\\ Ok\\(None\\),"
     },
     {
       "id": "src.ferro_ui_skia.lib_module_exports_contract",
       "file": "src/Skia/FerroUI.Skia/lib.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.RootFilesPart01.lib_module_exports_contract",
+      "law": "FerroLean.Src.Skia.FerroUISkia.Root.lib_module_exports_contract",
       "pattern": "pub\\ mod\\ gpu;"
     },
     {
       "id": "src.ferro_ui_skia.line_geometry_impl_rect_extents_nonneg",
-      "file": "src/Skia/FerroUI.Skia/line_geometry_impl.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.RootFilesPart01.line_geometry_impl_rect_extents_nonneg",
+      "file": "src/Skia/FerroUI.Skia.Core/line_geometry_impl.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaCore.RootFilesPart01.line_geometry_impl_rect_extents_nonneg",
       "pattern": "pub\\ struct\\ LineGeometryImpl\\ \\{"
     },
     {
       "id": "src.ferro_ui_skia.locked_framebuffer_stride_align_idempotent",
-      "file": "src/Skia/FerroUI.Skia/locked_framebuffer.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.RootFilesPart01.locked_framebuffer_stride_align_idempotent",
+      "file": "src/Skia/FerroUI.Skia.Core/locked_framebuffer.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaCore.RootFilesPart01.locked_framebuffer_stride_align_idempotent",
       "pattern": "row_bytes:\\ i32,"
     },
     {
       "id": "src.ferro_ui_skia.metal_libraries_lifecycle_close_fail_closed",
-      "file": "src/Skia/FerroUI.Skia/metal_libraries.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.RootFilesPart01.metal_libraries_lifecycle_close_fail_closed",
+      "file": "src/Skia/FerroUI.Skia.Graphite/metal_libraries.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaGraphite.Root.metal_libraries_lifecycle_close_fail_closed",
       "pattern": "pub\\ const\\ LZFSE:\\ i32\\ =\\ 0x801;"
     },
     {
       "id": "src.ferro_ui_skia.picture_render_target_rect_extents_nonneg",
-      "file": "src/Skia/FerroUI.Skia/picture_render_target.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.RootFilesPart01.picture_render_target_rect_extents_nonneg",
+      "file": "src/Skia/FerroUI.Skia.Core/picture_render_target.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaCore.RootFilesPart01.picture_render_target_rect_extents_nonneg",
       "pattern": "pub\\ struct\\ PictureRenderTarget\\ \\{"
     },
     {
       "id": "src.ferro_ui_skia.pipeline_records_module_exports_contract",
-      "file": "src/Skia/FerroUI.Skia/pipeline_records.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.RootFilesPart01.pipeline_records_module_exports_contract",
+      "file": "src/Skia/FerroUI.Skia.Core/pipeline_records.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaCore.RootFilesPart01.pipeline_records_module_exports_contract",
       "pattern": "pub\\ fn\\ register_pipeline_record\\(record:\\ impl\\ Into<Cow<'static,\\ \\[u8\\]>>\\)\\ \\{"
     },
     {
       "id": "src.ferro_ui_skia.platform_render_interface_stride_align_idempotent",
       "file": "src/Skia/FerroUI.Skia/platform_render_interface.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.RootFilesPart01.platform_render_interface_stride_align_idempotent",
+      "law": "FerroLean.Src.Skia.FerroUISkia.Root.platform_render_interface_stride_align_idempotent",
       "pattern": "stride:\\ i32,"
     },
     {
       "id": "src.ferro_ui_skia.rectangle_geometry_impl_rect_extents_nonneg",
-      "file": "src/Skia/FerroUI.Skia/rectangle_geometry_impl.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.RootFilesPart01.rectangle_geometry_impl_rect_extents_nonneg",
+      "file": "src/Skia/FerroUI.Skia.Core/rectangle_geometry_impl.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaCore.RootFilesPart01.rectangle_geometry_impl_rect_extents_nonneg",
       "pattern": "pub\\ struct\\ RectangleGeometryImpl\\ \\{"
     },
     {
       "id": "src.ferro_ui_skia.render_target_bitmap_impl_color_premul8_bounds",
-      "file": "src/Skia/FerroUI.Skia/render_target_bitmap_impl.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.RootFilesPart01.render_target_bitmap_impl_color_premul8_bounds",
+      "file": "src/Skia/FerroUI.Skia.Core/render_target_bitmap_impl.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaCore.RootFilesPart01.render_target_bitmap_impl_color_premul8_bounds",
       "pattern": "let\\ bitmap\\ =\\ WriteableBitmapImpl::new\\(size,\\ dpi,\\ format,\\ AlphaFormat::Premul\\);"
     },
     {
       "id": "src.ferro_ui_skia.runtime_effects_program_kind_discriminants_valid",
-      "file": "src/Skia/FerroUI.Skia/runtime_effects.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.RootFilesPart01.runtime_effects_program_kind_discriminants_valid",
+      "file": "src/Skia/FerroUI.Skia.Core/runtime_effects.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaCore.RootFilesPart01.runtime_effects_program_kind_discriminants_valid",
       "pattern": "pub\\(crate\\)\\ enum\\ ProgramKind\\ \\{"
     },
     {
       "id": "src.ferro_ui_skia.scene3d_clamp_bounds_and_mono",
-      "file": "src/Skia/FerroUI.Skia/scene3d.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.RootFilesPart01.scene3d_clamp_bounds_and_mono",
+      "file": "src/Skia/FerroUI.Skia.Core/scene3d.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaCore.RootFilesPart01.scene3d_clamp_bounds_and_mono",
       "pattern": "paint\\.set_color\\(sk::Color::from_argb\\(\\(255\\.0\\ \\*\\ opacity\\.clamp\\(0\\.0,\\ 1\\.0\\)\\)\\ as\\ u8,\\ 255,\\ 255,\\ 255\\)\\);"
     },
     {
       "id": "src.ferro_ui_skia.simple_geometry_impl_rect_extents_nonneg",
-      "file": "src/Skia/FerroUI.Skia/simple_geometry_impl.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.RootFilesPart01.simple_geometry_impl_rect_extents_nonneg",
+      "file": "src/Skia/FerroUI.Skia.Core/simple_geometry_impl.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaCore.RootFilesPart01.simple_geometry_impl_rect_extents_nonneg",
       "pattern": "pub\\ struct\\ SimpleGeometryImpl\\ \\{"
     },
     {
       "id": "src.ferro_ui_skia.sk_cache_base_sk_cache_base_type_contract",
-      "file": "src/Skia/FerroUI.Skia/sk_cache_base.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.RootFilesPart02.sk_cache_base_sk_cache_base_type_contract",
+      "file": "src/Skia/FerroUI.Skia.Core/sk_cache_base.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaCore.RootFilesPart02.sk_cache_base_sk_cache_base_type_contract",
       "pattern": "pub\\ struct\\ SkCacheBase<TCachedItem:\\ Default>\\ \\{"
     },
     {
       "id": "src.ferro_ui_skia.sk_paint_cache_sk_paint_cache_type_contract",
-      "file": "src/Skia/FerroUI.Skia/sk_paint_cache.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.RootFilesPart02.sk_paint_cache_sk_paint_cache_type_contract",
+      "file": "src/Skia/FerroUI.Skia.Core/sk_paint_cache.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaCore.RootFilesPart02.sk_paint_cache_sk_paint_cache_type_contract",
       "pattern": "pub\\ struct\\ SkPaintCache;"
     },
     {
       "id": "src.ferro_ui_skia.sk_round_rect_cache_rect_extents_nonneg",
-      "file": "src/Skia/FerroUI.Skia/sk_round_rect_cache.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.RootFilesPart02.sk_round_rect_cache_rect_extents_nonneg",
+      "file": "src/Skia/FerroUI.Skia.Core/sk_round_rect_cache.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaCore.RootFilesPart02.sk_round_rect_cache_rect_extents_nonneg",
       "pattern": "pub\\ struct\\ SkRoundRectCache;"
     },
     {
       "id": "src.ferro_ui_skia.sk_text_blob_builder_cache_builder_type_contract",
-      "file": "src/Skia/FerroUI.Skia/sk_text_blob_builder_cache.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.RootFilesPart02.sk_text_blob_builder_cache_builder_type_contract",
+      "file": "src/Skia/FerroUI.Skia.Core/sk_text_blob_builder_cache.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaCore.RootFilesPart02.sk_text_blob_builder_cache_builder_type_contract",
       "pattern": "struct\\ Builder\\(TextBlobBuilder\\);"
     },
     {
       "id": "src.ferro_ui_skia.skia_application_extensions_skia_application_extensions_type_contract",
       "file": "src/Skia/FerroUI.Skia/skia_application_extensions.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.RootFilesPart02.skia_application_extensions_skia_application_extensions_type_contract",
+      "law": "FerroLean.Src.Skia.FerroUISkia.Root.skia_application_extensions_skia_application_extensions_type_contract",
       "pattern": "pub\\ trait\\ SkiaApplicationExtensions\\ \\{"
     },
     {
       "id": "src.ferro_ui_skia.skia_backend_context_skia_context_type_contract",
-      "file": "src/Skia/FerroUI.Skia/skia_backend_context.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.RootFilesPart02.skia_backend_context_skia_context_type_contract",
+      "file": "src/Skia/FerroUI.Skia.Core/skia_backend_context.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaCore.RootFilesPart02.skia_backend_context_skia_context_type_contract",
       "pattern": "pub\\ struct\\ SkiaContext\\ \\{"
     },
     {
       "id": "src.ferro_ui_skia.skia_options_skia_frame_pipelining_discriminants_valid",
-      "file": "src/Skia/FerroUI.Skia/skia_options.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.RootFilesPart02.skia_options_skia_frame_pipelining_discriminants_valid",
+      "file": "src/Skia/FerroUI.Skia.Core/skia_options.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaCore.RootFilesPart02.skia_options_skia_frame_pipelining_discriminants_valid",
       "pattern": "pub\\ enum\\ SkiaFramePipelining\\ \\{"
     },
     {
       "id": "src.ferro_ui_skia.skia_options_gpu_backend_preference_precedence",
-      "file": "src/Skia/FerroUI.Skia/skia_options.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.RootFilesPart02.skia_options_gpu_backend_preference_precedence",
+      "file": "src/Skia/FerroUI.Skia.Core/skia_options.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaCore.RootFilesPart02.skia_options_gpu_backend_preference_precedence",
       "pattern": "pub\\ enum\\ SkiaGpuBackendPreference\\ \\{"
     },
     {
       "id": "src.ferro_ui_skia.skia_platform_skia_platform_type_contract",
       "file": "src/Skia/FerroUI.Skia/skia_platform.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.RootFilesPart02.skia_platform_skia_platform_type_contract",
+      "law": "FerroLean.Src.Skia.FerroUISkia.Root.skia_platform_skia_platform_type_contract",
       "pattern": "pub\\ struct\\ SkiaPlatform;"
     },
     {
       "id": "src.ferro_ui_skia.skia_sharp_extensions_color_premul8_bounds",
-      "file": "src/Skia/FerroUI.Skia/skia_sharp_extensions.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.RootFilesPart02.skia_sharp_extensions_color_premul8_bounds",
+      "file": "src/Skia/FerroUI.Skia.Core/skia_sharp_extensions.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaCore.RootFilesPart02.skia_sharp_extensions_color_premul8_bounds",
       "pattern": "pub\\ fn\\ to_sk_sampling_options\\(interpolation_mode:\\ BitmapInterpolationMode\\)\\ \\->\\ sk::SamplingOptions\\ \\{"
     },
     {
       "id": "src.ferro_ui_skia.skia_typeface_skia_typeface_type_contract",
-      "file": "src/Skia/FerroUI.Skia/skia_typeface.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.RootFilesPart02.skia_typeface_skia_typeface_type_contract",
+      "file": "src/Skia/FerroUI.Skia.Core/skia_typeface.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaCore.RootFilesPart02.skia_typeface_skia_typeface_type_contract",
       "pattern": "pub\\ struct\\ SkiaTypeface\\ \\{"
     },
     {
       "id": "src.ferro_ui_skia.stream_geometry_builder_fill_builder_discriminants_valid",
-      "file": "src/Skia/FerroUI.Skia/stream_geometry_builder.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.RootFilesPart02.stream_geometry_builder_fill_builder_discriminants_valid",
+      "file": "src/Skia/FerroUI.Skia.Core/stream_geometry_builder.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaCore.RootFilesPart02.stream_geometry_builder_fill_builder_discriminants_valid",
       "pattern": "enum\\ FillBuilder\\ \\{"
     },
     {
       "id": "src.ferro_ui_skia.surface_render_target_stride_align_idempotent",
-      "file": "src/Skia/FerroUI.Skia/surface_render_target.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.RootFilesPart02.surface_render_target_stride_align_idempotent",
+      "file": "src/Skia/FerroUI.Skia.Core/surface_render_target.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaCore.RootFilesPart02.surface_render_target_stride_align_idempotent",
       "pattern": "let\\ row_bytes\\ =\\ info\\.min_row_bytes\\(\\);"
     },
     {
       "id": "src.ferro_ui_skia.text_rendering_override_stride_align_idempotent",
-      "file": "src/Skia/FerroUI.Skia/text_rendering_override.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.RootFilesPart02.text_rendering_override_stride_align_idempotent",
+      "file": "src/Skia/FerroUI.Skia.Core/text_rendering_override.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaCore.RootFilesPart02.text_rendering_override_stride_align_idempotent",
       "pattern": "pub\\ fn\\ is_empty\\(\\&self\\)\\ \\->\\ bool\\ \\{"
     },
     {
       "id": "src.ferro_ui_skia.text_rendering_settings_clamp_bounds_and_mono",
-      "file": "src/Skia/FerroUI.Skia/text_rendering_settings.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.RootFilesPart02.text_rendering_settings_clamp_bounds_and_mono",
+      "file": "src/Skia/FerroUI.Skia.Core/text_rendering_settings.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaCore.RootFilesPart02.text_rendering_settings_clamp_bounds_and_mono",
       "pattern": "contrast\\.clamp\\(0\\.0,\\ 1\\.0\\)"
     },
     {
       "id": "src.ferro_ui_skia.transformed_geometry_impl_rect_extents_nonneg",
-      "file": "src/Skia/FerroUI.Skia/transformed_geometry_impl.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.RootFilesPart02.transformed_geometry_impl_rect_extents_nonneg",
+      "file": "src/Skia/FerroUI.Skia.Core/transformed_geometry_impl.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaCore.RootFilesPart02.transformed_geometry_impl_rect_extents_nonneg",
       "pattern": "pub\\ struct\\ TransformedGeometryImpl\\ \\{"
     },
     {
       "id": "src.ferro_ui_skia.writeable_bitmap_impl_stride_align_idempotent",
-      "file": "src/Skia/FerroUI.Skia/writeable_bitmap_impl.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.RootFilesPart02.writeable_bitmap_impl_stride_align_idempotent",
+      "file": "src/Skia/FerroUI.Skia.Core/writeable_bitmap_impl.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaCore.RootFilesPart02.writeable_bitmap_impl_stride_align_idempotent",
       "pattern": "images::raster_from_data\\(bitmap\\.info\\(\\),\\ Data::new_copy\\(bytes\\),\\ bitmap\\.row_bytes\\(\\)\\)"
     },
     {
       "id": "src.ferro_ui_skia.gpu_ganesh_ganesh_gr_context_lifecycle_close_fail_closed",
-      "file": "src/Skia/FerroUI.Skia/gpu/ganesh/ganesh_gr_context.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.GpuFilesPart01.gpu_ganesh_ganesh_gr_context_lifecycle_close_fail_closed",
+      "file": "src/Skia/FerroUI.Skia.Ganesh/ganesh_gr_context.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaGanesh.Root.ganesh_gr_context_lifecycle_close_fail_closed",
       "pattern": "impl\\ Drop\\ for\\ GaneshGrContext\\ \\{"
     },
     {
       "id": "src.ferro_ui_skia.ganesh_scratch_purge_on_retirement",
-      "file": "src/Skia/FerroUI.Skia/gpu/ganesh/ganesh_gr_context.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.Root.skia_two_level_cache_bounded",
+      "file": "src/Skia/FerroUI.Skia.Ganesh/ganesh_gr_context.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaGanesh.Root.ganesh_gr_context_lifecycle_close_fail_closed",
       "pattern": "context\\.purge_unlocked_resources\\(gpu::PurgeResourceOptions::ScratchResourcesOnly\\);",
       "note": "GaneshGrContext purges unlocked scratch GPU resources deterministically when raster images retire."
     },
     {
       "id": "src.ferro_ui_skia.gpu_ganesh_mod_module_exports_contract",
-      "file": "src/Skia/FerroUI.Skia/gpu/ganesh/mod.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.GpuFilesPart01.gpu_ganesh_mod_module_exports_contract",
+      "file": "src/Skia/FerroUI.Skia.Ganesh/lib.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaGanesh.Root.lib_module_exports_contract",
       "pattern": "mod\\ ganesh_gr_context;"
     },
     {
       "id": "src.ferro_ui_skia.gpu_graphite_band_queue_lifecycle_close_fail_closed",
-      "file": "src/Skia/FerroUI.Skia/gpu/graphite/band_queue.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.GpuFilesPart01.gpu_graphite_band_queue_lifecycle_close_fail_closed",
+      "file": "src/Skia/FerroUI.Skia.Graphite/graphite/band_queue.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaGraphite.GraphiteFiles.graphite_band_queue_lifecycle_close_fail_closed",
       "pattern": "fn\\ drop\\(\\&mut\\ self\\)\\ \\{"
     },
     {
       "id": "src.ferro_ui_skia.gpu_graphite_graphite_gr_context_bounded_clamp_order_safe",
-      "file": "src/Skia/FerroUI.Skia/gpu/graphite/graphite_gr_context.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.GpuFilesPart01.gpu_graphite_graphite_gr_context_bounded_clamp_order_safe",
+      "file": "src/Skia/FerroUI.Skia.Graphite/graphite/graphite_gr_context.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaGraphite.GraphiteFiles.graphite_graphite_gr_context_bounded_clamp_order_safe",
       "pattern": "flush\\.saturating_sub\\(last_upload_flush\\)\\ <=\\ UPLOADED_IMAGE_SWEEP_INTERVAL"
     },
     {
       "id": "src.ferro_ui_skia.gpu_graphite_graphite_prewarm_prewarm_state_type_contract",
-      "file": "src/Skia/FerroUI.Skia/gpu/graphite/graphite_prewarm.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.GpuFilesPart01.gpu_graphite_graphite_prewarm_prewarm_state_type_contract",
+      "file": "src/Skia/FerroUI.Skia.Graphite/graphite/graphite_prewarm.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaGraphite.GraphiteFiles.graphite_graphite_prewarm_prewarm_state_type_contract",
       "pattern": "struct\\ PrewarmState\\ \\{"
     },
     {
       "id": "src.ferro_ui_skia.gpu_graphite_mod_auto_release_pool_type_contract",
-      "file": "src/Skia/FerroUI.Skia/gpu/graphite/mod.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.GpuFilesPart01.gpu_graphite_mod_auto_release_pool_type_contract",
+      "file": "src/Skia/FerroUI.Skia.Graphite/graphite/mod.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaGraphite.GraphiteFiles.graphite_mod_auto_release_pool_type_contract",
       "pattern": "pub\\(crate\\)\\ struct\\ AutoReleasePool;"
     },
     {
       "id": "src.ferro_ui_skia.gpu_graphite_pipeline_executor_sk_executor_type_contract",
-      "file": "src/Skia/FerroUI.Skia/gpu/graphite/pipeline_executor.cpp",
-      "law": "FerroLean.Src.Skia.FerroUISkia.GpuFilesPart01.gpu_graphite_pipeline_executor_sk_executor_type_contract",
+      "file": "src/Skia/FerroUI.Skia.Graphite/graphite/pipeline_executor.cpp",
+      "law": "FerroLean.Src.Skia.FerroUISkiaGraphite.GraphiteFiles.graphite_pipeline_executor_sk_executor_type_contract",
       "pattern": "class\\ SkExecutor\\ \\{"
     },
     {
       "id": "src.ferro_ui_skia.gpu_graphite_pipeline_record_sk_data_type_contract",
-      "file": "src/Skia/FerroUI.Skia/gpu/graphite/pipeline_record.cpp",
-      "law": "FerroLean.Src.Skia.FerroUISkia.GpuFilesPart01.gpu_graphite_pipeline_record_sk_data_type_contract",
+      "file": "src/Skia/FerroUI.Skia.Graphite/graphite/pipeline_record.cpp",
+      "law": "FerroLean.Src.Skia.FerroUISkiaGraphite.GraphiteFiles.graphite_pipeline_record_sk_data_type_contract",
       "pattern": "class\\ SkData;"
     },
     {
       "id": "src.ferro_ui_skia.gpu_graphite_pipeline_record_buffer_capacity_and_subslice_safe",
-      "file": "src/Skia/FerroUI.Skia/gpu/graphite/pipeline_record.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.GpuFilesPart01.gpu_graphite_pipeline_record_buffer_capacity_and_subslice_safe",
+      "file": "src/Skia/FerroUI.Skia.Graphite/graphite/pipeline_record.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaGraphite.GraphiteFiles.graphite_pipeline_record_buffer_capacity_and_subslice_safe",
       "pattern": "let\\ label\\ =\\ unsafe\\ \\{\\ std::slice::from_raw_parts\\(label\\.cast::<u8>\\(\\),\\ label_length\\)\\ \\};"
     },
     {
       "id": "src.ferro_ui_skia.gpu_graphite_pipelined_layer_layer_texture_kind_discriminants_valid",
-      "file": "src/Skia/FerroUI.Skia/gpu/graphite/pipelined_layer.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.GpuFilesPart01.gpu_graphite_pipelined_layer_layer_texture_kind_discriminants_valid",
-      "pattern": "enum\\ LayerTextureKind\\ \\{"
+      "file": "src/Skia/FerroUI.Skia.Graphite/graphite/pipelined_layer.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaGraphite.GraphiteFiles.graphite_pipelined_layer_layer_texture_kind_discriminants_valid",
+      "pattern": "pub\\(crate\\)\\s+enum\\s+BandInsert\\s*\\{"
     },
     {
       "id": "src.ferro_ui_skia.gpu_graphite_pipelined_layer_texture_module_exports_contract",
-      "file": "src/Skia/FerroUI.Skia/gpu/graphite/pipelined_layer_texture.m",
-      "law": "FerroLean.Src.Skia.FerroUISkia.GpuFilesPart01.gpu_graphite_pipelined_layer_texture_module_exports_contract",
+      "file": "src/Skia/FerroUI.Skia.Graphite/graphite/pipelined_layer_texture.m",
+      "law": "FerroLean.Src.Skia.FerroUISkiaGraphite.GraphiteFiles.graphite_pipelined_layer_texture_module_exports_contract",
       "pattern": "void\\ ferro_skia_layer_texture_release\\(void\\ \\*opaqueTexture\\)\\ \\{"
     },
     {
       "id": "src.ferro_ui_skia.gpu_i_skia_gpu_lifecycle_close_fail_closed",
-      "file": "src/Skia/FerroUI.Skia/gpu/i_skia_gpu.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.GpuFilesPart01.gpu_i_skia_gpu_lifecycle_close_fail_closed",
+      "file": "src/Skia/FerroUI.Skia.Core/gpu/i_skia_gpu.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaCore.GpuFiles.gpu_i_skia_gpu_lifecycle_close_fail_closed",
       "pattern": "pub\\ trait\\ ISkiaGpu:\\ IPlatformGraphicsContext\\ \\{"
     },
     {
       "id": "src.ferro_ui_skia.gpu_i_skia_gpu_render_session_skia_surface_origin_discriminants_valid",
-      "file": "src/Skia/FerroUI.Skia/gpu/i_skia_gpu_render_session.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.GpuFilesPart01.gpu_i_skia_gpu_render_session_skia_surface_origin_discriminants_valid",
+      "file": "src/Skia/FerroUI.Skia.Core/gpu/i_skia_gpu_render_session.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaCore.GpuFiles.gpu_i_skia_gpu_render_session_skia_surface_origin_discriminants_valid",
       "pattern": "pub\\ enum\\ SkiaSurfaceOrigin\\ \\{"
     },
     {
       "id": "src.ferro_ui_skia.gpu_i_skia_gpu_render_target_iskia_gpu_render_target_type_contract",
-      "file": "src/Skia/FerroUI.Skia/gpu/i_skia_gpu_render_target.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.GpuFilesPart01.gpu_i_skia_gpu_render_target_iskia_gpu_render_target_type_contract",
+      "file": "src/Skia/FerroUI.Skia.Core/gpu/i_skia_gpu_render_target.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaCore.GpuFiles.gpu_i_skia_gpu_render_target_iskia_gpu_render_target_type_contract",
       "pattern": "pub\\ trait\\ ISkiaGpuRenderTarget\\ \\{"
     },
     {
       "id": "src.ferro_ui_skia.gpu_i_skia_gr_context_skia_gpu_backend_discriminants_valid",
-      "file": "src/Skia/FerroUI.Skia/gpu/i_skia_gr_context.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.GpuFilesPart01.gpu_i_skia_gr_context_skia_gpu_backend_discriminants_valid",
+      "file": "src/Skia/FerroUI.Skia.Core/gpu/i_skia_gr_context.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaCore.GpuFiles.gpu_i_skia_gr_context_skia_gpu_backend_discriminants_valid",
       "pattern": "pub\\ enum\\ SkiaGpuBackend\\ \\{"
     },
     {
       "id": "src.ferro_ui_skia.gpu_metal_auto_release_pool_lifecycle_close_fail_closed",
-      "file": "src/Skia/FerroUI.Skia/gpu/metal/auto_release_pool.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.GpuFilesPart01.gpu_metal_auto_release_pool_lifecycle_close_fail_closed",
+      "file": "src/Skia/FerroUI.Skia.Graphite/metal/auto_release_pool.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaGraphite.MetalFiles.metal_auto_release_pool_lifecycle_close_fail_closed",
       "pattern": "impl\\ Drop\\ for\\ AutoReleasePool\\ \\{"
     },
     {
       "id": "src.ferro_ui_skia.gpu_metal_frame_completion_color_premul8_bounds",
-      "file": "src/Skia/FerroUI.Skia/gpu/metal/frame_completion.m",
-      "law": "FerroLean.Src.Skia.FerroUISkia.GpuFilesPart01.gpu_metal_frame_completion_color_premul8_bounds",
+      "file": "src/Skia/FerroUI.Skia.Graphite/metal/frame_completion.m",
+      "law": "FerroLean.Src.Skia.FerroUISkiaGraphite.MetalFiles.metal_frame_completion_color_premul8_bounds",
       "pattern": "\\(__bridge\\ NSString\\ \\*\\)kIOSurfacePixelFormat:@\\(\\(uint32_t\\)'BGRA'\\)\\ \\}\\);"
     },
     {
       "id": "src.ferro_ui_skia.gpu_metal_frame_completion_module_exports_contract",
-      "file": "src/Skia/FerroUI.Skia/gpu/metal/frame_completion.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.GpuFilesPart01.gpu_metal_frame_completion_module_exports_contract",
+      "file": "src/Skia/FerroUI.Skia.Graphite/metal/frame_completion.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaGraphite.MetalFiles.metal_frame_completion_module_exports_contract",
       "pattern": "fn\\ ferro_frame_metal_complete\\("
     },
     {
       "id": "src.ferro_ui_skia.gpu_metal_mod_module_exports_contract",
-      "file": "src/Skia/FerroUI.Skia/gpu/metal/mod.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.GpuFilesPart01.gpu_metal_mod_module_exports_contract",
+      "file": "src/Skia/FerroUI.Skia.Graphite/metal/mod.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaGraphite.MetalFiles.metal_mod_module_exports_contract",
       "pattern": "mod\\ auto_release_pool;"
     },
     {
       "id": "src.ferro_ui_skia.gpu_metal_shader_libraries_module_exports_contract",
-      "file": "src/Skia/FerroUI.Skia/gpu/metal/shader_libraries.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.GpuFilesPart01.gpu_metal_shader_libraries_module_exports_contract",
+      "file": "src/Skia/FerroUI.Skia.Graphite/metal/shader_libraries.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaGraphite.MetalFiles.metal_shader_libraries_module_exports_contract",
       "pattern": "pub\\(crate\\)\\ fn\\ install\\(device:\\ \\*mut\\ c_void\\)\\ \\->\\ bool\\ \\{"
     },
     {
       "id": "src.ferro_ui_skia.gpu_metal_skia_metal_external_objects_feature_color_premul8_bounds",
-      "file": "src/Skia/FerroUI.Skia/gpu/metal/skia_metal_external_objects_feature.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.GpuFilesPart01.gpu_metal_skia_metal_external_objects_feature_color_premul8_bounds",
+      "file": "src/Skia/FerroUI.Skia.Graphite/metal/skia_metal_external_objects_feature.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaGraphite.MetalFiles.metal_skia_metal_external_objects_feature_color_premul8_bounds",
       "pattern": "FrameAlpha::Premultiplied\\ =>\\ skia_safe::AlphaType::Premul,"
     },
     {
       "id": "src.ferro_ui_skia.gpu_metal_skia_metal_gpu_clamp_bounds_and_mono",
-      "file": "src/Skia/FerroUI.Skia/gpu/metal/skia_metal_gpu.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.GpuFilesPart01.gpu_metal_skia_metal_gpu_clamp_bounds_and_mono",
-      "pattern": "Some\\(asked\\)\\ =>\\ asked\\.clamp\\(0,\\ 64\\),"
+      "file": "src/Skia/FerroUI.Skia.Graphite/metal/skia_metal_gpu.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaGraphite.MetalFiles.metal_skia_metal_gpu_clamp_bounds_and_mono",
+      "pattern": "pub\\s+struct\\s+GraphiteMetalSkiaGpu\\s*\\{"
     },
     {
       "id": "src.ferro_ui_skia.gpu_mod_module_exports_contract",
       "file": "src/Skia/FerroUI.Skia/gpu/mod.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.GpuFilesPart01.gpu_mod_module_exports_contract",
-      "pattern": "pub\\ mod\\ ganesh;"
+      "law": "FerroLean.Src.Skia.FerroUISkia.Gpu.gpu_mod_module_exports_contract",
+      "pattern": "pub\\s+mod\\s+ganesh\\s*\\{"
     },
     {
       "id": "src.ferro_ui_skia.gpu_open_gl_fbo_skia_surface_color_premul8_bounds",
-      "file": "src/Skia/FerroUI.Skia/gpu/open_gl/fbo_skia_surface.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.GpuFilesPart01.gpu_open_gl_fbo_skia_surface_color_premul8_bounds",
+      "file": "src/Skia/FerroUI.Skia.Ganesh/open_gl/fbo_skia_surface.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaGanesh.OpenGlFiles.open_gl_fbo_skia_surface_color_premul8_bounds",
       "pattern": "pub\\ struct\\ FboSkiaSurface\\ \\{"
     },
     {
       "id": "src.ferro_ui_skia.gpu_open_gl_gl_render_target_lifecycle_close_fail_closed",
-      "file": "src/Skia/FerroUI.Skia/gpu/open_gl/gl_render_target.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.GpuFilesPart01.gpu_open_gl_gl_render_target_lifecycle_close_fail_closed",
+      "file": "src/Skia/FerroUI.Skia.Ganesh/open_gl/gl_render_target.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaGanesh.OpenGlFiles.open_gl_gl_render_target_lifecycle_close_fail_closed",
       "pattern": "if\\ !self\\.gr_context\\.is_disposed\\(\\)\\ \\{"
     },
     {
       "id": "src.ferro_ui_skia.gpu_open_gl_gl_skia_external_objects_feature_discriminants_valid",
-      "file": "src/Skia/FerroUI.Skia/gpu/open_gl/gl_skia_external_objects_feature.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.GpuFilesPart01.gpu_open_gl_gl_skia_external_objects_feature_discriminants_valid",
+      "file": "src/Skia/FerroUI.Skia.Ganesh/open_gl/gl_skia_external_objects_feature.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaGanesh.OpenGlFiles.open_gl_gl_skia_external_objects_feature_discriminants_valid",
       "pattern": "enum\\ ImportedImageSource\\ \\{"
     },
     {
       "id": "src.ferro_ui_skia.gpu_open_gl_gl_skia_gpu_lifecycle_close_fail_closed",
-      "file": "src/Skia/FerroUI.Skia/gpu/open_gl/gl_skia_gpu.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.GpuFilesPart01.gpu_open_gl_gl_skia_gpu_lifecycle_close_fail_closed",
+      "file": "src/Skia/FerroUI.Skia.Ganesh/open_gl/gl_skia_gpu.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaGanesh.OpenGlFiles.open_gl_gl_skia_gpu_lifecycle_close_fail_closed",
       "pattern": "struct\\ RestoreGlCurrent\\(Rc<dyn\\ IDisposable>\\);"
     },
     {
       "id": "src.ferro_ui_skia.gpu_open_gl_gl_skia_shared_texture_for_composition_lifecycle_close_fail",
       "file": "src/Skia/FerroUI.Skia/gpu/open_gl/gl_skia_shared_texture_for_composition.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.GpuFilesPart01.gpu_open_gl_gl_skia_shared_texture_for_composition_lifecycle_close_fail_closed",
+      "law": "FerroLean.Src.Skia.FerroUISkia.Gpu.gpu_open_gl_gl_skia_shared_texture_for_composition_lifecycle_close_fail_closed",
       "pattern": "pub\\ fn\\ new\\("
     },
     {
       "id": "src.ferro_ui_skia.gpu_open_gl_i_gl_skia_specific_options_feature_type_contract",
-      "file": "src/Skia/FerroUI.Skia/gpu/open_gl/i_gl_skia_specific_options_feature.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.GpuFilesPart02.gpu_open_gl_i_gl_skia_specific_options_feature_type_contract",
+      "file": "src/Skia/FerroUI.Skia.Core/gpu/i_gl_skia_specific_options_feature.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaCore.GpuFiles.gpu_i_gl_skia_specific_options_feature_type_contract",
       "pattern": "pub\\ trait\\ IGlSkiaSpecificOptionsFeature\\ \\{"
     },
     {
       "id": "src.ferro_ui_skia.gpu_open_gl_mod_module_exports_contract",
-      "file": "src/Skia/FerroUI.Skia/gpu/open_gl/mod.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.GpuFilesPart02.gpu_open_gl_mod_module_exports_contract",
+      "file": "src/Skia/FerroUI.Skia.Ganesh/open_gl/mod.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaGanesh.OpenGlFiles.open_gl_mod_module_exports_contract",
       "pattern": "mod\\ fbo_skia_surface;"
     },
     {
       "id": "src.ferro_ui_skia.gpu_vulkan_dma_buf_frames_lifecycle_close_fail_closed",
-      "file": "src/Skia/FerroUI.Skia/gpu/vulkan/dma_buf_frames.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.GpuFilesPart02.gpu_vulkan_dma_buf_frames_lifecycle_close_fail_closed",
+      "file": "src/Skia/FerroUI.Skia.Ganesh/vulkan/dma_buf_frames.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaGanesh.VulkanFiles.vulkan_dma_buf_frames_lifecycle_close_fail_closed",
       "pattern": "generation:\\ u64,"
     },
     {
       "id": "src.ferro_ui_skia.gpu_vulkan_graphite_vulkan_stride_align_idempotent",
-      "file": "src/Skia/FerroUI.Skia/gpu/vulkan/graphite_vulkan.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.GpuFilesPart02.gpu_vulkan_graphite_vulkan_stride_align_idempotent",
+      "file": "src/Skia/FerroUI.Skia.Graphite/vulkan/graphite_vulkan.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaGraphite.VulkanFiles.vulkan_graphite_vulkan_stride_align_idempotent",
       "pattern": "row_bytes:\\ usize,"
     },
     {
       "id": "src.ferro_ui_skia.gpu_vulkan_graphite_vulkan_external_objects_feature_lifecycle_close_fail_clo",
-      "file": "src/Skia/FerroUI.Skia/gpu/vulkan/graphite_vulkan_external_objects_feature.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.GpuFilesPart02.gpu_vulkan_graphite_vulkan_external_objects_feature_lifecycle_close_fail_closed",
+      "file": "src/Skia/FerroUI.Skia.Graphite/vulkan/graphite_vulkan_external_objects_feature.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaGraphite.VulkanFiles.vulkan_graphite_vulkan_external_objects_feature_lifecycle_close_fail_closed",
       "pattern": "pub\\ struct\\ GraphiteVulkanExternalObjectsFeature\\ \\{"
     },
     {
       "id": "src.ferro_ui_skia.gpu_vulkan_graphite_vulkan_gpu_lifecycle_close_fail_closed",
-      "file": "src/Skia/FerroUI.Skia/gpu/vulkan/graphite_vulkan_gpu.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.GpuFilesPart02.gpu_vulkan_graphite_vulkan_gpu_lifecycle_close_fail_closed",
+      "file": "src/Skia/FerroUI.Skia.Graphite/vulkan/graphite_vulkan_gpu.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaGraphite.VulkanFiles.vulkan_graphite_vulkan_gpu_lifecycle_close_fail_closed",
       "pattern": "pub\\(crate\\)\\ fn\\ selects_graphite\\(asked:\\ Option<\\&str>\\)\\ \\->\\ bool\\ \\{"
     },
     {
       "id": "src.ferro_ui_skia.gpu_vulkan_mod_module_exports_contract",
-      "file": "src/Skia/FerroUI.Skia/gpu/vulkan/mod.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.GpuFilesPart02.gpu_vulkan_mod_module_exports_contract",
+      "file": "src/Skia/FerroUI.Skia.Ganesh/vulkan/mod.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaGanesh.VulkanFiles.vulkan_mod_module_exports_contract",
       "pattern": "pub\\(crate\\)\\ fn\\ sk_format\\(format:\\ u32\\)\\ \\->\\ Option<vk::Format>\\ \\{"
     },
     {
       "id": "src.ferro_ui_skia.gpu_vulkan_vulkan_skia_external_objects_feature_lifecycle_close_fail_clo",
-      "file": "src/Skia/FerroUI.Skia/gpu/vulkan/vulkan_skia_external_objects_feature.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.GpuFilesPart02.gpu_vulkan_vulkan_skia_external_objects_feature_lifecycle_close_fail_closed",
+      "file": "src/Skia/FerroUI.Skia.Ganesh/vulkan/vulkan_skia_external_objects_feature.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaGanesh.VulkanFiles.vulkan_vulkan_skia_external_objects_feature_lifecycle_close_fail_closed",
       "pattern": "generation:\\ u64,"
     },
     {
       "id": "src.ferro_ui_skia.gpu_vulkan_vulkan_skia_gpu_lifecycle_close_fail_closed",
-      "file": "src/Skia/FerroUI.Skia/gpu/vulkan/vulkan_skia_gpu.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.GpuFilesPart02.gpu_vulkan_vulkan_skia_gpu_lifecycle_close_fail_closed",
+      "file": "src/Skia/FerroUI.Skia.Ganesh/vulkan/vulkan_skia_gpu.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaGanesh.VulkanFiles.vulkan_vulkan_skia_gpu_lifecycle_close_fail_closed",
       "pattern": "pub\\ struct\\ VulkanSkiaGpu\\ \\{"
     },
     {
       "id": "src.ferro_ui_skia.gpu_vulkan_vulkan_skia_render_target_lifecycle_close_fail_closed",
-      "file": "src/Skia/FerroUI.Skia/gpu/vulkan/vulkan_skia_render_target.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.GpuFilesPart02.gpu_vulkan_vulkan_skia_render_target_lifecycle_close_fail_closed",
+      "file": "src/Skia/FerroUI.Skia.Ganesh/vulkan/vulkan_skia_render_target.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaGanesh.VulkanFiles.vulkan_vulkan_skia_render_target_lifecycle_close_fail_closed",
       "pattern": "impl\\ Drop\\ for\\ SessionGuard\\ \\{"
     },
     {
       "id": "src.ferro_ui_skia.helpers_image_saving_helper_color_premul8_bounds",
-      "file": "src/Skia/FerroUI.Skia/helpers/image_saving_helper.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.HelpersFiles.helpers_image_saving_helper_color_premul8_bounds",
+      "file": "src/Skia/FerroUI.Skia.Core/helpers/image_saving_helper.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaCore.HelpersFiles.helpers_image_saving_helper_color_premul8_bounds",
       "pattern": "fn\\ invalid_input\\(message:\\ \\&str\\)\\ \\->\\ io::Error\\ \\{"
     },
     {
       "id": "src.ferro_ui_skia.helpers_mod_module_exports_contract",
-      "file": "src/Skia/FerroUI.Skia/helpers/mod.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.HelpersFiles.helpers_mod_module_exports_contract",
+      "file": "src/Skia/FerroUI.Skia.Core/helpers/mod.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaCore.HelpersFiles.helpers_mod_module_exports_contract",
       "pattern": "pub\\ mod\\ drawing_context_helper;"
     },
     {
       "id": "src.ferro_ui_skia.helpers_pen_helper_buffer_capacity_and_subslice_safe",
-      "file": "src/Skia/FerroUI.Skia/helpers/pen_helper.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.HelpersFiles.helpers_pen_helper_buffer_capacity_and_subslice_safe",
+      "file": "src/Skia/FerroUI.Skia.Core/helpers/pen_helper.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaCore.HelpersFiles.helpers_pen_helper_buffer_capacity_and_subslice_safe",
       "pattern": "dash_style\\.offset\\(\\)\\.to_bits\\(\\)\\.hash\\(\\&mut\\ hash\\);"
     },
     {
       "id": "src.ferro_ui_skia.helpers_pixel_format_helper_module_exports_contract",
-      "file": "src/Skia/FerroUI.Skia/helpers/pixel_format_helper.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.HelpersFiles.helpers_pixel_format_helper_module_exports_contract",
+      "file": "src/Skia/FerroUI.Skia.Core/helpers/pixel_format_helper.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaCore.HelpersFiles.helpers_pixel_format_helper_module_exports_contract",
       "pattern": "pub\\ fn\\ resolve_color_type\\(format:\\ Option<PixelFormat>\\)\\ \\->\\ ColorType\\ \\{"
     },
     {
       "id": "src.ferro_ui_skia.helpers_sk_path_helper_module_exports_contract",
-      "file": "src/Skia/FerroUI.Skia/helpers/sk_path_helper.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.HelpersFiles.helpers_sk_path_helper_module_exports_contract",
+      "file": "src/Skia/FerroUI.Skia.Core/helpers/sk_path_helper.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaCore.HelpersFiles.helpers_sk_path_helper_module_exports_contract",
       "pattern": "pub\\ fn\\ create_closed_path\\(path:\\ \\&Path\\)\\ \\->\\ Path\\ \\{"
     },
     {
@@ -54019,20 +54019,20 @@
     },
     {
       "id": "src.ferro_ui_skia.glyph_run_offset_preserves_width",
-      "file": "src/Skia/FerroUI.Skia/glyph_run_impl.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.Root.glyph_run_offset_preserves_width",
+      "file": "src/Skia/FerroUI.Skia.Core/glyph_run_impl.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaCore.Root.glyph_run_offset_preserves_width",
       "pattern": "fn\\ create_font\\(font:\\ \\&Font,\\ text_options:\\ TextOptions\\)\\ \\->\\ Font\\ \\{"
     },
     {
       "id": "src.ferro_ui_skia.region_floor_negative_outside_nonneg",
-      "file": "src/Skia/FerroUI.Skia/skia_region_impl.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.Root.region_floor_negative_outside_nonneg",
+      "file": "src/Skia/FerroUI.Skia.Core/skia_region_impl.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaCore.Root.region_floor_negative_outside_nonneg",
       "pattern": "pub\\ struct\\ SkiaRegionImpl\\ \\{"
     },
     {
       "id": "src.ferro_ui_skia.skia_two_level_cache_bounded",
-      "file": "src/Skia/FerroUI.Skia/two_level_cache.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.Root.skia_two_level_cache_bounded",
+      "file": "src/Skia/FerroUI.Skia.Core/two_level_cache.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaCore.Root.skia_two_level_cache_bounded",
       "pattern": "pub\\ fn\\ new\\(\\)\\ \\->\\ Self\\ \\{"
     },
     {
@@ -55146,10 +55146,10 @@
     },
     {
       "id": "src.ferro_ui_skia.surface_render_target_compare_on_gpu",
-      "file": "src/Skia/FerroUI.Skia/surface_render_target.rs",
+      "file": "src/Skia/FerroUI.Skia.Core/surface_render_target.rs",
       "pattern": "fn compare_frame_matches_on_gpu_impl\\([\\s\\S]*?DIFF_TILE8_SKSL[\\s\\S]*?REDUCE_TILE8_SKSL",
       "dotall": true,
-      "law": "FerroLean.Src.Skia.FerroUISkia.Root.skia_compare_frame_gpu_tile_reduction_sound"
+      "law": "FerroLean.Src.Skia.FerroUISkiaCore.Root.skia_compare_frame_gpu_tile_reduction_sound"
     },
     {
       "id": "src.ferro_ui_c_api.app_window_compare_frame",
@@ -55213,9 +55213,9 @@
     },
     {
       "id": "src.ferro_ui_skia.band_queue_zero_lost_wakeup_on_send",
-      "file": "src/Skia/FerroUI.Skia/gpu/graphite/band_queue.rs",
+      "file": "src/Skia/FerroUI.Skia.Graphite/graphite/band_queue.rs",
       "pattern": "pub\\(super\\) const SPINS: usize = 32;[\\s\\S]*?queue\\.parked = true;",
-      "law": "FerroLean.Src.Skia.FerroUISkia.BandQueueConcurrency.band_queue_zero_lost_wakeup_on_send"
+      "law": "FerroLean.Src.Skia.FerroUISkiaGraphite.BandQueueConcurrency.band_queue_zero_lost_wakeup_on_send"
     },
     {
       "id": "src.ferro_ui_markup_syntax.character_reader_take_progress_and_conservation",
@@ -55317,7 +55317,7 @@
       "id": "src.ferro_ui_skia.skia_two_level_cache_bounded_2",
       "file": "src/Skia/FerroUI.Skia/Cargo.toml",
       "pattern": "default = \\[\"app-builder\", \"opengl\", \"metal\", \"vulkan-interop\", \"async-bitmap-decode\"\\][\\s\\S]*?vulkan-interop = \\[\"dep:ferroui-vulkan\"\\]",
-      "law": "FerroLean.Src.Skia.FerroUISkia.Root.skia_two_level_cache_bounded"
+      "law": "FerroLean.Src.Skia.FerroUISkia.Root.lib_module_exports_contract"
     },
     {
       "id": "external.xaml_x_xaml_x.xml_type_ref_distinguishes_generic_args",
@@ -55579,9 +55579,9 @@
     },
     {
       "id": "src.ferro_ui_skia.android_default_family_fallback_no_panic",
-      "file": "src/Skia/FerroUI.Skia/font_manager_impl.rs",
+      "file": "src/Skia/FerroUI.Skia.Core/font_manager_impl.rs",
       "pattern": "is_default\\.then\\(\\|\\|\\s*self\\.font_mgr\\(\\)\\.legacy_make_typeface\\(None,\\s*font_style\\)\\)\\.flatten\\(\\)",
-      "law": "FerroLean.Src.Skia.FerroUISkia.RootFilesPart01.font_manager_impl_buffer_capacity_and_subslice_safe"
+      "law": "FerroLean.Src.Skia.FerroUISkiaCore.RootFilesPart01.font_manager_impl_buffer_capacity_and_subslice_safe"
     },
     {
       "id": "src.ferro_ui_base.full_redraw_restored_on_not_ready_or_corrupted",
@@ -55591,23 +55591,23 @@
     },
     {
       "id": "src.ferro_ui_skia.gl_render_target_narrow_state_reset_and_cached_samples",
-      "file": "src/Skia/FerroUI.Skia/gpu/open_gl/gl_render_target.rs",
+      "file": "src/Skia/FerroUI.Skia.Ganesh/open_gl/gl_render_target.rs",
       "pattern": "let same_target = self\\.gr_context\\.note_gl_target_frame\\(self\\.target_id\\);",
-      "law": "FerroLean.Src.Skia.FerroUISkia.GpuFilesPart01.gpu_open_gl_gl_render_target_lifecycle_close_fail_closed"
+      "law": "FerroLean.Src.Skia.FerroUISkiaGanesh.OpenGlFiles.open_gl_gl_render_target_lifecycle_close_fail_closed"
     },
     {
       "id": "src.ferro_ui_skia.ganesh_periodic_deferred_cleanup_cross_platform",
-      "file": "src/Skia/FerroUI.Skia/gpu/ganesh/ganesh_gr_context.rs",
+      "file": "src/Skia/FerroUI.Skia.Ganesh/ganesh_gr_context.rs",
       "pattern": "if count % CLEANUP_INTERVAL == 0 \\{[\\s\\S]*?perform_deferred_cleanup",
       "dotall": true,
-      "law": "FerroLean.Src.Skia.FerroUISkia.Root.skia_two_level_cache_bounded"
+      "law": "FerroLean.Src.Skia.FerroUISkiaGanesh.Root.ganesh_gr_context_lifecycle_close_fail_closed"
     },
     {
       "id": "src.ferro_ui_skia.pipelined_layer_apple_bgra8888",
-      "file": "src/Skia/FerroUI.Skia/gpu/graphite/pipelined_layer.rs",
+      "file": "src/Skia/FerroUI.Skia.Graphite/graphite/pipelined_layer.rs",
       "pattern": "#\\[cfg\\(target_vendor = \"apple\"\\)\\]\\s*let color_type = ColorType::BGRA8888;",
       "dotall": true,
-      "law": "FerroLean.Src.Skia.FerroUISkia.GpuFilesPart01.gpu_graphite_pipelined_layer_layer_texture_kind_discriminants_valid"
+      "law": "FerroLean.Src.Skia.FerroUISkiaGraphite.GraphiteFiles.graphite_pipelined_layer_layer_texture_kind_discriminants_valid"
     },
     {
       "id": "src.ferro_ui_vello.window_surface_deferred_acquire_and_cached_caps",
@@ -55876,15 +55876,22 @@
     },
     {
       "id": "src.ferro_ui_skia.browser_calibrated_text_contrast_and_gamma_defaults",
-      "file": "src/Skia/FerroUI.Skia/text_rendering_settings.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.RootFilesPart02.text_rendering_settings_clamp_bounds_and_mono",
+      "file": "src/Skia/FerroUI.Skia.Core/text_rendering_settings.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaCore.RootFilesPart02.text_rendering_settings_clamp_bounds_and_mono",
       "pattern": "const BROWSER_DEFAULT_TEXT_CONTRAST: f32 = 0\\.2;[\\s\\S]*?const BROWSER_DEFAULT_TEXT_GAMMA: f32 = 1\\.2;",
       "dotall": true
     },
     {
+      "id": "src.ferro_ui_skia.browser_unspecified_hinting_uses_none",
+      "file": "src/Skia/FerroUI.Skia.Core/glyph_run_impl.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaCore.Root.glyph_run_offset_preserves_width",
+      "pattern": "pub\\(crate\\) fn resolve_font_hinting\\(mode: TextHintingMode, is_emscripten: bool\\) -> FontHinting[\\s\\S]*?_ if is_emscripten => FontHinting::None,",
+      "dotall": true
+    },
+    {
       "id": "src.ferro_ui_skia.gl_surface_key_includes_text_contrast_and_gamma",
-      "file": "src/Skia/FerroUI.Skia/gpu/open_gl/gl_render_target.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.GpuFilesPart01.gpu_open_gl_gl_render_target_lifecycle_close_fail_closed",
+      "file": "src/Skia/FerroUI.Skia.Ganesh/open_gl/gl_render_target.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaGanesh.OpenGlFiles.open_gl_gl_render_target_lifecycle_close_fail_closed",
       "pattern": "text_contrast_bits: surface_props\\.text_contrast\\(\\)\\.to_bits\\(\\),[\\s\\S]*?text_gamma_bits: surface_props\\.text_gamma\\(\\)\\.to_bits\\(\\),",
       "dotall": true
     },
@@ -56305,14 +56312,7 @@
       "law": "FerroLean.Src.FerroUIDesignerLanguage.Root.designer_language_range_ordered_and_bounded",
       "pattern": "\"namespace\"\\s*:\\s*\"https://github\\.com/ferroui\""
     },
-    {
-      "id": "src.ferro_ui_skia.browser_unspecified_hinting_uses_none",
-      "file": "src/Skia/FerroUI.Skia/glyph_run_impl.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.Root.glyph_run_offset_preserves_width",
-      "pattern": "pub\\(crate\\) fn resolve_font_hinting\\(mode: TextHintingMode, is_emscripten: bool\\) -> FontHinting[\\s\\S]*?_ if is_emscripten => FontHinting::None,",
-      "dotall": true
-    },
-    {
+      {
       "id": "src.ferro_ui_pro_gpu.image_memory_vt_s3_fifo_caps_and_shelf_atlas",
       "file": "src/ProGPU/FerroUI.ProGPU/image_memory.rs",
       "law": "FerroLean.Src.ProGPU.FerroUIProGPU.ImageMemory.vt_s3_fifo_inactive_caps_strictly_below_gpui",
@@ -56412,22 +56412,22 @@
     },
     {
       "id": "src.ferro_ui_skia.image_memory_vt_s3_fifo_caps_and_managed_ids",
-      "file": "src/Skia/FerroUI.Skia/image_memory.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.ImageMemory.skia_vt_s3_fifo_inactive_caps_strictly_below_gpui",
+      "file": "src/Skia/FerroUI.Skia.Core/image_memory.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaCore.ImageMemory.skia_vt_s3_fifo_inactive_caps_strictly_below_gpui",
       "pattern": "pub\\(crate\\) const INACTIVE_SMALL_MAX_BYTES: usize = 8 \\* 1024 \\* 1024;[\\s\\S]*?pub\\(crate\\) const INACTIVE_MAIN_MAX_BYTES: usize = 24 \\* 1024 \\* 1024;[\\s\\S]*?pub\\(crate\\) const IDLE_EVICT_FLUSHES: u64 = 180;[\\s\\S]*?return raw \\| 0x8000_0000;",
       "dotall": true
     },
     {
       "id": "src.ferro_ui_skia.graphite_band_recorder_budget_reduced_4x",
-      "file": "src/Skia/FerroUI.Skia/gpu/graphite/pipelined_layer.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.ImageMemory.skia_band_recorder_budget_reduced_4x",
+      "file": "src/Skia/FerroUI.Skia.Graphite/graphite/pipelined_layer.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaGraphite.GraphiteFiles.skia_band_recorder_budget_reduced_4x",
       "pattern": "const BAND_RECORDER_BUDGET: usize = 8 \\* 1024 \\* 1024;[\\s\\S]*?const BAND_RECORDER_BUDGET: usize = 16 \\* 1024 \\* 1024;",
       "dotall": true
     },
     {
       "id": "src.ferro_ui_skia.immutable_bitmap_cold_backing_pin_sound",
-      "file": "src/Skia/FerroUI.Skia/immutable_bitmap.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.ImageMemory.skia_cold_backing_pin_preserves_raw",
+      "file": "src/Skia/FerroUI.Skia.Core/immutable_bitmap.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaCore.ImageMemory.skia_cold_backing_pin_preserves_raw",
       "pattern": "if state\\.disposed \\|\\| !state\\.allow_cold_compact \\|\\| state\\.pin_count > 0 \\{[\\s\\S]*?if state\\.pin_count == 0 \\{[\\s\\S]*?ColdBacking::Disposed",
       "dotall": true
     },
@@ -56453,20 +56453,20 @@
     },
     {
       "id": "src.ferro_ui_skia.drawing_context_resolves_device_text_options",
-      "file": "src/Skia/FerroUI.Skia/drawing_context_impl.rs",
+      "file": "src/Skia/FerroUI.Skia.Core/drawing_context_impl.rs",
       "pattern": "effective_text_options\\.for_device_transform\\(m11, m12, m21, m22\\)",
       "law": "FerroLean.Src.FerroUIBase.MediaFilesPart13.media_text_options_for_device_transform_preserves_explicit_and_unhints_nonupright"
     },
     {
       "id": "src.ferro_ui_skia.drawing_context_shadow_offset_local_space",
-      "file": "src/Skia/FerroUI.Skia/drawing_context_impl.rs",
+      "file": "src/Skia/FerroUI.Skia.Core/drawing_context_impl.rs",
       "pattern": "Matrix::create_translation\\(offset_x, offset_y\\) \\* old_transform",
-      "law": "FerroLean.Src.Skia.FerroUISkia.Root.skia_shadow_offset_transform_scales_in_local_space"
+      "law": "FerroLean.Src.Skia.FerroUISkiaCore.Root.skia_shadow_offset_transform_scales_in_local_space"
     },
     {
       "id": "src.skia.ferro_ui_skia.memory_counters_share_drop",
-      "file": "src/Skia/FerroUI.Skia/memory_counters.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.RootFilesPart02.memory_counters_counter_share_conservation",
+      "file": "src/Skia/FerroUI.Skia.Core/memory_counters.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaCore.RootFilesPart02.memory_counters_counter_share_conservation",
       "pattern": "impl<const N: usize> Drop for CounterShare<N> \\{[\\s\\S]*?self\\.report\\(\\[0; N\\]\\);",
       "dotall": true
     },
@@ -61486,6 +61486,12 @@
       "law": "FerroLean.Bindings.Avalonia.BoundaryPlaces.every_boundary_has_its_places"
     },
     {
+      "id": "avalonia.input.an_overridden_member_has_a_bit",
+      "file": "bindings/avalonia/native/src/members_menus.rs",
+      "pattern": "if self\\.0 & 1 << \\(member - events::HANDLER\\) == 0 \\{ None \\} else \\{ menu_of\\(handler\\) \\}",
+      "law": "FerroLean.Bindings.Avalonia.MenuHandlers.a_bit_for_each_member"
+    },
+    {
       "id": "avalonia.layout_results.read_in_place",
       "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/Generated/FerroManagedCalls.g.cs",
       "pattern": "DesiredSize\\(nint element\\) \\{ FerroChanges\\.TakeIfPending\\(\\); return ref \\*\\(FerroSize\\*\\)\\(element \\+ s_desiredSize\\);",
@@ -61502,6 +61508,12 @@
       "file": "bindings/avalonia/native/src/managed_media.rs",
       "pattern": "let parts = unsafe \\{ slice\\(parts, count\\) \\};",
       "law": "FerroLean.Bindings.Avalonia.BoundaryPlaces.every_boundary_has_its_places"
+    },
+    {
+      "id": "avalonia.media.every_plane_has_its_number",
+      "file": "bindings/avalonia/native/src/members_interop.rs",
+      "pattern": "let items = unsafe \\{ shim::slice\\(items, count\\) \\}\\?;[\\s\\S]{0,120}?if items\\.len\\(\\) < planes\\.max\\(1\\) as usize \\{\\s*return Err\\(",
+      "law": "FerroLean.Bindings.Avalonia.PicturesOfCards.every_plane_has_its_number"
     },
     {
       "id": "avalonia.pixels.locked_in_place",
@@ -61796,6 +61808,12 @@
       "file": "src/FerroUI.Controls/window.rs",
       "pattern": "let Some\\(dialog\\) = dialog else \\{ return ended\\(\\) \\};[\\s\\S]{0,160}?from_disposables\\(\\[dialog, Disposable::create\\(ended\\)\\]\\)",
       "law": "FerroLean.Bindings.Avalonia.DialogEnds.the_end_calls_everybody_once"
+    },
+    {
+      "id": "avalonia.popups.the_first_platform_stays",
+      "file": "src/FerroUI.Controls/top_level.rs",
+      "pattern": "fn set_given_platform\\(&self, platform: Rc<dyn crate::language_binding::GivenPlatform>\\) \\{\\s*let _ = self\\.given_platform\\.set\\(platform\\);",
+      "law": "FerroLean.Bindings.Avalonia.WindowPlatforms.the_first_platform_stays"
     },
     {
       "id": "avalonia.object_of_an_element.a_number_for_one_class",
@@ -63456,8 +63474,8 @@
     },
     {
       "id": "src.skia.ferro_ui_skia.bitmap_decoder_worker_binding",
-      "file": "src/Skia/FerroUI.Skia/platform_render_interface.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.RootFilesPart01.platform_render_interface_stride_align_idempotent",
+      "file": "src/Skia/FerroUI.Skia.Core/platform_render_interface.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaCore.RootFilesPart01.platform_render_interface_stride_align_idempotent",
       "pattern": "ferroui_base::platform::set_backend_bitmap_decoder\\(&BITMAP_DECODER\\);[\\s\\S]*?static BITMAP_DECODER:",
       "dotall": true
     },
@@ -64264,14 +64282,14 @@
     },
     {
       "id": "dawn.skia_graphite_dawn_contract",
-      "file": "src/Skia/FerroUI.Skia/gpu/dawn/graphite_dawn.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.GpuFilesPart02.gpu_dawn_graphite_dawn_non_yielding_and_lifecycle_contract",
+      "file": "src/Skia/FerroUI.Skia.Dawn/graphite_dawn.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaDawn.Root.graphite_dawn_non_yielding_and_lifecycle_contract",
       "pattern": "pub struct GraphiteDawnContext"
     },
     {
       "id": "dawn.skia_graphite_dawn_gpu_contract",
-      "file": "src/Skia/FerroUI.Skia/gpu/dawn/graphite_dawn_gpu.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.GpuFilesPart02.gpu_dawn_graphite_dawn_gpu_lifecycle_close_fail_closed",
+      "file": "src/Skia/FerroUI.Skia.Dawn/graphite_dawn_gpu.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaDawn.Root.graphite_dawn_gpu_lifecycle_close_fail_closed",
       "pattern": "pub struct GraphiteDawnSkiaGpu"
     },
     {
@@ -64341,6 +64359,30 @@
       "pattern": "export class SkiaWebGpuRenderTarget"
     },
     {
+      "id": "src.skia.ferro_ui_skia_core.gpu_factory_contract",
+      "file": "src/Skia/FerroUI.Skia.Core/gpu/i_skia_gpu_factory.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaCore.GpuFiles.gpu_i_skia_gpu_factory_lifecycle_close_fail_closed",
+      "pattern": "pub trait ISkiaGpuFactory"
+    },
+    {
+      "id": "src.skia.ferro_ui_skia_dawn.lib_exports_contract",
+      "file": "src/Skia/FerroUI.Skia.Dawn/lib.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaDawn.Root.lib_module_exports_contract",
+      "pattern": "mod graphite_dawn;"
+    },
+    {
+      "id": "src.skia.ferro_ui_skia_ganesh.metal_gpu_contract",
+      "file": "src/Skia/FerroUI.Skia.Ganesh/metal/ganesh_metal_gpu.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaGanesh.MetalFiles.metal_ganesh_metal_gpu_lifecycle_close_fail_closed",
+      "pattern": "pub struct GaneshMetalSkiaGpu"
+    },
+    {
+      "id": "src.skia.ferro_ui_skia_graphite.lib_exports_contract",
+      "file": "src/Skia/FerroUI.Skia.Graphite/lib.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaGraphite.Root.lib_module_exports_contract",
+      "pattern": "pub mod graphite;"
+    },
+    {
       "id": "vulkan.offscreen_image_fallback_contract",
       "file": "src/FerroUI.Vulkan/offscreen.rs",
       "law": "FerroLean.Src.FerroUIVulkan.Root.vulkan_offscreen_image_fallback_total_and_headless_preferred",
@@ -64354,44 +64396,44 @@
     },
     {
       "id": "dawn.skia_graphite_layer_retention_and_wait_contract",
-      "file": "src/Skia/FerroUI.Skia/gpu/dawn/graphite_dawn.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.GpuFilesPart02.gpu_dawn_graphite_layer_retention_and_lock_free_wait_contract",
+      "file": "src/Skia/FerroUI.Skia.Dawn/graphite_dawn.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaDawn.Root.graphite_dawn_layer_retention_and_lock_free_wait_contract",
       "pattern": "pub fn native_queue_wait_idle\\("
     },
     {
       "id": "dawn.skia_graphite_pipelined_layer_dawn_retention_contract",
-      "file": "src/Skia/FerroUI.Skia/gpu/graphite/pipelined_layer.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.GpuFilesPart02.gpu_dawn_graphite_layer_retention_and_lock_free_wait_contract",
-      "pattern": "LayerTextureKind::Dawn \\{ \\.\\. \\} => true,"
+      "file": "src/Skia/FerroUI.Skia.Dawn/graphite_dawn_gpu.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaDawn.Root.graphite_dawn_layer_retention_and_lock_free_wait_contract",
+      "pattern": "fn is_held_by_the_gpu\\(&self\\) -> bool"
     },
     {
-      "id": "src.ferro_ui_skia.context_canvas_waiting_draws",
-      "file": "src/Skia/FerroUI.Skia/context_canvas.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.HeldDrawing.waiting_draws_end_as_drawn_in_order",
+      "id": "src.ferro_ui_skia_core.context_canvas_waiting_draws",
+      "file": "src/Skia/FerroUI.Skia.Core/context_canvas.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaCore.HeldDrawing.waiting_draws_end_as_drawn_in_order",
       "pattern": "if\\ self\\.text\\.get\\(index\\)\\.is_some_and\\(\\|text\\|\\ text\\.meets\\(pixels\\)\\)\\ \\{"
     },
     {
-      "id": "src.ferro_ui_skia.drawing_context_impl_held_clips",
-      "file": "src/Skia/FerroUI.Skia/drawing_context_impl.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.HeldDrawing.clips_that_keep_the_area_change_nothing",
+      "id": "src.ferro_ui_skia_core.drawing_context_impl_held_clips",
+      "file": "src/Skia/FerroUI.Skia.Core/drawing_context_impl.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaCore.HeldDrawing.clips_that_keep_the_area_change_nothing",
       "pattern": "fn\\ push_clip_shape\\(\\&mut\\ self,\\ shape:\\ ClipShape\\)\\ \\{"
     },
     {
-      "id": "src.ferro_ui_skia.held_clips_needed",
-      "file": "src/Skia/FerroUI.Skia/held_clips.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.HeldDrawing.clips_that_keep_the_area_change_nothing",
+      "id": "src.ferro_ui_skia_core.held_clips_needed",
+      "file": "src/Skia/FerroUI.Skia.Core/held_clips.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaCore.HeldDrawing.clips_that_keep_the_area_change_nothing",
       "pattern": "if\\ clip\\.all_kept\\.contains\\(pixels\\)\\ \\{"
     },
     {
-      "id": "src.ferro_ui_skia.merged_text_meets",
-      "file": "src/Skia/FerroUI.Skia/merged_text.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.HeldDrawing.disjoint_draws_in_any_order",
+      "id": "src.ferro_ui_skia_core.merged_text_meets",
+      "file": "src/Skia/FerroUI.Skia.Core/merged_text.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaCore.HeldDrawing.disjoint_draws_in_any_order",
       "pattern": "!self\\.is_empty\\(\\)\\ \\&\\&\\ pixels\\.is_none_or\\(\\|pixels\\|\\ self\\.covered\\.meets\\(pixels\\)\\)"
     },
     {
-      "id": "src.ferro_ui_skia.glyph_ink_scaled",
-      "file": "src/Skia/FerroUI.Skia/glyph_ink.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.HeldDrawing.scaled_ink_encloses_the_scaled_outline",
+      "id": "src.ferro_ui_skia_core.glyph_ink_scaled",
+      "file": "src/Skia/FerroUI.Skia.Core/glyph_ink.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaCore.HeldDrawing.scaled_ink_encloses_the_scaled_outline",
       "pattern": "let\\ scale\\ =\\ font\\.size\\(\\)\\ /\\ MEASURED_SIZE;"
     },
     {

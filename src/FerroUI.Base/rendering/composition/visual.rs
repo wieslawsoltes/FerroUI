@@ -332,6 +332,11 @@ impl CompositionVisual {
         }
 
         let compositor = self.compositor().clone();
+        // A brush of the composition has its server object already, and is
+        // refused before anything changes when it is of another compositor
+        // (not from upstream, which takes no such brush here).
+        let composed = value.as_ref().filter(|brush| brush.as_composition_brush().is_some());
+        let composed = crate::unless_refused!(brush_get_server_resource(composed, Some(&compositor)), return);
         // Release the previous compositor-resource based brush
         if let Some(old) = &current {
             if let Some(resource) = old.as_composition_render_resource() {
@@ -351,12 +356,14 @@ impl CompositionVisual {
                 *self.opacity_mask.borrow_mut() = value;
             }
             _ => {
-                let immutable = value.as_ref().map(|brush| {
-                    let immutable: Rc<dyn IBrush> = BrushExtensions::to_immutable(brush);
-                    super::transport::BatchResource::Value(immutable)
+                let transport = composed.or_else(|| {
+                    value.as_ref().map(|brush| {
+                        let immutable: Rc<dyn IBrush> = BrushExtensions::to_immutable(brush);
+                        super::transport::BatchResource::Value(immutable)
+                    })
                 });
                 *self.opacity_mask.borrow_mut() = value;
-                self.visual_props().set_opacity_mask_brush_transport_field(self, immutable);
+                self.visual_props().set_opacity_mask_brush_transport_field(self, transport);
             }
         }
     }

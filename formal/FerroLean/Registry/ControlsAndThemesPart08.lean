@@ -323,7 +323,10 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Src.FerroUIControlsColorPicker.SpectrumPixels.the_inverted_one_is_shown" "controlsAndThemes" "src/FerroUI.Controls.ColorPicker/color_spectrum/spectrum_pixels.rs" "L86-L91" "The component that runs downwards is one of the two a spectrum shows, never the one a bitmap has a value of.",
   LawEntry.mk "FerroLean.Src.FerroUIControlsColorPicker.SpectrumPixels.the_hue_runs_upwards" "controlsAndThemes" "src/FerroUI.Controls.ColorPicker/color_spectrum/spectrum_pixels.rs" "L86-L91" "The hue is never inverted.",
   LawEntry.mk "FerroLean.Src.FerroUIControlsColorPicker.SpectrumPixels.the_bitmaps_of_a_spectrum" "controlsAndThemes" "src/FerroUI.Controls.ColorPicker/color_spectrum/spectrum_pixels.rs" "L52-L56" "A spectrum has six bitmaps where the third component is the hue, and otherwise two.",
-  LawEntry.mk "FerroLean.Src.FerroUIControlsColorPicker.SpectrumPixels.inverted_in_its_range" "controlsAndThemes" "src/FerroUI.Controls.ColorPicker/color_spectrum/spectrum_pixels.rs" "L98-L103" "An inverted component stays in its range, and to invert it twice is to leave it as it was."
+  LawEntry.mk "FerroLean.Src.FerroUIControlsColorPicker.SpectrumPixels.inverted_in_its_range" "controlsAndThemes" "src/FerroUI.Controls.ColorPicker/color_spectrum/spectrum_pixels.rs" "L98-L103" "An inverted component stays in its range, and to invert it twice is to leave it as it was.",
+  LawEntry.mk "FerroLean.Src.FerroUIControls.GivenMenuHandlers.the_first_one_stays" "controlsAndThemes" "src/FerroUI.Controls/language_binding/menus.rs" "L11-L14" "A menu gets the handler of an application once: the first stays.",
+  LawEntry.mk "FerroLean.Src.FerroUIControls.GivenMenuHandlers.detached_from_the_one_it_was_attached_to" "controlsAndThemes" "src/FerroUI.Controls/language_binding/menus.rs" "L11-L14" "The handler a menu is detached from is the one it was attached to.",
+  LawEntry.mk "FerroLean.Src.FerroUIControls.GivenMenuHandlers.given_in_a_tree_it_is_too_late" "controlsAndThemes" "src/FerroUI.Controls/language_binding/menus.rs" "L11-L14" "Counterexample: a menu that gets a handler while it is in a tree stays attached to the first."
 ]
 
 end FerroLean.Registry.ControlsAndThemesPart08

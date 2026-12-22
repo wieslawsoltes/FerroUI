@@ -64,6 +64,20 @@ pub(crate) fn text_of(units: &[u16]) -> String {
     text
 }
 
+/// Whether a property of FerroUI has the text .NET gave it, or none where that gave none.
+///
+/// # Safety
+/// As [`give_counterpart`].
+pub(crate) unsafe fn has_text(object: &FerroObject, property: &'static FerroProperty, own: &Counterpart) -> bool {
+    let Some(property) = property.as_styled::<Option<String>>() else { return false };
+    object.with_value(property, |text| match (own.kind, text) {
+        // SAFETY: the caller's.
+        (3, Some(text)) => text.encode_utf16().eq(unsafe { slice(own.value as *const u16, i64::from(own.length)) }.iter().copied()),
+        (0, None) => true,
+        _ => false,
+    })
+}
+
 /// Gives a property of FerroUI what a value of .NET is there. One the property does not take changes nothing: .NET has the value.
 ///
 /// # Safety

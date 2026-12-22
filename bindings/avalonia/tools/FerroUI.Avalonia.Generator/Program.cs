@@ -280,11 +280,18 @@ internal static partial class Program
             if (asmName is "Avalonia.Base" or "Avalonia.Controls" or "Avalonia.Controls.ColorPicker" or "Avalonia.Themes.Fluent" && emitter.Binder is { } elements) typesCode = ElementBinder.Fill(typesCode, asm, elements, abi!, emitter.FormatType, bindTable, facts);
             else typesCode = ElementBinder.WithAccessors(typesCode);
             typesCode = ElementBinder.WithoutSetters(typesCode, facts);
+            var starts = emitter.EmitStarts(asm);
+            if (asmName is "Avalonia.Base" or "Avalonia.Controls" or "Avalonia.Controls.ColorPicker" && emitter.Binder is { } forms)
+            {
+                var declared = new DeclaredProperties(File.ReadAllText(Path.Combine(avaloniaRoot, "src", "Avalonia.Base", "Runtime", "ValueKinds.g.cs")),
+                    name => before.Select(one => one.Assembly.GetType(name)).FirstOrDefault(static found => found != null), forms.Same, emitter.FormatType);
+                (typesCode, starts) = (declared.Write(typesCode), starts is null ? null : declared.Write(starts));
+            }
 
             WriteOrCheck(Path.Combine(genDir, "AssemblyInfo.g.cs"), attrCode, checkOnly, ref staleCount);
             WriteOrCheck(Path.Combine(genDir, $"{asmName}.g.cs"), typesCode, checkOnly, ref staleCount);
             if (asmName is "Avalonia.Base" or "Avalonia.Controls" or "Avalonia.Controls.ColorPicker" && emitter.Binder is { } known) WriteOrCheck(Path.Combine(genDir, "FerroClasses.g.cs"), ElementBinder.EmitClasses(asm, known, ferroModel, emitter.FormatType, kernel.LinkedTypes), checkOnly, ref staleCount);
-            if (emitter.EmitStarts(asm) is { } starts) WriteOrCheck(Path.Combine(genDir, "Starts.g.cs"), starts, checkOnly, ref staleCount);
+            if (starts != null) WriteOrCheck(Path.Combine(genDir, "Starts.g.cs"), starts, checkOnly, ref staleCount);
 
             emitter.Binder?.Used.UnionWith(bindTable.Calls.GetValueOrDefault(asmName, []));
             if (emitter.Binder is { Used.Count: > 0 } binder) binders.Add((asmName, genDir, binder));

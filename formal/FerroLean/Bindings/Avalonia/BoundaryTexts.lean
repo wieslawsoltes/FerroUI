@@ -37,12 +37,12 @@ def about : Area → String
   | .tree => "FerroUI has the logical and the visual tree. .NET reads who is above an element and who is below it in the memory of the element each time a member is read, and goes through the trees so. It has a list of the children for a panel, and for others where somebody asked for one. Such a list gives its changes to FerroUI, and takes those FerroUI makes. What happens in a tree is told to a class that overrides the member for it, and to an element with a handler."
   | .items => "The items belong to the application. FerroUI decides which are shown, and asks .NET for a container when one comes into view and when one leaves."
   | .selection => "FerroUI has the selection of a control and of a model. .NET asks it, and is told the indexes of what came and what went. FerroUI counts the updates of a control, and tells the end of the outermost one where something in .NET waits for it."
-  | .input => "FerroUI routes an event once, and tells the .NET objects on the route that have a handler or an override. All of them see one struct."
+  | .input => "FerroUI routes an event once, and tells the .NET objects on the route that have a handler or an override. All of them see one struct. The handler of a menu is FerroUI's, which asks .NET for the members a class overrides."
   | .nativeEvents => "Events of FerroUI with a .NET handler come through one function, which gets the handler with the call; it is freed with its subscription, or with its object. An event of an element is connected with its first handler, or where a class overrides what it is told by."
   | .layoutOverrides => "FerroUI measures and arranges. It calls .NET only for a class of the application that overrides a member of the layout, which .NET tells once for the class."
   | .layoutResults => "Bounds and sizes are in the element of FerroUI. .NET reads them there, after FerroUI has taken what was written. A change of the bounds is told where somebody hears it."
   | .drawing => "A class that overrides Render draws into the recording of FerroUI while the call runs: each operation is a record, and they go with one call. One that names an object goes at once. A custom operation gets the canvas of the frame."
-  | .media => "Brushes, geometries, pens and effects are objects of FerroUI. .NET has a counted handle of each, and sends what they are made of. A visual or a brush of the composition knows its object of .NET weakly, so that there is one of each."
+  | .media => "Brushes, geometries, pens and effects are objects of FerroUI. .NET has a counted handle of each, and sends what they are made of. A visual or a brush of the composition knows its object of .NET weakly, so that there is one of each. A picture an application drew with its own graphics comes by the handle the platform has for it, never by its pixels."
   | .pixels => "The pixels of a bitmap or a rendered frame are in the memory of FerroUI. .NET locks them and reads or writes them there."
   | .text => "FerroUI formats, measures and draws text. .NET describes the characters and the runs, and has the number of what was made."
   | .dispatcher => "A job of .NET stays in .NET. It has a turn in the queue of FerroUI, and runs when that comes. Where the last thing in the queue is a turn of the same priority, one more is written as a number, without a call; and while the next one is a turn of the same priority again, .NET runs it at once."
@@ -53,7 +53,7 @@ def about : Area → String
   | .commandRing => "What a drawing draws waits as records in a buffer and goes with one call. Nothing else waits there."
   | .frames => "A whole tree can be described as records in a buffer of .NET. FerroUI compares it with what is there and changes only the difference."
   | .culture => "The conventions for numbers and dates of .NET are sent once, and again when the user changes them."
-  | .popups => "FerroUI opens, places and closes what is shown beside its place in the tree, and tells .NET. Who waits for the end of a dialog hears it once, after what the dialog itself does."
+  | .popups => "FerroUI opens, places and closes what is shown beside its place in the tree, and tells .NET. Who waits for the end of a dialog hears it once, after what the dialog itself does. A window can have a platform in .NET, which FerroUI asks for its cursor, its decorations, its insets and its input pane."
   | .changes => "What .NET wrote without a call has an effect on the layout or the drawing. It is noted in the record, and the record in a list, which FerroUI takes before it looks."
 
 /-- What is still open, beside the rules that are broken. -/

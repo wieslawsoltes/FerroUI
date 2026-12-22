@@ -30,6 +30,7 @@ import FerroLean.Registry.DockAndGridPart02
 import FerroLean.Registry.DockAndGridPart03
 import FerroLean.Registry.GraphicsAndGpuPart01
 import FerroLean.Registry.GraphicsAndGpuPart02
+import FerroLean.Registry.GraphicsAndGpuPart03
 import FerroLean.Registry.Interconnected
 import FerroLean.Registry.MarkupAndReloadPart01
 import FerroLean.Registry.MarkupAndReloadPart02
@@ -77,6 +78,7 @@ def allLaws : List LawEntry := List.flatten [
   DockAndGridPart03.laws,
   GraphicsAndGpuPart01.laws,
   GraphicsAndGpuPart02.laws,
+  GraphicsAndGpuPart03.laws,
   Interconnected.laws,
   MarkupAndReloadPart01.laws,
   MarkupAndReloadPart02.laws,

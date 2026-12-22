@@ -13,10 +13,11 @@ use crate::managed_reports::given_back;
 use crate::managed_resources::managed_object;
 use crate::managed_trees::is_of_net;
 use crate::records::record_of;
-use crate::slots::{give, is_of_kind, is_plain, kind_beside, kind_of, move_direct, register_direct, take_into, Room, ELEMENT};
+use crate::slots::{give, is_of_kind, is_plain, kind_beside, kind_of, move_direct, register_direct, take_into, Counterpart, ELEMENT, Room};
+use ferroui_base::animation::SignedDuration;
 use ferroui_base::data::core::ValueTypes;
 use ferroui_base::data::{BindingExpressionBase, BindingPriority, BindingValue};
-use ferroui_base::language_binding::{boxed_value, concerns_classes, ends_with_binding, GivenThere, GivenValues, Hears, Marks};
+use ferroui_base::language_binding::{boxed_value, concerns_classes, ends_with_binding, is_coerced, GivenThere, GivenValues, Hears, Marks};
 use ferroui_base::media::{Geometry, IBrush, ITransform};
 use ferroui_base::reactive::{Disposable, IDisposable};
 use ferroui_base::{AnyValue, BoxedValue, FerroObject, FerroObjectExtensions, FerroProperty, FerroPropertyChangedEventArgs, Ref, StyledProperty, WeakRef};
@@ -517,6 +518,45 @@ pub(crate) fn second_half(object: &FerroObject, property: &FerroProperty, told: 
     let status = write();
     WRITTEN.with(|written| written.set(above));
     answered(object, property, status, told)
+}
+
+/// Gives the property of .NET the value the one of FerroUI beside it has, where the class of the object made another one of what `own` gave: a text box of an
+/// application has its say in the text. .NET hears of one change: the one that waits in `told` ends with that value, and without `told` .NET reads the value itself.
+///
+/// # Safety
+/// As [`crate::values::give_counterpart`], and `told` as in [`written`].
+pub(crate) unsafe fn take_coerced(this: &FerroObject, own: &Counterpart, told: *mut u64) {
+    // SAFETY: the caller's; a property lives as long as the program.
+    let Some(property): Option<&'static FerroProperty> = (unsafe { own.property.as_ref() }) else { return };
+    // SAFETY: the caller's.
+    if !is_coerced(this, property) || unsafe { crate::values::has_text(this, property, own) } {
+        return;
+    }
+    let Some(net) = net_beside(property).and_then(|net| net.as_styled::<ManagedObject>()) else { return };
+    let beside = net.as_property();
+    let Some(given) = given_back(this, beside, property) else { return };
+    let write = || taking(this, beside, || this.set_current_value(net, given));
+    if !told.is_null() && !waits(told) {
+        return write();
+    }
+    // SAFETY: as in `written`.
+    let mut waiting = unsafe { told.cast::<[u64; TOLD_NUMBERS]>().as_ref() }.copied();
+    if waiting.is_some() {
+        // SAFETY: as above.
+        unsafe { *told = 0 };
+    }
+    written(this, beside, Hearing::Later, std::ptr::null_mut(), || {
+        write();
+        FERRO_OK
+    });
+    if let Some(numbers) = &mut waiting {
+        // SAFETY: the second half has room for a value of every kind.
+        unsafe {
+            if give(beside, kind_of(beside), (*this.get_value_untyped(beside)).as_any(), numbers[5..].as_mut_ptr().cast()) {
+                *told.cast::<[u64; TOLD_NUMBERS]>() = *numbers;
+            }
+        }
+    }
 }
 
 /// Whether a change waits in the room of a write.

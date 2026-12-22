@@ -40,7 +40,7 @@ const NUMBER: u32 = 4;
 /// The number of a direct property nobody has given another value.
 static NO_CHANGE: i32 = 0;
 /// The place of an object of .NET.
-const OBJECT: u32 = 13;
+pub(crate) const OBJECT: u32 = 13;
 /// The first kind of flags (`flags!`), which come last: .NET has their types from the property.
 pub(crate) const FLAGS: u32 = 36;
 /// The kind of a time of .NET, and the one of a time that is never below zero: .NET has one type for the two.
@@ -974,7 +974,7 @@ ferroui_base::ferro_impl_classes!(ManagedProperties: FerroObjectImpl);
 pub struct PropertyForm {
     /// The class that registers it, null for one that is no object of FerroUI, and where FerroUI has a property of the name.
     pub class: *const TypeInfo,
-    /// The default, as a value of the type of `kind`: a direct property has none.
+    /// The default, as a value of the type of `kind`: a direct property has none, and for one that needs it the answer is false where it is null.
     pub default: *const c_void,
     /// Where the same property of another class has its values, null for a property of its own.
     pub first: *const SlotProperty,
@@ -1011,7 +1011,7 @@ pub struct PropertyPlace {
 
 /// Gives the property `name` of the class `owner` of .NET its place: the property of FerroUI of the name where its values have the form of .NET, else one that is
 /// registered here, beside that one. From now on .NET is told its changes by its number, for the classes the answers say hear them. False for a direct property
-/// FerroUI has no values for, and where there are too many. UI thread only.
+/// FerroUI has no values for, for one that needs a default and has none, and where there are too many. UI thread only.
 ///
 /// # Safety
 /// The texts have their lengths, `form` has the addresses it names, and `place` is writable. It is written before .NET is told of a value.
@@ -1044,7 +1044,7 @@ pub unsafe extern "C" fn ferro_avalonia_property(
         // Who hears the property hears it whichever class has it.
         (Some(known), Some(first)) => SlotProperty { address: known, id: known.id(), kind, seen: seen(known), answers: first.answers },
         (None, Some(first)) => *first,
-        (None, None) if is(DIRECT) => return false,
+        (None, None) if is(DIRECT) || form.default.is_null() => return false,
         (None, None) => {
             // The one beside a property of FerroUI has a name of its own: handlers of FerroUI go by the name, too.
             let name_here = if is(KNOWN) { format!("{class}:{name}") } else { name.to_string() }.replace('.', ":");
@@ -1235,12 +1235,20 @@ pub unsafe extern "C" fn ferro_avalonia_slot_write_both(object: *const FerroObje
             return answered(object, property, status, told);
         }
         // SAFETY: the caller's.
-        let status = second_half(object, property, told, || unsafe { crate::values::give_counterpart(object, own, given) });
+        let status = second_half(object, property, told, || unsafe {
+            let status = crate::values::give_counterpart(object, own, given);
+            crate::store::take_coerced(object, own, told);
+            status
+        });
         drop(before);
         return status;
     }
     // SAFETY: the caller's.
-    unsafe { crate::values::give_counterpart(object, own, given) }
+    unsafe {
+        let status = crate::values::give_counterpart(object, own, given);
+        crate::store::take_coerced(object, own, std::ptr::null_mut());
+        status
+    }
 }
 
 /// The objects, the templates and the bindings .NET gives in another way: an item is a number of FerroUI, which has nothing of it to bind, a tag
