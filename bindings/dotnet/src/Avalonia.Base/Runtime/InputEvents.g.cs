@@ -90,7 +90,7 @@ namespace Avalonia
             | (IsOfApplication((System.Action)OnDataContextBeginUpdate) || IsOfApplication((System.Action)OnDataContextEndUpdate) ? FerroHooks.DataContext : 0)
             | (IsOfApplication((System.Action<LogicalTreeAttachmentEventArgs>)OnAttachedToLogicalTree) || IsOfApplication((System.Action<LogicalTreeAttachmentEventArgs>)OnDetachedFromLogicalTree) || IsOfApplication((System.Action)OnInitialized) ? FerroHooks.Trees : 0)
             | (HearsInApplication ? FerroHooks.Places : 0)
-            | (IsRootItself ? FerroHooks.Root : 0)
+            | (this is ILogicalRoot ? FerroHooks.Root : 0)
             | (IsOfApplication((System.Action<object, NotifyCollectionChangedEventArgs>)LogicalChildrenCollectionChanged) ? FerroHooks.Children : 0)
             | (!OwnAssemblies.Contains(GetType()) ? FerroHooks.Defaults : 0);
 
