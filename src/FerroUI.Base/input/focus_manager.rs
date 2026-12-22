@@ -322,9 +322,10 @@ impl FocusManager {
     #[cfg(feature = "language-binding")]
     fn own_root(visual: &Visual) -> Option<Ref<InputElement>> {
         let root = visual.attached_logical_root()?.downcast::<InputElement>().ok()?;
+        let of_root: &Visual = &root;
         std::iter::successors(Some(visual.to_ref()), |above| above.visual_parent())
-            .any(|above| std::ptr::eq::<Visual>(&*above, (*root).upcast()))
-            .then_some(root)
+            .any(|above| std::ptr::eq(&*above, of_root))
+            .then_some(root.clone())
     }
 
     #[cfg(not(feature = "language-binding"))]

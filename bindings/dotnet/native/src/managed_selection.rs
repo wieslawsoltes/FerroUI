@@ -212,7 +212,8 @@ fn tell(object: &FerroObject, change: SelectionChange<'_>) {
 fn places(items: &[Option<BoxedValue>]) -> Vec<IndexRange> {
     let mut ranges: Vec<IndexRange> = Vec::new();
     for item in items {
-        let place = -1 - place_of(item);
+        let leaves = item.as_ref().and_then(|item| item.downcast_ref::<ManagedItem>()).and_then(ManagedItem::leaves);
+        let place = leaves.map_or_else(|| -1 - place_of(item), |(place, _)| place);
         match ranges.last_mut() {
             Some(last) if last.end().checked_add(1) == Some(place) => *last = IndexRange::new(last.begin(), place),
             _ => ranges.push(IndexRange::from_index(place)),

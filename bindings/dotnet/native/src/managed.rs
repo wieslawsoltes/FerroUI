@@ -1559,17 +1559,22 @@ impl ManagedItem {
 
     /// The index of the item, or `-1 - n` for the `n`-th of those that leave the items with the change that is being told.
     pub(crate) fn place_now(&self) -> Option<i32> {
-        let leaving = LEAVING.with(|all| {
+        match self.leaves() {
+            Some((place, false)) => Some(-1 - place),
+            _ => self.index(),
+        }
+    }
+
+    /// The place of the item among those that leave with the change that is being told, and whether it is among the items again after it, at another place.
+    pub(crate) fn leaves(&self) -> Option<(i32, bool)> {
+        LEAVING.with(|all| {
             let all = all.borrow();
-            let leaving = all.get(&self.owner)?;
+            let (leaving, are_moved) = all.get(&self.owner)?;
             // Those that came together have their numbers in order.
             let near = usize::try_from(self.id - leaving.first()?.id).ok().filter(|at| leaving.get(*at).is_some_and(|item| item.id == self.id));
-            near.or_else(|| leaving.iter().position(|item| item.id == self.id))
-        });
-        match leaving {
-            Some(place) => i32::try_from(place).ok().map(|place| -1 - place),
-            None => self.index(),
-        }
+            let place = near.or_else(|| leaving.iter().position(|item| item.id == self.id))?;
+            Some((i32::try_from(place).ok()?, *are_moved))
+        })
     }
 }
 
@@ -1610,8 +1615,8 @@ ferroui_base::ferro_thread_local! {
     static ITEMS: RefCell<Addresses<Items>> = RefCell::new(Addresses::default());
     /// The item that was asked for last and is no element: what an item is does not change.
     static NO_ELEMENT: Cell<i64> = const { Cell::new(-1) };
-    /// The items that leave with the change .NET tells now, by their owner.
-    static LEAVING: RefCell<Addresses<Vec<ManagedItem>>> = RefCell::new(Addresses::default());
+    /// The items that leave with the change .NET tells now, by their owner, and whether that moves them.
+    static LEAVING: RefCell<Addresses<(Vec<ManagedItem>, bool)>> = RefCell::new(Addresses::default());
     static NEXT_ITEM: Cell<i64> = const { Cell::new(0) };
     /// The places of the items .NET wants to be selected when a control gets its items.
     static WANTED: RefCell<Vec<i32>> = const { RefCell::new(Vec::new()) };
@@ -1641,7 +1646,7 @@ pub(crate) fn items_of(owner: usize) -> Option<Rc<FerroList<ManagedItem>>> {
     ITEMS.with(|items| items.borrow().get(&owner).map(|items| items.tokens.clone()))
 }
 
-fn while_leaving(owner: usize, leaving: Vec<ManagedItem>, change: impl FnOnce()) {
+fn while_leaving(owner: usize, leaving: (Vec<ManagedItem>, bool), change: impl FnOnce()) {
     struct End(usize);
     impl Drop for End {
         fn drop(&mut self) {
@@ -1780,7 +1785,7 @@ pub(crate) fn wanted_items(owner: usize) -> Option<Vec<ManagedItem>> {
 fn change_list(owner: usize, items: &FerroList<ManagedItem>, change: ItemsChange) -> FerroStatus {
     let range = |index: i32, count: i32| usize::try_from(index).ok().zip(usize::try_from(count).ok());
     let (held, now) = (items.count(), usize::try_from(change.count).unwrap_or(0));
-    let leave = |at: usize, count: usize, change: &dyn Fn()| while_leaving(owner, items.snapshot()[at..at + count].to_vec(), change);
+    let leave = |at: usize, count: usize, does: &dyn Fn()| while_leaving(owner, (items.snapshot()[at..at + count].to_vec(), change.action == 3), does);
     status_of(|| match (change.action, range(change.new_index, change.new_count), range(change.old_index, change.old_count)) {
         (0, Some((at, count)), _) if held + count <= now => items.insert_range(at.min(held), new_items(owner, count)),
         (1, _, Some((at, count))) if at + count <= held && held - count >= now => leave(at, count, &|| items.remove_range(at, count)),
@@ -1789,7 +1794,7 @@ fn change_list(owner: usize, items: &FerroList<ManagedItem>, change: ItemsChange
                 items.set(at + offset, item);
             }
         }),
-        (3, Some((target, _)), Some((at, count))) if at + count <= held => items.move_range(at, count, target),
+        (3, Some((target, _)), Some((at, count))) if at + count <= held => leave(at, count, &|| items.move_range(at, count, target)),
         _ => drop(items.replace_all(new_items(owner, now))),
     })
 }
