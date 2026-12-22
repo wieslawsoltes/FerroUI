@@ -78,6 +78,9 @@ internal sealed class BindTable
     public Dictionary<string, string> Cells { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>Members that give one object as long as the element lives, and where it keeps it.</summary>
     public Dictionary<string, string> Kept { get; private init; } = [];
+    /// <summary>Types of which FerroUI does a part and the original the rest, without a state one of them would not see.</summary>
+    public HashSet<string> Mixed { get; private init; } = [];
+
     /// <summary>Classes whose members are the numbers of an enumeration of FerroUI, by the class (<see cref="ShimEmitter.Numbered"/>).</summary>
     public Dictionary<string, string> Numbered { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>Lists nobody changes by their interfaces of .NET, with the words of the error.</summary>
@@ -211,6 +214,7 @@ internal sealed class BindTable
             Made = Read("made"),
             Measured = Read("measured"),
             Members = Read("members"),
+            Mixed = [.. Names("mixed")],
             Net = Read("net"),
             Ours = [.. Names("ours")],
             Numbered = Read("numbered"),

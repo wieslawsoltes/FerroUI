@@ -24,11 +24,33 @@ namespace Avalonia.Dialogs
 
 namespace Avalonia.Dialogs.Internal
 {
+    public partial class AvaloniaDialogsInternalViewModelBase : global::System.ComponentModel.INotifyPropertyChanged
+    {
+        public AvaloniaDialogsInternalViewModelBase() { }
+    }
+    internal partial class BclMountedVolumeInfoProvider : global::Avalonia.Controls.Platform.IMountedVolumeInfoProvider
+    {
+        public BclMountedVolumeInfoProvider() { }
+    }
+    public partial class FileSizeStringConverter : global::Avalonia.Data.Converters.IValueConverter
+    {
+        public FileSizeStringConverter() { }
+    }
+    public partial class ManagedFileChooserFilterViewModel : global::Avalonia.Dialogs.Internal.AvaloniaDialogsInternalViewModelBase
+    {
+        public ManagedFileChooserFilterViewModel(global::Avalonia.Platform.Storage.FilePickerFileType filter) : this(filter, 0) { }
+        public override string ToString() => this.Name;
+    }
     public enum ManagedFileChooserItemType : int
     {
         File = unchecked((int)0),
         Folder = unchecked((int)1),
         Volume = unchecked((int)2),
+    }
+    public partial class ManagedFileChooserItemViewModel : global::Avalonia.Dialogs.Internal.AvaloniaDialogsInternalViewModelBase
+    {
+        public ManagedFileChooserItemViewModel() { }
+        public ManagedFileChooserItemViewModel(global::Avalonia.Dialogs.Internal.ManagedFileChooserNavigationItem item) : base() { this.ItemType = item.ItemType; this.Path = item.Path; this.DisplayName = item.DisplayName; }
     }
     public partial class ManagedFileChooserNavigationItem
     {
@@ -36,6 +58,14 @@ namespace Avalonia.Dialogs.Internal
         public string? DisplayName { get; set; }
         public global::Avalonia.Dialogs.Internal.ManagedFileChooserItemType ItemType { get; set; }
         public string? Path { get; set; }
+    }
+    internal partial class ManagedFileChooserSources
+    {
+        public static readonly global::System.Collections.ObjectModel.ObservableCollection<global::Avalonia.Controls.Platform.MountedVolumeInfo> MountedVolumes = new();
+    }
+    public partial class ManagedFileChooserViewModel : global::Avalonia.Dialogs.Internal.AvaloniaDialogsInternalViewModelBase
+    {
+        public void Refresh() { this.Navigate(this.Location, null); }
     }
 }
 

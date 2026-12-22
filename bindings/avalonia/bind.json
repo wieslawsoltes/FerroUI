@@ -498,6 +498,11 @@
   "defaults": {
     "Avalonia.Controls.TransitioningContentControl.PageTransitionProperty": "new global::Avalonia.Animation.CrossFade(global::System.TimeSpan.FromMilliseconds(125))"
   },
+  "mixed": [
+    "Avalonia.Platform.Storage.FileIO.StorageBookmarkHelper",
+    "Avalonia.Platform.Storage.FileIO.StorageProviderHelpers",
+    "Avalonia.VisualTree.VisualExtensions"
+  ],
   "absent": {
     "Avalonia.LinuxFramebuffer.Output.DrmCard": "FerroUI finds the card and its connectors itself.",
     "Avalonia.LinuxFramebuffer.Output.DrmResources": "FerroUI finds the card and its connectors itself.",
