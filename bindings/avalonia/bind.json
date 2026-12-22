@@ -132,10 +132,12 @@
     "Avalonia.Media.Fonts.Tables.Cmap.CharacterToGlyphMap",
     "Avalonia.Media.TextFormatting.TextLayout",
     "Avalonia.Input.FocusManager",
-    "Avalonia.Input.GestureRecognizers.GestureRecognizerCollection"
+    "Avalonia.Input.GestureRecognizers.GestureRecognizerCollection",
+    "Avalonia.Controls.RefreshCompletionDeferral"
   ],
   "inline": [
-    "Avalonia.Input.KeyGesture"
+    "Avalonia.Input.KeyGesture",
+    "Avalonia.Controls.Primitives.PopupPositioning.ManagedPopupPositionerScreenInfo"
   ],
   "backed": {
     "Avalonia.Media.TextFormatting.TextLine": "NativeTextLine",
@@ -361,6 +363,9 @@
     "Avalonia.Controls.SixteenColorPalette": "IColorPalette:FerroHandle",
     "Avalonia.Media.FontManager": "FontManager:Native()",
     "Avalonia.Media.Fonts.FontCollectionBase": "IFontCollection:FerroHandle|FontCollectionBase:BaseHandle"
+  },
+  "fed": {
+    "Avalonia.Controls.Primitives.PopupPositioning.ManagedPopupPositioner.Update(PopupPositionerParameters)": "place|_popup.MoveAndResize({0}.Position, {0}.Size)"
   },
   "walks": {
     "Avalonia.VisualTree.VisualExtensions": "Visual",

@@ -6,7 +6,7 @@ use ferroui_base::{FerroObject, ObjectType, Ref, Upcast};
 use ferroui_capi::shim::{self, FerroReleaseFn};
 use ferroui_capi::{handle_of, object_of, FerroHandle, FerroStatus};
 use ferroui_capi_base::opaque;
-use ferroui_controls::{Application, Design, NativeMenu, NativeMenuItem, NativeMenuItemBase, TrayIcon, TrayIcons};
+use ferroui_controls::{Application, Control, Design, NativeMenu, NativeMenuItem, NativeMenuItemBase, RefreshCompletionDeferral, TrayIcon, TrayIcons};
 use std::ffi::c_void;
 
 /// A function that hears an event: it gets its data only.
@@ -29,6 +29,15 @@ unsafe fn hear<T: ObjectType>(
         // SAFETY: the function takes the data it came with.
         let heard = subscribe(&object, Box::new(move || unsafe { handler.function()(handler.user_data()) }));
         out.set(opaque::insert::<Subscription>(heard));
+        Ok(())
+    })
+}
+
+/// Takes the deferral of a refresh once more: the refresh is over when each who took it is done. UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_refresh_completion_deferral_get(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        opaque::get_rc::<RefreshCompletionDeferral>(this)?.get();
         Ok(())
     })
 }
