@@ -4,7 +4,7 @@ use super::{
     RenderWorker,
 };
 use crate::browser_app_builder::BrowserRenderingMode;
-use crate::interop::canvas_helper::CanvasSurface;
+use crate::interop::canvas_helper::{add_render_target_registered, CanvasSurface};
 use crate::interop::{thread_proxy, JsObject};
 use ferroui_base::media::MediaContext;
 use ferroui_base::platform::surfaces::IPlatformRenderSurface;
@@ -78,6 +78,17 @@ impl RenderTargetBrowserSurface {
         }
     }
 
+    /// Ensures the calling thread receives asynchronous `OnRenderTargetRegistered` callbacks
+    /// (used when `DawnWebGPU` acquires its adapter/device asynchronously on the page thread).
+    fn ensure_async_target_registration_listener() {
+        ferroui_base::ferro_thread_local! {
+            static LISTENER_INSTALLED: Cell<bool> = const { Cell::new(false) };
+        }
+        if !LISTENER_INSTALLED.with(|installed| installed.replace(true)) {
+            add_render_target_registered(Rc::new(RenderWorker::on_render_target_registered));
+        }
+    }
+
     /// `thread_id` is what the canvas was created with: 0 when this thread
     /// kept the canvas and has its render target.
     fn new(js_surface: CanvasSurface, thread_id: i32) -> Rc<Self> {
@@ -87,10 +98,12 @@ impl RenderTargetBrowserSurface {
         // render thread reports the target under it, and may already have.
         shared.register(target_id);
         if thread_id == 0 {
+            Self::ensure_async_target_registration_listener();
             // This thread owns the target, and its script created it with
             // the canvas: it publishes that the target exists and its kind.
-            // Upstream asks its registry for the target at each frame; here
-            // the answer has to be where a second thread can read it.
+            // For asynchronous targets (such as Skia Dawn WebGPU), the target
+            // is published once JS resolves adapter/device creation via
+            // `CanvasHelper_OnRenderTargetRegistered`.
             if let Some(target) = get_render_target(target_id) {
                 shared.set_target_kind(target.kind());
             }
@@ -182,6 +195,7 @@ impl RenderTargetBrowserSurface {
         } else {
             self.shared.register(target_id);
             if thread_id == 0 {
+                Self::ensure_async_target_registration_listener();
                 if let Some(target) = get_render_target(target_id) {
                     self.shared.set_target_kind(target.kind());
                 }
@@ -643,5 +657,28 @@ mod tests {
         let graphics = BrowserPlatformGraphics { shared: BrowserSurfaceShared::new() };
 
         graphics.create_context();
+    }
+
+    #[test]
+    fn dawn_webgpu_graphics_uses_contexts_and_becomes_ready_on_async_report() {
+        use crate::interop::canvas_helper::{
+            on_render_target_registered, RENDER_TARGET_KIND_DAWN_WEB_GPU,
+        };
+
+        RenderTargetBrowserSurface::ensure_async_target_registration_listener();
+        let shared = BrowserSurfaceShared::new();
+        shared.register(9851);
+        shared.on_size_changed(640.0, 360.0, 1.0);
+        let graphics = BrowserPlatformGraphics { shared: shared.clone() };
+        let feature = ready_state(&graphics);
+
+        // Before the async WebGPU promise resolves, the surface is not ready yet.
+        assert!(!feature.is_ready());
+
+        // JS reports target kind 4 (Skia Dawn WebGPU) once device import completes.
+        on_render_target_registered(9851, RENDER_TARGET_KIND_DAWN_WEB_GPU);
+        assert!(feature.is_ready());
+        assert!(feature.uses_contexts());
+        assert!(graphics.uses_shared_context());
     }
 }

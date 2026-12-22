@@ -167,6 +167,10 @@ impl FinalBuildConfiguration {
                 builder.arg("skia_use_direct3d", yes());
             }
 
+            if features[feature::DAWN] {
+                crate::build_support::graphite_dawn::configure_gn_args(build, &mut builder);
+            }
+
             // further flags that limit the components of Skia debug builds.
             if build.skia_debug {
                 builder
@@ -325,6 +329,17 @@ pub fn build(
                 .join(binaries_config::GRAPHITE_METAL_OWNERSHIP_MARKER),
             b"fixed\n",
         );
+    }
+    if build
+        .gn_args
+        .iter()
+        .any(|(key, value)| key == "skia_use_dawn" && value == "true")
+    {
+        crate::build_support::graphite_dawn::apply_patches(
+            &build.skia_source_dir,
+            build.target.is_emscripten(),
+        )
+        .expect("apply pinned Graphite Dawn patches");
     }
     configure_skia(build, config, python, gn_command.as_deref());
     build_skia(config, &ninja);

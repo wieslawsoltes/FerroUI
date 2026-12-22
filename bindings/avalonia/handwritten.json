@@ -1,17 +1,17 @@
 {
   "total": {
-    "lines": 8701,
+    "lines": 8687,
     "imports": 0,
-    "unsafe": 94
+    "unsafe": 93
   },
   "projects": {
     "Avalonia.Base": {
-      "lines": 4760,
+      "lines": 4758,
       "imports": 0,
-      "unsafe": 55
+      "unsafe": 54
     },
     "Avalonia.Controls": {
-      "lines": 1735,
+      "lines": 1725,
       "imports": 0,
       "unsafe": 13
     },
@@ -41,7 +41,7 @@
       "unsafe": 3
     },
     "Avalonia.Themes.Fluent": {
-      "lines": 54,
+      "lines": 52,
       "imports": 0,
       "unsafe": 2
     },

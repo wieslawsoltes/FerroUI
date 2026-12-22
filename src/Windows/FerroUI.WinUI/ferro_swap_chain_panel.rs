@@ -708,6 +708,28 @@ mod imp {
             self.swap_chain_attached.get()
         }
 
+        /// Creates a [`WinUIDawnSurface`](crate::WinUIDawnSurface) bound to this panel's
+        /// `ISwapChainPanelNative` interface, marshaling `SetSwapChain` onto the panel's
+        /// `DispatcherQueue` (#2417).
+        #[cfg(feature = "dawn")]
+        pub fn create_dawn_surface(&self) -> Result<Arc<crate::WinUIDawnSurface>, HResult> {
+            self.update_cached_size();
+            let native = self.swap_chain_panel.cast::<ISwapChainPanelNative>()?;
+            let panel_ptr = native.as_ptr() as usize;
+            let scale_x = f64::from(self.swap_chain_panel.composition_scale_x().unwrap_or(1.0));
+            let scale_y = f64::from(self.swap_chain_panel.composition_scale_y().unwrap_or(1.0));
+            let size = self.cached_size.pixel_size();
+            let dispatcher_queue = self.dispatcher_queue();
+            let panel_id = self.id;
+            let hooks = FerroLocator::current()
+                .get_service::<Arc<dyn ferroui_win32::dawn::Win32DawnSurfaceHooks>>()
+                .map(|h| (*h).clone());
+            let marshaller: crate::SwapChainPanelMarshaller = Arc::new(move |swap_chain_ptr| {
+                FerroSwapChainPanel::on_swap_chain_created(dispatcher_queue.as_ref(), panel_id, swap_chain_ptr);
+            });
+            Ok(crate::WinUIDawnSurface::new(panel_ptr, size, scale_x, scale_y, Some(marshaller), hooks))
+        }
+
         fn update_cached_size(&self) {
             let scale_x = f64::from(self.swap_chain_panel.composition_scale_x().unwrap_or(1.0));
             let scale_y = f64::from(self.swap_chain_panel.composition_scale_y().unwrap_or(1.0));

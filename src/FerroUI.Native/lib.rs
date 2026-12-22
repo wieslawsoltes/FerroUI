@@ -27,6 +27,8 @@ mod clipboard_impl;
 mod clipboard_read_session;
 #[cfg(target_os = "macos")]
 mod cursor;
+#[cfg(feature = "dawn")]
+pub mod dawn;
 #[cfg(target_os = "macos")]
 mod data_transfer_item_to_frn_clipboard_data_item_wrapper;
 #[cfg(target_os = "macos")]
@@ -150,7 +152,15 @@ mod window_impl;
 #[cfg(target_os = "macos")]
 mod window_impl_base;
 
-pub use ferro_native_platform_extensions::{FerroNativePlatformOptions, FerroNativeRenderingMode, MacOSPlatformOptions};
+pub use ferro_native_platform_extensions::{
+    FerroNativePlatformOptions, FerroNativeRenderingMode, MacOSPlatformOptions, OsxRenderingMode,
+};
+#[cfg(feature = "dawn")]
+pub use dawn::{
+    prepare_macos_dawn_options, resolve_macos_dawn_backends, MacOSDawnAppleFeatures, MacOSDawnColorSpace,
+    MacOSDawnFrameMode, MacOSDawnLayerConfig, MacOSDawnPlatformGraphics, MacOSDawnSupport, MacOSDawnSurface,
+    MacOSDawnSurfaceFactory, MacOSDawnSurfaceHooks, MacOSLiveResizeCoordinator, MACOS_DAWN_DISABLED_TOGGLES,
+};
 
 #[cfg(target_os = "macos")]
 pub use self::{

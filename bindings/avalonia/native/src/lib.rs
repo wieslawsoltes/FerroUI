@@ -28,6 +28,7 @@ pub mod managed_events;
 pub mod managed_animations;
 mod managed_binding;
 pub mod managed_content;
+mod managed_convert;
 mod managed_culture;
 mod managed_drawn;
 mod managed_fonts;
@@ -79,7 +80,7 @@ pub use ferroui_skia_capi::ferro_skia_api_table;
 
 use ferroui_capi::{
     ferro_create, ferro_is_ui_thread, ferro_type_id, FerroHandle,
-    FERRO_INVALID_ARGUMENT, FERRO_NULL_POINTER, FERRO_OK, FERRO_WRONG_THREAD,
+    FERRO_INVALID_ARGUMENT, FERRO_NULL_POINTER, FERRO_WRONG_THREAD,
 };
 use std::ffi::c_char;
 
@@ -190,6 +191,8 @@ mod tests {
         records::tests::a_record_goes_with_the_last_handle();
         managed_released::tests::what_another_thread_releases_goes_with_the_next_call();
         managed_content::tests::a_child_takes_one_call();
+        managed_content::tests::texts_come_as_forms();
+        managed_convert::tests::a_conversion_is_one_call();
         records::tests::what_a_value_has_an_effect_on_outlives_the_record();
         {
             use managed_trees::tests::*;

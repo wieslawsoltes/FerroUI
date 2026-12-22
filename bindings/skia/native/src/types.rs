@@ -282,6 +282,49 @@ pub struct FerroSkiaGraphiteVkTextureInfo {
 }
 
 #[repr(C)]
+#[derive(Clone, Copy, Debug)]
+pub struct FerroSkiaGraphiteDawnBackendContext {
+    pub instance: *mut c_void,
+    pub device: *mut c_void,
+    pub queue: *mut c_void,
+    pub non_yielding: u8,
+    pub _pad0: u8,
+    pub _pad1: u8,
+    pub _pad2: u8,
+    pub _pad3: u32,
+}
+
+impl Default for FerroSkiaGraphiteDawnBackendContext {
+    fn default() -> Self {
+        Self {
+            instance: std::ptr::null_mut(),
+            device: std::ptr::null_mut(),
+            queue: std::ptr::null_mut(),
+            non_yielding: 0,
+            _pad0: 0,
+            _pad1: 0,
+            _pad2: 0,
+            _pad3: 0,
+        }
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default)]
+pub struct FerroSkiaGraphiteDawnTextureInfo {
+    pub sample_count: u8,
+    pub mipmapped: u8,
+    pub _pad0: u8,
+    pub _pad1: u8,
+    pub format: u32,
+    pub view_format: u32,
+    pub aspect: u32,
+    pub usage: u64,
+    pub slice: u32,
+    pub _pad2: u32,
+}
+
+#[repr(C)]
 #[derive(Clone, Copy, Debug, Default)]
 pub struct FerroSkiaGraphiteInsertInfo {
     pub recording: *mut c_void,

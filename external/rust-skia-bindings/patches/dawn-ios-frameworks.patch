@@ -1,0 +1,107 @@
+FerroUI patch 2/4 for Skia m153 `third_party/dawn`: iOS frameworks split
+(no AppKit/Cocoa/IOKit on iOS), iOS CMake target mapping, iOS SDK/simulator
+flags, and macOS deployment target propagation.
+
+Applies to Skia `m153-0.101.2` after `dawn-windows-md.patch`.
+
+diff --git a/third_party/dawn/BUILD.gn b/third_party/dawn/BUILD.gn
+--- a/third_party/dawn/BUILD.gn
++++ b/third_party/dawn/BUILD.gn
+@@ -160,12 +160,16 @@ config("dawn_api_config") {
+   if (is_mac || is_ios) {
+     frameworks = [
+       "Foundation.framework",
+       "IOSurface.framework",
+-      "IOKit.framework",
+       "Metal.framework",
+       "QuartzCore.framework",
+-      "Cocoa.framework",
+     ]
++    if (is_mac) {
++      frameworks += [
++        "Cocoa.framework",
++        "IOKit.framework",
++      ]
++    }
+   }
+ }
+ 
+@@ -273,6 +277,15 @@ action("dawn_cmake") {
+       "--android_platform=android-" + ndk_api,
+     ]
+   }
++  if (is_ios) {
++    args += [
++      "--ios_min_target=" + ios_min_target,
++      "--ios_sysroot=" + xcode_sysroot,
++    ]
++    if (ios_use_simulator) {
++      args += [ "--ios_use_simulator" ]
++    }
++  }
+ 
+   if (dawn_enable_d3d11) {
+     args += [ "--dawn_enable_d3d11=true" ]
+diff --git a/third_party/dawn/build_dawn.py b/third_party/dawn/build_dawn.py
+--- a/third_party/dawn/build_dawn.py
++++ b/third_party/dawn/build_dawn.py
+@@ -44,6 +44,16 @@ def main():
+   parser.add_argument(
+       "--android_platform",
+       default="",
+       help="Android platform (e.g., android-29).")
++  parser.add_argument(
++      "--ios_min_target",
++      default="",
++      help="Minimum iOS deployment target (e.g., 12.0).")
++  parser.add_argument(
++      "--ios_sysroot",
++      default="",
++      help="Path or SDK name for the iOS sysroot.")
++  parser.add_argument(
++      "--ios_use_simulator", action="store_true", help="Target iOS simulator.")
+   parser.add_argument(
+       "--dawn_enable_d3d11", default="false", help="Enable D3D11 backend.")
+@@ -177,8 +187,24 @@ def main():
+     configure_cmd.append(f"-DCMAKE_C_COMPILER={args.cc.replace(os.sep, '/')}")
+     configure_cmd.append(f"-DCMAKE_CXX_COMPILER={args.cxx.replace(os.sep, '/')}")
+ 
+-  if target_os == "Darwin" or target_os == "iOS":
++  if target_os == "Darwin":
+     configure_cmd.append(f"-DCMAKE_OSX_ARCHITECTURES={target_cpu}")
++    configure_cmd.append("-DDAWN_TARGET_MACOS=ON")
++    macos_min = os.environ.get("MACOSX_DEPLOYMENT_TARGET", "").strip()
++    if macos_min:
++      configure_cmd.append(f"-DCMAKE_OSX_DEPLOYMENT_TARGET={macos_min}")
++  elif target_os == "iOS":
++    configure_cmd.append(f"-DCMAKE_OSX_ARCHITECTURES={target_cpu}")
++    configure_cmd.append("-DDAWN_TARGET_MACOS=OFF")
++    configure_cmd.append("-DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY")
++    if args.ios_sysroot:
++      configure_cmd.append(f"-DCMAKE_OSX_SYSROOT={args.ios_sysroot}")
++    elif args.ios_use_simulator:
++      configure_cmd.append("-DCMAKE_OSX_SYSROOT=iphonesimulator")
++    else:
++      configure_cmd.append("-DCMAKE_OSX_SYSROOT=iphoneos")
++    if args.ios_min_target:
++      configure_cmd.append(f"-DCMAKE_OSX_DEPLOYMENT_TARGET={args.ios_min_target}")
+ 
+   env = os.environ.copy()
+   # Don't write .pyc files, which can cause race conditions when building
+diff --git a/third_party/dawn/cmake_utils.py b/third_party/dawn/cmake_utils.py
+--- a/third_party/dawn/cmake_utils.py
++++ b/third_party/dawn/cmake_utils.py
+@@ -234,6 +234,13 @@ def get_cmake_os_cpu(os, cpu):
+       "x64": "x86_64",
+     }
+     return "Darwin", target_cpu_map[cpu]
++
++  if os == "ios":
++    target_cpu_map = {
++      "arm64": "arm64",
++      "x64": "x86_64",
++    }
++    return "iOS", target_cpu_map[cpu]
+ 
+   if os == "win":
+     target_cpu_map = {

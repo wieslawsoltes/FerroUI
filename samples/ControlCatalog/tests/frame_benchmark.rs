@@ -152,6 +152,8 @@ enum BenchSurfaceKind {
     #[cfg(target_os = "macos")]
     Metal(Arc<ferroui_vello::gpu::metal_offscreen::OffscreenMetalSurface>),
     Vulkan(Arc<ferroui_vulkan::offscreen::OffscreenVulkanSurface>),
+    #[cfg(feature = "graphite-dawn")]
+    Dawn(Arc<ferroui_dawn::offscreen::OffscreenDawnSurface>),
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -160,6 +162,8 @@ enum RequestedBenchSurface {
     #[cfg(target_os = "macos")]
     Metal,
     Vulkan,
+    #[cfg(feature = "graphite-dawn")]
+    Dawn,
 }
 
 fn requested_bench_surface() -> RequestedBenchSurface {
@@ -167,6 +171,8 @@ fn requested_bench_surface() -> RequestedBenchSurface {
         #[cfg(target_os = "macos")]
         Some("metal") => RequestedBenchSurface::Metal,
         Some("vulkan") => RequestedBenchSurface::Vulkan,
+        #[cfg(feature = "graphite-dawn")]
+        Some("dawn") => RequestedBenchSurface::Dawn,
         _ => RequestedBenchSurface::Raster,
     }
 }
@@ -180,7 +186,7 @@ pub(super) fn bench_scaling() -> f64 {
         .unwrap_or(1.0)
 }
 
-/// The graphics of the Metal or Vulkan device of the benches, when the
+/// The graphics of the Metal, Vulkan, or Dawn device of the benches, when the
 /// environment asks for a GPU surface.
 fn bench_graphics() -> Option<Arc<dyn ferroui_base::platform::IPlatformGraphics>> {
     match requested_bench_surface() {
@@ -198,6 +204,8 @@ fn bench_graphics() -> Option<Arc<dyn ferroui_base::platform::IPlatformGraphics>
             );
             Some(graphics)
         }
+        #[cfg(feature = "graphite-dawn")]
+        RequestedBenchSurface::Dawn => Some(ferroui_skia::gpu::dawn::native_offscreen_dawn_graphics()),
         RequestedBenchSurface::Raster => None,
     }
 }
@@ -206,7 +214,7 @@ impl BenchSurface {
     /// Gives `window_impl` the surface of the environment and the
     /// compositor that renders to it: the one of `services` for the raster
     /// surface, one of its own over the render loop of `services` with the
-    /// graphics of the Metal device for the Metal surface.
+    /// graphics of the Metal or Dawn device for GPU surfaces.
     pub(super) fn setup(services: &CompositorTestServices, window_impl: &Rc<MockWindowImpl>) -> BenchSurface {
         let compositor = bench_graphics().map(|graphics| {
             Compositor::with_scheduler(
@@ -264,6 +272,19 @@ impl BenchSurface {
                 window_impl.setup_surfaces(vec![surface.clone() as Arc<dyn IPlatformRenderSurface>]);
                 return BenchSurface { surface: BenchSurfaceKind::Vulkan(surface), compositor };
             }
+            #[cfg(feature = "graphite-dawn")]
+            RequestedBenchSurface::Dawn => {
+                use ferroui_dawn::offscreen::OffscreenDawnPresentation;
+
+                let size = PixelSize::new((WIDTH * scaling) as i32, (HEIGHT * scaling) as i32);
+                let surface = ferroui_skia::gpu::dawn::native_offscreen_dawn_surface(
+                    size,
+                    scaling,
+                    OffscreenDawnPresentation::Drawn,
+                );
+                window_impl.setup_surfaces(vec![surface.clone() as Arc<dyn IPlatformRenderSurface>]);
+                return BenchSurface { surface: BenchSurfaceKind::Dawn(surface), compositor };
+            }
             RequestedBenchSurface::Raster => {}
         }
 
@@ -280,6 +301,8 @@ impl BenchSurface {
             #[cfg(target_os = "macos")]
             BenchSurfaceKind::Metal(surface) => surface.waited(),
             BenchSurfaceKind::Vulkan(surface) => surface.waited(),
+            #[cfg(feature = "graphite-dawn")]
+            BenchSurfaceKind::Dawn(surface) => surface.waited(),
         }
     }
 
@@ -290,6 +313,8 @@ impl BenchSurface {
             #[cfg(target_os = "macos")]
             BenchSurfaceKind::Metal(surface) => surface.frames(),
             BenchSurfaceKind::Vulkan(surface) => surface.frames(),
+            #[cfg(feature = "graphite-dawn")]
+            BenchSurfaceKind::Dawn(surface) => surface.frames(),
         }
     }
 
@@ -306,6 +331,8 @@ impl BenchSurface {
             #[cfg(target_os = "macos")]
             BenchSurfaceKind::Metal(_) => "Metal surface",
             BenchSurfaceKind::Vulkan(_) => "Vulkan surface",
+            #[cfg(feature = "graphite-dawn")]
+            BenchSurfaceKind::Dawn(_) => "Dawn surface",
         };
         format!(
             "{}, {surface}, {} by {} at a scaling of {}",

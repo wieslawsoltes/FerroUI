@@ -11,11 +11,18 @@ publish = false
 [lib]
 path = "lib.rs"
 
+[[test]]
+name = "dawn_colink"
+path = "dawn_colink_tests.rs"
+required-features = ["graphite-dawn"]
+
 # The one crate that links both render backends: an application has one.
 [dependencies]
 ferroui-base.workspace = true
 # With the 3D scenes (scene3d_scenes.rs): the CPU reference of `ferroui-render3d` in each backend.
 ferroui-skia = { workspace = true, features = ["media3d"] }
+# Opt-in Dawn (WebGPU) offscreen surface for Skia Graphite Dawn + ProGPU/Vello co-link tests (#2422).
+ferroui-dawn = { workspace = true, features = ["offscreen"], optional = true }
 # With every rendering mode: the harness compares them (modes.rs).
 ferroui-vello = { workspace = true, features = ["hybrid", "gpu", "media3d"] }
 # Optional ProGPU (C++ native engine) and ProGPU.Rust (pure-Rust wgpu 31) backends for Skia pixel parity gates.
@@ -54,3 +61,4 @@ progpu = ["dep:ferroui-progpu"]
 progpu-rust = ["dep:ferroui-progpu-rust"]
 vulkan = ["ferroui-skia/vulkan"]
 graphite-vulkan = ["ferroui-skia/graphite-vulkan"]
+graphite-dawn = ["ferroui-skia/graphite-dawn", "dep:ferroui-dawn"]

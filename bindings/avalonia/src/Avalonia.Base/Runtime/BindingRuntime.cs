@@ -21,15 +21,6 @@ namespace Avalonia.PropertyStore
     }
 }
 
-namespace Avalonia.Utilities
-{
-    internal partial class WeakHashList<T>
-    {
-        /// <summary>The item, where there is one only and it is alive. An event of a source mostly has one subscriber, which it tells without a list of them.</summary>
-        public T? Single => _arrCount == 1 && _arr?[0] is { } only && only.TryGetTarget(out var item) ? item : null;
-    }
-}
-
 namespace Avalonia.Data
 {
     /// <summary>A binding to a resource, which FerroUI follows by itself: its key, where an object that is no element looks, and the variant.</summary>

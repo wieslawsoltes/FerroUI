@@ -14,6 +14,23 @@ pub enum IosRenderingMode {
 
     /// Enables Metal rendering for all Apple targets.
     Metal,
+
+    /// Enables Dawn (WebGPU over Metal) rendering on `CAMetalLayer` (#2419).
+    /// Requires the opt-in `dawn` feature; otherwise skipped during mode resolution.
+    Dawn,
+}
+
+impl IosRenderingMode {
+    /// Parses a rendering mode name (case-insensitive).
+    #[cfg(any(feature = "dawn", test))]
+    pub fn parse(value: &str) -> Option<Self> {
+        match value.trim().to_ascii_lowercase().as_str() {
+            "opengl" | "gl" => Some(Self::OpenGl),
+            "metal" => Some(Self::Metal),
+            "dawn" | "webgpu" => Some(Self::Dawn),
+            _ => None,
+        }
+    }
 }
 
 impl fmt::Display for IosRenderingMode {
@@ -21,6 +38,7 @@ impl fmt::Display for IosRenderingMode {
         f.write_str(match self {
             IosRenderingMode::OpenGl => "OpenGl",
             IosRenderingMode::Metal => "Metal",
+            IosRenderingMode::Dawn => "Dawn",
         })
     }
 }
@@ -36,6 +54,7 @@ impl FromStr for IosRenderingMode {
         match s.trim() {
             name if name.eq_ignore_ascii_case("OpenGl") => Ok(IosRenderingMode::OpenGl),
             name if name.eq_ignore_ascii_case("Metal") => Ok(IosRenderingMode::Metal),
+            name if name.eq_ignore_ascii_case("Dawn") => Ok(IosRenderingMode::Dawn),
             name => Err(format!("Requested value '{name}' was not found.")),
         }
     }
@@ -421,6 +440,20 @@ mod uikit {
                     let graphics: Arc<dyn IPlatformGraphics> = metal_graphics;
                     (graphics, None, rendering_mode)
                 }),
+                IosRenderingMode::Dawn if !ferroui_base::platform::render_interface_supports_dawn() => None,
+                IosRenderingMode::Dawn => {
+                    #[cfg(feature = "dawn")]
+                    {
+                        crate::dawn::IosDawnSupport::try_initialize(None, None, None).map(|dawn_graphics| {
+                            let graphics: Arc<dyn IPlatformGraphics> = dawn_graphics;
+                            (graphics, None, rendering_mode)
+                        })
+                    }
+                    #[cfg(not(feature = "dawn"))]
+                    {
+                        None
+                    }
+                }
             });
             match graphics {
                 Ok(graphics) => graphics,
@@ -445,6 +478,7 @@ mod tests {
     fn the_modes_have_the_values_of_the_reference() {
         assert_eq!(1, IosRenderingMode::OpenGl as i32);
         assert_eq!(2, IosRenderingMode::Metal as i32);
+        assert_eq!(3, IosRenderingMode::Dawn as i32);
     }
 
     #[test]
@@ -466,8 +500,10 @@ mod tests {
         assert_eq!(Ok(IosRenderingMode::OpenGl), "OpenGl".parse());
         assert_eq!(Ok(IosRenderingMode::OpenGl), " opengl ".parse());
         assert_eq!(Ok(IosRenderingMode::Metal), "METAL".parse());
+        assert_eq!(Ok(IosRenderingMode::Dawn), "dawn".parse());
+        assert_eq!(Some(IosRenderingMode::Dawn), IosRenderingMode::parse("webgpu"));
         assert_eq!(Err("Requested value 'Vulkan' was not found.".to_string()), "Vulkan".parse::<IosRenderingMode>());
-        for mode in [IosRenderingMode::OpenGl, IosRenderingMode::Metal] {
+        for mode in [IosRenderingMode::OpenGl, IosRenderingMode::Metal, IosRenderingMode::Dawn] {
             assert_eq!(Ok(mode), mode.to_string().parse());
         }
     }

@@ -1397,6 +1397,24 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_own_object")]
     public static partial int OwnObject(ulong element, long id, ValueForm* form);
 
+    /// <summary>Reads the text of the inlines <c>inlines</c>, one after the other, whether they are in a
+    /// text block or not: none without any. It lives until the next call. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_inlines_text")]
+    public static partial int InlinesText(ulong* inlines, int count, ValueForm* form);
+
+    /// <summary>Converts with one of the converters FerroUI has. <c>converter</c> is 0 for the mask of a
+    /// border with a gap, 1 for the visibility of the buttons that scroll a menu, 2 for the filter of the
+    /// radii of corners (which corners, the scale), 3 for the radius of one corner (which), 4 for a margin
+    /// times a number (whether the bottom has it, the number, and whether the left, the right and the top
+    /// have it), and 5 for the indent of an item of a tree. The numbers at <c>settings</c> are what is set
+    /// of the object, in the order of the names of its properties. The form at <c>values</c> after the last
+    /// of the <c>count</c> values is the parameter; a value with the kind of an enumeration is the
+    /// visibility of a scroll bar, and <c>what</c> is 2 for one FerroUI has no form for. The <c>what</c> of
+    /// the result is 8 for no value, and 9 for one of those given, whose place is its <c>value</c>. UI
+    /// thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_convert")]
+    public static partial int Convert(int converter, double* settings, ValueForm* values, int count, ValueForm* result);
+
     /// <summary>Has FerroUI tell .NET the changes of the property <c>id</c> of one element under the number
     /// <c>number</c>: one that a control of FerroUI writes to, as a part of its template. UI thread
     /// only.</summary>
@@ -1895,8 +1913,8 @@ public static unsafe partial class FerroImports
     public static partial int DictionaryPut(void* dictionary, int key, ValueForm* value, [MarshalAs(UnmanagedType.U1)] bool isNew);
 
     /// <summary>Whether a dictionary has a key of its own (0), takes the resource with it out and says
-    /// whether it was there (1), takes out all of them (2), or says how many there are (3); <c>key</c> is
-    /// the number of a key for the first two. UI thread only.</summary>
+    /// whether it was there (1), or says how many there are (3); <c>key</c> is the number of a key for the
+    /// first two. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_dictionary_ask")]
     public static partial int DictionaryAsk(void* dictionary, int what, int key);
 
@@ -2673,8 +2691,8 @@ public static unsafe class FerroCalls
     }
 
     /// <summary>Whether a dictionary has a key of its own (0), takes the resource with it out and says
-    /// whether it was there (1), takes out all of them (2), or says how many there are (3); <c>key</c> is
-    /// the number of a key for the first two. UI thread only.</summary>
+    /// whether it was there (1), or says how many there are (3); <c>key</c> is the number of a key for the
+    /// first two. UI thread only.</summary>
     public static int DictionaryAsk(void* dictionary, int what, int key)
     {
         FerroElementBridge.Enter();

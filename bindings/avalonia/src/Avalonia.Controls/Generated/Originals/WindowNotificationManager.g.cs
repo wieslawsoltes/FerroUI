@@ -97,13 +97,13 @@ namespace Avalonia.Controls.Notifications
         {
             Dispatcher.UIThread.VerifyAccess();
             var cardsToClose = Notifications.Where(x => x.Content?.Equals(content) ?? false);
-            cardsToClose?.Do(x => x.Close());
+            cardsToClose?.ToList().ForEach(x => x.Close());
         }
 
         public void CloseAll()
         {
             Dispatcher.UIThread.VerifyAccess();
-            Notifications.Do(x => x.Close());
+            Notifications.ToList().ForEach(x => x.Close());
         }
 
         protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)

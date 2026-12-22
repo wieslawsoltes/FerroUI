@@ -17,14 +17,6 @@ namespace Avalonia.Controls.Documents
             Inlines = [];
         }
 
-        internal override void AppendText(StringBuilder stringBuilder)
-        {
-            foreach (var inline in Inlines)
-            {
-                inline.AppendText(stringBuilder);
-            }
-        }
-
         void IAddChild<Inline>.AddChild(Inline inline)
         {
             Inlines?.Add(inline);

@@ -24,7 +24,7 @@ internal sealed partial class ShimEmitter
         => m.IsConstructor ? StripArity(m.DeclaringType!.Name) : m.IsSpecialName && m.Name.IndexOf('_') is > 0 and var end && m.Name[..end] is "get" or "set" or "add" or "remove" ? m.Name[(m.Name.IndexOf('_') + 1)..] : m.Name;
 
     /// <summary>Whether a type is written: what applications see, and what is internal and named, with the type around it.</summary>
-    private bool IsWritten(Type t) => IsVisible(t) || IsInternal(t) && !IsPrivate(t) && Named.Contains(StripArity(t.Name)) && !_absent.Contains(t) && (t.DeclaringType is null || IsWritten(t.DeclaringType));
+    private bool IsWritten(Type t) => IsVisible(t) || _table.Internals.Contains(t.FullName ?? "") || IsInternal(t) && !IsPrivate(t) && Named.Contains(StripArity(t.Name)) && !_absent.Contains(t) && (t.DeclaringType is null || IsWritten(t.DeclaringType));
 
     /// <summary>The constructor of a structure that is one number: its own values are made by it.</summary>
     private static bool IsNumber(ConstructorInfo c)

@@ -2,9 +2,8 @@
 
 Where time goes from a call of .NET through the C ABI into the engine, layout and drawing, what is
 slower than it should be, and the order in which it is changed. The comparison was measured on
-21 December 2026 on an Apple M3 Pro, FerroUI.Avalonia at 2159b4e55d against the official packages
-12.2.2. What changed since is under [Done](#done), each step with its own figures, the last of
-22 December 2026. The whole comparison has not been repeated after the last steps.
+22 December 2026 on an Apple M3 Pro, FerroUI.Avalonia against the official packages 12.2.2. The steps
+that led here are under [Done](#done), each with its own figures.
 
 How to repeat it: `bindings/avalonia/benchmarks/FerroUI.Avalonia.Budgets/run.sh <library> compare`
 runs the same program on both sets of packages in turns and adds the calls and the memory of each
@@ -15,33 +14,83 @@ engine alone in [style-engine.md](style-engine.md), how the two sides share thei
 
 ## Result
 
-Of 62 operations 35 were faster than with the official packages, 2 the same, 25 slower. Until this
-review only the 33 cases of styles had been compared; most of the slower ones are basic operations that
-had been timed for our packages alone.
+Of 63 operations 50 are faster than with the official packages, 9 the same, 4 slower. On 21 December, before
+this review, 25 of 62 were slower, the worst of them five times: selecting an item of a list took 2,456 ns
+instead of 453, a text by a binding 627 instead of 168.
 
-**Faster where much happens for one call:** a control attached 1.7 to 6.5 times as fast, a theme
-variant changed 6.6 to 7.9 times, a button pressed 3.4 times, an item of a list brought into view 2.6
-times. An element took 288 bytes of .NET instead of 1,080; it takes 144 since 22 December.
+The table has the least time of three turns of both programs, the slowest factor first. Times are for one thing (an
+element, a value, an item) of a thousand; a page, a window and a popup are one thing. The machine did other work
+beside it, which both programs met in turns.
 
-**Slower where little happens for one call.** The last column has what the steps under [Done](#done) made of it;
-a dash stands where no step was about it.
+| Operation | Ours | Official | Factor | Calls into FerroUI | Bytes of .NET | Official |
+|---|---:|---:|---|---:|---:|---:|
+| make an element | 72 ns | 55 ns | 0.76x, slower | 0 | 144 | 1,080 |
+| read the bounds | 2 ns | 2 ns | 0.77x, slower | 0 | 0 | 0 |
+| a brush that is a resource, replaced | 6 ns | 5 ns | 0.84x, slower | 0 | 0 | 0 |
+| a brush from the variant, at another one | 381 ns | 344 ns | 0.9x, slower | 0 | 0 | 122 |
+| set a brush | 111 ns | 113 ns | 1.0x, the same | 1 | 0 | 80 |
+| read a value that is set | 4 ns | 4 ns | 1.0x, the same | 0 | 0 | 0 |
+| a class that turns three values on or off | 206 ns | 202 ns | 1.0x, the same | 1 | 0 | 241 |
+| a binding to a text, updated | 176 ns | 174 ns | 1.0x, the same | 1 | 56 | 176 |
+| show a window and close it | 65,608 ns | 63,369 ns | 1.0x, the same | 50.1 | 4,304 | 123,706 |
+| class: removed | 204 ns | 196 ns | 1.0x, the same | 1 | 0 | 240 |
+| style: added to the window | 637 ns | 641 ns | 1.0x, the same | 0 | 0 | 569 |
+| style: removed from the window | 389 ns | 387 ns | 1.0x, the same | 0 | 0 | 432 |
+| value: by a dynamic resource | 1,667 ns | 1,700 ns | 1.0x, the same | 0 | 8 | 3,857 |
+| lay out after all changed | 293 ns | 327 ns | 1.1x faster | 0 | 0 | 312 |
+| value: by a binding | 1,917 ns | 2,081 ns | 1.1x faster | 0 | 1,057 | 4,297 |
+| class: added | 214 ns | 251 ns | 1.2x faster | 1 | 0 | 504 |
+| value: by a template | 2,791 ns | 3,366 ns | 1.2x faster | 0 | 240 | 7,858 |
+| attach an element a style gives a brush, and take it away | 1,489 ns | 1,934 ns | 1.3x faster | 2 | 120 | 4,163 |
+| value: by a brush | 1,112 ns | 1,421 ns | 1.3x faster | 0 | 8 | 3,297 |
+| local: cleared | 46 ns | 58 ns | 1.3x faster | 1 | 0 | 80 |
+| find a resource of the window from an element | 41 ns | 57 ns | 1.4x faster | 0.1 | 0 | 0 |
+| attach: Border | 755 ns | 1,032 ns | 1.4x faster | 0 | 9 | 2,916 |
+| value: by two numbers | 1,086 ns | 1,513 ns | 1.4x faster | 0 | 8 | 3,465 |
+| set a value a listener hears | 29 ns | 43 ns | 1.5x faster | 0 | 80 | 80 |
+| attach an element a style gives two values, and take it away | 1,296 ns | 1,974 ns | 1.5x faster | 2 | 120 | 4,411 |
+| focus: the next text box | 20,667 ns | 30,328 ns | 1.5x faster | 5 | 256 | 54,264 |
+| enable: a panel of 1000 | 4,656 ns | 6,855 ns | 1.5x faster | 1 | 64 | 2,600 |
+| attach an element, and take it away | 966 ns | 1,576 ns | 1.6x faster | 2 | 120 | 3,915 |
+| lay out after one of a hundred changed | 82 ns | 131 ns | 1.6x faster | 0 | 0 | 130 |
+| disable: a panel of 1000 | 4,716 ns | 7,512 ns | 1.6x faster | 1 | 64 | 3,460 |
+| read a value that is inherited | 3 ns | 5 ns | 1.7x faster | 0 | 0 | 0 |
+| detach: TextBlock | 537 ns | 917 ns | 1.7x faster | 0 | 17 | 827 |
+| set the same value | 4 ns | 8 ns | 1.8x faster | 0 | 0 | 0 |
+| detach: Border | 355 ns | 652 ns | 1.8x faster | 0 | 17 | 826 |
+| local: a value over a style | 23 ns | 42 ns | 1.8x faster | 1 | 0 | 80 |
+| select an item of a list | 245 ns | 475 ns | 1.9x faster | 1 | 0 | 1,504 |
+| attach: Button | 14,753 ns | 27,305 ns | 1.9x faster | 0 | 9 | 46,098 |
+| read a value that is not set | 2 ns | 5 ns | 2.0x faster | 0 | 0 | 0 |
+| attach: Slider | 111,257 ns | 227,663 ns | 2.0x faster | 0 | 9 | 189,053 |
+| recycle: a page of a list | 13,595 ns | 27,070 ns | 2.0x faster | 16.1 | 297 | 29,175 |
+| make an element with five values | 162 ns | 337 ns | 2.1x faster | 1 | 144 | 2,256 |
+| attach: ComboBox | 121,727 ns | 252,029 ns | 2.1x faster | 7 | 233 | 216,844 |
+| pointer: over a button | 16,595 ns | 36,208 ns | 2.2x faster | 9 | 201 | 9,336 |
+| inherit a value | 13 ns | 33 ns | 2.5x faster | 0 | 0 | 0 |
+| attach: TextBox | 147,497 ns | 366,177 ns | 2.5x faster | 0 | 9 | 264,039 |
+| a binding to a number, updated | 53 ns | 140 ns | 2.6x faster | 0 | 80 | 200 |
+| detach: TextBox | 16,865 ns | 44,019 ns | 2.6x faster | 0 | 17 | 18,018 |
+| detach: Slider | 12,122 ns | 32,215 ns | 2.7x faster | 0 | 17 | 13,987 |
+| bring an item of a list into view | 106,489 ns | 293,589 ns | 2.8x faster | 123 | 2,112 | 256,810 |
+| detach: a page of 1,000 | 3,570 ns | 10,331 ns | 2.9x faster | 0 | 16 | 4,191 |
+| attach: a page of 1,000 | 27,219 ns | 90,096 ns | 3.3x faster | 0 | 8 | 56,751 |
+| attach: CheckBox | 38,789 ns | 137,942 ns | 3.6x faster | 0 | 9 | 126,756 |
+| detach: CheckBox | 4,325 ns | 16,119 ns | 3.7x faster | 0 | 17 | 7,995 |
+| detach: Button | 1,688 ns | 6,432 ns | 3.8x faster | 0 | 17 | 4,282 |
+| detach: ComboBox | 10,205 ns | 39,649 ns | 3.9x faster | 5 | 97 | 15,491 |
+| set a value nobody hears | 10 ns | 42 ns | 4.3x faster | 0 | 0 | 80 |
+| set an enumeration | 9 ns | 40 ns | 4.3x faster | 0 | 0 | 64 |
+| pointer: press and release a button | 141,492 ns | 805,063 ns | 5.7x faster | 16 | 272 | 125,193 |
+| variant: light to dark, 10,000 | 3,203 ns | 20,065 ns | 6.3x faster | 0 | 0 | 8,659 |
+| select: the next item | 3,480 ns | 24,941 ns | 7.2x faster | 8 | 80 | 21,192 |
+| a window of 100,000 elements appears | 2,398 ns | 18,625 ns | 7.8x faster | 3.5 | 293 | 10,740 |
+| variant: light to dark, 1,000 | 1,677 ns | 14,229 ns | 8.5x faster | 0 | 0 | 8,424 |
+| attach: TextBlock | 1,155 ns | 10,054 ns | 8.7x faster | 0 | 9 | 12,228 |
 
-| Operation | Ours | Official | Factor | Calls | What the calls and the profile said | Since then |
-|---|---:|---:|---|---:|---|---|
-| select an item of a list | 2,456 ns | 453 ns | 0.18x | 14 | nine calls read the same two values of the selection again; the rest is work of FerroUI | 1,508 ns, 2 calls, 0.24x |
-| a binding to a text, updated | 627 ns | 168 ns | 0.27x | 2 | the text is copied into FerroUI, set, and told back | 129 ns, 1 call, 1.2x |
-| read a value that is inherited | 18 ns | 5 ns | 0.29x | 1 | a value of the element is read in shared memory, an inherited one with a call | 5.8 ns, no call, the same |
-| make an element | 144 ns | 59 ns | 0.41x | 0 | paid back with the first values: with five values 1.4x | - |
-| find a value by key from an element | 116 ns | 60 ns | 0.51x | 2 | one call for the variant, one for the value | - |
-| clear a local value | 108 ns | 56 ns | 0.52x | 1 | a call for each | over a style 40 ns instead of 107 ns |
-| set a value a listener hears | 70 ns | 42 ns | 0.59x | 1 | a call there and one back | 18 ns, no call, 2.0x |
-| a binding to a number, updated | 244 ns | 147 ns | 0.6x | 1 | | 45 ns, no call, 2.3x |
-| a value by a binding in a style | 3,283 ns | 2,003 ns | 0.61x | 5 | also slower in the engine alone | 1,765 ns, the same |
-| a value by a changing key in a style | 2,533 ns | 1,715 ns | 0.68x | 3 | | - |
-| set a brush | 147 ns | 102 ns | 0.7x | 1 | | 99 ns, 0.85x |
-| show a window and close it | 70,684 ns | 51,811 ns | 0.73x | 105 | about ten calls for each of ten elements | - |
-
-The rest of the 25 were between 0.7 and 0.95x.
+What is still slower: an element, whose object in .NET is made with its weak handle and its record in FerroUI. The first
+values make up for it (with five values 2.1x faster). The next two differ by a nanosecond or less, the last one by a
+tenth.
 
 ## What limits whole applications
 
@@ -86,15 +135,13 @@ From the measurements of [performance-map.md](performance-map.md), taken before 
 
 ## Order of work
 
-1. **Selecting an item of a list**: 1,508 ns, about 500 ns of them FerroUI's own. The rest is what is told to
-   .NET, and the events made of it.
-2. **The text of a binding** takes 129 ns, 58% of them for setting the text and 20% for the getter of the
-   source. The text is copied into FerroUI, which has it as its own.
-3. **Making an element**: the object of .NET, its weak handle and its record. Fewer fields are the way
-   ([the thin object](avalonia-shim-architecture.md#35-the-thin-object)): the states of the input are next.
-4. **Values asked by key**: one call instead of two, or a copy of the answer with a version, as inherited values
-   have it.
-5. **Drawing**: runs of glyphs kept for the renderer instead of being replayed.
+1. **What takes as long as before**: a brush, a text by a binding, a class that turns values on or off, a window
+   that is shown and closed. Each of them makes one call or tells a change that nobody hears.
+2. **Making an element**: the object of .NET, its weak handle and its record. Fewer fields are the way
+   ([the thin object](avalonia-shim-architecture.md#35-the-thin-object)).
+3. **Calls of the input**: a pointer over a button makes 9 calls and a click 16, most of them for values
+   FerroUI has beside the event already.
+4. **Drawing**: runs of glyphs kept for the renderer instead of being replayed.
 
 ## Measured and left as it is
 

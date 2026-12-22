@@ -212,3 +212,9 @@ and resource licenses; the framework's MIT license does not replace them.
 - Project: [Lean 4](https://github.com/leanprover/lean4) (toolchain pinned in `formal/lean-toolchain` to `leanprover/lean4:v4.36.0`), verified in CI with [lean-action](https://github.com/leanprover/lean-action), the bundled `leanchecker` kernel verifier, and [axiom-audit](https://github.com/leanprover-community/axiom-audit).
 - License: Apache-2.0, Copyright (c) Lean FRO, LLC and contributors.
 - Used for: the `formal/` machine-checked formal verification suite (`FerroLean`), built solely on the Lean 4 core and standard library with zero external Lake packages (`"packages": []` in `formal/lake-manifest.json`). No Lean 4 runtime code is linked into shipped Rust crates or binaries.
+
+## Google Dawn (WebGPU)
+
+- Project: [Dawn](https://dawn.googlesource.com/dawn) (commit `f91da75afe31d4d6f47a6da307e1fbabd1b1691a`), including its Tint WGSL shader compiler and `emdawnwebgpu` Emscripten WebGPU port.
+- License: BSD-3-Clause, Copyright The Dawn & Tint Authors.
+- Used for: optional Skia Graphite Dawn / WebGPU backend builds (`external/rust-skia-bindings` `dawn` feature, synced via `scripts/release/sync_dawn_deps.py`, with symbol-isolation patches under `external/rust-skia-bindings/patches/`). Native Dawn source builds also compile Google Abseil (Apache-2.0) and Khronos SPIRV-Headers / SPIRV-Tools / Vulkan-Headers / Vulkan-Utility-Libraries / EGL-Registry / OpenGL-Registry (Apache-2.0 / MIT). Dawn sources are not vendored in this repository.

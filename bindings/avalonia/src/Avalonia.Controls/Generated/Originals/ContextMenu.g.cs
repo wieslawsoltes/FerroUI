@@ -20,7 +20,6 @@ namespace Avalonia.Controls
 {
     public partial class ContextMenu
     {
-        public override void Open() => Open(null);
         void ISetterValue.Initialize(SetterBase setter)
         {
             if (!(setter is Setter s && s.Property == ContextMenuProperty))

@@ -28,16 +28,22 @@ pub enum BrowserRenderingMode {
     WebGL2,
     /// Rendered with WebGPU (ProGPU JS-WebGPU binary bridge).
     WebGPU,
+    /// Rendered with WebGPU via Skia Graphite Dawn (`emdawnwebgpu`), with automatic fallback to WebGL2.
+    DawnWebGPU,
 }
 
 impl BrowserRenderingMode {
     /// The mode with the given name, ignoring case.
     pub fn parse(name: &str) -> Option<BrowserRenderingMode> {
+        if name.eq_ignore_ascii_case("dawn-webgpu") {
+            return Some(BrowserRenderingMode::DawnWebGPU);
+        }
         [
             BrowserRenderingMode::Software2D,
             BrowserRenderingMode::WebGL1,
             BrowserRenderingMode::WebGL2,
             BrowserRenderingMode::WebGPU,
+            BrowserRenderingMode::DawnWebGPU,
         ]
         .into_iter()
         .find(|mode| mode.name().eq_ignore_ascii_case(name))
@@ -50,7 +56,20 @@ impl BrowserRenderingMode {
             BrowserRenderingMode::WebGL1 => "WebGL1",
             BrowserRenderingMode::WebGL2 => "WebGL2",
             BrowserRenderingMode::WebGPU => "WebGPU",
+            BrowserRenderingMode::DawnWebGPU => "DawnWebGPU",
         }
+    }
+
+    /// Canonical fallback order when opting into Skia Graphite Dawn WebGPU in the browser:
+    /// tries `DawnWebGPU` first, automatically falling back to `WebGL2`, `WebGL1`, and `Software2D`
+    /// when `navigator.gpu` or WebGPU adapter/device acquisition fails.
+    pub fn dawn_webgpu_fallback_chain() -> Vec<BrowserRenderingMode> {
+        vec![
+            BrowserRenderingMode::DawnWebGPU,
+            BrowserRenderingMode::WebGL2,
+            BrowserRenderingMode::WebGL1,
+            BrowserRenderingMode::Software2D,
+        ]
     }
 }
 
@@ -104,7 +123,11 @@ impl BrowserRenderer {
                 let drawn: Vec<BrowserRenderingMode> = modes
                     .iter()
                     .copied()
-                    .filter(|mode| *mode != BrowserRenderingMode::WebGL1 && *mode != BrowserRenderingMode::WebGPU)
+                    .filter(|mode| {
+                        *mode != BrowserRenderingMode::WebGL1
+                            && *mode != BrowserRenderingMode::WebGPU
+                            && *mode != BrowserRenderingMode::DawnWebGPU
+                    })
                     .collect();
                 match drawn.is_empty() && !modes.is_empty() {
                     true => vec![BrowserRenderingMode::Software2D],
@@ -254,6 +277,17 @@ impl Default for BrowserPlatformOptions {
             browser_window_fallback: crate::BrowserWindowFallbackPolicy::default(),
             main_window_element_id: None,
         }
+    }
+}
+
+impl BrowserPlatformOptions {
+    /// Configures [`rendering_mode`](Self::rendering_mode) to prefer Skia Graphite Dawn WebGPU
+    /// (`emdawnwebgpu`), falling back automatically to `WebGL2`, `WebGL1`, and `Software2D` when
+    /// WebGPU is unavailable.
+    pub fn with_dawn_webgpu(mut self) -> Self {
+        self.renderer = BrowserRenderer::Skia;
+        self.rendering_mode = BrowserRenderingMode::dawn_webgpu_fallback_chain();
+        self
     }
 }
 
@@ -546,6 +580,8 @@ mod tests {
         assert_eq!(1, BrowserRenderingMode::Software2D as i32);
         assert_eq!(2, BrowserRenderingMode::WebGL1 as i32);
         assert_eq!(3, BrowserRenderingMode::WebGL2 as i32);
+        assert_eq!(4, BrowserRenderingMode::WebGPU as i32);
+        assert_eq!(5, BrowserRenderingMode::DawnWebGPU as i32);
     }
 
     #[test]
@@ -625,6 +661,31 @@ mod tests {
         assert_eq!(Some(BrowserRenderingMode::WebGL1), BrowserRenderingMode::parse("webgl1"));
         assert_eq!(Some(BrowserRenderingMode::Software2D), BrowserRenderingMode::parse("SOFTWARE2D"));
         assert_eq!(Some(BrowserRenderingMode::WebGPU), BrowserRenderingMode::parse("WebGPU"));
+        assert_eq!(Some(BrowserRenderingMode::DawnWebGPU), BrowserRenderingMode::parse("DawnWebGPU"));
+        assert_eq!(Some(BrowserRenderingMode::DawnWebGPU), BrowserRenderingMode::parse("dawn-webgpu"));
         assert_eq!(None, BrowserRenderingMode::parse(""));
+    }
+
+    #[test]
+    fn skia_dawn_webgpu_falls_back_through_webgl2_to_software() {
+        use BrowserRenderingMode::{DawnWebGPU, Software2D, WebGL1, WebGL2, WebGPU};
+
+        let opts = BrowserPlatformOptions::default().with_dawn_webgpu();
+        assert_eq!(BrowserRenderer::Skia, opts.renderer);
+        assert_eq!(vec![DawnWebGPU, WebGL2, WebGL1, Software2D], opts.rendering_mode);
+        assert_eq!(
+            vec![DawnWebGPU, WebGL2, Software2D],
+            BrowserRenderer::Skia.rendering_modes(&[DawnWebGPU, WebGPU, WebGL2, Software2D])
+        );
+        // Vello skips DawnWebGPU and falls back to WebGL2 -> Software2D.
+        assert_eq!(
+            vec![WebGL2, Software2D],
+            BrowserRenderer::Vello.rendering_modes(&[DawnWebGPU, WebGL2, WebGL1, Software2D])
+        );
+        // ProGPU remains pinned to its dedicated WebGPU binary bridge mode.
+        assert_eq!(
+            vec![WebGPU],
+            BrowserRenderer::ProGpu.rendering_modes(&[DawnWebGPU, WebGL2, Software2D])
+        );
     }
 }

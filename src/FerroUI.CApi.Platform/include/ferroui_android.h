@@ -32,6 +32,7 @@
 #define FERRO_ANDROID_ANDROID_RENDERING_MODE_SOFTWARE 1
 #define FERRO_ANDROID_ANDROID_RENDERING_MODE_EGL 2
 #define FERRO_ANDROID_ANDROID_RENDERING_MODE_VULKAN 3
+#define FERRO_ANDROID_ANDROID_RENDERING_MODE_DAWN 4
 
 /* The members of `ferroui_android::log::LogPriority`. */
 #define FERRO_ANDROID_LOG_PRIORITY_VERBOSE 2
@@ -218,6 +219,10 @@ FerroStatus ferro_android_keyboard_device_new(FerroHandle* out);
 // Calls `ferroui_android::platform::AndroidKeyboardDevice::convert_key`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_android_keyboard_device_convert_key(int32_t key, int32_t* out);
+
+// Calls `ferroui_android::AndroidRenderingMode::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_android_rendering_mode_to_string(int32_t this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_android::ApplicationLifetime::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
