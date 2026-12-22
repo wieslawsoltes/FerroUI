@@ -32,6 +32,7 @@
     "Avalonia.Controls.Primitives.CalendarBlackoutDatesCollection.Contains(DateTime,DateTime)": "contains_dates",
     "Avalonia.LinuxFramebuffer.FbdevOutput.new(FbDevOutputOptions)": "new_options",
     "Avalonia.Rendering.Composition.Animations.ImplicitAnimationCollection.Lookup(String)": "try_get_value",
+    "Avalonia.Rendering.Composition.Animations.ImplicitAnimationCollection.Size()": "count",
     "Avalonia.Rendering.Composition.ICompositionGpuInterop.ImportImage(ICompositionImportableSharedGpuContextImage)": "import_shared_image",
     "Avalonia.X11.XEmbedPlug.Create(IntPtr)": "create_in"
   },
@@ -628,6 +629,9 @@
     "Avalonia.Controls.SplitButton.InvokePrimary",
     "Avalonia.Controls.ToggleSplitButton.ToggleForAutomation"
   ],
+  "at_once": [
+    "Avalonia.Rendering.Composition.Transport.CompositionBatch"
+  ],
   "known": [
     "Avalonia.Rendering.Composition.CompositionObject",
     "Avalonia.Rendering.Composition.Compositor",
@@ -774,6 +778,9 @@
     "Avalonia.Styling.ControlTheme.TargetType": "field",
     "Avalonia.Styling.Style.Selector": "field",
     "Avalonia.Styling.ContainerQuery.Query": "field",
+    "Avalonia.Controls.Chrome.WindowDrawnDecorationsContent.Overlay": "field",
+    "Avalonia.Controls.Chrome.WindowDrawnDecorationsContent.Underlay": "field",
+    "Avalonia.Controls.Chrome.WindowDrawnDecorationsContent.FullscreenPopover": "field",
     "Avalonia.Controls.Calendar.SelectedDates": "field",
     "Avalonia.Controls.Calendar.BlackoutDates": "field",
     "Avalonia.Controls.MenuBase.InteractionHandler": "field"

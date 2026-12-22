@@ -220,9 +220,6 @@ namespace Avalonia.Controls.Primitives
     /// </summary>
     public partial class TemplatedControl
     {
-        private Control? _templateChild;
-        private INameScope? _templateScope;
-
         /// <summary>The names in a template of FerroUI: its parts get objects when one is looked for.</summary>
         private sealed class PartScope(TemplatedControl owner) : INameScope
         {
@@ -233,13 +230,11 @@ namespace Avalonia.Controls.Primitives
             public object? Find(string name) => FerroObjects.Take<AvaloniaObject>(FerroImports.Part(owner.FerroHandle, System.Text.Encoding.UTF8.GetBytes(name)));
         }
 
-        internal override ulong ElementBuildTemplate(object? template, long scope)
+        /// <summary>Gives FerroUI the root of a template .NET built, and registers the names in it.</summary>
+        internal static ulong Built(long scope, StyledElement? child, INameScope? names)
         {
-            if (scope == 0 && template != null) return base.ElementBuildTemplate(template, scope);
-            var result = (template as Templates.IControlTemplate)?.Build(this);
-            (_templateChild, _templateScope) = (result?.Result, result?.NameScope);
-            if (_templateChild is not { } child) return 0;
-            var parts = ((_templateScope as NameScope ?? (_templateScope as ChildNameScope)?._inner)?._inner ?? []).Where(static part => part.Value is AvaloniaObject { NativeAddress: not 0 }).ToArray();
+            if (child is null) return 0;
+            var parts = ((names as NameScope ?? (names as ChildNameScope)?._inner)?._inner ?? []).Where(static part => part.Value is AvaloniaObject { NativeAddress: not 0 }).ToArray();
             FerroNative.Check(FerroImports.ScopeFill(scope, string.Join('\0', parts.Select(static part => part.Key)), Array.ConvertAll(parts, static part => ((AvaloniaObject)part.Value).FerroHandle)));
             return child.FerroHandle;
         }

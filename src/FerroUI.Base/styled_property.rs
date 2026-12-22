@@ -128,7 +128,6 @@ impl<S: 'static> StoredProperty<S> {
             None => true,
         }
     }
-
 }
 
 impl<S: StyledValue> StoredProperty<S> {

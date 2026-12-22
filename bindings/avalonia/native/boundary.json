@@ -122,11 +122,12 @@
         "ferro_avalonia_virtualizing_panel_get_control", "ferro_avalonia_virtualizing_panel_get_realized_containers",
         "ferro_avalonia_virtualizing_panel_index_from_container", "ferro_avalonia_virtualizing_panel_scroll_into_view",
         "ferro_avalonia_window_base_handle_activated", "ferro_avalonia_window_base_handle_deactivated",
-        "ferro_avalonia_window_base_handle_position_changed", "ferro_avalonia_window_handle_allowed_window_actions_changed",
-        "ferro_avalonia_window_handle_closing", "ferro_avalonia_window_handle_drawn_decorations_request_changed",
-        "ferro_avalonia_window_handle_extend_client_area_to_decorations_changed", "ferro_avalonia_window_handle_got_input_when_disabled",
-        "ferro_avalonia_window_handle_window_state_changed", "ferro_avalonia_window_position", "ferro_avalonia_window_set_position",
-        "ferro_avalonia_window_sort_windows_by_z_order"
+        "ferro_avalonia_window_base_handle_position_changed", "ferro_avalonia_window_drawn_decorations_content_set_fullscreen_popover",
+        "ferro_avalonia_window_drawn_decorations_content_set_overlay", "ferro_avalonia_window_drawn_decorations_content_set_underlay",
+        "ferro_avalonia_window_handle_allowed_window_actions_changed", "ferro_avalonia_window_handle_closing",
+        "ferro_avalonia_window_handle_drawn_decorations_request_changed", "ferro_avalonia_window_handle_extend_client_area_to_decorations_changed",
+        "ferro_avalonia_window_handle_got_input_when_disabled", "ferro_avalonia_window_handle_window_state_changed", "ferro_avalonia_window_position",
+        "ferro_avalonia_window_set_position", "ferro_avalonia_window_sort_windows_by_z_order"
       ]
     },
     "controls": {
