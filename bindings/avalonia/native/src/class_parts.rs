@@ -19,7 +19,7 @@ use ferroui_base::{FerroObject, ObjectType, Ref, TypeIdentity, TypeInfo};
 use ferroui_controls::primitives::{FlyoutBase, PopupFlyoutBase, RangeBase, SelectingItemsControl, Thumb};
 use ferroui_controls::shapes::{Path, Shape};
 use ferroui_controls::{
-    AutoCompleteBox, Carousel, CarouselPage, CommandBar, ContextMenu, DrawerPage, Expander, Flyout, Grid, ItemsControl, NavigationPage, NotificationCard, Page, PipsPagerTemplateSettings, ScrollViewer, Spinner, SplitView, TabControl, TabItem, TabbedPage, TableView, TextBox,
+    AutoCompleteBox, Carousel, CarouselPage, CommandBar, ContextMenu, Control, DrawerPage, Expander, Flyout, Grid, ItemsControl, NavigationPage, NotificationCard, Page, PipsPagerTemplateSettings, ScrollViewer, Spinner, SplitView, TabControl, TabItem, TabbedPage, TableView, TextBox,
     ToolTip, TransitioningContentControl, TreeView, TreeViewItem, VirtualizingPanel,
 };
 use std::rc::Rc;
@@ -44,6 +44,8 @@ pub(crate) struct ClassPart {
     patch: Option<unsafe fn(*mut u8, u32)>,
     /// Calls a function with the list of children that has this number, where only this class has it (`FerroTreeList` in .NET).
     lists: Option<ListsOf>,
+    /// The container of the selected item, for a control that shows the content of it.
+    selected: Option<fn(&FerroObject) -> Option<Ref<Control>>>,
     /// What reads a transition between pages from its text, for a class with a property for one.
     page_transition: Option<PageTransitionOf>,
     /// What an object of .NET is made as whose class derives from this one, which can not be made. Its constructor is known then.
@@ -54,7 +56,7 @@ pub(crate) struct ClassPart {
 
 impl ClassPart {
     const fn of(class: &'static TypeIdentity) -> Self {
-        Self { class, events: &[], connect: None, patch: None, lists: None, page_transition: None, stand_in: None, shown_text: None }
+        Self { class, events: &[], connect: None, patch: None, lists: None, selected: None, page_transition: None, stand_in: None, shown_text: None }
     }
 }
 
@@ -90,6 +92,12 @@ pub(crate) unsafe fn patch(table: *mut u8, object: &FerroObject, hooks: u32) {
 /// Calls a function with the list of children of an object that only its class has, by its number. Not at all for an object without it.
 pub(crate) fn with_list(object: &FerroObject, which: i32, with: &mut dyn FnMut(&dyn ChildList)) {
     PARTS.iter().filter(|part| object.get_type().derives_from(part.class)).filter_map(|part| part.lists).for_each(|lists| lists(object, which, with));
+}
+
+/// The container of the selected item of a control that shows the content of it: its data context is the one of what is shown.
+pub(crate) fn selected(host: &FerroObject) -> Option<Ref<Control>> {
+    let of = PARTS.iter().filter(|part| host.get_type().derives_from(part.class)).find_map(|part| part.selected)?;
+    of(host)
 }
 
 /// The transition between pages a text says, for a property of an object: none for one of a class without such a property.
@@ -205,7 +213,10 @@ class_parts! {
         ],
     }
     // The styles of .NET show which tab is selected.
-    ferro_avalonia_class_tab_control: TabControl { page_transition: Some(transitions_of) }
+    ferro_avalonia_class_tab_control: TabControl {
+        selected: Some(|object| object.downcast_ref::<TabControl>().and_then(|tabs| tabs.container_from_index(tabs.selected_index()))),
+        page_transition: Some(transitions_of),
+    }
     ferro_avalonia_class_tab_item: TabItem {
         connect: Some(|object| if let Some(tab) = object.downcast_ref::<TabItem>() { tab.leave_indicator_to_theme(); }),
     }
