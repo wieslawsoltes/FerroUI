@@ -80,6 +80,8 @@ namespace Avalonia
         public static readonly global::Avalonia.DirectProperty<global::Avalonia.StyledElement, global::Avalonia.AvaloniaObject> TemplatedParentProperty = global::Avalonia.AvaloniaProperty.RegisterDirect<global::Avalonia.StyledElement, global::Avalonia.AvaloniaObject>("TemplatedParent", static o => o.TemplatedParent, null);
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Styling.ControlTheme> ThemeProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.StyledElement, global::Avalonia.Styling.ControlTheme>("Theme");
         public StyledElement() { }
+        void global::Avalonia.Styling.IStyleHost.StylesAdded(global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Styling.IStyle> styles) { }
+        void global::Avalonia.Styling.IStyleHost.StylesRemoved(global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Styling.IStyle> styles) { }
     }
     public partial class StyledProperty<TValue> : global::Avalonia.AvaloniaProperty<TValue>
     {
@@ -449,6 +451,11 @@ namespace Avalonia.Controls
     public partial class ResourceDictionary : global::Avalonia.Controls.ResourceProvider, global::Avalonia.Controls.IResourceDictionary, global::System.Collections.Generic.IDictionary<object, object>, global::System.Collections.Generic.ICollection<global::System.Collections.Generic.KeyValuePair<object, object>>, global::System.Collections.Generic.IEnumerable<global::System.Collections.Generic.KeyValuePair<object, object>>, global::System.Collections.IEnumerable, global::Avalonia.Controls.IThemeVariantProvider
     {
         protected override long FerroTypeId => global::FerroUI.Avalonia.Interop.FerroIds.Types.ResourceDictionary;
+        unsafe public int Count { get { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); long __result; FerroAbi.Check(FerroAbi.ferro_resource_dictionary_count(__object0, &__result)); return (int)__result; } }
+        unsafe public void Clear() { global::FerroUI.Avalonia.Interop.FerroElementBridge.Enter(); try { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); FerroAbi.Check(FerroAbi.ferro_resource_dictionary_clear(__object0)); } finally { global::FerroUI.Avalonia.Interop.FerroElementBridge.Leave(); } }
+        unsafe public void EnsureCapacity(int capacity) { global::FerroUI.Avalonia.Interop.FerroElementBridge.Enter(); try { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); FerroAbi.Check(FerroAbi.ferro_resource_dictionary_ensure_capacity(__object0, (long)capacity)); } finally { global::FerroUI.Avalonia.Interop.FerroElementBridge.Leave(); } }
+        protected sealed override void OnAddOwner(global::Avalonia.Controls.IResourceHost owner) { base.OnAddOwner(owner); }
+        protected sealed override void OnRemoveOwner(global::Avalonia.Controls.IResourceHost owner) { base.OnRemoveOwner(owner); }
     }
     public static unsafe partial class ResourceNodeExtensions
     {
@@ -457,6 +464,9 @@ namespace Avalonia.Controls
     {
         public ResourceProvider() { }
         public abstract bool HasResources { get; }
+        protected virtual void OnAddOwner(global::Avalonia.Controls.IResourceHost owner) { }
+        protected virtual void OnRemoveOwner(global::Avalonia.Controls.IResourceHost owner) { }
+        unsafe protected void RaiseResourcesChanged() { global::FerroUI.Avalonia.Interop.FerroElementBridge.Enter(); try { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); FerroAbi.Check(FerroAbi.ferro_resource_provider_raise_resources_changed(__object0)); } finally { global::FerroUI.Avalonia.Interop.FerroElementBridge.Leave(); } }
         public abstract bool TryGetResource(object key, global::Avalonia.Styling.ThemeVariant theme, out object value);
     }
     public readonly unsafe partial struct ResourcesChangedEventArgs : global::System.IEquatable<global::Avalonia.Controls.ResourcesChangedEventArgs>
@@ -943,6 +953,7 @@ namespace Avalonia.Input
         protected internal virtual bool ProcessTabStopOverride(global::Avalonia.Input.IInputElement focusedElement, global::Avalonia.Input.IInputElement candidateTabStopElement, bool isReverse, bool didCycleFocusAtRootVisual, ref global::Avalonia.Input.IInputElement newTabStop) { return default!; }
         public static void SetIsHoldWithMouseEnabled(global::Avalonia.StyledElement element, bool value) => element.SetValue(IsHoldWithMouseEnabledProperty, value);
         public static void SetIsHoldingEnabled(global::Avalonia.StyledElement element, bool value) => element.SetValue(IsHoldingEnabledProperty, value);
+        unsafe protected void UpdateIsEffectivelyEnabled() { global::FerroUI.Avalonia.Interop.FerroElementBridge.Enter(); try { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); FerroAbi.Check(FerroAbi.ferro_input_element_update_is_effectively_enabled(__object0)); } finally { global::FerroUI.Avalonia.Interop.FerroElementBridge.Leave(); } }
     }
     public partial class InputMethod
     {

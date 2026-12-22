@@ -1895,8 +1895,8 @@ public static unsafe partial class FerroImports
     public static partial int DictionaryPut(void* dictionary, int key, ValueForm* value, [MarshalAs(UnmanagedType.U1)] bool isNew);
 
     /// <summary>Whether a dictionary has a key of its own (0), takes the resource with it out and says
-    /// whether it was there (1), takes out all of them (2), or says how many there are (3); <c>key</c> is
-    /// the number of a key for the first two. UI thread only.</summary>
+    /// whether it was there (1), or says how many there are (3); <c>key</c> is the number of a key for the
+    /// first two. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_dictionary_ask")]
     public static partial int DictionaryAsk(void* dictionary, int what, int key);
 
@@ -2673,8 +2673,8 @@ public static unsafe class FerroCalls
     }
 
     /// <summary>Whether a dictionary has a key of its own (0), takes the resource with it out and says
-    /// whether it was there (1), takes out all of them (2), or says how many there are (3); <c>key</c> is
-    /// the number of a key for the first two. UI thread only.</summary>
+    /// whether it was there (1), or says how many there are (3); <c>key</c> is the number of a key for the
+    /// first two. UI thread only.</summary>
     public static int DictionaryAsk(void* dictionary, int what, int key)
     {
         FerroElementBridge.Enter();

@@ -342,11 +342,7 @@ namespace Avalonia.Controls
     public abstract partial class ResourceProvider
     {
         public ResourceProvider(IResourceHost? owner) { if (owner != null) ((IResourceProvider)this).AddOwner(owner); }
-        protected void RaiseResourcesChanged() => NativeResources.Notify(this);
-
         /// <summary>FerroUI tells the owner that it has other resources, after this.</summary>
-        protected virtual void OnAddOwner(IResourceHost owner) { }
-        protected virtual void OnRemoveOwner(IResourceHost owner) { }
         internal void Owned(IResourceHost owner, bool isOwned) { if (isOwned) OnAddOwner(owner); else OnRemoveOwner(owner); }
     }
 
@@ -355,15 +351,12 @@ namespace Avalonia.Controls
         private AvaloniaList<IResourceProvider>? _merged;
         private AvaloniaDictionary<ThemeVariant, IThemeVariantProvider>? _themed;
 
-        protected sealed override void OnAddOwner(IResourceHost owner) { }
-        protected sealed override void OnRemoveOwner(IResourceHost owner) { }
         ThemeVariant? IThemeVariantProvider.Key { get; set; }
 
         public IList<IResourceProvider> MergedDictionaries => _merged ??= NativeResources.ListOf<IResourceProvider>(this, NativeResources.HandleOf);
 
         public IDictionary<ThemeVariant, IThemeVariantProvider> ThemeDictionaries => _themed ??= NativeResources.ByVariant<IThemeVariantProvider>((variant, themed) => NativeResources.Theme(this, variant, themed));
 
-        public int Count => NativeResources.Ask(this, 3);
         public ICollection<object> Keys => NativeResources.KeysOf(this);
         public ICollection<object?> Values => NativeResources.KeysOf(this).Select(key => this[key]).ToArray();
         public object? this[object key] { get => TryGetValue(key, out var value) ? value : null; set => NativeResources.Put(this, key, value, isNew: false); }
@@ -374,8 +367,6 @@ namespace Avalonia.Controls
         }
 
         public void SetItems(IEnumerable<KeyValuePair<object, object?>> values) { foreach (var (key, value) in values) this[key] = value; }
-        public void EnsureCapacity(int capacity) { }
-        public void Clear() => NativeResources.Ask(this, 2);
         public bool ContainsKey(object key) => NativeResources.Ask(this, 0, key ?? throw new ArgumentNullException(nameof(key))) != 0;
         public bool Remove(object key) => NativeResources.Ask(this, 1, key ?? throw new ArgumentNullException(nameof(key))) != 0;
         public bool TryGetValue(object key, out object? value) => NativeResources.Find(this, NativeResources.Itself, key, null, out value);

@@ -22,9 +22,6 @@ namespace Avalonia.Styling
         /// <summary>The place of an object that is asked about, for as long as FerroUI has it.</summary>
         internal static FerroObjectForm Keep(object value) => Values.KeepValue(value);
 
-        /// <summary>What a style refuses is an operation that is not valid, with the text of FerroUI.</summary>
-        internal static void Check(int status) { if (status != 0) FerroBound.ThrowOperation(status); }
-
         private static object? Of(FerroObjectForm* form) => default(FerroHeld).Read(in *form, 0);
 
         internal static Selector PropertyEquals(Selector? previous, AvaloniaProperty property, object? value)
@@ -139,7 +136,8 @@ namespace Avalonia.Styling
                 foreach (var setter in Setters) if (setter is Setter known) known.WriteTo(this, first + count++);
                 if (_animations?.Count > 0) NativeAnimations.Start();
                 foreach (var animation in Animations) { *(FerroObjectForm*)&first[count].Value = KeepValue(animation); first[count++].What = 4; }
-                NativeStyles.Check(FerroImports.StyleSetters(style, first, count));
+                // What a style refuses is an operation that is not valid, with the text of FerroUI.
+                if (FerroImports.StyleSetters(style, first, count) is not 0 and var status) FerroBound.ThrowOperation(status);
             }
             foreach (var setter in Setters) if (setter is Setter known) (known.Givers ??= new(1)).Add(this);
             // Last: one that failed is asked for again.
@@ -173,16 +171,5 @@ namespace Avalonia.Styling
             if (e.NewItems is { Count: > 0 } added) host?.StylesAdded(added.Cast<IStyle>().ToArray());
             CollectionChanged?.Invoke(this, e);
         }
-    }
-}
-
-namespace Avalonia.Input
-{
-    public partial class InputElement
-    {
-        private List<KeyBinding>? _keyBindings { get => _extra?.KeyBindings; set => Extra.KeyBindings = value; }
-
-        /// <summary>FerroUI keeps the state, with the commands and the elements around this one.</summary>
-        protected void UpdateIsEffectivelyEnabled() { }
     }
 }

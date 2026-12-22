@@ -8,7 +8,7 @@ pub struct Bound(*const ());
 // SAFETY: the addresses of functions, which are the same on every thread.
 unsafe impl Sync for Bound {}
 
-static TABLE: [Bound; 750] = [
+static TABLE: [Bound; 755] = [
     Bound(ferroui_capi_controls::ferro_access_text_access_key as *const ()),
     Bound(ferroui_capi_controls::ferro_access_text_remove_access_key_marker as *const ()),
     Bound(ferroui_capi_controls::ferro_acrylic_platform_compensation_levels_new_by_value as *const ()),
@@ -359,6 +359,7 @@ static TABLE: [Bound; 750] = [
     Bound(ferroui_capi_base::ferro_input_element_is_focused as *const ()),
     Bound(ferroui_capi_base::ferro_input_element_is_keyboard_focus_within as *const ()),
     Bound(ferroui_capi_base::ferro_input_element_is_pointer_over as *const ()),
+    Bound(ferroui_capi_base::ferro_input_element_update_is_effectively_enabled as *const ()),
     Bound(ferroui_capi_controls::ferro_items_control_container_from_index as *const ()),
     Bound(ferroui_capi_controls::ferro_items_control_get_realized_containers as *const ()),
     Bound(ferroui_capi_controls::ferro_items_control_index_from_container as *const ()),
@@ -503,6 +504,10 @@ static TABLE: [Bound; 750] = [
     Bound(ferroui_capi_base::ferro_render_options_set_edge_mode as *const ()),
     Bound(ferroui_capi_base::ferro_render_options_set_requires_full_opacity_handling as *const ()),
     Bound(ferroui_capi_base::ferro_render_options_set_text_rendering_mode as *const ()),
+    Bound(ferroui_capi_base::ferro_resource_dictionary_clear as *const ()),
+    Bound(ferroui_capi_base::ferro_resource_dictionary_count as *const ()),
+    Bound(ferroui_capi_base::ferro_resource_dictionary_ensure_capacity as *const ()),
+    Bound(ferroui_capi_base::ferro_resource_provider_raise_resources_changed as *const ()),
     Bound(ferroui_capi_base::ferro_resources_changed_event_args_create as *const ()),
     Bound(ferroui_capi_controls::ferro_row_definition_actual_height as *const ()),
     Bound(ferroui_capi_controls::ferro_scroll_bar_is_expanded as *const ()),
@@ -764,7 +769,7 @@ static TABLE: [Bound; 750] = [
 /// The table, or NULL for code generated for another one.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_bound(fingerprint: u64) -> *const Bound {
-    if fingerprint == 12059276076590542575 {
+    if fingerprint == 13744799331974608960 {
         TABLE.as_ptr()
     } else {
         std::ptr::null()

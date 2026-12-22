@@ -985,8 +985,8 @@ pub unsafe extern "C" fn ferro_avalonia_dictionary_put(dictionary: *const FerroO
     if is_there { FERRO_INVALID_ARGUMENT } else { status }
 }
 
-/// Whether a dictionary has a key of its own (0), takes the resource with it out and says whether it was there (1), takes out all of them
-/// (2), or says how many there are (3); `key` is the number of a key for the first two. UI thread only.
+/// Whether a dictionary has a key of its own (0), takes the resource with it out and says whether it was there (1), or says how many there
+/// are (3); `key` is the number of a key for the first two. UI thread only.
 ///
 /// # Safety
 /// `dictionary` is the address of one.
@@ -999,10 +999,6 @@ pub unsafe extern "C" fn ferro_avalonia_dictionary_ask(dictionary: *const FerroO
         answer = match what {
             0 => i32::from(key_at(key).is_some_and(|key| dictionary.contains_key(&key))),
             1 => i32::from(key_at(key).is_some_and(|key| dictionary.remove(&key))),
-            2 => {
-                dictionary.clear();
-                0
-            }
             _ => dictionary.count() as i32,
         }
     });
