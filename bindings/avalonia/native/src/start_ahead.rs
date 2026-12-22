@@ -1,6 +1,6 @@
 //! What the first window is drawn with is begun with the first call into the library: the device, the context of the renderer with its pipelines, and
 //! the fonts of the system need nothing of the application, so threads of their own make them while .NET compiles, builds the application and its view
-//! (docs/avalonia-shim-architecture.md, "The start"). And the counters that say what a program does, also while nothing happens in it.
+//! (docs/dotnet-architecture.md, "The start"). And the counters that say what a program does, also while nothing happens in it.
 
 use crate::backend::{renderer_of, system_of};
 use ferroui_base::diagnostics::start_times::{Activity, ACTIVITY};

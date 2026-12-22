@@ -58,6 +58,7 @@ internal sealed partial class ShimEmitter
         var ps = c.GetParameters();
         if (Scope(t) is { } calls && ps is [var owner]) return $"=> (_of = {Esc(owner.Name!)}).{calls.Begins}(); private {FormatType(owner.ParameterType)}? _of;";
         if (IsAwaited(t)) return $"=> ({string.Join(", ", ps.Select(static p => "_" + p.Name))}) = ({string.Join(", ", ps.Select(static p => Esc(p.Name!)))});{string.Concat(ps.Select(p => $" private readonly {TypeOf(p)} _{p.Name};"))}";
+        if (IsState(t) && ps is [var pushing] && pushing.ParameterType == t.DeclaringType) return $": this({Esc(pushing.Name!)}, {Esc(pushing.Name!)}._level{(Ends(t.DeclaringType).Length > 0 ? ", 0" : "")}) {{ }}";
         // One that is not there is empty.
         return Lists(t, c) is { } lists ? $"{{ {string.Concat(lists.Select(static one => $"{Esc(one.Property.Name)} = {Esc(one.Given.Name!)} ?? []; "))}}}" : null;
     }

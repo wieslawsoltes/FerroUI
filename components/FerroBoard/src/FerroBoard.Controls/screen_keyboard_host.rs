@@ -323,7 +323,7 @@ impl ScreenKeyboardHost {
         keyboard: Ref<OnScreenKeyboard>,
         animation_clock: Option<Rc<dyn IClock>>,
     ) -> KeyboardControlResult<Ref<Self>> {
-        Ok(instantiate(Self {
+        Ok(instantiate!(Self {
             base: Grid::construct(),
             keyboard,
             content_host: Grid::new(),

@@ -442,13 +442,14 @@ impl MaskedTextBox {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: TextBox::construct(), mask_provider: RefCell::new(None), ignore_text_changes: Cell::new(false) }
     }
 
     /// Initializes a new instance of the `MaskedTextBox` class.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Constructs the masked text box with the settings of the specified

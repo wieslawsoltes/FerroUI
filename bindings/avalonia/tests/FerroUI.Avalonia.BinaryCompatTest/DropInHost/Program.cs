@@ -15,7 +15,7 @@ internal static class Program
 {
     private static unsafe int Main()
     {
-        Console.WriteLine("FerroUI.Avalonia True Binary Drop-In Compatibility Proof");
+        Console.WriteLine("FerroUI.DotNet True Binary Drop-In Compatibility Proof");
         Console.WriteLine("========================================================");
 
         // Verify UpstreamPlugin.dll was compiled against Avalonia 12.2.1 with PublicKeyToken=c8d484a7012f9a8b
@@ -25,7 +25,7 @@ internal static class Program
         var pkt = Convert.ToHexString(avaloniaRef.GetPublicKeyToken() ?? Array.Empty<byte>()).ToLowerInvariant();
         Console.WriteLine($"  UpstreamPlugin compiled ref: {avaloniaRef.Name} v{avaloniaRef.Version} PublicKeyToken={pkt}");
 
-        // Verify loaded runtime assembly is OUR FerroUI.Avalonia shim with identical strong-name identity!
+        // Verify loaded runtime assembly is OUR FerroUI.DotNet shim with identical strong-name identity!
         var loadedControls = typeof(Avalonia.Controls.Window).Assembly;
         var loadedPkt = Convert.ToHexString(loadedControls.GetName().GetPublicKeyToken() ?? Array.Empty<byte>()).ToLowerInvariant();
         Console.WriteLine($"  Loaded runtime assembly:     {loadedControls.GetName().Name} v{loadedControls.GetName().Version} PublicKeyToken={loadedPkt}");

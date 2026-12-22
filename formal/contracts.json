@@ -55298,7 +55298,7 @@
     {
       "id": "src.ferro_ui_markup_xaml_loader.markup_xaml_loader_diagnostic_bands_disjoint",
       "file": "src/Markup/FerroUI.Markup.Xaml.Loader/Cargo.toml",
-      "pattern": "runtime = \\[[^\\]]*\"ferroui-base/full-themes\"\\][\\s\\S]*?compiler = \\[[^\\]]*\"ferroui-base/markup-functions\"\\]",
+      "pattern": "runtime = \\[[^\\]]*\"ferroui-base/full-themes\"[^\\]]*\\][\\s\\S]*?compiler = \\[[^\\]]*\"ferroui-base/markup-functions\"\\]",
       "law": "FerroLean.Src.Markup.FerroUIMarkupXamlLoader.CompilerExtensions.markup_xaml_loader_diagnostic_bands_disjoint"
     },
     {
@@ -61020,7 +61020,7 @@
     {
       "id": "avalonia.values.waits_after_the_last_listener",
       "file": "bindings/avalonia/native/src/store.rs",
-      "pattern": "told\\.filter\\(\\|_\\| kind != ELEMENT && !is_direct && ends_with_binding\\(this, change\\.property\\(\\)\\)\\)",
+      "pattern": "told\\.filter\\(\\|_\\| !is_direct && if kind == ELEMENT \\{[^}]*\\} else \\{ ends_with_binding\\(this, change\\.property\\(\\)\\) \\}\\)",
       "law": "FerroLean.Bindings.Avalonia.AnswerRecords.waiting_is_no_difference"
     },
     {
@@ -61028,6 +61028,18 @@
       "file": "bindings/avalonia/native/src/store.rs",
       "pattern": "if let Some\\(told\\) = told \\{\\s*deliver\\(this, change\\.property\\(\\), told\\);",
       "law": "FerroLean.Bindings.Avalonia.AnswerRecords.an_answer_is_a_callback"
+    },
+    {
+      "id": "avalonia.values.first_element_waits",
+      "file": "bindings/avalonia/native/src/store.rs",
+      "pattern": "if kind == ELEMENT \\{ numbers\\[1\\] == 0 && is_only_kept\\(this, change\\.property\\(\\)\\) \\}",
+      "law": "FerroLean.Bindings.Avalonia.FirstElements.what_waits_names_no_object_that_may_be_gone"
+    },
+    {
+      "id": "avalonia.values.outer_writes_tell_first",
+      "file": "bindings/avalonia/native/src/store.rs",
+      "pattern": "if kind == ELEMENT \\{\\s*deliver_all\\(this, change\\.property\\(\\)\\);",
+      "law": "FerroLean.Bindings.Avalonia.FirstElements.told_in_the_order_they_happened"
     },
     {
       "id": "avalonia.values.both_before_the_event",
@@ -61516,6 +61528,12 @@
       "law": "FerroLean.Bindings.Avalonia.PicturesOfCards.every_plane_has_its_number"
     },
     {
+      "id": "avalonia.media.a_frame_has_its_texture",
+      "file": "bindings/avalonia/native/src/members_opengl.rs",
+      "pattern": "struct Texture \\{\\s*_context: Rc<dyn ICompositionGlContext>,[\\s\\S]*?struct Frame \\{\\s*_texture: Rc<Texture>,",
+      "law": "FerroLean.Bindings.Avalonia.FramesOfTextures.a_frame_has_its_texture_and_context"
+    },
+    {
       "id": "avalonia.pixels.locked_in_place",
       "file": "bindings/avalonia/native/src/members_bitmaps.rs",
       "pattern": "Pixels::Writeable\\(bitmap\\) => Ok\\(bitmap\\.lock\\(\\)\\)[\\s\\S]{0,120}?address\\.set\\(buffer\\.address\\(\\) as isize\\);",
@@ -61856,6 +61874,18 @@
       "file": "bindings/avalonia/native/src/changes.rs",
       "pattern": "left\\.borrow_mut\\(\\)\\.pop\\(\\)",
       "law": "FerroLean.Bindings.Avalonia.ChangeTakes.the_next_take_gives_everything"
+    },
+    {
+      "id": "avalonia.sets_of_changes.taken_by_the_call",
+      "file": "bindings/avalonia/native/src/changes.rs",
+      "pattern": "let taken = \\$crate::changes::take_noted\\(\\);\\s*if taken != ferroui_capi::FERRO_OK \\{\\s*return taken;",
+      "law": "FerroLean.Bindings.Avalonia.ChangeTakes.the_next_take_gives_everything"
+    },
+    {
+      "id": "avalonia.sets_of_changes.one_of_them_takes",
+      "file": "scripts/generate_avalonia_bridge.py",
+      "pattern": "FerroElementBridge\\.\\{'Begin' if takes else 'Enter'\\}\\(\\);",
+      "law": "FerroLean.Bindings.Avalonia.ChangeTakes.a_pass_without_a_last_look_ends_too_early"
     },
     {
       "id": "src.ferro_ui_c_api_platform.ios_haptics_capi_shims",

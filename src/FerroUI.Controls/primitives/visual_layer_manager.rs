@@ -85,6 +85,7 @@ impl LayoutableImpl for VisualLayerManager {
 
 impl VisualLayerManager {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Decorator::construct(),
@@ -99,7 +100,7 @@ impl VisualLayerManager {
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Whether an [`AdornerLayer`] is created for this manager. When

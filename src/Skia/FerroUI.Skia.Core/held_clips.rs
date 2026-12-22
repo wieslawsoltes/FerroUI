@@ -1,5 +1,5 @@
 //! The clips of a drawing context, held until a draw needs them (not from upstream;
-//! docs/avalonia-shim-architecture.md, "What the renderer is not told").
+//! docs/dotnet-architecture.md, "What the renderer is not told").
 //!
 //! A control that clips to its bounds pushes a clip, draws and pops it, and almost everything it
 //! draws lies inside. Such a clip changes no pixel, and the renderer still saves its state, keeps the

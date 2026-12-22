@@ -158,6 +158,7 @@ pub unsafe extern "C" fn ferro_avalonia_search_matches(mode: i32, search: *const
 /// Has a box use a function of .NET, by its number in `search` (0 to 4), or no longer. UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_search_function(control: FerroHandle, function: i32, has: bool) -> FerroStatus {
+    crate::changes::take_first!();
     let Some(control) = box_of(control) else {
         return FERRO_BAD_HANDLE;
     };
@@ -232,6 +233,7 @@ pub extern "C" fn ferro_avalonia_search_populated(control: FerroHandle) -> Ferro
 /// only.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_search_select(control: FerroHandle, index: i32) -> FerroStatus {
+    crate::changes::take_first!();
     let Some(control) = box_of(control) else {
         return FERRO_BAD_HANDLE;
     };
@@ -347,6 +349,7 @@ impl ISelectionAdapter for ManagedAdapter {
 /// Gives a box the list of a template of .NET, or takes it away. UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_search_list(control: FerroHandle, has: bool) -> FerroStatus {
+    crate::changes::take_first!();
     let Some(control) = box_of(control) else {
         return FERRO_BAD_HANDLE;
     };
@@ -376,6 +379,7 @@ pub extern "C" fn ferro_avalonia_search_list(control: FerroHandle, has: bool) ->
 /// only.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_search_list_event(control: FerroHandle, event: i32) -> FerroStatus {
+    crate::changes::take_first!();
     let Some(adapter) = object_of(control).and_then(|control| adapter_of(&control)) else {
         return FERRO_BAD_HANDLE;
     };

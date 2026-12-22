@@ -360,7 +360,7 @@ internal static class Program
             Assert(Colors.Red.ToSKColor() == new SKColor(255, 0, 0, 255), "ToSKColor");
             Assert(PixelFormatHelper.ResolveColorType(PixelFormat.Bgra8888) == SKColorType.Bgra8888, "ResolveColorType");
 
-            // Boot FerroUI.Avalonia with Headless windowing + Skia renderer
+            // Boot FerroUI.DotNet with Headless windowing + Skia renderer
             AppBuilder.Configure<Application>()
                 .UseSkia()
                 .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false })

@@ -24,8 +24,6 @@ namespace Avalonia.Controls
         public InputElement FocusRoot => root as InputElement ?? throw new NotSupportedException($"{root.GetType()} takes no input.");
         public double RenderScaling => (root as ILayoutRoot)?.LayoutScaling ?? 1;
         IPlatformSettings? IPresentationSource.PlatformSettings => DefaultPlatformSettings.Current;
-        IRenderer IPresentationSource.Renderer => throw InFerro;
-        IHitTester IPresentationSource.HitTester => throw InFerro;
         IInputRoot IPresentationSource.InputRoot => root as IInputRoot ?? this;
         ILayoutRoot IPresentationSource.LayoutRoot => root as ILayoutRoot ?? throw new NotSupportedException($"{root.GetType()} lays nothing out.");
         Size IPresentationSource.ClientSize => root.Bounds.Size;
@@ -33,13 +31,6 @@ namespace Avalonia.Controls
         Point? IPresentationSource.PointToClient(PixelPoint point) => root.IsAttachedToVisualTree ? root.PointToClient(point) : null;
         IFocusManager? IInputRoot.FocusManager => FocusManager.GetFocusManager(FocusRoot);
         InputElement? IInputRoot.RootElement => FocusRoot;
-        Input.TextInput.ITextInputMethodImpl? IInputRoot.InputMethod => throw InFerro;
-        IInputElement? IInputRoot.CursorElement { get => throw InFerro; set => throw InFerro; }
-        IInputElement? IInputRoot.PointerOverElement { get => throw InFerro; set => throw InFerro; }
-        void IInputRoot.PointerOverInvalidated() => throw InFerro;
-
-        /// <summary>FerroUI renders, finds what is at a place, and has the state of the input: none of that is an object of .NET.</summary>
-        private static NotSupportedException InFerro => new("FerroUI has this itself.");
 
         /// <summary>What is at a point of an element or meets a geometry, of the elements that count (`ferro_avalonia_hit_test`).</summary>
         internal static List<GeometryHitTestResult> Test(Visual? visual, Point p, Geometry? geometry, bool isFirst, Func<Visual, bool>? filter, int elements = 0)

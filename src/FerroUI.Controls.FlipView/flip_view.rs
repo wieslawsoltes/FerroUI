@@ -126,6 +126,7 @@ impl TemplatedControlImpl for FlipView {
 
 impl FlipView {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Carousel::construct(),
@@ -137,7 +138,7 @@ impl FlipView {
 
     /// Creates an empty flip view.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Whether the items page vertically, from the axis of the page transition.

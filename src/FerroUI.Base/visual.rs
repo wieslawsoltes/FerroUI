@@ -1346,7 +1346,7 @@ impl Visual {
     });
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     // --- events -----------------------------------------------------------

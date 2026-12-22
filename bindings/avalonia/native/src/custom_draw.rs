@@ -1,5 +1,5 @@
 //! Drawing of .NET controls and live Skia `ICustomDrawOperation` bridge for
-//! `FerroUI.Avalonia` + `Avalonia.Skia` (`ISkiaSharpApiLeaseFeature`).
+//! `FerroUI.DotNet` + `Avalonia.Skia` (`ISkiaSharpApiLeaseFeature`).
 //!
 //! Zero changes to `src/FerroUI.CApi`:
 //! - While a .NET control draws (`managed.rs`), pushes `&mut DrawingContext<'_>` onto a thread-local
@@ -300,6 +300,7 @@ pub extern "C" fn ferro_avalonia_custom_draw(drawing: i64, operation: *mut c_voi
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_canvas_render(canvas: *mut c_void, visual: FerroHandle, clip: *const f64, dpi_x: f64, dpi_y: f64) -> FerroStatus {
     use ferroui_skia::{CanvasSource, CreateInfo, DrawingContextImpl, RecordedLeases};
+    crate::changes::take_first!();
     let Some(visual) = object_of(visual).and_then(|object| object.cast::<Visual>()).filter(|_| !canvas.is_null() && !clip.is_null()) else {
         return FERRO_BAD_HANDLE;
     };

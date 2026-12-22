@@ -49,7 +49,7 @@ inductive Remedy where
 structure Workload where
   key : String
   name : String
-  /-- Whether the application is one of .NET on FerroUI.Avalonia. -/
+  /-- Whether the application is one of .NET on FerroUI.DotNet. -/
   net : Bool := false
   size : Nat
   sizeName : String

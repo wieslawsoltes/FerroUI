@@ -188,6 +188,7 @@ impl LayoutableImpl for TextSelectionHandleCanvas {
 
 impl TextSelectionHandleCanvas {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Canvas::construct(),
@@ -211,7 +212,7 @@ impl TextSelectionHandleCanvas {
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     fn presenter(&self) -> Option<Ref<TextPresenter>> {

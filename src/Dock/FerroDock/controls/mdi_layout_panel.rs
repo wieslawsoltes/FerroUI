@@ -67,6 +67,7 @@ ferro_properties! {impl MdiLayoutPanel{
 }}
 impl MdiLayoutPanel {
     /// Constructs the original panel base for this or a derived panel.
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Panel::construct(),
@@ -74,7 +75,7 @@ impl MdiLayoutPanel {
     }
     /// Creates a native MDI layout panel.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     /// Gets the original optional layout manager.
     pub fn layout_manager(&self) -> Option<Rc<dyn IMdiLayoutManager>> {

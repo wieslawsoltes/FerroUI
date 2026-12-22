@@ -543,6 +543,7 @@ pub unsafe extern "C" fn ferro_avalonia_tree_change(object: *const FerroObject, 
         // SAFETY: the caller's.
         if count == 0 { &[] } else { unsafe { std::slice::from_raw_parts(first.cast(), count as usize) } }
     }
+    crate::changes::take_first!();
     // SAFETY: the caller's.
     let object = unsafe { (*object).to_ref() };
     let (gone, came) = (all(gone, gone_count), all(came, came_count));
@@ -599,6 +600,7 @@ fn is_in(object: &FerroObject, above: &FerroObject) -> bool {
 /// `object` is the address of an object.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_tree_move(object: *const FerroObject, which: i32, from: i32, count: i32, to: i32) -> FerroStatus {
+    crate::changes::take_first!();
     // SAFETY: the caller's.
     let object = unsafe { &*object }.to_ref();
     let (from, count, to) = (from as usize, count as usize, to as usize);
@@ -616,6 +618,7 @@ pub unsafe extern "C" fn ferro_avalonia_tree_move(object: *const FerroObject, wh
 /// `object` is the address of an object, `parent` too or null.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_tree_parent(object: *const FerroObject, what: i32, parent: *const FerroObject) -> FerroStatus {
+    crate::changes::take_first!();
     // SAFETY: the caller's.
     let (object, parent) = unsafe { ((*object).to_ref(), parent.as_ref().map(FerroObject::to_ref)) };
     let Some(element) = object.downcast_ref::<StyledElement>() else { return FERRO_TYPE_MISMATCH };
@@ -658,6 +661,7 @@ pub extern "C" fn ferro_avalonia_base_type(class: i64) -> i64 {
 /// `object` and `root` are the addresses of objects, `parent` too or null.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_tree_notify(object: *const FerroObject, is_attached: bool, root: *const FerroObject, parent: *const FerroObject) -> FerroStatus {
+    crate::changes::take_first!();
     // SAFETY: the caller's.
     let (object, root, parent) = unsafe { ((*object).to_ref(), (*root).to_ref(), parent.as_ref().map(FerroObject::to_ref)) };
     let (Some(element), Some(root)) = (object.cast::<StyledElement>(), root.cast::<StyledElement>()) else { return FERRO_TYPE_MISMATCH };

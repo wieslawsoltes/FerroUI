@@ -146,13 +146,14 @@ impl ferroui_base::reactive::IObserver<BoxedValue> for ForwardingObserver {
 
 impl ObservableStreamBehavior {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: StyledElementBehavior::construct(), subscription: RefCell::new(None) }
     }
 
     /// Creates a behavior.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Gets or sets the source observable. This is a property of the object model.

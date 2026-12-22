@@ -92,12 +92,14 @@ impl MenuFlyoutPresenter {
     /// Creates the class data of a presenter that uses the default menu
     /// interaction handler of context menus; see
     /// [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self::construct_with(DefaultMenuInteractionHandler::new(true))
     }
 
     /// Creates the class data of a presenter that uses
     /// `menu_interaction_handler`.
+    #[ferroui_base::constructor]
     pub fn construct_with(menu_interaction_handler: Rc<dyn IMenuInteractionHandler>) -> Self {
         Self {
             base: MenuBase::construct_with(menu_interaction_handler),
@@ -117,11 +119,11 @@ impl MenuFlyoutPresenter {
 
     /// Creates a menu flyout presenter.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Creates a menu flyout presenter that uses `menu_interaction_handler`.
     pub fn with_interaction_handler(menu_interaction_handler: Rc<dyn IMenuInteractionHandler>) -> Ref<Self> {
-        instantiate(Self::construct_with(menu_interaction_handler))
+        instantiate!(Self::construct_with(menu_interaction_handler))
     }
 }

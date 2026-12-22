@@ -36,12 +36,12 @@ OverflowButton:Option<Ref<Control>>{get:RibbonToolBarPanel::overflow_button,set:
 OverflowItems:RibbonToolBarOverflowItems{get:RibbonToolBarPanel::overflow_items}
 ]}});
 impl RibbonToolBarPanel {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
-        let base = Panel::construct();
         let overflow = RibbonItems::new();
         let overflow_view = overflow.clone() as RibbonReadOnlyList<_>;
         Self {
-            base,
+            base: Panel::construct(),
             overflow_button: RefCell::default(),
             overflow,
             overflow_view,
@@ -52,7 +52,7 @@ impl RibbonToolBarPanel {
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     // These are plain source properties. Deliberately no styled-property
     // registration or new automatic invalidation on assignment.

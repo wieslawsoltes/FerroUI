@@ -63,7 +63,7 @@ impl StageLayoutHost {
             width: environment.width,
             height: environment.height,
         };
-        let result = instantiate(Self {
+        let result = instantiate!(Self {
             base: Grid::construct(),
             layout: Cell::new(layout),
             proposal: Cell::new(proposal),

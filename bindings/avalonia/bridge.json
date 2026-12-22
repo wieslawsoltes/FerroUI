@@ -2,7 +2,7 @@
   "about": "The calls FerroUI makes into the .NET object of an element (scripts/generate_avalonia_bridge.py). A call marked custom has a hand-written receiver in FerroElementBridge.cs.",
   "library": {
     "name": "ferroui_avalonia",
-    "package": "FerroUI.Avalonia.Native",
+    "package": "FerroUI.DotNet.Native",
     "given": [
       "FERROUI_AVALONIA_LIBRARY",
       "FERROUI_LIBRARY"
@@ -2872,6 +2872,12 @@
     "Visual": {
       "render": "Render(DrawingContext)",
       "bounds_changed": "=Bounds Rect"
+    },
+    "Layoutable": {
+      "measure": "MeasureOverride(Size availableSize): Size > BaseMeasure",
+      "arrange": "ArrangeOverride(Size finalSize): Size > BaseArrange",
+      "measure_invalidated": "OnMeasureInvalidated()",
+      "effective_viewport_changed": "EffectiveViewportChanged?(EffectiveViewportChangedEventArgs Rect)"
     }
   },
   "reports": {
@@ -3111,14 +3117,33 @@
     "Avalonia.Platform.DefaultPlatformSettings": [
       "managed_platform.rs",
       {
-        "changed": "OnChanged(bool)",
-        "ask": "Ask(int, int, void*)"
+        "changed": "OnChanged(bool)"
+      }
+    ],
+    "Avalonia.Platform.AskedSettings": [
+      "managed_platform.rs",
+      {
+        "colors": "DefaultPlatformSettings.Own?.GetColorValues() to double[]",
+        "tap_size": "DefaultPlatformSettings.Own?.GetTapSize(PointerType) to Size",
+        "double_tap_size": "DefaultPlatformSettings.Own?.GetDoubleTapSize(PointerType) to Size",
+        "double_tap_time": "DefaultPlatformSettings.Own?.GetDoubleTapTime(PointerType) to TimeSpan",
+        "hold_time": "DefaultPlatformSettings.Own?.HoldWaitDuration to TimeSpan",
+        "language": "DefaultPlatformSettings.Own?.PreferredApplicationLanguage to string",
+        "hotkeys": "DefaultPlatformSettings.Keys?.Numbers to int[]"
       }
     ],
     "Avalonia.Controls.PresentationSource": [
       "managed_hits.rs",
       {
         "filter": "Counts(Func<Visual, bool>, Visual?)"
+      }
+    ],
+    "Avalonia.Platform.NativeAssets": [
+      "managed_assets.rs",
+      {
+        "find": "Find(string, void*, void*) quiet",
+        "found": "Found(Assembly?, void*, string, nint, long)",
+        "release": "GCHandle.Free()"
       }
     ],
     "Avalonia.Media.Fonts.FontAssets": [
@@ -3460,6 +3485,7 @@
       "ferro_avalonia_pointer_of",
       "ferro_avalonia_event_text"
     ],
+    "bindings/avalonia/native/src/managed_assets.rs": [],
     "bindings/avalonia/native/src/managed_fonts.rs": [],
     "bindings/avalonia/native/src/managed_frames.rs": [],
     "bindings/avalonia/native/src/managed_palette.rs": [],
@@ -3854,6 +3880,10 @@
       "IPen",
       "it.Thickness, (int)it.LineCap, (int)it.LineJoin, it.MiterLimit, .. it.DashStyle is { Dashes: { Count: > 0 } dashes } style ? [1, dashes.Count, .. dashes, style.Offset] : (double[])[0]"
     ],
+    "30": [
+      "PlatformColorValues",
+      "(int)it.ThemeVariant, (int)it.ContrastPreference, it.AccentColor1.ToUInt32(), it.AccentColor2.ToUInt32(), it.AccentColor3.ToUInt32()"
+    ],
     "Point": [
       "RelativePoint",
       "it.Point.X, it.Point.Y, (int)it.Unit"
@@ -3872,7 +3902,7 @@
     ],
     "Stops": [
       "IReadOnlyList<IGradientStop>",
-      "it.Count, .. it.SelectMany(static stop => new double[] { stop.Offset, stop.Color.ToUInt32() })"
+      "it.Count, .. global::Avalonia.Among.Into(new List<double>(2 * it.Count), it, static (into, stop) => { into.Add(stop.Offset); into.Add(stop.Color.ToUInt32()); })"
     ],
     "Turned": [
       "IBrush",

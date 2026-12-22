@@ -50,6 +50,21 @@ internal sealed partial class AbiBinder
         return null;
     }
 
+    /// <summary>A static member as a function that is given more than the member takes: <paramref name="known"/> says what each of its parameters is, by the name.</summary>
+    public string? With(Type owner, MethodInfo m, Func<string, (string Value, Type Type)?> known)
+    {
+        if (FormOf(owner).Type is not { } type) return null;
+        foreach (var item in (model.Members.GetValueOrDefault(type.Path) ?? []).Where(i => IsOwn(i) && i.Receiver == null && i.Name == AbiModel.Snake(m.Name)))
+        {
+            var given = item.Parameters.Select(p => (p.Name, Is: known(p.Name))).ToArray();
+            if (given.Any(static one => one.Is == null) || Call(owner, Form.None, type, item, [.. given.Select(static one => ("__" + one.Name, one.Is!.Value.Type, false))], m.ReturnType.FullName == "System.Void" ? null : m.ReturnType, false, null) is not { } body) continue;
+            Used.Add(item.Function!);
+            // Each is asked for once: a template builds something else each time.
+            return $"{{ {string.Concat(given.Select(static one => $"var __{one.Name} = {one.Is!.Value.Value}; "))}{body[2..]}";
+        }
+        return null;
+    }
+
     /// <summary>A property of a list of .NET that FerroUI tells from what is in it: a function that takes the <c>items</c>.</summary>
     public string? OfItems(Type owner, PropertyInfo p)
     {

@@ -13,12 +13,13 @@
 pub mod content;
 pub mod menus;
 
+use crate::notifications::{NotificationCard, WindowNotificationManager};
 use crate::platform::PlatformRequestedDrawnDecoration;
 use crate::presenters::ScrollContentPresenter;
 use crate::primitives::popup_positioning::IManagedPopupPositionerPopup;
 use crate::primitives::{OverlayPopupHost, SelectingItemsControl};
 use crate::selection::{ISelectionModel, IndexRange, InternalSelectionModel, SelectionModel};
-use crate::{Carousel, ContentControl, Control, DefinitionBase, Grid, ItemsSource, ScrollViewer, SelectionMode, TableViewColumn, TableViewColumnHeader, TextBlock, TopLevel, TreeView, VirtualizingCarouselPanel, VirtualizingStackPanel};
+use crate::{Carousel, ContentControl, Control, DefinitionBase, Design, Grid, ItemsSource, PreviewTarget, ScrollViewer, SelectionMode, TableViewColumn, TableViewColumnHeader, TextBlock, TopLevel, TreeView, VirtualizingCarouselPanel, VirtualizingStackPanel};
 use ferroui_base::animation::SlideAxis;
 use ferroui_base::data::model::INotifyPropertyChanged;
 use ferroui_base::data::BindingBase;
@@ -205,6 +206,22 @@ pub fn set_actual_width(column: &TableViewColumn, value: f64) {
 /// Gives the header of a column its column, as the presenter of the headers does.
 pub fn set_header_column(header: &TableViewColumnHeader, column: Option<Ref<TableViewColumn>>) {
     header.set_column(column);
+}
+
+/// Installs a manager of notifications in the adorner layer of a window, as one that is made for the window does.
+pub fn install_notifications(manager: &WindowNotificationManager, window: &Ref<TopLevel>) {
+    manager.install_from_top_level(window);
+}
+
+/// The notifications a manager shows.
+pub fn notifications(manager: &WindowNotificationManager) -> Vec<Ref<NotificationCard>> {
+    manager.notifications()
+}
+
+/// The control the previewer shows for `target`, with the control the binding has for it to be previewed with, and the data context it has for a data
+/// template.
+pub fn preview(target: &PreviewTarget, preview_with: Option<Ref<Control>>, data_context: Option<BoxedValue>) -> Option<Ref<Control>> {
+    Design::create_preview(target, || preview_with, || data_context)
 }
 
 /// Begins an update of a control: what is selected waits for its end.

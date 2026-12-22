@@ -2,9 +2,9 @@
 
 Every benchmark of the repository as a workload: what happens how often in each phase, what the weights predict, what was measured, which thread sets the time, and what would change it. Where the model explains less than was measured there is work that nobody has accounted for, and that is where to look next.
 
-**How this page is kept current.** It is written from the workloads in [`formal/FerroLean/Performance`](../formal/FerroLean/Performance) (`WorkloadCatalogPart01.lean`, `WorkloadCatalogPart02.lean`, and `WorkloadCatalogPart03.lean` for the grid). After a measurement or a change of what an operation does, change the workload, run `lake exe export_conformance --avalonia ..` in `formal/`, and commit both; `python3 formal/tools/verify.py` compares them. The costs of the boundary to .NET come from [the map of the boundary](avalonia-boundary-map.md).
+**How this page is kept current.** It is written from the workloads in [`formal/FerroLean/Performance`](../formal/FerroLean/Performance) (`WorkloadCatalogPart01.lean`, `WorkloadCatalogPart02.lean`, and `WorkloadCatalogPart03.lean` for the grid). After a measurement or a change of what an operation does, change the workload, run `lake exe export_conformance --avalonia ..` in `formal/`, and commit both; `python3 formal/tools/verify.py` compares them. The costs of the boundary to .NET come from [the map of the boundary](dotnet-boundary-map.md).
 
-Measured on an Apple M3 Pro with a display of 60 Hz: scenes and grids on 19 and 20 December 2026 (a3f7e9165 with the change of #2380 merged; FerroUI.Avalonia with 7f39be180 merged), the busy shares and counts of a frame on 29 November 2026 (e89ccb555), the parts of the wall and the shares of the threads in .NET on 20 December 2026 at 15:06 with the packages of #2380, single operations of .NET at 15:10 (8c9016dead). "The official packages" are those FerroUI.Avalonia replaces. A factor says how many times as fast FerroUI.Avalonia is; below 1 it is slower.
+Measured on an Apple M3 Pro with a display of 60 Hz: scenes and grids on 19 and 20 December 2026 (a3f7e9165 with the change of #2380 merged; FerroUI.DotNet with 7f39be180 merged), the busy shares and counts of a frame on 29 November 2026 (e89ccb555), the parts of the wall and the shares of the threads in .NET on 20 December 2026 at 15:06 with the packages of #2380, single operations of .NET at 15:10 (8c9016dead). "The official packages" are those FerroUI.DotNet replaces. A factor says how many times as fast FerroUI.DotNet is; below 1 it is slower.
 
 The weights of elements, layout, properties and text come from the gate's suite of the framework, which ran on an Apple M1. It is slower, so the model explains rather too much than too little.
 
@@ -67,7 +67,7 @@ The gate checks that the instructions of a step grow no faster than the size. Th
 
 TreeDataGrid, its own benchmarks, compiled once and run on both sets of packages. It costs what is in view: a window of 500 pixels shows 21 rows with 9 cells, 236 elements, whatever the source has. One element that comes into view takes 5.7 us here and 4.0 us with the official packages, and that is most of what is lost; what does not depend on the elements is faster here. The reason is the work FerroUI does for an element that comes and goes, and not the collector, the calls or the values.
 
-| Step of the grid | Elements that come into view | FerroUI.Avalonia | The official packages | Factor |
+| Step of the grid | Elements that come into view | FerroUI.DotNet | The official packages | Factor |
 | --- | --- | --- | --- | --- |
 | made, shown and closed, 21 rows with 9 cells | 236 | 2822 us | 2243 us | 0.79x |
 | first layout of 21 rows with 6 cells | 173 | 1288 us | 1083 us | 0.84x |
@@ -81,7 +81,7 @@ TreeDataGrid, its own benchmarks, compiled once and run on both sets of packages
 | a row moved there and back |  | 16.0 us | 21.0 us | 1.3x faster |
 | detached and attached |  | 488 us | 909 us | 1.8x faster |
 
-| Where a run goes that makes a grid | FerroUI.Avalonia | The official packages | Factor |
+| Where a run goes that makes a grid | FerroUI.DotNet | The official packages | Factor |
 | --- | --- | --- | --- |
 | collections and handles | 611 us | 734 us | 1.2x faster |
 | memory given out by .NET | 108 us | 90.5 us | 0.83x |
@@ -122,7 +122,7 @@ TreeDataGrid, its own benchmarks, compiled once and run on both sets of packages
 - **Remedies:** a collector that does not run beside the program while a window is built; islands: one .NET object for a tree (step 3); .NET writes slots, nobody is told what nobody hears (done, but not in the packages that were measured); one engine for styles (done, but not in the packages that were measured); blocks of new elements (step 4).
 - **Would not be seen here:** runs of glyphs that are kept for the renderer, not replayed; the number of bands follows what a frame costs.
 - **What decides:** the same run with the packages of today: an element takes 144 bytes of .NET (22 December 2026) instead of 1,320 and its values no call, so both halves of the collector should shrink. What the setting does to pauses while a program runs, where a whole collection of 490 MB stops the thread, is not measured.
-- **Benchmarks:** benchmarks/comparison: wall, tier 20, with FerroUI.Avalonia.
+- **Benchmarks:** benchmarks/comparison: wall, tier 20, with FerroUI.DotNet.
 
 ### The patchwork (.NET)
 
@@ -134,7 +134,7 @@ TreeDataGrid, its own benchmarks, compiled once and run on both sets of packages
 - **Remedies:** runs of glyphs that are kept for the renderer, not replayed; plain boxes as records for the renderer (step 6); the number of bands follows what a frame costs.
 - **Would not be seen here:** .NET writes slots, nobody is told what nobody hears (done, but not in the packages that were measured); sets of changes alone (step 2); islands: one .NET object for a tree (step 3); blocks of new elements (step 4); layout of closed kinds in columns (step 5); one engine for styles (done, but not in the packages that were measured); one property for a value that is an object; a collector that does not run beside the program while a window is built; measures that are held over more sizes (#802); a shorter commit: fewer visuals and objects sent for a frame; memory of elements in the order of the tree; a shorter start of the platform, the renderer and the theme.
 - **What decides:** what the render thread does in a frame that it does not do for the program in Rust: it sets the time, and nothing on the side of .NET shortens a frame.
-- **Benchmarks:** benchmarks/comparison: patchwork, tiers 17 and 20, with FerroUI.Avalonia.
+- **Benchmarks:** benchmarks/comparison: patchwork, tiers 17 and 20, with FerroUI.DotNet.
 
 ### The patchwork: pictures, text and a chat
 
@@ -202,7 +202,7 @@ TreeDataGrid, its own benchmarks, compiled once and run on both sets of packages
 - **Best:** the display sets the rate: 58.3 frames a second with the start, 16.0 ms.
 - **Remedies:** none is worth doing for this now.
 - **What decides:** nothing for the rate; crossings for a frame, to know what each frame spends.
-- **Benchmarks:** benchmarks/comparison: gauntlet, tier 16, with FerroUI.Avalonia.
+- **Benchmarks:** benchmarks/comparison: gauntlet, tier 16, with FerroUI.DotNet.
 
 ### The wall of tiles stands still
 

@@ -341,6 +341,7 @@ impl MaterialTimePicker {
             RoutedEvent::register::<Self, _>("TimeChangeFinished", RoutingStrategies::BUBBLE)
         }
     );
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TemplatedControl::construct(),
@@ -358,7 +359,7 @@ impl MaterialTimePicker {
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     accessors!(hour, set_hour, hour_property, i32);
     accessors!(minute, set_minute, minute_property, i32);
@@ -934,6 +935,7 @@ impl InputElementImpl for MaterialTimePickerField {
     }
 }
 impl MaterialTimePickerField {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TextBox::construct(),
@@ -942,7 +944,7 @@ impl MaterialTimePickerField {
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     fn owner(&self) -> Option<Ref<MaterialTimePicker>> {
         self.owner.borrow().as_ref().and_then(WeakRef::upgrade)
@@ -967,6 +969,7 @@ impl VisualImpl for MaterialTimePickerLayout {
     }
 }
 impl MaterialTimePickerLayout {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Panel::construct(),
@@ -981,7 +984,7 @@ impl MaterialTimePickerLayout {
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     fn owner(&self) -> Option<Ref<MaterialTimePicker>> {
         self.owner.borrow().as_ref().and_then(WeakRef::upgrade)

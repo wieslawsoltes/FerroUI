@@ -127,6 +127,7 @@ impl RangeBase {
     );
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: TemplatedControl::construct(), is_data_context_changing: Cell::new(false) }
     }

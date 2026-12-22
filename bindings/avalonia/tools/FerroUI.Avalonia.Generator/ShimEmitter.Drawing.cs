@@ -47,8 +47,51 @@ internal sealed partial class ShimEmitter
 
     /// <summary>A call of a class whose calls are records (`recorded` with its own name): what it names lives until it is drawn, and a state it pushes is the next level.</summary>
     private string? Drawn(Type owner, MethodInfo m)
-        => _table.Recorded.GetValueOrDefault(owner.FullName ?? "") == owner.Name && m.IsPublic && (m.Name.StartsWith("Draw", StringComparison.Ordinal) || m.Name.StartsWith("Fill", StringComparison.Ordinal) || m.Name.StartsWith("Push", StringComparison.Ordinal))
+        => IsState(owner) ? m.Name == "Dispose" ? $"=> _context?.Pop(_level{(Ends(owner.DeclaringType!).Length > 0 ? ", _end" : "")});" : null
+            : IsRecording(owner) && owner.IsAbstract ? Passed(owner, m)
+            : _table.Recorded.GetValueOrDefault(owner.FullName ?? "") == owner.Name && m.IsPublic && (m.Name.StartsWith("Draw", StringComparison.Ordinal) || m.Name.StartsWith("Fill", StringComparison.Ordinal) || m.Name.StartsWith("Push", StringComparison.Ordinal))
             ? Recorded(m, isOperation: true) : null;
+
+    private bool IsRecording(Type t) => t.IsClass && _table.Recorded.ContainsKey(t.FullName ?? "");
+
+    /// <summary>Whether a value ends what a call of a context pushed.</summary>
+    private bool IsState(Type t) => t is { IsValueType: true, IsEnum: false, DeclaringType: { } context } && IsVisible(t) && IsRecording(context);
+
+    /// <summary>The calls of an abstract context that each end one kind of what it pushes.</summary>
+    private static string[] Ends(Type context)
+        => context.IsAbstract ? [.. context.GetMethods(BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly).Where(static m => m.IsAbstract && m.Name.StartsWith("Pop", StringComparison.Ordinal)).Select(static m => m.Name).Order(StringComparer.Ordinal)] : [];
+
+    /// <summary>What a context has to end what it pushes in its order, and what the value has that ends it. FerroUI has the states themselves, and ends those that are left; .NET has how many
+    /// there are, and of an abstract context which call ends one, by its place among <see cref="Ends"/>.</summary>
+    private IEnumerable<string> States(Type t)
+    {
+        if (IsRecording(t))
+        {
+            var ends = Ends(t);
+            yield return "private int _level;";
+            yield return ends.Length == 0 ? $"private void Pop(int level) {{ {InOrder} Record(FerroDraw.Pop, 0, default, default); }}"
+                : $"private void Pop(int level, int end) {{ if (_level < 0) return; {InOrder} switch (end) {{ {string.Concat(ends.Select(static (name, at) => $"case {at}: {name}(); break; "))}}} }}";
+        }
+        else if (IsState(t))
+        {
+            var (context, isMany) = (FormatType(t.DeclaringType!), Ends(t.DeclaringType!).Length > 0);
+            yield return $"private readonly {context}? _context;";
+            yield return $"private readonly int _level{(isMany ? ", _end" : "")};";
+            yield return $"internal {Esc(t.Name)}({context} context, int level{(isMany ? ", int end" : "")}) => (_context, _level{(isMany ? ", _end" : "")}) = (context, level{(isMany ? ", end" : "")});";
+        }
+    }
+
+    private const string InOrder = "if (level != _level) throw new global::System.InvalidOperationException(\"Wrong Push/Pop state order\"); _level--;";
+
+    /// <summary>A public call of an abstract context: the one with <c>Core</c> that takes the same, and the next level for what is pushed. Whether there is anything to see is what FerroUI asks.</summary>
+    private static string? Passed(Type owner, MethodInfo m)
+    {
+        if (m.Name == "Dispose") return "{ _level = -1; DisposeCore(); }";
+        var ps = m.GetParameters();
+        if (!m.IsPublic || owner.GetMethods(BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly).FirstOrDefault(one => one.Name == m.Name + "Core" && one.GetParameters().Select(static p => p.ParameterType).SequenceEqual(ps.Select(static p => p.ParameterType))) is not { } core) return null;
+        var call = $"{core.Name}({string.Join(", ", ps.Select(static p => Esc(p.Name!)))});";
+        return m.ReturnType.FullName == "System.Void" ? $"=> {call}" : $"{{ {call} return new(this, ++_level, {Array.IndexOf(Ends(owner), $"Pop{m.Name["Push".Length..]}Core")}); }}";
+    }
 
     /// <summary>A call as a record, which keeps what it names. An operation (<paramref name="isOperation"/>) names only what does not change.</summary>
     private string Recorded(MethodInfo m, bool isOperation = false)
@@ -104,16 +147,6 @@ internal sealed partial class ShimEmitter
     }
 
     /// <summary>The object of FerroUI for a value that is none of the property system: one of the class of its interface with the same properties.</summary>
-    private void EmitTwins(StringBuilder sb, Type[] kinds, string indent)
-    {
-        if (kinds.Length == 0) return;
-        string inner = indent + "    ";
-        sb.AppendLine($"{indent}internal static partial class NativeMedia").AppendLine($"{indent}{{");
-        sb.AppendLine($"{inner}private static global::Avalonia.AvaloniaObject Make(object value) => value switch").AppendLine($"{inner}{{");
-        foreach (var t in kinds) sb.AppendLine($"{inner}    {FormatType(t)} v => {Twin(t, "v")},");
-        sb.AppendLine($"{inner}    _ => null,").AppendLine($"{inner}}};").AppendLine($"{indent}}}");
-    }
-
     private string Twin(Type t, string value)
     {
         var made = t.Assembly.GetType(_table.Twins[t.FullName!])!;
@@ -121,7 +154,7 @@ internal sealed partial class ShimEmitter
         foreach (var p in t.GetInterfaces().Prepend(t).SelectMany(static own => own.GetProperties()))
             if (made.GetProperty(p.Name) is { SetMethod.IsPublic: true } own)
                 set.Add($"{Esc(p.Name)} = " + (own.PropertyType.IsAssignableFrom(p.PropertyType) ? $"{value}.{Esc(p.Name)}"
-                    : ItemOf(p.PropertyType) is { } item && _table.Twins.ContainsKey(item.FullName ?? "") ? $"[.. {value}.{Esc(p.Name)}.Select(static {value}{value} => {Twin(item, value + value)})]"
+                    : ItemOf(p.PropertyType) is { } item && _table.Twins.ContainsKey(item.FullName ?? "") ? $"global::Avalonia.Among.Into(new {FormatType(own.PropertyType)}(), {value}.{Esc(p.Name)}, static (list, one) => list.Add({Twin(item, "one")}))"
                     : $"[.. ({value}.{Esc(p.Name)} ?? [])]"));
         return $"new {FormatType(made)} {{ {string.Join(", ", set)} }}";
     }

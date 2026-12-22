@@ -174,6 +174,7 @@ macro_rules! property {
     };
 }
 impl RibbonDialogHost {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: ContentControl::construct(),
@@ -190,7 +191,7 @@ impl RibbonDialogHost {
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     property!(
         primary_button_command,

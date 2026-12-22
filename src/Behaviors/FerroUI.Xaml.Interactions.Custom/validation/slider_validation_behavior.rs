@@ -31,12 +31,13 @@ ferroui_base::ferro_overrides! {
 
 impl SliderValidationBehavior {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: PropertyValidationBehavior::construct(<RangeBase as StaticType>::TYPE, TypeId::of::<f64>()) }
     }
 
     /// Initializes a new instance of the [`SliderValidationBehavior`] class.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 }

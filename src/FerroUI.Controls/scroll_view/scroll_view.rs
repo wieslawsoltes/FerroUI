@@ -323,6 +323,7 @@ ferroui_base::ferro_properties! { impl ScrollView {
 
 impl ScrollView {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TemplatedControl::construct(),
@@ -345,7 +346,7 @@ impl ScrollView {
 
     /// Creates a scroll view without content.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     accessors! {

@@ -624,7 +624,7 @@ unsafe partial class FerroNative
 {
     /// <summary>The library of FerroUI.</summary>
     public const string LibraryName = "ferroui_avalonia";
-    private const string Package = "FerroUI.Avalonia.Native", Variable = "FERROUI_AVALONIA_LIBRARY", Program = "__Internal", ProgramHas = "ferro_avalonia_api_table";
+    private const string Package = "FerroUI.DotNet.Native", Variable = "FERROUI_AVALONIA_LIBRARY", Program = "__Internal", ProgramHas = "ferro_avalonia_api_table";
     private static string? Given => Environment.GetEnvironmentVariable("FERROUI_AVALONIA_LIBRARY") ?? Environment.GetEnvironmentVariable("FERROUI_LIBRARY");
     private static string[] Places(string application, string file) =>
     [

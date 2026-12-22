@@ -54,6 +54,16 @@ namespace Avalonia
     }
 }
 
+namespace Avalonia
+{
+    internal sealed partial class ElementExtra
+    {
+        public IResourceDictionary? Resources;
+        public EventHandler<ResourcesChangedEventArgs>? ResourcesChanged;
+        public EventHandler? ActualThemeVariantChanged;
+    }
+}
+
 namespace Avalonia.Controls
 {
     public unsafe partial class ResourceProvider : IResourceListener

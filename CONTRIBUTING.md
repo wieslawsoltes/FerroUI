@@ -133,24 +133,24 @@ gate is docs/c-abi.md, section 17.2; the design is #2118.
    (checked by `python3 scripts/capi/coverage_gate.py --check-stale`, docs/c-abi.md, section 20.4).
    Stale exclusions that no longer match any uncovered item must be removed.
 
-## FerroUI.Avalonia: the C ABI only
+## FerroUI.DotNet: the C ABI only
 
 Changes under `bindings/avalonia` follow the mandatory rules of
-[docs/avalonia-shim-architecture.md, section 2.1](docs/avalonia-shim-architecture.md#21-mandatory-rules-for-every-change):
+[docs/dotnet-architecture.md, section 2.1](docs/dotnet-architecture.md#21-mandatory-rules-for-every-change):
 no hacks in C# to pass tests, nothing that bypasses the C ABI, memory is shared and not copied, and
 performance is part of the work. What the ABI lacks is added to its generator.
 
 C# written by hand only becomes less: `python3 scripts/avalonia_handwritten.py --check` fails in a pull request that adds lines,
 functions of the library declared by hand, or places with `unsafe` outside of generated code. Record less with `--write`.
 
-[docs/avalonia-boundary-map.md](docs/avalonia-boundary-map.md) shows every place where .NET and FerroUI meet. It is written
+[docs/dotnet-boundary-map.md](docs/dotnet-boundary-map.md) shows every place where .NET and FerroUI meet. It is written
 from the model in `formal/FerroLean/Bindings/Avalonia`: a change of a boundary changes the model, the code and the page in one
 commit (`cd formal && lake exe export_conformance --avalonia ..`), and `python3 formal/tools/verify.py` checks all three.
 
 ## Performance benchmark gates: frame-time-over-time rule
 
 Average FPS and mean frame time hide periodic frame drops, cache/atlas eviction storms, and
-progressive slowdowns over time (especially on the Cranpose `patchwork` benchmark). Every
+progressive slowdowns over time (especially on the `patchwork` benchmark). Every
 rendering, compositor, layout, text, or backend performance gate and PR report **must** evaluate
 and include **frame-time-over-time graphs** rather than relying on averages alone:
 

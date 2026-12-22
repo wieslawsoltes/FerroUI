@@ -194,6 +194,7 @@ impl TemplatedControlImpl for WizardHeader {
 
 impl WizardHeader {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TemplatedControl::construct(),
@@ -208,7 +209,7 @@ impl WizardHeader {
 
     /// Creates a header without a session.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Whether the help button is shown.
@@ -474,6 +475,7 @@ impl FerroObjectImpl for WizardStepView {
 
 impl WizardStepView {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TemplatedControl::construct(),
@@ -488,7 +490,7 @@ impl WizardStepView {
 
     /// Creates a step view without a session.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// The status of a step whose action succeeded.
@@ -758,6 +760,7 @@ impl TemplatedControlImpl for WizardFooter {
 
 impl WizardFooter {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TemplatedControl::construct(),
@@ -772,7 +775,7 @@ impl WizardFooter {
 
     /// Creates a footer without a session.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Whether the Exit button is shown.

@@ -104,6 +104,7 @@ ferroui_base::ferro_properties! {
 }
 
 impl Block {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TextElement::construct(),

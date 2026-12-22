@@ -74,13 +74,14 @@ ferroui_base::ferro_overrides! {
 
 impl DelayedLoadBehavior {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: AttachedToVisualTreeBehavior::construct(<Control as StaticType>::TYPE), timer: RefCell::new(None) }
     }
 
     /// Creates a behavior.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Gets or sets the delay before the associated control is shown. This is a property of the

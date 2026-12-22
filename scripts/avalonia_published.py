@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""What a published application of FerroUI.Avalonia takes, beside the same application with the official packages.
+"""What a published application of FerroUI.DotNet takes, beside the same application with the official packages.
 
 Two applications (bindings/avalonia/samples): HelloWorld, a window with a text and a button, and EveryControl, one of every control. Each is published in
 these forms, as an application is, and every file of the folder is stripped before it is counted:
@@ -112,7 +112,7 @@ def read(folder: Path, program: str, form: str, whose: str) -> dict | None:
 
 
 def table(folder: Path) -> list:
-    lines = ["| Application | Published | FerroUI.Avalonia | of it native libraries | Official packages | of it native libraries | for one processor | Factor | Factor, one processor |",
+    lines = ["| Application | Published | FerroUI.DotNet | of it native libraries | Official packages | of it native libraries | for one processor | Factor | Factor, one processor |",
              "|---|---|---:|---:|---:|---:|---:|---:|---:|"]
     for program in ("HelloWorld", "EveryControl"):
         for form in FORMS:

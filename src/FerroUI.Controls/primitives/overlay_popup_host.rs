@@ -120,7 +120,7 @@ impl OverlayPopupHost {
 
     /// Creates a host that is shown on `overlay_layer` (internal upstream).
     pub fn new(overlay_layer: &Ref<PopupOverlayLayer>) -> Ref<Self> {
-        instantiate(Self {
+        instantiate!(Self {
             base: ContentControl::construct(),
             overlay_layer: overlay_layer.downgrade(),
             positioner: OnceCell::new(),

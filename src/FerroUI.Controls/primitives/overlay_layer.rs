@@ -56,7 +56,7 @@ impl OverlayLayer {
     /// Creates the layer (internal upstream: the layer is created by its
     /// [`VisualLayerManager`]).
     pub(crate) fn new() -> Ref<Self> {
-        instantiate(Self {
+        instantiate!(Self {
             base: Canvas::construct(),
             available_size: Cell::new(Size::default()),
             adorner_layer: RefCell::new(None),
