@@ -31,4 +31,25 @@ theorem vulkan_swapchain_image_count_valid (minC maxC : Nat) (hOrd : maxC = 0 �
   dsimp only
   split <;> omega
 
+/-- `src/FerroUI.Vulkan/offscreen.rs` (`OffscreenVulkanSurfaceView::create_render_target`, #2412):
+    selects `0` (`VK_EXT_headless_surface` swapchain) when advertised, falling back to `1`
+    (direct offscreen `VkImage` via `OffscreenVulkanImageTarget`) when unavailable. -/
+def vulkanSelectOffscreenTarget (hasHeadlessExt : Bool) : Nat :=
+  if hasHeadlessExt then 0 else 1
+
+/-- Whether an offscreen Vulkan presentation mode (`0=Committed`, `1=Completed`, `2=Kept`)
+    requires a host-side fence/queue wait after frame submission. -/
+def vulkanOffscreenWaitsHost (presentation : Nat) : Bool :=
+  decide (presentation ≠ 0)
+
+theorem vulkan_offscreen_image_fallback_total_and_headless_preferred (hasHeadlessExt : Bool) :
+    vulkanSelectOffscreenTarget true = 0 ∧
+    vulkanSelectOffscreenTarget false = 1 ∧
+    vulkanSelectOffscreenTarget true ≠ vulkanSelectOffscreenTarget false ∧
+    vulkanSelectOffscreenTarget hasHeadlessExt ≤ 1 ∧
+    vulkanOffscreenWaitsHost 0 = false ∧
+    vulkanOffscreenWaitsHost 1 = true ∧
+    vulkanOffscreenWaitsHost 2 = true := by
+  cases hasHeadlessExt <;> decide
+
 end FerroLean.Src.FerroUIVulkan.Root
