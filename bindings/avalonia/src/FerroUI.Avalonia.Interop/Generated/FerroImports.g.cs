@@ -2295,6 +2295,44 @@ public static unsafe partial class FerroImports
     [return: MarshalAs(UnmanagedType.U1)]
     public static partial bool ErrorIsRange();
 
+    /// <summary>The text of a message for a log, whose bytes are the caller's (<c>ferro_slice_release</c>):
+    /// the area, the template with the values in the places it has for them, and the source by the name of
+    /// its class and its own, without which there is none. The values are one text with a NUL between two of
+    /// them. Any thread.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_log_text")]
+    public static partial int LogText(byte* area, long areaLength, byte* template, long templateLength, byte* values, long valuesLength, byte* @class, long classLength, byte* name, long nameLength, FerroSlice* @out);
+
+    /// <summary>The text of a message for a log, whose bytes are the caller's (<c>ferro_slice_release</c>):
+    /// the area, the template with the values in the places it has for them, and the source by the name of
+    /// its class and its own, without which there is none. The values are one text with a NUL between two of
+    /// them. Any thread.</summary>
+    [System.Runtime.CompilerServices.SkipLocalsInit]
+    public static int LogText(string? area, string? template, string? values, string? @class, string? name, FerroSlice* @out)
+    {
+        long __areaLength = 0;
+        long __templateLength = 0;
+        long __valuesLength = 0;
+        long __classLength = 0;
+        long __nameLength = 0;
+        fixed (byte* __area = area is null ? default : FerroBound.Utf8(area, stackalloc byte[256], out __areaLength)) fixed (byte* __template = template is null ? default : FerroBound.Utf8(template, stackalloc byte[256], out __templateLength)) fixed (byte* __values = values is null ? default : FerroBound.Utf8(values, stackalloc byte[256], out __valuesLength)) fixed (byte* __@class = @class is null ? default : FerroBound.Utf8(@class, stackalloc byte[256], out __classLength)) fixed (byte* __name = name is null ? default : FerroBound.Utf8(name, stackalloc byte[256], out __nameLength)) return LogText(__area, __areaLength, __template, __templateLength, __values, __valuesLength, __@class, __classLength, __name, __nameLength, @out);
+    }
+
+    /// <summary>The text of a message for a log, whose bytes are the caller's (<c>ferro_slice_release</c>):
+    /// the area, the template with the values in the places it has for them, and the source by the name of
+    /// its class and its own, without which there is none. The values are one text with a NUL between two of
+    /// them. Any thread.</summary>
+    public static T[] LogText<T>(string? area, string? template, string? values, string? @class, string? name) where T : unmanaged
+    {
+        long __areaLength = 0;
+        long __templateLength = 0;
+        long __valuesLength = 0;
+        long __classLength = 0;
+        long __nameLength = 0;
+        FerroSlice items;
+        fixed (byte* __area = area is null ? default : FerroBound.Utf8(area, stackalloc byte[256], out __areaLength)) fixed (byte* __template = template is null ? default : FerroBound.Utf8(template, stackalloc byte[256], out __templateLength)) fixed (byte* __values = values is null ? default : FerroBound.Utf8(values, stackalloc byte[256], out __valuesLength)) fixed (byte* __@class = @class is null ? default : FerroBound.Utf8(@class, stackalloc byte[256], out __classLength)) fixed (byte* __name = name is null ? default : FerroBound.Utf8(name, stackalloc byte[256], out __nameLength)) FerroNative.Check(LogText(__area, __areaLength, __template, __templateLength, __values, __valuesLength, __@class, __classLength, __name, __nameLength, &items));
+        return items.Take<T>();
+    }
+
     /// <summary>Where the number of the objects FerroUI has let go is, those of all threads. .NET takes
     /// those off it that it has read.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_freed_count")]

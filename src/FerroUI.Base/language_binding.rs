@@ -311,6 +311,11 @@ pub mod assets {
     }
 }
 
+/// What a [`StringLogSink`](crate::logging::StringLogSink) writes of a message, without its source: with `None` for the values as of one that has none.
+pub fn log_message(area: &str, template: &str, values: Option<&[&dyn std::fmt::Display]>) -> String {
+    crate::logging::StringLogSink::format_message(area, template, values)
+}
+
 /// What the binding has at an address ([`Hooks::assets`]).
 pub(crate) fn asset(uri: &url::Url, is_folder: bool) -> Option<Vec<u8>> {
     if !is_asset_scheme(uri.scheme()) && uri.scheme() != "resm" {

@@ -12,7 +12,7 @@ using System.Reflection.PortableExecutable;
 namespace FerroUI.Avalonia.Generator;
 
 /// <summary>Members of the official assemblies that only say something of the public API in other words: a constant, a call of
-/// another member, a cast. Their code is a line without a branch over members that applications could call too, so it is a fact
+/// another member, a cast, that they are not for use. Their code is a line without a branch over members that applications could call too, so it is a fact
 /// of the API as the default of a property is. Anything else has no answer here.</summary>
 internal sealed class PlainCode(Func<Type, string> format, Func<string, string> escape, Func<object?, Type, string> literal, Func<Type, bool> keeps, Func<MethodBase, bool> isWritten, Func<Type, bool> isPresent, Func<MemberInfo, bool> isThere, Action<MethodBase> names)
 {
@@ -56,7 +56,7 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
             var steps = Read(method, out var result);
             if (method is MethodInfo { ReturnType.FullName: not "System.Void" } returning)
                 return steps.Count == 0 ? $"=> {As(result!, returning.ReturnType)};" : $"{{ {string.Concat(steps.Select(static s => s + "; "))}return {As(result!, returning.ReturnType)}; }}";
-            return "{ " + string.Concat(steps.Select(static s => s + "; ")) + "}";
+            return result != null ? $"=> {result.Text};" : "{ " + string.Concat(steps.Select(static s => s + "; ")) + "}";
         }
         catch (Exception e) when (e is NotPlain or BadImageFormatException or NotSupportedException or FileNotFoundException or TypeLoadException or IndexOutOfRangeException or InvalidOperationException) { return null; }
     }
@@ -166,6 +166,11 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
                     if (stack.Count == 1) result = stack.Pop();
                     if (result?.Text.Length == 0) throw new NotPlain();
                     return steps;
+                // A member that only refuses.
+                case 0x7A:
+                    if (code.RemainingBytes > 0 || stack.Count != 1 || steps.Count > 0 || method is ConstructorInfo || !stack.Peek().Text.StartsWith("new ", StringComparison.Ordinal)) throw new NotPlain();
+                    result = new($"throw {stack.Pop().Text}", null);
+                    return steps;
                 case 0x28 or 0x6F: Call(method, Method(method, reader, code.ReadInt32()), op == 0x28, stack, steps, Settle); break;
                 case 0x73:
                     var made = Method(method, reader, code.ReadInt32());
@@ -198,6 +203,7 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
                 case 0x7E: stack.Push(Static(method, reader, code.ReadInt32())); break;
                 case 0x7D: Store(method, reader, code.ReadInt32(), stack, steps, Settle); break;
                 case 0x7B: stack.Push(Load(method, reader, code.ReadInt32(), stack.Pop())); break;
+                case 0x6A when stack.Peek().Constant != null: break; // conv.i8: a constant is written the same
                 case 0x6C: stack.Push(new($"(double){Atom(stack.Pop())}", null, IsAtom: false)); break;
                 case 0x8C: // box: C# does it, but for the type a number has
                     var boxed = TypeOf(method, reader, code.ReadInt32());
