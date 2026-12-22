@@ -124,7 +124,6 @@ namespace Avalonia
     }
     public abstract partial class AvaloniaProperty<TValue> : global::Avalonia.AvaloniaProperty
     {
-        private protected AvaloniaProperty(string name, global::System.Type ownerType, global::System.Type hostType, global::Avalonia.AvaloniaPropertyMetadata metadata, global::System.Action<global::Avalonia.AvaloniaObject, bool>? notifying = null) : base(name, typeof(TValue), ownerType, hostType, metadata, notifying) { this._changed = new global::Avalonia.Reactive.LightweightSubject<global::Avalonia.AvaloniaPropertyChangedEventArgs<TValue>>(); }
         private protected override global::System.IObservable<global::Avalonia.AvaloniaPropertyChangedEventArgs> GetChanged() => this.Changed;
     }
     public readonly unsafe partial struct CornerRadius : global::System.IEquatable<global::Avalonia.CornerRadius>

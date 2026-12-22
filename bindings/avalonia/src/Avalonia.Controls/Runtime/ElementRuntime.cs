@@ -7,7 +7,12 @@ namespace Avalonia.Controls
 
         internal Avalonia.Automation.Peers.AutomationPeer? GetAutomationPeer() => _extra?.AutomationPeer as Avalonia.Automation.Peers.AutomationPeer;
         internal Avalonia.Automation.Peers.AutomationPeer GetOrCreateAutomationPeer() => GetAutomationPeer() ?? Avalonia.Automation.Peers.ControlAutomationPeer.CreatePeerForElement(this);
-        internal Avalonia.Automation.Peers.AutomationPeer MakeAutomationPeer() => (Avalonia.Automation.Peers.AutomationPeer)(Extra.AutomationPeer = OnCreateAutomationPeer());
+        internal Avalonia.Automation.Peers.AutomationPeer MakeAutomationPeer() => HasPeers ? (Avalonia.Automation.Peers.AutomationPeer)(Extra.AutomationPeer = OnCreateAutomationPeer()) : null!;
+
+        /// <summary>Whether a class of the application may say which peer it has. A trimmed program in which no assembly names one has the switch off: FerroUI has the peers
+        /// of its classes by itself (<c>FerroUIHasAutomationPeers</c>).</summary>
+        [System.Diagnostics.CodeAnalysis.FeatureSwitchDefinition("FerroUI.Avalonia.HasAutomationPeers")]
+        private static bool HasPeers => !AppContext.TryGetSwitch("FerroUI.Avalonia.HasAutomationPeers", out bool has) || has;
 
         static Control() => Templates.NativeContent.Start();
 
