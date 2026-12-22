@@ -1538,12 +1538,12 @@ def csharp_receivers(receivers: dict, before: list) -> str:
 
 # How what a member of an automation peer takes and returns crosses in C#: what reads it from a value, and what writes what a call returned to it.
 PEER_TYPES = {
-    "bool": ("bool", "{0}.Flag", "{0}.Flag = {1}"), "i32": ("int", "(int){0}.Whole", "{0}.Whole = {1}"), "f64": ("double", "{0}.X", "{0}.X = {1}"),
-    "Rect": ("Rect", "{0}.Area", "{0}.Area = {1}"), "String": ("string", "{0}.Text!", "{0}.Text = {1}"), "Option<String>": ("string?", "{0}.Text", "{0}.Text = {1}"),
-    "Option<&str>": ("string?", "{0}.Text", ""), "Option<Ref<AutomationPeer>>": ("AutomationPeer?", "{0}.Peer", "{0}.Peer = {1}"),
-    "Option<Vec<Ref<AutomationPeer>>>": ("IReadOnlyList<AutomationPeer>?", "{0}.Peers", "{0}.Peers = {1}"),
-    "Vec<Ref<AutomationPeer>>": ("IReadOnlyList<AutomationPeer>", "{0}.Peers!", "{0}.Peers = {1}"),
-    "Rc<Vec<Ref<AutomationPeer>>>": ("IReadOnlyList<AutomationPeer>", "{0}.Peers!", "{0}.Peers = {1}"),
+    "bool": ("bool", "{0}.Whole != 0", "{0}.Whole = {1} ? 1 : 0"), "i32": ("int", "(int){0}.Whole", "{0}.Whole = {1}"), "f64": ("double", "{0}.X", "{0}.X = {1}"),
+    "Rect": ("Rect", "AreaOf({0})", "{0} = Of({1})"), "String": ("string", "TextOf({0})!", "{0} = Of({1})"), "Option<String>": ("string?", "TextOf({0})", "{0} = Of({1})"),
+    "Option<&str>": ("string?", "TextOf({0})", ""), "Option<Ref<AutomationPeer>>": ("AutomationPeer?", "Take((ulong){0}.Whole)", "{0}.Whole = (long)({1}?.FerroHandle ?? 0)"),
+    "Option<Vec<Ref<AutomationPeer>>>": ("IReadOnlyList<AutomationPeer>?", "PeersOf({0})", "{0} = Of({1})"),
+    "Vec<Ref<AutomationPeer>>": ("IReadOnlyList<AutomationPeer>", "PeersOf({0})!", "{0} = Of({1})"),
+    "Rc<Vec<Ref<AutomationPeer>>>": ("IReadOnlyList<AutomationPeer>", "PeersOf({0})!", "{0} = Of({1})"),
 }
 
 
@@ -1554,7 +1554,7 @@ def peer_type(rust: str) -> tuple:
     if rust == "()" or rust.startswith("Result<()"):
         return ("void", "{0}", "{1}")
     if pattern := re.fullmatch(r"Option<Rc<dyn (\w+)>>", rust):
-        return (pattern[1] + "?", "{0}.Peer as " + pattern[1], "{0}.Peer = {1} as AutomationPeer")
+        return (pattern[1] + "?", "Take((ulong){0}.Whole) as " + pattern[1], "{0}.Whole = (long)(({1} as AutomationPeer)?.FerroHandle ?? 0)")
     if known := re.fullmatch(r"Option<(\w+)>", rust):
         return (known[1] + "?", "{0} is {{ Whole: >= 0 and var known }} ? (" + known[1] + ")known : null", "{0}.Whole = (long?){1} ?? -1")
     return (rust, "(" + rust + "){0}.Whole", "{0}.Whole = (long){1}")
@@ -1605,11 +1605,11 @@ def csharp_peers() -> str:
            *(f"        {name} = {number}," for name, number in named), "    }", "",
            "    /// <summary>The classes FerroUI makes a peer of, by their numbers. A class of the package names its own.</summary>", "    internal enum PeerKind", "    {",
            "        AutomationPeer = 0,", "        UnrealizedElementAutomationPeer = 1,", *(f"        {name} = {number}," for number, name, _ in kinds), "    }", "",
-           "    internal partial struct FerroPeerValue", "    {", "        /// <summary>A value of any type that both sides have, or null.</summary>", "        public object? Any", "        {",
-           f"            readonly get => Crossed.Kind switch {{ {', '.join(f'{number} => {reads.format('this')}' for number, _, reads, _ in values)}, _ => null }};",
-           "            set", "            {", "                switch (value)", "                {",
-           *(f"                    case {kind} known: {writes.format('this', 'known')}; Crossed.Kind = {number}; break;" for number, kind, _, writes in values),
-           "                }", "            }", "        }", "    }"]
+           "    unsafe partial class AutomationPeer", "    {", "        /// <summary>A value of a type that both sides have, or null.</summary>",
+           f"        private static object? AnyOf(in PeerValue value) => value.Kind switch {{ {', '.join(f'{number} => {reads.format('value')}' for number, _, reads, _ in values)}, _ => null }};", "",
+           "        private static PeerValue OfAny(object? any)", "        {", "            PeerValue value = default;", "            switch (any)", "            {",
+           *(f"                case {kind} known: {writes.format('value', 'known')}; value.Kind = {number}; break;" for number, kind, _, writes in values),
+           "            }", "            return value;", "        }", "    }"]
     for at, (owner, all_of) in enumerate(classes):
         out += ["", f"    partial class {owner}", "    {"]
         if at == 0:
@@ -1617,7 +1617,7 @@ def csharp_peers() -> str:
                     "        /// <summary>The properties whose changes cross, by their numbers.</summary>", "        private static readonly AutomationProperty[] s_properties =", "        [",
                     *(f"            {name}," for name in properties), "        ];", "", "        /// <summary>The number of the class of FerroUI an object of the class has.</summary>",
                     "        private protected virtual PeerKind Kind => PeerKind.AutomationPeer;", "", "        /// <summary>Calls the member FerroUI asks for. False: the class has none with the number.</summary>"]
-        out += [f"        private protected {'virtual' if at == 0 else 'override'} bool Answer(PeerMember member, ref FerroPeerValue value)", "        {", "            switch (member)", "            {"]
+        out += [f"        private protected {'virtual' if at == 0 else 'override'} bool Answer(PeerMember member, ref PeerValue value)", "        {", "            switch (member)", "            {"]
         for number, name, taken, returned in all_of:
             out += answer(name, name, taken, returned, name == "Scroller")
         if at == 0:
@@ -1629,7 +1629,7 @@ def csharp_peers() -> str:
     for number, name, taken, returned in classes[0][1]:
         kind, reads, _ = peer_type(returned)
         parameters = ", ".join(f"{peer_type(rust)[0]} {argument}" for argument, rust in taken)
-        call = f"Core(PeerMember.{name}{', new() { Peer = ' + taken[0][0] + ' }' if taken else ''})"
+        call = f"Core(PeerMember.{name}{', new() { Whole = (long)(' + taken[0][0] + '?.FerroHandle ?? 0) }' if taken else ''})"
         out.append(f"        protected {'internal ' if name == 'TrySetParent' else ''}override {kind} {name}({parameters}) => {reads.format(call)};")
     return "\n".join([*out, "    }", "}", ""])
 

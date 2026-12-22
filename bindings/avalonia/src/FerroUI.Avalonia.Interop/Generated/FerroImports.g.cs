@@ -2032,18 +2032,36 @@ public static unsafe partial class FerroImports
     [return: MarshalAs(UnmanagedType.U1)]
     public static partial bool PeerRefuses(ulong handle, int pattern);
 
-    /// <summary>Keeps a text of <c>count</c> bytes, or as many handles of peers, for FerroUI, and writes
-    /// where it is: what .NET returns must last longer than its call. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_peer_keep")]
-    public static partial void PeerKeep(PeerValue* value, void* data, int count, [MarshalAs(UnmanagedType.U1)] bool arePeers);
+    /// <summary>Keeps a text, or none for null, and gives the value for it, which holds until the next: what
+    /// .NET returns must last longer than its call. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_peer_text")]
+    public static partial PeerValue* PeerText(byte* text, long length);
+
+    /// <summary>Keeps a text, or none for null, and gives the value for it, which holds until the next: what
+    /// .NET returns must last longer than its call. UI thread only.</summary>
+    public static PeerValue* PeerText(string? text)
+    {
+        long __length = 0;
+        fixed (byte* __text = text is null ? default : FerroBound.Utf8(text, stackalloc byte[256], out __length)) return PeerText(__text, __length);
+    }
+
+    /// <summary>The same for the handles of peers. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_peer_list")]
+    public static partial PeerValue* PeerList(ulong* peers, int count);
+
+    /// <summary>The same for the handles of peers. UI thread only.</summary>
+    public static PeerValue* PeerList(ReadOnlySpan<ulong> peers)
+    {
+        fixed (ulong* __peers = &MemoryMarshal.GetReference(peers)) return PeerList(__peers, peers.Length);
+    }
 
     /// <summary>Has FerroUI tell .NET the changes of the properties of a peer from now on. Once for a peer;
     /// UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_peer_listen")]
     public static partial int PeerListen(ulong handle);
 
-    /// <summary>Raises the change of a property of a peer, by its number, which .NET tells: the platform
-    /// hears it, and .NET where it listens. UI thread only.</summary>
+    /// <summary>Raises the change of a property of a peer, by its number, which .NET has told its own
+    /// listeners of: the platform hears it. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_peer_raise")]
     public static partial int PeerRaise(ulong handle, int property, PeerValue* before, PeerValue* after);
 
@@ -2902,8 +2920,8 @@ public static unsafe class FerroCalls
         finally { FerroElementBridge.Leave(); }
     }
 
-    /// <summary>Raises the change of a property of a peer, by its number, which .NET tells: the platform
-    /// hears it, and .NET where it listens. UI thread only.</summary>
+    /// <summary>Raises the change of a property of a peer, by its number, which .NET has told its own
+    /// listeners of: the platform hears it. UI thread only.</summary>
     public static void PeerRaise(ulong handle, int property, PeerValue* before, PeerValue* after)
     {
         FerroElementBridge.Enter();

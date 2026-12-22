@@ -34,26 +34,23 @@ internal sealed partial class ShimEmitter
         var patterns = member.DeclaringType is { IsInterface: true } own ? [own] : owner.GetInterfaces().Where(i => i.Namespace == Patterns && i.GetMember(member.Name).Length > 0);
         var number = patterns.Select(pattern => pattern.Name[1..] + member.Name).Prepend(member.Name).FirstOrDefault(name => _kernel.ExplicitMembers.Contains($"{Peers}.PeerMember::V:{name}"));
         if (number is null) return null;
-        string Given(ParameterInfo p, int at) => p.ParameterType.FullName switch
-        {
-            "System.String" => $"Text = {Esc(p.Name!)}",
-            "System.Double" => $"{(at == 0 ? "X" : "Y")} = {Esc(p.Name!)}",
-            _ when p.ParameterType.IsEnum => $"{(at == 0 ? "X" : "Y")} = (double){Esc(p.Name!)}",
-            _ => $"Peer = {Esc(p.Name!)}",
-        };
-        var call = $"Core(global::{Peers}.PeerMember.{number}{(taken.Length == 0 ? "" : $", new() {{ {string.Join(", ", taken.Select(Given))} }}")})";
+        // One text, one peer, or up to two numbers.
+        var given = taken is [{ ParameterType.FullName: "System.String" } text] ? $", Of({Esc(text.Name!)})"
+            : taken is [{ } peer] && AbiBinder.IsPeer(peer.ParameterType) ? $", new() {{ Whole = (long)({Esc(peer.Name!)}?.FerroHandle ?? 0) }}"
+            : taken.Length == 0 ? "" : $", new() {{ {string.Join(", ", taken.Select(static (p, at) => $"{(at == 0 ? "X" : "Y")} = {(p.ParameterType.IsEnum ? "(double)" : "")}{Esc(p.Name!)}"))} }}";
+        var call = $"Core(global::{Peers}.PeerMember.{number}{given})";
         return returned.FullName switch
         {
             "System.Void" => $"=> {call};",
-            "System.Boolean" => $"=> {call}.Flag;",
-            "System.String" => $"=> {call}.Text;",
+            "System.Boolean" => $"=> {call}.Whole != 0;",
+            "System.String" => $"=> TextOf({call})!;",
             "System.Double" => $"=> {call}.X;",
             "System.Int32" => $"=> (int){call}.Whole;",
-            "Avalonia.Rect" => $"=> {call}.Area;",
+            "Avalonia.Rect" => $"=> AreaOf({call});",
             _ when returned.IsEnum => $"=> ({FormatType(returned)}){call}.Whole;",
             _ when returned is { Name: "Nullable`1", GenericTypeArguments: [{ IsEnum: true } known] } => $"=> {call} is {{ Whole: >= 0 and var known }} ? ({FormatType(known)})known : null;",
-            _ when returned.IsGenericType => $"=> {call}.Peers;",
-            _ => $"=> {call}.Peer{(returned.IsInterface ? $" as {FormatType(returned)}" : "")};",
+            _ when returned.IsGenericType => $"=> PeersOf({call})!;",
+            _ => $"=> Take((ulong){call}.Whole){(returned.IsInterface ? $" as {FormatType(returned)}" : "")};",
         };
     }
 }

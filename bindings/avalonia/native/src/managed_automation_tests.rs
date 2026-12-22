@@ -23,7 +23,15 @@ unsafe extern "C" fn answer(_: *mut c_void, member: i32, value: *mut PeerValue) 
     true
 }
 
-unsafe extern "C" fn changed(_: *mut c_void, _: i32, _: *const PeerValue, _: *const PeerValue) {}
+thread_local! {
+    /// The changes .NET was told, by the property, with the text each has now.
+    static TOLD: RefCell<Vec<(i32, Option<String>)>> = const { RefCell::new(Vec::new()) };
+}
+
+unsafe extern "C" fn changed(_: *mut c_void, property: i32, _: *const PeerValue, after: *const PeerValue) {
+    // SAFETY: the value lives through the call.
+    TOLD.with(|told| told.borrow_mut().push((property, Crossing::read(unsafe { &*after }))));
+}
 
 fn start() {
     assert_eq!(ferro_init(), FERRO_OK);
@@ -68,6 +76,26 @@ pub(crate) fn a_member_of_a_refused_pattern_says_why() {
     // SAFETY: the value lives through the call.
     assert_eq!(unsafe { ferro_avalonia_peer_base(handle, EXPAND, &mut value) }, FERRO_OK);
     assert_eq!(value.kind, 4, "an operation that is not valid now");
+    assert_eq!(ferro_release(handle), FERRO_OK);
+}
+
+/// .NET is told what FerroUI changes, and not what it raises itself.
+pub(crate) fn a_change_of_net_is_not_told_to_it_again() {
+    start();
+    let (handle, peer, _control) = peer_of(11, "Border");
+    assert_eq!(ferro_avalonia_managed_attach(handle, 8 as *mut c_void, 0), FERRO_OK);
+    assert_eq!(ferro_avalonia_peer_listen(handle), FERRO_OK);
+    let name = property_of(7).unwrap();
+    let text = |text: &str| Some(Rc::new(text.to_owned()) as BoxedValue);
+    peer.raise_property_changed_event(name, None, text("one"));
+    // SAFETY: the text and the values live through the calls.
+    unsafe {
+        let mut after = *ferro_avalonia_peer_text(c"two".as_ptr(), 3);
+        after.kind = 1;
+        assert_eq!(ferro_avalonia_peer_raise(handle, 7, &PeerValue::NONE, &after), FERRO_OK);
+    }
+    peer.raise_property_changed_event(name, None, text("three"));
+    assert_eq!(TOLD.take(), [(7, Some("one".to_owned())), (7, Some("three".to_owned()))]);
     assert_eq!(ferro_release(handle), FERRO_OK);
 }
 

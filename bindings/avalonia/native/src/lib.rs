@@ -226,6 +226,7 @@ mod tests {
         managed_reports::tests::an_element_has_the_classes_of_dotnet();
         managed_automation::tests::a_peer_asks_what_a_class_of_net_overrides();
         managed_automation::tests::a_member_of_a_refused_pattern_says_why();
+        managed_automation::tests::a_change_of_net_is_not_told_to_it_again();
         managed_automation::tests::two_texts_cross_at_once();
         #[cfg(feature = "themes-simple")]
         backend::tests::a_theme_works_where_it_is();

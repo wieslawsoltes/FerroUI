@@ -138,26 +138,26 @@ namespace Avalonia.Automation.Peers
         WindowBaseAutomationPeer = 50,
     }
 
-    internal partial struct FerroPeerValue
+    unsafe partial class AutomationPeer
     {
-        /// <summary>A value of any type that both sides have, or null.</summary>
-        public object? Any
+        /// <summary>A value of a type that both sides have, or null.</summary>
+        private static object? AnyOf(in PeerValue value) => value.Kind switch { 1 => TextOf(value)!, 2 => value.X, 3 => value.Whole != 0, 4 => (int)value.Whole, 5 => AreaOf(value), 6 => (ToggleState)value.Whole, 7 => (ExpandCollapseState)value.Whole, 8 => (AutomationLandmarkType)value.Whole, _ => null };
+
+        private static PeerValue OfAny(object? any)
         {
-            readonly get => Crossed.Kind switch { 1 => this.Text!, 2 => this.X, 3 => this.Flag, 4 => (int)this.Whole, 5 => this.Area, 6 => (ToggleState)this.Whole, 7 => (ExpandCollapseState)this.Whole, 8 => (AutomationLandmarkType)this.Whole, _ => null };
-            set
+            PeerValue value = default;
+            switch (any)
             {
-                switch (value)
-                {
-                    case string known: this.Text = known; Crossed.Kind = 1; break;
-                    case double known: this.X = known; Crossed.Kind = 2; break;
-                    case bool known: this.Flag = known; Crossed.Kind = 3; break;
-                    case int known: this.Whole = known; Crossed.Kind = 4; break;
-                    case Rect known: this.Area = known; Crossed.Kind = 5; break;
-                    case ToggleState known: this.Whole = (long)known; Crossed.Kind = 6; break;
-                    case ExpandCollapseState known: this.Whole = (long)known; Crossed.Kind = 7; break;
-                    case AutomationLandmarkType known: this.Whole = (long)known; Crossed.Kind = 8; break;
-                }
+                case string known: value = Of(known); value.Kind = 1; break;
+                case double known: value.X = known; value.Kind = 2; break;
+                case bool known: value.Whole = known ? 1 : 0; value.Kind = 3; break;
+                case int known: value.Whole = known; value.Kind = 4; break;
+                case Rect known: value = Of(known); value.Kind = 5; break;
+                case ToggleState known: value.Whole = (long)known; value.Kind = 6; break;
+                case ExpandCollapseState known: value.Whole = (long)known; value.Kind = 7; break;
+                case AutomationLandmarkType known: value.Whole = (long)known; value.Kind = 8; break;
             }
+            return value;
         }
     }
 
@@ -202,75 +202,75 @@ namespace Avalonia.Automation.Peers
         private protected virtual PeerKind Kind => PeerKind.AutomationPeer;
 
         /// <summary>Calls the member FerroUI asks for. False: the class has none with the number.</summary>
-        private protected virtual bool Answer(PeerMember member, ref FerroPeerValue value)
+        private protected virtual bool Answer(PeerMember member, ref PeerValue value)
         {
             switch (member)
             {
                 case PeerMember.BringIntoViewCore: BringIntoViewCore(); break;
-                case PeerMember.GetAcceleratorKeyCore: value.Text = GetAcceleratorKeyCore(); break;
-                case PeerMember.GetAccessKeyCore: value.Text = GetAccessKeyCore(); break;
+                case PeerMember.GetAcceleratorKeyCore: value = Of(GetAcceleratorKeyCore()); break;
+                case PeerMember.GetAccessKeyCore: value = Of(GetAccessKeyCore()); break;
                 case PeerMember.GetAutomationControlTypeCore: value.Whole = (long)GetAutomationControlTypeCore(); break;
-                case PeerMember.GetAutomationIdCore: value.Text = GetAutomationIdCore(); break;
-                case PeerMember.GetBoundingRectangleCore: value.Area = GetBoundingRectangleCore(); break;
-                case PeerMember.GetClassNameCore: value.Text = GetClassNameCore(); break;
-                case PeerMember.GetClassNameOverrideCore: value.Text = GetClassNameOverrideCore(); break;
+                case PeerMember.GetAutomationIdCore: value = Of(GetAutomationIdCore()); break;
+                case PeerMember.GetBoundingRectangleCore: value = Of(GetBoundingRectangleCore()); break;
+                case PeerMember.GetClassNameCore: value = Of(GetClassNameCore()); break;
+                case PeerMember.GetClassNameOverrideCore: value = Of(GetClassNameOverrideCore()); break;
                 case PeerMember.GetControlTypeOverrideCore: value.Whole = (long)GetControlTypeOverrideCore(); break;
                 case PeerMember.GetHeadingLevelCore: value.Whole = GetHeadingLevelCore(); break;
-                case PeerMember.GetHelpTextCore: value.Text = GetHelpTextCore(); break;
-                case PeerMember.GetItemStatusCore: value.Text = GetItemStatusCore(); break;
-                case PeerMember.GetItemTypeCore: value.Text = GetItemTypeCore(); break;
-                case PeerMember.GetLabeledByCore: value.Peer = GetLabeledByCore(); break;
+                case PeerMember.GetHelpTextCore: value = Of(GetHelpTextCore()); break;
+                case PeerMember.GetItemStatusCore: value = Of(GetItemStatusCore()); break;
+                case PeerMember.GetItemTypeCore: value = Of(GetItemTypeCore()); break;
+                case PeerMember.GetLabeledByCore: value.Whole = (long)(GetLabeledByCore()?.FerroHandle ?? 0); break;
                 case PeerMember.GetLandmarkTypeCore: value.Whole = (long?)GetLandmarkTypeCore() ?? -1; break;
                 case PeerMember.GetLiveSettingCore: value.Whole = (long)GetLiveSettingCore(); break;
-                case PeerMember.GetLocalizedControlTypeCore: value.Text = GetLocalizedControlTypeCore(); break;
-                case PeerMember.GetNameCore: value.Text = GetNameCore(); break;
-                case PeerMember.GetOrCreateChildrenCore: value.Peers = _children = GetOrCreateChildrenCore(); break;
-                case PeerMember.GetParentCore: value.Peer = GetParentCore(); break;
-                case PeerMember.GetPlaceholderTextCore: value.Text = GetPlaceholderTextCore(); break;
-                case PeerMember.HasKeyboardFocusCore: value.Flag = HasKeyboardFocusCore(); break;
-                case PeerMember.IsContentElementCore: value.Flag = IsContentElementCore(); break;
-                case PeerMember.IsContentElementOverrideCore: value.Flag = IsContentElementOverrideCore(); break;
-                case PeerMember.IsControlElementCore: value.Flag = IsControlElementCore(); break;
-                case PeerMember.IsControlElementOverrideCore: value.Flag = IsControlElementOverrideCore(); break;
-                case PeerMember.IsEnabledCore: value.Flag = IsEnabledCore(); break;
-                case PeerMember.IsKeyboardFocusableCore: value.Flag = IsKeyboardFocusableCore(); break;
-                case PeerMember.IsOffscreenCore: value.Flag = IsOffscreenCore(); break;
+                case PeerMember.GetLocalizedControlTypeCore: value = Of(GetLocalizedControlTypeCore()); break;
+                case PeerMember.GetNameCore: value = Of(GetNameCore()); break;
+                case PeerMember.GetOrCreateChildrenCore: value = Of(_children = GetOrCreateChildrenCore()); break;
+                case PeerMember.GetParentCore: value.Whole = (long)(GetParentCore()?.FerroHandle ?? 0); break;
+                case PeerMember.GetPlaceholderTextCore: value = Of(GetPlaceholderTextCore()); break;
+                case PeerMember.HasKeyboardFocusCore: value.Whole = HasKeyboardFocusCore() ? 1 : 0; break;
+                case PeerMember.IsContentElementCore: value.Whole = IsContentElementCore() ? 1 : 0; break;
+                case PeerMember.IsContentElementOverrideCore: value.Whole = IsContentElementOverrideCore() ? 1 : 0; break;
+                case PeerMember.IsControlElementCore: value.Whole = IsControlElementCore() ? 1 : 0; break;
+                case PeerMember.IsControlElementOverrideCore: value.Whole = IsControlElementOverrideCore() ? 1 : 0; break;
+                case PeerMember.IsEnabledCore: value.Whole = IsEnabledCore() ? 1 : 0; break;
+                case PeerMember.IsKeyboardFocusableCore: value.Whole = IsKeyboardFocusableCore() ? 1 : 0; break;
+                case PeerMember.IsOffscreenCore: value.Whole = IsOffscreenCore() ? 1 : 0; break;
                 case PeerMember.SetFocusCore: SetFocusCore(); break;
-                case PeerMember.ShowContextMenuCore: value.Flag = ShowContextMenuCore(); break;
-                case PeerMember.TrySetParent: { var given = value.Peer; value.Flag = TrySetParent(given); break; }
+                case PeerMember.ShowContextMenuCore: value.Whole = ShowContextMenuCore() ? 1 : 0; break;
+                case PeerMember.TrySetParent: { var given = Take((ulong)value.Whole); value.Whole = TrySetParent(given) ? 1 : 0; break; }
                 case PeerMember.InvokeProviderInvoke: Pattern<IInvokeProvider>().Invoke(); break;
                 case PeerMember.ExpandCollapseProviderExpandCollapseState: value.Whole = (long)Pattern<IExpandCollapseProvider>().ExpandCollapseState; break;
-                case PeerMember.ExpandCollapseProviderShowsMenu: value.Flag = Pattern<IExpandCollapseProvider>().ShowsMenu; break;
+                case PeerMember.ExpandCollapseProviderShowsMenu: value.Whole = Pattern<IExpandCollapseProvider>().ShowsMenu ? 1 : 0; break;
                 case PeerMember.ExpandCollapseProviderExpand: Pattern<IExpandCollapseProvider>().Expand(); break;
                 case PeerMember.ExpandCollapseProviderCollapse: Pattern<IExpandCollapseProvider>().Collapse(); break;
-                case PeerMember.RangeValueProviderIsReadOnly: value.Flag = Pattern<IRangeValueProvider>().IsReadOnly; break;
+                case PeerMember.RangeValueProviderIsReadOnly: value.Whole = Pattern<IRangeValueProvider>().IsReadOnly ? 1 : 0; break;
                 case PeerMember.RangeValueProviderMinimum: value.X = Pattern<IRangeValueProvider>().Minimum; break;
                 case PeerMember.RangeValueProviderMaximum: value.X = Pattern<IRangeValueProvider>().Maximum; break;
                 case PeerMember.RangeValueProviderValue: value.X = Pattern<IRangeValueProvider>().Value; break;
                 case PeerMember.RangeValueProviderLargeChange: value.X = Pattern<IRangeValueProvider>().LargeChange; break;
                 case PeerMember.RangeValueProviderSmallChange: value.X = Pattern<IRangeValueProvider>().SmallChange; break;
                 case PeerMember.RangeValueProviderSetValue: { var given = value.X; Pattern<IRangeValueProvider>().SetValue(given); break; }
-                case PeerMember.ScrollProviderHorizontallyScrollable: value.Flag = Pattern<IScrollProvider>().HorizontallyScrollable; break;
+                case PeerMember.ScrollProviderHorizontallyScrollable: value.Whole = Pattern<IScrollProvider>().HorizontallyScrollable ? 1 : 0; break;
                 case PeerMember.ScrollProviderHorizontalScrollPercent: value.X = Pattern<IScrollProvider>().HorizontalScrollPercent; break;
                 case PeerMember.ScrollProviderHorizontalViewSize: value.X = Pattern<IScrollProvider>().HorizontalViewSize; break;
-                case PeerMember.ScrollProviderVerticallyScrollable: value.Flag = Pattern<IScrollProvider>().VerticallyScrollable; break;
+                case PeerMember.ScrollProviderVerticallyScrollable: value.Whole = Pattern<IScrollProvider>().VerticallyScrollable ? 1 : 0; break;
                 case PeerMember.ScrollProviderVerticalScrollPercent: value.X = Pattern<IScrollProvider>().VerticalScrollPercent; break;
                 case PeerMember.ScrollProviderVerticalViewSize: value.X = Pattern<IScrollProvider>().VerticalViewSize; break;
                 case PeerMember.ScrollProviderScroll: Pattern<IScrollProvider>().Scroll((ScrollAmount)value.X, (ScrollAmount)value.Y); break;
                 case PeerMember.ScrollProviderSetScrollPercent: Pattern<IScrollProvider>().SetScrollPercent(value.X, value.Y); break;
-                case PeerMember.SelectionProviderCanSelectMultiple: value.Flag = Pattern<ISelectionProvider>().CanSelectMultiple; break;
-                case PeerMember.SelectionProviderIsSelectionRequired: value.Flag = Pattern<ISelectionProvider>().IsSelectionRequired; break;
-                case PeerMember.SelectionProviderGetSelection: value.Peers = Pattern<ISelectionProvider>().GetSelection(); break;
-                case PeerMember.SelectionItemProviderIsSelected: value.Flag = Pattern<ISelectionItemProvider>().IsSelected; break;
-                case PeerMember.SelectionItemProviderSelectionContainer: value.Peer = Pattern<ISelectionItemProvider>().SelectionContainer as AutomationPeer; break;
+                case PeerMember.SelectionProviderCanSelectMultiple: value.Whole = Pattern<ISelectionProvider>().CanSelectMultiple ? 1 : 0; break;
+                case PeerMember.SelectionProviderIsSelectionRequired: value.Whole = Pattern<ISelectionProvider>().IsSelectionRequired ? 1 : 0; break;
+                case PeerMember.SelectionProviderGetSelection: value = Of(Pattern<ISelectionProvider>().GetSelection()); break;
+                case PeerMember.SelectionItemProviderIsSelected: value.Whole = Pattern<ISelectionItemProvider>().IsSelected ? 1 : 0; break;
+                case PeerMember.SelectionItemProviderSelectionContainer: value.Whole = (long)((Pattern<ISelectionItemProvider>().SelectionContainer as AutomationPeer)?.FerroHandle ?? 0); break;
                 case PeerMember.SelectionItemProviderAddToSelection: Pattern<ISelectionItemProvider>().AddToSelection(); break;
                 case PeerMember.SelectionItemProviderRemoveFromSelection: Pattern<ISelectionItemProvider>().RemoveFromSelection(); break;
                 case PeerMember.SelectionItemProviderSelect: Pattern<ISelectionItemProvider>().Select(); break;
                 case PeerMember.ToggleProviderToggleState: value.Whole = (long)Pattern<IToggleProvider>().ToggleState; break;
                 case PeerMember.ToggleProviderToggle: Pattern<IToggleProvider>().Toggle(); break;
-                case PeerMember.ValueProviderIsReadOnly: value.Flag = Pattern<IValueProvider>().IsReadOnly; break;
-                case PeerMember.ValueProviderValue: value.Text = Pattern<IValueProvider>().Value; break;
-                case PeerMember.ValueProviderSetValue: { var given = value.Text; Pattern<IValueProvider>().SetValue(given); break; }
+                case PeerMember.ValueProviderIsReadOnly: value.Whole = Pattern<IValueProvider>().IsReadOnly ? 1 : 0; break;
+                case PeerMember.ValueProviderValue: value = Of(Pattern<IValueProvider>().Value); break;
+                case PeerMember.ValueProviderSetValue: { var given = TextOf(value); Pattern<IValueProvider>().SetValue(given); break; }
                 default: return false;
             }
             return true;
@@ -279,11 +279,11 @@ namespace Avalonia.Automation.Peers
 
     partial class ControlAutomationPeer
     {
-        private protected override bool Answer(PeerMember member, ref FerroPeerValue value)
+        private protected override bool Answer(PeerMember member, ref PeerValue value)
         {
             switch (member)
             {
-                case PeerMember.GetChildrenCore: value.Peers = _children = GetChildrenCore(); break;
+                case PeerMember.GetChildrenCore: value = Of(_children = GetChildrenCore()); break;
                 default: return base.Answer(member, ref value);
             }
             return true;
@@ -292,11 +292,11 @@ namespace Avalonia.Automation.Peers
 
     partial class ItemsControlAutomationPeer
     {
-        private protected override bool Answer(PeerMember member, ref FerroPeerValue value)
+        private protected override bool Answer(PeerMember member, ref PeerValue value)
         {
             switch (member)
             {
-                case PeerMember.Scroller: value.Peer = Scroller as AutomationPeer; break;
+                case PeerMember.Scroller: value.Whole = (long)((Scroller as AutomationPeer)?.FerroHandle ?? 0); break;
                 default: return base.Answer(member, ref value);
             }
             return true;
@@ -305,11 +305,11 @@ namespace Avalonia.Automation.Peers
 
     partial class SelectingItemsControlAutomationPeer
     {
-        private protected override bool Answer(PeerMember member, ref FerroPeerValue value)
+        private protected override bool Answer(PeerMember member, ref PeerValue value)
         {
             switch (member)
             {
-                case PeerMember.GetSelectionCore: value.Peers = GetSelectionCore(); break;
+                case PeerMember.GetSelectionCore: value = Of(GetSelectionCore()); break;
                 case PeerMember.GetSelectionModeCore: value.Whole = (long)GetSelectionModeCore(); break;
                 default: return base.Answer(member, ref value);
             }
@@ -321,36 +321,36 @@ namespace Avalonia.Automation.Peers
     internal sealed class FerroAutomationPeer : UnrealizedElementAutomationPeer
     {
         protected override void BringIntoViewCore() => Core(PeerMember.BringIntoViewCore);
-        protected override string? GetAcceleratorKeyCore() => Core(PeerMember.GetAcceleratorKeyCore).Text;
-        protected override string? GetAccessKeyCore() => Core(PeerMember.GetAccessKeyCore).Text;
+        protected override string? GetAcceleratorKeyCore() => TextOf(Core(PeerMember.GetAcceleratorKeyCore));
+        protected override string? GetAccessKeyCore() => TextOf(Core(PeerMember.GetAccessKeyCore));
         protected override AutomationControlType GetAutomationControlTypeCore() => (AutomationControlType)Core(PeerMember.GetAutomationControlTypeCore).Whole;
-        protected override string? GetAutomationIdCore() => Core(PeerMember.GetAutomationIdCore).Text;
-        protected override Rect GetBoundingRectangleCore() => Core(PeerMember.GetBoundingRectangleCore).Area;
-        protected override string GetClassNameCore() => Core(PeerMember.GetClassNameCore).Text!;
-        protected override string GetClassNameOverrideCore() => Core(PeerMember.GetClassNameOverrideCore).Text!;
+        protected override string? GetAutomationIdCore() => TextOf(Core(PeerMember.GetAutomationIdCore));
+        protected override Rect GetBoundingRectangleCore() => AreaOf(Core(PeerMember.GetBoundingRectangleCore));
+        protected override string GetClassNameCore() => TextOf(Core(PeerMember.GetClassNameCore))!;
+        protected override string GetClassNameOverrideCore() => TextOf(Core(PeerMember.GetClassNameOverrideCore))!;
         protected override AutomationControlType GetControlTypeOverrideCore() => (AutomationControlType)Core(PeerMember.GetControlTypeOverrideCore).Whole;
         protected override int GetHeadingLevelCore() => (int)Core(PeerMember.GetHeadingLevelCore).Whole;
-        protected override string? GetHelpTextCore() => Core(PeerMember.GetHelpTextCore).Text;
-        protected override string? GetItemStatusCore() => Core(PeerMember.GetItemStatusCore).Text;
-        protected override string? GetItemTypeCore() => Core(PeerMember.GetItemTypeCore).Text;
-        protected override AutomationPeer? GetLabeledByCore() => Core(PeerMember.GetLabeledByCore).Peer;
+        protected override string? GetHelpTextCore() => TextOf(Core(PeerMember.GetHelpTextCore));
+        protected override string? GetItemStatusCore() => TextOf(Core(PeerMember.GetItemStatusCore));
+        protected override string? GetItemTypeCore() => TextOf(Core(PeerMember.GetItemTypeCore));
+        protected override AutomationPeer? GetLabeledByCore() => Take((ulong)Core(PeerMember.GetLabeledByCore).Whole);
         protected override AutomationLandmarkType? GetLandmarkTypeCore() => Core(PeerMember.GetLandmarkTypeCore) is { Whole: >= 0 and var known } ? (AutomationLandmarkType)known : null;
         protected override AutomationLiveSetting GetLiveSettingCore() => (AutomationLiveSetting)Core(PeerMember.GetLiveSettingCore).Whole;
-        protected override string GetLocalizedControlTypeCore() => Core(PeerMember.GetLocalizedControlTypeCore).Text!;
-        protected override string? GetNameCore() => Core(PeerMember.GetNameCore).Text;
-        protected override IReadOnlyList<AutomationPeer> GetOrCreateChildrenCore() => Core(PeerMember.GetOrCreateChildrenCore).Peers!;
-        protected override AutomationPeer? GetParentCore() => Core(PeerMember.GetParentCore).Peer;
-        protected override string? GetPlaceholderTextCore() => Core(PeerMember.GetPlaceholderTextCore).Text;
-        protected override bool HasKeyboardFocusCore() => Core(PeerMember.HasKeyboardFocusCore).Flag;
-        protected override bool IsContentElementCore() => Core(PeerMember.IsContentElementCore).Flag;
-        protected override bool IsContentElementOverrideCore() => Core(PeerMember.IsContentElementOverrideCore).Flag;
-        protected override bool IsControlElementCore() => Core(PeerMember.IsControlElementCore).Flag;
-        protected override bool IsControlElementOverrideCore() => Core(PeerMember.IsControlElementOverrideCore).Flag;
-        protected override bool IsEnabledCore() => Core(PeerMember.IsEnabledCore).Flag;
-        protected override bool IsKeyboardFocusableCore() => Core(PeerMember.IsKeyboardFocusableCore).Flag;
-        protected override bool IsOffscreenCore() => Core(PeerMember.IsOffscreenCore).Flag;
+        protected override string GetLocalizedControlTypeCore() => TextOf(Core(PeerMember.GetLocalizedControlTypeCore))!;
+        protected override string? GetNameCore() => TextOf(Core(PeerMember.GetNameCore));
+        protected override IReadOnlyList<AutomationPeer> GetOrCreateChildrenCore() => PeersOf(Core(PeerMember.GetOrCreateChildrenCore))!;
+        protected override AutomationPeer? GetParentCore() => Take((ulong)Core(PeerMember.GetParentCore).Whole);
+        protected override string? GetPlaceholderTextCore() => TextOf(Core(PeerMember.GetPlaceholderTextCore));
+        protected override bool HasKeyboardFocusCore() => Core(PeerMember.HasKeyboardFocusCore).Whole != 0;
+        protected override bool IsContentElementCore() => Core(PeerMember.IsContentElementCore).Whole != 0;
+        protected override bool IsContentElementOverrideCore() => Core(PeerMember.IsContentElementOverrideCore).Whole != 0;
+        protected override bool IsControlElementCore() => Core(PeerMember.IsControlElementCore).Whole != 0;
+        protected override bool IsControlElementOverrideCore() => Core(PeerMember.IsControlElementOverrideCore).Whole != 0;
+        protected override bool IsEnabledCore() => Core(PeerMember.IsEnabledCore).Whole != 0;
+        protected override bool IsKeyboardFocusableCore() => Core(PeerMember.IsKeyboardFocusableCore).Whole != 0;
+        protected override bool IsOffscreenCore() => Core(PeerMember.IsOffscreenCore).Whole != 0;
         protected override void SetFocusCore() => Core(PeerMember.SetFocusCore);
-        protected override bool ShowContextMenuCore() => Core(PeerMember.ShowContextMenuCore).Flag;
-        protected internal override bool TrySetParent(AutomationPeer? parent) => Core(PeerMember.TrySetParent, new() { Peer = parent }).Flag;
+        protected override bool ShowContextMenuCore() => Core(PeerMember.ShowContextMenuCore).Whole != 0;
+        protected internal override bool TrySetParent(AutomationPeer? parent) => Core(PeerMember.TrySetParent, new() { Whole = (long)(parent?.FerroHandle ?? 0) }).Whole != 0;
     }
 }

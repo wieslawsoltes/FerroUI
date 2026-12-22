@@ -33,12 +33,6 @@
     "Avalonia.VisualTree.VisualExtensions.GetLayoutManager(Visual)": "=> visual.PresentationSource?.LayoutRoot.LayoutManager;",
     "Avalonia.VisualTree.VisualExtensions.GetPlatformSettings(Visual)": "=> visual.PresentationSource?.PlatformSettings;",
     "Avalonia.VisualTree.VisualExtensions.SortByZIndex(IEnumerable`1)": "=> global::System.Linq.Enumerable.OrderBy(elements, static element => element.ZIndex);",
-    "Avalonia.VisualTree.VisualExtensions.GetVisualAt(Visual,Point,Func`2)": "=> FerroBound.NotNull(visual).PresentationSource?.HitTester.HitTestFirst(p, visual, filter);",
-    "Avalonia.VisualTree.VisualExtensions.GetVisualsAt(Visual,Point,Func`2)": "=> FerroBound.NotNull(visual).PresentationSource?.HitTester.HitTest(p, visual, filter) ?? [];",
-    "Avalonia.VisualTree.VisualExtensions.GetVisualAt(Visual,Geometry,Func`2)": "=> FerroBound.NotNull(visual).PresentationSource?.HitTester.HitTestFirst(geometry, visual, filter);",
-    "Avalonia.VisualTree.VisualExtensions.GetVisualsAt(Visual,Geometry,Func`2)": "=> FerroBound.NotNull(visual).PresentationSource?.HitTester.HitTest(geometry, visual, filter) ?? [];",
-    "Avalonia.VisualTree.VisualExtensions.GetVisualAt(Visual,Geometry)": "=> visual.GetVisualAt(geometry, static element => element.IsVisible);",
-    "Avalonia.VisualTree.VisualExtensions.GetVisualsAt(Visual,Geometry)": "=> visual.GetVisualsAt(geometry, static element => element.IsVisible);",
     "Avalonia.Styling.Selector.ToString()": "=> ToString(null);",
     "Avalonia.Controls.PseudoClassesExtensions.Set(IPseudoClasses,String,Boolean)": "{ global::System.ArgumentNullException.ThrowIfNull(classes); if (value) classes.Add(name); else classes.Remove(name); }",
     "Avalonia.Utilities.SpanHelpers.TryParseEnum(ReadOnlySpan`1,Boolean,TEnum&)": "=> global::System.Enum.TryParse(span, ignoreCase, out value);",
@@ -313,6 +307,7 @@
     "Avalonia.Input.Platform.KeyGestureFormatInfo"
   ],
   "above": {
+    "Avalonia.Automation.ElementNotEnabledException": "message=\"Element not enabled.\"",
     "Avalonia.Input.Raw.RawDragEvent": "timestamp=0",
     "Avalonia.Input.Raw.RawMouseWheelEventArgs": "type=Wheel"
   },

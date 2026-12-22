@@ -16,8 +16,8 @@ use ferroui_controls::automation::*;
 use ferroui_controls::{AutoCompleteBox, Button, Calendar, CalendarDatePicker, CarouselPage, ComboBox, ContentControl, ContentPage, Control, DatePicker, DrawerPage, ItemsControl, Label, ListBox, MenuItem, NativeMenuBar, NavigationPage, NumericUpDown, PipsPager, RadioButton, ScrollViewer, Slider, SplitButton, TabbedPage, TableViewRow, TextBlock, TextBox, TimePicker, ToggleSplitButton, ToolTip, TreeView, TreeViewItem, UserControl, Window, WindowBase};
 use ferroui_controls::embedding::EmbeddableControlRoot;
 use ferroui_controls::primitives::{CalendarDayButton, Popup, PopupRoot, RangeBase, ScrollBar, SelectingItemsControl, Thumb, ToggleButton};
-use std::cell::RefCell;
-use std::ffi::c_void;
+use std::cell::{Cell, RefCell};
+use std::ffi::{c_char, c_void};
 use std::rc::Rc;
 use std::sync::OnceLock;
 
@@ -52,6 +52,10 @@ ferroui_base::ferro_thread_local! {
     /// The two texts and the peers that crossed last: whoever gets them reads them before it does anything else. A change has two texts.
     static TEXTS: RefCell<[String; 2]> = const { RefCell::new([String::new(), String::new()]) };
     static PEERS: RefCell<Vec<FerroHandle>> = const { RefCell::new(Vec::new()) };
+    /// The value for a text or for peers .NET wants to have kept: it copies the value at once.
+    static KEPT: Cell<PeerValue> = const { Cell::new(PeerValue::NONE) };
+    /// The peer, by its address, and the property whose change .NET raises now: .NET has told its own listeners.
+    static RAISED: Cell<Option<(usize, i32)>> = const { Cell::new(None) };
 }
 
 // ---- the types that cross -----------------------------------------------------------------------
@@ -829,23 +833,35 @@ pub extern "C" fn ferro_avalonia_peer_refuses(handle: FerroHandle, pattern: i32)
     refuses
 }
 
-/// Keeps a text of `count` bytes, or as many handles of peers, for FerroUI, and writes where it is: what .NET returns must last longer than
-/// its call. UI thread only.
+fn kept(write: impl FnOnce(&mut PeerValue)) -> *const PeerValue {
+    let mut value = PeerValue::NONE;
+    write(&mut value);
+    KEPT.with(|kept| {
+        kept.set(value);
+        kept.as_ptr().cast_const()
+    })
+}
+
+/// Keeps a text, or none for null, and gives the value for it, which holds until the next: what .NET returns must last longer than its call.
+/// UI thread only.
 ///
 /// # Safety
-/// `data` has as many as `count` says, and `value` may be written.
+/// `text` has `length` bytes, or is null.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_peer_keep(value: *mut PeerValue, data: *const c_void, count: i32, are_peers: bool) {
+pub unsafe extern "C" fn ferro_avalonia_peer_text(text: *const c_char, length: i64) -> *const PeerValue {
+    let whole = if text.is_null() { -1 } else { length };
+    kept(|value| <Option<String> as Crossing>::read(&PeerValue { data: text.cast(), whole, ..PeerValue::NONE }).write(value))
+}
+
+/// The same for the handles of peers. UI thread only.
+///
+/// # Safety
+/// `peers` has `count` handles.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_peer_list(peers: *const FerroHandle, count: i32) -> *const PeerValue {
     // SAFETY: the caller's.
-    let value = unsafe { &mut *value };
-    (value.data, value.whole) = (data, count.into());
-    if are_peers {
-        // SAFETY: the caller's.
-        let handles = if count > 0 { unsafe { std::slice::from_raw_parts(data.cast(), count as usize) } } else { &[] };
-        keep_peers(handles.to_vec(), value);
-    } else {
-        keep_text(Crossing::read(value), value);
-    }
+    let peers = if count > 0 { unsafe { std::slice::from_raw_parts(peers, count as usize) } } else { &[] };
+    kept(|value| keep_peers(peers.to_vec(), value))
 }
 
 // ---- the changes --------------------------------------------------------------------------------
@@ -935,6 +951,10 @@ kinds! {
     8 AutomationLandmarkType,
 }
 
+fn address(peer: &AutomationPeer) -> usize {
+    std::ptr::from_ref(peer).cast::<()>() as usize
+}
+
 /// Has FerroUI tell .NET the changes of the properties of a peer from now on. Once for a peer; UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_peer_listen(handle: FerroHandle) -> FerroStatus {
@@ -942,6 +962,12 @@ pub extern "C" fn ferro_avalonia_peer_listen(handle: FerroHandle) -> FerroStatus
         let weak = peer.downgrade();
         peer.property_changed(move |change| {
             let Some((peer, number)) = weak.upgrade().zip(property_number(change.property())) else { return };
+            let raised = (address(&peer), number);
+            if RAISED.with(Cell::get) == Some(raised) {
+                // Once: what somebody who hears it changes is told.
+                RAISED.with(|known| known.set(None));
+                return;
+            }
             if let Some(((data, _), (_, changed))) = managed_of((*peer).upcast()).zip(HOST.get().copied()) {
                 let value = |value: Option<&BoxedValue>| value.map_or(PeerValue::NONE, value_of);
                 let (before, after) = (value(change.old_value()), value(change.new_value()));
@@ -954,7 +980,7 @@ pub extern "C" fn ferro_avalonia_peer_listen(handle: FerroHandle) -> FerroStatus
     })
 }
 
-/// Raises the change of a property of a peer, by its number, which .NET tells: the platform hears it, and .NET where it listens. UI thread only.
+/// Raises the change of a property of a peer, by its number, which .NET has told its own listeners of: the platform hears it. UI thread only.
 ///
 /// # Safety
 /// The values are values of .NET, whose texts are where they say.
@@ -962,7 +988,13 @@ pub extern "C" fn ferro_avalonia_peer_listen(handle: FerroHandle) -> FerroStatus
 pub unsafe extern "C" fn ferro_avalonia_peer_raise(handle: FerroHandle, property: i32, before: *const PeerValue, after: *const PeerValue) -> FerroStatus {
     // SAFETY: the caller's.
     let (before, after) = unsafe { (boxed(&*before), boxed(&*after)) };
-    with_peer(handle, |peer| property_of(property).map(|property| peer.raise_property_changed_event(property, before, after)).is_some())
+    with_peer(handle, |peer| {
+        let Some(known) = property_of(property) else { return false };
+        let outer = RAISED.with(|raised| raised.replace(Some((address(peer), property))));
+        peer.raise_property_changed_event(known, before, after);
+        RAISED.with(|raised| raised.set(outer));
+        true
+    })
 }
 
 #[cfg(test)]

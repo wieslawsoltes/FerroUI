@@ -397,7 +397,8 @@
     "Avalonia.Media.Fonts.FontCollectionBase": ["managed_fonts.rs", {"find": "Find(FontCollectionBase, int, FontCollectionKey*, string?, string?)"}]
   },
   "control_receivers": {
-    "Avalonia.Controls.NavigationPage": ["managed_pages.rs", {"done": "Done(nint, Page?, int, string)"}]
+    "Avalonia.Controls.NavigationPage": ["managed_pages.rs", {"done": "Done(nint, Page?, int, string)"}],
+    "Avalonia.Automation.Peers.AutomationPeer": ["managed_automation.rs", {"PeerAnswer": "Answered(object, int, PeerValue*)", "PeerChanged": "Changed(AutomationPeer, int, PeerValue*, PeerValue*)"}]
   },
   "imports": {
     "bindings/avalonia/native/src/values.rs": ["ferro_avalonia_set_numbers", "ferro_avalonia_cursor_of", "ferro_avalonia_icon_of"],
