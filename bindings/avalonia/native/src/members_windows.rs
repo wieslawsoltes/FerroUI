@@ -19,13 +19,12 @@ use ferroui_capi::{FerroHandle, FerroStatus};
 use ferroui_base::platform::IPlatformHandle;
 use ferroui_capi_base::{opaque, FerroBasePixelPoint, FerroBaseRect, FerroBaseSize, FerroBaseThickness};
 use ferroui_capi_controls::enums;
-use ferroui_controls::chrome::WindowDrawnDecorationsContent;
 use ferroui_controls::language_binding::{self, GivenPlatform};
 use ferroui_controls::platform::{
     IInputPane, IInsetsManager, ITopLevelImpl, IWindowBaseImpl, IWindowImpl, InputPaneBase, InputPaneState, InputPaneStateEventArgs, InsetsManagerBase, PlatformRequestedDrawnDecoration, SafeAreaChangedArgs,
 };
 use ferroui_controls::embedding::{EmbeddableControlRoot, EmbeddableControlRootImplExt};
-use ferroui_controls::{Control, FeedbackAction, PlatformFeedbackExtensions, TopLevel, Window, WindowBase};
+use ferroui_controls::{FeedbackAction, PlatformFeedbackExtensions, TopLevel, Window, WindowBase};
 use std::any::{Any, TypeId};
 use std::ffi::c_char;
 use std::rc::Rc;
@@ -161,33 +160,6 @@ impl IInputPane for NetInputPane {
     fn state_changed(&self, handler: Rc<dyn Fn(&InputPaneStateEventArgs)>) -> Rc<dyn IDisposable> {
         self.own.state_changed(handler)
     }
-}
-
-/// Gives the content of the decorations a window draws what lies above the client area, or nothing for 0. UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_window_drawn_decorations_content_set_overlay(object: FerroHandle, value: FerroHandle) -> FerroStatus {
-    shim::run(|| {
-        shim::object::<WindowDrawnDecorationsContent>(object)?.set_overlay(shim::optional_object::<Control>(value)?);
-        Ok(())
-    })
-}
-
-/// Gives the content of the decorations a window draws what lies below the client area, or nothing for 0. UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_window_drawn_decorations_content_set_underlay(object: FerroHandle, value: FerroHandle) -> FerroStatus {
-    shim::run(|| {
-        shim::object::<WindowDrawnDecorationsContent>(object)?.set_underlay(shim::optional_object::<Control>(value)?);
-        Ok(())
-    })
-}
-
-/// Gives the content of the decorations a window draws what a pointer at the top of a window in full screen shows, or nothing for 0. UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_window_drawn_decorations_content_set_fullscreen_popover(object: FerroHandle, value: FerroHandle) -> FerroStatus {
-    shim::run(|| {
-        shim::object::<WindowDrawnDecorationsContent>(object)?.set_fullscreen_popover(shim::optional_object::<Control>(value)?);
-        Ok(())
-    })
 }
 
 /// Says that a window has a platform in .NET, and whether that has insets and an input pane. UI thread only.
