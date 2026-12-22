@@ -265,8 +265,7 @@ jobs:
           python3 bindings/avalonia/tools/hears.py
           python3 scripts/avalonia_pulled.py --check
           python3 scripts/check_avalonia_boundary.py --check
-          # With --check as soon as every member that is left has a reason.
-          python3 scripts/avalonia_unanswered.py
+          python3 scripts/avalonia_unanswered.py --check
       - name: The generated C ABI as it should be (on a failure)
         if: failure() && steps.model.outcome == 'failure'
         run: |

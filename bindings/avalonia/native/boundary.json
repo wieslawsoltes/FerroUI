@@ -332,6 +332,7 @@
         "ferro_avalonia_relative_point_key_frame_animation_insert_key_frame_with_easing", "ferro_avalonia_relative_point_key_frame_animation_new",
         "ferro_avalonia_relative_scalar_key_frame_animation_insert_key_frame",
         "ferro_avalonia_relative_scalar_key_frame_animation_insert_key_frame_with_easing", "ferro_avalonia_relative_scalar_key_frame_animation_new",
+        "ferro_avalonia_render_timer_tick",
         "ferro_avalonia_scalar_key_frame_animation_insert_key_frame", "ferro_avalonia_scalar_key_frame_animation_insert_key_frame_with_easing",
         "ferro_avalonia_scalar_key_frame_animation_new", "ferro_avalonia_vector2_key_frame_animation_insert_key_frame",
         "ferro_avalonia_vector2_key_frame_animation_insert_key_frame_with_easing", "ferro_avalonia_vector2_key_frame_animation_new",
@@ -480,7 +481,7 @@
       "ferro_avalonia_wayland_platform_options", "ferro_avalonia_win32_platform_options", "ferro_avalonia_x11_platform_options"
     ],
     "takes a function of the other side, in which nothing but null can be wrong": [
-      "ferro_avalonia_ancestor_follow", "ferro_avalonia_platform_own", "ferro_avalonia_top_level_hit_tester",
+      "ferro_avalonia_ancestor_follow", "ferro_avalonia_platform_own", "ferro_avalonia_render_loop_new", "ferro_avalonia_top_level_hit_tester",
       "ferro_avalonia_top_level_window_styles_callback", "ferro_avalonia_top_level_wnd_proc_hook_callback"
     ],
     "answers a call of the library, with the place that call gave": [

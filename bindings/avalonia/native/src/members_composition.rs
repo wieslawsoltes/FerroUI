@@ -11,7 +11,7 @@ use ferroui_base::animation::easings::Easing;
 use ferroui_base::animation::PlaybackDirection;
 use ferroui_base::media::imaging::{BitmapBlendingMode, BitmapInterpolationMode};
 use ferroui_base::media::transformation::TransformOperations;
-use ferroui_base::media::{Color, EdgeMode, GradientSpreadMethod, IBrush, ITransform, RenderOptions, SolidColorBrush, TextOptions, TextRenderingMode};
+use ferroui_base::media::{Color, EdgeMode, GradientSpreadMethod, IBrush, ITransform, MediaContext, RenderOptions, SolidColorBrush, TextOptions, TextRenderingMode};
 use ferroui_base::numerics::{Matrix3x2, Matrix4x4, Quaternion, Vector2, Vector3, Vector4};
 use ferroui_base::rendering::composition::animations::{
     AnimationDelayBehavior, AnimationIterationBehavior, AnimationStopBehavior, CompositionAnimation, CompositionAnimationGroup, ExpressionAnimation,
@@ -26,7 +26,8 @@ use ferroui_base::rendering::composition::{
     RelativeScalarKeyFrameAnimation, ScalarKeyFrameAnimation, Vector2KeyFrameAnimation, Vector3DKeyFrameAnimation, Vector3KeyFrameAnimation,
     Vector4KeyFrameAnimation, VectorKeyFrameAnimation,
 };
-use ferroui_base::{FerroObject, RelativePoint, RelativeScalar, Vector, Vector3D, Visual};
+use ferroui_base::rendering::IRenderLoop;
+use ferroui_base::{FerroLocator, FerroObject, RelativePoint, RelativeScalar, Vector, Vector3D, Visual};
 use ferroui_capi::shim::{self, FerroReleaseFn, Outcome};
 use ferroui_capi::{
     handle_of, known_handle, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_INVALID_STATE, FERRO_NOT_SUPPORTED, FERRO_TYPE_MISMATCH,
@@ -1486,17 +1487,22 @@ pub extern "C" fn ferro_avalonia_implicit_animation_collection_clear(this: Ferro
 
 // ---- the compositor ----------------------------------------------------------------------------------------------------
 
-/// Makes a compositor. FerroUI finds the graphics it draws with itself. UI thread only.
+/// Makes a compositor. FerroUI finds the graphics it draws with itself. It renders on the loop of a timer of .NET (`managed_timers.rs`), or on that of the
+/// platform for 0. UI thread only.
 ///
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_compositor_new(gpu: FerroHandle, use_ui_thread_for_synchronous_commits: bool, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_avalonia_compositor_new(render_loop: FerroHandle, use_ui_thread_for_synchronous_commits: bool, out: *mut FerroHandle) -> FerroStatus {
     let compositor = || {
         shim::ui()?;
-        if gpu != 0 {
-            return Err(shim::fault(FERRO_NOT_SUPPORTED, "FerroUI finds the graphics it draws with itself"));
-        }
+        // A compositor asks the locator for its loop, which has the given one for the time of this call. The media context is that of all compositors.
+        let _scope = opaque::optional_get_arc_dyn::<dyn IRenderLoop>(render_loop)?.map(|given| {
+            MediaContext::instance();
+            let scope = FerroLocator::enter_scope();
+            FerroLocator::current_mutable().bind::<Arc<dyn IRenderLoop>>().to_constant(Rc::new(given));
+            scope
+        });
         Ok(handle_for(Composed::Compositor(Compositor::new(None, use_ui_thread_for_synchronous_commits))))
     };
     // SAFETY: the caller's.

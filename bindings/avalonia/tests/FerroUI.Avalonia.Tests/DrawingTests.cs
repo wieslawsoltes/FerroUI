@@ -40,6 +40,36 @@ internal static partial class Program
         }
     }
 
+    /// <summary>An image of an application, which writes down what it is drawn with.</summary>
+    private sealed class OwnImage : IImage
+    {
+        public readonly List<(Rect From, Rect To)> Drawn = [];
+        public Size Size => new(20, 10);
+
+        public void Draw(DrawingContext context, Rect sourceRect, Rect destRect)
+        {
+            Drawn.Add((sourceRect, destRect));
+            context.DrawRectangle(Brushes.Red, null, destRect);
+        }
+    }
+
+    private static void TestImagesOfAnApplication()
+    {
+        var image = new OwnImage();
+        bool isRefused = false;
+        var window = ShowDrawn(context =>
+        {
+            image.Drawn.Clear();
+            context.DrawImage(image, new Rect(10, 10, 20, 20));
+            context.DrawImage(image, new Rect(0, 0, 5, 5), new Rect(50, 50, 20, 20));
+            isRefused = Refuses<ArgumentNullException>(() => context.DrawImage(null!, new Rect(0, 0, 5, 5))) && Refuses<ArgumentNullException>(() => context.DrawImage(null!, default, new Rect(0, 0, 5, 5)));
+        });
+        Assert(PixelAt(window, 20, 20) == Colors.Red && PixelAt(window, 60, 60) == Colors.Red && PixelAt(window, 40, 40) == Colors.White, $"An image draws where it is asked to: {PixelAt(window, 20, 20)}, {PixelAt(window, 60, 60)}");
+        Assert(image.Drawn is [var whole, var part] && whole == (new Rect(0, 0, 20, 10), new Rect(10, 10, 20, 20)) && part == (new Rect(0, 0, 5, 5), new Rect(50, 50, 20, 20)), $"All of it is drawn unless a part is named: {string.Join(", ", image.Drawn)}");
+        Assert(isRefused, "There is an image to draw");
+        window.Close();
+    }
+
     private static Window ShowDrawn(Action<DrawingContext> draw)
     {
         var window = new Window { Width = 100, Height = 100, Background = Brushes.White, Content = new Painted(draw) };

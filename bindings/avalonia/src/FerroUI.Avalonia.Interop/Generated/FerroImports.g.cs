@@ -443,6 +443,18 @@ public unsafe partial struct FerroScreenRow
     public int IsPrimary;
 }
 
+/// <summary>What the previewer has .NET do.</summary>
+public unsafe partial struct PreviewerCalls
+{
+    /// <summary>Shows a document in the place of the one before: its text, the path of the assembly it is
+    /// from, and its path in the project, each with its length; what the designer does not say is null. UI
+    /// thread.</summary>
+    public delegate* unmanaged[Cdecl]<byte*, long, byte*, long, byte*, long, void> Show;
+    /// <summary>Ends the program, as the connection to the designer has: the text of the error, and its
+    /// length. Any thread.</summary>
+    public delegate* unmanaged[Cdecl]<byte*, long, void> End;
+}
+
 /// <summary>What a template of .NET is asked, and what it answers.</summary>
 public unsafe partial struct ShownForm
 {
@@ -1588,6 +1600,44 @@ public static unsafe partial class FerroImports
     /// any.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_gl_calls")]
     public static partial void GlCalls(GlCalls* calls);
+
+    /// <summary>Gives the names of the extensions of the context that is current, with a zero after each, by
+    /// the functions of OpenGL .NET has found for it. The thread of the context.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_gl_extensions")]
+    public static partial int GlExtensions(nint getIntegerv, nint getFloatv, nint getString, nint getStringi, nint getError, FerroSlice* @out);
+
+    /// <summary>Gives the names of the extensions of the context that is current, with a zero after each, by
+    /// the functions of OpenGL .NET has found for it. The thread of the context.</summary>
+    public static T[] GlExtensions<T>(nint getIntegerv, nint getFloatv, nint getString, nint getStringi, nint getError) where T : unmanaged
+    {
+        FerroSlice items;
+        FerroNative.Check(GlExtensions(getIntegerv, getFloatv, getString, getStringi, getError, &items));
+        return items.Take<T>();
+    }
+
+    /// <summary>Gives what the exception for an error of OpenGL, or of EGL, says: the function that failed,
+    /// and the name and the number of the error. Any thread.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_gl_error")]
+    public static partial int GlError(byte* function, long functionLength, int code, [MarshalAs(UnmanagedType.U1)] bool isEgl, FerroSlice* @out);
+
+    /// <summary>Gives what the exception for an error of OpenGL, or of EGL, says: the function that failed,
+    /// and the name and the number of the error. Any thread.</summary>
+    [System.Runtime.CompilerServices.SkipLocalsInit]
+    public static int GlError(string? function, int code, bool isEgl, FerroSlice* @out)
+    {
+        long __functionLength = 0;
+        fixed (byte* __function = function is null ? default : FerroBound.Utf8(function, stackalloc byte[256], out __functionLength)) return GlError(__function, __functionLength, code, isEgl, @out);
+    }
+
+    /// <summary>Gives what the exception for an error of OpenGL, or of EGL, says: the function that failed,
+    /// and the name and the number of the error. Any thread.</summary>
+    public static T[] GlError<T>(string? function, int code, bool isEgl) where T : unmanaged
+    {
+        long __functionLength = 0;
+        FerroSlice items;
+        fixed (byte* __function = function is null ? default : FerroBound.Utf8(function, stackalloc byte[256], out __functionLength)) FerroNative.Check(GlError(__function, __functionLength, code, isEgl, &items));
+        return items.Take<T>();
+    }
 
     /// <summary>Writes the display EGL has for one of a platform, with its attributes, or without a type of
     /// the platform (-1) its default display. Any thread.</summary>
@@ -2871,29 +2921,73 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_html_transport_run")]
     public static partial int HtmlTransportRun(ulong transport, [MarshalAs(UnmanagedType.U1)] bool isOn);
 
-    /// <summary>The connection of a previewer, which its platform is started with
-    /// (<c>FERRO_WINDOWING_PREVIEWER</c>). Any thread.</summary>
+    /// <summary>Sets what the previewer has .NET do. Once, before it starts.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_previewer_calls")]
+    public static partial void PreviewerCalls(PreviewerCalls* calls);
+
+    /// <summary>The previewer a designer starts with these arguments, which have a zero after each, with its
+    /// connection to the designer; 0 where they are not those of a previewer or there is no connection,
+    /// which the error output says. Any thread.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_previewer")]
-    public static partial int Previewer(delegate* unmanaged[Cdecl]<void*, byte*, byte*, long, void> say, delegate* unmanaged[Cdecl]<void*, long, int, int, int, int, double, double, byte*, long, void> show, void* owner, ulong* @out);
+    public static partial ulong Previewer(byte* arguments, long argumentsLength);
 
-    /// <summary>Tells the window of a message from the designer, by its class (the 16 bytes of the
-    /// <c>Guid</c>) and its BSON. What says how the designer shows the window goes to the next ones as well.
-    /// Any thread.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_previewer_message")]
-    public static partial int PreviewerMessage(ulong previewer, byte* @class, long classLength, byte* document, long documentLength);
-
-    /// <summary>Tells the window of a message from the designer, by its class (the 16 bytes of the
-    /// <c>Guid</c>) and its BSON. What says how the designer shows the window goes to the next ones as well.
-    /// Any thread.</summary>
-    public static int PreviewerMessage(ulong previewer, ReadOnlySpan<byte> @class, ReadOnlySpan<byte> document)
+    /// <summary>The previewer a designer starts with these arguments, which have a zero after each, with its
+    /// connection to the designer; 0 where they are not those of a previewer or there is no connection,
+    /// which the error output says. Any thread.</summary>
+    [System.Runtime.CompilerServices.SkipLocalsInit]
+    public static ulong Previewer(string? arguments)
     {
-        fixed (byte* __class = &MemoryMarshal.GetReference(@class)) fixed (byte* __document = &MemoryMarshal.GetReference(document)) return PreviewerMessage(previewer, __class, @class.Length, __document, document.Length);
+        long __argumentsLength = 0;
+        fixed (byte* __arguments = arguments is null ? default : FerroBound.Utf8(arguments, stackalloc byte[256], out __argumentsLength)) return Previewer(__arguments, __argumentsLength);
     }
 
-    /// <summary>Gives the window of the document that is previewed its scaling, before the designer says
-    /// one. Nothing happens where there is none. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_previewer_render_scaling")]
-    public static partial int PreviewerRenderScaling(double scaling);
+    /// <summary>The path of the application a previewer shows documents of. Any thread.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_previewer_program")]
+    public static partial int PreviewerProgram(ulong previewer, FerroSlice* @out);
+
+    /// <summary>The path of the application a previewer shows documents of. Any thread.</summary>
+    public static T[] PreviewerProgram<T>(ulong previewer) where T : unmanaged
+    {
+        FerroSlice items;
+        FerroNative.Check(PreviewerProgram(previewer, &items));
+        return items.Take<T>();
+    }
+
+    /// <summary>Whether a previewer shows its documents in windows of Windows, which the designer places
+    /// itself, and not as frames. Any thread.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_previewer_has_windows")]
+    [return: MarshalAs(UnmanagedType.U1)]
+    public static partial bool PreviewerHasWindows(ulong previewer);
+
+    /// <summary>Listens to the designer from now on, and tells it that the application is there, whose
+    /// platform is set up. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_previewer_start")]
+    public static partial int PreviewerStart(ulong previewer);
+
+    /// <summary>Tells the designer how the last document went: the handle of the window that shows it, or
+    /// the text of the error, with the class and the message of the exception and the line and the position
+    /// it names, which are negative where it names none. Any thread.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_previewer_answer")]
+    public static partial int PreviewerAnswer(ulong previewer, byte* window, long windowLength, byte* error, long errorLength, byte* exception, long exceptionLength, byte* message, long messageLength, int lineNumber, int linePosition);
+
+    /// <summary>Tells the designer how the last document went: the handle of the window that shows it, or
+    /// the text of the error, with the class and the message of the exception and the line and the position
+    /// it names, which are negative where it names none. Any thread.</summary>
+    [System.Runtime.CompilerServices.SkipLocalsInit]
+    public static int PreviewerAnswer(ulong previewer, string? window, string? error, string? exception, string? message, int lineNumber, int linePosition)
+    {
+        long __windowLength = 0;
+        long __errorLength = 0;
+        long __exceptionLength = 0;
+        long __messageLength = 0;
+        fixed (byte* __window = window is null ? default : FerroBound.Utf8(window, stackalloc byte[256], out __windowLength)) fixed (byte* __error = error is null ? default : FerroBound.Utf8(error, stackalloc byte[256], out __errorLength)) fixed (byte* __exception = exception is null ? default : FerroBound.Utf8(exception, stackalloc byte[256], out __exceptionLength)) fixed (byte* __message = message is null ? default : FerroBound.Utf8(message, stackalloc byte[256], out __messageLength)) return PreviewerAnswer(previewer, __window, __windowLength, __error, __errorLength, __exception, __exceptionLength, __message, __messageLength, lineNumber, linePosition);
+    }
+
+    /// <summary>Gives the window of a document what it has before it is shown: the scaling of the one
+    /// before, until the designer says another, and the size of its content where the document gives it
+    /// none. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_previewed_window")]
+    public static partial int PreviewedWindow(ulong window, double scaling);
 
     /// <summary>Has FerroUI draw the dialogs for files, in what <c>root</c> makes unless <c>owner</c> is
     /// null. With <c>has_volumes</c> the volumes are those .NET tells
@@ -4698,6 +4792,19 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_input_method_calls")]
     public static partial void InputMethodCalls(InputMethodCalls* calls);
 
+    /// <summary>Makes a render loop of a timer of .NET. <c>set</c> is called with the number of the timer
+    /// and whether it ticks from now on, on any thread but one call at a time; the timer ticks with
+    /// <c>ferro_avalonia_render_timer_tick</c>. FerroUI renders on one thread, which those of a pool are
+    /// not: the ticks of a timer that runs <c>in_background</c> go to a thread of the loop. UI thread
+    /// only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_render_loop_new")]
+    public static partial int RenderLoopNew([MarshalAs(UnmanagedType.U1)] bool inBackground, delegate* unmanaged[Cdecl]<void*, ulong, long, long> set, void* data, delegate* unmanaged[Cdecl]<void*, void> release, ulong* @out);
+
+    /// <summary>The timer with a number ticks, at <c>ticks</c> (tenths of a microsecond) of its clock. One
+    /// that is stopped or gone does nothing. Any thread.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_render_timer_tick")]
+    public static partial int RenderTimerTick(ulong number, long ticks);
+
     /// <summary>Encodes a bitmap: as JPEG with a quality, as PNG without one. The bytes are the caller's
     /// (<c>ferro_slice_release</c>). Any thread.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_bitmap_save")]
@@ -4793,6 +4900,17 @@ public static unsafe class FerroCalls
     {
         FerroElementBridge.Begin();
         int result = FerroImports.CanvasRender(canvas, visual, clip, dpiX, dpiY);
+        FerroElementBridge.Leave();
+        FerroNative.Check(result);
+    }
+
+    /// <summary>Gives the window of a document what it has before it is shown: the scaling of the one
+    /// before, until the designer says another, and the size of its content where the document gives it
+    /// none. UI thread only.</summary>
+    public static void PreviewedWindow(ulong window, double scaling)
+    {
+        FerroElementBridge.Enter();
+        int result = FerroImports.PreviewedWindow(window, scaling);
         FerroElementBridge.Leave();
         FerroNative.Check(result);
     }
