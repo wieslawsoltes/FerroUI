@@ -64,3 +64,5 @@ import FerroLean.Bindings.Avalonia.WaitingTexts
 import FerroLean.Bindings.Avalonia.PicturesOfCards
 import FerroLean.Bindings.Avalonia.MenuHandlers
 import FerroLean.Bindings.Avalonia.WindowPlatforms
+import FerroLean.Bindings.Avalonia.KnownPlaces
+import FerroLean.Bindings.Avalonia.ListsLooked

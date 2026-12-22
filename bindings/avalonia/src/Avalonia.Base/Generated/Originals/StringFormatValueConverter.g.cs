@@ -19,10 +19,5 @@ namespace Avalonia.Data.Converters
 
             return string.Format(culture, format, value);
         }
-
-        public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
-        {
-            throw new NotSupportedException("Two way bindings are not supported with a string format");
-        }
     }
 }

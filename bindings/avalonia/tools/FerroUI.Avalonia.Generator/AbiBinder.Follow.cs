@@ -82,7 +82,7 @@ internal sealed partial class AbiBinder
         if (Bind(owner, [snake], false, [], all, []) is not { } read || Bind(owner, ["set_" + snake], false, [("value", all, false)], null, []) is not { } write) return null;
         if (model.Members[FormOf(owner).Type!.Path].FirstOrDefault(i => i.Name == snake + "_changed" && i.Function != null)?.Function is not { } hears || !IsSubscription(hears, "callback")) return null;
         Used.Add(hears);
-        getter = $"{held} ?? Show{name}()";
+        getter = $"{held} ?? Followed{name}()";
         return
         [
             $"private {list} {held};",
@@ -90,7 +90,7 @@ internal sealed partial class AbiBinder
             $"private bool {held}Moves;",
             $"private {format(all)} Read{name}() {read}",
             $"private void Write{name}({format(all)} value) {write}",
-            $"private {list} Show{name}() {{ {held} = new(Read{name}()); {Interop}FerroEvent.OfPlaces(ref {held}Changed, this, FerroHandle, &FerroAbi.{hears}).Placed += Take{name}; {held}.CollectionChanged += (_, _) => Give{name}(); return {held}; }}",
+            $"private {list} Followed{name}() {{ {held} = new(Read{name}()); {Interop}FerroEvent.OfPlaces(ref {held}Changed, this, FerroHandle, &FerroAbi.{hears}).Placed += Take{name}; {held}.CollectionChanged += (_, _) => Give{name}(); return {held}; }}",
             $"private void Take{name}(int at, int removed, int added) {{ if ({held}Moves) return; {held}Moves = true; try {{ var all = Read{name}(); if (at < 0) {{ {held}.Clear(); (at, added) = (0, all.Length); }} "
                 + $"if (removed > 0) {held}.RemoveRange(at, removed); if (added > 0) {held}.InsertRange(at, all[at..(at + added)]); }} finally {{ {held}Moves = false; }} if (!{Linq}SequenceEqual({held}, Read{name}())) Give{name}(); }}",
             $"private void Give{name}() {{ if ({held}Moves) return; {held}Moves = true; try {{ Write{name}({Linq}ToArray({held})); }} finally {{ {held}Moves = false; }} if (!{Linq}SequenceEqual({held}, Read{name}())) Take{name}(-1, 0, 0); }}",

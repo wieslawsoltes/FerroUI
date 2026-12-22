@@ -2660,8 +2660,11 @@ it. Each generic collection over another type of values is 2 to 4 kB, so types w
 **For every library of the C ABI**, linked or loaded: the names of properties are one text and not a table of addresses, which the loader had to
 correct at each start (19 kB), and the table of threads of handles is zero at first and no part of the file (16 kB).
 
-**What is not reached this way.** A document loaded at run time (`AvaloniaRuntimeXamlLoader`) finds only the classes the program names, as with any
-other use of reflection in a trimmed program; a class it names in no other place has to be kept with `DynamicDependency`.
+**What is not reached this way.** A document loaded at run time names its classes in a text the compiler does not read, so a program with the library
+linked into it has no loader: `AvaloniaRuntimeXamlLoader`, and `AvaloniaXamlLoader` for a document without a compiled form, throw `XamlLoadException`.
+With `PublishTrimmed` alone the loader is there when the application needs it, and the `Avalonia.*` assemblies and that of the application are then kept
+whole; a class only a document names in another assembly needs a `TrimmerRootAssembly` item for that assembly
+([1.6](dotnet-build-configuration.md#16-documents-axaml)).
 
 A window with a button and a text, computed on the references of an archive without most of these parts (macOS arm64, all but Skia) and on the graph of
 the compiler ahead of time; **an application with all of it has not been linked yet**:

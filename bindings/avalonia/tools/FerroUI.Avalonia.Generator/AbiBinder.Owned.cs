@@ -364,12 +364,15 @@ internal sealed partial class AbiBinder
         // A class that has nothing but the struct of C is made of each.
         bool isHeld = same == null && FormOf(list.Item) is (Form.Inline, { } inline) && inline.Struct == bare && HasLayout(list.Item);
         if (isHeld) same = LayoutOf(list.Item);
+        // The members of an enumeration have the numbers of .NET in an own function.
+        bool isNumbered = w.IsOwn && bare == "int32_t" && list.Item.IsEnum && list.Item.GetEnumUnderlyingType().FullName == "System.Int32";
+        if (isNumbered) same = format(list.Item);
         var made = same != null || bare != "FerroHandle" ? null : FormOf(list.Item).Form == Form.Element ? string.Format(System.Globalization.CultureInfo.InvariantCulture, Taken(list.Item), "handle") : Made(list.Item, "handle");
         if (same == null && made == null) return No($"list of {list.Item.Name}");
         var of = same ?? "ulong";
         w.Text = true;
         w.Before.Add($"{of}* __room = stackalloc {of}[16]; var __text = new FerroBound.List<{of}>(__room, 16);");
-        w.Arguments.Add(same == "char" ? "(ushort*)__text.Room" : "__text.Room"); w.Arguments.Add("__text.Size"); w.Arguments.Add("__text.Count");
+        w.Arguments.Add(same == "char" ? "(ushort*)__text.Room" : isNumbered ? "(int*)__text.Room" : "__text.Room"); w.Arguments.Add("__text.Size"); w.Arguments.Add("__text.Count");
         var array = isHeld ? $"__text.Take(static held => new {format(list.Item)}(held))" : same != null ? "__text.Take()" : $"__text.Take({(made!.Contains(", _", StringComparison.Ordinal) ? "" : "static ")}handle => {made})";
         return t.IsConstructedGenericType && t.GetGenericTypeDefinition().FullName switch
         {

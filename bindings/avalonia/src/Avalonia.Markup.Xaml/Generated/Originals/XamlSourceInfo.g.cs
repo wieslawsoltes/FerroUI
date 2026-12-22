@@ -8,7 +8,7 @@ using Avalonia.Controls;
 
 namespace Avalonia.Markup.Xaml.Diagnostics
 {
-    public partial class XamlSourceInfo
+    public partial record XamlSourceInfo
     {
         private static readonly AttachedProperty<XamlSourceInfo?> s_xamlSourceInfo = AvaloniaProperty.RegisterAttached<AvaloniaObject, XamlSourceInfo?>("XamlSourceInfo", typeof(XamlSourceInfo));
         private static readonly ConditionalWeakTable<object, XamlSourceInfo?> s_sourceInfo = [];

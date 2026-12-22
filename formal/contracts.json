@@ -2340,9 +2340,39 @@
     },
     {
       "id": "src.ferro_ui_open_gl.gl_external_objects_fd_extension_gating_balanced",
-      "file": "src/FerroUI.OpenGL/features/external_objects_open_gl_extension_feature.rs",
+      "file": "src/FerroUI.OpenGL/features/external_object_imports.rs",
       "law": "FerroLean.Src.FerroUIOpenGL.Features.gl_external_objects_fd_extension_gating_balanced",
-      "pattern": "if\\ has\\(\"GL_EXT_memory_object_fd\"\\)\\ \\&\\&\\ has\\(\"GL_EXT_semaphore_fd\"\\)\\ \\{"
+      "pattern": "let has_file_descriptors = has\\(\"GL_EXT_memory_object_fd\"\\) && has\\(\"GL_EXT_semaphore_fd\"\\);"
+    },
+    {
+      "id": "src.ferro_ui_open_gl.a_refused_switch_restores",
+      "file": "src/FerroUI.OpenGL/egl/egl_current.rs",
+      "pattern": "old\\.restore\\(egl\\);\\s*Err\\(error\\)",
+      "law": "FerroLean.Src.FerroUIOpenGL.EglSwitch.refused_changes_nothing"
+    },
+    {
+      "id": "src.ferro_ui_open_gl.a_failed_import_deletes",
+      "file": "src/FerroUI.OpenGL/features/external_object_imports.rs",
+      "pattern": "if err != 0 \\{\\s*gl\\.delete_texture\\(texture\\);\\s*self\\.delete_memory_object\\(memory_object\\);\\s*return Err",
+      "law": "FerroLean.Src.FerroUIOpenGL.ImportedObjects.a_failure_leaves_nothing"
+    },
+    {
+      "id": "src.ferro_ui_open_gl.a_failed_dma_buf_is_destroyed",
+      "file": "src/FerroUI.OpenGL/features/external_object_imports.rs",
+      "pattern": "if let Err\\(error\\) = bound \\{\\s*self\\.gl\\.delete_texture\\(texture\\);\\s*dma_buf\\.destroy_image\\(image\\);",
+      "law": "FerroLean.Src.FerroUIOpenGL.ImportedObjects.a_failure_leaves_nothing"
+    },
+    {
+      "id": "src.ferro_ui_open_gl.an_image_ends_once",
+      "file": "src/FerroUI.OpenGL/features/external_object_imports.rs",
+      "pattern": "let Some\\(image\\) = self\\.image\\.take\\(\\) else \\{\\s*return;\\s*\\};",
+      "law": "FerroLean.Src.FerroUIOpenGL.ImportedObjects.ended_once"
+    },
+    {
+      "id": "src.ferro_ui_open_gl.an_image_has_an_importer",
+      "file": "src/FerroUI.OpenGL/features/external_objects_open_gl_extension_feature.rs",
+      "pattern": "Ok\\(ImportedImageTexture::new\\(self\\.context\\.clone\\(\\), self\\.imports\\.clone\\(\\), image, properties\\)\\)",
+      "law": "FerroLean.Src.FerroUIOpenGL.ImportedObjects.nothing_is_left"
     },
     {
       "id": "src.ferro_ui_rendering3_d.float3_dot_symm_nonneg_and_saturate_idempotent",
@@ -41710,7 +41740,7 @@
       "id": "src.ferro_ui_open_gl.egl_egl_external_objects_feature_drm_lifecycle_close_fail_closed",
       "file": "src/FerroUI.OpenGL/egl/egl_external_objects_feature_drm.rs",
       "law": "FerroLean.Src.FerroUIOpenGL.EglFiles.egl_egl_external_objects_feature_drm_lifecycle_close_fail_closed",
-      "pattern": "pub\\(super\\)\\ struct\\ DmaBufImport\\ \\{"
+      "pattern": "pub struct DmaBufImports \\{"
     },
     {
       "id": "src.ferro_ui_open_gl.egl_egl_gl_platform_image_surface_base_discriminants_valid",
@@ -61044,7 +61074,7 @@
     {
       "id": "avalonia.values.both_before_the_event",
       "file": "bindings/avalonia/native/src/slots.rs",
-      "pattern": "second_half\\(object, property, told, \\|\\| unsafe \\{\\s*let status = crate::values::give_counterpart\\(object, own, given\\);\\s*crate::store::take_coerced\\(object, own, told\\);\\s*status\\s*\\}\\);\\s*drop\\(before\\);",
+      "pattern": "let write_own = \\|\\| second_half\\(object, property, told, \\|\\| \\{\\s*unsafe \\{\\s*let status = crate::values::give_counterpart\\(object, own, given\\);\\s*crate::store::take_coerced\\(object, own, told\\);\\s*status\\s*\\}\\s*\\}\\);[\\s\\S]{0,400}?let status = if is_none && !has_changed \\{ crate::shown::alone\\(object, beside, write_own\\) \\} else \\{ write_own\\(\\) \\};\\s*drop\\(before\\);",
       "law": "FerroLean.Bindings.Avalonia.AnswerRecords.a_write_makes_no_callback"
     },
     {
@@ -61062,7 +61092,7 @@
     {
       "id": "avalonia.values.nobody_else_follows",
       "file": "src/FerroUI.Base/language_binding.rs",
-      "pattern": "== Some\\(0\\)\\)\\s*&& !object\\.is_listened_to\\(property\\)\\s*&& !starts_transitions\\(object\\)",
+      "pattern": "== Some\\(0\\)\\)\\s*&& !object\\.is_listened_to\\(property\\)\\s*&& !starts_transition\\(object, property\\)",
       "law": "FerroLean.Bindings.Avalonia.AnswerRecords.a_value_after_the_event_is_seen"
     },
     {
@@ -61176,7 +61206,7 @@
     {
       "id": "avalonia.values.write_is_a_call",
       "file": "bindings/avalonia/src/Avalonia.Base/Runtime/AvaloniaObjectRuntime.cs",
-      "pattern": "if \\(!isBoth\\) Answered\\(property, FerroImports\\.SlotWrite\\(There, slot\\.Address, slot\\.Kind, room, how, told\\), told\\);",
+      "pattern": "if \\(!isBoth\\) WriteForm\\(property, room, how, told\\);[\\s\\S]*?private void WriteForm\\([^)]*\\)\\s*=> Answered\\(property, FerroImports\\.SlotWrite\\(There, property\\.Slot\\.Address, property\\.Slot\\.Kind, room, how, told\\), told\\);",
       "law": "FerroLean.Bindings.Avalonia.OperationLaws.unheard_change_never_crosses"
     },
     {
@@ -61190,6 +61220,18 @@
       "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroElements.cs",
       "pattern": "GCHandle\\.FromIntPtr\\(element->Peer\\)\\.Target is not \\{ \\} target \\? 2 :[\\s\\S]*?FerroImports\\.ElementsLooked\\(isFull,",
       "law": "FerroLean.Bindings.Avalonia.FinalizerOwner.an_owner_that_asks_outlives_its_object"
+    },
+    {
+      "id": "avalonia.object_of_an_element.a_list_is_taken_whole",
+      "file": "bindings/avalonia/native/src/managed_collected.rs",
+      "pattern": "let list = if is_full \\{ old \\} else \\{ young \\};\\s*list\\.append\\(seen\\);\\s*std::mem::swap\\(list, seen\\);",
+      "law": "FerroLean.Bindings.Avalonia.ListsLooked.given_back_once"
+    },
+    {
+      "id": "avalonia.object_of_an_element.what_came_meanwhile_stays",
+      "file": "bindings/avalonia/native/src/managed_collected.rs",
+      "pattern": "kept\\.append\\(list\\);\\s*\\*seen = std::mem::replace\\(list, kept\\);\\s*old\\.append\\(&mut grown\\);[\\s\\S]*?put_down\\(&gone\\);",
+      "law": "FerroLean.Bindings.Avalonia.ListsLooked.nobody_is_lost"
     },
     {
       "id": "avalonia.object_of_an_element.look",
@@ -61288,6 +61330,12 @@
       "law": "FerroLean.Bindings.Avalonia.KnownObjects.one_object_for_one"
     },
     {
+      "id": "avalonia.media.a_known_place_is_held",
+      "file": "bindings/avalonia/native/src/known.rs",
+      "pattern": "struct Known \\{\\s*object: Weak<dyn Any>,[\\s\\S]*?let is_there = known\\.object\\.strong_count\\(\\) > 0;[\\s\\S]*?all\\.known\\.insert\\(at, Known \\{ object: Rc::downgrade\\(&object\\), peer \\}\\);",
+      "law": "FerroLean.Bindings.Avalonia.KnownPlaces.found_for_the_object_that_is_there"
+    },
+    {
       "id": "avalonia.media.freed_by_its_owner",
       "file": "bindings/avalonia/native/src/members_handlers.rs",
       "pattern": "impl Drop for Own \\{\\s*fn drop\\(&mut self\\) \\{\\s*if self\\.kept != 0 \\{[\\s\\S]*?\\(self\\.calls\\(\\)\\.release\\)\\(self\\.kept\\(\\)\\)",
@@ -61378,6 +61426,18 @@
       "law": "FerroLean.Src.FerroUIBase.InheritedRecord.what_is_told_is_what_a_walk_finds"
     },
     {
+      "id": "base.layers_told.a_class_that_states_nothing_reacts",
+      "file": "src/FerroUI.Base/language_binding.rs",
+      "pattern": "ChangeHandlerLayer::Stated\\(reactions\\) => reactions\\.reaction_to_any\\(property\\),\\s*ChangeHandlerLayer::Unknown => InheritedReaction::Always,",
+      "law": "FerroLean.Src.FerroUIBase.LayersTold.those_that_react_are_enough"
+    },
+    {
+      "id": "base.layers_told.effects_before_the_next_that_is_heard",
+      "file": "src/FerroUI.Base/property_store/style_part.rs",
+      "pattern": "if waiting_effects != 0 \\{\\s*crate::language_binding::apply_effects\\(owner, std::mem::take\\(&mut waiting_effects\\)\\);\\s*\\}\\s*let change = &edge\\.changes\\[index\\];",
+      "law": "FerroLean.Src.FerroUIBase.LayersTold.effects_wait_unseen"
+    },
+    {
       "id": "base.inherited_record.asked_for_what_it_may_hear",
       "file": "src/FerroUI.Base/property_store/inherited_record.rs",
       "pattern": "if self\\.marks\\.meet\\(own\\) \\{\\s*asked \\|=",
@@ -61386,13 +61446,19 @@
     {
       "id": "base.resources.a_shared_state_has_its_version",
       "file": "src/FerroUI.Base/styling/engine/found.rs",
-      "pattern": "asked\\.version == now && asked\\.theme == theme && asked\\.place == place[\\s\\S]*?if is_kept && version\\(\\) == now",
+      "pattern": "asked\\.looked\\.is_for\\(element, theme\\.as_ref\\(\\), now\\)[\\s\\S]*?if is_kept && version\\(\\) == now",
       "law": "FerroLean.Src.FerroUIBase.FoundResources.what_is_shared_is_what_a_look_finds"
+    },
+    {
+      "id": "base.resources.a_state_that_was_looked_for_stays",
+      "file": "src/FerroUI.Base/styling/engine/found.rs",
+      "pattern": "if !set\\.has_found\\(\\) \\{\\s*result\\.was_looked_for\\(&looked\\);",
+      "law": "FerroLean.Src.FerroUIBase.FoundResources.who_has_the_answer_stays"
     },
     {
       "id": "base.resources.a_place_is_the_record_above",
       "file": "src/FerroUI.Base/controls/shared_lookups.rs",
-      "pattern": "self\\.above\\.ptr_eq\\(&other\\.above\\)\\s*&& match \\(&self\\.own, &other\\.own\\)",
+      "pattern": "own == element\\.may_have_resources\\(\\)\\.then\\([\\s\\S]*?\\) && element\\.is_in\\(&self\\.above\\)",
       "law": "FerroLean.Src.FerroUIBase.Surroundings.what_is_found_at_a_place_is_the_same"
     },
     {
@@ -61470,7 +61536,7 @@
     {
       "id": "avalonia.bindings.shown_is_followed_first",
       "file": "bindings/avalonia/native/src/managed_binding.rs",
-      "pattern": "let own = own_beside\\(property\\)\\.zip\\(own\\)\\.map\\([^\\n]*\\n\\s*number = keep_following\\(object, own, object\\.bind_binding_with_priority\\(property,",
+      "pattern": "let own = own_beside\\(property\\)\\.zip\\(own\\)\\.map\\(\\|\\(beside, own\\)\\| \\{[\\s\\S]{0,300}?\\}\\);\\s*number = keep_following\\(object, own\\.flatten\\(\\), object\\.bind_binding_with_priority\\(property,",
       "law": "FerroLean.Bindings.Avalonia.Followed.first_followed_is_told_first"
     },
     {
@@ -61544,6 +61610,18 @@
       "file": "bindings/avalonia/native/src/members_opengl.rs",
       "pattern": "struct Texture \\{\\s*_context: Rc<dyn ICompositionGlContext>,[\\s\\S]*?struct Frame \\{\\s*_texture: Rc<Texture>,",
       "law": "FerroLean.Bindings.Avalonia.FramesOfTextures.a_frame_has_its_texture_and_context"
+    },
+    {
+      "id": "avalonia.media.an_import_ends_once",
+      "file": "bindings/avalonia/native/src/members_egl.rs",
+      "pattern": "let Some\\(ended\\) = image\\.take\\(\\) else \\{ return Ok\\(\\(\\)\\) \\};",
+      "law": "FerroLean.Src.FerroUIOpenGL.ImportedObjects.ended_once"
+    },
+    {
+      "id": "avalonia.media.what_was_current_is_again",
+      "file": "bindings/avalonia/native/src/members_egl.rs",
+      "pattern": "before\\.restore\\(&display\\.egl\\);",
+      "law": "FerroLean.Src.FerroUIOpenGL.EglSwitch.ended_it_is_as_before"
     },
     {
       "id": "avalonia.pixels.locked_in_place",
@@ -61848,7 +61926,7 @@
     {
       "id": "avalonia.object_values.given_back_unless_it_came_from_there",
       "file": "bindings/avalonia/native/src/store.rs",
-      "pattern": "back_of\\(this, own\\)\\.filter\\(\\|_\\| change\\.is_effective_value_change\\(\\) && !takes\\(this, own\\)\\)\\s*\\{\\s*give_to\\(this, net, own\\);",
+      "pattern": "let Some\\(net\\) = back_of\\(this, own\\)\\.filter\\(\\|_\\| change\\.is_effective_value_change\\(\\)\\) else \\{ return false \\};\\s*if takes\\(this, own\\) \\{\\s*return [^;]*;\\s*\\}\\s*let is_noted = [^;]*;\\s*give_to\\(this, net, own\\);",
       "law": "FerroLean.Bindings.Avalonia.ValuesGivenBack.both_have_one_value"
     },
     {

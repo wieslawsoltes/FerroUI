@@ -3,11 +3,11 @@
 
 namespace Avalonia.Styling
 {
-    public partial class ThemeVariant
+    public partial record class ThemeVariant
     {
         static ThemeVariant()
         {
-            RequestedThemeVariantProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.StyledElement, global::Avalonia.Styling.ThemeVariant>("RequestedThemeVariant", defaultValue: global::Avalonia.Styling.ThemeVariant.Default);
+            RequestedThemeVariantProperty = (global::Avalonia.StyledProperty<global::Avalonia.Styling.ThemeVariant>)global::Avalonia.AvaloniaProperty.Own(typeof(global::Avalonia.StyledProperty<global::Avalonia.Styling.ThemeVariant>), typeof(global::Avalonia.StyledElement), "RequestedThemeVariant", 0x8001200Du, value: (global::Avalonia.Styling.ThemeVariant)(global::Avalonia.Styling.ThemeVariant.Default));
         }
     }
 }

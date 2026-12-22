@@ -151,6 +151,8 @@ internal static unsafe partial class Program
         Assert(s_current == 0 && !context.IsCurrent, "None is before and after that");
         var failure = Caught<OpenGlException>(() => display.CreateContext(new EglContextOptions { ShareWith = context }));
         Assert(failure?.ErrorCode == 0x3009 && failure.Message.StartsWith("eglCreateContext failed with error EGL_BAD_MATCH", StringComparison.Ordinal), $"What EGL refuses is said with its error: {failure}");
+        Assert(OpenGlException.GetFormattedException("glBindTexture", 0x500) is { ErrorCode: 0x500, Message: "glBindTexture failed with error GL_INVALID_ENUM (0x00000500)" }, "An error of OpenGL has its name and its number");
+        Assert(context.GlInterface.ContextInfo.Extensions is { Count: 4 } known && known.Contains("GL_EXT_semaphore_fd"), "The extensions of a context are those its functions name");
 
         const string Descriptor = KnownPlatformGraphicsExternalImageHandleTypes.VulkanOpaquePosixFileDescriptor;
         var imports = (IGlContextExternalObjectsFeature)context.TryGetFeature(typeof(IGlContextExternalObjectsFeature))!;

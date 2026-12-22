@@ -97,7 +97,6 @@ public partial class DispatcherOperation
         return false;
     }
 
-    public void Wait() => Wait(TimeSpan.FromMilliseconds(-1));
     public void Wait(TimeSpan timeout)
     {
         if ((Status == DispatcherOperationStatus.Pending || Status == DispatcherOperationStatus.Executing) && timeout.TotalMilliseconds != 0)

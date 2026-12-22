@@ -305,12 +305,25 @@ enum UploadedImageSource {
     Token(Weak<()>),
     /// Fallback for raw `skia_safe::Image` callers (`SurfaceRenderTarget`, `ImageBrush`).
     RasterImage(Image),
+    /// An image somebody else drew with the recorder (`image_provider.rs`). A bitmap is drawn as
+    /// another image each time, with the id of its pixels: what was drawn a moment ago is in use too.
+    #[cfg(feature = "language-binding")]
+    Drawn(Image),
 }
 
+/// For how many flushes an image somebody else drew is in use after its last draw.
+#[cfg(feature = "language-binding")]
+const DRAWN_IMAGE_FLUSHES: u64 = 4;
+
 impl UploadedImageSource {
-    fn is_in_use(&self) -> bool {
+    /// `unused_for`: how many flushes ended since the last draw.
+    fn is_in_use(&self, unused_for: u64) -> bool {
+        #[cfg(not(feature = "language-binding"))]
+        let _ = unused_for;
         match self {
             Self::Token(weak) => weak.strong_count() > 0,
+            #[cfg(feature = "language-binding")]
+            Self::Drawn(image) => unused_for < DRAWN_IMAGE_FLUSHES || !image.can_send(),
             // A handle may move to another thread exactly when it is the only
             // reference to its object: that is the reference count test.
             Self::RasterImage(image) => !image.can_send(),
@@ -335,9 +348,9 @@ struct UploadedImage {
 }
 
 impl UploadedImage {
-    /// Whether the image is still held by something other than this entry.
-    fn is_source_in_use(&self) -> bool {
-        self.source.is_in_use()
+    /// Whether the image is still held by something other than this entry, at flush number `flush`.
+    fn is_source_in_use(&self, flush: u64) -> bool {
+        self.source.is_in_use(flush.saturating_sub(self.last_used_flush))
     }
 }
 
@@ -431,10 +444,11 @@ impl Drop for GraphiteState {
 /// A Graphite recorder draws only images that live on it: a raster image is
 /// dropped from the drawing unless the client converts it, either with an
 /// image provider in the recorder options or by making a texture image from
-/// it. The recorder options of the Skia binding in use carry no image
-/// provider, so the context does what such a provider does:
+/// it. The context does what such a provider does:
 /// [`drawable_image`](ISkiaGrContext::drawable_image) uploads a raster image
-/// once and hands out the texture for as long as the image is alive.
+/// once and hands out the texture for as long as the image is alive. Only the
+/// binding of another language, which draws what it likes on a lent canvas,
+/// has a provider as well, which asks the context (`image_provider.rs`).
 pub struct GraphiteGrContext {
     state: RefCell<Option<GraphiteState>>,
     frame_context_id: u64,
@@ -473,6 +487,9 @@ pub struct GraphiteGrContext {
     /// The flushes so far: a texture drawn since the last one is read by
     /// commands not submitted yet (the outputs of 3D scenes, `scene3d.rs`).
     flushes: Cell<u64>,
+    /// What the recorder asks for the texture of an image somebody else draws.
+    #[cfg(feature = "language-binding")]
+    images: super::image_provider::Images,
 }
 
 #[cfg(ferro_memory_diagnostics)]
@@ -520,6 +537,11 @@ impl GraphiteGrContext {
     /// Wraps a Graphite context, creating its recorder configured with `max_gpu_bytes`.
     pub fn new_with_budget(mut context: graphite::Context, max_gpu_bytes: usize) -> Option<Self> {
         crate::graphite_metal_ownership::report_once();
+        #[cfg(feature = "language-binding")]
+        let images = super::image_provider::Images::default();
+        #[cfg(feature = "language-binding")]
+        let mut recorder = context.make_recorder(Some(&images.recorder_options()))?;
+        #[cfg(not(feature = "language-binding"))]
         let mut recorder = context.make_recorder(None)?;
         set_graphite_budgets(&mut context, &mut recorder, max_gpu_bytes);
         let (small_cap, main_cap) = effective_inactive_caps(max_gpu_bytes);
@@ -554,7 +576,27 @@ impl GraphiteGrContext {
             retired_in_flight: RefCell::new(Vec::new()),
             frame_target: RefCell::new(None),
             flushes: Cell::new(0),
+            #[cfg(feature = "language-binding")]
+            images,
         })
+    }
+
+    /// The context where it stays. From now on it answers for the images that others draw with its
+    /// recorder (`image_provider.rs`).
+    pub fn into_shared(self) -> Rc<Self> {
+        let this = Rc::new(self);
+        #[cfg(feature = "language-binding")]
+        this.images.are_of(&this);
+        this
+    }
+
+    /// What is drawn for an image somebody else draws with the recorder: its texture, or the image
+    /// itself where it has none, which Skia leaves out. `None` while the context is in use: an image
+    /// that is made of a picture is drawn while it is uploaded.
+    #[cfg(feature = "language-binding")]
+    pub(super) fn texture_of(&self, image: &Image, mipmapped: bool) -> Option<Image> {
+        let mut state = self.state.try_borrow_mut().ok()?;
+        Some(self.uploaded(state.as_mut()?, image, mipmapped, UploadedImageSource::Drawn))
     }
 
     /// Wraps a Graphite context of a Vulkan device (#1365).
@@ -993,7 +1035,7 @@ impl GraphiteGrContext {
             ferroui_skia_core::gpu::collect_retired_image_ids(&mut state.last_retired_generation, &mut state.retired_scratch);
         if overflowed || uploaded_image_sweep_due(flush, state.last_upload_flush) {
             state.uploaded_images.retain(|&id, uploaded| {
-                if uploaded.is_source_in_use() {
+                if uploaded.is_source_in_use(flush) {
                     true
                 } else {
                     freed = freed.saturating_add(uploaded.bytes);
@@ -1007,7 +1049,7 @@ impl GraphiteGrContext {
                 let should_remove = state
                     .uploaded_images
                     .get(&id)
-                    .is_some_and(|uploaded| !uploaded.is_source_in_use());
+                    .is_some_and(|uploaded| !uploaded.is_source_in_use(flush));
                 if should_remove {
                     if let Some(removed) = state.uploaded_images.remove(&id) {
                         freed = freed.saturating_add(removed.bytes);
@@ -1087,6 +1129,89 @@ impl GraphiteGrContext {
         graphite::surfaces::as_image_copy(&surface, None, Mipmapped::Yes)
     }
 
+    /// The texture of a raster image, uploaded with its first draw; the image itself where that
+    /// fails. `source` says how long the image is in use.
+    fn uploaded(
+        &self,
+        state: &mut GraphiteState,
+        image: &Image,
+        mipmapped: bool,
+        source: fn(Image) -> UploadedImageSource,
+    ) -> Image {
+        let current_flush = state.flushes.wrapping_add(1);
+        let id = image.unique_id();
+
+        if !state.uploaded_images.contains_key(&id) {
+            self.uploads.set(self.uploads.get() + 1);
+            state.last_upload_flush = current_flush;
+            let texture = graphite::images::texture_from_image(&mut state.recorder, image);
+            if texture.is_none() {
+                Self::log_upload_failure(
+                    image,
+                    "Unable to upload a {Width}x{Height} image to the GPU; it is not drawn.",
+                );
+            }
+            let bytes = if texture.is_some() {
+                estimate_image_bytes(image, false)
+            } else {
+                0
+            };
+            state.uploaded_image_bytes = state.uploaded_image_bytes.saturating_add(bytes);
+            state.uploaded_images.insert(
+                id,
+                UploadedImage {
+                    source: source(image.clone()),
+                    texture,
+                    is_mipmapped: false,
+                    mipmap_failed: false,
+                    bytes,
+                    last_used_flush: current_flush,
+                },
+            );
+        }
+
+        let (result, entry_bytes) = {
+            let uploaded = state.uploaded_images.get_mut(&id).expect("uploaded entry present");
+            uploaded.last_used_flush = current_flush;
+
+            let Some(base_texture) = uploaded.texture.as_ref() else {
+                return image.clone();
+            };
+            if mipmapped && !uploaded.is_mipmapped && !uploaded.mipmap_failed {
+                if let Some(mip_tex) = Self::make_mipmapped_texture(&mut state.recorder, base_texture) {
+                    let old_bytes = uploaded.bytes;
+                    let new_bytes = estimate_image_bytes(image, true);
+                    // Replace the un-mipmapped texture in-place so steady-state VRAM is 1.33x
+                    // instead of holding both base + mipmapped copies (2.33x).
+                    uploaded.texture = Some(mip_tex);
+                    uploaded.is_mipmapped = true;
+                    uploaded.bytes = new_bytes;
+                    state.uploaded_image_bytes = state
+                        .uploaded_image_bytes
+                        .saturating_sub(old_bytes)
+                        .saturating_add(new_bytes);
+                } else {
+                    uploaded.mipmap_failed = true;
+                    Self::log_upload_failure(
+                        image,
+                        "Unable to make the mipmaps of a {Width}x{Height} image on the GPU; it is drawn without them.",
+                    );
+                }
+            }
+            (uploaded.texture.as_ref().unwrap_or(image).clone(), uploaded.bytes)
+        };
+
+        state.policy.touch_active(id, entry_bytes, current_flush);
+        if state.uploaded_image_bytes > state.max_gpu_bytes {
+            let freed = Self::evict_uploaded_images_over_budget(state, Some(current_flush));
+            if freed > 0 {
+                state.purge_countdown = state.purge_countdown.max(4);
+            }
+        }
+
+        result
+    }
+
     fn log_upload_failure(image: &Image, message_template: &str) {
         if let Some(logger) = Logger::try_get(LogEventLevel::Error, LogArea::VISUAL) {
             logger.log_with_values(None, message_template, &[&image.width(), &image.height()]);
@@ -1138,7 +1263,7 @@ impl GraphiteGrContext {
         let hit_live = state
             .uploaded_images
             .get(&cache_id)
-            .is_some_and(|u| u.is_source_in_use() && u.texture.is_some());
+            .is_some_and(|u| u.is_source_in_use(current_flush) && u.texture.is_some());
         if hit_live {
             let result = {
                 let uploaded = state.uploaded_images.get_mut(&cache_id).expect("entry present");
@@ -1364,83 +1489,10 @@ impl ISkiaGrContext for GraphiteGrContext {
             return image.clone();
         }
 
-        let mut state = self.state.borrow_mut();
-        let Some(state) = state.as_mut() else {
-            return image.clone();
-        };
-
-        let current_flush = state.flushes.wrapping_add(1);
-        let id = image.unique_id();
-
-        if !state.uploaded_images.contains_key(&id) {
-            self.uploads.set(self.uploads.get() + 1);
-            state.last_upload_flush = current_flush;
-            let texture = graphite::images::texture_from_image(&mut state.recorder, image);
-            if texture.is_none() {
-                Self::log_upload_failure(
-                    image,
-                    "Unable to upload a {Width}x{Height} image to the GPU; it is not drawn.",
-                );
-            }
-            let bytes = if texture.is_some() {
-                estimate_image_bytes(image, false)
-            } else {
-                0
-            };
-            state.uploaded_image_bytes = state.uploaded_image_bytes.saturating_add(bytes);
-            state.uploaded_images.insert(
-                id,
-                UploadedImage {
-                    source: UploadedImageSource::RasterImage(image.clone()),
-                    texture,
-                    is_mipmapped: false,
-                    mipmap_failed: false,
-                    bytes,
-                    last_used_flush: current_flush,
-                },
-            );
+        match self.state.borrow_mut().as_mut() {
+            Some(state) => self.uploaded(state, image, mipmapped, UploadedImageSource::RasterImage),
+            None => image.clone(),
         }
-
-        let (result, entry_bytes) = {
-            let uploaded = state.uploaded_images.get_mut(&id).expect("uploaded entry present");
-            uploaded.last_used_flush = current_flush;
-
-            let Some(base_texture) = uploaded.texture.as_ref() else {
-                return image.clone();
-            };
-            if mipmapped && !uploaded.is_mipmapped && !uploaded.mipmap_failed {
-                if let Some(mip_tex) = Self::make_mipmapped_texture(&mut state.recorder, base_texture) {
-                    let old_bytes = uploaded.bytes;
-                    let new_bytes = estimate_image_bytes(image, true);
-                    // Replace the un-mipmapped texture in-place so steady-state VRAM is 1.33x
-                    // instead of holding both base + mipmapped copies (2.33x).
-                    uploaded.texture = Some(mip_tex);
-                    uploaded.is_mipmapped = true;
-                    uploaded.bytes = new_bytes;
-                    state.uploaded_image_bytes = state
-                        .uploaded_image_bytes
-                        .saturating_sub(old_bytes)
-                        .saturating_add(new_bytes);
-                } else {
-                    uploaded.mipmap_failed = true;
-                    Self::log_upload_failure(
-                        image,
-                        "Unable to make the mipmaps of a {Width}x{Height} image on the GPU; it is drawn without them.",
-                    );
-                }
-            }
-            (uploaded.texture.as_ref().unwrap_or(image).clone(), uploaded.bytes)
-        };
-
-        state.policy.touch_active(id, entry_bytes, current_flush);
-        if state.uploaded_image_bytes > state.max_gpu_bytes {
-            let freed = Self::evict_uploaded_images_over_budget(state, Some(current_flush));
-            if freed > 0 {
-                state.purge_countdown = state.purge_countdown.max(4);
-            }
-        }
-
-        result
     }
 
     fn is_lost(&self) -> bool {

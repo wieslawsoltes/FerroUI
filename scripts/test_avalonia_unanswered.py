@@ -103,6 +103,12 @@ class Unanswered(unittest.TestCase):
     def test_what_a_tool_of_the_build_writes_does_something(self):
         self.assertEqual(verdicts("public int Hidden() { return default!; }"), {"Hidden": "nothing"})
 
+    def test_without_an_official_source_every_default_counts(self):
+        own = types("namespace A { public class Skia { public Skia() { } public int One() { return default!; } public int Two() => Call(); public int[] Three { get; set; } public int Four() { throw new Fault(); } } }")["A.Skia"]
+        why = {member.name: unanswered.verdict(member, [], own.text, alone=True) for member in own.members}
+        self.assertEqual({name: one and one[0] for name, one in why.items()}, {"Skia": "nothing", "One": "nothing", "Two": None, "Three": "kept", "Four": "refused"})
+        self.assertIsNone(unanswered.verdict(own.members[0], [], own.text))
+
     def test_a_property_in_places_only(self):
         self.assertEqual(verdicts("public string? Name { get; set; } public int Width { get; set; } public int Plain { get; set; }"), {"Name": None, "Width": "kept", "Plain": None})
         self.assertEqual(verdicts("public string? Label { get; set; }"), {"Label": "kept"})

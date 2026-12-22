@@ -5,7 +5,7 @@ use crate::input::InputElement;
 use crate::property_store::StoreLayout;
 use crate::styling::test_support::{set_child, Class1, TestRoot};
 use crate::styling::{testing, Selectors, Setter, Style};
-use crate::{ferro_class, ferro_impl_classes, ferro_property, instantiate, FerroObjectImpl, Ref, StyledElementImpl, VisualImpl};
+use crate::{ferro_class, ferro_impl_classes, ferro_property, instantiate, FerroObjectImpl, FerroObjectImplExt, Ref, StyledElementImpl, VisualImpl};
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -271,19 +271,19 @@ fn a_change_nobody_hears_has_its_effects_without_being_raised() {
     set_hooks(&Hooks { watch: |_, _| {}, look: || {}, is_own: |_| false, hears: |_, _| { ASKED.set(ASKED.get() + 1); false }, hearer: |_| None, hears_on: |_, _| Hears::Yes, hears_inherited: |_, _| true, asks_inherited: |_, _| true, assets: |_, _| None, keys: |_, _| {} });
     set(2.0);
     assert_eq!(ASKED.get(), 1);
-    // Whoever listens is told, and the binding is not asked for what is raised anyway.
+    // Whoever listens is told, and the binding is asked once for every change, whoever else hears it.
     let told = raised.clone();
     let one = element.property_changed_for(Layoutable::min_width_property().as_property().id(), move |_| told.set(told.get() + 1));
     set(3.0);
-    assert_eq!((raised.get(), ASKED.get()), (1, 1));
+    assert_eq!((raised.get(), ASKED.get()), (1, 2));
     drop(one);
     let told = raised.clone();
     let all = Layoutable::min_width_property().as_property().changed().add_class_handler::<Layoutable>(move |_, _| told.set(told.get() + 1));
     set(4.0);
-    assert_eq!((raised.get(), ASKED.get()), (2, 1));
+    assert_eq!((raised.get(), ASKED.get()), (2, 3));
     drop(all);
     set(5.0);
-    assert_eq!((raised.get(), ASKED.get()), (2, 2), "what the class knew is asked again when a handler goes");
+    assert_eq!((raised.get(), ASKED.get()), (2, 4), "what the class knew is looked for again when a handler goes");
 }
 
 #[test]
@@ -313,7 +313,7 @@ fn transition_of_the_height() -> Rc<dyn crate::animation::ITransition> {
 }
 
 #[test]
-fn an_object_with_a_transition_hears_everything() {
+fn an_object_with_a_transition_hears_the_property_of_it() {
     crate::ferro_thread_local! { static TOLD: Cell<Marks> = const { Cell::new(Marks { low: 0, high: 0 }) }; }
     set_hooks(&Hooks { watch: |_, bits| TOLD.set(bits), look: || {}, is_own: |_| false, hears: |_, _| true, hearer: |_| None, hears_on: |_, _| Hears::Yes, hears_inherited: |_, _| true, asks_inherited: |_, _| true, assets: |_, _| None, keys: |_, _| {} });
     let element = element();
@@ -321,7 +321,8 @@ fn an_object_with_a_transition_hears_everything() {
     let transitions = with_transitions(&element);
     assert_eq!((watched_by(&element), TOLD.get()), (Marks::default(), Marks::default()), "a list without transitions starts none");
     transitions.add(transition_of_the_height());
-    assert_eq!((watched_by(&element), TOLD.get()), (Marks::ALL, Marks::ALL), "one that comes later is told");
+    let height = Marks::of(Layoutable::height_property().as_property().id());
+    assert_eq!((watched_by(&element), TOLD.get()), (height, height), "one that comes later is told");
 }
 
 fn opacity_transition() -> Rc<dyn crate::animation::ITransition> {
@@ -356,6 +357,10 @@ fn a_foreign_property_concerns_the_transitions_alone() {
     let transitions = with_transitions(&element);
     assert!(!concerns_classes(&element, property.as_property()));
     transitions.add(transition_of_the_height());
+    assert!(!concerns_classes(&element, property.as_property()), "one for another property");
+    let transition = DoubleTransition::new();
+    transition.set_property(Some(property));
+    transitions.add(transition.into());
     assert!(concerns_classes(&element, property.as_property()));
 }
 
@@ -622,11 +627,9 @@ fn a_style_settles_what_it_changes() {
         element.measure(crate::Size::new(100.0, 100.0));
         element.pseudo_classes().set(":on", is_on);
         assert_eq!((element.min_width(), element.opacity()), (width, opacity));
-        // The effect is there, and the binding was asked once for each change that is settled.
+        // The effect is there, and the binding was asked once for each change.
         assert!(!element.is_measure_valid());
-        let settled = [Layoutable::min_width_property().as_property(), Visual::opacity_property().as_property()];
-        let settled = settled.iter().filter(|property| find_effects(element.get_type(), property, |_| false).is_some()).count();
-        assert_eq!(questions(), settled as u32);
+        assert_eq!(questions(), 2);
     }
     // A value cleared over the style is settled like any other.
     element.pseudo_classes().set(":on", true);
@@ -785,26 +788,161 @@ fn a_part_of_a_template_goes_a_known_way() {
 }
 
 #[test]
-fn what_somebody_reacts_to_is_never_settled() {
+fn a_transition_is_asked_for_the_property_that_changes() {
     let element = element();
     let questions = count_questions();
-    // A class reacts to it, or descendants inherit it: the binding is not even asked.
-    element.set_is_visible(false);
-    element.set_use_layout_rounding(false);
-    assert_eq!(questions(), 0);
-    // Transitions begin with the change, and no change is settled as long as there is one.
     element.set_min_width(1.0);
     assert_eq!(questions(), 1);
     element.enable_transitions();
     let animated: &Animatable = (*element).upcast();
     animated.set_transitions(Some(Transitions::from_items([opacity_transition()])));
+    let starts = |property: &FerroProperty| starts_transition(&element, property);
+    assert!(starts(Visual::opacity_property().as_property()) && !starts(Layoutable::min_width_property().as_property()));
     questions();
     element.set_min_width(2.0);
-    assert_eq!(questions(), 0);
+    assert_eq!(questions(), 1, "the change is settled, and the transition is for another property");
     animated.set_transitions(None);
-    questions();
-    element.set_min_width(3.0);
-    assert_eq!(questions(), 1);
+    assert!(!starts(Visual::opacity_property().as_property()));
+}
+
+crate::ferro_thread_local! {
+    /// What the classes below and those who listen were told: who, the property, the value then, and whether the measure was valid.
+    static LAYERS_TOLD: RefCell<Vec<(&'static str, &'static str, String, bool)>> = const { RefCell::new(Vec::new()) };
+}
+
+fn note(who: &'static str, element: &Layoutable, property: &'static FerroProperty) {
+    let object: &FerroObject = element.upcast();
+    let value = format!("{:?}", object.get_value_untyped(property));
+    LAYERS_TOLD.with(|told| told.borrow_mut().push((who, property.name(), value, element.is_measure_valid())));
+}
+
+/// A class that reacts to the minimum of the width before its base class does, and to an inherited property.
+#[repr(C)]
+struct Lowest {
+    base: Layoutable,
+}
+ferro_class!(Lowest: Layoutable);
+ferro_impl_classes!(Lowest: StyledElementImpl, VisualImpl, crate::layout::LayoutableImpl);
+
+crate::ferro_overrides! { impl FerroObjectImpl for Lowest {
+    inherited_reactions: crate::InheritedReactions::to(|property| matches!(property.name(), "MinWidth" | "UseLayoutRounding").into()).for_every_property();
+
+    fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
+        if matches!(change.property().name(), "MinWidth" | "UseLayoutRounding") {
+            note("lowest", this, change.property());
+        }
+        Self::parent_on_property_changed(this, change);
+    }
+} }
+
+/// One in between, which reacts to nothing it hears here.
+#[repr(C)]
+struct Passing {
+    base: Lowest,
+}
+ferro_class!(Passing: Lowest);
+ferro_impl_classes!(Passing: StyledElementImpl, VisualImpl, crate::layout::LayoutableImpl);
+
+crate::ferro_overrides! { impl FerroObjectImpl for Passing {
+    inherited_reactions: crate::InheritedReactions::to(|property| (property.name() == "Clip").into()).for_every_property();
+
+    fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
+        Self::parent_on_property_changed(this, change);
+        assert_ne!(change.property().name(), "Clip");
+    }
+} }
+
+/// One that reacts after its base classes, and gives the element another value then.
+#[repr(C)]
+struct Highest {
+    base: Passing,
+}
+ferro_class!(Highest: Passing);
+ferro_impl_classes!(Highest: StyledElementImpl, VisualImpl, crate::layout::LayoutableImpl);
+
+crate::ferro_overrides! { impl FerroObjectImpl for Highest {
+    inherited_reactions: crate::InheritedReactions::to(|property| {
+        match property.name() {
+            "MinWidth" | "Opacity" => crate::InheritedReaction::Always,
+            "MinHeight" => crate::InheritedReaction::While(|object, _| object.downcast_ref::<Layoutable>().is_some_and(|element| element.min_width() > 3.0)),
+            _ => crate::InheritedReaction::Never,
+        }
+    })
+    .for_every_property();
+
+    fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
+        Self::parent_on_property_changed(this, change);
+        match change.property().name() {
+            "MinWidth" => {
+                note("highest", this, change.property());
+                this.set_min_height(change.get_new_value::<f64>() + 1.0);
+            }
+            "MinHeight" if this.min_width() > 3.0 => note("highest", this, change.property()),
+            "Opacity" => note("highest", this, change.property()),
+            _ => {}
+        }
+    }
+} }
+
+/// Who is told a change, in which order and with which values, is the same whether every class of the object hears it or only those that react.
+#[test]
+fn a_change_is_told_to_the_classes_that_react_as_to_all_of_them() {
+    let run = |hooks: Option<&'static Hooks>| {
+        HOOKS.with(|slot| slot.set(hooks));
+        let element = instantiate(Highest { base: Passing { base: Lowest { base: Layoutable::construct() } } });
+        let child = instantiate(Lowest { base: Layoutable::construct() });
+        let as_object: &FerroObject = (**element).upcast();
+        let below: &FerroObject = (**child).upcast();
+        below.set_inheritance_parent(Some(as_object.to_ref()));
+        let mut hears = vec![Layoutable::min_height_property().as_property().changed().add_class_handler::<Highest>(|element, change| note("handler", element, change.property()))];
+        let property = Layoutable::min_width_property().as_property();
+        let listener = as_object.property_changed_for(property.id(), move |change| note("listener", change.sender().downcast_ref::<Layoutable>().unwrap(), change.property()));
+        for step in 0..3 {
+            let step = f64::from(step);
+            element.measure(crate::Size::new(100.0, 100.0));
+            element.set_min_width(2.0 * step + 1.0);
+            element.measure(crate::Size::new(100.0, 100.0));
+            element.set_max_width(100.0 + step);
+            element.set_opacity(0.5 / (step + 1.0));
+            element.set_use_layout_rounding(step == 1.0);
+            element.clear_value(Layoutable::min_width_property());
+        }
+        drop((listener, hears.pop()));
+        HOOKS.with(|slot| slot.set(None));
+        LAYERS_TOLD.with(RefCell::take)
+    };
+    static HOOKED: Hooks = Hooks { watch: |_, _| {}, look: || {}, is_own: |_| false, hears: |_, _| false, hearer: |_| Some((1, Marks { low: 0, high: 0 })), hears_on: |_, _| Hears::No, hears_inherited: |_, _| false, asks_inherited: |_, _| false, assets: |_, _| None, keys: |_, _| {} };
+    let all = run(None);
+    assert!(["lowest", "highest", "handler", "listener"].iter().all(|who| all.iter().any(|told| told.0 == *who)), "{all:?}");
+    assert_eq!(run(Some(&HOOKED)), all);
+    let layers = |property: &'static FerroProperty| find_layers(Highest::TYPE, property, |_| false).map(|layers| layers.len());
+    assert_eq!(layers(Layoutable::min_width_property().as_property()), Some(2));
+    assert_eq!(layers(Visual::opacity_property().as_property()), Some(1));
+    assert_eq!(layers(Layoutable::max_width_property().as_property()), Some(0));
+    // A class that hears a change before the handlers are called has them all called.
+    assert_eq!(layers(Animatable::transitions_property().as_property()), None);
+}
+
+/// A change that a handler passes on to another object is told to all classes of that one.
+#[test]
+fn a_change_that_is_passed_on_goes_to_every_class() {
+    let _ = count_questions();
+    let element = instantiate(Highest { base: Passing { base: Lowest { base: Layoutable::construct() } } });
+    let other = instantiate(Lowest { base: Layoutable::construct() });
+    let to: &FerroObject = (**other).upcast();
+    let property = Layoutable::min_width_property().as_property();
+    let (old, new): (f64, f64) = (0.0, 1.0);
+    let change = FerroPropertyChangedEventArgs::new((**element).upcast(), property, Some(&old), &new, BindingPriority::LocalValue, true);
+    let handlers = find_layers(Highest::TYPE, property, |_| false).unwrap();
+    let before: fn(&FerroObject, &FerroPropertyChangedEventArgs<'_>) = |object, change| {
+        object.downcast_ref::<Layoutable>().unwrap();
+        change.next_layer(object);
+    };
+    change.tell_layers((**element).upcast(), &[before, handlers[1]]);
+    assert_eq!(LAYERS_TOLD.with(RefCell::take).iter().map(|told| told.0).collect::<Vec<_>>(), ["lowest"]);
+    to.on_property_changed(&change);
+    assert_eq!(LAYERS_TOLD.with(RefCell::take).len(), 1);
+    assert!(!change.next_layer(to), "nothing is left of the layers");
 }
 
 #[test]

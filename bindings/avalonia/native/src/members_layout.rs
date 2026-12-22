@@ -95,7 +95,7 @@ pub(crate) mod tests {
 
     /// Who hears a layout manager hears each pass, and none after the subscription is released. On the UI thread.
     pub(crate) fn a_layout_manager_is_heard_until_its_subscription_ends() {
-        let (manager, times, mut heard) = (Rc::new(Passes::default()), Cell::new(0), 0);
+        let (manager, times, mut heard) = (Rc::new(Passes::default()), Cell::new(0u32), 0);
         let handle = opaque::insert_rc_dyn::<dyn ILayoutManager>(manager.clone());
         // SAFETY: the cell and the place for the subscription outlive the calls.
         let status = unsafe { ferro_avalonia_i_layout_manager_layout_updated(handle, Some(count), &times as *const Cell<u32> as *mut c_void, None, &mut heard) };

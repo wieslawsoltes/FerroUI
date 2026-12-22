@@ -107,6 +107,7 @@ public static class FerroEnums
         "Avalonia.Data.TreeType",
         "Avalonia.Data.UpdateSourceTrigger",
         "Avalonia.Diagnostics.IValueFrameDiagnostic+FrameType",
+        "Avalonia.Dialogs.Internal.ManagedFileChooserItemType",
         "Avalonia.Input.DataFormatKind",
         "Avalonia.Input.DragDropEffects",
         "Avalonia.Input.HoldingState",

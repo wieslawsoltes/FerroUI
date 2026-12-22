@@ -7,7 +7,7 @@ namespace Avalonia.Controls.Primitives
     {
         static ColorSpectrum()
         {
-            global::Avalonia.Input.InputElement.FocusableProperty.OverrideDefaultValue(typeof(ColorSpectrum), true);
+            global::Avalonia.Input.InputElement.FocusableProperty.HasIn(typeof(ColorSpectrum), 0x80000000u, (bool)(true));
         }
     }
 }

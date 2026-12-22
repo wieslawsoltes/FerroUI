@@ -7,7 +7,7 @@ using Avalonia.Logging;
 using Avalonia.Platform;
 
 namespace Avalonia.Styling;
-public sealed partial class ThemeVariant
+public sealed partial record ThemeVariant
 {
     public static ThemeVariant Default { get; } = new(nameof(Default));
     public static ThemeVariant Light { get; } = new(nameof(Light));

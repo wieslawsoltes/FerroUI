@@ -36,6 +36,8 @@ mod animation_codecs;
 mod design_window_loader;
 #[cfg(feature = "previewer")]
 mod preview_fixtures;
+#[cfg(feature = "previewer-platform")]
+mod previewed_window;
 
 pub mod remote;
 
@@ -45,3 +47,7 @@ pub use animation_codecs::register_preview_animation_codec;
 pub use design_window_loader::DesignWindowLoader;
 #[cfg(feature = "previewer")]
 pub use preview_fixtures::{PreviewFixture, register_preview_fixture};
+/// For a host that loads the document of its window itself (the .NET binding).
+#[cfg(feature = "previewer-platform")]
+#[doc(hidden)]
+pub use previewed_window::{set_render_scaling, size_to_content};

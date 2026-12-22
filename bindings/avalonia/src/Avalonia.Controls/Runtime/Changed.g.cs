@@ -59,6 +59,22 @@ namespace Avalonia.Controls
 
 namespace Avalonia.Controls
 {
+    public partial class MenuFlyout
+    {
+        private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+        {
+            base.OnOwnPropertyChanged(change);
+            if (change.Property == ItemsSourceProperty)
+            {
+                var (before, now) = change.ValuesOf(ItemsSourceProperty);
+                Items.SetItemsSource(now);
+            }
+        }
+    }
+}
+
+namespace Avalonia.Controls
+{
     public partial class NumericUpDown
     {
         internal override bool OverridesMemberFor(AvaloniaProperty property) => base.OverridesMemberFor(property)

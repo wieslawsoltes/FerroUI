@@ -85,7 +85,7 @@ impl GraphiteMetalSkiaGpu {
                 super::frame_completion::schedule(queue as *mut _, completion);
             }
         }));
-        let context: SharedContext = Rc::new(RefCell::new(Some(Rc::new(context))));
+        let context: SharedContext = Rc::new(RefCell::new(Some(context.into_shared())));
 
         let features: &dyn IOptionalFeatureProvider = &*device;
         let external_objects = features

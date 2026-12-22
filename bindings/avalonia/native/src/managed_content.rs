@@ -367,12 +367,12 @@ pub(crate) fn copied(target: &FerroObject, values: &[Copied<'_>], write: &mut dy
     values.iter().filter_map(|value| net_beside(value.property)).for_each(|net| crate::shown::settle(target, net));
 }
 
-/// Has what .NET has beside a property of an element follow what it has beside that of a control, whose value FerroUI has bound the property to: it is
-/// read when that value is another one, so both are there by then.
-pub(crate) fn bound(target: &FerroObject, property: &'static FerroProperty, from: &FerroObject) -> Option<Rc<dyn IDisposable>> {
-    let (beside, source) = (beside(property)?, from.to_weak());
-    let values = from.get_binding_observable_untyped_with(property, move |_| source.upgrade().map(|from| from.get_value(beside)).unwrap_or_default());
-    Some(target.bind_value(beside, values, BindingPriority::Template))
+/// Has what .NET has beside a property of an element follow what it has beside the property `of` a control or a flyout, whose value FerroUI has bound
+/// the first one to: it is read when that value is another one, so both are there by then.
+pub(crate) fn bound(target: &FerroObject, property: &'static FerroProperty, from: &FerroObject, of: &'static FerroProperty) -> Option<Rc<dyn IDisposable>> {
+    let (known, read, source) = (beside(property)?, beside(of)?, from.to_weak());
+    let values = from.get_binding_observable_untyped_with(of, move |_| source.upgrade().map(|from| from.get_value(read)).unwrap_or_default());
+    Some(target.bind_value(known, values, BindingPriority::Template))
 }
 
 /// Gives a container what it shows of an item, as the class of FerroUI does: with the item as .NET has it, which is the data context of the

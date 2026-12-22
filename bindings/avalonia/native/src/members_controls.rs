@@ -2,9 +2,10 @@
 //! and what a menu bar of the system says to a menu.
 
 use ferroui_base::reactive::{ObservableExt, Subscription};
+use ferroui_base::styling::{ISetterValue, Setter};
 use ferroui_base::{FerroObject, ObjectType, Ref, StyledElement, TypeInfo, Upcast};
 use ferroui_capi::shim::{self, FerroEventDataFn, FerroReleaseFn};
-use ferroui_capi::{handle_of, object_of, FERRO_INVALID_ARGUMENT, FerroHandle, FerroStatus};
+use ferroui_capi::{handle_of, object_of, property_of, FERRO_INVALID_ARGUMENT, FerroHandle, FerroStatus};
 use crate::managed::address_of;
 use ferroui_capi_base::{enums, opaque, FerroBaseSize};
 use ferroui_controls::chrome::WindowDrawnDecorationsContent;
@@ -14,6 +15,7 @@ use ferroui_controls::primitives::ILogicalScrollable;
 use ferroui_controls::utils::AncestorFinder;
 use ferroui_controls::{
     Application, Carousel, Control, Design, NativeMenu, NativeMenuItem, RefreshCompletionDeferral, ScrollViewer, TableViewColumn, TableViewColumnHeader,
+    TrayIcon,
 };
 use std::ffi::{c_char, c_void};
 use ferroui_controls::documents::Inline;
@@ -334,6 +336,18 @@ pub extern "C" fn ferro_avalonia_table_view_column_set_actual_width(object: Ferr
 pub extern "C" fn ferro_avalonia_table_view_column_header_set_column(object: FerroHandle, value: FerroHandle) -> FerroStatus {
     shim::run(|| {
         language_binding::set_header_column(&*shim::object::<TableViewColumnHeader>(object)?, shim::optional_object::<TableViewColumn>(value)?);
+        Ok(())
+    })
+}
+
+/// Refuses a control as the value of a setter of `property`, but for one that every element may share (`ISetterValue`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_control_initialize_setter(object: FerroHandle, property: i64) -> FerroStatus {
+    shim::run(|| {
+        let control = shim::object::<Control>(object)?;
+        let (owner, setter): (&FerroObject, _) = ((*control).upcast(), Setter::default());
+        setter.set_property(property_of(owner, property));
+        control.initialize(&setter);
         Ok(())
     })
 }

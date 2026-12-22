@@ -37,7 +37,7 @@ enum Hearer {
     One(u32, Rc<PropertyChangedHandler>),
     /// An object made by the template of this one: so many items of the list say which properties it follows.
     Templated(u32, WeakRef<FerroObject>, Rc<TemplateShape>),
-    /// The rows of [`FerroObject::follow_unset`].
+    /// The rows of [`FerroObject::follow_unset`], or the properties of [`FerroObject::follow_own`].
     Rows(Weak<Followed>),
     /// What listens to one property, and lives elsewhere.
     Listener(u32, Weak<dyn PropertyListener>),
@@ -416,6 +416,11 @@ pub trait FerroObjectImplExt: FerroObjectImpl {
 
     #[inline]
     fn parent_on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
+        // Where only the classes are told that react to the property, the next one of them is it.
+        #[cfg(feature = "language-binding")]
+        if change.next_layer(this.upcast()) {
+            return;
+        }
         (parent_vtable::<Self, FerroObjectVTable>().on_property_changed)(this.upcast(), change)
     }
 
@@ -1108,6 +1113,20 @@ impl FerroObject {
         self.values.follow_unset(self, source, priority, rows)
     }
 
+    /// Has a property of the object have what `read` makes of others of it, `sources`: what a binding to the latest values of all of them says, until the
+    /// result is disposed or dropped. The priority is below that of a local value, and the property is a styled one without data validation. `read` is given
+    /// the object twice, as the target and the source ([`FollowRow::read`](crate::property_store::FollowRow::read)).
+    #[doc(hidden)]
+    pub fn follow_own(
+        &self,
+        property: &'static FerroProperty,
+        sources: &[&'static FerroProperty],
+        priority: BindingPriority,
+        read: fn(&FerroObject, &FerroObject) -> BoxedValue,
+    ) -> Rc<dyn IDisposable> {
+        self.values.follow_own(self, property, sources, priority, read)
+    }
+
     /// Sets the value of a property without changing its value source.
     ///
     /// This is used by a component that programmatically sets the value of
@@ -1707,12 +1726,8 @@ impl FerroObject {
     ) {
         // Before anybody hears of it: who does may read what an object inherits.
         #[cfg(feature = "language-binding")]
-        if is_effective_value {
-            if property.inherits() {
-                crate::property_store::inherited_value_changes();
-            } else if crate::language_binding::settle(self, property, old_value, new_value) {
-                return;
-            }
+        if is_effective_value && property.inherits() {
+            crate::property_store::inherited_value_changes();
         }
         let e = FerroPropertyChangedEventArgs::new(self, property, old_value, new_value, priority, is_effective_value);
         self.notify_property_changed(&e);
@@ -1748,17 +1763,26 @@ impl FerroObject {
     }
 
     fn notify_property_changed(&self, e: &FerroPropertyChangedEventArgs<'_>) {
+        #[cfg(feature = "language-binding")]
+        if e.is_effective_value_change() && crate::language_binding::settle(self, e) {
+            return;
+        }
         crate::perf_count!(PropertyChangesRaised);
         self.on_property_changed_core(e);
 
         if e.is_effective_value_change() {
             crate::perf_count!(PropertyChangesEffective);
             e.property().notify_changed(e);
-            let property_id = e.property().id();
-            if let Some(snapshot) = self.property_changed.snapshot_for(property_id) {
-                crate::perf_count!(PropertyChangesWithObjectListeners);
-                snapshot.entries.iter().for_each(|(_, hearer)| hearer.tell(e));
-            }
+            self.tell_listeners(e);
+        }
+    }
+
+    /// Tells a change to those who listen to the object.
+    #[inline]
+    pub(crate) fn tell_listeners(&self, e: &FerroPropertyChangedEventArgs<'_>) {
+        if let Some(snapshot) = self.property_changed.snapshot_for(e.property().id()) {
+            crate::perf_count!(PropertyChangesWithObjectListeners);
+            snapshot.entries.iter().for_each(|(_, hearer)| hearer.tell(e));
         }
     }
 

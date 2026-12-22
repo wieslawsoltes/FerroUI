@@ -11,3 +11,5 @@ import FerroLean.Src.FerroUIOpenGL.RootPart02
 import FerroLean.Src.FerroUIOpenGL.Surfaces
 import FerroLean.Src.FerroUIOpenGL.SurfacesFiles
 import FerroLean.Src.FerroUIOpenGL.Upstream122
+import FerroLean.Src.FerroUIOpenGL.EglSwitch
+import FerroLean.Src.FerroUIOpenGL.ImportedObjects

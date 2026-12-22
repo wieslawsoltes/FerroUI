@@ -1202,15 +1202,16 @@ impl PopupFlyoutBase {
 
         // Remove any classes no longer in use, ignoring pseudo classes
         let presenter_classes = presenter.classes();
-        for i in (0..presenter_classes.count()).rev() {
-            let name = presenter_classes.get(i);
-            if !classes.contains(&name) && !name.contains(':') {
-                presenter_classes.remove_at(i);
+        for name in presenter_classes.snapshot().iter().rev() {
+            if !classes.contains(name) && !name.contains(':') {
+                presenter_classes.remove(name);
             }
         }
 
         // Add new classes
-        presenter_classes.add_range(classes.snapshot().iter());
+        for name in classes.snapshot().iter() {
+            presenter_classes.add(name);
+        }
     }
 }
 

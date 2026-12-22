@@ -25,5 +25,10 @@ namespace Avalonia
         public AvaloniaObject Sender { get; private set; }
         public BindingPriority Priority { get; internal set; }
         internal bool IsEffectiveValueChange { get; private set; }
+
+        private protected byte _unmade;
+        private protected virtual void Make(int side)
+        {
+        }
     }
 }
