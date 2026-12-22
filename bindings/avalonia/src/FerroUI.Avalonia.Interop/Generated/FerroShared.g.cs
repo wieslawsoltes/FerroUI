@@ -81,7 +81,6 @@ public enum FerroCapabilities : ulong
     ThemeWinUI = 1UL << 18,
     ThemeMaterial = 1UL << 19,
     ThemeMacOS = 1UL << 20,
-    FontsInter = 1UL << 21,
     ColorPicker = 1UL << 22,
     RuntimeMarkup = 1UL << 24,
     SkiaCapi = 1UL << 25,

@@ -65,7 +65,7 @@ public enum FerroHooks : uint
     Children = 1 << 25,
     /// <summary>The class is one of an application, whose properties may have defaults of its own.</summary>
     Defaults = 1 << 26,
-    /// <summary>Somebody may keep a window from closing, or hears that it has closed: its class overrides <c>OnClosing</c> or <c>OnClosed</c>, an event has a handler, or a dialog waits.</summary>
+    /// <summary>Somebody may keep a window from closing, or hears that it has closed: its class overrides <c>OnClosing</c> or <c>OnClosed</c>, or an event has a handler.</summary>
     Closing = 1 << 27,
     /// <summary>No member: an update of a selecting control runs, in which what is to be selected waits. FerroUI writes it, .NET reads it.</summary>
     Updating = 1 << 28,
@@ -114,6 +114,8 @@ public struct FerroInputEvent
 {
     /// <summary>Which event (<c>FerroInput</c>); from 64 on, 64 and the number of an event without arguments of its own.</summary>
     public int Kind;
+    /// <summary>The event itself in .NET, null where .NET did not ask for it yet.</summary>
+    public nint RoutedEvent;
     /// <summary>The same for all calls of one event; negative where .NET raised it.</summary>
     public long Sequence;
     /// <summary>The strategy of this part of the route.</summary>
@@ -132,6 +134,8 @@ public struct FerroInputEvent
     public ulong Timestamp;
     /// <summary>The number of the pointer.</summary>
     public int Pointer;
+    /// <summary>The weak handle of the .NET object of the pointer, null where there is none yet.</summary>
+    public nint PointerObject;
     /// <summary>Mouse, touch or pen.</summary>
     public int PointerType;
     /// <summary>The button a release began with.</summary>
@@ -190,6 +194,8 @@ public struct FerroInputEvent
     public nint NewFocus;
     /// <summary>The content before and the one that came: two <c>ValueForm</c>, which live until the next event of the kind.</summary>
     public nint Contents;
+    /// <summary>The client of a text control for the input method: an object of .NET, or with the serial 0 the handle of one of FerroUI. Both sides write it.</summary>
+    public FerroObjectForm Client;
     /// <summary>Whether a handler of .NET threw, which ends the route for .NET.</summary>
     public int Threw;
     /// <summary>0: the handlers of an element; 1: its overridden member; 2: the route is finished; 3: the member, for an event without a route; 4: the key bindings, before the event of a key.</summary>
@@ -241,7 +247,7 @@ public unsafe struct FerroManagedCallbacks
     public delegate* unmanaged[Cdecl]<void*, int, int, int, int> SelectionCall;
     public delegate* unmanaged[Cdecl]<void*, void*, int, int*, int, int, void> TreeSelectionChanged;
     public delegate* unmanaged[Cdecl]<void*, byte*, int, byte, void> ClassChanged;
-    public delegate* unmanaged[Cdecl]<void*, int, byte*, int, int*, int, byte*, int, int> Search;
+    public delegate* unmanaged[Cdecl]<void*, int, byte*, int, byte*, int, int*, int, byte*, int, int> Search;
     public delegate* unmanaged[Cdecl]<void*, int, void> Made;
     public delegate* unmanaged[Cdecl]<void*, void*, int> PageEvent;
     public delegate* unmanaged[Cdecl]<void*, int, int> Turn;
@@ -384,14 +390,6 @@ public static unsafe partial class FerroElementBridge
         FerroNative.Check(status);
     }
 
-    /// <summary>Hides a window. UI thread only.</summary>
-    public static void HideWindow(ulong window)
-    {
-        FerroElementBridge.Enter();
-        FerroNative.Api->WindowHide(window);
-        FerroElementBridge.Leave();
-    }
-
     /// <summary>Shows a window, over <c>owner</c> unless that is <c>0</c>; a modal one takes the input of
     /// its owner until it closes. The jobs that wait run later, as in the original: some are of the
     /// application. A window of the headless platform is active and drawn at once, as nothing runs its jobs
@@ -465,23 +463,6 @@ public static unsafe partial class FerroElementBridge
     {
         FerroChanges.TakeIfPending();
         return FerroImports.MemberIs(element, member);
-    }
-
-    /// <summary>Shows a flyout at a control, or a context menu. UI thread only.</summary>
-    public static void ShowFlyout(ulong flyout, ulong target, bool atPointer)
-    {
-        FerroElementBridge.Enter();
-        int status = FerroNative.Api->FlyoutShow(flyout, target, atPointer ? (byte)1 : (byte)0);
-        FerroElementBridge.Leave();
-        FerroNative.Check(status);
-    }
-
-    /// <summary>Hides a flyout, which may refuse with <c>can_cancel</c>. UI thread only.</summary>
-    public static void HideFlyout(ulong flyout, bool canCancel)
-    {
-        FerroElementBridge.Enter();
-        FerroNative.Api->FlyoutHide(flyout, canCancel ? (byte)1 : (byte)0);
-        FerroElementBridge.Leave();
     }
 
     /// <summary>Tells .NET the classes an element has, and from now on each change of its pseudo classes.
@@ -564,14 +545,6 @@ public static unsafe partial class FerroElementBridge
         fixed (byte* __text = text is null ? default : FerroBound.Utf8(text, stackalloc byte[256], out __length)) status = FerroNative.Api->HeadlessTextInput(window, __text, __length);
         FerroElementBridge.Leave();
         FerroNative.Check(status);
-    }
-
-    /// <summary>The .NET object of the element the pointer is over in the window of <c>element</c>, null for
-    /// none. UI thread only.</summary>
-    public static object? PointerOver(ulong element)
-    {
-        FerroChanges.TakeIfPending();
-        return FerroElementBridge.ObjectOf(FerroNative.Api->PointerOver(element));
     }
 
     /// <summary>Reads a boolean from <c>property</c> of <c>object</c>, as <c>ferro_get_bool</c> does, and
