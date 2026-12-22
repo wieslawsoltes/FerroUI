@@ -9,10 +9,12 @@ use ferroui_base::data::core::ValueType;
 use ferroui_base::data::BindingError;
 use ferroui_base::utilities::CultureInfo;
 use ferroui_base::{BoxedValue, FerroProperty};
-use ferroui_capi::{FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_INVALID_VALUE, FERRO_NULL_POINTER, FERRO_OK};
+use ferroui_capi::{
+    FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_INVALID_VALUE, FERRO_NULL_POINTER, FERRO_OK,
+};
 use ferroui_controls::converters::{
-    BorderGapMaskConverter, CornerRadiusFilterConverter, CornerRadiusToDoubleConverter, Corners, MarginMultiplierConverter, MenuScrollingVisibilityConverter,
-    TreeViewItemIndentConverter,
+    BorderGapMaskConverter, CornerRadiusFilterConverter, CornerRadiusToDoubleConverter, Corners,
+    MarginMultiplierConverter, MenuScrollingVisibilityConverter, TreeViewItemIndentConverter,
 };
 use ferroui_controls::ScrollViewer;
 use std::ffi::c_void;
@@ -37,8 +39,16 @@ struct Given(u64);
 /// # Safety
 /// There are the settings the converter has, `count + 1` forms at `values` whose texts live through the call, and `result` is writable.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_convert(converter: i32, settings: *const f64, values: *const ValueForm, count: i32, result: *mut ValueForm) -> FerroStatus {
-    let Ok(count) = usize::try_from(count) else { return FERRO_INVALID_ARGUMENT };
+pub unsafe extern "C" fn ferro_avalonia_convert(
+    converter: i32,
+    settings: *const f64,
+    values: *const ValueForm,
+    count: i32,
+    result: *mut ValueForm,
+) -> FerroStatus {
+    let Ok(count) = usize::try_from(count) else {
+        return FERRO_INVALID_ARGUMENT;
+    };
     if values.is_null() || result.is_null() {
         return FERRO_NULL_POINTER;
     }
@@ -47,7 +57,11 @@ pub unsafe extern "C" fn ferro_avalonia_convert(converter: i32, settings: *const
     let mut answer = Ok(None);
     let status = status_of(|| {
         // SAFETY: the caller's.
-        let given: Vec<ResourceValue> = forms.iter().enumerate().map(|(place, form)| unsafe { given(form, place) }).collect();
+        let given: Vec<ResourceValue> = forms
+            .iter()
+            .enumerate()
+            .map(|(place, form)| unsafe { given(form, place) })
+            .collect();
         let (values, parameter) = given.split_at(count);
         // SAFETY: the caller's.
         answer = unsafe { convert(converter, settings, values, parameter[0].as_ref()) };
@@ -58,7 +72,12 @@ pub unsafe extern "C" fn ferro_avalonia_convert(converter: i32, settings: *const
     let mut form = ValueForm::none();
     match answer {
         Ok(Some(value)) if Rc::ptr_eq(&value, &FerroProperty::unset_value()) => form.what = UNSET,
-        Ok(Some(value)) if value.downcast_ref::<Given>().is_some() => (form.what, form.value) = (GIVEN, value.downcast_ref::<Given>().map_or(0, |given| given.0)),
+        Ok(Some(value)) if value.downcast_ref::<Given>().is_some() => {
+            (form.what, form.value) = (
+                GIVEN,
+                value.downcast_ref::<Given>().map_or(0, |given| given.0),
+            )
+        }
         Ok(value) => {
             write(&value, &mut form);
         }
@@ -76,7 +95,13 @@ pub unsafe extern "C" fn ferro_avalonia_convert(converter: i32, settings: *const
 unsafe fn given(form: &ValueForm, place: usize) -> ResourceValue {
     match form.what {
         // SAFETY: the caller's. An enumeration is read by a property that has it.
-        1 => unsafe { take(ScrollViewer::horizontal_scroll_bar_visibility_property().as_property(), form.kind as u32, std::ptr::addr_of!(form.value).cast::<c_void>()) },
+        1 => unsafe {
+            take(
+                ScrollViewer::horizontal_scroll_bar_visibility_property().as_property(),
+                form.kind as u32,
+                std::ptr::addr_of!(form.value).cast::<c_void>(),
+            )
+        },
         2 => Some(Rc::new(Given(place as u64))),
         // SAFETY: the caller's.
         _ => unsafe { value_of(form) },
@@ -85,13 +110,27 @@ unsafe fn given(form: &ValueForm, place: usize) -> ResourceValue {
 
 /// # Safety
 /// There are the settings the converter has.
-unsafe fn convert(converter: i32, settings: *const f64, values: &[ResourceValue], parameter: Option<&BoxedValue>) -> Result<Option<BoxedValue>, BindingError> {
+unsafe fn convert(
+    converter: i32,
+    settings: *const f64,
+    values: &[ResourceValue],
+    parameter: Option<&BoxedValue>,
+) -> Result<Option<BoxedValue>, BindingError> {
     // SAFETY: the caller's.
     let setting = |place: usize| unsafe { settings.add(place).read() };
     let corners = |place: usize| Corners::from_bits_truncate(setting(place) as i32);
     let culture = CultureInfo::invariant_culture();
-    let one = |converter: &dyn IValueConverter| converter.convert(values.first().and_then(Option::as_ref), ValueType::object(), parameter, &culture);
-    let many = |converter: &dyn IMultiValueConverter| converter.convert(values, ValueType::object(), parameter, &culture);
+    let one = |converter: &dyn IValueConverter| {
+        converter.convert(
+            values.first().and_then(Option::as_ref),
+            ValueType::object(),
+            parameter,
+            &culture,
+        )
+    };
+    let many = |converter: &dyn IMultiValueConverter| {
+        converter.convert(values, ValueType::object(), parameter, &culture)
+    };
     match converter {
         0 => many(&BorderGapMaskConverter::new()),
         1 => many(&*MenuScrollingVisibilityConverter::instance()),
@@ -134,7 +173,15 @@ pub(crate) mod tests {
     fn converted(converter: i32, settings: &[f64], values: &[ValueForm]) -> ValueForm {
         let mut result = ValueForm::none();
         // SAFETY: the settings and the values are those of the converter; the last form is the parameter.
-        let status = unsafe { ferro_avalonia_convert(converter, settings.as_ptr(), values.as_ptr(), values.len() as i32 - 1, &mut result) };
+        let status = unsafe {
+            ferro_avalonia_convert(
+                converter,
+                settings.as_ptr(),
+                values.as_ptr(),
+                values.len() as i32 - 1,
+                &mut result,
+            )
+        };
         assert_eq!(status, FERRO_OK);
         result
     }
@@ -145,18 +192,57 @@ pub(crate) mod tests {
         let object = ValueForm { what: 2, ..none };
         // SAFETY: the forms are results of this call.
         let read = |form: &ValueForm| unsafe { value_of(form) }.expect("a value");
-        let radius = converted(2, &[9.0, 2.0], &[form(CornerRadius::new(1.0, 2.0, 3.0, 4.0)), none]);
-        assert_eq!(read(&radius).downcast_ref::<CornerRadius>(), Some(&CornerRadius::new(2.0, 0.0, 6.0, 0.0)));
+        let radius = converted(
+            2,
+            &[9.0, 2.0],
+            &[form(CornerRadius::new(1.0, 2.0, 3.0, 4.0)), none],
+        );
+        assert_eq!(
+            read(&radius).downcast_ref::<CornerRadius>(),
+            Some(&CornerRadius::new(2.0, 0.0, 6.0, 0.0))
+        );
         assert_eq!(converted(2, &[9.0, 2.0], &[object, none]).what, GIVEN);
         assert_eq!(converted(3, &[1.0], &[object, none]).what, UNSET);
         let margin = converted(4, &[1.0, 10.0, 1.0, 0.0, 0.0], &[form(2i32), none]);
-        assert_eq!(read(&margin).downcast_ref::<Thickness>(), Some(&Thickness::new(20.0, 0.0, 0.0, 20.0)));
+        assert_eq!(
+            read(&margin).downcast_ref::<Thickness>(),
+            Some(&Thickness::new(20.0, 0.0, 0.0, 20.0))
+        );
         let indent = converted(5, &[], &[form(3i32), form(16.0f64), none]);
-        assert_eq!(read(&indent).downcast_ref::<Thickness>(), Some(&Thickness::new(48.0, 0.0, 0.0, 0.0)));
-        let visible = ValueForm { what: 1, kind: 1, value: 1, ..none };
-        let shown = converted(1, &[], &[visible, form(500.0f64), form(1800.0f64), form(800.0f64), form(0.0f64)]);
+        assert_eq!(
+            read(&indent).downcast_ref::<Thickness>(),
+            Some(&Thickness::new(48.0, 0.0, 0.0, 0.0))
+        );
+        let visible = ValueForm {
+            what: 1,
+            kind: 1,
+            value: 1,
+            ..none
+        };
+        let shown = converted(
+            1,
+            &[],
+            &[
+                visible,
+                form(500.0f64),
+                form(1800.0f64),
+                form(800.0f64),
+                form(0.0f64),
+            ],
+        );
         assert_eq!(read(&shown).downcast_ref::<bool>(), Some(&true));
-        assert_eq!(converted(0, &[], &[form(20.0f64), form(100.0f64), form(50.0f64), form(7.0f64)]).what, 4);
-        assert_eq!(converted(0, &[], &[form(20.0f64), form(100.0f64), none]).what, UNSET);
+        assert_eq!(
+            converted(
+                0,
+                &[],
+                &[form(20.0f64), form(100.0f64), form(50.0f64), form(7.0f64)]
+            )
+            .what,
+            4
+        );
+        assert_eq!(
+            converted(0, &[], &[form(20.0f64), form(100.0f64), none]).what,
+            UNSET
+        );
     }
 }

@@ -3537,7 +3537,7 @@ namespace Avalonia.Controls
         public bool IsExpanded { get => GetValue(IsExpandedProperty); set => SetValue(IsExpandedProperty, value); }
         public bool IsSelected { get => GetValue(IsSelectedProperty); set => SetValue(IsSelectedProperty, value); }
         unsafe public int Level { get { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); int __result; FerroAbi.Check(FerroAbi.ferro_tree_view_item_level(__object0, &__result)); return __result; } }
-        unsafe internal global::Avalonia.Controls.TreeView TreeViewOwner { get => global::Avalonia.LogicalTree.LogicalExtensions.FindLogicalAncestorOfType<global::Avalonia.Controls.TreeView>(this); }
+        internal global::Avalonia.Controls.TreeView TreeViewOwner { get => global::Avalonia.LogicalTree.LogicalExtensions.FindLogicalAncestorOfType<global::Avalonia.Controls.TreeView>(this); }
         public event global::System.EventHandler<global::Avalonia.Interactivity.RoutedEventArgs> Collapsed { add => AddHandler(CollapsedEvent, value); remove => RemoveHandler(CollapsedEvent, value); }
         public event global::System.EventHandler<global::Avalonia.Interactivity.RoutedEventArgs> Expanded { add => AddHandler(ExpandedEvent, value); remove => RemoveHandler(ExpandedEvent, value); }
         protected internal override void ContainerForItemPreparedOverride(global::Avalonia.Controls.Control container, object item, int index) { base.ContainerForItemPreparedOverride(container, item, index); }
@@ -4048,7 +4048,7 @@ namespace Avalonia.Controls.Documents
     public partial class InlineCollection : global::Avalonia.Collections.AvaloniaList<global::Avalonia.Controls.Documents.Inline>
     {
         public InlineCollection() { ResetBehavior = global::Avalonia.Collections.ResetBehavior.Remove; }
-        public string Text { get => default!; }
+        public string Text { get => global::Avalonia.Controls.Templates.NativeContent.TextOf(this); }
         public event global::System.EventHandler Invalidated;
         public void Add(global::Avalonia.Controls.Control control) => Add(new global::Avalonia.Controls.Documents.InlineUIContainer(control));
         protected void Invalidate() { }
