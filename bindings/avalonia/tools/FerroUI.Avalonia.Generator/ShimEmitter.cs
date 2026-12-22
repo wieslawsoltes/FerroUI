@@ -261,10 +261,14 @@ internal sealed partial class ShimEmitter
     }
 
     /// <summary>The members of the interface of a platform that have a window hear one. A program that has no such platform calls nobody there, and what a window
-    /// hears of one, its clipboards among it, is not in the program.</summary>
+    /// hears of one, its clipboards among it, is not in the program. No class can implement the one that does it: one made by a library for tests would
+    /// implement a virtual one with nothing.</summary>
     private IEnumerable<string> HeardOf(Type t)
         => from known in t.IsInterface ? _table.Heard : [] where known.Value.Split(' ')[0] == t.FullName
-           select $"internal void HeardBy{known.Key.Split('.')[^1]}({FormatType(t.Assembly.GetType(known.Key)!)} window) => window.Hear(this);";
+           let hears = $"void HeardBy{known.Key.Split('.')[^1]}("
+           let window = $"{FormatType(t.Assembly.GetType(known.Key)!)} window)"
+           from member in new[] { $"private {hears}{window} => window.Hear(this);", $"internal static {hears}{FormatType(t)}? platform, {window} => platform?.HeardBy{known.Key.Split('.')[^1]}(window);" }
+           select member;
 
     /// <summary>The member of an abstract class that raises one of its events: `RaiseChanged` for `Changed`, `RequestReset` for `ResetRequested`.</summary>
     private static string? RaiserOf(Type t, string name)
@@ -277,7 +281,7 @@ internal sealed partial class ShimEmitter
     {
         if (!IsHeard(t, out var by, out _) || c.GetParameters() is not [{ } given, .. var more] || given.ParameterType.FullName != by) return null;
         var platform = Esc(given.Name!);
-        return more.Length > 0 ? $" : this({platform}) {{ }}" : $"{FormatCarryingBaseCall(t.BaseType!, c)} {{ {(PlatformOf(t) is { } own ? $"{own.Name} = {platform}; " : "")}{platform}?.HeardBy{t.Name}(this); }}";
+        return more.Length > 0 ? $" : this({platform}) {{ }}" : $"{FormatCarryingBaseCall(t.BaseType!, c)} {{ {(PlatformOf(t) is { } own ? $"{own.Name} = {platform}; " : "")}{FormatType(given.ParameterType)}.HeardBy{t.Name}({platform}, this); }}";
     }
 
     /// <summary>The property of a window that keeps its platform; those of the classes below show it.</summary>

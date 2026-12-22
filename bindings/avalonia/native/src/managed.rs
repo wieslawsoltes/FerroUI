@@ -75,7 +75,7 @@ impl Peer {
             hooks: record.hooks(),
             interest: record.interest.get(),
             template_child: record.template_child.get(),
-            is_known: record.is_known.get(),
+            is_known: record.is_known(),
         }
     }
 }
@@ -908,7 +908,7 @@ pub unsafe extern "C" fn ferro_avalonia_make(class: *const TypeInfo, count: i32,
             }
             if let Some(hooks) = hooks.filter(|_| is_of_class || class_of(object).is_some()) {
                 record.set_hooks(hooks);
-                record.is_known.set(true);
+                record.know();
                 if hooks & HOOK_ROOT != 0 {
                     crate::managed_trees::make_root(object);
                 }
@@ -1010,7 +1010,7 @@ pub extern "C" fn ferro_avalonia_managed_attach(handle: FerroHandle, data: *mut 
     let record = give_record(&object);
     record.data.set(data);
     record.set_hooks(hooks);
-    record.is_known.set(true);
+    record.know();
     // Something may be known of an element from before it had an object of .NET.
     hold(&object);
     crate::managed_scroll::listen(hooks);

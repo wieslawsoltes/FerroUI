@@ -16,12 +16,12 @@ use std::sync::atomic::{AtomicBool, AtomicI32, AtomicU32, AtomicU64, Ordering};
 /// The records of a block, of which .NET has the same number (`FerroTrees.Record`).
 const BLOCK: usize = 1024;
 
-/// Something is in a table by the address of the object: in a bit of `hooks` no member has.
-const HELD: u32 = 1 << 31;
-/// Another mark beside them: .NET waits for the end of the updates that run ([`Record::updates`]).
-const WAITS: u32 = 1 << 30;
-/// What a record keeps with the members, which no class overrides.
-const OWN: u32 = HELD | WAITS | HOOK_UPDATING;
+/// A mark of a record: FerroUI tells .NET what happens to the element, for its class was told before the element was made, or .NET told of it itself.
+const KNOWN: u8 = 1;
+/// Another one: something is in a table by the address of the object.
+const HELD: u8 = 1 << 1;
+/// Another one: .NET waits for the end of the updates that run ([`Record::updates`]).
+const WAITS: u8 = 1 << 2;
 
 /// The .NET object of an object, and what the two sides tell each other of it. .NET has the same struct (`FerroRecord`).
 #[repr(C, align(64))]
@@ -35,7 +35,7 @@ pub struct Record {
     /// What the values .NET wrote since the last look have an effect on, and from bit 16 the ID of a property of FerroUI that gets one of them,
     /// which lies beside that of .NET (`changes::give`).
     pub dirty: Cell<u32>,
-    /// The members the class of .NET overrides, and [`HELD`].
+    /// The members the class of .NET overrides, and whether updates run now ([`HOOK_UPDATING`]).
     pub hooks: Cell<u32>,
     /// The events of the input the object has handlers for (`managed_input`).
     pub interest: Cell<u32>,
@@ -43,8 +43,8 @@ pub struct Record {
     pub watch_high: AtomicU32,
     /// The address of the child a .NET template built, 0 for none.
     pub template_child: Cell<usize>,
-    /// FerroUI tells .NET what happens to the element: it was made after its class was told.
-    pub is_known: Cell<bool>,
+    /// What is so of the object, a bit for each: 1 where FerroUI tells .NET what happens to it, the others for FerroUI alone.
+    pub marks: Cell<u8>,
     /// The element left the tree, and may wait for the collector of .NET, which takes it back on a thread of its own ([`Record::leave`]).
     pub has_left: AtomicBool,
     /// The number .NET gives the class of its object.
@@ -57,7 +57,7 @@ pub struct Record {
 
 const _: () = {
     assert!(size_of::<Record>() == 64 && offset_of!(Record, object) == 0 && offset_of!(Record, data) == 8);
-    assert!(offset_of!(Record, watch) == 16 && offset_of!(Record, dirty) == 24 && offset_of!(Record, hooks) == 28 && offset_of!(Record, watch_high) == 36 && offset_of!(Record, has_left) == 49 && offset_of!(Record, class) == 50 && offset_of!(Record, heard_high) == 52 && offset_of!(Record, heard) == 56);
+    assert!(offset_of!(Record, watch) == 16 && offset_of!(Record, dirty) == 24 && offset_of!(Record, hooks) == 28 && offset_of!(Record, watch_high) == 36 && offset_of!(Record, marks) == 48 && offset_of!(Record, has_left) == 49 && offset_of!(Record, class) == 50 && offset_of!(Record, heard_high) == 52 && offset_of!(Record, heard) == 56);
 };
 
 impl Record {
@@ -88,25 +88,49 @@ impl Record {
     /// The members the class of .NET overrides.
     #[inline]
     pub(crate) fn hooks(&self) -> u32 {
-        self.hooks.get() & !OWN
+        self.hooks.get() & !HOOK_UPDATING
     }
 
     pub(crate) fn set_hooks(&self, hooks: u32) {
-        self.hooks.set(hooks | self.hooks.get() & OWN);
+        self.hooks.set(hooks | self.hooks.get() & HOOK_UPDATING);
+    }
+
+    #[inline]
+    fn has(&self, mark: u8) -> bool {
+        self.marks.get() & mark != 0
+    }
+
+    #[inline]
+    fn mark(&self, mark: u8) {
+        self.marks.set(self.marks.get() | mark);
+    }
+
+    /// Whether FerroUI tells .NET what happens to the element.
+    #[inline]
+    pub(crate) fn is_known(&self) -> bool {
+        self.has(KNOWN)
+    }
+
+    /// It does from now on.
+    #[inline]
+    pub(crate) fn know(&self) {
+        self.mark(KNOWN);
     }
 
     /// So many updates run now, of which .NET reads that there are some. Whether it waited for all to end but the one it began itself.
     pub(crate) fn updates(&self, count: i32) -> bool {
-        let hooks = self.hooks.get();
-        let is_over = count == 1 && hooks & WAITS != 0;
-        let left = hooks & !HOOK_UPDATING & if is_over { !WAITS } else { !0 };
-        self.hooks.set(if count > 0 { left | HOOK_UPDATING } else { left });
+        let is_over = count == 1 && self.has(WAITS);
+        if is_over {
+            self.marks.set(self.marks.get() & !WAITS);
+        }
+        let hooks = self.hooks();
+        self.hooks.set(if count > 0 { hooks | HOOK_UPDATING } else { hooks });
         is_over
     }
 
     /// .NET waits for the end of the updates that run.
     pub(crate) fn wait(&self) {
-        self.hooks.set(self.hooks.get() | WAITS);
+        self.mark(WAITS);
     }
 
     /// The element is in no tree any more, and counts among those that may wait for the collector.
@@ -139,7 +163,7 @@ impl Record {
             interest: Cell::new(0),
             watch_high: AtomicU32::new(0),
             template_child: Cell::new(0),
-            is_known: Cell::new(false),
+            marks: Cell::new(0),
             has_left: AtomicBool::new(false),
             class: Cell::new(0),
             heard_high: AtomicU32::new(0),
@@ -278,7 +302,7 @@ fn add_block(number: usize) -> &'static Record {
 /// without a record is looked for where it gets one.
 pub(crate) fn hold(object: &FerroObject) {
     if let Some(record) = record_of(object) {
-        record.hooks.set(record.hooks.get() | HELD);
+        record.mark(HELD);
     }
 }
 
@@ -289,7 +313,7 @@ pub(crate) fn take_from(gone: impl Iterator<Item = (u32, *mut c_void)>, mut held
         let mut count = 0;
         for (number, data) in gone.filter(|(number, data)| *number != 0 && !data.is_null()) {
             let Some(record) = blocks.place_of(number as usize).filter(|record| record.data.get() == data && !record.object.get().is_null()) else { continue };
-            let (object, is_held) = (record.object.get(), record.hooks.get() & HELD != 0);
+            let (object, is_held) = (record.object.get(), record.has(HELD));
             // SAFETY: .NET holds the object until it gives its record back, which clears the address.
             record.end(unsafe { &*object });
             count += 1;
@@ -324,7 +348,7 @@ impl Record {
         self.hooks.set(0);
         self.interest.set(0);
         self.template_child.set(0);
-        self.is_known.set(false);
+        self.marks.set(0);
         self.unleave();
         self.class.set(0);
         self.heard.store(0, Ordering::Relaxed);
@@ -385,6 +409,7 @@ pub(crate) mod tests {
             let record = Record::new();
             // How many FerroUI counts, with the one .NET began to wait; how many .NET would have counted, and whether it would wait.
             let (mut count, mut depth, mut waits) = (0, 0, false);
+            let mut hooks = 0;
             for _ in 0..200 {
                 match next(8) {
                     0..=2 => {
@@ -409,10 +434,14 @@ pub(crate) mod tests {
                             record.wait();
                         }
                     }
-                    // The class says what it overrides at any time.
-                    _ => record.set_hooks(next(64) as u32),
+                    // The class says what it overrides at any time, which may be any member there is.
+                    _ => {
+                        hooks = next(1 << 31) as u32 & !HOOK_UPDATING;
+                        record.set_hooks(hooks);
+                    }
                 }
                 assert_eq!(count, depth + i32::from(waits));
+                assert_eq!(record.hooks(), hooks, "no mark of the record is taken for a member");
             }
         }
         assert!(told > 0 && each > 4 * told, "{told} calls of .NET in place of {each}");
