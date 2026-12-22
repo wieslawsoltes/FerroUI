@@ -4,7 +4,7 @@ use crate::native_menu_bar_presenter::NativeMenuBarPresenter;
 use crate::primitives::{TemplateAppliedEventArgs, TemplatedControl, TemplatedControlImpl, TemplatedControlImplExt};
 use crate::templates::{FuncControlTemplate, FuncTemplateNameScopeExtensions, IControlTemplate};
 use crate::{ControlImpl, ItemsControl, MenuBase, NativeMenu, TopLevel};
-use ferroui_base::data::{BindingPriority, TemplateBinding};
+use ferroui_base::data::BindingPriority;
 use ferroui_base::input::InputElementImpl;
 use ferroui_base::interactivity::InteractiveImpl;
 use ferroui_base::layout::LayoutableImpl;
@@ -90,14 +90,9 @@ impl NativeMenuBar {
         let template: Rc<dyn IControlTemplate> = FuncControlTemplate::new(|_, ns| {
             let presenter = NativeMenuBarPresenter::new();
             presenter.set_name(Some("PART_NativeMenuPresenter".to_string()));
-            presenter.bind_binding(
-                TemplatedControl::background_property().as_property(),
-                &TemplateBinding::new(TemplatedControl::background_property().as_property()),
-            );
-            presenter.bind_binding(
-                TemplatedControl::border_brush_property().as_property(),
-                &TemplateBinding::new(TemplatedControl::border_brush_property().as_property()),
-            );
+            for property in [TemplatedControl::background_property().as_property(), TemplatedControl::border_brush_property().as_property()] {
+                presenter.bind_to_templated_parent(property, property);
+            }
             presenter.register_in_name_scope(&**ns).upcast()
         });
         TemplatedControl::template_property().override_default_value::<NativeMenuBar>(Some(template));

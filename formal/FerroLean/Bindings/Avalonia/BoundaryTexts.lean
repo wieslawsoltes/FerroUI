@@ -38,7 +38,7 @@ def about : Area → String
   | .items => "The items belong to the application. FerroUI decides which are shown, and asks .NET for a container when one comes into view and when one leaves."
   | .selection => "FerroUI has the selection of a control and of a model. .NET asks it, and is told the indexes of what came and what went. FerroUI counts the updates of a control, and tells the end of the outermost one where something in .NET waits for it."
   | .input => "FerroUI routes an event once, and tells the .NET objects on the route that have a handler or an override. All of them see one struct."
-  | .nativeEvents => "Events of FerroUI with a .NET handler come through one function, which finds the handler in a table by its number. An event of an element is connected with its first handler, or where a class overrides what it is told by."
+  | .nativeEvents => "Events of FerroUI with a .NET handler come through one function, which gets the handler with the call; it is freed with its subscription, or with its object. An event of an element is connected with its first handler, or where a class overrides what it is told by."
   | .layoutOverrides => "FerroUI measures and arranges. It calls .NET only for a class of the application that overrides a member of the layout, which .NET tells once for the class."
   | .layoutResults => "Bounds and sizes are in the element of FerroUI. .NET reads them there, after FerroUI has taken what was written. A change of the bounds is told where somebody hears it."
   | .drawing => "A class that overrides Render draws into the recording of FerroUI while the call runs: each operation is a record, and they go with one call. One that names an object goes at once. A custom operation gets the canvas of the frame."

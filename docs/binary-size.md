@@ -324,9 +324,15 @@ macOS arm64, stripped, every feature the system has (`all-macos`):
 | Profile | State of | Bytes |
 | --- | --- | ---: |
 | `fast-release`: no link-time optimization, unwinds; for tests | 22 December | 93,041,400 |
-| `dist-unwind`: whole-program optimization, unwinds; what the packages shipped | 22 December, the same source | 72,111,208 |
+| `dist-unwind`, crate by crate (below), unwinds; what the packages shipped | 22 December, the same source | 72,111,208 |
 | `dist-unwind` | 20 December | 63,220,536 |
-| `release-unwind`: thin link-time optimization, unwinds | 19 December | 82,232,488 |
+| `release-unwind`, crate by crate, unwinds | 19 December | 82,232,488 |
+
+**None of these libraries was optimized as a whole,** whatever its profile says. The manifest of the crate names an `rlib` beside the
+`cdylib`, and an `rlib` cannot have link-time optimization. The build gave `--crate-type cdylib` to rustc, after the `--`, so Cargo did not know
+that no `rlib` was made and left the optimization out without a word: the link map has one object for each crate instead of one for all. The
+option stands before the `--` now (`scripts/native_build.py`), and the linker script refuses a link of single crates in a profile with link-time
+optimization. The size with it is **not measured yet**.
 
 The library of 20 December is not the same library in a smaller form: since then `all-macos` has the remote protocol, the support for
 designers, the dialogs, OpenGL and the bodies for a binding, and the binding itself is three times as many files.
@@ -335,7 +341,7 @@ The flavor `standard` (`standard-macos`), with everything described below:
 
 | Profile | State of | Bytes | Of the baseline |
 | --- | --- | ---: | ---: |
-| `dist`: whole-program optimization, ends the program at a panic; what the packages ship now | 22 December, evening | 36,221,048 | 0.50 |
+| `dist`, crate by crate, ends the program at a panic | 22 December, evening | 36,221,048 | 0.50 |
 
 That is one library against one other, 1.99 times smaller, not the effect of one change: the renderers and themes that are left out, the
 exports, the fonts, unwinding, the colour picker and the work of the day on the binding and on shared bodies are all in it. By section:

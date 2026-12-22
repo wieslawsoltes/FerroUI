@@ -36,7 +36,7 @@ public unsafe struct FerroAvaloniaApiTableNative
     private readonly delegate* unmanaged[Cdecl]<ulong, long, byte, byte> _getBoolOr;
     private readonly delegate* unmanaged[Cdecl]<ulong, long, byte*, long, long*, int> _getStr;
     private readonly delegate* unmanaged[Cdecl]<ulong, long, int> _raise;
-    private readonly delegate* unmanaged[Cdecl]<ulong, long, long, long> _subscribeDispatch;
+    private readonly delegate* unmanaged[Cdecl]<ulong, long, void*, void*, void*, long> _subscribe;
     private readonly delegate* unmanaged[Cdecl]<long, int> _unsubscribe;
     private readonly delegate* unmanaged[Cdecl]<long, FerroSignalTableNative*> _signalTable;
     private readonly delegate* unmanaged[Cdecl]<int, long> _signalNew;
@@ -44,7 +44,6 @@ public unsafe struct FerroAvaloniaApiTableNative
     private readonly delegate* unmanaged[Cdecl]<long, ulong, long, long> _signalBind;
     private readonly delegate* unmanaged[Cdecl]<long, int> _signalUnbind;
     private readonly delegate* unmanaged[Cdecl]<long> _signalsApply;
-    private readonly delegate* unmanaged[Cdecl]<void*, int> _frameDispatcher;
     private readonly delegate* unmanaged[Cdecl]<ulong, byte*, long, int> _frameCommitBytes;
     private readonly delegate* unmanaged[Cdecl]<ulong, byte*, long, int> _themeSetVariant;
     private readonly delegate* unmanaged[Cdecl]<byte*, long, ulong> _markupLoad;
@@ -105,7 +104,7 @@ public unsafe struct FerroAvaloniaApiTableNative
     [MethodImpl(MethodImplOptions.AggressiveInlining)] public byte GetBoolOr(ulong a0, long a1, byte a2) => FerroAbi.IsLinked ? Linked.ferro_get_bool_or(a0, a1, a2) : _getBoolOr(a0, a1, a2);
     [MethodImpl(MethodImplOptions.AggressiveInlining)] public int GetStr(ulong a0, long a1, byte* a2, long a3, long* a4) => FerroAbi.IsLinked ? Linked.ferro_get_str(a0, a1, a2, a3, a4) : _getStr(a0, a1, a2, a3, a4);
     [MethodImpl(MethodImplOptions.AggressiveInlining)] public int Raise(ulong a0, long a1) => FerroAbi.IsLinked ? Linked.ferro_raise(a0, a1) : _raise(a0, a1);
-    [MethodImpl(MethodImplOptions.AggressiveInlining)] public long SubscribeDispatch(ulong a0, long a1, long a2) => FerroAbi.IsLinked ? Linked.ferro_subscribe_dispatch(a0, a1, a2) : _subscribeDispatch(a0, a1, a2);
+    [MethodImpl(MethodImplOptions.AggressiveInlining)] public long Subscribe(ulong a0, long a1, void* a2, void* a3, void* a4) => FerroAbi.IsLinked ? Linked.ferro_subscribe_data(a0, a1, a2, a3, a4) : _subscribe(a0, a1, a2, a3, a4);
     [MethodImpl(MethodImplOptions.AggressiveInlining)] public int Unsubscribe(long a0) => FerroAbi.IsLinked ? Linked.ferro_unsubscribe(a0) : _unsubscribe(a0);
     [MethodImpl(MethodImplOptions.AggressiveInlining)] public FerroSignalTableNative* SignalTable(long a0) => FerroAbi.IsLinked ? Linked.ferro_signal_table(a0) : _signalTable(a0);
     [MethodImpl(MethodImplOptions.AggressiveInlining)] public long SignalNew(int a0) => FerroAbi.IsLinked ? Linked.ferro_signal_new(a0) : _signalNew(a0);
@@ -113,7 +112,6 @@ public unsafe struct FerroAvaloniaApiTableNative
     [MethodImpl(MethodImplOptions.AggressiveInlining)] public long SignalBind(long a0, ulong a1, long a2) => FerroAbi.IsLinked ? Linked.ferro_signal_bind(a0, a1, a2) : _signalBind(a0, a1, a2);
     [MethodImpl(MethodImplOptions.AggressiveInlining)] public int SignalUnbind(long a0) => FerroAbi.IsLinked ? Linked.ferro_signal_unbind(a0) : _signalUnbind(a0);
     [MethodImpl(MethodImplOptions.AggressiveInlining)] public long SignalsApply() => FerroAbi.IsLinked ? Linked.ferro_signals_apply() : _signalsApply();
-    [MethodImpl(MethodImplOptions.AggressiveInlining)] public int FrameDispatcher(void* a0) => FerroAbi.IsLinked ? Linked.ferro_frame_dispatcher(a0) : _frameDispatcher(a0);
     [MethodImpl(MethodImplOptions.AggressiveInlining)] public int FrameCommitBytes(ulong a0, byte* a1, long a2) => FerroAbi.IsLinked ? Linked.ferro_frame_commit_bytes(a0, a1, a2) : _frameCommitBytes(a0, a1, a2);
     [MethodImpl(MethodImplOptions.AggressiveInlining)] public int ThemeSetVariant(ulong a0, byte* a1, long a2) => FerroAbi.IsLinked ? Linked.ferro_theme_set_variant(a0, a1, a2) : _themeSetVariant(a0, a1, a2);
     [MethodImpl(MethodImplOptions.AggressiveInlining)] public ulong MarkupLoad(byte* a0, long a1) => FerroAbi.IsLinked ? Linked.ferro_markup_load(a0, a1) : _markupLoad(a0, a1);
@@ -176,7 +174,7 @@ public unsafe struct FerroAvaloniaApiTableNative
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern byte ferro_get_bool_or(ulong a0, long a1, byte a2);
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_get_str(ulong a0, long a1, byte* a2, long a3, long* a4);
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_raise(ulong a0, long a1);
-        [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern long ferro_subscribe_dispatch(ulong a0, long a1, long a2);
+        [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern long ferro_subscribe_data(ulong a0, long a1, void* a2, void* a3, void* a4);
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_unsubscribe(long a0);
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern FerroSignalTableNative* ferro_signal_table(long a0);
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern long ferro_signal_new(int a0);
@@ -184,7 +182,6 @@ public unsafe struct FerroAvaloniaApiTableNative
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern long ferro_signal_bind(long a0, ulong a1, long a2);
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_signal_unbind(long a0);
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern long ferro_signals_apply();
-        [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_frame_dispatcher(void* a0);
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_frame_commit_bytes(ulong a0, byte* a1, long a2);
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_theme_set_variant(ulong a0, byte* a1, long a2);
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern ulong ferro_markup_load(byte* a0, long a1);
