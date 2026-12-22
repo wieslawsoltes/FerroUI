@@ -399,7 +399,6 @@
     <Linked Include="Avalonia.Base/Utilities/SpringSolver.cs" />
     <Linked Include="Avalonia.Base/Utilities/StringBuilderCache.cs" />
     <Linked Include="Avalonia.Base/Utilities/SynchronousCompletionAsyncResult.cs" />
-    <Linked Include="Avalonia.Base/Utilities/ThrowHelper.cs" />
     <Linked Include="Avalonia.Base/Utilities/TypeUtilities.cs" />
     <Linked Include="Avalonia.Base/Utilities/UriExtensions.cs" />
     <Linked Include="Avalonia.Base/Utilities/WeakEventHandlerManager.cs" />

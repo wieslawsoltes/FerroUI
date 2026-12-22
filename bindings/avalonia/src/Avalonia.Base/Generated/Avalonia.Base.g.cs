@@ -6783,8 +6783,11 @@ namespace Avalonia.Styling
     [global::System.ComponentModel.TypeConverterAttribute(typeof(global::Avalonia.Styling.ThemeVariantTypeConverter))]
     public sealed partial class ThemeVariant : global::System.IEquatable<global::Avalonia.Styling.ThemeVariant>
     {
+        public override bool Equals(object obj) => obj is global::Avalonia.Styling.ThemeVariant known && Equals(known);
+        public static bool operator ==(global::Avalonia.Styling.ThemeVariant left, global::Avalonia.Styling.ThemeVariant right) => object.Equals(left, right);
         public static explicit operator global::Avalonia.Styling.ThemeVariant(global::Avalonia.Platform.PlatformThemeVariant themeVariant) => themeVariant == global::Avalonia.Platform.PlatformThemeVariant.Dark ? Dark : Light;
         public static explicit operator global::System.Nullable<global::Avalonia.Platform.PlatformThemeVariant>(global::Avalonia.Styling.ThemeVariant themeVariant) { for (; themeVariant is not null; themeVariant = themeVariant.InheritVariant) if (themeVariant == Dark || themeVariant == Light) return themeVariant == Dark ? global::Avalonia.Platform.PlatformThemeVariant.Dark : global::Avalonia.Platform.PlatformThemeVariant.Light; return null; }
+        public static bool operator !=(global::Avalonia.Styling.ThemeVariant left, global::Avalonia.Styling.ThemeVariant right) => !object.Equals(left, right);
     }
     public partial class ThemeVariantTypeConverter : global::System.ComponentModel.TypeConverter
     {
