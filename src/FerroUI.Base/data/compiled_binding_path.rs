@@ -415,6 +415,14 @@ impl CompiledBindingPath {
         }
     }
 
+    /// The name scope, the name and the property of a path that is a registered property of a named element.
+    pub(crate) fn element_property(&self) -> Option<(&std::rc::Weak<dyn crate::controls::INameScope>, &str, &'static FerroProperty)> {
+        match &*self.elements {
+            [PathElement::ElementName { name_scope, name }, PathElement::FerroProperty { property, .. }] => Some((name_scope, name, property)),
+            _ => None,
+        }
+    }
+
     /// The elements of the path, in order (the `Elements` of the managed
     /// original, as a read-only view).
     pub fn elements(&self) -> impl ExactSizeIterator<Item = CompiledBindingPathElement<'_>> + '_ {

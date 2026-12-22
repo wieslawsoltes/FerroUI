@@ -46,6 +46,12 @@ impl Dispatcher {
         priority: Option<DispatcherPriority>,
         cancellation_token: &CancellationToken,
     ) {
+        self.run_jobs_while(priority, || !cancellation_token.is_cancelled());
+    }
+
+    /// Runs the jobs down to a priority as long as `goes_on` says so before each one: a language binding ends this where one of its own jobs failed.
+    #[doc(hidden)]
+    pub fn run_jobs_while(&self, priority: Option<DispatcherPriority>, goes_on: impl Fn() -> bool) {
         if self.lock().disabled_processing_count > 0 {
             crate::refuse!(State, return, "Cannot perform this operation while dispatcher processing is suspended.");
         }
@@ -54,7 +60,7 @@ impl Dispatcher {
         if priority < DispatcherPriority::MINIMUM_ACTIVE_VALUE {
             priority = DispatcherPriority::MINIMUM_ACTIVE_VALUE;
         }
-        while !cancellation_token.is_cancelled() {
+        while goes_on() {
             let job = self.lock().queue.peek();
             let Some(job) = job else {
                 return;

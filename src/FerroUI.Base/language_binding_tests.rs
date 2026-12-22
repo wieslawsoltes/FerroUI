@@ -749,6 +749,41 @@ fn what_is_settled_together_is_what_is_settled_one_by_one() {
     assert!(turns > 100, "{turns} times the way was known");
 }
 
+/// A part of a template goes the way another element found like any other, and what the template gives it stays.
+#[test]
+fn a_part_of_a_template_goes_a_known_way() {
+    let hears_on = |_: u64, _: &'static FerroProperty| Hears::No;
+    set_hooks(Box::leak(Box::new(Hooks { watch: |_, _| {}, look: || {}, is_own: |_| false, hears: |_, _| false, hearer: |_| Some((1, Marks::default())), hears_on, hears_inherited: |_, _| true, asks_inherited: |_, _| true, assets: |_, _| None, keys: |_, _| {} })));
+    let root = TestRoot::new();
+    // The second rule is for a property the template gives as well, and is stronger as it asks for a class.
+    for (class, width, opacity) in [("a", None, 0.5), ("b", Some(40.0), 0.25)] {
+        let style = Style::with_selector(Selectors::class(Some(Selectors::of_type_info(None, Class1::TYPE)), class));
+        style.add_setter(Setter::new(Visual::opacity_property(), opacity));
+        if let Some(width) = width {
+            style.add_setter(Setter::new(Layoutable::min_width_property(), width));
+        }
+        root.styles().add(&style);
+    }
+    let parts: [Ref<Class1>; 3] = std::array::from_fn(|_| Class1::new());
+    crate::property_store::take_turns();
+    let mut turns = [0; 3];
+    for (part, turns) in parts.iter().zip(&mut turns) {
+        part.set_template_value(Layoutable::min_width_property(), 7.0);
+        part.set_template_value(Layoutable::min_height_property(), 8.0);
+        set_child(&root, part);
+        part.apply_styling();
+        let now = |part: &Class1| (part.min_width(), part.min_height(), part.opacity());
+        for _ in 0..2 {
+            for (class, is_on, expected) in [("a", true, (7.0, 8.0, 0.5)), ("a", false, (7.0, 8.0, 1.0)), ("b", true, (40.0, 8.0, 0.25)), ("b", false, (7.0, 8.0, 1.0))] {
+                part.classes().set(class, is_on);
+                assert_eq!(now(part), expected, "{class}: {is_on}");
+            }
+        }
+        *turns = crate::property_store::take_turns();
+    }
+    assert!(turns[1] > 0 && turns[2] > 0, "{turns:?} times the way was known");
+}
+
 #[test]
 fn what_somebody_reacts_to_is_never_settled() {
     let element = element();

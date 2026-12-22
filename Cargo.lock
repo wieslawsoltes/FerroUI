@@ -1809,6 +1809,7 @@ dependencies = [
  "ferroui-themes-simple",
  "ferroui-themes-winui",
  "ferroui-vello",
+ "ferroui-vulkan",
  "ferroui-wayland",
  "ferroui-win32",
  "ferroui-x11",

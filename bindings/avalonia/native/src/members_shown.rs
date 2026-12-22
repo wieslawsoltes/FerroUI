@@ -2,8 +2,8 @@
 
 use ferroui_capi::shim;
 use ferroui_capi::{FerroHandle, FerroStatus};
-use ferroui_controls::primitives::{FlyoutBase, PopupFlyoutBase, PopupFlyoutBaseImplExt};
-use ferroui_controls::{ContextMenu, Control, WindowBase, WindowBaseImplExt};
+use ferroui_controls::primitives::{FlyoutBase, PopupFlyoutBase};
+use ferroui_controls::{ContextMenu, Control, WindowBase};
 
 /// Shows a flyout at a control, or at the pointer: whether that showed it. UI thread only.
 ///

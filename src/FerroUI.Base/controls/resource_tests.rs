@@ -689,11 +689,13 @@ fn all_who_hear_changed_resources_are_told_after_any_history() {
     }
 }
 
-/// Not upstream: two elements at one place (`shared_lookups::place_of`) for one theme variant find the same resources.
+/// Not upstream: two elements at one place (`shared_lookups::Place`) for one theme variant find the same resources, also where one of them was asked before
+/// something above them moved.
 #[cfg(feature = "language-binding")]
 #[test]
 fn elements_at_one_place_find_the_same() {
     const COUNT: usize = 20;
+    let mut from_before = 0;
     for seed in 1..=40_u64 {
         let mut state = seed.wrapping_mul(0x9E37_79B9_7F4A_7C15);
         let mut next = move |below: usize| {
@@ -705,6 +707,8 @@ fn elements_at_one_place_find_the_same() {
         let make = |at: usize| -> Ref<StyledElement> { if at == 0 { TestRoot::new().upcast() } else { Class3::new().upcast() } };
         let mut all: Vec<Ref<StyledElement>> = (0..COUNT).map(make).collect();
         let mut parents = [None; COUNT];
+        // What was found at the places since the last change of resources.
+        let (mut version, mut known): (_, Vec<(shared_lookups::Place, usize, [Option<usize>; 2])>) = (shared_lookups::version(), Vec::new());
         for step in 0..400 {
             match next(8) {
                 0 | 1 => {
@@ -734,14 +738,23 @@ fn elements_at_one_place_find_the_same() {
                 _ => {}
             }
             let find = |at: usize| ["a", "b"].map(|name| all[at].try_find_resource(&key(name), None).flatten().and_then(|value| value.downcast_ref::<usize>().copied()));
-            // Each with one of those the place was looked for before, so that it is known from the last one now and then.
-            let places: Vec<_> = (0..COUNT).map(|at| shared_lookups::place_of(&all[(at + step) % COUNT])).collect();
-            for (at, place) in places.iter().enumerate() {
-                let known = places.iter().position(|other| shared_lookups::is_same_place(other, place)).unwrap();
-                assert_eq!(find((at + step) % COUNT), find((known + step) % COUNT), "seed {seed}, step {step}, element {at}");
+            if shared_lookups::version() != version {
+                version = shared_lookups::version();
+                known.clear();
+            }
+            for at in (0..COUNT).map(|at| (at + step) % COUNT) {
+                let (place, found) = (shared_lookups::Place::of(&all[at]), find(at));
+                match known.iter().find(|(known, ..)| *known == place) {
+                    Some((_, before, known)) => {
+                        assert_eq!(found, *known, "seed {seed}, step {step}, element {at}");
+                        from_before += usize::from(*before != step);
+                    }
+                    None => known.push((place, step, found)),
+                }
             }
         }
     }
+    assert!(from_before > 10_000, "known from a step before: {from_before}");
 }
 
 #[test]

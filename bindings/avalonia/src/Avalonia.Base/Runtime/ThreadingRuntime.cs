@@ -38,10 +38,13 @@ namespace Avalonia.Threading
     /// <summary>The jobs of FerroUI of the highest priority that waits, as one job of .NET: for who runs the jobs of the dispatcher.</summary>
     internal sealed class FerroTurns(Dispatcher dispatcher) : DispatcherOperation(dispatcher, DispatcherPriority.Inactive, true, false)
     {
+        /// <summary>The lowest priority of the jobs that run with it: that of this one, or a lower one that is asked for.</summary>
+        public int Least { get; set; }
+
         public FerroTurns? Next()
         {
             if (Dispatcher.HasShutdownStarted || !FerroNative.IsUiThread || FerroJobs.Next() is not (>= FerroJobs.Lowest and var priority)) return null;
-            Priority = priority;
+            Priority = Least = priority;
             Status = DispatcherOperationStatus.Pending;
             return this;
         }
@@ -49,7 +52,7 @@ namespace Avalonia.Threading
         protected override void InvokeCore()
         {
             Status = DispatcherOperationStatus.Completed;
-            FerroJobs.Run(Priority.Value);
+            FerroJobs.Run(Least);
         }
     }
 
