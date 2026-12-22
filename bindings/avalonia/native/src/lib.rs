@@ -61,8 +61,6 @@ mod managed_storage;
 mod managed_text;
 pub mod managed_resources;
 pub mod managed_styles;
-#[cfg(feature = "themes-fluent")]
-mod managed_theme;
 mod managed_transfer;
 pub mod managed_trees;
 mod managed_typefaces;

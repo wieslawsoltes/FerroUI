@@ -85,6 +85,12 @@ pub fn resource_answers_version() -> Option<u64> {
     (!super::resource_preview::is_active()).then(|| CHANGES.get())
 }
 
+/// [`changed`] for a provider of another crate whose resources change without a notification.
+#[cfg(feature = "language-binding")]
+pub fn resource_answers_changed() {
+    changed();
+}
+
 /// A resource is made for the question that is answered now, which is not the answer of the next.
 pub(crate) fn is_made_anew() {
     count();
