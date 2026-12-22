@@ -24,6 +24,7 @@ use ferroui_capi::{
     FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_INVALID_VALUE, FERRO_OK, FERRO_PANIC, FERRO_TYPE_MISMATCH,
 };
 use ferroui_capi_base::{memory, opaque, FerroBasePoint, FerroSlice};
+use ferroui_controls::chrome::IWindowDrawnDecorationsTemplate;
 use ferroui_controls::templates::{IControlTemplate, IDataTemplate, ITemplateOf};
 use ferroui_controls::{AssignedBinding, Control, Panel, TickList, WindowIcon};
 use std::any::{Any, TypeId};
@@ -61,6 +62,20 @@ pub(crate) fn text_of(units: &[u16]) -> String {
     // SAFETY: ASCII is UTF-8.
     unsafe { text.as_mut_vec() }.extend(units.iter().map(|unit| *unit as u8));
     text
+}
+
+/// Whether a property of FerroUI has the text .NET gave it, or none where that gave none.
+///
+/// # Safety
+/// As [`give_counterpart`].
+pub(crate) unsafe fn has_text(object: &FerroObject, property: &'static FerroProperty, own: &Counterpart) -> bool {
+    let Some(property) = property.as_styled::<Option<String>>() else { return false };
+    object.with_value(property, |text| match (own.kind, text) {
+        // SAFETY: the caller's.
+        (3, Some(text)) => text.encode_utf16().eq(unsafe { slice(own.value as *const u16, i64::from(own.length)) }.iter().copied()),
+        (0, None) => true,
+        _ => false,
+    })
 }
 
 /// Gives a property of FerroUI what a value of .NET is there. One the property does not take changes nothing: .NET has the value.
@@ -128,6 +143,8 @@ pub(crate) unsafe fn give_counterpart(object: &FerroObject, own: &Counterpart, g
                     object.set_value(property, template.map(|template| template as Rc<dyn IControlTemplate>));
                 } else if let Some(property) = property.as_styled::<Option<Rc<dyn ITemplateOf<Option<Ref<Control>>>>>>() {
                     object.set_value(property, template.map(|template| crate::managed::part_template(object, template) as Rc<dyn ITemplateOf<Option<Ref<Control>>>>));
+                } else if let Some(property) = property.as_styled::<Option<Rc<dyn IWindowDrawnDecorationsTemplate>>>() {
+                    object.set_value(property, template.map(|template| crate::managed::part_template(object, template) as Rc<dyn IWindowDrawnDecorationsTemplate>));
                 } else if let Some(property) = property.as_styled::<Rc<dyn ITemplateOf<Option<Ref<Panel>>>>>() {
                     match template {
                         Some(template) => object.set_value(property, crate::managed::part_template(object, template)),

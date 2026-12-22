@@ -110,7 +110,7 @@ internal static partial class Program
         var pairs = new KeyValuePair<string, ICompositionAnimationBase>[2];
         ((ICollection<KeyValuePair<string, ICompositionAnimationBase>>)animations).CopyTo(pairs, 0);
         Assert(animations.OrderBy(static one => one.Key, StringComparer.Ordinal).Select(static one => one.Value).SequenceEqual([move, group]) && pairs.Select(static one => one.Key).Order(StringComparer.Ordinal).SequenceEqual(["Offset", "Opacity"])
-            && animations.GetView().Count == 2 && ((IDictionary<string, ICompositionAnimationBase>)animations).Keys.Count == 2, "The pairs are given in every way");
+            && animations.Size == 2 && animations.GetView().Count == 2 && ((IDictionary<string, ICompositionAnimationBase>)animations).Keys.Count == 2, "The pairs are given in every way");
         first.ImplicitAnimations = animations;
         first.StartAnimation("Offset", move);
         first.StartAnimationGroup(group);

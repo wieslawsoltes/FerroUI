@@ -32,18 +32,23 @@ public sealed class FerroClassMap
     private FerroClassMap() { }
 
     /// <summary>Has FerroUI know the classes. Before a theme is made: it has what it needs for these.</summary>
-    [UnconditionalSuppressMessage("Trimming", "IL2067", Justification = "The class is an attribute of itself, which keeps its methods; it has no fields.")]
     internal static void Enter()
     {
         var map = TypeMapping.GetOrCreateExternalTypeMapping<FerroClassMap>();
         for (int number = 1; number < s_classes.Length; number++)
         {
-            if (!map.TryGetValue(number.ToString(CultureInfo.InvariantCulture), out var type)) continue;
-            var known = s_classes[number] = (FerroClass)RuntimeHelpers.GetUninitializedObject(type);
-            known.Enter();
+            s_classes[number] = Of(map, number.ToString(CultureInfo.InvariantCulture));
+            s_classes[number]?.Enter();
         }
         FerroImports.ClassesEntered();
     }
+
+    /// <summary>Does what an entry is for that has a name in place of the number of a class, where the program has the class it is for.</summary>
+    public static void Enter(string name) => Of(TypeMapping.GetOrCreateExternalTypeMapping<FerroClassMap>(), name)?.Enter();
+
+    [UnconditionalSuppressMessage("Trimming", "IL2067", Justification = "The class is an attribute of itself, which keeps its methods; it has no fields.")]
+    private static FerroClass? Of(IReadOnlyDictionary<string, Type> map, string name)
+        => map.TryGetValue(name, out var type) ? (FerroClass)RuntimeHelpers.GetUninitializedObject(type) : null;
 
     /// <summary>Controls start: what FerroUI writes of the classes of the program has its place.</summary>
     public static void Place()

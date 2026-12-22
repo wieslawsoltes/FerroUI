@@ -8,7 +8,7 @@ use crate::managed_media::{brush_of, give, guarded, slice, FerroPaint};
 use ferroui_base::media::text_formatting::{
     DrawableTextRun, FormattedTextSource, GenericTextParagraphProperties, GenericTextRunProperties, ITextDrawingSink, ITextSource,
     JustificationProperties, ShapedBuffer, ShapedTextRun, TextCharacters, TextCollapsingProperties, TextEndOfLine, TextEndOfParagraph,
-    TextFormatter, TextLayout, TextLeadingPrefixCharacterEllipsis, TextLine, TextParagraphProperties, TextRun, TextRunCache, TextRunProperties,
+    TextFormatter, TextLayout, TextLeadingPrefixCharacterEllipsis, TextLine, TextLineBreak, TextParagraphProperties, TextRun, TextRunCache, TextRunProperties,
     TextTrailingCharacterEllipsis, TextTrailingWordEllipsis,
 };
 use ferroui_base::media::{
@@ -92,8 +92,12 @@ pub struct FerroText {
     /// The characters before what is left out, for a prefix.
     pub prefix_length: i32,
     pub max_lines: i32,
+    /// Whether a line comes before (1), and whether it ends its paragraph (2). For a `before` of `0`: a line of FerroUI knows it.
+    pub before_ends: i32,
     pub max_width: f64,
     pub max_height: f64,
+    /// The line before, `0` for none or one of an application. One that was wrapped has the rest of its characters, which the first line after it takes.
+    pub before: FerroHandle,
 }
 
 /// A character and where it is.
@@ -425,7 +429,7 @@ fn describe(text: &FerroText, lists: Lists) -> Option<Described> {
 }
 
 /// Makes something of a text, by the number `what`:
-/// - 0: a line, whose shaped runs the cache `of` has from before or gets, and 1: a layout of lines.
+/// - 0: a line, whose shaped runs the cache `of` has from before or gets, or that goes on with the rest of the line `before`, and 1: a layout of lines.
 /// - 2: the line `of` cut to the width of the text with its trimming, and 3: the runs that would have, `0` where the line fits.
 /// - 4: the line `of` with the runs of the text in the place of its own, which a class of .NET cut it to.
 /// - 5: the runs of the first characters of the line `of`, as many as the length of the prefix, and those of the text after them.
@@ -466,6 +470,18 @@ pub unsafe extern "C" fn ferro_avalonia_text_create(
     guarded(0, || describe(&text, lists).and_then(|described| make(&text, described, what, of)).unwrap_or(0))
 }
 
+impl FerroText {
+    /// How the line before ends.
+    fn line_break(&self) -> Option<Rc<TextLineBreak>> {
+        line_of(self.before).and_then(|line| line.text_line_break()).or_else(|| {
+            (self.before_ends != 0).then(|| {
+                let end = (self.before_ends == 2).then(|| Rc::new(TextEndOfParagraph::new()) as Rc<dyn TextRun>);
+                Rc::new(TextLineBreak::new(end, flow_of(self.paragraph.flow_direction), false))
+            })
+        })
+    }
+}
+
 /// What [`ferro_avalonia_text_create`] makes.
 fn make(text: &FerroText, described: Described, what: i32, of: FerroHandle) -> Option<FerroHandle> {
     let flow = flow_of(text.paragraph.flow_direction);
@@ -477,7 +493,8 @@ fn make(text: &FerroText, described: Described, what: i32, of: FerroHandle) -> O
     };
     match what {
         0 => opaque::optional_with::<TextRunCache, _>(of, |cache| {
-            let line = <dyn TextFormatter>::current().format_line_with_cache(&*described.source, text.first, text.max_width, &described.paragraph, None, cache);
+            let before = text.line_break();
+            let line = <dyn TextFormatter>::current().format_line_with_cache(&*described.source, text.first, text.max_width, &described.paragraph, before.as_ref(), cache);
             Ok(line.map(opaque::insert_rc_dyn::<dyn TextLine>))
         })
         .ok()?,
@@ -627,11 +644,11 @@ impl FerroTextRun {
     }
 }
 
-/// How a line ends: `-1` where the text does, else 1 for one that is split plus 2 for one from the right. UI thread only.
+/// How a line ends: `-1` where the text does, else 1 for one that is split, plus 2 for one from the right, plus 4 where a run says the end. UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_text_line_end(text: FerroHandle) -> i32 {
     line_of(text).and_then(|line| line.text_line_break()).map_or(-1, |end| {
-        i32::from(end.is_split()) | i32::from(end.flow_direction() == FlowDirection::RightToLeft) << 1
+        i32::from(end.is_split()) | i32::from(end.flow_direction() == FlowDirection::RightToLeft) << 1 | i32::from(end.text_end_of_line().is_some()) << 2
     })
 }
 

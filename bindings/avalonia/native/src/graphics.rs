@@ -124,7 +124,6 @@ pub(crate) mod tests {
     use crate::managed::tests::{class as class_of, make};
     use crate::managed_calls::{ManagedCallbacks, HOOK_MEMBERS};
     use crate::managed_events::*;
-    use crate::managed_input::ferro_avalonia_member;
     use ferroui_capi::{ferro_init, ferro_last_error, FerroStatus, FERRO_NOT_SUPPORTED, FERRO_OK};
     use ferroui_opengl::controls::OpenGlControlBase;
     use ferroui_opengl::{GlInterface, GlProfileType, GlVersion};
@@ -202,9 +201,9 @@ pub(crate) mod tests {
             ]
         );
         // The object .NET has is the control itself, and another element says what it is not.
-        assert_eq!(ferro_avalonia_member(element.handle, MEMBER_OPEN_GL_CONTROL_BASE_REQUEST_NEXT_FRAME_RENDERING), FERRO_OK);
+        assert_eq!(ferro_avalonia_member_open_gl_control_base_request_next_frame_rendering(element.handle), FERRO_OK);
         let other = make(class_of("Border", 0));
-        assert_eq!(ferro_avalonia_member(other.handle, MEMBER_OPEN_GL_CONTROL_BASE_REQUEST_NEXT_FRAME_RENDERING), FERRO_NOT_SUPPORTED);
+        assert_eq!(ferro_avalonia_member_open_gl_control_base_request_next_frame_rendering(other.handle), FERRO_NOT_SUPPORTED);
         // SAFETY: the text is there until the next failure.
         assert_eq!(unsafe { CStr::from_ptr(ferro_last_error()) }, c"the element has no such member");
         other.release();

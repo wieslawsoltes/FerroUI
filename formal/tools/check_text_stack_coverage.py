@@ -51,7 +51,7 @@ def discover_live_units(repo_root: pathlib.Path) -> dict[str, tuple[str, int]]:
         ("coreFormatting", "src/FerroUI.Base/media/text_types", _cnt_rs_flat(repo_root, "src/FerroUI.Base/media", lambda f: any(k in f.name for k in ("glyph", "font", "text", "typeface", "character_hit", "unicode")))),
         ("coreFormatting", "src/FerroUI.Base/input/text_input", _cnt_rs(repo_root, "src/FerroUI.Base/input/text_input")),
         ("backendHarfBuzz", "src/HarfBuzz/FerroUI.HarfBuzz", _cnt_rs(repo_root, "src/HarfBuzz/FerroUI.HarfBuzz")),
-        ("backendSkia", "src/Skia/FerroUI.Skia/text", _cnt_rs(repo_root, "src/Skia/FerroUI.Skia", lambda f: any(k in f.name for k in ("font", "glyph", "text", "typeface")))),
+        ("backendSkia", "src/Skia/FerroUI.Skia.Core/text", _cnt_rs(repo_root, "src/Skia/FerroUI.Skia.Core", lambda f: any(k in f.name for k in ("font", "glyph", "text", "typeface")))),
         ("backendVello", "src/Vello/FerroUI.Vello/text", _cnt_rs(repo_root, "src/Vello/FerroUI.Vello", lambda f: any(k in f.name for k in ("font", "glyph", "text", "typeface")))),
         ("backendProGpu", "src/ProGPU/FerroUI.ProGPU/text", _cnt_rs(repo_root, "src/ProGPU/FerroUI.ProGPU", lambda f: any(k in f.name for k in ("font", "glyph", "text", "typeface", "shaper", "lcd", "color_glyph")))),
         ("backendProGpuRust", "src/ProGPU/FerroUI.ProGPU.Rust/text", _cnt_rs(repo_root, "src/ProGPU/FerroUI.ProGPU.Rust", lambda f: any(k in f.name for k in ("font", "glyph", "text", "typeface", "shaper", "lcd", "color_glyph")))),

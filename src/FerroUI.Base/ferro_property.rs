@@ -2,6 +2,7 @@ use crate::data::{BindingMode, BindingValue};
 use crate::direct_property::DirectInput;
 use crate::ferro_property_metadata::{CoerceValueCallback, Coercion};
 use crate::property_store::{EffectiveValue, EffectiveValueDyn};
+use crate::stored_call::Call1;
 use crate::styled_property::{StoredProperty, ValueForm};
 use crate::reactive::{Disposable, Subscription};
 use crate::utilities::HandlerList;
@@ -31,15 +32,21 @@ impl<T: Clone + PartialEq + 'static> PropertyValue for T {}
 /// [`Any`], it supports equality, so untyped values can themselves be
 /// property values (for example a data context).
 pub trait AnyValue: Any {
-    /// The value as [`Any`]. Call [`as_any`](trait.AnyValue.html#method.as_any)
-    /// on `dyn AnyValue` instead.
+    /// The value this one stands for, if it is not the value itself: the member of
+    /// a table of an enumeration, or what a probe is asked about. Call
+    /// [`as_any`](trait.AnyValue.html#method.as_any) on `dyn AnyValue` instead.
+    ///
+    /// Every other value is its own [`Any`], by upcasting, so that no type has a
+    /// function or a method table for it (docs/binary-size.md, section 4.40).
     ///
     /// The trait is implemented for every `PartialEq` type, which includes
     /// `Rc<dyn AnyValue>` itself. The trait methods therefore have names that
     /// cannot be reached by accident on a boxed value: the inherent methods
     /// of `dyn AnyValue` are the API, and they dereference through the box.
     #[doc(hidden)]
-    fn any_value_as_any(&self) -> &dyn Any;
+    fn any_value_held(&self) -> Option<&dyn Any> {
+        None
+    }
 
     /// Compares with another untyped value: equal if both hold the same type
     /// and the values are equal. Use `==` on `dyn AnyValue` instead.
@@ -53,11 +60,6 @@ pub trait AnyValue: Any {
 }
 
 impl<T: PartialEq + 'static> AnyValue for T {
-    #[inline]
-    fn any_value_as_any(&self) -> &dyn Any {
-        self
-    }
-
     fn any_value_eq(&self, other: &dyn AnyValue) -> bool {
         // SAFETY: `same_value` compares values of the type of `self`.
         unsafe { equals_of_one_type(self, other, same_value::<T>) }
@@ -103,7 +105,8 @@ unsafe fn equals_of_one_type(
     }
     // Tables of one type may be there more than once, and a value may be held elsewhere
     // (`EnumMemberValue`).
-    let (value, other) = (value.any_value_as_any(), other.any_value_as_any());
+    let value: &dyn Any = value;
+    let other = other.as_any();
     // SAFETY: as above, after the check of the type.
     value.type_id() == other.type_id() && unsafe { same(data, (other as *const dyn Any).cast()) }
 }
@@ -155,13 +158,31 @@ impl dyn AnyValue {
     /// The contained value as [`Any`], for downcasting.
     #[inline]
     pub fn as_any(&self) -> &dyn Any {
-        self.any_value_as_any()
+        match self.any_value_held() {
+            Some(held) => held,
+            None => self,
+        }
+    }
+
+    /// Where the contained value is if it is of the type `id`, or null: the one body of
+    /// [`is`](Self::is) and [`downcast_ref`](Self::downcast_ref) for every type. The type of the
+    /// value itself is asked first, so a value of the type is found with one call through its table.
+    #[inline(never)]
+    fn place_of(&self, id: TypeId) -> *const () {
+        let own: &dyn Any = self;
+        if own.type_id() == id {
+            return std::ptr::from_ref(own).cast();
+        }
+        match self.any_value_held() {
+            Some(held) if held.type_id() == id => std::ptr::from_ref(held).cast(),
+            _ => std::ptr::null(),
+        }
     }
 
     /// The [`TypeId`] of the contained value.
     #[inline]
     pub fn value_type_id(&self) -> TypeId {
-        self.any_value_as_any().type_id()
+        self.as_any().type_id()
     }
 
     /// The name of the type of the contained value: the one Rust has for it,
@@ -177,13 +198,14 @@ impl dyn AnyValue {
     /// Whether the contained value is of type `T`.
     #[inline]
     pub fn is<T: 'static>(&self) -> bool {
-        self.any_value_as_any().is::<T>()
+        !self.place_of(TypeId::of::<T>()).is_null()
     }
 
     /// The contained value, if it is of type `T`.
     #[inline]
     pub fn downcast_ref<T: 'static>(&self) -> Option<&T> {
-        self.any_value_as_any().downcast_ref::<T>()
+        // SAFETY: a place that is not null is that of a value of the type, which `self` holds.
+        unsafe { self.place_of(TypeId::of::<T>()).cast::<T>().as_ref() }
     }
 
     /// Compares with another untyped value: equal if both hold the same type
@@ -232,13 +254,13 @@ struct EnumMemberValue {
 
 impl AnyValue for EnumMemberValue {
     #[inline]
-    fn any_value_as_any(&self) -> &dyn Any {
+    fn any_value_held(&self) -> Option<&dyn Any> {
         // SAFETY: `box_enum_member` checks the index.
-        unsafe { self.members.get_unchecked(self.index as usize) }
+        Some(unsafe { self.members.get_unchecked(self.index as usize) })
     }
 
     fn any_value_eq(&self, other: &dyn AnyValue) -> bool {
-        self.members.number_of(other.any_value_as_any()) == self.members.number(self.index as usize)
+        self.members.number_of(other.as_any()) == self.members.number(self.index as usize)
     }
 
     fn any_value_type_name(&self) -> &'static str {
@@ -441,7 +463,7 @@ pub(crate) trait PropertyRoutes {
     }
 }
 
-type ChangedHandler = dyn Fn(&FerroPropertyChangedEventArgs<'_>);
+type ChangedHandler = dyn for<'a, 'b> Call1<&'a FerroPropertyChangedEventArgs<'b>, ()>;
 
 /// The stream of change notifications of a property across all objects.
 pub struct PropertyChangedObservable {
@@ -1023,7 +1045,7 @@ impl PropertyChangedObservable {
         let known = self.routes.borrow().iter().find(|(of, _)| std::ptr::eq(*of, class)).map(|(_, route)| route.clone());
         let route = known.unwrap_or_else(|| self.route_of(class));
         for handler in route.iter() {
-            handler(e);
+            handler.run(e);
         }
     }
 
@@ -1532,11 +1554,13 @@ impl FerroProperty {
     }
 
     /// Registers a styled property with a default value.
+    #[inline]
     pub fn register<TOwner: ObjectType, TValue: StyledValue>(
         name: &str,
         default_value: TValue,
     ) -> &'static StyledProperty<TValue> {
-        Self::register_with::<TOwner, TValue>(name, StyledPropertyOptions::new(default_value))
+        let form = ValueForm::of::<TValue>();
+        StyledProperty::from_stored(register_plain(TOwner::TYPE, None, name, form, default_value.into_storage()))
     }
 
     /// Registers a styled property.
@@ -1552,11 +1576,13 @@ impl FerroProperty {
     ///
     /// `TOwner` is the class that registers the property and `THost` the class
     /// of objects the property can be set on.
+    #[inline]
     pub fn register_attached<TOwner: StaticType, THost: ObjectType, TValue: StyledValue>(
         name: &str,
         default_value: TValue,
     ) -> &'static AttachedProperty<TValue> {
-        Self::register_attached_with::<TOwner, THost, TValue>(name, StyledPropertyOptions::new(default_value))
+        let form = ValueForm::of::<TValue>();
+        AttachedProperty::from_stored(register_plain(TOwner::TYPE, Some(THost::TYPE), name, form, default_value.into_storage()))
     }
 
     /// Registers an attached property.
@@ -1620,6 +1646,19 @@ fn register_stored<S: StyledValue>(
     );
     publish_styled(result.as_property(), owner_type, attached_to, inherited_value_changed, assign_binding);
     result
+}
+
+/// [`register_stored`] for a property that has a default value and no other option, as four in five have: the options are written here, not
+/// where each property is declared.
+#[inline(never)]
+fn register_plain<S: StyledValue>(
+    owner_type: &'static TypeInfo,
+    attached_to: Option<&'static TypeInfo>,
+    name: &str,
+    form: &'static ValueForm<S>,
+    default_value: S,
+) -> &'static StoredProperty<S> {
+    register_stored(owner_type, attached_to, name, StoredPropertyOptions::new(default_value), form)
 }
 
 /// The end of the registration of a styled property, compiled once.
@@ -1694,19 +1733,7 @@ struct StoredPropertyOptions<S: 'static> {
 
 impl<T: StyledValue> StyledPropertyOptions<T> {
     pub fn new(default_value: T) -> Self {
-        let stored = StoredPropertyOptions {
-            default_value: default_value.into_storage(),
-            inherits: false,
-            inherited_value_changed: None,
-            default_binding_mode: BindingMode::OneWay,
-            validate: None,
-            coerce: None,
-            enable_data_validation: false,
-            assign_binding: false,
-            notifying: None,
-            binding_writeback_uses_change_value: None,
-        };
-        Self { stored, values: PhantomData }
+        Self { stored: StoredPropertyOptions::new(default_value.into_storage()), values: PhantomData }
     }
 
     /// Whether the property inherits its value from the parent object.
@@ -1772,6 +1799,21 @@ impl<T: StyledValue> StyledPropertyOptions<T> {
 }
 
 impl<S: StyledValue> StoredPropertyOptions<S> {
+    fn new(default_value: S) -> Self {
+        Self {
+            default_value,
+            inherits: false,
+            inherited_value_changed: None,
+            default_binding_mode: BindingMode::OneWay,
+            validate: None,
+            coerce: None,
+            enable_data_validation: false,
+            assign_binding: false,
+            notifying: None,
+            binding_writeback_uses_change_value: None,
+        }
+    }
+
     #[allow(clippy::type_complexity)]
     fn into_parts(self) -> (StyledPropertyMetadata<S>, bool, Option<Box<dyn Fn(&S) -> bool>>, Option<NotifyingCallback>) {
         let mut metadata = StyledPropertyMetadata::new(Some(self.default_value))
@@ -1863,8 +1905,8 @@ mod boxed_equality_tests {
     struct Probe(BoxedValue);
 
     impl AnyValue for Probe {
-        fn any_value_as_any(&self) -> &dyn Any {
-            self.0.as_any()
+        fn any_value_held(&self) -> Option<&dyn Any> {
+            Some(self.0.as_any())
         }
 
         fn any_value_eq(&self, other: &dyn AnyValue) -> bool {
@@ -1884,6 +1926,21 @@ mod boxed_equality_tests {
         assert!(!probe.value_eq(&*boxed(5i32)));
         // The other way round the typed comparison reads the value the probe holds.
         assert!(held.value_eq(&*probe));
+    }
+
+    #[test]
+    fn a_value_that_stands_for_another_is_cast_as_that_one() {
+        let probe = Probe(boxed(5i32));
+        let probe: &dyn AnyValue = &probe;
+        assert_eq!(probe.downcast_ref::<i32>(), Some(&5));
+        assert!(probe.is::<i32>() && !probe.is::<i64>());
+        assert_eq!(probe.value_type_id(), TypeId::of::<i32>());
+        assert!(probe.as_any().is::<i32>());
+        // A value of its own type.
+        let own = boxed(5i32);
+        assert_eq!(own.downcast_ref::<i32>(), Some(&5));
+        assert!(own.downcast_ref::<Option<i32>>().is_none());
+        assert!(std::ptr::addr_eq(own.as_any(), Rc::as_ptr(&own)));
     }
 }
 
@@ -2212,26 +2269,19 @@ macro_rules! ferro_property {
                 static CELL: ::std::cell::Cell<::std::option::Option<&'static $ty>> =
                     const { ::std::cell::Cell::new(::std::option::Option::None) };
             }
-            match CELL.get() {
+            CELL.with(|cell| match cell.get() {
                 ::std::option::Option::Some(property) => property,
                 // The first call on the thread, out of line (`__property_first_use`).
-                ::std::option::Option::None => $crate::__property_first_use(|| {
-                    <$owner as $crate::StaticType>::TYPE.ensure_class_init();
-                    match CELL.get() {
-                        ::std::option::Option::Some(property) => property,
-                        // Reached while the owner is being initialised (this
-                        // is the registration in declaration order), or for
-                        // an owner whose runtime type has no initialisation.
-                        ::std::option::Option::None => {
-                            let property: &'static $ty = $body;
-                            CELL.set(::std::option::Option::Some(property));
-                            $crate::__register_value_markup!(property);
-                            $crate::__record_property_accessor!($owner, $vis, $name, property);
-                            property
-                        }
-                    }
+                ::std::option::Option::None => $crate::__property_first_use(cell, || $crate::__FirstUse::<$ty> {
+                    owner: ::std::option::Option::Some(<$owner as $crate::StaticType>::TYPE),
+                    register: || {
+                        let property: &'static $ty = $body;
+                        $crate::__record_property_accessor!($owner, $vis, $name, property);
+                        property
+                    },
+                    value_type: $crate::__used_value_type!($ty),
                 }),
-            }
+            })
         }
     };
 
@@ -2243,18 +2293,39 @@ macro_rules! ferro_property {
                 static CELL: ::std::cell::Cell<::std::option::Option<&'static $ty>> =
                     const { ::std::cell::Cell::new(::std::option::Option::None) };
             }
-            match CELL.get() {
+            CELL.with(|cell| match cell.get() {
                 ::std::option::Option::Some(property) => property,
                 // The first call on the thread, out of line (`__property_first_use`).
-                ::std::option::Option::None => $crate::__property_first_use(|| {
-                    let property: &'static $ty = $body;
-                    CELL.set(::std::option::Option::Some(property));
-                    $crate::__register_value_markup!(property);
-                    property
+                ::std::option::Option::None => $crate::__property_first_use(cell, || $crate::__FirstUse::<$ty> {
+                    owner: ::std::option::Option::None,
+                    register: || {
+                        let property: &'static $ty = $body;
+                        property
+                    },
+                    value_type: $crate::__used_value_type!($ty),
                 }),
-            }
+            })
         }
     };
+}
+
+/// What is made on the first use of a property accessor (or of the accessor of a routed event) on a thread.
+#[doc(hidden)]
+pub struct __FirstUse<T: 'static> {
+    /// The class whose static initialisation the accessor belongs to.
+    pub owner: Option<&'static TypeInfo>,
+    /// Registers it.
+    pub register: fn() -> &'static T,
+    /// What the type of its values registers after it.
+    pub value_type: __UsedValueType,
+}
+
+/// What becomes known of the type of the values of a property with its first property ([`__used_value_type!`](crate::__used_value_type)).
+#[doc(hidden)]
+#[derive(Clone, Copy)]
+pub struct __UsedValueType {
+    pub markup: Option<fn() -> &'static crate::metadata::MarkupType>,
+    pub conversions: Option<fn()>,
 }
 
 /// The first use of a property accessor on a thread: the registration, out of line and cold.
@@ -2263,14 +2334,58 @@ macro_rules! ferro_property {
 /// registers the property. Called through this function, the registration is one copy per
 /// property rather than a copy at every place the accessor is inlined, and the inlined part is the
 /// read of the thread's cell and a call (docs/binary-size.md, section 10, rule 6).
+///
+/// The copy only says what there is to do, in the registers of a call: `parts` is a constant, and the cell is the one that was just read.
+/// [`first_use`] does it for every property.
 #[doc(hidden)]
 #[cold]
 #[inline(never)]
-pub fn __property_first_use<T: ?Sized + 'static>(register: impl FnOnce() -> &'static T) -> &'static T {
-    register()
+pub fn __property_first_use<T: 'static>(
+    cell: &Cell<Option<&'static T>>,
+    parts: impl FnOnce() -> __FirstUse<T>,
+) -> &'static T {
+    let __FirstUse { owner, register, value_type } = parts();
+    // SAFETY: a reference to a value of a known size is one pointer, and `None` of it is null, so the cell has the layout of one of a pointer,
+    // and a function that returns the one is called as one that returns the other.
+    let (cell, register) = unsafe {
+        (
+            &*(cell as *const Cell<Option<&'static T>>).cast::<Cell<*const ()>>(),
+            std::mem::transmute::<fn() -> &'static T, fn() -> *const ()>(register),
+        )
+    };
+    // SAFETY: what is in the cell, or what `register` gave: a `&'static T`.
+    unsafe { &*first_use(cell, owner, register, value_type.markup, value_type.conversions).cast::<T>() }
 }
 
-/// Registers the markup metadata of the value type of a property that is registered
+#[inline(never)]
+fn first_use(
+    cell: &Cell<*const ()>,
+    owner: Option<&'static TypeInfo>,
+    register: fn() -> *const (),
+    markup: Option<fn() -> &'static crate::metadata::MarkupType>,
+    conversions: Option<fn()>,
+) -> *const () {
+    if let Some(owner) = owner {
+        owner.ensure_class_init();
+        // Null while the owner is being initialised (this is the registration in declaration order), and for an owner whose runtime type has no
+        // initialisation.
+        let registered = cell.get();
+        if !registered.is_null() {
+            return registered;
+        }
+    }
+    let registered = register();
+    cell.set(registered);
+    if let Some(markup) = markup {
+        crate::metadata::MarkupType::register_used(markup());
+    }
+    if let Some(conversions) = conversions {
+        crate::data::core::ValueTypes::register_global(conversions);
+    }
+    registered
+}
+
+/// What the value type of a property registers when the property is: its markup metadata
 /// ([`MarkupType::register_used`](crate::metadata::MarkupType::register_used)), when the value
 /// type has metadata ([`MarkupTyped`](crate::metadata::MarkupTyped)); nothing otherwise. The
 /// choice is made where the property is declared, by the method a reference to a reference to
@@ -2285,222 +2400,102 @@ pub fn __property_first_use<T: ?Sized + 'static>(register: impl FnOnce() -> &'st
 /// form and its casts are registered with its first property.
 #[doc(hidden)]
 #[macro_export]
-macro_rules! __register_value_markup {
-    ($property:expr) => {{
+macro_rules! __used_value_type {
+    ($ty:ty) => {{
         #[allow(unused_imports)]
-        use $crate::{__NoPropertyValueType as _, __NoValueMarkup as _, __RegisterPropertyValueType as _, __RegisterValueMarkup as _};
-        let probe = $crate::__ValueMarkupProbe($property);
-        (&&probe).__register_value_markup();
-        (&&probe).__register_property_value_type();
+        use $crate::{__NoValueConversions as _, __NoValueMarkup as _, __ValueConversions as _, __ValueMarkup as _};
+        let probe = $crate::__PropertyProbe::<$ty>(::std::marker::PhantomData);
+        $crate::__UsedValueType { markup: (&&probe).__value_markup(), conversions: (&&probe).__value_conversions() }
     }};
 }
 
+/// Stands for a property of the type `P`, for the methods that say what its value type has.
 #[doc(hidden)]
-pub struct __ValueMarkupProbe<'a, P: ?Sized>(pub &'a P);
+pub struct __PropertyProbe<P>(pub PhantomData<P>);
 
 #[doc(hidden)]
-pub trait __RegisterValueMarkup {
-    fn __register_value_markup(&self);
-}
-
-impl<T: StyledValue + crate::metadata::MarkupTyped> __RegisterValueMarkup
-    for &__ValueMarkupProbe<'_, crate::StyledProperty<T>>
-{
-    #[inline(always)]
-    fn __register_value_markup(&self) {
-        crate::metadata::MarkupType::register_used_of::<T>();
-    }
-}
-
-impl<T: StyledValue + crate::metadata::MarkupTyped> __RegisterValueMarkup
-    for &__ValueMarkupProbe<'_, crate::AttachedProperty<T>>
-{
-    #[inline(always)]
-    fn __register_value_markup(&self) {
-        crate::metadata::MarkupType::register_used_of::<T>();
-    }
-}
-
-impl<O: crate::ObjectType, T: PropertyValue + crate::metadata::MarkupTyped> __RegisterValueMarkup
-    for &__ValueMarkupProbe<'_, crate::DirectProperty<O, T>>
-{
-    #[inline(always)]
-    fn __register_value_markup(&self) {
-        crate::metadata::MarkupType::register_used_of::<T>();
-    }
-}
-
-// A nullable value type (`Option<T>`) is found by its metadata too (the nullable form of the type).
-impl<T: StyledValue + crate::metadata::MarkupTyped> __RegisterValueMarkup
-    for &__ValueMarkupProbe<'_, crate::StyledProperty<Option<T>>>
-{
-    #[inline(always)]
-    fn __register_value_markup(&self) {
-        crate::metadata::MarkupType::register_used_of::<T>();
-    }
-}
-
-impl<T: StyledValue + crate::metadata::MarkupTyped> __RegisterValueMarkup
-    for &__ValueMarkupProbe<'_, crate::AttachedProperty<Option<T>>>
-{
-    #[inline(always)]
-    fn __register_value_markup(&self) {
-        crate::metadata::MarkupType::register_used_of::<T>();
-    }
-}
-
-impl<O: crate::ObjectType, T: PropertyValue + crate::metadata::MarkupTyped> __RegisterValueMarkup
-    for &__ValueMarkupProbe<'_, crate::DirectProperty<O, Option<T>>>
-{
-    #[inline(always)]
-    fn __register_value_markup(&self) {
-        crate::metadata::MarkupType::register_used_of::<T>();
-    }
+pub trait __ValueMarkup {
+    fn __value_markup(&self) -> Option<fn() -> &'static crate::metadata::MarkupType>;
 }
 
 #[doc(hidden)]
 pub trait __NoValueMarkup {
     #[inline(always)]
-    fn __register_value_markup(&self) {}
+    fn __value_markup(&self) -> Option<fn() -> &'static crate::metadata::MarkupType> {
+        None
+    }
 }
 
-impl<P: ?Sized> __NoValueMarkup for __ValueMarkupProbe<'_, P> {}
+impl<P> __NoValueMarkup for __PropertyProbe<P> {}
 
 /// The registration of the value type of a property with the untyped value conversions
-/// ([`__register_value_markup!`](crate::__register_value_markup)): for a property of `T`,
+/// ([`__used_value_type!`](crate::__used_value_type)): for a property of `T`,
 /// `Option<T>`, `Rc<T>` or `Option<Rc<T>>` of a type `T` with registrations.
 #[doc(hidden)]
-pub trait __RegisterPropertyValueType {
-    fn __register_property_value_type(&self);
-}
-
-impl<T: StyledValue + crate::data::core::ValueTypeRegistration> __RegisterPropertyValueType
-    for &__ValueMarkupProbe<'_, crate::StyledProperty<T>>
-{
-    #[inline(always)]
-    fn __register_property_value_type(&self) {
-        crate::data::core::ValueTypes::register_used::<T>();
-    }
-}
-
-impl<T: StyledValue + crate::data::core::ValueTypeRegistration> __RegisterPropertyValueType
-    for &__ValueMarkupProbe<'_, crate::StyledProperty<Option<T>>>
-{
-    #[inline(always)]
-    fn __register_property_value_type(&self) {
-        crate::data::core::ValueTypes::register_used::<T>();
-    }
-}
-
-impl<T: ?Sized + crate::data::core::ValueTypeRegistration> __RegisterPropertyValueType
-    for &__ValueMarkupProbe<'_, crate::StyledProperty<Rc<T>>>
-where
-    Rc<T>: StyledValue,
-{
-    #[inline(always)]
-    fn __register_property_value_type(&self) {
-        crate::data::core::ValueTypes::register_used::<T>();
-    }
-}
-
-impl<T: ?Sized + crate::data::core::ValueTypeRegistration> __RegisterPropertyValueType
-    for &__ValueMarkupProbe<'_, crate::StyledProperty<Option<Rc<T>>>>
-where
-    Rc<T>: StyledValue,
-{
-    #[inline(always)]
-    fn __register_property_value_type(&self) {
-        crate::data::core::ValueTypes::register_used::<T>();
-    }
-}
-
-impl<T: StyledValue + crate::data::core::ValueTypeRegistration> __RegisterPropertyValueType
-    for &__ValueMarkupProbe<'_, crate::AttachedProperty<T>>
-{
-    #[inline(always)]
-    fn __register_property_value_type(&self) {
-        crate::data::core::ValueTypes::register_used::<T>();
-    }
-}
-
-impl<T: StyledValue + crate::data::core::ValueTypeRegistration> __RegisterPropertyValueType
-    for &__ValueMarkupProbe<'_, crate::AttachedProperty<Option<T>>>
-{
-    #[inline(always)]
-    fn __register_property_value_type(&self) {
-        crate::data::core::ValueTypes::register_used::<T>();
-    }
-}
-
-impl<T: ?Sized + crate::data::core::ValueTypeRegistration> __RegisterPropertyValueType
-    for &__ValueMarkupProbe<'_, crate::AttachedProperty<Rc<T>>>
-where
-    Rc<T>: StyledValue,
-{
-    #[inline(always)]
-    fn __register_property_value_type(&self) {
-        crate::data::core::ValueTypes::register_used::<T>();
-    }
-}
-
-impl<T: ?Sized + crate::data::core::ValueTypeRegistration> __RegisterPropertyValueType
-    for &__ValueMarkupProbe<'_, crate::AttachedProperty<Option<Rc<T>>>>
-where
-    Rc<T>: StyledValue,
-{
-    #[inline(always)]
-    fn __register_property_value_type(&self) {
-        crate::data::core::ValueTypes::register_used::<T>();
-    }
-}
-
-impl<O: crate::ObjectType, T: PropertyValue + crate::data::core::ValueTypeRegistration> __RegisterPropertyValueType
-    for &__ValueMarkupProbe<'_, crate::DirectProperty<O, T>>
-{
-    #[inline(always)]
-    fn __register_property_value_type(&self) {
-        crate::data::core::ValueTypes::register_used::<T>();
-    }
-}
-
-impl<O: crate::ObjectType, T: PropertyValue + crate::data::core::ValueTypeRegistration> __RegisterPropertyValueType
-    for &__ValueMarkupProbe<'_, crate::DirectProperty<O, Option<T>>>
-{
-    #[inline(always)]
-    fn __register_property_value_type(&self) {
-        crate::data::core::ValueTypes::register_used::<T>();
-    }
-}
-
-impl<O: crate::ObjectType, T: ?Sized + crate::data::core::ValueTypeRegistration> __RegisterPropertyValueType
-    for &__ValueMarkupProbe<'_, crate::DirectProperty<O, Rc<T>>>
-where
-    Rc<T>: PropertyValue,
-{
-    #[inline(always)]
-    fn __register_property_value_type(&self) {
-        crate::data::core::ValueTypes::register_used::<T>();
-    }
-}
-
-impl<O: crate::ObjectType, T: ?Sized + crate::data::core::ValueTypeRegistration> __RegisterPropertyValueType
-    for &__ValueMarkupProbe<'_, crate::DirectProperty<O, Option<Rc<T>>>>
-where
-    Rc<T>: PropertyValue,
-{
-    #[inline(always)]
-    fn __register_property_value_type(&self) {
-        crate::data::core::ValueTypes::register_used::<T>();
-    }
+pub trait __ValueConversions {
+    fn __value_conversions(&self) -> Option<fn()>;
 }
 
 #[doc(hidden)]
-pub trait __NoPropertyValueType {
+pub trait __NoValueConversions {
     #[inline(always)]
-    fn __register_property_value_type(&self) {}
+    fn __value_conversions(&self) -> Option<fn()> {
+        None
+    }
 }
 
-impl<P: ?Sized> __NoPropertyValueType for __ValueMarkupProbe<'_, P> {}
+impl<P> __NoValueConversions for __PropertyProbe<P> {}
+
+/// The implementations for the kinds of properties, with the parameter for their owner if they have one.
+macro_rules! value_types_of {
+    ($([$($owner:ident)?] $property:ident: $bound:ident;)*) => {$(
+        value_types_of!(@markup [$($owner)?] $property $bound; T);
+        // A nullable value type (`Option<T>`) is found by its metadata too (the nullable form of the type).
+        value_types_of!(@markup [$($owner)?] $property $bound; Option<T>);
+        value_types_of!(@conversions [$($owner)?] $property $bound; T);
+        value_types_of!(@conversions [$($owner)?] $property $bound; Option<T>);
+        value_types_of!(@shared [$($owner)?] $property $bound; Rc<T>);
+        value_types_of!(@shared [$($owner)?] $property $bound; Option<Rc<T>>);
+    )*};
+    (@markup [$($owner:ident)?] $property:ident $bound:ident; $value:ty) => {
+        impl<$($owner: ObjectType,)? T: $bound + crate::metadata::MarkupTyped> __ValueMarkup
+            for &__PropertyProbe<$property<$($owner,)? $value>>
+        {
+            #[inline(always)]
+            fn __value_markup(&self) -> Option<fn() -> &'static crate::metadata::MarkupType> {
+                crate::metadata::MarkupType::used::<T>()
+            }
+        }
+    };
+    (@conversions [$($owner:ident)?] $property:ident $bound:ident; $value:ty) => {
+        impl<$($owner: ObjectType,)? T: $bound + crate::data::core::ValueTypeRegistration> __ValueConversions
+            for &__PropertyProbe<$property<$($owner,)? $value>>
+        {
+            #[inline(always)]
+            fn __value_conversions(&self) -> Option<fn()> {
+                crate::data::core::ValueTypes::used::<T>()
+            }
+        }
+    };
+    (@shared [$($owner:ident)?] $property:ident $bound:ident; $value:ty) => {
+        impl<$($owner: ObjectType,)? T: ?Sized + crate::data::core::ValueTypeRegistration> __ValueConversions
+            for &__PropertyProbe<$property<$($owner,)? $value>>
+        where
+            Rc<T>: $bound,
+        {
+            #[inline(always)]
+            fn __value_conversions(&self) -> Option<fn()> {
+                crate::data::core::ValueTypes::used::<T>()
+            }
+        }
+    };
+}
+
+value_types_of! {
+    [] StyledProperty: StyledValue;
+    [] AttachedProperty: StyledValue;
+    [O] DirectProperty: PropertyValue;
+}
 
 /// Declares the property definitions of a type: the accessors, as
 /// [`ferro_property!`] declares them one by one, and their registration as
