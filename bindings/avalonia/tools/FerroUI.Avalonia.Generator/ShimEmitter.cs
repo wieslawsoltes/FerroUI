@@ -388,20 +388,9 @@ internal sealed partial class ShimEmitter
 
         EmitKept(sb, t, mIndent);
 
-        // FerroUI Type ID wiring for AvaloniaObject & subclasses
         bool derivesAvaloniaObject = DerivesFrom(t, "Avalonia.AvaloniaObject");
         bool derivesInteractive = DerivesFrom(t, "Avalonia.Interactivity.Interactive");
         string bareName = StripArity(t.Name);
-        if (t.FullName == "Avalonia.AvaloniaObject" && !_kernel.ExplicitMembers.Contains($"{typeKey}::P:FerroTypeId"))
-        {
-            sb.AppendLine($"{mIndent}protected virtual long FerroTypeId => 0L;");
-        }
-        else if (derivesAvaloniaObject && t.FullName != "Avalonia.AvaloniaObject" && !t.IsAbstract && !t.IsGenericType
-                 && _ferro.Classes.TryGetValue(bareName, out var ferroCls)
-                 && !_kernel.ExplicitMembers.Contains($"{typeKey}::P:FerroTypeId"))
-        {
-            sb.AppendLine($"{mIndent}protected override long FerroTypeId => global::FerroUI.Avalonia.Interop.FerroIds.Types.{FerroApiModel.SanitizeIdent(ferroCls.Name)};");
-        }
         // A command crosses as itself: FerroUI asks whether it can run, and runs it.
         if (HasCommand(t))
         {

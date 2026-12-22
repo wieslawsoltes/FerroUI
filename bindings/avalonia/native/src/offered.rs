@@ -6,9 +6,10 @@
 //! functions is there on every system; for what a library has not, it offers nothing.
 
 use crate::backend::*;
-use ferroui_base::TypeInfo;
+use ferroui_base::{StaticType, TypeInfo};
 use ferroui_capi::{FerroHandle, FerroStatus};
 use ferroui_controls::AppBuilder;
+use ferroui_markup_xaml::xaml_il::runtime::compiled::register_theme_parts_if_absent;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 /// What a window system may ask for.
@@ -37,6 +38,37 @@ pub(crate) struct Theme {
     pub number: i32,
     /// Its class, and those of what only this theme has.
     pub classes: &'static [&'static TypeInfo],
+    /// Has FerroUI know how they are made, also without the tables of types.
+    entered: fn(),
+}
+
+impl Theme {
+    /// Its class, which can be made from now on.
+    pub(crate) fn class(&self) -> &'static TypeInfo {
+        (self.entered)();
+        self.classes[0]
+    }
+
+    /// One of its classes, by its name.
+    pub(crate) fn class_named(&self, name: &[u8]) -> Option<&'static TypeInfo> {
+        let class = self.classes.iter().copied().find(|class| class.name().as_bytes() == name)?;
+        (self.entered)();
+        Some(class)
+    }
+}
+
+/// A theme that is applied as a whole: without the tables of types its constructor applies the units that are registered.
+macro_rules! whole {
+    ($number:expr, $theme:ident :: $class:ident) => {
+        Theme {
+            number: $number,
+            classes: &[$theme::$class::TYPE],
+            entered: || {
+                TypeInfo::register_constructor::<$theme::$class>();
+                register_theme_parts_if_absent($theme::compiled_xaml::THEME_CLASS, $theme::compiled_xaml::THEME_UNITS);
+            },
+        }
+    };
 }
 
 /// Fonts an application brings with it: only one that asks for them has them ([`all`] offers none).
@@ -209,20 +241,23 @@ offers! {
     ferro_avalonia_offer_theme_fluent: theme = Theme {
         number: FERRO_THEME_FLUENT,
         classes: &[ferroui_themes_fluent::FluentTheme::TYPE, ferroui_themes_fluent::ColorPaletteResources::TYPE],
+        entered: || {
+            TypeInfo::register_constructor::<ferroui_themes_fluent::FluentTheme>();
+            TypeInfo::register_constructor::<ferroui_themes_fluent::ColorPaletteResources>();
+        },
     };
     /// The Simple theme.
     #[cfg(feature = "themes-simple")]
-    ferro_avalonia_offer_theme_simple: theme = Theme { number: FERRO_THEME_SIMPLE, classes: &[ferroui_themes_simple::SimpleTheme::TYPE] };
+    ferro_avalonia_offer_theme_simple: theme = whole!(FERRO_THEME_SIMPLE, ferroui_themes_simple::SimpleTheme);
     /// The theme of WinUI.
     #[cfg(feature = "themes-winui")]
-    ferro_avalonia_offer_theme_winui: theme = Theme { number: FERRO_THEME_WINUI, classes: &[ferroui_themes_winui::WinUITheme::TYPE] };
+    ferro_avalonia_offer_theme_winui: theme = whole!(FERRO_THEME_WINUI, ferroui_themes_winui::WinUITheme);
     /// The Material theme.
     #[cfg(feature = "themes-material")]
-    ferro_avalonia_offer_theme_material: theme =
-        Theme { number: FERRO_THEME_MATERIAL, classes: &[ferroui_themes_material::MaterialTheme::TYPE] };
+    ferro_avalonia_offer_theme_material: theme = whole!(FERRO_THEME_MATERIAL, ferroui_themes_material::MaterialTheme);
     /// The theme of macOS.
     #[cfg(feature = "themes-macos")]
-    ferro_avalonia_offer_theme_macos: theme = Theme { number: FERRO_THEME_MACOS, classes: &[ferroui_themes_macos::MacOSTheme::TYPE] };
+    ferro_avalonia_offer_theme_macos: theme = whole!(FERRO_THEME_MACOS, ferroui_themes_macos::MacOSTheme);
 }
 
 /// Gives the application that is made next the font Inter, which the Fluent theme writes in where it is. Never fails. Any thread.
@@ -233,6 +268,13 @@ pub extern "C" fn ferro_avalonia_offer_fonts_inter() {
         static INTER: Fonts = Fonts { used_by: |builder| ferroui_fonts_inter::AppBuilderExtension::with_inter_font(&builder) };
         FONTS.offer(&INTER);
     }
+}
+
+/// The classes the program has are entered (`ferro_type_<class>`): a Fluent theme that is made from now on has what these need. Once, after the last of
+/// them; with the tables of types it does nothing. Never fails. Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_classes_entered() {
+    ferroui_capi::register_theme_units();
 }
 
 /// Offers what an application gets that leaves the choice to FerroUI: the window system of this system, on Linux the two that are chosen from by what

@@ -2276,7 +2276,7 @@
     ],
     "bindings/avalonia/native/src/managed_jobs.rs": [],
     "bindings/avalonia/native/src/offered.rs": [
-      "ferro_avalonia_offer_fonts_inter"
+      "ferro_avalonia_offer_fonts_inter", "ferro_avalonia_classes_entered"
     ],
     "bindings/avalonia/native/src/api_table.rs": [
       "ferro_avalonia_api_table", "ferro_avalonia_linked"
@@ -2515,7 +2515,8 @@
     "Avalonia.Themes.Fluent/Runtime/Themes.g.cs": {
       "Avalonia.Themes.Fluent.FluentTheme": [
         true,
-        "The Fluent theme of FerroUI, with its palettes and its density."
+        "The Fluent theme of FerroUI, with its palettes and its density.",
+        "ColorPaletteResources"
       ]
     },
     "FerroUI.Avalonia.Themes.Extras/Themes.g.cs": {

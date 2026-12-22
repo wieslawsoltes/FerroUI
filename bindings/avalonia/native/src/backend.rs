@@ -4,7 +4,7 @@
 //! `FerroUI.Avalonia`.
 
 use crate::managed::not_supported;
-use crate::offered::{Renderer, Wanted, FONTS, RENDERERS, THEMES, WINDOWING};
+use crate::offered::{Renderer, Theme, Wanted, FONTS, RENDERERS, THEMES, WINDOWING};
 #[cfg(not(feature = "headless"))]
 use crate::managed::NO_HEADLESS;
 use ferroui_base::layout::Layoutable;
@@ -271,7 +271,7 @@ pub extern "C" fn ferro_avalonia_active_renderer() -> i32 {
 
 /// The class of a theme of FerroUI, which is a list of styles; none where it was not offered.
 fn theme_class(theme: i32) -> Option<&'static TypeInfo> {
-    THEMES.find(|one| one.number == theme).map(|one| one.classes[0])
+    THEMES.find(|one| one.number == theme).map(Theme::class)
 }
 
 /// The type of a class of .NET that only a library with its theme has, by its name: the theme or its palette. Null for any other. Any thread.
@@ -282,7 +282,7 @@ fn theme_class(theme: i32) -> Option<&'static TypeInfo> {
 pub unsafe extern "C" fn ferro_avalonia_theme_type(name: *const u8, length: i32) -> *const TypeInfo {
     // SAFETY: the caller's.
     let name = unsafe { std::slice::from_raw_parts(name, length as usize) };
-    THEMES.all().into_iter().flat_map(|theme| theme.classes).copied().find(|class| class.name().as_bytes() == name).map_or(std::ptr::null(), |class| class as *const TypeInfo)
+    THEMES.all().into_iter().find_map(|theme| theme.class_named(name)).map_or(std::ptr::null(), |class| class as *const TypeInfo)
 }
 
 /// The theme that is asked first of those in a list of styles: the last one.
