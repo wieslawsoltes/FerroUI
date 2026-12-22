@@ -900,12 +900,6 @@ namespace Avalonia.Input
         Move = unchecked((int)2),
         Link = unchecked((int)4),
     }
-    public partial class DragEventArgs : global::Avalonia.Interactivity.RoutedEventArgs, global::Avalonia.Input.IKeyModifiersEventArgs
-    {
-        public global::Avalonia.Input.IDataTransfer DataTransfer { get; }
-        public global::Avalonia.Input.DragDropEffects DragEffects { get; set; }
-        public global::Avalonia.Input.KeyModifiers KeyModifiers { get; }
-    }
     public sealed partial class FindNextElementOptions
     {
         public FindNextElementOptions() { }
@@ -2204,16 +2198,16 @@ namespace Avalonia.Layout
     {
         protected override long FerroTypeId => global::FerroUI.Avalonia.Interop.FerroIds.Types.Layoutable;
         public static readonly global::Avalonia.DirectProperty<global::Avalonia.Layout.Layoutable, global::Avalonia.Size> DesiredSizeProperty = global::Avalonia.AvaloniaProperty.RegisterDirect<global::Avalonia.Layout.Layoutable, global::Avalonia.Size>("DesiredSize", static o => o.DesiredSize, null);
-        public static readonly global::Avalonia.StyledProperty<double> HeightProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Layout.Layoutable, double>("Height", defaultValue: double.NaN, validate: global::Avalonia.FerroLimit.Of<double>(global::Avalonia.FerroLimits.Infinite | global::Avalonia.FerroLimits.Negative));
+        public static readonly global::Avalonia.StyledProperty<double> HeightProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Layout.Layoutable, double>("Height", defaultValue: double.NaN, validate: static value => !double.IsInfinity(value) && !(value < 0));
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Layout.HorizontalAlignment> HorizontalAlignmentProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Layout.Layoutable, global::Avalonia.Layout.HorizontalAlignment>("HorizontalAlignment");
-        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Thickness> MarginProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Layout.Layoutable, global::Avalonia.Thickness>("Margin", validate: global::Avalonia.FerroLimit.Of<global::Avalonia.Thickness>(global::Avalonia.FerroLimits.NaN | global::Avalonia.FerroLimits.Infinite));
-        public static readonly global::Avalonia.StyledProperty<double> MaxHeightProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Layout.Layoutable, double>("MaxHeight", defaultValue: double.PositiveInfinity, validate: global::Avalonia.FerroLimit.Of<double>(global::Avalonia.FerroLimits.NaN | global::Avalonia.FerroLimits.Negative));
-        public static readonly global::Avalonia.StyledProperty<double> MaxWidthProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Layout.Layoutable, double>("MaxWidth", defaultValue: double.PositiveInfinity, validate: global::Avalonia.FerroLimit.Of<double>(global::Avalonia.FerroLimits.NaN | global::Avalonia.FerroLimits.Negative));
-        public static readonly global::Avalonia.StyledProperty<double> MinHeightProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Layout.Layoutable, double>("MinHeight", validate: global::Avalonia.FerroLimit.Of<double>(global::Avalonia.FerroLimits.NaN | global::Avalonia.FerroLimits.Infinite | global::Avalonia.FerroLimits.Negative));
-        public static readonly global::Avalonia.StyledProperty<double> MinWidthProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Layout.Layoutable, double>("MinWidth", validate: global::Avalonia.FerroLimit.Of<double>(global::Avalonia.FerroLimits.NaN | global::Avalonia.FerroLimits.Infinite | global::Avalonia.FerroLimits.Negative));
+        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Thickness> MarginProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Layout.Layoutable, global::Avalonia.Thickness>("Margin", validate: static value => double.IsFinite(value.Left) && double.IsFinite(value.Top) && double.IsFinite(value.Right) && double.IsFinite(value.Bottom));
+        public static readonly global::Avalonia.StyledProperty<double> MaxHeightProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Layout.Layoutable, double>("MaxHeight", defaultValue: double.PositiveInfinity, validate: static value => value >= 0);
+        public static readonly global::Avalonia.StyledProperty<double> MaxWidthProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Layout.Layoutable, double>("MaxWidth", defaultValue: double.PositiveInfinity, validate: static value => value >= 0);
+        public static readonly global::Avalonia.StyledProperty<double> MinHeightProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Layout.Layoutable, double>("MinHeight", validate: static value => double.IsFinite(value) && value >= 0);
+        public static readonly global::Avalonia.StyledProperty<double> MinWidthProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Layout.Layoutable, double>("MinWidth", validate: static value => double.IsFinite(value) && value >= 0);
         public static readonly global::Avalonia.StyledProperty<bool> UseLayoutRoundingProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Layout.Layoutable, bool>("UseLayoutRounding", defaultValue: true, inherits: true);
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Layout.VerticalAlignment> VerticalAlignmentProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Layout.Layoutable, global::Avalonia.Layout.VerticalAlignment>("VerticalAlignment");
-        public static readonly global::Avalonia.StyledProperty<double> WidthProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Layout.Layoutable, double>("Width", defaultValue: double.NaN, validate: global::Avalonia.FerroLimit.Of<double>(global::Avalonia.FerroLimits.Infinite | global::Avalonia.FerroLimits.Negative));
+        public static readonly global::Avalonia.StyledProperty<double> WidthProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Layout.Layoutable, double>("Width", defaultValue: double.NaN, validate: static value => !double.IsInfinity(value) && !(value < 0));
         public double Height { get => GetValue(HeightProperty); set => SetValue(HeightProperty, value); }
         public global::Avalonia.Layout.HorizontalAlignment HorizontalAlignment { get => GetValue(HorizontalAlignmentProperty); set => SetValue(HorizontalAlignmentProperty, value); }
         public global::Avalonia.Thickness Margin { get => GetValue(MarginProperty); set => SetValue(MarginProperty, value); }

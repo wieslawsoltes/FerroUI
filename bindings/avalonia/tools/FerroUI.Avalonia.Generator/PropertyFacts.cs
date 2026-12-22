@@ -21,7 +21,7 @@ internal sealed class PropertyFacts
         // The field of the property, for a class that adds itself to its owners.
         [property: JsonPropertyName("from")] string? From = null,
         [property: JsonPropertyName("validates")] bool Validates = false,
-        // The values the property does not take, as `FerroLimits` has them: "NaN, Infinite, Negative, Zero", and the greatest one it takes.
+        // The values the property does not take: "NaN, Infinite, Negative, Zero, Undefined", and the greatest one it takes.
         [property: JsonPropertyName("refuses")] string? Refuses = null,
         [property: JsonPropertyName("most")] double? Most = null);
 

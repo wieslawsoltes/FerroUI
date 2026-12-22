@@ -54,6 +54,7 @@ pub mod managed_search;
 pub mod managed_selection;
 pub mod managed_scroll;
 mod records;
+mod net_metadata;
 pub mod ring;
 pub mod slots;
 pub mod store;

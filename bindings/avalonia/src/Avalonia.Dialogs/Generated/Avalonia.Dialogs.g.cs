@@ -6,6 +6,9 @@
 
 namespace Avalonia.Dialogs
 {
+    public partial class AboutAvaloniaDialog : global::Avalonia.Controls.Window
+    {
+    }
     public static unsafe partial class ManagedFileDialogExtensions
     {
         public static global::Avalonia.AppBuilder UseManagedSystemDialogs(this global::Avalonia.AppBuilder builder) { return default!; }

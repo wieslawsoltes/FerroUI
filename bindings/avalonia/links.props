@@ -140,6 +140,7 @@
     <Linked Include="Avalonia.Base/Input/DataFormat.cs" />
     <Linked Include="Avalonia.Base/Input/DataFormatOfT.cs" />
     <Linked Include="Avalonia.Base/Input/DataTransfer.cs" />
+    <Linked Include="Avalonia.Base/Input/DragEventArgs.cs" />
     <Linked Include="Avalonia.Base/Input/DataTransferExtensions.cs" />
     <Linked Include="Avalonia.Base/Input/DataTransferItem.cs" />
     <Linked Include="Avalonia.Base/Input/DataTransferItemExtensions.cs" />
@@ -548,7 +549,6 @@
     <Linked Include="Avalonia.DesignerSupport/Remote/HtmlTransport/SimpleWebSocketHttpServer.cs" />
   </ItemGroup>
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Dialogs'">
-    <Linked Include="Avalonia.Dialogs/AboutAvaloniaDialog.xaml.cs" />
     <Linked Include="Avalonia.Dialogs/Internal/AvaloniaDialogsInternalViewModelBase.cs" />
     <Linked Include="Avalonia.Dialogs/Internal/BclMountedVolumeInfoProvider.cs" />
     <Linked Include="Avalonia.Dialogs/Internal/ChildFitter.cs" />

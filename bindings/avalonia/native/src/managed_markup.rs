@@ -1,15 +1,16 @@
-//! XAML at run time for .NET. FerroUI parses a document, resolves it and builds its objects; .NET answers what only it
-//! knows: its types and their members, and the calls of them. What it answers with is one table of functions
-//! ([`MarkupCalls`]), given once.
+//! XAML at run time for .NET. FerroUI parses a document, resolves it and builds its objects. What the types of .NET are it reads in
+//! the memory the runtime has their metadata in ([`crate::markup_types`]); .NET gives a type or a member a number when it is to be
+//! used, and calls the member of a number. That is one table of functions ([`MarkupCalls`]), given once.
 //!
-//! A type or a member is a number .NET gave it, an object a `GCHandle`, a text a slice of UTF-8, and a number a number: no
-//! value of FerroUI is an object of .NET because it crosses the boundary.
+//! An object is a `GCHandle` with the number of its type, a text a slice of UTF-8, and a number a number: no value of FerroUI is an
+//! object of .NET because it crosses the boundary.
 
-use crate::slots::ManagedDecimal;
 use crate::markup_nodes::ManagedBackEnd;
-use crate::markup_types::{ferro_markup, net_name, ManagedType, ManagedTypes};
+use crate::markup_types::{ferro_markup, net_name, Field, ManagedType, ManagedTypes, STRING};
+use crate::net_metadata::Image;
+use crate::slots::ManagedDecimal;
+use ferroui_base::metadata::{from_markup_value, IServiceProvider, MarkupInvokeError, MarkupValue};
 use ferroui_base::utilities::Decimal;
-use ferroui_base::metadata::{IServiceProvider, MarkupInvokeError, MarkupValue};
 use ferroui_base::BoxedValue;
 use ferroui_capi::{FerroStatus, FERRO_ERROR, FERRO_INVALID_ARGUMENT, FERRO_NOT_FOUND, FERRO_OK};
 use ferroui_markup_xaml::{RuntimeXamlDiagnostic, RuntimeXamlDiagnosticSeverity, RuntimeXamlLoaderConfiguration};
@@ -18,14 +19,16 @@ use ferroui_markup_xaml_loader::runtime::type_system::{RuntimeTypeSystem, Runtim
 use std::any::{Any, TypeId};
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
-use std::ffi::c_void;
+use std::ffi::{c_char, c_void};
 use std::rc::Rc;
 use std::sync::atomic::{AtomicI64, AtomicPtr, Ordering};
+use std::sync::Mutex;
 use xamlx::exceptions::{XamlError, XamlResult};
-use xamlx::type_system::{IXamlType, IXamlTypeSystem, XamlPseudoType};
+use xamlx::type_system::{IXamlField, IXamlType, IXamlTypeSystem, XamlPseudoType};
 
 /// A value: `kind` is the `TypeCode` of .NET for a number, with the value in `bits`, and for a text, with its address in
-/// `bits`; 1 is an object, 100 a type, 101 a member of the enumeration `type_id`, 102 a member of a type.
+/// `bits`; 1 is an object of the type `type_id`, 100 a type, 101 a member of the enumeration `type_id`, 102 a member of a type, and
+/// 103 an array with items of the type `type_id`, with the address of the values in `bits`.
 #[repr(C)]
 #[derive(Clone, Copy, Default)]
 pub struct ManagedItem {
@@ -35,92 +38,23 @@ pub struct ManagedItem {
     pub length: i64,
 }
 
-/// A document to load. Texts are UTF-8.
-#[repr(C)]
-pub struct MarkupDocument {
-    pub text: *const u8,
-    pub text_length: i64,
-    pub name: *const u8,
-    pub name_length: i64,
-    pub base_uri: *const u8,
-    pub base_uri_length: i64,
-    pub root_type: i32,
-}
-
-/// What a load failed with, or a diagnostic of it. The texts live until the next load of the thread.
-#[repr(C)]
-pub struct MarkupProblem {
-    pub text: *const u8,
-    pub text_length: i64,
-    pub id: *const u8,
-    pub id_length: i64,
-    pub document: *const u8,
-    pub document_length: i64,
-    pub severity: i32,
-    pub line: i32,
-    pub position: i32,
-}
-
-/// What .NET answers while a document is loaded.
+/// What .NET answers while a document is loaded: the metadata of an assembly by its index; the number of a type or a member by its token;
+/// where the type of a number is; the result of a member; and nothing, for a handle that is needed no more.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MarkupCalls {
-    pub find_type: unsafe extern "C" fn(*const u8, i32, i32) -> i32,
-    pub describe: unsafe extern "C" fn(i32, i32, *mut i32) -> *const u8,
-    pub instantiate: unsafe extern "C" fn(i32, i32, *const i32, i32) -> i32,
-    pub type_of: unsafe extern "C" fn(*mut c_void) -> i32,
-    pub is_assignable: unsafe extern "C" fn(i32, i32) -> i32,
+    pub assembly: unsafe extern "C" fn(i32, *mut *const u8, *mut i32) -> i32,
+    pub resolve: unsafe extern "C" fn(i32, i32) -> i32,
+    pub place: unsafe extern "C" fn(i32, *mut i32) -> i32,
     pub invoke: unsafe extern "C" fn(i32, *const ManagedItem, i32, *mut ManagedItem) -> FerroStatus,
-    pub make: unsafe extern "C" fn(i32, *const ManagedItem, i32, *mut ManagedItem) -> FerroStatus,
     pub release: unsafe extern "C" fn(*mut c_void),
-    pub diagnose: unsafe extern "C" fn(*mut c_void, *const MarkupProblem) -> i32,
 }
 
-// What `describe` tells of a number.
-pub(crate) const SHELL: i32 = 0;
-pub(crate) const MEMBERS: i32 = 1;
-pub(crate) const METHOD: i32 = 2;
-pub(crate) const ASSEMBLIES: i32 = 3;
-
-// What `instantiate` makes of a number.
-pub(crate) const GENERIC_TYPE: i32 = 0;
-pub(crate) const GENERIC_METHOD: i32 = 1;
-pub(crate) const ARRAY_TYPE: i32 = 2;
-
-/// What `make` makes: the things the code of the markup compiler of .NET makes for itself.
-#[derive(Clone, Copy)]
-pub(crate) enum Make {
-    /// The services of a place in a document: the ones around it, the root, the inner root, the target, its property, the base
-    /// address, the namespaces, and the parents, the innermost last.
-    Services,
-    /// The namespaces of a document, from a line for each: the prefix, the namespace and the assembly, by tabs.
-    Namespaces,
-    /// The name scope of services.
-    NameScope,
-    /// The root object of services.
-    Root,
-    /// Content that is built later: the number of its builder, the services of its place, the type of its result.
-    Deferred,
-    /// A delegate: its type, the object, the method.
-    Delegate,
-    /// An array: the type of its items, the items.
-    Array,
-    /// The description of a property: its name, the getter, the setter, its type, and the arguments of an indexer.
-    Property,
-    /// The factory of the accessors of an item, by its number.
-    ItemAccessors,
-    /// A method as a step of a path: the path, the method, whether it takes null.
-    PathMethod,
-    /// A method as a command as a step of a path: the path, the name, the method, the one that tells whether it can run, the
-    /// names of the properties that depends on, by lines.
-    PathCommand,
-    /// Whether a document can be loaded, by its address.
-    CanLoad,
-    /// The value a type has by itself.
-    Default,
-    /// The same object, with a handle of its own.
-    Same,
-}
+// Where [`place`] says a type is that is no row of an assembly: one that was made while the program runs, an instance of a generic type,
+// or an array.
+pub(crate) const DYNAMIC_PLACE: i32 = -1;
+pub(crate) const INSTANCE_PLACE: i32 = -2;
+pub(crate) const ARRAY_PLACE: i32 = -3;
 
 static HOST: AtomicPtr<MarkupCalls> = AtomicPtr::new(std::ptr::null_mut());
 
@@ -129,9 +63,10 @@ fn host() -> &'static MarkupCalls {
     unsafe { HOST.load(Ordering::Acquire).as_ref() }.expect("the functions of .NET are given before a document is loaded")
 }
 
-/// An object of .NET while a document is loaded: a strong handle, which is freed with the value. What outlives a load holds none
-/// of an object of the application, or that object would never be collected: only descriptions of types and members are kept.
-pub struct MarkupObject(Cell<*mut c_void>);
+/// An object of .NET while a document is loaded, with the number of its type: a strong handle, which is freed with the value. What
+/// outlives a load holds none of an object of the application, or that object would never be collected: only descriptions of types
+/// and members are kept.
+pub struct MarkupObject(Cell<*mut c_void>, i32);
 
 impl PartialEq for MarkupObject {
     fn eq(&self, other: &Self) -> bool {
@@ -155,9 +90,18 @@ pub struct ManagedEnum {
     pub value: i64,
 }
 
-/// A member of a type, as an argument of [`make`].
+/// A type or a member of one as an argument, by its number.
 #[derive(PartialEq, Clone, Copy)]
 pub struct ManagedMember(pub i32);
+
+/// An array as an argument: the number of the type of its items, and the items. .NET makes one for each call it is given to.
+pub struct ManagedList(pub i32, pub Vec<MarkupValue>);
+
+impl PartialEq for ManagedList {
+    fn eq(&self, other: &Self) -> bool {
+        std::ptr::eq(self, other)
+    }
+}
 
 /// Services of .NET.
 pub struct ManagedServices(pub MarkupValue);
@@ -168,31 +112,58 @@ impl IServiceProvider for ManagedServices {
     }
 }
 
-pub(crate) fn find_type(name: &str, assembly: i32) -> i32 {
-    // SAFETY: the name lives through the call.
-    unsafe { (host().find_type)(name.as_ptr(), name.len() as i32, assembly) }
+pub(crate) fn boxed<T: PartialEq + 'static>(value: T) -> MarkupValue {
+    Some(Rc::new(value))
 }
 
-pub(crate) fn describe(id: i32, part: i32) -> Vec<u8> {
-    let mut length = 0;
-    // SAFETY: .NET keeps the bytes until it is asked again.
-    unsafe {
-        let bytes = (host().describe)(id, part, &mut length);
-        std::slice::from_raw_parts(bytes, usize::try_from(length).unwrap_or_default()).to_vec()
+/// The metadata of the assembly of an index, if there is one by now.
+pub(crate) fn image_of(index: usize) -> Option<&'static Image> {
+    static IMAGES: Mutex<Vec<&'static Image>> = Mutex::new(Vec::new());
+    let mut images = IMAGES.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    if let Some(known) = images.get(index) {
+        return Some(known);
     }
+    let (mut data, mut length) = (std::ptr::null(), 0);
+    // SAFETY: .NET keeps the assembly, so its metadata stays where it is; one without any has a length of 0.
+    let data = unsafe {
+        if (host().assembly)(index as i32, &mut data, &mut length) == 0 {
+            return None;
+        }
+        if data.is_null() { &[][..] } else { std::slice::from_raw_parts(data, usize::try_from(length).unwrap_or_default()) }
+    };
+    images.push(Box::leak(Box::new(Image::read(data).unwrap_or_else(Image::none))));
+    images.last().copied()
 }
 
-pub(crate) fn instantiate(id: i32, kind: i32, arguments: &[i32]) -> i32 {
-    // SAFETY: the numbers live through the call.
-    unsafe { (host().instantiate)(id, kind, arguments.as_ptr(), arguments.len() as i32) }
+/// The number .NET has for the type of a token in the assembly of the index `of`, or for the method or the field of a token in the type
+/// of the number `of`; 0 for what there is not.
+pub(crate) fn resolve(of: i32, token: i32) -> i32 {
+    // SAFETY: the function takes numbers only.
+    unsafe { (host().resolve)(of, token) }
 }
 
+/// Where the type of a number is: the index of its assembly and its token there, or one of the kinds, with the dimensions of an array.
+pub(crate) fn place(number: i32) -> (i32, i32) {
+    let mut token = 0;
+    // SAFETY: the token is written.
+    let assembly = unsafe { (host().place)(number, &mut token) };
+    (assembly, token)
+}
+
+/// Whether a type of .NET takes another one, by their numbers.
 pub(crate) fn is_assignable(to: i32, from: i32) -> bool {
-    // SAFETY: numbers.
-    unsafe { (host().is_assignable)(to, from) != 0 }
+    let answer = ask("System.Type", "IsAssignableFrom", &["System.Type"], &[boxed(ManagedMember(to)), boxed(ManagedMember(from))]);
+    answer.is_ok_and(|answer| from_markup_value::<bool>(&answer) == Some(true))
 }
 
-pub(crate) fn item(value: &MarkupValue) -> ManagedItem {
+/// The number of the type of a name with its assembly, which .NET loads for it.
+pub(crate) fn load_type(name: &str) -> Option<i32> {
+    let found = ask("System.Type", "GetType", &["System.String"], &[boxed(name.to_string())]).ok()??;
+    Some(ManagedType::number_of(&**found.downcast_ref::<RuntimeTypeValue>()?.type_()))
+}
+
+/// A value for .NET. The values of an array are in `lists`, which lives through the call.
+fn item(value: &MarkupValue, lists: &mut Vec<Vec<ManagedItem>>) -> ManagedItem {
     let Some(value) = value else { return ManagedItem::default() };
     let number = |kind, bits| ManagedItem { kind, bits, ..Default::default() };
     macro_rules! numbers {
@@ -201,7 +172,7 @@ pub(crate) fn item(value: &MarkupValue) -> ManagedItem {
         };
     }
     if let Some(object) = value.downcast_ref::<MarkupObject>() {
-        return number(1, object.0.get() as i64);
+        return ManagedItem { kind: 1, type_id: object.1, bits: object.0.get() as i64, length: 0 };
     }
     if let Some(text) = value.downcast_ref::<String>() {
         return ManagedItem { kind: 18, type_id: 0, bits: text.as_ptr() as i64, length: text.len() as i64 };
@@ -219,7 +190,14 @@ pub(crate) fn item(value: &MarkupValue) -> ManagedItem {
         return ManagedItem { kind: 102, type_id: member.0, ..Default::default() };
     }
     if let Some(type_) = value.downcast_ref::<RuntimeTypeValue>() {
-        return ManagedItem { kind: 100, type_id: ManagedType::of(&**type_.type_()).map_or(0, |type_| type_.id), ..Default::default() };
+        return ManagedItem { kind: 100, type_id: ManagedType::number_of(&**type_.type_()), ..Default::default() };
+    }
+    if let Some(ManagedList(type_id, items)) = value.downcast_ref::<ManagedList>() {
+        let items: Vec<ManagedItem> = items.iter().map(|one| item(one, lists)).collect();
+        let list = ManagedItem { kind: 103, type_id: *type_id, bits: items.as_ptr() as i64, length: items.len() as i64 };
+        // The values stay where they are when the list of lists grows.
+        lists.push(items);
+        return list;
     }
     if let Some(value) = value.downcast_ref::<Decimal>() {
         let (bits, length) = ManagedDecimal::of(value).halves();
@@ -229,9 +207,10 @@ pub(crate) fn item(value: &MarkupValue) -> ManagedItem {
     ManagedItem::default()
 }
 
-pub(crate) fn value(item: ManagedItem) -> MarkupValue {
+/// A value of .NET. The handle of an object is this side's.
+fn value(item: ManagedItem) -> MarkupValue {
     let value: BoxedValue = match item.kind {
-        1 => Rc::new(MarkupObject(Cell::new(item.bits as *mut c_void))),
+        1 => Rc::new(MarkupObject(Cell::new(item.bits as *mut c_void), item.type_id)),
         3 => Rc::new(item.bits != 0),
         4 => Rc::new(u32::try_from(item.bits).ok().and_then(char::from_u32).unwrap_or_default()),
         5 => Rc::new(item.bits as i8),
@@ -245,48 +224,119 @@ pub(crate) fn value(item: ManagedItem) -> MarkupValue {
         13 => Rc::new(f64::from_bits(item.bits as u64) as f32),
         14 => Rc::new(f64::from_bits(item.bits as u64)),
         15 => Rc::new(ManagedDecimal::of_halves(item.bits, item.length).value()),
+        100 => markup().values.type_value(&(markup().types.numbered(item.type_id)? as Rc<dyn IXamlType>)),
         101 => Rc::new(ManagedEnum { type_id: item.type_id, value: item.bits }),
+        102 => Rc::new(ManagedMember(item.type_id)),
         _ => return None,
     };
     Some(value)
 }
 
-type Function = unsafe extern "C" fn(i32, *const ManagedItem, i32, *mut ManagedItem) -> FerroStatus;
+/// Calls a member of .NET by its number: the instance, if it has one, and the arguments. A failure is an exception, which is kept and
+/// is what the load fails with.
+pub(crate) fn call(member: i32, arguments: &[MarkupValue]) -> Result<MarkupValue, MarkupInvokeError> {
+    called(member, arguments).map(value)
+}
 
-/// Calls .NET with values. A failure is an exception, which .NET keeps and throws again when the load is over.
-fn ask(function: Function, what: i32, arguments: &[MarkupValue]) -> Result<MarkupValue, MarkupInvokeError> {
+/// What a member of .NET gives, as it comes: an object in it is this side's.
+fn called(member: i32, arguments: &[MarkupValue]) -> Result<ManagedItem, MarkupInvokeError> {
+    let mut lists = Vec::new();
     let mut few = [ManagedItem::default(); 8];
     let many: Vec<ManagedItem>;
     let items = if arguments.len() <= few.len() {
         for (slot, argument) in few.iter_mut().zip(arguments) {
-            *slot = item(argument);
+            *slot = item(argument, &mut lists);
         }
         &few[..arguments.len()]
     } else {
-        many = arguments.iter().map(item).collect();
+        many = arguments.iter().map(|argument| item(argument, &mut lists)).collect();
         &many[..]
     };
     let mut result = ManagedItem::default();
-    // SAFETY: the values, and the texts in them, live through the call; an object in the result is this side's.
-    let status = unsafe { function(what, items.as_ptr(), items.len() as i32, &mut result) };
+    // SAFETY: the values, and the texts and the arrays in them, live through the call; an object in the result is this side's.
+    let status = unsafe { (host().invoke)(member, items.as_ptr(), items.len() as i32, &mut result) };
     if status < 0 {
+        // The one before it is dropped with nothing borrowed: that calls .NET.
+        drop(markup().thrown.replace(value(result)));
         return Err(MarkupInvokeError::Failed("a member of .NET threw".to_string()));
     }
-    Ok(value(result))
+    Ok(result)
 }
 
-/// Calls a member of .NET: the instance, if it has one, and the arguments.
-pub(crate) fn call(member: i32, arguments: &[MarkupValue]) -> Result<MarkupValue, MarkupInvokeError> {
-    ask(host().invoke, member, arguments)
+/// The number of a member of .NET by its name, with the names of the types of its parameters: an empty one is any.
+pub(crate) fn member(type_: &'static str, name: &'static str, parameters: &[&str]) -> XamlResult<i32> {
+    let key = (type_, name, parameters.len());
+    let known = markup().members.borrow().get(&key).copied();
+    if let Some(known) = known {
+        return Ok(known);
+    }
+    let found = markup().types.member(type_, name, parameters).map(|member| member.number()).filter(|number| *number != 0);
+    let found = found.ok_or_else(|| XamlError::type_system_exception(format!("{type_} has no member {name}")))?;
+    markup().members.borrow_mut().insert(key, found);
+    Ok(found)
 }
 
-pub(crate) fn make(what: Make, arguments: &[MarkupValue]) -> XamlResult<MarkupValue> {
-    ask(host().make, what as i32, arguments)
-        .map_err(|error| XamlError::load_exception(error.to_string(), None).with_derived_type_name(THROWN))
+/// Calls a member of .NET by its name.
+pub(crate) fn ask(type_: &'static str, name: &'static str, parameters: &[&str], arguments: &[MarkupValue]) -> XamlResult<MarkupValue> {
+    call(member(type_, name, parameters)?, arguments).map_err(thrown)
 }
 
-/// The kind of an error that is an exception .NET keeps.
+/// The number of the type or the member a member of .NET gives, 0 for none and where it throws: then there is none.
+pub(crate) fn ask_number(type_: &'static str, name: &'static str, parameters: &[&str], arguments: &[MarkupValue]) -> i32 {
+    let Ok(member) = member(type_, name, parameters) else { return 0 };
+    let before = markup().thrown.take();
+    let number = match called(member, arguments) {
+        Ok(ManagedItem { kind: 100 | 102, type_id, .. }) => type_id,
+        other => {
+            drop(other.map(value));
+            0
+        }
+    };
+    drop(markup().thrown.replace(before));
+    number
+}
+
+/// The numbers of the types in the array a member of the type of a number gives.
+pub(crate) fn ask_numbers(name: &'static str, of: i32) -> Vec<i32> {
+    let Ok(list) = ask("System.Type", name, &[], &[boxed(ManagedMember(of))]) else { return Vec::new() };
+    let count = ask("System.Array", "get_Length", &[], std::slice::from_ref(&list)).ok().and_then(|count| from_markup_value::<i32>(&count));
+    (0..count.unwrap_or_default()).map(|index| ask_number("System.Array", "GetValue", &["System.Int32"], &[list.clone(), boxed(index)])).collect()
+}
+
+/// Types as the array a member of .NET takes.
+pub(crate) fn types_of(numbers: Vec<i32>) -> MarkupValue {
+    boxed(ManagedList(type_named("System.Type"), numbers.into_iter().map(|number| boxed(ManagedMember(number))).collect()))
+}
+
+/// The number of the type of a name in .NET.
+pub(crate) fn type_named(name: &str) -> i32 {
+    markup().types.named(name).map_or(0, |type_| type_.number())
+}
+
+/// The kind of an error that is an exception .NET threw.
 pub(crate) const THROWN: &str = "TargetInvocationException";
+
+pub(crate) fn thrown(error: MarkupInvokeError) -> XamlError {
+    XamlError::load_exception(error.to_string(), None).with_derived_type_name(THROWN)
+}
+
+/// The services of a kind of a provider of .NET.
+pub(crate) fn service(provider: MarkupValue, type_: &str) -> XamlResult<MarkupValue> {
+    if provider.is_none() {
+        return Ok(None);
+    }
+    ask("System.IServiceProvider", "GetService", &["System.Type"], &[provider, boxed(ManagedMember(type_named(type_)))])
+}
+
+/// A delegate of a type for a method of .NET, with the object it is called on.
+pub(crate) fn delegate(type_: MarkupValue, target: MarkupValue, method: MarkupValue) -> XamlResult<MarkupValue> {
+    ask("System.Delegate", "CreateDelegate", &["System.Type", "System.Object", "System.Reflection.MethodInfo"], &[type_, target, method])
+}
+
+/// The same object with a handle of its own; an array as one object.
+pub(crate) fn same(object: MarkupValue) -> XamlResult<MarkupValue> {
+    ask("System.Runtime.CompilerServices.RuntimeHelpers", "GetObjectValue", &["System.Object"], &[object])
+}
 
 // ---- the types ------------------------------------------------------------------------------------------------------
 
@@ -294,40 +344,39 @@ struct Types(Rc<ManagedTypes>);
 
 impl ForeignTypes for Types {
     fn type_of(&self, value: &BoxedValue) -> Rc<dyn IXamlType> {
-        if let Some(object) = value.downcast_ref::<MarkupObject>() {
-            // SAFETY: the handle lives as long as the value.
-            return self.0.get(unsafe { (host().type_of)(object.0.get()) });
+        let item = item(&Some(value.clone()), &mut Vec::new());
+        match item.kind {
+            1 | 101 => self.0.numbered(item.type_id).map_or_else(XamlPseudoType::unknown, |type_| type_),
+            // The codes of signatures follow those of .NET by one.
+            3..=14 => self.0.primitive(item.kind as u8 - 1),
+            18 => self.0.primitive(STRING),
+            kind => {
+                let name = match kind {
+                    100 => "System.Type",
+                    15 => "System.Decimal",
+                    _ => "System.Object",
+                };
+                IXamlTypeSystem::find_type(&*self.0, name).unwrap_or_else(XamlPseudoType::unknown)
+            }
         }
-        let item = item(&Some(value.clone()));
-        let name = match item.kind {
-            101 => return self.0.get(item.type_id),
-            100 => "System.Type",
-            3 => "System.Boolean",
-            4 => "System.Char",
-            5 => "System.SByte",
-            6 => "System.Byte",
-            7 => "System.Int16",
-            8 => "System.UInt16",
-            9 => "System.Int32",
-            10 => "System.UInt32",
-            11 => "System.Int64",
-            12 => "System.UInt64",
-            13 => "System.Single",
-            14 => "System.Double",
-            15 => "System.Decimal",
-            18 => "System.String",
-            _ => "System.Object",
-        };
-        IXamlTypeSystem::find_type(&*self.0, name).unwrap_or_else(XamlPseudoType::unknown)
     }
 }
 
-/// Builds the content of a place: with the services it is given.
-pub(crate) type Build = Rc<dyn Fn(Option<Rc<dyn IServiceProvider>>) -> XamlResult<MarkupValue>>;
+/// Builds the content of a place with the services it is given, or sets up an object from it.
+pub(crate) type Build = Rc<dyn Fn(Option<Rc<dyn IServiceProvider>>, MarkupValue) -> XamlResult<MarkupValue>>;
 
 enum Kept {
-    Group(Rc<ForeignGroup>),
+    /// Documents that are given one after the other.
+    Documents(Box<Documents>),
     Content(Build),
+}
+
+struct Documents {
+    configuration: RuntimeXamlLoaderConfiguration,
+    local: Option<String>,
+    all: Vec<ForeignDocument>,
+    /// The services around each, and the object it sets up, if there is one.
+    given: Vec<(MarkupValue, MarkupValue)>,
 }
 
 /// What a thread has of the types of .NET and of what it loaded. It is never freed: a thread that ends calls .NET no more.
@@ -336,33 +385,10 @@ struct Markup {
     values: Rc<RuntimeTypeSystem>,
     back_end: Rc<dyn ForeignBackEnd>,
     kept: RefCell<HashMap<i64, Kept>>,
-    problems: RefCell<Vec<Problem>>,
-}
-
-#[derive(Default)]
-struct Problem {
-    text: String,
-    id: String,
-    document: String,
-    severity: i32,
-    line: i32,
-    position: i32,
-}
-
-impl Problem {
-    fn view(&self) -> MarkupProblem {
-        MarkupProblem {
-            text: self.text.as_ptr(),
-            text_length: self.text.len() as i64,
-            id: self.id.as_ptr(),
-            id_length: self.id.len() as i64,
-            document: self.document.as_ptr(),
-            document_length: self.document.len() as i64,
-            severity: self.severity,
-            line: self.line,
-            position: self.position,
-        }
-    }
+    /// The members this side calls by their names.
+    members: RefCell<HashMap<(&'static str, &'static str, usize), i32>>,
+    /// The last exception of .NET.
+    thrown: RefCell<MarkupValue>,
 }
 
 thread_local! {
@@ -378,7 +404,8 @@ fn markup() -> &'static Markup {
                 types,
                 back_end: Rc::new(ManagedBackEnd),
                 kept: RefCell::default(),
-                problems: RefCell::default(),
+                members: RefCell::default(),
+                thrown: RefCell::default(),
             }));
             slot.set(Some(made));
             made
@@ -387,51 +414,93 @@ fn markup() -> &'static Markup {
 }
 
 static NEXT: AtomicI64 = AtomicI64::new(1);
+
 fn keep(kept: Kept) -> i64 {
-    let markup = markup();
     let id = NEXT.fetch_add(1, Ordering::Relaxed);
-    markup.kept.borrow_mut().insert(id, kept);
+    markup().kept.borrow_mut().insert(id, kept);
     id
 }
 
-/// Keeps the builder of content until .NET releases its number.
-pub(crate) fn keep_content(build: Build) -> i64 {
-    keep(Kept::Content(build))
+/// Keeps the builder of content until .NET releases its number, and gives .NET a delegate of a type that calls it: the method `name` of the
+/// class for such content, with a parameter of the type `taken`.
+pub(crate) fn content(build: Build, type_: &dyn IXamlType, name: &'static str, taken: &str) -> XamlResult<(i64, MarkupValue)> {
+    const CONTENT: &str = "Avalonia.Markup.Xaml.XamlIl.Runtime.MarkupContent";
+    let id = keep(Kept::Content(build));
+    let made = ask(CONTENT, ".ctor", &["System.Int64"], &[boxed(id)])?;
+    let method = boxed(ManagedMember(member(CONTENT, name, &[taken])?));
+    Ok((id, delegate(boxed(ManagedMember(ManagedType::number_of(type_))), made, method)?))
 }
 
-/// The errors a load ended with, in the names of .NET. An exception of .NET has no text.
-fn fail(error: &XamlError) -> FerroStatus {
-    fn add(error: &XamlError, problems: &mut Vec<Problem>) {
-        if let XamlError::Aggregate(errors) = error {
-            errors.iter().for_each(|error| add(error, problems));
-            return;
+/// What .NET throws for the errors a load ended with: the exception it threw itself, or one for each error, in its names.
+fn exception(error: &XamlError) -> XamlResult<MarkupValue> {
+    fn add<'a>(error: &'a XamlError, all: &mut Vec<&'a XamlError>) {
+        match error {
+            XamlError::Aggregate(errors) => errors.iter().for_each(|error| add(error, all)),
+            _ => all.push(error),
         }
-        let is_thrown = error.is_derived_type(THROWN);
-        // The exception of .NET adds the place itself.
+    }
+    let mut errors = Vec::new();
+    add(error, &mut errors);
+    let kept = markup().thrown.take();
+    if kept.is_some() && errors.iter().any(|error| error.is_derived_type(THROWN)) {
+        return Ok(kept);
+    }
+    let made = errors.into_iter().map(|error| {
         let (line, position) = (error.line_number().unwrap_or_default(), error.line_position().unwrap_or_default());
+        // The exception of .NET adds the place itself.
         let message = error.message();
         let message = message.strip_suffix(&format!(" Line {line}, position {position}.")).unwrap_or(&message);
-        problems.push(Problem {
-            text: if is_thrown { String::new() } else { net_name(message) },
-            id: error.derived_type_name().unwrap_or(error.type_name()).to_string(),
-            document: error.document().unwrap_or_default().to_string(),
-            severity: 2,
-            line: error.line_number().unwrap_or_default(),
-            position: error.line_position().unwrap_or_default(),
-        });
+        let arguments = [boxed(net_name(message)), None, boxed(line), boxed(position)];
+        ask("System.Xml.XmlException", ".ctor", &["System.String", "System.Exception", "System.Int32", "System.Int32"], &arguments)
+    });
+    let mut made = made.collect::<XamlResult<Vec<_>>>()?;
+    if made.len() == 1 {
+        return Ok(made.remove(0));
     }
-    let mut problems = markup().problems.borrow_mut();
-    problems.clear();
-    add(error, &mut problems);
-    FERRO_ERROR
+    let all = ManagedList(type_named("System.Exception"), made);
+    ask("System.AggregateException", ".ctor", &["System.Exception[]"], &[boxed(all)])
+}
+
+/// Gives .NET what a load made, or the exception it throws.
+///
+/// # Safety
+/// `result` takes a value.
+unsafe fn give(built: XamlResult<MarkupValue>, result: *mut ManagedItem) -> FerroStatus {
+    let (given, status) = match built {
+        Ok(built) => (built, FERRO_OK),
+        Err(error) => (exception(&error).unwrap_or_else(|_| markup().thrown.take()), FERRO_ERROR),
+    };
+    // An exception a load went on after belongs to the application.
+    drop(markup().thrown.take());
+    // SAFETY: the caller's; the handle of the object goes with it.
+    unsafe { *result = lend(given) };
+    status
+}
+
+/// A value for .NET to take: the handle of an object goes with it.
+fn lend(built: MarkupValue) -> ManagedItem {
+    let given = item(&built, &mut Vec::new());
+    match built.as_ref().and_then(|value| value.downcast_ref::<MarkupObject>()) {
+        Some(object) if built.as_ref().is_some_and(|value| Rc::strong_count(value) == 1) => {
+            object.0.set(std::ptr::null_mut());
+            given
+        }
+        // Somebody here has it too: .NET makes a handle for itself.
+        Some(_) => same(built).map_or_else(|_| ManagedItem::default(), lend),
+        None => given,
+    }
 }
 
 /// # Safety
 /// `text` has `length` bytes, or is null.
-pub(crate) unsafe fn text_of(text: *const u8, length: i64) -> Option<String> {
+unsafe fn text_of(text: *const c_char, length: i64) -> Option<String> {
     let length = usize::try_from(length).ok()?;
     // SAFETY: the caller's.
-    (!text.is_null()).then(|| String::from_utf8_lossy(unsafe { std::slice::from_raw_parts(text, length) }).into_owned())
+    (!text.is_null()).then(|| String::from_utf8_lossy(unsafe { std::slice::from_raw_parts(text.cast(), length) }).into_owned())
+}
+
+fn provider(services: MarkupValue) -> Option<Rc<dyn IServiceProvider>> {
+    services.is_some().then(|| Rc::new(ManagedServices(services)) as Rc<dyn IServiceProvider>)
 }
 
 /// Gives FerroUI what .NET answers while a document is loaded. Once, before the first load; any thread.
@@ -444,138 +513,170 @@ pub unsafe extern "C" fn ferro_avalonia_markup_host(host: *const MarkupCalls) {
     HOST.store(Box::leak(Box::new(unsafe { *host })), Ordering::Release);
 }
 
-/// Parses and resolves the documents of a group, which may include each other, and returns a number for the group, or a status:
-/// then [`ferro_avalonia_markup_problem`] tells the errors. `local` is the number of the assembly of names without one, or -1;
+/// Starts a group of documents, which may include each other, and returns its number. `local` is the assembly of names without one;
 /// `flags` are 1 for compiled bindings by default, 2 for the design mode, 4 for the places of the objects in their documents;
-/// `diagnostics` is the object `diagnose` gets, or null.
+/// `diagnostics` is the delegate that is told what is found in the documents, or nothing. Its handle is this side's.
 ///
 /// # Safety
-/// `documents` has `count` documents, and their texts have their lengths.
+/// `local` has `local_length` bytes, or is null; `diagnostics` has a value.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_markup_group(documents: *const MarkupDocument, count: i32, local: *const u8, local_length: i64, flags: i32, diagnostics: *mut c_void) -> i64 {
-    let markup = markup();
-    let Ok(count) = usize::try_from(count) else { return i64::from(FERRO_INVALID_ARGUMENT) };
+pub unsafe extern "C" fn ferro_avalonia_markup_group(local: *const c_char, local_length: i64, flags: i32, diagnostics: *const ManagedItem) -> i64 {
     // SAFETY: the caller's.
-    let (documents, local) = unsafe {
-        let read = |document: &MarkupDocument| ForeignDocument {
-            xaml: ferro_markup(text_of(document.text, document.text_length).unwrap_or_default()),
-            root_type: (document.root_type != 0).then(|| markup.types.get(document.root_type)),
-            name: text_of(document.name, document.name_length),
-            base_uri: text_of(document.base_uri, document.base_uri_length),
-        };
-        (std::slice::from_raw_parts(documents, count).iter().map(read).collect(), text_of(local, local_length))
-    };
+    let (local, handler) = unsafe { (text_of(local, local_length), value(*diagnostics)) };
     let mut configuration = RuntimeXamlLoaderConfiguration::new();
     configuration.use_compiled_bindings_by_default = flags & 1 != 0;
     configuration.design_mode = flags & 2 != 0;
     configuration.set_create_source_info(flags & 4 != 0);
-    if !diagnostics.is_null() {
-        configuration.diagnostic_handler = Some(Rc::new(move |diagnostic: &RuntimeXamlDiagnostic| diagnose(diagnostics, diagnostic)));
+    if handler.is_some() {
+        // A handler that throws ends the load.
+        let tell = move |diagnostic: &RuntimeXamlDiagnostic| diagnose(&handler, diagnostic).unwrap_or(RuntimeXamlDiagnosticSeverity::Fatal);
+        configuration.diagnostic_handler = Some(Rc::new(tell));
     }
-    let types: Rc<dyn IXamlTypeSystem> = markup.types.clone();
-    match ForeignGroup::new(&types, &markup.values, markup.back_end.clone(), documents, &configuration, local.as_deref()) {
-        Ok(group) => keep(Kept::Group(Rc::new(group))),
-        Err(error) => i64::from(fail(&error)),
-    }
+    keep(Kept::Documents(Box::new(Documents { configuration, local, all: Vec::new(), given: Vec::new() })))
 }
 
-fn diagnose(handler: *mut c_void, diagnostic: &RuntimeXamlDiagnostic) -> RuntimeXamlDiagnosticSeverity {
-    let problem = Problem {
-        text: net_name(&diagnostic.title),
-        id: diagnostic.id.replacen("FRN", "AVLN", 1),
-        document: diagnostic.document.clone().unwrap_or_default(),
-        severity: match diagnostic.severity {
-            RuntimeXamlDiagnosticSeverity::Info => 0,
-            RuntimeXamlDiagnosticSeverity::Warning => 1,
-            RuntimeXamlDiagnosticSeverity::Error => 2,
-            RuntimeXamlDiagnosticSeverity::Fatal => 3,
-        },
-        line: diagnostic.line_number.unwrap_or_default(),
-        position: diagnostic.line_position.unwrap_or_default(),
+fn diagnose(handler: &MarkupValue, diagnostic: &RuntimeXamlDiagnostic) -> XamlResult<RuntimeXamlDiagnosticSeverity> {
+    use RuntimeXamlDiagnosticSeverity::{Error, Fatal, Info, Warning};
+    const DIAGNOSTIC: &str = "Avalonia.Markup.Xaml.RuntimeXamlDiagnostic";
+    let severity = match diagnostic.severity {
+        Info => 1,
+        Warning => 2,
+        Error => 3,
+        Fatal => 4,
     };
-    // SAFETY: the texts live through the call.
-    match unsafe { (host().diagnose)(handler, &problem.view()) } {
-        0 => RuntimeXamlDiagnosticSeverity::Info,
-        1 => RuntimeXamlDiagnosticSeverity::Warning,
-        2 => RuntimeXamlDiagnosticSeverity::Error,
-        _ => RuntimeXamlDiagnosticSeverity::Fatal,
-    }
+    let severity = ManagedEnum { type_id: type_named("Avalonia.Markup.Xaml.RuntimeXamlDiagnosticSeverity"), value: severity };
+    let (line, position) = (diagnostic.line_number.unwrap_or_default(), diagnostic.line_position.unwrap_or_default());
+    let arguments = [boxed(diagnostic.id.replacen("FRN", "AVLN", 1)), boxed(severity), boxed(net_name(&diagnostic.title)), boxed(line), boxed(position)];
+    let told = ask(DIAGNOSTIC, ".ctor", &[""; 5], &arguments)?;
+    ask(DIAGNOSTIC, "set_Document", &[""], &[told.clone(), diagnostic.document.clone().and_then(boxed)])?;
+    let answer = ask("Avalonia.Markup.Xaml.RuntimeXamlLoaderConfiguration+XamlDiagnosticFunc", "Invoke", &[""], &[handler.clone(), told])?;
+    Ok(match from_markup_value::<ManagedEnum>(&answer).map(|answer| answer.value) {
+        Some(1) => Info,
+        Some(2) => Warning,
+        Some(3) => Error,
+        _ => Fatal,
+    })
 }
 
-/// The number of the type of the root of a document of a group, or 0.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_markup_root_type(group: i64, index: i32) -> i32 {
-    let Some(group) = group_of(group) else { return 0 };
-    usize::try_from(index).ok().and_then(|index| group.root_type(index).ok()).and_then(|type_| ManagedType::of(&*type_).map(|type_| type_.id)).unwrap_or_default()
-}
-
-fn group_of(id: i64) -> Option<Rc<ForeignGroup>> {
-    match markup().kept.borrow().get(&id) {
-        Some(Kept::Group(group)) => Some(group.clone()),
-        _ => None,
-    }
-}
-
-/// Builds the object of document `index` of a group, or sets up `target` from it; or builds content that was left for later, by
-/// its number. `services` are the services around it. The result is an object of .NET or a number; a failure has its errors in
-/// [`ferro_avalonia_markup_problem`]. On the thread the number is from.
+/// Adds a document to a group: its text, its name in diagnostics and its address, each UTF-8. `given` are the services around it, and
+/// the object it sets up, or nothing for a document that makes its own; their handles are this side's.
 ///
 /// # Safety
-/// `services` and `target` are handles of objects this call takes over, or null; `result` takes a value.
+/// The texts have their lengths, or are null; `given` has two values.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_markup_build(id: i64, index: i32, services: *mut c_void, target: *mut c_void, result: *mut ManagedItem) -> FerroStatus {
-    let object = |handle: *mut c_void| (!handle.is_null()).then(|| Rc::new(MarkupObject(Cell::new(handle))) as BoxedValue);
-    let (services, target) = (object(services), object(target));
-    let services = services.map(|services| Rc::new(ManagedServices(Some(services))) as Rc<dyn IServiceProvider>);
-    let index = usize::try_from(index).unwrap_or_default();
-    let content = match markup().kept.borrow().get(&id) {
-        Some(Kept::Content(build)) => Some(build.clone()),
-        _ => None,
+pub unsafe extern "C" fn ferro_avalonia_markup_document(
+    group: i64,
+    text: *const c_char,
+    text_length: i64,
+    name: *const c_char,
+    name_length: i64,
+    base_uri: *const c_char,
+    base_uri_length: i64,
+    given: *const ManagedItem,
+) -> FerroStatus {
+    // SAFETY: the caller's.
+    let (text, name, base_uri, services, root) = unsafe {
+        (text_of(text, text_length), text_of(name, name_length), text_of(base_uri, base_uri_length), value(*given), value(*given.add(1)))
     };
-    let built = match (content, group_of(id)) {
-        (Some(build), _) => build(services),
-        (None, Some(group)) if target.is_some() => group.populate(index, services, &target).map(|()| None),
-        (None, Some(group)) => group.build(index, services),
+    let root_type = root.as_ref().map(|root| Types(markup().types.clone()).type_of(root));
+    let mut kept = markup().kept.borrow_mut();
+    let Some(Kept::Documents(documents)) = kept.get_mut(&group) else { return FERRO_NOT_FOUND };
+    documents.all.push(ForeignDocument { xaml: ferro_markup(text.unwrap_or_default()), root_type, name, base_uri });
+    documents.given.push((services, root));
+    FERRO_OK
+}
+
+/// Loads the documents of a group, which is gone then: parses and resolves all, and builds the object of each, or sets up the one it
+/// was given. The results are the objects in their order, or, when it fails, the first is the exception to throw.
+///
+/// # Safety
+/// `results` takes `count` values, one for each document, and at least one.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_markup_load(group: i64, results: *mut ManagedItem, count: i32) -> FerroStatus {
+    let kept = markup().kept.borrow_mut().remove(&group);
+    let Some(Kept::Documents(documents)) = kept else { return FERRO_NOT_FOUND };
+    if usize::try_from(count).ok() != Some(documents.given.len()) || count == 0 {
+        return FERRO_INVALID_ARGUMENT;
+    }
+    let mut built = Vec::new();
+    if let Err(error) = load(*documents, &mut built) {
+        // What was built is .NET's again before the exception is.
+        drop(built);
+        // SAFETY: the caller's.
+        return unsafe { give(Err(error), results) };
+    }
+    for (index, object) in built.into_iter().enumerate() {
+        // SAFETY: the caller's.
+        unsafe { give(Ok(object), results.add(index)) };
+    }
+    FERRO_OK
+}
+
+fn load(documents: Documents, built: &mut Vec<MarkupValue>) -> XamlResult<()> {
+    let (markup, Documents { configuration, local, all, given }) = (markup(), documents);
+    let types: Rc<dyn IXamlTypeSystem> = markup.types.clone();
+    let group = Rc::new(ForeignGroup::new(&types, &markup.values, markup.back_end.clone(), all, &configuration, local.as_deref())?);
+    for (index, (services, root)) in given.into_iter().enumerate() {
+        built.push(match root {
+            Some(root) => {
+                let root = Some(root);
+                group.populate(index, provider(services), &root)?;
+                root
+            }
+            None => {
+                let type_ = group.root_type(index)?;
+                match own_markup(&type_) {
+                    Some(field) => replaced(&group, index, services, &*type_, &*field)?,
+                    None => group.build(index, provider(services))?,
+                }
+            }
+        });
+    }
+    Ok(())
+}
+
+/// The field of a class with markup of its own that takes another document in place of it.
+fn own_markup(type_: &Rc<dyn IXamlType>) -> Option<Rc<dyn IXamlField>> {
+    type_.fields().into_iter().find(|field| field.is_static() && field.name() == "!XamlIlPopulateOverride")
+}
+
+/// Makes the object of a class with markup of its own, which takes a document of a group in place of it.
+fn replaced(group: &Rc<ForeignGroup>, index: usize, services: MarkupValue, type_: &dyn IXamlType, field: &dyn IXamlField) -> XamlResult<MarkupValue> {
+    let place = field.as_any().downcast_ref::<Field>().map_or(0, Field::number);
+    let set = |action: MarkupValue| {
+        ask("System.Reflection.FieldInfo", "SetValue", &["System.Object", "System.Object"], &[boxed(ManagedMember(place)), None, action])
+    };
+    let group = group.clone();
+    let populate: Build = Rc::new(move |_, target| group.populate(index, provider(services.clone()), &target).map(|()| None));
+    let (id, action) = content(populate, &*field.field_type(), "Populate", "System.Object")?;
+    let made = set(action).and_then(|_| {
+        let made = ask("System.Activator", "CreateInstance", &["System.Type"], &[boxed(ManagedMember(ManagedType::number_of(type_)))]);
+        // The document is not for the next object of the class.
+        set(None).and(made)
+    });
+    ferro_avalonia_markup_free(id);
+    made
+}
+
+/// Builds content that was left for later, by its number. `given` are the services it is built with and the object it sets up, or
+/// nothing; their handles are this side's. The result is an object of .NET or a number, or the exception to throw when it fails. On the
+/// thread the number is from.
+///
+/// # Safety
+/// `given` has two values; `result` takes one.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_markup_build(id: i64, given: *const ManagedItem, result: *mut ManagedItem) -> FerroStatus {
+    // SAFETY: the caller's.
+    let (services, target) = unsafe { (value(*given), value(*given.add(1))) };
+    let build = match markup().kept.borrow().get(&id) {
+        Some(Kept::Content(build)) => build.clone(),
         _ => return FERRO_NOT_FOUND,
     };
-    match built {
-        Ok(built) => {
-            // SAFETY: the caller's; the handle of the object goes with it.
-            unsafe { *result = lend(built) };
-            FERRO_OK
-        }
-        Err(error) => fail(&error),
-    }
-}
-
-/// A value for .NET to take: the handle of an object goes with it.
-fn lend(built: MarkupValue) -> ManagedItem {
-    let given = item(&built);
-    match built.as_ref().and_then(|value| value.downcast_ref::<MarkupObject>()) {
-        Some(object) if built.as_ref().is_some_and(|value| Rc::strong_count(value) == 1) => {
-            object.0.set(std::ptr::null_mut());
-            given
-        }
-        // Somebody here has it too: .NET makes a handle for itself.
-        Some(_) => make(Make::Same, &[built]).map_or(given, |same| lend(same)),
-        None => given,
-    }
-}
-
-/// Error `index` of the last load of this thread that failed, or false when there are no more.
-///
-/// # Safety
-/// `problem` takes the error.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_markup_problem(index: i32, problem: *mut MarkupProblem) -> bool {
-    let problems = markup().problems.borrow();
-    let Some(found) = usize::try_from(index).ok().and_then(|index| problems.get(index)) else { return false };
     // SAFETY: the caller's.
-    unsafe { *problem = found.view() };
-    true
+    unsafe { give(build(provider(services), target), result) }
 }
 
-/// Releases a group, or content that was left for later, by its number. UI thread only.
+/// Releases content that was left for later, or a group that is not to be loaded, by its number. On the thread the number is from.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_markup_free(id: i64) {
     let freed = markup().kept.borrow_mut().remove(&id);
