@@ -376,7 +376,8 @@ fn renderer(number: i32) -> Option<&'static Renderer> {
 /// Initializes FerroUI with explicit windowing backend, rendering backend, and theme
 /// without entering a blocking OS event loop: the dispatcher does that. Idempotent once initialized. UI thread only.
 ///
-/// `headless_options` are those of the platform without a screen, which reads them for as long as it is in use (`members_headless.rs`), or 0.
+/// `headless_options` are those of the platform without a screen, which reads them for as long as it is in use (`members_headless.rs`), the output
+/// an application is shown on without a window system (`members_framebuffer.rs`), or 0.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_init_backend(
     windowing: i32,

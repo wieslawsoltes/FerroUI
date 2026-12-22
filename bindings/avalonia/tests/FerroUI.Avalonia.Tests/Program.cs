@@ -131,6 +131,7 @@ internal static partial class Program
         Run("90. Members That Take an Event", TestMembersWithEvents);
         Run("91. Members That Take Texts, Elements and Changes", TestMembersWithElements);
         Run("92. Sources of Commands Ask Them Again", TestCommandSources);
+        Run("93. Dates of Calendars and Their Pickers", TestDatesOfCalendars);
         Run("95. Cursors by Their Names, Numbers and Pictures", TestCursors);
         Run("96. Values Whose Object Is FerroUI's", TestValuesFerroOwns);
         Run("97. What Classes Say as Long as Nothing Is Set, and Classes That Are Bound", TestAnswersOfClasses);

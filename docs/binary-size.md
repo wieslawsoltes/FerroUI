@@ -2350,6 +2350,24 @@ What changed, in the order of the bytes:
   294 kB. It is a static with plain data: the block that has the field, the place in it, and one function for each type of field
   (`server_property!`). This is in every application, also in hello world. A batch starts the animation of any property through one function.
 
+**Exported functions.** 1,754 functions of the C ABI had 1.23 MB of code and their closures 0.24 MB: a function that reads one property had
+1,100 bytes, of which most found the object, gave a handle, or made a text for a failure. These are one function each now (`shim.rs`,
+`error.rs`, `handles.rs`): the object of a handle with the check of its class in one look into the table, a handle for an object the
+caller keeps (no reference is counted for a moment), a text into a buffer, and each failure with a fixed text, which allocates nothing.
+A failure is one pointer, so an object or a failure is returned in two registers. Bytes of a function and instructions of a call, measured
+with the real files over small stand-ins for the framework (Rust 1.90, arm64, whole-program optimisation):
+
+| Function | Bytes, unwinding | Bytes, abort | Instructions of a call, abort |
+|---|---:|---:|---:|
+| reads a number | 248 -> 188 | 200 -> 136 | 115 -> 92 |
+| writes a number | 216 -> 164 | 168 -> 120 | 119 -> 96 |
+| gives an object, first class of its kind | 900 -> 448 | 756 -> 364 | |
+| gives an object | 536 -> 448 | 392 -> 364 | 224 -> 178 |
+| takes an object | 852 -> 388 | 732 -> 280 | |
+| reads a text | 408 -> 296 | 332 -> 216 | 189 -> 176 |
+| asks for the length of a text | the same | the same | 450 -> 338 |
+| parses a text | 588 -> 460 | 504 -> 416 | |
+
 A copy of these that comes back is counted by the same script, `--limits` with a file of names and the most copies there may be. The bytes after
 are not measured yet; the figures above are from the archive and need no build.
 

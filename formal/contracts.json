@@ -27008,7 +27008,7 @@
       "id": "src.ferro_ui_c_api.error_error_type_contract",
       "file": "src/FerroUI.CApi/error.rs",
       "law": "FerroLean.Src.FerroUICApi.RootFiles.error_error_type_contract",
-      "pattern": "pub\\(crate\\)\\ struct\\ Error\\ \\{"
+      "pattern": "pub\\(crate\\)\\ struct\\ Error\\(NonNull<Failure>\\);"
     },
     {
       "id": "src.ferro_ui_c_api.event_data_lifecycle_close_fail_closed",
@@ -61036,6 +61036,18 @@
       "law": "FerroLean.Bindings.Avalonia.AnswerRecords.a_write_makes_no_callback"
     },
     {
+      "id": "avalonia.values.marked_as_given",
+      "file": "bindings/avalonia/native/src/store.rs",
+      "pattern": "if waits\\(told\\) \\{\\s*(?://[^\\n]*\\s*)*unsafe \\{ \\*told \\|= GIVEN \\};",
+      "law": "FerroLean.Bindings.Avalonia.SecondHalves.an_unmarked_change_undoes_the_correction"
+    },
+    {
+      "id": "avalonia.values.told_before_a_correction",
+      "file": "bindings/avalonia/native/src/store.rs",
+      "pattern": "if above\\.hearing == Hearing::Beside && std::ptr::eq\\(above\\.object, object\\) && above\\.property == property\\.id\\(\\) \\{\\s*(?://[^\\n]*\\s*)*deliver\\(object, property, above\\.told\\);",
+      "law": "FerroLean.Bindings.Avalonia.SecondHalves.each_change_is_heard_once_and_in_order"
+    },
+    {
       "id": "avalonia.values.nobody_else_follows",
       "file": "src/FerroUI.Base/language_binding.rs",
       "pattern": "== Some\\(0\\)\\)\\s*&& !object\\.is_listened_to\\(property\\)\\s*&& !starts_transitions\\(object\\)",
@@ -61243,7 +61255,7 @@
       "id": "avalonia.layout_overrides.refused_in_its_own_call",
       "file": "src/FerroUI.CApi/error.rs",
       "pattern": "Ok\\(Ok\\(\\(\\)\\)\\) if refusal::count\\(\\) == before => FERRO_OK,\\s*result => failed\\(before, result\\),",
-      "law": "FerroLean.Bindings.Avalonia.Refusals.a_call_hears_its_first"
+      "law": "FerroLean.Src.FerroUIBase.RefusedCalls.a_call_hears_its_first"
     },
     {
       "id": "avalonia.layout_overrides.thrown_by_its_own_call",

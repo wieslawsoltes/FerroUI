@@ -40,7 +40,7 @@ impl GlyphDrawingOptions {
     pub fn with_palette_index(mut self, value: Option<i32>) -> GlyphDrawingOptions {
         if let Some(v) = value {
             if v < 0 {
-                crate::refuse!(Argument, return self, "PaletteIndex must be non-negative. (Parameter 'value')\nActual value was {v}.");
+                crate::refuse!(Range, return self, "PaletteIndex must be non-negative. (Parameter 'value')\nActual value was {v}.");
             }
         }
 
@@ -65,7 +65,7 @@ impl GlyphDrawingOptions {
     pub fn with_pixel_size(mut self, value: Option<i32>) -> GlyphDrawingOptions {
         if let Some(v) = value {
             if v < 1 {
-                crate::refuse!(Argument, return self, "PixelSize must be at least 1. (Parameter 'value')\nActual value was {v}.");
+                crate::refuse!(Range, return self, "PixelSize must be at least 1. (Parameter 'value')\nActual value was {v}.");
             }
         }
 
