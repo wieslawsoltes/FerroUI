@@ -682,17 +682,33 @@ impl TreeView {
         self.raise_event(&SelectionChangedEventArgs::new(Some(SelectingItemsControl::selection_changed_event()), removed, added));
     }
 
-    /// Selects the items of `rows`, which are rows of the tree, instead of all others or beside them: one change, however many they are. A row that
-    /// is not in the tree yet is marked, and its item joins the selection when it comes.
+    /// Selects the items of `rows` instead of those of `others`, or without them instead of all: one change, however many they are.
+    /// `item_of` gives the item of a row that the tree does not show yet, which is selected all the same. A row without an item is marked.
     #[cfg(feature = "language-binding")]
-    pub fn select_rows(&self, rows: &[Ref<Control>], is_instead: bool) {
+    pub fn select_rows(
+        &self,
+        rows: &[Ref<Control>],
+        others: Option<&[Ref<Control>]>,
+        item_of: impl Fn(&Ref<Control>) -> Option<BoxedValue>,
+    ) {
+        let item_of = |row: &Ref<Control>| self.tree_item_from_container(row).or_else(|| item_of(row));
         self.suppress_selection_changed.set(true);
         let selected_items = self.selected_items();
-        if is_instead {
-            selected_items.clear();
+        match others {
+            Some(others) => {
+                for row in others {
+                    let item = item_of(row);
+                    if item.is_none() {
+                        row.set_value(SelectingItemsControl::is_selected_property(), false);
+                    } else {
+                        selected_items.remove(&item);
+                    }
+                }
+            }
+            None => selected_items.clear(),
         }
         for row in rows {
-            let item = self.tree_item_from_container(row);
+            let item = item_of(row);
             if item.is_none() {
                 row.set_value(SelectingItemsControl::is_selected_property(), true);
             } else if !selected_items.contains(&item) {
