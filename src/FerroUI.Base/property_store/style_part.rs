@@ -1185,12 +1185,12 @@ impl ValueStore {
         Some(Edge::new(changes.into(), edge.all_from, edge.looks_at_all))
     }
 
-    /// Whether a frame of the element has a property that changes: what it gives has its place among the rules.
     /// Whether a frame of the element has an entry for the property.
     pub(super) fn frames_give(&self, property: &FerroProperty) -> bool {
         self.rare.get().is_some_and(|rare| rare.frames.borrow().iter().any(|frame| frame.base().contains(property)))
     }
 
+    /// Whether a frame of the element has a property that changes: what it gives has its place among the rules.
     fn frames_have_one_of(&self, edge: &Edge) -> bool {
         self.rare.get().is_some_and(|rare| {
             let frames = rare.frames.borrow();
