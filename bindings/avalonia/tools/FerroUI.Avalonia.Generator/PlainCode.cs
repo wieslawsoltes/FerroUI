@@ -53,20 +53,32 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
     /// <summary>The exception a method makes itself, when it makes one kind only and leaves the argument that is nothing aside.</summary>
     public string? Exception(MethodBase method)
     {
+        var made = Exceptions(method).Select(static one => one.Name).ToHashSet(StringComparer.Ordinal);
+        made.Remove("ArgumentNullException");
+        return made.Count == 1 ? made.First() : null;
+    }
+
+    /// <summary>Whether a method refuses to be given nothing for one of its parameters.</summary>
+    public bool NeedsArgument(MethodBase method, string? name) => Exceptions(method).Contains(("ArgumentNullException", name ?? ""));
+
+    /// <summary>The exceptions of other assemblies a method makes and throws, each with the text it is given.</summary>
+    private HashSet<(string Name, string Text)> Exceptions(MethodBase method)
+    {
+        var made = new HashSet<(string, string)>();
         var (image, reader) = Open(method.DeclaringType!.Assembly);
         var at = reader.GetMethodDefinition((MethodDefinitionHandle)MetadataTokens.EntityHandle(method.MetadataToken)).RelativeVirtualAddress;
-        if (at == 0) return null;
+        if (at == 0) return made;
         var bytes = image.GetMethodBody(at).GetILBytes() ?? [];
-        var made = new HashSet<string>(StringComparer.Ordinal);
         for (int i = 0; i + 5 < bytes.Length; i++)
         {
             // A constructor of another assembly, and the throw that follows it.
             if (bytes[i] != 0x73 || bytes[i + 4] != 0x0A || bytes[i + 5] != 0x7A || (BitConverter.ToInt32(bytes, i + 1) & 0xFFFFFF) > reader.GetTableRowCount(TableIndex.MemberRef)) continue;
             var parent = reader.GetMemberReference((MemberReferenceHandle)MetadataTokens.EntityHandle(BitConverter.ToInt32(bytes, i + 1))).Parent;
-            if (parent.Kind == HandleKind.TypeReference) made.Add(reader.GetString(reader.GetTypeReference((TypeReferenceHandle)parent).Name));
+            if (parent.Kind != HandleKind.TypeReference) continue;
+            var text = i >= 5 && bytes[i - 5] == 0x72 && bytes[i - 1] == 0x70 ? reader.GetUserString((UserStringHandle)MetadataTokens.Handle(BitConverter.ToInt32(bytes, i - 4))) : "";
+            made.Add((reader.GetString(reader.GetTypeReference((TypeReferenceHandle)parent).Name), text));
         }
-        made.Remove("ArgumentNullException");
-        return made.Count == 1 ? made.First() : null;
+        return made;
     }
 
     private string? _chained;

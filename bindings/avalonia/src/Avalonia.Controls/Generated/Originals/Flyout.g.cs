@@ -11,9 +11,6 @@ namespace Avalonia.Controls
 {
     public partial class Flyout
     {
-        private Classes? _classes;
-        public Classes FlyoutPresenterClasses => _classes ??= new Classes();
-
         protected override Control CreatePresenter()
         {
             return new FlyoutPresenter
