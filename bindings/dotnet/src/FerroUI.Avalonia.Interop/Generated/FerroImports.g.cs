@@ -416,6 +416,25 @@ public unsafe partial struct FerroTextPart
     public int Look;
 }
 
+/// <summary>The look of a run FerroUI made of its own, as the text of a control has them. What the addresses
+/// name lives until the next one is read.</summary>
+public unsafe partial struct FerroTextLook
+{
+    public ValueForm ForegroundBrush;
+    public ValueForm BackgroundBrush;
+    /// <summary>The typeface, whose handle is the caller's.</summary>
+    public ulong Typeface;
+    public double FontRenderingEmSize;
+    public int BaselineAlignment;
+    /// <summary>The length of the name of the culture, which the features of the font follow in
+    /// <c>words</c>.</summary>
+    public int CultureLength;
+    public byte* Words;
+    public long WordsLength;
+    public ulong* Decorations;
+    public long DecorationCount;
+}
+
 /// <summary>What an application says instead of the platform. Each function writes its answer, or gives its
 /// bytes with <c>ferro_avalonia_asset_give</c>, and returns whether it did: the application may have nothing
 /// of its own.</summary>
@@ -2776,6 +2795,10 @@ public static unsafe partial class FerroImports
         return items.Take<T>();
     }
 
+    /// <summary>Reads the look of shaped characters. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_text_look")]
+    public static partial int TextLook(ulong run, FerroTextLook* @out);
+
     /// <summary>How a line ends: <c>-1</c> where the text does, else 1 for one that is split, plus 2 for one
     /// from the right, plus 4 where a run says the end. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_text_line_end")]
@@ -3498,27 +3521,31 @@ public static unsafe partial class FerroImports
 
     /// <summary>Has FerroUI write and read numbers and dates in this thread as a culture of .NET does, and
     /// take the language of another: <c>text</c> (UTF-8) has the names of the two. <c>conventions</c> is
-    /// called when something is first written or read, which may be never.</summary>
+    /// called when something is first written or read, which may be never, and for each other culture that
+    /// is used.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_set_culture")]
-    public static partial int SetCulture(byte* text, long length, delegate* unmanaged[Cdecl]<void> conventions);
+    public static partial int SetCulture(byte* text, long length, delegate* unmanaged[Cdecl]<byte*, long, void> conventions);
 
     /// <summary>Has FerroUI write and read numbers and dates in this thread as a culture of .NET does, and
     /// take the language of another: <c>text</c> (UTF-8) has the names of the two. <c>conventions</c> is
-    /// called when something is first written or read, which may be never.</summary>
+    /// called when something is first written or read, which may be never, and for each other culture that
+    /// is used.</summary>
     [System.Runtime.CompilerServices.SkipLocalsInit]
-    public static int SetCulture(string? text, delegate* unmanaged[Cdecl]<void> conventions)
+    public static int SetCulture(string? text, delegate* unmanaged[Cdecl]<byte*, long, void> conventions)
     {
         long __length = 0;
         fixed (byte* __text = text is null ? default : FerroBound.Utf8(text, stackalloc byte[256], out __length)) return SetCulture(__text, __length, conventions);
     }
 
-    /// <summary>Gives the culture this thread writes and reads with the conventions in <c>text</c> (UTF-8):
-    /// those for numbers and, for the Gregorian calendar, those for dates.</summary>
+    /// <summary>Gives the culture that is asked for, which is mostly the one this thread writes and reads
+    /// with, the conventions in <c>text</c> (UTF-8): those for numbers and, for the Gregorian calendar,
+    /// those for dates.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_set_conventions")]
     public static partial int SetConventions(byte* text, long length);
 
-    /// <summary>Gives the culture this thread writes and reads with the conventions in <c>text</c> (UTF-8):
-    /// those for numbers and, for the Gregorian calendar, those for dates.</summary>
+    /// <summary>Gives the culture that is asked for, which is mostly the one this thread writes and reads
+    /// with, the conventions in <c>text</c> (UTF-8): those for numbers and, for the Gregorian calendar,
+    /// those for dates.</summary>
     [System.Runtime.CompilerServices.SkipLocalsInit]
     public static int SetConventions(string? text)
     {

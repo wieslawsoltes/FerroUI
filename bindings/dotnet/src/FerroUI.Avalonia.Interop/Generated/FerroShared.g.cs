@@ -804,9 +804,9 @@ public sealed unsafe partial class FerroSharedFrameBuffer
 unsafe partial class FerroCulture
 {
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static void OnAsked()
+    private static void OnAsked(byte* name, long length)
     {
-        try { Give(); }
+        try { Give(Encoding.UTF8.GetString(new ReadOnlySpan<byte>(name, (int)length))); }
         catch (Exception e) { FerroElementBridge.Failed(e); }
     }
 }
