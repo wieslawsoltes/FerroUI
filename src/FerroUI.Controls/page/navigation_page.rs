@@ -102,6 +102,8 @@ pub struct NavigationPage {
     modal_popped: HandlerList<dyn Fn(&ModalPoppedEventArgs)>,
 }
 
+ferroui_base::ferro_cells!(NavigationPage { can_go_back, effective_bar_height, is_back_button_effectively_visible, is_navigating });
+
 ferro_class!(NavigationPage: MultiPage);
 
 ferro_class_info!(NavigationPage {

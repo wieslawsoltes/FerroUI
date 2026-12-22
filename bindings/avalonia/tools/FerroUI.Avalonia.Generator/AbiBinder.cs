@@ -130,7 +130,18 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
         var (form, type) = FormOf(owner);
         if (form is Form.Value or Form.Inline && p.GetIndexParameters().Length == 0 && !p.GetMethod!.IsStatic && Field(owner, snake) is { } held) return held.Type == format(p.PropertyType) ? $"=> {held.Name};" : $"=> ({format(p.PropertyType)}){held.Name};";
         if (p.GetIndexParameters() is { Length: > 0 } index) return AtIndex(owner, Bind(owner, [table.Members.GetValueOrDefault(KeyOf(owner, p.Name, index)) ?? "get", "item"], false, index.Select(static i => (i.Name!, i.ParameterType, false)).ToArray(), p.PropertyType, []), index);
-        return Bind(owner, [table.Members.GetValueOrDefault(KeyOf(owner, p.Name, [])) ?? snake, "is_" + snake, "get_" + snake, snake + "_value"], p.GetMethod!.IsStatic, [], p.PropertyType, []);
+        return InCell(owner, p) ?? Bind(owner, [table.Members.GetValueOrDefault(KeyOf(owner, p.Name, [])) ?? snake, "is_" + snake, "get_" + snake, snake + "_value"], p.GetMethod!.IsStatic, [], p.PropertyType, []);
+    }
+
+    /// <summary>A property that is one cell of the object of FerroUI (<c>ferro_cells!</c> there) is read where it is, without a call.</summary>
+    private string? InCell(Type owner, PropertyInfo p)
+    {
+        if (_view != null || p.GetMethod!.IsStatic || FormOf(owner) is not (Form.Element, { } type)) return null;
+        var name = table.Members.GetValueOrDefault(KeyOf(owner, p.Name, [])) ?? AbiModel.Snake(p.Name);
+        var function = new[] { name, "is_" + name }.Select(n => model.Members.GetValueOrDefault(type.Path)?.FirstOrDefault(i => i.Name == n && i.Receiver != null)?.Function).FirstOrDefault(static f => f != null);
+        if (function == null || !table.Cells.TryGetValue(function, out var cell)) return null;
+        var (of, at) = (format(p.PropertyType), $"global::FerroUI.Avalonia.Interop.FerroCells.{cell}(NativeAddress)");
+        return p.PropertyType.IsValueType ? $"{{ return *({of}*){at}; }}" : $"{{ return ({of}?)global::Avalonia.AvaloniaObject.At(global::FerroUI.Avalonia.Interop.FerroCells.Object({at})); }}";
     }
 
     /// <summary>An index that is none of the list is an error of the caller, not of FerroUI.</summary>

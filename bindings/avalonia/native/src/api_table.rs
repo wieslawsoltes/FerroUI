@@ -24,7 +24,7 @@ use crate::managed_events::InputEvent;
 use crate::managed_input::*;
 use crate::errors::ferro_avalonia_error_text;
 use crate::managed_popups::*;
-use crate::managed_reports::{ferro_avalonia_report, ferro_avalonia_watch_classes};
+use crate::managed_reports::ferro_avalonia_watch_classes;
 use crate::managed_scroll::ferro_avalonia_scroll_invalidated;
 use crate::ring::{ferro_avalonia_ring_flush, ferro_avalonia_ring_init, FerroAvaloniaRing};
 use crate::{
@@ -34,7 +34,7 @@ use crate::{
 use ferroui_capi::*;
 use std::ffi::{c_char, c_void};
 
-pub const FERRO_AVALONIA_API_TABLE_VERSION: u32 = 22;
+pub const FERRO_AVALONIA_API_TABLE_VERSION: u32 = 23;
 
 /// Versioned function-pointer table returned by [`ferro_avalonia_api_table`].
 /// Every field is a direct `extern "C"` function pointer with stable layout.
@@ -151,7 +151,7 @@ pub struct FerroAvaloniaApiTable {
     pub layout_events: extern "C" fn(FerroHandle, i32, bool) -> FerroStatus,
     pub items_changed: extern "C" fn(FerroHandle, i32, i32, i32, i32, i32, i32) -> FerroStatus,
     pub scroll_invalidated: extern "C" fn(FerroHandle) -> FerroStatus,
-    pub window_close: extern "C" fn(FerroHandle) -> FerroStatus,
+    pub window_close: extern "C" fn(FerroHandle, i32, bool, bool) -> i64,
     pub window_hide: extern "C" fn(FerroHandle) -> FerroStatus,
     pub window_set_scaling: extern "C" fn(FerroHandle, f64) -> FerroStatus,
     // The input of the elements of .NET (`managed_input.rs`).
@@ -162,7 +162,6 @@ pub struct FerroAvaloniaApiTable {
     pub watch_classes: extern "C" fn(FerroHandle) -> FerroStatus,
     pub flyout_show: extern "C" fn(FerroHandle, FerroHandle, bool) -> FerroStatus,
     pub flyout_hide: extern "C" fn(FerroHandle, bool) -> FerroStatus,
-    pub report: extern "C" fn(FerroHandle, i64, i32, bool) -> FerroStatus,
     pub headless_wheel: extern "C" fn(FerroHandle, f64, f64, f64, f64, u32) -> FerroStatus,
     pub headless_touch: extern "C" fn(FerroHandle, i32, i32, f64, f64, u32) -> FerroStatus,
     pub headless_key: unsafe extern "C" fn(FerroHandle, bool, i32, i32, u32, *const c_char, i64) -> FerroStatus,
@@ -249,7 +248,6 @@ static API_TABLE: FerroAvaloniaApiTable = FerroAvaloniaApiTable {
     watch_classes: ferro_avalonia_watch_classes,
     flyout_show: ferro_avalonia_flyout_show,
     flyout_hide: ferro_avalonia_flyout_hide,
-    report: ferro_avalonia_report,
     headless_wheel: ferro_avalonia_headless_wheel,
     headless_touch: ferro_avalonia_headless_touch,
     headless_key: ferro_avalonia_headless_key,

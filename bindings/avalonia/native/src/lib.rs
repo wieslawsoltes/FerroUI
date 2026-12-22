@@ -19,6 +19,7 @@ mod pool;
 pub mod api_table;
 pub mod backend;
 mod beside;
+mod cells;
 pub mod bound;
 pub mod by_event;
 pub mod changes;
@@ -220,6 +221,7 @@ mod tests {
     fn on_the_ui_thread() {
         pool::tests::memory_keeps_what_is_in_it();
         managed::tests::the_second_object_of_an_element_stays_when_the_first_is_released();
+        managed::tests::an_event_is_told_from_its_first_handler_on();
         records::tests::a_record_goes_with_the_last_handle();
         managed_released::tests::what_another_thread_releases_goes_with_the_next_call();
         managed_collected::tests::an_element_is_in_one_list_until_its_object_is_gone();

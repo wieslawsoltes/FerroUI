@@ -87,8 +87,6 @@ namespace Avalonia
 
         internal sealed class Rare
         {
-            /// <summary>The values of direct properties that have no other place, each in a <see cref="StrongBox{T}"/>.</summary>
-            public Few<object> Kept;
             /// <summary>The bindings that give properties their local values.</summary>
             public Few<BindingExpressionBase> Bindings;
             /// <summary>Who hears one property each. The bindings do.</summary>
@@ -129,20 +127,6 @@ namespace Avalonia
                 if (_listener.TryGetTarget(out var known)) known.OnEvent(sender, WeakEvents.AvaloniaPropertyChanged, args);
                 else if (((AvaloniaObject)sender!)._rare is { } rare) rare.Hearers.At(property.Id) -= Tell;
             }
-        }
-
-        /// <summary>The place of the value of a direct property that has no other one.</summary>
-        internal ref T Kept<T>(AvaloniaProperty property, T initial = default!)
-        {
-            ref var place = ref (_rare ??= new()).Kept.At(property.Id);
-            return ref Unsafe.As<StrongBox<T>>(place ??= new StrongBox<T>(initial)).Value!;
-        }
-
-        internal bool TryGetDirectStoreValue<T>(AvaloniaProperty property, out T value)
-        {
-            var place = _rare?.Kept.Of(property.Id);
-            value = place is null ? default! : Unsafe.As<StrongBox<T>>(place).Value!;
-            return place is not null;
         }
 
         // ---- Who hears the changes ---------------------------------------------------------------------------------------
@@ -261,12 +245,12 @@ namespace Avalonia
             if (at >= 0 && !(StyledProperty<T>.HasObjects ? property.IsElement : ValueKind<T>.IsApart) && IsSame(old = Here(property, at), value)) return;
             var record = (FerroRecord*)_record;
             if (record == null || record->IsWatched(id) || property.AnswerFor(this, record->Class) is not (>= 0 and var answer)
-                || !(StyledProperty<T>.HasObjects ? Replaces(property, old, value, at, answer) : Puts(property, old, value, at, answer))) WriteInFerro(property, value, isCurrent: false);
+                || !(StyledProperty<T>.HasObjects ? Replaces(property, old, value, at, answer) : Puts(property, old, value, at, answer))) WriteInFerro(property, value);
         }
 
         /// <summary>Whether a value takes the place of the one before for nothing: another object does not, also where it is equal.</summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        private static bool IsSame<T>(T old, T value) => typeof(T).IsValueType || value is string ? EqualityComparer<T>.Default.Equals(old, value) : ReferenceEquals(old, value);
+        private protected static bool IsSame<T>(T old, T value) => typeof(T).IsValueType || value is string ? EqualityComparer<T>.Default.Equals(old, value) : ReferenceEquals(old, value);
 
         /// <summary>Writes a value that is no object: into the slot of the property, into a new one, or into one over the value of a style.</summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining), SkipLocalsInit]
@@ -277,8 +261,6 @@ namespace Avalonia
             bool isHeard = AvaloniaProperty.IsTold(answer) || record->IsHeard(slot.Id);
             ulong* room = stackalloc ulong[4];
             StyledProperty<T>.ToSlot(value, room);
-            // One FerroUI changes too gets the value at once.
-            if (property.NeedsSync && !TakesSync(property)) return false;
             // A number that is no member of an enumeration of FerroUI, which the answer has the count of, is refused there.
             if (typeof(T).IsEnum && slot.Kind == 1 && *room >= (ulong)answer >> 40) return false;
             if (at >= 0)
@@ -302,7 +284,7 @@ namespace Avalonia
         /// <summary>Puts another object into the place of the one a slot has.</summary>
         private bool Replaces<T>(StyledProperty<T> property, T old, T value, int at, long answer)
         {
-            if (at < 0 || value is null || property.IsElement || property.NeedsSync && !TakesSync(property)) return false;
+            if (at < 0 || value is null || property.IsElement) return false;
             var record = (FerroRecord*)_record;
             // The color of a brush that is one for good, or a text, waits beside it for the property of FerroUI until FerroUI looks at what changed (`Place` in
             // `managed_object.rs`), unless somebody there hears that at once. A record has room for one property.
@@ -332,19 +314,23 @@ namespace Avalonia
             return true;
         }
 
-        /// <summary>Gives FerroUI a value of this object. The change is told before this returns (<see cref="ValueChanged{T}"/>).</summary>
+        /// <summary>Gives the object a value FerroUI has.</summary>
+        internal void Adopt<T>(StyledProperty<T> property, T value) => WriteInFerro(property, value, how: 2);
+
+        /// <summary>Gives FerroUI a value of this object: a local one, the current one (1), or a local one the property of FerroUI beside it has already (2). The
+        /// change is told before this returns (<see cref="ValueChanged{T}"/>).</summary>
         [SkipLocalsInit]
-        internal void WriteInFerro<T>(StyledProperty<T> property, T value, bool isCurrent)
+        internal void WriteInFerro<T>(StyledProperty<T> property, T value, int how = 0)
         {
             ref readonly var slot = ref property.Slot;
             ulong* room = stackalloc ulong[4 + ToldNumbers], told = room + 4;
             property.ToForm(this, value, room);
             var record = (FerroRecord*)_record;
             // One call gives both properties their value, unless somebody in FerroUI hears that of the first at once.
-            bool isBoth = StyledProperty<T>.HasObjects && property.Place.OwnKind != 0 && !isCurrent && record != null && TakesSync(property) && !record->IsWatched(slot.Id)
+            bool isBoth = StyledProperty<T>.HasObjects && property.Place.OwnKind != 0 && how == 0 && record != null && !record->IsWatched(slot.Id)
                 && (property.Place.OwnKind < 8 || !EqualityComparer<T>.Default.Equals(GetValue(property), value))
                 && GivesBeside(property, value, (FerroObjectForm*)room, record->IsHeard(slot.Id) || AvaloniaProperty.IsTold(property.AnswerFor(this, record->Class)) ? told : null);
-            if (!isBoth) Answered(property, FerroImports.SlotWrite(There, slot.Address, slot.Kind, room, isCurrent, told), told);
+            if (!isBoth) Answered(property, FerroImports.SlotWrite(There, slot.Address, slot.Kind, room, how, told), told);
             if (!StyledProperty<T>.HasObjects) return;
             GC.KeepAlive(value);
             FerroFreed.Take();
@@ -404,22 +390,10 @@ namespace Avalonia
 
         // ---- The property of FerroUI beside one of .NET ------------------------------------------------------------------
 
-        /// <summary>Whether FerroUI takes a value for the property beside one of .NET now, and does not change it itself meanwhile.</summary>
-        private bool TakesSync(AvaloniaProperty property) => !property.IsReportedBy(this);
-
         /// <summary>Gives the property of FerroUI beside one of .NET its value.</summary>
         internal void SyncPropertyToFerro<T>(AvaloniaProperty property, T old, T value)
         {
-            if (property.FerroPropertyId <= 0 || _ferroHandle == 0 || IsAdopted(property)) return;
-            // One FerroUI changes too gets the value at once, after what waits: the answer is about the value .NET has then.
-            bool isAtOnce = !TakesSync(property);
-            if (isAtOnce) FerroChanges.TakeIfPending();
-            Give(property, old, value);
-            if (isAtOnce) FerroChanges.TakeIfPending();
-        }
-
-        private void Give<T>(AvaloniaProperty property, T old, T value)
-        {
+            if (_ferroHandle == 0 || property.FerroPropertyId <= 0) return;
             if (property.Place.OwnKind != 0 && GivesBeside(property, value) || !typeof(T).IsPrimitive && Media.MediaParts.Give(this, property, old, value)) return;
             switch ((object?)value)
             {
@@ -468,27 +442,27 @@ namespace Avalonia
             if (property.Place.OwnKind is 8 or 9 or 10 && (object?)value is { } own and not UnsetValueType)
                 return property.Place.OwnKind == 9 ? (9, (ulong)FerroElementBridge.TemplateId(own), null) : own is StyledElement { FerroHandle: not 0 and var element } ? (2, element, null)
                     : property.Place.OwnKind == 10 && OwnAssemblies.Contains(own.GetType()) ? (2, Media.NativeMedia.HandleOf(own), null) : (8, 0, null);
-            bool isRead = property.FerroKind is FerroPropKind.String or FerroPropKind.Parsed or FerroPropKind.Enum;
+            bool isAny = property.PropertyType == typeof(object);
             return (object?)value switch
             {
                 // Null is a value where the default is another one, as of a check box with three states or the transition of a content.
                 null when property.Place.OwnKind == 1 || property.Place.OwnKind != 9 && property.GetDefaultValueUntyped(GetType()) is not null => (2, 0, null),
                 null or UnsetValueType => (typeof(IBrush).IsAssignableFrom(property.PropertyType) ? 2 : 0, 0, null),
-                ISolidColorBrush brush and not AvaloniaObject when property.PropertyType != typeof(object) => (1, Media.NativeMedia.Paint(brush).Argb, null),
+                ISolidColorBrush brush and not AvaloniaObject when !isAny => (1, Media.NativeMedia.Paint(brush).Argb, null),
                 bool state => (5, state ? 1UL : 0, null),
                 double or float => (4, BitConverter.DoubleToUInt64Bits(Convert.ToDouble(value, CultureInfo.InvariantCulture)), null),
                 int or long => (6, (ulong)Convert.ToInt64(value, CultureInfo.InvariantCulture), null),
-                Enum when property.FerroKind is not (FerroPropKind.Enum or FerroPropKind.Parsed) => (6, (ulong)Convert.ToInt64(value, CultureInfo.InvariantCulture), null),
+                Enum when isAny => (6, (ulong)Convert.ToInt64(value, CultureInfo.InvariantCulture), null),
                 Matrix => (7, 0, null),
                 Data.Converters.IValueConverter => (8, 0, null),
                 { } other when Media.NativeMedia.HandleOf(other) is not 0 and var known => (2, known, null),
-                { } other when TextOf(other, isRead) is { } text => (3, 0, text),
+                { } other when TextOf(other, !isAny) is { } text => (3, 0, text),
                 _ => (-1, 0, null),
             };
         }
 
-        /// <summary>The text FerroUI reads a value from, as markup has it; null for one only .NET knows. A number of a property is that of its name,
-        /// whose first class may have values of another kind: <paramref name="isRead"/> says that this one is read from a text.</summary>
+        /// <summary>The text FerroUI reads a value from, as markup has it; null for one only .NET knows. A property with values of any type has no text to
+        /// read for a structure: <paramref name="isRead"/> says that one with values of its type has.</summary>
         internal static string? TextOf(object value, bool isRead = true) => value switch
         {
             string text => text,
@@ -815,7 +789,7 @@ namespace Avalonia.PropertyStore
             return null;
         }
 
-        public void SetCurrentValue<T>(StyledProperty<T> property, T value) => owner.WriteInFerro(property, value, isCurrent: true);
+        public void SetCurrentValue<T>(StyledProperty<T> property, T value) => owner.WriteInFerro(property, value, how: 1);
 
         public void SetLocalValue<T>(StyledProperty<T> property, T value)
         {

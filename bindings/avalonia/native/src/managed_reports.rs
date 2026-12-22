@@ -1,62 +1,35 @@
-//! What FerroUI changes in a property of an element of .NET: text that is typed, a slider that is dragged,
-//! an item that is selected. .NET names the properties of a class once ([`ferro_avalonia_report`],
-//! `reports` in `bridge.json`) and is told each value it did not set itself: it compares the value with the
-//! one it has, which is the same where the change began there.
+//! What FerroUI changes in an element of .NET: the value a class of FerroUI gives one of its properties, as a date that is picked, which
+//! the property of .NET beside it gets too ([`crate::store`]), and the classes of the element.
 
-use crate::managed::{callbacks, Addresses};
-use crate::managed_content::read_own;
+use crate::managed::{callbacks, peer_data};
+use crate::managed_content::{read_text, read_value};
 use crate::managed_input::data_of;
-use crate::managed_resources::{change_of_classes, key_at, write, ValueForm};
+use crate::managed_object::ManagedObject;
+use crate::managed_resources::{change_of_classes, key_at, ValueForm};
+use crate::store::number_of;
 use ferroui_base::controls::{IPseudoClasses, ResourceKey};
 use ferroui_base::language_binding::ClassesChange;
-use ferroui_base::{BoxedValue, FerroObject, FerroProperty, FerroPropertyChangedEventArgs, StyledElement, TypeInfo};
-use ferroui_capi::{call, known_handle, object_of, property_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_NOT_FOUND, FERRO_OK, FERRO_TYPE_MISMATCH};
-use std::cell::{Cell, RefCell};
+use ferroui_base::{FerroObject, FerroProperty, StyledElement};
+use ferroui_capi::{call, ferro_property_id, known_handle, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_OK, FERRO_TYPE_MISMATCH};
+use std::cell::Cell;
 use std::rc::Rc;
 
-/// A class whose objects report a property.
-#[derive(Clone, Copy)]
-struct Report {
-    class: &'static TypeInfo,
-    /// The numbers of the property in FerroUI and in .NET.
-    id: i64,
-    number: i32,
-}
-
-ferroui_base::ferro_thread_local! {
-    /// The reports of a property, by its address.
-    static REPORTS: RefCell<Addresses<Vec<Report>>> = RefCell::new(Addresses::default());
-}
-
-/// Has FerroUI tell .NET the changes of the property `id` under the number `number`: of the elements of the class of `element` (`is_class`), or of
-/// this one alone, where a control of FerroUI writes to it as a part of its template. UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_report(element: FerroHandle, id: i64, number: i32, is_class: bool) -> FerroStatus {
-    let Some(object) = object_of(element) else {
-        return FERRO_BAD_HANDLE;
-    };
-    let Some(property) = property_of(&object, id) else {
-        return FERRO_NOT_FOUND;
-    };
-    if !is_class {
-        object.property_changed_for(property.id(), move |e| tell(id, number, e)).detach();
-        return FERRO_OK;
-    }
-    let class = object.get_type();
-    let key = property as *const FerroProperty as usize;
-    let first = REPORTS.with(|reports| {
-        let mut reports = reports.borrow_mut();
-        let known = reports.entry(key).or_default();
-        let first = known.is_empty();
-        if !known.iter().any(|report| std::ptr::eq(report.class, class)) {
-            known.push(Report { class, id, number });
-        }
-        first
+/// What a class of FerroUI gave the property `own` of an element, as a value of the property `net` .NET has beside it. The object of .NET makes it and keeps it. `None`:
+/// .NET has it already, or there is no such value.
+pub(crate) fn given_back(object: &FerroObject, net: &FerroProperty, own: &'static FerroProperty) -> Option<ManagedObject> {
+    let (data, calls) = (peer_data(object)?, callbacks()?);
+    let mut form = ValueForm::none();
+    let is_read = read_value(object, own, &mut form).unwrap_or_else(|| {
+        // SAFETY: a name is a text with its length.
+        let id = unsafe { ferro_property_id(own.name().as_ptr().cast(), own.name().len() as i64) };
+        known_handle(object).is_some_and(|element| read_text(element, id, &mut form))
     });
-    if first {
-        property.changed().subscribe(move |e| changed(key, e)).detach();
+    if !is_read {
+        return None;
     }
-    FERRO_OK
+    // SAFETY: .NET gave the function and the data; the form and its text live through the call.
+    let is_made = unsafe { (calls.given_back)(data, number_of(net), std::ptr::from_mut(&mut form).cast_const().cast()) } == 2;
+    is_made.then(|| ManagedObject::new(form.object))
 }
 
 /// Tells .NET the classes an element has, and from now on each change of its pseudo classes. Once for an
@@ -139,58 +112,18 @@ fn give_class(object: &FerroObject, name: &str, has: bool) {
     }
 }
 
-/// Whether .NET is told the changes of a property of the elements of the class of an object.
-pub(crate) fn is_reported(object: &FerroObject, property: &FerroProperty) -> bool {
-    let key = std::ptr::from_ref(property) as usize;
-    REPORTS.with(|reports| reports.borrow().get(&key).is_some_and(|known| known.iter().any(|report| std::ptr::eq(report.class, object.get_type()))))
-}
-
-/// Tells .NET a value of FerroUI for the property `number` of an element of .NET. One .NET cannot have it has no use for.
-pub(crate) fn tell_value(object: &FerroObject, number: i32, value: Option<&BoxedValue>) {
-    let mut form = ValueForm::none();
-    if write(&value.cloned(), &mut form) {
-        tell_form(object, number, &form);
-    }
-}
-
-/// Gives .NET a value, which has an object of FerroUI from then on where it is one.
-fn tell_form(object: &FerroObject, number: i32, form: &ValueForm) {
-    let data = data_of(object);
-    if let Some(calls) = callbacks().filter(|_| !data.is_null()) {
-        // SAFETY: .NET gave the function and the data; the form and its text live through the call.
-        unsafe { (calls.property_changed)(data, number, std::ptr::from_ref(form).cast()) };
-    }
-}
-
-fn changed(key: usize, e: &FerroPropertyChangedEventArgs<'_>) {
-    let class = e.sender().get_type();
-    let report = REPORTS.with(|reports| reports.borrow().get(&key)?.iter().find(|report| std::ptr::eq(report.class, class)).copied());
-    if let Some(Report { id, number, .. }) = report {
-        tell(id, number, e);
-    }
-}
-
-/// Tells .NET a change of the property `id` under the number `number`: the value now, not the one of the event, for a handler of the class may have
-/// set another one since, and was told first.
-fn tell(id: i64, number: i32, e: &FerroPropertyChangedEventArgs<'_>) {
-    let sender: &FerroObject = e.sender();
-    let mut form = ValueForm::none();
-    if e.is_effective_value_change() && known_handle(sender).is_some_and(|handle| read_own(handle, id, &mut form)) {
-        tell_form(sender, number, &form);
-    }
-}
-
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
     use crate::managed::tests::{class, make};
     use crate::managed_calls::ManagedCallbacks;
-    use crate::managed_object::{Form, ManagedObject};
+    use crate::managed_object::Form;
     use crate::managed_resources::tests::name;
     use crate::slots::{ferro_avalonia_property, Counterpart, PropertyForm};
     use crate::values::give_counterpart;
-    use ferroui_base::Upcast;
+    use ferroui_base::{BoxedValue, Upcast};
     use ferroui_controls::{ContentControl, TransitioningContentControl};
+    use std::cell::RefCell;
     use std::ffi::c_void;
 
     /// Needs the UI thread: called by `tests::on_the_ui_thread` of the crate.
@@ -230,14 +163,18 @@ pub(crate) mod tests {
     pub(crate) fn what_a_class_gives_an_element_reaches_dotnet() {
         const NUMBER: i32 = 9_000;
         const TEXT: i32 = 3;
-        unsafe extern "C" fn tell(_: *mut c_void, number: i32, value: *const c_void) {
+        const MADE: Form = Form { number: 5 << 16 | 1, serial: 9 };
+        unsafe extern "C" fn make(_: *mut c_void, number: i32, value: *const c_void) -> i32 {
             // SAFETY: the value is a form, which lives through the call.
-            TOLD.with(|told| told.borrow_mut().push((number, unsafe { (*value.cast::<ValueForm>()).what })));
+            let form = unsafe { &mut *value.cast_mut().cast::<ValueForm>() };
+            TOLD.with(|told| told.borrow_mut().push((number, form.what)));
+            form.object = if form.what == 0 { Form::default() } else { MADE };
+            2
         }
         let told = || TOLD.with(RefCell::take);
         let text = |text: &str| Some(Rc::new(text.to_string()) as BoxedValue);
         assert_eq!(ferroui_capi::ferro_init(), FERRO_OK);
-        let calls = ManagedCallbacks { property_changed: tell, ..ManagedCallbacks::none() };
+        let calls = ManagedCallbacks { given_back: make, ..ManagedCallbacks::none() };
         // SAFETY: the table lives through the call.
         assert_eq!(unsafe { crate::managed::ferro_avalonia_managed_callbacks(&calls) }, FERRO_OK);
         let own = ContentControl::content_property().as_property();
@@ -259,12 +196,14 @@ pub(crate) mod tests {
         assert!(std::ptr::eq(net.own, own));
         assert_eq!((net.own_id, net.own_kind, net.paired, net.beside), (own.id(), 8, 0, 1));
         assert_eq!(told(), [(NUMBER, TEXT)]);
+        // SAFETY: a property lives as long as the program.
+        let beside = unsafe { &*net.slot.address }.as_styled::<ManagedObject>().unwrap();
+        assert_eq!(element.object.with_value(beside, ManagedObject::form), MADE, "what .NET makes of a value is that of its property");
         control.set_content(text("later"));
         control.set_content(None);
         assert_eq!(told(), [(NUMBER, TEXT), (NUMBER, 0)]);
+        assert_eq!(element.object.with_value(beside, ManagedObject::form), Form::default());
         // An object of .NET is there at once, and goes with the value.
-        // SAFETY: a property lives as long as the program.
-        let beside = unsafe { &*net.slot.address }.as_styled::<ManagedObject>().unwrap();
         let form = Form { number: 3 << 16 | 1, serial: 8 };
         control.set_content(Some(Rc::new(ManagedObject::new(form)) as BoxedValue));
         assert_eq!(element.object.with_value(beside, ManagedObject::form), form);

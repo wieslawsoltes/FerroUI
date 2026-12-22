@@ -10,7 +10,7 @@
 use crate::changes::Answers;
 use crate::managed::{leaf, managed_of};
 use crate::managed_object::{Form, ManagedObject};
-use crate::store::{answered, call, number_of, waits, Hearing, Source, Takes, FERRO_AVALONIA_TOLD, GIVEN};
+use crate::store::{answered, call, number_of, second_half, waits, Hearing, Source, Takes};
 use ferroui_base::animation::{ICustomAnimator, InterpolatingAnimator};
 use ferroui_base::data::{BindingPriority, BindingValue, BindingValueType};
 use ferroui_base::input::{ICommand, XYFocusNavigationModes};
@@ -954,29 +954,44 @@ pub extern "C" fn ferro_avalonia_object_address(handle: FerroHandle) -> *const F
     object_of(handle).map_or(std::ptr::null(), |object| &*object as *const FerroObject)
 }
 
-/// The number the functions of the C ABI take for a property the model does not have, by its name with that of its class: one FerroUI keeps to
-/// itself, and that .NET declares as well. Any thread.
+/// The number the functions of the C ABI take for the property `name` FerroUI has for the class `owner` of .NET, 0 for none and for one whose values
+/// .NET has itself. UI thread only.
 ///
 /// # Safety
-/// `name` has `length` bytes.
+/// The texts have their lengths.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_property_number(name: *const c_char, length: i32) -> i64 {
+pub unsafe extern "C" fn ferro_avalonia_property_number(owner: *const c_char, owner_length: i32, name: *const c_char, name_length: i32) -> i64 {
     // SAFETY: the caller's.
-    unsafe { ferro_property_id(name, length.into()) }.max(0)
+    let (owner, name) = unsafe { (crate::store::text(owner, owner_length), crate::store::text(name, name_length)) };
+    let full = format!("{owner}.{name}");
+    if crate::added_types::OF_NET.contains(&&*full) {
+        return 0;
+    }
+    crate::beside::is_known(owner);
+    property_named(owner, name).map_or(0, |known| number_by_name(known, &full))
 }
 
-/// Sets the local value of a property, or its current value. A change somebody in .NET hears goes to `told`, where nobody in FerroUI hears it after
-/// that: the status is [`FERRO_AVALONIA_TOLD`] then, and .NET tells it itself. It has the flags of `value_changed` in the lower half of the first
+/// The number of a property for the calls that take one: that of its name, and of one `full` names with its class where objects of other classes have it.
+fn number_by_name(property: &'static FerroProperty, full: &str) -> i64 {
+    let name = if property.is_attached() { full } else { property.name() };
+    // SAFETY: a text of Rust with its length.
+    unsafe { ferro_property_id(name.as_ptr().cast(), name.len() as i64) }.max(0)
+}
+
+/// Sets the local value of a property (`how` is 0), or its current value (1), or a local one the property of FerroUI beside it has already (2). A change somebody in
+/// .NET hears goes to `told`, where nobody in FerroUI hears it after
+/// that: the status is [`crate::store::FERRO_AVALONIA_TOLD`] then, and .NET tells it itself. It has the flags of `value_changed` in the lower half of the first
 /// number, the priority in the upper one, and then the values. Any other change is told before this returns, and with no `told` each. UI thread only.
 ///
 /// # Safety
 /// The addresses are those of an object and a property of FerroUI, and of a value of the type of `kind`; `told` is null or has room for nine numbers.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_slot_write(object: *const FerroObject, property: *const FerroProperty, kind: u32, value: *const c_void, current: bool, told: *mut u64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_avalonia_slot_write(object: *const FerroObject, property: *const FerroProperty, kind: u32, value: *const c_void, how: i32, told: *mut u64) -> FerroStatus {
     // SAFETY: the caller's; a property lives as long as the program.
     let (object, property): (&FerroObject, &'static FerroProperty) = unsafe { (&*object, &*property) };
     // SAFETY: the caller's.
-    crate::store::settled(object, property, false, told, || unsafe { write(object, property, kind, value, current) })
+    let write = || crate::store::settled(object, property, false, told, || unsafe { write(object, property, kind, value, how == 1) });
+    if how == 2 { crate::store::taking(object, property, write) } else { write() }
 }
 
 /// Gives a property a local value where a style gives it the one it has, or where it has the default: 1 when the new value is the same, 2 when
@@ -1037,14 +1052,9 @@ pub unsafe extern "C" fn ferro_avalonia_slot_write_both(object: *const FerroObje
             return answered(object, property, status, told);
         }
         // SAFETY: the caller's.
-        let status = unsafe { crate::values::give_counterpart(object, own, given) };
+        let status = second_half(object, property, told, || unsafe { crate::values::give_counterpart(object, own, given) });
         drop(before);
-        if status != FERRO_OK || !waits(told) {
-            return status;
-        }
-        // SAFETY: .NET gave the room.
-        unsafe { *told |= GIVEN };
-        return FERRO_AVALONIA_TOLD;
+        return status;
     }
     // SAFETY: the caller's.
     unsafe { crate::values::give_counterpart(object, own, given) }

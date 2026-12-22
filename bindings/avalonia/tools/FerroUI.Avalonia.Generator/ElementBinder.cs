@@ -89,7 +89,7 @@ internal static partial class ElementBinder
         return string.Join('\n', lines);
     }
 
-    /// <summary>A direct property that can be set has its accessors: its value is kept, given to FerroUI and told.</summary>
+    /// <summary>A direct property that can be set has its accessors: its value is kept in a field, given to FerroUI and told.</summary>
     private static void Direct(string[] lines)
     {
         var fields = new Dictionary<string, (int Line, string Type, string Initial)>(StringComparer.Ordinal);
@@ -101,7 +101,7 @@ internal static partial class ElementBinder
             {
                 var name = set.Groups[2].Value;
                 lines[of.Line] = lines[of.Line].Replace($"static _ => {of.Initial}, null", $"static o => o.{name}, static (o, v) => o.{name} = v");
-                lines[i] = $"{set.Groups[1].Value}{name} {{ get => TryGetDirectStoreValue<{of.Type}>({name}Property, out var __value) ? __value : {of.Initial}; {set.Groups[3].Value}set => SetAndRaise({name}Property, ref Kept<{of.Type}>({name}Property, {of.Initial}), value); }}";
+                lines[i] = $"{set.Groups[1].Value}{name} {{ get; {set.Groups[3].Value}set => SetAndRaise({name}Property, ref field, value); }}{(of.Initial.StartsWith("default", StringComparison.Ordinal) ? "" : $" = {of.Initial};")}";
             }
         }
     }
