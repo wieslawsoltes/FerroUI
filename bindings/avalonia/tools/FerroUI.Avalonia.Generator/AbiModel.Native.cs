@@ -67,7 +67,9 @@ internal sealed partial class AbiModel
                 var given = isOptional ? declared[at].Name : p.Name;
                 // A text or a list that need not be there has its length after it too.
                 if (isOptional && at + 1 < declared.Length && (declared[at + 1].Name == given + "_length" || declared[at + 1].Name == given + "_count")) at++;
-                takes.Add(new(Named(given), isOptional || p.Type == "FerroHandle" && Regex.IsMatch(body, $@"\boptional_\w+(::<[^()]*>)?\({p.Name}\)") ? "option<>" : p.Type == "FerroHandle" ? AnyObject : p.Type));
+                // A function of the application has its data after it, and what frees that.
+                if (p.Type == "callback" && at + 2 < declared.Length && declared[at + 1].Type == "void*" && declared[at + 2].Type == "FerroReleaseFn") at += 2;
+                takes.Add(new(Named(given), isOptional || p.Type is "FerroHandle" or "callback" && Regex.IsMatch(body, $@"\boptional_\w+(::<[^()]*>)?\({p.Name}[,)]") ? "option<>" : p.Type == "FerroHandle" ? AnyObject : p.Type));
             }
             Functions[function] = declared;
             CrateOf[function] = crate;

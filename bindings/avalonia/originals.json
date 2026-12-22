@@ -936,16 +936,6 @@
         "ContainerIndexChanged?.Invoke": "_containerIndexChanged?.Invoke"
       }
     },
-    "Avalonia.Controls/Notifications/WindowNotificationManager.cs": {
-      "only": {
-        "WindowNotificationManager": "_items Notifications new(TopLevel?) OnApplyTemplate(TemplateAppliedEventArgs) Show(INotification) Show(object) Show(object,NotificationType,TimeSpan?,Action?,Action?,string[]?) Close(INotification) Close(object) CloseAll() OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs) InstallFromTopLevel(TopLevel) TopLevelOnTemplateApplied(object?,TemplateAppliedEventArgs)"
-      },
-      "replace": {
-        "topLevel.FindDescendantOfType<VisualLayerManager>()?.AdornerLayer": "AdornerLayer.GetAdornerLayer(topLevel)",
-        "cardsToClose?.Do(": "cardsToClose?.ToList().ForEach(",
-        "Notifications.Do(": "Notifications.ToList().ForEach("
-      }
-    },
     "Avalonia.Controls/Page/NavigationPage.cs": {
       "only": {
         "NavigationPage": "_restoringPagesProperty OnPropertyChanged(AvaloniaPropertyChangedEventArgs)"
@@ -1081,7 +1071,7 @@
     },
     "Avalonia.Controls/Design.cs": {
       "only": {
-        "Design": "s_previewWith s_templateDataContext ApplyDesignModeProperties SetDataContext(IDataTemplate,object?) GetDataContext(IDataTemplate) SetPreviewWith GetPreviewWith CreatePreviewWithControl"
+        "Design": "ApplyDesignModeProperties"
       }
     },
     "Avalonia.Controls/ApplicationLifetimes/ActivatableLifetimeBase.cs": {

@@ -324,7 +324,7 @@ impl WindowNotificationManager {
     }
 
     /// Installs the manager within the adorner layer of the top-level.
-    fn install_from_top_level(&self, top_level: &Ref<TopLevel>) {
+    pub(crate) fn install_from_top_level(&self, top_level: &Ref<TopLevel>) {
         // As upstream, the top-level keeps the manager alive through the
         // handler until its template is applied again.
         let this = self.to_ref();
