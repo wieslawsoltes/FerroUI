@@ -20,6 +20,7 @@ use ferroui_capi_base::opaque;
 use std::cell::{Cell, RefCell};
 use std::ffi::c_void;
 use std::ptr::null_mut;
+#[cfg(feature = "skia")]
 use std::rc::Rc;
 use std::sync::Arc;
 
