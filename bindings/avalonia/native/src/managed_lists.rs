@@ -120,11 +120,11 @@ impl ChildList for GivenPages<'_> {
 
     fn change(&self, object: &FerroObject, at: i32, gone: &[*const FerroObject], came: &[*const FerroObject]) -> Result<FerroStatus, FerroStatus> {
         let Self(page) = self;
-        // A navigation page has the pages of its stack, and .NET refuses others.
-        if object.is::<NavigationPage>() {
-            return Ok(FERRO_OK);
-        }
         let give = |pages| Ok(status_of(|| page.set_current_value(MultiPage::pages_property(), pages)));
+        // A navigation page has the pages of its stack, and refuses others: .NET takes its list back then, for none.
+        if object.is::<NavigationPage>() {
+            return if at == NO_LIST { Ok(FERRO_OK) } else { give(Some(PageList::from_items(Vec::new()))) };
+        }
         match page.pages() {
             _ if at == NO_LIST => give(None),
             Some(pages) if at == ALL_PAGES => {

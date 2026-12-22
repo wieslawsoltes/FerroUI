@@ -2351,18 +2351,23 @@
     "Avalonia.Controls.CommandBar": {
       "PrimaryCommands": {
         "gives": true,
+        "of": "ICommandBarElement",
+        "content": true,
         "which": "Primary"
       },
       "SecondaryCommands": {
         "gives": true,
+        "of": "ICommandBarElement",
         "which": "Secondary"
       },
       "VisiblePrimaryCommands": {
-        "fills": "_visiblePrimaryCommands",
+        "fills": true,
+        "of": "ICommandBarElement",
         "which": "Shown"
       },
       "OverflowItems": {
-        "fills": "_overflowItems",
+        "fills": true,
+        "of": "ICommandBarElement",
         "which": "Overflow"
       }
     },
@@ -2399,6 +2404,9 @@
       }
     },
     "Avalonia.Controls.NavigationPage": {
+      "Pages": {
+        "refuses": true
+      },
       "NavigationStack": {
         "read": "",
         "of": "Page",
@@ -2572,8 +2580,8 @@
     },
     "Avalonia.Controls.Primitives.PopupFlyoutBase": {
       "popup_event": {
-        "0": "CancelOpening",
-        "2": "CancelClosing"
+        "0": "OnOpening CancelEventArgs > Cancel",
+        "2": "OnClosing CancelEventArgs > Cancel"
       }
     },
     "Avalonia.Controls.ContextMenu": {
@@ -2610,6 +2618,9 @@
       },
       "Avalonia.Controls.DatePicker": {
         "SelectedDate": "sender:OnSelectedDateChanged DatePickerSelectedValueChangedEventArgs"
+      },
+      "Avalonia.Controls.MenuFlyout": {
+        "ItemsSource": "Items.SetItemsSource(now)"
       },
       "Avalonia.Controls.NumericUpDown": {
         "NumberFormat": "OnNumberFormatChanged(System.Globalization.NumberFormatInfo?,System.Globalization.NumberFormatInfo?)",

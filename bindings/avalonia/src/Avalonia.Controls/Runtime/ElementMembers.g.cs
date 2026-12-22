@@ -434,8 +434,8 @@ namespace Avalonia.Controls.Primitives
         {
             switch (what)
             {
-                case 0: { return CancelOpening(); }
-                case 2: { return CancelClosing(); }
+                case 0: { var args = new CancelEventArgs(); OnOpening(args); return args.Cancel; }
+                case 2: { var args = new CancelEventArgs(); OnClosing(args); return args.Cancel; }
                 default: return base.ElementPopupEvent(what);
             }
         }

@@ -192,7 +192,7 @@ ferroui-diagnostics = { workspace = true, optional = true }
 # `FERROUI_HEADLESS=1`: `ferro_app_run` on the headless platform, which renders with Skia on the CPU and the
 # embedded Inter family, and `ferro_window_capture_png` (docs/c-abi.md, section 37).
 ferroui-headless = { workspace = true, optional = true }
-ferroui-skia = { path = "../Skia/FerroUI.Skia", version = "=0.7.0-preview.1", optional = true, default-features = false, features = ["opengl", "metal", "vulkan-interop"] }
+ferroui-skia = { path = "../Skia/FerroUI.Skia", version = "=0.7.0-preview.1", optional = true, default-features = false, features = ["app-builder", "opengl", "metal", "vulkan-interop"] }
 ferroui-fonts-inter = { workspace = true, optional = true }
 ferroui-themes-fluent = { workspace = true, optional = true }
 # The units of the Fluent theme the class entries name (`api_types.rs`), and the parts table the

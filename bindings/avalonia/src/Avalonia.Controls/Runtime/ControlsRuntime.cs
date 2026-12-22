@@ -190,7 +190,7 @@ namespace Avalonia.Controls
             FerroStart.Shown(FerroHandle);
         }
 
-        private Task<TResult> ShowDialogCore<TResult>(Window owner)
+        public Task<TResult> ShowDialog<TResult>(Window owner)
         {
             ArgumentNullException.ThrowIfNull(owner);
             FerroElementBridge.ShowDialog(FerroHandle, owner.FerroHandle);

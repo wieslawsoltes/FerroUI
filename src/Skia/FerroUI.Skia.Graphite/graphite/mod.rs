@@ -4,6 +4,8 @@
 mod band_queue;
 mod graphite_gr_context;
 mod graphite_prewarm;
+#[cfg(feature = "language-binding")]
+mod image_provider;
 // The pipelines made ahead from records: available on all Graphite backends when built with
 // FerroUI's patched `skia-bindings` shims, and on Apple targets even with upstream `skia-bindings`.
 #[cfg(any(target_vendor = "apple", ferro_skia_graphite_shims))]

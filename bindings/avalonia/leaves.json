@@ -2464,6 +2464,8 @@
   "ferro_system_colors_hotlight",
   "ferro_system_colors_window",
   "ferro_system_colors_window_text",
+  "ferro_system_core_largest",
+  "ferro_system_core_limit",
   "ferro_tab_control_horizontal_content_alignment",
   "ferro_tab_control_tab_strip_placement",
   "ferro_tab_control_vertical_content_alignment",

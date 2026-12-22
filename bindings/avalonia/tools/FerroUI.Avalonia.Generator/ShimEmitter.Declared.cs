@@ -18,7 +18,8 @@ internal sealed partial class ShimEmitter
     /// <summary>`OnOpened` raises `Opened`, an event of its class that is not routed, and that nobody else keeps the handlers of: with the arguments it takes, or with those made of what it takes.</summary>
     private string? Raising(Type owner, MethodInfo m)
     {
-        if (m.IsStatic || m.IsGenericMethod || !m.IsVirtual || m.ReturnType.FullName != "System.Void" || !m.Name.StartsWith("On", StringComparison.Ordinal)) return null;
+        bool isPosted = _table.Posted.Contains(owner.FullName ?? "");
+        if (m.IsStatic || m.IsGenericMethod || !m.IsVirtual && !isPosted || m.ReturnType.FullName != "System.Void" || !m.Name.StartsWith("On", StringComparison.Ordinal)) return null;
         var raised = owner.GetEvent(m.Name[2..], Declared) ?? (m.Name == "OnPropertyChanged" && IsTold(owner) ? owner.GetEvent("PropertyChanged", Declared) : null);
         if (raised?.EventHandlerType?.GetMethod("Invoke")?.GetParameters() is not [_, { ParameterType: var taken }] || owner.GetField(raised.Name + "Event", BindingFlags.Public | BindingFlags.Static) != null || _kernel.ExplicitMembers.Contains($"{GetTypeKey(owner)}::ACCESSORS:{raised.Name}")) return null;
         var given = m.GetParameters();
@@ -26,7 +27,8 @@ internal sealed partial class ShimEmitter
         var arguments = given.Length == 0 && taken.FullName == "System.EventArgs" ? "global::System.EventArgs.Empty"
             : given is [{ } one] && taken.IsAssignableFrom(one.ParameterType) ? names
             : given.Length > 0 && taken.GetConstructors().Any(c => c.GetParameters().Select(static p => p.ParameterType).SequenceEqual(given.Select(static p => p.ParameterType))) ? $"new {FormatType(taken)}({names})" : null;
-        return arguments is null ? null : $"=> {Esc(raised.Name)}?.Invoke(this, {arguments});";
+        var raise = $"{Esc(raised.Name)}?.Invoke(this, {arguments})";
+        return arguments is null ? null : isPosted ? $"=> global::Avalonia.Threading.Dispatcher.UIThread.Invoke(() => {raise}, global::Avalonia.Threading.DispatcherPriority.Send);" : $"=> {raise};";
     }
 
     /// <summary>A member that is one call on its first parameter, which it may refuse to be nothing.</summary>
@@ -60,7 +62,7 @@ internal sealed partial class ShimEmitter
         if (MadeWhenAsked(owner, p) is { } made)
         {
             if (!_kernel.ExplicitMembers.Contains($"{key}::F:{made.Name}") && !_kernel.ExplicitMembers.Contains($"{key}::P:{made.Name}")) sb.AppendLine($"{indent}private {type} {made.Name};");
-            sb.AppendLine($"{indent}{header} => {made.Name} ??= new {type}();");
+            sb.AppendLine($"{indent}{header} => {made.Name} ??= new {type}(){(made.FieldType.Name == "Classes" && IsAvaloniaObject(owner) ? " { Owner = this }" : "")};");
             return true;
         }
         if (!IsTold(owner) || p.GetSetMethod() is null || p.GetGetMethod() is null || IsPlain(owner, p) || FieldOf(owner, p) is not { } field) return false;
