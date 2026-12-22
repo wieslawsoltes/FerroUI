@@ -2191,6 +2191,9 @@
   "imports": {
     "bindings/avalonia/native/src/graphics.rs": [],
     "bindings/avalonia/native/src/values.rs": [
+      "FontFeatureForm",
+      "ferro_avalonia_font_features",
+      "ferro_avalonia_points",
       "ferro_avalonia_set_numbers",
       "ferro_avalonia_icon_of"
     ],
@@ -2340,11 +2343,6 @@
     "src/FerroUI.CApi/buffers.rs": [
       "ferro_buffer_lock",
       "ferro_buffer_release"
-    ],
-    "bindings/avalonia/native/src/members.rs": [
-      "FontFeatureForm",
-      "ferro_avalonia_font_features",
-      "ferro_avalonia_points"
     ],
     "bindings/avalonia/native/src/managed_palette.rs": [],
     "bindings/avalonia/native/src/beside.rs": [],

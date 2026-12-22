@@ -142,7 +142,7 @@ namespace Avalonia.Input
         internal static Task<DragDropEffects> Drag(PointerPressedEventArgs e, IDataTransfer data, DragDropEffects effects)
         {
             var (input, text, root) = (new FerroInputEvent { Kind = (int)FerroInput.PointerPressed }, (string?)null, (Visual?)null);
-            Interactivity.InputArguments.Of[typeof(PointerPressedEventArgs)].Read(e, ref input, ref text, ref root);
+            Interactivity.InputArguments.Of(typeof(PointerPressedEventArgs))!.Read(e, ref input, ref text, ref root);
             var (answer, token) = Question();
             FerroImports.Drag((e.Source as Visual ?? root)?.FerroHandle ?? 0, &input, root?.FerroHandle ?? 0, Given(data), (int)effects, &OnEnded, token);
             return Read(answer, static answer => (DragDropEffects)answer.Value);

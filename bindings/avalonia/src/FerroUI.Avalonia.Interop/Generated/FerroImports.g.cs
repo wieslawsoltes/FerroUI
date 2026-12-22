@@ -7,6 +7,16 @@ using System.Runtime.InteropServices;
 
 namespace FerroUI.Avalonia.Interop;
 
+/// <summary>A feature of a font as numbers. The units of its tag in UTF-16 are one after the other in
+/// <c>tag</c>, none for a text that names no feature.</summary>
+public unsafe partial struct FontFeatureForm
+{
+    public ulong Tag;
+    public int Value;
+    public int Start;
+    public int End;
+}
+
 /// <summary>An event FerroUI has, for .NET, as long as the thread. Before .NET raises the event it looks
 /// whether anybody listens, on either side.</summary>
 public unsafe partial struct FerroRoutedEvent
@@ -857,16 +867,6 @@ public unsafe partial struct FerroReleased
     public FerroRecord* Record;
 }
 
-/// <summary>A feature of a font as numbers. The units of its tag in UTF-16 are one after the other in
-/// <c>tag</c>, none for a text that names no feature.</summary>
-public unsafe partial struct FontFeatureForm
-{
-    public ulong Tag;
-    public int Value;
-    public int Start;
-    public int End;
-}
-
 /// <summary>What .NET does for a palette of an application.</summary>
 public unsafe partial struct PaletteCalls
 {
@@ -924,6 +924,49 @@ public static unsafe partial class FerroImports
     public static int SetNumbers(ulong @object, long property, ReadOnlySpan<double> numbers, bool isChange)
     {
         fixed (double* __numbers = &MemoryMarshal.GetReference(numbers)) return SetNumbers(@object, property, __numbers, numbers.Length, isChange);
+    }
+
+    /// <summary>The features of a font a text names, with commas between them. It calls nobody.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_font_features")]
+    public static partial int FontFeatures(byte* text, long length, FerroSlice* @out);
+
+    /// <summary>The features of a font a text names, with commas between them. It calls nobody.</summary>
+    public static int FontFeatures(string? text, FerroSlice* @out)
+    {
+        long __length = 0;
+        fixed (byte* __text = text is null ? default : FerroBound.Utf8(text, stackalloc byte[256], out __length)) return FontFeatures(__text, __length, @out);
+    }
+
+    /// <summary>The features of a font a text names, with commas between them. It calls nobody.</summary>
+    public static T[] FontFeatures<T>(string? text) where T : unmanaged
+    {
+        long __length = 0;
+        FerroSlice items;
+        fixed (byte* __text = text is null ? default : FerroBound.Utf8(text, stackalloc byte[256], out __length)) FerroNative.Check(FontFeatures(__text, __length, &items));
+        return items.Take<T>();
+    }
+
+    /// <summary>The points of a text, two numbers for each with commas or spaces between them. It calls
+    /// nobody.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_points")]
+    public static partial int Points(byte* text, long length, FerroSlice* @out);
+
+    /// <summary>The points of a text, two numbers for each with commas or spaces between them. It calls
+    /// nobody.</summary>
+    public static int Points(string? text, FerroSlice* @out)
+    {
+        long __length = 0;
+        fixed (byte* __text = text is null ? default : FerroBound.Utf8(text, stackalloc byte[256], out __length)) return Points(__text, __length, @out);
+    }
+
+    /// <summary>The points of a text, two numbers for each with commas or spaces between them. It calls
+    /// nobody.</summary>
+    public static T[] Points<T>(string? text) where T : unmanaged
+    {
+        long __length = 0;
+        FerroSlice items;
+        fixed (byte* __text = text is null ? default : FerroBound.Utf8(text, stackalloc byte[256], out __length)) FerroNative.Check(Points(__text, __length, &items));
+        return items.Take<T>();
     }
 
     /// <summary>The event <c>name</c> of the class <c>owner</c>; null where FerroUI has no such event. UI
@@ -3007,49 +3050,6 @@ public static unsafe partial class FerroImports
     /// <c>ferro_post</c>.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_buffer_release")]
     public static partial int BufferRelease(long @lock);
-
-    /// <summary>The features of a font a text names, with commas between them. It calls nobody.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_font_features")]
-    public static partial int FontFeatures(byte* text, long length, FerroSlice* @out);
-
-    /// <summary>The features of a font a text names, with commas between them. It calls nobody.</summary>
-    public static int FontFeatures(string? text, FerroSlice* @out)
-    {
-        long __length = 0;
-        fixed (byte* __text = text is null ? default : FerroBound.Utf8(text, stackalloc byte[256], out __length)) return FontFeatures(__text, __length, @out);
-    }
-
-    /// <summary>The features of a font a text names, with commas between them. It calls nobody.</summary>
-    public static T[] FontFeatures<T>(string? text) where T : unmanaged
-    {
-        long __length = 0;
-        FerroSlice items;
-        fixed (byte* __text = text is null ? default : FerroBound.Utf8(text, stackalloc byte[256], out __length)) FerroNative.Check(FontFeatures(__text, __length, &items));
-        return items.Take<T>();
-    }
-
-    /// <summary>The points of a text, two numbers for each with commas or spaces between them. It calls
-    /// nobody.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_points")]
-    public static partial int Points(byte* text, long length, FerroSlice* @out);
-
-    /// <summary>The points of a text, two numbers for each with commas or spaces between them. It calls
-    /// nobody.</summary>
-    public static int Points(string? text, FerroSlice* @out)
-    {
-        long __length = 0;
-        fixed (byte* __text = text is null ? default : FerroBound.Utf8(text, stackalloc byte[256], out __length)) return Points(__text, __length, @out);
-    }
-
-    /// <summary>The points of a text, two numbers for each with commas or spaces between them. It calls
-    /// nobody.</summary>
-    public static T[] Points<T>(string? text) where T : unmanaged
-    {
-        long __length = 0;
-        FerroSlice items;
-        fixed (byte* __text = text is null ? default : FerroBound.Utf8(text, stackalloc byte[256], out __length)) FerroNative.Check(Points(__text, __length, &items));
-        return items.Take<T>();
-    }
 
     /// <summary>Sets what .NET does for the palettes of applications. Once, before the first view. Any
     /// thread.</summary>
