@@ -347,7 +347,7 @@ impl Animation {
             }
         }
 
-        (new_animator_instances, subscriptions, animates_visibility)
+        Ok((new_animator_instances, subscriptions, animates_visibility))
     }
 
     /// Applies the animation to `control`: it runs while `match_` is true,

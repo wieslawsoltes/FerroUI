@@ -174,6 +174,13 @@ fn set_compositor_prewarmed_effects(compositor: &Rc<ServerCompositor>, scaling: 
 }
 
 impl ServerCompositionTarget {
+    /// Whether the target has been disposed. A disposed target stays in
+    /// the table of the compositor until its id is released.
+    #[cfg(any(test, feature = "frame-capture"))]
+    pub(crate) fn is_disposed(&self) -> bool {
+        self.disposed.get()
+    }
+
     /// `id` is the identity of the target, allocated by the UI thread so
     /// that it can match readback data against it.
     pub fn new(compositor: &Rc<ServerCompositor>, surfaces: RenderSurfaces, id: i64) -> Rc<ServerCompositionTarget> {
