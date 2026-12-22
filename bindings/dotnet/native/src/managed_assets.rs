@@ -272,8 +272,6 @@ pub unsafe extern "C" fn ferro_avalonia_assets_forget(name: *const c_char, lengt
 
 #[cfg(test)]
 mod tests {
-    use super::*;
-
     #[test]
     fn the_index_of_a_project_names_its_assets() {
         let mut index = Vec::new();

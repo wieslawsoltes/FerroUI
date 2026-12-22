@@ -27,9 +27,6 @@ namespace Avalonia
         private FerroHooks OverriddenOf(Type type)
             => ((delegate*<StyledElement, FerroHooks>)type.GetMethod(nameof(OverriddenMembers), System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.MethodHandle.GetFunctionPointer())(this);
 
-        /// <summary>The element is the root of what is below it, wherever it is: FerroUI knows that of its own.</summary>
-        private protected virtual bool IsRootItself => this is ILogicalRoot;
-
         /// <summary>The object is there: FerroUI learns what its class has of its own.</summary>
         private void Begin()
         {

@@ -364,7 +364,9 @@ pub(crate) mod tests {
         child.measure(ferroui_base::Size::new(50.0, 50.0));
         child.invalidate_measure();
         assert!(told().is_empty());
-        [&border, &beside].map(|element| top.remove(&element.clone().upcast()));
+        for element in [&border, &beside] {
+            top.remove(&element.clone().upcast());
+        }
         root.release();
         window.release();
     }
