@@ -1640,6 +1640,12 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_styled_element_apply_styling")]
     public static partial int StyledElementApplyStyling(ulong @object, bool* @out);
 
+    /// <summary>Whether the text given last says of an argument that it lies outside of what is taken. Any
+    /// thread.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_error_is_range")]
+    [return: MarshalAs(UnmanagedType.U1)]
+    public static partial bool ErrorIsRange();
+
     /// <summary>Where the number of the objects FerroUI has let go is, those of all threads. .NET takes
     /// those off it that it has read.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_freed_count")]

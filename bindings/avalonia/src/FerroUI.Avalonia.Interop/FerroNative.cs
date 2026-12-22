@@ -181,7 +181,7 @@ public static unsafe partial class FerroNative
         return (FerroStatus)status switch
         {
             FerroStatus.InvalidState => new InvalidOperationException(message),
-            FerroStatus.InvalidArgument when message?.EndsWith("is out of range", StringComparison.Ordinal) == true => new ArgumentOutOfRangeException(null, message),
+            FerroStatus.InvalidArgument when FerroImports.ErrorIsRange() || message?.EndsWith("is out of range", StringComparison.Ordinal) == true => new ArgumentOutOfRangeException(null, message),
             FerroStatus.InvalidArgument => new ArgumentException(message),
             FerroStatus.NotSupported => new NotSupportedException(message),
             FerroStatus.Io => new System.IO.IOException(message),
