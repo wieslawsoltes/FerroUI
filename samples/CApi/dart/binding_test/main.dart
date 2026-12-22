@@ -240,6 +240,68 @@ void testModelV2AndTrimmed({required bool trimmed}) {
   }
 }
 
+void testSignalsFramesAndFullAbi() {
+  check(FerroAbiCore.abiVersion() == FerroConstants.FERRO_ABI_VERSION, 'FerroAbiCore.abiVersion');
+
+  final signals = FerroSignalTable(128);
+  final fontSig = signals.createF64(14.0);
+  final countSig = signals.createI64(7);
+  final visSig = signals.createBool(true);
+  check(fontSig.getF64() == 14.0 && countSig.getI64() == 7 && visSig.getBool(), 'signal initial values');
+  check(!fontSig.setF64IfChanged(14.0), 'setF64IfChanged short-circuits identical value');
+  check(fontSig.setF64IfChanged(18.5) && fontSig.getF64() == 18.5, 'setF64IfChanged writes new value');
+
+  final tb = TextBlock();
+  final binding = fontSig.bind(tb, FerroProps.fontSize);
+  withFerroBatch(() {
+    fontSig.setF64(22.0);
+    check(signals.apply() == 0, 'apply deferred inside withFerroBatch');
+  });
+  check(tb.fontSize == 22.0, 'withFerroBatch flushes on outermost exit');
+  FerroSignal.unbind(binding);
+
+  final root = Border();
+  final frame = FerroFrameEncoder()
+    ..open(FerroTypes.StackPanel, 10)
+    ..f64(FerroProps.spacing, 6.0)
+    ..open(FerroTypes.TextBlock, 1)
+    ..str(FerroProps.text, 'FrameText')
+    ..bind(FerroProps.fontSize, fontSig.slot)
+    ..close()
+    ..close();
+  check(frame.length > 0 && frame.length % 8 == 0, 'FerroFrameEncoder 8-byte alignment');
+  frame.commit(root);
+  final childObj = FerroFrameEncoder.find(root, 1);
+  check(childObj != null, 'FerroFrameEncoder.find locates child');
+  if (childObj != null) {
+    final childTb = TextBlock.of(childObj);
+    check(childTb.text == 'FrameText', 'FerroFrameEncoder text committed');
+    fontSig.setF64(30.0);
+    check(signals.apply() >= 1 && childTb.fontSize == 30.0, 'bound frame signal applied');
+    childObj.release();
+  }
+  FerroFrameEncoder.clear(root);
+  root.release();
+  tb.release();
+  fontSig.free();
+  countSig.free();
+  visSig.free();
+
+  if (hasSymbol('ferro_operation_new')) {
+    final opId = FerroAbiOperations.operationNew();
+    check(opId > 0 && FerroAbiOperations.operationStatus(opId) == ferroPending, 'FerroAbiOperations works');
+    check(FerroAbiOperations.operationRelease(opId) == ferroOk, 'FerroAbiOperations release');
+  } else {
+    var thrown = false;
+    try {
+      FerroAbiOperations.operationNew();
+    } on FerroError catch (err) {
+      thrown = err.status == ferroNotSupported && err.message.contains('ferroui.json');
+    }
+    check(thrown, 'trimmed FerroAbiOperations reports FERRO_NOT_SUPPORTED naming ferroui.json');
+  }
+}
+
 void main() {
   final trimmed = Platform.environment['FERROUI_TRIMMED'] == '1';
   init();
@@ -250,6 +312,7 @@ void main() {
   testWrappers();
   testEvents();
   testErrors();
+  testSignalsFramesAndFullAbi();
   if (!trimmed) {
     testImages();
     testEventData();
