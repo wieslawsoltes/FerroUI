@@ -2,7 +2,7 @@
   "about": "The calls FerroUI makes into the .NET object of an element (scripts/generate_avalonia_bridge.py). A call marked custom has a hand-written receiver in FerroElementBridge.cs.",
   "library": {
     "name": "ferroui_avalonia",
-    "package": "FerroUI.Avalonia.Native",
+    "package": "FerroUI.DotNet.Native",
     "given": ["FERROUI_AVALONIA_LIBRARY", "FERROUI_LIBRARY"],
     "program": "ferro_avalonia_api_table",
     "places": [

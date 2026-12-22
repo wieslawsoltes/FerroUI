@@ -9,15 +9,15 @@
     </PropertyGroup>
     <ItemGroup>
       <_FerroPrunedNative Include="@(NativeCopyLocalItems)"
-                          Condition="($([System.String]::Copy('%(NativeCopyLocalItems.NuGetPackageId)').StartsWith('FerroUI.Avalonia.Native.')) or $([System.String]::Copy('%(NativeCopyLocalItems.NuGetPackageId)').StartsWith('FerroUI.SkiaSharp.Native.'))) and '%(NativeCopyLocalItems.RuntimeIdentifier)' != '' and !$(_FerroAllowedRidSet.Contains(';%(NativeCopyLocalItems.RuntimeIdentifier);'))" />
+                          Condition="($([System.String]::Copy('%(NativeCopyLocalItems.NuGetPackageId)').StartsWith('FerroUI.DotNet.Native.')) or $([System.String]::Copy('%(NativeCopyLocalItems.NuGetPackageId)').StartsWith('FerroUI.SkiaSharp.Native.'))) and '%(NativeCopyLocalItems.RuntimeIdentifier)' != '' and !$(_FerroAllowedRidSet.Contains(';%(NativeCopyLocalItems.RuntimeIdentifier);'))" />
       <NativeCopyLocalItems Remove="@(_FerroPrunedNative)" />
 
       <_FerroPrunedRuntimeTargets Include="@(RuntimeTargetsCopyLocalItems)"
-                                  Condition="($([System.String]::Copy('%(RuntimeTargetsCopyLocalItems.NuGetPackageId)').StartsWith('FerroUI.Avalonia.Native.')) or $([System.String]::Copy('%(RuntimeTargetsCopyLocalItems.NuGetPackageId)').StartsWith('FerroUI.SkiaSharp.Native.'))) and '%(RuntimeTargetsCopyLocalItems.RuntimeIdentifier)' != '' and !$(_FerroAllowedRidSet.Contains(';%(RuntimeTargetsCopyLocalItems.RuntimeIdentifier);'))" />
+                                  Condition="($([System.String]::Copy('%(RuntimeTargetsCopyLocalItems.NuGetPackageId)').StartsWith('FerroUI.DotNet.Native.')) or $([System.String]::Copy('%(RuntimeTargetsCopyLocalItems.NuGetPackageId)').StartsWith('FerroUI.SkiaSharp.Native.'))) and '%(RuntimeTargetsCopyLocalItems.RuntimeIdentifier)' != '' and !$(_FerroAllowedRidSet.Contains(';%(RuntimeTargetsCopyLocalItems.RuntimeIdentifier);'))" />
       <RuntimeTargetsCopyLocalItems Remove="@(_FerroPrunedRuntimeTargets)" />
 
       <_FerroPrunedCopyLocal Include="@(ReferenceCopyLocalPaths)"
-                             Condition="($([System.String]::Copy('%(ReferenceCopyLocalPaths.NuGetPackageId)').StartsWith('FerroUI.Avalonia.Native.')) or $([System.String]::Copy('%(ReferenceCopyLocalPaths.NuGetPackageId)').StartsWith('FerroUI.SkiaSharp.Native.'))) and '%(ReferenceCopyLocalPaths.RuntimeIdentifier)' != '' and !$(_FerroAllowedRidSet.Contains(';%(ReferenceCopyLocalPaths.RuntimeIdentifier);'))" />
+                             Condition="($([System.String]::Copy('%(ReferenceCopyLocalPaths.NuGetPackageId)').StartsWith('FerroUI.DotNet.Native.')) or $([System.String]::Copy('%(ReferenceCopyLocalPaths.NuGetPackageId)').StartsWith('FerroUI.SkiaSharp.Native.'))) and '%(ReferenceCopyLocalPaths.RuntimeIdentifier)' != '' and !$(_FerroAllowedRidSet.Contains(';%(ReferenceCopyLocalPaths.RuntimeIdentifier);'))" />
       <ReferenceCopyLocalPaths Remove="@(_FerroPrunedCopyLocal)" />
     </ItemGroup>
   </Target>

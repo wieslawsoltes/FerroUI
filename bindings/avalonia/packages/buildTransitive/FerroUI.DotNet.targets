@@ -1,5 +1,5 @@
 <Project>
-  <Import Project="$(MSBuildThisFileDirectory)FerroUI.Avalonia.Deploy.targets" Condition="Exists('$(MSBuildThisFileDirectory)FerroUI.Avalonia.Deploy.targets')" />
+  <Import Project="$(MSBuildThisFileDirectory)FerroUI.DotNet.Deploy.targets" Condition="Exists('$(MSBuildThisFileDirectory)FerroUI.DotNet.Deploy.targets')" />
 
   <!-- The build tasks of the upstream package, where a library brings them, compile the markup and write the code
        behind it: a class has one of each. -->
@@ -20,7 +20,7 @@
 
   <!-- Transitive Bait-and-Switch Replacement (Build + Publish):
        When a third-party NuGet library transitively brings in upstream Avalonia.* assemblies or
-       analyzers, replace them cleanly with FerroUI.Avalonia.* binary-compatible shim assemblies
+       analyzers, replace them cleanly with FerroUI.DotNet.* binary-compatible shim assemblies
        across compile, build copy-local, and dotnet publish item groups. -->
   <Target Name="FerroUIReplaceUpstreamAvaloniaReferences"
           AfterTargets="ResolvePackageAssets;ResolveLockFileCopyLocalFiles"
@@ -28,13 +28,13 @@
           Condition="'$(FerroUIReplaceUpstreamAvalonia)' == 'true'">
     <ItemGroup>
       <_FerroShimAssemblyNames Include="@(Reference->'%(Filename)')"
-                               Condition="$([System.String]::Copy('%(Reference.NuGetPackageId)').StartsWith('FerroUI.Avalonia'))" />
+                               Condition="$([System.String]::Copy('%(Reference.NuGetPackageId)').StartsWith('FerroUI.DotNet'))" />
       <_FerroShimAssemblyNames Include="@(ReferenceCopyLocalPaths->'%(Filename)')"
-                               Condition="$([System.String]::Copy('%(ReferenceCopyLocalPaths.NuGetPackageId)').StartsWith('FerroUI.Avalonia'))" />
+                               Condition="$([System.String]::Copy('%(ReferenceCopyLocalPaths.NuGetPackageId)').StartsWith('FerroUI.DotNet'))" />
       <_FerroShimAssemblyNames Include="@(RuntimeCopyLocalItems->'%(Filename)')"
-                               Condition="$([System.String]::Copy('%(RuntimeCopyLocalItems.NuGetPackageId)').StartsWith('FerroUI.Avalonia'))" />
+                               Condition="$([System.String]::Copy('%(RuntimeCopyLocalItems.NuGetPackageId)').StartsWith('FerroUI.DotNet'))" />
       <_FerroShimAssemblyNames Include="@(RuntimeTargetsCopyLocalItems->'%(Filename)')"
-                               Condition="$([System.String]::Copy('%(RuntimeTargetsCopyLocalItems.NuGetPackageId)').StartsWith('FerroUI.Avalonia'))" />
+                               Condition="$([System.String]::Copy('%(RuntimeTargetsCopyLocalItems.NuGetPackageId)').StartsWith('FerroUI.DotNet'))" />
     </ItemGroup>
     <PropertyGroup>
       <_FerroShimAssemblyList>;@(_FerroShimAssemblyNames->Distinct());</_FerroShimAssemblyList>
@@ -43,17 +43,17 @@
       <!-- A reference by name (`Avalonia.Controls.DataGrid`, with a hint path) is no file: the last part of its name
            is no extension. -->
       <_UpstreamAvaloniaRefToRemove Include="@(Reference)"
-                                    Condition="'%(Reference.Extension)' == '.dll' and !$([System.String]::Copy('%(Reference.NuGetPackageId)').StartsWith('FerroUI.Avalonia')) and $(_FerroShimAssemblyList.Contains(';%(Reference.Filename);'))" />
+                                    Condition="'%(Reference.Extension)' == '.dll' and !$([System.String]::Copy('%(Reference.NuGetPackageId)').StartsWith('FerroUI.DotNet')) and $(_FerroShimAssemblyList.Contains(';%(Reference.Filename);'))" />
       <_UpstreamAvaloniaRefToRemove Include="@(Reference)"
                                     Condition="'%(Reference.Extension)' != '.dll' and $(_FerroShimAssemblyList.Contains(';%(Reference.Identity);'))" />
       <Reference Remove="@(_UpstreamAvaloniaRefToRemove)" />
 
       <_UpstreamAvaloniaCopyLocalToRemove Include="@(ReferenceCopyLocalPaths)"
-                                          Condition="!$([System.String]::Copy('%(ReferenceCopyLocalPaths.NuGetPackageId)').StartsWith('FerroUI.Avalonia')) and $(_FerroShimAssemblyList.Contains(';%(ReferenceCopyLocalPaths.Filename);'))" />
+                                          Condition="!$([System.String]::Copy('%(ReferenceCopyLocalPaths.NuGetPackageId)').StartsWith('FerroUI.DotNet')) and $(_FerroShimAssemblyList.Contains(';%(ReferenceCopyLocalPaths.Filename);'))" />
       <ReferenceCopyLocalPaths Remove="@(_UpstreamAvaloniaCopyLocalToRemove)" />
 
       <_UpstreamAvaloniaRuntimeToRemove Include="@(RuntimeCopyLocalItems)"
-                                        Condition="!$([System.String]::Copy('%(RuntimeCopyLocalItems.NuGetPackageId)').StartsWith('FerroUI.Avalonia')) and $(_FerroShimAssemblyList.Contains(';%(RuntimeCopyLocalItems.Filename);'))" />
+                                        Condition="!$([System.String]::Copy('%(RuntimeCopyLocalItems.NuGetPackageId)').StartsWith('FerroUI.DotNet')) and $(_FerroShimAssemblyList.Contains(';%(RuntimeCopyLocalItems.Filename);'))" />
       <RuntimeCopyLocalItems Remove="@(_UpstreamAvaloniaRuntimeToRemove)" />
 
       <_UpstreamAvaloniaNativeToRemove Include="@(NativeCopyLocalItems)"
@@ -61,11 +61,11 @@
       <NativeCopyLocalItems Remove="@(_UpstreamAvaloniaNativeToRemove)" />
 
       <_UpstreamAvaloniaRuntimeTargetsToRemove Include="@(RuntimeTargetsCopyLocalItems)"
-                                               Condition="!$([System.String]::Copy('%(RuntimeTargetsCopyLocalItems.NuGetPackageId)').StartsWith('FerroUI.Avalonia')) and ($(_FerroShimAssemblyList.Contains(';%(RuntimeTargetsCopyLocalItems.Filename);')) or $([System.String]::Copy('%(RuntimeTargetsCopyLocalItems.NuGetPackageId)').StartsWith('Avalonia')))" />
+                                               Condition="!$([System.String]::Copy('%(RuntimeTargetsCopyLocalItems.NuGetPackageId)').StartsWith('FerroUI.DotNet')) and ($(_FerroShimAssemblyList.Contains(';%(RuntimeTargetsCopyLocalItems.Filename);')) or $([System.String]::Copy('%(RuntimeTargetsCopyLocalItems.NuGetPackageId)').StartsWith('Avalonia')))" />
       <RuntimeTargetsCopyLocalItems Remove="@(_UpstreamAvaloniaRuntimeTargetsToRemove)" />
 
       <_UpstreamAvaloniaResolvedBuildToRemove Include="@(_ResolvedCopyLocalBuildAssets)"
-                                              Condition="!$([System.String]::Copy('%(_ResolvedCopyLocalBuildAssets.NuGetPackageId)').StartsWith('FerroUI.Avalonia')) and $(_FerroShimAssemblyList.Contains(';%(_ResolvedCopyLocalBuildAssets.Filename);'))" />
+                                              Condition="!$([System.String]::Copy('%(_ResolvedCopyLocalBuildAssets.NuGetPackageId)').StartsWith('FerroUI.DotNet')) and $(_FerroShimAssemblyList.Contains(';%(_ResolvedCopyLocalBuildAssets.Filename);'))" />
       <_ResolvedCopyLocalBuildAssets Remove="@(_UpstreamAvaloniaResolvedBuildToRemove)" />
     </ItemGroup>
   </Target>

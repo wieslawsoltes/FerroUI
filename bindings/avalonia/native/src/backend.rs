@@ -1,7 +1,7 @@
 //! Multi-backend windowing & rendering router, desktop event loop, animation-frame
 //! scheduling, custom font loading, direct native brush/transform/layout/bitmap/inline
 //! setters, zero-copy headless framebuffer capture, and input simulation for
-//! `FerroUI.Avalonia`.
+//! `FerroUI.DotNet`.
 
 use ferroui_base::layout::Layoutable;
 use ferroui_base::media::immutable::ImmutableSolidColorBrush;

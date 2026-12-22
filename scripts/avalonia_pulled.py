@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The upstream C# that is compiled into FerroUI.Avalonia: it only becomes less, and each file that stays has a reason.
+"""The upstream C# that is compiled into FerroUI.DotNet: it only becomes less, and each file that stays has a reason.
 
     python3 scripts/avalonia_pulled.py             what there is, by project, and how much of it has no reason yet
     python3 scripts/avalonia_pulled.py --files     every file without a reason, the largest first
@@ -10,7 +10,7 @@
 Counted are the files that `bindings/avalonia/links.props` compiles unchanged and the members the generator takes from upstream files
 (`Generated/Originals`). `kept` in the record maps a pattern of paths to the reason these files are .NET code: applications implement or
 derive from the type, hand it functions, or the generated form would be slower. What has another owner is generated from the model of the
-C ABI or runs in FerroUI (docs/avalonia-shim-architecture.md, section 2.1).
+C ABI or runs in FerroUI (docs/dotnet-architecture.md, section 2.1).
 """
 
 import argparse
@@ -114,7 +114,7 @@ def main():
         faults += [f"  the reason for '{pattern}' has no file" for pattern in idle]
         faults += [f"  {name} is pulled and nothing uses it" for name in unused()]
         if faults:
-            print("\nFerroUI.Avalonia compiles more upstream C# than before (docs/avalonia-shim-architecture.md, section 2.1)")
+            print("\nFerroUI.DotNet compiles more upstream C# than before (docs/dotnet-architecture.md, section 2.1)")
             print("\n".join(faults))
             print("Generate it from the C ABI, or run it in FerroUI. Where neither is possible: --write --because <reason>.")
             return 1

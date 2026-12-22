@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Cross-platform native C ABI build, staging, and binary verification engine
-for FerroUI.Avalonia.Native.* and FerroUI.SkiaSharp.Native.* NuGet packages.
+for FerroUI.DotNet.Native.* and FerroUI.SkiaSharp.Native.* NuGet packages.
 
 Reads the single-source-of-truth platform matrix in `bindings/native-platforms.json`
 and builds, links, strips, hashes, and verifies native payloads across all 11
@@ -10,7 +10,7 @@ iOS device/simulator arm64, and Browser WebAssembly) plus slim renderer flavors.
 Usage:
     python3 scripts/native_build.py list
     python3 scripts/native_build.py build --rid host --crate both --out <stage>
-    python3 scripts/native_build.py build --rid linux-x64 --crate avalonia --flavor headless --out <stage>
+    python3 scripts/native_build.py build --rid linux-x64 --crate dotnet --flavor headless --out <stage>
     python3 scripts/native_build.py verify --stage <stage> [--require-rids desktop|all|linux-x64,...]
 """
 
@@ -165,7 +165,7 @@ def build_third_party_notices(crate_key: str, flavor: str) -> str:
     if crate_key == "skia" or flavor == "full":
         if skia_license.is_file():
             parts.extend(["--- Skia ---", skia_license.read_text(encoding="utf-8").strip(), ""])
-    if crate_key == "avalonia" and hb_license.is_file():
+    if crate_key == "dotnet" and hb_license.is_file():
         parts.extend(["--- HarfBuzz ---", hb_license.read_text(encoding="utf-8").strip(), ""])
     return "\n".join(parts) + "\n"
 
@@ -296,10 +296,10 @@ def build_one(
     profile = plat["profile"] if profile_arg == "auto" else profile_arg
     rust_target = plat["rust_target"]
 
-    effective_flavor = flavor if crate_key == "avalonia" else "full"
+    effective_flavor = flavor if crate_key == "dotnet" else "full"
     no_default = False
     features: str | None = None
-    if crate_key == "avalonia":
+    if crate_key == "dotnet":
         no_default, features = resolve_avalonia_features(matrix, plat, effective_flavor)
 
     host_triple = detect_host_triple()
@@ -338,10 +338,10 @@ def build_one(
     env = os.environ.copy()
     if plat["os"] == "android" and not dry_run:
         env = configure_android_env(plat, env)
-    if crate_key == "avalonia":
+    if crate_key == "dotnet":
         # Of the generated functions of the C ABI, the library compiles those its sources name.
         env["FERROUI_CAPI_FUNCTIONS"] = str(REPO_ROOT / "bindings" / "avalonia" / "native" / "src")
-    if crate_key == "avalonia" and not primary_is_static and plat["os"] in ("macos", "linux", "android"):
+    if crate_key == "dotnet" and not primary_is_static and plat["os"] in ("macos", "linux", "android"):
         # The library exports what the C# of the packages calls; the linker drops what nobody reaches.
         platform_linker = env.get(f"CARGO_TARGET_{rust_target.upper().replace('-', '_')}_LINKER")
         if platform_linker:
@@ -477,7 +477,7 @@ def build_one(
 
 def verify_stage(matrix: dict, stage_root: Path, require_rids_spec: str | None, crate_filter: str) -> dict:
     plats = platform_by_rid(matrix)
-    crates = ["avalonia", "skia"] if crate_filter == "both" else [crate_filter]
+    crates = ["dotnet", "skia"] if crate_filter == "both" else [crate_filter]
 
     required_rids: list[str] = []
     if require_rids_spec:
@@ -568,8 +568,8 @@ def main() -> None:
 
     b = sub.add_parser("build", help="Build and stage native binary(ies) for a RID")
     b.add_argument("--rid", default="host", help="Target RID (or 'host' to auto-detect)")
-    b.add_argument("--crate", choices=["avalonia", "skia", "both"], default="both")
-    b.add_argument("--flavor", default="full", help="Avalonia native flavor (full, vello, headless, direct2d, quartz, progpu)")
+    b.add_argument("--crate", choices=["dotnet", "skia", "both"], default="both")
+    b.add_argument("--flavor", default="full", help="Native flavor of FerroUI.DotNet (full, vello, headless, direct2d, quartz, progpu)")
     b.add_argument("--profile", default="auto", help="Cargo profile ('auto', 'release-unwind', 'release', 'dist', 'browser-unwind', 'debug')")
     b.add_argument("--out", default=str(REPO_ROOT / "bindings" / "avalonia" / "artifacts" / "native-stage"))
     b.add_argument("--include-static", action="store_true", help="Also build & stage static archive (.a/.lib) for NativeAOT")
@@ -579,7 +579,7 @@ def main() -> None:
     v = sub.add_parser("verify", help="Verify staged native binaries, checksums, and binary headers")
     v.add_argument("--stage", required=True, help="Native stage directory")
     v.add_argument("--require-rids", default=None, help="'desktop', 'all', or comma-separated RID list")
-    v.add_argument("--crate", choices=["avalonia", "skia", "both"], default="both")
+    v.add_argument("--crate", choices=["dotnet", "skia", "both"], default="both")
 
     args = ap.parse_args()
     matrix = load_matrix()
@@ -595,7 +595,7 @@ def main() -> None:
             raise SystemExit(f"Unknown RID '{rid}'. Supported: {', '.join(plats)}")
         plat = plats[rid]
         out_stage = Path(args.out).resolve()
-        crates = ["avalonia", "skia"] if args.crate == "both" else [args.crate]
+        crates = ["dotnet", "skia"] if args.crate == "both" else [args.crate]
         for ck in crates:
             build_one(
                 matrix=matrix,

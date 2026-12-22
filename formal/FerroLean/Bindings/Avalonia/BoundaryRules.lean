@@ -4,7 +4,7 @@ import FerroLean.Bindings.Avalonia.BoundaryPlan
 /-!
   # FerroLean.Bindings.Avalonia.BoundaryRules
 
-  The mandatory rules of `docs/avalonia-shim-architecture.md` (section 2.1) as tests of the map. What breaks one
+  The mandatory rules of `docs/dotnet-architecture.md` (section 2.1) as tests of the map. What breaks one
   today is named in `debts` with the step that pays it; a boundary that breaks one and is not named, or is named and
   does not break it any more, fails the build. The plan may break none but the proofs it still needs.
 -/

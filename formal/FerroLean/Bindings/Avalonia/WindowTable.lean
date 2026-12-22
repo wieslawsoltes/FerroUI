@@ -1,7 +1,7 @@
 /-!
   # FerroLean.Bindings.Avalonia.WindowTable
 
-  The design of one table for a window (`docs/avalonia-shim-architecture.md`, section 3.6). Each element of the tree is a row with a number. Columns in
+  The design of one table for a window (`docs/dotnet-architecture.md`, section 3.6). Each element of the tree is a row with a number. Columns in
   shared memory have its parent, its first child and the next one beside it, and 0 is nobody. FerroUI writes them, and .NET walks the tree by loads
   alone. No code has it yet.
 

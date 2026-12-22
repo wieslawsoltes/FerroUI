@@ -4,7 +4,7 @@ import FerroLean.Bindings.Avalonia.BoundaryRanking
 /-!
   # FerroLean.Bindings.Avalonia.BoundaryPage
 
-  Writes `docs/avalonia-boundary-map.md` from the map, the rules, the lives and the costs, and the list of places that
+  Writes `docs/dotnet-boundary-map.md` from the map, the rules, the lives and the costs, and the list of places that
   `check_boundary_map.py` looks up in the code. `verify.py` compares the page with the one in the repository.
 -/
 
@@ -121,12 +121,12 @@ private def group (lives : List Lifetimes.Life) (kinds : List Lifetimes.Kind) : 
   BoundaryDiagrams.lives (lives.filter (fun l => kinds.contains l.kind))
 
 def intro : List String := [
-  "# FerroUI.Avalonia: the Map of the Boundary", "",
+  "# FerroUI.DotNet: the Map of the Boundary", "",
   "Every place where the C ABI and .NET meet: who has the state, its form, how it crosses, what it costs, how long it lives, and where the code and the proofs are.", "",
   "**How this page is kept current.** It is written from the model in [`formal/FerroLean/Bindings/Avalonia`](../formal/FerroLean/Bindings/Avalonia), and the gate compares the two. A change of a boundary changes the model, the code and this page in one commit:", "",
   "1. Change the model: the boundary in `BoundaryMap.lean`, its code in `BoundaryPlaces.lean`, its cost in `OperationCosts.lean`, its lifetime in `Lifetimes.lean`.",
   "2. In `formal/`, write what is made from it: `lake exe export_conformance --avalonia ..`",
-  "3. Run `python3 formal/tools/verify.py`. It fails when a rule of [the architecture](avalonia-shim-architecture.md#21-mandatory-rules-for-every-change) is broken without being named, when a file, function or test that is linked here is gone, when a line the model relies on has changed, and when this page is not the one the model writes.", "",
+  "3. Run `python3 formal/tools/verify.py`. It fails when a rule of [the architecture](dotnet-architecture.md#21-mandatory-rules-for-every-change) is broken without being named, when a file, function or test that is linked here is gone, when a line the model relies on has changed, and when this page is not the one the model writes.", "",
   "Contents: [the whole](#the-whole), [who owns what](#who-owns-what), [a frame](#a-frame), [four stories](#four-stories), [index](#index), [boundaries](#boundaries), [lifetimes](#lifetimes), [costs](#costs), [what to do next](#what-to-do-next).", "",
   "In the diagrams **purple** is .NET, **orange** is FerroUI, **green** is memory both use, and **grey** is what neither owns. Dotted arrows are said to be of today or of the plan, or name without keeping alive.", ""]
 

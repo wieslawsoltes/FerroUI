@@ -1,5 +1,5 @@
 #!/bin/sh
-# run.sh <library of FerroUI.Avalonia> <budgets | lives | aot | micro | compare | start> [options]: counts, checks what lives, or times (README.md)
+# run.sh <library of FerroUI.DotNet> <budgets | lives | aot | micro | compare | start> [options]: counts, checks what lives, or times (README.md)
 set -e
 here=$(cd "$(dirname "$0")" && pwd)
 library=$1; command=$2; shift 2

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Extracts the complete catalog of every Rust crate in FerroUI (`src/**`) for
-the FerroUI.Avalonia .NET 11 shim and crate-bridge generator.
+the FerroUI.DotNet .NET 11 shim and crate-bridge generator.
 
 Aligned with the C ABI generator model format 2 (#2095-#2153) without modifying
 format-1 `bindings/model/ferroui-api.json`.
@@ -40,46 +40,46 @@ def classify_crate(name: str, rel_dir: str) -> tuple[str, str]:
     if name in ("ferroui-skia", "ferroui-vello", "ferroui-progpu", "ferroui-progpu-rust",
                 "ferroui-quartz", "ferroui-direct2d", "ferroui-vulkan", "ferroui-metal",
                 "ferroui-opengl", "ferroui-harfbuzz"):
-        return "rendering-backend", "FerroUI.Avalonia.Backends"
+        return "rendering-backend", "FerroUI.DotNet.Backends"
     if name in ("ferroui-desktop", "ferroui-win32", "ferroui-x11", "ferroui-wayland",
                 "ferroui-native", "ferroui-freedesktop", "ferroui-linuxframebuffer",
                 "ferroui-android", "ferroui-ios", "ferroui-browser", "ferroui-winui",
                 "ferroui-headless", "ferroui-headless-vnc", "ferroui-headless-nunit",
                 "ferroui-headless-xunit"):
         if "headless" in name:
-            return "windowing-backend", "FerroUI.Avalonia.Headless"
+            return "windowing-backend", "FerroUI.DotNet.Headless"
         if name in ("ferroui-desktop", "ferroui-win32", "ferroui-x11", "ferroui-wayland",
                     "ferroui-native", "ferroui-freedesktop"):
-            return "windowing-backend", "FerroUI.Avalonia.Desktop"
-        return "windowing-backend", "FerroUI.Avalonia.Backends"
+            return "windowing-backend", "FerroUI.DotNet.Desktop"
+        return "windowing-backend", "FerroUI.DotNet.Backends"
     if name.startswith("ferroui-themes-"):
         if name == "ferroui-themes-fluent":
-            return "theme", "FerroUI.Avalonia.Themes.Fluent"
+            return "theme", "FerroUI.DotNet.Themes.Fluent"
         if name == "ferroui-themes-simple":
-            return "theme", "FerroUI.Avalonia.Themes.Simple"
-        return "theme", "FerroUI.Avalonia.Themes.Extras"
+            return "theme", "FerroUI.DotNet.Themes.Simple"
+        return "theme", "FerroUI.DotNet.Themes.Extras"
     if name == "ferroui-controls-color-picker":
-        return "controls", "FerroUI.Avalonia.Controls.ColorPicker"
+        return "controls", "FerroUI.DotNet.Controls.ColorPicker"
     if name.startswith("ferroui-fonts-"):
-        return "fonts", "FerroUI.Avalonia.Fonts.Inter"
+        return "fonts", "FerroUI.DotNet.Fonts.Inter"
     if name in ("ferroui", "ferroui-base", "ferroui-controls", "ferroui-markup",
                 "ferroui-markup-syntax", "ferroui-markup-xaml", "ferroui-markup-xaml-loader",
                 "ferroui-markup-xaml-winui", "ferroui-dialogs", "ferroui-designer-support",
                 "ferroui-microcom", "ferroui-system", "ferroui-capi", "ferroui-remote-protocol"):
-        return "core", "FerroUI.Avalonia"
+        return "core", "FerroUI.DotNet"
     if name.startswith("ferroui-controls-") or name.startswith("ferroui-dock") or name.startswith("ferrodock") or "treedatagrid" in name or "livecharts" in name:
-        return "controls-extra", "FerroUI.Avalonia.Crates"
+        return "controls-extra", "FerroUI.DotNet.Crates"
     if name.startswith("ferroui-media") or name.startswith("ferroui-render3d") or name.startswith("ferroui-rendering3d") or name.startswith("ferroui-pretext") or name.startswith("ferroui-protranslate") or name.startswith("ferroui-svg") or name.startswith("ferroui-pdf") or name.startswith("ferroui-motion") or name.startswith("ferroui-animated-visuals"):
-        return "media-and-text", "FerroUI.Avalonia.Crates"
+        return "media-and-text", "FerroUI.DotNet.Crates"
     if name.startswith("ferroui-reactive") or name.startswith("ferroui-dynamic-data") or name.startswith("ferroui-splat") or name.startswith("ferroui-behaviors") or name.startswith("ferroui-dependency-injection") or name.startswith("ferroui-view") or name.startswith("ferroui-static-view-locator"):
-        return "framework", "FerroUI.Avalonia.Crates"
+        return "framework", "FerroUI.DotNet.Crates"
     if name.startswith("ferroui-edit") or name.startswith("ferroedit") or name.startswith("ferroui-textmate"):
-        return "editor", "FerroUI.Avalonia.Crates"
+        return "editor", "FerroUI.DotNet.Crates"
     if name.startswith("ferroui-designer") or name.startswith("ferroui-devtools") or name.startswith("ferroui-diagnostics") or name.startswith("ferroui-hot") or name.startswith("ferroui-inspect") or name.startswith("ferroui-mcp") or name.startswith("ferroui-reload"):
-        return "tooling-and-diagnostics", "FerroUI.Avalonia.Crates"
+        return "tooling-and-diagnostics", "FerroUI.DotNet.Crates"
     if "build" in name or "macro" in name or "codegen" in name or "oracle" in name:
-        return "build-and-macros", "FerroUI.Avalonia.Crates"
-    return "other", "FerroUI.Avalonia.Crates"
+        return "build-and-macros", "FerroUI.DotNet.Crates"
+    return "other", "FerroUI.DotNet.Crates"
 
 
 def scan_crate_sources(crate_dir: Path) -> tuple[list[str], list[str], int, int]:

@@ -11,7 +11,7 @@ using System.Text;
 namespace FerroUI.Avalonia.ApiCompat;
 
 /// <summary>
-/// Automated binary & API compatibility verifier comparing compiled `FerroUI.Avalonia`
+/// Automated binary & API compatibility verifier comparing compiled `FerroUI.DotNet`
 /// assemblies (`ref/` and `lib/`) against official upstream Avalonia 12.2.1 assemblies.
 /// Verifies: AssemblyName, AssemblyVersion, PublicKeyToken, TypeForwardedTo, and 100.00%
 /// of public & protected types, inheritance chains, interfaces, generic parameters,

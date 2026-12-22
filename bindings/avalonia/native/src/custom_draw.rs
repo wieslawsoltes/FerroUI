@@ -1,5 +1,5 @@
 //! Drawing of .NET controls and live Skia `ICustomDrawOperation` bridge for
-//! `FerroUI.Avalonia` + `Avalonia.Skia` (`ISkiaSharpApiLeaseFeature`).
+//! `FerroUI.DotNet` + `Avalonia.Skia` (`ISkiaSharpApiLeaseFeature`).
 //!
 //! Zero changes to `src/FerroUI.CApi`:
 //! - While a .NET control draws (`managed.rs`), pushes `&mut DrawingContext<'_>` onto a thread-local

@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Builds a library that stands between FerroUI.Avalonia and the library of FerroUI and counts every crossing, exactly.
+"""Builds a library that stands between FerroUI.DotNet and the library of FerroUI and counts every crossing, exactly.
 
-    build.py <output library> [<folder of FerroUI.Avalonia>]
+    build.py <output library> [<folder of FerroUI.DotNet>]
 
 It has every function .NET imports, by the same name, and the functions of both tables. Each adds one to its counter and jumps to the
 function of the real library, whatever its arguments are: the few instructions use only the registers a call may change. The functions of
-.NET that FerroUI calls (`ManagedCallbacks`) are counted in the same way. No code of FerroUI or of FerroUI.Avalonia knows of it:
+.NET that FerroUI calls (`ManagedCallbacks`) are counted in the same way. No code of FerroUI or of FerroUI.DotNet knows of it:
 
     FERROUI_COUNTED_LIBRARY=<the library of FerroUI> FERROUI_AVALONIA_LIBRARY=<this one> dotnet ...
 

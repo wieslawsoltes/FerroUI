@@ -1,6 +1,6 @@
 [package]
 name = "ferroui-avalonia-native"
-description = "Shared-memory C ABI runtime bridge for FerroUI.Avalonia (.NET 11): command ring, versioned function-pointer table, multi-backend windowing/rendering router, zero-copy headless framebuffer, and full crate catalog bridge"
+description = "Shared-memory C ABI runtime bridge for FerroUI.DotNet (.NET 11): command ring, versioned function-pointer table, multi-backend windowing/rendering router, zero-copy headless framebuffer, and full crate catalog bridge"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -59,7 +59,7 @@ devtools = ["ferroui-capi/devtools"]
 # The control an application draws with OpenGL in (`Avalonia.OpenGL`).
 opengl = ["dep:ferroui-opengl"]
 
-# Full per-OS release profiles shipped in FerroUI.Avalonia.Native.<rid>
+# Full per-OS release profiles shipped in FerroUI.DotNet.Native.<rid>
 all-linux = ["headless", "skia", "vello", "x11", "wayland", "linuxfb", "all-themes", "fonts-inter", "color-picker", "remote-protocol", "designer-support", "dialogs", "opengl"]
 all-windows = ["headless", "skia", "vello", "win32-angle", "all-themes", "fonts-inter", "color-picker", "remote-protocol", "designer-support", "dialogs", "opengl"]
 all-windows-direct2d = ["headless", "vello", "direct2d", "all-themes", "fonts-inter", "color-picker", "remote-protocol", "designer-support", "dialogs"]
@@ -68,7 +68,7 @@ all-android = ["android-skia", "vello", "all-themes", "fonts-inter", "color-pick
 all-ios = ["ios-skia", "quartz", "vello", "all-themes", "fonts-inter", "color-picker", "remote-protocol", "opengl"]
 all-browser = ["browser-skia", "browser-vello", "all-themes", "fonts-inter", "color-picker", "remote-protocol", "opengl"]
 
-# Granular slim zero-Skia flavors shipped in FerroUI.Avalonia.Native.<Flavor>.<rid>
+# Granular slim zero-Skia flavors shipped in FerroUI.DotNet.Native.<Flavor>.<rid>
 slim-headless = ["headless", "vello", "themes-fluent", "themes-simple", "fonts-inter"]
 slim-vello-linux = ["headless", "vello", "x11", "wayland", "linuxfb", "themes-fluent", "themes-simple", "fonts-inter"]
 slim-vello-windows = ["headless", "vello", "win32", "themes-fluent", "themes-simple", "fonts-inter"]

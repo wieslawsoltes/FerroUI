@@ -66,7 +66,7 @@ public static partial class FerroJobs
     /// <summary>What a job threw is thrown where the jobs are run. FerroUI runs none of the others until then.</summary>
     internal static void Failed(Exception e)
     {
-        if (s_runners == 0) Console.Error.WriteLine($"FerroUI.Avalonia: a job failed: {e}");
+        if (s_runners == 0) Console.Error.WriteLine($"FerroUI.DotNet: a job failed: {e}");
         else s_failure ??= ExceptionDispatchInfo.Capture(e);
     }
 }

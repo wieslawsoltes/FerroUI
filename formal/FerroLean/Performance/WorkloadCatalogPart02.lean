@@ -4,7 +4,7 @@ import FerroLean.Performance.WorkloadCatalogPart01
   # FerroLean.Performance.WorkloadCatalogPart02
 
   The grids, lists and single operations: the suites of `scripts/perf/gate.py`, the benchmarks of the C ABI, of
-  FerroUI.Avalonia and of pictures that are scrolled.
+  FerroUI.DotNet and of pictures that are scrolled.
 -/
 
 namespace FerroLean.Performance.WorkloadCatalogPart02

@@ -1,14 +1,14 @@
 {
   "schema_version": 1,
-  "avalonia_package_version": "12.2.1-ferroui.1",
+  "dotnet_package_version": "12.2.1-ferroui.1",
   "skia_package_version": "3.119.4-ferroui.1",
   "skia_v4_package_version": "4.159.0-ferroui.1",
   "target_framework": "net11.0",
   "crates": {
-    "avalonia": {
+    "dotnet": {
       "cargo_package": "ferroui-avalonia-native",
       "lib_stem": "ferroui_avalonia",
-      "package_prefix": "FerroUI.Avalonia.Native",
+      "package_prefix": "FerroUI.DotNet.Native",
       "abi_symbol": "ferro_avalonia_api_table",
       "abi_version": 4
     },

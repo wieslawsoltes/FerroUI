@@ -9,7 +9,7 @@ using System.Reflection.PortableExecutable;
 namespace FerroUI.Avalonia.Generator;
 
 /// <summary>
-/// Entry point for the FerroUI.Avalonia automatic 100% API shim generator:
+/// Entry point for the FerroUI.DotNet automatic 100% API shim generator:
 /// 1. Reads `bindings/model/ferroui-api.json`; its numbers (`FerroIds.g.cs`) are written by `scripts/generate_avalonia_ids.py`.
 /// 2. Generates `FerroCrates.g.cs` from `bindings/avalonia/model/ferroui-crates.json` (all 184 FerroUI crates).
 /// 3. Generates 100.00% public & protected C# API shim partial files + assembly metadata for every

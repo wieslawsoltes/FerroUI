@@ -20,16 +20,16 @@
     "windowing-backend": 13
   },
   "packages": {
-    "FerroUI.Avalonia": 14,
-    "FerroUI.Avalonia.Backends": 15,
-    "FerroUI.Avalonia.Controls.ColorPicker": 1,
-    "FerroUI.Avalonia.Crates": 143,
-    "FerroUI.Avalonia.Desktop": 6,
-    "FerroUI.Avalonia.Fonts.Inter": 3,
-    "FerroUI.Avalonia.Headless": 2,
-    "FerroUI.Avalonia.Themes.Extras": 3,
-    "FerroUI.Avalonia.Themes.Fluent": 1,
-    "FerroUI.Avalonia.Themes.Simple": 1
+    "FerroUI.DotNet": 14,
+    "FerroUI.DotNet.Backends": 15,
+    "FerroUI.DotNet.Controls.ColorPicker": 1,
+    "FerroUI.DotNet.Crates": 143,
+    "FerroUI.DotNet.Desktop": 6,
+    "FerroUI.DotNet.Fonts.Inter": 3,
+    "FerroUI.DotNet.Headless": 2,
+    "FerroUI.DotNet.Themes.Extras": 3,
+    "FerroUI.DotNet.Themes.Fluent": 1,
+    "FerroUI.DotNet.Themes.Simple": 1
   },
   "crates": [
     {
@@ -38,7 +38,7 @@
       "path": "src/tools/cargo-ferro",
       "description": "Thin Cargo wrapper for FerroUI: doctor/setup, worktree-safe sccache with split incremental compilation, feature coherence checks, and unified desktop/web builds",
       "category": "other",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 8,
       "source_lines": 2226,
@@ -90,7 +90,7 @@
       "path": "src/Dock/FerroDock",
       "description": "Docking for FerroUI: dock controls, layouts, floating windows and themes over the FerroDock model",
       "category": "controls-extra",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [
         "browser",
         "default",
@@ -178,7 +178,7 @@
       "path": "src/Dock/FerroDock.Model",
       "description": "The docking model and engine of FerroDock: layouts, factories and their state, without controls",
       "category": "controls-extra",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 240,
       "source_lines": 28594,
@@ -259,7 +259,7 @@
       "path": "src/Dock/FerroDock.Model.ReactiveUI",
       "description": "The ReactiveUI docking models of FerroDock, with their lifecycle, navigation and overlay services",
       "category": "controls-extra",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 127,
       "source_lines": 34586,
@@ -340,7 +340,7 @@
       "path": "src/Dock/FerroDock.Serializer.Json",
       "description": "The JSON serializer of FerroDock layouts, with the metadata of the ReactiveUI docking models as a feature",
       "category": "controls-extra",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [
         "reactiveui"
       ],
@@ -403,7 +403,7 @@
       "path": "src/Dock/FerroDock.Serializer.SystemTextJson.Generators",
       "description": "Compile-time semantic passes for the original Dock JSON source generator",
       "category": "controls-extra",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 7,
       "source_lines": 1464,
@@ -448,7 +448,7 @@
       "path": "src/Dock/FerroDock.Serializer.SystemTextJson.Generators.Rust",
       "description": "Build-time binding of shared FerroUI declaration metadata to Dock JSON accessors",
       "category": "controls-extra",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 18,
       "source_lines": 5675,
@@ -500,7 +500,7 @@
       "path": "src/FerroUI",
       "description": "FerroUI in one dependency: the facade crate that re-exports the common crates under short names, with a prelude and features that choose the platform, the theme and the backends",
       "category": "core",
-      "nuget_package": "FerroUI.Avalonia",
+      "nuget_package": "FerroUI.DotNet",
       "features": [
         "alerts",
         "autofill",
@@ -565,7 +565,7 @@
       "path": "src/FerroUI.Accessibility.Contracts",
       "description": "UI Automation and accessibility provider contracts for FerroUI platform bridges",
       "category": "other",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 1,
       "source_lines": 10,
@@ -580,7 +580,7 @@
       "path": "src/Android/FerroUI.Android",
       "description": "The Android platform of FerroUI: a view in an activity, rendered through EGL or to the native window",
       "category": "windowing-backend",
-      "nuget_package": "FerroUI.Avalonia.Backends",
+      "nuget_package": "FerroUI.DotNet.Backends",
       "features": [
         "alerts",
         "autofill",
@@ -675,7 +675,7 @@
       "path": "src/FerroUI.AnimatedVisuals",
       "description": "Animated visuals for FerroUI: a Lottie runtime drawn on the GPU of every backend, AnimatedVisualPlayer and the animated visual sources of WinUI",
       "category": "media-and-text",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 29,
       "source_lines": 8912,
@@ -739,7 +739,7 @@
       "path": "src/FerroUI.Base",
       "description": "The base library of FerroUI: the property system, layout, input, styling, media, text, animation, data binding and the compositor",
       "category": "core",
-      "nuget_package": "FerroUI.Avalonia",
+      "nuget_package": "FerroUI.DotNet",
       "features": [
         "chromium-clipboard-map",
         "compiler-metadata",
@@ -836,7 +836,7 @@
       "path": "src/Browser/FerroUI.Browser",
       "description": "The browser platform of FerroUI: a top-level in an element of a web page, rendered with WebGL or to a 2D canvas",
       "category": "windowing-backend",
-      "nuget_package": "FerroUI.Avalonia.Backends",
+      "nuget_package": "FerroUI.DotNet.Backends",
       "features": [
         "autofill",
         "default",
@@ -931,7 +931,7 @@
       "path": "src/Browser/FerroUI.Browser.Brotli",
       "description": "The brotli decoder of browser sites packaged with brotli: a small WebAssembly module with a streaming interface, built from brotli-decompressor",
       "category": "other",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 1,
       "source_lines": 316,
@@ -961,7 +961,7 @@
       "path": "src/FerroUI.Build.Tasks",
       "description": "Build-script support of FerroUI: compiles the markup documents of a crate to Rust source and embeds its assets",
       "category": "build-and-macros",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [
         "runtime-host",
         "shader-effects"
@@ -1042,7 +1042,7 @@
       "path": "src/FerroUI.Build.Scan",
       "description": "The build-time type model of FerroUI and the source scanner that fills it: what a build script exports of a crate, linking nothing of the framework",
       "category": "build-and-macros",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 24,
       "source_lines": 15223,
@@ -1123,7 +1123,7 @@
       "path": "src/FerroUI.CApi",
       "description": "The universal C ABI of FerroUI: opaque integer handles, interned type, property and event IDs, scalar setters and getters, callbacks with integer tokens and the UI thread rule, with a generated C header that every language binds to",
       "category": "core",
-      "nuget_package": "FerroUI.Avalonia",
+      "nuget_package": "FerroUI.DotNet",
       "features": [
         "accessibility",
         "android",
@@ -1242,7 +1242,7 @@
       "path": "src/FerroUI.CApi.App",
       "description": "The library of the C ABI for an application: the core of ferroui-capi with the generated areas the application selects",
       "category": "other",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [
         "android",
         "area-android",
@@ -1411,7 +1411,7 @@
       "path": "src/FerroUI.CApi.Base",
       "description": "The generated C ABI of ferroui-base: typed functions, C structs and the constants of enumerations, over the core of ferroui-capi",
       "category": "other",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 7,
       "source_lines": 171679,
@@ -1492,7 +1492,7 @@
       "path": "src/FerroUI.CApi.Controls",
       "description": "The generated C ABI of ferroui-controls: typed functions, C structs and the constants of enumerations, over the core of ferroui-capi",
       "category": "other",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 5,
       "source_lines": 91016,
@@ -1556,7 +1556,7 @@
       "path": "src/FerroUI.CApi.Controls.Extra",
       "description": "The generated C ABI of the FerroUI control crates (Wave 2, #2100): pay-for-use opt-in areas for TreeDataGrid, Repeater, Charts, LiveCharts, Edit, Ribbon, Media3D, PDF, Markdown, Inking, ColorPicker, Media Controls and every other ferroui-controls-* crate",
       "category": "other",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [
         "all-controls",
         "all-controls-with-ribbon",
@@ -1675,7 +1675,7 @@
       "path": "src/FerroUI.CApi.Frameworks",
       "description": "Generated C ABI for the FerroUI framework crates (Wave 3, #2101): pay-for-use opt-in areas for Reactive, DynamicData, ReactiveUI, Behaviors, Markup, View, Themes, Motion, Diagnostics, DevTools, Dialogs, SVG, Fonts, HotReload, TextMate, Pretext, ProTranslate, Inspect, and MCP.",
       "category": "other",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [
         "all-frameworks",
         "default",
@@ -1808,7 +1808,7 @@
       "path": "src/tools/FerroUI.CApi.Generator",
       "description": "Tool: extracts the public API of every crate of the workspace into the API model of the C ABI (format 2) and generates the typed functions of the C ABI from it",
       "category": "other",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 13,
       "source_lines": 13812,
@@ -1876,7 +1876,7 @@
       "path": "src/FerroUI.CApi.Platform",
       "description": "Generated C ABI for FerroUI platform services, media, pretext, headless, designer, FerroBoard, and target-gated backends (Wave 4, #2102).",
       "category": "other",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [
         "all-platform",
         "all-platform-with-skia",
@@ -2025,7 +2025,7 @@
       "path": "src/FerroUI.Controls",
       "description": "The controls of FerroUI: the application model, top levels, the control set and automation peers",
       "category": "core",
-      "nuget_package": "FerroUI.Avalonia",
+      "nuget_package": "FerroUI.DotNet",
       "features": [
         "autofill",
         "calendar-systems",
@@ -2114,7 +2114,7 @@
       "path": "src/FerroUI.Controls.Charts",
       "description": "Native FerroUI charts: line, area and bar series, category and calendar axes, legends, markers and labels",
       "category": "controls-extra",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 29,
       "source_lines": 9393,
@@ -2186,7 +2186,7 @@
       "path": "src/FerroUI.Controls.ColorPicker",
       "description": "The colour picker library of FerroUI: ColorPicker, ColorView, ColorSpectrum, ColorSlider, ColorPreviewer, the colour palettes and their control themes",
       "category": "controls",
-      "nuget_package": "FerroUI.Avalonia.Controls.ColorPicker",
+      "nuget_package": "FerroUI.DotNet.Controls.ColorPicker",
       "features": [
         "document-assets"
       ],
@@ -2263,7 +2263,7 @@
       "path": "src/FerroUI.Controls.ContextHelp",
       "description": "Contextual help for FerroUI: a validated help catalog with search and history, callout placement around a control, and the HelpCard and HelpOverlay controls with their control themes",
       "category": "controls-extra",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [
         "document-assets",
         "view"
@@ -2329,7 +2329,7 @@
       "path": "src/FerroUI.Controls.FlipView",
       "description": "The FlipView of FerroUI, a port of the control of WinUI on Carousel, with its navigation buttons and its own control theme",
       "category": "controls-extra",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [
         "document-assets"
       ],
@@ -2352,7 +2352,7 @@
       "path": "src/FerroUI.Controls.Icons",
       "description": "The bitmap icons of FerroUI: BitmapIcon and ImageIcon of WinUI, in a crate an application links only when it uses them",
       "category": "controls-extra",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 10,
       "source_lines": 876,
@@ -2388,7 +2388,7 @@
       "path": "src/FerroUI.Controls.Inking",
       "description": "The inking controls of FerroUI, a port of WinUI's: InkCanvas, the InkPresenter services, stencils, custom drying, InkToolbar with its WinUI theme, the portable ink format and the clipboard, and the ink services of Windows",
       "category": "controls-extra",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [
         "document-assets"
       ],
@@ -2471,7 +2471,7 @@
       "path": "src/FerroUI.Controls.ItemsView",
       "description": "The ItemsView of FerroUI, a port of WinUI's ItemsView and ItemContainer, with its own control themes",
       "category": "controls-extra",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [
         "document-assets"
       ],
@@ -2521,7 +2521,7 @@
       "path": "src/FerroUI.Controls.KeyTips",
       "description": "WinUI access keys for FerroUI: Key Tips, scopes and invoking a control by its key.",
       "category": "controls-extra",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 6,
       "source_lines": 1580,
@@ -2566,7 +2566,7 @@
       "path": "src/FerroUI.Controls.LiveCharts",
       "description": "Native FerroUI chart controls using the LiveCharts2 Rust chart engines",
       "category": "controls-extra",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [
         "compiler-metadata",
         "markup-functions"
@@ -2650,7 +2650,7 @@
       "path": "src/FerroUI.Controls.Map",
       "description": "The MapControl of FerroUI: a map of raster tiles from a configurable source, drawn on the GPU of every backend, with map elements and pan, zoom and rotate input",
       "category": "controls-extra",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [
         "http"
       ],
@@ -2714,7 +2714,7 @@
       "path": "src/FerroUI.Controls.Markdown",
       "description": "The Markdown control of FerroUI: CommonMark with the GitHub extensions, shown with the rich text elements",
       "category": "controls-extra",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [
         "document-assets",
         "textmate"
@@ -2765,7 +2765,7 @@
       "path": "src/FerroUI.Controls.Motion",
       "description": "The motion controls of FerroUI: ParallaxView of WinUI, on the composition API",
       "category": "controls-extra",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 10,
       "source_lines": 2805,
@@ -2820,7 +2820,7 @@
       "path": "src/FerroUI.Controls.PasswordBox",
       "description": "The PasswordBox of FerroUI, a port of the control of WinUI on TextBox",
       "category": "controls-extra",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 7,
       "source_lines": 350,
@@ -2849,7 +2849,7 @@
       "path": "src/FerroUI.Controls.Pdf",
       "description": "The PDF control of FerroUI: PDFium parses the documents, and their page objects are drawn through the FerroUI drawing context on the GPU of every render backend",
       "category": "controls-extra",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [
         "document-assets",
         "testing"
@@ -2905,7 +2905,7 @@
       "path": "src/FerroUI.Controls.Repeater",
       "description": "The ItemsRepeater of FerroUI, a port of the Repeater of WinUI: virtualizing stack, uniform grid, flow and lined-flow layouts, element factories, recycling, phasing, transitions and selection",
       "category": "controls-extra",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [
         "testing"
       ],
@@ -2988,7 +2988,7 @@
       "path": "src/FerroUI.Controls.SplitMenu",
       "description": "The SplitMenuFlyoutItem of FerroUI, a menu item with a primary action and a submenu, after the control of WinUI",
       "category": "controls-extra",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 6,
       "source_lines": 306,
@@ -3010,7 +3010,7 @@
       "path": "src/FerroUI.Controls.TeachingTip",
       "description": "The TeachingTip of FerroUI, a port of the control of WinUI on a popup, with its own control theme",
       "category": "controls-extra",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [
         "document-assets"
       ],
@@ -3060,7 +3060,7 @@
       "path": "src/TreeDataGrid/FerroUI.Controls.TreeDataGrid",
       "description": "The TreeDataGrid control of FerroUI: hierarchical and tabular data in one virtualizing view, with sorting, selection, editing, drag and drop and its control themes",
       "category": "controls-extra",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [
         "document-assets"
       ],
@@ -3143,7 +3143,7 @@
       "path": "src/FerroUI.Controls.VirtualImage",
       "description": "Memory-bounded, virtualization-aware asynchronous image loading pipeline, caches, prefetcher, and VirtualImage control for FerroUI",
       "category": "controls-extra",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [
         "browser",
         "http",
@@ -3228,7 +3228,7 @@
       "path": "src/FerroUI.Controls.WebView",
       "description": "The WebView2 control of FerroUI: a native web engine of each platform as a child of the window",
       "category": "controls-extra",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [
         "wpe"
       ],
@@ -3303,7 +3303,7 @@
       "path": "src/FerroUI.Controls.Wizard",
       "description": "Guided workflows for FerroUI: a validated wizard definition and session with explicit completion evidence and scoped action receipts, and the Wizard control with its header, step and footer parts and their control themes",
       "category": "controls-extra",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [
         "document-assets",
         "view"
@@ -3371,7 +3371,7 @@
       "path": "src/FerroUI.Dawn",
       "description": "The Dawn (WebGPU) platform contracts and shared platform graphics of FerroUI: device, graphics context, surface render targets, offscreen harness, and external texture and fence interop",
       "category": "other",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [
         "default",
         "offscreen",
@@ -3456,7 +3456,7 @@
       "path": "src/FerroUI.DependencyInjection",
       "description": "Microsoft.Extensions.DependencyInjection for Rust: thread-local services, scopes, keyed resolution and constructor factories, independent of the user interface",
       "category": "framework",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [
         "default",
         "splat"
@@ -3533,7 +3533,7 @@
       "path": "src/FerroUI.Designer",
       "description": "Embeddable FerroUI visual XAML designer with native workspace, transactional preview and timeline",
       "category": "tooling-and-diagnostics",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [
         "collaboration-client",
         "default",
@@ -3619,7 +3619,7 @@
       "path": "src/FerroUI.Designer.Animation",
       "description": "Portable timeline authoring, deterministic animation sampling and XAML animation interchange for FerroUI designers",
       "category": "tooling-and-diagnostics",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [
         "native-preview",
         "native-values"
@@ -3703,7 +3703,7 @@
       "path": "src/FerroUI.Designer.Collaboration",
       "description": "Transport-independent replicated XAML designer model, synchronization and presence",
       "category": "tooling-and-diagnostics",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 4,
       "source_lines": 1970,
@@ -3758,7 +3758,7 @@
       "path": "src/FerroUI.Designer.Collaboration.Host",
       "description": "Durable authenticated designer rooms, reconnecting clients and an MCP collaboration service",
       "category": "tooling-and-diagnostics",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [
         "client",
         "default",
@@ -3834,7 +3834,7 @@
       "path": "src/FerroUI.Designer.Core",
       "description": "Source-preserving XAML document, syntax, transactions and history for FerroUI visual designers",
       "category": "tooling-and-diagnostics",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 19,
       "source_lines": 5078,
@@ -3898,7 +3898,7 @@
       "path": "src/FerroUI.Designer.Language",
       "description": "XAML language services and stdio language server for FerroUI visual designers",
       "category": "tooling-and-diagnostics",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 89,
       "source_lines": 24132,
@@ -3979,7 +3979,7 @@
       "path": "src/FerroUI.Designer.Preview",
       "description": "Headless FerroUI designer preview and source edit service for IDEs",
       "category": "tooling-and-diagnostics",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 78,
       "source_lines": 13079,
@@ -3994,7 +3994,7 @@
       "path": "src/FerroUI.Designer.Project",
       "description": "Portable FerroUI solution discovery, document buffers, resource URIs and cancellable build tasks",
       "category": "tooling-and-diagnostics",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 57,
       "source_lines": 10836,
@@ -4075,7 +4075,7 @@
       "path": "src/FerroUI.Designer.Rsx",
       "description": "Source-mapped RSX and XAML projections for the FerroUI designer",
       "category": "tooling-and-diagnostics",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 131,
       "source_lines": 25629,
@@ -4156,7 +4156,7 @@
       "path": "src/FerroUI.DesignerSupport",
       "description": "Designer support of FerroUI: the loader of the previewed window and the previewer that talks to an IDE over the remote protocol",
       "category": "core",
-      "nuget_package": "FerroUI.Avalonia",
+      "nuget_package": "FerroUI.DotNet",
       "features": [],
       "rs_files": 31,
       "source_lines": 8426,
@@ -4205,7 +4205,7 @@
       "path": "src/FerroUI.Designer.Tools",
       "description": "Portable panel layout adapters, property metadata, selection geometry and manipulation plans for FerroUI designers",
       "category": "tooling-and-diagnostics",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 93,
       "source_lines": 26686,
@@ -4286,7 +4286,7 @@
       "path": "src/FerroUI.Desktop",
       "description": "The desktop entry point of FerroUI: platform detection with the default render and text shaping backends",
       "category": "windowing-backend",
-      "nuget_package": "FerroUI.Avalonia.Desktop",
+      "nuget_package": "FerroUI.DotNet.Desktop",
       "features": [
         "alerts",
         "autofill",
@@ -4333,7 +4333,7 @@
       "path": "src/FerroUI.DevTools",
       "description": "Opt-in Chrome DevTools Protocol target for FerroUI applications",
       "category": "tooling-and-diagnostics",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [
         "browser",
         "default",
@@ -4375,7 +4375,7 @@
       "path": "src/FerroUI.Diagnostics",
       "description": "The developer tools of FerroUI: the logical and visual trees, the properties and their value sources, routed events, the layout explorer and screenshots of a running application",
       "category": "tooling-and-diagnostics",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 77,
       "source_lines": 14064,
@@ -4456,7 +4456,7 @@
       "path": "src/FerroUI.Dialogs",
       "description": "The managed dialogs of FerroUI: the managed file chooser, the managed storage provider and the about dialog",
       "category": "core",
-      "nuget_package": "FerroUI.Avalonia",
+      "nuget_package": "FerroUI.DotNet",
       "features": [],
       "rs_files": 25,
       "source_lines": 3450,
@@ -4515,7 +4515,7 @@
       "path": "src/Windows/FerroUI.Direct2D",
       "description": "Windows system GPU rendering and text with Direct2D, Direct3D 11, DirectWrite and WIC",
       "category": "rendering-backend",
-      "nuget_package": "FerroUI.Avalonia.Backends",
+      "nuget_package": "FerroUI.DotNet.Backends",
       "features": [
         "app-builder",
         "default",
@@ -4587,7 +4587,7 @@
       "path": "src/FerroUI.DynamicData",
       "description": "A port of DynamicData for FerroUI: reactive collections, change sets, observable caches and lists with their operators, independent of the user interface",
       "category": "framework",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 457,
       "source_lines": 38992,
@@ -4668,7 +4668,7 @@
       "path": "src/FerroUI.Edit",
       "description": "FerroUI code editor control with virtualized text layout, document services and TextMate highlighting",
       "category": "editor",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 112,
       "source_lines": 50482,
@@ -4749,7 +4749,7 @@
       "path": "src/FerroUI.Edit.Core",
       "description": "FerroEdit's UTF-16 document, persistent snapshots, undo, editing, search, folding, completion and snippets",
       "category": "editor",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 114,
       "source_lines": 37655,
@@ -4830,7 +4830,7 @@
       "path": "src/FerroUI.Fonts.Inter",
       "description": "The Inter font family as an embedded font collection of FerroUI",
       "category": "fonts",
-      "nuget_package": "FerroUI.Avalonia.Fonts.Inter",
+      "nuget_package": "FerroUI.DotNet.Fonts.Inter",
       "features": [
         "all-weights",
         "default",
@@ -4855,7 +4855,7 @@
       "path": "src/FerroUI.Fonts.Web",
       "description": "Web fonts for FerroUI: @font-face, the CSS Font Loading API, WOFF and WOFF2",
       "category": "fonts",
-      "nuget_package": "FerroUI.Avalonia.Fonts.Inter",
+      "nuget_package": "FerroUI.DotNet.Fonts.Inter",
       "features": [
         "browser",
         "http",
@@ -4912,7 +4912,7 @@
       "path": "src/FerroUI.Fonts.Web.Core",
       "description": "The standards of web fonts for FerroUI: @font-face, font matching, WOFF, WOFF2 and sanitizing",
       "category": "fonts",
-      "nuget_package": "FerroUI.Avalonia.Fonts.Inter",
+      "nuget_package": "FerroUI.DotNet.Fonts.Inter",
       "features": [
         "testing"
       ],
@@ -4995,7 +4995,7 @@
       "path": "src/FerroUI.FreeDesktop",
       "description": "The FreeDesktop services of FerroUI for Linux desktops: D-Bus input methods, portals, menus, tray icons and accessibility over AT-SPI",
       "category": "windowing-backend",
-      "nuget_package": "FerroUI.Avalonia.Desktop",
+      "nuget_package": "FerroUI.DotNet.Desktop",
       "features": [
         "printing"
       ],
@@ -5078,7 +5078,7 @@
       "path": "src/FerroUI.Geometry",
       "description": "Zero-dependency 2D/3D geometry primitives, pixel coordinates, matrices, layout bounds, and render-target error types for FerroUI",
       "category": "other",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [
         "default",
         "styled-value"
@@ -5148,7 +5148,7 @@
       "path": "src/FerroUI.Graphics.Contracts",
       "description": "Backend-neutral GPU graphics, render surface, and external-memory interop contracts for FerroUI",
       "category": "other",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 1,
       "source_lines": 24,
@@ -5163,7 +5163,7 @@
       "path": "src/HarfBuzz/FerroUI.HarfBuzz",
       "description": "The HarfBuzz text shaping backend of FerroUI",
       "category": "rendering-backend",
-      "nuget_package": "FerroUI.Avalonia.Backends",
+      "nuget_package": "FerroUI.DotNet.Backends",
       "features": [
         "app-builder",
         "default"
@@ -5215,7 +5215,7 @@
       "path": "src/Headless/FerroUI.Headless",
       "description": "The headless platform of FerroUI: windows without a screen, driven by simulated input, for tests",
       "category": "windowing-backend",
-      "nuget_package": "FerroUI.Avalonia.Headless",
+      "nuget_package": "FerroUI.DotNet.Headless",
       "features": [
         "default",
         "harfbuzz",
@@ -5276,7 +5276,7 @@
       "path": "src/Headless/FerroUI.Headless.Vnc",
       "description": "The VNC server of the headless platform of FerroUI: an application runs without a screen and is seen and driven through a VNC viewer",
       "category": "windowing-backend",
-      "nuget_package": "FerroUI.Avalonia.Headless",
+      "nuget_package": "FerroUI.DotNet.Headless",
       "features": [
         "default",
         "harfbuzz"
@@ -5360,7 +5360,7 @@
       "path": "src/FerroUI.HotPatch",
       "description": "Development-only FerroUI hot-patch support",
       "category": "tooling-and-diagnostics",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 6,
       "source_lines": 1427,
@@ -5414,7 +5414,7 @@
       "path": "src/FerroUI.HotReload",
       "description": "Development-only FerroUI hot-reload support",
       "category": "tooling-and-diagnostics",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 33,
       "source_lines": 13262,
@@ -5482,7 +5482,7 @@
       "path": "src/FerroUI.Ident.Macros",
       "description": "The macro that joins identifiers inside the declarative macros of FerroUI",
       "category": "build-and-macros",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 1,
       "source_lines": 283,
@@ -5499,7 +5499,7 @@
       "path": "src/FerroUI.Inspect",
       "description": "Opt-in application inspection core for FerroUI, shared by its MCP server and its Chrome DevTools Protocol endpoint",
       "category": "tooling-and-diagnostics",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 20,
       "source_lines": 4262,
@@ -5570,7 +5570,7 @@
       "path": "src/iOS/FerroUI.iOS",
       "description": "The iOS platform of FerroUI: a UIKit view, touch input and Metal and OpenGL ES graphics",
       "category": "windowing-backend",
-      "nuget_package": "FerroUI.Avalonia.Backends",
+      "nuget_package": "FerroUI.DotNet.Backends",
       "features": [
         "alerts",
         "autofill",
@@ -5665,7 +5665,7 @@
       "path": "src/FerroUI.Linux.Common",
       "description": "Shared Unix/Linux windowing utilities for FerroUI: GLib main-loop dispatcher, raw pointer event grouping, XDG URI-list parsing, scan-code key mapping, and RGBA icon loading",
       "category": "other",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 11,
       "source_lines": 2221,
@@ -5730,7 +5730,7 @@
       "path": "src/Linux/FerroUI.LinuxFramebuffer",
       "description": "The Linux framebuffer platform of FerroUI: one full-screen top-level on a framebuffer device or a KMS output, with input from the kernel's input devices",
       "category": "windowing-backend",
-      "nuget_package": "FerroUI.Avalonia.Backends",
+      "nuget_package": "FerroUI.DotNet.Backends",
       "features": [
         "dawn",
         "example",
@@ -5815,7 +5815,7 @@
       "path": "src/FerroUI.LiveCharts",
       "description": "LiveCharts2 chart calculation, geometry, interaction and animation for FerroUI",
       "category": "controls-extra",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [
         "compiler-metadata",
         "markup-functions"
@@ -5899,7 +5899,7 @@
       "path": "src/Markup/FerroUI.Markup",
       "description": "The markup support of FerroUI: binding path parsing and reflection-style bindings",
       "category": "core",
-      "nuget_package": "FerroUI.Avalonia",
+      "nuget_package": "FerroUI.DotNet",
       "features": [
         "hot-reload"
       ],
@@ -5952,7 +5952,7 @@
       "path": "src/Markup/FerroUI.Markup.Syntax",
       "description": "Portable style selector parsing and text primitives shared by FerroUI and its authoring tools",
       "category": "core",
-      "nuget_package": "FerroUI.Avalonia",
+      "nuget_package": "FerroUI.DotNet",
       "features": [],
       "rs_files": 14,
       "source_lines": 3438,
@@ -6004,7 +6004,7 @@
       "path": "src/Markup/FerroUI.Markup.Xaml",
       "description": "The FerroUI XAML runtime library: markup extensions, templates, includes, converters and the runtime helpers of compiled XAML",
       "category": "core",
-      "nuget_package": "FerroUI.Avalonia",
+      "nuget_package": "FerroUI.DotNet",
       "features": [
         "hot-reload",
         "perf-counters",
@@ -6090,7 +6090,7 @@
       "path": "src/Markup/FerroUI.Markup.Xaml.Loader",
       "description": "The FerroUI XAML language definition and compiler extensions built on xamlx",
       "category": "core",
-      "nuget_package": "FerroUI.Avalonia",
+      "nuget_package": "FerroUI.DotNet",
       "features": [
         "built-in-type-hints",
         "compiler",
@@ -6181,7 +6181,7 @@
       "path": "src/Markup/FerroUI.Markup.Xaml.WinUI",
       "description": "WinUI XAML compatibility of FerroUI: an opt-in importer from WinUI XAML and its run-time loading entry points",
       "category": "core",
-      "nuget_package": "FerroUI.Avalonia",
+      "nuget_package": "FerroUI.DotNet",
       "features": [],
       "rs_files": 13,
       "source_lines": 4838,
@@ -6227,7 +6227,7 @@
       "path": "src/FerroUI.Mcp",
       "description": "Opt-in application inspection MCP server for FerroUI",
       "category": "tooling-and-diagnostics",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 7,
       "source_lines": 2334,
@@ -6276,7 +6276,7 @@
       "path": "src/FerroUI.Media",
       "description": "Shared frame, event and renderer-host contracts for portable media",
       "category": "media-and-text",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 5,
       "source_lines": 692,
@@ -6320,7 +6320,7 @@
       "path": "src/FerroUI.Media.Android",
       "description": "Shared Android SurfaceTexture frame production without preview readback",
       "category": "media-and-text",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [
         "controls"
       ],
@@ -6359,7 +6359,7 @@
       "path": "src/FerroUI.Media.Apple",
       "description": "CoreVideo ownership and IOSurface imports shared by media producers",
       "category": "media-and-text",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [
         "controls",
         "opengl"
@@ -6391,7 +6391,7 @@
       "path": "src/FerroUI.Media.Browser",
       "description": "Page-owned WebGL frame storage and direct texture presentation",
       "category": "media-and-text",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [
         "controls",
         "default",
@@ -6445,7 +6445,7 @@
       "path": "src/FerroUI.Media.Camera",
       "description": "Portable camera discovery, capture sessions and owned photos",
       "category": "media-and-text",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 2,
       "source_lines": 1050,
@@ -6503,7 +6503,7 @@
       "path": "src/FerroUI.Media.Camera.Android",
       "description": "CameraX photo and silent video capture with shared Android GPU preview",
       "category": "media-and-text",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [
         "controls"
       ],
@@ -6529,7 +6529,7 @@
       "path": "src/FerroUI.Media.Camera.Apple",
       "description": "AVFoundation camera capture with shared CoreVideo frames",
       "category": "media-and-text",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [
         "controls",
         "native-lifetime-tests"
@@ -6568,7 +6568,7 @@
       "path": "src/FerroUI.Media.Camera.Browser",
       "description": "Explicit browser camera acquisition and shared WebGL preview",
       "category": "media-and-text",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [
         "controls",
         "default",
@@ -6594,7 +6594,7 @@
       "path": "src/FerroUI.Media.Camera.Controls",
       "description": "Portable composited camera preview, independently of video controls",
       "category": "media-and-text",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [
         "qr"
       ],
@@ -6641,7 +6641,7 @@
       "path": "src/FerroUI.Media.Camera.Linux",
       "description": "Portal PipeWire and explicit V4L2 camera profiles",
       "category": "media-and-text",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [
         "controls"
       ],
@@ -6667,7 +6667,7 @@
       "path": "src/FerroUI.Media.Camera.Windows",
       "description": "Explicit Media Foundation camera acquisition and JPEG snapshots",
       "category": "media-and-text",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [
         "controls",
         "synthetic-camera"
@@ -6691,7 +6691,7 @@
       "path": "src/FerroUI.Media.Controls",
       "description": "Composited shared-texture presenters for FerroUI",
       "category": "media-and-text",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 5,
       "source_lines": 1947,
@@ -6739,7 +6739,7 @@
       "path": "src/FerroUI.Media.Linux",
       "description": "GStreamer DMA-BUF sessions and native EGL frame ownership",
       "category": "media-and-text",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [
         "controls",
         "native-frame-tests"
@@ -6792,7 +6792,7 @@
       "path": "src/FerroUI.Media.Metal",
       "description": "Independent Metal texture production and renderer-host encoding on the active device",
       "category": "media-and-text",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 3,
       "source_lines": 406,
@@ -6828,7 +6828,7 @@
       "path": "src/FerroUI.Media.OpenGL",
       "description": "Render-thread immutable native GL frame production and presentation",
       "category": "media-and-text",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [
         "controls"
       ],
@@ -6867,7 +6867,7 @@
       "path": "src/FerroUI.Media.Qr",
       "description": "Optional offline QR analysis of shared camera frames",
       "category": "media-and-text",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [
         "default",
         "rust-decoder"
@@ -6911,7 +6911,7 @@
       "path": "src/FerroUI.Media.Qr.Android",
       "description": "Optional bundled offline Android QR analysis of CameraX images",
       "category": "media-and-text",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 1,
       "source_lines": 191,
@@ -6932,7 +6932,7 @@
       "path": "src/FerroUI.Media.Qr.Apple",
       "description": "Optional offline Vision QR recognition of retained CoreVideo frames",
       "category": "media-and-text",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [
         "test-fixtures"
       ],
@@ -6953,7 +6953,7 @@
       "path": "src/FerroUI.Media.Video",
       "description": "Portable video playback sources, players and playback sessions",
       "category": "media-and-text",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 5,
       "source_lines": 2140,
@@ -7009,7 +7009,7 @@
       "path": "src/FerroUI.Media.Video.Android",
       "description": "Android native playback and audio with shared GPU frame output",
       "category": "media-and-text",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [
         "controls"
       ],
@@ -7031,7 +7031,7 @@
       "path": "src/FerroUI.Media.Video.Apple",
       "description": "AVFoundation video playback with shared CoreVideo frames",
       "category": "media-and-text",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [
         "controls",
         "native-lifetime-tests"
@@ -7069,7 +7069,7 @@
       "path": "src/FerroUI.Media.Video.Browser",
       "description": "Native browser playback with shared WebGL frame output",
       "category": "media-and-text",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [
         "controls",
         "default",
@@ -7092,7 +7092,7 @@
       "path": "src/FerroUI.Media.Video.Controls",
       "description": "Composited video presentation and accessible playback controls",
       "category": "media-and-text",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 7,
       "source_lines": 3944,
@@ -7140,7 +7140,7 @@
       "path": "src/FerroUI.Media.Video.Linux",
       "description": "GStreamer native audio and video playback",
       "category": "media-and-text",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [
         "controls"
       ],
@@ -7159,7 +7159,7 @@
       "path": "src/FerroUI.Media.Video.Windows",
       "description": "Media Foundation playback with native WASAPI audio timing",
       "category": "media-and-text",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [
         "controls"
       ],
@@ -7178,7 +7178,7 @@
       "path": "src/FerroUI.Media.Windows",
       "description": "Media Foundation DXGI storage and compatible ANGLE device interop",
       "category": "media-and-text",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [
         "controls",
         "direct2d",
@@ -7234,7 +7234,7 @@
       "path": "src/FerroUI.Media3D",
       "description": "WPF-style 3D for FerroUI: the Media3D values, and the scene model of Viewport3D",
       "category": "media-and-text",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 44,
       "source_lines": 11163,
@@ -7315,7 +7315,7 @@
       "path": "src/FerroUI.Metal",
       "description": "The Metal platform contracts of FerroUI: the device, the surface of a top-level and the import of external objects",
       "category": "rendering-backend",
-      "nuget_package": "FerroUI.Avalonia.Backends",
+      "nuget_package": "FerroUI.DotNet.Backends",
       "features": [
         "offscreen",
         "scene3d"
@@ -7379,7 +7379,7 @@
       "path": "src/FerroUI.MicroCom",
       "description": "The COM-style interop runtime of FerroUI, which its native platform backend is built on",
       "category": "core",
-      "nuget_package": "FerroUI.Avalonia",
+      "nuget_package": "FerroUI.DotNet",
       "features": [],
       "rs_files": 6,
       "source_lines": 933,
@@ -7426,7 +7426,7 @@
       "path": "src/FerroUI.Motion",
       "description": "Compositor-backed motion, timeline, spring physics, stagger, and scroll animation engine for FerroUI",
       "category": "media-and-text",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 20,
       "source_lines": 7319,
@@ -7507,7 +7507,7 @@
       "path": "src/FerroUI.Motion.Editor",
       "description": "Reusable native FerroUI visual motion editor with timeline, curve/spring/stagger/random/scroll editors and transform gizmo",
       "category": "media-and-text",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [
         "default",
         "render-smoke"
@@ -7573,7 +7573,7 @@
       "path": "src/FerroUI.Native",
       "description": "The macOS platform of FerroUI: windows, input, clipboard, drag and drop, menus and Metal and OpenGL graphics over a native library",
       "category": "windowing-backend",
-      "nuget_package": "FerroUI.Avalonia.Desktop",
+      "nuget_package": "FerroUI.DotNet.Desktop",
       "features": [
         "alerts",
         "autofill",
@@ -7670,7 +7670,7 @@
       "path": "src/FerroUI.OpenGL",
       "description": "The OpenGL platform contracts of FerroUI: contexts, surfaces and the entry points the framework itself uses",
       "category": "rendering-backend",
-      "nuget_package": "FerroUI.Avalonia.Backends",
+      "nuget_package": "FerroUI.DotNet.Backends",
       "features": [
         "controls",
         "default",
@@ -7755,7 +7755,7 @@
       "path": "src/FerroUI.OspreyNative",
       "description": "An Osprey Native host on FerroUI: an Osprey application compiled as a C library runs unchanged, its regions drawn with FerroUI controls and its scenes with FerroUI's drawing context",
       "category": "other",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [
         "default",
         "desktop"
@@ -7828,7 +7828,7 @@
       "path": "src/FerroUI.Pdfium.Sys",
       "description": "Bindings of FerroUI to PDFium's C API and its read-only FerroUI getters, linked to a static PDFium built by FerroUI's CI",
       "category": "media-and-text",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 3,
       "source_lines": 1479,
@@ -7851,7 +7851,7 @@
       "path": "src/FerroUI.Platform.Core",
       "description": "Core FerroUI platform primitives: geometry, native !Send executors, Dispatcher, RenderLoop, adaptive FramePacer, logging, and raw-window-handle 0.6 handles",
       "category": "other",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 1,
       "source_lines": 40,
@@ -7866,7 +7866,7 @@
       "path": "src/Pretext/FerroUI.Pretext",
       "description": "Reusable text preparation, Unicode wrapping and rich inline layout",
       "category": "media-and-text",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 20,
       "source_lines": 7608,
@@ -7935,7 +7935,7 @@
       "path": "src/Pretext/FerroUI.Pretext.Contracts",
       "description": "Backend contracts for prepared text and glyph output",
       "category": "media-and-text",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 4,
       "source_lines": 401,
@@ -7976,7 +7976,7 @@
       "path": "src/Pretext/FerroUI.Pretext.Layout",
       "description": "Platform-neutral wrap metrics and obstacle-aware column flow for prepared text",
       "category": "media-and-text",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 6,
       "source_lines": 886,
@@ -8015,7 +8015,7 @@
       "path": "src/Pretext/FerroUI.Pretext.Media",
       "description": "FerroUI font and shaping services for prepared text",
       "category": "media-and-text",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 4,
       "source_lines": 960,
@@ -8045,7 +8045,7 @@
       "path": "src/FerroUI.Printing",
       "description": "Printing for FerroUI: the print provider of a top level, print tickets and capabilities, print jobs, the document model, page rendering, print to PDF and the PrintPreview control with its control themes",
       "category": "other",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [
         "document-assets"
       ],
@@ -8128,7 +8128,7 @@
       "path": "src/ProGPU/FerroUI.ProGPU",
       "description": "The ProGPU render backend: the render contracts of the base library on the native engine of ProGPU (WebGPU, its WGSL shaders and its text stack)",
       "category": "rendering-backend",
-      "nuget_package": "FerroUI.Avalonia.Backends",
+      "nuget_package": "FerroUI.DotNet.Backends",
       "features": [
         "app-builder",
         "default",
@@ -8213,7 +8213,7 @@
       "path": "src/ProGPU/FerroUI.ProGPU.Rust",
       "description": "Parallel pure-Rust ProGPU render backend powered by ProGPU.Rust and wgpu 31 (zero C++ FFI, with multi-tier ray tracing)",
       "category": "rendering-backend",
-      "nuget_package": "FerroUI.Avalonia.Backends",
+      "nuget_package": "FerroUI.DotNet.Backends",
       "features": [
         "app-builder",
         "default"
@@ -8286,7 +8286,7 @@
       "path": "src/ProTranslate/FerroUI.ProTranslate",
       "description": "Native FerroUI bindings, attached properties and XAML extensions for ProTranslate localization",
       "category": "media-and-text",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [
         "compiler-metadata",
         "dependency-injection",
@@ -8340,7 +8340,7 @@
       "path": "src/ProTranslate/FerroUI.ProTranslate.Build",
       "description": "Deterministic typed translation catalog generation and localization diagnostics for FerroUI",
       "category": "media-and-text",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 4,
       "source_lines": 2459,
@@ -8398,7 +8398,7 @@
       "path": "src/ProTranslate/FerroUI.ProTranslate.Core",
       "description": "Framework-independent translation, culture and globalization services for FerroUI",
       "category": "media-and-text",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 15,
       "source_lines": 7831,
@@ -8479,7 +8479,7 @@
       "path": "src/ProTranslate/FerroUI.ProTranslate.Formats",
       "description": "Loss-aware localization catalog import and export for ProTranslate",
       "category": "media-and-text",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 7,
       "source_lines": 5819,
@@ -8517,7 +8517,7 @@
       "path": "src/ProTranslate/FerroUI.ProTranslate.Studio",
       "description": "Portable localization catalog editing, persistence and AI translation workflow",
       "category": "media-and-text",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [
         "default",
         "filesystem"
@@ -8601,7 +8601,7 @@
       "path": "src/Quartz/FerroUI.Quartz",
       "description": "Apple native renderer using Metal, Core Graphics, Core Text and ImageIO on macOS and iOS",
       "category": "rendering-backend",
-      "nuget_package": "FerroUI.Avalonia.Backends",
+      "nuget_package": "FerroUI.DotNet.Backends",
       "features": [
         "app-builder",
         "default",
@@ -8672,7 +8672,7 @@
       "path": "src/FerroUI.Reactive",
       "description": "A port of Rx.NET (System.Reactive) for FerroUI: observable sequences, their operators, schedulers, disposables and subjects, independent of the user interface",
       "category": "framework",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 167,
       "source_lines": 31368,
@@ -8753,7 +8753,7 @@
       "path": "src/FerroUI.Reactive.Testing",
       "description": "A port of Microsoft.Reactive.Testing for ferroui-reactive: the virtual-time test scheduler, recorded notifications, hot and cold test observables and their assertions",
       "category": "framework",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 1,
       "source_lines": 544,
@@ -8804,7 +8804,7 @@
       "path": "src/FerroUI.ReactiveUI",
       "description": "A port of ReactiveUI for FerroUI, in its System.Reactive flavour with the run time of ReactiveUI.Binding: reactive objects, commands, property observation, bindings, view location, activation and routing for MVVM, independent of the user interface",
       "category": "framework",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 303,
       "source_lines": 27092,
@@ -8885,7 +8885,7 @@
       "path": "src/FerroUI.ReactiveUI.Controls",
       "description": "The integration of ReactiveUI with FerroUI: the scheduler of the dispatcher, property observation and command binding for FerroUI objects, activation, the reactive views and view hosts, the data-template hook, suspension and use_reactive_ui on the application builder",
       "category": "framework",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 36,
       "source_lines": 4346,
@@ -8966,7 +8966,7 @@
       "path": "src/FerroUI.ReactiveUI.Testing",
       "description": "A port of ReactiveUI.Testing for ferroui-reactiveui: running code with test schedulers, the builders of test data and the helpers of tests of view models",
       "category": "framework",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 9,
       "source_lines": 701,
@@ -8998,7 +8998,7 @@
       "path": "src/FerroUI.ReloadProtocol",
       "description": "Local development reload event protocol for FerroUI runtimes and editors",
       "category": "tooling-and-diagnostics",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [
         "default",
         "editor-events"
@@ -9031,7 +9031,7 @@
       "path": "src/FerroUI.Remote.Protocol",
       "description": "The remote protocol of FerroUI: the messages of the previewer and of remote rendering, their BSON serialization and the transports that carry them",
       "category": "core",
-      "nuget_package": "FerroUI.Avalonia",
+      "nuget_package": "FerroUI.DotNet",
       "features": [],
       "rs_files": 31,
       "source_lines": 8756,
@@ -9112,7 +9112,7 @@
       "path": "src/FerroUI.Render",
       "description": "Standalone multi-backend 2D rendering facade for FerroUI (Skia, Vello, Quartz, Direct2D, HarfBuzz) with zero ferroui-controls dependency",
       "category": "other",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [
         "default",
         "direct2d",
@@ -9141,7 +9141,7 @@
       "path": "src/FerroUI.Rendering3D",
       "description": "The renderer of FerroUI's 3D scenes: the CPU reference rasterizer, the shader and the wgpu executor, the shared uniform layouts and the output cache of Viewport3D",
       "category": "media-and-text",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [
         "default",
         "glsl",
@@ -9223,7 +9223,7 @@
       "path": "src/FerroUI.Rendering.Contracts",
       "description": "Backend-neutral 2D drawing context, text shaper, font manager, and coalesced UiPrimitiveBatch contracts for FerroUI",
       "category": "other",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 1,
       "source_lines": 31,
@@ -9238,7 +9238,7 @@
       "path": "src/FerroUI.Resources.Web",
       "description": "Cross-platform asynchronous web resource transports (HTTP/HTTPS, browser fetch, disk cache) and AppBuilder integration for FerroUI",
       "category": "other",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [
         "browser",
         "disk-cache",
@@ -9293,7 +9293,7 @@
       "path": "src/tools/RichTextOracle",
       "description": "Tool: characterises the system Msftedit (RichEdit) through its text object model and prints the observations that scripts/winui-rich-text reads",
       "category": "build-and-macros",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 2,
       "source_lines": 3615,
@@ -9308,7 +9308,7 @@
       "path": "src/Skia/FerroUI.Skia",
       "description": "The Skia render backend of FerroUI: Graphite on Metal, Ganesh on WebGL and raster",
       "category": "rendering-backend",
-      "nuget_package": "FerroUI.Avalonia.Backends",
+      "nuget_package": "FerroUI.DotNet.Backends",
       "features": [
         "app-builder",
         "async-bitmap-decode",
@@ -9405,7 +9405,7 @@
       "path": "src/FerroUI.Splat",
       "description": "A port of Splat for FerroUI: the service locator with its dependency resolvers, logging, mode detection, feature usage tracking and the application builder, independent of the user interface",
       "category": "framework",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 49,
       "source_lines": 5829,
@@ -9486,7 +9486,7 @@
       "path": "src/StaticViewLocator/FerroUI.StaticViewLocator",
       "description": "View locators generated at build time for FerroUI: view models mapped to views by naming convention, contracts and explicit mappings, without reflection",
       "category": "framework",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [
         "default",
         "reactiveui"
@@ -9541,7 +9541,7 @@
       "path": "src/StaticViewLocator/FerroUI.StaticViewLocator.Build",
       "description": "The generator of ferroui-static-view-locator: the build-script part that maps the view models of a crate to its views and writes the locators",
       "category": "framework",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 7,
       "source_lines": 3040,
@@ -9611,7 +9611,7 @@
       "path": "src/StaticViewLocator/FerroUI.StaticViewLocator.Macros",
       "description": "The attributes #[static_view_locator] and #[static_view_mapping] of ferroui-static-view-locator",
       "category": "framework",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 1,
       "source_lines": 212,
@@ -9629,7 +9629,7 @@
       "path": "src/FerroUI.Svg",
       "description": "SVG images for FerroUI: untrusted documents converted to geometry and brushes drawn as vectors on every backend",
       "category": "media-and-text",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 16,
       "source_lines": 4845,
@@ -9670,7 +9670,7 @@
       "path": "src/FerroUI.System",
       "description": "The parts of the .NET base class library that FerroUI and its reusable libraries share: thread-local variables for every target, events, property and collection change notification, cancellation",
       "category": "core",
-      "nuget_package": "FerroUI.Avalonia",
+      "nuget_package": "FerroUI.DotNet",
       "features": [
         "locale",
         "url"
@@ -9754,7 +9754,7 @@
       "path": "src/FerroUI.TextMate",
       "description": "TextMate grammar execution, incremental tokenization and themes for FerroUI",
       "category": "editor",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [
         "bundled-grammars",
         "default",
@@ -9841,7 +9841,7 @@
       "path": "src/FerroUI.TextMate.Grammars",
       "description": "Optional language packages, TextMate grammars and themes for FerroUI",
       "category": "editor",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [
         "default",
         "editor-demo",
@@ -9860,7 +9860,7 @@
       "path": "src/FerroUI.Themes.Fluent",
       "description": "The FerroUI Fluent theme: control themes, colour palettes and resources for the control set, in light and dark variants",
       "category": "theme",
-      "nuget_package": "FerroUI.Avalonia.Themes.Fluent",
+      "nuget_package": "FerroUI.DotNet.Themes.Fluent",
       "features": [
         "default",
         "dialogs"
@@ -9909,7 +9909,7 @@
       "path": "src/FerroUI.Themes.MacOS",
       "description": "The FerroUI macOS 26 theme: compiled control templates, semantic materials and accessible motion",
       "category": "theme",
-      "nuget_package": "FerroUI.Avalonia.Themes.Extras",
+      "nuget_package": "FerroUI.DotNet.Themes.Extras",
       "features": [],
       "rs_files": 16,
       "source_lines": 97521,
@@ -9958,7 +9958,7 @@
       "path": "src/FerroUI.Themes.Material",
       "description": "Android Material 3 Expressive theme for FerroUI with compiled XAML, light and dark color schemes, expressive motion and touch-first control templates",
       "category": "theme",
-      "nuget_package": "FerroUI.Avalonia.Themes.Extras",
+      "nuget_package": "FerroUI.DotNet.Themes.Extras",
       "features": [
         "android-dynamic-color",
         "default",
@@ -10043,7 +10043,7 @@
       "path": "src/FerroUI.Themes.Simple",
       "description": "The FerroUI Simple theme: control themes and resources for the control set, in light and dark variants",
       "category": "theme",
-      "nuget_package": "FerroUI.Avalonia.Themes.Simple",
+      "nuget_package": "FerroUI.DotNet.Themes.Simple",
       "features": [],
       "rs_files": 8,
       "source_lines": 33324,
@@ -10076,7 +10076,7 @@
       "path": "src/FerroUI.Themes.WinUI",
       "description": "The FerroUI WinUI theme: the control styles, templates and theme resources of WinUI 3, in light, dark and high contrast variants",
       "category": "theme",
-      "nuget_package": "FerroUI.Avalonia.Themes.Extras",
+      "nuget_package": "FerroUI.DotNet.Themes.Extras",
       "features": [
         "default",
         "designer-sources",
@@ -10130,7 +10130,7 @@
       "path": "src/TreeDataGrid/FerroUI.TreeDataGrid.Core",
       "description": "The framework-neutral part of FerroUI's TreeDataGrid: flat and hierarchical sources, columns, rows, sorting, expansion, and row and cell selection",
       "category": "controls-extra",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 42,
       "source_lines": 10860,
@@ -10211,7 +10211,7 @@
       "path": "src/Vello/FerroUI.Vello",
       "description": "The Vello render backend: the render contracts of the base library on kurbo, peniko and the renderers of the Vello project",
       "category": "rendering-backend",
-      "nuget_package": "FerroUI.Avalonia.Backends",
+      "nuget_package": "FerroUI.DotNet.Backends",
       "features": [
         "app-builder",
         "default",
@@ -10300,7 +10300,7 @@
       "path": "src/FerroUI.View",
       "description": "A declarative Rust API for FerroUI user interfaces without XAML: element builders generated for every control, an rsx! macro, signals that properties follow, components that run again with hooks and a reconciler",
       "category": "framework",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [
         "behaviors",
         "color-picker",
@@ -10402,7 +10402,7 @@
       "path": "src/FerroUI.View.Macros",
       "description": "The rsx! and #[component] macros of ferroui-view, the declarative Rust API of FerroUI",
       "category": "framework",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 5,
       "source_lines": 1410,
@@ -10427,7 +10427,7 @@
       "path": "src/FerroUI.View.Syntax",
       "description": "Shared RSX syntax parser for the FerroUI declarative macro and designer",
       "category": "framework",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 2,
       "source_lines": 286,
@@ -10450,7 +10450,7 @@
       "path": "src/FerroUI.Vulkan",
       "description": "The Vulkan platform contracts of FerroUI: the instance, the device, the graphics context, the swap chain render target of a surface and the import of external objects",
       "category": "rendering-backend",
-      "nuget_package": "FerroUI.Avalonia.Backends",
+      "nuget_package": "FerroUI.DotNet.Backends",
       "features": [
         "offscreen",
         "scene3d"
@@ -10534,7 +10534,7 @@
       "path": "src/FerroUI.Wayland",
       "description": "The Wayland platform of FerroUI for Linux: toplevels and popups over xdg-shell, pointer, keyboard, touch and text input, clipboard and drag and drop, rendered through shared memory, EGL, a dmabuf swap chain or Vulkan",
       "category": "windowing-backend",
-      "nuget_package": "FerroUI.Avalonia.Desktop",
+      "nuget_package": "FerroUI.DotNet.Desktop",
       "features": [
         "dawn",
         "example",
@@ -10620,7 +10620,7 @@
       "path": "src/Windows/FerroUI.Win32",
       "description": "The Windows platform backend: windows, the message loop, input, screens and the software surface over the Win32 API",
       "category": "windowing-backend",
-      "nuget_package": "FerroUI.Avalonia.Desktop",
+      "nuget_package": "FerroUI.DotNet.Desktop",
       "features": [
         "angle",
         "dawn",
@@ -10713,7 +10713,7 @@
       "path": "src/FerroUI.Window",
       "description": "Cross-platform OS windowing facade for FerroUI with unified raw-window-handle 0.6 support",
       "category": "other",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [
         "default",
         "macos",
@@ -10734,7 +10734,7 @@
       "path": "src/FerroUI.Windowing.Contracts",
       "description": "Cross-platform OS windowing, popup, screen, tray, and native host contracts for FerroUI with raw-window-handle 0.6",
       "category": "other",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 1,
       "source_lines": 21,
@@ -10749,7 +10749,7 @@
       "path": "src/Windows/FerroUI.WinUI",
       "description": "FerroUI content inside a WinUI 3 (Windows App SDK) application: a swap chain panel with pointer, keyboard and text input, cursors, drag and drop and automation",
       "category": "windowing-backend",
-      "nuget_package": "FerroUI.Avalonia.Backends",
+      "nuget_package": "FerroUI.DotNet.Backends",
       "features": [
         "dawn"
       ],
@@ -10801,7 +10801,7 @@
       "path": "src/FerroUI.X11",
       "description": "The X11 windowing platform of FerroUI for Linux",
       "category": "windowing-backend",
-      "nuget_package": "FerroUI.Avalonia.Desktop",
+      "nuget_package": "FerroUI.DotNet.Desktop",
       "features": [
         "dawn",
         "example",
@@ -10887,7 +10887,7 @@
       "path": "src/Behaviors/FerroUI.Xaml.Behaviors",
       "description": "The behaviors, triggers and actions of FerroUI in one crate: the object model, the classic interactions, the custom behaviors, events, drag and drop, responsive classes and animations, each behind a feature",
       "category": "other",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [
         "animations",
         "custom",
@@ -10916,7 +10916,7 @@
       "path": "src/Behaviors/FerroUI.Xaml.Behaviors.Animations",
       "description": "Reusable animations of the FerroUI behaviors: key-frame animation factories and runners, composition animation catalogs (entrance, exit, attention and motion presets), fade, scale, rotate, slide, tilt, orbit and parallax effects, the selection indicator animation and transition helpers",
       "category": "other",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 31,
       "source_lines": 4155,
@@ -10976,7 +10976,7 @@
       "path": "src/Behaviors/FerroUI.Xaml.Interactions",
       "description": "The classic triggers and actions of the FerroUI behaviors: event, data and timer triggers, property, method and command actions, clipboard actions and storage pickers",
       "category": "other",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [
         "default",
         "file-system",
@@ -11061,7 +11061,7 @@
       "path": "src/Behaviors/FerroUI.Xaml.Interactions.Custom",
       "description": "The custom behaviors, triggers and actions of FerroUI: about 330 behaviors for specific controls, input, focus, validation, commands, windows, dialogs and services",
       "category": "other",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [
         "default"
       ],
@@ -11144,7 +11144,7 @@
       "path": "src/Behaviors/FerroUI.Xaml.Interactions.DragAndDrop",
       "description": "Drag and drop behaviors of FerroUI: dragging context data, typed data, panels and files between controls and with the system, drop targets with handlers and commands, file and text drops, tree view drop handling, and an in-process managed drag with a preview window",
       "category": "other",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [
         "document-assets"
       ],
@@ -11217,7 +11217,7 @@
       "path": "src/Behaviors/FerroUI.Xaml.Interactions.Draggable",
       "description": "Draggable behaviors of FerroUI: moving elements in a canvas, in a grid or by a translation, reordering the items of an items control with an optional placeholder, scrolling a scroll viewer while dragging, and the styles that make tab controls, list boxes, canvases and grids draggable",
       "category": "other",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [
         "document-assets"
       ],
@@ -11268,7 +11268,7 @@
       "path": "src/Behaviors/FerroUI.Xaml.Interactions.Events",
       "description": "Behaviors and triggers of the input events of FerroUI: a trigger and an abstract behavior per pointer, key, focus, gesture, text input and drag-and-drop routed event",
       "category": "other",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 46,
       "source_lines": 3676,
@@ -11328,7 +11328,7 @@
       "path": "src/Behaviors/FerroUI.Xaml.Interactions.ReactiveUI",
       "description": "The ReactiveUI behaviors of FerroUI: actions that navigate a ReactiveUI router (navigate, navigate back, navigate and reset, clear the stack, navigate to a view model the service locator resolves) and the trigger that runs its actions when a ReactiveUI interaction is handled",
       "category": "other",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 13,
       "source_lines": 1029,
@@ -11375,7 +11375,7 @@
       "path": "src/Behaviors/FerroUI.Xaml.Interactions.Responsive",
       "description": "Responsive behaviors of FerroUI: style classes switched by the width, the height and the aspect ratio of a control",
       "category": "other",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 9,
       "source_lines": 1154,
@@ -11423,7 +11423,7 @@
       "path": "src/Behaviors/FerroUI.Xaml.Interactivity",
       "description": "The behaviors object model of FerroUI: attached behavior collections, behaviors, triggers and actions on objects and styled elements, their lifecycle, and the templates that let styles set them",
       "category": "other",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 71,
       "source_lines": 7266,
@@ -11504,7 +11504,7 @@
       "path": "src/tools/MicroCom.CodeGenerator",
       "description": "Code generator of the FerroUI interop runtime: a C++ header and Rust bindings from an interface definition file",
       "category": "build-and-macros",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 6,
       "source_lines": 1737,
@@ -11549,7 +11549,7 @@
       "path": "external/XamlX/src/XamlX",
       "description": "Rust port of the backend-independent part of XamlX (XAML compiler library)",
       "category": "other",
-      "nuget_package": "FerroUI.Avalonia.Crates",
+      "nuget_package": "FerroUI.DotNet.Crates",
       "features": [
         "testing"
       ],

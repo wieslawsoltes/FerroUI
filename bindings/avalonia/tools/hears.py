@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Names, for each class of FerroUI.Avalonia, the properties whose changes it reacts to itself, from the bodies of its handlers, those of the original too.
+"""Names, for each class of FerroUI.DotNet, the properties whose changes it reacts to itself, from the bodies of its handlers, those of the original too.
 
     python3 bindings/avalonia/tools/hears.py            fails when `Generated/Hears.g.cs` of a project is not what the sources say
     python3 bindings/avalonia/tools/hears.py --write    writes those files

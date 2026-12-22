@@ -4,7 +4,7 @@ import FerroLean.Performance.WorkloadModel
   # FerroLean.Performance.WorkloadCatalogPart01
 
   The scenes of the comparison and of gui-bench, with the window that shows them: applications of Rust on FerroUI, and
-  the same of .NET on FerroUI.Avalonia. Counts are those of `docs/porting/desktop-performance.md` (sections 8.2, 8.5
+  the same of .NET on FerroUI.DotNet. Counts are those of `docs/porting/desktop-performance.md` (sections 8.2, 8.5
   and 9.40); weights are the micro-benchmarks of the gate, which ran on an M1; readings are of 19 and 20 December 2026.
 -/
 
@@ -59,7 +59,7 @@ def wallStartNet : Workload := {
   limit := .collector, evidence := .measured, remedies := [.collectorSize, .islands, .writeSlots, .oneStyleEngine, .birthBlocks]
   best := some ⟨"the same program in Rust", ms 1300⟩
   missing := "the same run with the packages of today: an element takes 144 bytes of .NET (22 December 2026) instead of 1,320 and its values no call, so both halves of the collector should shrink. What the setting does to pauses while a program runs, where a whole collection of 490 MB stops the thread, is not measured"
-  benches := ["benchmarks/comparison: wall, tier 20, with FerroUI.Avalonia"] }
+  benches := ["benchmarks/comparison: wall, tier 20, with FerroUI.DotNet"] }
 
 def wallStill : Workload := {
   key := "wall-still", name := "The wall of tiles stands still", size := 293480, sizeName := "elements"
@@ -90,7 +90,7 @@ def gauntletNet : Workload := {
   limit := .gpu, evidence := .measured, remedies := []
   best := some ⟨"the display sets the rate: 58.3 frames a second with the start", ms 16⟩
   missing := "nothing for the rate; crossings for a frame, to know what each frame spends"
-  benches := ["benchmarks/comparison: gauntlet, tier 16, with FerroUI.Avalonia"] }
+  benches := ["benchmarks/comparison: gauntlet, tier 16, with FerroUI.DotNet"] }
 
 def patchwork : Workload := {
   key := "patchwork", name := "The patchwork: pictures, text and a chat", size := 1, sizeName := "frame at tier 20"
@@ -112,7 +112,7 @@ def patchworkNet : Workload := {
   limit := .rendering, evidence := .measured, remedies := [.glyphReplay, .quads, .bands]
   best := some ⟨"the same program in Rust, 43.0 a second", ms 23⟩
   missing := "what the render thread does in a frame that it does not do for the program in Rust: it sets the time, and nothing on the side of .NET shortens a frame"
-  benches := ["benchmarks/comparison: patchwork, tiers 17 and 20, with FerroUI.Avalonia"] }
+  benches := ["benchmarks/comparison: patchwork, tiers 17 and 20, with FerroUI.DotNet"] }
 
 def windowStartLoad : Workload := {
   key := "window-start", name := "A window of controls appears", size := 24017, sizeName := "elements"

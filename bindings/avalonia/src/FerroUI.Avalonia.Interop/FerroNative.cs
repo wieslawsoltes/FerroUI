@@ -183,6 +183,6 @@ public static unsafe partial class FerroNative
     internal static void Report(Exception e)
     {
         if (PostFailed is { } failed) failed(e);
-        else Console.Error.WriteLine($"FerroUI.Avalonia: a callback failed: {e}");
+        else Console.Error.WriteLine($"FerroUI.DotNet: a callback failed: {e}");
     }
 }
