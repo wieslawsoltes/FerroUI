@@ -119,9 +119,14 @@ namespace Avalonia.Controls.Primitives
         }
     }
 
-    internal static class ToolTipCompat
+    internal static class PopupCompat
     {
         /// <summary>What shows an open tool tip.</summary>
-        extension(ToolTip tip) { internal IPopupHost? PopupHost => tip.FindAncestorOfType<OverlayPopupHost>() ?? TopLevel.GetTopLevel(tip) as IPopupHost; }
+        extension(ToolTip tip) { internal IPopupHost? PopupHost => HostOf(tip); }
+
+        /// <summary>What shows an open popup.</summary>
+        extension(Popup popup) { internal IPopupHost? Host => popup is { IsOpen: true, Child: { } child } ? HostOf(child) : null; }
+
+        private static IPopupHost? HostOf(Visual shown) => shown.FindAncestorOfType<OverlayPopupHost>() ?? TopLevel.GetTopLevel(shown) as IPopupHost;
     }
 }
