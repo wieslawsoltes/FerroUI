@@ -84,7 +84,7 @@ impl IColorPalette for ManagedPalette {
 type Palette = Option<Rc<dyn IColorPalette>>;
 type Colors = Option<FerroList<Color>>;
 
-/// What a property takes of .NET (`ferro_avalonia_counterpart_kind`): 10 for a palette, 11 for a list of colors, else 0.
+/// What a property takes of .NET (`slots::kind_beside`): 10 for a palette, 11 for a list of colors, else 0.
 pub(crate) fn kind_of_property(of: TypeId) -> i32 {
     if of == TypeId::of::<Palette>() {
         10

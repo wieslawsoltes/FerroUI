@@ -618,9 +618,6 @@ def csharp_members(table: dict, package: str = "") -> str:
     out += csharp_asked(table["asked"])
     out += csharp_happens(table["happens"])
     out += csharp_member_classes(table, "")
-    for name, names in table["class_handlers"].items():
-        out += [f"namespace {table['classes'][name][1]}", "{", f"    public partial class {name}", "    {", f"        static {name}()", "        {",
-                *(f"            {event}Event.AddClassHandler<{name}>(static (x, e) => x.On{event}(e));" for event in names), "        }", "    }", "}", ""]
     return "\n".join(out)
 
 

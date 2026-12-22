@@ -56,7 +56,7 @@ pub(crate) fn fluent_styles() -> Option<Rc<dyn IStyle>> {
 
 // ---- values -----------------------------------------------------------------------------------------------------------
 
-/// What a property with values of a type takes of .NET, as `ferro_avalonia_counterpart_kind` says it: 10 for an object FerroUI asks,
+/// What a property with values of a type takes of .NET, as `slots::kind_beside` says it: 10 for an object FerroUI asks,
 /// 11 for a list of colors, 0 for a type no crate here has.
 pub(crate) fn kind_of_property(_of: TypeId) -> i32 {
     #[cfg(feature = "color-picker")]

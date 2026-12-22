@@ -53,8 +53,6 @@
       "replace": {
         "Id = s_nextId++;": "Id = Number = TakeNumber();",
         "Id = source.Id;": "(Id, Number) = (source.Id, TakeNumber());",
-        "_singleMetadata = metadata;": "_singleMetadata = HasOwnDefaults ? null : metadata;",
-        "if (_metadata.TryGetValue(currentType, out var result))": "if (FindMetadata(currentType, out var result))",
         "_singleHostType = null;": "_singleHostType = null;\n            Overridden(type, baseMetadata);"
       }
     },
@@ -344,10 +342,7 @@
       "without": [
         "StyledProperty.CreateEffectiveValue",
         "StyledProperty.RouteCoerceDefaultValue"
-      ],
-      "replace": {
-        "_singleDefaultValue = metadata.DefaultValue;": "if (!HasOwnDefaults) _singleDefaultValue = metadata.DefaultValue;"
-      }
+      ]
     },
     "Avalonia.Base/Styling/Style.cs": {
       "only": {

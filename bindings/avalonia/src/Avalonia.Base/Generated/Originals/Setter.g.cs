@@ -18,12 +18,6 @@ namespace Avalonia.Styling
         {
         }
 
-        public Setter(AvaloniaProperty property, object? value)
-        {
-            Property = property;
-            Value = value;
-        }
-
         public AvaloniaProperty? Property
         {
             get;

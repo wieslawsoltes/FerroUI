@@ -33,6 +33,7 @@ namespace Avalonia.Controls.Presenters
 
 namespace Avalonia.Controls.Primitives
 {
+    [global::FerroUI.Avalonia.Interop.FerroHears("Value")] partial class RangeBase { }
     [global::FerroUI.Avalonia.Interop.FerroHears("SelectedValue", "SelectedValueBinding")] partial class SelectingItemsControl { }
     [global::FerroUI.Avalonia.Interop.FerroHears("Template")] partial class TemplatedControl { }
     [global::FerroUI.Avalonia.Interop.FerroHears("IsChecked")] partial class ToggleButton { }
