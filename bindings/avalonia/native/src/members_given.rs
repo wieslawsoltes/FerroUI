@@ -11,7 +11,7 @@ use ferroui_capi::{FerroHandle, FerroStatus};
 use ferroui_capi_controls::enums;
 use ferroui_controls::notifications::WindowNotificationManager;
 use ferroui_controls::templates::IDataTemplate;
-use ferroui_controls::{language_binding, Control, PreviewTarget, TopLevel};
+use ferroui_controls::{language_binding, ComboBox, Control, PreviewTarget, TopLevel};
 use std::ffi::{c_char, c_void};
 use std::rc::Rc;
 use std::time::Duration;
@@ -93,6 +93,20 @@ pub unsafe extern "C" fn ferro_avalonia_window_notification_manager_close(object
                 card.close();
             }
         }
+        Ok(())
+    })
+}
+
+/// Has a combo box show an object in its box, as a class derived from it may. UI thread only.
+///
+/// # Safety
+/// `value` is one value.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_combo_box_set_selection_box_item(object: FerroHandle, value: *const ValueForm) -> FerroStatus {
+    shim::run(|| {
+        // SAFETY: the caller's.
+        let value = unsafe { value_of(shim::value(value)?) };
+        shim::object::<ComboBox>(object)?.set_selection_box_item(value);
         Ok(())
     })
 }

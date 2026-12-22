@@ -2900,10 +2900,6 @@
     "ScrollContentPresenter": [
       "Offset"
     ],
-    "TabControl": [
-      "SelectedContent",
-      "SelectedContentTemplate"
-    ],
     "Page": [
       "IsInNavigationPage",
       "CurrentPage"
