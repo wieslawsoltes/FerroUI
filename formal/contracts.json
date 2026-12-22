@@ -54578,10 +54578,10 @@
     {
       "id": "src.ferro_ui_base.value_store_reparent_clears_inherited_lookups",
       "file": "src/FerroUI.Base/property_store/value_store.rs",
-      "pattern": "inheritance_generation::advance\\(\\);\\s*if\\ let\\ Some\\(rare\\)\\ =\\ self\\.rare\\.get\\(\\)\\ \\{\\s*rare\\.inherited_lookups\\.borrow_mut\\(\\)\\.clear\\(\\);",
+      "pattern": "self\\.inheritance_ancestor\\.set\\(ancestor\\.map\\(Ref::downgrade\\)\\);\\s*if let Some\\(rare\\) = self\\.rare\\.get\\(\\) \\{\\s*rare\\.inherited_lookups\\.borrow_mut\\(\\)\\.clear\\(\\);",
       "dotall": true,
       "law": "FerroLean.Performance.LayoutStyleMemoryInvariants.value_store_reparent_clears_inherited_lookups",
-      "description": "ValueStore::set_inheritance_parent clears inherited_lookups to release stale ancestor Rc refs."
+      "description": "ValueStore::on_inheritance_ancestor_changed clears inherited_lookups of every store that gets another ancestor, to release stale ancestor Rc refs."
     },
     {
       "id": "src.ferro_ui_controls.grid_choose_zero_star_returns_some_true",

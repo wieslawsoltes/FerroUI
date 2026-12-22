@@ -262,12 +262,12 @@ pub(crate) fn give_beside(this: &FerroObject, own: u32) {
     match this.with_value(net, ManagedObject::take_beside) {
         Some(Beside::Color(color)) => {
             if let Some(own) = own.as_styled::<Option<Rc<dyn IBrush>>>() {
-                this.set_value(own, Some(cached_solid_brush(color)));
+                taking(this, own.as_property(), || this.set_value(own, Some(cached_solid_brush(color))));
             }
         }
         Some(Beside::Text(text)) => {
             if let Some(own) = own.as_styled::<Option<String>>() {
-                this.set_value(own, Some(text));
+                taking(this, own.as_property(), || this.set_value(own, Some(text)));
             }
         }
         None => {}
