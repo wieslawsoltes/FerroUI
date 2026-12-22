@@ -140,6 +140,8 @@ pub use composition_interop::{
     ServerImportedGpuSemaphore,
 };
 pub use composition_draw_list_visual::{CompositionDrawListVisual, ICompositionDrawListVisualExtension};
+#[cfg(feature = "language-binding")]
+pub use brushes::GradientStopSource;
 pub use brushes::{
     CompositionBrush, CompositionConicGradientBrush, CompositionGradientBrush, CompositionLinearGradientBrush,
     CompositionRadialGradientBrush, CompositionSolidColorBrush, CompositionSurfaceBrush,

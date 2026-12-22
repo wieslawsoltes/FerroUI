@@ -92,7 +92,7 @@ internal static partial class Program
         var factsPath = Path.Combine(repoRoot, "bindings", "avalonia", "model", "avalonia-properties.json");
         if (factsOnly)
         {
-            var read = PropertyFacts.Read(Path.GetFullPath(upstreamDir!), TargetAssemblies);
+            var read = PropertyFacts.Read(Path.GetFullPath(upstreamDir!), TargetAssemblies, PropertyFacts.Load(factsPath));
             File.WriteAllText(factsPath, read.ToJson());
             Console.WriteLine($"{read.Properties.Count} properties, {read.Overrides.Sum(o => o.Value.Count)} overridden defaults, {read.Unknown.Count} not known: {factsPath}");
             return 0;

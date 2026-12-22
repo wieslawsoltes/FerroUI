@@ -571,6 +571,8 @@ If the same write makes a second change that has to be told, the one that waits 
 
 **Code of .NET throws.** Each function FerroUI calls catches what its body throws (`FerroElementBridge.Failed`), keeps it with the number of the calls into FerroUI around it, and answers with the value of a failure. FerroUI finishes its work. The innermost call into FerroUI that was around the code throws the exception again when it returns, with its own stack trace, so a handler that catches what its own call threw catches it.
 
+**No platform yet.** A window, a cursor, a bitmap or a text needs a service of the platform. Where nobody registered it the call is refused ("Unable to locate ..."), as an `InvalidOperationException`: an object of a class that has a part of the platform is not begun (`PlatformManager::can_make`), and any other call goes on until it returns with a service that does nothing (`ferroui_headless::stand_in`). What was made with that is nobody's: a font manager, the form of a geometry or a cursor that is made once is not kept, so the next call gets the one of the platform there is by then. A library without `headless` has no such services, and ends there.
+
 **Nobody called.** What a job, a timer, a frame or an event of the platform throws or refuses goes to `Dispatcher.UnhandledException`, as with the original. If no handler takes it, it leaves `Dispatcher.MainLoop` or `RunJobs`.
 
 What an application sees of an exception in the middle of the work of FerroUI:
@@ -697,6 +699,7 @@ The table of functions itself is the struct of `api_table.rs`; its C# form (`Fer
 | Inline | A class with such a struct in it | `KeyGesture` |
 | Owned | An object or a struct with a `FerroOwned`, the small object that has the handle and the finalizer. A struct nobody made has the default of FerroUI. What an unchanging value gives is made once | `FontFamily`, `BoxShadows`, `TransformOperations` |
 | Known | An owned object that stays the same one as long as .NET refers to it: FerroUI has a weak handle of it beside its own object, and gives that object back wherever it is a result. One that is gone is made again, of the class FerroUI has the number of (`known` of `bind.json`, `FerroKnown`, `members_composition.rs`) | the visuals, brushes and animations of the composition |
+| Kept | An object of an application FerroUI has to call: it gets a handle that keeps the object alive, which it frees when it has no use for it any more (`Kept` and `Own` in `members_handlers.rs`, `FerroKnown.Keep`). A function that fails frees it too | the handler of a custom visual and its messages, the list of the stops of a gradient of the composition |
 | Backed | An abstract class, and a class of the shim behind it that owns the object of FerroUI and has the members the abstract class leaves open | `TextLine` |
 | Measured | An object whose measures cross at once, as a struct it keeps | the lines of a text |
 | Recorded | An abstract class or an interface whose calls are data: the class of the shim behind it writes each call as its number and the numbers of its parameters, into the ring or into a list that crosses once | `DrawingContext`, `IGeometryContext` |

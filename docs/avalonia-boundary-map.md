@@ -418,15 +418,15 @@ FerroUI routes an event once, and tells the .NET objects on the route that have 
 
 ### Events of FerroUI
 
-Events of FerroUI with a .NET handler come through one function, which finds the handler in a table by its number.
+Events of FerroUI with a .NET handler come through one function, which gets the handler with the call; it is freed with its subscription, or with its object.
 
 - **Who has it:** .NET. **Who writes it:** .NET. **Thread:** UI thread. **Kept alive by:** a strong reference.
-- **Form:** a static table of delegates, the number is the token.
+- **Form:** a handle of the delegate for each subscription, freed with it; connected with the first handler.
 - **Planned:** in the .NET object of the sender; call of .NET, call; .NET has it.
 - **Laws:** none yet.
 - **Code:** [`FerroDispatcher`](../bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroFrameAndDispatcher.cs).
 - **Tests:** [`TestSingleDispatcher`](../bindings/avalonia/tests/FerroUI.Avalonia.Tests/Program.cs).
-- **Source contracts:** `avalonia.events_of_ferroui.static_table` in [contracts.json](../formal/contracts.json).
+- **Source contracts:** `avalonia.events_of_ferroui.freed_with_its_subscription` in [contracts.json](../formal/contracts.json).
 - **Open:** no strong handle.
 
 ### Layout Overrides

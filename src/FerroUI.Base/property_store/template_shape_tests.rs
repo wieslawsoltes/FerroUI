@@ -1,0 +1,128 @@
+//! Lists that elements have together against a list of each element: on random histories an element finds in the first items of the shared one what it
+//! would find in its own.
+
+use super::*;
+use crate::tests::test_class;
+use crate::*;
+
+test_class!(Part: FerroObject);
+test_class!(OtherPart: FerroObject);
+
+impl Part {
+    ferro_property!(pub fn a_property() -> StyledProperty<f64> {
+        FerroProperty::register::<Part, _>("A", 0.0)
+    });
+
+    ferro_property!(pub fn b_property() -> StyledProperty<f64> {
+        FerroProperty::register::<Part, _>("B", 0.0)
+    });
+
+    ferro_property!(pub fn c_property() -> StyledProperty<f64> {
+        FerroProperty::register::<Part, _>("C", 0.0)
+    });
+
+    ferro_property!(pub fn d_property() -> StyledProperty<f64> {
+        FerroProperty::register::<Part, _>("D", 0.0)
+    });
+}
+
+fn property(index: usize) -> &'static FerroProperty {
+    [Part::a_property(), Part::b_property(), Part::c_property(), Part::d_property()][index].as_property()
+}
+
+struct Random(u64);
+
+impl Random {
+    fn below(&mut self, end: usize) -> usize {
+        self.0 ^= self.0 << 13;
+        self.0 ^= self.0 >> 7;
+        self.0 ^= self.0 << 17;
+        (self.0 >> 16) as usize % end
+    }
+}
+
+fn item(index: usize, at: usize, source: Option<usize>) -> ShapeItem {
+    ShapeItem { id: property(index).id(), at: at as u32, property: property(index), source: source.map(property) }
+}
+
+/// An element: the list it goes along and how much of it is its own, and what its own list would be.
+struct Element {
+    shape: Rc<TemplateShape>,
+    own: Vec<ShapeItem>,
+}
+
+impl Element {
+    fn check(&self) {
+        let count = self.own.len();
+        assert!((0..count).all(|at| self.shape.item(at) == self.own[at]));
+        assert_eq!(self.shape.sources(count), self.own.iter().map(|item| item.source.map(FerroProperty::id)).collect::<Vec<_>>());
+        for id in (0..4).map(|index| property(index).id()) {
+            assert_eq!(self.shape.place_of(count, id), self.own.iter().position(|item| item.id == id));
+            assert_eq!(self.shape.times_followed(count, id), self.own.iter().filter(|item| item.follows(id)).count());
+            for from in 0..=count {
+                let next = (from..count).find(|at| self.own[*at].follows(id));
+                assert_eq!(self.shape.next_that_follows(from, count, id), next);
+            }
+        }
+        assert_eq!(self.shape.followers(count) as usize, self.own.iter().filter(|item| item.source.is_some()).count());
+        let mut seen = 0;
+        self.shape.for_each(count, |_| seen += 1);
+        assert_eq!(seen, count);
+        assert!(self.shape.longest() >= count);
+    }
+}
+
+#[test]
+fn an_element_finds_what_a_list_of_its_own_has() {
+    let first = Part::new();
+    for seed in 1..60 {
+        let mut random = Random(seed * 0x9E37_79B9);
+        let mut elements: Vec<Element> = Vec::new();
+        for _ in 0..60 {
+            if elements.is_empty() || random.below(5) == 0 {
+                elements.push(Element { shape: TemplateShape::of(&first), own: Vec::new() });
+            }
+            let at = random.below(elements.len());
+            let element = &mut elements[at];
+            // Mostly what the ones before had, sometimes another property, another source or another place.
+            let index = if random.below(4) == 0 { random.below(4) } else { element.own.len() % 4 };
+            let source = (random.below(6) != 0).then_some(index).filter(|index| index % 2 == 0);
+            let new = item(index, element.own.len() + random.below(8) / 7, source);
+            let count = element.own.len();
+            let had_the_same = element.shape.longest() > count && element.shape.item(count) == new;
+            let (other, is_known) = element.shape.after(count, new);
+            assert!(is_known || !had_the_same);
+            if let Some(other) = other {
+                assert!(!Rc::ptr_eq(&other, &element.shape));
+                element.shape = other;
+            }
+            element.own.push(new);
+            // Nobody else sees that it went on.
+            elements.iter().for_each(Element::check);
+        }
+    }
+}
+
+#[test]
+fn elements_with_the_same_items_have_one_list() {
+    let object = OtherPart::new();
+    let made = |indices: &[usize]| {
+        let mut shape = TemplateShape::of(&object);
+        let mut known = Vec::new();
+        for (at, index) in indices.iter().enumerate() {
+            let (other, is_known) = shape.after(at, item(*index, at, None));
+            known.push(is_known);
+            shape = other.unwrap_or(shape);
+        }
+        (shape, known)
+    };
+    let (first, known) = made(&[0, 1, 2]);
+    assert_eq!(known, [false; 3]);
+    let (second, known) = made(&[0, 1, 2]);
+    assert!(Rc::ptr_eq(&first, &second) && known == [true; 3]);
+    let (branch, known) = made(&[0, 3, 2]);
+    assert!(!Rc::ptr_eq(&first, &branch) && known == [true, false, false]);
+    let (again, known) = made(&[0, 3, 2]);
+    assert!(Rc::ptr_eq(&branch, &again) && known == [true; 3]);
+    assert!(!Rc::ptr_eq(&first, &TemplateShape::of(&Part::new())));
+}

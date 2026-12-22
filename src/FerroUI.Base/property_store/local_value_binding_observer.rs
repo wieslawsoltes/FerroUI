@@ -1,8 +1,10 @@
 use crate::data::{BindingError, BindingNotification, BindingValue, BindingValueType};
+use crate::ferro_object::PropertyListener;
 use crate::ferro_property::BoxedPayloadSlot;
 use crate::reactive::{IDisposable, IObservable, IObserver, ObservableError, Subscription};
+use crate::utilities::OptionCell;
 use crate::{
-    BoxedValue, DirectPropertyBase, FerroObject, FerroProperty, PropertyValue, StyledProperty, StyledValue, WeakRef,
+    BoxedValue, DirectPropertyBase, FerroObject, FerroProperty, FerroPropertyChangedEventArgs, PropertyValue, StyledProperty, StyledValue, WeakRef,
 };
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
@@ -177,6 +179,77 @@ impl<T: StyledValue> IObserver<BindingValue<T>> for Value<T> {
         if let Some(observer) = self.0.upgrade() {
             observer.completed()
         }
+    }
+}
+
+/// A local value that follows another property of its object, as one that is bound to an observable of what `read` gives for that property: with the
+/// observable, its observer, its handler and its subscription in one, for a property without data validation.
+pub(crate) struct OwnPropertyBinding<T: StyledValue> {
+    owner: WeakRef<FerroObject>,
+    property: &'static StyledProperty<T>,
+    source: &'static FerroProperty,
+    read: fn(&FerroObject) -> T,
+    /// What it gave last. The same value is not given again, whatever the property has now.
+    given: OptionCell<T>,
+    token: Cell<u64>,
+    is_stopped: Cell<bool>,
+}
+
+impl<T: StyledValue> OwnPropertyBinding<T> {
+    pub fn new(owner: &FerroObject, property: &'static StyledProperty<T>, source: &'static FerroProperty, read: fn(&FerroObject) -> T) -> Rc<Self> {
+        Rc::new(Self { owner: owner.to_weak(), property, source, read, given: OptionCell::new(), token: Cell::new(0), is_stopped: Cell::new(false) })
+    }
+
+    pub fn start(self: &Rc<Self>, owner: &FerroObject) {
+        let value = (self.read)(owner);
+        self.given.set(Some(value.clone()));
+        let listener: Weak<dyn PropertyListener> = Rc::downgrade(self) as Weak<dyn PropertyListener>;
+        self.token.set(owner.add_property_listener(self.source, listener));
+        self.give(owner, value);
+    }
+
+    fn give(&self, owner: &FerroObject, mut value: T) {
+        if self.is_stopped.get() {
+            return;
+        }
+        if !self.property.is_valid(&value) {
+            value = self.property.get_default_value_for(owner);
+        }
+        owner.values().set_local_value(owner, self.property, value);
+    }
+
+    fn stop_listening(&self) {
+        if let (Some(owner), token @ 1..) = (self.owner.upgrade(), self.token.take()) {
+            owner.remove_property_changed_handler(token);
+        }
+    }
+}
+
+impl<T: StyledValue> PropertyListener for OwnPropertyBinding<T> {
+    fn told(&self, e: &FerroPropertyChangedEventArgs<'_>) {
+        let value = (self.read)(e.sender());
+        if self.given.with(|given| given == Some(&value)) {
+            return;
+        }
+        self.given.set(Some(value.clone()));
+        self.give(e.sender(), value);
+    }
+}
+
+impl<T: StyledValue> IDisposable for OwnPropertyBinding<T> {
+    fn dispose(&self) {
+        self.stop_listening();
+        if !self.is_stopped.replace(true) {
+            if let Some(owner) = self.owner.upgrade() {
+                owner.values().on_local_value_binding_completed(&owner, self.property, self);
+            }
+        }
+    }
+}
+
+impl<T: StyledValue> Drop for OwnPropertyBinding<T> {
+    fn drop(&mut self) {
+        self.stop_listening();
     }
 }
 

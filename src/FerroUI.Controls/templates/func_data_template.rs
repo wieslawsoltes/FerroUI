@@ -3,8 +3,7 @@ use crate::primitives::AccessText;
 use crate::{Control, TextBlock};
 use ferroui_base::controls::NameScopeRef;
 use ferroui_base::data::core::{ValueType, ValueTypes};
-use ferroui_base::data::BindingPriority;
-use ferroui_base::{AnyValue, BoxedValue, FerroObject, FerroObjectExtensions, Ref, StyledElement};
+use ferroui_base::{AnyValue, BoxedValue, Ref, StyledElement};
 use std::rc::Rc;
 
 /// Builds a control for a piece of data.
@@ -45,14 +44,9 @@ ferroui_base::ferro_thread_local! {
 
 /// Binds the text of a text block to the string form of its data context.
 fn bind_text_to_data_context(text_block: &TextBlock) {
-    let object: &FerroObject = text_block;
-    text_block.bind(
-        TextBlock::text_property(),
-        FerroObjectExtensions::get_observable_with(object, StyledElement::data_context_property(), |x: Option<BoxedValue>| {
-            x.map(|x| ValueTypes::to_display_string(Some(&x)))
-        }),
-        BindingPriority::LocalValue,
-    );
+    text_block.bind_to_own(TextBlock::text_property(), StyledElement::data_context_property().as_property(), |object| {
+        object.get_value(StyledElement::data_context_property()).map(|data| ValueTypes::to_display_string(Some(&data)))
+    });
 }
 
 impl FuncDataTemplate {

@@ -155,3 +155,66 @@ fn adding_child_sets_inheritance_ancestor() {
     assert_ancestor(&parent, &child);
     assert_ancestor(&parent, &grandchild);
 }
+
+/// What an object inherits is what a walk up its parents finds, whatever the holders above keep: on random histories of a deep tree, in which objects get
+/// and lose values and go below others.
+#[test]
+fn what_is_inherited_is_what_a_walk_finds() {
+    fn walk(objects: &[Ref<Class1>], parents: &[Option<usize>], own: &[Option<String>], at: usize) -> String {
+        let mut next = Some(at);
+        while let Some(at) = next {
+            if let Some(value) = &own[at] {
+                return value.clone();
+            }
+            next = parents[at];
+        }
+        assert!(at < objects.len());
+        s("foodefault")
+    }
+
+    const COUNT: usize = 14;
+    for seed in 1..80_u64 {
+        let mut state = seed * 0x9E37_79B9;
+        let mut below = move |end: usize| {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            (state >> 16) as usize % end
+        };
+        let objects: Vec<Ref<Class1>> = (0..COUNT).map(|_| Class1::new()).collect();
+        // An object goes below one with a lower number, so there is no circle. They begin as a chain.
+        let mut parents: Vec<Option<usize>> = (0..COUNT).map(|at| at.checked_sub(1)).collect();
+        let mut own: Vec<Option<String>> = vec![None; COUNT];
+        (1..COUNT).for_each(|at| objects[at].set_inheritance_parent(&objects[at - 1]));
+        for step in 0..120 {
+            let at = below(COUNT);
+            match below(8) {
+                0..=2 => {
+                    let value = format!("value {}", below(4));
+                    objects[at].set_foo(&value);
+                    own[at] = Some(value);
+                }
+                3 => {
+                    objects[at].clear_value(Class1::foo_property());
+                    own[at] = None;
+                }
+                4 if at > 0 => {
+                    let parent = below(at);
+                    objects[at].set_inheritance_parent(&objects[parent]);
+                    parents[at] = Some(parent);
+                }
+                5 if at > 0 => {
+                    objects[at].set_inheritance_parent(None::<Ref<FerroObject>>);
+                    parents[at] = None;
+                }
+                // Asks only some of them, so that others keep what they found before.
+                _ => assert_eq!(objects[at].foo(), walk(&objects, &parents, &own, at), "seed {seed}, step {step}, object {at}"),
+            }
+            if step % 20 == 19 {
+                for at in (0..COUNT).rev() {
+                    assert_eq!(objects[at].foo(), walk(&objects, &parents, &own, at), "seed {seed}, step {step}, object {at}");
+                }
+            }
+        }
+    }
+}

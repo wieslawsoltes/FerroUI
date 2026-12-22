@@ -21,8 +21,9 @@ harfbuzz = ["dep:ferroui-harfbuzz"]
 # the benchmarks render shapes into them, as upstream's benchmark project does through its access to the
 # internals of the platform.
 testing = []
-# What a binding of another language needs beside the Rust API: options its applications hold and change (`SharedHeadlessOptions`).
-language-binding = []
+# What a binding of another language needs beside the Rust API: options its applications hold and change (`SharedHeadlessOptions`), and
+# what a call goes on with that is refused because there is no platform (`stand_in`).
+language-binding = ["ferroui-base/language-binding"]
 # Opt-in offscreen Vulkan GPU surface (`OffscreenVulkanGraphics` / `VK_EXT_headless_surface`, #2412).
 # Off by default so standard headless builds carry zero Vulkan dependency.
 vulkan = ["dep:ferroui-vulkan"]

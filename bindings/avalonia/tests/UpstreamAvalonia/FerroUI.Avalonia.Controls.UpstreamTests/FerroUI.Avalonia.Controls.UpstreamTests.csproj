@@ -63,9 +63,6 @@
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/PullToRefresh/RefreshVisualizerTests.cs" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/PullToRefresh/ScrollViewerIRefreshInfoProviderAdapterTests.cs" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/PullToRefresh/ScrollablePullGestureRecognizerTests.cs" />
-    <!-- They set the extent, the viewport and the width of a column by internal members. The values are FerroUI's, with these tests (src/FerroUI.Controls/scroll_viewer_tests.rs, table_view_column_header_tests.rs). -->
-    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/ScrollViewerTests.cs" />
-    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/TableViewColumnHeaderTests.cs" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/Selection/InternalSelectionModelTests.cs" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/Shapes/ShapeTests.cs" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/SplitButtonTests.cs" />

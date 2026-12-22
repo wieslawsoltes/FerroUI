@@ -186,6 +186,23 @@ internal static partial class Operations
             for (int i = 0; i < n; i++) Dispatcher.UIThread.Post(static () => s_value++);
             Dispatcher.UIThread.RunJobs();
         }, static () => { })),
+        new("post jobs of two priorities in turns, and run them", static n => new Case(() =>
+        {
+            for (int i = 0; i < n; i++) Dispatcher.UIThread.Post(static () => s_value++, i % 2 == 0 ? DispatcherPriority.Normal : DispatcherPriority.Background);
+            Dispatcher.UIThread.RunJobs();
+        }, static () => { })),
+        new("a timer ticks", static n =>
+        {
+            int left = 0;
+            var timer = new DispatcherTimer(DispatcherPriority.Normal);
+            timer.Tick += (_, _) => { if (--left == 0) timer.Stop(); };
+            return (() => { left = n; timer.Start(); Dispatcher.UIThread.RunJobs(); if (left != 0) throw new InvalidOperationException("The timer did not tick."); }, timer.Stop);
+        }),
+        new("start a timer again, and stop it", static n =>
+        {
+            var timer = new DispatcherTimer(DispatcherPriority.Normal) { Interval = TimeSpan.FromMinutes(1) };
+            return (() => { for (int i = 0; i < n; i++) { timer.Start(); timer.Stop(); } }, timer.Stop);
+        }),
         new("await a job on the thread of the interface", static n => new Case(() =>
         {
             static async Task Wait(int times) { for (int i = 0; i < times; i++) await Dispatcher.UIThread.InvokeAsync(static () => s_value++); }

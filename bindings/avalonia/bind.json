@@ -538,7 +538,8 @@
     "Avalonia.Controls.MaterialHalfColorPalette": "MaterialHalfColorPalette:FerroHandle|IColorPalette:FerroHandle",
     "Avalonia.Controls.SixteenColorPalette": "IColorPalette:FerroHandle",
     "Avalonia.Media.FontManager": "FontManager:Native()",
-    "Avalonia.Media.Fonts.FontCollectionBase": "IFontCollection:FerroHandle|FontCollectionBase:BaseHandle"
+    "Avalonia.Media.Fonts.FontCollectionBase": "IFontCollection:FerroHandle|FontCollectionBase:BaseHandle",
+    "Avalonia.Rendering.Composition.CompositionCustomVisualHandler": "CompositionCustomVisualHandler:Host"
   },
   "walks": {
     "Avalonia.VisualTree.VisualExtensions": "Visual",
@@ -696,6 +697,11 @@
     "Avalonia.Controls.Primitives.AccessText.RemoveAccessKeyMarker",
     "Avalonia.Controls.TreeViewItem.get_TreeViewOwner",
     "Avalonia.Controls.Window.CloseCore",
+    "Avalonia.Controls.ScrollViewer.set_Extent",
+    "Avalonia.Controls.ScrollViewer.set_Viewport",
+    "Avalonia.Controls.TableViewColumn.set_ActualWidth",
+    "Avalonia.Controls.TableViewColumnHeader.set_Column",
+    "Avalonia.Controls.Presenters.ScrollContentPresenter.AttachToScrollViewer",
     "Avalonia.Controls.Primitives.VisualLayerManager.get_EnablePopupOverlayLayer",
     "Avalonia.Controls.Primitives.VisualLayerManager.set_EnablePopupOverlayLayer",
     "Avalonia.Data.BindingBase.CreateInstance",
