@@ -1949,6 +1949,20 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_hit_test")]
     public static partial FerroHit* HitTest(ulong visual, double x, double y, ulong geometry, [MarshalAs(UnmanagedType.U1)] bool first, int elements, void* state, delegate* unmanaged[Cdecl]<void*, void*, byte> filter, int* count);
 
+    /// <summary>A handle an application made, <c>object</c>, with what it is, as <c>NSView</c>, and whether
+    /// its control can be destroyed: its number for the call it is given to. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_hosted_handle")]
+    public static partial ulong HostedHandle(FerroObjectForm @object, nint handle, byte* descriptor, long descriptorLength, delegate* unmanaged[Cdecl]<FerroObjectForm*, void> destroy, [MarshalAs(UnmanagedType.U1)] bool canDestroy);
+
+    /// <summary>A handle an application made, <c>object</c>, with what it is, as <c>NSView</c>, and whether
+    /// its control can be destroyed: its number for the call it is given to. UI thread only.</summary>
+    [System.Runtime.CompilerServices.SkipLocalsInit]
+    public static ulong HostedHandle(FerroObjectForm @object, nint handle, string? descriptor, delegate* unmanaged[Cdecl]<FerroObjectForm*, void> destroy, bool canDestroy)
+    {
+        long __descriptorLength = 0;
+        fixed (byte* __descriptor = descriptor is null ? default : FerroBound.Utf8(descriptor, stackalloc byte[256], out __descriptorLength)) return HostedHandle(@object, handle, __descriptor, __descriptorLength, destroy, canDestroy);
+    }
+
     /// <summary>Selects rows of a tree: one change, of which .NET is told once. The first <c>others</c> of
     /// them are selected no more; with -1, all that are selected are not. A row that is not shown yet is one
     /// of its owner's items (<c>item_that_is</c>). UI thread only.</summary>

@@ -120,6 +120,8 @@ internal static partial class Program
         Run("80. Another Data Context Changes the Items and the Selection at Once", TestSelectionAcrossDataContexts);
         Run("81. Items That Are Marked as Selected", TestMarkedItems);
         Run("82. Events Are Told from Their First Handler On", TestEventsFromTheirFirstHandler);
+        Run("83. Members With Values That an Application Overrides", TestMembersWithValues);
+        Run("84. Handles of Native Controls That an Application Makes", TestHandlesOfNativeControls);
 
         Console.WriteLine("========================================================================");
         Console.WriteLine($"RESULT: {_passed} passed, {_failed} failed");

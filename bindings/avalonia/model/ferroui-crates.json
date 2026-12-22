@@ -2,8 +2,8 @@
   "format": 1,
   "generated_by": "scripts/generate_ferroui_crate_catalog.py",
   "crate_count": 189,
-  "total_public_types": 12576,
-  "total_public_functions": 73027,
+  "total_public_types": 12578,
+  "total_public_functions": 73046,
   "categories": {
     "build-and-macros": 5,
     "controls": 1,
@@ -845,10 +845,10 @@
         "type-tables",
         "ui-profiling"
       ],
-      "rs_files": 1782,
-      "source_lines": 491418,
-      "public_type_count": 2498,
-      "public_fn_count": 5344,
+      "rs_files": 1786,
+      "source_lines": 493080,
+      "public_type_count": 2500,
+      "public_fn_count": 5365,
       "sample_types": [
         "Absent",
         "AbsentCell",
@@ -1584,9 +1584,9 @@
       "nuget_package": "FerroUI.Avalonia.Crates",
       "features": [],
       "rs_files": 5,
-      "source_lines": 91016,
+      "source_lines": 91004,
       "public_type_count": 23,
-      "public_fn_count": 6753,
+      "public_fn_count": 6752,
       "sample_types": [
         "FerroControlsAcrylicPlatformCompensationLevels",
         "FerroControlsEditorSelection",
@@ -2037,9 +2037,9 @@
         "x11"
       ],
       "rs_files": 130,
-      "source_lines": 127554,
+      "source_lines": 127482,
       "public_type_count": 197,
-      "public_fn_count": 9002,
+      "public_fn_count": 8997,
       "sample_types": [
         "FerroAndroidAndroidBackEvent",
         "FerroAndroidRangeInfo",
@@ -2126,9 +2126,9 @@
         "text-menu"
       ],
       "rs_files": 1245,
-      "source_lines": 444853,
+      "source_lines": 444966,
       "public_type_count": 1148,
-      "public_fn_count": 4955,
+      "public_fn_count": 4957,
       "sample_types": [
         "AccessText",
         "AccessibilityView",
@@ -5317,9 +5317,9 @@
         "vulkan"
       ],
       "rs_files": 15,
-      "source_lines": 5163,
+      "source_lines": 5171,
       "public_type_count": 14,
-      "public_fn_count": 32,
+      "public_fn_count": 33,
       "sample_types": [
         "FerroHeadlessPlatform",
         "FerroHeadlessPlatformExtensions",
@@ -5349,6 +5349,7 @@
         "get_or_start_for_assembly",
         "headless_drawing_context_stub",
         "headless_platform_render_interface",
+        "headless_render_interface",
         "is_completed",
         "is_headless_window",
         "isolation_level",
@@ -5359,8 +5360,7 @@
         "number",
         "pixels",
         "read",
-        "row_bytes",
-        "size"
+        "row_bytes"
       ]
     },
     {
@@ -7686,9 +7686,9 @@
         "trackpad-scroll"
       ],
       "rs_files": 69,
-      "source_lines": 24416,
+      "source_lines": 24430,
       "public_type_count": 57,
-      "public_fn_count": 111,
+      "public_fn_count": 112,
       "sample_types": [
         "ClipboardImpl",
         "CursorFactory",
@@ -8144,7 +8144,7 @@
         "document-assets"
       ],
       "rs_files": 44,
-      "source_lines": 11521,
+      "source_lines": 11522,
       "public_type_count": 85,
       "public_fn_count": 241,
       "sample_types": [
@@ -9420,8 +9420,8 @@
         "vulkan",
         "vulkan-interop"
       ],
-      "rs_files": 110,
-      "source_lines": 44922,
+      "rs_files": 114,
+      "source_lines": 46455,
       "public_type_count": 93,
       "public_fn_count": 198,
       "sample_types": [
@@ -11722,5 +11722,5 @@
       ]
     }
   ],
-  "catalog_fingerprint": "b8c02bf9d68b785e"
+  "catalog_fingerprint": "6c8f9d144f31a8be"
 }

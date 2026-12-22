@@ -786,7 +786,8 @@ pub(crate) trait Laid: Sized {
     /// How many numbers it has.
     const NUMBERS: usize;
     fn lay(self, room: &mut [f64]);
-    fn taken(room: &[f64]) -> Self;
+    /// The value that lies there; `None` where .NET gave none, as an object of an application that failed.
+    fn taken(room: &[f64]) -> Option<Self>;
 }
 
 impl Laid for f64 {
@@ -794,8 +795,8 @@ impl Laid for f64 {
     fn lay(self, room: &mut [f64]) {
         room[0] = self;
     }
-    fn taken(room: &[f64]) -> Self {
-        room[0]
+    fn taken(room: &[f64]) -> Option<Self> {
+        Some(room[0])
     }
 }
 
@@ -804,9 +805,9 @@ impl Laid for bool {
     fn lay(self, room: &mut [f64]) {
         room[0] = f64::from_bits(self.into());
     }
-    fn taken(room: &[f64]) -> Self {
+    fn taken(room: &[f64]) -> Option<Self> {
         // .NET writes its one byte.
-        room[0].to_bits() as u8 != 0
+        Some(room[0].to_bits() as u8 != 0)
     }
 }
 
@@ -815,8 +816,8 @@ impl Laid for i32 {
     fn lay(self, room: &mut [f64]) {
         room[0] = f64::from_bits(u64::from(self as u32));
     }
-    fn taken(room: &[f64]) -> Self {
-        room[0].to_bits() as i32
+    fn taken(room: &[f64]) -> Option<Self> {
+        Some(room[0].to_bits() as i32)
     }
 }
 
@@ -826,8 +827,8 @@ impl Laid for ferroui_controls::NavigationType {
         (self as i32).lay(room);
     }
     /// A number that is none of them is what a page is updated with by those who do not say it.
-    fn taken(room: &[f64]) -> Self {
-        ferroui_capi_controls::enums::navigation_type_from(i32::taken(room)).unwrap_or(ferroui_controls::NavigationType::Replace)
+    fn taken(room: &[f64]) -> Option<Self> {
+        i32::taken(room).map(|number| ferroui_capi_controls::enums::navigation_type_from(number).unwrap_or(ferroui_controls::NavigationType::Replace))
     }
 }
 
@@ -836,8 +837,8 @@ impl Laid for ferroui_base::Point {
     fn lay(self, room: &mut [f64]) {
         (room[0], room[1]) = (self.x(), self.y());
     }
-    fn taken(room: &[f64]) -> Self {
-        ferroui_base::Point::new(room[0], room[1])
+    fn taken(room: &[f64]) -> Option<Self> {
+        Some(ferroui_base::Point::new(room[0], room[1]))
     }
 }
 
@@ -847,8 +848,8 @@ impl Laid for ferroui_base::utilities::Decimal {
         let (first, second) = crate::slots::ManagedDecimal::of(&self).halves();
         (room[0], room[1]) = (f64::from_bits(first as u64), f64::from_bits(second as u64));
     }
-    fn taken(room: &[f64]) -> Self {
-        crate::slots::ManagedDecimal::of_halves(room[0].to_bits() as i64, room[1].to_bits() as i64).value()
+    fn taken(room: &[f64]) -> Option<Self> {
+        Some(crate::slots::ManagedDecimal::of_halves(room[0].to_bits() as i64, room[1].to_bits() as i64).value())
     }
 }
 
@@ -860,15 +861,17 @@ impl<T: Laid> Laid for Option<T> {
             value.lay(&mut room[1..]);
         }
     }
-    fn taken(room: &[f64]) -> Self {
-        (room[0] != 0.0).then(|| T::taken(&room[1..]))
+    fn taken(room: &[f64]) -> Option<Self> {
+        if room[0] == 0.0 { Some(None) } else { T::taken(&room[1..]).map(Some) }
     }
 }
 
 impl Laid for () {
     const NUMBERS: usize = 0;
     fn lay(self, _room: &mut [f64]) {}
-    fn taken(_room: &[f64]) -> Self {}
+    fn taken(_room: &[f64]) -> Option<Self> {
+        Some(())
+    }
 }
 
 impl<A: Laid> Laid for (A,) {
@@ -876,8 +879,8 @@ impl<A: Laid> Laid for (A,) {
     fn lay(self, room: &mut [f64]) {
         self.0.lay(room);
     }
-    fn taken(room: &[f64]) -> Self {
-        (A::taken(room),)
+    fn taken(room: &[f64]) -> Option<Self> {
+        Some((A::taken(room)?,))
     }
 }
 
@@ -887,15 +890,16 @@ impl<A: Laid, B: Laid> Laid for (A, B) {
         self.0.lay(room);
         self.1.lay(&mut room[A::NUMBERS..]);
     }
-    fn taken(room: &[f64]) -> Self {
-        (A::taken(room), B::taken(&room[A::NUMBERS..]))
+    fn taken(room: &[f64]) -> Option<Self> {
+        Some((A::taken(room)?, B::taken(&room[A::NUMBERS..])?))
     }
 }
 
 /// The numbers the room of a call has.
-const ROOM: usize = 4;
+pub(crate) const ROOM: usize = 4;
 
-/// As [`asked_member`], for a member that takes values or answers with one that is no `bool` (`given` and `answers` in `members`). `None`: there is no object.
+/// As [`asked_member`], for a member that takes values or answers with one that is no `bool` (`given` and `answers` in `members`). `None`: there is no object, or
+/// it gave no answer.
 pub(crate) fn asked_with<G: Laid, A: Laid>(object: &FerroObject, member: i32, given: G) -> Option<A> {
     const { assert!(G::NUMBERS <= ROOM && A::NUMBERS <= ROOM) };
     let (data, calls) = peer_data(object).zip(callbacks())?;
@@ -903,7 +907,7 @@ pub(crate) fn asked_with<G: Laid, A: Laid>(object: &FerroObject, member: i32, gi
     given.lay(&mut room);
     // SAFETY: .NET gave the function and the data, and reads and writes no more than the room.
     unsafe { (calls.member_with)(data, member, room.as_mut_ptr()) };
-    Some(A::taken(&room))
+    A::taken(&room)
 }
 
 /// Has the FerroUI class of an element do a member that takes values or answers with one, for .NET: what `asked_with` asks, the other way.
@@ -914,7 +918,8 @@ pub(crate) unsafe fn answer_with<G: Laid, A: Laid>(room: *mut c_void, call: impl
     const { assert!(G::NUMBERS <= ROOM && A::NUMBERS <= ROOM) };
     // SAFETY: the caller's; .NET waits for the answer, so nobody else has the room meanwhile. It lies on its stack, where a number is.
     let mut numbers = unsafe { room.cast::<[f64; ROOM]>().read_unaligned() };
-    call(G::taken(&numbers)).lay(&mut numbers);
+    let Some(given) = G::taken(&numbers) else { return };
+    call(given).lay(&mut numbers);
     // SAFETY: as above.
     unsafe { room.cast::<[f64; ROOM]>().write_unaligned(numbers) };
 }
@@ -1315,7 +1320,7 @@ pub(crate) mod tests {
     fn laid<T: Laid>(value: T) -> (T, [f64; ROOM]) {
         let mut room = [0f64; ROOM];
         value.lay(&mut room);
-        (T::taken(&room), room)
+        (T::taken(&room).unwrap(), room)
     }
 
     /// Each value a member takes or answers with is what it was after it lay in the room of its call, each at its place.
@@ -1335,8 +1340,8 @@ pub(crate) mod tests {
     /// A `bool` .NET wrote is one byte in the number: what stood in the others before does not count.
     #[test]
     fn a_bool_is_one_byte_of_its_number() {
-        assert!(!bool::taken(&[f64::from_bits(0xFF00)]));
-        assert!(bool::taken(&[f64::from_bits(0xFF01)]));
+        assert_eq!(bool::taken(&[f64::from_bits(0xFF00)]), Some(false));
+        assert_eq!(bool::taken(&[f64::from_bits(0xFF01)]), Some(true));
     }
 
     /// The arguments made for an event of .NET have the class the event says, for each event FerroUI has a number for: its class handlers

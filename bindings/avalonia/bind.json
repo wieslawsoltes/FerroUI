@@ -188,6 +188,7 @@
     "Avalonia.Media.TextFormatting.TextLine": "NativeTextLine",
     "Avalonia.Styling.Selector": "KnownSelector",
     "Avalonia.Headless.IHeadlessTouchPointer": "FerroTouchPointer",
+    "Avalonia.Controls.Platform.INativeControlHostDestroyableControlHandle": "FerroControlHandle",
     "Avalonia.Platform.Storage.IStorageBookmarkFile": "FerroStorageFile",
     "Avalonia.Platform.Storage.IStorageBookmarkFolder": "FerroStorageFolder"
   },

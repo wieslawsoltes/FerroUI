@@ -1055,6 +1055,28 @@ namespace Avalonia.Controls
 
 namespace Avalonia.Controls
 {
+    public partial class NativeControlHost
+    {
+        protected virtual global::Avalonia.Platform.IPlatformHandle CreateNativeControlCore(global::Avalonia.Platform.IPlatformHandle parent) { unsafe { double* __room = stackalloc double[4]; PutHandle(__room, parent); FerroNative.Check(FerroImports.MemberWith(FerroHandle, 105, __room)); return HandleAt(__room); } }
+        protected virtual void DestroyNativeControlCore(global::Avalonia.Platform.IPlatformHandle control) { unsafe { double* __room = stackalloc double[4]; PutHandle(__room, control); FerroNative.Check(FerroImports.MemberWith(FerroHandle, 106, __room)); } }
+
+        private protected override FerroHooks OverriddenMembers() =>
+            base.OverriddenMembers() | (IsOfApplication((System.Func<global::Avalonia.Platform.IPlatformHandle, global::Avalonia.Platform.IPlatformHandle>)CreateNativeControlCore) || IsOfApplication((System.Action<global::Avalonia.Platform.IPlatformHandle>)DestroyNativeControlCore) ? FerroHooks.Members : 0);
+
+        internal override void ElementMemberWith(int member, System.Span<double> values)
+        {
+            switch (member)
+            {
+                case 105: unsafe { double* __room = (double*)System.Runtime.CompilerServices.Unsafe.AsPointer(ref values[0]); var __answer = CreateNativeControlCore(HandleAt(__room)); PutHandle(__room, __answer); } break;
+                case 106: unsafe { double* __room = (double*)System.Runtime.CompilerServices.Unsafe.AsPointer(ref values[0]); DestroyNativeControlCore(HandleAt(__room)); } break;
+                default: base.ElementMemberWith(member, values); break;
+            }
+        }
+    }
+}
+
+namespace Avalonia.Controls
+{
     public partial class Menu
     {
         public override void Open() => FerroElementBridge.CallMember(FerroHandle, 88);

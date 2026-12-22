@@ -437,6 +437,10 @@
       "ferroui_controls",
       "Avalonia.Controls"
     ],
+    "NativeControlHost": [
+      "ferroui_controls",
+      "Avalonia.Controls"
+    ],
     "Track": [
       "ferroui_controls::primitives",
       "Avalonia.Controls.Primitives"
@@ -1144,6 +1148,19 @@
         "CarouselPage",
         "TabbedPage"
       ]
+    },
+    {
+      "class": "NativeControlHost",
+      "slot": "create_native_control_core",
+      "name": "CreateNativeControlCore",
+      "given": "parent: PlatformHandle",
+      "answers": "PlatformHandle"
+    },
+    {
+      "class": "NativeControlHost",
+      "slot": "destroy_native_control_core",
+      "name": "DestroyNativeControlCore",
+      "given": "control: PlatformHandle"
     }
   ],
   "kept": {
@@ -2598,6 +2615,12 @@
         "answer": "AutomationPeer.Answer(int, PeerValue*)",
         "changed": "AutomationPeer.Changed(int, PeerValue*, PeerValue*)"
       }
+    ],
+    "Avalonia.Controls.NativeControlHost": [
+      "managed_hosts.rs",
+      {
+        "DestroyFn": "Platform.INativeControlHostDestroyableControlHandle.Destroy()"
+      }
     ]
   },
   "package_receivers": {
@@ -2719,6 +2742,7 @@
     ],
     "bindings/avalonia/native/src/managed_lists.rs": [],
     "bindings/avalonia/native/src/managed_hits.rs": [],
+    "bindings/avalonia/native/src/managed_hosts.rs": [],
     "bindings/avalonia/native/src/managed_selection.rs": [],
     "bindings/avalonia/native/src/by_event.rs": [],
     "bindings/avalonia/native/src/managed_panels.rs": [],

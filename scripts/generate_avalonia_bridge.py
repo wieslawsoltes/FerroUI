@@ -559,6 +559,7 @@ LAID = {
     "Decimal": ("ferroui_base::utilities::Decimal", "decimal", 2),
     "Option<Decimal>": ("Option<ferroui_base::utilities::Decimal>", "decimal?", 3, "*{0} != 0 ? *(decimal*)({0} + 1) : null", "*{0} = {1} is null ? 0 : 1; *(decimal*)({0} + 1) = {1} ?? 0;"),
     "NavigationType": ("ferroui_controls::NavigationType", "global::Avalonia.Controls.NavigationType", 1),
+    "PlatformHandle": ("std::rc::Rc<dyn ferroui_base::platform::IPlatformHandle>", "global::Avalonia.Platform.IPlatformHandle", 4, "HandleAt({0})", "PutHandle({0}, {1});"),
 }
 
 
@@ -661,7 +662,7 @@ def rust_members(table: dict) -> list:
             given, answers = given_of(m), LAID[m["answers"]][0] if "answers" in m else ""
             taken, names = "".join(f", {name}: {LAID[kind][0]}" for name, kind, _ in given), "".join(f", {name}" for name, _, _ in given)
             out += [f"fn {slot_of(m)}(this: &{m['class']}{taken}){f' -> {answers}' if answers else ''} {{",
-                    f"    crate::managed_input::asked_with(this.upcast(), MEMBER_{upper(m['class'])}_{m['slot'].upper()}, ({''.join(name + ', ' for name, _, _ in given).strip()}))",
+                    f"    crate::managed_input::asked_with(this.upcast(), MEMBER_{upper(m['class'])}_{m['slot'].upper()}, ({''.join(name + ('.clone(), ' if LAID[kind][0].startswith('std::rc') else ', ') for name, kind, _ in given).strip()}))",
                     f"        .unwrap_or_else(|| (original_table(this).{m['slot']})(this{names}))", "}", ""]
             continue
         if "parameters" in m:

@@ -58,6 +58,7 @@ mod managed_paths;
 mod managed_range;
 mod managed_raw;
 pub mod managed_hits;
+mod managed_hosts;
 mod managed_input;
 mod managed_jobs;
 mod managed_lists;

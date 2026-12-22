@@ -6,7 +6,8 @@ use crate::managed_input::with_active;
 use ferroui_base::input::{InputElement, PointerPressedEventArgs};
 use ferroui_capi::shim::{self, Outcome};
 use ferroui_capi::{FerroHandle, FerroStatus};
-use ferroui_capi_base::{FerroBasePixelPoint, FerroBaseSize};
+use ferroui_base::platform::IPlatformHandle;
+use ferroui_capi_base::{opaque, FerroBasePixelPoint, FerroBaseSize};
 use ferroui_capi_controls::enums;
 use ferroui_controls::platform::{ITopLevelImpl, IWindowBaseImpl, IWindowImpl};
 use ferroui_controls::embedding::{EmbeddableControlRoot, EmbeddableControlRootImplExt};
@@ -301,6 +302,17 @@ pub unsafe extern "C" fn ferro_avalonia_platform_feedback_extensions_perform_fee
         };
         let element = shim::object::<InputElement>(this)?;
         out.set(action.is_some_and(|action| element.perform_feedback(action)));
+        Ok(())
+    })
+}
+
+/// Destroys the native control of a handle; nothing for one that only says which control it is. UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_i_native_control_host_destroyable_control_handle_destroy(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        if let Some(handle) = opaque::get_rc_dyn::<dyn IPlatformHandle>(this)?.as_native_control_host_destroyable_control_handle() {
+            handle.destroy();
+        }
         Ok(())
     })
 }

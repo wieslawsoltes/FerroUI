@@ -10,7 +10,7 @@ use ferroui_base::reactive::Subscription;
 use ferroui_base::{FerroObject, ObjectType, Ref, Upcast};
 use ferroui_base::Visual;
 use ferroui_base::input::DragDrop;
-use ferroui_controls::{AutoCompleteBox, Button, CalendarDatePicker, ComboBox, CommandBar, Control, DatePicker, DrawerPage, Expander, MenuBase, MenuItem, MultiPage, NotificationCard, NumericUpDown, Page, RefreshContainer, RefreshVisualizer, ScrollViewer, SelectableTextBlock, SelectingMultiPage, Spinner, SplitButton, SplitView, TextBox, TimePicker, ToolTip, TopLevel, TransitioningContentControl, TreeViewItem, WindowBase, SizeChangedEventArgs};
+use ferroui_controls::{AutoCompleteBox, Button, CalendarDatePicker, ComboBox, CommandBar, Control, DatePicker, DrawerPage, Expander, MenuBase, MenuItem, MultiPage, NativeControlHost, NotificationCard, NumericUpDown, Page, RefreshContainer, RefreshVisualizer, ScrollViewer, SelectableTextBlock, SelectingMultiPage, Spinner, SplitButton, SplitView, TextBox, TimePicker, ToolTip, TopLevel, TransitioningContentControl, TreeViewItem, WindowBase, SizeChangedEventArgs};
 use ferroui_controls::date_time_pickers::{DateTimePickerPanel, PickerPresenterBase};
 use ferroui_controls::presenters::{ContentPresenter, ItemsPresenter, TextPresenter};
 use ferroui_controls::primitives::{Popup, ScrollBar, TemplatedControl, Thumb, ToggleButton, Track};
@@ -633,6 +633,8 @@ pub const MEMBER_NUMERIC_UP_DOWN_ON_COERCE_MAXIMUM: i32 = 101;
 pub const MEMBER_NUMERIC_UP_DOWN_ON_COERCE_MINIMUM: i32 = 102;
 pub const MEMBER_NUMERIC_UP_DOWN_ON_COERCE_VALUE: i32 = 103;
 pub const MEMBER_SELECTING_MULTI_PAGE_APPLY_SELECTED_INDEX: i32 = 104;
+pub const MEMBER_NATIVE_CONTROL_HOST_CREATE_NATIVE_CONTROL_CORE: i32 = 105;
+pub const MEMBER_NATIVE_CONTROL_HOST_DESTROY_NATIVE_CONTROL_CORE: i32 = 106;
 
 fn button_on_click_slot(this: &Button) {
     if !overridden_member(this.upcast(), MEMBER_BUTTON_ON_CLICK) {
@@ -824,6 +826,16 @@ fn selecting_multi_page_apply_selected_index_slot(this: &SelectingMultiPage, ind
         .unwrap_or_else(|| (original_table(this).apply_selected_index)(this, index))
 }
 
+fn native_control_host_create_native_control_core_slot(this: &NativeControlHost, parent: std::rc::Rc<dyn ferroui_base::platform::IPlatformHandle>) -> std::rc::Rc<dyn ferroui_base::platform::IPlatformHandle> {
+    crate::managed_input::asked_with(this.upcast(), MEMBER_NATIVE_CONTROL_HOST_CREATE_NATIVE_CONTROL_CORE, (parent.clone(),))
+        .unwrap_or_else(|| (original_table(this).create_native_control_core)(this, parent))
+}
+
+fn native_control_host_destroy_native_control_core_slot(this: &NativeControlHost, control: std::rc::Rc<dyn ferroui_base::platform::IPlatformHandle>) {
+    crate::managed_input::asked_with(this.upcast(), MEMBER_NATIVE_CONTROL_HOST_DESTROY_NATIVE_CONTROL_CORE, (control.clone(),))
+        .unwrap_or_else(|| (original_table(this).destroy_native_control_core)(this, control))
+}
+
 /// Replaces the members of a table a class of .NET overrides.
 ///
 /// # Safety
@@ -913,6 +925,12 @@ pub(crate) unsafe fn patch_members(table: *mut u8, object: &FerroObject) {
         // SAFETY: a table starts with the one of its base class.
         let table = unsafe { &mut *(table as *mut <SelectingMultiPage as ObjectType>::VTable) };
         table.apply_selected_index = selecting_multi_page_apply_selected_index_slot;
+    }
+    if object.is::<NativeControlHost>() {
+        // SAFETY: a table starts with the one of its base class.
+        let table = unsafe { &mut *(table as *mut <NativeControlHost as ObjectType>::VTable) };
+        table.create_native_control_core = native_control_host_create_native_control_core_slot;
+        table.destroy_native_control_core = native_control_host_destroy_native_control_core_slot;
     }
 }
 
@@ -1082,6 +1100,14 @@ pub(crate) unsafe fn call_member_with(_object: &FerroObject, member: i32, _value
         // SAFETY: the caller's: .NET has the room for all of them.
         MEMBER_SELECTING_MULTI_PAGE_APPLY_SELECTED_INDEX => _object.downcast_ref::<SelectingMultiPage>().map(|this| unsafe {
             crate::managed_input::answer_with(_value, |(index,): (i32,)| (original(this).apply_selected_index)(this, index))
+        }).is_some(),
+        // SAFETY: the caller's: .NET has the room for all of them.
+        MEMBER_NATIVE_CONTROL_HOST_CREATE_NATIVE_CONTROL_CORE => _object.downcast_ref::<NativeControlHost>().map(|this| unsafe {
+            crate::managed_input::answer_with(_value, |(parent,): (std::rc::Rc<dyn ferroui_base::platform::IPlatformHandle>,)| (original(this).create_native_control_core)(this, parent))
+        }).is_some(),
+        // SAFETY: the caller's: .NET has the room for all of them.
+        MEMBER_NATIVE_CONTROL_HOST_DESTROY_NATIVE_CONTROL_CORE => _object.downcast_ref::<NativeControlHost>().map(|this| unsafe {
+            crate::managed_input::answer_with(_value, |(control,): (std::rc::Rc<dyn ferroui_base::platform::IPlatformHandle>,)| (original(this).destroy_native_control_core)(this, control))
         }).is_some(),
         _ => false,
     }
