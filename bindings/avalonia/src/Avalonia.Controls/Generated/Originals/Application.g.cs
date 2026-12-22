@@ -21,7 +21,6 @@ namespace Avalonia
 {
     public partial class Application
     {
-        private DataTemplates? _dataTemplates;
         private Styles? _styles;
         private IResourceDictionary? _resources;
         public ThemeVariant? RequestedThemeVariant { get => GetValue(RequestedThemeVariantProperty); set => SetValue(RequestedThemeVariantProperty, value); }

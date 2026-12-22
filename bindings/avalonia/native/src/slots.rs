@@ -21,6 +21,7 @@ use ferroui_base::EnumMembers;
 use ferroui_capi::{known_handle, object_of, property_named, FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_OK};
 use ferroui_base::utilities::Decimal;
 use crate::values::ferro_avalonia_set_handle;
+use ferroui_controls::templates::{IControlTemplate, IDataTemplate};
 use ferroui_controls::{Control, GridLength, GridUnitType};
 use std::any::{Any, TypeId};
 use std::cell::{Cell, OnceCell, RefCell};
@@ -809,11 +810,11 @@ pub struct Counterpart {
     pub property: *const FerroProperty,
     /// The number of the property for a call by handle.
     pub id: i64,
-    /// 1: a color as a brush; 2: what a handle stands for; 3: a text; 0: none.
+    /// 1: a color as a brush; 2: what a handle stands for; 3: a text; 4: the object of .NET itself; 5: the template with a number, none for 0; 0: no value.
     pub kind: i32,
     /// The units of a text in UTF-16.
     pub length: i32,
-    /// The color, the handle, or the address of the text.
+    /// The color, the handle, the number, or the address of the text or of the form of an object.
     pub value: u64,
 }
 
@@ -830,6 +831,7 @@ pub unsafe extern "C" fn ferro_avalonia_slot_write_both(object: *const FerroObje
     let write = || crate::store::written(object, property, true, || unsafe { write(object, property, 13, value.cast(), current) });
     let (status, has_changed) = if value.is_null() { (FERRO_OK, true) } else { write() };
     let has = object.value_priority(property);
+    let given = property;
     // SAFETY: as above.
     let property: &'static FerroProperty = unsafe { &*own.property };
     // The object may have the same value from another giver now, which is stronger than that of the other property.
@@ -851,6 +853,31 @@ pub unsafe extern "C" fn ferro_avalonia_slot_write_both(object: *const FerroObje
                 call(|| object.set_value(property, Some(text)))
             } else if let Some(property) = property.as_styled::<String>() {
                 call(|| object.set_value(property, text))
+            } else if let Some(property) = property.as_styled::<Option<BoxedValue>>() {
+                call(|| object.set_value(property, Some(Rc::new(text) as BoxedValue)))
+            } else {
+                FERRO_INVALID_ARGUMENT
+            }
+        }
+        4 => {
+            // One that is no value of the object, but the default of its class, comes with its form.
+            // SAFETY: the caller's.
+            let form = unsafe { (own.value as *const Form).as_ref() };
+            let known = form.map(|form| ManagedObject::new(*form)).or_else(|| object.get_value_untyped(given).downcast_ref::<ManagedObject>().cloned());
+            match (property.as_styled::<Option<BoxedValue>>(), known) {
+                (Some(property), Some(known)) => call(|| object.set_value(property, Some(Rc::new(known) as BoxedValue))),
+                _ => FERRO_INVALID_ARGUMENT,
+            }
+        }
+        5 => {
+            let template = crate::managed::template_numbered(own.value as i64);
+            if let Some(property) = property.as_styled::<Option<Rc<dyn IDataTemplate>>>() {
+                call(|| object.set_value(property, template.map(|template| template as Rc<dyn IDataTemplate>)))
+            } else if let Some(property) = property.as_styled::<Option<Rc<dyn IControlTemplate>>>() {
+                if template.is_some() {
+                    crate::managed::hear_template(object);
+                }
+                call(|| object.set_value(property, template.map(|template| template as Rc<dyn IControlTemplate>)))
             } else {
                 FERRO_INVALID_ARGUMENT
             }
@@ -860,18 +887,31 @@ pub unsafe extern "C" fn ferro_avalonia_slot_write_both(object: *const FerroObje
     }
 }
 
-/// Whether a property of FerroUI takes what [`ferro_avalonia_slot_write_both`] gives it: 1 for brushes, 3 for texts, 0 for neither.
+/// The objects and the templates .NET gives in another way: an item is a number of FerroUI, the parameter of a command and a tag stay in
+/// .NET, and the data context goes to what is below an element by itself.
+const GIVEN_OTHERWISE: [&str; 8] =
+    ["DataContext", "SelectedItem", "SelectedValue", "CommandParameter", "ItemTemplate", "SelectionBoxItemTemplate", "PageTemplate", "Tag"];
+
+/// Whether a property of FerroUI takes what [`ferro_avalonia_slot_write_both`] gives it: 1 for brushes, 3 for texts, 4 for any object, 5 for
+/// templates of data and of controls, 0 for none of them.
 ///
 /// # Safety
 /// `property` is a property of FerroUI.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_counterpart_kind(property: *const FerroProperty) -> i32 {
     // SAFETY: the caller's.
-    let of = unsafe { &*property }.property_type();
+    let property = unsafe { &*property };
+    let of = property.property_type();
     if of == TypeId::of::<Option<Rc<dyn IBrush>>>() {
         1
     } else if of == TypeId::of::<Option<String>>() || of == TypeId::of::<String>() {
         3
+    } else if GIVEN_OTHERWISE.contains(&property.name()) {
+        0
+    } else if of == TypeId::of::<Option<BoxedValue>>() {
+        4
+    } else if of == TypeId::of::<Option<Rc<dyn IDataTemplate>>>() || of == TypeId::of::<Option<Rc<dyn IControlTemplate>>>() {
+        5
     } else {
         0
     }

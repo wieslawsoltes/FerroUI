@@ -8,7 +8,6 @@ namespace Avalonia.Controls
     [global::FerroUI.Avalonia.Interop.FerroHears("SelectedDate")] partial class CalendarDatePicker { }
     [global::FerroUI.Avalonia.Interop.FerroHears("DisplayMemberBinding", "FlowDirection", "IsDropDownOpen", "ItemTemplate", "SelectedItem", "SelectionBoxItemTemplate")] partial class ComboBox { }
     [global::FerroUI.Avalonia.Interop.FerroHears("PrimaryCommands", "SecondaryCommands")] partial class CommandBar { }
-    [global::FerroUI.Avalonia.Interop.FerroHears("Content", "ContentTemplate", "Template")] partial class ContentControl { }
     [global::FerroUI.Avalonia.Interop.FerroHears("Bounds", "Command", "FocusAdorner", "PrimaryCommands", "SecondaryCommands")] partial class Control { }
     [global::FerroUI.Avalonia.Interop.FerroHears("TemplatedParent")] partial class DataValidationErrors { }
     [global::FerroUI.Avalonia.Interop.FerroHears("SelectedDate")] partial class DatePicker { }
@@ -30,7 +29,6 @@ namespace Avalonia.Controls.Documents
 
 namespace Avalonia.Controls.Presenters
 {
-    [global::FerroUI.Avalonia.Interop.FerroHears("Content", "ContentTemplate", "RecognizesAccessKey", "TemplatedParent")] partial class ContentPresenter { }
     [global::FerroUI.Avalonia.Interop.FerroHears("ItemsPanel", "TemplatedParent")] partial class ItemsPresenter { }
 }
 
@@ -38,9 +36,6 @@ namespace Avalonia.Controls.Primitives
 {
     [global::FerroUI.Avalonia.Interop.FerroHears("DefaultFocusAdorner")] partial class AdornerLayer { }
     [global::FerroUI.Avalonia.Interop.FerroHears("DayTitleTemplate")] partial class CalendarItem { }
-    [global::FerroUI.Avalonia.Interop.FerroHears("Header", "HeaderTemplate", "Template")] partial class HeaderedContentControl { }
-    [global::FerroUI.Avalonia.Interop.FerroHears("Header", "HeaderTemplate", "Template")] partial class HeaderedItemsControl { }
-    [global::FerroUI.Avalonia.Interop.FerroHears("Header", "HeaderTemplate", "Template")] partial class HeaderedSelectingItemsControl { }
     [global::FerroUI.Avalonia.Interop.FerroHears("IsOpen")] partial class Popup { }
     [global::FerroUI.Avalonia.Interop.FerroHears("Value")] partial class RangeBase { }
     [global::FerroUI.Avalonia.Interop.FerroHears("SelectedItem", "SelectedValue", "SelectedValueBinding")] partial class SelectingItemsControl { }

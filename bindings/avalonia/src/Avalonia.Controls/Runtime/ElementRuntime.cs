@@ -18,7 +18,11 @@ namespace Avalonia.Controls
 
         private CommandLink? _command { get => OfControl?.Command; set => MakeOfControl().Command = value; }
 
-        static Control() => RouteLoad();
+        static Control()
+        {
+            RouteLoad();
+            Templates.NativeContent.Start();
+        }
 
         private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers() | OverriddenLoad() | (IsOfApplication((Action<SizeChangedEventArgs>)OnSizeChanged) ? FerroHooks.Bounds : 0);
 
@@ -29,25 +33,6 @@ namespace Avalonia.Controls
             if (_command != null || change.Property.PropertyType == typeof(ICommand)) OnCommandChanged(change);
             if (change.Property == FocusAdornerProperty) SetPartTemplate(3, FocusAdorner, 1);
         }
-
-        /// <summary>What there is to build for this control waits for its place in the tree.</summary>
-        private protected bool IsWaitingForTree { get; private set; }
-
-        internal void WaitForTree()
-        {
-            if (IsWaitingForTree) return;
-            IsWaitingForTree = true;
-            AttachedToLogicalTree += OnCameIntoTree;
-        }
-
-        private void OnCameIntoTree(object? sender, LogicalTreeAttachmentEventArgs e)
-        {
-            AttachedToLogicalTree -= OnCameIntoTree;
-            IsWaitingForTree = false;
-            BuildWaiting();
-        }
-
-        private protected virtual void BuildWaiting() { }
 
         /// <summary>The command of a control that has one: FerroUI runs it, and asks whether it can run.</summary>
         private void OnCommandChanged(AvaloniaPropertyChangedEventArgs change)

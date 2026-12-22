@@ -853,7 +853,9 @@ namespace Avalonia.Controls
         public object Content { get => GetValue(ContentProperty); set => SetValue(ContentProperty, value); }
         public global::Avalonia.Controls.Templates.IDataTemplate ContentTemplate { get => GetValue(ContentTemplateProperty); set => SetValue(ContentTemplateProperty, value); }
         public global::Avalonia.Layout.HorizontalAlignment HorizontalContentAlignment { get => GetValue(HorizontalContentAlignmentProperty); set => SetValue(HorizontalContentAlignmentProperty, value); }
+        unsafe public global::Avalonia.Controls.Presenters.ContentPresenter Presenter { get { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroSharedRing.FlushIfPending(); ulong __result; FerroAbi.Check(FerroAbi.ferro_content_control_presenter(__object0, &__result)); return FerroObjects.Take<global::Avalonia.Controls.Presenters.ContentPresenter>(__result)!; } }
         public global::Avalonia.Layout.VerticalAlignment VerticalContentAlignment { get => GetValue(VerticalContentAlignmentProperty); set => SetValue(VerticalContentAlignmentProperty, value); }
+        protected override void OnPropertyChanged(global::Avalonia.AvaloniaPropertyChangedEventArgs change) { base.OnPropertyChanged(change); }
     }
     [global::Avalonia.Controls.Metadata.TemplatePartAttribute("PART_ContentPresenter", typeof(global::Avalonia.Controls.Presenters.ContentPresenter))]
     [global::Avalonia.Controls.Metadata.TemplatePartAttribute("PART_TopCommandBar", typeof(global::Avalonia.Controls.Presenters.ContentPresenter))]
@@ -2605,7 +2607,7 @@ namespace Avalonia.Controls
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Controls.SplitViewPanePlacement> PanePlacementProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.SplitView, global::Avalonia.Controls.SplitViewPanePlacement>("PanePlacement");
         public static readonly global::Avalonia.StyledProperty<object> PaneProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.SplitView, object>("Pane");
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Controls.Templates.IDataTemplate> PaneTemplateProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.SplitView, global::Avalonia.Controls.Templates.IDataTemplate>("PaneTemplate");
-        public static readonly global::Avalonia.DirectProperty<global::Avalonia.Controls.SplitView, global::Avalonia.Controls.Primitives.SplitViewTemplateSettings> TemplateSettingsProperty = global::Avalonia.AvaloniaProperty.RegisterDirect<global::Avalonia.Controls.SplitView, global::Avalonia.Controls.Primitives.SplitViewTemplateSettings>("TemplateSettings", static o => o.TemplateSettings, null);
+        public static readonly global::Avalonia.DirectProperty<global::Avalonia.Controls.SplitView, global::Avalonia.Controls.Primitives.SplitViewTemplateSettings> TemplateSettingsProperty = global::Avalonia.AvaloniaProperty.RegisterDirect<global::Avalonia.Controls.SplitView, global::Avalonia.Controls.Primitives.SplitViewTemplateSettings>("TemplateSettings", static _ => default!, null);
         public static readonly global::Avalonia.StyledProperty<bool> UseLightDismissOverlayModeProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.SplitView, bool>("UseLightDismissOverlayMode");
         public SplitView() { }
         public double CompactPaneLength { get => GetValue(CompactPaneLengthProperty); set => SetValue(CompactPaneLengthProperty, value); }
@@ -2617,6 +2619,7 @@ namespace Avalonia.Controls
         public global::Avalonia.Media.IBrush PaneBackground { get => GetValue(PaneBackgroundProperty); set => SetValue(PaneBackgroundProperty, value); }
         public global::Avalonia.Controls.SplitViewPanePlacement PanePlacement { get => GetValue(PanePlacementProperty); set => SetValue(PanePlacementProperty, value); }
         public global::Avalonia.Controls.Templates.IDataTemplate PaneTemplate { get => GetValue(PaneTemplateProperty); set => SetValue(PaneTemplateProperty, value); }
+        public global::Avalonia.Controls.Primitives.SplitViewTemplateSettings TemplateSettings { get => GetValue(TemplateSettingsProperty); }
         public bool UseLightDismissOverlayMode { get => GetValue(UseLightDismissOverlayModeProperty); set => SetValue(UseLightDismissOverlayModeProperty, value); }
         public event global::System.EventHandler<global::Avalonia.Interactivity.RoutedEventArgs> PaneClosed { add => AddHandler(PaneClosedEvent, value); remove => RemoveHandler(PaneClosedEvent, value); }
         public event global::System.EventHandler<global::Avalonia.Interactivity.CancelRoutedEventArgs> PaneClosing { add => AddHandler(PaneClosingEvent, value); remove => RemoveHandler(PaneClosingEvent, value); }
@@ -4152,6 +4155,7 @@ namespace Avalonia.Controls.Presenters
         public global::Avalonia.Media.IBrush BorderBrush { get => GetValue(BorderBrushProperty); set => SetValue(BorderBrushProperty, value); }
         public global::Avalonia.Thickness BorderThickness { get => GetValue(BorderThicknessProperty); set => SetValue(BorderThicknessProperty, value); }
         public global::Avalonia.Media.BoxShadows BoxShadow { get => GetValue(BoxShadowProperty); set => SetValue(BoxShadowProperty, value); }
+        public global::Avalonia.Controls.Control Child { get => GetValue(ChildProperty); }
         [global::Avalonia.Metadata.ContentAttribute()]
         [global::Avalonia.Metadata.DependsOnAttribute("ContentTemplate")]
         public object Content { get => GetValue(ContentProperty); set => SetValue(ContentProperty, value); }
@@ -4176,7 +4180,10 @@ namespace Avalonia.Controls.Presenters
         public global::Avalonia.Layout.VerticalAlignment VerticalContentAlignment { get => GetValue(VerticalContentAlignmentProperty); set => SetValue(VerticalContentAlignmentProperty, value); }
         protected override global::Avalonia.Size ArrangeOverride(global::Avalonia.Size finalSize) { return base.ArrangeOverride(finalSize); }
         protected override global::Avalonia.Size MeasureOverride(global::Avalonia.Size availableSize) { return base.MeasureOverride(availableSize); }
+        protected override void OnAttachedToLogicalTree(global::Avalonia.LogicalTree.LogicalTreeAttachmentEventArgs e) { base.OnAttachedToLogicalTree(e); }
+        protected override void OnPropertyChanged(global::Avalonia.AvaloniaPropertyChangedEventArgs change) { base.OnPropertyChanged(change); }
         public sealed override void Render(global::Avalonia.Media.DrawingContext context) { base.Render(context); }
+        unsafe public void UpdateChild() { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroSharedRing.FlushIfPending(); FerroAbi.Check(FerroAbi.ferro_content_presenter_update_child(__object0)); }
     }
     public partial class ItemsPresenter : global::Avalonia.Controls.Control, global::Avalonia.Controls.Primitives.ILogicalScrollable, global::Avalonia.Controls.Primitives.IScrollable
     {
@@ -4472,8 +4479,8 @@ namespace Avalonia.Controls.Primitives
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Controls.Templates.IDataTemplate> HeaderTemplateProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.Primitives.HeaderedItemsControl, global::Avalonia.Controls.Templates.IDataTemplate>("HeaderTemplate");
         public HeaderedItemsControl() { }
         public object Header { get => GetValue(HeaderProperty); set => SetValue(HeaderProperty, value); }
+        unsafe public global::Avalonia.Controls.Presenters.ContentPresenter HeaderPresenter { get { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroSharedRing.FlushIfPending(); ulong __result; FerroAbi.Check(FerroAbi.ferro_headered_items_control_header_presenter(__object0, &__result)); return FerroObjects.Take<global::Avalonia.Controls.Presenters.ContentPresenter>(__result)!; } }
         public global::Avalonia.Controls.Templates.IDataTemplate HeaderTemplate { get => GetValue(HeaderTemplateProperty); set => SetValue(HeaderTemplateProperty, value); }
-        protected override void OnAttachedToLogicalTree(global::Avalonia.LogicalTree.LogicalTreeAttachmentEventArgs e) { base.OnAttachedToLogicalTree(e); }
     }
     public partial class HeaderedSelectingItemsControl : global::Avalonia.Controls.Primitives.SelectingItemsControl
     {
@@ -4484,8 +4491,6 @@ namespace Avalonia.Controls.Primitives
         public object Header { get => GetValue(HeaderProperty); set => SetValue(HeaderProperty, value); }
         unsafe public global::Avalonia.Controls.Presenters.ContentPresenter HeaderPresenter { get { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroSharedRing.FlushIfPending(); ulong __result; FerroAbi.Check(FerroAbi.ferro_headered_selecting_items_control_header_presenter(__object0, &__result)); return FerroObjects.Take<global::Avalonia.Controls.Presenters.ContentPresenter>(__result)!; } }
         public global::Avalonia.Controls.Templates.IDataTemplate HeaderTemplate { get => GetValue(HeaderTemplateProperty); set => SetValue(HeaderTemplateProperty, value); }
-        protected override void OnAttachedToLogicalTree(global::Avalonia.LogicalTree.LogicalTreeAttachmentEventArgs e) { base.OnAttachedToLogicalTree(e); }
-        protected virtual bool RegisterContentPresenter(global::Avalonia.Controls.Presenters.ContentPresenter presenter) { return default!; }
     }
     public partial interface ILogicalScrollable : global::Avalonia.Controls.Primitives.IScrollable
     {

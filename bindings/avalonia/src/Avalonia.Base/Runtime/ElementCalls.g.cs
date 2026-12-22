@@ -40,6 +40,10 @@ namespace Avalonia
         internal virtual void ElementTemplateApplied() { }
         void IFerroElement.ElementTemplateApplied() => ElementTemplateApplied();
 
+        /// <summary>A content presenter is in the template of the object: whether the content of the object is shown there.</summary>
+        internal virtual bool ElementRegisterPresenter(nint presenter) { return default; }
+        bool IFerroElement.ElementRegisterPresenter(nint presenter) => ElementRegisterPresenter(presenter);
+
         /// <summary>Whether item <c>index</c> needs a container of its own, and the key it is recycled under (0: never).</summary>
         internal virtual bool ElementNeedsContainer(int index, out long recycleKey) { recycleKey = default; return default; }
         bool IFerroElement.ElementNeedsContainer(int index, out long recycleKey) => ElementNeedsContainer(index, out recycleKey);
@@ -116,7 +120,7 @@ namespace Avalonia
         internal virtual bool ElementPopupEvent(int what) { return default; }
         bool IFerroElement.ElementPopupEvent(int what) => ElementPopupEvent(what);
 
-        /// <summary>What happened to an element in a tree (<c>HOOK_TREES</c>, <c>HOOK_PLACES</c>), with the addresses of up to three others: it came into the logical tree (0) or left it (1), with the root, the parent and the element that was put there; it came into the visual tree (2) or left it (3), with the root and the element it was put under; it is initialized (4); it has another parent (5), visual parent (6) or templated parent (7), with the one before and the new one.</summary>
+        /// <summary>What happened to an element in a tree (<c>HOOK_TREES</c>, <c>HOOK_PLACES</c>), with the addresses of up to three others: it came into the logical tree (0) or left it (1), with the root, the parent and the element that was put there; it came into the visual tree (2) or left it (3), with the root and the element it was put under; it is initialized (4); it has another parent (5), visual parent (6) or templated parent (7), or a content presenter another child (8), with the one before and the new one.</summary>
         internal virtual void ElementTree(int what, nint one, nint other, nint source) { }
         void IFerroElement.ElementTree(int what, nint one, nint other, nint source) => ElementTree(what, one, other, source);
 
@@ -152,7 +156,7 @@ namespace Avalonia
         internal virtual int ElementSearch(int what, ReadOnlySpan<byte> text, ReadOnlySpan<int> numbers, Span<byte> reply) { return default; }
         int IFerroElement.ElementSearch(int what, ReadOnlySpan<byte> text, ReadOnlySpan<int> numbers, Span<byte> reply) => ElementSearch(what, text, numbers, reply);
 
-        /// <summary>FerroUI changed the values a template reads of the control (1), its content (2), a list it fills of elements that are no children (4) or the screens (6).</summary>
+        /// <summary>FerroUI changed the pages of a pager (1), a list it fills of elements that are no children (4) or the screens (6).</summary>
         internal virtual void ElementMade(int what) { }
         void IFerroElement.ElementMade(int what) => ElementMade(what);
     }

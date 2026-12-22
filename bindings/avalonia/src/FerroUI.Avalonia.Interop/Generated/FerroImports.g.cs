@@ -157,6 +157,25 @@ public unsafe struct FerroScreenRow
     public int IsPrimary;
 }
 
+/// <summary>What a template of .NET is asked, and what it answers.</summary>
+public unsafe struct ShownForm
+{
+    public ValueForm Data;
+    public void* Keeper;
+    public void* Before;
+    public void* Built;
+    public FerroObjectForm Kept;
+    public FerroObjectForm Object;
+    public int Steps;
+}
+
+/// <summary>What .NET does for content.</summary>
+public unsafe struct ContentCalls
+{
+    public delegate* unmanaged[Cdecl]<void*, ShownForm*, byte> Show;
+    public delegate* unmanaged[Cdecl]<FerroObjectForm*, byte*, int, int> Text;
+}
+
 /// <summary>Where what the layout knows of an element is in it, for a language binding that reads it in
 /// place: sizes and rectangles of doubles, the previous ones with a width that is not a number where there
 /// are none, and a byte with two bits.</summary>
@@ -831,33 +850,25 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_headless_drag")]
     public static partial int HeadlessDrag(ulong window, int kind, double x, double y, long data, int effects, int modifiers);
 
-    /// <summary>Gives a grid its columns, or with <c>rows</c> its rows. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_grid_definitions")]
-    public static partial int GridDefinitions(ulong grid, [MarshalAs(UnmanagedType.U1)] bool rows, ulong* definitions, int count);
+    /// <summary>Sets what .NET does for content. Once, before the first template. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_content_calls")]
+    public static partial void ContentCalls(ContentCalls* calls);
 
-    /// <summary>Gives a grid its columns, or with <c>rows</c> its rows. UI thread only.</summary>
-    public static int GridDefinitions(ulong grid, bool rows, ReadOnlySpan<ulong> definitions)
-    {
-        fixed (ulong* __definitions = &MemoryMarshal.GetReference(definitions)) return GridDefinitions(grid, rows, __definitions, definitions.Length);
-    }
+    /// <summary>What the class of FerroUI of a control answers a content presenter in its template: whether
+    /// it shows its content there. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_presenter_register")]
+    [return: MarshalAs(UnmanagedType.U1)]
+    public static partial bool PresenterRegister(void* host, void* presenter);
 
-    /// <summary>Writes the columns of a grid, or with <c>rows</c> its rows, as handles .NET releases: how
-    /// many there are; without room for them nothing is written. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_grid_definitions_of")]
-    public static partial int GridDefinitionsOf(ulong grid, [MarshalAs(UnmanagedType.U1)] bool rows, ulong* definitions, int capacity);
+    /// <summary>Sets the data templates of a control or of the application, by their numbers. UI thread
+    /// only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_data_templates")]
+    public static partial int DataTemplates(void* owner, long* templates, int count);
 
-    /// <summary>Writes the columns of a grid, or with <c>rows</c> its rows, as handles .NET releases: how
-    /// many there are; without room for them nothing is written. UI thread only.</summary>
-    public static int GridDefinitionsOf(ulong grid, bool rows, Span<ulong> definitions)
-    {
-        fixed (ulong* __definitions = &MemoryMarshal.GetReference(definitions)) return GridDefinitionsOf(grid, rows, __definitions, definitions.Length);
-    }
-
-    /// <summary>Writes the sizes of the columns of a grid, or with <c>rows</c> of its rows, and their units
-    /// (0 automatic, 1 pixels, 2 a share), as a splitter leaves them: how many there are; without room for
-    /// them nothing is written. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_grid_sizes")]
-    public static partial int GridSizes(ulong grid, [MarshalAs(UnmanagedType.U1)] bool rows, double* sizes, int* units, int capacity);
+    /// <summary>Reads a content or a data template FerroUI gave an element: whether there is one. The kind
+    /// of the form is 7 for a template of .NET, with its weak handle. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_own_object")]
+    public static partial int OwnObject(ulong element, long id, ValueForm* form);
 
     /// <summary>Has FerroUI tell .NET the changes of the property <c>id</c> of one element under the number
     /// <c>number</c>: one that a control of FerroUI writes to, as a part of its template. UI thread
@@ -873,6 +884,12 @@ public static unsafe partial class FerroImports
     /// <summary>Where .NET reads what the layout knows of an element.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_layout_places")]
     public static partial LayoutPlaces LayoutPlaces();
+
+    /// <summary>Registers the names of a template of .NET in the name scope it is built in (<c>scope</c>, as
+    /// <c>build_template</c> was given it). The names are UTF-8, one after the other, each as long as
+    /// <c>lengths</c> says. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_scope_fill")]
+    public static partial int ScopeFill(long scope, byte* names, int* lengths, void** elements, int count);
 
     /// <summary>Whether the box of a combo box has a template of .NET of its own. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_box_templated")]
@@ -1068,35 +1085,15 @@ public static unsafe partial class FerroImports
         fixed (byte* __text = &MemoryMarshal.GetReference(text)) return SetCulture(__text, text.Length);
     }
 
-    /// <summary>Writes the values a template reads of a control (<c>TemplateSettings</c>), and returns how
-    /// many there are; without room for them nothing is written. Of a <c>SplitView</c>: the width and the
-    /// height of the closed pane, then the length of the column and of the row of the pane, each with its
-    /// unit (0 automatic, 1 pixels, 2 a share). Of a <c>ProgressBar</c>: the widths of its two containers,
-    /// the start and the end of the animation of each, and the offsets an endless one begins and ends with.
-    /// Of a <c>PipsPager</c>: the numbers of its pages. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_template_settings")]
-    public static partial int TemplateSettings(ulong control, double* values, int capacity);
+    /// <summary>Writes the numbers of the pages the template of a <c>PipsPager</c> shows, from its settings,
+    /// and returns how many there are; without room for them nothing is written. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_pips")]
+    public static partial int Pips(void* settings, int* pips, int capacity);
 
-    /// <summary>Writes the values a template reads of a control (<c>TemplateSettings</c>), and returns how
-    /// many there are; without room for them nothing is written. Of a <c>SplitView</c>: the width and the
-    /// height of the closed pane, then the length of the column and of the row of the pane, each with its
-    /// unit (0 automatic, 1 pixels, 2 a share). Of a <c>ProgressBar</c>: the widths of its two containers,
-    /// the start and the end of the animation of each, and the offsets an endless one begins and ends with.
-    /// Of a <c>PipsPager</c>: the numbers of its pages. UI thread only.</summary>
-    public static int TemplateSettings(ulong control, Span<double> values)
-    {
-        fixed (double* __values = &MemoryMarshal.GetReference(values)) return TemplateSettings(control, __values, values.Length);
-    }
-
-    /// <summary>Has FerroUI tell .NET when the values a template reads of a control change (<c>made</c>, 1).
-    /// Once for a control; UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_watch_template_settings")]
-    public static partial int WatchTemplateSettings(ulong control);
-
-    /// <summary>Has FerroUI tell .NET when it gives a control another content itself (<c>made</c>, 2), as
-    /// the heading of a calendar. Once for a control; UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_watch_content")]
-    public static partial int WatchContent(ulong control);
+    /// <summary>Has FerroUI tell .NET when these pages change (<c>made</c>, 1). Once for the settings of a
+    /// pager; UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_watch_pips")]
+    public static partial int WatchPips(void* settings);
 
     /// <summary>The element named <c>name</c> (UTF-8) in the template of a control, where the template is
     /// one of FerroUI: its handle, or <c>0</c>. UI thread only.</summary>
@@ -1150,8 +1147,9 @@ public static unsafe partial class FerroImports
     public static partial int TreeState(void* @object);
 
     /// <summary>Writes <c>room</c> children of an element from <c>from</c> on, of the list <c>which</c> (0
-    /// logical, 1 visual, 2 those of a panel), and returns how many the list has. It reads, and calls
-    /// nobody; UI thread only.</summary>
+    /// logical, 1 visual, 2 those of a panel, 3 the columns and 4 the rows of a grid, 5 the inlines of a
+    /// text block or of a span), and returns how many the list has. It reads, and calls nobody; UI thread
+    /// only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_tree_children")]
     [SuppressGCTransition]
     public static partial int TreeChildren(void* @object, int which, int from, TreeChild* children, int room);
@@ -1720,7 +1718,8 @@ public static unsafe partial class FerroImports
     public static partial int SlotWriteBoth(void* @object, void* property, FerroObjectForm* value, Counterpart* own, [MarshalAs(UnmanagedType.U1)] bool current);
 
     /// <summary>Whether a property of FerroUI takes what <c>ferro_avalonia_slot_write_both</c> gives it: 1
-    /// for brushes, 3 for texts, 0 for neither.</summary>
+    /// for brushes, 3 for texts, 4 for any object, 5 for templates of data and of controls, 0 for none of
+    /// them.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_counterpart_kind")]
     public static partial int CounterpartKind(void* property);
 

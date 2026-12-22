@@ -277,7 +277,7 @@ namespace Avalonia
         internal void HearChangesOf(AvaloniaProperty? property)
         {
             if (property is null) return;
-            if (property == StyledElement.ParentProperty || property == StyledElement.TemplatedParentProperty || property == Visual.VisualParentProperty) OnPlacesRequested();
+            if (property == StyledElement.ParentProperty || property == StyledElement.TemplatedParentProperty || property == Visual.VisualParentProperty || property is { IsDirect: true, Name: "Child" }) OnPlacesRequested();
             if (property.Name == "Bounds") OnBoundsRequested();
             // Who sets a direct property tells its change itself.
             if (!property.IsDirect) Hear(property);
@@ -560,26 +560,35 @@ namespace Avalonia
         internal unsafe bool WritesBoth<T>(StyledProperty<T> property, T value, FerroObjectForm? form = null)
         {
             if (_record == 0 || !TakesBeside(property) || HearsAll
-                || FerroChanges.IsHeard(_record, property.Slot.Id) || !FerroChanges.IsUnwatched(_record, property.Slot.Id, out int type) || property.IsHeardBesidesItsOwn(this, type)) return false;
+                || property.OwnKind >= 4 && EqualityComparer<T>.Default.Equals(GetValue(property), value) || FerroChanges.IsHeard(_record, property.Slot.Id) || !FerroChanges.IsUnwatched(_record, property.Slot.Id, out int type) || property.IsHeardBesidesItsOwn(this, type)) return false;
             var kept = form ?? property.FormOf(this, value);
             return GivesBeside(property, value, &kept);
         }
 
         /// <summary>Gives the property of FerroUI beside one of .NET what an object is there, and <paramref name="kept"/> to the one of .NET, unless
         /// that has it: false for what goes another way.</summary>
-        private unsafe bool GivesBeside<T>(StyledProperty<T> property, T value, FerroObjectForm* kept)
+        private unsafe bool GivesBeside<T>(AvaloniaProperty property, T value, FerroObjectForm* kept)
         {
             var own = new Counterpart { Property = (void*)property.Own, Id = property.FerroPropertyId };
             string? text = null;
+            FerroObjectForm form;
             switch ((object?)value)
             {
-                case null: own.Kind = property.OwnKind == 1 ? 2 : 0; break;
-                case string given when property.OwnKind == 3: (own.Kind, text) = (3, given); break;
+                // No template is not the template of a theme.
+                case null or UnsetValueType: own.Kind = property.OwnKind == 1 ? 2 : property.OwnKind == 5 && (kept != null || IsSet(property)) ? 5 : 0; break;
+                case string given when property.OwnKind is 3 or 4: (own.Kind, text) = (3, given); break;
                 case IBrush brush when property.OwnKind == 1:
                     if (brush is ISolidColorBrush and not AvaloniaObject) (own.Kind, own.Value) = (1, Media.NativeMedia.Paint(brush).Argb);
                     else if (Media.NativeMedia.HandleOf(brush) is not 0 and var handle) (own.Kind, own.Value) = (2, handle);
                     else return false;
                     break;
+                case StyledElement { FerroHandle: not 0 and var element } when property.OwnKind == 4: (own.Kind, own.Value) = (2, element); break;
+                case not null when property.OwnKind == 4:
+                    own.Kind = 4;
+                    // The default of its class is no value of the object.
+                    if (kept == null && !IsSet(property)) { form = KeepValue(value); own.Value = (ulong)&form; }
+                    break;
+                case not null when property.OwnKind == 5: (own.Kind, own.Value) = (5, (ulong)FerroElementBridge.TemplateId(value)); break;
                 default: return false;
             }
             fixed (char* chars = text)
@@ -856,13 +865,13 @@ namespace Avalonia
             FerroSharedRing.FlushIfPending();
         }
 
-        private void Give<T>(AvaloniaProperty prop, T old, T value)
+        private unsafe void Give<T>(AvaloniaProperty prop, T old, T value)
         {
             var (handle, id) = (_ferroHandle, prop.FerroPropertyId);
             if (typeof(T) == typeof(double)) FerroNative.SetF64(handle, id, Unsafe.As<T, double>(ref value));
             else if (typeof(T) == typeof(bool)) FerroNative.SetBool(handle, id, Unsafe.As<T, bool>(ref value));
             else if (typeof(T) == typeof(int)) FerroNative.SetI64(handle, id, Unsafe.As<T, int>(ref value));
-            else if (Media.MediaParts.Give(this, prop, old, value)) return;
+            else if (prop.OwnKind >= 4 && GivesBeside(prop, value, null) || Media.MediaParts.Give(this, prop, old, value)) return;
             else
                 switch ((object?)value)
                 {

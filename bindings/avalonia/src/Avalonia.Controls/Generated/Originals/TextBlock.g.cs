@@ -19,5 +19,7 @@ namespace Avalonia.Controls
     public partial class TextBlock
     {
         private InlineCollection? _inlines;
+        [MemberNotNullWhen(true, nameof(Inlines))]
+        internal bool HasComplexContent => Inlines != null && Inlines.Count > 0;
     }
 }

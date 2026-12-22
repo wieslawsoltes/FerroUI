@@ -694,6 +694,8 @@ impl ContentPresenter {
         let content_template = self.content_template().or_else(|| self.selected_content_template(content.as_ref()));
         let old_child = self.child();
         let new_child = self.create_child(content.as_ref(), old_child.as_ref(), content_template.as_ref());
+        #[cfg(feature = "language-binding")]
+        let (made, is_other) = (crate::language_binding::take_made(), new_child != old_child);
 
         // Remove the old child if we're not recycling it.
         if new_child != old_child {
@@ -715,6 +717,18 @@ impl ContentPresenter {
         // otherwise set to content when a template is present or content
         // isn't a control, or clear for template-less control content.
         let content_is_control = content.as_ref().is_some_and(|content| Control::from_boxed(content).is_some());
+        #[cfg(feature = "language-binding")]
+        crate::language_binding::data_context(
+            self,
+            made.as_ref(),
+            if override_data_context.is_some() {
+                crate::language_binding::DataOf::Given
+            } else if content_template.is_some() || !content_is_control {
+                crate::language_binding::DataOf::Content(content.as_ref())
+            } else {
+                crate::language_binding::DataOf::Nothing
+            },
+        );
         if let Some(data_context) = override_data_context {
             self.set_data_context(data_context);
         } else if content_template.is_some() || !content_is_control {
@@ -743,7 +757,17 @@ impl ContentPresenter {
             }
         }
 
+        #[cfg(feature = "language-binding")]
+        if made.is_some() || is_other && !self.has_recycled_child() {
+            crate::language_binding::child(self, made);
+        }
         self.created_child.set(true);
+    }
+
+    /// Whether the child of before waits for the next content.
+    #[cfg(feature = "language-binding")]
+    fn has_recycled_child(&self) -> bool {
+        self.recycling_data_template.with(|template| template.is_some_and(|template| template.1.is_some()))
     }
 
     /// Runs `f` with the logical children of the host, or with the
@@ -860,7 +884,19 @@ impl ContentPresenter {
         if (new_child.is_none() && (content.is_some() || template.is_some()))
             || (new_child.is_some() && template.is_some())
         {
+            #[cfg(not(feature = "language-binding"))]
             let matched = self.find_data_template(content, template);
+            #[cfg(feature = "language-binding")]
+            let matched = crate::language_binding::search(
+                || crate::language_binding::Search {
+                    presenter: self.to_ref(),
+                    before: self.recycling_data_template.with(|template| {
+                        let (template, stashed) = &**template?;
+                        Some((template.clone(), old_child.or(stashed.as_ref())?.clone()))
+                    }),
+                },
+                || self.find_data_template(content, template),
+            );
             if content.is_none() && matched.is_none() {
                 // No template explicitly matches `None` (e.g. a recycled container whose
                 // `Content` was cleared while `ContentTemplate` is still set): stash the
@@ -990,6 +1026,10 @@ impl ContentPresenter {
             } else {
                 self.recycling_data_template.set(None);
             }
+            #[cfg(feature = "language-binding")]
+            if !self.has_recycled_child() {
+                crate::language_binding::child(self, None);
+            }
         }
 
         self.update_pseudo_classes();
@@ -1003,6 +1043,10 @@ impl ContentPresenter {
     fn templated_parent_changed(&self, e: &FerroPropertyChangedEventArgs<'_>) {
         let new_value = e.get_new_value::<Option<Ref<FerroObject>>>();
         let registered = new_value.as_ref().is_some_and(|parent| {
+            #[cfg(feature = "language-binding")]
+            if let Some(registered) = crate::language_binding::register(parent, self) {
+                return registered;
+            }
             as_content_presenter_host(parent).is_some_and(|host| host.register_content_presenter(self))
         });
         self.host.set(if registered { new_value.as_ref().map(Ref::downgrade) } else { None });

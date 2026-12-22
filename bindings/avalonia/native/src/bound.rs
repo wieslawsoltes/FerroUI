@@ -8,7 +8,7 @@ pub struct Bound(*const ());
 // SAFETY: the addresses of functions, which are the same on every thread.
 unsafe impl Sync for Bound {}
 
-static TABLE: [Bound; 668] = [
+static TABLE: [Bound; 671] = [
     Bound(ferroui_capi_controls::ferro_access_text_access_key as *const ()),
     Bound(ferroui_capi_controls::ferro_access_text_remove_access_key_marker as *const ()),
     Bound(ferroui_capi_controls::ferro_acrylic_platform_compensation_levels_new_by_value as *const ()),
@@ -75,6 +75,8 @@ static TABLE: [Bound; 668] = [
     Bound(ferroui_capi_base::ferro_color_to_uint32 as *const ()),
     Bound(ferroui_capi_base::ferro_color_try_parse as *const ()),
     Bound(ferroui_capi_controls::ferro_column_definition_actual_width as *const ()),
+    Bound(ferroui_capi_controls::ferro_content_control_presenter as *const ()),
+    Bound(ferroui_capi_controls::ferro_content_presenter_update_child as *const ()),
     Bound(ferroui_capi_controls::ferro_control_automation_peer_create_peer_for_element as *const ()),
     Bound(ferroui_capi_controls::ferro_control_automation_peer_invalidate_children as *const ()),
     Bound(ferroui_capi_controls::ferro_control_automation_peer_invalidate_parent as *const ()),
@@ -289,6 +291,7 @@ static TABLE: [Bound; 668] = [
     Bound(ferroui_capi_base::ferro_glyph_typeface_weight as *const ()),
     Bound(ferroui_capi_base::ferro_grapheme_new_by_value as *const ()),
     Bound(ferroui_capi_controls::ferro_headered_content_control_header_presenter as *const ()),
+    Bound(ferroui_capi_controls::ferro_headered_items_control_header_presenter as *const ()),
     Bound(ferroui_capi_controls::ferro_headered_selecting_items_control_header_presenter as *const ()),
     Bound(ferroui_capi_base::ferro_hsl_color_from_ahsl as *const ()),
     Bound(ferroui_capi_base::ferro_hsl_color_from_color as *const ()),
@@ -682,7 +685,7 @@ static TABLE: [Bound; 668] = [
 /// The table, or NULL for code generated for another one.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_bound(fingerprint: u64) -> *const Bound {
-    if fingerprint == 8777755791490077960 {
+    if fingerprint == 2787816134226238848 {
         TABLE.as_ptr()
     } else {
         std::ptr::null()

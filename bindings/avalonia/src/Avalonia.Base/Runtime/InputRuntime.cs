@@ -553,7 +553,7 @@ namespace Avalonia
             var type = Nullable.GetUnderlyingType(typeof(T)) ?? typeof(T);
             object? boxed = value.Kind switch
             {
-                FerroValueKind.Text => Parse(type, value.Text()),
+                FerroValueKind.Text => type == typeof(object) ? value.Text() : Parse(type, value.Text()),
                 FerroValueKind.Handle when type == typeof(ITransform) => FerroObjects.Take<Transform>(FerroElementBridge.Retain((ulong)value.Integer)),
                 FerroValueKind.I64 or FerroValueKind.Enum when type.IsEnum => Enum.ToObject(type, value.Integer),
                 FerroValueKind.I64 when type == typeof(object) => (int)value.Integer,
@@ -585,7 +585,8 @@ namespace Avalonia
     {
         /// <summary>The value of an element FerroUI made: what FerroUI gave it, where .NET gave it none.</summary>
         internal TValue OfFerro(AvaloniaObject target)
-            => FerroPropertyId > 0 && FerroElementBridge.OwnValue(target.FerroHandle, FerroPropertyId) is { Kind: not FerroValueKind.Null } value
+            => OwnKind >= 4 ? NativeResources.Own(target, FerroPropertyId) is TValue own ? own : GetDefaultValue(target)
+                : FerroPropertyId > 0 && FerroElementBridge.OwnValue(target.FerroHandle, FerroPropertyId) is { Kind: not FerroValueKind.Null } value
                 && TryRead<TValue>(in value, out var known) ? known : GetDefaultValue(target);
 
         internal override void Adopt(AvaloniaObject target, in FerroValue value, nint old)

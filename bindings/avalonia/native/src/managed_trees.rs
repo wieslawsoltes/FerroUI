@@ -9,7 +9,9 @@ use ferroui_base::collections::{FerroList, NotifyCollectionChangedAction, Notify
 use ferroui_base::logical_tree::LogicalTreeAttachmentEventArgs;
 use ferroui_base::{FerroObject, FerroPropertyChangedEventArgs, ObjectType, Ref, StyledElement, Upcast, Visual, VisualTreeAttachmentEventArgs};
 use ferroui_capi::{handle_of, FerroHandle, FerroStatus, FERRO_INVALID_VALUE, FERRO_OK, FERRO_TYPE_MISMATCH};
-use ferroui_controls::{Control, Panel, TopLevel};
+use ferroui_controls::documents::{InlineCollection, Span};
+use ferroui_controls::presenters::ContentPresenter;
+use ferroui_controls::{Control, Grid, Panel, TextBlock, TopLevel};
 use std::cell::Cell;
 use std::ffi::c_void;
 use std::rc::Rc;
@@ -27,6 +29,9 @@ const VISUAL_ROOT: i32 = 5;
 const LOGICAL_CHILDREN: i32 = 0;
 const VISUAL_CHILDREN: i32 = 1;
 const PANEL_CHILDREN: i32 = 2;
+const COLUMNS: i32 = 3;
+const ROWS: i32 = 4;
+const INLINES: i32 = 5;
 
 // What happens to it (`tree` in `bridge.json`).
 const ATTACHED: i32 = 0;
@@ -35,6 +40,7 @@ const ATTACHED_VISUAL: i32 = 2;
 const DETACHED_VISUAL: i32 = 3;
 const INITIALIZED: i32 = 4;
 const PLACED: i32 = 5;
+const CHILD: i32 = 8;
 
 /// There is an element, and .NET has no object for it.
 const UNKNOWN: isize = 1;
@@ -63,7 +69,7 @@ fn is_top(object: &FerroObject) -> bool {
 }
 
 /// Whether .NET made an object. One FerroUI made is not of .NET when .NET has an object for it.
-fn is_of_net(object: &FerroObject) -> bool {
+pub(crate) fn is_of_net(object: &FerroObject) -> bool {
     class_of(object).is_some()
 }
 
@@ -208,7 +214,16 @@ pub struct TreeChild {
     pub place: *const c_void,
 }
 
-/// Writes `room` children of an element from `from` on, of the list `which` (0 logical, 1 visual, 2 those of a panel), and returns how many
+/// The inlines of a text block or of a span.
+fn inlines_of(object: &FerroObject) -> Option<InlineCollection> {
+    match object.downcast_ref::<TextBlock>() {
+        Some(block) => block.inlines(),
+        None => object.downcast_ref::<Span>().map(Span::inlines),
+    }
+}
+
+/// Writes `room` children of an element from `from` on, of the list `which` (0 logical, 1 visual, 2 those of a panel, 3 the columns and 4
+/// the rows of a grid, 5 the inlines of a text block or of a span), and returns how many
 /// the list has. It reads, and calls nobody; UI thread only.
 ///
 /// # Safety
@@ -231,6 +246,9 @@ pub unsafe extern "C" fn ferro_avalonia_tree_children(object: *const FerroObject
         LOGICAL_CHILDREN => give(object.downcast_ref::<StyledElement>().and_then(StyledElement::logical_children_snapshot), from, children, room),
         VISUAL_CHILDREN => give(object.downcast_ref::<Visual>().and_then(Visual::visual_children_snapshot), from, children, room),
         PANEL_CHILDREN => give(object.downcast_ref::<Panel>().map(|panel| panel.children().snapshot()), from, children, room),
+        COLUMNS => give(object.downcast_ref::<Grid>().map(|grid| grid.column_definitions().snapshot()), from, children, room),
+        ROWS => give(object.downcast_ref::<Grid>().map(|grid| grid.row_definitions().snapshot()), from, children, room),
+        INLINES => give(inlines_of(object).map(|inlines| inlines.snapshot()), from, children, room),
         _ => 0,
     }
 }
@@ -262,6 +280,7 @@ pub unsafe extern "C" fn ferro_avalonia_tree_watch(object: *const FerroObject, w
     status_of(|| match which {
         LOGICAL_CHILDREN => object.downcast_ref::<StyledElement>().into_iter().for_each(|element| watch(object, element.logical_children(), which)),
         VISUAL_CHILDREN => object.downcast_ref::<Visual>().into_iter().for_each(|visual| watch(object, visual.visual_children(), which)),
+        INLINES => inlines_of(object).into_iter().for_each(|inlines| watch(object, &inlines, which)),
         _ => object.downcast_ref::<Panel>().into_iter().for_each(|panel| watch::<Control>(object, &panel.children(), which)),
     })
 }
@@ -348,6 +367,9 @@ pub unsafe extern "C" fn ferro_avalonia_tree_change(object: *const FerroObject, 
             }
             change(&object, visual.visual_children(), at, gone, came)
         }),
+        COLUMNS => object.downcast_ref::<Grid>().map_or(FERRO_TYPE_MISMATCH, |grid| change(&object, &grid.column_definitions(), at, gone, came)),
+        ROWS => object.downcast_ref::<Grid>().map_or(FERRO_TYPE_MISMATCH, |grid| change(&object, &grid.row_definitions(), at, gone, came)),
+        INLINES => inlines_of(&object).map_or(FERRO_TYPE_MISMATCH, |inlines| change(&object, &inlines, at, gone, came)),
         _ => object.downcast_ref::<Panel>().map_or(FERRO_TYPE_MISMATCH, |panel| change::<Control>(&object, &panel.children(), at, gone, came)),
     }
 }
@@ -376,6 +398,9 @@ pub unsafe extern "C" fn ferro_avalonia_tree_move(object: *const FerroObject, wh
     status_of(|| match which {
         LOGICAL_CHILDREN => object.downcast_ref::<StyledElement>().into_iter().for_each(|element| element.logical_children().move_range(from, count, to)),
         VISUAL_CHILDREN => object.downcast_ref::<Visual>().into_iter().for_each(|visual| visual.visual_children().move_range(from, count, to)),
+        COLUMNS => object.downcast_ref::<Grid>().into_iter().for_each(|grid| grid.column_definitions().move_range(from, count, to)),
+        ROWS => object.downcast_ref::<Grid>().into_iter().for_each(|grid| grid.row_definitions().move_range(from, count, to)),
+        INLINES => inlines_of(&object).into_iter().for_each(|inlines| inlines.move_range(from, count, to)),
         _ => object.downcast_ref::<Panel>().into_iter().for_each(|panel| panel.children().move_range(from, count, to)),
     })
 }
@@ -522,6 +547,9 @@ pub(crate) fn placed_slot(this: &FerroObject, change: &FerroPropertyChangedEvent
         (TEMPLATED_PARENT, parents::<FerroObject>(change))
     } else if property == Visual::visual_parent_property().as_property() {
         (VISUAL_PARENT, parents::<Visual>(change))
+    } else if property == ContentPresenter::child_property().as_property() {
+        let (old, new) = parents::<Control>(change);
+        return tell(this, CHILD, [old, new, std::ptr::null()]);
     } else {
         return;
     };

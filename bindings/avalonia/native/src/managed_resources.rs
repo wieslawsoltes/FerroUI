@@ -21,9 +21,9 @@ use ferroui_base::metadata::IServiceProvider;
 use ferroui_base::reactive::{IDisposable, Subscription, Disposable};
 use ferroui_base::styling::{ControlTheme, Setter, SetterValue, StyleBase, Styles, ThemeVariant};
 use ferroui_base::utilities::HandlerList;
-use ferroui_base::{AnyValue, BoxedValue, FerroObject, FerroObjectImpl, FerroProperty, Ref, StyledElement, TypeInfo, Upcast, WeakRef};
+use ferroui_base::{AnyValue, BoxedValue, FerroLocator, FerroObject, FerroObjectImpl, FerroProperty, Ref, StyledElement, TypeInfo, Upcast, WeakRef};
 use ferroui_capi::{call, handle_of, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT};
-use ferroui_controls::Application;
+use ferroui_controls::{Application, IGlobalDataTemplates};
 use ferroui_markup_xaml::converters::ColorToBrushConverter;
 use ferroui_markup_xaml::data::ResourceAdapter;
 use ferroui_markup_xaml::markup_extensions::DynamicResourceExtension;
@@ -239,7 +239,7 @@ impl ValueForm {
 ///
 /// # Safety
 /// The form is one `what` says, and its text lives through the call.
-unsafe fn value_of(form: &ValueForm) -> ResourceValue {
+pub(crate) unsafe fn value_of(form: &ValueForm) -> ResourceValue {
     let place: *const c_void = std::ptr::addr_of!(form.value).cast();
     match form.what {
         // SAFETY: the caller's; the property matters for an enumeration only, which is none of them.
@@ -260,7 +260,7 @@ unsafe fn value_of(form: &ValueForm) -> ResourceValue {
 }
 
 /// Writes a resource for .NET: whether it has a form there.
-fn write(value: &ResourceValue, out: &mut ValueForm) -> bool {
+pub(crate) fn write(value: &ResourceValue, out: &mut ValueForm) -> bool {
     let Some(value) = value else { return true };
     let place: *mut c_void = std::ptr::addr_of_mut!(out.value).cast();
     if let Some(object) = managed_object(&**value) {
@@ -402,7 +402,7 @@ struct Own {
 }
 
 /// The application of FerroUI that stands for one of .NET: the one that runs for the one .NET has now, and else its own.
-fn application_of(object: &FerroObject) -> Option<Ref<Application>> {
+pub(crate) fn application_of(object: &FerroObject) -> Option<Ref<Application>> {
     let own = object.downcast_ref::<Application>()?;
     Some(Application::current().filter(|_| is_own(object)).unwrap_or_else(|| own.to_ref()))
 }
@@ -429,7 +429,14 @@ fn is_own(object: &FerroObject) -> bool {
 
 fn begin(object: &FerroObject) {
     let before = OWN.with(|own| own.replace(Own { object: Some(object.to_weak()), ..Own::default() }));
-    let Some(application) = Application::current() else { return };
+    let Some(application) = Application::current() else {
+        // The templates of the application before go with it, where its host stands for all of them.
+        if let Some(own) = object.downcast_ref::<Application>() {
+            FerroLocator::current_mutable().bind::<dyn IGlobalDataTemplates>().to_constant(own.as_global_data_templates());
+        }
+        return;
+    };
+    application.data_templates().clear();
     if before.resources.is_some() {
         application.set_resources(ResourceDictionary::new());
     }
@@ -453,6 +460,10 @@ pub(crate) fn adopt() {
             resources.remove_owner(&owner);
         }
         application.set_resources(resources);
+    }
+    if let Some(own) = object.as_ref().and_then(|object| object.cast::<Application>()).filter(|own| own.is_data_templates_initialized()) {
+        application.data_templates().clear();
+        application.data_templates().add_range(own.data_templates().snapshot().iter().cloned());
     }
     if let Some(styles) = styles {
         let owner = styles.owner();

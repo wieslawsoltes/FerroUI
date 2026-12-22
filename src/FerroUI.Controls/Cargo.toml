@@ -51,6 +51,9 @@ text-menu = []
 # Opt-in on desktop and browser (forwarded by `ferroui-desktop/autofill` and
 # `ferroui-browser/autofill`) and enabled by default on Android and iOS.
 autofill = []
+# What a content presenter leaves to the binding of another language, which has the content and the
+# templates (`FerroUI.Controls/language_binding.rs`). The library of that binding turns it on.
+language-binding = ["ferroui-base/language-binding"]
 # The performance counters of the base crate, which the counting sites of this crate (container
 # recycling, the child of a content presenter) count into.
 perf-counters = ["ferroui-base/perf-counters"]

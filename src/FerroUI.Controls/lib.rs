@@ -13,6 +13,8 @@ pub mod chrome;
 pub mod diagnostics;
 pub mod embedding;
 pub mod hosting;
+#[cfg(feature = "language-binding")]
+pub mod language_binding;
 pub mod media;
 pub mod converters;
 pub mod metadata;

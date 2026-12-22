@@ -24,10 +24,10 @@ pub mod managed_calls;
 pub mod managed_events;
 pub mod managed_animations;
 mod managed_binding;
+pub mod managed_content;
 mod managed_culture;
 mod managed_fonts;
 mod managed_gestures;
-mod managed_grid;
 mod managed_made;
 pub mod managed_markup;
 pub mod managed_object;
@@ -192,6 +192,7 @@ mod tests {
     fn on_the_ui_thread() {
         managed::tests::the_second_object_of_an_element_stays_when_the_first_is_released();
         records::tests::a_record_goes_with_the_last_handle();
+        managed_content::tests::a_child_takes_one_call();
         records::tests::what_a_value_has_an_effect_on_outlives_the_record();
         // The rest shows a window and draws.
         #[cfg(all(feature = "headless", feature = "skia"))]

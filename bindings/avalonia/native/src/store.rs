@@ -129,6 +129,8 @@ struct Known {
     number: i32,
     /// The property of FerroUI beside it.
     own: Option<&'static FerroProperty>,
+    /// The property of .NET this one is beside.
+    net: Option<&'static FerroProperty>,
     /// The classes of .NET that do not hear its changes, a bit for each: the first 64, and the others.
     unheard: u64,
     more: Vec<u64>,
@@ -176,13 +178,19 @@ fn know(id: usize, change: impl FnOnce(&mut Known)) {
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_store_pair(property: *const FerroProperty, own: *const FerroProperty) {
     // SAFETY: the caller's; a property lives as long as the program.
-    let (id, own): (_, &'static FerroProperty) = unsafe { ((*property).id() as usize, &*own) };
-    know(id, |known| known.own = Some(own));
+    let (property, own): (&'static FerroProperty, &'static FerroProperty) = unsafe { (&*property, &*own) };
+    know(property.id() as usize, |known| known.own = Some(own));
+    know(own.id() as usize, |known| known.net = Some(property));
 }
 
 /// The property of FerroUI beside one of .NET.
 pub(crate) fn own_beside(property: &FerroProperty) -> Option<&'static FerroProperty> {
     KNOWN.with(|known| known.borrow().get(property.id() as usize).and_then(|known| known.own))
+}
+
+/// The property of .NET beside one of FerroUI.
+pub(crate) fn net_beside(own: &FerroProperty) -> Option<&'static FerroProperty> {
+    KNOWN.with(|known| known.borrow().get(own.id() as usize).and_then(|known| known.net))
 }
 
 /// Whether the property of FerroUI beside one of .NET has the value of a change already, or gets it by itself.

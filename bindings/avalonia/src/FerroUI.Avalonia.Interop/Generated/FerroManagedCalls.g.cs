@@ -45,6 +45,8 @@ public enum FerroHooks : uint
     Places = 1 << 15,
     /// <summary>The element is the root of the trees below it.</summary>
     Root = 1 << 16,
+    /// <summary>The class overrides <c>RegisterContentPresenter</c>.</summary>
+    Presenters = 1 << 17,
 }
 
 /// <summary>The .NET object of an element: what FerroUI calls where the class of the object overrides a member.</summary>
@@ -73,6 +75,9 @@ public partial interface IFerroElement
 
     /// <summary>The template of the element is applied.</summary>
     void ElementTemplateApplied();
+
+    /// <summary>A content presenter is in the template of the object: whether the content of the object is shown there.</summary>
+    bool ElementRegisterPresenter(nint presenter);
 
     /// <summary>Whether item <c>index</c> needs a container of its own, and the key it is recycled under (0: never).</summary>
     bool ElementNeedsContainer(int index, out long recycleKey);
@@ -131,7 +136,7 @@ public partial interface IFerroElement
     /// <summary>A flyout or a context menu opens (0), is open (1), closes (2) or is closed (3): whether .NET cancels it.</summary>
     bool ElementPopupEvent(int what);
 
-    /// <summary>What happened to an element in a tree (<c>HOOK_TREES</c>, <c>HOOK_PLACES</c>), with the addresses of up to three others: it came into the logical tree (0) or left it (1), with the root, the parent and the element that was put there; it came into the visual tree (2) or left it (3), with the root and the element it was put under; it is initialized (4); it has another parent (5), visual parent (6) or templated parent (7), with the one before and the new one.</summary>
+    /// <summary>What happened to an element in a tree (<c>HOOK_TREES</c>, <c>HOOK_PLACES</c>), with the addresses of up to three others: it came into the logical tree (0) or left it (1), with the root, the parent and the element that was put there; it came into the visual tree (2) or left it (3), with the root and the element it was put under; it is initialized (4); it has another parent (5), visual parent (6) or templated parent (7), or a content presenter another child (8), with the one before and the new one.</summary>
     void ElementTree(int what, nint one, nint other, nint source);
 
     /// <summary>A list of the children of the element .NET follows is another one: at a place some went and then others came, or it is to be read again (-1).</summary>
@@ -158,7 +163,7 @@ public partial interface IFerroElement
     /// <summary>What a box that completes the text asks or tells (<c>managed_search</c>), with a text (-1 bytes for none) and numbers; a text it asks for is written as <c>item_text</c> does.</summary>
     int ElementSearch(int what, ReadOnlySpan<byte> text, ReadOnlySpan<int> numbers, Span<byte> reply);
 
-    /// <summary>FerroUI changed the values a template reads of the control (1), its content (2), a list it fills of elements that are no children (4) or the screens (6).</summary>
+    /// <summary>FerroUI changed the pages of a pager (1), a list it fills of elements that are no children (4) or the screens (6).</summary>
     void ElementMade(int what);
 }
 
@@ -282,6 +287,7 @@ internal unsafe struct FerroManagedCallbacks
     public delegate* unmanaged[Cdecl]<void*, byte, void> DataContext;
     public delegate* unmanaged[Cdecl]<void*, void*, long, ulong> BuildTemplate;
     public delegate* unmanaged[Cdecl]<void*, void> TemplateApplied;
+    public delegate* unmanaged[Cdecl]<void*, void*, byte> RegisterPresenter;
     public delegate* unmanaged[Cdecl]<void*, ulong> BuildPanel;
     public delegate* unmanaged[Cdecl]<void*, int, long*, byte> NeedsContainer;
     public delegate* unmanaged[Cdecl]<void*, int, long, ulong> CreateContainer;
@@ -326,6 +332,7 @@ public static unsafe partial class FerroElementBridge
         DataContext = &OnDataContext,
         BuildTemplate = &OnBuildTemplate,
         TemplateApplied = &OnTemplateApplied,
+        RegisterPresenter = &OnRegisterPresenter,
         BuildPanel = &OnBuildPanel,
         NeedsContainer = &OnNeedsContainer,
         CreateContainer = &OnCreateContainer,
@@ -358,7 +365,7 @@ public static unsafe partial class FerroElementBridge
         Made = &OnMade,
     };
 
-    private static object? ObjectOf(void* data) => data != null ? GCHandle.FromIntPtr((nint)data).Target : null;
+    public static object? ObjectOf(void* data) => data != null ? GCHandle.FromIntPtr((nint)data).Target : null;
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
     private static int OnMeasure(void* data, double width, double height, double* measuredWidth, double* measuredHeight)
@@ -422,6 +429,13 @@ public static unsafe partial class FerroElementBridge
     {
         try { Of(data)?.ElementTemplateApplied(); }
         catch (Exception e) { Failed(e); }
+    }
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static byte OnRegisterPresenter(void* data, void* presenter)
+    {
+        try { return Of(data)?.ElementRegisterPresenter((nint)presenter) == true ? (byte)1 : (byte)0; }
+        catch (Exception e) { Failed(e); return 0; }
     }
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
@@ -707,15 +721,6 @@ public static unsafe partial class FerroElementBridge
         finally { Leave(); }
     }
 
-    /// <summary>Makes the child of a content presenter from its content now, in a logical tree or not. UI
-    /// thread only.</summary>
-    public static void UpdateContent(ulong handle)
-    {
-        Enter();
-        try { FerroNative.Api->ContentUpdate(handle); }
-        finally { Leave(); }
-    }
-
     /// <summary>Sets the scaling of a headless window: the layout rounds to its pixels. UI thread
     /// only.</summary>
     public static void SetWindowScaling(ulong window, double scaling)
@@ -929,14 +934,6 @@ public static unsafe partial class FerroElementBridge
         Enter();
         try { FerroNative.Check(FerroNative.Api->SetTemplate(handle, kind, template)); }
         finally { Leave(); }
-    }
-
-    /// <summary>Registers an element under <c>name</c> (UTF-8) in the name scope of the template being built
-    /// (<c>scope</c>, as <c>build_template</c> was given it). UI thread only.</summary>
-    public static void RegisterName(long scope, string? name, ulong element)
-    {
-        long __length = 0;
-        fixed (byte* __name = name is null ? default : FerroBound.Utf8(name, stackalloc byte[256], out __length)) FerroNative.Api->ScopeRegister(scope, __name, __length, element);
     }
 
     /// <summary>The <c>GCHandle</c> of the panel of an items control, null where it has none yet. UI thread

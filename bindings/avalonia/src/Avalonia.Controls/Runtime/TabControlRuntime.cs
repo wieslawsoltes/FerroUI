@@ -22,7 +22,10 @@ namespace Avalonia.Controls
             ShowSelected();
         }
 
-        internal override bool RegisterPresenter(ContentPresenter presenter) => RegisterContentPresenter(presenter);
+        // FerroUI shows the content itself in a template of its own.
+        private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers() | FerroHooks.Presenters;
+        internal override unsafe bool ElementRegisterPresenter(nint presenter)
+            => (Template is null ? null : At(presenter) as ContentPresenter) is { } part ? RegisterContentPresenter(part) : FerroImports.PresenterRegister((void*)NativeAddress, (void*)presenter);
 
         protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
