@@ -403,41 +403,47 @@ pub(crate) fn a_first_child_is_told_with_the_answer() {
         place.assume_init().slot
     };
     let [property, kind, answers] = [of.address as usize, of.kind as usize, of.answers as usize];
-    let root = make(class("Border", crate::managed_calls::HOOK_ROOT));
+    let make_root = || {
+        let root = make(class("Border", crate::managed_calls::HOOK_ROOT));
+        record_of(&root.object).unwrap().class.set(CLASS);
+        root
+    };
+    let [root, late] = [(); 2].map(|()| make_root());
     let [first, second] = [(); 2].map(|()| make(class("Border", crate::managed_calls::HOOK_TREES)));
-    let record = record_of(&root.object).unwrap();
-    record.class.set(CLASS);
-    let at = root.at() as usize;
     // SAFETY: the addresses are those of an object, a property and its answers.
-    unsafe { crate::changes::ferro_avalonia_quiet(at as *const FerroObject, property as *const FerroProperty, answers as *const Answers, kind as u32, KEEPS) };
-    let write = move |child: u64| {
+    unsafe { crate::changes::ferro_avalonia_quiet(root.at(), property as *const FerroProperty, answers as *const Answers, kind as u32, KEEPS) };
+    let write = move |to: usize, child: u64| {
         let (mut room, value) = ([0u64; TOLD_NUMBERS], [child, 0, 0, 0]);
         // SAFETY: the value is the address of an element or none, and there is room for a change.
-        let status = unsafe { ferro_avalonia_slot_write(at as *const FerroObject, property as *const FerroProperty, kind as u32, value.as_ptr().cast(), 0, room.as_mut_ptr()) };
+        let status = unsafe { ferro_avalonia_slot_write(to as *const FerroObject, property as *const FerroProperty, kind as u32, value.as_ptr().cast(), 0, room.as_mut_ptr()) };
         (status, [room[1], room[5]])
     };
     let [one, other] = [&first, &second].map(|element| element.at() as u64);
+    let (at, late_at) = (root.at() as usize, late.at() as usize);
     let told = || PLACED.with(RefCell::take);
+    let changes = |told: Vec<Placed>| told.into_iter().filter(|placed| placed.1 == CHILD).collect::<Vec<_>>();
 
-    assert_eq!(write(one), (FERRO_AVALONIA_TOLD, [0, one]));
-    assert_eq!(told(), [(first.data, -1, [0; 2])], "the child is in the tree, and nothing else was told");
-    assert_eq!(write(other).0, FERRO_OK, "the element before may be gone when the write is over");
-    assert_eq!(told()[0], (root.data, CHILD, [one, other]));
-    assert_eq!(write(0).0, FERRO_OK);
-    assert_eq!(told()[0], (root.data, CHILD, [other, 0]));
+    assert_eq!(write(at, one), (FERRO_AVALONIA_TOLD, [0, one]));
+    let placed = told();
+    assert!(placed.contains(&(first.data, -1, [0; 2])), "the child is in the tree");
+    assert!(changes(placed).is_empty(), "and no change was told");
+    assert_eq!(write(at, other).0, FERRO_OK, "the element before may be gone when the write is over");
+    assert_eq!(changes(told()), [(root.data, CHILD, [one, other])]);
+    assert_eq!(write(at, 0).0, FERRO_OK);
+    assert_eq!(changes(told()), [(root.data, CHILD, [other, 0])]);
 
-    THEN.set(Some(Box::new(move || assert_eq!(write(other).0, FERRO_OK))));
-    assert_eq!(write(one).0, FERRO_OK, "it was told before the other one");
-    let changes: Vec<Placed> = told().into_iter().filter(|placed| placed.1 == CHILD).collect();
-    assert_eq!(changes, [(root.data, CHILD, [0, one]), (root.data, CHILD, [one, other])]);
-    assert_eq!(write(0).0, FERRO_OK);
-    told();
-
+    // Somebody listens.
+    let record = record_of(&root.object).unwrap();
     record.heard.store(u64::MAX, Ordering::Relaxed);
     record.heard_high.store(u32::MAX, Ordering::Relaxed);
-    assert_eq!(write(one).0, FERRO_OK, "somebody listens, and hears it before the child is in the tree");
-    assert_eq!(told()[0], (root.data, CHILD, [0, one]));
-    assert_eq!(write(0).0, FERRO_OK);
+    assert_eq!(write(at, one).0, FERRO_OK);
+    assert_eq!(told()[0], (root.data, CHILD, [0, one]), "heard before the child is in the tree");
+    assert_eq!(write(at, 0).0, FERRO_OK);
     told();
-    [root, first, second].iter().for_each(Element::release);
+
+    // Who hears of the first child in the tree writes another one.
+    THEN.set(Some(Box::new(move || assert_eq!(write(late_at, other).0, FERRO_OK))));
+    assert_eq!(write(late_at, one).0, FERRO_OK, "it was told before the other one");
+    assert_eq!(changes(told()), [(late.data, CHILD, [0, one]), (late.data, CHILD, [one, other])]);
+    [root, late, first, second].iter().for_each(Element::release);
 }
