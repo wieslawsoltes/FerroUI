@@ -197,6 +197,7 @@ const ORDINARY: Option<&[u8]> = None;
 
 /// The record this crate carries for this kind of device, if it has one (tests).
 #[cfg(test)]
+#[allow(dead_code)]
 pub(crate) fn ordinary_record() -> Option<&'static [u8]> {
     ORDINARY
 }

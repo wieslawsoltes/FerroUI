@@ -99,11 +99,18 @@ pub(crate) fn make_context_with_budget(
     gpu_budget_bytes: usize,
 ) -> Option<graphite::Context> {
     let options = ordered_recordings_options(gpu_budget_bytes);
-    with_backend_context(vulkan, |backend| graphite::vk::context_factory::make_vulkan(backend, &options))
+    let mut context = with_backend_context(vulkan, |backend| graphite::vk::context_factory::make_vulkan(backend, &options))?;
+    #[cfg(any(target_vendor = "apple", ferro_skia_graphite_shims))]
+    {
+        let records = crate::gpu::graphite::pipeline_record::records_to_make_ahead();
+        drop(crate::gpu::graphite::pipeline_record::precompile(&mut context, records));
+    }
+    Some(context)
 }
 
-/// Graphite's context options with `fRequireOrderedRecordings` and `fGpuBudgetInBytes`
-/// (skia-safe has no setters; the native fields are set through `skia-bindings`, as on Metal).
+/// Graphite's context options with `fRequireOrderedRecordings`, `fGpuBudgetInBytes`, `fExecutor`,
+/// and pipeline caching callback (skia-safe has no setters; the native fields are set through
+/// `skia-bindings`, as on Metal).
 fn ordered_recordings_options(gpu_budget_bytes: usize) -> graphite::ContextOptions {
     let mut options = graphite::ContextOptions::new();
     // SAFETY: `Handle<N>` is `repr(transparent)` over `UnsafeCell<N>`, itself transparent over the
@@ -113,7 +120,13 @@ fn ordered_recordings_options(gpu_budget_bytes: usize) -> graphite::ContextOptio
             .cast::<skia_bindings::skgpu_graphite_ContextOptions>();
         native.fRequireOrderedRecordings = true;
         native.fGpuBudgetInBytes = gpu_budget_bytes;
+        #[cfg(any(target_vendor = "apple", ferro_skia_graphite_shims))]
+        {
+            native.fExecutor = crate::gpu::graphite::pipeline_executor().cast();
+        }
     }
+    #[cfg(any(target_vendor = "apple", ferro_skia_graphite_shims))]
+    crate::gpu::graphite::pipeline_record::attach_caching_callback(&mut options);
     options
 }
 

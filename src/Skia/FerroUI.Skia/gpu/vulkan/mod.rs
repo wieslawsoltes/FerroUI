@@ -14,6 +14,8 @@
 #[cfg(feature = "graphite-vulkan")]
 mod graphite_vulkan;
 #[cfg(feature = "graphite-vulkan")]
+mod graphite_vulkan_external_objects_feature;
+#[cfg(feature = "graphite-vulkan")]
 mod graphite_vulkan_gpu;
 #[cfg(all(test, feature = "graphite-vulkan"))]
 mod graphite_vulkan_layer_tests;

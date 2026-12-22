@@ -360,6 +360,14 @@ impl IPlatformRenderInterface for PlatformRenderInterface {
         cfg!(ferro_skia_ganesh_gl)
     }
 
+    fn supports_vulkan(&self) -> bool {
+        cfg!(any(ferro_skia_vulkan, feature = "graphite-vulkan"))
+    }
+
+    fn supports_dawn(&self) -> bool {
+        false
+    }
+
     fn default_alpha_format(&self) -> AlphaFormat {
         AlphaFormat::Premul
     }
