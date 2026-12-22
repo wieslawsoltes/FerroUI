@@ -3,6 +3,38 @@
 #nullable enable
 using FerroUI.Avalonia.Interop;
 
+[assembly: System.Runtime.InteropServices.TypeMap<FerroClassMap>("coerces 2", typeof(Avalonia.FerroCoercers.Kind2), typeof(Func<Avalonia.AvaloniaObject, double, double>))]
+[assembly: System.Runtime.InteropServices.TypeMap<FerroClassMap>("coerces 3", typeof(Avalonia.FerroCoercers.Kind3), typeof(Func<Avalonia.AvaloniaObject, bool, bool>))]
+[assembly: System.Runtime.InteropServices.TypeMap<FerroClassMap>("coerces 4", typeof(Avalonia.FerroCoercers.Kind4), typeof(Func<Avalonia.AvaloniaObject, int, int>))]
+[assembly: System.Runtime.InteropServices.TypeMap<FerroClassMap>("coerces 5", typeof(Avalonia.FerroCoercers.Kind5), typeof(Func<Avalonia.AvaloniaObject, Avalonia.Thickness, Avalonia.Thickness>))]
+[assembly: System.Runtime.InteropServices.TypeMap<FerroClassMap>("coerces 6", typeof(Avalonia.FerroCoercers.Kind6), typeof(Func<Avalonia.AvaloniaObject, Avalonia.CornerRadius, Avalonia.CornerRadius>))]
+[assembly: System.Runtime.InteropServices.TypeMap<FerroClassMap>("coerces 7", typeof(Avalonia.FerroCoercers.Kind7), typeof(Func<Avalonia.AvaloniaObject, Avalonia.Rect, Avalonia.Rect>))]
+[assembly: System.Runtime.InteropServices.TypeMap<FerroClassMap>("coerces 8", typeof(Avalonia.FerroCoercers.Kind8), typeof(Func<Avalonia.AvaloniaObject, Avalonia.Point, Avalonia.Point>))]
+[assembly: System.Runtime.InteropServices.TypeMap<FerroClassMap>("coerces 9", typeof(Avalonia.FerroCoercers.Kind9), typeof(Func<Avalonia.AvaloniaObject, Avalonia.Size, Avalonia.Size>))]
+[assembly: System.Runtime.InteropServices.TypeMap<FerroClassMap>("coerces 10", typeof(Avalonia.FerroCoercers.Kind10), typeof(Func<Avalonia.AvaloniaObject, Avalonia.Vector, Avalonia.Vector>))]
+[assembly: System.Runtime.InteropServices.TypeMap<FerroClassMap>("coerces 11", typeof(Avalonia.FerroCoercers.Kind11), typeof(Func<Avalonia.AvaloniaObject, Avalonia.Media.Color, Avalonia.Media.Color>))]
+[assembly: System.Runtime.InteropServices.TypeMap<FerroClassMap>("coerces 14", typeof(Avalonia.FerroCoercers.Kind14), typeof(Func<Avalonia.AvaloniaObject, decimal, decimal>))]
+[assembly: System.Runtime.InteropServices.TypeMap<FerroClassMap>("coerces 15", typeof(Avalonia.FerroCoercers.Kind15), typeof(Func<Avalonia.AvaloniaObject, decimal?, decimal?>))]
+[assembly: System.Runtime.InteropServices.TypeMap<FerroClassMap>("coerces 17", typeof(Avalonia.FerroCoercers.Kind17), typeof(Func<Avalonia.AvaloniaObject, Avalonia.Media.FontWeight, Avalonia.Media.FontWeight>))]
+[assembly: System.Runtime.InteropServices.TypeMap<FerroClassMap>("coerces 19", typeof(Avalonia.FerroCoercers.Kind19), typeof(Func<Avalonia.AvaloniaObject, Avalonia.RelativePoint, Avalonia.RelativePoint>))]
+[assembly: System.Runtime.InteropServices.TypeMap<FerroClassMap>("coerces 20", typeof(Avalonia.FerroCoercers.Kind20), typeof(Func<Avalonia.AvaloniaObject, bool?, bool?>))]
+[assembly: System.Runtime.InteropServices.TypeMap<FerroClassMap>("coerces 21", typeof(Avalonia.FerroCoercers.Kind21), typeof(Func<Avalonia.AvaloniaObject, Avalonia.Media.HsvColor, Avalonia.Media.HsvColor>))]
+[assembly: System.Runtime.InteropServices.TypeMap<FerroClassMap>("coerces 22", typeof(Avalonia.FerroCoercers.Kind22), typeof(Func<Avalonia.AvaloniaObject, Avalonia.Media.HslColor, Avalonia.Media.HslColor>))]
+[assembly: System.Runtime.InteropServices.TypeMap<FerroClassMap>("coerces 23", typeof(Avalonia.FerroCoercers.Kind23), typeof(Func<Avalonia.AvaloniaObject, float, float>))]
+[assembly: System.Runtime.InteropServices.TypeMap<FerroClassMap>("coerces 24", typeof(Avalonia.FerroCoercers.Kind24), typeof(Func<Avalonia.AvaloniaObject, byte, byte>))]
+[assembly: System.Runtime.InteropServices.TypeMap<FerroClassMap>("coerces 25", typeof(Avalonia.FerroCoercers.Kind25), typeof(Func<Avalonia.AvaloniaObject, short, short>))]
+[assembly: System.Runtime.InteropServices.TypeMap<FerroClassMap>("coerces 26", typeof(Avalonia.FerroCoercers.Kind26), typeof(Func<Avalonia.AvaloniaObject, ushort, ushort>))]
+[assembly: System.Runtime.InteropServices.TypeMap<FerroClassMap>("coerces 27", typeof(Avalonia.FerroCoercers.Kind27), typeof(Func<Avalonia.AvaloniaObject, uint, uint>))]
+[assembly: System.Runtime.InteropServices.TypeMap<FerroClassMap>("coerces 28", typeof(Avalonia.FerroCoercers.Kind28), typeof(Func<Avalonia.AvaloniaObject, ulong, ulong>))]
+[assembly: System.Runtime.InteropServices.TypeMap<FerroClassMap>("coerces 29", typeof(Avalonia.FerroCoercers.Kind29), typeof(Func<Avalonia.AvaloniaObject, DateTime, DateTime>))]
+[assembly: System.Runtime.InteropServices.TypeMap<FerroClassMap>("coerces 30", typeof(Avalonia.FerroCoercers.Kind30), typeof(Func<Avalonia.AvaloniaObject, DateTime?, DateTime?>))]
+[assembly: System.Runtime.InteropServices.TypeMap<FerroClassMap>("coerces 31", typeof(Avalonia.FerroCoercers.Kind31), typeof(Func<Avalonia.AvaloniaObject, DateTimeOffset, DateTimeOffset>))]
+[assembly: System.Runtime.InteropServices.TypeMap<FerroClassMap>("coerces 32", typeof(Avalonia.FerroCoercers.Kind32), typeof(Func<Avalonia.AvaloniaObject, DateTimeOffset?, DateTimeOffset?>))]
+[assembly: System.Runtime.InteropServices.TypeMap<FerroClassMap>("coerces 33", typeof(Avalonia.FerroCoercers.Kind33), typeof(Func<Avalonia.AvaloniaObject, TimeSpan, TimeSpan>))]
+[assembly: System.Runtime.InteropServices.TypeMap<FerroClassMap>("coerces 34", typeof(Avalonia.FerroCoercers.Kind34), typeof(Func<Avalonia.AvaloniaObject, TimeSpan?, TimeSpan?>))]
+[assembly: System.Runtime.InteropServices.TypeMap<FerroClassMap>("coerces 35", typeof(Avalonia.FerroCoercers.Kind35), typeof(Func<Avalonia.AvaloniaObject, TimeSpan, TimeSpan>))]
+[assembly: System.Runtime.InteropServices.TypeMap<FerroClassMap>("coerces 37", typeof(Avalonia.FerroCoercers.Kind37), typeof(Func<Avalonia.AvaloniaObject, Avalonia.Input.XYFocusNavigationModes, Avalonia.Input.XYFocusNavigationModes>))]
+
 namespace Avalonia
 {
     /// <summary>The kind the values of a type have in the slots of FerroUI (<c>slots.rs</c>).</summary>
@@ -122,5 +154,90 @@ namespace Avalonia
         [System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_kind_time();
         [System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_kind_maybe_time();
         [System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_kind_duration();
+        [System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_coerces_f64();
+        [System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_coerces_bool();
+        [System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_coerces_i32();
+        [System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_coerces_thickness();
+        [System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_coerces_corner_radius();
+        [System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_coerces_rect();
+        [System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_coerces_point();
+        [System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_coerces_size();
+        [System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_coerces_vector();
+        [System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_coerces_color();
+        [System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_coerces_decimal();
+        [System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_coerces_maybe_decimal();
+        [System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_coerces_font_weight();
+        [System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_coerces_grid_length();
+        [System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_coerces_relative_point();
+        [System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_coerces_maybe_bool();
+        [System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_coerces_hsv_color();
+        [System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_coerces_hsl_color();
+        [System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_coerces_f32();
+        [System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_coerces_u8();
+        [System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_coerces_i16();
+        [System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_coerces_u16();
+        [System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_coerces_u32();
+        [System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_coerces_u64();
+        [System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_coerces_date();
+        [System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_coerces_maybe_date();
+        [System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_coerces_date_offset();
+        [System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_coerces_maybe_date_offset();
+        [System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_coerces_time();
+        [System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_coerces_maybe_time();
+        [System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_coerces_duration();
+        [System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_coerces_selection_mode();
+        [System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_coerces_focus_modes();
+    }
+
+    /// <summary>What has FerroUI ask .NET what a value is coerced to, by the kind of the values: a program the library is linked into has it for the types it makes a function
+    /// for that takes and gives one.</summary>
+    internal static class FerroCoercers
+    {
+        private static ulong s_entered;
+
+        /// <summary>FerroUI asks .NET from now on what the values of a property are coerced to, for the objects of a class.</summary>
+        internal static unsafe void Give(AvaloniaProperty property, void* known, void* type, uint kind, int id)
+        {
+            if (FerroNative.IsLinked && (s_entered >> (int)kind & 1) == 0)
+            {
+                s_entered |= 1UL << (int)kind;
+                FerroClassMap.Enter("coerces " + kind.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            }
+            // A function that takes more than an `AvaloniaObject` can be in its place, and is of another type: a program is not known to have it when it is trimmed.
+            if (!FerroImports.PropertyCoerce(known, type, kind, id) && FerroNative.IsLinked && kind != 1)
+                throw new InvalidOperationException($"The function that coerces the values of {property} has to be one that takes an AvaloniaObject.");
+        }
+
+        [Kind2] internal sealed class Kind2 : FerroClass { public override void Enter() => FerroKinds.ferro_avalonia_coerces_f64(); }
+        [Kind3] internal sealed class Kind3 : FerroClass { public override void Enter() => FerroKinds.ferro_avalonia_coerces_bool(); }
+        [Kind4] internal sealed class Kind4 : FerroClass { public override void Enter() => FerroKinds.ferro_avalonia_coerces_i32(); }
+        [Kind5] internal sealed class Kind5 : FerroClass { public override void Enter() => FerroKinds.ferro_avalonia_coerces_thickness(); }
+        [Kind6] internal sealed class Kind6 : FerroClass { public override void Enter() => FerroKinds.ferro_avalonia_coerces_corner_radius(); }
+        [Kind7] internal sealed class Kind7 : FerroClass { public override void Enter() => FerroKinds.ferro_avalonia_coerces_rect(); }
+        [Kind8] internal sealed class Kind8 : FerroClass { public override void Enter() => FerroKinds.ferro_avalonia_coerces_point(); }
+        [Kind9] internal sealed class Kind9 : FerroClass { public override void Enter() => FerroKinds.ferro_avalonia_coerces_size(); }
+        [Kind10] internal sealed class Kind10 : FerroClass { public override void Enter() => FerroKinds.ferro_avalonia_coerces_vector(); }
+        [Kind11] internal sealed class Kind11 : FerroClass { public override void Enter() => FerroKinds.ferro_avalonia_coerces_color(); }
+        [Kind14] internal sealed class Kind14 : FerroClass { public override void Enter() => FerroKinds.ferro_avalonia_coerces_decimal(); }
+        [Kind15] internal sealed class Kind15 : FerroClass { public override void Enter() => FerroKinds.ferro_avalonia_coerces_maybe_decimal(); }
+        [Kind17] internal sealed class Kind17 : FerroClass { public override void Enter() => FerroKinds.ferro_avalonia_coerces_font_weight(); }
+        [Kind19] internal sealed class Kind19 : FerroClass { public override void Enter() => FerroKinds.ferro_avalonia_coerces_relative_point(); }
+        [Kind20] internal sealed class Kind20 : FerroClass { public override void Enter() => FerroKinds.ferro_avalonia_coerces_maybe_bool(); }
+        [Kind21] internal sealed class Kind21 : FerroClass { public override void Enter() => FerroKinds.ferro_avalonia_coerces_hsv_color(); }
+        [Kind22] internal sealed class Kind22 : FerroClass { public override void Enter() => FerroKinds.ferro_avalonia_coerces_hsl_color(); }
+        [Kind23] internal sealed class Kind23 : FerroClass { public override void Enter() => FerroKinds.ferro_avalonia_coerces_f32(); }
+        [Kind24] internal sealed class Kind24 : FerroClass { public override void Enter() => FerroKinds.ferro_avalonia_coerces_u8(); }
+        [Kind25] internal sealed class Kind25 : FerroClass { public override void Enter() => FerroKinds.ferro_avalonia_coerces_i16(); }
+        [Kind26] internal sealed class Kind26 : FerroClass { public override void Enter() => FerroKinds.ferro_avalonia_coerces_u16(); }
+        [Kind27] internal sealed class Kind27 : FerroClass { public override void Enter() => FerroKinds.ferro_avalonia_coerces_u32(); }
+        [Kind28] internal sealed class Kind28 : FerroClass { public override void Enter() => FerroKinds.ferro_avalonia_coerces_u64(); }
+        [Kind29] internal sealed class Kind29 : FerroClass { public override void Enter() => FerroKinds.ferro_avalonia_coerces_date(); }
+        [Kind30] internal sealed class Kind30 : FerroClass { public override void Enter() => FerroKinds.ferro_avalonia_coerces_maybe_date(); }
+        [Kind31] internal sealed class Kind31 : FerroClass { public override void Enter() => FerroKinds.ferro_avalonia_coerces_date_offset(); }
+        [Kind32] internal sealed class Kind32 : FerroClass { public override void Enter() => FerroKinds.ferro_avalonia_coerces_maybe_date_offset(); }
+        [Kind33] internal sealed class Kind33 : FerroClass { public override void Enter() => FerroKinds.ferro_avalonia_coerces_time(); }
+        [Kind34] internal sealed class Kind34 : FerroClass { public override void Enter() => FerroKinds.ferro_avalonia_coerces_maybe_time(); }
+        [Kind35] internal sealed class Kind35 : FerroClass { public override void Enter() => FerroKinds.ferro_avalonia_coerces_duration(); }
+        [Kind37] internal sealed class Kind37 : FerroClass { public override void Enter() => FerroKinds.ferro_avalonia_coerces_focus_modes(); }
     }
 }
