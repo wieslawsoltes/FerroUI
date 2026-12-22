@@ -1142,6 +1142,11 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_freed")]
     public static partial Freed* Freed();
 
+    /// <summary>Whether the collection of an object takes a part: an item of a native menu that is in one is
+    /// refused with what is wrong. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_part_allowed")]
+    public static partial int PartAllowed(ulong owner, ulong part);
+
     /// <summary>Puts parts into the collection of an object in the place of <c>removed</c> others from
     /// <c>index</c>, of all for a negative number: the stops of a gradient, the parts of a group, the
     /// figures of a path, the items of a native menu, the tray icons of an application.</summary>

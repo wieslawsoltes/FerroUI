@@ -28,7 +28,7 @@ namespace Avalonia.DesignerSupport.Remote.HtmlTransport
             if (listenUri.Scheme != "http")
                 throw new ArgumentException("URI scheme is not HTTP.", nameof(listenUri));
             _signalTransport = signalTransport;
-            _ferro = Listen(listenUri.OriginalString);
+            _ferro = HtmlTransport(listenUri.OriginalString, this);
         }
 
         public void Dispose()

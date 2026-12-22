@@ -121,6 +121,22 @@ pub extern "C" fn ferro_avalonia_native_menu_item_raise_clicked(object: FerroHan
 
 // ---- the lists of `ferro_avalonia_set_parts` and `ferro_avalonia_parts` ----------------------------
 
+/// Refuses an item that is in a menu, as FerroUI refuses what an object cannot do now.
+fn free(menu: &Ref<NativeMenu>, item: &Ref<NativeMenuItemBase>) {
+    if let Some(parent) = item.parent() {
+        panic!("The menu item {item:?} already has a parent {parent:?} while trying to add it as a child of {menu:?}.");
+    }
+}
+
+/// Whether a collection takes a part, which every other one than that of a native menu does.
+pub(crate) fn allowed(owner: &Ref<FerroObject>, part: &Ref<FerroObject>) -> FerroStatus {
+    crate::managed::status_of(|| {
+        if let (Some(menu), Some(item)) = (owner.cast::<NativeMenu>(), part.cast::<NativeMenuItemBase>()) {
+            free(&menu, &item);
+        }
+    })
+}
+
 /// Puts items into a native menu, or tray icons into those of an application; `None` for another object. An item that has a menu is refused
 /// before anything changes.
 pub(crate) fn set_parts(owner: &Ref<FerroObject>, index: i64, removed: i64, parts: &[FerroHandle]) -> Option<FerroStatus> {
@@ -137,9 +153,7 @@ pub(crate) fn set_parts(owner: &Ref<FerroObject>, index: i64, removed: i64, part
             let (items, coming) = (menu.items(), coming::<NativeMenuItemBase>(parts));
             let (at, gone) = range(index, removed, items.count());
             let leaving = items.snapshot()[at..at + gone].to_vec();
-            if let Some(item) = coming.iter().find(|item| item.parent().is_some() && !leaving.contains(item)) {
-                panic!("The menu item {item:?} already has a parent {:?} while trying to add it as a child of {menu:?}.", item.parent());
-            }
+            coming.iter().filter(|item| !leaving.contains(item)).for_each(|item| free(&menu, item));
             items.remove_range(at, gone);
             items.insert_range(at, coming);
         }));

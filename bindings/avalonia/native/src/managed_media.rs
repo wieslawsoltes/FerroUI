@@ -59,6 +59,15 @@ pub(crate) fn value_of<T: PropertyValue + Clone>(handle: FerroHandle) -> Option<
 
 // ---- collections --------------------------------------------------------------------------------
 
+/// Whether the collection of an object takes a part: an item of a native menu that is in one is refused with what is wrong. UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_part_allowed(owner: FerroHandle, part: FerroHandle) -> FerroStatus {
+    let (Some(owner), Some(part)) = (object_of(owner), object_of(part)) else {
+        return FERRO_BAD_HANDLE;
+    };
+    crate::members_controls::allowed(&owner, &part)
+}
+
 /// Puts parts into the collection of an object in the place of `removed` others from `index`, of all for a negative
 /// number: the stops of a gradient, the parts of a group, the figures of a path, the items of a native menu, the tray icons of an application.
 ///

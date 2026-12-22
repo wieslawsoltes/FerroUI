@@ -43,6 +43,6 @@ public static partial class StorageProviderExtensions
             return FerroFiles.PathOf(storageItem);
         }
 
-        return StorageProviderHelpers.TryGetPathFromFileUri(item.Path);
+        return FileIO.StorageProviderHelpers.TryGetPathFromFileUri(item.Path);
     }
 }

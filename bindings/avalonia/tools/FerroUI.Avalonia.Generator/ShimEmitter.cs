@@ -1141,7 +1141,8 @@ internal sealed partial class ShimEmitter
         // A collection that is no property itself: FerroUI has the parts, and gets the changes from the first time it is asked for.
         if (_table.Parts.GetValueOrDefault(owner.FullName ?? "") == p.Name && !avaloniaPropFields.ContainsKey(p.Name))
         {
-            sb.AppendLine($"{indent}{header} {{ get => _parts ??= global::Avalonia.Media.MediaParts.Take(this, null, new global::Avalonia.Collections.AvaloniaList<{FormatType(p.PropertyType.GetGenericArguments()[0])}> {{ ResetBehavior = global::Avalonia.Collections.ResetBehavior.Remove }}); }}");
+            var part = FormatType(p.PropertyType.GetGenericArguments()[0]);
+            sb.AppendLine($"{indent}{header} {{ get {{ if (_parts is {{ }} known) return known; var parts = global::Avalonia.Media.MediaParts.Take(this, null, new global::Avalonia.Collections.AvaloniaList<{part}> {{ ResetBehavior = global::Avalonia.Collections.ResetBehavior.Remove }}); parts.Validator = new global::Avalonia.Media.MediaParts.Taking<{part}>(this); return _parts = parts; }} }}");
             sb.AppendLine($"{indent}private {propType} _parts;");
             return;
         }
