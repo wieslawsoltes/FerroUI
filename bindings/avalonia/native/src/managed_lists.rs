@@ -1,15 +1,13 @@
-//! Lists of elements a control holds, as the commands of a command bar: .NET changes the ones an application fills, and reads the
-//! ones FerroUI fills.
+//! Lists of elements a control holds beside its children, as the commands of a command bar: .NET gives those an application fills, and reads
+//! the ones FerroUI fills (`managed_trees.rs` has their numbers).
 
-use crate::managed::{callbacks, peer_data, status_of};
+use crate::managed::{managed_of, status_of};
+use crate::managed_trees::{MODAL_PAGES, OPENED_POPUPS, OVERFLOW_COMMANDS, PAGES, PRIMARY_COMMANDS, SHOWN_COMMANDS};
 use ferroui_base::{FerroObject, ObjectType, Ref, Upcast};
-use ferroui_capi::{handle_of, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_TYPE_MISMATCH};
-use ferroui_controls::{CommandBar, CommandBarButton, CommandBarSeparator, CommandBarToggleButton, ICommandBarElement, ItemsControl, NavigationPage, TopLevel};
+use ferroui_capi::{FerroStatus, FERRO_TYPE_MISMATCH};
+use ferroui_controls::{CommandBar, CommandBarButton, CommandBarSeparator, CommandBarToggleButton, ICommandBarElement, NavigationPage, TopLevel};
 use std::cell::Cell;
 use std::rc::Rc;
-
-/// `made`: a list FerroUI fills changed.
-const ELEMENTS: i32 = 4;
 
 /// A control of an application that is a command of its own kind.
 struct OwnCommand {
@@ -52,113 +50,48 @@ fn command_of(object: Ref<FerroObject>) -> Rc<dyn ICommandBarElement> {
     }
 }
 
-/// The elements of a list of a control, by its number, as [`ferro_avalonia_elements`] has them.
-fn elements_of(object: &FerroObject, list: i32) -> Vec<Ref<FerroObject>> {
-    fn all<T: ObjectType + Upcast<FerroObject>>(found: Option<impl IntoIterator<Item = Ref<T>>>) -> Vec<Ref<FerroObject>> {
-        found.into_iter().flatten().map(|element| element.upcast()).collect()
+/// The elements of a list FerroUI fills; `None` where the object has no such list.
+pub(crate) fn elements_of(object: &FerroObject, which: i32) -> Option<Rc<Vec<Ref<FerroObject>>>> {
+    fn all<T: ObjectType + Upcast<FerroObject>>(found: impl IntoIterator<Item = Ref<T>>) -> Rc<Vec<Ref<FerroObject>>> {
+        Rc::new(found.into_iter().map(Ref::upcast).collect())
     }
-    let commands = |bar: &CommandBar| if list == 2 { bar.visible_primary_commands() } else { bar.overflow_items() };
-    match list {
-        2 | 3 => {
-            let shown = object.downcast_ref::<CommandBar>().map(|bar| commands(bar).to_vec()).unwrap_or_default();
-            shown.iter().filter_map(|command| Some(command.as_object()?.to_ref())).collect()
+    let shown = |bar: &CommandBar| if which == SHOWN_COMMANDS { bar.visible_primary_commands() } else { bar.overflow_items() };
+    match which {
+        SHOWN_COMMANDS | OVERFLOW_COMMANDS => {
+            let commands = shown(object.downcast_ref::<CommandBar>()?).snapshot();
+            Some(all(commands.iter().filter_map(|command| Some(command.as_object()?.to_ref()))))
         }
-        4 => all(object.downcast_ref::<ItemsControl>().map(ItemsControl::get_realized_containers)),
-        5 => all(object.downcast_ref::<TopLevel>().map(|top| top.opened_popups())),
-        6 => all(object.downcast_ref::<NavigationPage>().map(|page| page.navigation_stack().to_vec())),
-        7 => all(object.downcast_ref::<NavigationPage>().map(|page| page.modal_stack().to_vec())),
-        _ => Vec::new(),
+        OPENED_POPUPS => object.downcast_ref::<TopLevel>().map(|top| all(top.opened_popups())),
+        PAGES => object.downcast_ref::<NavigationPage>().map(|page| all(page.navigation_stack().iter().cloned())),
+        MODAL_PAGES => object.downcast_ref::<NavigationPage>().map(|page| all(page.modal_stack().iter().cloned())),
+        _ => None,
     }
 }
 
-/// Takes `removed` elements at `index` out of a list of a control, and puts `count` others there. The lists by number: 0 the
-/// commands of a command bar, 1 its secondary commands. UI thread only.
+/// Gives a command bar its commands, or the secondary ones, as .NET has them: one change, and none where it has the same.
 ///
 /// # Safety
-/// `elements` holds `count` handles.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_change_elements(
-    control: FerroHandle,
-    list: i32,
-    index: i32,
-    removed: i32,
-    elements: *const FerroHandle,
-    count: i32,
-) -> FerroStatus {
-    let Some(object) = object_of(control) else {
-        return FERRO_BAD_HANDLE;
-    };
-    let Some(bar) = object.downcast_ref::<CommandBar>() else {
-        return FERRO_TYPE_MISMATCH;
-    };
-    let (Ok(index), Ok(removed), Ok(count)) = (usize::try_from(index), usize::try_from(removed), usize::try_from(count)) else {
-        return FERRO_INVALID_ARGUMENT;
-    };
-    let handles = match count {
-        0 => &[],
-        // SAFETY: the caller's.
-        _ => unsafe { std::slice::from_raw_parts(elements, count) },
-    };
-    let commands: Option<Vec<_>> = handles.iter().map(|handle| object_of(*handle).map(command_of)).collect();
-    let Some(commands) = commands else {
-        return FERRO_BAD_HANDLE;
-    };
-    status_of(|| {
-        let list = if list == 0 { bar.primary_commands() } else { bar.secondary_commands() };
-        let index = index.min(list.count());
-        let removed = removed.min(list.count() - index);
-        if removed > 0 {
-            list.remove_range(index, removed);
-        }
-        if !commands.is_empty() {
-            list.insert_range(index, commands);
-        }
-    })
+/// `given` are the addresses of objects.
+pub(crate) unsafe fn give_commands(object: &FerroObject, which: i32, given: &[*const FerroObject]) -> Result<FerroStatus, FerroStatus> {
+    let bar = object.downcast_ref::<CommandBar>().ok_or(FERRO_TYPE_MISMATCH)?;
+    // SAFETY: the caller's.
+    let commands: Vec<_> = given.iter().map(|command| command_of(unsafe { &**command }.to_ref())).collect();
+    Ok(status_of(|| {
+        let list = if which == PRIMARY_COMMANDS { bar.primary_commands() } else { bar.secondary_commands() };
+        list.replace_all(commands);
+    }))
 }
 
-/// Writes the elements of a list FerroUI fills as handles, each with one more reference, and returns how many there are; without
-/// room for them nothing is written. The lists by number: 2 the commands a command bar shows, 3 the ones in its overflow, 4 the
-/// containers an items control shows items in, 5 the popups open in a window, 6 the pages of a navigation page and
-/// 7 those over all. UI thread only.
-///
-/// # Safety
-/// `elements` has room for `capacity` handles.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_elements(control: FerroHandle, list: i32, elements: *mut FerroHandle, capacity: i32) -> i32 {
-    let Some(object) = object_of(control) else {
-        return 0;
-    };
-    let found = elements_of(&object, list);
-    if usize::try_from(capacity).is_ok_and(|capacity| capacity >= found.len()) && !elements.is_null() {
-        for (index, element) in found.iter().enumerate() {
-            // SAFETY: the caller's.
-            unsafe { *elements.add(index) = handle_of(element.clone()).unwrap_or_default() };
-        }
+/// Tells .NET when a command bar shows other commands (`children_changed`).
+pub(crate) fn connect(object: &Ref<FerroObject>, bar: &CommandBar) {
+    for (which, list) in [(SHOWN_COMMANDS, bar.visible_primary_commands()), (OVERFLOW_COMMANDS, bar.overflow_items())] {
+        let weak = object.downgrade();
+        list.add_collection_changed(Rc::new(move |_| {
+            let Some(object) = weak.upgrade() else { return };
+            if let Some((data, calls)) = managed_of(&object) {
+                // SAFETY: .NET gave the function and the data for this object.
+                unsafe { (calls.children_changed)(data, which, -1, 0, 0) };
+            }
+        }));
     }
-    found.len() as i32
-}
-
-/// Has FerroUI tell .NET when a list it fills changes (`made`, 4). Once for a control; UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_watch_elements(control: FerroHandle) -> FerroStatus {
-    let Some(object) = object_of(control) else {
-        return FERRO_BAD_HANDLE;
-    };
-    let Some(bar) = object.downcast_ref::<CommandBar>() else {
-        return FERRO_TYPE_MISMATCH;
-    };
-    status_of(|| {
-        for list in [bar.visible_primary_commands(), bar.overflow_items()] {
-            let weak = object.downgrade();
-            list.add_collection_changed(Rc::new(move |_| {
-                let Some((object, calls)) = weak.upgrade().zip(callbacks()) else {
-                    return;
-                };
-                if let Some(data) = peer_data(&object) {
-                    // SAFETY: .NET gave the function and the data for this object.
-                    unsafe { (calls.made)(data, ELEMENTS) };
-                }
-            }));
-        }
-    })
 }

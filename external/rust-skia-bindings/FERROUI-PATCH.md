@@ -14,11 +14,14 @@ properties without balancing the caller's references. The fix adopts those
 four references with Skia's existing `sk_cfp` helper.
 
 `build_support/graphite_metal_lifetime.rs` applies the two exact source hunks
-idempotently and rejects an unknown/partially changed dependency. The macOS
-Graphite/Metal build bypasses the affected published binary archive and builds
-this source fix. Other target/backend selections retain upstream download and
-build behavior. This patch does not enable ARC for Graphite: its other ownership
-helpers require manual reference counting.
+idempotently and rejects an unknown/partially changed dependency. macOS and iOS
+Graphite/Metal builds bypass the affected upstream published binary archives and
+build this source fix (or accept a custom `SKIA_BINARIES_URL` /
+`SKIA_LIBRARY_SEARCH_PATH` archive only when it carries the
+`graphite_metal_ownership.txt` verification marker). Other target/backend
+selections retain upstream download and build behavior. This patch does not
+enable ARC for Graphite: its other ownership helpers require manual reference
+counting.
 
 macOS source builds require Xcode command-line tools, Python and Ninja. Upstream
 `SKIA_SOURCE_DIR` and `SKIA_NINJA_COMMAND` overrides remain available. Supplying
@@ -30,8 +33,9 @@ crates that depend on the binding (`links = "skia"`): `ferroui-skia` reads it as
 `DEP_SKIA_GRAPHITE_METAL_OWNERSHIP`, warns at build time and logs at run time when it is missing,
 and answers `ferroui_skia::graphite_metal_ownership_fixed()` with it (#622). An application built
 from the published crates takes the fix with a `[patch.crates-io]` of its own (`docs/apps.md`,
-"The Graphite Metal ownership fix"). Builds for iOS take the published archive and do not get
-the fix.
+"The Graphite Metal ownership fix"). Both macOS (`darwin`) and iOS (`ios` device, simulator, and
+Catalyst) Graphite/Metal builds apply this fix and write `graphite_metal_ownership.txt` into the
+output directory (included when exporting prebuilt archives).
 
 ## How the published crates use it
 
@@ -62,14 +66,25 @@ Measured failures, attribution and native reruns are recorded in
 `docs/media/MACOS-VERIFICATION.md` in the repository. Retest the resize/reset
 soak before removing this patch or changing the pinned Skia revision.
 
-## Graphite Vulkan backend textures
+## Graphite Vulkan backend textures and portable Graphite shims
 
-`src/graphite.cpp` has one more C function, under `SK_VULKAN` only:
-`C_BackendTextures_MakeVulkan` wraps `skgpu::graphite::BackendTextures::MakeVulkan`, so that
-FerroUI can draw with Graphite on a `VkImage` that `ferroui-vulkan` owns (a window image, a layer
-image; #1365). skia-safe 0.153.3 has no constructor of a Graphite backend texture for Vulkan. The
-function is compiled only into a source build of the binding with the features `graphite` and
-`vulkan` (no published binary archive has that feature set), and `ferroui-skia` calls it only with
-its feature `graphite-vulkan`, which is off by default: every other build is unchanged. Whether
-patched bindings ship in the published crates follows the owner's decision on #622.
+`src/graphite.cpp` adds two groups of C shims compiled directly against Skia's own headers
+(signaled to dependent crates via `cargo:graphite_shims=1` -> `DEP_SKIA_GRAPHITE_SHIMS=1`):
+
+1. **Portable Graphite context/precompile/executor shims** (all Graphite backends: Metal, Vulkan,
+   and Dawn; ABI-safe across clang, gcc, and Windows MSVC):
+   - `C_Context_hasUnfinishedGpuWork` (`skgpu::graphite::Context::hasUnfinishedGpuWork`)
+   - `C_SkExecutor_MakeMultiListFIFOThreadPool` / `C_SkExecutor_delete`
+   - `C_Context_makePrecompileContext` / `C_PrecompileContext_precompile` / `C_PrecompileContext_delete`
+   - `C_Graphite_SetPipelineCachingCallback` (bridges `ContextOptions::fPipelineCachingCallback`
+     without exposing `std::string` or `sk_sp<SkData>` across the FFI boundary)
+2. **Graphite Vulkan backend textures** (under `SK_VULKAN` only):
+   - `C_BackendTextures_MakeVulkan` wraps `skgpu::graphite::BackendTextures::MakeVulkan`, so that
+     FerroUI can draw with Graphite on a `VkImage` that `ferroui-vulkan` owns (a window image, a
+     layer image; #1365). skia-safe 0.153.3 has no constructor of a Graphite backend texture for
+     Vulkan. The function is compiled only into a source build of the binding with the features
+     `graphite` and `vulkan` (no published binary archive has that feature set), and `ferroui-skia`
+     calls it only with its feature `graphite-vulkan`, which is off by default: every other build
+     is unchanged. Whether patched bindings ship in the published crates follows the owner's
+     decision on #622.
 

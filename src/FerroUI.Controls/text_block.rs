@@ -19,7 +19,7 @@ use ferroui_base::media::{
 use ferroui_base::reactive::Subscription;
 use ferroui_base::utilities::{MathUtilities, OptionCell, ReadOnlyMemory, ValueSpan};
 use ferroui_base::{
-    ferro_class, ferro_property, instantiate_with, AttachedProperty, DirectProperty, FerroObject, FerroObjectImpl, FerroObjectImplExt,
+    ferro_class, ferro_property, AttachedProperty, DirectProperty, FerroObject, FerroObjectImpl, FerroObjectImplExt,
     FerroProperty, FerroPropertyChangedEventArgs, Point, Rect, Ref, Size, StyledElementImpl, StyledProperty,
     StyledPropertyMetadata, StyledPropertyOptions, Thickness, Upcast, Visual, VisualImpl, VisualImplExt, VisualTreeAttachmentEventArgs, WeakRef,
 };
@@ -1063,31 +1063,28 @@ impl TextBlock {
         ]);
     }
 
-    /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
-    pub fn construct() -> Self {
-        Self {
-            base: Control::construct(),
-            text_layout: OptionCell::new(),
-            run_properties: OptionCell::new(),
-            paragraph_properties: OptionCell::new(),
-            text_run_cache: OptionCell::new(),
-            constraint: Cell::new(Size::new(f64::NAN, f64::NAN)),
-            text_runs: RefCell::new(None),
-            text_runs_embed_controls: Cell::new(true),
-            inlines: RefCell::new(None),
-            inlines_made: Cell::new(false),
-            making_inlines: Cell::new(false),
-            inlines_invalidated: OptionCell::new(),
-            inline_host: OnceCell::new(),
-            clear_text_internal: Cell::new(false),
-            layout_text_alignment: Cell::new(TextAlignment::Left),
-            utf16_text: Utf16TextCache::new(),
-            alpha_mask: OnceCell::new(),
-            font_features_subscription: OptionCell::new(),
-            is_text_trimmed: Cell::new(false),
-            text_layout_foreground_dirty: Cell::new(false),
-        }
-    }
+    ferroui_base::ferro_construct!(TextBlock {
+        base: Control::construct(),
+        text_layout: OptionCell::new(),
+        run_properties: OptionCell::new(),
+        paragraph_properties: OptionCell::new(),
+        text_run_cache: OptionCell::new(),
+        constraint: Cell::new(Size::new(f64::NAN, f64::NAN)),
+        text_runs: RefCell::new(None),
+        text_runs_embed_controls: Cell::new(true),
+        inlines: RefCell::new(None),
+        inlines_made: Cell::new(false),
+        making_inlines: Cell::new(false),
+        inlines_invalidated: OptionCell::new(),
+        inline_host: OnceCell::new(),
+        clear_text_internal: Cell::new(false),
+        layout_text_alignment: Cell::new(TextAlignment::Left),
+        utf16_text: Utf16TextCache::new(),
+        alpha_mask: OnceCell::new(),
+        font_features_subscription: OptionCell::new(),
+        is_text_trimmed: Cell::new(false),
+        text_layout_foreground_dirty: Cell::new(false),
+    });
 
     /// Deviation (DEVIATIONS.md, Text block): upstream does not lay the text out again
     /// when the `FontFeatures` collection it has changes; the text block follows it.
@@ -1166,7 +1163,7 @@ impl TextBlock {
 
     /// Initializes a new instance of the `TextBlock` class.
     pub fn new() -> Ref<Self> {
-        instantiate_with(Self::construct)
+        ferroui_base::ferro_new!(TextBlock)
     }
 
     /// The `TextLayout` used to render the text.

@@ -1,12 +1,12 @@
 //! The animations of .NET. FerroUI runs them: an `Animation` of .NET gives its time and its key frames to the one FerroUI has for
-//! it, when that starts on an object, and .NET is called at the end. An animator or an easing an application writes is asked for each step.
+//! it, one after the other, when that starts on an object, and .NET is called at the end. An animator or an easing an application writes is asked for each step.
 
 use crate::managed::managed_of;
 use crate::managed_binding::BoundValues;
 use crate::managed_media::{easing_of, slice};
 use crate::managed_object::{Form, ManagedObject};
 use crate::managed_styles::SetterForm;
-use crate::slots::{animator, take};
+use crate::slots::{animator as animator_of, take};
 use crate::store::call;
 use crate::values::opaque_value;
 use ferroui_base::animation::easings::{Easing, IEasing, SharedEasing};
@@ -14,76 +14,36 @@ use ferroui_base::animation::{
     Animatable, Animation, AnimationTask, Cue, FillMode, IAnimation, IAnimationSetter, IClock, InterpolatingAnimator, IterationCount, KeyFrame, KeySpline, PlaybackBehavior, PlaybackDirection,
     SignedDuration,
 };
-use ferroui_base::reactive::{Disposable, IDisposable, IObservable};
+use ferroui_base::reactive::{Disposable, IDisposable, IObservable, Observable};
 use ferroui_base::styling::{Setter, SetterValue};
-use ferroui_base::threading::CancellationToken;
+use ferroui_base::threading::{CancellationToken, Dispatcher, DispatcherPriority};
 use ferroui_base::{BoxedValue, FerroObject, FerroProperty, Ref, Upcast};
-use ferroui_capi::{object_of, property_of, value_of_object, value_of_text, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_TYPE_MISMATCH};
+use ferroui_capi::{object_of, on_ui_thread, property_of, value_of_object, value_of_text, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_TYPE_MISMATCH};
 use ferroui_capi_base::opaque;
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
-use std::ffi::c_void;
+use std::ffi::{c_char, c_void};
 use std::rc::Rc;
 
 /// What .NET does for its animations.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AnimationCalls {
-    /// Gives an animation its key frames for an object it starts on, with [`ferro_avalonia_animation_set`]: the handle of the animation, 0
-    /// when that failed.
+    /// Gives an animation its time and its key frames for an object it starts on, with [`ferro_avalonia_animation_set`] and what follows it:
+    /// the handle of the animation, 0 when that failed.
     pub prepare: unsafe extern "C" fn(*const Form, *mut c_void) -> u64,
     /// A step of an animator of an application between two values of a property, by its number: 0 when that failed.
     pub step: unsafe extern "C" fn(*const Form, i32, f64, *const c_void, *const c_void, *mut c_void) -> u8,
     /// The value of an easing of an application, by its weak handle.
     pub ease: unsafe extern "C" fn(*mut c_void, f64) -> f64,
-    /// A run ended, by its number: with the text of an error, or by itself.
-    pub ended: unsafe extern "C" fn(i64, *const u8, i64),
-}
-
-/// The time of an animation: spans are ticks of 100 nanoseconds.
-#[repr(C)]
-pub struct AnimationTime {
-    pub duration: i64,
-    pub delay: i64,
-    pub between: i64,
-    pub iterations: u64,
-    pub is_endless: i32,
-    pub direction: i32,
-    pub behavior: i32,
-    pub fill: i32,
-    pub speed: f64,
-}
-
-/// A key frame: at a part of the duration, or with `is_time` at `ticks`; the points of its curve, where it has one; and how many of the
-/// setters, which are in a row for all frames, are its own.
-#[repr(C)]
-pub struct AnimationFrame {
-    pub cue: f64,
-    pub ticks: i64,
-    pub is_time: i32,
-    pub has_spline: i32,
-    pub x1: f64,
-    pub y1: f64,
-    pub x2: f64,
-    pub y2: f64,
-    pub count: i64,
-}
-
-/// A setter of a key frame, with the animator of .NET for it, where it has one. As a [`SetterForm`] it has a value or a binding for a
-/// property both sides have, and for the property of FerroUI beside one of .NET, whose ID is `second`, what it stands for: with 5 for
-/// `what` the handle `value`, with 6 the text at `value` with `third` bytes. That of .NET, where it is in the store, has the object
-/// `animator` as long as the other is animated: .NET reads the value of FerroUI in its place.
-#[repr(C)]
-pub struct FrameSetter {
-    pub setter: SetterForm,
-    pub animator: Form,
-    pub has_animator: i64,
+    /// A run is over, by its number, or was ended.
+    pub ended: unsafe extern "C" fn(i64),
 }
 
 ferroui_base::ferro_thread_local! {
     static CALLS: Cell<Option<AnimationCalls>> = const { Cell::new(None) };
-    /// The runs .NET waits for.
-    static RUNS: RefCell<HashMap<i64, CancellationToken>> = RefCell::new(HashMap::new());
+    /// The runs .NET has not ended.
+    static RUNS: RefCell<HashMap<i64, Rc<dyn IDisposable>>> = RefCell::new(HashMap::new());
 }
 
 /// Sets what .NET does for its animations. Once, before the first animation. UI thread only.
@@ -155,8 +115,8 @@ impl InterpolatingAnimator for Held {
 /// The value of a setter for an object, and the property it is for.
 ///
 /// # Safety
-/// The setter is one of .NET, and `texts` has the texts of the setters.
-unsafe fn setter_of(given: &SetterForm, target: &Ref<FerroObject>, texts: &[u8]) -> Option<(&'static FerroProperty, SetterValue)> {
+/// The setter is one of .NET.
+unsafe fn setter_of(given: &SetterForm, target: &Ref<FerroObject>, text: &[u8]) -> Option<(&'static FerroProperty, SetterValue)> {
     let place: *const c_void = std::ptr::addr_of!(given.value).cast();
     // SAFETY: the caller's; a property lives as long as the program.
     if let Some(property) = unsafe { given.property.as_ref::<'static>() }.filter(|_| given.what < 5) {
@@ -171,7 +131,6 @@ unsafe fn setter_of(given: &SetterForm, target: &Ref<FerroObject>, texts: &[u8])
     }
     let property = property_of(target, given.second as i64)?;
     let value = if given.what == 6 {
-        let text = texts.get(given.value as usize..(given.value + given.third) as usize)?;
         value_of_text(property, std::str::from_utf8(text).ok()?)?
     } else if opaque::is_opaque(given.value) {
         opaque_value(property.property_type(), given.value)?
@@ -181,131 +140,182 @@ unsafe fn setter_of(given: &SetterForm, target: &Ref<FerroObject>, texts: &[u8])
     Some((property, SetterValue::Value(value)))
 }
 
-/// Gives an animation its time, its curve by its name, and its key frames, for an object it starts on. UI thread only.
+fn animation_of(handle: FerroHandle) -> Option<Ref<Animation>> {
+    object_of(handle)?.cast()
+}
+
+/// Gives an animation its time, whose spans are ticks of 100 nanoseconds, and its curve by its name. Less than no iterations are iterations
+/// without an end. The key frames it had go: those it has now follow ([`ferro_avalonia_animation_frame`]). UI thread only.
 ///
 /// # Safety
-/// `frames` and `setters` have as many items as said, `easing` and `texts` as many bytes.
+/// `easing` has as many bytes as said.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_animation_set(
     animation: FerroHandle,
-    target: FerroHandle,
-    time: *const AnimationTime,
-    easing: *const u8,
+    duration: i64,
+    delay: i64,
+    between: i64,
+    iterations: i64,
+    direction: i32,
+    behavior: i32,
+    fill: i32,
+    speed: f64,
+    easing: *const c_char,
     easing_length: i64,
-    frames: *const AnimationFrame,
-    frame_count: i64,
-    setters: *const FrameSetter,
-    setter_count: i64,
-    texts: *const u8,
-    texts_length: i64,
 ) -> FerroStatus {
-    let (Some(animation), Some(target)) = (object_of(animation).and_then(|object| object.cast::<Animation>()), object_of(target)) else {
-        return FERRO_BAD_HANDLE;
-    };
+    let Some(animation) = animation_of(animation) else { return FERRO_BAD_HANDLE };
     // SAFETY: the caller's.
-    let (time, easing, frames, mut setters, texts) =
-        unsafe { (&*time, slice(easing, easing_length), slice(frames, frame_count), slice(setters, setter_count), slice(texts, texts_length)) };
+    let easing = std::str::from_utf8(unsafe { slice(easing.cast(), easing_length) }).ok().and_then(easing_of);
     call(|| {
-        animation.set_duration(SignedDuration::from_ticks(time.duration));
-        animation.set_delay(SignedDuration::from_ticks(time.delay));
-        animation.set_delay_between_iterations(SignedDuration::from_ticks(time.between));
-        animation.set_iteration_count(if time.is_endless != 0 { IterationCount::INFINITE } else { IterationCount::new(time.iterations) });
-        animation.set_playback_direction(match time.direction {
+        animation.set_duration(SignedDuration::from_ticks(duration));
+        animation.set_delay(SignedDuration::from_ticks(delay));
+        animation.set_delay_between_iterations(SignedDuration::from_ticks(between));
+        animation.set_iteration_count(u64::try_from(iterations).map_or(IterationCount::INFINITE, IterationCount::new));
+        animation.set_playback_direction(match direction {
             1 => PlaybackDirection::Reverse,
             2 => PlaybackDirection::Alternate,
             3 => PlaybackDirection::AlternateReverse,
             _ => PlaybackDirection::Normal,
         });
-        animation.set_playback_behavior(match time.behavior {
+        animation.set_playback_behavior(match behavior {
             1 => PlaybackBehavior::Always,
             2 => PlaybackBehavior::OnlyIfVisible,
             _ => PlaybackBehavior::Auto,
         });
-        animation.set_fill_mode(match time.fill {
+        animation.set_fill_mode(match fill {
             1 => FillMode::Forward,
             2 => FillMode::Backward,
             3 => FillMode::Both,
             _ => FillMode::None,
         });
-        animation.set_speed_ratio(time.speed);
-        animation.set_easing(std::str::from_utf8(easing).ok().and_then(easing_of).unwrap_or_default());
+        animation.set_speed_ratio(speed);
+        animation.set_easing(easing.unwrap_or_default());
+        animation.children().clear();
+    })
+}
+
+/// Adds a key frame to an animation: at a part of the duration, or with `is_time` at a number of ticks. `curve` has the four numbers of
+/// its spline, or none. Its setters follow ([`ferro_avalonia_animation_setter`]). UI thread only.
+///
+/// # Safety
+/// `curve` has as many numbers as said.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_animation_frame(animation: FerroHandle, cue: f64, is_time: bool, ticks: i64, curve: *const f64, curve_count: i64) -> FerroStatus {
+    let Some(animation) = animation_of(animation) else { return FERRO_BAD_HANDLE };
+    // SAFETY: the caller's.
+    let curve = unsafe { slice(curve, curve_count) };
+    call(|| {
+        let frame = KeyFrame::new();
+        if is_time {
+            frame.set_key_time(SignedDuration::from_ticks(ticks));
+        } else {
+            frame.set_cue(Cue::new(cue));
+        }
+        if let [x1, y1, x2, y2] = *curve {
+            frame.set_key_spline(Some(KeySpline::with_points(x1, y1, x2, y2)));
+        }
+        animation.children().add(frame);
+    })
+}
+
+/// Adds a setter to the last key frame of an animation that starts on an object. It has a value or a binding for a property both sides have
+/// ([`SetterForm`]); and for the property of FerroUI beside one of .NET, whose ID is `second`, what the value is there: with 5 for `what`
+/// the handle `value`, with 6 the text. `animator` is the one of .NET for the values, if there is one. Beside another property it is what the
+/// one of .NET has as long as that is animated: .NET reads the value of FerroUI in its place. UI thread only.
+///
+/// # Safety
+/// `setter` and `animator` point to what they say, and `text` has as many bytes as said.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_animation_setter(
+    animation: FerroHandle,
+    target: FerroHandle,
+    setter: *const SetterForm,
+    animator: *const Form,
+    text: *const c_char,
+    text_length: i64,
+) -> FerroStatus {
+    let (Some(animation), Some(target)) = (animation_of(animation), object_of(target)) else { return FERRO_BAD_HANDLE };
+    // SAFETY: the caller's.
+    let (given, own, text) = unsafe { (&*setter, *animator, slice(text.cast(), text_length)) };
+    call(|| {
         let children = animation.children();
-        children.clear();
-        for given in frames {
-            let frame = KeyFrame::new();
-            if given.is_time != 0 {
-                frame.set_key_time(SignedDuration::from_ticks(given.ticks));
-            } else {
-                frame.set_cue(Cue::new(given.cue));
+        let setters = children.get(children.count() - 1).setters();
+        let own = (own.number != 0).then(|| ManagedObject::new(own));
+        // SAFETY: the caller's.
+        let (property, value) = unsafe { setter_of(given, &target, text) }.expect("The value of a key frame is none of its property.");
+        let setter: Rc<dyn IAnimationSetter> = Setter::with_value(property, value);
+        if given.what < 5 {
+            if let Some(own) = own {
+                Animation::set_animator(&setter, animator_of(property, given.kind, own).expect("The property has no values an animator of .NET takes."));
             }
-            if given.has_spline != 0 {
-                frame.set_key_spline(Some(KeySpline::with_points(given.x1, given.y1, given.x2, given.y2)));
-            }
-            let (own, rest) = setters.split_at(given.count as usize);
-            setters = rest;
-            for given in own {
-                let mut custom = (given.has_animator != 0).then(|| ManagedObject::new(given.animator));
-                let is_beside = given.setter.what >= 5;
-                // SAFETY: the caller's.
-                let (property, value) = unsafe { setter_of(&given.setter, &target, texts) }.expect("The value of a key frame is none of its property.");
-                let setter: Rc<dyn IAnimationSetter> = Setter::with_value(property, value);
-                // SAFETY: the caller's.
-                let beside = unsafe { given.setter.property.as_ref::<'static>() }.filter(|_| is_beside).zip(if is_beside { custom.take() } else { None });
-                if let Some(custom) = custom {
-                    let custom = animator(property, given.setter.kind, custom).expect("The property has no values an animator of .NET takes.");
-                    Animation::set_animator(&setter, custom);
-                }
-                frame.setters().add(setter);
-                if let Some((property, held)) = beside {
-                    // After the other one: .NET reads that when it is told of this.
-                    let setter: Rc<dyn IAnimationSetter> = Setter::with_value(property, SetterValue::Value(Rc::new(held.clone())));
-                    Animation::set_animator(&setter, Rc::new(Held(held)));
-                    frame.setters().add(setter);
-                }
-            }
-            children.add(frame);
+            return setters.add(setter);
+        }
+        setters.add(setter);
+        // SAFETY: the caller's; a property lives as long as the program.
+        if let (Some(property), Some(own)) = (unsafe { given.property.as_ref::<'static>() }, own) {
+            // After the other one: .NET reads that when it is told of this.
+            let setter: Rc<dyn IAnimationSetter> = Setter::with_value(property, SetterValue::Value(Rc::new(own.clone())));
+            Animation::set_animator(&setter, Rc::new(Held(own)));
+            setters.add(setter);
         }
     })
+}
+
+fn tell_ended(number: i64) {
+    if let Some(calls) = CALLS.with(Cell::get) {
+        // SAFETY: .NET gave the function, which takes a number.
+        unsafe { (calls.ended)(number) };
+    }
 }
 
 /// Runs an animation on an object. .NET is told the end, which may come before this returns. UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_animation_run(animation: FerroHandle, target: FerroHandle, number: i64) -> FerroStatus {
-    let (Some(animation), Some(target)) = (object_of(animation).and_then(|object| object.cast::<Animation>()), object_of(target)) else {
-        return FERRO_BAD_HANDLE;
-    };
-    let Some(target) = target.cast::<Animatable>() else {
-        return FERRO_TYPE_MISMATCH;
-    };
+    let (Some(animation), Some(target)) = (animation_of(animation), object_of(target)) else { return FERRO_BAD_HANDLE };
+    let Some(target) = target.cast::<Animatable>() else { return FERRO_TYPE_MISMATCH };
     call(|| {
-        let task: AnimationTask = animation.run_async(&target, started(number));
-        let known = task.clone();
-        task.on_completed(move || ended(number, &known.result().and_then(Result::err).map(|error| error.0).unwrap_or_default()));
+        let is_over = Rc::new(Cell::new(false));
+        let over = is_over.clone();
+        let ended: Rc<dyn Fn()> = Rc::new(move || {
+            over.set(true);
+            tell_ended(number);
+        });
+        // What an animator refuses is thrown by .NET, as what an object refuses elsewhere: nothing runs then.
+        let run = animation
+            .try_apply(&target, None, Observable::return_(true), Some(ended), true)
+            .unwrap_or_else(|error| panic!("{error}"));
+        if is_over.get() {
+            run.dispose();
+        } else {
+            RUNS.with(|runs| runs.borrow_mut().insert(number, run));
+        }
     })
 }
 
-/// The token of a run .NET knows by a number, which [`ferro_avalonia_animation_cancel`] cancels.
-pub(crate) fn started(number: i64) -> CancellationToken {
-    let token = CancellationToken::new();
-    RUNS.with(|runs| runs.borrow_mut().insert(number, token.clone()));
-    token
+/// Keeps what ends a run .NET knows by a number, for [`ferro_avalonia_animation_cancel`].
+pub(crate) fn begin_run(number: i64, run: Rc<dyn IDisposable>) {
+    RUNS.with(|runs| runs.borrow_mut().insert(number, run));
 }
 
-/// Tells .NET the end of a run, with the text of an error or an empty one.
-pub(crate) fn ended(number: i64, error: &str) {
-    drop(RUNS.with(|runs| runs.borrow_mut().remove(&number)));
-    if let Some(calls) = CALLS.with(Cell::get) {
-        // SAFETY: .NET gave the function; the text lives through the call.
-        unsafe { (calls.ended)(number, error.as_ptr(), error.len() as i64) };
+/// Tells .NET that a run is over, unless it ended it.
+pub(crate) fn end_run(number: i64) {
+    if RUNS.with(|runs| runs.borrow_mut().remove(&number)).is_some() {
+        tell_ended(number);
     }
 }
 
-/// Ends a run before its time. UI thread only.
+/// Ends a run, also one that is over. .NET is told unless it was before. On another thread than that of the UI it ends when that gets to it.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_animation_cancel(number: i64) {
-    let token = RUNS.with(|runs| runs.borrow().get(&number).cloned());
-    if let Some(token) = token {
-        call(|| token.cancel());
+    if !on_ui_thread() {
+        return Dispatcher::ui_thread().post(move || ferro_avalonia_animation_cancel(number), DispatcherPriority::SEND);
+    }
+    let run = RUNS.with(|runs| runs.borrow_mut().remove(&number));
+    if let Some(run) = run {
+        call(|| {
+            run.dispose();
+            tell_ended(number);
+        });
     }
 }
 

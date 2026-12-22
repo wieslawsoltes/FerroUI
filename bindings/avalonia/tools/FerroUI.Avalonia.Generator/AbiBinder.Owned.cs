@@ -119,8 +119,10 @@ internal sealed partial class AbiBinder
         if (table.Temporary.TryGetValue(t.FullName ?? "", out var call))
         {
             var parts = call.Split('|');
-            made += "FerroAbi.Check(FerroAbi." + string.Format(System.Globalization.CultureInfo.InvariantCulture, parts[0], e, $"&{name}_made") + ");";
-            Used.Add(parts[0][..parts[0].IndexOf('(')]);
+            // One of the functions of the binding itself has its whole name.
+            bool isOwn = parts[0].StartsWith("global::", StringComparison.Ordinal);
+            made += (isOwn ? "global::FerroUI.Avalonia.Interop.FerroNative.Check(" : "FerroAbi.Check(FerroAbi.") + string.Format(System.Globalization.CultureInfo.InvariantCulture, parts[0], e, $"&{name}_made") + ");";
+            if (!isOwn) Used.Add(parts[0][..parts[0].IndexOf('(')]);
             if (parts.Length > 1) kept = string.Format(System.Globalization.CultureInfo.InvariantCulture, parts[1], e);
         }
         else if (table.Texts.TryGetValue(t.FullName ?? "", out var text))
@@ -159,7 +161,7 @@ internal sealed partial class AbiBinder
         {
             "System.ReadOnlySpan`1" or "System.Span`1" or "System.ReadOnlyMemory`1" => (t.GenericTypeArguments[0], true),
             "System.Collections.Generic.IReadOnlyList`1" or "System.Collections.Generic.IEnumerable`1" or "System.Collections.Generic.IList`1" or "System.Collections.Generic.IReadOnlyCollection`1"
-                or "System.Collections.Generic.List`1" or "System.Collections.Immutable.ImmutableArray`1" => (t.GenericTypeArguments[0], false),
+                or "System.Collections.Generic.List`1" or "System.Collections.Generic.IEnumerator`1" or "System.Collections.Immutable.ImmutableArray`1" => (t.GenericTypeArguments[0], false),
             _ => null,
         };
     }
@@ -225,6 +227,7 @@ internal sealed partial class AbiBinder
         {
             "System.Collections.Immutable.ImmutableArray`1" => $"global::System.Runtime.InteropServices.ImmutableCollectionsMarshal.AsImmutableArray({array})",
             "System.Collections.Generic.List`1" => $"new({array})",
+            "System.Collections.Generic.IEnumerator`1" => $"((global::System.Collections.Generic.IEnumerable<{format(list.Item)}>){array}).GetEnumerator()",
             _ => null,
         } is { } other ? other : array;
     }

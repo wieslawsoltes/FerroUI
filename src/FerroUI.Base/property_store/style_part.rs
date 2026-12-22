@@ -19,7 +19,7 @@ use crate::StyledElement;
 use std::rc::Rc;
 
 /// The element is going from one state to another: `Going` has what is told already.
-const FLAG_STYLE_GOING: u64 = 1 << 29;
+pub(super) const FLAG_STYLE_GOING: u64 = 1 << 29;
 /// The set of the element changes at the end of the styling pass (`NEXT`).
 const FLAG_STYLE_NEXT: u64 = 1 << 30;
 

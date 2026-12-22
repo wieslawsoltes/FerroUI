@@ -213,6 +213,11 @@ pub(super) fn with_backend_context<R>(
         }
     };
 
+    let instance_extensions = instance.enabled_extensions();
+    let device_extensions = device.enabled_extensions();
+    let instance_ext_refs: Vec<&str> = instance_extensions.iter().map(String::as_str).collect();
+    let device_ext_refs: Vec<&str> = device_extensions.iter().map(String::as_str).collect();
+
     // SAFETY: the handles are those of the device of the context,
     // which outlives the Skia context: the GPU holds the context and
     // releases Skia's first.
@@ -229,6 +234,7 @@ pub(super) fn with_backend_context<R>(
             // graphics ask for by default and the least Skia accepts.
             Some(Version::new(1, 1, 0)),
         )
+        .with_extensions(&instance_ext_refs, &device_ext_refs)
         .build()
     };
     f(&ctx)

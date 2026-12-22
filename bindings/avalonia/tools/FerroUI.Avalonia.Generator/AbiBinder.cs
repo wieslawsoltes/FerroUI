@@ -143,7 +143,7 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
     private const int Set = 7;
 
     private string? SetterOf(Type owner, PropertyInfo p)
-        => Field(owner, AbiModel.Snake(p.Name)) is { } field && !p.SetMethod!.IsStatic ? $"=> {field.Name} = {(field.Type == format(p.PropertyType) ? "" : $"({field.Type})")}value;" : Bind(owner, ["set_" + (table.Members.GetValueOrDefault(KeyOf(owner, p.Name, [])) ?? AbiModel.Snake(p.Name)), "set_" + AbiModel.Snake(p.Name)], p.SetMethod!.IsStatic, [("value", p.PropertyType, false)], null, []);
+        => table.Net.GetValueOrDefault(KeyOf(owner, "set_" + p.Name, [])) ?? (Field(owner, AbiModel.Snake(p.Name)) is { } field && !p.SetMethod!.IsStatic ? $"=> {field.Name} = {(field.Type == format(p.PropertyType) ? "" : $"({field.Type})")}value;" : Bind(owner, ["set_" + (table.Members.GetValueOrDefault(KeyOf(owner, p.Name, [])) ?? AbiModel.Snake(p.Name)), "set_" + AbiModel.Snake(p.Name)], p.SetMethod!.IsStatic, [("value", p.PropertyType, false)], null, []));
 
     /// <summary>The fields of a struct with the C layout, in its order, with the types they have in C#.</summary>
     public IEnumerable<(string Name, string Type, string Snake)> Fields(Type owner)
@@ -205,7 +205,7 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
     }
 
     /// <summary>Functions that read a field of an opaque value and call nobody.</summary>
-    private readonly HashSet<string> _leaves = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _leaves = new(table.Leaves, StringComparer.Ordinal);
 
     private static int Index(IReadOnlyList<string> table, string name)
     {
@@ -529,7 +529,9 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
         else sb.Append($"FerroAbi.{check}({call});");
         foreach (var s in w.After) sb.Append(' ').Append(s);
         if (last != null) sb.Append(' ').Append(last);
-        return sb.Append(" }").ToString();
+        var body = sb.Append(" }").ToString();
+        // What goes by the elements there are sees all that .NET has set, and may run its handlers.
+        return owner.Namespace == "Avalonia.Input" && IsOwned(owner) ? ElementBinder.Entered(body) : body;
     }
 
     private static string Escape(string name) => name is "object" or "string" or "event" or "delegate" or "base" or "this" or "params" or "in" or "out" or "ref" or "new" or "default" or "operator" or "fixed" or "is" or "as" or "checked" or "lock" ? "@" + name : name;
@@ -621,12 +623,6 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
     private bool Handle(Writer w, Type t, string shape, string e)
     {
         bool optional = shape.Contains("option<", StringComparison.Ordinal);
-        if (t.FullName == "System.Uri" && shape.Contains("UriRef", StringComparison.Ordinal))
-        {
-            var address = w.Name(e);
-            w.Before.Add($"using var {address} = FerroBound.Address.Of({(optional ? e : $"FerroBound.NotNull({e})")});"); w.Arguments.Add(address + ".Handle");
-            return true;
-        }
         if (table.Handles.TryGetValue((Nullable(t) ?? t).FullName ?? "", out var found))
         {
             var known = string.Format(System.Globalization.CultureInfo.InvariantCulture, found, e);
@@ -690,9 +686,9 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
             if (t.FullName is not ("System.String" or "System.Uri") || w.Text) return No($"{t.Name} from text");
             c.Dequeue(); c.Dequeue();
             w.Text = true;
-            w.Before.Add("byte* __room = stackalloc byte[256]; var __text = new FerroBound.Text(__room, 256);");
-            w.Arguments.Add("__text.Room"); w.Arguments.Add("__text.Size"); w.Arguments.Add("__text.Length");
-            var text = t.FullName == "System.Uri" ? "new global::System.Uri(__text.Take(), global::System.UriKind.RelativeOrAbsolute)" : "__text.Take()";
+            w.Before.Add("byte* __room = stackalloc byte[256]; var __text = new FerroBound.List<byte>(__room, 256);");
+            w.Arguments.Add("__text.Room"); w.Arguments.Add("__text.Size"); w.Arguments.Add("__text.Count");
+            var text = t.FullName == "System.Uri" ? "new global::System.Uri(__text.TakeText(), global::System.UriKind.RelativeOrAbsolute)" : "__text.TakeText()";
             if (present != null || c.Count == 0 || c.Peek().Name != "present") return text;
             c.Dequeue(); w.Before.Add("byte __present = 1;"); w.Arguments.Add("&__present");
             return $"__present == 0 ? null! : {text}";
@@ -719,8 +715,7 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
         else if (type == "FerroHandle")
         {
             w.Before.Add($"ulong {held};");
-            if (want.FullName == "System.Uri") value = $"FerroBound.Address.Take({held})";
-            else if (Made(want, held) is { } made) value = made;
+            if (Made(want, held) is { } made) value = made;
             else if (want.FullName == "System.Object") return No("object has no handle yet");
             else if (FormOf(want).Form is Form.Owned or Form.Interface or Form.Element) return No($"{want.Name} has no handle yet");
             else return No($"{t.Name} from a handle");

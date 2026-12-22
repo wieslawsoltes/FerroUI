@@ -536,3 +536,8 @@ fn a_new_version_of_a_bitmap_uploads_only_its_texture() {
 #[cfg(target_os = "macos")]
 #[path = "scene3d_graphite_tests.rs"]
 mod graphite;
+
+/// Skia on Graphite (Vulkan), exercising cross-platform offscreen Vulkan via `OffscreenVulkanGraphics` (#2412).
+#[cfg(feature = "graphite-vulkan")]
+#[path = "scene3d_graphite_vulkan_tests.rs"]
+mod graphite_vulkan;

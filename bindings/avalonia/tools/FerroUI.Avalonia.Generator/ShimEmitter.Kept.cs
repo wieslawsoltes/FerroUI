@@ -56,7 +56,8 @@ internal sealed partial class ShimEmitter
         if (!m.IsStatic || !m.Name.StartsWith("Affects", StringComparison.Ordinal) || m.GetParameters() is not [{ ParameterType.IsArray: true } properties]) return null;
         bool Has(string name) => owner.GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance).Any(o => o.Name == name);
         var what = m.Name["Affects".Length..];
-        var does = Has("Invalidate" + what) ? $"Invalidate{what}()" : Has("RaiseInvalidated") ? "RaiseInvalidated(global::System.EventArgs.Empty)" : null;
+        // One written by hand gets the change.
+        var does = _kernel.ExplicitMembers.Contains($"{GetTypeKey(owner)}::M:Invalidate{what}`0(AvaloniaPropertyChangedEventArgs)") ? $"Invalidate{what}(e)" : Has("Invalidate" + what) ? $"Invalidate{what}()" : Has("RaiseInvalidated") ? "RaiseInvalidated(global::System.EventArgs.Empty)" : null;
         var known = $"e.Sender is {(m.IsGenericMethodDefinition ? m.GetGenericArguments()[0].Name : FormatType(owner))} known";
         if (what == "Geometry" && owner.GetField("BoundsProperty", BindingFlags.Public | BindingFlags.Static | BindingFlags.FlattenHierarchy) != null)
             known += " && !(e.Property == BoundsProperty && ((global::Avalonia.Rect)e.OldValue!).Size == ((global::Avalonia.Rect)e.NewValue!).Size)";
@@ -89,10 +90,10 @@ internal sealed partial class ShimEmitter
            && owner.GetMethods().Any(o => o.Name == m.Name && o.GetParameters() is [{ ParameterType.FullName: "System.IO.Stream" }, .. var same] && same.Select(static p => p.ParameterType).SequenceEqual(rest.Select(static p => p.ParameterType)))
             ? $"{{ using var stream = global::System.IO.File.Create({Esc(file.Name!)}); {m.Name}({string.Join(", ", rest.Select(static p => Esc(p.Name!)).Prepend("stream"))}); }}" : null;
 
-    /// <summary>A picture FerroUI has draws itself: the context gets it with both rectangles.</summary>
+    /// <summary>A picture FerroUI has draws itself: the context gets it with both rectangles. One that was disposed draws nothing.</summary>
     private static string? Shown(Type owner, MethodInfo m)
         => m.Name == "Draw" && m.GetParameters() is [{ ParameterType.FullName: "Avalonia.Media.DrawingContext" } context, { ParameterType.FullName: "Avalonia.Rect" } from, { ParameterType.FullName: "Avalonia.Rect" } to] && owner.GetInterfaces().Any(static i => i.FullName == "Avalonia.Media.IImage")
-            && !owner.IsAbstract && !owner.IsInterface ? $"=> {Esc(context.Name!)}.DrawImage(this, {Esc(from.Name!)}, {Esc(to.Name!)});" : null;
+            && !owner.IsAbstract && !owner.IsInterface ? $"{{ if ({Media}.HandleOf(this) != 0) {Esc(context.Name!)}.DrawImage(this, {Esc(from.Name!)}, {Esc(to.Name!)}); }}" : null;
 
     // ---- Properties ------------------------------------------------------------------------------------------------------------
 

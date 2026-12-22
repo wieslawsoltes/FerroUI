@@ -1,6 +1,6 @@
 {
-  "lines": 108924,
-  "unexplained": 108924,
+  "lines": 109854,
+  "unexplained": 109854,
   "kept": {
     "Avalonia.Base/Media/Text*Trimming.cs": "Applications derive from TextTrimming and are asked for the collapsing properties; these five classes choose which of them, and FerroUI cuts the text.",
     "Avalonia.Base/Media/FontFeatureCollection.cs": "A list of .NET that applications derive from; FerroUI reads each feature of its text.",
@@ -13,7 +13,15 @@
     "Avalonia.Base/taken/TextCharacters": "A run of an application's text source, which keeps the memory of its characters and is asked for it.",
     "Avalonia.Base/taken/TextFormatter": "Applications derive from TextFormatter; Current is the object of .NET that answers for FerroUI.",
     "Avalonia.Base/taken/TextLayout": "The constructors take the text source of an application, which .NET asks for its runs once; FerroUI makes and holds the layout.",
-    "Avalonia.Controls/taken/Poly*": "The list of points an application changes in place is an object of .NET made for each shape."
+    "Avalonia.Controls/taken/Poly*": "The list of points an application changes in place is an object of .NET made for each shape.",
+    "Avalonia.Base/Animation/Animators/*Animator.cs": "The step of a property whose type FerroUI has no property of: FerroUI asks .NET for each step, and the value is computed there; a call back would be a second one for each.",
+    "Avalonia.Base/Animation/ICustomAnimator.cs": "Applications derive from InterpolatingAnimator and are asked for the value of each step.",
+    "Avalonia.Base/Platform/PathGeometryContext.cs": "A public context that adds figures and segments of .NET to the path of an application, which changes them later; what only draws goes to FerroUI in one call."
   },
-  "more": []
+  "more": [
+    {
+      "lines": 930,
+      "because": "Members of handwritten files that are the original's own, taken from it instead (part of the work that began before the limit)."
+    }
+  ]
 }

@@ -526,10 +526,9 @@ pub(super) fn ordered_recordings_options(gpu_budget_bytes: usize) -> skia_safe::
         native.fRequireOrderedRecordings = true;
         native.fGpuBudgetInBytes = gpu_budget_bytes;
         native.fExecutor = pipeline_executor().cast();
-        // The pipelines are reported while something records them (`pipeline_record.rs`).
-        let callback = crate::gpu::graphite::pipeline_record::caching_callback();
-        native.fPipelineCachingCallback = std::mem::transmute::<*const std::ffi::c_void, _>(callback);
     }
+    // The pipelines are reported while something records them (`pipeline_record.rs`).
+    crate::gpu::graphite::pipeline_record::attach_caching_callback(&mut options);
     options
 }
 
@@ -542,20 +541,7 @@ pub(super) fn ordered_recordings_options(gpu_budget_bytes: usize) -> skia_safe::
 /// outlive every context made with it. Null when `FERROUI_PIPELINE_THREADS=0` asks for none.
 #[cfg(not(ferro_skia_apple_ganesh))]
 fn pipeline_executor() -> *mut std::ffi::c_void {
-    unsafe extern "C" {
-        fn ferroui_skia_pipeline_executor_new(threads: std::ffi::c_int) -> *mut std::ffi::c_void;
-    }
-    static EXECUTOR: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
-    *EXECUTOR.get_or_init(|| {
-        let asked = std::env::var("FERROUI_PIPELINE_THREADS").ok();
-        let cores = std::thread::available_parallelism().map_or(2, |cores| cores.get());
-        let threads = pipeline_threads(asked.as_deref(), cores);
-        if threads == 0 {
-            return 0;
-        }
-        // SAFETY: the shim returns an executor it made, or null.
-        unsafe { ferroui_skia_pipeline_executor_new(threads) as usize }
-    }) as *mut std::ffi::c_void
+    crate::gpu::graphite::pipeline_executor()
 }
 
 /// Whether the process has a pool for its pipeline compiles (tests).
@@ -567,6 +553,7 @@ pub(super) fn pipeline_executor_for_tests() -> bool {
 /// How many threads compile pipelines: what `FERROUI_PIPELINE_THREADS` asks for (0 for none),
 /// else one for each core, [`PIPELINE_THREADS`] at most.
 #[cfg(not(ferro_skia_apple_ganesh))]
+#[cfg_attr(not(test), allow(dead_code))]
 pub(super) fn pipeline_threads(asked: Option<&str>, cores: usize) -> i32 {
     match asked.and_then(|value| value.trim().parse::<i32>().ok()) {
         Some(asked) => asked.clamp(0, 64),
@@ -578,4 +565,5 @@ pub(super) fn pipeline_threads(asked: Option<&str>, cores: usize) -> i32 {
 /// gauntlet (eleven cores): the first frame came after 2.30 s with none, 1.80 s with 2, 1.52 s
 /// with 4, 1.38 s with 8 and 1.50 s with 12. The threads sleep when there is nothing to compile.
 #[cfg(not(ferro_skia_apple_ganesh))]
+#[cfg_attr(not(test), allow(dead_code))]
 const PIPELINE_THREADS: i32 = 8;

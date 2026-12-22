@@ -30,12 +30,49 @@ crate::ferro_thread_local! {
     static CHANGES: Cell<u64> = const { Cell::new(0) };
 }
 
+#[cfg(feature = "language-binding")]
+crate::ferro_thread_local! {
+    /// Counts what may give an element another answer than before: the changes, and those of its parents and of its theme variant.
+    static ELEMENTS: Cell<u64> = const { Cell::new(1) };
+}
+
+/// An element may have another answer than before.
+#[cfg(feature = "language-binding")]
+#[inline]
+pub fn element_answers_changed() {
+    ELEMENTS.set(ELEMENTS.get().wrapping_add(1));
+}
+
+/// Where the number of the last change of what an element answers is, for a host language that keeps the answers beside it: one it was
+/// given holds as long as the number is the same. It is there as long as the thread.
+#[cfg(feature = "language-binding")]
+pub fn element_answers_version() -> *const u64 {
+    ELEMENTS.with(|version| version.as_ptr().cast_const())
+}
+
+/// What an element has so that its answers end with it: the next one at its address may have others.
+/// Without a language binding there are no answers of single elements, and this is nothing.
+pub(crate) struct AnswersOfElement;
+
+#[cfg(feature = "language-binding")]
+impl Drop for AnswersOfElement {
+    fn drop(&mut self) {
+        element_answers_changed();
+    }
+}
+
+fn count() {
+    CHANGES.set(CHANGES.get().wrapping_add(1));
+    #[cfg(feature = "language-binding")]
+    element_answers_changed();
+}
+
 /// The answers of more keys than this are no longer those of a few styles.
 const MOST: usize = 4096;
 
 /// A resource, or who has it, changed: what was answered before is no answer any more.
 pub(crate) fn changed() {
-    CHANGES.set(CHANGES.get().wrapping_add(1));
+    count();
     // Dropped outside the borrow: a resource may have anything in it.
     let before = ANSWERS.with(|answers| answers.try_borrow_mut().map(|mut answers| if answers.is_empty() { None } else { Some(std::mem::take(&mut *answers)) }));
     drop(before);
@@ -50,7 +87,7 @@ pub fn resource_answers_version() -> Option<u64> {
 
 /// A resource is made for the question that is answered now, which is not the answer of the next.
 pub(crate) fn is_made_anew() {
-    CHANGES.set(CHANGES.get().wrapping_add(1));
+    count();
 }
 
 /// What the host at `host` answers for `key`: what it answered before, or what `find` finds now.

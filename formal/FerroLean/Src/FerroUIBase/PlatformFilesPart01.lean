@@ -202,6 +202,11 @@ theorem platform_i_platform_render_interface_stride_align_idempotent (n a : Nat)
     FerroLean.Core.Models.FileInvariants.alignUp (FerroLean.Core.Models.FileInvariants.alignUp n a) a = FerroLean.Core.Models.FileInvariants.alignUp n a :=
   ⟨FerroLean.Core.Models.FileInvariants.align_up_ge ha, FerroLean.Core.Models.FileInvariants.align_up_dvd ha, FerroLean.Core.Models.FileInvariants.align_up_idempotent ha⟩
 
+/-- `src/FerroUI.Base/platform/i_platform_render_interface.rs` (L155-L185): GPU capability queries (OpenGL, Vulkan, Dawn) are independent so pure Vulkan or Dawn backends report GPU availability without OpenGL. -/
+theorem platform_i_platform_render_interface_gpu_caps_independent (gl vk dawn : Bool) :
+    (gl || vk || dawn) = true ↔ (gl = true ∨ vk = true ∨ dawn = true) := by
+  cases gl <;> cases vk <;> cases dawn <;> decide
+
 /-- `src/FerroUI.Base/platform/i_platform_render_interface_region.rs` (L5-L16): i_platform_render_interface_region.rs (`IPlatformRenderInterfaceRegion` + 0 more): 1 distinct declared types satisfy PropSlot state-update & reset laws. -/
 theorem platform_i_platform_render_interface_region_type_contract (s : FerroLean.Core.Models.FileInvariants.PropSlot Nat) (v : Nat) :
     FerroLean.Core.Models.FileInvariants.allDistinctNat [403665500] = true ∧

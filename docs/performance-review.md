@@ -29,14 +29,14 @@ a dash stands where no step was about it.
 | Operation | Ours | Official | Factor | Calls | What the calls and the profile said | Since then |
 |---|---:|---:|---|---:|---|---|
 | select an item of a list | 2,456 ns | 453 ns | 0.18x | 14 | nine calls read the same two values of the selection again; the rest is work of FerroUI | 1,508 ns, 2 calls, 0.24x |
-| a binding to a text, updated | 627 ns | 168 ns | 0.27x | 2 | the text is copied into FerroUI, set, and told back | 242 ns, 1 call, 0.61x |
+| a binding to a text, updated | 627 ns | 168 ns | 0.27x | 2 | the text is copied into FerroUI, set, and told back | 129 ns, 1 call, 1.2x |
 | read a value that is inherited | 18 ns | 5 ns | 0.29x | 1 | a value of the element is read in shared memory, an inherited one with a call | 5.8 ns, no call, the same |
 | make an element | 144 ns | 59 ns | 0.41x | 0 | paid back with the first values: with five values 1.4x | - |
 | find a value by key from an element | 116 ns | 60 ns | 0.51x | 2 | one call for the variant, one for the value | - |
 | clear a local value | 108 ns | 56 ns | 0.52x | 1 | a call for each | over a style 40 ns instead of 107 ns |
 | set a value a listener hears | 70 ns | 42 ns | 0.59x | 1 | a call there and one back | 18 ns, no call, 2.0x |
-| a binding to a number, updated | 244 ns | 147 ns | 0.6x | 1 | | 65 to 92 ns, no call, 1.3 to 1.9x |
-| a value by a binding in a style | 3,283 ns | 2,003 ns | 0.61x | 5 | also slower in the engine alone | 2,401 ns, 0.7x |
+| a binding to a number, updated | 244 ns | 147 ns | 0.6x | 1 | | 45 ns, no call, 2.3x |
+| a value by a binding in a style | 3,283 ns | 2,003 ns | 0.61x | 5 | also slower in the engine alone | 1,765 ns, the same |
 | a value by a changing key in a style | 2,533 ns | 1,715 ns | 0.68x | 3 | | - |
 | set a brush | 147 ns | 102 ns | 0.7x | 1 | | 99 ns, 0.85x |
 | show a window and close it | 70,684 ns | 51,811 ns | 0.73x | 105 | about ten calls for each of ten elements | - |
@@ -88,8 +88,8 @@ From the measurements of [performance-map.md](performance-map.md), taken before 
 
 1. **Selecting an item of a list**: 1,508 ns, about 500 ns of them FerroUI's own. The rest is what is told to
    .NET, and the events made of it.
-2. **The text of a binding.** The expression is that of the original and in .NET, so what is left is setting
-   the text: a string and an object for each, about 145 of 253 ns.
+2. **The text of a binding** takes 129 ns, 58% of them for setting the text and 20% for the getter of the
+   source. The text is copied into FerroUI, which has it as its own.
 3. **Making an element**: the object of .NET, its weak handle and its record. Fewer fields are the way
    ([the thin object](avalonia-shim-architecture.md#35-the-thin-object)): the states of the input are next.
 4. **Values asked by key**: one call instead of two, or a copy of the answer with a version, as inherited values
@@ -130,6 +130,9 @@ A window without a screen, as in tests, does not wait.
 | A property is heard by two exact marks, so that the listener of the data context does not make `Width` heard, and what a binding gives has its slot in the object: .NET writes it there | a binding to a number, updated | 234 ns | 65 to 92 ns | 2.6 to 3.6x faster (1.3 to 1.9x of the official packages) |
 | All that inherit from the same object read a value together, until one of two versions changes | read a value that is inherited | 19 ns | 5.8 ns | 3.3x faster (the same as the official packages) |
 | A text goes past the expression of its binding to both properties with one call | a binding to a text, updated | 370 ns | 253 ns | 1.5x faster (0.66x of the official packages) |
+| What tells one subscriber of a weak event makes no list of them and takes no lock, and a getter of a source is looked up once for its class, not at each change | a binding to a text, updated | 242 ns, with earlier steps | 129 ns | 1.9x faster (1.2x of the official packages) |
+| The same | a binding to a number, updated | 65 to 92 ns | 45 ns | 1.4 to 2.0x faster (2.3x of the official packages) |
+| A path is read once for all bindings with its text | a value by a binding in a style | 2,401 ns | 1,765 ns | 1.4x faster (the same as the official packages) |
 | An inherited object, as a font family, is given to FerroUI where it is set, not again to every element below, which inherits it there as well | the first frame of the wall of 352,000 elements, started again | 1.97 s | 1.69 s | 1.2x faster |
 | The same | the first frame of the page of pictures, text and a chat, started again | 0.57 s | 0.51 s | 1.1x faster |
 | An element holds its one child itself, and a panel the list the application filled; a list of its own is made when somebody asks for one | the first frame of the wall, started again | 1.69 s | 1.44 s | 1.2x faster |

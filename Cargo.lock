@@ -603,6 +603,7 @@ dependencies = [
  "ferroui-themes-simple",
  "ferroui-themes-winui",
  "ferroui-vello",
+ "ferroui-vulkan",
  "image",
  "mini-mvvm",
  "print-report",
@@ -2956,6 +2957,7 @@ dependencies = [
  "ferroui-progpu-rust",
  "ferroui-skia",
  "ferroui-themes-fluent",
+ "ferroui-vulkan",
  "ferroui-win32",
  "ferroui-x11",
  "url",
@@ -3034,6 +3036,7 @@ dependencies = [
  "ferroui-skia",
  "ferroui-system",
  "ferroui-themes-simple",
+ "ferroui-vulkan",
 ]
 
 [[package]]
@@ -3183,6 +3186,7 @@ dependencies = [
  "ferroui-opengl",
  "ferroui-skia",
  "ferroui-themes-simple",
+ "ferroui-vulkan",
  "libc",
 ]
 
@@ -3991,6 +3995,7 @@ dependencies = [
  "ferroui-svg",
  "ferroui-themes-fluent",
  "ferroui-vello",
+ "ferroui-vulkan",
  "gif",
  "skia-safe",
 ]
@@ -4449,6 +4454,7 @@ dependencies = [
  "ferroui-printing",
  "ferroui-skia",
  "ferroui-themes-simple",
+ "ferroui-vulkan",
  "libc",
  "wayland-backend",
  "wayland-client",
@@ -4925,6 +4931,7 @@ dependencies = [
  "ferroui-skia",
  "ferroui-themes-fluent",
  "ferroui-vello",
+ "ferroui-vulkan",
  "ferroui-wayland",
  "ferroui-win32",
  "ferroui-x11",

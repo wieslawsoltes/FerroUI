@@ -58,8 +58,8 @@ internal sealed partial class AbiBinder
     private string? Together(Writer w, Queue<AbiParameter> c, Type t)
     {
         var names = c.Select(static p => p.Name).Where(static n => !n.EndsWith("_capacity", StringComparison.Ordinal) && !n.EndsWith("_length", StringComparison.Ordinal)).ToArray();
-        if (names.Length == 0 || t.IsPrimitive || names.Length == 1 && (!t.IsClass || c.Peek().Type == "FerroHandle*")) return null;
         if (names.Any(static n => n.StartsWith("immutable_", StringComparison.Ordinal))) return OneOf(w, c, t, names);
+        if (names.Length == 0 || t.IsPrimitive || names.Length == 1 && (!t.IsClass || c.Peek().Type == "FerroHandle*")) return null;
         var made = Maker(t, names);
         var set = names.Select(n => t.GetProperties(BindingFlags.Public | BindingFlags.Instance).FirstOrDefault(p => p.GetSetMethod() != null && AbiModel.Snake(p.Name) == n)).OfType<PropertyInfo>().ToArray();
         if (made == null && set.Length < names.Length) return null;

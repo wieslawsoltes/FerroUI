@@ -28,8 +28,9 @@ namespace Avalonia.Platform
         /// <summary>A drag that starts with the press as FerroUI has it, whether its event is still being routed or not.</summary>
         internal static Task<(long Value, byte[][] Items)> Drag(PointerPressedEventArgs e, long data, DragDropEffects effects)
         {
-            var input = new FerroInputEvent { Kind = (int)FerroInput.PointerPressed, Count = e.ClickCount };
-            var root = InputElement.Fill(ref input, e);
+            var input = new FerroInputEvent { Kind = (int)FerroInput.PointerPressed };
+            var (text, root) = ((string?)null, (Visual?)null);
+            Interactivity.InputArguments.Of[typeof(PointerPressedEventArgs)].Read(e, ref input, ref text, ref root);
             return Run((e.Source as Visual ?? root) is { } element ? FerroImports.Drag(element.FerroHandle, &input, root?.FerroHandle ?? 0, data, (int)effects) : 0);
         }
 

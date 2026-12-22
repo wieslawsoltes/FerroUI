@@ -4,8 +4,8 @@
   What .NET reads of an inherited property without a call (`FerroUI.Avalonia.Interop/FerroSlots.cs`, `Inherited`).
 
   An object knows its holder: the nearest object above it with a value of any inherited property. What the last read of a
-  property found is used again for every object with the same holder and no value of its own, while no inherited value and no
-  parent changed; that is what the two versions tell, and is no part of the model. The default is no part of what was found:
+  property found is used again for every object with the same holder and no value of its own, while no inherited value changed
+  and no holder got another one above it; that is what the version tells, and is no part of the model. The default is no part of what was found:
   it is that of the class of the object that reads.
 -/
 

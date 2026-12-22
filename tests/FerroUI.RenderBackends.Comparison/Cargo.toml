@@ -44,9 +44,13 @@ ferroui-headless.workspace = true
 ferroui-printing.workspace = true
 ferroui-svg.workspace = true
 ferroui-themes-fluent.workspace = true
+# Cross-platform offscreen Vulkan harness (`image_gpu_memory_harness` and `scene3d_graphite_vulkan_tests`, #2412).
+ferroui-vulkan = { workspace = true, features = ["offscreen"] }
 # The codec tests write the GIF files they give to both backends.
 gif.workspace = true
 
 [features]
 progpu = ["dep:ferroui-progpu"]
 progpu-rust = ["dep:ferroui-progpu-rust"]
+vulkan = ["ferroui-skia/vulkan"]
+graphite-vulkan = ["ferroui-skia/graphite-vulkan"]

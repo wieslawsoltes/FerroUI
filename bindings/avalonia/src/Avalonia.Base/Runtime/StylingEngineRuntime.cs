@@ -16,11 +16,11 @@ namespace Avalonia.Styling
             public override string ToString(Style? owner)
             {
                 byte* room = stackalloc byte[256];
-                var text = new FerroBound.Text(room, 256);
+                var text = new FerroBound.List<byte>(room, 256);
                 int status;
-                do status = FerroAbi.ferro_selector_to_string_with_owner(FerroHandle, owner?.FerroHandle ?? 0, text.Room, text.Size, text.Length); while (text.Grow(status));
+                do status = FerroAbi.ferro_selector_to_string_with_owner(FerroHandle, owner?.FerroHandle ?? 0, text.Room, text.Size, text.Count); while (text.Grow(status));
                 FerroAbi.Check(status);
-                return text.Take();
+                return text.TakeText();
             }
         }
     }
@@ -99,7 +99,7 @@ namespace Avalonia.Styling
             *form = default;
             if (property.IsDirect) { form->What = 3; Put(this); return; }
             form->Property = (void*)property.Slot.Address;
-            if (Value is IResourceBinding { Resource: { } resource }) { form->What = 5; form->Value = NativeResources.ReferenceTo(property, resource); }
+            if (Value is IResourceBinding { Resource: { } resource }) { form->What = 5; form->Value = (ulong)NativeResources.Follow(null, property, resource); }
             else if (Value is BindingBase) { NativeBindings.Start(); form->What = 1; Put(Value); }
             else if (Value is ITemplate template && (property.PropertyType == typeof(object) || !property.PropertyType.IsInstanceOfType(template))) { form->What = 2; Put(Value); }
             else
@@ -182,7 +182,7 @@ namespace Avalonia.Styling
     {
         private void OnCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
         {
-            NativeResources.Change<IStyle>(this, e, NativeStyles.HandleOf);
+            NativeResources.Change<IStyle>(this, e, Count, NativeStyles.HandleOf);
             var host = Owner as IStyleHost;
             if (e.OldItems is { Count: > 0 } removed) host?.StylesRemoved(removed.Cast<IStyle>().ToArray());
             if (e.NewItems is { Count: > 0 } added) host?.StylesAdded(added.Cast<IStyle>().ToArray());
