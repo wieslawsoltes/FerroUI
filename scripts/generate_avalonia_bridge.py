@@ -1773,11 +1773,12 @@ def lent(rust: str, entries: dict) -> dict | None:
 
 def csharp_lent(form: str, entry: dict) -> list:
     """The part of a class whose object has for one call the values of a struct that lies in FerroUI (`lent`): what makes the object of them, and what writes
-    those back that the class lets others set. A property is `Type Name`, and its place the field with that name. An element is there as its address."""
+    those back that the class lets others set. A property is `Type Name`, and its place the field with that name. An element is there as its address, and `record`
+    says that the original is one."""
     space, _, name = entry["class"].rpartition(".")
     gets, sets = ([one.split(" ") for one in entry[key].split(", ")] for key in ("gets", "sets"))
     read = lambda kind, of: f"(AvaloniaObject.At((nint)form->{of}) as {kind})!" if kind in entry.get("elements", "").split(", ") else f"*({kind}*)&form->{of}"
-    return [f"namespace {space}", "{", f"    public unsafe partial class {name}", "    {", "        /// <summary>The object of what lies there for a call.</summary>",
+    return [f"namespace {space}", "{", f"    public unsafe partial {'record' if entry.get('record') else 'class'} {name}", "    {", "        /// <summary>The object of what lies there for a call.</summary>",
             f"        internal {name}({form}* form) => ({', '.join(of for _, of in gets + sets)}) = ({', '.join(read(kind, of) for kind, of in gets + sets)});", "",
             "        /// <summary>Puts there what was set.</summary>",
             f"        internal void Into({form}* form) => ({', '.join(f'*({kind}*)&form->{of}' for kind, of in sets)}) = ({', '.join(of for _, of in sets)});", "    }", "}", ""]

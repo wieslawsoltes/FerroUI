@@ -3352,6 +3352,18 @@ public static unsafe partial class FerroImports
     [return: MarshalAs(UnmanagedType.U1)]
     public static partial bool Thrown();
 
+    /// <summary>Says on the standard error what became of code of .NET that FerroUI called while no call of
+    /// .NET was under way and .NET had no dispatcher yet to throw it.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_report")]
+    public static partial void Report(byte* text, long length);
+
+    /// <summary>Says on the standard error what became of code of .NET that FerroUI called while no call of
+    /// .NET was under way and .NET had no dispatcher yet to throw it.</summary>
+    public static void Report(ReadOnlySpan<byte> text)
+    {
+        fixed (byte* __text = &MemoryMarshal.GetReference(text)) Report(__text, text.Length);
+    }
+
     /// <summary>The property of FerroUI beside the direct property <c>name</c> of .NET with this number,
     /// which has its values itself: a number that another value moves
     /// (<c>ferro_avalonia_direct_changed</c>), for the selectors and what a change has an effect on

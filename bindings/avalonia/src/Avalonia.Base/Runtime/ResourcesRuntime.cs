@@ -307,7 +307,7 @@ namespace Avalonia.Controls
 
 namespace Avalonia.Styling
 {
-    public sealed partial class ThemeVariant
+    public sealed partial record ThemeVariant
     {
         private static readonly Dictionary<int, ThemeVariant> s_known = new();
 
