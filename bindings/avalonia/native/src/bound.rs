@@ -14,7 +14,11 @@ extern "C" fn not_here() -> ferroui_capi::FerroStatus {
     crate::managed::not_supported("this library was built without it")
 }
 
-static TABLE: [Bound; 1012] = [
+static TABLE: [Bound; 1087] = [
+    #[cfg(feature = "color-picker")]
+    Bound(ferroui_capi_controls_extra::color_picker::ferro_accent_color_converter_get_accent as *const ()),
+    #[cfg(not(feature = "color-picker"))]
+    Bound(not_here as *const ()),
     Bound(ferroui_capi_controls::ferro_access_text_access_key as *const ()),
     Bound(ferroui_capi_controls::ferro_access_text_remove_access_key_marker as *const ()),
     Bound(ferroui_capi_controls::ferro_acrylic_platform_compensation_levels_new_by_value as *const ()),
@@ -378,10 +382,257 @@ static TABLE: [Bound; 1012] = [
     Bound(ferroui_capi_base::ferro_codepoint_try_get_paired_bracket_by_value as *const ()),
     Bound(ferroui_capi_base::ferro_codepoint_word_break_class_by_value as *const ()),
     Bound(ferroui_capi_base::ferro_color_from_uint32 as *const ()),
-    Bound(ferroui_capi_base::ferro_color_normalized_rgb_to_hsv as *const ()),
+    #[cfg(feature = "color-picker")]
+    Bound(ferroui_capi_controls_extra::color_picker::ferro_color_helper_get_relative_luminance as *const ()),
+    #[cfg(not(feature = "color-picker"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "color-picker")]
+    Bound(ferroui_capi_controls_extra::color_picker::ferro_color_helper_to_display_name as *const ()),
+    #[cfg(not(feature = "color-picker"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "color-picker")]
+    Bound(ferroui_capi_controls_extra::color_picker::ferro_color_helper_to_display_name_exists as *const ()),
+    #[cfg(not(feature = "color-picker"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "themes-fluent")]
+    Bound(ferroui_capi_frameworks::themes_fluent::ferro_color_palette_resources_accent as *const ()),
+    #[cfg(not(feature = "themes-fluent"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "themes-fluent")]
+    Bound(ferroui_capi_frameworks::themes_fluent::ferro_color_palette_resources_alt_high as *const ()),
+    #[cfg(not(feature = "themes-fluent"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "themes-fluent")]
+    Bound(ferroui_capi_frameworks::themes_fluent::ferro_color_palette_resources_alt_low as *const ()),
+    #[cfg(not(feature = "themes-fluent"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "themes-fluent")]
+    Bound(ferroui_capi_frameworks::themes_fluent::ferro_color_palette_resources_alt_medium as *const ()),
+    #[cfg(not(feature = "themes-fluent"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "themes-fluent")]
+    Bound(ferroui_capi_frameworks::themes_fluent::ferro_color_palette_resources_alt_medium_high as *const ()),
+    #[cfg(not(feature = "themes-fluent"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "themes-fluent")]
+    Bound(ferroui_capi_frameworks::themes_fluent::ferro_color_palette_resources_alt_medium_low as *const ()),
+    #[cfg(not(feature = "themes-fluent"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "themes-fluent")]
+    Bound(ferroui_capi_frameworks::themes_fluent::ferro_color_palette_resources_base_high as *const ()),
+    #[cfg(not(feature = "themes-fluent"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "themes-fluent")]
+    Bound(ferroui_capi_frameworks::themes_fluent::ferro_color_palette_resources_base_low as *const ()),
+    #[cfg(not(feature = "themes-fluent"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "themes-fluent")]
+    Bound(ferroui_capi_frameworks::themes_fluent::ferro_color_palette_resources_base_medium as *const ()),
+    #[cfg(not(feature = "themes-fluent"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "themes-fluent")]
+    Bound(ferroui_capi_frameworks::themes_fluent::ferro_color_palette_resources_base_medium_high as *const ()),
+    #[cfg(not(feature = "themes-fluent"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "themes-fluent")]
+    Bound(ferroui_capi_frameworks::themes_fluent::ferro_color_palette_resources_base_medium_low as *const ()),
+    #[cfg(not(feature = "themes-fluent"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "themes-fluent")]
+    Bound(ferroui_capi_frameworks::themes_fluent::ferro_color_palette_resources_chrome_alt_low as *const ()),
+    #[cfg(not(feature = "themes-fluent"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "themes-fluent")]
+    Bound(ferroui_capi_frameworks::themes_fluent::ferro_color_palette_resources_chrome_black_high as *const ()),
+    #[cfg(not(feature = "themes-fluent"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "themes-fluent")]
+    Bound(ferroui_capi_frameworks::themes_fluent::ferro_color_palette_resources_chrome_black_low as *const ()),
+    #[cfg(not(feature = "themes-fluent"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "themes-fluent")]
+    Bound(ferroui_capi_frameworks::themes_fluent::ferro_color_palette_resources_chrome_black_medium as *const ()),
+    #[cfg(not(feature = "themes-fluent"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "themes-fluent")]
+    Bound(ferroui_capi_frameworks::themes_fluent::ferro_color_palette_resources_chrome_black_medium_low as *const ()),
+    #[cfg(not(feature = "themes-fluent"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "themes-fluent")]
+    Bound(ferroui_capi_frameworks::themes_fluent::ferro_color_palette_resources_chrome_disabled_high as *const ()),
+    #[cfg(not(feature = "themes-fluent"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "themes-fluent")]
+    Bound(ferroui_capi_frameworks::themes_fluent::ferro_color_palette_resources_chrome_disabled_low as *const ()),
+    #[cfg(not(feature = "themes-fluent"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "themes-fluent")]
+    Bound(ferroui_capi_frameworks::themes_fluent::ferro_color_palette_resources_chrome_gray as *const ()),
+    #[cfg(not(feature = "themes-fluent"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "themes-fluent")]
+    Bound(ferroui_capi_frameworks::themes_fluent::ferro_color_palette_resources_chrome_high as *const ()),
+    #[cfg(not(feature = "themes-fluent"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "themes-fluent")]
+    Bound(ferroui_capi_frameworks::themes_fluent::ferro_color_palette_resources_chrome_low as *const ()),
+    #[cfg(not(feature = "themes-fluent"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "themes-fluent")]
+    Bound(ferroui_capi_frameworks::themes_fluent::ferro_color_palette_resources_chrome_medium as *const ()),
+    #[cfg(not(feature = "themes-fluent"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "themes-fluent")]
+    Bound(ferroui_capi_frameworks::themes_fluent::ferro_color_palette_resources_chrome_medium_low as *const ()),
+    #[cfg(not(feature = "themes-fluent"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "themes-fluent")]
+    Bound(ferroui_capi_frameworks::themes_fluent::ferro_color_palette_resources_chrome_white as *const ()),
+    #[cfg(not(feature = "themes-fluent"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "themes-fluent")]
+    Bound(ferroui_capi_frameworks::themes_fluent::ferro_color_palette_resources_error_text as *const ()),
+    #[cfg(not(feature = "themes-fluent"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "themes-fluent")]
+    Bound(ferroui_capi_frameworks::themes_fluent::ferro_color_palette_resources_list_low as *const ()),
+    #[cfg(not(feature = "themes-fluent"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "themes-fluent")]
+    Bound(ferroui_capi_frameworks::themes_fluent::ferro_color_palette_resources_list_medium as *const ()),
+    #[cfg(not(feature = "themes-fluent"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "themes-fluent")]
+    Bound(ferroui_capi_frameworks::themes_fluent::ferro_color_palette_resources_region_color as *const ()),
+    #[cfg(not(feature = "themes-fluent"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "themes-fluent")]
+    Bound(ferroui_capi_frameworks::themes_fluent::ferro_color_palette_resources_set_accent as *const ()),
+    #[cfg(not(feature = "themes-fluent"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "themes-fluent")]
+    Bound(ferroui_capi_frameworks::themes_fluent::ferro_color_palette_resources_set_alt_high as *const ()),
+    #[cfg(not(feature = "themes-fluent"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "themes-fluent")]
+    Bound(ferroui_capi_frameworks::themes_fluent::ferro_color_palette_resources_set_alt_low as *const ()),
+    #[cfg(not(feature = "themes-fluent"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "themes-fluent")]
+    Bound(ferroui_capi_frameworks::themes_fluent::ferro_color_palette_resources_set_alt_medium as *const ()),
+    #[cfg(not(feature = "themes-fluent"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "themes-fluent")]
+    Bound(ferroui_capi_frameworks::themes_fluent::ferro_color_palette_resources_set_alt_medium_high as *const ()),
+    #[cfg(not(feature = "themes-fluent"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "themes-fluent")]
+    Bound(ferroui_capi_frameworks::themes_fluent::ferro_color_palette_resources_set_alt_medium_low as *const ()),
+    #[cfg(not(feature = "themes-fluent"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "themes-fluent")]
+    Bound(ferroui_capi_frameworks::themes_fluent::ferro_color_palette_resources_set_base_high as *const ()),
+    #[cfg(not(feature = "themes-fluent"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "themes-fluent")]
+    Bound(ferroui_capi_frameworks::themes_fluent::ferro_color_palette_resources_set_base_low as *const ()),
+    #[cfg(not(feature = "themes-fluent"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "themes-fluent")]
+    Bound(ferroui_capi_frameworks::themes_fluent::ferro_color_palette_resources_set_base_medium as *const ()),
+    #[cfg(not(feature = "themes-fluent"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "themes-fluent")]
+    Bound(ferroui_capi_frameworks::themes_fluent::ferro_color_palette_resources_set_base_medium_high as *const ()),
+    #[cfg(not(feature = "themes-fluent"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "themes-fluent")]
+    Bound(ferroui_capi_frameworks::themes_fluent::ferro_color_palette_resources_set_base_medium_low as *const ()),
+    #[cfg(not(feature = "themes-fluent"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "themes-fluent")]
+    Bound(ferroui_capi_frameworks::themes_fluent::ferro_color_palette_resources_set_chrome_alt_low as *const ()),
+    #[cfg(not(feature = "themes-fluent"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "themes-fluent")]
+    Bound(ferroui_capi_frameworks::themes_fluent::ferro_color_palette_resources_set_chrome_black_high as *const ()),
+    #[cfg(not(feature = "themes-fluent"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "themes-fluent")]
+    Bound(ferroui_capi_frameworks::themes_fluent::ferro_color_palette_resources_set_chrome_black_low as *const ()),
+    #[cfg(not(feature = "themes-fluent"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "themes-fluent")]
+    Bound(ferroui_capi_frameworks::themes_fluent::ferro_color_palette_resources_set_chrome_black_medium as *const ()),
+    #[cfg(not(feature = "themes-fluent"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "themes-fluent")]
+    Bound(ferroui_capi_frameworks::themes_fluent::ferro_color_palette_resources_set_chrome_black_medium_low as *const ()),
+    #[cfg(not(feature = "themes-fluent"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "themes-fluent")]
+    Bound(ferroui_capi_frameworks::themes_fluent::ferro_color_palette_resources_set_chrome_disabled_high as *const ()),
+    #[cfg(not(feature = "themes-fluent"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "themes-fluent")]
+    Bound(ferroui_capi_frameworks::themes_fluent::ferro_color_palette_resources_set_chrome_disabled_low as *const ()),
+    #[cfg(not(feature = "themes-fluent"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "themes-fluent")]
+    Bound(ferroui_capi_frameworks::themes_fluent::ferro_color_palette_resources_set_chrome_gray as *const ()),
+    #[cfg(not(feature = "themes-fluent"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "themes-fluent")]
+    Bound(ferroui_capi_frameworks::themes_fluent::ferro_color_palette_resources_set_chrome_high as *const ()),
+    #[cfg(not(feature = "themes-fluent"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "themes-fluent")]
+    Bound(ferroui_capi_frameworks::themes_fluent::ferro_color_palette_resources_set_chrome_low as *const ()),
+    #[cfg(not(feature = "themes-fluent"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "themes-fluent")]
+    Bound(ferroui_capi_frameworks::themes_fluent::ferro_color_palette_resources_set_chrome_medium as *const ()),
+    #[cfg(not(feature = "themes-fluent"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "themes-fluent")]
+    Bound(ferroui_capi_frameworks::themes_fluent::ferro_color_palette_resources_set_chrome_medium_low as *const ()),
+    #[cfg(not(feature = "themes-fluent"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "themes-fluent")]
+    Bound(ferroui_capi_frameworks::themes_fluent::ferro_color_palette_resources_set_chrome_white as *const ()),
+    #[cfg(not(feature = "themes-fluent"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "themes-fluent")]
+    Bound(ferroui_capi_frameworks::themes_fluent::ferro_color_palette_resources_set_error_text as *const ()),
+    #[cfg(not(feature = "themes-fluent"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "themes-fluent")]
+    Bound(ferroui_capi_frameworks::themes_fluent::ferro_color_palette_resources_set_list_low as *const ()),
+    #[cfg(not(feature = "themes-fluent"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "themes-fluent")]
+    Bound(ferroui_capi_frameworks::themes_fluent::ferro_color_palette_resources_set_list_medium as *const ()),
+    #[cfg(not(feature = "themes-fluent"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "themes-fluent")]
+    Bound(ferroui_capi_frameworks::themes_fluent::ferro_color_palette_resources_set_region_color as *const ()),
+    #[cfg(not(feature = "themes-fluent"))]
+    Bound(not_here as *const ()),
     Bound(ferroui_capi_base::ferro_color_parse as *const ()),
     Bound(ferroui_capi_base::ferro_color_rgb_to_hsl as *const ()),
     Bound(ferroui_capi_base::ferro_color_rgb_to_hsv as *const ()),
+    #[cfg(feature = "color-picker")]
+    Bound(ferroui_capi_controls_extra::color_picker::ferro_color_spectrum_third_component as *const ()),
+    #[cfg(not(feature = "color-picker"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "color-picker")]
+    Bound(ferroui_capi_controls_extra::color_picker::ferro_color_to_hex_converter_parse_hex_string as *const ()),
+    #[cfg(not(feature = "color-picker"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "color-picker")]
+    Bound(ferroui_capi_controls_extra::color_picker::ferro_color_to_hex_converter_to_hex_string as *const ()),
+    #[cfg(not(feature = "color-picker"))]
+    Bound(not_here as *const ()),
     Bound(ferroui_capi_base::ferro_color_to_hsl as *const ()),
     Bound(ferroui_capi_base::ferro_color_to_hsv as *const ()),
     Bound(ferroui_capi_base::ferro_color_to_string as *const ()),
@@ -475,6 +726,22 @@ static TABLE: [Bound; 1012] = [
     Bound(ferroui_capi_base::ferro_family_name_collection_to_string as *const ()),
     Bound(ferroui_capi_base::ferro_family_name_collection_value_equals as *const ()),
     Bound(ferroui_capi_base::ferro_family_name_collection_value_hash as *const ()),
+    #[cfg(feature = "color-picker")]
+    Bound(ferroui_capi_controls_extra::color_picker::ferro_flat_color_palette_init_color_chart as *const ()),
+    #[cfg(not(feature = "color-picker"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "color-picker")]
+    Bound(ferroui_capi_controls_extra::color_picker::ferro_flat_color_palette_new as *const ()),
+    #[cfg(not(feature = "color-picker"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "color-picker")]
+    Bound(ferroui_capi_controls_extra::color_picker::ferro_flat_half_color_palette_init_color_chart as *const ()),
+    #[cfg(not(feature = "color-picker"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "color-picker")]
+    Bound(ferroui_capi_controls_extra::color_picker::ferro_flat_half_color_palette_new as *const ()),
+    #[cfg(not(feature = "color-picker"))]
+    Bound(not_here as *const ()),
     Bound(ferroui_capi_controls::ferro_flex_basis_absolute_by_value as *const ()),
     Bound(ferroui_capi_controls::ferro_flex_basis_auto_by_value as *const ()),
     Bound(ferroui_capi_controls::ferro_flex_basis_is_absolute_by_value as *const ()),
@@ -484,6 +751,18 @@ static TABLE: [Bound; 1012] = [
     Bound(ferroui_capi_controls::ferro_flex_basis_to_string_by_value as *const ()),
     Bound(ferroui_capi_controls::ferro_flex_basis_value_equals_by_value as *const ()),
     Bound(ferroui_capi_controls::ferro_flex_basis_value_hash_by_value as *const ()),
+    #[cfg(feature = "color-picker")]
+    Bound(ferroui_capi_controls_extra::color_picker::ferro_fluent_color_palette_new as *const ()),
+    #[cfg(not(feature = "color-picker"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "themes-fluent")]
+    Bound(ferroui_capi_frameworks::themes_fluent::ferro_fluent_theme_density_style as *const ()),
+    #[cfg(not(feature = "themes-fluent"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "themes-fluent")]
+    Bound(ferroui_capi_frameworks::themes_fluent::ferro_fluent_theme_set_density_style as *const ()),
+    #[cfg(not(feature = "themes-fluent"))]
+    Bound(not_here as *const ()),
     Bound(ferroui_capi_controls::ferro_flyout_base_target as *const ()),
     Bound(ferroui_capi_base::ferro_focus_manager_can_focus as *const ()),
     Bound(ferroui_capi_base::ferro_focus_manager_content_root as *const ()),
@@ -750,6 +1029,18 @@ static TABLE: [Bound; 1012] = [
     Bound(ferroui_capi_base::ferro_hsv_color_to_string as *const ()),
     Bound(ferroui_capi_base::ferro_hsv_color_to_string_format as *const ()),
     Bound(ferroui_capi_base::ferro_hsv_color_try_parse as *const ()),
+    #[cfg(feature = "color-picker")]
+    Bound(ferroui_capi_controls_extra::color_picker::ferro_i_color_palette_color_count as *const ()),
+    #[cfg(not(feature = "color-picker"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "color-picker")]
+    Bound(ferroui_capi_controls_extra::color_picker::ferro_i_color_palette_get_color as *const ()),
+    #[cfg(not(feature = "color-picker"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "color-picker")]
+    Bound(ferroui_capi_controls_extra::color_picker::ferro_i_color_palette_shade_count as *const ()),
+    #[cfg(not(feature = "color-picker"))]
+    Bound(not_here as *const ()),
     Bound(ferroui_capi_base::ferro_i_font_collection_count as *const ()),
     Bound(ferroui_capi_base::ferro_i_font_collection_dispose as *const ()),
     Bound(ferroui_capi_base::ferro_i_font_collection_get as *const ()),
@@ -818,6 +1109,22 @@ static TABLE: [Bound; 1012] = [
     Bound(ferroui_capi_base::ferro_ltrb_rect_union as *const ()),
     Bound(ferroui_capi_controls::ferro_masked_text_box_mask_completed as *const ()),
     Bound(ferroui_capi_controls::ferro_masked_text_box_mask_full as *const ()),
+    #[cfg(feature = "color-picker")]
+    Bound(ferroui_capi_controls_extra::color_picker::ferro_material_color_palette_init_color_chart as *const ()),
+    #[cfg(not(feature = "color-picker"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "color-picker")]
+    Bound(ferroui_capi_controls_extra::color_picker::ferro_material_color_palette_new as *const ()),
+    #[cfg(not(feature = "color-picker"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "color-picker")]
+    Bound(ferroui_capi_controls_extra::color_picker::ferro_material_half_color_palette_init_color_chart as *const ()),
+    #[cfg(not(feature = "color-picker"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "color-picker")]
+    Bound(ferroui_capi_controls_extra::color_picker::ferro_material_half_color_palette_new as *const ()),
+    #[cfg(not(feature = "color-picker"))]
+    Bound(not_here as *const ()),
     Bound(ferroui_capi_base::ferro_matrix_parse as *const ()),
     Bound(ferroui_capi_base::ferro_matrix_to_string as *const ()),
     Bound(ferroui_capi_base::ferro_matrix_transform_matrix as *const ()),
@@ -1019,6 +1326,10 @@ static TABLE: [Bound; 1012] = [
     Bound(ferroui_capi_controls::ferro_shape_defining_geometry as *const ()),
     Bound(ferroui_capi_controls::ferro_shape_invalidate_geometry as *const ()),
     Bound(ferroui_capi_controls::ferro_shape_rendered_geometry as *const ()),
+    #[cfg(feature = "color-picker")]
+    Bound(ferroui_capi_controls_extra::color_picker::ferro_sixteen_color_palette_new as *const ()),
+    #[cfg(not(feature = "color-picker"))]
+    Bound(not_here as *const ()),
     Bound(ferroui_capi_base::ferro_size_parse as *const ()),
     Bound(ferroui_capi_base::ferro_size_to_string as *const ()),
     Bound(ferroui_capi_base::ferro_slice_release as *const ()),
@@ -1041,7 +1352,6 @@ static TABLE: [Bound; 1012] = [
     Bound(ferroui_capi_controls::ferro_text_block_get_max_size_from_constraint as *const ()),
     Bound(ferroui_capi_controls::ferro_text_block_invalidate_text_layout as *const ()),
     Bound(ferroui_capi_controls::ferro_text_block_text_layout as *const ()),
-    Bound(ferroui_capi_controls::ferro_text_box_automation_peer_value as *const ()),
     Bound(ferroui_capi_controls::ferro_text_box_can_copy as *const ()),
     Bound(ferroui_capi_controls::ferro_text_box_can_cut as *const ()),
     Bound(ferroui_capi_controls::ferro_text_box_can_paste as *const ()),
@@ -1183,7 +1493,6 @@ static TABLE: [Bound; 1012] = [
     Bound(ferroui_capi_base::ferro_visual_calculate_distance_from_ancestor as *const ()),
     Bound(ferroui_capi_base::ferro_visual_find_common_visual_ancestor as *const ()),
     Bound(ferroui_capi_base::ferro_visual_get_transformed_bounds as *const ()),
-    Bound(ferroui_capi_base::ferro_visual_get_visual_root as *const ()),
     Bound(ferroui_capi_base::ferro_visual_is_attached_to_visual_tree as *const ()),
     Bound(ferroui_capi_base::ferro_visual_is_visual_ancestor_of as *const ()),
     Bound(ferroui_capi_controls::ferro_visual_layer_manager_enable_adorner_layer as *const ()),
@@ -1233,7 +1542,7 @@ static TABLE: [Bound; 1012] = [
 /// The table, or NULL for code generated for another one.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_bound(fingerprint: u64) -> *const Bound {
-    if fingerprint == 2837501652069563791 {
+    if fingerprint == 15659372776694004338 {
         TABLE.as_ptr()
     } else {
         std::ptr::null()

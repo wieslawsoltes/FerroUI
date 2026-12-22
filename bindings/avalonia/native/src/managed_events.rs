@@ -580,8 +580,8 @@ pub const MEMBER_COLOR_PREVIEWER_COLOR_CHANGED: i32 = 82;
 pub const MEMBER_COLOR_SLIDER_COLOR_CHANGED: i32 = 83;
 pub const MEMBER_COLOR_SPECTRUM_COLOR_CHANGED: i32 = 84;
 pub const MEMBER_COLOR_SPECTRUM_RAISE_COLOR_CHANGED: i32 = 85;
-pub const MEMBER_INPUT_ELEMENT_IS_ENABLED_CORE: i32 = 79;
-pub const MEMBER_VISUAL_BYPASS_FLOW_DIRECTION_POLICIES: i32 = 80;
+pub const MEMBER_INPUT_ELEMENT_IS_ENABLED_CORE: i32 = 86;
+pub const MEMBER_VISUAL_BYPASS_FLOW_DIRECTION_POLICIES: i32 = 87;
 
 fn button_on_click_slot(this: &Button) {
     if !overridden_member(this.upcast(), MEMBER_BUTTON_ON_CLICK) {
@@ -902,18 +902,18 @@ pub(crate) fn connect_signals(object: &Ref<FerroObject>) {
     }
     #[cfg(feature = "color-picker")]
     if let Some(this) = object.downcast_ref::<ColorView>() {
-        this.color_changed({ let tell = crate::managed_input::signal_values(object, MEMBER_COLOR_VIEW_COLOR_CHANGED); move |e| tell([e.old_color(), e.new_color()]) }).detach();
+        let _ = this.color_changed({ let tell = crate::managed_input::signal_values(object, MEMBER_COLOR_VIEW_COLOR_CHANGED); move |e| tell([e.old_color(), e.new_color()]) });
     }
     #[cfg(feature = "color-picker")]
     if let Some(this) = object.downcast_ref::<ColorPreviewer>() {
-        this.color_changed({ let tell = crate::managed_input::signal_values(object, MEMBER_COLOR_PREVIEWER_COLOR_CHANGED); move |e| tell([e.old_color(), e.new_color()]) }).detach();
+        let _ = this.color_changed({ let tell = crate::managed_input::signal_values(object, MEMBER_COLOR_PREVIEWER_COLOR_CHANGED); move |e| tell([e.old_color(), e.new_color()]) });
     }
     #[cfg(feature = "color-picker")]
     if let Some(this) = object.downcast_ref::<ColorSlider>() {
-        this.color_changed({ let tell = crate::managed_input::signal_values(object, MEMBER_COLOR_SLIDER_COLOR_CHANGED); move |e| tell([e.old_color(), e.new_color()]) }).detach();
+        let _ = this.color_changed({ let tell = crate::managed_input::signal_values(object, MEMBER_COLOR_SLIDER_COLOR_CHANGED); move |e| tell([e.old_color(), e.new_color()]) });
     }
     #[cfg(feature = "color-picker")]
     if let Some(this) = object.downcast_ref::<ColorSpectrum>() {
-        this.color_changed({ let tell = crate::managed_input::signal_values(object, MEMBER_COLOR_SPECTRUM_COLOR_CHANGED); move |e| tell([e.old_color(), e.new_color()]) }).detach();
+        let _ = this.color_changed({ let tell = crate::managed_input::signal_values(object, MEMBER_COLOR_SPECTRUM_COLOR_CHANGED); move |e| tell([e.old_color(), e.new_color()]) });
     }
 }
