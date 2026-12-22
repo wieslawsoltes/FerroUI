@@ -507,7 +507,8 @@ pub unsafe extern "C" fn ferro_avalonia_transitions_set(list: FerroHandle, items
                 Some(further) => known.move_item(at + further, at),
                 None => {
                     // SAFETY: the caller's; a property lives as long as the program.
-                    let Some(property) = (unsafe { item.property.as_ref::<'static>() }) else { return };
+                    let property: Option<&'static FerroProperty> = unsafe { item.property.as_ref() };
+                    let Some(property) = property else { return };
                     known.insert(at, Rc::new(PropertyTransition { own: item.own as usize, property }));
                 }
             }

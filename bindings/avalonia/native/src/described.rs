@@ -21,13 +21,8 @@ use ferroui_base::media::immutable::{
 use ferroui_base::media::{Color, IBrush, IEffect, IImmutableBrush, ITransform, SharedBrush, SharedPen};
 use ferroui_base::{Matrix, RelativePoint, RelativeRect, RelativeScalar, RelativeUnit};
 use ferroui_capi::{object_of, property_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_NOT_FOUND};
-<<<<<<< HEAD
-use ferroui_capi_base::FerroSlice;
-use std::any::Any;
-=======
 use ferroui_capi_base::{enums, opaque, FerroSlice};
-use std::any::TypeId;
->>>>>>> avalonia-gen-next
+use std::any::Any;
 use std::ffi::c_char;
 use std::rc::Rc;
 
