@@ -36,7 +36,6 @@ internal partial class MultiBindingExpression
         Array.Fill(_values, s_uninitialized);
     }
 
-    internal UntypedBindingExpressionBase? [] Expressions => _expressions;
     internal IMultiValueConverter? Converter => _converter;
     internal CultureInfo? ConverterCulture => _converterCulture;
     internal object? ConverterParameter => _converterParameter;

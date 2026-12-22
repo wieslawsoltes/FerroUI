@@ -84,10 +84,6 @@ namespace Avalonia
                 where TImpl : class, TService, new() => ToFunc(() => new TImpl());
         }
 
-        public RegistrationHelper<T> Bind<T>() => new RegistrationHelper<T>(this);
-        public AvaloniaLocator BindToSelf<T>(T constant) => Bind<T>().ToConstant(constant);
-        public AvaloniaLocator BindToSelfSingleton<T>()
-            where T : class, new() => Bind<T>().ToSingleton<T>();
         class ResolverDisposable : IDisposable
         {
             private readonly IAvaloniaDependencyResolver _resolver;
@@ -115,11 +111,6 @@ namespace Avalonia
 
     public static partial class LocatorExtensions
     {
-        public static T? GetService<T>(this IAvaloniaDependencyResolver resolver)
-        {
-            return (T? )resolver.GetService(typeof(T));
-        }
-
         public static object GetRequiredService(this IAvaloniaDependencyResolver resolver, Type t)
         {
             return resolver.GetService(t) ?? throw new InvalidOperationException($"Unable to locate '{t}'.");

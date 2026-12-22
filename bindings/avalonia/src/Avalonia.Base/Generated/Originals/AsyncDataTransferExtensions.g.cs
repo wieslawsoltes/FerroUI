@@ -53,9 +53,4 @@ public static partial class AsyncDataTransferExtensions
 
         return results?.ToArray();
     }
-
-    public static Task<string?> TryGetTextAsync(this IAsyncDataTransfer dataTransfer) => dataTransfer.TryGetValueAsync(DataFormat.Text);
-    public static Task<IStorageItem?> TryGetFileAsync(this IAsyncDataTransfer dataTransfer) => dataTransfer.TryGetValueAsync(DataFormat.File);
-    public static Task<IStorageItem[]?> TryGetFilesAsync(this IAsyncDataTransfer dataTransfer) => dataTransfer.TryGetValuesAsync(DataFormat.File);
-    public static Task<Bitmap?> TryGetBitmapAsync(this IAsyncDataTransfer dataTransfer) => dataTransfer.TryGetValueAsync(DataFormat.Bitmap);
 }

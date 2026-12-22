@@ -366,7 +366,7 @@ impl ResourceDictionary {
                             removed(e.old_items);
                             added(e.new_items);
                         }
-                        NotifyCollectionChangedAction::Reset => panic!("Dictionary reset not supported"),
+                        NotifyCollectionChangedAction::Reset => crate::refuse!(NotSupported, (), "Dictionary reset not supported"),
                         NotifyCollectionChangedAction::Move => {}
                     }
                 },
@@ -427,7 +427,7 @@ impl ResourceDictionary {
                                 removed(e.old_items);
                                 added(e.new_items);
                             }
-                            NotifyCollectionChangedAction::Reset => panic!("Dictionary reset not supported"),
+                            NotifyCollectionChangedAction::Reset => crate::refuse!(NotSupported, (), "Dictionary reset not supported"),
                         }
                     },
                 ));
@@ -491,7 +491,7 @@ impl ResourceDictionary {
         {
             let mut inner = self.inner.borrow_mut();
             if inner.contains_key(&key) {
-                panic!("An item with the same key has already been added. Key: {key}");
+                crate::refuse!(Argument, return, "An item with the same key has already been added. Key: {key}");
             }
             self.record_write(&key);
             inner.insert(key, item);

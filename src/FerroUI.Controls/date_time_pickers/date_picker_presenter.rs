@@ -619,7 +619,7 @@ impl DatePickerPresenter {
             DateTimePickerPanelType::Month => items.map(|items| items.month_selector),
             DateTimePickerPanelType::Day => items.map(|items| items.day_selector),
             DateTimePickerPanelType::Year => items.map(|items| items.year_selector),
-            _ => panic!("The method or operation is not implemented."),
+            _ => ferroui_base::refuse!(NotSupported, return, "The method or operation is not implemented."),
         };
 
         let Some(target) = target else {

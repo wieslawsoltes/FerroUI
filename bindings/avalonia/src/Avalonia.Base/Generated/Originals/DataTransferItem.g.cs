@@ -105,27 +105,6 @@ public sealed partial class DataTransferItem
             _formats = null;
     }
 
-    public void SetText(string? value) => Set(DataFormat.Text, value);
-    public void SetFile(IStorageItem? value) => Set(DataFormat.File, value);
-    public void SetBitmap(Bitmap? value) => Set(DataFormat.Bitmap, value);
-    public static DataTransferItem Create<T>(DataFormat<T> format, T? value)
-        where T : class
-    {
-        var item = new DataTransferItem();
-        item.Set(format, value);
-        return item;
-    }
-
-    public static DataTransferItem Create<T>(DataFormat<T> format, Func<T?> getValue)
-        where T : class
-    {
-        var item = new DataTransferItem();
-        item.Set(format, getValue);
-        return item;
-    }
-
-    public static DataTransferItem CreateText(string? value) => Create(DataFormat.Text, value);
-    public static DataTransferItem CreateFile(IStorageItem? value) => Create(DataFormat.File, value);
     private readonly struct DataAccessor(Func<object, object?> getValue, object state)
     {
         public object? GetValue() => getValue(state);

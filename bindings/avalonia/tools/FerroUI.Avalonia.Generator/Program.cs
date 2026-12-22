@@ -206,6 +206,9 @@ internal static partial class Program
         foreach (System.Text.RegularExpressions.Match code in System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(Path.Combine(avaloniaRoot, "bind.json")), @": ""((?:=>|\{)(?:[^""\\]|\\.)*)""")) LinkedSource.Add(words, code.Groups[1].Value);
         foreach (var from in facts.Properties.Values.Select(static fact => fact.From).Concat(facts.Events.Values.Select(static fact => fact.From))) if (from != null) words.Add(from[(from.LastIndexOf('.') + 1)..]);
         var needed = new NeededSource(links.Needed, upstreamSource, words);
+        // The numbers of the peers and of their members, which the packages with peers of their own need too.
+        var peers = new RuntimeKernelIndex();
+        peers.Add(Path.Combine(avaloniaRoot, "src", "Avalonia.Controls", "Runtime", "Peers.g.cs"));
         int totalTypes = 0, totalMembers = 0, totalAssemblies = 0;
 
         // What exists before the generator, by assembly.
@@ -241,7 +244,7 @@ internal static partial class Program
             {
                 var kernel = scanned.Copy();
                 var parts = needed.Declare(asmName, kernel, key => asm.GetType(key) is not { } type ? "it is not in the package" : ShimEmitter.IsAvaloniaObject(type) ? "a class of the property system" : null);
-                var emitter = new ShimEmitter(asmName, ferroModel, kernel, facts, bindTable) { Library = Path.Combine(avaloniaRoot, "native", "src"), Named = needed.Words, Parts = parts, Mixed = needed.Mixed(asmName) };
+                var emitter = new ShimEmitter(asmName, ferroModel, kernel, facts, bindTable) { Library = Path.Combine(avaloniaRoot, "native", "src"), Named = needed.Words, PeerNumbers = peers, Parts = parts, Mixed = needed.Mixed(asmName) };
                 if (abi != null) emitter.Bind(new AbiBinder(abi, emitter.FormatType, bindTable));
                 written.Add((kernel, emitter, emitter.EmitAssemblyTypes(asm)));
                 needed.Take(asmName, emitter);
@@ -279,8 +282,7 @@ internal static partial class Program
             WriteOrCheck(Path.Combine(genDir, $"{asmName}.g.cs"), typesCode, checkOnly, ref staleCount);
             if (links.Documents(asmName) is { } documents) WriteOrCheck(Path.Combine(genDir, "OwnDocuments.g.cs"), documents, checkOnly, ref staleCount);
             if (asmName is "Avalonia.Base" or "Avalonia.Controls" or "Avalonia.Controls.ColorPicker" && emitter.Binder is { } known) WriteOrCheck(Path.Combine(genDir, "FerroClasses.g.cs"), ElementBinder.EmitClasses(asm, known, ferroModel, emitter.FormatType, kernel.LinkedTypes), checkOnly, ref staleCount);
-            if (emitter.EmitDefaultOverrides() is { } overrides)
-                WriteOrCheck(Path.Combine(genDir, "DefaultOverrides.g.cs"), overrides, checkOnly, ref staleCount);
+            if (emitter.EmitStarts(asm) is { } starts) WriteOrCheck(Path.Combine(genDir, "Starts.g.cs"), starts, checkOnly, ref staleCount);
 
             emitter.Binder?.Used.UnionWith(bindTable.Calls.GetValueOrDefault(asmName, []));
             if (emitter.Binder is { Used.Count: > 0 } binder) binders.Add((asmName, genDir, binder));

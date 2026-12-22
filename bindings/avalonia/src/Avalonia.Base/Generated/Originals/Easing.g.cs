@@ -6,13 +6,11 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
-using Avalonia.SourceGenerator;
 
 namespace Avalonia.Animation.Easings
 {
     public abstract partial class Easing : IEasing
     {
-        public abstract double Ease(double progress);
         private const string Namespace = "Avalonia.Animation.Easings";
         public static Easing Parse(string e)
         {

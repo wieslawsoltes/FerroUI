@@ -698,7 +698,7 @@ impl GlyphTypeface {
     /// Panics when `metrics` is shorter than `glyph_indices`.
     pub fn try_get_glyph_metrics_batch(&self, glyph_indices: &[u16], metrics: &mut [GlyphMetrics]) -> bool {
         if metrics.len() < glyph_indices.len() {
-            panic!("Output span must be at least as long as input span");
+            crate::refuse!(Argument, return false, "Output span must be at least as long as input span");
         }
 
         let vm_table = self.vm_table();
@@ -769,7 +769,7 @@ impl GlyphTypeface {
     #[allow(dead_code)] // used by the rendering backends' batch bounds path
     pub(crate) fn try_get_glyph_bounds(&self, glyph_indices: &[u16], bounds: &mut [GlyphBounds]) -> bool {
         if bounds.len() < glyph_indices.len() {
-            panic!("Output span must be at least as long as input span");
+            crate::refuse!(Argument, return false, "Output span must be at least as long as input span");
         }
 
         match self.glyf_table() {

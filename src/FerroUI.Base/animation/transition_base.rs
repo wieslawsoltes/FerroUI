@@ -41,7 +41,7 @@ impl FerroObjectImpl for TransitionBase {
                 if new_value.property_type() != value_type {
                     // The value is rejected after it was stored, as a
                     // failing change handler leaves it.
-                    panic!(
+                    crate::refuse!(State, return,
                         "Invalid property type \"{}\" for this transition: {}.",
                         value_type_name,
                         this.get_type().name()

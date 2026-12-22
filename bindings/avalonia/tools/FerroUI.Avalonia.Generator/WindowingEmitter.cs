@@ -20,7 +20,7 @@ internal static class WindowingEmitter
                     public static partial class {{type}}
                     {
                         public static global::Avalonia.AppBuilder {{name}}(this global::Avalonia.AppBuilder builder)
-                            => global::Avalonia.FerroPlatform.UseFerroWindowing(builder, global::FerroUI.Avalonia.Interop.FerroWindowingBackend.{{platform}}, "FerroUI.{{known}}");
+                            => global::Avalonia.FerroPlatform.UseFerroWindowing(builder, global::FerroUI.Avalonia.Interop.FerroWindowings.{{platform}}, "FerroUI.{{known}}");
                     }
                 }
 

@@ -11,6 +11,9 @@ namespace Avalonia
     }
     public partial class SkiaOptions
     {
+        public SkiaOptions() { }
+        public global::System.Nullable<long> MaxGpuResourceSizeBytes { get; set; } = 29491200L;
+        public bool UseOpacitySaveLayer { get; set; }
         public global::System.Nullable<bool> UseStencilBuffers { get; set; }
     }
 }
@@ -36,6 +39,8 @@ namespace Avalonia.Skia
     }
     public partial interface ISkiaGpuRenderTarget : global::System.IDisposable
     {
+        [global::Avalonia.Metadata.PrivateApiAttribute()]
+         global::Avalonia.Platform.RenderTargetProperties Properties { get => default(global::Avalonia.Platform.RenderTargetProperties); }
          global::Avalonia.Platform.PlatformRenderTargetState State { get => global::Avalonia.Platform.PlatformRenderTargetState.Ready; }
          global::Avalonia.Skia.ISkiaGpuRenderSession BeginRenderingSession(global::Avalonia.Platform.IRenderTarget.RenderTargetSceneInfo sceneInfo);
     }

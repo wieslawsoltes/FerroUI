@@ -24,10 +24,3 @@ public readonly record struct WindowTransparencyLevel
         return _value;
     }
 }
-
-public partial class WindowTransparencyLevelCollection
-{
-    public WindowTransparencyLevelCollection(IList<WindowTransparencyLevel> list) : base(list)
-    {
-    }
-}

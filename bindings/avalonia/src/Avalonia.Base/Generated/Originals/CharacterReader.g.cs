@@ -32,43 +32,6 @@ namespace Avalonia.Utilities
             _s = trimmed;
         }
 
-        public bool TakeIf(char c)
-        {
-            if (Peek == c)
-            {
-                Take();
-                return true;
-            }
-            else
-            {
-                return false;
-            }
-        }
-
-        internal bool TakeIf(string s)
-        {
-            var p = TryPeek(s.Length);
-            if (p.SequenceEqual(s.AsSpan()))
-            {
-                _s = _s.Slice(s.Length);
-                Position += s.Length;
-                return true;
-            }
-
-            return false;
-        }
-
-        public bool TakeIf(Func<char, bool> condition)
-        {
-            if (condition(Peek))
-            {
-                Take();
-                return true;
-            }
-
-            return false;
-        }
-
         public ReadOnlySpan<char> TakeUntil(char c)
         {
             int len;

@@ -51,9 +51,4 @@ public static partial class DataTransferExtensions
 
         return results?.ToArray();
     }
-
-    public static string? TryGetText(this IDataTransfer dataTransfer) => dataTransfer.TryGetValue(DataFormat.Text);
-    public static IStorageItem? TryGetFile(this IDataTransfer dataTransfer) => dataTransfer.TryGetValue(DataFormat.File);
-    public static IStorageItem[]? TryGetFiles(this IDataTransfer dataTransfer) => dataTransfer.TryGetValues(DataFormat.File);
-    public static Bitmap? TryGetBitmap(this IDataTransfer dataTransfer) => dataTransfer.TryGetValue(DataFormat.Bitmap);
 }

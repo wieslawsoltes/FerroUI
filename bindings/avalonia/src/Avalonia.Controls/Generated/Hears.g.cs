@@ -6,23 +6,18 @@ namespace Avalonia.Controls
     [global::FerroUI.Avalonia.Interop.FerroHears("AsyncPopulator", "FilterMode", "ItemFilter", "ItemSelector", "ItemTemplate", "ItemsSource", "SelectedItem", "TextFilter", "TextSelector", "ValueMemberBinding")] partial class AutoCompleteBox { }
     [global::FerroUI.Avalonia.Interop.FerroHears("DisplayDate", "DisplayMode")] partial class Calendar { }
     [global::FerroUI.Avalonia.Interop.FerroHears("SelectedDate")] partial class CalendarDatePicker { }
-    [global::FerroUI.Avalonia.Interop.FerroHears("DisplayMemberBinding", "FlowDirection", "IsDropDownOpen", "ItemTemplate", "ItemsSource", "SelectedItem", "SelectionBoxItemTemplate", "Text")] partial class ComboBox { }
+    [global::FerroUI.Avalonia.Interop.FerroHears("DisplayMemberBinding", "ItemTemplate", "SelectionBoxItemTemplate")] partial class ComboBox { }
     [global::FerroUI.Avalonia.Interop.FerroHears("PrimaryCommands", "SecondaryCommands")] partial class CommandBar { }
     [global::FerroUI.Avalonia.Interop.FerroHears("Command")] partial class Control { }
     [global::FerroUI.Avalonia.Interop.FerroHears("SelectedDate")] partial class DatePicker { }
-    [global::FerroUI.Avalonia.Interop.FerroHears("DisplayMemberBinding", "ItemContainerTheme", "ItemTemplate", "ItemsPanel", "ItemsSource")] partial class ItemsControl { }
+    [global::FerroUI.Avalonia.Interop.FerroHears("DisplayMemberBinding", "ItemTemplate", "ItemsSource")] partial class ItemsControl { }
     [global::FerroUI.Avalonia.Interop.FerroHears("ItemsSource")] partial class MenuFlyout { }
-    [global::FerroUI.Avalonia.Interop.FerroHears("Command", "CommandParameter", "Menu")] partial class NativeMenuItem { }
     [global::FerroUI.Avalonia.Interop.FerroHears("Pages")] partial class NavigationPage { }
     [global::FerroUI.Avalonia.Interop.FerroHears("FormatString", "Increment", "IsReadOnly", "Maximum", "Minimum", "NumberFormat", "Text", "TextConverter", "Value")] partial class NumericUpDown { }
     [global::FerroUI.Avalonia.Interop.FerroHears("Content", "Page")] partial class PageNavigationHost { }
     [global::FerroUI.Avalonia.Interop.FerroHears("SelectedPageIndex")] partial class PipsPager { }
-    [global::FerroUI.Avalonia.Interop.FerroHears("ContentTemplate", "SelectedItem")] partial class TabControl { }
-    [global::FerroUI.Avalonia.Interop.FerroHears("CanUserResizeColumns")] partial class TableView { }
-    [global::FerroUI.Avalonia.Interop.FerroHears("Binding", "CanUserResize", "CellTemplate", "CellTheme", "Header", "HeaderTemplate", "HeaderTheme", "HorizontalContentAlignment", "IsVisible", "MaxWidth", "MinWidth", "Width")] partial class TableViewColumn { }
     [global::FerroUI.Avalonia.Interop.FerroHears("SelectedTime")] partial class TimePicker { }
     [global::FerroUI.Avalonia.Interop.FerroHears("SelectedItem", "SelectedItems")] partial class TreeView { }
-    [global::FerroUI.Avalonia.Interop.FerroHears("IsExpanded")] partial class TreeViewItem { }
     [global::FerroUI.Avalonia.Interop.FerroHears("IsVisible", "Owner")] partial class Window { }
 }
 
@@ -33,7 +28,7 @@ namespace Avalonia.Controls.Documents
 
 namespace Avalonia.Controls.Presenters
 {
-    [global::FerroUI.Avalonia.Interop.FerroHears("ItemsPanel", "TemplatedParent")] partial class ItemsPresenter { }
+    [global::FerroUI.Avalonia.Interop.FerroHears("TemplatedParent")] partial class ItemsPresenter { }
 }
 
 namespace Avalonia.Controls.Primitives

@@ -3,15 +3,24 @@
 // </auto-generated>
 #nullable enable annotations
 #pragma warning disable
+using FerroAbi = global::FerroUI.Abi.Avalonia_Controls_ColorPicker.FerroAbi;
+using FerroBound = global::FerroUI.Avalonia.Interop.FerroBound;
+using GC = global::System.GC;
 
 namespace Avalonia.Automation.Peers
 {
     public unsafe partial class ColorSpectrumAutomationPeer : global::Avalonia.Automation.Peers.ControlAutomationPeer, global::Avalonia.Automation.Provider.IValueProvider
     {
-        public bool IsReadOnly { get => false; }
+        public ColorSpectrumAutomationPeer(global::Avalonia.Controls.Primitives.ColorSpectrum owner) : base(owner) { }
+        protected internal ColorSpectrumAutomationPeer() : base((global::Avalonia.Controls.Control)default!) { }
+        unsafe public bool IsReadOnly { get { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); byte __result; FerroAbi.Check(FerroAbi.ferro_color_spectrum_automation_peer_is_read_only(__object0, &__result)); return __result != 0; } }
         public global::Avalonia.Controls.Primitives.ColorSpectrum Owner { get => (global::Avalonia.Controls.Primitives.ColorSpectrum)base.Owner; }
+        public string? Value { get => TextOf(Core(global::Avalonia.Automation.Peers.PeerMember.ValueProviderValue))!; }
+        private protected override global::Avalonia.Automation.Peers.PeerKind Kind => global::Avalonia.Automation.Peers.PeerKind.ColorSpectrumAutomationPeer;
+        private protected override bool IsOfApplication => GetType() != typeof(global::Avalonia.Automation.Peers.ColorSpectrumAutomationPeer);
         protected override global::Avalonia.Automation.Peers.AutomationControlType GetAutomationControlTypeCore() => (global::Avalonia.Automation.Peers.AutomationControlType)27;
         protected override string GetClassNameCore() => "ColorSpectrum";
+        public void SetValue(string? value) => Core(global::Avalonia.Automation.Peers.PeerMember.ValueProviderSetValue, Of(value));
     }
 }
 
@@ -24,6 +33,10 @@ namespace Avalonia.Controls
     }
     public partial class ColorChangedEventArgs : global::System.EventArgs
     {
+        public ColorChangedEventArgs(global::Avalonia.Media.Color oldColor, global::Avalonia.Media.Color newColor) { OldColor = oldColor; NewColor = newColor; }
+        protected internal ColorChangedEventArgs() { }
+        public global::Avalonia.Media.Color NewColor { get; }
+        public global::Avalonia.Media.Color OldColor { get; }
     }
     public enum ColorComponent : int
     {
@@ -36,6 +49,20 @@ namespace Avalonia.Controls
     {
         Hsva = unchecked((int)0),
         Rgba = unchecked((int)1),
+    }
+    public partial class ColorPicker : global::Avalonia.Controls.ColorView
+    {
+        public static readonly global::Avalonia.StyledProperty<object?> ContentProperty = global::Avalonia.Controls.ContentControl.ContentProperty.AddOwner<global::Avalonia.Controls.ColorPicker>();
+        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Controls.Templates.IDataTemplate?> ContentTemplateProperty = global::Avalonia.Controls.ContentControl.ContentTemplateProperty.AddOwner<global::Avalonia.Controls.ColorPicker>();
+        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Layout.HorizontalAlignment> HorizontalContentAlignmentProperty = global::Avalonia.Controls.ContentControl.HorizontalContentAlignmentProperty.AddOwner<global::Avalonia.Controls.ColorPicker>();
+        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Layout.VerticalAlignment> VerticalContentAlignmentProperty = global::Avalonia.Controls.ContentControl.VerticalContentAlignmentProperty.AddOwner<global::Avalonia.Controls.ColorPicker>();
+        public ColorPicker() { }
+        [global::Avalonia.Metadata.ContentAttribute()]
+        [global::Avalonia.Metadata.DependsOnAttribute("ContentTemplate")]
+        public object? Content { get => GetValue(ContentProperty); set => SetValue(ContentProperty, value); }
+        public global::Avalonia.Controls.Templates.IDataTemplate? ContentTemplate { get => GetValue(ContentTemplateProperty); set => SetValue(ContentTemplateProperty, value); }
+        public global::Avalonia.Layout.HorizontalAlignment HorizontalContentAlignment { get => GetValue(HorizontalContentAlignmentProperty); set => SetValue(HorizontalContentAlignmentProperty, value); }
+        public global::Avalonia.Layout.VerticalAlignment VerticalContentAlignment { get => GetValue(VerticalContentAlignmentProperty); set => SetValue(VerticalContentAlignmentProperty, value); }
     }
     public enum ColorSpectrumComponents : int
     {
@@ -51,14 +78,85 @@ namespace Avalonia.Controls
         Box = unchecked((int)0),
         Ring = unchecked((int)1),
     }
+    [global::Avalonia.Controls.Metadata.TemplatePartAttribute("PART_HexTextBox", typeof(global::Avalonia.Controls.TextBox))]
+    public partial class ColorView : global::Avalonia.Controls.Primitives.TemplatedControl
+    {
+        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Controls.ColorModel> ColorModelProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.ColorView, global::Avalonia.Controls.ColorModel>("ColorModel", defaultValue: global::Avalonia.Controls.ColorModel.Rgba);
+        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.Color> ColorProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.ColorView, global::Avalonia.Media.Color>("Color", defaultValue: global::Avalonia.Media.Color.FromUInt32(0xFFFFFFFFu), defaultBindingMode: global::Avalonia.Data.BindingMode.TwoWay);
+        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Controls.ColorSpectrumComponents> ColorSpectrumComponentsProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.ColorView, global::Avalonia.Controls.ColorSpectrumComponents>("ColorSpectrumComponents", defaultValue: global::Avalonia.Controls.ColorSpectrumComponents.HueSaturation);
+        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Controls.ColorSpectrumShape> ColorSpectrumShapeProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.ColorView, global::Avalonia.Controls.ColorSpectrumShape>("ColorSpectrumShape");
+        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Controls.AlphaComponentPosition> HexInputAlphaPositionProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.ColorView, global::Avalonia.Controls.AlphaComponentPosition>("HexInputAlphaPosition");
+        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.HsvColor> HsvColorProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.ColorView, global::Avalonia.Media.HsvColor>("HsvColor", defaultValue: new global::Avalonia.Media.HsvColor(1d, 0d, 0d, 1d), defaultBindingMode: global::Avalonia.Data.BindingMode.TwoWay);
+        public static readonly global::Avalonia.StyledProperty<bool> IsAccentColorsVisibleProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.ColorView, bool>("IsAccentColorsVisible", defaultValue: true);
+        public static readonly global::Avalonia.StyledProperty<bool> IsAlphaEnabledProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.ColorView, bool>("IsAlphaEnabled", defaultValue: true);
+        public static readonly global::Avalonia.StyledProperty<bool> IsAlphaVisibleProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.ColorView, bool>("IsAlphaVisible", defaultValue: true);
+        public static readonly global::Avalonia.StyledProperty<bool> IsColorComponentsVisibleProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.ColorView, bool>("IsColorComponentsVisible", defaultValue: true);
+        public static readonly global::Avalonia.StyledProperty<bool> IsColorModelVisibleProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.ColorView, bool>("IsColorModelVisible", defaultValue: true);
+        public static readonly global::Avalonia.StyledProperty<bool> IsColorPaletteVisibleProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.ColorView, bool>("IsColorPaletteVisible", defaultValue: true);
+        public static readonly global::Avalonia.StyledProperty<bool> IsColorPreviewVisibleProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.ColorView, bool>("IsColorPreviewVisible", defaultValue: true);
+        public static readonly global::Avalonia.StyledProperty<bool> IsColorSpectrumSliderVisibleProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.ColorView, bool>("IsColorSpectrumSliderVisible", defaultValue: true);
+        public static readonly global::Avalonia.StyledProperty<bool> IsColorSpectrumVisibleProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.ColorView, bool>("IsColorSpectrumVisible", defaultValue: true);
+        public static readonly global::Avalonia.StyledProperty<bool> IsComponentSliderVisibleProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.ColorView, bool>("IsComponentSliderVisible", defaultValue: true);
+        public static readonly global::Avalonia.StyledProperty<bool> IsComponentTextInputVisibleProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.ColorView, bool>("IsComponentTextInputVisible", defaultValue: true);
+        public static readonly global::Avalonia.StyledProperty<bool> IsHexInputVisibleProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.ColorView, bool>("IsHexInputVisible", defaultValue: true);
+        public static readonly global::Avalonia.StyledProperty<int> MaxHueProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.ColorView, int>("MaxHue", defaultValue: 359);
+        public static readonly global::Avalonia.StyledProperty<int> MaxSaturationProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.ColorView, int>("MaxSaturation", defaultValue: 100);
+        public static readonly global::Avalonia.StyledProperty<int> MaxValueProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.ColorView, int>("MaxValue", defaultValue: 100);
+        public static readonly global::Avalonia.StyledProperty<int> MinHueProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.ColorView, int>("MinHue");
+        public static readonly global::Avalonia.StyledProperty<int> MinSaturationProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.ColorView, int>("MinSaturation");
+        public static readonly global::Avalonia.StyledProperty<int> MinValueProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.ColorView, int>("MinValue");
+        public static readonly global::Avalonia.StyledProperty<global::System.Collections.Generic.IEnumerable<global::Avalonia.Media.Color>?> PaletteColorsProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.ColorView, global::System.Collections.Generic.IEnumerable<global::Avalonia.Media.Color>>("PaletteColors");
+        public static readonly global::Avalonia.StyledProperty<int> PaletteColumnCountProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.ColorView, int>("PaletteColumnCount", defaultValue: 4);
+        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Controls.IColorPalette?> PaletteProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.ColorView, global::Avalonia.Controls.IColorPalette>("Palette");
+        public static readonly global::Avalonia.StyledProperty<int> SelectedIndexProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.ColorView, int>("SelectedIndex");
+        protected bool _ignorePropertyChanged;
+        public ColorView() { }
+        public global::Avalonia.Media.Color Color { get => GetValue(ColorProperty); set => SetValue(ColorProperty, value); }
+        public global::Avalonia.Controls.ColorModel ColorModel { get => GetValue(ColorModelProperty); set => SetValue(ColorModelProperty, value); }
+        public global::Avalonia.Controls.ColorSpectrumComponents ColorSpectrumComponents { get => GetValue(ColorSpectrumComponentsProperty); set => SetValue(ColorSpectrumComponentsProperty, value); }
+        public global::Avalonia.Controls.ColorSpectrumShape ColorSpectrumShape { get => GetValue(ColorSpectrumShapeProperty); set => SetValue(ColorSpectrumShapeProperty, value); }
+        public global::Avalonia.Controls.AlphaComponentPosition HexInputAlphaPosition { get => GetValue(HexInputAlphaPositionProperty); set => SetValue(HexInputAlphaPositionProperty, value); }
+        public global::Avalonia.Media.HsvColor HsvColor { get => GetValue(HsvColorProperty); set => SetValue(HsvColorProperty, value); }
+        public bool IsAccentColorsVisible { get => GetValue(IsAccentColorsVisibleProperty); set => SetValue(IsAccentColorsVisibleProperty, value); }
+        public bool IsAlphaEnabled { get => GetValue(IsAlphaEnabledProperty); set => SetValue(IsAlphaEnabledProperty, value); }
+        public bool IsAlphaVisible { get => GetValue(IsAlphaVisibleProperty); set => SetValue(IsAlphaVisibleProperty, value); }
+        public bool IsColorComponentsVisible { get => GetValue(IsColorComponentsVisibleProperty); set => SetValue(IsColorComponentsVisibleProperty, value); }
+        public bool IsColorModelVisible { get => GetValue(IsColorModelVisibleProperty); set => SetValue(IsColorModelVisibleProperty, value); }
+        public bool IsColorPaletteVisible { get => GetValue(IsColorPaletteVisibleProperty); set => SetValue(IsColorPaletteVisibleProperty, value); }
+        public bool IsColorPreviewVisible { get => GetValue(IsColorPreviewVisibleProperty); set => SetValue(IsColorPreviewVisibleProperty, value); }
+        public bool IsColorSpectrumSliderVisible { get => GetValue(IsColorSpectrumSliderVisibleProperty); set => SetValue(IsColorSpectrumSliderVisibleProperty, value); }
+        public bool IsColorSpectrumVisible { get => GetValue(IsColorSpectrumVisibleProperty); set => SetValue(IsColorSpectrumVisibleProperty, value); }
+        public bool IsComponentSliderVisible { get => GetValue(IsComponentSliderVisibleProperty); set => SetValue(IsComponentSliderVisibleProperty, value); }
+        public bool IsComponentTextInputVisible { get => GetValue(IsComponentTextInputVisibleProperty); set => SetValue(IsComponentTextInputVisibleProperty, value); }
+        public bool IsHexInputVisible { get => GetValue(IsHexInputVisibleProperty); set => SetValue(IsHexInputVisibleProperty, value); }
+        public int MaxHue { get => GetValue(MaxHueProperty); set => SetValue(MaxHueProperty, value); }
+        public int MaxSaturation { get => GetValue(MaxSaturationProperty); set => SetValue(MaxSaturationProperty, value); }
+        public int MaxValue { get => GetValue(MaxValueProperty); set => SetValue(MaxValueProperty, value); }
+        public int MinHue { get => GetValue(MinHueProperty); set => SetValue(MinHueProperty, value); }
+        public int MinSaturation { get => GetValue(MinSaturationProperty); set => SetValue(MinSaturationProperty, value); }
+        public int MinValue { get => GetValue(MinValueProperty); set => SetValue(MinValueProperty, value); }
+        public global::Avalonia.Controls.IColorPalette? Palette { get => GetValue(PaletteProperty); set => SetValue(PaletteProperty, value); }
+        public global::System.Collections.Generic.IEnumerable<global::Avalonia.Media.Color>? PaletteColors { get => GetValue(PaletteColorsProperty); set => SetValue(PaletteColorsProperty, value); }
+        public int PaletteColumnCount { get => GetValue(PaletteColumnCountProperty); set => SetValue(PaletteColumnCountProperty, value); }
+        public int SelectedIndex { get => GetValue(SelectedIndexProperty); set => SetValue(SelectedIndexProperty, value); }
+        public event global::System.EventHandler<global::Avalonia.Controls.ColorChangedEventArgs>? ColorChanged;
+        protected override void OnApplyTemplate(global::Avalonia.Controls.Primitives.TemplateAppliedEventArgs e) { base.OnApplyTemplate(e); }
+        protected override void OnPropertyChanged(global::Avalonia.AvaloniaPropertyChangedEventArgs change) { base.OnPropertyChanged(change); }
+        [global::System.ObsoleteAttribute("The necessary validation is now handled by the TabControl. This method will be removed in the next major release.")]
+        protected virtual void ValidateSelection() { }
+    }
     public enum ColorViewTab : int
     {
         Spectrum = unchecked((int)0),
         Palette = unchecked((int)1),
         Components = unchecked((int)2),
     }
-    public partial class FlatColorPalette : global::Avalonia.Controls.IColorPalette
+    public unsafe partial class FlatColorPalette : global::Avalonia.Controls.IColorPalette, global::FerroUI.Avalonia.Interop.IFerroOwned
     {
+        internal global::FerroUI.Avalonia.Interop.FerroOwned _ferro;
+        internal FlatColorPalette(ulong ferro) { _ferro = new(ferro); }
+        ulong global::FerroUI.Avalonia.Interop.IFerroOwned.FerroHandle => FerroHandle;
+        internal ulong FerroHandle => _ferro.Handle;
         public enum FlatColor : uint
         {
             Pomegranate1 = unchecked((uint)4294568938u),
@@ -282,19 +380,34 @@ namespace Avalonia.Controls
             WetAsphalt = unchecked((uint)4281616734u),
             MidnightBlue = unchecked((uint)4281089616u),
         }
-        public FlatColorPalette() { }
-        public int ColorCount { get => 20; }
-        public int ShadeCount { get => 10; }
+        public FlatColorPalette() { ulong __result; FerroAbi.Check(FerroAbi.ferro_flat_color_palette_new(&__result)); _ferro = new(__result); }
+        public int ColorCount { get { int __result; FerroAbi.Check(FerroAbi.ferro_i_color_palette_color_count(FerroHandle, &__result)); global::System.GC.KeepAlive(this); return __result; } }
+        public int ShadeCount { get { int __result; FerroAbi.Check(FerroAbi.ferro_i_color_palette_shade_count(FerroHandle, &__result)); global::System.GC.KeepAlive(this); return __result; } }
+        public global::Avalonia.Media.Color GetColor(int colorIndex, int shadeIndex) { global::Avalonia.Media.Color __result; FerroAbi.Check(FerroAbi.ferro_i_color_palette_get_color(FerroHandle, colorIndex, shadeIndex, &__result)); global::System.GC.KeepAlive(this); return __result; }
+        protected void InitColorChart() { FerroAbi.Check(FerroAbi.ferro_flat_color_palette_init_color_chart(FerroHandle)); global::System.GC.KeepAlive(this); }
     }
-    public partial class FlatHalfColorPalette : global::Avalonia.Controls.IColorPalette
+    public unsafe partial class FlatHalfColorPalette : global::Avalonia.Controls.IColorPalette, global::FerroUI.Avalonia.Interop.IFerroOwned
     {
-        public FlatHalfColorPalette() { }
-        public int ColorCount { get => 10; }
-        public int ShadeCount { get => 5; }
+        internal global::FerroUI.Avalonia.Interop.FerroOwned _ferro;
+        internal FlatHalfColorPalette(ulong ferro) { _ferro = new(ferro); }
+        ulong global::FerroUI.Avalonia.Interop.IFerroOwned.FerroHandle => FerroHandle;
+        internal ulong FerroHandle => _ferro.Handle;
+        public FlatHalfColorPalette() { ulong __result; FerroAbi.Check(FerroAbi.ferro_flat_half_color_palette_new(&__result)); _ferro = new(__result); }
+        public int ColorCount { get { int __result; FerroAbi.Check(FerroAbi.ferro_i_color_palette_color_count(FerroHandle, &__result)); global::System.GC.KeepAlive(this); return __result; } }
+        public int ShadeCount { get { int __result; FerroAbi.Check(FerroAbi.ferro_i_color_palette_shade_count(FerroHandle, &__result)); global::System.GC.KeepAlive(this); return __result; } }
+        public global::Avalonia.Media.Color GetColor(int colorIndex, int shadeIndex) { global::Avalonia.Media.Color __result; FerroAbi.Check(FerroAbi.ferro_i_color_palette_get_color(FerroHandle, colorIndex, shadeIndex, &__result)); global::System.GC.KeepAlive(this); return __result; }
+        protected void InitColorChart() { FerroAbi.Check(FerroAbi.ferro_flat_half_color_palette_init_color_chart(FerroHandle)); global::System.GC.KeepAlive(this); }
     }
-    public partial class FluentColorPalette : global::Avalonia.Controls.IColorPalette
+    public unsafe partial class FluentColorPalette : global::Avalonia.Controls.IColorPalette, global::FerroUI.Avalonia.Interop.IFerroOwned
     {
-        public FluentColorPalette() { }
+        internal global::FerroUI.Avalonia.Interop.FerroOwned _ferro;
+        internal FluentColorPalette(ulong ferro) { _ferro = new(ferro); }
+        ulong global::FerroUI.Avalonia.Interop.IFerroOwned.FerroHandle => FerroHandle;
+        internal ulong FerroHandle => _ferro.Handle;
+        public FluentColorPalette() { ulong __result; FerroAbi.Check(FerroAbi.ferro_fluent_color_palette_new(&__result)); _ferro = new(__result); }
+        public int ColorCount { get { int __result; FerroAbi.Check(FerroAbi.ferro_i_color_palette_color_count(FerroHandle, &__result)); global::System.GC.KeepAlive(this); return __result; } }
+        public int ShadeCount { get { int __result; FerroAbi.Check(FerroAbi.ferro_i_color_palette_shade_count(FerroHandle, &__result)); global::System.GC.KeepAlive(this); return __result; } }
+        public global::Avalonia.Media.Color GetColor(int colorIndex, int shadeIndex) { global::Avalonia.Media.Color __result; FerroAbi.Check(FerroAbi.ferro_i_color_palette_get_color(FerroHandle, colorIndex, shadeIndex, &__result)); global::System.GC.KeepAlive(this); return __result; }
     }
     public enum HsvComponent : int
     {
@@ -309,8 +422,12 @@ namespace Avalonia.Controls
          int ShadeCount { get; }
          global::Avalonia.Media.Color GetColor(int colorIndex, int shadeIndex);
     }
-    public partial class MaterialColorPalette : global::Avalonia.Controls.IColorPalette
+    public unsafe partial class MaterialColorPalette : global::Avalonia.Controls.IColorPalette, global::FerroUI.Avalonia.Interop.IFerroOwned
     {
+        internal global::FerroUI.Avalonia.Interop.FerroOwned _ferro;
+        internal MaterialColorPalette(ulong ferro) { _ferro = new(ferro); }
+        ulong global::FerroUI.Avalonia.Interop.IFerroOwned.FerroHandle => FerroHandle;
+        internal ulong FerroHandle => _ferro.Handle;
         public enum MaterialColor : uint
         {
             Red50 = unchecked((uint)4294962158u),
@@ -570,15 +687,23 @@ namespace Avalonia.Controls
             Black = unchecked((uint)4278190080u),
             White = unchecked((uint)4294967295u),
         }
-        public MaterialColorPalette() { }
-        public int ColorCount { get => 19; }
-        public int ShadeCount { get => 10; }
+        public MaterialColorPalette() { ulong __result; FerroAbi.Check(FerroAbi.ferro_material_color_palette_new(&__result)); _ferro = new(__result); }
+        public int ColorCount { get { int __result; FerroAbi.Check(FerroAbi.ferro_i_color_palette_color_count(FerroHandle, &__result)); global::System.GC.KeepAlive(this); return __result; } }
+        public int ShadeCount { get { int __result; FerroAbi.Check(FerroAbi.ferro_i_color_palette_shade_count(FerroHandle, &__result)); global::System.GC.KeepAlive(this); return __result; } }
+        public global::Avalonia.Media.Color GetColor(int colorIndex, int shadeIndex) { global::Avalonia.Media.Color __result; FerroAbi.Check(FerroAbi.ferro_i_color_palette_get_color(FerroHandle, colorIndex, shadeIndex, &__result)); global::System.GC.KeepAlive(this); return __result; }
+        protected void InitColorChart() { FerroAbi.Check(FerroAbi.ferro_material_color_palette_init_color_chart(FerroHandle)); global::System.GC.KeepAlive(this); }
     }
-    public partial class MaterialHalfColorPalette : global::Avalonia.Controls.IColorPalette
+    public unsafe partial class MaterialHalfColorPalette : global::Avalonia.Controls.IColorPalette, global::FerroUI.Avalonia.Interop.IFerroOwned
     {
-        public MaterialHalfColorPalette() { }
-        public int ColorCount { get => 10; }
-        public int ShadeCount { get => 5; }
+        internal global::FerroUI.Avalonia.Interop.FerroOwned _ferro;
+        internal MaterialHalfColorPalette(ulong ferro) { _ferro = new(ferro); }
+        ulong global::FerroUI.Avalonia.Interop.IFerroOwned.FerroHandle => FerroHandle;
+        internal ulong FerroHandle => _ferro.Handle;
+        public MaterialHalfColorPalette() { ulong __result; FerroAbi.Check(FerroAbi.ferro_material_half_color_palette_new(&__result)); _ferro = new(__result); }
+        public int ColorCount { get { int __result; FerroAbi.Check(FerroAbi.ferro_i_color_palette_color_count(FerroHandle, &__result)); global::System.GC.KeepAlive(this); return __result; } }
+        public int ShadeCount { get { int __result; FerroAbi.Check(FerroAbi.ferro_i_color_palette_shade_count(FerroHandle, &__result)); global::System.GC.KeepAlive(this); return __result; } }
+        public global::Avalonia.Media.Color GetColor(int colorIndex, int shadeIndex) { global::Avalonia.Media.Color __result; FerroAbi.Check(FerroAbi.ferro_i_color_palette_get_color(FerroHandle, colorIndex, shadeIndex, &__result)); global::System.GC.KeepAlive(this); return __result; }
+        protected void InitColorChart() { FerroAbi.Check(FerroAbi.ferro_material_half_color_palette_init_color_chart(FerroHandle)); global::System.GC.KeepAlive(this); }
     }
     public enum RgbComponent : int
     {
@@ -587,34 +712,53 @@ namespace Avalonia.Controls
         Green = unchecked((int)2),
         Blue = unchecked((int)3),
     }
-    public partial class SixteenColorPalette : global::Avalonia.Controls.IColorPalette
+    public unsafe partial class SixteenColorPalette : global::Avalonia.Controls.IColorPalette, global::FerroUI.Avalonia.Interop.IFerroOwned
     {
-        public SixteenColorPalette() { }
+        internal global::FerroUI.Avalonia.Interop.FerroOwned _ferro;
+        internal SixteenColorPalette(ulong ferro) { _ferro = new(ferro); }
+        ulong global::FerroUI.Avalonia.Interop.IFerroOwned.FerroHandle => FerroHandle;
+        internal ulong FerroHandle => _ferro.Handle;
+        public SixteenColorPalette() { ulong __result; FerroAbi.Check(FerroAbi.ferro_sixteen_color_palette_new(&__result)); _ferro = new(__result); }
+        public int ColorCount { get { int __result; FerroAbi.Check(FerroAbi.ferro_i_color_palette_color_count(FerroHandle, &__result)); global::System.GC.KeepAlive(this); return __result; } }
+        public int ShadeCount { get { int __result; FerroAbi.Check(FerroAbi.ferro_i_color_palette_shade_count(FerroHandle, &__result)); global::System.GC.KeepAlive(this); return __result; } }
+        public global::Avalonia.Media.Color GetColor(int colorIndex, int shadeIndex) { global::Avalonia.Media.Color __result; FerroAbi.Check(FerroAbi.ferro_i_color_palette_get_color(FerroHandle, colorIndex, shadeIndex, &__result)); global::System.GC.KeepAlive(this); return __result; }
     }
 }
 
 namespace Avalonia.Controls.Converters
 {
-    public partial class ColorToDisplayNameConverter : global::Avalonia.Data.Converters.IValueConverter
+    public unsafe partial class ColorToDisplayNameConverter : global::Avalonia.Data.Converters.IValueConverter
     {
         public ColorToDisplayNameConverter() { }
+        public object? Convert(object? value, global::System.Type targetType, object? parameter, global::System.Globalization.CultureInfo culture) => global::Avalonia.Controls.Templates.NativeContent.Convert(6, [value], parameter, []);
         public object? ConvertBack(object? value, global::System.Type targetType, object? parameter, global::System.Globalization.CultureInfo culture) => global::Avalonia.AvaloniaProperty.UnsetValue;
     }
-    public partial class ColorToHexConverter : global::Avalonia.Data.Converters.IValueConverter
+    public unsafe partial class ColorToHexConverter : global::Avalonia.Data.Converters.IValueConverter
     {
+        public ColorToHexConverter() { }
+        public global::Avalonia.Controls.AlphaComponentPosition AlphaPosition { get; set; }
+        public bool IsAlphaVisible { get; set; } = true;
+        public object? Convert(object? value, global::System.Type targetType, object? parameter, global::System.Globalization.CultureInfo culture) => global::Avalonia.Controls.Templates.NativeContent.Convert(7, [value], parameter, [(double)AlphaPosition, IsAlphaVisible ? 1 : 0]);
+        public object? ConvertBack(object? value, global::System.Type targetType, object? parameter, global::System.Globalization.CultureInfo culture) => global::Avalonia.Controls.Templates.NativeContent.Convert(7, [value], parameter, [(double)AlphaPosition, IsAlphaVisible ? 1 : 0], true);
+        public static global::System.Nullable<global::Avalonia.Media.Color> ParseHexString(string hexColor, global::Avalonia.Controls.AlphaComponentPosition alphaPosition) { global::System.ArgumentNullException.ThrowIfNull(hexColor); global::Avalonia.Media.Color __result; byte __present; fixed (byte* hexColor_0 = FerroBound.Utf8(hexColor, stackalloc byte[256], out long hexColor_0_length)) FerroAbi.CheckFormat(FerroAbi.ferro_color_to_hex_converter_parse_hex_string(hexColor_0, hexColor_0_length, (int)alphaPosition, &__result, &__present)); return __present != 0 ? __result : null; }
+        public static string ToHexString(global::Avalonia.Media.Color color, global::Avalonia.Controls.AlphaComponentPosition alphaPosition, bool includeAlpha = true, bool includeSymbol = false) { byte* __room = stackalloc byte[256]; var __text = new FerroBound.List<byte>(__room, 256); int __status; do __status = FerroAbi.ferro_color_to_hex_converter_to_hex_string(color, (int)alphaPosition, (byte)(includeAlpha ? 1 : 0), (byte)(includeSymbol ? 1 : 0), __text.Room, __text.Size, __text.Count); while (__text.Grow(__status)); FerroAbi.Check(__status); return __text.TakeText(); }
     }
-    public partial class DoNothingForNullConverter : global::Avalonia.Data.Converters.IValueConverter
+    public unsafe partial class DoNothingForNullConverter : global::Avalonia.Data.Converters.IValueConverter
     {
         public DoNothingForNullConverter() { }
+        public object? Convert(object? value, global::System.Type targetType, object? parameter, global::System.Globalization.CultureInfo culture) => global::Avalonia.Controls.Templates.NativeContent.Convert(8, [value], parameter, []);
+        public object? ConvertBack(object? value, global::System.Type targetType, object? parameter, global::System.Globalization.CultureInfo culture) => global::Avalonia.Controls.Templates.NativeContent.Convert(8, [value], parameter, [], true);
     }
-    public partial class ToBrushConverter : global::Avalonia.Data.Converters.IValueConverter
+    public unsafe partial class ToBrushConverter : global::Avalonia.Data.Converters.IValueConverter
     {
         public ToBrushConverter() { }
+        public object? Convert(object? value, global::System.Type targetType, object? parameter, global::System.Globalization.CultureInfo culture) => global::Avalonia.Controls.Templates.NativeContent.Convert(9, [value], parameter, []);
         public object? ConvertBack(object? value, global::System.Type targetType, object? parameter, global::System.Globalization.CultureInfo culture) => global::Avalonia.AvaloniaProperty.UnsetValue;
     }
-    public partial class ToColorConverter : global::Avalonia.Data.Converters.IValueConverter
+    public unsafe partial class ToColorConverter : global::Avalonia.Data.Converters.IValueConverter
     {
         public ToColorConverter() { }
+        public object? Convert(object? value, global::System.Type targetType, object? parameter, global::System.Globalization.CultureInfo culture) => global::Avalonia.Controls.Templates.NativeContent.Convert(10, [value], parameter, []);
         public object? ConvertBack(object? value, global::System.Type targetType, object? parameter, global::System.Globalization.CultureInfo culture) => global::Avalonia.AvaloniaProperty.UnsetValue;
     }
 }
@@ -623,45 +767,115 @@ namespace Avalonia.Controls.Primitives
 {
     public static unsafe partial class ColorHelper
     {
-        public static bool ToDisplayNameExists { get; } = true;
+        public static bool ToDisplayNameExists { get { byte __result; FerroAbi.Check(FerroAbi.ferro_color_helper_to_display_name_exists(&__result)); return __result != 0; } }
+        public static double GetRelativeLuminance(global::Avalonia.Media.Color color) { double __result; FerroAbi.Check(FerroAbi.ferro_color_helper_get_relative_luminance(color, &__result)); return __result; }
+        public static string ToDisplayName(global::Avalonia.Media.Color color) { byte* __room = stackalloc byte[256]; var __text = new FerroBound.List<byte>(__room, 256); int __status; do __status = FerroAbi.ferro_color_helper_to_display_name(color, __text.Room, __text.Size, __text.Count); while (__text.Grow(__status)); FerroAbi.Check(__status); return __text.TakeText(); }
     }
-    internal static unsafe partial class ColorPickerHelpers
+    [global::Avalonia.Controls.Metadata.TemplatePartAttribute("PART_AccentDecrement1Border", typeof(global::Avalonia.Controls.Border))]
+    [global::Avalonia.Controls.Metadata.TemplatePartAttribute("PART_AccentDecrement2Border", typeof(global::Avalonia.Controls.Border))]
+    [global::Avalonia.Controls.Metadata.TemplatePartAttribute("PART_AccentIncrement1Border", typeof(global::Avalonia.Controls.Border))]
+    [global::Avalonia.Controls.Metadata.TemplatePartAttribute("PART_AccentIncrement2Border", typeof(global::Avalonia.Controls.Border))]
+    public partial class ColorPreviewer : global::Avalonia.Controls.Primitives.TemplatedControl
     {
+        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.HsvColor> HsvColorProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.Primitives.ColorPreviewer, global::Avalonia.Media.HsvColor>("HsvColor", defaultValue: new global::Avalonia.Media.HsvColor(0d, 0d, 0d, 1d), defaultBindingMode: global::Avalonia.Data.BindingMode.TwoWay);
+        public static readonly global::Avalonia.StyledProperty<bool> IsAccentColorsVisibleProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.Primitives.ColorPreviewer, bool>("IsAccentColorsVisible", defaultValue: true);
+        public ColorPreviewer() { }
+        public global::Avalonia.Media.HsvColor HsvColor { get => GetValue(HsvColorProperty); set => SetValue(HsvColorProperty, value); }
+        public bool IsAccentColorsVisible { get => GetValue(IsAccentColorsVisibleProperty); set => SetValue(IsAccentColorsVisibleProperty, value); }
+        public event global::System.EventHandler<global::Avalonia.Controls.ColorChangedEventArgs>? ColorChanged;
+        protected override void OnApplyTemplate(global::Avalonia.Controls.Primitives.TemplateAppliedEventArgs e) { base.OnApplyTemplate(e); }
+        protected override void OnPropertyChanged(global::Avalonia.AvaloniaPropertyChangedEventArgs change) { base.OnPropertyChanged(change); }
     }
-    internal partial struct Hsv
+    [global::Avalonia.Controls.Metadata.PseudoClassesAttribute(new string[] { ":dark-selector", ":light-selector" })]
+    public partial class ColorSlider : global::Avalonia.Controls.Slider
     {
-        public double H;
-        public double S;
-        public double V;
+        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Controls.ColorComponent> ColorComponentProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.Primitives.ColorSlider, global::Avalonia.Controls.ColorComponent>("ColorComponent", defaultValue: global::Avalonia.Controls.ColorComponent.Component1);
+        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Controls.ColorModel> ColorModelProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.Primitives.ColorSlider, global::Avalonia.Controls.ColorModel>("ColorModel", defaultValue: global::Avalonia.Controls.ColorModel.Rgba);
+        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.Color> ColorProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.Primitives.ColorSlider, global::Avalonia.Media.Color>("Color", defaultValue: global::Avalonia.Media.Color.FromUInt32(0xFFFFFFFFu), defaultBindingMode: global::Avalonia.Data.BindingMode.TwoWay);
+        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.HsvColor> HsvColorProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.Primitives.ColorSlider, global::Avalonia.Media.HsvColor>("HsvColor", defaultValue: new global::Avalonia.Media.HsvColor(1d, 0d, 0d, 1d), defaultBindingMode: global::Avalonia.Data.BindingMode.TwoWay);
+        public static readonly global::Avalonia.StyledProperty<bool> IsAlphaVisibleProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.Primitives.ColorSlider, bool>("IsAlphaVisible");
+        public static readonly global::Avalonia.StyledProperty<bool> IsPerceptiveProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.Primitives.ColorSlider, bool>("IsPerceptive", defaultValue: true);
+        public static readonly global::Avalonia.StyledProperty<bool> IsRoundingEnabledProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.Primitives.ColorSlider, bool>("IsRoundingEnabled");
+        protected bool ignorePropertyChanged;
+        protected const string pcDarkSelector = ":dark-selector";
+        protected const string pcLightSelector = ":light-selector";
+        public ColorSlider() { }
+        public global::Avalonia.Media.Color Color { get => GetValue(ColorProperty); set => SetValue(ColorProperty, value); }
+        public global::Avalonia.Controls.ColorComponent ColorComponent { get => GetValue(ColorComponentProperty); set => SetValue(ColorComponentProperty, value); }
+        public global::Avalonia.Controls.ColorModel ColorModel { get => GetValue(ColorModelProperty); set => SetValue(ColorModelProperty, value); }
+        public global::Avalonia.Media.HsvColor HsvColor { get => GetValue(HsvColorProperty); set => SetValue(HsvColorProperty, value); }
+        public bool IsAlphaVisible { get => GetValue(IsAlphaVisibleProperty); set => SetValue(IsAlphaVisibleProperty, value); }
+        public bool IsPerceptive { get => GetValue(IsPerceptiveProperty); set => SetValue(IsPerceptiveProperty, value); }
+        public bool IsRoundingEnabled { get => GetValue(IsRoundingEnabledProperty); set => SetValue(IsRoundingEnabledProperty, value); }
+        public event global::System.EventHandler<global::Avalonia.Controls.ColorChangedEventArgs>? ColorChanged;
+        protected override void OnPropertyChanged(global::Avalonia.AvaloniaPropertyChangedEventArgs change) { base.OnPropertyChanged(change); }
     }
-    internal enum IncrementAmount : int
+    [global::Avalonia.Controls.Metadata.TemplatePartAttribute("PART_InputTarget", typeof(global::Avalonia.Controls.Canvas))]
+    [global::Avalonia.Controls.Metadata.TemplatePartAttribute("PART_LayoutRoot", typeof(global::Avalonia.Controls.Panel))]
+    [global::Avalonia.Controls.Metadata.TemplatePartAttribute("PART_SelectionEllipsePanel", typeof(global::Avalonia.Controls.Panel))]
+    [global::Avalonia.Controls.Metadata.TemplatePartAttribute("PART_SizingPanel", typeof(global::Avalonia.Controls.Panel))]
+    [global::Avalonia.Controls.Metadata.TemplatePartAttribute("PART_SpectrumEllipse", typeof(global::Avalonia.Controls.Shapes.Ellipse))]
+    [global::Avalonia.Controls.Metadata.TemplatePartAttribute("PART_SpectrumRectangle", typeof(global::Avalonia.Controls.Shapes.Rectangle))]
+    [global::Avalonia.Controls.Metadata.TemplatePartAttribute("PART_SpectrumOverlayEllipse", typeof(global::Avalonia.Controls.Shapes.Ellipse))]
+    [global::Avalonia.Controls.Metadata.TemplatePartAttribute("PART_SpectrumOverlayRectangle", typeof(global::Avalonia.Controls.Shapes.Rectangle))]
+    [global::Avalonia.Controls.Metadata.PseudoClassesAttribute(new string[] { ":pressed", ":large-selector", ":dark-selector", ":light-selector" })]
+    public partial class ColorSpectrum : global::Avalonia.Controls.Primitives.TemplatedControl
     {
-        Small = unchecked((int)0),
-        Large = unchecked((int)1),
-    }
-    internal enum IncrementDirection : int
-    {
-        Lower = unchecked((int)0),
-        Higher = unchecked((int)1),
-    }
-    internal partial struct Rgb
-    {
-        public double R;
-        public double G;
-        public double B;
+        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.Color> ColorProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.Primitives.ColorSpectrum, global::Avalonia.Media.Color>("Color", defaultValue: global::Avalonia.Media.Color.FromUInt32(0xFFFFFFFFu), defaultBindingMode: global::Avalonia.Data.BindingMode.TwoWay);
+        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Controls.ColorSpectrumComponents> ComponentsProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.Primitives.ColorSpectrum, global::Avalonia.Controls.ColorSpectrumComponents>("Components", defaultValue: global::Avalonia.Controls.ColorSpectrumComponents.HueSaturation);
+        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.HsvColor> HsvColorProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.Primitives.ColorSpectrum, global::Avalonia.Media.HsvColor>("HsvColor", defaultValue: new global::Avalonia.Media.HsvColor(1d, 0d, 0d, 1d), defaultBindingMode: global::Avalonia.Data.BindingMode.TwoWay);
+        public static readonly global::Avalonia.StyledProperty<int> MaxHueProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.Primitives.ColorSpectrum, int>("MaxHue", defaultValue: 359);
+        public static readonly global::Avalonia.StyledProperty<int> MaxSaturationProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.Primitives.ColorSpectrum, int>("MaxSaturation", defaultValue: 100);
+        public static readonly global::Avalonia.StyledProperty<int> MaxValueProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.Primitives.ColorSpectrum, int>("MaxValue", defaultValue: 100);
+        public static readonly global::Avalonia.StyledProperty<int> MinHueProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.Primitives.ColorSpectrum, int>("MinHue");
+        public static readonly global::Avalonia.StyledProperty<int> MinSaturationProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.Primitives.ColorSpectrum, int>("MinSaturation");
+        public static readonly global::Avalonia.StyledProperty<int> MinValueProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.Primitives.ColorSpectrum, int>("MinValue");
+        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Controls.ColorSpectrumShape> ShapeProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.Primitives.ColorSpectrum, global::Avalonia.Controls.ColorSpectrumShape>("Shape");
+        public static readonly global::Avalonia.DirectProperty<global::Avalonia.Controls.Primitives.ColorSpectrum, global::Avalonia.Controls.ColorComponent> ThirdComponentProperty = global::Avalonia.AvaloniaProperty.RegisterDirect<global::Avalonia.Controls.Primitives.ColorSpectrum, global::Avalonia.Controls.ColorComponent>("ThirdComponent", static o => o.ThirdComponent, null).InFerro();
+        protected const string pcDarkSelector = ":dark-selector";
+        protected const string pcLargeSelector = ":large-selector";
+        protected const string pcLightSelector = ":light-selector";
+        protected const string pcPressed = ":pressed";
+        public ColorSpectrum() { }
+        public global::Avalonia.Media.Color Color { get => GetValue(ColorProperty); set => SetValue(ColorProperty, value); }
+        public global::Avalonia.Controls.ColorSpectrumComponents Components { get => GetValue(ComponentsProperty); set => SetValue(ComponentsProperty, value); }
+        public global::Avalonia.Media.HsvColor HsvColor { get => GetValue(HsvColorProperty); set => SetValue(HsvColorProperty, value); }
+        public int MaxHue { get => GetValue(MaxHueProperty); set => SetValue(MaxHueProperty, value); }
+        public int MaxSaturation { get => GetValue(MaxSaturationProperty); set => SetValue(MaxSaturationProperty, value); }
+        public int MaxValue { get => GetValue(MaxValueProperty); set => SetValue(MaxValueProperty, value); }
+        public int MinHue { get => GetValue(MinHueProperty); set => SetValue(MinHueProperty, value); }
+        public int MinSaturation { get => GetValue(MinSaturationProperty); set => SetValue(MinSaturationProperty, value); }
+        public int MinValue { get => GetValue(MinValueProperty); set => SetValue(MinValueProperty, value); }
+        public global::Avalonia.Controls.ColorSpectrumShape Shape { get => GetValue(ShapeProperty); set => SetValue(ShapeProperty, value); }
+        unsafe public global::Avalonia.Controls.ColorComponent ThirdComponent { get { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); int __result; FerroAbi.Check(FerroAbi.ferro_color_spectrum_third_component(__object0, &__result)); return (global::Avalonia.Controls.ColorComponent)__result; } }
+        public event global::System.EventHandler<global::Avalonia.Controls.ColorChangedEventArgs>? ColorChanged;
+        protected override void OnApplyTemplate(global::Avalonia.Controls.Primitives.TemplateAppliedEventArgs e) { base.OnApplyTemplate(e); }
+        protected override void OnAttachedToVisualTree(global::Avalonia.VisualTreeAttachmentEventArgs e) { base.OnAttachedToVisualTree(e); }
+        protected override global::Avalonia.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new global::Avalonia.Automation.Peers.ColorSpectrumAutomationPeer(this);
+        protected override void OnDetachedFromVisualTree(global::Avalonia.VisualTreeAttachmentEventArgs e) { base.OnDetachedFromVisualTree(e); }
+        protected override void OnGotFocus(global::Avalonia.Input.FocusChangedEventArgs e) { base.OnGotFocus(e); }
+        protected override void OnKeyDown(global::Avalonia.Input.KeyEventArgs e) { base.OnKeyDown(e); }
+        protected override void OnLostFocus(global::Avalonia.Input.FocusChangedEventArgs e) { base.OnLostFocus(e); }
+        protected override void OnPointerExited(global::Avalonia.Input.PointerEventArgs e) { base.OnPointerExited(e); }
+        protected override void OnPropertyChanged(global::Avalonia.AvaloniaPropertyChangedEventArgs change) { base.OnPropertyChanged(change); }
     }
 }
 
 namespace Avalonia.Controls.Primitives.Converters
 {
-    public partial class AccentColorConverter : global::Avalonia.Data.Converters.IValueConverter
+    public unsafe partial class AccentColorConverter : global::Avalonia.Data.Converters.IValueConverter
     {
         public const double ValueDelta = 0.1d;
         public AccentColorConverter() { }
+        public object? Convert(object? value, global::System.Type targetType, object? parameter, global::System.Globalization.CultureInfo culture) => global::Avalonia.Controls.Templates.NativeContent.Convert(11, [value], parameter, []);
         public object? ConvertBack(object? value, global::System.Type targetType, object? parameter, global::System.Globalization.CultureInfo culture) => global::Avalonia.AvaloniaProperty.UnsetValue;
+        public static global::Avalonia.Media.HsvColor GetAccent(global::Avalonia.Media.HsvColor hsvColor, int accentStep) { global::Avalonia.Media.HsvColor __result; FerroAbi.Check(FerroAbi.ferro_accent_color_converter_get_accent(hsvColor, accentStep, &__result)); return __result; }
     }
-    public partial class ContrastBrushConverter : global::Avalonia.Data.Converters.IValueConverter
+    public unsafe partial class ContrastBrushConverter : global::Avalonia.Data.Converters.IValueConverter
     {
+        public ContrastBrushConverter() { }
+        public byte AlphaThreshold { get; set; } = 128;
+        public object? Convert(object? value, global::System.Type targetType, object? parameter, global::System.Globalization.CultureInfo culture) => global::Avalonia.Controls.Templates.NativeContent.Convert(12, [value], parameter, [AlphaThreshold]);
         public object? ConvertBack(object? value, global::System.Type targetType, object? parameter, global::System.Globalization.CultureInfo culture) => global::Avalonia.AvaloniaProperty.UnsetValue;
     }
 }

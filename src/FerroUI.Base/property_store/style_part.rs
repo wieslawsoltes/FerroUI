@@ -206,6 +206,11 @@ impl Met {
         met
     }
 
+    /// Whether this is what is known of the rules of a set, whatever was found for their resources.
+    fn is_for(&self, set: &StyleSet) -> bool {
+        std::ptr::eq(self.set.layout(), set.layout())
+    }
+
     /// The rule is new, and no look came to it yet: the one that does finds it turned. A frame that elements share is
     /// new only once.
     fn is_new(&self, rule: usize) {
@@ -353,7 +358,12 @@ impl ValueStore {
                 return next;
             }
         }
-        self.style_now().map(StyleState::set_rc)
+        self.style_base()
+    }
+
+    /// The set of the state without what the element found for it.
+    fn style_base(&self) -> Option<Rc<StyleSet>> {
+        self.style_now().map(|state| state.set_rc().base())
     }
 
     /// Gives the element another set, at the end of the styling pass that runs.
@@ -425,7 +435,7 @@ impl ValueStore {
     /// The end of a styling pass. `is_pending`: something other than the set changed, and every value is looked at.
     pub(super) fn end_style_pass(&self, owner: &FerroObject, is_pending: bool) {
         let next = self.take_next().map(|next| (next.1, next.2, next.3));
-        let Some((next, removed, activated)) = next.or_else(|| is_pending.then(|| (self.style_now().map(StyleState::set_rc), 0, Vec::new()))) else { return };
+        let Some((next, removed, activated)) = next.or_else(|| is_pending.then(|| (self.style_base(), 0, Vec::new()))) else { return };
         self.go_to_set(owner, next, removed, activated, is_pending);
     }
 
@@ -436,18 +446,19 @@ impl ValueStore {
     }
 
     fn go_to_set(&self, owner: &FerroObject, set: Option<Rc<StyleSet>>, removed: u8, activated: Vec<Activated>, is_pending: bool) {
+        // Rules that stay are told of a change before those that came later, as activators are in the order they listen in.
+        let set = set.map(|set| match self.style_now().map(StyleState::set) {
+            Some(before) => engine::in_batches(&set, before, removed),
+            None => set,
+        });
+        #[cfg(feature = "language-binding")]
+        let set = set.map(engine::found::for_element);
         let is_renewed = self.prepare_extra(owner, set.as_ref(), removed, activated);
         let has_styles = |set: &StyleSet| set.has_kind(FrameType::Style);
         if self.has_frames() && set.as_ref().is_some_and(|set| has_styles(set)) && !self.style_now().is_some_and(|state| has_styles(state.set())) {
             // Frames of the same rank that are there already come before the styles.
             self.frames().iter().for_each(|frame| frame.base().set_after_styles(false));
         }
-        // Rules that stay are told of a change before those that came later, as activators are in the order they listen in.
-        let set = set.map(|set| match self.style_now().map(StyleState::set) {
-            Some(before) => engine::in_batches(&set, before, removed),
-            None => set,
-        });
-        self.rename_extra(set.as_ref());
         let parent = self.parent_classes();
         let state = set.map(|set| engine::state(&set, owner, parent.as_ref(), self.open_rules(&set)));
         // The animations of a style are told whether it is on at the first look, before its values.
@@ -598,16 +609,6 @@ impl ValueStore {
         is_renewed
     }
 
-    /// What the element keeps is for the set it has: one with the same rules.
-    fn rename_extra(&self, set: Option<&Rc<StyleSet>>) {
-        if let (Some(rare), Some(set)) = (self.rare.get(), set) {
-            if let Some(extra) = rare.style_extra.borrow_mut().as_mut() {
-                debug_assert!(extra.set.same_rules(&set.rules));
-                extra.set = set.clone();
-            }
-        }
-    }
-
     /// The entry of a rule for this element, made when it is asked for.
     fn rule_entry(&self, owner: &FerroObject, state: &StateRef, rule: u32, place: u32) -> Option<Rc<dyn IValueEntry>> {
         let set = state.set();
@@ -617,6 +618,12 @@ impl ValueStore {
             EntryKind::Shared { entry, .. } => return Some(entry.clone()),
             EntryKind::Own(setter) => setter,
         };
+        #[cfg(feature = "language-binding")]
+        if let Some((_, resource)) = set.resource(rule, place) {
+            // One whose rule is off is asked for by the trace of a value alone.
+            let found = set.found_entry(rule, place).map(|found| found.clone() as Rc<dyn IValueEntry>);
+            return found.or_else(|| owner.downcast_ref::<StyledElement>().map(|element| resource.alone(element)));
+        }
         let place = set.own_entry(rule, place)?;
         let rare = self.rare.get()?;
         if let Some(known) = rare.style_extra.borrow().as_ref()?.entries.get(place)? {
@@ -675,6 +682,10 @@ impl ValueStore {
     /// up again, each unless it was after the change was made (an element attached to a tree is told after the styles it
     /// gets there have looked up), before the handlers of the element are told.
     pub(crate) fn style_resources_changed(&self, element: &StyledElement, resources: Option<&crate::controls::ResourcesChangedEventArgs>) {
+        #[cfg(feature = "language-binding")]
+        if let Some(state) = self.rare.state().filter(|state| state.set().has_found()) {
+            return self.find_anew(element, &state);
+        }
         let Some(rare) = self.rare.get() else { return };
         let entries: SmallVec<[Rc<crate::property_store::resource_entry::ResourceEntry>; 4]> = {
             let extra = rare.style_extra.borrow();
@@ -690,14 +701,50 @@ impl ValueStore {
         }
     }
 
+    /// The element goes to the state with the resources it finds now, where they are others.
+    #[cfg(feature = "language-binding")]
+    fn find_anew(&self, element: &StyledElement, state: &StateRef) {
+        if self.styling_count() > 0 {
+            self.set_flag(FLAG_REEVALUATION_PENDING, true);
+            return;
+        }
+        let next = engine::found::find_anew(state, element);
+        if next == *state {
+            return;
+        }
+        if self.flag(FLAG_STYLE_GOING) {
+            self.go_on_the_way(element, Some(next), true, None);
+        } else {
+            self.go(element, Some(next), true);
+        }
+    }
+
+    /// Looks at the properties whose setters found other resources in one state than in the other, each alone, as the expressions of the reference have
+    /// it done.
+    #[cfg(feature = "language-binding")]
+    fn look_at_found(&self, owner: &FerroObject, from: &StyleState, to: &StyleState, met: &Rc<Met>) {
+        for property in StyleSet::found_others(from, to) {
+            if self.find_inline_index(property.id()).is_none() {
+                let current = self.get_rare_effective_value(property);
+                self.set_is_evaluating_count(self.is_evaluating_count() + 1);
+                let _guard = EvaluatingGuard(self);
+                self.look_at_one(owner, property, current, None, false, Some(met));
+            }
+        }
+    }
+
     /// Whether a value of the element follows a resource.
     #[cfg(all(feature = "language-binding", debug_assertions))]
     pub(crate) fn style_hears_resources(&self) -> bool {
-        self.rare.get().is_some_and(|rare| rare.style_extra.borrow().as_ref().is_some_and(|extra| extra.resources.iter().any(|entry| entry.strong_count() > 0)))
+        self.style_now().is_some_and(|state| state.set().has_found()) || self.rare.get().is_some_and(|rare| rare.style_extra.borrow().as_ref().is_some_and(|extra| extra.resources.iter().any(|entry| entry.strong_count() > 0)))
     }
 
     /// The entry of a rule that the element made for itself, if it did.
     fn made_rule_entry(&self, state: &StateRef, rule: u32, place: u32) -> Option<Rc<dyn IValueEntry>> {
+        #[cfg(feature = "language-binding")]
+        if let Some(found) = state.set().found_entry(rule, place) {
+            return Some(found.clone());
+        }
         let place = state.set().own_entry(rule, place)?;
         let extra = self.rare.get()?.style_extra.borrow();
         extra.as_ref()?.entries.get(place)?.as_ref()?.get()
@@ -1089,7 +1136,7 @@ impl ValueStore {
         self.rare.set_state(to.clone());
         self.bump_frame_generation();
         self.advance_value_generation();
-        let same = to.as_ref().is_some_and(|to| met.as_ref().is_some_and(|met| std::ptr::eq(&*met.set, to.set())));
+        let same = to.as_ref().is_some_and(|to| met.as_ref().is_some_and(|met| met.is_for(to.set())));
         let met = match (same && turned, met, &to) {
             (true, Some(met), _) => met,
             (_, Some(met), Some(to)) => Rc::new(met.carried(to)),
@@ -1103,6 +1150,10 @@ impl ValueStore {
         going.by_looks(to.as_ref(), Some(met.clone()));
         self.rebuild_bloom_mask();
         if same && turned {
+            #[cfg(feature = "language-binding")]
+            if let (Some(from), Some(to)) = (&from, &to) {
+                self.look_at_found(owner, from, to, &met);
+            }
             self.react(owner, &met, only);
         } else {
             self.look_at_every(owner, None, &met);
@@ -1159,7 +1210,7 @@ impl ValueStore {
             if only.is_some_and(|only| !std::ptr::eq(only, Rc::as_ptr(&met.set.rules[rule]))) {
                 continue;
             }
-            let Some(state) = self.rare.state().filter(|state| std::ptr::eq(state.set(), &*met.set)) else { return };
+            let Some(state) = self.rare.state().filter(|state| met.is_for(state.set())) else { return };
             let now = is_on(&state.on, rule);
             // It reacts to what it was told last, and to what a look saw since.
             let knows = is_on(&met.told.borrow(), rule) == now && is_on(&met.seen.borrow(), rule) == now;
@@ -1427,6 +1478,8 @@ impl ValueStore {
                 *met.seen.borrow_mut() = from.on.clone();
                 let met = Rc::new(met);
                 *going.met.borrow_mut() = Some(met.clone());
+                #[cfg(feature = "language-binding")]
+                self.look_at_found(owner, &from, &to, &met);
                 self.react(owner, &met, None);
             }
             None => {
@@ -1620,7 +1673,7 @@ impl ValueStore {
                         // As it is now: a handler of a value before may have turned it.
                         let Some(state) = self.rare.state() else { continue 'restart };
                         let is_now = is_on(&state.on, rule as usize);
-                        if let Some(met) = met.filter(|met| std::ptr::eq(&*met.set, state.set())) {
+                        if let Some(met) = met.filter(|met| met.is_for(state.set())) {
                             if met.meet(rule as usize, is_now) && met.set.rules[rule as usize].entries.len() > 1 {
                                 return self.look_at_every(owner, changed_value_entry, met);
                             }
@@ -1678,7 +1731,7 @@ impl ValueStore {
         let Some(state) = self.rare.state() else { return };
         let on_the_way = self.going().filter(|_| self.flag(FLAG_STYLE_GOING));
         let met = on_the_way.as_ref().and_then(|going| going.met.borrow().clone());
-        let met = met.filter(|met| std::ptr::eq(&*met.set, state.set())).unwrap_or_else(|| Rc::new(Met::all(&state)));
+        let met = met.filter(|met| met.is_for(state.set())).unwrap_or_else(|| Rc::new(Met::all(&state)));
         if let Some(going) = on_the_way {
             going.by_looks(Some(&state), Some(met.clone()));
         }
@@ -1710,7 +1763,7 @@ impl ValueStore {
         for (rank, giver) in self.givers(None, true).into_iter().rev() {
             let priority = rank.to_binding_priority();
             let Some(state) = self.rare.state() else { break };
-            if generation != self.change_of_frames() || !std::ptr::eq(state.set(), &*met.set) {
+            if generation != self.change_of_frames() || !met.is_for(state.set()) {
                 // Frames came or went, and the look at all that this caused is done.
                 return self.reevaluate_all_with_style(owner, changed_value_entry);
             }
@@ -1781,7 +1834,7 @@ impl ValueStore {
 
     /// Moves when a frame comes or goes, and when the set of the element changes: not when a rule turns.
     fn change_of_frames(&self) -> (u32, *const StyleSet) {
-        (self.rare.get().map_or(0, |rare| rare.frames_changed.get()), self.style_now().map_or(std::ptr::null(), |state| state.set() as *const StyleSet))
+        (self.rare.get().map_or(0, |rare| rare.frames_changed.get()), self.style_now().map_or(std::ptr::null(), |state| state.set().layout()))
     }
 }
 

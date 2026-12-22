@@ -41,7 +41,7 @@ namespace Avalonia
             _metadata.Add(hostType, metadata);
             _defaultMetadata = metadata.GenerateTypeSafeMetadata();
             _singleHostType = hostType;
-            _singleMetadata = HasOwnDefaults ? null : metadata;
+            _singleMetadata = metadata;
         }
 
         private protected AvaloniaProperty(AvaloniaProperty source, Type ownerType, AvaloniaPropertyMetadata? metadata)
@@ -188,13 +188,7 @@ namespace Avalonia
             return TypeUtilities.TryConvertImplicit(PropertyType, value, out _);
         }
 
-        internal abstract void RouteClearValue(AvaloniaObject o);
-        internal abstract object? RouteGetValue(AvaloniaObject o);
-        internal abstract object? RouteGetBaseValue(AvaloniaObject o);
-        internal abstract IDisposable? RouteSetValue(AvaloniaObject o, object? value, BindingPriority priority);
-        internal abstract void RouteSetCurrentValue(AvaloniaObject o, object? value);
         internal virtual void RouteSetDirectValueUnchecked(AvaloniaObject o, IValueEntry entry) => throw new NotSupportedException();
-        internal abstract IDisposable RouteBind(AvaloniaObject o, IObservable<object?> source, BindingPriority priority);
         private protected void OverrideMetadata(Type type, AvaloniaPropertyMetadata metadata)
         {
             _ = type ?? throw new ArgumentNullException(nameof(type));
@@ -214,7 +208,6 @@ namespace Avalonia
             Overridden(type, baseMetadata);
         }
 
-        private protected abstract IObservable<AvaloniaPropertyChangedEventArgs> GetChanged();
         [MethodImpl(MethodImplOptions.NoInlining)]
         private AvaloniaPropertyMetadata GetMetadataFromCache(AvaloniaObject obj)
         {
@@ -258,7 +251,7 @@ namespace Avalonia
             var currentType = type;
             while (currentType is not null)
             {
-                if (FindMetadata(currentType, out var result))
+                if (_metadata.TryGetValue(currentType, out var result))
                 {
                     return result;
                 }

@@ -53,13 +53,4 @@ public static partial class ClipboardExtensions
             dataTransfer.Add(DataTransferItem.Create(format, value));
         return dataTransfer.Items.Count == 0 ? clipboard.ClearAsync() : clipboard.SetDataAsync(dataTransfer);
     }
-
-    public static Task<string?> TryGetTextAsync(this IClipboard clipboard) => clipboard.TryGetValueAsync(DataFormat.Text);
-    public static Task<IStorageItem?> TryGetFileAsync(this IClipboard clipboard) => clipboard.TryGetValueAsync(DataFormat.File);
-    public static Task<IStorageItem[]?> TryGetFilesAsync(this IClipboard clipboard) => clipboard.TryGetValuesAsync(DataFormat.File);
-    public static Task<Bitmap?> TryGetBitmapAsync(this IClipboard clipboard) => clipboard.TryGetValueAsync(DataFormat.Bitmap);
-    public static Task SetTextAsync(this IClipboard clipboard, string? text) => clipboard.SetValueAsync(DataFormat.Text, text);
-    public static Task SetFileAsync(this IClipboard clipboard, IStorageItem? file) => clipboard.SetValueAsync(DataFormat.File, file);
-    public static Task SetFilesAsync(this IClipboard clipboard, IEnumerable<IStorageItem>? files) => clipboard.SetValuesAsync(DataFormat.File, files);
-    public static Task SetBitmapAsync(this IClipboard clipboard, Bitmap? bitmap) => clipboard.SetValueAsync(DataFormat.Bitmap, bitmap);
 }

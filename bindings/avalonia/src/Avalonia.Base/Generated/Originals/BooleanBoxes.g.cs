@@ -7,6 +7,7 @@ namespace Avalonia.Utilities
 {
     internal static partial class BooleanBoxes
     {
+        public static readonly object False = false;
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static object Box(bool value) => value ? True : False;
     }

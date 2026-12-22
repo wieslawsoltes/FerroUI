@@ -35,11 +35,6 @@ namespace Avalonia.Markup.Xaml.XamlIl.Runtime
             return info;
         }
 
-        public static Func<IServiceProvider, object> DeferredTransformationFactoryV1(Func<IServiceProvider, object> builder, IServiceProvider provider)
-        {
-            return DeferredTransformationFactoryV2<Control>(builder, provider);
-        }
-
         public static Func<IServiceProvider, object> DeferredTransformationFactoryV2<T>(Func<IServiceProvider, object> builder, IServiceProvider provider)
         {
             var resourceNodes = AsResourceNodesStack(provider.GetRequiredService<IAvaloniaXamlIlParentStackProvider>());

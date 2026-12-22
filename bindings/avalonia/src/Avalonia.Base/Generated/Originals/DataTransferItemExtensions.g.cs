@@ -19,10 +19,4 @@ public static partial class DataTransferItemExtensions
 
         return false;
     }
-
-    public static T? TryGetValue<T>(this IDataTransferItem dataTransferItem, DataFormat<T> format)
-        where T : class => dataTransferItem.TryGetRaw(format) as T;
-    public static string? TryGetText(this IDataTransferItem dataTransferItem) => dataTransferItem.TryGetValue(DataFormat.Text);
-    public static IStorageItem? TryGetFile(this IDataTransferItem dataTransferItem) => dataTransferItem.TryGetValue(DataFormat.File);
-    public static Bitmap? TryGetBitmap(this IDataTransferItem dataTransferItem) => dataTransferItem.TryGetValue(DataFormat.Bitmap);
 }

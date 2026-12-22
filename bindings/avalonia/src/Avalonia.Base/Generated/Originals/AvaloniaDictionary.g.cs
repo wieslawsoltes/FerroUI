@@ -40,7 +40,6 @@ namespace Avalonia.Collections
         public event NotifyCollectionChangedEventHandler? CollectionChanged;
         public event PropertyChangedEventHandler? PropertyChanged;
         public int Count => _inner.Count;
-        public bool IsReadOnly => false;
         public ICollection<TKey> Keys => _inner.Keys;
         public ICollection<TValue> Values => _inner.Values;
 
@@ -151,10 +150,8 @@ namespace Avalonia.Collections
             return Remove(item.Key);
         }
 
-        void IDictionary.Add(object key, object? value) => Add((TKey)key, (TValue)value!);
         bool IDictionary.Contains(object key) => ((IDictionary)_inner).Contains(key);
         IDictionaryEnumerator IDictionary.GetEnumerator() => ((IDictionary)_inner).GetEnumerator();
-        void IDictionary.Remove(object key) => Remove((TKey)key);
         private void NotifyAdd(TKey key, TValue value)
         {
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Count)));

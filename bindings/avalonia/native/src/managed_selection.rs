@@ -7,7 +7,7 @@
 //! items with each change and says what becomes of them. A control that is given one asks that object. A model of a class an application writes
 //! itself is one of .NET, which the control asks by the same numbers ([`ManagedModel`]).
 
-use crate::managed::{address_of, callbacks, items_of, owner_of, peer_data, status_of, wanted_items, wanted_places, ItemsChange, ManagedItem};
+use crate::managed::{address_of, callbacks, item_that_is, items_of, leaf, owner_of, peer_data, status_of, wanted_items, wanted_places, ItemsChange, ManagedItem};
 use crate::managed_content::{copied, ItemBinding};
 use crate::managed_object::{Form, ManagedObject};
 use ferroui_base::collections::NotifyCollectionChangedAction;
@@ -232,17 +232,23 @@ fn tell_tree(tree: &TreeView, removed: &[Option<BoxedValue>], added: &[Option<Bo
     unsafe { (calls.tree_selection_changed)(data, owners.as_ptr().cast(), owners.len() as i32, places.as_ptr(), added.len() as i32, removed.len() as i32) };
 }
 
-/// Selects rows of a tree, instead of all others or beside them: one change, of which .NET is told once. A row that is not in the tree yet joins
-/// when it comes. UI thread only.
+/// Selects rows of a tree: one change, of which .NET is told once. The first `others` of them are selected no more; with -1, all that are
+/// selected are not. A row that is not shown yet is one of its owner's items ([`item_that_is`]). UI thread only.
 ///
 /// # Safety
 /// `rows` has `count` handles.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_tree_select(tree: FerroHandle, rows: *const FerroHandle, count: i32, is_instead: bool) -> FerroStatus {
+pub unsafe extern "C" fn ferro_avalonia_tree_select(tree: FerroHandle, rows: *const FerroHandle, count: i32, others: i32) -> FerroStatus {
     let Some(tree) = object_of(tree).and_then(|object| object.cast::<TreeView>()) else { return FERRO_BAD_HANDLE };
     // SAFETY: the caller's.
     let rows = if count > 0 { unsafe { std::slice::from_raw_parts(rows, count as usize) } } else { &[] };
-    status_of(|| tree.select_rows(&rows.iter().filter_map(|row| object_of(*row)?.cast()).collect::<Vec<_>>(), is_instead))
+    let controls = |rows: &[FerroHandle]| rows.iter().filter_map(|row| object_of(*row)?.cast()).collect::<Vec<_>>();
+    let (others, rows) = match usize::try_from(others) {
+        Ok(others) if others <= rows.len() => (Some(controls(&rows[..others])), controls(&rows[others..])),
+        Ok(_) => return FERRO_INVALID_ARGUMENT,
+        Err(_) => (None, controls(rows)),
+    };
+    status_of(|| tree.select_rows(&rows, others.as_deref(), item_that_is))
 }
 
 fn control_of(object: &FerroObject) -> Option<&SelectingItemsControl> {
@@ -288,6 +294,7 @@ fn read(model: &SelectionModel<BoxedValue>, what: i32, first: i32, last: i32) ->
 /// `object` is an object of FerroUI.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_selection_of(object: *const FerroObject, what: i32, first: i32, last: i32) -> i32 {
+    let _leaf = leaf();
     // SAFETY: the caller's.
     let object = unsafe { &*object };
     with_model(object, |model| read(model, what, first, last)).unwrap_or_else(|| match what {
@@ -304,6 +311,7 @@ pub unsafe extern "C" fn ferro_avalonia_selection_of(object: *const FerroObject,
 /// `object` is an object of FerroUI, `count` is writable.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_selection_ranges(object: *const FerroObject, count: *mut i32) -> *const IndexRange {
+    let _leaf = leaf();
     // SAFETY: the caller's.
     let (first, length) = match with_model(unsafe { &*object }, binding::selected) {
         None | Some(Selected::One(-1)) => (std::ptr::null(), 0),

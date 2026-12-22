@@ -20,6 +20,30 @@ namespace Avalonia.OpenGL
         public global::Avalonia.PixelSize Size { get; init; }
         public void Deconstruct(out int TextureId, out int Target, out int InternalFormat, out global::Avalonia.PixelSize Size) { TextureId = this.TextureId; Target = this.Target; InternalFormat = this.InternalFormat; Size = this.Size; }
     }
+    public unsafe partial class GlBasicInfoInterface
+    {
+        public GlBasicInfoInterface(global::System.Func<string, nint> getProcAddress) { Initialize(getProcAddress); }
+        private delegate* unmanaged[Stdcall]<int, int*, void> _addr_GetIntegerv;
+        private delegate* unmanaged[Stdcall]<int, float*, void> _addr_GetFloatv;
+        private delegate* unmanaged[Stdcall]<int, nint> _addr_GetStringNative;
+        private delegate* unmanaged[Stdcall]<int, int, nint> _addr_GetStringiNative;
+        private delegate* unmanaged[Stdcall]<int> _addr_GetError;
+        private void Initialize(global::System.Func<string, nint> getProcAddress)
+        {
+            { _addr_GetIntegerv = (delegate* unmanaged[Stdcall]<int, int*, void>)(getProcAddress("glGetIntegerv") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_GetIntegerv")); }
+            { _addr_GetFloatv = (delegate* unmanaged[Stdcall]<int, float*, void>)(getProcAddress("glGetFloatv") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_GetFloatv")); }
+            { _addr_GetStringNative = (delegate* unmanaged[Stdcall]<int, nint>)(getProcAddress("glGetString") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_GetStringNative")); }
+            { _addr_GetStringiNative = (delegate* unmanaged[Stdcall]<int, int, nint>)(getProcAddress("glGetStringi") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_GetStringiNative")); }
+            { _addr_GetError = (delegate* unmanaged[Stdcall]<int>)(getProcAddress("glGetError") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_GetError")); }
+        }
+        public void GetIntegerv(int name, out int rv) { fixed (int* at_rv = &rv) _addr_GetIntegerv(name, at_rv); }
+        public void GetFloatv(int name, out float rv) { fixed (float* at_rv = &rv) _addr_GetFloatv(name, at_rv); }
+        public nint GetStringNative(int v) => _addr_GetStringNative(v);
+        public nint GetStringiNative(int v, int v1) => _addr_GetStringiNative(v, v1);
+        public int GetError() => _addr_GetError();
+        public string? GetString(int v) => global::System.Runtime.InteropServices.Marshal.PtrToStringAnsi(GetStringNative(v));
+        public string? GetString(int v, int index) => global::System.Runtime.InteropServices.Marshal.PtrToStringAnsi(GetStringiNative(v, index));
+    }
     public static unsafe partial class GlConsts
     {
         public const int GL_ACTIVE_TEXTURE = 34016;
@@ -119,19 +143,233 @@ namespace Avalonia.OpenGL
         GL_OUT_OF_MEMORY = unchecked((int)1285),
         GL_CONTEXT_LOST = unchecked((int)1287),
     }
-    [global::System.AttributeUsageAttribute((global::System.AttributeTargets)64, AllowMultiple = true)]
-    internal sealed partial class GlExtensionEntryPoint : global::System.Attribute
+    public unsafe partial class GlInterface : global::Avalonia.OpenGL.GlBasicInfoInterface
     {
-        public GlExtensionEntryPoint(string entry, string extension) : base() { }
-        public GlExtensionEntryPoint(string entry, string extension, global::Avalonia.OpenGL.GlProfileType profile) : base() { }
-        protected internal GlExtensionEntryPoint() { }
-    }
-    [global::System.AttributeUsageAttribute((global::System.AttributeTargets)64, AllowMultiple = true)]
-    internal sealed partial class GlMinVersionEntryPoint : global::System.Attribute
-    {
-        public GlMinVersionEntryPoint(string entry, int minVersionMajor, int minVersionMinor) : base() { }
-        public GlMinVersionEntryPoint(string entry, int minVersionMajor, int minVersionMinor, global::Avalonia.OpenGL.GlProfileType profile) : base() { }
-        protected internal GlMinVersionEntryPoint() { }
+        public GlInterface(global::Avalonia.OpenGL.GlVersion version, global::System.Func<string, nint> getProcAddress) : this(global::Avalonia.OpenGL.GlInterface.GlContextInfo.Create(version, getProcAddress), getProcAddress) { }
+        private delegate* unmanaged[Stdcall]<int, void> _addr_ClearStencil;
+        private delegate* unmanaged[Stdcall]<float, float, float, float, void> _addr_ClearColor;
+        private delegate* unmanaged[Stdcall]<double, void> _addr_ClearDepthDouble;
+        private delegate* unmanaged[Stdcall]<float, void> _addr_ClearDepthFloat;
+        private delegate* unmanaged[Stdcall]<int, void> _addr_DepthFunc;
+        private delegate* unmanaged[Stdcall]<int, void> _addr_DepthMask;
+        private delegate* unmanaged[Stdcall]<int, void> _addr_Clear;
+        private delegate* unmanaged[Stdcall]<int, int, int, int, void> _addr_Viewport;
+        private delegate* unmanaged[Stdcall]<void> _addr_Flush;
+        private delegate* unmanaged[Stdcall]<void> _addr_Finish;
+        private delegate* unmanaged[Stdcall]<int, int, int, int, int, int, nint, void> _addr_ReadPixels;
+        private delegate* unmanaged[Stdcall]<int, int*, void> _addr_GenFramebuffers;
+        private delegate* unmanaged[Stdcall]<int, int*, void> _addr_DeleteFramebuffers;
+        private delegate* unmanaged[Stdcall]<int, int, void> _addr_BindFramebuffer;
+        private delegate* unmanaged[Stdcall]<int, int> _addr_CheckFramebufferStatus;
+        private delegate* unmanaged[Stdcall]<int, int, int, int, int, int, int, int, int, int, void> _addr_BlitFramebuffer;
+        private delegate* unmanaged[Stdcall]<int, int*, void> _addr_GenRenderbuffers;
+        private delegate* unmanaged[Stdcall]<int, int*, void> _addr_DeleteRenderbuffers;
+        private delegate* unmanaged[Stdcall]<int, int, void> _addr_BindRenderbuffer;
+        private delegate* unmanaged[Stdcall]<int, int, int, int, void> _addr_RenderbufferStorage;
+        private delegate* unmanaged[Stdcall]<int, int, int, int, void> _addr_FramebufferRenderbuffer;
+        private delegate* unmanaged[Stdcall]<int, int*, void> _addr_GenTextures;
+        private delegate* unmanaged[Stdcall]<int, int, void> _addr_BindTexture;
+        private delegate* unmanaged[Stdcall]<int, void> _addr_ActiveTexture;
+        private delegate* unmanaged[Stdcall]<int, int*, void> _addr_DeleteTextures;
+        private delegate* unmanaged[Stdcall]<int, int, int, int, int, int, int, int, nint, void> _addr_TexImage2D;
+        private delegate* unmanaged[Stdcall]<int, int, int, int, int, int, int, int, void> _addr_CopyTexSubImage2D;
+        private delegate* unmanaged[Stdcall]<int, int, int, void> _addr_TexParameteri;
+        private delegate* unmanaged[Stdcall]<int, int, int, int, int, void> _addr_FramebufferTexture2D;
+        private delegate* unmanaged[Stdcall]<int, int> _addr_CreateShader;
+        private delegate* unmanaged[Stdcall]<int, int, nint, nint, void> _addr_ShaderSource;
+        private delegate* unmanaged[Stdcall]<int, void> _addr_CompileShader;
+        private delegate* unmanaged[Stdcall]<int, int, int*, void> _addr_GetShaderiv;
+        private delegate* unmanaged[Stdcall]<int, int, int*, void*, void> _addr_GetShaderInfoLog;
+        private delegate* unmanaged[Stdcall]<int> _addr_CreateProgram;
+        private delegate* unmanaged[Stdcall]<int, int, void> _addr_AttachShader;
+        private delegate* unmanaged[Stdcall]<int, void> _addr_LinkProgram;
+        private delegate* unmanaged[Stdcall]<int, int, int*, void> _addr_GetProgramiv;
+        private delegate* unmanaged[Stdcall]<int, int, int*, void*, void> _addr_GetProgramInfoLog;
+        private delegate* unmanaged[Stdcall]<int, int, nint, void> _addr_BindAttribLocation;
+        private delegate* unmanaged[Stdcall]<int, int*, void> _addr_GenBuffers;
+        private delegate* unmanaged[Stdcall]<int, int, void> _addr_BindBuffer;
+        private delegate* unmanaged[Stdcall]<int, nint, nint, int, void> _addr_BufferData;
+        private delegate* unmanaged[Stdcall]<int, nint, int> _addr_GetAttribLocation;
+        private delegate* unmanaged[Stdcall]<int, int, int, int, int, nint, void> _addr_VertexAttribPointer;
+        private delegate* unmanaged[Stdcall]<int, void> _addr_EnableVertexAttribArray;
+        private delegate* unmanaged[Stdcall]<int, void> _addr_UseProgram;
+        private delegate* unmanaged[Stdcall]<int, int, nint, void> _addr_DrawArrays;
+        private delegate* unmanaged[Stdcall]<int, int, int, nint, void> _addr_DrawElements;
+        private delegate* unmanaged[Stdcall]<int, nint, int> _addr_GetUniformLocation;
+        private delegate* unmanaged[Stdcall]<int, float, void> _addr_Uniform1f;
+        private delegate* unmanaged[Stdcall]<int, int, void> _addr_Uniform1i;
+        private delegate* unmanaged[Stdcall]<int, int, int, void*, void> _addr_UniformMatrix4fv;
+        private delegate* unmanaged[Stdcall]<int, void> _addr_Enable;
+        private delegate* unmanaged[Stdcall]<int, void> _addr_Disable;
+        private delegate* unmanaged[Stdcall]<int, int*, void> _addr_DeleteBuffers;
+        private delegate* unmanaged[Stdcall]<int, void> _addr_DeleteProgram;
+        private delegate* unmanaged[Stdcall]<int, void> _addr_DeleteShader;
+        private delegate* unmanaged[Stdcall]<int, int, int*, void> _addr_GetRenderbufferParameteriv;
+        private delegate* unmanaged[Stdcall]<int, int*, void> _addr_DeleteVertexArrays;
+        private delegate* unmanaged[Stdcall]<int, void> _addr_BindVertexArray;
+        private delegate* unmanaged[Stdcall]<int, int*, void> _addr_GenVertexArrays;
+        private delegate* unmanaged[Stdcall]<int, void> _addr_ReadBuffer;
+        private delegate* unmanaged[Stdcall]<int, void> _addr_DrawBuffer;
+        private delegate* unmanaged[Stdcall]<int, void> _addr_WriteBuffer;
+        private delegate* unmanaged[Stdcall]<int, nint, void> _addr_EGLImageTargetTexture2DOES;
+        private void Initialize(global::System.Func<string, nint> getProcAddress, global::Avalonia.OpenGL.GlInterface.GlContextInfo context)
+        {
+            { _addr_ClearStencil = (delegate* unmanaged[Stdcall]<int, void>)(getProcAddress("glClearStencil") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_ClearStencil")); }
+            { _addr_ClearColor = (delegate* unmanaged[Stdcall]<float, float, float, float, void>)(getProcAddress("glClearColor") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_ClearColor")); }
+            { _addr_ClearDepthDouble = (delegate* unmanaged[Stdcall]<double, void>)(getProcAddress("glClearDepth") is not 0 and var at ? at : 0); }
+            { _addr_ClearDepthFloat = (delegate* unmanaged[Stdcall]<float, void>)(getProcAddress("glClearDepthf") is not 0 and var at ? at : 0); }
+            { _addr_DepthFunc = (delegate* unmanaged[Stdcall]<int, void>)(getProcAddress("glDepthFunc") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_DepthFunc")); }
+            { _addr_DepthMask = (delegate* unmanaged[Stdcall]<int, void>)(getProcAddress("glDepthMask") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_DepthMask")); }
+            { _addr_Clear = (delegate* unmanaged[Stdcall]<int, void>)(getProcAddress("glClear") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_Clear")); }
+            { _addr_Viewport = (delegate* unmanaged[Stdcall]<int, int, int, int, void>)(getProcAddress("glViewport") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_Viewport")); }
+            { _addr_Flush = (delegate* unmanaged[Stdcall]<void>)(getProcAddress("glFlush") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_Flush")); }
+            { _addr_Finish = (delegate* unmanaged[Stdcall]<void>)(getProcAddress("glFinish") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_Finish")); }
+            { _addr_ReadPixels = (delegate* unmanaged[Stdcall]<int, int, int, int, int, int, nint, void>)(getProcAddress("glReadPixels") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_ReadPixels")); }
+            { _addr_GenFramebuffers = (delegate* unmanaged[Stdcall]<int, int*, void>)(getProcAddress("glGenFramebuffers") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_GenFramebuffers")); }
+            { _addr_DeleteFramebuffers = (delegate* unmanaged[Stdcall]<int, int*, void>)(getProcAddress("glDeleteFramebuffers") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_DeleteFramebuffers")); }
+            { _addr_BindFramebuffer = (delegate* unmanaged[Stdcall]<int, int, void>)(getProcAddress("glBindFramebuffer") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_BindFramebuffer")); }
+            { _addr_CheckFramebufferStatus = (delegate* unmanaged[Stdcall]<int, int>)(getProcAddress("glCheckFramebufferStatus") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_CheckFramebufferStatus")); }
+            { _addr_BlitFramebuffer = (delegate* unmanaged[Stdcall]<int, int, int, int, int, int, int, int, int, int, void>)((context.Version.Major > 3 || context.Version.Major == 3 && context.Version.Minor >= 0) && getProcAddress("glBlitFramebuffer") is not 0 and var at ? at : 0); }
+            { _addr_GenRenderbuffers = (delegate* unmanaged[Stdcall]<int, int*, void>)(getProcAddress("glGenRenderbuffers") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_GenRenderbuffers")); }
+            { _addr_DeleteRenderbuffers = (delegate* unmanaged[Stdcall]<int, int*, void>)(getProcAddress("glDeleteRenderbuffers") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_DeleteRenderbuffers")); }
+            { _addr_BindRenderbuffer = (delegate* unmanaged[Stdcall]<int, int, void>)(getProcAddress("glBindRenderbuffer") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_BindRenderbuffer")); }
+            { _addr_RenderbufferStorage = (delegate* unmanaged[Stdcall]<int, int, int, int, void>)(getProcAddress("glRenderbufferStorage") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_RenderbufferStorage")); }
+            { _addr_FramebufferRenderbuffer = (delegate* unmanaged[Stdcall]<int, int, int, int, void>)(getProcAddress("glFramebufferRenderbuffer") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_FramebufferRenderbuffer")); }
+            { _addr_GenTextures = (delegate* unmanaged[Stdcall]<int, int*, void>)(getProcAddress("glGenTextures") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_GenTextures")); }
+            { _addr_BindTexture = (delegate* unmanaged[Stdcall]<int, int, void>)(getProcAddress("glBindTexture") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_BindTexture")); }
+            { _addr_ActiveTexture = (delegate* unmanaged[Stdcall]<int, void>)(getProcAddress("glActiveTexture") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_ActiveTexture")); }
+            { _addr_DeleteTextures = (delegate* unmanaged[Stdcall]<int, int*, void>)(getProcAddress("glDeleteTextures") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_DeleteTextures")); }
+            { _addr_TexImage2D = (delegate* unmanaged[Stdcall]<int, int, int, int, int, int, int, int, nint, void>)(getProcAddress("glTexImage2D") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_TexImage2D")); }
+            { _addr_CopyTexSubImage2D = (delegate* unmanaged[Stdcall]<int, int, int, int, int, int, int, int, void>)(getProcAddress("glCopyTexSubImage2D") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_CopyTexSubImage2D")); }
+            { _addr_TexParameteri = (delegate* unmanaged[Stdcall]<int, int, int, void>)(getProcAddress("glTexParameteri") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_TexParameteri")); }
+            { _addr_FramebufferTexture2D = (delegate* unmanaged[Stdcall]<int, int, int, int, int, void>)(getProcAddress("glFramebufferTexture2D") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_FramebufferTexture2D")); }
+            { _addr_CreateShader = (delegate* unmanaged[Stdcall]<int, int>)(getProcAddress("glCreateShader") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_CreateShader")); }
+            { _addr_ShaderSource = (delegate* unmanaged[Stdcall]<int, int, nint, nint, void>)(getProcAddress("glShaderSource") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_ShaderSource")); }
+            { _addr_CompileShader = (delegate* unmanaged[Stdcall]<int, void>)(getProcAddress("glCompileShader") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_CompileShader")); }
+            { _addr_GetShaderiv = (delegate* unmanaged[Stdcall]<int, int, int*, void>)(getProcAddress("glGetShaderiv") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_GetShaderiv")); }
+            { _addr_GetShaderInfoLog = (delegate* unmanaged[Stdcall]<int, int, int*, void*, void>)(getProcAddress("glGetShaderInfoLog") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_GetShaderInfoLog")); }
+            { _addr_CreateProgram = (delegate* unmanaged[Stdcall]<int>)(getProcAddress("glCreateProgram") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_CreateProgram")); }
+            { _addr_AttachShader = (delegate* unmanaged[Stdcall]<int, int, void>)(getProcAddress("glAttachShader") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_AttachShader")); }
+            { _addr_LinkProgram = (delegate* unmanaged[Stdcall]<int, void>)(getProcAddress("glLinkProgram") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_LinkProgram")); }
+            { _addr_GetProgramiv = (delegate* unmanaged[Stdcall]<int, int, int*, void>)(getProcAddress("glGetProgramiv") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_GetProgramiv")); }
+            { _addr_GetProgramInfoLog = (delegate* unmanaged[Stdcall]<int, int, int*, void*, void>)(getProcAddress("glGetProgramInfoLog") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_GetProgramInfoLog")); }
+            { _addr_BindAttribLocation = (delegate* unmanaged[Stdcall]<int, int, nint, void>)(getProcAddress("glBindAttribLocation") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_BindAttribLocation")); }
+            { _addr_GenBuffers = (delegate* unmanaged[Stdcall]<int, int*, void>)(getProcAddress("glGenBuffers") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_GenBuffers")); }
+            { _addr_BindBuffer = (delegate* unmanaged[Stdcall]<int, int, void>)(getProcAddress("glBindBuffer") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_BindBuffer")); }
+            { _addr_BufferData = (delegate* unmanaged[Stdcall]<int, nint, nint, int, void>)(getProcAddress("glBufferData") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_BufferData")); }
+            { _addr_GetAttribLocation = (delegate* unmanaged[Stdcall]<int, nint, int>)(getProcAddress("glGetAttribLocation") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_GetAttribLocation")); }
+            { _addr_VertexAttribPointer = (delegate* unmanaged[Stdcall]<int, int, int, int, int, nint, void>)(getProcAddress("glVertexAttribPointer") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_VertexAttribPointer")); }
+            { _addr_EnableVertexAttribArray = (delegate* unmanaged[Stdcall]<int, void>)(getProcAddress("glEnableVertexAttribArray") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_EnableVertexAttribArray")); }
+            { _addr_UseProgram = (delegate* unmanaged[Stdcall]<int, void>)(getProcAddress("glUseProgram") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_UseProgram")); }
+            { _addr_DrawArrays = (delegate* unmanaged[Stdcall]<int, int, nint, void>)(getProcAddress("glDrawArrays") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_DrawArrays")); }
+            { _addr_DrawElements = (delegate* unmanaged[Stdcall]<int, int, int, nint, void>)(getProcAddress("glDrawElements") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_DrawElements")); }
+            { _addr_GetUniformLocation = (delegate* unmanaged[Stdcall]<int, nint, int>)(getProcAddress("glGetUniformLocation") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_GetUniformLocation")); }
+            { _addr_Uniform1f = (delegate* unmanaged[Stdcall]<int, float, void>)(getProcAddress("glUniform1f") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_Uniform1f")); }
+            { _addr_Uniform1i = (delegate* unmanaged[Stdcall]<int, int, void>)(getProcAddress("glUniform1i") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_Uniform1i")); }
+            { _addr_UniformMatrix4fv = (delegate* unmanaged[Stdcall]<int, int, int, void*, void>)(getProcAddress("glUniformMatrix4fv") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_UniformMatrix4fv")); }
+            { _addr_Enable = (delegate* unmanaged[Stdcall]<int, void>)(getProcAddress("glEnable") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_Enable")); }
+            { _addr_Disable = (delegate* unmanaged[Stdcall]<int, void>)(getProcAddress("glDisable") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_Disable")); }
+            { _addr_DeleteBuffers = (delegate* unmanaged[Stdcall]<int, int*, void>)(getProcAddress("glDeleteBuffers") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_DeleteBuffers")); }
+            { _addr_DeleteProgram = (delegate* unmanaged[Stdcall]<int, void>)(getProcAddress("glDeleteProgram") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_DeleteProgram")); }
+            { _addr_DeleteShader = (delegate* unmanaged[Stdcall]<int, void>)(getProcAddress("glDeleteShader") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_DeleteShader")); }
+            { _addr_GetRenderbufferParameteriv = (delegate* unmanaged[Stdcall]<int, int, int*, void>)(getProcAddress("glGetRenderbufferParameteriv") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_GetRenderbufferParameteriv")); }
+            { _addr_DeleteVertexArrays = (delegate* unmanaged[Stdcall]<int, int*, void>)((context.Version.Major > 3 || context.Version.Major == 3 && context.Version.Minor >= 0) && getProcAddress("glDeleteVertexArrays") is not 0 and var at0 ? at0 : context.Extensions.Contains("GL_OES_vertex_array_object") && getProcAddress("glDeleteVertexArraysOES") is not 0 and var at1 ? at1 : 0); }
+            { _addr_BindVertexArray = (delegate* unmanaged[Stdcall]<int, void>)((context.Version.Major > 3 || context.Version.Major == 3 && context.Version.Minor >= 0) && getProcAddress("glBindVertexArray") is not 0 and var at0 ? at0 : context.Extensions.Contains("GL_OES_vertex_array_object") && getProcAddress("glBindVertexArrayOES") is not 0 and var at1 ? at1 : 0); }
+            { _addr_GenVertexArrays = (delegate* unmanaged[Stdcall]<int, int*, void>)((context.Version.Major > 3 || context.Version.Major == 3 && context.Version.Minor >= 0) && getProcAddress("glGenVertexArrays") is not 0 and var at0 ? at0 : context.Extensions.Contains("GL_OES_vertex_array_object") && getProcAddress("glGenVertexArraysOES") is not 0 and var at1 ? at1 : 0); }
+            { _addr_ReadBuffer = (delegate* unmanaged[Stdcall]<int, void>)(getProcAddress("glReadBuffer") is not 0 and var at ? at : 0); }
+            { _addr_DrawBuffer = (delegate* unmanaged[Stdcall]<int, void>)(getProcAddress("glDrawBuffer") is not 0 and var at ? at : 0); }
+            { _addr_WriteBuffer = (delegate* unmanaged[Stdcall]<int, void>)(getProcAddress("glWriteBuffer") is not 0 and var at ? at : 0); }
+            { _addr_EGLImageTargetTexture2DOES = (delegate* unmanaged[Stdcall]<int, nint, void>)(context.Extensions.Contains("GL_OES_EGL_image") && getProcAddress("glEGLImageTargetTexture2DOES") is not 0 and var at ? at : 0); }
+        }
+        public void ClearStencil(int s) => _addr_ClearStencil(s);
+        public void ClearColor(float r, float g, float b, float a) => _addr_ClearColor(r, g, b, a);
+        internal bool IsClearDepthDoubleAvailable => _addr_ClearDepthDouble != null;
+        internal void ClearDepthDouble(double value) { if (_addr_ClearDepthDouble == null) throw new global::System.EntryPointNotFoundException("ClearDepthDouble"); _addr_ClearDepthDouble(value); }
+        internal bool IsClearDepthFloatAvailable => _addr_ClearDepthFloat != null;
+        internal void ClearDepthFloat(float value) { if (_addr_ClearDepthFloat == null) throw new global::System.EntryPointNotFoundException("ClearDepthFloat"); _addr_ClearDepthFloat(value); }
+        public void DepthFunc(int value) => _addr_DepthFunc(value);
+        public void DepthMask(int value) => _addr_DepthMask(value);
+        public void Clear(int bits) => _addr_Clear(bits);
+        public void Viewport(int x, int y, int width, int height) => _addr_Viewport(x, y, width, height);
+        public void Flush() => _addr_Flush();
+        public void Finish() => _addr_Finish();
+        public void ReadPixels(int x, int y, int width, int height, int format, int type, nint data) => _addr_ReadPixels(x, y, width, height, format, type, data);
+        public void GenFramebuffers(int count, int* res) => _addr_GenFramebuffers(count, res);
+        public void DeleteFramebuffers(int count, int* framebuffers) => _addr_DeleteFramebuffers(count, framebuffers);
+        public void BindFramebuffer(int target, int fb) => _addr_BindFramebuffer(target, fb);
+        public int CheckFramebufferStatus(int target) => _addr_CheckFramebufferStatus(target);
+        public bool IsBlitFramebufferAvailable => _addr_BlitFramebuffer != null;
+        public void BlitFramebuffer(int srcX0, int srcY0, int srcX1, int srcY1, int dstX0, int dstY0, int dstX1, int dstY1, int mask, int filter) { if (_addr_BlitFramebuffer == null) throw new global::System.EntryPointNotFoundException("BlitFramebuffer"); _addr_BlitFramebuffer(srcX0, srcY0, srcX1, srcY1, dstX0, dstY0, dstX1, dstY1, mask, filter); }
+        public void GenRenderbuffers(int count, int* res) => _addr_GenRenderbuffers(count, res);
+        public void DeleteRenderbuffers(int count, int* renderbuffers) => _addr_DeleteRenderbuffers(count, renderbuffers);
+        public void BindRenderbuffer(int target, int fb) => _addr_BindRenderbuffer(target, fb);
+        public void RenderbufferStorage(int target, int internalFormat, int width, int height) => _addr_RenderbufferStorage(target, internalFormat, width, height);
+        public void FramebufferRenderbuffer(int target, int attachment, int renderbufferTarget, int renderbuffer) => _addr_FramebufferRenderbuffer(target, attachment, renderbufferTarget, renderbuffer);
+        public void GenTextures(int count, int* res) => _addr_GenTextures(count, res);
+        public void BindTexture(int target, int fb) => _addr_BindTexture(target, fb);
+        public void ActiveTexture(int texture) => _addr_ActiveTexture(texture);
+        public void DeleteTextures(int count, int* textures) => _addr_DeleteTextures(count, textures);
+        public void TexImage2D(int target, int level, int internalFormat, int width, int height, int border, int format, int type, nint data) => _addr_TexImage2D(target, level, internalFormat, width, height, border, format, type, data);
+        public void CopyTexSubImage2D(int target, int level, int xoffset, int yoffset, int x, int y, int width, int height) => _addr_CopyTexSubImage2D(target, level, xoffset, yoffset, x, y, width, height);
+        public void TexParameteri(int target, int name, int value) => _addr_TexParameteri(target, name, value);
+        public void FramebufferTexture2D(int target, int attachment, int texTarget, int texture, int level) => _addr_FramebufferTexture2D(target, attachment, texTarget, texture, level);
+        public int CreateShader(int shaderType) => _addr_CreateShader(shaderType);
+        public void ShaderSource(int shader, int count, nint strings, nint lengths) => _addr_ShaderSource(shader, count, strings, lengths);
+        public void CompileShader(int shader) => _addr_CompileShader(shader);
+        public void GetShaderiv(int shader, int name, int* parameters) => _addr_GetShaderiv(shader, name, parameters);
+        public void GetShaderInfoLog(int shader, int maxLength, out int length, void* infoLog) { fixed (int* at_length = &length) _addr_GetShaderInfoLog(shader, maxLength, at_length, infoLog); }
+        public int CreateProgram() => _addr_CreateProgram();
+        public void AttachShader(int program, int shader) => _addr_AttachShader(program, shader);
+        public void LinkProgram(int program) => _addr_LinkProgram(program);
+        public void GetProgramiv(int program, int name, int* parameters) => _addr_GetProgramiv(program, name, parameters);
+        public void GetProgramInfoLog(int program, int maxLength, out int len, void* infoLog) { fixed (int* at_len = &len) _addr_GetProgramInfoLog(program, maxLength, at_len, infoLog); }
+        public void BindAttribLocation(int program, int index, nint name) => _addr_BindAttribLocation(program, index, name);
+        public void GenBuffers(int len, int* rv) => _addr_GenBuffers(len, rv);
+        public void BindBuffer(int target, int buffer) => _addr_BindBuffer(target, buffer);
+        public void BufferData(int target, nint size, nint data, int usage) => _addr_BufferData(target, size, data, usage);
+        public int GetAttribLocation(int program, nint name) => _addr_GetAttribLocation(program, name);
+        public void VertexAttribPointer(int index, int size, int type, int normalized, int stride, nint pointer) => _addr_VertexAttribPointer(index, size, type, normalized, stride, pointer);
+        public void EnableVertexAttribArray(int index) => _addr_EnableVertexAttribArray(index);
+        public void UseProgram(int program) => _addr_UseProgram(program);
+        public void DrawArrays(int mode, int first, nint count) => _addr_DrawArrays(mode, first, count);
+        public void DrawElements(int mode, int count, int type, nint indices) => _addr_DrawElements(mode, count, type, indices);
+        public int GetUniformLocation(int program, nint name) => _addr_GetUniformLocation(program, name);
+        public void Uniform1f(int location, float falue) => _addr_Uniform1f(location, falue);
+        public void Uniform1i(int location, int value) => _addr_Uniform1i(location, value);
+        public void UniformMatrix4fv(int location, int count, bool transpose, void* value) => _addr_UniformMatrix4fv(location, count, transpose ? 1 : 0, value);
+        public void Enable(int what) => _addr_Enable(what);
+        public void Disable(int what) => _addr_Disable(what);
+        public void DeleteBuffers(int count, int* buffers) => _addr_DeleteBuffers(count, buffers);
+        public void DeleteProgram(int program) => _addr_DeleteProgram(program);
+        public void DeleteShader(int shader) => _addr_DeleteShader(shader);
+        public void GetRenderbufferParameteriv(int target, int name, out int value) { fixed (int* at_value = &value) _addr_GetRenderbufferParameteriv(target, name, at_value); }
+        public bool IsDeleteVertexArraysAvailable => _addr_DeleteVertexArrays != null;
+        public void DeleteVertexArrays(int count, int* arrays) { if (_addr_DeleteVertexArrays == null) throw new global::System.EntryPointNotFoundException("DeleteVertexArrays"); _addr_DeleteVertexArrays(count, arrays); }
+        public bool IsBindVertexArrayAvailable => _addr_BindVertexArray != null;
+        public void BindVertexArray(int array) { if (_addr_BindVertexArray == null) throw new global::System.EntryPointNotFoundException("BindVertexArray"); _addr_BindVertexArray(array); }
+        public bool IsGenVertexArraysAvailable => _addr_GenVertexArrays != null;
+        public void GenVertexArrays(int n, int* rv) { if (_addr_GenVertexArrays == null) throw new global::System.EntryPointNotFoundException("GenVertexArrays"); _addr_GenVertexArrays(n, rv); }
+        public bool IsReadBufferAvailable => _addr_ReadBuffer != null;
+        public void ReadBuffer(int buffer) { if (_addr_ReadBuffer == null) throw new global::System.EntryPointNotFoundException("ReadBuffer"); _addr_ReadBuffer(buffer); }
+        public bool IsDrawBufferAvailable => _addr_DrawBuffer != null;
+        public void DrawBuffer(int buffer) { if (_addr_DrawBuffer == null) throw new global::System.EntryPointNotFoundException("DrawBuffer"); _addr_DrawBuffer(buffer); }
+        public bool IsWriteBufferAvailable => _addr_WriteBuffer != null;
+        public void WriteBuffer(int buffer) { if (_addr_WriteBuffer == null) throw new global::System.EntryPointNotFoundException("WriteBuffer"); _addr_WriteBuffer(buffer); }
+        public bool IsEGLImageTargetTexture2DOESAvailable => _addr_EGLImageTargetTexture2DOES != null;
+        public void EGLImageTargetTexture2DOES(int target, nint image) { if (_addr_EGLImageTargetTexture2DOES == null) throw new global::System.EntryPointNotFoundException("EGLImageTargetTexture2DOES"); _addr_EGLImageTargetTexture2DOES(target, image); }
+        public void BindAttribLocationString(int program, int index, string name) { fixed (byte* text = global::System.Text.Encoding.UTF8.GetBytes(name + '\0')) BindAttribLocation(program, index, (nint)text); }
+        public void DeleteBuffer(int buffer) => DeleteBuffers(1, &buffer);
+        public void DeleteFramebuffer(int fb) => DeleteFramebuffers(1, &fb);
+        public void DeleteRenderbuffer(int renderbuffer) => DeleteRenderbuffers(1, &renderbuffer);
+        public void DeleteTexture(int texture) => DeleteTextures(1, &texture);
+        public void DeleteVertexArray(int array) => DeleteVertexArrays(1, &array);
+        public int GenBuffer() { int one = 0; GenBuffers(1, &one); return one; }
+        public int GenFramebuffer() { int one = 0; GenFramebuffers(1, &one); return one; }
+        public int GenRenderbuffer() { int one = 0; GenRenderbuffers(1, &one); return one; }
+        public int GenTexture() { int one = 0; GenTextures(1, &one); return one; }
+        public int GenVertexArray() { int one = 0; GenVertexArrays(1, &one); return one; }
+        public int GetAttribLocationString(int program, string name) { fixed (byte* text = global::System.Text.Encoding.UTF8.GetBytes(name + '\0')) return GetAttribLocation(program, (nint)text); }
+        public int GetUniformLocationString(int program, string name) { fixed (byte* text = global::System.Text.Encoding.UTF8.GetBytes(name + '\0')) return GetUniformLocation(program, (nint)text); }
     }
     public enum GlProfileType : int
     {
@@ -261,10 +499,10 @@ namespace Avalonia.OpenGL.Controls
     public abstract partial class OpenGlControlBase : global::Avalonia.Controls.Control
     {
         public OpenGlControlBase() { }
-        protected global::Avalonia.OpenGL.GlVersion GlVersion { get => default!; }
+        protected global::Avalonia.OpenGL.GlVersion GlVersion { get => _gl?.ContextInfo.Version ?? default; }
         [global::System.ObsoleteAttribute("Use RequestNextFrameRendering()")]
         [global::System.ComponentModel.EditorBrowsableAttribute((global::System.ComponentModel.EditorBrowsableState)1)]
-        public void InvalidateVisual() { }
+        public void InvalidateVisual() => RequestNextFrameRendering();
         protected override void OnAttachedToVisualTree(global::Avalonia.VisualTreeAttachmentEventArgs e) { base.OnAttachedToVisualTree(e); }
         protected override void OnDetachedFromVisualTree(global::Avalonia.VisualTreeAttachmentEventArgs e) { base.OnDetachedFromVisualTree(e); }
         protected virtual void OnOpenGlDeinit(global::Avalonia.OpenGL.GlInterface gl) { }
@@ -272,18 +510,11 @@ namespace Avalonia.OpenGL.Controls
         protected virtual void OnOpenGlLost() { }
         protected abstract void OnOpenGlRender(global::Avalonia.OpenGL.GlInterface gl, int fb);
         protected override void OnPropertyChanged(global::Avalonia.AvaloniaPropertyChangedEventArgs change) { base.OnPropertyChanged(change); }
-        public void RequestNextFrameRendering() { }
     }
 }
 
 namespace Avalonia.OpenGL.Egl
 {
-    internal sealed partial class EglBufferAgeTracker
-    {
-        internal sealed partial class Buffer : global::Avalonia.Platform.IPartialPresentationBuffer, global::System.IEquatable<global::Avalonia.Platform.IPartialPresentationBuffer>
-        {
-        }
-    }
     internal partial class EglConfigInfo
     {
         public EglConfigInfo(nint config, global::Avalonia.OpenGL.GlVersion version, int surfaceType, int[] attributes, int sampleCount, int stencilSize, int api) { this.Config = config; this.Version = version; this.SurfaceType = surfaceType; this.Attributes = attributes; this.SampleCount = sampleCount; this.StencilSize = stencilSize; this.Api = api; }
@@ -480,6 +711,9 @@ namespace Avalonia.OpenGL.Egl
         {
              bool SkipWaits { get; }
         }
+        public EglGlPlatformSurface(global::Avalonia.OpenGL.Egl.EglGlPlatformSurface.IEglWindowGlPlatformSurfaceInfo info) { throw new global::System.NotSupportedException("FerroUI presents its windows itself: no renderer of .NET draws to a surface of EGL."); }
+        protected internal EglGlPlatformSurface() { }
+        public override global::Avalonia.OpenGL.Surfaces.IGlPlatformSurfaceRenderTarget CreateGlRenderTarget(global::Avalonia.OpenGL.IGlContext context) => throw new global::System.NotSupportedException("FerroUI presents its windows itself: no renderer of .NET draws to a surface of EGL.");
     }
     public abstract partial class EglGlPlatformSurfaceBase : global::Avalonia.OpenGL.Surfaces.IGlPlatformSurface, global::Avalonia.Platform.Surfaces.IPlatformRenderSurface
     {
@@ -489,11 +723,145 @@ namespace Avalonia.OpenGL.Egl
     public sealed partial class EglImage : global::System.IDisposable
     {
     }
-    internal sealed partial class EglPartialPresentation
+    public unsafe partial class EglInterface
     {
-        internal sealed partial class Session : global::Avalonia.Platform.IPartialPresentationFeature, global::System.IDisposable
+        public EglInterface() : this(global::Avalonia.OpenGL.Egl.EglInterface.Load()) { }
+        public EglInterface(global::System.Func<string, nint> getProcAddress) { Initialize(getProcAddress); }
+        public EglInterface(string library) : this(global::Avalonia.OpenGL.Egl.EglInterface.Load(library)) { }
+        private delegate* unmanaged[Stdcall]<int> _addr_GetError;
+        private delegate* unmanaged[Stdcall]<nint, nint> _addr_GetDisplay;
+        private delegate* unmanaged[Stdcall]<int, nint, int*, nint> _addr_GetPlatformDisplayExt;
+        private delegate* unmanaged[Stdcall]<nint, int*, int*, int> _addr_Initialize;
+        private delegate* unmanaged[Stdcall]<nint, void> _addr_Terminate;
+        private delegate* unmanaged[Stdcall]<nint, nint> _addr_GetProcAddress;
+        private delegate* unmanaged[Stdcall]<int, int> _addr_BindApi;
+        private delegate* unmanaged[Stdcall]<int> _addr_QueryApi;
+        private delegate* unmanaged[Stdcall]<nint, int*, nint*, int, int*, int> _addr_ChooseConfig;
+        private delegate* unmanaged[Stdcall]<nint, int*, nint*, int, int*, int> _addr_ChooseConfigs;
+        private delegate* unmanaged[Stdcall]<nint, nint, nint, int*, nint> _addr_CreateContext;
+        private delegate* unmanaged[Stdcall]<nint, nint, int> _addr_DestroyContext;
+        private delegate* unmanaged[Stdcall]<nint, nint, int*, nint> _addr_CreatePBufferSurface;
+        private delegate* unmanaged[Stdcall]<nint, nint, nint, nint, int> _addr_MakeCurrent;
+        private delegate* unmanaged[Stdcall]<nint> _addr_GetCurrentContext;
+        private delegate* unmanaged[Stdcall]<nint> _addr_GetCurrentDisplay;
+        private delegate* unmanaged[Stdcall]<int, nint> _addr_GetCurrentSurface;
+        private delegate* unmanaged[Stdcall]<nint, nint, void> _addr_DestroySurface;
+        private delegate* unmanaged[Stdcall]<nint, nint, void> _addr_SwapBuffers;
+        private delegate* unmanaged[Stdcall]<nint, nint, uint> _addr_SwapBuffersChecked;
+        private delegate* unmanaged[Stdcall]<nint, nint, int, int*, uint> _addr_QuerySurface;
+        private delegate* unmanaged[Stdcall]<nint, nint, int*, int, uint> _addr_SetDamageRegionKhr;
+        private delegate* unmanaged[Stdcall]<nint, nint, int*, int, uint> _addr_SwapBuffersWithDamageKhr;
+        private delegate* unmanaged[Stdcall]<nint, nint, int*, int, uint> _addr_SwapBuffersWithDamageExt;
+        private delegate* unmanaged[Stdcall]<nint, int, int> _addr_SwapInterval;
+        private delegate* unmanaged[Stdcall]<nint, nint, nint, int*, nint> _addr_CreateWindowSurface;
+        private delegate* unmanaged[Stdcall]<nint, nint, int, int> _addr_BindTexImage;
+        private delegate* unmanaged[Stdcall]<nint, nint, int, int*, int> _addr_GetConfigAttrib;
+        private delegate* unmanaged[Stdcall]<int> _addr_WaitGL;
+        private delegate* unmanaged[Stdcall]<int> _addr_WaitClient;
+        private delegate* unmanaged[Stdcall]<int, int> _addr_WaitNative;
+        private delegate* unmanaged[Stdcall]<nint, int, nint> _addr_QueryStringNative;
+        private delegate* unmanaged[Stdcall]<nint, int, nint, nint, int*, nint> _addr_CreatePbufferFromClientBuffer;
+        private delegate* unmanaged[Stdcall]<nint, int, nint, nint, int*, nint> _addr_CreatePbufferFromClientBufferPtr;
+        private delegate* unmanaged[Stdcall]<nint, int, nint*, int> _addr_QueryDisplayAttribExt;
+        private delegate* unmanaged[Stdcall]<nint, int, nint*, int> _addr_QueryDeviceAttribExt;
+        private delegate* unmanaged[Stdcall]<nint, nint, int, nint, int*, nint> _addr_CreateImageKHR;
+        private delegate* unmanaged[Stdcall]<nint, nint, int> _addr_DestroyImageKHR;
+        private delegate* unmanaged[Stdcall]<nint, int, int*, int*, int> _addr_QueryDmaBufFormatsEXT;
+        private delegate* unmanaged[Stdcall]<nint, int, int, ulong*, bool*, int*, int> _addr_QueryDmaBufModifiersEXT;
+        private void Initialize(global::System.Func<string, nint> getProcAddress)
         {
+            { _addr_GetError = (delegate* unmanaged[Stdcall]<int>)(getProcAddress("eglGetError") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_GetError")); }
+            { _addr_GetDisplay = (delegate* unmanaged[Stdcall]<nint, nint>)(getProcAddress("eglGetDisplay") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_GetDisplay")); }
+            { _addr_GetPlatformDisplayExt = (delegate* unmanaged[Stdcall]<int, nint, int*, nint>)(getProcAddress("eglGetPlatformDisplayEXT") is not 0 and var at ? at : 0); }
+            { _addr_Initialize = (delegate* unmanaged[Stdcall]<nint, int*, int*, int>)(getProcAddress("eglInitialize") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_Initialize")); }
+            { _addr_Terminate = (delegate* unmanaged[Stdcall]<nint, void>)(getProcAddress("eglTerminate") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_Terminate")); }
+            { _addr_GetProcAddress = (delegate* unmanaged[Stdcall]<nint, nint>)(getProcAddress("eglGetProcAddress") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_GetProcAddress")); }
+            { _addr_BindApi = (delegate* unmanaged[Stdcall]<int, int>)(getProcAddress("eglBindAPI") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_BindApi")); }
+            { _addr_QueryApi = (delegate* unmanaged[Stdcall]<int>)(getProcAddress("eglQueryAPI") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_QueryApi")); }
+            { _addr_ChooseConfig = (delegate* unmanaged[Stdcall]<nint, int*, nint*, int, int*, int>)(getProcAddress("eglChooseConfig") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_ChooseConfig")); }
+            { _addr_ChooseConfigs = (delegate* unmanaged[Stdcall]<nint, int*, nint*, int, int*, int>)(getProcAddress("eglChooseConfig") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_ChooseConfigs")); }
+            { _addr_CreateContext = (delegate* unmanaged[Stdcall]<nint, nint, nint, int*, nint>)(getProcAddress("eglCreateContext") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_CreateContext")); }
+            { _addr_DestroyContext = (delegate* unmanaged[Stdcall]<nint, nint, int>)(getProcAddress("eglDestroyContext") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_DestroyContext")); }
+            { _addr_CreatePBufferSurface = (delegate* unmanaged[Stdcall]<nint, nint, int*, nint>)(getProcAddress("eglCreatePbufferSurface") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_CreatePBufferSurface")); }
+            { _addr_MakeCurrent = (delegate* unmanaged[Stdcall]<nint, nint, nint, nint, int>)(getProcAddress("eglMakeCurrent") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_MakeCurrent")); }
+            { _addr_GetCurrentContext = (delegate* unmanaged[Stdcall]<nint>)(getProcAddress("eglGetCurrentContext") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_GetCurrentContext")); }
+            { _addr_GetCurrentDisplay = (delegate* unmanaged[Stdcall]<nint>)(getProcAddress("eglGetCurrentDisplay") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_GetCurrentDisplay")); }
+            { _addr_GetCurrentSurface = (delegate* unmanaged[Stdcall]<int, nint>)(getProcAddress("eglGetCurrentSurface") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_GetCurrentSurface")); }
+            { _addr_DestroySurface = (delegate* unmanaged[Stdcall]<nint, nint, void>)(getProcAddress("eglDestroySurface") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_DestroySurface")); }
+            { _addr_SwapBuffers = (delegate* unmanaged[Stdcall]<nint, nint, void>)(getProcAddress("eglSwapBuffers") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_SwapBuffers")); }
+            { _addr_SwapBuffersChecked = (delegate* unmanaged[Stdcall]<nint, nint, uint>)(getProcAddress("eglSwapBuffers") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_SwapBuffersChecked")); }
+            { _addr_QuerySurface = (delegate* unmanaged[Stdcall]<nint, nint, int, int*, uint>)(getProcAddress("eglQuerySurface") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_QuerySurface")); }
+            { _addr_SetDamageRegionKhr = (delegate* unmanaged[Stdcall]<nint, nint, int*, int, uint>)(getProcAddress("eglSetDamageRegionKHR") is not 0 and var at ? at : 0); }
+            { _addr_SwapBuffersWithDamageKhr = (delegate* unmanaged[Stdcall]<nint, nint, int*, int, uint>)(getProcAddress("eglSwapBuffersWithDamageKHR") is not 0 and var at ? at : 0); }
+            { _addr_SwapBuffersWithDamageExt = (delegate* unmanaged[Stdcall]<nint, nint, int*, int, uint>)(getProcAddress("eglSwapBuffersWithDamageEXT") is not 0 and var at ? at : 0); }
+            { _addr_SwapInterval = (delegate* unmanaged[Stdcall]<nint, int, int>)(getProcAddress("eglSwapInterval") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_SwapInterval")); }
+            { _addr_CreateWindowSurface = (delegate* unmanaged[Stdcall]<nint, nint, nint, int*, nint>)(getProcAddress("eglCreateWindowSurface") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_CreateWindowSurface")); }
+            { _addr_BindTexImage = (delegate* unmanaged[Stdcall]<nint, nint, int, int>)(getProcAddress("eglBindTexImage") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_BindTexImage")); }
+            { _addr_GetConfigAttrib = (delegate* unmanaged[Stdcall]<nint, nint, int, int*, int>)(getProcAddress("eglGetConfigAttrib") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_GetConfigAttrib")); }
+            { _addr_WaitGL = (delegate* unmanaged[Stdcall]<int>)(getProcAddress("eglWaitGL") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_WaitGL")); }
+            { _addr_WaitClient = (delegate* unmanaged[Stdcall]<int>)(getProcAddress("eglWaitClient") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_WaitClient")); }
+            { _addr_WaitNative = (delegate* unmanaged[Stdcall]<int, int>)(getProcAddress("eglWaitNative") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_WaitNative")); }
+            { _addr_QueryStringNative = (delegate* unmanaged[Stdcall]<nint, int, nint>)(getProcAddress("eglQueryString") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_QueryStringNative")); }
+            { _addr_CreatePbufferFromClientBuffer = (delegate* unmanaged[Stdcall]<nint, int, nint, nint, int*, nint>)(getProcAddress("eglCreatePbufferFromClientBuffer") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_CreatePbufferFromClientBuffer")); }
+            { _addr_CreatePbufferFromClientBufferPtr = (delegate* unmanaged[Stdcall]<nint, int, nint, nint, int*, nint>)(getProcAddress("eglCreatePbufferFromClientBuffer") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_CreatePbufferFromClientBufferPtr")); }
+            { _addr_QueryDisplayAttribExt = (delegate* unmanaged[Stdcall]<nint, int, nint*, int>)(getProcAddress("eglQueryDisplayAttribEXT") is not 0 and var at ? at : 0); }
+            { _addr_QueryDeviceAttribExt = (delegate* unmanaged[Stdcall]<nint, int, nint*, int>)(getProcAddress("eglQueryDeviceAttribEXT") is not 0 and var at ? at : 0); }
+            { _addr_CreateImageKHR = (delegate* unmanaged[Stdcall]<nint, nint, int, nint, int*, nint>)(getProcAddress("eglCreateImageKHR") is not 0 and var at ? at : 0); }
+            { _addr_DestroyImageKHR = (delegate* unmanaged[Stdcall]<nint, nint, int>)(getProcAddress("eglDestroyImageKHR") is not 0 and var at ? at : 0); }
+            { _addr_QueryDmaBufFormatsEXT = (delegate* unmanaged[Stdcall]<nint, int, int*, int*, int>)(getProcAddress("eglQueryDmaBufFormatsEXT") is not 0 and var at ? at : 0); }
+            { _addr_QueryDmaBufModifiersEXT = (delegate* unmanaged[Stdcall]<nint, int, int, ulong*, bool*, int*, int>)(getProcAddress("eglQueryDmaBufModifiersEXT") is not 0 and var at ? at : 0); }
         }
+        public int GetError() => _addr_GetError();
+        public nint GetDisplay(nint nativeDisplay) => _addr_GetDisplay(nativeDisplay);
+        public bool IsGetPlatformDisplayExtAvailable => _addr_GetPlatformDisplayExt != null;
+        public nint GetPlatformDisplayExt(int platform, nint nativeDisplay, int[]? attrs) { if (_addr_GetPlatformDisplayExt == null) throw new global::System.EntryPointNotFoundException("GetPlatformDisplayExt"); fixed (int* at_attrs = attrs) return _addr_GetPlatformDisplayExt(platform, nativeDisplay, at_attrs); }
+        public bool Initialize(nint display, out int major, out int minor) { fixed (int* at_major = &major) fixed (int* at_minor = &minor) return _addr_Initialize(display, at_major, at_minor) != 0; }
+        public void Terminate(nint display) => _addr_Terminate(display);
+        public nint GetProcAddress(nint proc) => _addr_GetProcAddress(proc);
+        public bool BindApi(int api) => _addr_BindApi(api) != 0;
+        public int QueryApi() => _addr_QueryApi();
+        public bool ChooseConfig(nint display, int[] attribs, out nint surfaceConfig, int numConfigs, out int choosenConfig) { fixed (int* at_attribs = attribs) fixed (nint* at_surfaceConfig = &surfaceConfig) fixed (int* at_choosenConfig = &choosenConfig) return _addr_ChooseConfig(display, at_attribs, at_surfaceConfig, numConfigs, at_choosenConfig) != 0; }
+        public bool ChooseConfigs(nint display, int[] attribs, nint[]? configs, int configSize, out int numConfigs) { fixed (int* at_attribs = attribs) fixed (nint* at_configs = configs) fixed (int* at_numConfigs = &numConfigs) return _addr_ChooseConfigs(display, at_attribs, at_configs, configSize, at_numConfigs) != 0; }
+        public nint CreateContext(nint display, nint config, nint share, int[] attrs) { fixed (int* at_attrs = attrs) return _addr_CreateContext(display, config, share, at_attrs); }
+        public bool DestroyContext(nint display, nint context) => _addr_DestroyContext(display, context) != 0;
+        public nint CreatePBufferSurface(nint display, nint config, int[]? attrs) { fixed (int* at_attrs = attrs) return _addr_CreatePBufferSurface(display, config, at_attrs); }
+        public bool MakeCurrent(nint display, nint draw, nint read, nint context) => _addr_MakeCurrent(display, draw, read, context) != 0;
+        public nint GetCurrentContext() => _addr_GetCurrentContext();
+        public nint GetCurrentDisplay() => _addr_GetCurrentDisplay();
+        public nint GetCurrentSurface(int readDraw) => _addr_GetCurrentSurface(readDraw);
+        public void DestroySurface(nint display, nint surface) => _addr_DestroySurface(display, surface);
+        public void SwapBuffers(nint display, nint surface) => _addr_SwapBuffers(display, surface);
+        internal uint SwapBuffersChecked(nint display, nint surface) => _addr_SwapBuffersChecked(display, surface);
+        internal uint QuerySurface(nint display, nint surface, int attribute, out int value) { fixed (int* at_value = &value) return _addr_QuerySurface(display, surface, attribute, at_value); }
+        internal bool IsSetDamageRegionKhrAvailable => _addr_SetDamageRegionKhr != null;
+        internal uint SetDamageRegionKhr(nint display, nint surface, int[] rects, int count) { if (_addr_SetDamageRegionKhr == null) throw new global::System.EntryPointNotFoundException("SetDamageRegionKhr"); fixed (int* at_rects = rects) return _addr_SetDamageRegionKhr(display, surface, at_rects, count); }
+        internal bool IsSwapBuffersWithDamageKhrAvailable => _addr_SwapBuffersWithDamageKhr != null;
+        internal uint SwapBuffersWithDamageKhr(nint display, nint surface, int[] rects, int count) { if (_addr_SwapBuffersWithDamageKhr == null) throw new global::System.EntryPointNotFoundException("SwapBuffersWithDamageKhr"); fixed (int* at_rects = rects) return _addr_SwapBuffersWithDamageKhr(display, surface, at_rects, count); }
+        internal bool IsSwapBuffersWithDamageExtAvailable => _addr_SwapBuffersWithDamageExt != null;
+        internal uint SwapBuffersWithDamageExt(nint display, nint surface, int[] rects, int count) { if (_addr_SwapBuffersWithDamageExt == null) throw new global::System.EntryPointNotFoundException("SwapBuffersWithDamageExt"); fixed (int* at_rects = rects) return _addr_SwapBuffersWithDamageExt(display, surface, at_rects, count); }
+        public bool SwapInterval(nint display, int interval) => _addr_SwapInterval(display, interval) != 0;
+        public nint CreateWindowSurface(nint display, nint config, nint window, int[]? attrs) { fixed (int* at_attrs = attrs) return _addr_CreateWindowSurface(display, config, window, at_attrs); }
+        public int BindTexImage(nint display, nint surface, int buffer) => _addr_BindTexImage(display, surface, buffer);
+        public bool GetConfigAttrib(nint display, nint config, int attr, out int rv) { fixed (int* at_rv = &rv) return _addr_GetConfigAttrib(display, config, attr, at_rv) != 0; }
+        public bool WaitGL() => _addr_WaitGL() != 0;
+        public bool WaitClient() => _addr_WaitClient() != 0;
+        public bool WaitNative(int engine) => _addr_WaitNative(engine) != 0;
+        public nint QueryStringNative(nint display, int i) => _addr_QueryStringNative(display, i);
+        public nint CreatePbufferFromClientBuffer(nint display, int buftype, nint buffer, nint config, int[]? attrib_list) { fixed (int* at_attrib_list = attrib_list) return _addr_CreatePbufferFromClientBuffer(display, buftype, buffer, config, at_attrib_list); }
+        public nint CreatePbufferFromClientBufferPtr(nint display, int buftype, nint buffer, nint config, int* attrib_list) => _addr_CreatePbufferFromClientBufferPtr(display, buftype, buffer, config, attrib_list);
+        public bool IsQueryDisplayAttribExtAvailable => _addr_QueryDisplayAttribExt != null;
+        public bool QueryDisplayAttribExt(nint display, int attr, out nint res) { if (_addr_QueryDisplayAttribExt == null) throw new global::System.EntryPointNotFoundException("QueryDisplayAttribExt"); fixed (nint* at_res = &res) return _addr_QueryDisplayAttribExt(display, attr, at_res) != 0; }
+        public bool IsQueryDeviceAttribExtAvailable => _addr_QueryDeviceAttribExt != null;
+        public bool QueryDeviceAttribExt(nint display, int attr, out nint res) { if (_addr_QueryDeviceAttribExt == null) throw new global::System.EntryPointNotFoundException("QueryDeviceAttribExt"); fixed (nint* at_res = &res) return _addr_QueryDeviceAttribExt(display, attr, at_res) != 0; }
+        public bool IsCreateImageKHRAvailable => _addr_CreateImageKHR != null;
+        public nint CreateImageKHR(nint display, nint context, int target, nint clientBuffer, int[] attribs) { if (_addr_CreateImageKHR == null) throw new global::System.EntryPointNotFoundException("CreateImageKHR"); fixed (int* at_attribs = attribs) return _addr_CreateImageKHR(display, context, target, clientBuffer, at_attribs); }
+        public bool IsDestroyImageKHRAvailable => _addr_DestroyImageKHR != null;
+        public bool DestroyImageKHR(nint display, nint image) { if (_addr_DestroyImageKHR == null) throw new global::System.EntryPointNotFoundException("DestroyImageKHR"); return _addr_DestroyImageKHR(display, image) != 0; }
+        public bool IsQueryDmaBufFormatsEXTAvailable => _addr_QueryDmaBufFormatsEXT != null;
+        public bool QueryDmaBufFormatsEXT(nint display, int maxFormats, int* formats, out int numFormats) { if (_addr_QueryDmaBufFormatsEXT == null) throw new global::System.EntryPointNotFoundException("QueryDmaBufFormatsEXT"); fixed (int* at_numFormats = &numFormats) return _addr_QueryDmaBufFormatsEXT(display, maxFormats, formats, at_numFormats) != 0; }
+        public bool IsQueryDmaBufModifiersEXTAvailable => _addr_QueryDmaBufModifiersEXT != null;
+        public bool QueryDmaBufModifiersEXT(nint display, int format, int maxModifiers, ulong* modifiers, bool* externalOnly, out int numModifiers) { if (_addr_QueryDmaBufModifiersEXT == null) throw new global::System.EntryPointNotFoundException("QueryDmaBufModifiersEXT"); fixed (int* at_numModifiers = &numModifiers) return _addr_QueryDmaBufModifiersEXT(display, format, maxModifiers, modifiers, externalOnly, at_numModifiers) != 0; }
+        public string? QueryString(nint display, int i) => global::System.Runtime.InteropServices.Marshal.PtrToStringAnsi(QueryStringNative(display, i));
     }
     public sealed partial class EglPlatformGraphics : global::Avalonia.Platform.IPlatformGraphics
     {
@@ -505,17 +873,28 @@ namespace Avalonia.OpenGL.Egl
         protected internal EglPlatformImageSurfaceRenderTargetBase() { }
         protected global::Avalonia.OpenGL.Egl.EglContext Context { get; }
         public virtual bool IsCorrupted { get => this.Context.IsLost; }
+        public virtual global::Avalonia.Platform.PlatformRenderTargetState State { get => throw new global::System.NotSupportedException("FerroUI presents its windows itself: no renderer of .NET draws to an image of EGL."); }
+        public global::Avalonia.OpenGL.Surfaces.IGlPlatformSurfaceRenderingSession BeginDraw(global::Avalonia.Platform.IRenderTarget.RenderTargetSceneInfo sceneInfo) => throw new global::System.NotSupportedException("FerroUI presents its windows itself: no renderer of .NET draws to an image of EGL.");
+        protected global::Avalonia.OpenGL.Surfaces.IGlPlatformSurfaceRenderingSession BeginDraw(nint eglImage, global::Avalonia.PixelSize size, double scaling, global::System.Action onFinishDraw) => throw new global::System.NotSupportedException("FerroUI presents its windows itself: no renderer of .NET draws to an image of EGL.");
         public abstract global::Avalonia.OpenGL.Surfaces.IGlPlatformSurfaceRenderingSession BeginDrawCore(global::Avalonia.Platform.IRenderTarget.RenderTargetSceneInfo sceneInfo);
+        public virtual void Dispose() { }
     }
     public abstract partial class EglPlatformSurfaceRenderTargetBase : global::Avalonia.OpenGL.Surfaces.IGlPlatformSurfaceRenderTarget, global::System.IDisposable, global::Avalonia.Platform.Surfaces.IPlatformRenderSurfaceRenderTarget
     {
         protected EglPlatformSurfaceRenderTargetBase(global::Avalonia.OpenGL.Egl.EglContext context) { this.Context = context; }
         protected internal EglPlatformSurfaceRenderTargetBase() { }
         protected global::Avalonia.OpenGL.Egl.EglContext Context { get; }
+        public virtual bool IsCorrupted { get => throw new global::System.NotSupportedException("FerroUI presents its windows itself: no renderer of .NET draws to a surface of EGL."); }
+        [global::Avalonia.Metadata.PrivateApiAttribute()]
+        protected virtual global::Avalonia.Platform.RenderTargetProperties Properties { get => throw new global::System.NotSupportedException("FerroUI presents its windows itself: no renderer of .NET draws to a surface of EGL."); }
         protected virtual bool SkipWaits { get => false; }
+        public virtual global::Avalonia.Platform.PlatformRenderTargetState State { get => throw new global::System.NotSupportedException("FerroUI presents its windows itself: no renderer of .NET draws to a surface of EGL."); }
         [global::Avalonia.Metadata.PrivateApiAttribute()]
         protected virtual bool UsePartialPresentation { get => false; }
+        public global::Avalonia.OpenGL.Surfaces.IGlPlatformSurfaceRenderingSession BeginDraw(global::Avalonia.Platform.IRenderTarget.RenderTargetSceneInfo sceneInfo) => throw new global::System.NotSupportedException("FerroUI presents its windows itself: no renderer of .NET draws to a surface of EGL.");
+        protected global::Avalonia.OpenGL.Surfaces.IGlPlatformSurfaceRenderingSession BeginDraw(global::Avalonia.OpenGL.Egl.EglSurface surface, global::Avalonia.PixelSize size, double scaling, global::System.Action? onFinish = null, bool isYFlipped = false, global::System.Action? beforeSwap = null) => throw new global::System.NotSupportedException("FerroUI presents its windows itself: no renderer of .NET draws to a surface of EGL.");
         public abstract global::Avalonia.OpenGL.Surfaces.IGlPlatformSurfaceRenderingSession BeginDrawCore(global::Avalonia.Platform.IRenderTarget.RenderTargetSceneInfo sceneInfo);
+        public virtual void Dispose() { }
         [global::Avalonia.Metadata.PrivateApiAttribute()]
         protected virtual void OnSwapBuffersFailed() { }
     }
@@ -526,6 +905,55 @@ namespace Avalonia.OpenGL.Egl
 
 namespace Avalonia.OpenGL.Features
 {
+    internal unsafe partial class ExternalObjectsInterface
+    {
+        public ExternalObjectsInterface(global::System.Func<string, nint> getProcAddress) { Initialize(getProcAddress); }
+        protected internal ExternalObjectsInterface() { }
+        private delegate* unmanaged[Stdcall]<uint, ulong, int, int, void> _addr_ImportMemoryFdEXT;
+        private delegate* unmanaged[Stdcall]<uint, int, int, void> _addr_ImportSemaphoreFdEXT;
+        private delegate* unmanaged[Stdcall]<int, uint*, void> _addr_CreateMemoryObjectsEXT;
+        private delegate* unmanaged[Stdcall]<int, uint*, void> _addr_DeleteMemoryObjectsEXT;
+        private delegate* unmanaged[Stdcall]<uint, int, int*, void> _addr_MemoryObjectParameterivEXT;
+        private delegate* unmanaged[Stdcall]<int, int, int, int, int, uint, ulong, void> _addr_TexStorageMem2DEXT;
+        private delegate* unmanaged[Stdcall]<int, uint*, void> _addr_GenSemaphoresEXT;
+        private delegate* unmanaged[Stdcall]<int, uint*, void> _addr_DeleteSemaphoresEXT;
+        private delegate* unmanaged[Stdcall]<uint, uint, uint*, uint, int*, int*, void> _addr_WaitSemaphoreEXT;
+        private delegate* unmanaged[Stdcall]<uint, uint, uint*, uint, int*, int*, void> _addr_SignalSemaphoreEXT;
+        private delegate* unmanaged[Stdcall]<int, uint, byte*, void> _addr_GetUnsignedBytei_vEXT;
+        private delegate* unmanaged[Stdcall]<int, byte*, void> _addr_GetUnsignedBytevEXT;
+        private void Initialize(global::System.Func<string, nint> getProcAddress)
+        {
+            { _addr_ImportMemoryFdEXT = (delegate* unmanaged[Stdcall]<uint, ulong, int, int, void>)(getProcAddress("glImportMemoryFdEXT") is not 0 and var at ? at : 0); }
+            { _addr_ImportSemaphoreFdEXT = (delegate* unmanaged[Stdcall]<uint, int, int, void>)(getProcAddress("glImportSemaphoreFdEXT") is not 0 and var at ? at : 0); }
+            { _addr_CreateMemoryObjectsEXT = (delegate* unmanaged[Stdcall]<int, uint*, void>)(getProcAddress("glCreateMemoryObjectsEXT") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_CreateMemoryObjectsEXT")); }
+            { _addr_DeleteMemoryObjectsEXT = (delegate* unmanaged[Stdcall]<int, uint*, void>)(getProcAddress("glDeleteMemoryObjectsEXT") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_DeleteMemoryObjectsEXT")); }
+            { _addr_MemoryObjectParameterivEXT = (delegate* unmanaged[Stdcall]<uint, int, int*, void>)(getProcAddress("glMemoryObjectParameterivEXT") is not 0 and var at ? at : 0); }
+            { _addr_TexStorageMem2DEXT = (delegate* unmanaged[Stdcall]<int, int, int, int, int, uint, ulong, void>)(getProcAddress("glTexStorageMem2DEXT") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_TexStorageMem2DEXT")); }
+            { _addr_GenSemaphoresEXT = (delegate* unmanaged[Stdcall]<int, uint*, void>)(getProcAddress("glGenSemaphoresEXT") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_GenSemaphoresEXT")); }
+            { _addr_DeleteSemaphoresEXT = (delegate* unmanaged[Stdcall]<int, uint*, void>)(getProcAddress("glDeleteSemaphoresEXT") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_DeleteSemaphoresEXT")); }
+            { _addr_WaitSemaphoreEXT = (delegate* unmanaged[Stdcall]<uint, uint, uint*, uint, int*, int*, void>)(getProcAddress("glWaitSemaphoreEXT") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_WaitSemaphoreEXT")); }
+            { _addr_SignalSemaphoreEXT = (delegate* unmanaged[Stdcall]<uint, uint, uint*, uint, int*, int*, void>)(getProcAddress("glSignalSemaphoreEXT") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_SignalSemaphoreEXT")); }
+            { _addr_GetUnsignedBytei_vEXT = (delegate* unmanaged[Stdcall]<int, uint, byte*, void>)(getProcAddress("glGetUnsignedBytei_vEXT") is not 0 and var at ? at : 0); }
+            { _addr_GetUnsignedBytevEXT = (delegate* unmanaged[Stdcall]<int, byte*, void>)(getProcAddress("glGetUnsignedBytevEXT") is not 0 and var at ? at : 0); }
+        }
+        public bool IsImportMemoryFdEXTAvailable => _addr_ImportMemoryFdEXT != null;
+        public void ImportMemoryFdEXT(uint memory, ulong size, int handleType, int fd) { if (_addr_ImportMemoryFdEXT == null) throw new global::System.EntryPointNotFoundException("ImportMemoryFdEXT"); _addr_ImportMemoryFdEXT(memory, size, handleType, fd); }
+        public bool IsImportSemaphoreFdEXTAvailable => _addr_ImportSemaphoreFdEXT != null;
+        public void ImportSemaphoreFdEXT(uint semaphore, int handleType, int fd) { if (_addr_ImportSemaphoreFdEXT == null) throw new global::System.EntryPointNotFoundException("ImportSemaphoreFdEXT"); _addr_ImportSemaphoreFdEXT(semaphore, handleType, fd); }
+        public void CreateMemoryObjectsEXT(int n, out uint memoryObjects) { fixed (uint* at_memoryObjects = &memoryObjects) _addr_CreateMemoryObjectsEXT(n, at_memoryObjects); }
+        public void DeleteMemoryObjectsEXT(int n, ref uint objects) { fixed (uint* at_objects = &objects) _addr_DeleteMemoryObjectsEXT(n, at_objects); }
+        public bool IsMemoryObjectParameterivEXTAvailable => _addr_MemoryObjectParameterivEXT != null;
+        public void MemoryObjectParameterivEXT(uint memoryObject, int pname, int* parameters) { if (_addr_MemoryObjectParameterivEXT == null) throw new global::System.EntryPointNotFoundException("MemoryObjectParameterivEXT"); _addr_MemoryObjectParameterivEXT(memoryObject, pname, parameters); }
+        public void TexStorageMem2DEXT(int target, int levels, int internalFormat, int width, int height, uint memory, ulong offset) => _addr_TexStorageMem2DEXT(target, levels, internalFormat, width, height, memory, offset);
+        public void GenSemaphoresEXT(int n, out uint semaphores) { fixed (uint* at_semaphores = &semaphores) _addr_GenSemaphoresEXT(n, at_semaphores); }
+        public void DeleteSemaphoresEXT(int n, ref uint semaphores) { fixed (uint* at_semaphores = &semaphores) _addr_DeleteSemaphoresEXT(n, at_semaphores); }
+        public void WaitSemaphoreEXT(uint semaphore, uint numBufferBarriers, uint* buffers, uint numTextureBarriers, int* textures, int* srcLayouts) => _addr_WaitSemaphoreEXT(semaphore, numBufferBarriers, buffers, numTextureBarriers, textures, srcLayouts);
+        public void SignalSemaphoreEXT(uint semaphore, uint numBufferBarriers, uint* buffers, uint numTextureBarriers, int* textures, int* dstLayouts) => _addr_SignalSemaphoreEXT(semaphore, numBufferBarriers, buffers, numTextureBarriers, textures, dstLayouts);
+        public bool IsGetUnsignedBytei_vEXTAvailable => _addr_GetUnsignedBytei_vEXT != null;
+        public void GetUnsignedBytei_vEXT(int target, uint index, byte* data) { if (_addr_GetUnsignedBytei_vEXT == null) throw new global::System.EntryPointNotFoundException("GetUnsignedBytei_vEXT"); _addr_GetUnsignedBytei_vEXT(target, index, data); }
+        public bool IsGetUnsignedBytevEXTAvailable => _addr_GetUnsignedBytevEXT != null;
+        public void GetUnsignedBytevEXT(int target, byte* data) { if (_addr_GetUnsignedBytevEXT == null) throw new global::System.EntryPointNotFoundException("GetUnsignedBytevEXT"); _addr_GetUnsignedBytevEXT(target, data); }
+    }
     public partial class ExternalObjectsOpenGlExtensionFeature : global::Avalonia.OpenGL.IGlContextExternalObjectsFeature
     {
         public global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Platform.PlatformGraphicsExternalImageFormat> GetSupportedFormatsForExternalMemoryType(string type) => new global::Avalonia.Platform.PlatformGraphicsExternalImageFormat[1];
@@ -541,6 +969,7 @@ namespace Avalonia.OpenGL.Surfaces
     [global::Avalonia.Metadata.PrivateApiAttribute()]
     public partial interface IGlPlatformSurfaceRenderTarget : global::System.IDisposable, global::Avalonia.Platform.Surfaces.IPlatformRenderSurfaceRenderTarget
     {
+         global::Avalonia.Platform.RenderTargetProperties Properties { get => default(global::Avalonia.Platform.RenderTargetProperties); }
          global::Avalonia.OpenGL.Surfaces.IGlPlatformSurfaceRenderingSession BeginDraw(global::Avalonia.Platform.IRenderTarget.RenderTargetSceneInfo sceneInfo);
     }
     public partial interface IGlPlatformSurfaceRenderingSession : global::System.IDisposable

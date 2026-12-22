@@ -58,21 +58,6 @@ namespace Avalonia.Controls
             }
         }
 
-        internal event NotifyCollectionChangedEventHandler? PostCollectionChanged
-        {
-            add
-            {
-                AddListenerIfNecessary();
-                _postCollectionChanged += value;
-            }
-
-            remove
-            {
-                _postCollectionChanged -= value;
-                RemoveListenerIfNecessary();
-            }
-        }
-
         internal bool IsCollectionChanging => _collectionChangingCount > 0;
 
         public object? GetAt(int index) => Source[index];

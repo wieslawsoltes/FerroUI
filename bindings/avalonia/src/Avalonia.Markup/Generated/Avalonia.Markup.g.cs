@@ -15,10 +15,3 @@ namespace Avalonia.Data
     }
 }
 
-namespace Avalonia.Markup.Data
-{
-    internal static unsafe partial class DelayedBinding
-    {
-    }
-}
-

@@ -96,11 +96,11 @@ impl PanelImpl for VirtualizingPanel {
 
 impl VirtualizingPanelImpl for VirtualizingPanel {
     fn scroll_into_view(_this: &Self, _index: i32) -> Option<Ref<Control>> {
-        panic!("VirtualizingPanel is abstract.")
+        ferroui_base::refuse!(NotSupported, return None, "VirtualizingPanel is abstract.")
     }
 
     fn container_from_index(_this: &Self, _index: i32) -> Option<Ref<Control>> {
-        panic!("VirtualizingPanel is abstract.")
+        ferroui_base::refuse!(NotSupported, return None, "VirtualizingPanel is abstract.")
     }
 
     fn index_from_container(_this: &Self, _container: &Ref<Control>) -> i32 {
@@ -108,7 +108,7 @@ impl VirtualizingPanelImpl for VirtualizingPanel {
     }
 
     fn get_realized_containers(_this: &Self) -> Option<Vec<Ref<Control>>> {
-        panic!("VirtualizingPanel is abstract.")
+        ferroui_base::refuse!(NotSupported, return None, "VirtualizingPanel is abstract.")
     }
 
     fn get_control_in_direction(
@@ -117,7 +117,7 @@ impl VirtualizingPanelImpl for VirtualizingPanel {
         _from: Option<&Ref<InputElement>>,
         _wrap: bool,
     ) -> Option<Ref<InputElement>> {
-        panic!("VirtualizingPanel is abstract.")
+        ferroui_base::refuse!(NotSupported, return None, "VirtualizingPanel is abstract.")
     }
 
     fn on_items_control_changed(_this: &Self, _old_value: Option<&Ref<ItemsControl>>) {}
@@ -171,7 +171,7 @@ impl VirtualizingPanel {
     /// Adds the specified [`Control`] to the children collection of a
     /// [`VirtualizingPanel`] element.
     pub fn add_internal_child(&self, control: &Ref<Control>) {
-        let items_control = self.ensure_items_control();
+        let Some(items_control) = self.ensure_items_control() else { return };
         items_control.add_logical_child(control);
         self.children().add(control);
     }
@@ -179,21 +179,21 @@ impl VirtualizingPanel {
     /// Adds the specified [`Control`] to the children collection of a
     /// [`VirtualizingPanel`] element at the specified index position.
     pub fn insert_internal_child(&self, index: usize, control: &Ref<Control>) {
-        let items_control = self.ensure_items_control();
+        let Some(items_control) = self.ensure_items_control() else { return };
         items_control.add_logical_child(control);
         self.children().insert(index, control);
     }
 
     /// Removes a child element from the children collection.
     pub fn remove_internal_child(&self, child: &Ref<Control>) {
-        let items_control = self.ensure_items_control();
+        let Some(items_control) = self.ensure_items_control() else { return };
         items_control.remove_logical_child(child);
         self.children().remove(child);
     }
 
     /// Removes child elements from the children collection.
     pub fn remove_internal_child_range(&self, index: usize, count: usize) {
-        let items_control = self.ensure_items_control();
+        let Some(items_control) = self.ensure_items_control() else { return };
 
         for i in index..count {
             let c = self.children().get(i);
@@ -205,7 +205,7 @@ impl VirtualizingPanel {
 
     pub(crate) fn attach(&self, items_control: &Ref<ItemsControl>) {
         if self.items_control().is_some() {
-            panic!("The VirtualizingPanel is already attached to an ItemsControl");
+            ferroui_base::refuse!(State, return, "The VirtualizingPanel is already attached to an ItemsControl");
         }
 
         self.set_items_control(Some(items_control.clone()));
@@ -222,7 +222,7 @@ impl VirtualizingPanel {
     }
 
     pub(crate) fn detach(&self) {
-        let items_control = self.ensure_items_control();
+        let Some(items_control) = self.ensure_items_control() else { return };
         items_control.items_view().remove_post_collection_changed(self.items_changed_token.get());
         self.set_items_control(None);
         self.children().clear();
@@ -232,11 +232,12 @@ impl VirtualizingPanel {
         self.on_items_control_items_changed(&CollectionUtils::RESET_EVENT_ARGS);
     }
 
-    fn ensure_items_control(&self) -> Ref<ItemsControl> {
-        match self.items_control() {
-            Some(items_control) => items_control,
-            None => panic!("The VirtualizingPanel does not belong to an ItemsControl."),
+    fn ensure_items_control(&self) -> Option<Ref<ItemsControl>> {
+        let items_control = self.items_control();
+        if items_control.is_none() {
+            ferroui_base::refuse!(State, (), "The VirtualizingPanel does not belong to an ItemsControl.");
         }
+        items_control
     }
 
     fn on_items_control_items_changed(&self, e: &ItemsChangedEventArgs<'_>) {

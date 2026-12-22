@@ -119,7 +119,7 @@ impl DispatcherFrame {
                 }
 
                 if state.is_running {
-                    panic!("This frame is already running");
+                    crate::refuse!(State, return, "This frame is already running");
                 }
 
                 let token = CancellationToken::new();

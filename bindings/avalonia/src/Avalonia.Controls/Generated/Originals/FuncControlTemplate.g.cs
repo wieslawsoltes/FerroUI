@@ -9,10 +9,6 @@ namespace Avalonia.Controls.Templates
 {
     public partial class FuncControlTemplate
     {
-        public FuncControlTemplate(Func<TemplatedControl, INameScope, Control> build) : base(build)
-        {
-        }
-
         public new TemplateResult<Control> Build(TemplatedControl param)
         {
             var(control, scope) = BuildWithNameScope(param);

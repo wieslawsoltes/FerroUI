@@ -114,7 +114,9 @@ impl FerroPropertyMetadata {
 
     /// Merges unset members from the base metadata.
     pub fn merge(&mut self, base: &FerroPropertyMetadata) {
-        assert!(!self.is_read_only, "The metadata is read-only.");
+        if self.is_read_only {
+            crate::refuse!(State, return, "The metadata is read-only.");
+        }
         if self.default_binding_mode == BindingMode::Default {
             self.default_binding_mode = base.default_binding_mode();
         }
@@ -800,8 +802,8 @@ impl MetadataEntries {
 
 #[cold]
 #[inline(never)]
-fn metadata_already_set(property_name: &str, type_: &'static TypeInfo) -> ! {
-    panic!("Metadata is already set for {property_name} on {type_}.");
+fn metadata_already_set(property_name: &str, type_: &'static TypeInfo) {
+    crate::refuse!(State, (), "Metadata is already set for {property_name} on {type_}.");
 }
 
 // Slots are stable until a registration changes. All metadata types share the
@@ -993,7 +995,7 @@ impl<M: PropertyMetadata> MetadataTable<M> {
     pub fn override_metadata(&self, property_name: &str, type_: &'static TypeInfo, mut metadata: M) {
         crate::property_store::advance_metadata_generation();
         if MetadataEntries::has(&self.inner, type_) {
-            metadata_already_set(property_name, type_);
+            return metadata_already_set(property_name, type_);
         }
         let base = self.get(type_);
         metadata.merge(&base);

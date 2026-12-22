@@ -11,11 +11,6 @@ namespace Avalonia.Collections
 {
     public partial class AvaloniaListConverter<T>
     {
-        public override bool CanConvertFrom(ITypeDescriptorContext? context, Type sourceType)
-        {
-            return sourceType == typeof(string);
-        }
-
         public override object? ConvertFrom(ITypeDescriptorContext? context, CultureInfo? culture, object? value)
         {
             if (value is not string stringValue)

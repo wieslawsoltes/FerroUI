@@ -98,7 +98,7 @@ impl KeyFrameAnimation {
     pub fn set_duration(&self, value: Duration) {
         let duration = self.duration.get();
         if duration < Duration::from_millis(1) || duration > Duration::from_secs(24 * 60 * 60) {
-            panic!("Minimum allowed value is 1ms and maximum allowed value is 24 days.");
+            crate::refuse!(Argument, return, "Minimum allowed value is 1ms and maximum allowed value is 24 days.");
         }
         self.duration.set(value)
     }
@@ -287,9 +287,17 @@ macro_rules! key_frame_animation_classes {
                 // start, as in WinUI.
                 let initial_values = match self.initial_value_expressions().parse_all() {
                     Ok(initial_values) => initial_values,
-                    Err(error) => panic!("{error}"),
+                    Err(error) => crate::refuse!(Argument, Default::default(), "{error}"),
                 };
                 let key_frames = self.base.with_key_frames::<$ty, _>(|key_frames| key_frames.snapshot());
+                if key_frames.is_empty() || self.duration().is_zero() {
+                    crate::refuse!(
+                        State,
+                        return self.compositor().create_expression_animation_with("this.StartingValue").create_instance(target_object, final_value),
+                        "{}",
+                        if key_frames.is_empty() { "Animation has no key frames" } else { "Invalid animation duration" }
+                    );
+                }
                 let parameters = self.create_snapshot_source();
                 let final_value = final_value.map(|value| {
                     crate::rendering::composition::expressions::ExpressionVariant::create(

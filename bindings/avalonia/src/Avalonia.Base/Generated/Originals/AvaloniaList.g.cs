@@ -68,19 +68,9 @@ namespace Avalonia.Collections
 
         private protected List<T> Inner { get => _inner; set => _inner = value; }
 
-        private protected virtual void OnMutating()
-        {
-        }
-
-        bool IList.IsFixedSize => false;
-
         bool IList.IsReadOnly => false;
 
         int ICollection.Count => _inner.Count;
-
-        bool ICollection.IsSynchronized => false;
-
-        object ICollection.SyncRoot => this;
 
         bool ICollection<T>.IsReadOnly => false;
 
@@ -377,13 +367,6 @@ namespace Avalonia.Collections
             }
         }
 
-        int IList.Add(object? value)
-        {
-            int index = Count;
-            Add((T)value!);
-            return index;
-        }
-
         bool IList.Contains(object? value)
         {
             return ((IList)_inner).Contains(value);
@@ -397,16 +380,6 @@ namespace Avalonia.Collections
         int IList.IndexOf(object? value)
         {
             return ((IList)_inner).IndexOf(value);
-        }
-
-        void IList.Insert(int index, object? value)
-        {
-            Insert(index, (T)value!);
-        }
-
-        void IList.Remove(object? value)
-        {
-            Remove((T)value!);
         }
 
         void IList.RemoveAt(int index)

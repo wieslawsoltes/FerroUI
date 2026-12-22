@@ -16,8 +16,6 @@ internal sealed partial class LogicalNotNode
             nodes[Index - 1].BuildString(builder, nodes);
     }
 
-    public Type ValueType => typeof(bool);
-
     public bool WriteValueToSource(object? value, IReadOnlyList<ExpressionNode> nodes)
     {
         if (Index > 0 && nodes[Index - 1] is ISettableNode previousNode && TryConvert(value, out var boolValue))

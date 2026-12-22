@@ -4,7 +4,6 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
-using Avalonia.SourceGenerator;
 
 namespace Avalonia.Media
 {
@@ -40,41 +39,6 @@ namespace Avalonia.Media
             _knownColorNames = knownColorNames;
             _knownColors = knownColors;
             _knownBrushes = new();
-        }
-
-        public static ISolidColorBrush? GetKnownBrush(string s)
-        {
-            var color = GetKnownColor(s);
-            return color != KnownColor.None ? color.ToBrush() : null;
-        }
-
-        public static KnownColor GetKnownColor(string s)
-        {
-            if (_knownColorNames.TryGetValue(s, out var color))
-            {
-                return color;
-            }
-
-            return KnownColor.None;
-        }
-
-        public static Color ToColor(this KnownColor color)
-        {
-            return Color.FromUInt32((uint)color);
-        }
-
-        public static IImmutableSolidColorBrush ToBrush(this KnownColor color)
-        {
-            lock (_knownBrushes)
-            {
-                if (!_knownBrushes.TryGetValue(color, out var brush))
-                {
-                    brush = new Immutable.ImmutableSolidColorBrush(color.ToColor());
-                    _knownBrushes.Add(color, brush);
-                }
-
-                return brush;
-            }
         }
     }
 

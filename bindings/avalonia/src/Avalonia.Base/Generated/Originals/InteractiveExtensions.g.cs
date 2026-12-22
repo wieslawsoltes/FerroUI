@@ -15,7 +15,6 @@ namespace Avalonia.Interactivity
             return Disposable.Create((instance: o, handler, routedEvent), state => state.instance.RemoveHandler(state.routedEvent, state.handler));
         }
 
-        public static Interactive? GetInteractiveParent(this Interactive o) => o.InteractiveParent;
         public static IObservable<TEventArgs> GetObservable<TEventArgs>(this Interactive o, RoutedEvent<TEventArgs> routedEvent, RoutingStrategies routes = RoutingStrategies.Direct | RoutingStrategies.Bubble, bool handledEventsToo = false)
             where TEventArgs : RoutedEventArgs
         {

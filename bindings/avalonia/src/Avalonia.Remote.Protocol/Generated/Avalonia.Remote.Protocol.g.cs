@@ -15,8 +15,6 @@ namespace Avalonia
         public const string ImplicitTypeConversionRequiresUnreferencedCodeMessage = "Implicit conversion methods are required for type conversion.";
         public const string ImplicitTypeConversionSupressWarningMessage = "Implicit conversion methods might be removed by the linker. We don't have a reliable way to prevent it, except converting everything in compile time when possible.";
         public const string PropertyAccessorsRequiresUnreferencedCodeMessage = "PropertyAccessors might require unreferenced code.";
-        public const string ReflectionBindingRequiresDynamicCodeMessage = "BindingExpression and ReflectionBinding require dynamic code. Consider using CompiledBindings instead.";
-        public const string ReflectionBindingRequiresUnreferencedCodeMessage = "BindingExpression and ReflectionBinding heavily use reflection. Consider using CompiledBindings instead.";
         public const string StreamPluginRequiresUnreferencedCodeMessage = "StreamPlugin might require unreferenced code.";
         public const string TypeConversionRequiresUnreferencedCodeMessage = "Conversion methods are required for type conversion, including op_Implicit, op_Explicit, Parse and TypeConverter.";
         public const string TypeConversionSupressWarningMessage = "Conversion methods might be removed by the linker. We don't have a reliable way to prevent it, except converting everything in compile time when possible.";
@@ -33,7 +31,6 @@ namespace Avalonia.Remote.Protocol
         protected internal AvaloniaRemoteMessageGuidAttribute() { }
         public global::System.Guid Guid { get; }
     }
-    [global::System.Diagnostics.CodeAnalysis.RequiresUnreferencedCodeAttribute("Bson uses reflection")]
     internal partial class BsonStreamTransportConnection : global::Avalonia.Remote.Protocol.IAvaloniaRemoteTransportConnection, global::System.IDisposable
     {
         public void Start() { }
@@ -41,7 +38,9 @@ namespace Avalonia.Remote.Protocol
     [global::System.Diagnostics.CodeAnalysis.RequiresUnreferencedCodeAttribute("Bson uses reflection")]
     public partial class BsonTcpTransport : global::Avalonia.Remote.Protocol.TcpTransportBase
     {
+        public BsonTcpTransport() : this(new global::Avalonia.Remote.Protocol.DefaultMessageTypeResolver(new global::System.Reflection.Assembly[] { global::System.Reflection.IntrospectionExtensions.GetTypeInfo(typeof(global::Avalonia.Remote.Protocol.BsonTcpTransport)).Assembly })) { }
         public BsonTcpTransport(global::Avalonia.Remote.Protocol.IMessageTypeResolver resolver) : base(resolver) { }
+        protected override global::Avalonia.Remote.Protocol.IAvaloniaRemoteTransportConnection CreateTransport(global::Avalonia.Remote.Protocol.IMessageTypeResolver resolver, global::System.IO.Stream stream, global::System.Action dispose) { return default!; }
     }
     public partial class DefaultMessageTypeResolver : global::Avalonia.Remote.Protocol.IMessageTypeResolver
     {
@@ -627,39 +626,6 @@ namespace Avalonia.Remote.Protocol.Viewport
 
 namespace Metsys.Bson
 {
-    [global::System.Diagnostics.CodeAnalysis.RequiresUnreferencedCodeAttribute("Bson uses reflection")]
-    internal partial class ArrayWrapper<T> : global::Metsys.Bson.BaseWrapper
-    {
-    }
-    [global::System.Diagnostics.CodeAnalysis.RequiresUnreferencedCodeAttribute("Bson uses reflection")]
-    internal abstract partial class BaseWrapper
-    {
-        protected BaseWrapper() { }
-        public abstract object Collection { get; }
-        public abstract void Add(object value);
-        protected abstract object CreateContainer(global::System.Type type, global::System.Type itemType);
-        protected abstract void SetContainer(object container);
-    }
-    internal partial class BsonException : global::System.Exception
-    {
-        public BsonException() { }
-        public BsonException(string message) : base(message) { }
-        public BsonException(string message, global::System.Exception innerException) : base(message, innerException) { }
-    }
-    [global::System.Diagnostics.CodeAnalysis.RequiresUnreferencedCodeAttribute("Bson uses reflection")]
-    internal partial class CollectionWrapper<T> : global::Metsys.Bson.BaseWrapper
-    {
-    }
-    [global::System.Diagnostics.CodeAnalysis.RequiresUnreferencedCodeAttribute("Bson uses reflection")]
-    internal partial class Deserializer
-    {
-        internal partial class Options
-        {
-            public Options() { }
-            public bool LongIntegers { get; set; }
-            public bool StringDates { get; set; }
-        }
-    }
     internal partial class Document
     {
         public int Digested;
@@ -674,75 +640,13 @@ namespace Metsys.Bson
     {
          global::System.Collections.Generic.IDictionary<string, object> Expando { get; }
     }
-    [global::System.Diagnostics.CodeAnalysis.RequiresUnreferencedCodeAttribute("Bson uses reflection")]
-    internal static unsafe partial class ListHelper
-    {
-    }
-    [global::System.Diagnostics.CodeAnalysis.RequiresUnreferencedCodeAttribute("Bson uses reflection")]
-    internal partial class ListWrapper : global::Metsys.Bson.BaseWrapper
-    {
-    }
-    [global::System.Diagnostics.CodeAnalysis.RequiresUnreferencedCodeAttribute("Bson uses reflection")]
-    internal partial class MagicProperty
-    {
-        public readonly bool _ignoredIfNull;
-    }
-    internal partial class ObjectId
-    {
-        public ObjectId() { }
-        public static bool operator ==(global::Metsys.Bson.ObjectId a, global::Metsys.Bson.ObjectId b) => object.Equals(a, b);
-        public static implicit operator string(global::Metsys.Bson.ObjectId oid) => oid.ToString();
-        public static bool operator !=(global::Metsys.Bson.ObjectId a, global::Metsys.Bson.ObjectId b) => !object.Equals(a, b);
-    }
-    internal partial class ScopedCode
-    {
-        public ScopedCode() { }
-        public string CodeString { get; set; }
-        public object Scope { get; set; }
-    }
-    internal partial class ScopedCode<T> : global::Metsys.Bson.ScopedCode
-    {
-        public T Scope { get; set; }
-    }
-    [global::System.Diagnostics.CodeAnalysis.RequiresUnreferencedCodeAttribute("Bson uses reflection")]
-    internal partial class Serializer
-    {
-    }
-    [global::System.Diagnostics.CodeAnalysis.RequiresUnreferencedCodeAttribute("Bson uses reflection")]
-    internal partial class TypeHelper
-    {
-    }
-    internal enum Types : int
-    {
-        Double = unchecked((int)1),
-        String = unchecked((int)2),
-        Object = unchecked((int)3),
-        Array = unchecked((int)4),
-        Binary = unchecked((int)5),
-        Undefined = unchecked((int)6),
-        ObjectId = unchecked((int)7),
-        Boolean = unchecked((int)8),
-        DateTime = unchecked((int)9),
-        Null = unchecked((int)10),
-        Regex = unchecked((int)11),
-        Reference = unchecked((int)12),
-        Code = unchecked((int)13),
-        Symbol = unchecked((int)14),
-        ScopedCode = unchecked((int)15),
-        Int32 = unchecked((int)16),
-        Timestamp = unchecked((int)17),
-        Int64 = unchecked((int)18),
-    }
 }
 
 namespace Metsys.Bson.Configuration
 {
-    internal partial class BsonConfiguration
-    {
-    }
-    [global::System.Diagnostics.CodeAnalysis.RequiresDynamicCodeAttribute("ExpressionNode requires dynamic code.")]
     public static unsafe partial class ExpressionHelper
     {
+        public static string GetName(this global::System.Linq.Expressions.MemberExpression expression) => new global::Metsys.Bson.Configuration.ExpressionHelper.ExpressionNameVisitor().Visit(expression);
     }
     public partial interface ITypeConfiguration<T>
     {

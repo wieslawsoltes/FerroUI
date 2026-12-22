@@ -205,9 +205,5 @@ namespace Avalonia.Reactive
                 Deinitialize();
             }
         }
-
-        protected virtual void Subscribed(IObserver<T> observer, bool first)
-        {
-        }
     }
 }

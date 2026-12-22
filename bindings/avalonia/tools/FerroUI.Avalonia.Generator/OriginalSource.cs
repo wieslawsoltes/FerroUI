@@ -61,6 +61,11 @@ internal sealed class OriginalSource
         return taken;
     }
 
+    /// <summary>Whether a constructor gives something a value before its body.</summary>
+    public static bool BeginsWithValues(TypeDeclarationSyntax of)
+        => of.Members.Any(static one => !one.Modifiers.Any(SyntaxKind.StaticKeyword) && !one.Modifiers.Any(SyntaxKind.ConstKeyword)
+            && (one is PropertyDeclarationSyntax { Initializer: not null } || one is FieldDeclarationSyntax { Declaration.Variables: var all } && all.Any(static v => v.Initializer != null)));
+
     private sealed class Taken(Entry entry, RuntimeKernelIndex kernel) : CSharpSyntaxRewriter
     {
         private readonly HashSet<string> _found = new(StringComparer.Ordinal);
@@ -154,6 +159,8 @@ internal sealed class OriginalSource
                 if (given[i] is TypeDeclarationSyntax taken && !kernel.DeclaredTypes.Contains(Full(taken))) kernel.LinkedTypes.Add(Full(taken));
             }
             if (members.Count == 0 && _only != null) return null;
+            // The compiler writes the constructor of a class that has none.
+            if (_only == null && original.ParameterList == null && BeginsWithValues(original) && !original.Members.Any(static one => one is ConstructorDeclarationSyntax made && !made.Modifiers.Any(SyntaxKind.StaticKeyword))) kernel.TypesWithCtorParamCounts.Add($"{full}::0");
             // Attributes of a class come with the rest of it, and what it is derived from where only some members are taken.
             type = type.WithMembers(SyntaxFactory.List(members)).WithAttributeLists(isWhole ? type.AttributeLists : default);
             if (!isWhole && _only != null)

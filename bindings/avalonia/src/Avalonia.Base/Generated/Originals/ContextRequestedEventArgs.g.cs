@@ -9,15 +9,6 @@ namespace Avalonia.Input
     {
         internal readonly PointerEventArgs? _pointerEventArgs;
         private HoldingRoutedEventArgs? _holdRoutedEventArgs;
-        public ContextRequestedEventArgs() : base(InputElement.ContextRequestedEvent)
-        {
-        }
-
-        public ContextRequestedEventArgs(PointerEventArgs pointerEventArgs) : this()
-        {
-            _pointerEventArgs = pointerEventArgs;
-        }
-
         public ContextRequestedEventArgs(ContextRequestedEventArgs contextRequestedEventArgs) : this()
         {
             _pointerEventArgs = contextRequestedEventArgs._pointerEventArgs;

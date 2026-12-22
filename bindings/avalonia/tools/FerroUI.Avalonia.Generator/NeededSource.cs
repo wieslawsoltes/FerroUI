@@ -459,8 +459,7 @@ internal sealed partial class NeededSource
             PropertyDeclarationSyntax => false,
             // The values the fields begin with are said there.
             ConstructorDeclarationSyntax { Initializer.ThisOrBaseKeyword.RawKind: (int)SyntaxKind.ThisKeyword } => true,
-            ConstructorDeclarationSyntax => !of.Members.Any(static one => !one.Modifiers.Any(SyntaxKind.StaticKeyword) && !one.Modifiers.Any(SyntaxKind.ConstKeyword)
-                && (one is PropertyDeclarationSyntax { Initializer: not null } || one is FieldDeclarationSyntax { Declaration.Variables: var all } && all.Any(static v => v.Initializer != null))),
+            ConstructorDeclarationSyntax => !of.Parts.Any(OriginalSource.BeginsWithValues),
             _ => true,
         };
 

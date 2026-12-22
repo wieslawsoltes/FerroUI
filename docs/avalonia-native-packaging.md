@@ -42,6 +42,10 @@ Every platform RID, Rust target triple, GitHub runner, NuGet platform TFM, artif
 | **`quartz`** | `FerroUI.Avalonia.Native.Quartz.<rid>` | Apple CoreGraphics/Quartz + Metal (`osx-*`, `ios*`) | **No (0 Skia)** | Native macOS/iOS renderer without Skia |
 | **`progpu`** | `FerroUI.Avalonia.Native.ProGpu.<rid>` | FerroUI ProGPU + OS windowing | **No (0 Skia)** | Hardware-accelerated ProGPU apps |
 
+The feature sets `linked-<system>` are for the static library a program is linked with (`PublishAot`): everything of the full flavor but the
+feature `all-types`, which keeps every class and every unit of the themes. A class is there when the program calls its entry
+(`ferro_type_<class>`, [c-abi.md](c-abi.md), section 16). The packages do not have a library of this set yet.
+
 ---
 
 ## 2. Package Dependency Architecture

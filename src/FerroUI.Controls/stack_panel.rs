@@ -381,7 +381,7 @@ impl StackPanel {
         match orientation {
             Orientation::Horizontal => {
                 if self.are_horizontal_snap_points_regular() {
-                    panic!("The horizontal snap points are regular.");
+                    ferroui_base::refuse!(State, return snap_points, "The horizontal snap points are regular.");
                 }
                 if self.orientation() == Orientation::Horizontal {
                     for child in self.visual_children().snapshot().iter() {
@@ -396,7 +396,7 @@ impl StackPanel {
             }
             Orientation::Vertical => {
                 if self.are_vertical_snap_points_regular() {
-                    panic!("The vertical snap points are regular.");
+                    ferroui_base::refuse!(State, return snap_points, "The vertical snap points are regular.");
                 }
                 if self.orientation() == Orientation::Vertical {
                     for child in self.visual_children().snapshot().iter() {
@@ -432,7 +432,7 @@ impl StackPanel {
         let snap_point = match self.orientation() {
             Orientation::Horizontal => {
                 if !self.are_horizontal_snap_points_regular() {
-                    panic!("The horizontal snap points are not regular.");
+                    ferroui_base::refuse!(State, return (0.0, 0.0), "The horizontal snap points are not regular.");
                 }
 
                 offset = match snap_points_alignment {
@@ -444,7 +444,7 @@ impl StackPanel {
             }
             Orientation::Vertical => {
                 if !self.are_vertical_snap_points_regular() {
-                    panic!("The vertical snap points are not regular.");
+                    ferroui_base::refuse!(State, return (0.0, 0.0), "The vertical snap points are not regular.");
                 }
 
                 offset = match snap_points_alignment {

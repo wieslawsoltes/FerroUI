@@ -28,7 +28,7 @@ impl Selectors {
     /// Returns a selector which matches a control's style class.
     pub fn class(previous: Option<Selector>, name: &str) -> Selector {
         if name.trim().is_empty() {
-            panic!("Name may not be empty");
+            crate::refuse!(Argument, return previous.unwrap_or_else(|| crate::styling::Selector::new(crate::styling::nesting_selector::NestingSelector)), "Name may not be empty");
         }
 
         if let Some(previous) = &previous {
@@ -74,7 +74,7 @@ impl Selectors {
     /// Returns a selector which matches a control's name.
     pub fn name(previous: Option<Selector>, name: &str) -> Selector {
         if name.trim().is_empty() {
-            panic!("Name may not be empty");
+            crate::refuse!(Argument, return previous.unwrap_or_else(|| crate::styling::Selector::new(crate::styling::nesting_selector::NestingSelector)), "Name may not be empty");
         }
 
         if let Some(previous) = &previous {
@@ -202,7 +202,7 @@ impl Selector {
         if Rc::strong_count(&self.0) > 1 {
             if let Some(node) = self.node::<TypeNameAndClassSelector>() {
                 if name.trim().is_empty() {
-                    panic!("Name may not be empty");
+                    crate::refuse!(Argument, return self.clone(), "Name may not be empty");
                 }
                 let copy = node.duplicate();
                 copy.add_class(name);

@@ -23,7 +23,4 @@ public static partial class AsyncDataTransferItemExtensions
 
     public static async Task<T?> TryGetValueAsync<T>(this IAsyncDataTransferItem dataTransferItem, DataFormat<T> format)
         where T : class => await dataTransferItem.TryGetRawAsync(format).ConfigureAwait(false) as T;
-    public static Task<string?> TryGetTextAsync(this IAsyncDataTransferItem dataTransferItem) => dataTransferItem.TryGetValueAsync(DataFormat.Text);
-    public static Task<IStorageItem?> TryGetFileAsync(this IAsyncDataTransferItem dataTransferItem) => dataTransferItem.TryGetValueAsync(DataFormat.File);
-    public static Task<Bitmap?> TryGetBitmapAsync(this IAsyncDataTransferItem dataTransferItem) => dataTransferItem.TryGetValueAsync(DataFormat.Bitmap);
 }

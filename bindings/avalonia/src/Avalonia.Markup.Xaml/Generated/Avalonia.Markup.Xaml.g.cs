@@ -8,10 +8,6 @@ namespace Avalonia.Markup.Xaml
 {
     public static unsafe partial class AvaloniaXamlLoader
     {
-        internal partial interface IRuntimeXamlLoader
-        {
-             object Load(global::Avalonia.Markup.Xaml.RuntimeXamlLoaderDocument document, global::Avalonia.Markup.Xaml.RuntimeXamlLoaderConfiguration configuration);
-        }
         [global::System.Diagnostics.CodeAnalysis.RequiresUnreferencedCodeAttribute("AvaloniaXamlLoader.Load(uri, baseUri) dynamically loads referenced assembly with Avalonia resources.")]
         public static object Load(global::System.Uri uri, global::System.Uri? baseUri = null) => global::Avalonia.Markup.Xaml.AvaloniaXamlLoader.Load(null, uri, baseUri);
     }
@@ -20,6 +16,7 @@ namespace Avalonia.Markup.Xaml
     }
     internal static unsafe partial class Extensions
     {
+        public static T? GetService<T>(this global::System.IServiceProvider sp) => (T)sp.GetService(typeof(T));
     }
     public partial interface IProvideValueTarget
     {
@@ -44,6 +41,18 @@ namespace Avalonia.Markup.Xaml
     {
         protected MarkupExtension() { }
         public abstract object ProvideValue(global::System.IServiceProvider serviceProvider);
+    }
+    public partial record class RuntimeXamlDiagnostic : global::System.IEquatable<global::Avalonia.Markup.Xaml.RuntimeXamlDiagnostic>
+    {
+        public RuntimeXamlDiagnostic(string Id, global::Avalonia.Markup.Xaml.RuntimeXamlDiagnosticSeverity Severity, string Title, global::System.Nullable<int> LineNumber, global::System.Nullable<int> LinePosition) { this.Id = Id; this.Severity = Severity; this.Title = Title; this.LineNumber = LineNumber; this.LinePosition = LinePosition; }
+        protected internal RuntimeXamlDiagnostic() { }
+        public string Id { get; init; }
+        public global::Avalonia.Markup.Xaml.RuntimeXamlDiagnosticSeverity Severity { get; init; }
+        public string Title { get; init; }
+        public global::System.Nullable<int> LineNumber { get; init; }
+        public global::System.Nullable<int> LinePosition { get; init; }
+        public string? Document { get; set; }
+        public void Deconstruct(out string Id, out global::Avalonia.Markup.Xaml.RuntimeXamlDiagnosticSeverity Severity, out string Title, out global::System.Nullable<int> LineNumber, out global::System.Nullable<int> LinePosition) { Id = this.Id; Severity = this.Severity; Title = this.Title; LineNumber = this.LineNumber; LinePosition = this.LinePosition; }
     }
     public enum RuntimeXamlDiagnosticSeverity : int
     {
@@ -88,18 +97,20 @@ namespace Avalonia.Markup.Xaml
 
 namespace Avalonia.Markup.Xaml.Converters
 {
-    [global::System.Diagnostics.CodeAnalysis.RequiresUnreferencedCodeAttribute("XamlTypeResolver might require unreferenced code.")]
     public partial class AvaloniaPropertyTypeConverter : global::System.ComponentModel.TypeConverter
     {
         public AvaloniaPropertyTypeConverter() { }
+        public override bool CanConvertFrom(global::System.ComponentModel.ITypeDescriptorContext? context, global::System.Type sourceType) => sourceType == typeof(string);
     }
     public partial class AvaloniaUriTypeConverter : global::System.ComponentModel.TypeConverter
     {
         public AvaloniaUriTypeConverter() { }
+        public override bool CanConvertFrom(global::System.ComponentModel.ITypeDescriptorContext? context, global::System.Type sourceType) => sourceType == typeof(string);
     }
     public partial class BitmapTypeConverter : global::System.ComponentModel.TypeConverter
     {
         public BitmapTypeConverter() { }
+        public override bool CanConvertFrom(global::System.ComponentModel.ITypeDescriptorContext? context, global::System.Type sourceType) => sourceType == typeof(string);
     }
     public partial class ColorToBrushConverter : global::Avalonia.Data.Converters.IValueConverter
     {
@@ -111,15 +122,16 @@ namespace Avalonia.Markup.Xaml.Converters
     {
         public FontFamilyTypeConverter() { }
         public override bool CanConvertFrom(global::System.ComponentModel.ITypeDescriptorContext? context, global::System.Type sourceType) => sourceType == typeof(string);
-        public override object ConvertFrom(global::System.ComponentModel.ITypeDescriptorContext? context, global::System.Globalization.CultureInfo? culture, object value) => value is string text ? global::Avalonia.Media.FontFamily.Parse(text) : null;
     }
     public partial class IconTypeConverter : global::System.ComponentModel.TypeConverter
     {
         public IconTypeConverter() { }
+        public override bool CanConvertFrom(global::System.ComponentModel.ITypeDescriptorContext? context, global::System.Type sourceType) => sourceType == typeof(string);
     }
     public partial class PointsListTypeConverter : global::System.ComponentModel.TypeConverter
     {
         public PointsListTypeConverter() { }
+        public override bool CanConvertFrom(global::System.ComponentModel.ITypeDescriptorContext? context, global::System.Type sourceType) => sourceType == typeof(string);
     }
     public partial class TimeSpanTypeConverter : global::System.ComponentModel.TimeSpanConverter
     {
@@ -129,9 +141,17 @@ namespace Avalonia.Markup.Xaml.Converters
 
 namespace Avalonia.Markup.Xaml.Diagnostics
 {
-    public partial record class XamlSourceInfo : global::System.IEquatable<global::Avalonia.Markup.Xaml.Diagnostics.XamlSourceInfo>
+    public partial class XamlSourceInfo : global::System.IEquatable<global::Avalonia.Markup.Xaml.Diagnostics.XamlSourceInfo>
     {
-        public override string ToString() => $"XamlSourceInfo {{ SourceUri = {SourceUri}, LineNumber = {LineNumber}, LinePosition = {LinePosition} }}";
+        protected virtual global::System.Type EqualityContract { get => typeof(global::Avalonia.Markup.Xaml.Diagnostics.XamlSourceInfo); }
+        public int LineNumber { get; }
+        public int LinePosition { get; }
+        public global::System.Uri? SourceUri { get; }
+        public override bool Equals(object? obj) => this.Equals((obj as global::Avalonia.Markup.Xaml.Diagnostics.XamlSourceInfo));
+        public virtual bool Equals(global::Avalonia.Markup.Xaml.Diagnostics.XamlSourceInfo? other) => other is not null && global::System.Collections.Generic.EqualityComparer<global::System.Uri>.Default.Equals(SourceUri, other.SourceUri) && global::System.Collections.Generic.EqualityComparer<int>.Default.Equals(LineNumber, other.LineNumber) && global::System.Collections.Generic.EqualityComparer<int>.Default.Equals(LinePosition, other.LinePosition);
+        public override int GetHashCode() => (((((global::System.Collections.Generic.EqualityComparer<global::System.Type>.Default.GetHashCode(this.EqualityContract) * -1521134295) + global::System.Collections.Generic.EqualityComparer<global::System.Uri>.Default.GetHashCode(this.SourceUri)) * -1521134295) + global::System.Collections.Generic.EqualityComparer<int>.Default.GetHashCode(this.LineNumber)) * -1521134295) + global::System.Collections.Generic.EqualityComparer<int>.Default.GetHashCode(this.LinePosition);
+        public static bool operator ==(global::Avalonia.Markup.Xaml.Diagnostics.XamlSourceInfo? left, global::Avalonia.Markup.Xaml.Diagnostics.XamlSourceInfo? right) => object.Equals(left, right);
+        public static bool operator !=(global::Avalonia.Markup.Xaml.Diagnostics.XamlSourceInfo? left, global::Avalonia.Markup.Xaml.Diagnostics.XamlSourceInfo? right) => !object.Equals(left, right);
     }
 }
 
@@ -143,20 +163,23 @@ namespace Avalonia.Markup.Xaml.MarkupExtensions
         public CompiledBindingExtension(global::Avalonia.Data.CompiledBindingPath path) : base() { base.Path = path; }
         public global::System.Type? DataType { get; set; }
     }
-    internal partial class DynamicResourceExpression : global::Avalonia.Data.Core.UntypedBindingExpressionBase
-    {
-    }
     public sealed partial class DynamicResourceExtension : global::Avalonia.Data.BindingBase
     {
+        public DynamicResourceExtension(object resourceKey) : base() { this.ResourceKey = resourceKey; }
+        [global::Avalonia.Metadata.ConstructorArgumentAttribute("resourceKey")]
+        public object? ResourceKey { get; set; }
     }
     public partial class On : global::Avalonia.Markup.Xaml.MarkupExtensions.On<object>
     {
+        public On() { }
     }
     public sealed partial class OnFormFactorExtension : global::Avalonia.Markup.Xaml.MarkupExtensions.OnFormFactorExtensionBase<object, global::Avalonia.Markup.Xaml.MarkupExtensions.On>
     {
+        public OnFormFactorExtension(object defaultValue) : base() { base.Default = defaultValue; }
     }
     public abstract partial class OnFormFactorExtensionBase<TReturn, TOn> : global::Avalonia.Metadata.IAddChild<TOn> where TOn : global::Avalonia.Markup.Xaml.MarkupExtensions.On<TReturn>
     {
+        protected OnFormFactorExtensionBase() { }
         [global::Avalonia.Metadata.MarkupExtensionDefaultOptionAttribute()]
         public TReturn? Default { get; set; }
         [global::Avalonia.Metadata.MarkupExtensionOptionAttribute((global::Avalonia.Platform.FormFactorType)1)]
@@ -165,15 +188,20 @@ namespace Avalonia.Markup.Xaml.MarkupExtensions
         public TReturn? Mobile { get; set; }
         [global::Avalonia.Metadata.MarkupExtensionOptionAttribute((global::Avalonia.Platform.FormFactorType)3)]
         public TReturn? TV { get; set; }
+        public object ProvideValue() => this;
     }
     public sealed partial class OnFormFactorExtension<TReturn> : global::Avalonia.Markup.Xaml.MarkupExtensions.OnFormFactorExtensionBase<TReturn, global::Avalonia.Markup.Xaml.MarkupExtensions.On<TReturn>>
     {
+        public OnFormFactorExtension(TReturn defaultValue) : base() { base.Default = defaultValue; }
     }
     public sealed partial class OnPlatformExtension : global::Avalonia.Markup.Xaml.MarkupExtensions.OnPlatformExtensionBase<object, global::Avalonia.Markup.Xaml.MarkupExtensions.On>
     {
+        public OnPlatformExtension(object defaultValue) : base() { base.Default = defaultValue; }
+        public static bool ShouldProvideOption(string option) => global::Avalonia.Markup.Xaml.MarkupExtensions.OnPlatformExtensionBase<object, global::Avalonia.Markup.Xaml.MarkupExtensions.On>.ShouldProvideOptionInternal(option);
     }
     public abstract partial class OnPlatformExtensionBase<TReturn, TOn> : global::Avalonia.Metadata.IAddChild<TOn> where TOn : global::Avalonia.Markup.Xaml.MarkupExtensions.On<TReturn>
     {
+        protected OnPlatformExtensionBase() { }
         [global::Avalonia.Metadata.MarkupExtensionOptionAttribute("ANDROID")]
         public TReturn? Android { get; set; }
         [global::Avalonia.Metadata.MarkupExtensionOptionAttribute("BROWSER")]
@@ -188,17 +216,19 @@ namespace Avalonia.Markup.Xaml.MarkupExtensions
         public TReturn? iOS { get; set; }
         [global::Avalonia.Metadata.MarkupExtensionOptionAttribute("OSX")]
         public TReturn? macOS { get; set; }
+        public object ProvideValue() => this;
     }
     public sealed partial class OnPlatformExtension<TReturn> : global::Avalonia.Markup.Xaml.MarkupExtensions.OnPlatformExtensionBase<TReturn, global::Avalonia.Markup.Xaml.MarkupExtensions.On<TReturn>>
     {
+        public OnPlatformExtension(TReturn defaultValue) : base() { base.Default = defaultValue; }
+        public static bool ShouldProvideOption(string option) => global::Avalonia.Markup.Xaml.MarkupExtensions.OnPlatformExtensionBase<TReturn, global::Avalonia.Markup.Xaml.MarkupExtensions.On<TReturn>>.ShouldProvideOptionInternal(option);
     }
     public partial class On<TReturn>
     {
+        public On() { }
         [global::Avalonia.Metadata.ContentAttribute()]
         public TReturn? Content { get; set; }
     }
-    [global::System.Diagnostics.CodeAnalysis.RequiresUnreferencedCodeAttribute("BindingExpression and ReflectionBinding heavily use reflection. Consider using CompiledBindings instead.")]
-    [global::System.Diagnostics.CodeAnalysis.RequiresDynamicCodeAttribute("BindingExpression and ReflectionBinding require dynamic code. Consider using CompiledBindings instead.")]
     public sealed partial class ReflectionBindingExtension : global::Avalonia.Data.ReflectionBinding
     {
         public ReflectionBindingExtension() { }
@@ -218,38 +248,22 @@ namespace Avalonia.Markup.Xaml.MarkupExtensions
     public partial class ResolveByNameExtension
     {
         public ResolveByNameExtension(string name) { this.Name = name; }
-        protected internal ResolveByNameExtension() { }
         public string Name { get; }
+        public object? ProvideValue(global::System.IServiceProvider serviceProvider) => global::Avalonia.Markup.Xaml.MarkupExtensions.ResolveByNameExtension.ProvideValue(serviceProvider, this.Name);
     }
     public partial class StaticResourceExtension
     {
         public StaticResourceExtension() { }
         public StaticResourceExtension(object resourceKey) { this.ResourceKey = resourceKey; }
         public object? ResourceKey { get; set; }
+        public object? ProvideValue(global::System.IServiceProvider serviceProvider) => global::Avalonia.Markup.Xaml.MarkupExtensions.StaticResourceExtension.ProvideValue(serviceProvider, this.ResourceKey);
     }
 }
 
 namespace Avalonia.Markup.Xaml.MarkupExtensions.CompiledBindings
 {
-    internal partial class AvaloniaPropertyAccessor : global::Avalonia.Data.Core.Plugins.PropertyAccessorBase, global::Avalonia.Utilities.IWeakEventSubscriber<global::Avalonia.AvaloniaPropertyChangedEventArgs>
-    {
-    }
-    internal partial class IndexerAccessor : global::Avalonia.Markup.Xaml.MarkupExtensions.CompiledBindings.InpcPropertyAccessor, global::Avalonia.Utilities.IWeakEventSubscriber<global::System.Collections.Specialized.NotifyCollectionChangedEventArgs>
-    {
-    }
-    internal partial class InpcPropertyAccessor : global::Avalonia.Data.Core.Plugins.PropertyAccessorBase, global::Avalonia.Utilities.IWeakEventSubscriber<global::System.ComponentModel.PropertyChangedEventArgs>
-    {
-    }
     public static unsafe partial class PropertyInfoAccessorFactory
     {
-    }
-}
-
-namespace Avalonia.Markup.Xaml.Parsers
-{
-    internal partial class PropertyParser
-    {
-        public PropertyParser() { }
     }
 }
 
@@ -262,20 +276,16 @@ namespace Avalonia.Markup.Xaml.Styling
         public MergeResourceInclude(global::System.IServiceProvider serviceProvider) : base(serviceProvider) { }
         protected internal MergeResourceInclude() : base((global::System.Uri)default!) { }
     }
-    [global::System.Diagnostics.CodeAnalysis.RequiresUnreferencedCodeAttribute("StyleInclude and ResourceInclude use AvaloniaXamlLoader.Load which dynamically loads referenced assembly with Avalonia resources. Note, StyleInclude and ResourceInclude defined in XAML are resolved compile time and are safe with trimming and AOT.")]
     public partial class ResourceInclude : global::Avalonia.Controls.IResourceProvider, global::Avalonia.Controls.IResourceNode, global::Avalonia.Controls.IThemeVariantProvider
     {
+        public ResourceInclude(global::System.Uri? baseUri) { this._baseUri = baseUri; }
         public global::Avalonia.Controls.IResourceHost? Owner { get => this.Loaded.Owner; }
         public global::System.Uri? Source { get; set; }
-        void global::Avalonia.Controls.IResourceProvider.AddOwner(global::Avalonia.Controls.IResourceHost owner) { this.Loaded.AddOwner(owner); }
-        void global::Avalonia.Controls.IResourceProvider.RemoveOwner(global::Avalonia.Controls.IResourceHost owner) { this.Loaded.RemoveOwner(owner); }
-        bool global::Avalonia.Controls.IResourceNode.HasResources { get => this.Loaded.HasResources; }
     }
-    [global::System.Diagnostics.CodeAnalysis.RequiresUnreferencedCodeAttribute("StyleInclude and ResourceInclude use AvaloniaXamlLoader.Load which dynamically loads referenced assembly with Avalonia resources. Note, StyleInclude and ResourceInclude defined in XAML are resolved compile time and are safe with trimming and AOT.")]
     public partial class StyleInclude : global::Avalonia.Styling.IStyle, global::Avalonia.Controls.IResourceNode, global::Avalonia.Controls.IResourceProvider
     {
+        public StyleInclude(global::System.Uri? baseUri) { this._baseUri = baseUri; }
         public global::System.Uri? Source { get; set; }
-        bool global::Avalonia.Controls.IResourceNode.HasResources { get => this.Loaded.HasResources; }
     }
 }
 
@@ -321,6 +331,7 @@ namespace Avalonia.Markup.Xaml.Templates
     }
     public static unsafe partial class TemplateContent
     {
+        public static global::Avalonia.Controls.Templates.TemplateResult<global::Avalonia.Controls.Control>? Load(object? templateContent) => global::Avalonia.Markup.Xaml.Templates.TemplateContent.Load<global::Avalonia.Controls.Control>(templateContent);
     }
     public partial class TreeDataTemplate : global::Avalonia.Controls.Templates.ITreeDataTemplate, global::Avalonia.Controls.Templates.IDataTemplate, global::Avalonia.Controls.Templates.ITemplate<object, global::Avalonia.Controls.Control>, global::Avalonia.Controls.Templates.ITypedDataTemplate
     {
@@ -340,6 +351,7 @@ namespace Avalonia.Markup.Xaml.Templates
         [global::Avalonia.Metadata.ContentAttribute()]
         [global::Avalonia.Metadata.TemplateContentAttribute(TemplateResultType = typeof(global::Avalonia.Controls.Chrome.WindowDrawnDecorationsContent))]
         public object? Content { get; set; }
+        object? global::Avalonia.Styling.ITemplate.Build() => Build();
     }
 }
 
@@ -373,6 +385,7 @@ namespace Avalonia.Markup.Xaml.XamlIl.Runtime
     }
     public static unsafe partial class XamlIlRuntimeHelpers
     {
+        public static global::System.Func<global::System.IServiceProvider, object> DeferredTransformationFactoryV1(global::System.Func<global::System.IServiceProvider, object> builder, global::System.IServiceProvider provider) => global::Avalonia.Markup.Xaml.XamlIl.Runtime.XamlIlRuntimeHelpers.DeferredTransformationFactoryV2<global::Avalonia.Controls.Control>(builder, provider);
     }
 }
 

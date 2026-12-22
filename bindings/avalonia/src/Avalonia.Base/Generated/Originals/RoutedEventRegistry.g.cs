@@ -43,10 +43,5 @@ namespace Avalonia.Interactivity
 
             return Array.Empty<RoutedEvent>();
         }
-
-        public IReadOnlyList<RoutedEvent> GetRegistered<TOwner>()
-        {
-            return GetRegistered(typeof(TOwner));
-        }
     }
 }

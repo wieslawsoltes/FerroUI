@@ -215,7 +215,7 @@ macro_rules! document_method {
     };
 }
 
-#[cfg(feature = "runtime")]
+#[cfg(feature = "loader")]
 pub(crate) use document_method;
 
 /// The build method of a document a back end does not run: `T Build(IServiceProvider)`.
