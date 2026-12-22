@@ -55,6 +55,24 @@ public unsafe partial struct FerroTypeface
     public int Stretch;
 }
 
+/// <summary>A frame, or a value of the one before it. For a frame <c>what</c> is its type
+/// (<c>IValueFrameDiagnostic.FrameType</c>) and <c>value</c> the object it is from; its values have the
+/// <c>priority</c>, and count where it <c>is_active</c>. They come after it, or are the setters of a style
+/// of .NET where its <c>number</c> is 1. For a value <c>what</c> is -1 and <c>number</c> that of the
+/// property in .NET. A property .NET has not used yet has none: it goes by its <c>class</c> and its
+/// <c>name</c>. What <c>value</c> has the address of is there until the next question.</summary>
+public unsafe partial struct FrameForm
+{
+    public ValueForm Value;
+    public void* Class;
+    public byte* Name;
+    public int Length;
+    public int Number;
+    public int What;
+    public int Priority;
+    public bool IsActive;
+}
+
 /// <summary>What .NET does for a palette of an application.</summary>
 public unsafe partial struct PaletteCalls
 {
@@ -831,10 +849,11 @@ public unsafe partial struct Counterpart
     public ulong Value;
 }
 
-/// <summary>Where .NET reads what waits for the thread of the interface, and adds turns for its own
-/// jobs.</summary>
+/// <summary>Where .NET reads what waits in a dispatcher, and adds turns for its jobs.</summary>
 public unsafe partial struct JobPlaces
 {
+    /// <summary>The dispatcher, for the functions here.</summary>
+    public void* Jobs;
     /// <summary>A bit for each priority a job waits with, the lowest for <c>first</c>.</summary>
     public uint* Waiting;
     /// <summary>The number of the turns of .NET that the last item of the queue has, from bit 24 on their
@@ -844,9 +863,6 @@ public unsafe partial struct JobPlaces
     /// <summary>1 while a turn runs that another one of the same item may follow without a return to
     /// FerroUI.</summary>
     public uint* GoesOn;
-    /// <summary>Whether handles wait to be taken back: what goes with one may make jobs, so that comes
-    /// first.</summary>
-    public bool* HasReleased;
     public int First;
     /// <summary>The highest priority.</summary>
     public int Last;
@@ -1293,7 +1309,8 @@ public static unsafe partial class FerroImports
     /// <c>window</c> the event is one of the platform that window has in .NET: it takes the way of the
     /// events of its own platform, by the element at the place and the input manager; one that is closed
     /// takes none. <c>FERRO_NOT_SUPPORTED</c>(ferroui_capi::FERRO_NOT_SUPPORTED): FerroUI has no such event;
-    /// <c>FERRO_TYPE_MISMATCH</c>: it is none for the device. UI thread only.</summary>
+    /// <c>FERRO_TYPE_MISMATCH</c>: it is none for the device. The event of a drag has the effects that are
+    /// left in <c>button</c>, and the handle of its data is released. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_device_process")]
     public static partial int DeviceProcess(ulong device, FerroInputEvent* @event, ulong root, ulong focus, ulong window, [MarshalAs(UnmanagedType.U1)] bool asks);
 
@@ -1451,6 +1468,20 @@ public static unsafe partial class FerroImports
     public static long FontNearest(ReadOnlySpan<int> keys, ReadOnlySpan<ulong> typefaces)
     {
         fixed (int* __keys = &MemoryMarshal.GetReference(keys)) fixed (ulong* __typefaces = &MemoryMarshal.GetReference(typefaces)) return FontNearest(__keys, keys.Length, __typefaces, typefaces.Length);
+    }
+
+    /// <summary>The frames of values an object has, on or off: the values set on it, then the others, the
+    /// weakest first, each with its values after it. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_store_frames")]
+    public static partial int StoreFrames(void* @object, FerroSlice* @out);
+
+    /// <summary>The frames of values an object has, on or off: the values set on it, then the others, the
+    /// weakest first, each with its values after it. UI thread only.</summary>
+    public static T[] StoreFrames<T>(nint @object) where T : unmanaged
+    {
+        FerroSlice items;
+        FerroNative.Check(StoreFrames((void*)@object, &items));
+        return items.Take<T>();
     }
 
     /// <summary>Sets what .NET does for the palettes of applications. Once, before the first view. Any
@@ -2182,6 +2213,12 @@ public static unsafe partial class FerroImports
     /// thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_hit_test")]
     public static partial FerroHit* HitTest(ulong visual, double x, double y, ulong geometry, [MarshalAs(UnmanagedType.U1)] bool first, int elements, void* state, delegate* unmanaged[Cdecl]<void*, void*, byte> filter, int* count);
+
+    /// <summary>Has <c>first</c> say with <c>tester</c> what is at a place of a window, in place of what the
+    /// window shows: for tests of the input of a platform. Without <c>first</c> it is what the window shows
+    /// again. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_top_level_hit_tester")]
+    public static partial int TopLevelHitTester(ulong window, delegate* unmanaged[Cdecl]<void*, double, double, void*, ulong> first, void* tester);
 
     /// <summary>A handle an application made, <c>object</c>, with what it is, as <c>NSView</c>, and whether
     /// its control can be destroyed: its number for the call it is given to. UI thread only.</summary>
@@ -3329,47 +3366,52 @@ public static unsafe partial class FerroImports
     /// <summary>The same, which has every change told before it returns.</summary>
     public static int SlotClear(void* @object, void* property) => SlotClear(@object, property, null);
 
-    /// <summary>Gives a job of .NET its place among those of FerroUI: .NET hears of its turn when the jobs
-    /// of this priority queued before are done. Where the last item of the queue has turns of this priority,
-    /// .NET adds one itself (<c>JobPlaces::last_turns</c>). Nothing is queued before there is a UI thread.
-    /// Any thread.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_post_job")]
-    public static partial int PostJob(int priority);
+    /// <summary>Gives the jobs behind the weak handle <c>jobs</c> a dispatcher on this thread, for which
+    /// <c>ask</c> is called: that of the thread with <c>platform</c> 0, where the turns of who had it before
+    /// are theirs now, and otherwise one with a platform of .NET, which says when there is time for the jobs
+    /// below input with 2. It is there until <c>ferro_avalonia_jobs_free</c>.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_jobs_new")]
+    public static partial JobPlaces JobsNew(void* jobs, delegate* unmanaged[Cdecl]<void*, int, long, long> ask, int platform);
 
-    /// <summary>Where .NET reads the jobs that wait, for the life of the process. Any thread, once there is
-    /// a UI thread.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_job_places")]
-    public static partial JobPlaces JobPlaces();
+    /// <summary>Ends a dispatcher of .NET. That of the thread goes on for the jobs of FerroUI. The answer is
+    /// a weak handle nobody asks with any more, that of these jobs or of others that ended before, or 0. Any
+    /// thread.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_jobs_free")]
+    public static partial nint JobsFree(void* jobs);
+
+    /// <summary>Gives a job of .NET its turn: .NET hears of it when the jobs of this priority queued before
+    /// are done. Where the last item of the queue has turns of this priority, .NET adds one itself
+    /// (<c>JobPlaces::last_turns</c>). Any thread.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_jobs_post")]
+    public static partial int JobsPost(void* jobs, int priority);
+
+    /// <summary>Has the platform call for the jobs that wait. Any thread.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_jobs_wake")]
+    public static partial int JobsWake(void* jobs);
+
+    /// <summary>Whether the platform of the dispatcher can run a loop inside its own. Any thread.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_jobs_has_loops")]
+    [return: MarshalAs(UnmanagedType.U1)]
+    public static partial bool JobsHasLoops(void* jobs);
+
+    /// <summary>Runs what <c>how</c> says, one of <c>FERRO_RUN_*</c>: the jobs of both sides down to the
+    /// priority <c>least</c>, a loop, or what the platform was asked for. All of it ends with a job that
+    /// fails or is the last one, and a loop with nothing else. The thread of the dispatcher only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_jobs_run")]
+    public static partial int JobsRun(void* jobs, int how, int least);
+
+    /// <summary>Has a timer wait <c>ticks</c> of 100 nanoseconds from now, for a tick that is a job at
+    /// <c>priority</c>: that at <c>timer</c>, whose tick stays where it is queued, or a new one where it is
+    /// null. It is gone with its tick, and at once where <c>ticks</c> are negative. The answer is where it
+    /// is, or null. The thread of the dispatcher only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_jobs_timer")]
+    public static partial void* JobsTimer(void* jobs, void* timer, int priority, long ticks);
 
     /// <summary>Calls <c>function</c> once with <c>token</c>: with the time of the next frame of the window
     /// <c>top_level</c>, or with <c>is_end</c> when the dialog it is shown as ends, both on the UI thread
     /// only; or with 0 for the window as a job at normal priority, from any thread.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_call_once")]
     public static partial int CallOnce(ulong topLevel, [MarshalAs(UnmanagedType.U1)] bool isEnd, delegate* unmanaged[Cdecl]<long, long, void> function, long token);
-
-    /// <summary>Runs the jobs of both sides down to the priority <c>least</c>, or to one of .NET that fails:
-    /// .NET throws it, and the others stay. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_run_jobs")]
-    public static partial int RunJobs(int least);
-
-    /// <summary>Whether the platform can run a loop inside its own. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_has_loops")]
-    [return: MarshalAs(UnmanagedType.U1)]
-    public static partial bool HasLoops();
-
-    /// <summary>Runs the loop of the platform until <c>ferro_avalonia_end_jobs_loop</c> is called with its
-    /// number. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_run_jobs_loop")]
-    public static partial int RunJobsLoop(long number);
-
-    /// <summary>Ends the loop <c>number</c>, on the UI thread, before any other job. Any thread.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_end_jobs_loop")]
-    public static partial void EndJobsLoop(long number);
-
-    /// <summary>Has FerroUI call .NET once after <c>milliseconds</c>, instead of what it was asked for
-    /// before; negative for never. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_job_timer")]
-    public static partial int JobTimer(long milliseconds);
 
     /// <summary>Offers the color picker: the assembly that has its classes in .NET does so when it is
     /// loaded, before one is made. Offers nothing where this library is without it. Never fails. Any
@@ -4229,6 +4271,17 @@ public static unsafe class FerroCalls
         ulong result = FerroImports.TransitionsSet(list, items, count);
         FerroElementBridge.Leave();
         return result;
+    }
+
+    /// <summary>Runs what <c>how</c> says, one of <c>FERRO_RUN_*</c>: the jobs of both sides down to the
+    /// priority <c>least</c>, a loop, or what the platform was asked for. All of it ends with a job that
+    /// fails or is the last one, and a loop with nothing else. The thread of the dispatcher only.</summary>
+    public static void JobsRun(void* jobs, int how, int least)
+    {
+        FerroElementBridge.Enter();
+        int result = FerroImports.JobsRun(jobs, how, least);
+        FerroElementBridge.Leave();
+        FerroNative.Check(result);
     }
 
     /// <summary>The client of .NET with a number tells what changed: 0 the visual that shows the text, 1 the
