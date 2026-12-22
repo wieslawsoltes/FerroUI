@@ -95,7 +95,7 @@
     },
     "Avalonia.Base/Controls/ResourceDictionary.cs": {
       "only": {
-        "ResourceDictionary": "new() new(IResourceHost) Values AddDeferred AddNotSharedDeferred GetEnumerator() ICollection<KeyValuePair<object,object?>>.CopyTo(KeyValuePair<object,object?>[],int) IEnumerable.GetEnumerator() ICollection<KeyValuePair<object,object?>>.IsReadOnly ICollection<KeyValuePair<object,object?>>.Add(KeyValuePair<object,object?>) ICollection<KeyValuePair<object,object?>>.Contains(KeyValuePair<object,object?>) IThemeVariantProvider.Key DeferredItem NotSharedDeferredItem"
+        "ResourceDictionary": "new() new(IResourceHost) Values AddDeferred AddNotSharedDeferred GetEnumerator() ICollection<KeyValuePair<object,object?>>.CopyTo(KeyValuePair<object,object?>[],int) IEnumerable.GetEnumerator() ICollection<KeyValuePair<object,object?>>.IsReadOnly ICollection<KeyValuePair<object,object?>>.Add(KeyValuePair<object,object?>) IThemeVariantProvider.Key DeferredItem NotSharedDeferredItem"
       }
     },
     "Avalonia.Base/Data/Core/BindingExpression.cs": {
