@@ -445,7 +445,7 @@ impl Animatable {
             let shows_base_value = shows_base_value && !KEEPS_AT_ONCE.get();
             let state = (!shows_base_value).then(|| TransitionState::new(self.get_animation_base_value(property)));
             let mut known = data.known.borrow_mut();
-            if known.iter().any(|known| known.transition == *t) {
+            if known.iter().any(|known| &known.transition == t) {
                 crate::refuse!(Argument, return, "An item with the same key has already been added.");
             }
             known.push(KnownTransition { transition: t.clone(), state });
@@ -466,7 +466,7 @@ impl Animatable {
                 }
             }
             let mut known = data.known.borrow_mut();
-            let removed = known.iter().position(|known| known.transition == *t).map(|at| known.remove(at));
+            let removed = known.iter().position(|known| &known.transition == t).map(|at| known.remove(at));
             drop(known);
             drop(removed);
         }
@@ -511,7 +511,7 @@ impl Animatable {
     }
 
     fn try_get_state(&self, transition: &Rc<dyn ITransition>) -> Option<Rc<TransitionState>> {
-        self.transition_data()?.known.borrow().iter().find(|known| known.transition == *transition)?.state.clone()
+        self.transition_data()?.known.borrow().iter().find(|known| &known.transition == transition)?.state.clone()
     }
 
     fn get_animation_base_value(&self, property: &'static FerroProperty) -> BoxedValue {
