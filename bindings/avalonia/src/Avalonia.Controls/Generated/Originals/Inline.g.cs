@@ -17,21 +17,5 @@ namespace Avalonia.Controls.Documents
             var typeface = new Typeface(FontFamily, FontStyle, FontWeight, FontStretch, FontVariations);
             return new GenericTextRunProperties(typeface, FontSize, TextDecorations, Foreground, parentOrSelfBackground, BaselineAlignment, null, FontFeatures);
         }
-
-        private IBrush? FindParentBackground()
-        {
-            var parent = Parent;
-            while (parent is Inline inline)
-            {
-                if (inline.Background != null)
-                {
-                    return inline.Background;
-                }
-
-                parent = inline.Parent;
-            }
-
-            return null;
-        }
     }
 }
