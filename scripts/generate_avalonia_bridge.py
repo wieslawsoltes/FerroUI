@@ -1521,6 +1521,7 @@ def csharp_arguments(table: dict, package: str) -> str:
                 "        internal delegate bool Reader(RoutedEventArgs args, ref FerroInputEvent input, ref Visual? root);",
                 "        internal delegate void Taker(RoutedEventArgs args, in FerroInputEvent input);",
                 "        internal delegate void Giver(RoutedEventArgs args, ref FerroInputEvent input);", "",
+                "        /// <summary>Those of an event of an application: only .NET reads its arguments.</summary>", "        internal static readonly InputArguments Plain = OfRoutedEventArgs();",
                 "        /// <summary>Those of the packages above.</summary>", "        internal static event Func<Type, string?, InputArguments?>? Others;", ""]
     else:
         out += [f"namespace {package}", "{", "    internal static unsafe class InputArgumentsOfControls", "    {", "        [ModuleInitializer]", "        internal static void Register()", "        {",
@@ -1551,7 +1552,7 @@ def csharp_arguments(table: dict, package: str) -> str:
             if "gives" in entry:
                 member, word = entry["gives"].split()
                 gives += f"if (InputElement.ElementOf(input.{pascal(word)}) != e.{member}) (input.{pascal(word)}, input.Handled) = (InputElement.HandleOf(e.{member}), input.Handled | 4); "
-            parts += [f"static (args, in input) => {{ var e = ({name})args; {takes}}}", f"static (args, ref input) => {{ var e = ({name})args; {gives}}}"]
+            parts += [f"static (args, in input) => {{ if (args is not {name} e) return; {takes}}}", f"static (args, ref input) => {{ if (args is not {name} e) return; {gives}}}"]
         out += ["", f"        private static InputArguments Of{name}() => new(", *(f"            {part}," for part in parts[:-1]), f"            {parts[-1]});"]
     return "\n".join([*out, *(csharp_raw(table) if is_base else []), "    }", "}", ""])
 

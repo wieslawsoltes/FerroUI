@@ -163,6 +163,7 @@ internal static partial class Program
         Run("122. What Is Above an Element or a Row", TestAncestors);
         Run("123. A Panel of an Application Hears Its Children", TestChildrenAreHeard);
         Run("124. The Platform of an Application Says Where Its Window Is", TestPlaceOfAnApplication);
+        Run("128. FerroUI Routes the Events of an Application", TestRoutesOfAnApplication);
 
         Console.WriteLine("========================================================================");
         Console.WriteLine($"RESULT: {_passed} passed, {_failed} failed");

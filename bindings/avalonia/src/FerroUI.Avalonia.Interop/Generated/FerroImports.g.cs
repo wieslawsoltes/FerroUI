@@ -17,8 +17,8 @@ public unsafe partial struct FontFeatureForm
     public int End;
 }
 
-/// <summary>An event FerroUI has, for .NET, as long as the thread. Before .NET raises the event it looks
-/// whether anybody listens, on either side.</summary>
+/// <summary>An event for both sides, as long as the thread: one of FerroUI's, or one made for an event of an
+/// application. Before .NET raises the event it looks whether anybody listens, on either side.</summary>
 public unsafe partial struct FerroRoutedEvent
 {
     /// <summary>How many handlers of its own FerroUI has for the event.</summary>
@@ -177,6 +177,14 @@ public unsafe partial struct FerroStroke
     public FerroPaint Paint;
     public ulong Object;
     public double Thickness;
+}
+
+/// <summary>What .NET does with what an application adds to a route.</summary>
+public unsafe partial struct RouteCalls
+{
+    /// <summary>The route has no use for an object any more, whose handle goes with this. Any
+    /// thread.</summary>
+    public delegate* unmanaged[Cdecl]<void*, void> Release;
 }
 
 /// <summary>What .NET does with the objects of an application the composition has, each by its handle. Those
@@ -1873,16 +1881,18 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_member_flyout_base_hide")]
     public static partial int MemberFlyoutBaseHide(ulong element);
 
-    /// <summary>The event <c>name</c> of the class <c>owner</c>; null where FerroUI has no such event. UI
-    /// thread only.</summary>
+    /// <summary>The event <c>name</c> of the class <c>owner</c>. Where FerroUI has no such event, or without
+    /// an owner, it is one made for .NET, with the <c>strategies</c> it has there: FerroUI routes the events
+    /// of an application as its own. Null for a name that is no text. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_event_of")]
-    public static partial FerroRoutedEvent* EventOf(byte* owner, long ownerLength, byte* name, long nameLength);
+    public static partial FerroRoutedEvent* EventOf(byte* owner, long ownerLength, byte* name, long nameLength, int strategies);
 
-    /// <summary>The event <c>name</c> of the class <c>owner</c>; null where FerroUI has no such event. UI
-    /// thread only.</summary>
-    public static FerroRoutedEvent* EventOf(ReadOnlySpan<byte> owner, ReadOnlySpan<byte> name)
+    /// <summary>The event <c>name</c> of the class <c>owner</c>. Where FerroUI has no such event, or without
+    /// an owner, it is one made for .NET, with the <c>strategies</c> it has there: FerroUI routes the events
+    /// of an application as its own. Null for a name that is no text. UI thread only.</summary>
+    public static FerroRoutedEvent* EventOf(ReadOnlySpan<byte> owner, ReadOnlySpan<byte> name, int strategies)
     {
-        fixed (byte* __owner = &MemoryMarshal.GetReference(owner)) fixed (byte* __name = &MemoryMarshal.GetReference(name)) return EventOf(__owner, owner.Length, __name, name.Length);
+        fixed (byte* __owner = &MemoryMarshal.GetReference(owner)) fixed (byte* __name = &MemoryMarshal.GetReference(name)) return EventOf(__owner, owner.Length, __name, name.Length, strategies);
     }
 
     /// <summary>Has FerroUI tell .NET an event: with <c>how</c> 1 at the elements that say they hear it
@@ -2211,6 +2221,38 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_registry_is_registered")]
     public static partial int RegistryIsRegistered(int registry, nint type, int id);
 
+    /// <summary>A new registry, by its number.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_routed_new")]
+    public static partial int RoutedNew();
+
+    /// <summary>.NET has let a registry go.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_routed_free")]
+    public static partial void RoutedFree(int routed);
+
+    /// <summary>A class has one event more.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_routed_register")]
+    public static partial void RoutedRegister(int routed, nint type, int place);
+
+    /// <summary>The events of all classes.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_routed_get_all_registered")]
+    public static partial int RoutedGetAllRegistered(int routed, int* numbers, int capacity);
+
+    /// <summary>The events of all classes.</summary>
+    public static int RoutedGetAllRegistered(int routed, Span<int> numbers)
+    {
+        fixed (int* __numbers = &MemoryMarshal.GetReference(numbers)) return RoutedGetAllRegistered(routed, __numbers, numbers.Length);
+    }
+
+    /// <summary>The events of a class.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_routed_get_registered")]
+    public static partial int RoutedGetRegistered(int routed, nint type, int* numbers, int capacity);
+
+    /// <summary>The events of a class.</summary>
+    public static int RoutedGetRegistered(int routed, nint type, Span<int> numbers)
+    {
+        fixed (int* __numbers = &MemoryMarshal.GetReference(numbers)) return RoutedGetRegistered(routed, type, __numbers, numbers.Length);
+    }
+
     /// <summary>Has a change of a property make the objects of a class invalid, for all that are made: their
     /// measurement (1), their arrangement (2), what they draw (4), and that also when the value changes
     /// itself (32), or the measurement (8) or the arrangement (16) of their visual parents of that class,
@@ -2289,6 +2331,11 @@ public static unsafe partial class FerroImports
         FerroNative.Check(Parts(owner, &items));
         return items.Take<T>();
     }
+
+    /// <summary>Sets what .NET does with what an application adds to a route. Once, before it makes
+    /// one.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_route_calls")]
+    public static partial void RouteCalls(RouteCalls* calls);
 
     /// <summary>Sets what .NET does with the objects of an application the composition has. Once, before it
     /// makes a compositor.</summary>
