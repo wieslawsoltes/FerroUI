@@ -4,6 +4,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
+using Avalonia.SourceGenerator;
 
 namespace Avalonia.Media
 {
@@ -57,12 +58,6 @@ namespace Avalonia.Media
             return KnownColor.None;
         }
 
-        public static string? GetKnownColorName(uint rgb)
-        {
-            return _knownColors.TryGetValue(rgb, out var name) ? name : null;
-        }
-
-        internal static bool TryGetKnownColorName(uint rgb, [NotNullWhen(true)] out string? name) => _knownColors.TryGetValue(rgb, out name);
         public static Color ToColor(this KnownColor color)
         {
             return Color.FromUInt32((uint)color);

@@ -40,7 +40,6 @@ namespace Avalonia.Input
             return true;
         }
 
-        internal bool IsHolding => _holdRoutedEventArgs != null;
         internal PointerType? PointerType => _pointerEventArgs?.Pointer.Type;
     }
 }

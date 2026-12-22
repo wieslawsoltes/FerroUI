@@ -6,6 +6,12 @@
 
 namespace Avalonia.DesignerSupport
 {
+    [global::System.Diagnostics.CodeAnalysis.RequiresUnreferencedCodeAttribute("Remote designer relies on reflection")]
+    public partial class DesignWindowLoader
+    {
+        public DesignWindowLoader() { }
+        public static global::Avalonia.Controls.Window LoadDesignerWindow(string xaml, string assemblyPath, string xamlFileProjectPath) => global::Avalonia.DesignerSupport.DesignWindowLoader.LoadDesignerWindow(xaml, assemblyPath, xamlFileProjectPath, 1d);
+    }
 }
 
 namespace Avalonia.DesignerSupport.Remote
@@ -20,5 +26,25 @@ namespace Avalonia.DesignerSupport.Remote
 
 namespace Avalonia.DesignerSupport.Remote.HtmlTransport
 {
+    public partial class HtmlWebSocketTransport : global::Avalonia.Remote.Protocol.IAvaloniaRemoteTransportConnection, global::System.IDisposable
+    {
+    }
+    public partial class SimpleWebSocket : global::System.IDisposable
+    {
+        public global::System.Threading.Tasks.Task SendMessage(string text) => this.SendMessage(true, global::System.Text.Encoding.UTF8.GetBytes(text));
+    }
+    public partial class SimpleWebSocketHttpRequest : global::System.IDisposable
+    {
+    }
+    public partial class SimpleWebSocketHttpServer : global::System.IDisposable
+    {
+    }
+    public partial class SimpleWebSocketMessage
+    {
+        public SimpleWebSocketMessage() { }
+        public byte[] Data { get; set; }
+        public bool IsText { get; set; }
+        public string AsString() => global::System.Text.Encoding.UTF8.GetString(this.Data);
+    }
 }
 

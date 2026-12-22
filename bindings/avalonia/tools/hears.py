@@ -42,11 +42,12 @@ def read(files):
 
 
 def linked():
-    """The files of the original the projects compile unchanged (`links.props`), with the project of each."""
+    """The files of the original the projects compile unchanged (those of `links.props` that `whole.props` names), with the project of each."""
+    whole = set(re.findall(r'<Whole Include="([^"]+)"', open(os.path.join(HERE, "..", "whole.props"), encoding="utf-8").read()))
     text, project = open(os.path.join(HERE, "..", "links.props"), encoding="utf-8").read(), None
     for name, path in re.findall(r"== '([\w.]+)'\">|<Linked Include=\"([^\"]+)\"", text):
         project = name or project
-        if path:
+        if path in whole:
             yield os.path.join(ORIGINAL, *path.split("/")), project
 
 

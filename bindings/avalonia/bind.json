@@ -60,7 +60,6 @@
     "Avalonia.Input.PullGestureRecognizer.PointerCaptureLost(IPointer)": "=> CallBase(pointer);",
     "Avalonia.Size.new(Vector2)": "{ _width = vector2.X; _height = vector2.Y; }",
     "Avalonia.Vector3D.Normalize(Vector3D)": "=> Divide(value, value.Length);",
-    "Avalonia.Input.KeyGesture.ToString(String,IFormatProvider)": "=> format switch { null or \"\" or \"g\" => ToString(), \"p\" => global::Avalonia.Input.Platform.KeyGestureFormatInfo.GetInstance(formatProvider).Format(this), _ => throw new global::System.FormatException(\"Unknown format specifier\") };",
     "Avalonia.Vector.op_Implicit(Vector2)": "=> new(v.X, v.Y);",
     "Avalonia.Vector3D.op_Implicit(Vector3)": "=> new(vector.X, vector.Y, vector.Z);",
     "Avalonia.Data.BindingValue`1.op_Implicit(Optional`1)": "=> optional.HasValue ? new(optional.Value) : Unset;",
@@ -289,6 +288,11 @@
   "defaults": {
     "Avalonia.Controls.TransitioningContentControl.PageTransitionProperty": "new global::Avalonia.Animation.CrossFade(global::System.TimeSpan.FromMilliseconds(125))"
   },
+  "mixed": [
+    "Avalonia.Platform.Storage.FileIO.StorageBookmarkHelper",
+    "Avalonia.Platform.Storage.FileIO.StorageProviderHelpers",
+    "Avalonia.VisualTree.VisualExtensions"
+  ],
   "internals": [
     "Avalonia.Controls.IContentControl", "Avalonia.Controls.IHeadered",
     "Avalonia.Controls.CalendarDateChangedEventArgs..ctor", "Avalonia.Controls.Button.PerformClick", "Avalonia.Controls.SplitButton.InvokePrimary", "Avalonia.Controls.ToggleSplitButton.ToggleForAutomation",

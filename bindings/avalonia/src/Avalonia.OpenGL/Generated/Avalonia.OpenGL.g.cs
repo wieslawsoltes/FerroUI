@@ -119,6 +119,20 @@ namespace Avalonia.OpenGL
         GL_OUT_OF_MEMORY = unchecked((int)1285),
         GL_CONTEXT_LOST = unchecked((int)1287),
     }
+    [global::System.AttributeUsageAttribute((global::System.AttributeTargets)64, AllowMultiple = true)]
+    internal sealed partial class GlExtensionEntryPoint : global::System.Attribute
+    {
+        public GlExtensionEntryPoint(string entry, string extension) : base() { }
+        public GlExtensionEntryPoint(string entry, string extension, global::Avalonia.OpenGL.GlProfileType profile) : base() { }
+        protected internal GlExtensionEntryPoint() { }
+    }
+    [global::System.AttributeUsageAttribute((global::System.AttributeTargets)64, AllowMultiple = true)]
+    internal sealed partial class GlMinVersionEntryPoint : global::System.Attribute
+    {
+        public GlMinVersionEntryPoint(string entry, int minVersionMajor, int minVersionMinor) : base() { }
+        public GlMinVersionEntryPoint(string entry, int minVersionMajor, int minVersionMinor, global::Avalonia.OpenGL.GlProfileType profile) : base() { }
+        protected internal GlMinVersionEntryPoint() { }
+    }
     public enum GlProfileType : int
     {
         OpenGL = unchecked((int)0),
@@ -235,6 +249,11 @@ namespace Avalonia.OpenGL
     {
         public static global::System.Threading.Tasks.ValueTask<global::Avalonia.OpenGL.ICompositionGlContext?> TryCreateCompatibleGlContextAsync(this global::Avalonia.Rendering.Composition.Compositor compositor, global::Avalonia.OpenGL.CompositionGlContextOptions? options = null) { return default!; }
     }
+    public partial class OpenGlException : global::System.Exception
+    {
+        public OpenGlException(string? message) : base(message) { }
+        public static global::Avalonia.OpenGL.OpenGlException GetFormattedException(string funcName, global::Avalonia.OpenGL.Egl.EglInterface egl) => global::Avalonia.OpenGL.OpenGlException.GetFormattedEglException(funcName, egl.GetError());
+    }
 }
 
 namespace Avalonia.OpenGL.Controls
@@ -259,6 +278,24 @@ namespace Avalonia.OpenGL.Controls
 
 namespace Avalonia.OpenGL.Egl
 {
+    internal sealed partial class EglBufferAgeTracker
+    {
+        internal sealed partial class Buffer : global::Avalonia.Platform.IPartialPresentationBuffer, global::System.IEquatable<global::Avalonia.Platform.IPartialPresentationBuffer>
+        {
+        }
+    }
+    internal partial class EglConfigInfo
+    {
+        public EglConfigInfo(nint config, global::Avalonia.OpenGL.GlVersion version, int surfaceType, int[] attributes, int sampleCount, int stencilSize, int api) { this.Config = config; this.Version = version; this.SurfaceType = surfaceType; this.Attributes = attributes; this.SampleCount = sampleCount; this.StencilSize = stencilSize; this.Api = api; }
+        protected internal EglConfigInfo() { }
+        public int Api { get; }
+        public int[] Attributes { get; }
+        public nint Config { get; }
+        public int SampleCount { get; }
+        public int StencilSize { get; }
+        public int SurfaceType { get; }
+        public global::Avalonia.OpenGL.GlVersion Version { get; }
+    }
     public delegate global::System.Nullable<nint> EglConfigProbeCallback(global::Avalonia.OpenGL.Egl.EglInterface egl, nint display, nint[] configs);
     public static unsafe partial class EglConsts
     {
@@ -364,6 +401,10 @@ namespace Avalonia.OpenGL.Egl
         public const int EGL_WIDTH = 12375;
         public const int EGL_WINDOW_BIT = 4;
     }
+    public partial class EglContext : global::Avalonia.OpenGL.IGlContext, global::Avalonia.Platform.IPlatformGraphicsContext, global::System.IDisposable, global::Avalonia.IOptionalFeatureProvider
+    {
+        public global::System.IDisposable MakeCurrent() => this.MakeCurrent(this.OffscreenSurface);
+    }
     public partial class EglContextOptions
     {
         public EglContextOptions() { }
@@ -371,6 +412,11 @@ namespace Avalonia.OpenGL.Egl
         public global::System.Collections.Generic.Dictionary<global::System.Type, global::System.Func<global::Avalonia.OpenGL.Egl.EglContext, object>>? ExtraFeatures { get; set; }
         public global::Avalonia.OpenGL.Egl.EglSurface? OffscreenSurface { get; set; }
         public global::Avalonia.OpenGL.Egl.EglContext? ShareWith { get; set; }
+    }
+    public unsafe partial class EglDisplay : global::System.IDisposable
+    {
+        public EglDisplay() : this(new global::Avalonia.OpenGL.Egl.EglDisplayCreationOptions() { Egl = new global::Avalonia.OpenGL.Egl.EglInterface() }) { }
+        protected virtual bool DisplayLockIsSharedWithContexts { get => false; }
     }
     public partial class EglDisplayCreationOptions : global::Avalonia.OpenGL.Egl.EglDisplayOptions
     {
@@ -392,6 +438,9 @@ namespace Avalonia.OpenGL.Egl
         public bool SupportsContextSharing { get; set; }
         public bool SupportsMultipleContexts { get; set; }
     }
+    internal static unsafe partial class EglDisplayUtils
+    {
+    }
     public enum EglErrors : int
     {
         EGL_SUCCESS = unchecked((int)12288),
@@ -410,10 +459,77 @@ namespace Avalonia.OpenGL.Egl
         EGL_BAD_NATIVE_WINDOW = unchecked((int)12299),
         EGL_CONTEXT_LOST = unchecked((int)12302),
     }
+    internal partial class EglExternalObjectsFeature : global::Avalonia.OpenGL.IGlContextExternalObjectsFeature
+    {
+    }
+    public abstract partial class EglGlPlatformImageSurfaceBase : global::Avalonia.OpenGL.Surfaces.IGlPlatformSurface, global::Avalonia.Platform.Surfaces.IPlatformRenderSurface
+    {
+        protected EglGlPlatformImageSurfaceBase() { }
+        public abstract global::Avalonia.OpenGL.Surfaces.IGlPlatformSurfaceRenderTarget CreateGlRenderTarget(global::Avalonia.OpenGL.IGlContext context);
+    }
+    public partial class EglGlPlatformSurface : global::Avalonia.OpenGL.Egl.EglGlPlatformSurfaceBase
+    {
+        public partial interface IEglWindowGlPlatformSurfaceInfo
+        {
+             nint Handle { get; }
+             double Scaling { get; }
+             global::Avalonia.PixelSize Size { get; }
+        }
+        [global::Avalonia.Metadata.PrivateApiAttribute()]
+        public partial interface IEglWindowGlPlatformSurfaceInfoWithWaitPolicy : global::Avalonia.OpenGL.Egl.EglGlPlatformSurface.IEglWindowGlPlatformSurfaceInfo
+        {
+             bool SkipWaits { get; }
+        }
+    }
+    public abstract partial class EglGlPlatformSurfaceBase : global::Avalonia.OpenGL.Surfaces.IGlPlatformSurface, global::Avalonia.Platform.Surfaces.IPlatformRenderSurface
+    {
+        protected EglGlPlatformSurfaceBase() { }
+        public abstract global::Avalonia.OpenGL.Surfaces.IGlPlatformSurfaceRenderTarget CreateGlRenderTarget(global::Avalonia.OpenGL.IGlContext context);
+    }
+    public sealed partial class EglImage : global::System.IDisposable
+    {
+    }
+    internal sealed partial class EglPartialPresentation
+    {
+        internal sealed partial class Session : global::Avalonia.Platform.IPartialPresentationFeature, global::System.IDisposable
+        {
+        }
+    }
+    public sealed partial class EglPlatformGraphics : global::Avalonia.Platform.IPlatformGraphics
+    {
+        public bool UsesSharedContext { get => false; }
+    }
+    public abstract partial class EglPlatformImageSurfaceRenderTargetBase : global::Avalonia.OpenGL.Surfaces.IGlPlatformSurfaceRenderTarget, global::System.IDisposable, global::Avalonia.Platform.Surfaces.IPlatformRenderSurfaceRenderTarget
+    {
+        protected EglPlatformImageSurfaceRenderTargetBase(global::Avalonia.OpenGL.Egl.EglContext context) { this.Context = context; }
+        protected internal EglPlatformImageSurfaceRenderTargetBase() { }
+        protected global::Avalonia.OpenGL.Egl.EglContext Context { get; }
+        public virtual bool IsCorrupted { get => this.Context.IsLost; }
+        public abstract global::Avalonia.OpenGL.Surfaces.IGlPlatformSurfaceRenderingSession BeginDrawCore(global::Avalonia.Platform.IRenderTarget.RenderTargetSceneInfo sceneInfo);
+    }
+    public abstract partial class EglPlatformSurfaceRenderTargetBase : global::Avalonia.OpenGL.Surfaces.IGlPlatformSurfaceRenderTarget, global::System.IDisposable, global::Avalonia.Platform.Surfaces.IPlatformRenderSurfaceRenderTarget
+    {
+        protected EglPlatformSurfaceRenderTargetBase(global::Avalonia.OpenGL.Egl.EglContext context) { this.Context = context; }
+        protected internal EglPlatformSurfaceRenderTargetBase() { }
+        protected global::Avalonia.OpenGL.Egl.EglContext Context { get; }
+        protected virtual bool SkipWaits { get => false; }
+        [global::Avalonia.Metadata.PrivateApiAttribute()]
+        protected virtual bool UsePartialPresentation { get => false; }
+        public abstract global::Avalonia.OpenGL.Surfaces.IGlPlatformSurfaceRenderingSession BeginDrawCore(global::Avalonia.Platform.IRenderTarget.RenderTargetSceneInfo sceneInfo);
+        [global::Avalonia.Metadata.PrivateApiAttribute()]
+        protected virtual void OnSwapBuffersFailed() { }
+    }
+    public partial class EglSurface : global::System.Runtime.InteropServices.SafeHandle
+    {
+    }
 }
 
 namespace Avalonia.OpenGL.Features
 {
+    public partial class ExternalObjectsOpenGlExtensionFeature : global::Avalonia.OpenGL.IGlContextExternalObjectsFeature
+    {
+        public global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Platform.PlatformGraphicsExternalImageFormat> GetSupportedFormatsForExternalMemoryType(string type) => new global::Avalonia.Platform.PlatformGraphicsExternalImageFormat[1];
+    }
 }
 
 namespace Avalonia.OpenGL.Surfaces
@@ -421,6 +537,11 @@ namespace Avalonia.OpenGL.Surfaces
     public partial interface IGlPlatformSurface : global::Avalonia.Platform.Surfaces.IPlatformRenderSurface
     {
          global::Avalonia.OpenGL.Surfaces.IGlPlatformSurfaceRenderTarget CreateGlRenderTarget(global::Avalonia.OpenGL.IGlContext context);
+    }
+    [global::Avalonia.Metadata.PrivateApiAttribute()]
+    public partial interface IGlPlatformSurfaceRenderTarget : global::System.IDisposable, global::Avalonia.Platform.Surfaces.IPlatformRenderSurfaceRenderTarget
+    {
+         global::Avalonia.OpenGL.Surfaces.IGlPlatformSurfaceRenderingSession BeginDraw(global::Avalonia.Platform.IRenderTarget.RenderTargetSceneInfo sceneInfo);
     }
     public partial interface IGlPlatformSurfaceRenderingSession : global::System.IDisposable
     {

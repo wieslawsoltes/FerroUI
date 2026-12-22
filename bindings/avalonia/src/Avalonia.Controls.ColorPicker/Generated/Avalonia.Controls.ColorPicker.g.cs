@@ -6,6 +6,13 @@
 
 namespace Avalonia.Automation.Peers
 {
+    public unsafe partial class ColorSpectrumAutomationPeer : global::Avalonia.Automation.Peers.ControlAutomationPeer, global::Avalonia.Automation.Provider.IValueProvider
+    {
+        public bool IsReadOnly { get => false; }
+        public global::Avalonia.Controls.Primitives.ColorSpectrum Owner { get => (global::Avalonia.Controls.Primitives.ColorSpectrum)base.Owner; }
+        protected override global::Avalonia.Automation.Peers.AutomationControlType GetAutomationControlTypeCore() => (global::Avalonia.Automation.Peers.AutomationControlType)27;
+        protected override string GetClassNameCore() => "ColorSpectrum";
+    }
 }
 
 namespace Avalonia.Controls
@@ -14,6 +21,9 @@ namespace Avalonia.Controls
     {
         Leading = unchecked((int)0),
         Trailing = unchecked((int)1),
+    }
+    public partial class ColorChangedEventArgs : global::System.EventArgs
+    {
     }
     public enum ColorComponent : int
     {
@@ -47,6 +57,245 @@ namespace Avalonia.Controls
         Palette = unchecked((int)1),
         Components = unchecked((int)2),
     }
+    public partial class FlatColorPalette : global::Avalonia.Controls.IColorPalette
+    {
+        public enum FlatColor : uint
+        {
+            Pomegranate1 = unchecked((uint)4294568938u),
+            Pomegranate2 = unchecked((uint)4294105045u),
+            Pomegranate3 = unchecked((uint)4293308586u),
+            Pomegranate4 = unchecked((uint)4292446336u),
+            Pomegranate5 = unchecked((uint)4291649877u),
+            Pomegranate6 = unchecked((uint)4290787627u),
+            Pomegranate7 = unchecked((uint)4289278502u),
+            Pomegranate8 = unchecked((uint)4287769377u),
+            Pomegranate9 = unchecked((uint)4286260252u),
+            Pomegranate10 = unchecked((uint)4284751382u),
+            Alizarin1 = unchecked((uint)4294831596u),
+            Alizarin2 = unchecked((uint)4294630360u),
+            Alizarin3 = unchecked((uint)4294293425u),
+            Alizarin4 = unchecked((uint)4294022282u),
+            Alizarin5 = unchecked((uint)4293685347u),
+            Alizarin6 = unchecked((uint)4293348412u),
+            Alizarin7 = unchecked((uint)4291511093u),
+            Alizarin8 = unchecked((uint)4289739310u),
+            Alizarin9 = unchecked((uint)4287901990u),
+            Alizarin10 = unchecked((uint)4286064671u),
+            Amethyst1 = unchecked((uint)4294307576u),
+            Amethyst2 = unchecked((uint)4293648112u),
+            Amethyst3 = unchecked((uint)4292328930u),
+            Amethyst4 = unchecked((uint)4291009491u),
+            Amethyst5 = unchecked((uint)4289690309u),
+            Amethyst6 = unchecked((uint)4288371126u),
+            Amethyst7 = unchecked((uint)4287123104u),
+            Amethyst8 = unchecked((uint)4285940874u),
+            Amethyst9 = unchecked((uint)4284692852u),
+            Amethyst10 = unchecked((uint)4283510367u),
+            Wisteria1 = unchecked((uint)4294241527u),
+            Wisteria2 = unchecked((uint)4293450479u),
+            Wisteria3 = unchecked((uint)4291998942u),
+            Wisteria4 = unchecked((uint)4290482126u),
+            Wisteria5 = unchecked((uint)4289030589u),
+            Wisteria6 = unchecked((uint)4287513773u),
+            Wisteria7 = unchecked((uint)4286397592u),
+            Wisteria8 = unchecked((uint)4285281411u),
+            Wisteria9 = unchecked((uint)4284165231u),
+            Wisteria10 = unchecked((uint)4283048794u),
+            BelizeHole1 = unchecked((uint)4293587704u),
+            BelizeHole2 = unchecked((uint)4292142833u),
+            BelizeHole3 = unchecked((uint)4289318115u),
+            BelizeHole4 = unchecked((uint)4286559189u),
+            BelizeHole5 = unchecked((uint)4283734471u),
+            BelizeHole6 = unchecked((uint)4280910009u),
+            BelizeHole7 = unchecked((uint)4280578467u),
+            BelizeHole8 = unchecked((uint)4280246669u),
+            BelizeHole9 = unchecked((uint)4279915126u),
+            BelizeHole10 = unchecked((uint)4279583584u),
+            PeterRiver1 = unchecked((uint)4293654011u),
+            PeterRiver2 = unchecked((uint)4292274936u),
+            PeterRiver3 = unchecked((uint)4289648369u),
+            PeterRiver4 = unchecked((uint)4286956009u),
+            PeterRiver5 = unchecked((uint)4284329442u),
+            PeterRiver6 = unchecked((uint)4281637083u),
+            PeterRiver7 = unchecked((uint)4281239233u),
+            PeterRiver8 = unchecked((uint)4280841382u),
+            PeterRiver9 = unchecked((uint)4280377740u),
+            PeterRiver10 = unchecked((uint)4279979890u),
+            Turquoise1 = unchecked((uint)4293458165u),
+            Turquoise2 = unchecked((uint)4291949291u),
+            Turquoise3 = unchecked((uint)4288931031u),
+            Turquoise4 = unchecked((uint)4285978564u),
+            Turquoise5 = unchecked((uint)4282960304u),
+            Turquoise6 = unchecked((uint)4279942300u),
+            Turquoise7 = unchecked((uint)4279739785u),
+            Turquoise8 = unchecked((uint)4279537527u),
+            Turquoise9 = unchecked((uint)4279335012u),
+            Turquoise10 = unchecked((uint)4279132753u),
+            GreenSea1 = unchecked((uint)4293457651u),
+            GreenSea2 = unchecked((uint)4291882215u),
+            GreenSea3 = unchecked((uint)4288862670u),
+            GreenSea4 = unchecked((uint)4285777590u),
+            GreenSea5 = unchecked((uint)4282758045u),
+            GreenSea6 = unchecked((uint)4279672965u),
+            GreenSea7 = unchecked((uint)4279471477u),
+            GreenSea8 = unchecked((uint)4279335525u),
+            GreenSea9 = unchecked((uint)4279133781u),
+            GreenSea10 = unchecked((uint)4278932293u),
+            Nephritis1 = unchecked((uint)4293523439u),
+            Nephritis2 = unchecked((uint)4292145119u),
+            Nephritis3 = unchecked((uint)4289322943u),
+            Nephritis4 = unchecked((uint)4286434976u),
+            Nephritis5 = unchecked((uint)4283612800u),
+            Nephritis6 = unchecked((uint)4280790624u),
+            Nephritis7 = unchecked((uint)4280457556u),
+            Nephritis8 = unchecked((uint)4280190025u),
+            Nephritis9 = unchecked((uint)4279856957u),
+            Nephritis10 = unchecked((uint)4279523890u),
+            Emerald1 = unchecked((uint)4293589745u),
+            Emerald2 = unchecked((uint)4292212195u),
+            Emerald3 = unchecked((uint)4289457094u),
+            Emerald4 = unchecked((uint)4286767274u),
+            Emerald5 = unchecked((uint)4284012173u),
+            Emerald6 = unchecked((uint)4281257073u),
+            Emerald7 = unchecked((uint)4280857699u),
+            Emerald8 = unchecked((uint)4280523606u),
+            Emerald9 = unchecked((uint)4280124232u),
+            Emerald10 = unchecked((uint)4279790139u),
+            Sunflower1 = unchecked((uint)4294900199u),
+            Sunflower2 = unchecked((uint)4294767567u),
+            Sunflower3 = unchecked((uint)4294567839u),
+            Sunflower4 = unchecked((uint)4294433903u),
+            Sunflower5 = unchecked((uint)4294234175u),
+            Sunflower6 = unchecked((uint)4294034447u),
+            Sunflower7 = unchecked((uint)4292127757u),
+            Sunflower8 = unchecked((uint)4290221323u),
+            Sunflower9 = unchecked((uint)4288314634u),
+            Sunflower10 = unchecked((uint)4286408200u),
+            Orange1 = unchecked((uint)4294899175u),
+            Orange2 = unchecked((uint)4294831056u),
+            Orange3 = unchecked((uint)4294629280u),
+            Orange4 = unchecked((uint)4294493297u),
+            Orange5 = unchecked((uint)4294291521u),
+            Orange6 = unchecked((uint)4294155282u),
+            Orange7 = unchecked((uint)4292249872u),
+            Orange8 = unchecked((uint)4290344718u),
+            Orange9 = unchecked((uint)4288439308u),
+            Orange10 = unchecked((uint)4286468361u),
+            Carrot1 = unchecked((uint)4294832873u),
+            Carrot2 = unchecked((uint)4294632915u),
+            Carrot3 = unchecked((uint)4294298535u),
+            Carrot4 = unchecked((uint)4293964410u),
+            Carrot5 = unchecked((uint)4293630030u),
+            Carrot6 = unchecked((uint)4293295650u),
+            Carrot7 = unchecked((uint)4291456798u),
+            Carrot8 = unchecked((uint)4289683482u),
+            Carrot9 = unchecked((uint)4287844630u),
+            Carrot10 = unchecked((uint)4286071314u),
+            Pumpkin1 = unchecked((uint)4294700774u),
+            Pumpkin2 = unchecked((uint)4294368716u),
+            Pumpkin3 = unchecked((uint)4293770137u),
+            Pumpkin4 = unchecked((uint)4293236838u),
+            Pumpkin5 = unchecked((uint)4292638259u),
+            Pumpkin6 = unchecked((uint)4292039680u),
+            Pumpkin7 = unchecked((uint)4290398720u),
+            Pumpkin8 = unchecked((uint)4288692224u),
+            Pumpkin9 = unchecked((uint)4287051264u),
+            Pumpkin10 = unchecked((uint)4285410304u),
+            Clouds1 = unchecked((uint)4294835966u),
+            Clouds2 = unchecked((uint)4294704380u),
+            Clouds3 = unchecked((uint)4294441465u),
+            Clouds4 = unchecked((uint)4294244087u),
+            Clouds5 = unchecked((uint)4293981172u),
+            Clouds6 = unchecked((uint)4293718257u),
+            Clouds7 = unchecked((uint)4291875796u),
+            Clouds8 = unchecked((uint)4289967799u),
+            Clouds9 = unchecked((uint)4288125594u),
+            Clouds10 = unchecked((uint)4286283133u),
+            Silver1 = unchecked((uint)4294507001u),
+            Silver2 = unchecked((uint)4294112244u),
+            Silver3 = unchecked((uint)4293257193u),
+            Silver4 = unchecked((uint)4292336605u),
+            Silver5 = unchecked((uint)4291481554u),
+            Silver6 = unchecked((uint)4290626503u),
+            Silver7 = unchecked((uint)4289113263u),
+            Silver8 = unchecked((uint)4287665303u),
+            Silver9 = unchecked((uint)4286152063u),
+            Silver10 = unchecked((uint)4284638567u),
+            Concrete1 = unchecked((uint)4294244086u),
+            Concrete2 = unchecked((uint)4293586413u),
+            Concrete3 = unchecked((uint)4292205531u),
+            Concrete4 = unchecked((uint)4290759114u),
+            Concrete5 = unchecked((uint)4289378232u),
+            Concrete6 = unchecked((uint)4287997350u),
+            Concrete7 = unchecked((uint)4286812562u),
+            Concrete8 = unchecked((uint)4285627774u),
+            Concrete9 = unchecked((uint)4284443242u),
+            Concrete10 = unchecked((uint)4283258454u),
+            Asbestos1 = unchecked((uint)4294112500u),
+            Asbestos2 = unchecked((uint)4293257448u),
+            Asbestos3 = unchecked((uint)4291613137u),
+            Asbestos4 = unchecked((uint)4289903291u),
+            Asbestos5 = unchecked((uint)4288258980u),
+            Asbestos6 = unchecked((uint)4286549133u),
+            Asbestos7 = unchecked((uint)4285561724u),
+            Asbestos8 = unchecked((uint)4284574315u),
+            Asbestos9 = unchecked((uint)4283521626u),
+            Asbestos10 = unchecked((uint)4282534217u),
+            WetAsphalt1 = unchecked((uint)4293651951u),
+            WetAsphalt2 = unchecked((uint)4292271071u),
+            WetAsphalt3 = unchecked((uint)4289640127u),
+            WetAsphalt4 = unchecked((uint)4286943902u),
+            WetAsphalt5 = unchecked((uint)4284312958u),
+            WetAsphalt6 = unchecked((uint)4281616734u),
+            WetAsphalt7 = unchecked((uint)4281221203u),
+            WetAsphalt8 = unchecked((uint)4280825671u),
+            WetAsphalt9 = unchecked((uint)4280364860u),
+            WetAsphalt10 = unchecked((uint)4279969329u),
+            MidnightBlue1 = unchecked((uint)4293586158u),
+            MidnightBlue2 = unchecked((uint)4292204764u),
+            MidnightBlue3 = unchecked((uint)4289442489u),
+            MidnightBlue4 = unchecked((uint)4286614422u),
+            MidnightBlue5 = unchecked((uint)4283852147u),
+            MidnightBlue6 = unchecked((uint)4281089616u),
+            MidnightBlue7 = unchecked((uint)4280760134u),
+            MidnightBlue8 = unchecked((uint)4280364861u),
+            MidnightBlue9 = unchecked((uint)4280035379u),
+            MidnightBlue10 = unchecked((uint)4279705642u),
+            Pomegranate = unchecked((uint)4290787627u),
+            Alizarin = unchecked((uint)4293348412u),
+            Amethyst = unchecked((uint)4288371126u),
+            Wisteria = unchecked((uint)4287513773u),
+            BelizeHole = unchecked((uint)4280910009u),
+            PeterRiver = unchecked((uint)4281637083u),
+            Turquoise = unchecked((uint)4279942300u),
+            GreenSea = unchecked((uint)4279672965u),
+            Nephritis = unchecked((uint)4280790624u),
+            Emerald = unchecked((uint)4281257073u),
+            Sunflower = unchecked((uint)4294034447u),
+            Orange = unchecked((uint)4294155282u),
+            Carrot = unchecked((uint)4293295650u),
+            Pumpkin = unchecked((uint)4292039680u),
+            Clouds = unchecked((uint)4293718257u),
+            Silver = unchecked((uint)4290626503u),
+            Concrete = unchecked((uint)4287997350u),
+            Asbestos = unchecked((uint)4286549133u),
+            WetAsphalt = unchecked((uint)4281616734u),
+            MidnightBlue = unchecked((uint)4281089616u),
+        }
+        public FlatColorPalette() { }
+        public int ColorCount { get => 20; }
+        public int ShadeCount { get => 10; }
+    }
+    public partial class FlatHalfColorPalette : global::Avalonia.Controls.IColorPalette
+    {
+        public FlatHalfColorPalette() { }
+        public int ColorCount { get => 10; }
+        public int ShadeCount { get => 5; }
+    }
+    public partial class FluentColorPalette : global::Avalonia.Controls.IColorPalette
+    {
+        public FluentColorPalette() { }
+    }
     public enum HsvComponent : int
     {
         Alpha = unchecked((int)0),
@@ -60,6 +309,277 @@ namespace Avalonia.Controls
          int ShadeCount { get; }
          global::Avalonia.Media.Color GetColor(int colorIndex, int shadeIndex);
     }
+    public partial class MaterialColorPalette : global::Avalonia.Controls.IColorPalette
+    {
+        public enum MaterialColor : uint
+        {
+            Red50 = unchecked((uint)4294962158u),
+            Red100 = unchecked((uint)4294954450u),
+            Red200 = unchecked((uint)4293892762u),
+            Red300 = unchecked((uint)4293227379u),
+            Red400 = unchecked((uint)4293874512u),
+            Red500 = unchecked((uint)4294198070u),
+            Red600 = unchecked((uint)4293212469u),
+            Red700 = unchecked((uint)4292030255u),
+            Red800 = unchecked((uint)4291176488u),
+            Red900 = unchecked((uint)4290190364u),
+            RedA100 = unchecked((uint)4294937216u),
+            RedA200 = unchecked((uint)4294922834u),
+            RedA400 = unchecked((uint)4294907716u),
+            RedA700 = unchecked((uint)4292149248u),
+            Pink50 = unchecked((uint)4294763756u),
+            Pink100 = unchecked((uint)4294491088u),
+            Pink200 = unchecked((uint)4294217649u),
+            Pink300 = unchecked((uint)4293943954u),
+            Pink400 = unchecked((uint)4293673082u),
+            Pink500 = unchecked((uint)4293467747u),
+            Pink600 = unchecked((uint)4292352864u),
+            Pink700 = unchecked((uint)4290910299u),
+            Pink800 = unchecked((uint)4289533015u),
+            Pink900 = unchecked((uint)4287106639u),
+            PinkA100 = unchecked((uint)4294934699u),
+            PinkA200 = unchecked((uint)4294918273u),
+            PinkA400 = unchecked((uint)4294246487u),
+            PinkA700 = unchecked((uint)4291105122u),
+            Purple50 = unchecked((uint)4294174197u),
+            Purple100 = unchecked((uint)4292984551u),
+            Purple200 = unchecked((uint)4291728344u),
+            Purple300 = unchecked((uint)4290406600u),
+            Purple400 = unchecked((uint)4289415100u),
+            Purple500 = unchecked((uint)4288423856u),
+            Purple600 = unchecked((uint)4287505578u),
+            Purple700 = unchecked((uint)4286259106u),
+            Purple800 = unchecked((uint)4285143962u),
+            Purple900 = unchecked((uint)4283045004u),
+            PurpleA100 = unchecked((uint)4293558524u),
+            PurpleA200 = unchecked((uint)4292886779u),
+            PurpleA400 = unchecked((uint)4292149497u),
+            PurpleA700 = unchecked((uint)4289331455u),
+            DeepPurple50 = unchecked((uint)4293781494u),
+            DeepPurple100 = unchecked((uint)4291937513u),
+            DeepPurple200 = unchecked((uint)4289961435u),
+            DeepPurple300 = unchecked((uint)4287985101u),
+            DeepPurple400 = unchecked((uint)4286470082u),
+            DeepPurple500 = unchecked((uint)4284955319u),
+            DeepPurple600 = unchecked((uint)4284364209u),
+            DeepPurple700 = unchecked((uint)4283510184u),
+            DeepPurple800 = unchecked((uint)4282722208u),
+            DeepPurple900 = unchecked((uint)4281408402u),
+            DeepPurpleA100 = unchecked((uint)4289956095u),
+            DeepPurpleA200 = unchecked((uint)4286336511u),
+            DeepPurpleA400 = unchecked((uint)4284817407u),
+            DeepPurpleA700 = unchecked((uint)4284612842u),
+            Indigo50 = unchecked((uint)4293454582u),
+            Indigo100 = unchecked((uint)4291152617u),
+            Indigo200 = unchecked((uint)4288653530u),
+            Indigo300 = unchecked((uint)4286154443u),
+            Indigo400 = unchecked((uint)4284246976u),
+            Indigo500 = unchecked((uint)4282339765u),
+            Indigo600 = unchecked((uint)4281944491u),
+            Indigo700 = unchecked((uint)4281352095u),
+            Indigo800 = unchecked((uint)4280825235u),
+            Indigo900 = unchecked((uint)4279903102u),
+            IndigoA100 = unchecked((uint)4287405823u),
+            IndigoA200 = unchecked((uint)4283657726u),
+            IndigoA400 = unchecked((uint)4282211070u),
+            IndigoA700 = unchecked((uint)4281356286u),
+            Blue50 = unchecked((uint)4293128957u),
+            Blue100 = unchecked((uint)4290502395u),
+            Blue200 = unchecked((uint)4287679225u),
+            Blue300 = unchecked((uint)4284790262u),
+            Blue400 = unchecked((uint)4282557941u),
+            Blue500 = unchecked((uint)4280391411u),
+            Blue600 = unchecked((uint)4280191205u),
+            Blue700 = unchecked((uint)4279858898u),
+            Blue800 = unchecked((uint)4279592384u),
+            Blue900 = unchecked((uint)4279060385u),
+            BlueA100 = unchecked((uint)4286755327u),
+            BlueA200 = unchecked((uint)4282682111u),
+            BlueA400 = unchecked((uint)4280908287u),
+            BlueA700 = unchecked((uint)4280902399u),
+            LightBlue50 = unchecked((uint)4292998654u),
+            LightBlue100 = unchecked((uint)4289979900u),
+            LightBlue200 = unchecked((uint)4286698746u),
+            LightBlue300 = unchecked((uint)4283417591u),
+            LightBlue400 = unchecked((uint)4280923894u),
+            LightBlue500 = unchecked((uint)4278430196u),
+            LightBlue600 = unchecked((uint)4278426597u),
+            LightBlue700 = unchecked((uint)4278356177u),
+            LightBlue800 = unchecked((uint)4278351805u),
+            LightBlue900 = unchecked((uint)4278278043u),
+            LightBlueA100 = unchecked((uint)4286634239u),
+            LightBlueA200 = unchecked((uint)4282434815u),
+            LightBlueA400 = unchecked((uint)4278235391u),
+            LightBlueA700 = unchecked((uint)4278227434u),
+            Cyan50 = unchecked((uint)4292933626u),
+            Cyan100 = unchecked((uint)4289915890u),
+            Cyan200 = unchecked((uint)4286635754u),
+            Cyan300 = unchecked((uint)4283289825u),
+            Cyan400 = unchecked((uint)4280731354u),
+            Cyan500 = unchecked((uint)4278238420u),
+            Cyan600 = unchecked((uint)4278234305u),
+            Cyan700 = unchecked((uint)4278228903u),
+            Cyan800 = unchecked((uint)4278223759u),
+            Cyan900 = unchecked((uint)4278214756u),
+            CyanA100 = unchecked((uint)4286906367u),
+            CyanA200 = unchecked((uint)4279828479u),
+            CyanA400 = unchecked((uint)4278248959u),
+            CyanA700 = unchecked((uint)4278237396u),
+            Teal50 = unchecked((uint)4292932337u),
+            Teal100 = unchecked((uint)4289912795u),
+            Teal200 = unchecked((uint)4286630852u),
+            Teal300 = unchecked((uint)4283283116u),
+            Teal400 = unchecked((uint)4280723098u),
+            Teal500 = unchecked((uint)4278228616u),
+            Teal600 = unchecked((uint)4278225275u),
+            Teal700 = unchecked((uint)4278221163u),
+            Teal800 = unchecked((uint)4278217052u),
+            Teal900 = unchecked((uint)4278209856u),
+            TealA100 = unchecked((uint)4289200107u),
+            TealA200 = unchecked((uint)4284809178u),
+            TealA400 = unchecked((uint)4280150454u),
+            TealA700 = unchecked((uint)4278239141u),
+            Green50 = unchecked((uint)4293457385u),
+            Green100 = unchecked((uint)4291356361u),
+            Green200 = unchecked((uint)4289058471u),
+            Green300 = unchecked((uint)4286695300u),
+            Green400 = unchecked((uint)4284922730u),
+            Green500 = unchecked((uint)4283215696u),
+            Green600 = unchecked((uint)4282622023u),
+            Green700 = unchecked((uint)4281896508u),
+            Green800 = unchecked((uint)4281236786u),
+            Green900 = unchecked((uint)4279983648u),
+            GreenA100 = unchecked((uint)4290377418u),
+            GreenA200 = unchecked((uint)4285132974u),
+            GreenA400 = unchecked((uint)4278249078u),
+            GreenA700 = unchecked((uint)4278241363u),
+            LightGreen50 = unchecked((uint)4294047977u),
+            LightGreen100 = unchecked((uint)4292668872u),
+            LightGreen200 = unchecked((uint)4291158437u),
+            LightGreen300 = unchecked((uint)4289648001u),
+            LightGreen400 = unchecked((uint)4288466021u),
+            LightGreen500 = unchecked((uint)4287349578u),
+            LightGreen600 = unchecked((uint)4286362434u),
+            LightGreen700 = unchecked((uint)4285046584u),
+            LightGreen800 = unchecked((uint)4283796271u),
+            LightGreen900 = unchecked((uint)4281559326u),
+            LightGreenA100 = unchecked((uint)4291624848u),
+            LightGreenA200 = unchecked((uint)4289920857u),
+            LightGreenA400 = unchecked((uint)4285988611u),
+            LightGreenA700 = unchecked((uint)4284800279u),
+            Lime50 = unchecked((uint)4294573031u),
+            Lime100 = unchecked((uint)4293981379u),
+            Lime200 = unchecked((uint)4293324444u),
+            Lime300 = unchecked((uint)4292667253u),
+            Lime400 = unchecked((uint)4292141399u),
+            Lime500 = unchecked((uint)4291681337u),
+            Lime600 = unchecked((uint)4290824755u),
+            Lime700 = unchecked((uint)4289705003u),
+            Lime800 = unchecked((uint)4288584996u),
+            Lime900 = unchecked((uint)4286740247u),
+            LimeA100 = unchecked((uint)4294246273u),
+            LimeA200 = unchecked((uint)4293852993u),
+            LimeA400 = unchecked((uint)4291231488u),
+            LimeA700 = unchecked((uint)4289653248u),
+            Yellow50 = unchecked((uint)4294966759u),
+            Yellow100 = unchecked((uint)4294965700u),
+            Yellow200 = unchecked((uint)4294964637u),
+            Yellow300 = unchecked((uint)4294963574u),
+            Yellow400 = unchecked((uint)4294962776u),
+            Yellow500 = unchecked((uint)4294961979u),
+            Yellow600 = unchecked((uint)4294826037u),
+            Yellow700 = unchecked((uint)4294688813u),
+            Yellow800 = unchecked((uint)4294551589u),
+            Yellow900 = unchecked((uint)4294278935u),
+            YellowA100 = unchecked((uint)4294967181u),
+            YellowA200 = unchecked((uint)4294967040u),
+            YellowA400 = unchecked((uint)4294961664u),
+            YellowA700 = unchecked((uint)4294956544u),
+            Amber50 = unchecked((uint)4294965473u),
+            Amber100 = unchecked((uint)4294962355u),
+            Amber200 = unchecked((uint)4294959234u),
+            Amber300 = unchecked((uint)4294956367u),
+            Amber400 = unchecked((uint)4294953512u),
+            Amber500 = unchecked((uint)4294951175u),
+            Amber600 = unchecked((uint)4294947584u),
+            Amber700 = unchecked((uint)4294942720u),
+            Amber800 = unchecked((uint)4294938368u),
+            Amber900 = unchecked((uint)4294930176u),
+            AmberA100 = unchecked((uint)4294960511u),
+            AmberA200 = unchecked((uint)4294956864u),
+            AmberA400 = unchecked((uint)4294951936u),
+            AmberA700 = unchecked((uint)4294945536u),
+            Orange50 = unchecked((uint)4294964192u),
+            Orange100 = unchecked((uint)4294959282u),
+            Orange200 = unchecked((uint)4294954112u),
+            Orange300 = unchecked((uint)4294948685u),
+            Orange400 = unchecked((uint)4294944550u),
+            Orange500 = unchecked((uint)4294940672u),
+            Orange600 = unchecked((uint)4294675456u),
+            Orange700 = unchecked((uint)4294278144u),
+            Orange800 = unchecked((uint)4293880832u),
+            Orange900 = unchecked((uint)4293284096u),
+            OrangeA100 = unchecked((uint)4294955392u),
+            OrangeA200 = unchecked((uint)4294945600u),
+            OrangeA400 = unchecked((uint)4294938880u),
+            OrangeA700 = unchecked((uint)4294929664u),
+            DeepOrange50 = unchecked((uint)4294699495u),
+            DeepOrange100 = unchecked((uint)4294954172u),
+            DeepOrange200 = unchecked((uint)4294945681u),
+            DeepOrange300 = unchecked((uint)4294937189u),
+            DeepOrange400 = unchecked((uint)4294930499u),
+            DeepOrange500 = unchecked((uint)4294924066u),
+            DeepOrange600 = unchecked((uint)4294201630u),
+            DeepOrange700 = unchecked((uint)4293282329u),
+            DeepOrange800 = unchecked((uint)4292363029u),
+            DeepOrange900 = unchecked((uint)4290721292u),
+            DeepOrangeA100 = unchecked((uint)4294942336u),
+            DeepOrangeA200 = unchecked((uint)4294929984u),
+            DeepOrangeA400 = unchecked((uint)4294917376u),
+            DeepOrangeA700 = unchecked((uint)4292684800u),
+            Brown50 = unchecked((uint)4293913577u),
+            Brown100 = unchecked((uint)4292332744u),
+            Brown200 = unchecked((uint)4290554532u),
+            Brown300 = unchecked((uint)4288776319u),
+            Brown400 = unchecked((uint)4287458915u),
+            Brown500 = unchecked((uint)4286141768u),
+            Brown600 = unchecked((uint)4285353025u),
+            Brown700 = unchecked((uint)4284301367u),
+            Brown800 = unchecked((uint)4283315246u),
+            Brown900 = unchecked((uint)4282263331u),
+            Gray50 = unchecked((uint)4294638330u),
+            Gray100 = unchecked((uint)4294309365u),
+            Gray200 = unchecked((uint)4293848814u),
+            Gray300 = unchecked((uint)4292927712u),
+            Gray400 = unchecked((uint)4290624957u),
+            Gray500 = unchecked((uint)4288585374u),
+            Gray600 = unchecked((uint)4285887861u),
+            Gray700 = unchecked((uint)4284572001u),
+            Gray800 = unchecked((uint)4282532418u),
+            Gray900 = unchecked((uint)4280361249u),
+            BlueGray50 = unchecked((uint)4293718001u),
+            BlueGray100 = unchecked((uint)4291811548u),
+            BlueGray200 = unchecked((uint)4289773253u),
+            BlueGray300 = unchecked((uint)4287669422u),
+            BlueGray400 = unchecked((uint)4286091420u),
+            BlueGray500 = unchecked((uint)4284513675u),
+            BlueGray600 = unchecked((uint)4283723386u),
+            BlueGray700 = unchecked((uint)4282735204u),
+            BlueGray800 = unchecked((uint)4281812815u),
+            BlueGray900 = unchecked((uint)4280693304u),
+            Black = unchecked((uint)4278190080u),
+            White = unchecked((uint)4294967295u),
+        }
+        public MaterialColorPalette() { }
+        public int ColorCount { get => 19; }
+        public int ShadeCount { get => 10; }
+    }
+    public partial class MaterialHalfColorPalette : global::Avalonia.Controls.IColorPalette
+    {
+        public MaterialHalfColorPalette() { }
+        public int ColorCount { get => 10; }
+        public int ShadeCount { get => 5; }
+    }
     public enum RgbComponent : int
     {
         Alpha = unchecked((int)0),
@@ -67,14 +587,53 @@ namespace Avalonia.Controls
         Green = unchecked((int)2),
         Blue = unchecked((int)3),
     }
+    public partial class SixteenColorPalette : global::Avalonia.Controls.IColorPalette
+    {
+        public SixteenColorPalette() { }
+    }
 }
 
 namespace Avalonia.Controls.Converters
 {
+    public partial class ColorToDisplayNameConverter : global::Avalonia.Data.Converters.IValueConverter
+    {
+        public ColorToDisplayNameConverter() { }
+        public object? ConvertBack(object? value, global::System.Type targetType, object? parameter, global::System.Globalization.CultureInfo culture) => global::Avalonia.AvaloniaProperty.UnsetValue;
+    }
+    public partial class ColorToHexConverter : global::Avalonia.Data.Converters.IValueConverter
+    {
+    }
+    public partial class DoNothingForNullConverter : global::Avalonia.Data.Converters.IValueConverter
+    {
+        public DoNothingForNullConverter() { }
+    }
+    public partial class ToBrushConverter : global::Avalonia.Data.Converters.IValueConverter
+    {
+        public ToBrushConverter() { }
+        public object? ConvertBack(object? value, global::System.Type targetType, object? parameter, global::System.Globalization.CultureInfo culture) => global::Avalonia.AvaloniaProperty.UnsetValue;
+    }
+    public partial class ToColorConverter : global::Avalonia.Data.Converters.IValueConverter
+    {
+        public ToColorConverter() { }
+        public object? ConvertBack(object? value, global::System.Type targetType, object? parameter, global::System.Globalization.CultureInfo culture) => global::Avalonia.AvaloniaProperty.UnsetValue;
+    }
 }
 
 namespace Avalonia.Controls.Primitives
 {
+    public static unsafe partial class ColorHelper
+    {
+        public static bool ToDisplayNameExists { get; } = true;
+    }
+    internal static unsafe partial class ColorPickerHelpers
+    {
+    }
+    internal partial struct Hsv
+    {
+        public double H;
+        public double S;
+        public double V;
+    }
     internal enum IncrementAmount : int
     {
         Small = unchecked((int)0),
@@ -85,9 +644,25 @@ namespace Avalonia.Controls.Primitives
         Lower = unchecked((int)0),
         Higher = unchecked((int)1),
     }
+    internal partial struct Rgb
+    {
+        public double R;
+        public double G;
+        public double B;
+    }
 }
 
 namespace Avalonia.Controls.Primitives.Converters
 {
+    public partial class AccentColorConverter : global::Avalonia.Data.Converters.IValueConverter
+    {
+        public const double ValueDelta = 0.1d;
+        public AccentColorConverter() { }
+        public object? ConvertBack(object? value, global::System.Type targetType, object? parameter, global::System.Globalization.CultureInfo culture) => global::Avalonia.AvaloniaProperty.UnsetValue;
+    }
+    public partial class ContrastBrushConverter : global::Avalonia.Data.Converters.IValueConverter
+    {
+        public object? ConvertBack(object? value, global::System.Type targetType, object? parameter, global::System.Globalization.CultureInfo culture) => global::Avalonia.AvaloniaProperty.UnsetValue;
+    }
 }
 

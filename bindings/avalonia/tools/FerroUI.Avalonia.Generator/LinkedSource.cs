@@ -3,7 +3,7 @@ using System.Xml.Linq;
 
 namespace FerroUI.Avalonia.Generator;
 
-/// <summary>The upstream files that the projects compile unchanged: <c>links.props</c>, which the projects import too.</summary>
+/// <summary>The upstream files of the projects (<c>links.props</c>), and those of them that are compiled unchanged (<c>whole.props</c>). The projects import both.</summary>
 internal sealed partial class LinkedSource
 {
     internal static readonly string[] Symbols = ["NET", "AVALONIA_REMOTE_PROTOCOL", .. Enumerable.Range(5, 7).Select(static version => $"NET{version}_0_OR_GREATER")];
@@ -11,37 +11,48 @@ internal sealed partial class LinkedSource
     private readonly Dictionary<string, string[]> _files;
     private readonly string _root;
 
-    private LinkedSource(Dictionary<string, string[]> files, string root) => (_files, _root) = (files, root);
+    /// <summary>The files of which the members are taken that the generator does not write (<see cref="NeededSource"/>), with their projects.</summary>
+    public (string Project, string File)[] Needed { get; }
 
-    public static LinkedSource Load(string list, string root)
+    private LinkedSource(Dictionary<string, string[]> files, HashSet<string> whole, string root)
+        => (_files, _root, Needed) = (files.ToDictionary(static of => of.Key, of => of.Value.Where(whole.Contains).ToArray()), root, files.SelectMany(static of => of.Value.Select(file => (of.Key, file))).Where(one => !whole.Contains(one.file)).ToArray());
+
+    public static LinkedSource Load(string list, string wholeList, string root)
         => new(XDocument.Load(list).Root!.Elements("ItemGroup").ToDictionary(
             static group => group.Attribute("Condition")!.Value.Split('\'')[3],
-            static group => group.Elements("Linked").Select(static link => link.Attribute("Include")!.Value).ToArray()), root);
+            static group => group.Elements("Linked").Select(static link => link.Attribute("Include")!.Value).ToArray()),
+            XDocument.Load(wholeList).Descendants("Whole").Select(static file => file.Attribute("Include")!.Value).ToHashSet(StringComparer.Ordinal), root);
 
-    /// <summary>The linked files of a project, with the types each declares.</summary>
-    public IEnumerable<(string File, HashSet<string> Types)> Files(string project)
+    /// <summary>The words of all that is compiled with the internals of the packages: their own files, the files of the original they have, the tests and the themes.</summary>
+    public HashSet<string> Words(string shim)
     {
-        foreach (var file in _files.GetValueOrDefault(project, []))
-        {
-            var one = new RuntimeKernelIndex();
-            one.Add(Path.Combine(_root, file), Symbols);
-            yield return (file, one.DeclaredTypes);
-        }
-    }
-
-    /// <summary>The words of all that is compiled with the internals of the packages: their own files, the files of the original they have, and the tests.</summary>
-    public HashSet<string> Words(string shim, IEnumerable<string> taken)
-    {
-        static IEnumerable<string> Under(string directory) => Directory.Exists(directory) ? Directory.GetFiles(directory, "*.cs", SearchOption.AllDirectories)
+        static IEnumerable<string> Under(string directory, string form = "*.cs") => Directory.Exists(directory) ? Directory.GetFiles(directory, form, SearchOption.AllDirectories)
             .Where(static file => !file.Replace('\\', '/').Split('/').Any(static part => part is "Generated" or "obj" or "bin")) : [];
+        // The official tests are those the test projects compile: the others need what this package does not have.
+        static IEnumerable<string> Matching(string pattern) => Path.GetFileName(pattern) is var form && form.Contains('*')
+            ? Path.GetDirectoryName(pattern)! is var directory && directory.EndsWith("**", StringComparison.Ordinal) ? Under(directory[..^2], form) : Directory.Exists(directory) ? Directory.GetFiles(directory, form) : [] : File.Exists(pattern) ? [pattern] : [];
+        static IEnumerable<string> Compiled(string project)
+        {
+            var files = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var compile in XDocument.Load(project).Descendants("Compile"))
+                if (compile.Attribute("Include") is { } include) files.UnionWith(Matching(Path.GetFullPath(include.Value, Path.GetDirectoryName(project)!)));
+                else if (compile.Attribute("Remove") is { } remove) files.ExceptWith(Matching(Path.GetFullPath(remove.Value, Path.GetDirectoryName(project)!)));
+            return files;
+        }
         var words = new HashSet<string>(StringComparer.Ordinal);
         var known = words.GetAlternateLookup<ReadOnlySpan<char>>();
-        foreach (var file in Under(Path.Combine(shim, "src")).Concat(Under(Path.Combine(shim, "tests"))).Concat(Under(Path.Combine(_root, "..", "tests"))).Concat(_files.Values.SelectMany(static files => files).Concat(taken).Select(file => Path.Combine(_root, file))))
+        foreach (var file in Under(Path.Combine(shim, "src")).Concat(Under(Path.Combine(shim, "tests"))).Concat(Under(Path.Combine(shim, "tests"), "*.csproj").SelectMany(Compiled)).Concat(_files.Values.SelectMany(static files => files).Select(file => Path.Combine(_root, file))).Concat(Under(_root, "*.*axaml")).Concat(Under(_root, "*.xaml")))
         {
             var text = File.ReadAllText(file).AsSpan();
             foreach (var word in Word().EnumerateMatches(text)) known.Add(text.Slice(word.Index, word.Length));
         }
         return words;
+    }
+
+    /// <summary>Adds the words of a text.</summary>
+    public static void Add(HashSet<string> words, string text)
+    {
+        foreach (var word in Word().EnumerateMatches(text)) words.Add(text.Substring(word.Index, word.Length));
     }
 
     [GeneratedRegex(@"[A-Za-z_]\w*")]

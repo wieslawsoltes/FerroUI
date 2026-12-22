@@ -35,7 +35,6 @@ namespace Avalonia.PropertyStore
                 };
         }
 
-        public bool IsSubscribed => _subscription is not null;
         public AvaloniaProperty Property { get; }
 
         AvaloniaProperty IValueEntry.Property => Property;

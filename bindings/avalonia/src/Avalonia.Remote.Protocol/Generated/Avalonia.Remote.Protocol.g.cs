@@ -9,26 +9,17 @@ namespace Avalonia
     internal static unsafe partial class TrimmingMessages
     {
         public const string AvaloniaXamlLoaderRequiresUnreferenceCodeMessage = "AvaloniaXamlLoader.Load(uri, baseUri) dynamically loads referenced assembly with Avalonia resources.";
-        public const string CompiledBindingSafeSupressWarningMessage = "CompiledBinding preserves members used in the expression tree.";
         public const string DataValidationPluginRequiresUnreferencedCodeMessage = "DataValidationPlugin might require unreferenced code.";
         public const string DataValidationPluginSuppressUnreferencedCodeMessage = "DataValidationPlugin might require unreferenced code, but properties and attributes should be preserved by compiled bindings.";
-        public const string DesignTimeSupressWarningMessage = "This method is design time only.";
         public const string ExpressionNodeRequiresDynamicCodeMessage = "ExpressionNode requires dynamic code.";
-        public const string ExpressionNodeRequiresUnreferencedCodeMessage = "ExpressionNode might require unreferenced code.";
-        public const string ExpressionSafeSupressWarningMessage = "Typed Expressions preserves members used in the expression tree.";
-        public const string IgnoreNativeAotSupressWarningMessage = "This method is not supported by NativeAOT.";
         public const string ImplicitTypeConversionRequiresUnreferencedCodeMessage = "Implicit conversion methods are required for type conversion.";
         public const string ImplicitTypeConversionSupressWarningMessage = "Implicit conversion methods might be removed by the linker. We don't have a reliable way to prevent it, except converting everything in compile time when possible.";
         public const string PropertyAccessorsRequiresUnreferencedCodeMessage = "PropertyAccessors might require unreferenced code.";
         public const string ReflectionBindingRequiresDynamicCodeMessage = "BindingExpression and ReflectionBinding require dynamic code. Consider using CompiledBindings instead.";
         public const string ReflectionBindingRequiresUnreferencedCodeMessage = "BindingExpression and ReflectionBinding heavily use reflection. Consider using CompiledBindings instead.";
-        public const string ReflectionBindingSupressWarningMessage = "BindingExpression and ReflectionBinding internal heavily use reflection.";
-        public const string SelectorsParseRequiresUnreferencedCodeMessage = "Selectors runtime parser might require unreferenced code. Consider using stronly typed selectors factory with 'new Style(s => s.OfType<Button>())' syntax.";
         public const string StreamPluginRequiresUnreferencedCodeMessage = "StreamPlugin might require unreferenced code.";
-        public const string StyleResourceIncludeRequiresUnreferenceCodeMessage = "StyleInclude and ResourceInclude use AvaloniaXamlLoader.Load which dynamically loads referenced assembly with Avalonia resources. Note, StyleInclude and ResourceInclude defined in XAML are resolved compile time and are safe with trimming and AOT.";
         public const string TypeConversionRequiresUnreferencedCodeMessage = "Conversion methods are required for type conversion, including op_Implicit, op_Explicit, Parse and TypeConverter.";
         public const string TypeConversionSupressWarningMessage = "Conversion methods might be removed by the linker. We don't have a reliable way to prevent it, except converting everything in compile time when possible.";
-        public const string TypesInCoreOrAvaloniaAssembly = "The types reside in the core assembly or in an explicitly loaded Avalonia assembly and will always be found.";
         public const string XamlTypeResolvedRequiresUnreferenceCodeMessage = "XamlTypeResolver might require unreferenced code.";
     }
 }
@@ -41,6 +32,22 @@ namespace Avalonia.Remote.Protocol
         public AvaloniaRemoteMessageGuidAttribute(string guid) : base() { this.Guid = global::System.Guid.Parse(guid); }
         protected internal AvaloniaRemoteMessageGuidAttribute() { }
         public global::System.Guid Guid { get; }
+    }
+    [global::System.Diagnostics.CodeAnalysis.RequiresUnreferencedCodeAttribute("Bson uses reflection")]
+    internal partial class BsonStreamTransportConnection : global::Avalonia.Remote.Protocol.IAvaloniaRemoteTransportConnection, global::System.IDisposable
+    {
+        public void Start() { }
+    }
+    [global::System.Diagnostics.CodeAnalysis.RequiresUnreferencedCodeAttribute("Bson uses reflection")]
+    public partial class BsonTcpTransport : global::Avalonia.Remote.Protocol.TcpTransportBase
+    {
+        public BsonTcpTransport(global::Avalonia.Remote.Protocol.IMessageTypeResolver resolver) : base(resolver) { }
+    }
+    public partial class DefaultMessageTypeResolver : global::Avalonia.Remote.Protocol.IMessageTypeResolver
+    {
+    }
+    internal partial class EventStash<T>
+    {
     }
     public partial class HtmlTransportStartedMessage
     {
@@ -59,10 +66,44 @@ namespace Avalonia.Remote.Protocol
          global::System.Type GetByGuid(global::System.Guid id);
          global::System.Guid GetGuid(global::System.Type type);
     }
+    public abstract partial class TcpTransportBase
+    {
+        protected abstract global::Avalonia.Remote.Protocol.IAvaloniaRemoteTransportConnection CreateTransport(global::Avalonia.Remote.Protocol.IMessageTypeResolver resolver, global::System.IO.Stream stream, global::System.Action disposeCallback);
+    }
+    public partial class TransportConnectionWrapper : global::Avalonia.Remote.Protocol.IAvaloniaRemoteTransportConnection, global::System.IDisposable
+    {
+    }
 }
 
 namespace Avalonia.Remote.Protocol.Designer
 {
+    public partial class ExceptionDetails
+    {
+        public ExceptionDetails() { }
+        public string ExceptionType { get; set; }
+        public global::System.Nullable<int> LineNumber { get; set; }
+        public global::System.Nullable<int> LinePosition { get; set; }
+        public string Message { get; set; }
+    }
+    public partial class StartDesignerSessionMessage
+    {
+        public StartDesignerSessionMessage() { }
+        public string SessionId { get; set; }
+    }
+    public partial class UpdateXamlMessage
+    {
+        public UpdateXamlMessage() { }
+        public string AssemblyPath { get; set; }
+        public string Xaml { get; set; }
+        public string XamlFileProjectPath { get; set; }
+    }
+    public partial class UpdateXamlResultMessage
+    {
+        public UpdateXamlResultMessage() { }
+        public string Error { get; set; }
+        public global::Avalonia.Remote.Protocol.Designer.ExceptionDetails Exception { get; set; }
+        public string Handle { get; set; }
+    }
 }
 
 namespace Avalonia.Remote.Protocol.Input
@@ -520,7 +561,7 @@ namespace Avalonia.Remote.Protocol.Input
     }
     public partial class TextInputEventMessage : global::Avalonia.Remote.Protocol.Input.InputEventMessageBase
     {
-        public TextInputEventMessage() : base() { this.Text = string.Empty; }
+        public TextInputEventMessage() { }
         public string Text { get; set; } = "";
     }
 }
@@ -586,9 +627,129 @@ namespace Avalonia.Remote.Protocol.Viewport
 
 namespace Metsys.Bson
 {
+    [global::System.Diagnostics.CodeAnalysis.RequiresUnreferencedCodeAttribute("Bson uses reflection")]
+    internal partial class ArrayWrapper<T> : global::Metsys.Bson.BaseWrapper
+    {
+    }
+    [global::System.Diagnostics.CodeAnalysis.RequiresUnreferencedCodeAttribute("Bson uses reflection")]
+    internal abstract partial class BaseWrapper
+    {
+        protected BaseWrapper() { }
+        public abstract object Collection { get; }
+        public abstract void Add(object value);
+        protected abstract object CreateContainer(global::System.Type type, global::System.Type itemType);
+        protected abstract void SetContainer(object container);
+    }
+    internal partial class BsonException : global::System.Exception
+    {
+        public BsonException() { }
+        public BsonException(string message) : base(message) { }
+        public BsonException(string message, global::System.Exception innerException) : base(message, innerException) { }
+    }
+    [global::System.Diagnostics.CodeAnalysis.RequiresUnreferencedCodeAttribute("Bson uses reflection")]
+    internal partial class CollectionWrapper<T> : global::Metsys.Bson.BaseWrapper
+    {
+    }
+    [global::System.Diagnostics.CodeAnalysis.RequiresUnreferencedCodeAttribute("Bson uses reflection")]
+    internal partial class Deserializer
+    {
+        internal partial class Options
+        {
+            public Options() { }
+            public bool LongIntegers { get; set; }
+            public bool StringDates { get; set; }
+        }
+    }
+    internal partial class Document
+    {
+        public int Digested;
+        public int Length;
+        public global::Metsys.Bson.Document Parent;
+        public Document() { }
+    }
+    public static unsafe partial class Helper
+    {
+    }
+    public partial interface IExpando
+    {
+         global::System.Collections.Generic.IDictionary<string, object> Expando { get; }
+    }
+    [global::System.Diagnostics.CodeAnalysis.RequiresUnreferencedCodeAttribute("Bson uses reflection")]
+    internal static unsafe partial class ListHelper
+    {
+    }
+    [global::System.Diagnostics.CodeAnalysis.RequiresUnreferencedCodeAttribute("Bson uses reflection")]
+    internal partial class ListWrapper : global::Metsys.Bson.BaseWrapper
+    {
+    }
+    [global::System.Diagnostics.CodeAnalysis.RequiresUnreferencedCodeAttribute("Bson uses reflection")]
+    internal partial class MagicProperty
+    {
+        public readonly bool _ignoredIfNull;
+    }
+    internal partial class ObjectId
+    {
+        public ObjectId() { }
+        public static bool operator ==(global::Metsys.Bson.ObjectId a, global::Metsys.Bson.ObjectId b) => object.Equals(a, b);
+        public static implicit operator string(global::Metsys.Bson.ObjectId oid) => oid.ToString();
+        public static bool operator !=(global::Metsys.Bson.ObjectId a, global::Metsys.Bson.ObjectId b) => !object.Equals(a, b);
+    }
+    internal partial class ScopedCode
+    {
+        public ScopedCode() { }
+        public string CodeString { get; set; }
+        public object Scope { get; set; }
+    }
+    internal partial class ScopedCode<T> : global::Metsys.Bson.ScopedCode
+    {
+        public T Scope { get; set; }
+    }
+    [global::System.Diagnostics.CodeAnalysis.RequiresUnreferencedCodeAttribute("Bson uses reflection")]
+    internal partial class Serializer
+    {
+    }
+    [global::System.Diagnostics.CodeAnalysis.RequiresUnreferencedCodeAttribute("Bson uses reflection")]
+    internal partial class TypeHelper
+    {
+    }
+    internal enum Types : int
+    {
+        Double = unchecked((int)1),
+        String = unchecked((int)2),
+        Object = unchecked((int)3),
+        Array = unchecked((int)4),
+        Binary = unchecked((int)5),
+        Undefined = unchecked((int)6),
+        ObjectId = unchecked((int)7),
+        Boolean = unchecked((int)8),
+        DateTime = unchecked((int)9),
+        Null = unchecked((int)10),
+        Regex = unchecked((int)11),
+        Reference = unchecked((int)12),
+        Code = unchecked((int)13),
+        Symbol = unchecked((int)14),
+        ScopedCode = unchecked((int)15),
+        Int32 = unchecked((int)16),
+        Timestamp = unchecked((int)17),
+        Int64 = unchecked((int)18),
+    }
 }
 
 namespace Metsys.Bson.Configuration
 {
+    internal partial class BsonConfiguration
+    {
+    }
+    [global::System.Diagnostics.CodeAnalysis.RequiresDynamicCodeAttribute("ExpressionNode requires dynamic code.")]
+    public static unsafe partial class ExpressionHelper
+    {
+    }
+    public partial interface ITypeConfiguration<T>
+    {
+         global::Metsys.Bson.Configuration.ITypeConfiguration<T> Ignore(global::System.Linq.Expressions.Expression<global::System.Func<T, object>> expression);
+         global::Metsys.Bson.Configuration.ITypeConfiguration<T> Ignore(string name);
+         global::Metsys.Bson.Configuration.ITypeConfiguration<T> IgnoreIfNull(global::System.Linq.Expressions.Expression<global::System.Func<T, object>> expression);
+         global::Metsys.Bson.Configuration.ITypeConfiguration<T> UseAlias(global::System.Linq.Expressions.Expression<global::System.Func<T, object>> expression, string alias);
+    }
 }
 

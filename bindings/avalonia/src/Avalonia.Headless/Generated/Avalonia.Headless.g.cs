@@ -14,7 +14,7 @@ namespace Avalonia.Headless
     }
     public partial class AvaloniaHeadlessPlatformOptions
     {
-        public AvaloniaHeadlessPlatformOptions() { this.Fps = 60; this.ShouldRenderOnUIThread = true; this.UseHeadlessDrawing = true; this.FrameBufferFormat = global::Avalonia.Platform.PixelFormat.Rgba8888; this.OverlayPopups = true; this.SupportsWindowPositioning = true; }
+        public AvaloniaHeadlessPlatformOptions() { }
         public int Fps { get; set; } = 60;
         public global::Avalonia.Platform.PixelFormat FrameBufferFormat { get; set; } = global::Avalonia.Platform.PixelFormat.Rgba8888;
         public bool OverlayPopups { get; set; } = true;
@@ -35,7 +35,7 @@ namespace Avalonia.Headless
     [global::System.AttributeUsageAttribute((global::System.AttributeTargets)1)]
     public sealed partial class AvaloniaTestIsolationAttribute : global::System.Attribute
     {
-        public AvaloniaTestIsolationAttribute(global::Avalonia.Headless.AvaloniaTestIsolationLevel isolationLevel) : base() { this.IsolationLevel = isolationLevel; }
+        public AvaloniaTestIsolationAttribute(global::Avalonia.Headless.AvaloniaTestIsolationLevel isolationLevel) { IsolationLevel = isolationLevel; }
         protected internal AvaloniaTestIsolationAttribute() { }
         public global::Avalonia.Headless.AvaloniaTestIsolationLevel IsolationLevel { get; }
     }
@@ -43,6 +43,11 @@ namespace Avalonia.Headless
     {
         PerAssembly = unchecked((int)0),
         PerTest = unchecked((int)1),
+    }
+    public sealed partial class HeadlessUnitTestSession : global::System.IDisposable, global::System.IAsyncDisposable
+    {
+        internal const global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes DynamicallyAccessed = 25;
+        public static global::Avalonia.Headless.HeadlessUnitTestSession StartNew([global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembersAttribute((global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes)25)] global::System.Type entryPointType) => global::Avalonia.Headless.HeadlessUnitTestSession.StartNew(entryPointType, (global::Avalonia.Headless.AvaloniaTestIsolationLevel)1);
     }
     public static unsafe partial class HeadlessWindowExtensions
     {

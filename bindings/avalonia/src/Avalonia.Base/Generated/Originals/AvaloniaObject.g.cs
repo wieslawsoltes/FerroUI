@@ -391,12 +391,6 @@ namespace Avalonia
             UpdateDataValidation(property, state, error);
         }
 
-        private string GetDescription(object o)
-        {
-            var description = o as IDescription;
-            return description?.Description ?? o.ToString() ?? o.GetType().Name;
-        }
-
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private void LogPropertySet<T>(AvaloniaProperty<T> property, T value, BindingPriority priority)
         {

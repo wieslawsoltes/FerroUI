@@ -27,26 +27,6 @@ namespace Avalonia.Controls.Primitives.PopupPositioning
 
     static partial class PopupPositioningEdgeHelper
     {
-        public static void ValidateEdge(this PopupAnchor edge)
-        {
-            if (edge.HasAllFlags(PopupAnchor.Left | PopupAnchor.Right) || edge.HasAllFlags(PopupAnchor.Top | PopupAnchor.Bottom))
-                throw new ArgumentException("Opposite edges specified");
-        }
-
-        public static void ValidateGravity(this PopupGravity gravity)
-        {
-            ValidateEdge((PopupAnchor)gravity);
-        }
-
-        public static PopupAnchor Flip(this PopupAnchor edge)
-        {
-            if (edge.HasAnyFlag(PopupAnchor.HorizontalMask))
-                edge ^= PopupAnchor.HorizontalMask;
-            if (edge.HasAnyFlag(PopupAnchor.VerticalMask))
-                edge ^= PopupAnchor.VerticalMask;
-            return edge;
-        }
-
         public static PopupAnchor FlipX(this PopupAnchor edge)
         {
             if (edge.HasAnyFlag(PopupAnchor.HorizontalMask))

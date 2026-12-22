@@ -47,10 +47,5 @@ namespace Avalonia.Automation.Peers
                 RaisePropertyChangedEvent(ExpandCollapsePatternIdentifiers.ExpandCollapseStateProperty, oldState, newState);
             }
         }
-
-        private static ExpandCollapseState ToState(bool isOpen)
-        {
-            return isOpen ? ExpandCollapseState.Expanded : ExpandCollapseState.Collapsed;
-        }
     }
 }

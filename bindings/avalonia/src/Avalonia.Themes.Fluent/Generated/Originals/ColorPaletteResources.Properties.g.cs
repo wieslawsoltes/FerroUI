@@ -6,10 +6,7 @@ using Avalonia.Media;
 namespace Avalonia.Themes.Fluent;
 public partial class ColorPaletteResources
 {
-    private bool _hasAccentColor;
     private Color _accentColor;
-    private Color _accentColorDark1, _accentColorDark2, _accentColorDark3;
-    private Color _accentColorLight1, _accentColorLight2, _accentColorLight3;
     public static readonly DirectProperty<ColorPaletteResources, Color> AccentProperty = AvaloniaProperty.RegisterDirect<ColorPaletteResources, Color>(nameof(Accent), r => r.Accent, (r, v) => r.Accent = v);
     public Color Accent { get => _accentColor; set => SetAndRaise(AccentProperty, ref _accentColor, value); }
     public Color AltHigh { get => GetColor("SystemAltHighColor"); set => SetColor("SystemAltHighColor", value); }

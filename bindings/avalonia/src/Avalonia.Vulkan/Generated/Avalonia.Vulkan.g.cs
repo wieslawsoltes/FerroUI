@@ -91,6 +91,33 @@ namespace Avalonia.Vulkan
     {
          global::Avalonia.Vulkan.IVulkanRenderTarget CreateRenderTarget(global::Avalonia.Vulkan.IVulkanPlatformGraphicsContext context);
     }
+    public delegate nint VkGetInstanceProcAddressDelegate(nint instance, string name);
+    internal partial class VulkanContext : global::Avalonia.Vulkan.IVulkanPlatformGraphicsContext, global::Avalonia.Platform.IPlatformGraphicsContext, global::System.IDisposable, global::Avalonia.IOptionalFeatureProvider
+    {
+        public void Dispose() { }
+    }
+    public partial class VulkanDeviceCreationOptions
+    {
+        public bool PreferDiscreteGpu { get; set; }
+        public bool RequireComputeBit { get; set; }
+    }
+    public partial class VulkanException : global::System.Exception
+    {
+        public VulkanException(string message) : base(message) { }
+    }
+    internal static unsafe partial class VulkanExceptionExtensions
+    {
+    }
+    internal partial class VulkanExternalObjectsFeature : global::Avalonia.Vulkan.IVulkanContextExternalObjectsFeature
+    {
+    }
+    internal partial struct VulkanFence : global::System.IDisposable
+    {
+    }
+    internal static unsafe partial class VulkanHelpers
+    {
+        public const uint QueueFamilyIgnored = 4294967295u;
+    }
     public partial record struct VulkanImageInfo : global::System.IEquatable<global::Avalonia.Vulkan.VulkanImageInfo>
     {
         public uint Format { get; set; }
@@ -106,10 +133,77 @@ namespace Avalonia.Vulkan
         public ulong MemorySize { get; set; }
         public bool IsProtected { get; set; }
     }
+    internal partial class VulkanInstance : global::Avalonia.Vulkan.IVulkanInstance
+    {
+    }
+    public partial class VulkanInstanceCreationOptions
+    {
+        public string? ApplicationName { get; set; }
+        public global::Avalonia.Vulkan.VkGetInstanceProcAddressDelegate? CustomGetProcAddressDelegate { get; set; }
+        public bool UseDebug { get; set; }
+    }
+    internal partial class VulkanKhrRenderTarget : global::Avalonia.Vulkan.IVulkanRenderTarget, global::System.IDisposable, global::Avalonia.Platform.Surfaces.IPlatformRenderSurfaceRenderTarget
+    {
+        public partial class RenderingSession : global::Avalonia.Vulkan.IVulkanRenderSession, global::System.IDisposable
+        {
+            public bool IsYFlipped { get => true; }
+        }
+        public global::Avalonia.Platform.PlatformRenderTargetState State { get => global::Avalonia.Platform.PlatformRenderTargetState.Ready; }
+    }
+    public partial class VulkanOptions
+    {
+        public global::Avalonia.Vulkan.IVulkanDevice? CustomSharedDevice { get; set; }
+    }
+    public partial class VulkanPlatformGraphics : global::Avalonia.Platform.IPlatformGraphics
+    {
+        public partial interface IVulkanDeviceFactory
+        {
+             bool UsesShadedDevice { get; }
+             global::Avalonia.Vulkan.IVulkanDevice CreateDevice(global::Avalonia.Vulkan.VulkanPlatformSpecificOptions platformOptions);
+             global::Avalonia.Vulkan.IVulkanDevice GetSharedDevice(global::Avalonia.Vulkan.VulkanPlatformSpecificOptions platformOptions);
+        }
+    }
+    public partial class VulkanPlatformSpecificOptions
+    {
+        public global::System.Func<global::Avalonia.Vulkan.IVulkanInstance, ulong>? DeviceCheckSurfaceFactory { get; set; }
+        public global::Avalonia.Vulkan.VkGetInstanceProcAddressDelegate? GetProcAddressDelegate { get; set; }
+    }
+    internal partial class VulkanSemaphore : global::System.IDisposable
+    {
+    }
+    internal partial class VulkanSemaphorePair : global::System.IDisposable
+    {
+    }
 }
 
 namespace Avalonia.Vulkan.Interop
 {
+    internal unsafe partial class Utf8BufferArray : global::System.IDisposable
+    {
+    }
+    internal partial class VulkanCommandBuffer : global::System.IDisposable
+    {
+    }
+    internal partial class VulkanCommandBufferPool : global::System.IDisposable
+    {
+    }
+    internal static unsafe partial class VulkanDebugLogger
+    {
+    }
+    internal partial class VulkanDevice : global::Avalonia.Vulkan.IVulkanDevice, global::System.IDisposable, global::Avalonia.IOptionalFeatureProvider
+    {
+        public bool IsLost { get => false; }
+        public object? TryGetFeature(global::System.Type featureType) => null;
+    }
+    internal partial class VulkanDisplay : global::System.IDisposable
+    {
+    }
+    internal partial class VulkanKhrSurface : global::System.IDisposable
+    {
+    }
+    internal static unsafe partial class VulkanMemoryHelper
+    {
+    }
 }
 
 namespace Avalonia.Vulkan.UnmanagedInterop
@@ -151,6 +245,29 @@ namespace Avalonia.Vulkan.UnmanagedInterop
         VK_ACCESS_ACCELERATION_STRUCTURE_WRITE_BIT_NV = unchecked((int)4194304),
         VK_ACCESS_NONE_KHR = unchecked((int)0),
     }
+    internal unsafe partial struct VkApplicationInfo
+    {
+        public global::Avalonia.Vulkan.UnmanagedInterop.VkStructureType sType;
+        public void* pNext;
+        public byte* pApplicationName;
+        public uint applicationVersion;
+        public byte* pEngineName;
+        public uint engineVersion;
+        public uint apiVersion;
+    }
+    internal partial struct VkBuffer
+    {
+        public ulong Handle;
+    }
+    internal partial struct VkBufferImageCopy
+    {
+        public ulong bufferOffset;
+        public uint bufferRowLength;
+        public uint bufferImageHeight;
+        public global::Avalonia.Vulkan.UnmanagedInterop.VkImageSubresourceLayers imageSubresource;
+        public global::Avalonia.Vulkan.UnmanagedInterop.VkOffset3D imageOffset;
+        public global::Avalonia.Vulkan.UnmanagedInterop.VkExtent3D imageExtent;
+    }
     [global::System.Flags]
     internal enum VkBufferUsageFlags : int
     {
@@ -178,6 +295,25 @@ namespace Avalonia.Vulkan.UnmanagedInterop
         VK_COLORSPACE_SRGB_NONLINEAR_KHR = unchecked((int)0),
         VK_COLOR_SPACE_DCI_P3_LINEAR_EXT = unchecked((int)1000104003),
     }
+    internal partial struct VkCommandBuffer
+    {
+        public nint Handle;
+    }
+    internal partial struct VkCommandBufferAllocateInfo
+    {
+        public global::Avalonia.Vulkan.UnmanagedInterop.VkStructureType sType;
+        private nint pNext;
+        public global::Avalonia.Vulkan.UnmanagedInterop.VkCommandPool commandPool;
+        public global::Avalonia.Vulkan.UnmanagedInterop.VkCommandBufferLevel level;
+        public uint commandBufferCount;
+    }
+    internal partial struct VkCommandBufferBeginInfo
+    {
+        public global::Avalonia.Vulkan.UnmanagedInterop.VkStructureType sType;
+        private nint pNext;
+        public global::Avalonia.Vulkan.UnmanagedInterop.VkCommandBufferUsageFlags flags;
+        private nint pInheritanceInfo;
+    }
     internal enum VkCommandBufferLevel : int
     {
         VK_COMMAND_BUFFER_LEVEL_PRIMARY = unchecked((int)0),
@@ -189,11 +325,22 @@ namespace Avalonia.Vulkan.UnmanagedInterop
         VK_COMMAND_BUFFER_USAGE_RENDER_PASS_CONTINUE_BIT = unchecked((int)2),
         VK_COMMAND_BUFFER_USAGE_SIMULTANEOUS_USE_BIT = unchecked((int)4),
     }
+    internal partial struct VkCommandPool
+    {
+        public ulong Handle;
+    }
     internal enum VkCommandPoolCreateFlags : int
     {
         VK_COMMAND_POOL_CREATE_TRANSIENT_BIT = unchecked((int)1),
         VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT = unchecked((int)2),
         VK_COMMAND_POOL_CREATE_PROTECTED_BIT = unchecked((int)4),
+    }
+    internal partial struct VkCommandPoolCreateInfo
+    {
+        public global::Avalonia.Vulkan.UnmanagedInterop.VkStructureType sType;
+        private nint pNext;
+        public global::Avalonia.Vulkan.UnmanagedInterop.VkCommandPoolCreateFlags flags;
+        public uint queueFamilyIndex;
     }
     internal enum VkComponentSwizzle : int
     {
@@ -212,6 +359,13 @@ namespace Avalonia.Vulkan.UnmanagedInterop
         VK_COMPOSITE_ALPHA_POST_MULTIPLIED_BIT_KHR = unchecked((int)4),
         VK_COMPOSITE_ALPHA_INHERIT_BIT_KHR = unchecked((int)8),
     }
+    internal partial struct VkDebugUtilsLabelEXT
+    {
+        public global::Avalonia.Vulkan.UnmanagedInterop.VkStructureType sType;
+        public nint pNext;
+        public nint pLabelName;
+        public unsafe fixed float color[4];
+    }
     [global::System.Flags]
     internal enum VkDebugUtilsMessageSeverityFlagsEXT : int
     {
@@ -228,6 +382,36 @@ namespace Avalonia.Vulkan.UnmanagedInterop
         VK_DEBUG_UTILS_MESSAGE_TYPE_PERFORMANCE_BIT_EXT = unchecked((int)4),
         VK_DEBUG_UTILS_MESSAGE_TYPE_DEVICE_ADDRESS_BINDING_BIT_EXT = unchecked((int)8),
     }
+    internal unsafe partial struct VkDebugUtilsMessengerCallbackDataEXT
+    {
+        public global::Avalonia.Vulkan.UnmanagedInterop.VkStructureType sType;
+        public nint pNext;
+        public uint flags;
+        public nint pMessageIdName;
+        public int messageIdNumber;
+        public nint pMessage;
+        public uint queueLabelCount;
+        public global::Avalonia.Vulkan.UnmanagedInterop.VkDebugUtilsLabelEXT* pQueueLabels;
+        public uint cmdBufLabelCount;
+        public global::Avalonia.Vulkan.UnmanagedInterop.VkDebugUtilsLabelEXT* pCmdBufLabels;
+        public uint objectCount;
+        public global::Avalonia.Vulkan.UnmanagedInterop.VkDebugUtilsObjectNameInfoEXT* pObjects;
+    }
+    internal unsafe delegate uint VkDebugUtilsMessengerCallbackEXTDelegate(global::Avalonia.Vulkan.UnmanagedInterop.VkDebugUtilsMessageSeverityFlagsEXT messageSeverity, global::Avalonia.Vulkan.UnmanagedInterop.VkDebugUtilsMessageTypeFlagsEXT messageTypes, global::Avalonia.Vulkan.UnmanagedInterop.VkDebugUtilsMessengerCallbackDataEXT* pCallbackData, void* pUserData);
+    internal partial struct VkDebugUtilsMessengerCreateInfoEXT
+    {
+        public global::Avalonia.Vulkan.UnmanagedInterop.VkStructureType sType;
+        public nint pNext;
+        public uint flags;
+        public global::Avalonia.Vulkan.UnmanagedInterop.VkDebugUtilsMessageSeverityFlagsEXT messageSeverity;
+        public global::Avalonia.Vulkan.UnmanagedInterop.VkDebugUtilsMessageTypeFlagsEXT messageType;
+        public nint pfnUserCallback;
+        public nint pUserData;
+    }
+    internal partial struct VkDebugUtilsMessengerEXT
+    {
+        public nint Handle;
+    }
     internal enum VkDependencyFlags : int
     {
         VK_DEPENDENCY_BY_REGION_BIT = unchecked((int)1),
@@ -237,10 +421,47 @@ namespace Avalonia.Vulkan.UnmanagedInterop
         VK_DEPENDENCY_VIEW_LOCAL_BIT_KHR = unchecked((int)2),
         VK_DEPENDENCY_DEVICE_GROUP_BIT_KHR = unchecked((int)4),
     }
+    internal partial struct VkDevice
+    {
+        public nint Handle;
+    }
+    internal unsafe partial struct VkDeviceCreateInfo
+    {
+        public global::Avalonia.Vulkan.UnmanagedInterop.VkStructureType sType;
+        public nint pNext;
+        public uint flags;
+        public uint queueCreateInfoCount;
+        public global::Avalonia.Vulkan.UnmanagedInterop.VkDeviceQueueCreateInfo* pQueueCreateInfos;
+        public uint enabledLayerCount;
+        public byte** ppEnabledLayerNames;
+        public uint enabledExtensionCount;
+        public byte** ppEnabledExtensionNames;
+        public nint pEnabledFeatures;
+    }
+    internal partial struct VkDeviceMemory
+    {
+        public ulong Handle;
+    }
     [global::System.Flags]
     internal enum VkDeviceQueueCreateFlags : int
     {
         VK_DEVICE_QUEUE_CREATE_PROTECTED_BIT = unchecked((int)1),
+    }
+    internal partial struct VkExtensionProperties
+    {
+        public unsafe fixed byte extensionName[256];
+        public uint specVersion;
+    }
+    internal partial struct VkExtent2D
+    {
+        public uint width;
+        public uint height;
+    }
+    internal partial struct VkExtent3D
+    {
+        public uint width;
+        public uint height;
+        public uint depth;
     }
     internal enum VkExternalMemoryHandleTypeFlagBits : int
     {
@@ -266,6 +487,12 @@ namespace Avalonia.Vulkan.UnmanagedInterop
         VK_EXTERNAL_MEMORY_HANDLE_TYPE_D3D12_HEAP_BIT_KHR = unchecked((int)32),
         VK_EXTERNAL_MEMORY_HANDLE_TYPE_D3D12_RESOURCE_BIT_KHR = unchecked((int)64),
     }
+    internal unsafe partial struct VkExternalMemoryImageCreateInfo
+    {
+        public global::Avalonia.Vulkan.UnmanagedInterop.VkStructureType sType;
+        public void* pNext;
+        public global::Avalonia.Vulkan.UnmanagedInterop.VkExternalMemoryHandleTypeFlagBits handleTypes;
+    }
     internal enum VkExternalSemaphoreHandleTypeFlags : int
     {
         VK_EXTERNAL_SEMAPHORE_HANDLE_TYPE_OPAQUE_FD_BIT = unchecked((int)1),
@@ -281,9 +508,19 @@ namespace Avalonia.Vulkan.UnmanagedInterop
         VK_EXTERNAL_SEMAPHORE_HANDLE_TYPE_D3D12_FENCE_BIT_KHR = unchecked((int)8),
         VK_EXTERNAL_SEMAPHORE_HANDLE_TYPE_SYNC_FD_BIT_KHR = unchecked((int)16),
     }
+    internal partial struct VkFence
+    {
+        public ulong Handle;
+    }
     internal enum VkFenceCreateFlags : int
     {
         VK_FENCE_CREATE_SIGNALED_BIT = unchecked((int)1),
+    }
+    internal partial struct VkFenceCreateInfo
+    {
+        public global::Avalonia.Vulkan.UnmanagedInterop.VkStructureType sType;
+        private nint pNext;
+        public global::Avalonia.Vulkan.UnmanagedInterop.VkFenceCreateFlags flags;
     }
     internal enum VkFilter : int
     {
@@ -597,6 +834,10 @@ namespace Avalonia.Vulkan.UnmanagedInterop
         VK_FORMAT_A4R4G4B4_UNORM_PACK16_EXT = unchecked((int)1000340000),
         VK_FORMAT_A4B4G4R4_UNORM_PACK16_EXT = unchecked((int)1000340001),
     }
+    internal partial struct VkImage
+    {
+        public ulong Handle;
+    }
     internal enum VkImageAspectFlags : int
     {
         VK_IMAGE_ASPECT_COLOR_BIT = unchecked((int)1),
@@ -615,6 +856,15 @@ namespace Avalonia.Vulkan.UnmanagedInterop
         VK_IMAGE_ASPECT_PLANE_1_BIT_KHR = unchecked((int)32),
         VK_IMAGE_ASPECT_PLANE_2_BIT_KHR = unchecked((int)64),
         VK_IMAGE_ASPECT_NONE_KHR = unchecked((int)0),
+    }
+    internal partial struct VkImageBlit
+    {
+        public global::Avalonia.Vulkan.UnmanagedInterop.VkImageSubresourceLayers srcSubresource;
+        public global::Avalonia.Vulkan.UnmanagedInterop.VkOffset3D srcOffsets1;
+        public global::Avalonia.Vulkan.UnmanagedInterop.VkOffset3D srcOffsets2;
+        public global::Avalonia.Vulkan.UnmanagedInterop.VkImageSubresourceLayers dstSubresource;
+        public global::Avalonia.Vulkan.UnmanagedInterop.VkOffset3D dstOffsets1;
+        public global::Avalonia.Vulkan.UnmanagedInterop.VkOffset3D dstOffsets2;
     }
     [global::System.Flags]
     internal enum VkImageCreateFlags : int
@@ -685,6 +935,34 @@ namespace Avalonia.Vulkan.UnmanagedInterop
         VK_IMAGE_LAYOUT_READ_ONLY_OPTIMAL_KHR = unchecked((int)1000314000),
         VK_IMAGE_LAYOUT_ATTACHMENT_OPTIMAL_KHR = unchecked((int)1000314001),
     }
+    internal partial struct VkImageMemoryBarrier
+    {
+        public global::Avalonia.Vulkan.UnmanagedInterop.VkStructureType sType;
+        private nint pNext;
+        public global::Avalonia.Vulkan.UnmanagedInterop.VkAccessFlags srcAccessMask;
+        public global::Avalonia.Vulkan.UnmanagedInterop.VkAccessFlags dstAccessMask;
+        public global::Avalonia.Vulkan.UnmanagedInterop.VkImageLayout oldLayout;
+        public global::Avalonia.Vulkan.UnmanagedInterop.VkImageLayout newLayout;
+        public uint srcQueueFamilyIndex;
+        public uint dstQueueFamilyIndex;
+        public global::Avalonia.Vulkan.UnmanagedInterop.VkImage image;
+        public global::Avalonia.Vulkan.UnmanagedInterop.VkImageSubresourceRange subresourceRange;
+    }
+    internal partial struct VkImageSubresourceLayers
+    {
+        public global::Avalonia.Vulkan.UnmanagedInterop.VkImageAspectFlags aspectMask;
+        public uint mipLevel;
+        public uint baseArrayLayer;
+        public uint layerCount;
+    }
+    internal partial struct VkImageSubresourceRange
+    {
+        public global::Avalonia.Vulkan.UnmanagedInterop.VkImageAspectFlags aspectMask;
+        public uint baseMipLevel;
+        public uint levelCount;
+        public uint baseArrayLayer;
+        public uint layerCount;
+    }
     internal enum VkImageTiling : int
     {
         VK_IMAGE_TILING_OPTIMAL = unchecked((int)0),
@@ -716,6 +994,10 @@ namespace Avalonia.Vulkan.UnmanagedInterop
         VK_IMAGE_USAGE_SAMPLE_BLOCK_MATCH_BIT_QCOM = unchecked((int)2097152),
         VK_IMAGE_USAGE_SHADING_RATE_IMAGE_BIT_NV = unchecked((int)256),
     }
+    internal partial struct VkImageView
+    {
+        public ulong Handle;
+    }
     internal enum VkImageViewCreateFlags : int
     {
         VK_IMAGE_VIEW_CREATE_FRAGMENT_DENSITY_MAP_DYNAMIC_BIT_EXT = unchecked((int)1),
@@ -731,6 +1013,57 @@ namespace Avalonia.Vulkan.UnmanagedInterop
         VK_IMAGE_VIEW_TYPE_1D_ARRAY = unchecked((int)4),
         VK_IMAGE_VIEW_TYPE_2D_ARRAY = unchecked((int)5),
         VK_IMAGE_VIEW_TYPE_CUBE_ARRAY = unchecked((int)6),
+    }
+    internal unsafe partial struct VkImportMemoryFdInfoKHR
+    {
+        public global::Avalonia.Vulkan.UnmanagedInterop.VkStructureType sType;
+        public void* pNext;
+        public global::Avalonia.Vulkan.UnmanagedInterop.VkExternalMemoryHandleTypeFlagBits handleType;
+        public int fd;
+    }
+    internal unsafe partial struct VkImportMemoryWin32HandleInfoKHR
+    {
+        public global::Avalonia.Vulkan.UnmanagedInterop.VkStructureType sType;
+        public void* pNext;
+        public global::Avalonia.Vulkan.UnmanagedInterop.VkExternalMemoryHandleTypeFlagBits handleType;
+        public nint handle;
+        public nint name;
+    }
+    internal partial struct VkInstance
+    {
+        public nint Handle;
+    }
+    internal unsafe partial struct VkInstanceCreateInfo
+    {
+        public global::Avalonia.Vulkan.UnmanagedInterop.VkStructureType sType;
+        public nint pNext;
+        public int flags;
+        public global::Avalonia.Vulkan.UnmanagedInterop.VkApplicationInfo* pApplicationInfo;
+        public uint enabledLayerCount;
+        public byte** ppEnabledLayerNames;
+        public uint enabledExtensionCount;
+        public byte** ppEnabledExtensionNames;
+    }
+    internal partial struct VkLayerProperties
+    {
+        public unsafe fixed byte layerName[256];
+        public uint specVersion;
+        public uint implementationVersion;
+        public unsafe fixed byte description[256];
+    }
+    internal partial struct VkMemoryAllocateInfo
+    {
+        public global::Avalonia.Vulkan.UnmanagedInterop.VkStructureType sType;
+        public nint pNext;
+        public ulong allocationSize;
+        public uint memoryTypeIndex;
+    }
+    internal unsafe partial struct VkMemoryDedicatedAllocateInfo
+    {
+        public global::Avalonia.Vulkan.UnmanagedInterop.VkStructureType sType;
+        public void* pNext;
+        public global::Avalonia.Vulkan.UnmanagedInterop.VkImage image;
+        public nint buffer;
     }
     [global::System.Flags]
     internal enum VkMemoryHeapFlags : int
@@ -751,6 +1084,17 @@ namespace Avalonia.Vulkan.UnmanagedInterop
         VK_MEMORY_PROPERTY_DEVICE_COHERENT_BIT_AMD = unchecked((int)64),
         VK_MEMORY_PROPERTY_DEVICE_UNCACHED_BIT_AMD = unchecked((int)128),
         VK_MEMORY_PROPERTY_RDMA_CAPABLE_BIT_NV = unchecked((int)256),
+    }
+    internal partial struct VkMemoryRequirements
+    {
+        public ulong size;
+        public ulong alignment;
+        public uint memoryTypeBits;
+    }
+    internal partial struct VkMemoryType
+    {
+        public global::Avalonia.Vulkan.UnmanagedInterop.VkMemoryPropertyFlags propertyFlags;
+        public uint heapIndex;
     }
     internal enum VkObjectType : int
     {
@@ -804,6 +1148,222 @@ namespace Avalonia.Vulkan.UnmanagedInterop
         VK_OBJECT_TYPE_SAMPLER_YCBCR_CONVERSION_KHR = unchecked((int)1000156000),
         VK_OBJECT_TYPE_PRIVATE_DATA_SLOT_EXT = unchecked((int)1000295000),
     }
+    internal partial struct VkOffset3D
+    {
+        public int x;
+        public int y;
+        public int z;
+    }
+    internal partial struct VkPhysicalDevice
+    {
+        public nint Handle;
+    }
+    internal unsafe partial struct VkPhysicalDeviceIDProperties
+    {
+        public global::Avalonia.Vulkan.UnmanagedInterop.VkStructureType sType;
+        public void* pNext;
+        public unsafe fixed byte deviceUUID[16];
+        public unsafe fixed byte driverUUID[16];
+        public unsafe fixed byte deviceLUID[8];
+        public uint deviceNodeMask;
+        public uint deviceLUIDValid;
+    }
+    internal partial struct VkPhysicalDeviceLimits
+    {
+        public uint maxImageDimension1D;
+        public uint maxImageDimension2D;
+        public uint maxImageDimension3D;
+        public uint maxImageDimensionCube;
+        public uint maxImageArrayLayers;
+        public uint maxTexelBufferElements;
+        public uint maxUniformBufferRange;
+        public uint maxStorageBufferRange;
+        public uint maxPushConstantsSize;
+        public uint maxMemoryAllocationCount;
+        public uint maxSamplerAllocationCount;
+        public ulong bufferImageGranularity;
+        public ulong sparseAddressSpaceSize;
+        public uint maxBoundDescriptorSets;
+        public uint maxPerStageDescriptorSamplers;
+        public uint maxPerStageDescriptorUniformBuffers;
+        public uint maxPerStageDescriptorStorageBuffers;
+        public uint maxPerStageDescriptorSampledImages;
+        public uint maxPerStageDescriptorStorageImages;
+        public uint maxPerStageDescriptorInputAttachments;
+        public uint maxPerStageResources;
+        public uint maxDescriptorSetSamplers;
+        public uint maxDescriptorSetUniformBuffers;
+        public uint maxDescriptorSetUniformBuffersDynamic;
+        public uint maxDescriptorSetStorageBuffers;
+        public uint maxDescriptorSetStorageBuffersDynamic;
+        public uint maxDescriptorSetSampledImages;
+        public uint maxDescriptorSetStorageImages;
+        public uint maxDescriptorSetInputAttachments;
+        public uint maxVertexInputAttributes;
+        public uint maxVertexInputBindings;
+        public uint maxVertexInputAttributeOffset;
+        public uint maxVertexInputBindingStride;
+        public uint maxVertexOutputComponents;
+        public uint maxTessellationGenerationLevel;
+        public uint maxTessellationPatchSize;
+        public uint maxTessellationControlPerVertexInputComponents;
+        public uint maxTessellationControlPerVertexOutputComponents;
+        public uint maxTessellationControlPerPatchOutputComponents;
+        public uint maxTessellationControlTotalOutputComponents;
+        public uint maxTessellationEvaluationInputComponents;
+        public uint maxTessellationEvaluationOutputComponents;
+        public uint maxGeometryShaderInvocations;
+        public uint maxGeometryInputComponents;
+        public uint maxGeometryOutputComponents;
+        public uint maxGeometryOutputVertices;
+        public uint maxGeometryTotalOutputComponents;
+        public uint maxFragmentInputComponents;
+        public uint maxFragmentOutputAttachments;
+        public uint maxFragmentDualSrcAttachments;
+        public uint maxFragmentCombinedOutputResources;
+        public uint maxComputeSharedMemorySize;
+        public unsafe fixed uint maxComputeWorkGroupCount[3];
+        public uint maxComputeWorkGroupInvocations;
+        public unsafe fixed uint maxComputeWorkGroupSize[3];
+        public uint subPixelPrecisionBits;
+        public uint subTexelPrecisionBits;
+        public uint mipmapPrecisionBits;
+        public uint maxDrawIndexedIndexValue;
+        public uint maxDrawIndirectCount;
+        public float maxSamplerLodBias;
+        public float maxSamplerAnisotropy;
+        public uint maxViewports;
+        public unsafe fixed uint maxViewportDimensions[2];
+        public unsafe fixed float viewportBoundsRange[2];
+        public uint viewportSubPixelBits;
+        public nint minMemoryMapAlignment;
+        public ulong minTexelBufferOffsetAlignment;
+        public ulong minUniformBufferOffsetAlignment;
+        public ulong minStorageBufferOffsetAlignment;
+        public int minTexelOffset;
+        public uint maxTexelOffset;
+        public int minTexelGatherOffset;
+        public uint maxTexelGatherOffset;
+        public float minInterpolationOffset;
+        public float maxInterpolationOffset;
+        public uint subPixelInterpolationOffsetBits;
+        public uint maxFramebufferWidth;
+        public uint maxFramebufferHeight;
+        public uint maxFramebufferLayers;
+        public global::Avalonia.Vulkan.UnmanagedInterop.VkSampleCountFlags framebufferColorSampleCounts;
+        public global::Avalonia.Vulkan.UnmanagedInterop.VkSampleCountFlags framebufferDepthSampleCounts;
+        public global::Avalonia.Vulkan.UnmanagedInterop.VkSampleCountFlags framebufferStencilSampleCounts;
+        public global::Avalonia.Vulkan.UnmanagedInterop.VkSampleCountFlags framebufferNoAttachmentsSampleCounts;
+        public uint maxColorAttachments;
+        public global::Avalonia.Vulkan.UnmanagedInterop.VkSampleCountFlags sampledImageColorSampleCounts;
+        public global::Avalonia.Vulkan.UnmanagedInterop.VkSampleCountFlags sampledImageIntegerSampleCounts;
+        public global::Avalonia.Vulkan.UnmanagedInterop.VkSampleCountFlags sampledImageDepthSampleCounts;
+        public global::Avalonia.Vulkan.UnmanagedInterop.VkSampleCountFlags sampledImageStencilSampleCounts;
+        public global::Avalonia.Vulkan.UnmanagedInterop.VkSampleCountFlags storageImageSampleCounts;
+        public uint maxSampleMaskWords;
+        public uint timestampComputeAndGraphics;
+        public float timestampPeriod;
+        public uint maxClipDistances;
+        public uint maxCullDistances;
+        public uint maxCombinedClipAndCullDistances;
+        public uint discreteQueuePriorities;
+        public unsafe fixed float pointSizeRange[2];
+        public unsafe fixed float lineWidthRange[2];
+        public float pointSizeGranularity;
+        public float lineWidthGranularity;
+        public uint strictLines;
+        public uint standardSampleLocations;
+        public ulong optimalBufferCopyOffsetAlignment;
+        public ulong optimalBufferCopyRowPitchAlignment;
+        public ulong nonCoherentAtomSize;
+    }
+    internal partial struct VkPhysicalDeviceMemoryProperties
+    {
+        public partial struct VkMemoryHeapsBuffer
+        {
+            public global::Avalonia.Vulkan.UnmanagedInterop.VkMemoryHeap Element0;
+            public global::Avalonia.Vulkan.UnmanagedInterop.VkMemoryHeap Element1;
+            public global::Avalonia.Vulkan.UnmanagedInterop.VkMemoryHeap Element2;
+            public global::Avalonia.Vulkan.UnmanagedInterop.VkMemoryHeap Element3;
+            public global::Avalonia.Vulkan.UnmanagedInterop.VkMemoryHeap Element4;
+            public global::Avalonia.Vulkan.UnmanagedInterop.VkMemoryHeap Element5;
+            public global::Avalonia.Vulkan.UnmanagedInterop.VkMemoryHeap Element6;
+            public global::Avalonia.Vulkan.UnmanagedInterop.VkMemoryHeap Element7;
+            public global::Avalonia.Vulkan.UnmanagedInterop.VkMemoryHeap Element8;
+            public global::Avalonia.Vulkan.UnmanagedInterop.VkMemoryHeap Element9;
+            public global::Avalonia.Vulkan.UnmanagedInterop.VkMemoryHeap Element10;
+            public global::Avalonia.Vulkan.UnmanagedInterop.VkMemoryHeap Element11;
+            public global::Avalonia.Vulkan.UnmanagedInterop.VkMemoryHeap Element12;
+            public global::Avalonia.Vulkan.UnmanagedInterop.VkMemoryHeap Element13;
+            public global::Avalonia.Vulkan.UnmanagedInterop.VkMemoryHeap Element14;
+            public global::Avalonia.Vulkan.UnmanagedInterop.VkMemoryHeap Element15;
+        }
+        public partial struct VkMemoryTypesBuffer
+        {
+            public global::Avalonia.Vulkan.UnmanagedInterop.VkMemoryType Element0;
+            public global::Avalonia.Vulkan.UnmanagedInterop.VkMemoryType Element1;
+            public global::Avalonia.Vulkan.UnmanagedInterop.VkMemoryType Element2;
+            public global::Avalonia.Vulkan.UnmanagedInterop.VkMemoryType Element3;
+            public global::Avalonia.Vulkan.UnmanagedInterop.VkMemoryType Element4;
+            public global::Avalonia.Vulkan.UnmanagedInterop.VkMemoryType Element5;
+            public global::Avalonia.Vulkan.UnmanagedInterop.VkMemoryType Element6;
+            public global::Avalonia.Vulkan.UnmanagedInterop.VkMemoryType Element7;
+            public global::Avalonia.Vulkan.UnmanagedInterop.VkMemoryType Element8;
+            public global::Avalonia.Vulkan.UnmanagedInterop.VkMemoryType Element9;
+            public global::Avalonia.Vulkan.UnmanagedInterop.VkMemoryType Element10;
+            public global::Avalonia.Vulkan.UnmanagedInterop.VkMemoryType Element11;
+            public global::Avalonia.Vulkan.UnmanagedInterop.VkMemoryType Element12;
+            public global::Avalonia.Vulkan.UnmanagedInterop.VkMemoryType Element13;
+            public global::Avalonia.Vulkan.UnmanagedInterop.VkMemoryType Element14;
+            public global::Avalonia.Vulkan.UnmanagedInterop.VkMemoryType Element15;
+            public global::Avalonia.Vulkan.UnmanagedInterop.VkMemoryType Element16;
+            public global::Avalonia.Vulkan.UnmanagedInterop.VkMemoryType Element17;
+            public global::Avalonia.Vulkan.UnmanagedInterop.VkMemoryType Element18;
+            public global::Avalonia.Vulkan.UnmanagedInterop.VkMemoryType Element19;
+            public global::Avalonia.Vulkan.UnmanagedInterop.VkMemoryType Element20;
+            public global::Avalonia.Vulkan.UnmanagedInterop.VkMemoryType Element21;
+            public global::Avalonia.Vulkan.UnmanagedInterop.VkMemoryType Element22;
+            public global::Avalonia.Vulkan.UnmanagedInterop.VkMemoryType Element23;
+            public global::Avalonia.Vulkan.UnmanagedInterop.VkMemoryType Element24;
+            public global::Avalonia.Vulkan.UnmanagedInterop.VkMemoryType Element25;
+            public global::Avalonia.Vulkan.UnmanagedInterop.VkMemoryType Element26;
+            public global::Avalonia.Vulkan.UnmanagedInterop.VkMemoryType Element27;
+            public global::Avalonia.Vulkan.UnmanagedInterop.VkMemoryType Element28;
+            public global::Avalonia.Vulkan.UnmanagedInterop.VkMemoryType Element29;
+            public global::Avalonia.Vulkan.UnmanagedInterop.VkMemoryType Element30;
+            public global::Avalonia.Vulkan.UnmanagedInterop.VkMemoryType Element31;
+        }
+        public uint memoryTypeCount;
+        public global::Avalonia.Vulkan.UnmanagedInterop.VkPhysicalDeviceMemoryProperties.VkMemoryTypesBuffer memoryTypes;
+        public uint memoryHeapCount;
+        public global::Avalonia.Vulkan.UnmanagedInterop.VkPhysicalDeviceMemoryProperties.VkMemoryHeapsBuffer memoryHeaps;
+    }
+    internal partial struct VkPhysicalDeviceProperties
+    {
+        public uint apiVersion;
+        public uint driverVersion;
+        public uint vendorID;
+        public uint deviceID;
+        public global::Avalonia.Vulkan.UnmanagedInterop.VkPhysicalDeviceType deviceType;
+        public unsafe fixed byte deviceName[256];
+        public unsafe fixed byte pipelineCacheUUID[16];
+        public global::Avalonia.Vulkan.UnmanagedInterop.VkPhysicalDeviceLimits limits;
+        public global::Avalonia.Vulkan.UnmanagedInterop.VkPhysicalDeviceSparseProperties sparseProperties;
+    }
+    internal unsafe partial struct VkPhysicalDeviceProperties2
+    {
+        public global::Avalonia.Vulkan.UnmanagedInterop.VkStructureType sType;
+        public void* pNext;
+        public global::Avalonia.Vulkan.UnmanagedInterop.VkPhysicalDeviceProperties properties;
+    }
+    internal partial struct VkPhysicalDeviceSparseProperties
+    {
+        public uint residencyStandard2DBlockShape;
+        public uint residencyStandard2DMultisampleBlockShape;
+        public uint residencyStandard3DBlockShape;
+        public uint residencyAlignedMipSize;
+        public uint residencyNonResidentStrict;
+    }
     internal enum VkPhysicalDeviceType : int
     {
         VK_PHYSICAL_DEVICE_TYPE_OTHER = unchecked((int)0),
@@ -848,6 +1408,17 @@ namespace Avalonia.Vulkan.UnmanagedInterop
         VK_PIPELINE_STAGE_MESH_SHADER_BIT_NV = unchecked((int)1048576),
         VK_PIPELINE_STAGE_NONE_KHR = unchecked((int)0),
     }
+    internal unsafe partial struct VkPresentInfoKHR
+    {
+        public global::Avalonia.Vulkan.UnmanagedInterop.VkStructureType sType;
+        public nint pNext;
+        public uint waitSemaphoreCount;
+        public global::Avalonia.Vulkan.UnmanagedInterop.VkSemaphore* pWaitSemaphores;
+        public uint swapchainCount;
+        public global::Avalonia.Vulkan.UnmanagedInterop.VkSwapchainKHR* pSwapchains;
+        public uint* pImageIndices;
+        public global::Avalonia.Vulkan.UnmanagedInterop.VkResult* pResults;
+    }
     internal enum VkPresentModeKHR : int
     {
         VK_PRESENT_MODE_IMMEDIATE_KHR = unchecked((int)0),
@@ -856,6 +1427,17 @@ namespace Avalonia.Vulkan.UnmanagedInterop
         VK_PRESENT_MODE_FIFO_RELAXED_KHR = unchecked((int)3),
         VK_PRESENT_MODE_SHARED_DEMAND_REFRESH_KHR = unchecked((int)1000111000),
         VK_PRESENT_MODE_SHARED_CONTINUOUS_REFRESH_KHR = unchecked((int)1000111001),
+    }
+    internal partial struct VkQueue
+    {
+        public nint Handle;
+    }
+    internal partial struct VkQueueFamilyProperties
+    {
+        public global::Avalonia.Vulkan.UnmanagedInterop.VkQueueFlags queueFlags;
+        public uint queueCount;
+        public uint timestampValidBits;
+        public global::Avalonia.Vulkan.UnmanagedInterop.VkExtent3D minImageTransferGranularity;
     }
     [global::System.Flags]
     internal enum VkQueueFlags : int
@@ -927,6 +1509,16 @@ namespace Avalonia.Vulkan.UnmanagedInterop
         VK_SAMPLE_COUNT_16_BIT = unchecked((int)16),
         VK_SAMPLE_COUNT_32_BIT = unchecked((int)32),
         VK_SAMPLE_COUNT_64_BIT = unchecked((int)64),
+    }
+    internal partial struct VkSemaphore
+    {
+        public ulong Handle;
+    }
+    internal partial struct VkSemaphoreCreateInfo
+    {
+        public global::Avalonia.Vulkan.UnmanagedInterop.VkStructureType sType;
+        private nint pNext;
+        private uint flags;
     }
     internal enum VkSemaphoreImportFlags : int
     {
@@ -1527,6 +2119,40 @@ namespace Avalonia.Vulkan.UnmanagedInterop
         VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_HOST_QUERY_RESET_FEATURES_EXT = unchecked((int)1000261000),
         VK_STRUCTURE_TYPE_MAX_ENUM = unchecked((int)2147483647),
     }
+    internal unsafe partial struct VkSubmitInfo
+    {
+        public global::Avalonia.Vulkan.UnmanagedInterop.VkStructureType sType;
+        public nint pNext;
+        public uint waitSemaphoreCount;
+        public global::Avalonia.Vulkan.UnmanagedInterop.VkSemaphore* pWaitSemaphores;
+        public global::Avalonia.Vulkan.UnmanagedInterop.VkPipelineStageFlags* pWaitDstStageMask;
+        public uint commandBufferCount;
+        public global::Avalonia.Vulkan.UnmanagedInterop.VkCommandBuffer* pCommandBuffers;
+        public uint signalSemaphoreCount;
+        public global::Avalonia.Vulkan.UnmanagedInterop.VkSemaphore* pSignalSemaphores;
+    }
+    internal partial struct VkSurfaceCapabilitiesKHR
+    {
+        public uint minImageCount;
+        public uint maxImageCount;
+        public global::Avalonia.Vulkan.UnmanagedInterop.VkExtent2D currentExtent;
+        public global::Avalonia.Vulkan.UnmanagedInterop.VkExtent2D minImageExtent;
+        public global::Avalonia.Vulkan.UnmanagedInterop.VkExtent2D maxImageExtent;
+        public uint maxImageArrayLayers;
+        public global::Avalonia.Vulkan.UnmanagedInterop.VkSurfaceTransformFlagsKHR supportedTransforms;
+        public global::Avalonia.Vulkan.UnmanagedInterop.VkSurfaceTransformFlagsKHR currentTransform;
+        public global::Avalonia.Vulkan.UnmanagedInterop.VkCompositeAlphaFlagsKHR supportedCompositeAlpha;
+        public global::Avalonia.Vulkan.UnmanagedInterop.VkImageUsageFlags supportedUsageFlags;
+    }
+    internal partial struct VkSurfaceFormatKHR
+    {
+        public global::Avalonia.Vulkan.UnmanagedInterop.VkFormat format;
+        public global::Avalonia.Vulkan.UnmanagedInterop.VkColorSpaceKHR colorSpace;
+    }
+    internal partial struct VkSurfaceKHR
+    {
+        public ulong Handle;
+    }
     internal enum VkSurfaceTransformFlagsKHR : int
     {
         VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR = unchecked((int)1),
@@ -1545,6 +2171,10 @@ namespace Avalonia.Vulkan.UnmanagedInterop
         VK_SWAPCHAIN_CREATE_PROTECTED_BIT_KHR = unchecked((int)2),
         VK_SWAPCHAIN_CREATE_MUTABLE_FORMAT_BIT_KHR = unchecked((int)4),
         VK_SWAPCHAIN_CREATE_DEFERRED_MEMORY_ALLOCATION_BIT_EXT = unchecked((int)8),
+    }
+    internal partial struct VkSwapchainKHR
+    {
+        public ulong Handle;
     }
 }
 
