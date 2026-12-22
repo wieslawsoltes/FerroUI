@@ -127,6 +127,7 @@ mod offered;
 mod options;
 pub mod ring;
 pub mod slots;
+pub mod start_ahead;
 pub mod store;
 pub mod values;
 
@@ -299,6 +300,7 @@ mod tests {
         managed_input::tests::an_event_gets_the_arguments_of_its_class();
         managed_input::tests::a_move_gives_all_its_points();
         managed_input::tests::the_details_of_a_key_cross_whole();
+        managed_input::tests::an_event_leaves_both_lists();
         managed_raw::tests::a_device_takes_raw_events_of_dotnet();
         managed_text_input::tests::a_client_of_dotnet_is_one_for_the_input_method();
         managed_input::tests::what_dotnet_hears_of_an_event_is_there_for_both();

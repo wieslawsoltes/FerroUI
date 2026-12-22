@@ -72,6 +72,9 @@ pub use drawing_context_impl::{
 pub use drawing_context_impl::{CanvasSource, CreateInfo, DrawingContextImpl};
 pub use ellipse_geometry_impl::EllipseGeometryImpl;
 pub use font_manager_impl::FontManagerImpl;
+#[cfg(feature = "language-binding")]
+#[doc(hidden)]
+pub use font_manager_impl::read_system_fonts;
 pub use framebuffer_render_target::FramebufferRenderTarget;
 pub use geometry_group_impl::GeometryGroupImpl;
 pub use geometry_impl::{try_get_geometry_impl, GeometryImpl, GeometryImplBase};

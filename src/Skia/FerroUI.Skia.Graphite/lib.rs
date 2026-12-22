@@ -64,14 +64,19 @@ impl ISkiaGpuFactory for GraphiteMetalGpuFactory {
     ) -> Option<Rc<dyn ISkiaGpu>> {
         let features: &dyn IOptionalFeatureProvider = &**graphics_context;
         let device = features.try_get::<dyn ferroui_metal::IMetalDevice>()?;
-        if ferroui_skia_core::gpu::has_gpu_factory(|caps| caps.metal && caps.ganesh)
-            && ferroui_skia_core::__internal::current_skia_options().effective_gpu_backend()
-                == ferroui_skia_core::SkiaGpuBackendPreference::Ganesh
-        {
+        if !draws_with_metal() {
             return None;
         }
         Some(metal::GraphiteMetalSkiaGpu::new(device, options.max_resource_bytes, options.use_stencil_buffers))
     }
+}
+
+/// Whether a Metal device is drawn with by this crate: an application may ask for Ganesh, where that draws with Metal, too.
+#[cfg(all(target_vendor = "apple", feature = "metal"))]
+pub(crate) fn draws_with_metal() -> bool {
+    !ferroui_skia_core::gpu::has_gpu_factory(|caps| caps.metal && caps.ganesh)
+        || ferroui_skia_core::__internal::current_skia_options().effective_gpu_backend()
+            != ferroui_skia_core::SkiaGpuBackendPreference::Ganesh
 }
 
 /// Factory creating [`vulkan::GraphiteVulkanSkiaGpu`] for Vulkan contexts.

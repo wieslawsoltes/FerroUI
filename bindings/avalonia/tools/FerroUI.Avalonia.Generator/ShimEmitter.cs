@@ -1800,6 +1800,8 @@ internal sealed partial class ShimEmitter
                 if (_kernel.ExplicitMembers.Contains($"{typeKey}::EXPLICIT:E:{normIface}.{e.Name}")) continue;
                 var expKey = $"{ifaceName}.E.{eKey}";
                 if (!emittedExplicit.Add(expKey)) continue;
+                // One that nobody raises: who waits for it would wait for ever.
+                Guess(t, $"{iface.Name}.{e.Name}");
                 sb.AppendLine($"{indent}event {FormatType(e.EventHandlerType!)} {ifaceName}.{Esc(e.Name)} {{ add {{ }} remove {{ }} }}");
             }
             foreach (var m in iface.GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly).Where(Counts))

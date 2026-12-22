@@ -5,7 +5,8 @@ use crate::items_source::{unbox_item, IItemsList, ItemsChangedEventArgs, ItemsCh
 use crate::utils::{CollectionChangedEventManager, ICollectionChangedListener};
 use ferroui_base::utilities::HandlerList;
 use ferroui_base::{BoxedValue, PropertyValue};
-use std::cell::{Cell, RefCell};
+use ferroui_base::cell::RefCell;
+use std::cell::Cell;
 use std::marker::PhantomData;
 use std::ops::Deref;
 use std::rc::{Rc, Weak};

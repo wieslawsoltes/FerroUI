@@ -263,6 +263,20 @@ What ships has no names. Keep a library with symbols of the same commit, profile
 build: a later one has other addresses. On macOS and Linux build with `-C strip=none` and strip a copy; on Windows keep the `.pdb`
 beside the library.
 
+### 2.5 Folders of the machine it was built on
+
+A panic tells the place in the source it came from. For a generic function of another crate rustc writes the whole path of it into the library:
+the folder of the build and of the registry of Cargo, with the name of the user in it. The library of 22 December (`standard`, `dist`) has 188
+such texts, 12,114 bytes.
+
+`scripts/native_build.py` compiles every crate with these folders left out, so that a panic tells `src/FerroUI.Base/visual.rs` and not where
+that was. It gives rustc the option through a wrapper (`scripts/rustc_without_paths.sh`), as a build script is run again when the flags of all
+crates change, and the one of `skia-bindings` builds Skia. A crate that was compiled before keeps its paths: what is packed is built in a new target
+folder. The manifest of a library has the number of paths left in it, and `native_build.py verify`, which runs before the packages are made,
+refuses one that has any. On Windows the option is given in CI alone.
+
+**State:** the wrapper and the check have tests; no library is built with them yet.
+
 ## 3. How to check it
 
 | Question | Command |

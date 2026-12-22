@@ -27,7 +27,8 @@ use ferroui_base::{
     VisualImplExt,
     VisualTreeAttachmentEventArgs, WeakRef,
 };
-use std::cell::{Cell, RefCell};
+use ferroui_base::cell::RefCell;
+use std::cell::Cell;
 use std::cmp::Ordering;
 use rustc_hash::FxHashMap;
 use std::collections::HashMap;
