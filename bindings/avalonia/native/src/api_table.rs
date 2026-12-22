@@ -28,7 +28,7 @@ use crate::{
 use ferroui_capi::*;
 use std::ffi::{c_char, c_void};
 
-pub const FERRO_AVALONIA_API_TABLE_VERSION: u32 = 25;
+pub const FERRO_AVALONIA_API_TABLE_VERSION: u32 = 26;
 
 /// Versioned function-pointer table returned by [`ferro_avalonia_api_table`].
 /// Every field is a direct `extern "C"` function pointer with stable layout.
@@ -130,7 +130,6 @@ pub struct FerroAvaloniaApiTable {
     pub layout_events: extern "C" fn(FerroHandle, i32, bool) -> FerroStatus,
     pub items_changed: extern "C" fn(FerroHandle, i32, i32, i32, i32, i32, i32) -> FerroStatus,
     pub scroll_invalidated: extern "C" fn(FerroHandle) -> FerroStatus,
-    pub window_close: extern "C" fn(FerroHandle, i32, bool, bool) -> i64,
     pub window_set_scaling: extern "C" fn(FerroHandle, f64) -> FerroStatus,
     // The input of the elements of .NET (`managed_input.rs`).
     pub input_base: extern "C" fn(FerroHandle, i32, i64, bool) -> bool,
@@ -205,7 +204,6 @@ static API_TABLE: FerroAvaloniaApiTable = FerroAvaloniaApiTable {
     layout_events: ferro_avalonia_layout_events,
     items_changed: ferro_avalonia_items_changed,
     scroll_invalidated: ferro_avalonia_scroll_invalidated,
-    window_close: ferro_avalonia_window_close,
     window_set_scaling: ferro_avalonia_window_set_scaling,
     input_base: ferro_avalonia_input_base,
     input_raise: ferro_avalonia_input_raise,
