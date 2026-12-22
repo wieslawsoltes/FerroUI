@@ -107,7 +107,7 @@ fn line_of(line: FerroHandle) -> Option<Rc<dyn TextLine>> {
 }
 
 /// Draws what .NET owns the handle of: a line or a layout of lines.
-fn draw_text(text: FerroHandle, context: &mut DrawingContext, origin: Point) -> bool {
+pub(crate) fn draw_text(text: FerroHandle, context: &mut DrawingContext, origin: Point) -> bool {
     match line_of(text) {
         Some(line) => {
             line.draw(context, origin);

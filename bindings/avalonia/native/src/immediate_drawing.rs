@@ -8,12 +8,10 @@
 //! A record has colors and numbers, or handles that belong to no thread: a bitmap, shadows, the picture of a glyph run, and a brush or a pen that is
 //! more than a color ([`ferro_avalonia_shared_paint`]). None of them changes, and .NET keeps them until they are drawn.
 
-use crate::backend::cached_solid_brush;
-use crate::custom_draw::solid_pen;
 use crate::drawing::{call, matrix_of, FerroDrawRecord};
-use crate::managed_media::{guarded, rounded, slice, FerroPaint, FerroStroke};
+use crate::managed_media::{guarded, rounded, slice, Paints};
 use crate::ring::run_records;
-use ferroui_base::media::{BoxShadows, GlyphRun, IBrush, IPen, ImmediateDrawingContext, ImmediatePushedState, SharedBrush, SharedPen};
+use ferroui_base::media::{BoxShadows, GlyphRun, IBrush, IPen, ImmediateDrawingContext, ImmediatePushedState};
 use ferroui_base::platform::IGlyphRunImpl;
 use ferroui_base::utilities::MathUtilities;
 use ferroui_base::{Matrix, Point, Rect, RoundedRect};
@@ -109,7 +107,8 @@ impl Drawing {
         let pushed = &mut self.pushed;
         // SAFETY: .NET wrote the records up to there. Nothing that draws them calls .NET, so they stay as they are.
         let records = unsafe { std::slice::from_raw_parts(self.words.as_ptr().cast::<u8>(), end.min(CAPACITY)) };
-        let ran = run_records(records, |what, record, numbers| draw(context, pushed, what, record, numbers).unwrap_or(FERRO_BAD_HANDLE));
+        let mut paints = Paints::default();
+        let ran = run_records(records, |what, record, numbers| draw(context, pushed, &mut paints, what, record, numbers).unwrap_or(FERRO_BAD_HANDLE));
         self.transform = numbers_of(context.current_transform());
         ran.last
     }
@@ -163,27 +162,17 @@ fn numbers_of(m: Matrix) -> [f64; 9] {
     [m.m11, m.m12, m.m13, m.m21, m.m22, m.m23, m.m31, m.m32, m.m33]
 }
 
-/// A brush of a record, `None` for no brush, and an error for a handle of nothing.
-fn brush_of(paint: &FerroPaint) -> Option<Option<Rc<dyn IBrush>>> {
-    if paint.object != 0 {
-        return Some(Some(Rc::new(opaque::clone_value::<SharedBrush>(paint.object).ok()?)));
-    }
-    Some((paint.is_set != 0).then(|| cached_solid_brush(paint.argb)))
-}
-
-/// A pen of a record, `None` for one that draws nothing.
-fn pen_of(stroke: &FerroStroke) -> Option<Option<Rc<dyn IPen>>> {
-    if stroke.object != 0 {
-        let pen = opaque::clone_value::<SharedPen>(stroke.object).ok()?;
-        return Some((pen.brush().is_some() && pen.thickness() > 0.0).then(|| Rc::new(pen) as Rc<dyn IPen>));
-    }
-    Some(solid_pen(stroke.paint.argb, stroke.thickness))
+/// The brush of a record, and the pen where it draws something: .NET names none without a brush.
+fn seen<'a>(paints: &'a mut Paints, record: &FerroDrawRecord) -> (Option<&'a dyn IBrush>, Option<&'a dyn IPen>) {
+    let (fill, pen) = paints.of(&record.fill, &record.stroke);
+    (fill.map(|fill| &**fill), pen.map(|pen| &**pen).filter(|pen| pen.thickness() > 0.0))
 }
 
 /// Draws the record of a [`call`] as `ImmediateDrawingContext` does; `None` for a handle of nothing or too few numbers.
 fn draw(
     context: &mut ImmediateDrawingContext<'_>,
     pushed: &mut Vec<ImmediatePushedState>,
+    paints: &mut Paints,
     what: u16,
     record: &FerroDrawRecord,
     numbers: &[f64],
@@ -193,7 +182,7 @@ fn draw(
     let point = |at: usize| numbers.get(at..at + 2).map(|n| Point::new(n[0], n[1]));
     match what {
         call::DRAW_RECTANGLE | call::FILL_RECTANGLE => {
-            let (fill, pen, rect) = (brush_of(&record.fill)?, pen_of(&record.stroke)?, rect(0)?);
+            let ((fill, pen), rect) = (seen(paints, record), rect(0)?);
             if fill.is_none() && pen.is_none() {
                 return Some(FERRO_OK);
             }
@@ -204,20 +193,20 @@ fn draw(
                 if MathUtilities::is_zero(radius) { radius } else { radius.min(most) }
             };
             let shape = RoundedRect::from_radius_xy(rect, radius(4, rect.width / 2.0), radius(5, rect.height / 2.0));
-            context.platform_impl().draw_rectangle(fill.as_deref(), pen.as_deref(), shape, &shadows);
+            context.platform_impl().draw_rectangle(fill, pen, shape, &shadows);
         }
         call::DRAW_ELLIPSE => {
-            let (fill, pen) = (brush_of(&record.fill)?, pen_of(&record.stroke)?);
+            let (fill, pen) = seen(paints, record);
             let (center, x, y) = (point(0)?, number(2)?, number(3)?);
             if fill.is_some() || pen.is_some() {
                 let rect = Rect::new(center.x - x, center.y - y, x * 2.0, y * 2.0);
-                context.platform_impl().draw_ellipse(fill.as_deref(), pen.as_deref(), rect);
+                context.platform_impl().draw_ellipse(fill, pen, rect);
             }
         }
         call::DRAW_LINE => {
             let (from, to) = (point(0)?, point(2)?);
-            if let Some(pen) = pen_of(&record.stroke)? {
-                context.platform_impl().draw_line(Some(&*pen), from, to);
+            if let (_, Some(pen)) = seen(paints, record) {
+                context.platform_impl().draw_line(Some(pen), from, to);
             }
         }
         call::DRAW_BITMAP => {
@@ -231,8 +220,8 @@ fn draw(
         call::DRAW_GLYPH_RUN => {
             // A reference that was disposed has no glyphs.
             if record.object != 0 {
-                let (glyphs, fill) = (opaque::clone_value::<Arc<dyn IGlyphRunImpl>>(record.object).ok()?, brush_of(&record.fill)?);
-                context.platform_impl().draw_glyph_run(fill.as_deref(), &*glyphs);
+                let glyphs = opaque::clone_value::<Arc<dyn IGlyphRunImpl>>(record.object).ok()?;
+                context.platform_impl().draw_glyph_run(seen(paints, record).0, &*glyphs);
             }
         }
         // The corners of a rounded one follow the rectangle.
@@ -242,13 +231,12 @@ fn draw(
         }),
         call::PUSH_OPACITY => pushed.push(context.push_opacity(number(0)?, rect(1)?)),
         call::PUSH_OPACITY_MASK => {
-            let (mask, rect) = (brush_of(&record.fill), rect(0)?);
+            let rect = rect(0)?;
             // Its end comes in any case.
-            pushed.push(match mask.as_ref().and_then(|mask| mask.as_deref()?.as_immutable_brush()) {
+            pushed.push(match seen(paints, record).0.and_then(|mask| mask.as_immutable_brush()) {
                 Some(mask) => context.push_opacity_mask(mask, rect),
                 None => ImmediatePushedState::NONE,
             });
-            mask?;
         }
         call::PUSH_SET_TRANSFORM => pushed.push(context.push_set_transform(matrix_of(numbers)?)),
         call::PUSH_PRE_TRANSFORM => pushed.push(context.push_pre_transform(matrix_of(numbers)?)),
@@ -373,6 +361,7 @@ pub extern "C" fn ferro_avalonia_glyph_run_picture(run: FerroHandle) -> FerroHan
 mod tests {
     use super::*;
     use crate::described::shared_paint;
+    use crate::managed_media::{FerroPaint, FerroStroke};
     use ferroui_base::media::immutable::{ImmutableDashStyle, ImmutableGradientStop, ImmutableLinearGradientBrush, ImmutablePen, ImmutableSolidColorBrush};
     use ferroui_base::media::{Colors, GradientSpreadMethod, IImmutableBrush, PenLineCap, PenLineJoin};
     use ferroui_base::platform::{IReadableBitmapImpl, IRenderTargetBitmapImpl};

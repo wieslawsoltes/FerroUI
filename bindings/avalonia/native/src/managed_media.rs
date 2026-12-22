@@ -673,7 +673,7 @@ pub unsafe extern "C" fn ferro_avalonia_parts(owner: FerroHandle, out: *mut Ferr
 
 /// A brush: an object of FerroUI, or else a color.
 #[repr(C)]
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Default, PartialEq)]
 pub struct FerroPaint {
     pub object: FerroHandle,
     pub argb: u32,
@@ -682,7 +682,7 @@ pub struct FerroPaint {
 
 /// A pen: an object of FerroUI, or else a brush and a thickness.
 #[repr(C)]
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Default, PartialEq)]
 pub struct FerroStroke {
     pub paint: FerroPaint,
     pub object: FerroHandle,
@@ -698,7 +698,7 @@ pub(crate) unsafe fn brush_of(paint: *const FerroPaint) -> Option<Rc<dyn IBrush>
         // One that does not change (`ferro_avalonia_shared_paint`).
         Some(Rc::new(opaque::clone_value::<SharedBrush>(paint.object).ok()?))
     } else if paint.object != 0 {
-        value_of::<Rc<dyn IBrush>>(paint.object)
+        object_of(paint.object)?.cast::<ferroui_base::media::Brush>().map(Into::into).or_else(|| value_of(paint.object))
     } else {
         (paint.is_set != 0).then(|| cached_solid_brush(paint.argb))
     }
@@ -712,9 +712,42 @@ pub(crate) unsafe fn pen_of(stroke: *const FerroStroke) -> Option<Rc<dyn IPen>> 
     if opaque::is_opaque(stroke.object) {
         Some(Rc::new(opaque::clone_value::<SharedPen>(stroke.object).ok()?))
     } else if stroke.object != 0 {
-        value_of::<Rc<dyn IPen>>(stroke.object)
+        object_of(stroke.object)?.cast::<ferroui_base::media::Pen>().map(Into::into).or_else(|| value_of(stroke.object))
     } else {
         solid_pen(stroke.paint.argb, stroke.thickness)
+    }
+}
+
+/// The brush and the pen of the last record. Most calls of a drawing have the same again, and to find one by its color or its object takes longer than to
+/// draw a line with it. What they are found by stays what it is while records are drawn: a handle is given once, and what it names is followed.
+#[derive(Default)]
+pub(crate) struct Paints {
+    fill: (FerroPaint, Option<Rc<dyn IBrush>>),
+    stroke: (FerroStroke, Option<Rc<dyn IPen>>),
+}
+
+impl Paints {
+    pub(crate) fn brush(&mut self, fill: &FerroPaint) -> Option<&Rc<dyn IBrush>> {
+        if self.fill.0 != *fill {
+            // SAFETY: a paint of the caller's.
+            self.fill = (*fill, unsafe { brush_of(fill) });
+        }
+        self.fill.1.as_ref()
+    }
+
+    pub(crate) fn pen(&mut self, stroke: &FerroStroke) -> Option<&Rc<dyn IPen>> {
+        if self.stroke.0 != *stroke {
+            // SAFETY: a pen of the caller's.
+            self.stroke = (*stroke, unsafe { pen_of(stroke) });
+        }
+        self.stroke.1.as_ref()
+    }
+
+    /// Both, for a record that may have both.
+    pub(crate) fn of(&mut self, fill: &FerroPaint, stroke: &FerroStroke) -> (Option<&Rc<dyn IBrush>>, Option<&Rc<dyn IPen>>) {
+        self.brush(fill);
+        self.pen(stroke);
+        (self.fill.1.as_ref(), self.stroke.1.as_ref())
     }
 }
 

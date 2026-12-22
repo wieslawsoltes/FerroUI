@@ -65,8 +65,9 @@ pub extern "C" fn ferro_avalonia_release_later(handle: FerroHandle, peer: isize)
         return;
     }
     if is_opaque(handle) {
-        // It goes back to its thread by itself, after what an operation drew with it here.
+        // It goes back to its thread by itself, after what was recorded with it here is drawn.
         crate::immediate_drawing::settle();
+        crate::ring::settle();
         ferroui_capi_base::ferro_opaque_release(handle);
         return;
     }
@@ -132,7 +133,7 @@ pub(crate) fn for_making(size: usize) {
 
 /// What was recorded and what was written may still name the handles that go now.
 fn settle() {
-    crate::ring::ferro_avalonia_ring_flush();
+    crate::ring::settle();
     call(crate::changes::take);
 }
 

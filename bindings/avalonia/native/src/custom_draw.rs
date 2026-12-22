@@ -181,6 +181,8 @@ pub(crate) fn run_managed_render(context: &mut DrawingContext<'_>, draw: impl Fn
     });
     let _guard = DrawFrameGuard { expected_token: token, ctx_ptr: ptr };
     draw(token);
+    // What .NET recorded waits in the ring still: it does not call for that.
+    crate::ring::settle();
 }
 
 /// Native FerroUI `ICustomDrawOperation` bridging directly into a managed C#

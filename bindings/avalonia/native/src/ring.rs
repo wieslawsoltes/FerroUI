@@ -8,7 +8,7 @@
 //! start of the ring.
 
 use crate::drawing::{draw, FerroDrawRecord};
-use crate::managed_media::guarded;
+use crate::managed_media::{guarded, Paints};
 use ferroui_capi::{FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_INVALID_STATE, FERRO_INVALID_VALUE, FERRO_OK};
 use std::cell::RefCell;
 use std::sync::atomic::{AtomicI32, AtomicU32, AtomicU64, Ordering};
@@ -123,7 +123,8 @@ pub extern "C" fn ferro_avalonia_ring_flush() -> i64 {
 
     // SAFETY: the bytes were copied there above.
     let records: &[u8] = unsafe { std::slice::from_raw_parts(scratch.as_ptr().cast::<u8>(), end) };
-    let ran = run_records(records, |what, record, numbers| guarded(FERRO_INVALID_VALUE, || draw(what, record, numbers)));
+    let mut paints = Paints::default();
+    let ran = run_records(records, |what, record, numbers| guarded(FERRO_INVALID_VALUE, || draw(&mut paints, what, record, numbers)));
 
     SCRATCH_POOL.with(|pool| {
         let mut p = pool.borrow_mut();
@@ -138,6 +139,14 @@ pub extern "C" fn ferro_avalonia_ring_flush() -> i64 {
         ring.error_count.fetch_add(ran.errors, Ordering::Relaxed);
     }
     ran.applied as i64
+}
+
+/// Draws what waits in the ring, if anything does. On another thread than the UI thread nothing does.
+#[inline]
+pub(crate) fn settle() {
+    if RING.get().is_some_and(|ring| ring.write_pos.load(Ordering::Relaxed) != 0) {
+        ferro_avalonia_ring_flush();
+    }
 }
 
 /// What became of the records of [`run_records`]: how many there were, how many failed, and the status of the last that did.

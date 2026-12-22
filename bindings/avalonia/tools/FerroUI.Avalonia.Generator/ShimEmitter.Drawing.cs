@@ -48,15 +48,14 @@ internal sealed partial class ShimEmitter
     /// <summary>A call of a class whose calls are records (`recorded` with its own name): what it names lives until it is drawn, and a state it pushes is the next level.</summary>
     private string? Drawn(Type owner, MethodInfo m)
         => _table.Recorded.GetValueOrDefault(owner.FullName ?? "") == owner.Name && m.IsPublic && (m.Name.StartsWith("Draw", StringComparison.Ordinal) || m.Name.StartsWith("Fill", StringComparison.Ordinal) || m.Name.StartsWith("Push", StringComparison.Ordinal))
-            ? Recorded(m, isAtOnce: false) : null;
+            ? Recorded(m, isOperation: true) : null;
 
-    /// <summary>A call as a record. An object that may change after the call is drawn with at once; one that does not is kept until it is drawn, as everything where
-    /// <paramref name="isAtOnce"/> is not said.</summary>
-    private string Recorded(MethodInfo m, bool isAtOnce = true)
+    /// <summary>A call as a record, which keeps what it names. An operation (<paramref name="isOperation"/>) names only what does not change.</summary>
+    private string Recorded(MethodInfo m, bool isOperation = false)
     {
         var call = m.Name.EndsWith("Core", StringComparison.Ordinal) ? m.Name[..^"Core".Length] : m.Name;
         if (call.StartsWith("Pop", StringComparison.Ordinal)) return "=> Record(FerroDraw.Pop, 0, default, default);";
-        string known = "0", fill = "default", stroke = "default", check = "", kept = "", otherwise = "";
+        string known = "0", fill = "default", stroke = "default", check = "", otherwise = "";
         var (values, structs, inOrder) = (new List<string>(), new List<(Type Type, string Name)>(), new List<string>());
         foreach (var p in m.GetParameters())
         {
@@ -65,8 +64,8 @@ internal sealed partial class ShimEmitter
             else if (type.FullName is "Avalonia.Media.IPen" or "Avalonia.Media.Immutable.ImmutablePen") stroke = $"{Media}.Stroke({name}, Kept)";
             else if (type.IsInterface && type.Namespace == "Avalonia.Media")
             {
-                known = $"{Media}.HandleOf({name})";
-                (check, kept) = isAtOnce ? (check, " Flush();") : ($"global::System.ArgumentNullException.ThrowIfNull({name}); ", $" Kept.Add({name});");
+                known = $"{Media}.Named({name}, Kept)";
+                if (isOperation) check = $"global::System.ArgumentNullException.ThrowIfNull({name}); ";
             }
             else if (type.FullName is "System.Double" or "System.Single")
             {
@@ -80,8 +79,8 @@ internal sealed partial class ShimEmitter
             }
             else if (Binder!.IsOwned(type) || IsAvaloniaObject(type))
             {
-                known = type.IsValueType ? $"({name}._ferro?.Handle ?? 0)" : $"{name}.FerroHandle";
-                kept = type.IsValueType ? $" if ({name}._ferro is {{ }} own) Kept.Add(own);" : isAtOnce ? $" Flush(); global::System.GC.KeepAlive({name});" : $" Kept.Add({name});";
+                // Shadows do not change; a text and glyphs give their handle to nobody else until they are drawn.
+                known = type.IsValueType ? $"{Media}.Named({name}._ferro, Kept)" : IsAvaloniaObject(type) || isOperation ? $"{Media}.Named({name}, Kept)" : $"{name}._ferro.ForRecord(Kept)";
                 if (m.IsPublic && !type.IsValueType) check = $"global::System.ArgumentNullException.ThrowIfNull({name}); ";
             }
             else if (type.IsValueType)
@@ -90,7 +89,7 @@ internal sealed partial class ShimEmitter
             // An implementation of the platform, which FerroUI has none of.
             else return "{ }";
         }
-        if (isAtOnce && !m.IsAbstract && known.StartsWith(Media, StringComparison.Ordinal))
+        if (!isOperation && !m.IsAbstract && known.StartsWith(Media, StringComparison.Ordinal))
         {
             // An object of an application draws itself.
             otherwise = $" else base.{Esc(m.Name)}({string.Join(", ", m.GetParameters().Select(p => Esc(p.Name!)))});";
@@ -101,7 +100,7 @@ internal sealed partial class ShimEmitter
         else if (structs is [var one]) numbers = $", new global::System.ReadOnlySpan<double>(&{one.Name}, {Numbers(one.Type)})";
         else if (structs.Count > 1)
             numbers = $", global::System.Runtime.InteropServices.MemoryMarshal.Cast<{FormatType(structs[0].Type)}, double>([{string.Join(", ", structs.Select(static s => s.Name))}])";
-        return $"{{ {check}Record(FerroDraw.{call}, {known}, {fill}, {stroke}{numbers});{otherwise}{kept}{(isAtOnce || m.ReturnType.FullName == "System.Void" ? "" : " return new(this, ++_level);")} }}";
+        return $"{{ {check}Record(FerroDraw.{call}, {known}, {fill}, {stroke}{numbers});{otherwise}{(isOperation && m.ReturnType.FullName != "System.Void" ? " return new(this, ++_level);" : "")} }}";
     }
 
     /// <summary>The object of FerroUI for a value that is none of the property system: one of the class of its interface with the same properties.</summary>

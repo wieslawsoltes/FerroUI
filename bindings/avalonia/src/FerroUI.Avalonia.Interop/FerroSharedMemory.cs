@@ -51,28 +51,24 @@ public readonly struct FerroSignal<T>(FerroSharedSignals signals, long slot, lon
 /// <summary>What a drawing draws, as records in shared memory (`FerroDrawRecord`), with what they name: that lives until FerroUI has drawn them.</summary>
 public abstract unsafe class FerroRecords
 {
+    /// <summary>The bytes of the largest record: that of a rounded rectangle has 168.</summary>
+    private const uint Largest = 256;
     private int _drawn;
     public List<object?> Kept { get; } = [];
 
     /// <summary>Has FerroUI draw what waits.</summary>
     protected abstract void Draw();
 
-    /// <summary>Writes a record where the last one ended. All that wait are drawn first where there is no room for it.</summary>
+    /// <summary>Writes a record where the last one ended, and has all of them drawn where there is no room for another: what that names is looked up before it is written.</summary>
     protected void Add(byte* memory, uint capacity, uint* end, ushort what, long drawing, ulong known, in FerroPaint fill, in FerroStroke stroke, ReadOnlySpan<double> numbers)
     {
         uint size = (uint)(sizeof(FerroDrawRecord) + numbers.Length * sizeof(double));
-        if (size > capacity) throw new InvalidOperationException($"A record of a drawing of {size} bytes does not fit into the ring.");
-        while (size > capacity - *end)
-        {
-            // The brush and the pen of this one are still to be drawn with.
-            object?[] last = [.. Kept.TakeLast(2)];
-            Flush();
-            Kept.AddRange(last);
-        }
+        if (size > Largest) throw new InvalidOperationException($"A record of a drawing has {size} bytes.");
         var record = (FerroDrawRecord*)(memory + *end);
         *record = new() { Header = (ulong)FerroRingOp.Draw | (ulong)what << 16 | (ulong)size << 32, Token = drawing, Object = known, Fill = fill, Stroke = stroke };
         numbers.CopyTo(new Span<double>(record + 1, numbers.Length));
         Volatile.Write(ref *end, *end + size);
+        if (capacity - *end < Largest) Flush();
     }
 
     /// <summary>Draws all that waits. What draws may call .NET, which records again: that lets go of its own objects only.</summary>
@@ -81,7 +77,8 @@ public abstract unsafe class FerroRecords
         int from = _drawn;
         _drawn = Kept.Count;
         Draw();
-        if (Kept.Count > from) Kept.RemoveRange(from, Kept.Count - from);
+        foreach (var known in CollectionsMarshal.AsSpan(Kept)[from..]) (known as FerroOwned)?.IsDrawn();
+        Kept.RemoveRange(from, Kept.Count - from);
         _drawn = from;
     }
 }
