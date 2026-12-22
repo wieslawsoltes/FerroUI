@@ -77,6 +77,14 @@ internal partial class DispatcherPriorityQueue
         return null;
     }
 
+    public void RemoveItem(DispatcherOperation item)
+    {
+        Debug.Assert(item != null, "PriorityQueue.RemoveItem: invalid item.");
+        Debug.Assert(item.Chain != null, "PriorityQueue.RemoveItem: a chain should exist.");
+        RemoveItemFromPriorityChain(item);
+        RemoveItemFromSequentialChain(item);
+    }
+
     public void ChangeItemPriority(DispatcherOperation item, DispatcherPriority priority)
     {
         RemoveItemFromPriorityChain(item);
