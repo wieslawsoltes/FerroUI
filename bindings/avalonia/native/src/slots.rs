@@ -1165,12 +1165,20 @@ pub unsafe extern "C" fn ferro_avalonia_slot_write_both(object: *const FerroObje
             return answered(object, property, status, told);
         }
         // SAFETY: the caller's.
-        let status = second_half(object, property, told, || unsafe { crate::values::give_counterpart(object, own, given) });
+        let status = second_half(object, property, told, || unsafe {
+            let status = crate::values::give_counterpart(object, own, given);
+            crate::store::take_coerced(object, own, told);
+            status
+        });
         drop(before);
         return status;
     }
     // SAFETY: the caller's.
-    unsafe { crate::values::give_counterpart(object, own, given) }
+    unsafe {
+        let status = crate::values::give_counterpart(object, own, given);
+        crate::store::take_coerced(object, own, std::ptr::null_mut());
+        status
+    }
 }
 
 /// The objects, the templates and the bindings .NET gives in another way: an item is a number of FerroUI, which has nothing of it to bind, a tag
