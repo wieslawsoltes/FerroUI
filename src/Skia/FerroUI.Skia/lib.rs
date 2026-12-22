@@ -96,8 +96,8 @@ pub use skia_backend_context::SkiaContext;
 #[cfg(feature = "app-builder")]
 pub use skia_application_extensions::SkiaApplicationExtensions;
 pub use skia_options::{
-    DEFAULT_FRAME_PIPELINING_BANDS, DEFAULT_MAX_GPU_RESOURCE_SIZE_BYTES, MAX_FRAME_PIPELINING_BANDS, SkiaFramePipelining,
-    SkiaOptions,
+    DEFAULT_FRAME_PIPELINING_BANDS, DEFAULT_MAX_GPU_RESOURCE_SIZE_BYTES, MAX_FRAME_PIPELINING_BANDS,
+    SkiaFramePipelining, SkiaGpuBackendPreference, SkiaOptions,
 };
 pub use text_rendering_override::{
     set_text_rendering_override, startup_text_rendering_override, text_rendering_override, TextRenderingOverride,

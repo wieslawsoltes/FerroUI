@@ -1,5 +1,4 @@
 #nullable enable
-using FerroAbi = FerroUI.Abi.Avalonia_Base.FerroAbi;
 
 namespace Avalonia.Media
 {
@@ -131,72 +130,11 @@ namespace Avalonia.Media
         }
     }
 
-    public abstract partial class GradientBrush
-    {
-        internal GradientBrush() { if (!FerroObjects.IsTaking) GradientStops = new GradientStops(); }
-    }
-
-    public sealed partial class TransformGroup
-    {
-        public override Matrix Value => Children?.Aggregate(Matrix.Identity, static (value, child) => value * child.Value) ?? Matrix.Identity;
-    }
-
-    public abstract unsafe partial class Drawing
-    {
-        /// <summary>The bounds of what is drawn, as FerroUI measures them.</summary>
-        private protected Rect Measured()
-        {
-            Rect bounds;
-            return FerroImports.DrawingBounds(FerroHandle, (double*)&bounds) == 0 ? bounds : default;
-        }
-    }
-
-    public partial class GeometryDrawing { public override Rect GetBounds() => Measured(); }
-    public partial class ImageDrawing { public override Rect GetBounds() => Measured(); }
-    public partial class GlyphRunDrawing { public override Rect GetBounds() => Measured(); }
     public partial class DrawingImage { void IImage.Draw(DrawingContext context, Rect sourceRect, Rect destRect) => context.DrawImage(this, sourceRect, destRect); }
-    public partial class DrawingGroup
-    {
-        public override Rect GetBounds() => Measured();
-        public DrawingContext Open() => new FerroDrawingContext(FerroImports.GroupDraw(FerroHandle), isOwn: true);
-    }
-
-    public abstract unsafe partial class Geometry
-    {
-        /// <summary>The geometry of FerroUI with the values .NET has now.</summary>
-        private ulong Current { get { FerroSharedRing.FlushIfPending(); return FerroHandle; } }
-
-        private protected Geometry CloneInFerro() => FerroObjects.Take<Geometry>(FerroImports.GeometryClone(Current))!;
-
-        public bool StrokeContains(IPen? pen, Point point)
-        {
-            var stroke = NativeMedia.Stroke(pen);
-            return FerroImports.GeometryContains(Current, &stroke, point.X, point.Y);
-        }
-
-        public bool TryGetPointAndTangentAtDistance(double distance, out Point point, out Point tangent)
-        {
-            Point* found = stackalloc Point[2];
-            bool has = FerroImports.GeometryPoint(Current, distance, (double*)found);
-            (point, tangent) = has ? (found[0], found[1]) : default;
-            return has;
-        }
-    }
 
     public partial class StreamGeometry
     {
         public StreamGeometryContext Open() => new(this is PathGeometry path ? new Visuals.Platform.PathGeometryContext(path) : new Platform.FigureNumbers(this) as Platform.IGeometryContext);
-    }
-
-    public partial class PolylineGeometry
-    {
-        public PolylineGeometry() { if (!FerroObjects.IsTaking) Points = new Points(); }
-        public PolylineGeometry(IEnumerable<Point> points, bool isFilled) : this(points, isFilled, FillRule.EvenOdd) { }
-        public PolylineGeometry(IEnumerable<Point> points, bool isFilled, FillRule fillRule)
-        {
-            (IsFilled, Points) = (isFilled, new Points(points));
-            FerroAbi.Check(FerroAbi.ferro_polyline_geometry_set_fill_rule(FerroHandle, (int)fillRule));
-        }
     }
 }
 

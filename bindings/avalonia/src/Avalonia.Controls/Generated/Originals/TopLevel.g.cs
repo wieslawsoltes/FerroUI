@@ -36,7 +36,7 @@ namespace Avalonia.Controls
     {
         private IStorageProvider? _storageProvider;
         private Screens? _screens;
-        public IStorageProvider StorageProvider => _storageProvider ??= AvaloniaLocator.Current.GetService<IStorageProviderFactory>()?.CreateProvider(this) ?? PlatformImpl?.TryGetFeature<IStorageProvider>() ?? new BclStorageProvider(() => FerroHandle);
+        public IStorageProvider StorageProvider => _storageProvider ??= AvaloniaLocator.Current.GetService<IStorageProviderFactory>()?.CreateProvider(this) ?? PlatformImpl?.TryGetFeature<IStorageProvider>() ?? new FerroStorageProvider(() => FerroHandle);
         public IInsetsManager? InsetsManager => PlatformImpl?.TryGetFeature<IInsetsManager>();
         public IInputPane? InputPane => PlatformImpl?.TryGetFeature<IInputPane>();
         public ILauncher Launcher => PlatformImpl?.TryGetFeature<ILauncher>() ?? new FerroLauncher(() => FerroHandle);

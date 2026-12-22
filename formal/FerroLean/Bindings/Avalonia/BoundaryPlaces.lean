@@ -60,7 +60,8 @@ private def interop (file name : String) : CodePlace := ⟨"bindings/avalonia/sr
 def placesOf : Area → Places
   | .values => {
       code := [⟨"src/FerroUI.Base/property_store/value_store.rs", "StoreLayout"⟩, native "slots" "ferro_avalonia_slot_write",
-        native "store" "tell", native "store" "settled", interop "FerroSlots" "Find", interop "FerroSlots" "Inherited", interop "FerroSlots" "Write",
+        native "slots" "ferro_avalonia_slot_over",
+        native "store" "tell", native "store" "settled", interop "FerroSlots" "SlotOf", interop "FerroSlots" "Inherited", interop "FerroSlots" "Add",
         ⟨"src/FerroUI.Base/language_binding.rs", "effects_on"⟩, base "AvaloniaObject" "ValueChanged"]
       tests := ["TestPropertySystem", "TestQuietWrites", "TestAuthenticDefaultsAndInheritance", "TestInheritedValues", "TestWhoGivesAValue", "TestRefusedValues"]
       laws := [``SlotReading.every_read_agrees, ``SlotReading.exact_flag_is_right_and_calls_less, ``SlotReading.slots_may_be_compared_first,
@@ -84,7 +85,7 @@ def placesOf : Area → Places
         ``ObjectPlaceResults.a_form_is_freed_once, ``ObjectPlaceResults.every_question_is_defined]
       contracts := ["last_copy_frees", "serial_is_compared", "list_then_handle", "handles_are_never_given_back", "second_property", "a_handle_of_a_value"] }
   | .directProperties => {
-      code := [base "AvaloniaObject" "SetAndRaise", base "AvaloniaObject" "SetDirectStoreValue"]
+      code := [⟨"bindings/avalonia/src/Avalonia.Base/Generated/Originals/AvaloniaObject.g.cs", "SetAndRaise"⟩, base "AvaloniaObject" "Kept"]
       tests := ["TestPropertySystem", "TestControlsAndLayout"], contracts := ["second_store"] }
   | .sources => {
       code := [native "store" "ferro_avalonia_store_open", native "slots" "Values", base "AvaloniaObject" "ValueSource"]
@@ -120,7 +121,7 @@ def placesOf : Area → Places
       code := [native "managed_trees" "ferro_avalonia_above", native "managed_trees" "ferro_avalonia_tree_children",
         native "managed_trees" "ferro_avalonia_tree_change", native "managed_trees" "ferro_avalonia_tree_watch",
         native "managed_trees" "ferro_avalonia_tree_notify", native "managed_trees" "ferro_avalonia_owner_of", native "records" "unleave",
-        base "Trees" "ChildrenLink", base "Trees" "Told", base "Trees" "KeepTaken"]
+        base "Trees" "ChildrenLink", base "Trees" "Told", base "Trees" "Around"]
       tests := ["TestVisualTreeAndPanelOps", "TestManyChildren", "TestAChildIsOneValue", "TestShownStaysWithoutHolders"]
       laws := [``OneTreeLaws.one_tree, ``OneTreeLaws.places_alone_are_wrong, ``OneTreeLaws.two_may_be_one_too_many,
         ``OneTreeLaws.a_change_in_between_is_missed, ``TakenObjects.kept_as_long_as_its_owner, ``TakenObjects.parts_of_what_is_not_shown_are_lost,
@@ -145,7 +146,7 @@ def placesOf : Area → Places
       tests := ["TestSingleDispatcher"], contracts := ["static_table"] }
   | .layoutOverrides => {
       code := [native "managed" "measure_slot", native "managed" "arrange_slot", native "managed" "ferro_avalonia_class_hooks",
-        interop "FerroClasses" "SetHooks", base "StylingAndVisual" "OverriddenMembers"]
+        interop "FerroClasses" "SetHooks", base "Objects" "OverriddenMembers"]
       tests := ["TestForeignControl"], costs := [``OperationLaws.layout_crosses_for_overrides_only]
       contracts := ["call_back", "told_for_the_next_object"] }
   | .layoutResults => {
@@ -168,11 +169,11 @@ def placesOf : Area → Places
       code := [interop "FerroJobs" "FerroJobs", base "Threading" "DispatcherPriorityQueue"]
       tests := ["TestThreading", "TestOneQueue"], contracts := ["job_stays_in_net"] }
   | .release => {
-      code := [interop "FerroFrameAndDispatcher" "FerroHandleRegistry", interop "FerroElements" "Look"]
+      code := [native "managed_released" "ferro_avalonia_release_later", native "managed_released" "take_back", interop "FerroElements" "Look"]
       tests := ["TestRound3Regressions", "TestElementsThatLeft"]
-      costs := [``OperationLaws.collector_work_for_elements], contracts := ["by_sixty_four"] }
+      costs := [``OperationLaws.collector_work_for_elements], contracts := ["in_one_pass"] }
   | .peers => {
-      code := [native "records" "Record", native "records" "take_record", native "managed" "forget", interop "FerroElements" "FerroElements", interop "FerroWeak" "FerroOwner", interop "FerroChanges" "FerroRecord", native "managed" "ferro_avalonia_make", interop "FerroClasses" "Make",
+      code := [native "records" "Record", native "records" "take_record", native "managed" "forget", interop "FerroElements" "FerroElements", interop "FerroChanges" "FerroRecord", native "managed" "ferro_avalonia_make", interop "FerroClasses" "Make",
         base "AvaloniaObject" "CreateNativeFerroHandle"]
       tests := ["TestBuiltPartsLive"]
       laws := [``RecordNumbers.a_number_finds_no_record_of_another, ``RecordNumbers.an_address_does_not_say_who_it_was,

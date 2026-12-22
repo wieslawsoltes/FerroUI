@@ -22,12 +22,15 @@ public static partial class FerroBackendAppBuilderExtensions
     {
         var options = new FerroUIOptions();
         configure?.Invoke(options);
-        FerroBackendHost.ConfiguredTheme = options.Theme;
         return SetRenderer(SetWindowing(builder, options.Windowing), options.Renderer).AfterPlatformServicesSetup(_ =>
         {
             if (!FerroNative.IsAvailable) return;
             FerroSharedSignals.GetOrInit(options.SignalTableCapacity);
             FerroSharedRing.GetOrInit(options.CommandRingCapacityBytes);
+        }).AfterSetup(_ =>
+        {
+            // The application has made its styles by now: a theme that is there is the one it wants.
+            if (FerroBackendHost.ActiveTheme == FerroThemeKind.None) FerroBackendHost.SetTheme(options.Theme);
         });
     }
 

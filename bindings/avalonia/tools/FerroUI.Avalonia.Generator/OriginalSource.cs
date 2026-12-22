@@ -12,12 +12,14 @@ namespace FerroUI.Avalonia.Generator;
 /// <item><c>only</c>: by type the members taken, where FerroUI has the rest of the class; one of several with the types of its parameters.</item>
 /// <item><c>without</c>: members or types that are left out, as the generator writes them another way.</item>
 /// <item><c>named</c>: members that have another name here, so that one in <c>Runtime/</c> calls them.</item>
+/// <item><c>branches</c>: by method the properties it hears here, where it tells by <c>if</c> which one changed: FerroUI does the rest.</item>
+/// <item><c>omit</c>: methods nobody calls, as FerroUI does what they do.</item>
 /// <item><c>replace</c>: texts of the source with what stands here in their place. Each is there exactly once, so that a source that changes is noticed.</item>
 /// </list>
 /// </summary>
 internal sealed class OriginalSource
 {
-    private sealed record Entry(Dictionary<string, string>? Only, string[]? Without, Dictionary<string, string>? Named, Dictionary<string, string>? Replace);
+    private sealed record Entry(Dictionary<string, string>? Only, string[]? Without, Dictionary<string, string>? Named, Dictionary<string, string>? Replace, Dictionary<string, string>? Branches, string[]? Omit);
 
     private readonly Dictionary<string, Dictionary<string, Entry>> _projects;
     private readonly string _root;
@@ -65,7 +67,11 @@ internal sealed class OriginalSource
         private readonly HashSet<string> _found = new(StringComparer.Ordinal);
         private readonly string[]? _only = entry.Only?.SelectMany(static of => of.Value.Split(' ').Select(member => $"{of.Key}.{member}")).ToArray();
 
-        public IEnumerable<string> Missing() => (_only ?? []).Concat(entry.Without ?? []).Concat(entry.Named?.Keys ?? Enumerable.Empty<string>()).Where(name => !_found.Contains(name));
+        /// <summary>The properties the method that is visited hears, as <c>branches</c> has them.</summary>
+        private string[]? _heard;
+
+        public IEnumerable<string> Missing() => (_only ?? []).Concat(entry.Without ?? []).Concat(entry.Named?.Keys ?? Enumerable.Empty<string>()).Concat(entry.Omit ?? [])
+            .Concat(entry.Branches?.SelectMany(static of => of.Value.Split(' ').Select(property => $"{of.Key}.{property}")) ?? []).Where(name => !_found.Contains(name));
 
         // Comments and directives stay with the original.
         public override SyntaxTrivia VisitTrivia(SyntaxTrivia trivia) => trivia.IsKind(SyntaxKind.WhitespaceTrivia) || trivia.IsKind(SyntaxKind.EndOfLineTrivia) ? trivia : default;
@@ -74,6 +80,34 @@ internal sealed class OriginalSource
         public override SyntaxNode? VisitStructDeclaration(StructDeclarationSyntax node) => Type(node, (TypeDeclarationSyntax)base.VisitStructDeclaration(node)!);
         public override SyntaxNode? VisitRecordDeclaration(RecordDeclarationSyntax node) => Type(node, (TypeDeclarationSyntax)base.VisitRecordDeclaration(node)!);
         public override SyntaxNode? VisitInterfaceDeclaration(InterfaceDeclarationSyntax node) => Type(node, (TypeDeclarationSyntax)base.VisitInterfaceDeclaration(node)!);
+
+        public override SyntaxNode? VisitMethodDeclaration(MethodDeclarationSyntax node)
+        {
+            var name = $"{(node.Parent as TypeDeclarationSyntax)?.Identifier.Text}.{Declared(node)}";
+            _heard = entry.Branches?.GetValueOrDefault(name)?.Split(' ');
+            var method = base.VisitMethodDeclaration(node);
+            foreach (var property in _heard ?? []) if (node.DescendantNodes().OfType<IfStatementSyntax>().Any(one => Hears(one, property))) _found.Add($"{name}.{property}");
+            _heard = null;
+            return method;
+        }
+
+        private static bool Hears(IfStatementSyntax branch, string? property = null)
+            => branch.Condition.DescendantNodesAndSelf().OfType<BinaryExpressionSyntax>().Any(one => one.IsKind(SyntaxKind.EqualsExpression) && one.Left is MemberAccessExpressionSyntax { Name.Identifier.Text: "Property" }
+                && (property is null || one.Right.ToString() == property));
+
+        /// <summary>A branch for a property FerroUI alone hears goes, and the next one has its place.</summary>
+        public override SyntaxNode? VisitIfStatement(IfStatementSyntax node)
+        {
+            if (_heard is null || !Hears(node) || _heard.Any(property => Hears(node, property))) return base.VisitIfStatement(node);
+            return node.Else is { } other ? Visit(other.Statement) : node.Parent is ElseClauseSyntax ? SyntaxFactory.Block() : null;
+        }
+
+        public override SyntaxNode? VisitExpressionStatement(ExpressionStatementSyntax node)
+        {
+            var called = (node.Expression as InvocationExpressionSyntax)?.Expression.ToString();
+            if (called is null || !Says(entry.Omit, called)) return base.VisitExpressionStatement(node);
+            return node.Parent is BlockSyntax ? null : SyntaxFactory.Block();
+        }
 
         private static string Named(TypeDeclarationSyntax type) => type.TypeParameterList?.Parameters.Count is { } arity ? $"{type.Identifier.Text}`{arity}" : type.Identifier.Text;
 

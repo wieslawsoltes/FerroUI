@@ -71,6 +71,16 @@ pub extern "C" fn ferro_avalonia_flyout_show(flyout: FerroHandle, target: FerroH
     })
 }
 
+/// Sets the control a flyout is shown at (`FlyoutBase::set_target`, for derived classes). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_flyout_target(flyout: FerroHandle, target: FerroHandle) -> FerroStatus {
+    let Some(flyout) = object_of(flyout).and_then(|object| object.cast::<FlyoutBase>()) else {
+        return FERRO_BAD_HANDLE;
+    };
+    let target = object_of(target).and_then(|object| object.cast::<Control>());
+    status_of(|| flyout.set_target(target))
+}
+
 /// The popup of a flyout: its handle, or `0`. UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_flyout_popup(flyout: FerroHandle) -> FerroHandle {

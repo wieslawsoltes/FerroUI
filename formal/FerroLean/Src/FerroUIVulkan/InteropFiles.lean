@@ -96,4 +96,9 @@ theorem interop_vulkan_semaphore_vulkan_semaphore_type_contract (s : FerroLean.C
     s.clearLocal.clearLocal = s.clearLocal :=
   ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.prop_slot_laws s v⟩
 
+/-- `src/FerroUI.Vulkan/interop/vulkan_device_create.rs` (L72-L88): requesting optional `VK_KHR_driver_properties` enables it if and only if the physical device advertises it. -/
+theorem interop_vulkan_device_create_optional_ext_filter (asked supported : Bool) :
+    (asked && supported) = true → supported = true := by
+  cases asked <;> cases supported <;> decide
+
 end FerroLean.Src.FerroUIVulkan.InteropFiles

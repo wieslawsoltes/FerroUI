@@ -16,7 +16,8 @@ internal sealed partial class AbiModel
     public const string AnyObject = "handle";
 
     /// <param name="crate">The path of the file in Rust: <see cref="Own"/>, or one that begins with it.</param>
-    private void ReadNative(string text, string crate = Own)
+    /// <param name="feature">The feature of the library the file needs.</param>
+    private void ReadNative(string text, string crate, string? feature)
     {
         var types = TypesByName.Values.Select(static same => same.MinBy(static t => t.Path.Length)!).ToDictionary(static t => t, static t => Snake(t.Name) + "_");
         foreach (Match m in NativePattern().Matches(text))
@@ -35,9 +36,12 @@ internal sealed partial class AbiModel
                 if (!isLong && p.Type.EndsWith('*') && !p.Type.StartsWith("const ", StringComparison.Ordinal)) break;
                 if (isLong || isOptional) at++;
                 takes.Add(new(Named(isOptional ? declared[at].Name : p.Name), isOptional ? "option<>" : p.Type == "FerroHandle" ? AnyObject : p.Type));
+                // A text or a list that need not be there.
+                if (isOptional && at + 1 < declared.Length && (declared[at + 1].Name == declared[at].Name + "_length" || declared[at + 1].Name == declared[at].Name + "_count")) at++;
             }
             Functions[function] = declared;
             CrateOf[function] = crate;
+            if (feature != null) FeatureOf[function] = feature;
             if (!Members.TryGetValue(type.Path, out var members)) Members[type.Path] = members = [];
             members.Insert(0, new AbiItem(isOf ? "method" : "static_method", Named(name[types[type].Length..]), type.Path, function, function, isOf ? "&self" : null, [.. takes], at < declared.Length && declared[at].Type == "FerroHandle*" ? "option<handle>" : ""));
         }

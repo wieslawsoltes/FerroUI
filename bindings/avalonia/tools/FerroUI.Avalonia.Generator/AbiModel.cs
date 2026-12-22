@@ -45,7 +45,10 @@ internal sealed partial class AbiModel
         }
         foreach (var header in Directory.GetDirectories(Path.Combine(repoRoot, "src"), "FerroUI.CApi*").SelectMany(d => Directory.Exists(Path.Combine(d, "include")) ? Directory.GetFiles(Path.Combine(d, "include"), "*.h") : []))
             model.ReadHeader(File.ReadAllText(header), CrateName(Path.GetFileName(Path.GetDirectoryName(Path.GetDirectoryName(header))!)), Path.GetFileNameWithoutExtension(header).Replace("ferroui_", "", StringComparison.Ordinal));
-        foreach (var members in Directory.GetFiles(Path.Combine(repoRoot, "bindings", "avalonia", "native", "src"), "members*.rs").Order(StringComparer.Ordinal)) model.ReadNative(File.ReadAllText(members), "crate::" + Path.GetFileNameWithoutExtension(members));
+        // A file of members can be there with a feature only.
+        var native = Path.Combine(repoRoot, "bindings", "avalonia", "native", "src");
+        var optional = OptionalModule().Matches(File.ReadAllText(Path.Combine(native, "lib.rs"))).ToDictionary(static m => m.Groups[2].Value, static m => m.Groups[1].Value, StringComparer.Ordinal);
+        foreach (var file in Directory.GetFiles(native, "members*.rs").Order(StringComparer.Ordinal)) model.ReadNative(File.ReadAllText(file), "crate::" + Path.GetFileNameWithoutExtension(file), optional.GetValueOrDefault(Path.GetFileNameWithoutExtension(file)));
         return model;
     }
 
@@ -100,6 +103,9 @@ internal sealed partial class AbiModel
 
     /// <summary>The header of each function of a crate that is made of features.</summary>
     public Dictionary<string, string> AreaOf { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>The feature of the library each function of its own needs that is not always there.</summary>
+    public Dictionary<string, string> FeatureOf { get; } = new(StringComparer.Ordinal);
 
     private void ReadHeader(string text, string crate, string area)
     {
@@ -156,5 +162,6 @@ internal sealed partial class AbiModel
     [GeneratedRegex(@"^\w[\w \*]*?\b(ferro_\w+)\s*\(([^;]*)\)\s*;", RegexOptions.Multiline)] private static partial Regex FunctionPattern();
     [GeneratedRegex(@"/\*.*?\*/|//[^\n]*", RegexOptions.Singleline)] private static partial Regex Comments();
     [GeneratedRegex(@"_(\d)")] private static partial Regex NumberPattern();
+    [GeneratedRegex(@"#\[cfg\(feature = ""([^""]+)""\)\]\s*(?:pub )?mod (members\w*);")] private static partial Regex OptionalModule();
     [GeneratedRegex(@"\s+")] private static partial Regex Spaces();
 }

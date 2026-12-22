@@ -33,6 +33,7 @@ namespace Avalonia.Controls
         private const string ElementSelector = "PART_SelectingItemsControl";
         private ISelectionAdapter? _adapter;
         private BindingEvaluator<string?>? _valueMemberBindingEvaluator;
+        private CancellationTokenSource? _populationCancellationTokenSource;
         private bool _itemTemplateIsFromValueMemberBinding = true;
         private bool _settingItemTemplateFromValueMemberBinding;
         private void OnItemTemplatePropertyChanged(AvaloniaPropertyChangedEventArgs e)
@@ -111,6 +112,23 @@ namespace Avalonia.Controls
             RaiseEvent(e);
         }
 
+        private bool TryPopulateAsync(string? searchText)
+        {
+            _populationCancellationTokenSource?.Cancel(false);
+            _populationCancellationTokenSource?.Dispose();
+            _populationCancellationTokenSource = null;
+            if (AsyncPopulator == null)
+            {
+                return false;
+            }
+
+            _populationCancellationTokenSource = new CancellationTokenSource();
+            var task = PopulateAsync(searchText, _populationCancellationTokenSource.Token);
+            if (task.Status == TaskStatus.Created)
+                task.Start();
+            return true;
+        }
+
         private async Task PopulateAsync(string? searchText, CancellationToken cancellationToken)
         {
             try
@@ -136,6 +154,8 @@ namespace Avalonia.Controls
             }
             finally
             {
+                if (!cancellationToken.IsCancellationRequested)
+                    Dispatcher.UIThread.Post(() => FerroImports.SearchPopulated(FerroHandle));
             }
         }
 

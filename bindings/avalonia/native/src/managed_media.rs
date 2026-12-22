@@ -2,7 +2,7 @@
 //! they are made of. FerroUI has them; .NET holds their handles.
 
 use crate::backend::cached_solid_brush;
-use crate::custom_draw::{begin_drawing, end_drawing, solid_pen};
+use crate::custom_draw::{end_drawing, solid_pen};
 use crate::managed_input::with_press;
 use crate::managed_pages::ManagedTransition;
 use ferroui_base::data::core::{ValueType, ValueTypes};
@@ -13,13 +13,13 @@ use ferroui_base::media::imaging::{
     RenderTargetBitmap, WriteableBitmap,
 };
 use ferroui_base::media::{
-    BaselinePixelAlignment, Drawing, DrawingGroup, EdgeMode, FillRule, Geometry, GeometryGroup,
+    BaselinePixelAlignment, DrawingGroup, EdgeMode, FillRule, Geometry, GeometryGroup,
     GradientBrush, IBrush, IPen, MediaCollection, PathFigure, PathFigures, PathGeometry, PathSegments,
     Points, PolyBezierSegment, PolyLineSegment, PolylineGeometry, RenderOptions, StreamGeometry, SweepDirection, TextHintingMode, TextOptions, TextRenderingMode, TransformGroup,
 };
 use ferroui_base::platform::{AlphaFormat, IGeometryContext, ILockedFramebuffer, PixelFormat, PixelFormats};
-use ferroui_base::{BoxedValue, FerroObject, ObjectType, PixelRect, PixelSize, Point, PropertyValue, Rect, Ref, RoundedRect, Size, Upcast, Vector, Visual};
-use ferroui_capi::images::{bitmap_of_handle as bitmap_of, invalidate_bitmap, issue_bitmap, issue_target, issue_writeable, target_of_handle as target_of};
+use ferroui_base::{BoxedValue, FerroObject, ObjectType, PixelRect, PixelSize, Point, PropertyValue, Rect, Ref, RoundedRect, Size, Upcast, Vector};
+use ferroui_capi::images::{bitmap_of_handle as bitmap_of, issue_bitmap, issue_target, issue_writeable};
 use ferroui_capi_base::{memory, FerroSlice};
 use ferroui_capi::{
     shim, handle_of, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_INVALID_VALUE, FERRO_OK, FERRO_TYPE_MISMATCH,
@@ -405,31 +405,6 @@ pub extern "C" fn ferro_avalonia_target_create(width: i32, height: i32, dpi_x: f
     guarded(0, || issue_target(RenderTargetBitmap::with_dpi(PixelSize::new(width, height), Vector::new(dpi_x, dpi_y))))
 }
 
-/// Draws a visual into a bitmap.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_target_render(bitmap: FerroHandle, visual: FerroHandle) -> FerroStatus {
-    let (Some(target), Some(visual)) = (target_of(bitmap), object_of(visual).and_then(|object| object.cast::<Visual>())) else {
-        return FERRO_BAD_HANDLE;
-    };
-    guarded(FERRO_INVALID_VALUE, || {
-        target.render(&visual);
-        invalidate_bitmap(bitmap);
-        FERRO_OK
-    })
-}
-
-/// Begins to draw into a bitmap: the token of the drawing, until `ferro_avalonia_drawing_end`.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_target_draw(bitmap: FerroHandle, clear: bool) -> i64 {
-    target_of(bitmap).map_or(0, |target| guarded(0, || begin_drawing(target.create_drawing_context_with_clear(clear), move || invalidate_bitmap(bitmap))))
-}
-
-/// Begins to draw the children of a drawing group: the token of the drawing, until `ferro_avalonia_drawing_end`.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_group_draw(group: FerroHandle) -> i64 {
-    object_of(group).and_then(|object| object.cast::<DrawingGroup>()).map_or(0, |group| guarded(0, || begin_drawing(group.open(), || ())))
-}
-
 /// Ends a drawing that a caller began.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_drawing_end(token: i64) -> FerroStatus {
@@ -632,62 +607,6 @@ pub unsafe extern "C" fn ferro_avalonia_parts(owner: FerroHandle, out: *mut Ferr
     unsafe { give(parts, out) }
 }
 
-/// A copy of a geometry. The handle, or `0`.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_geometry_clone(geometry: FerroHandle) -> FerroHandle {
-    geometry_of(geometry).map_or(0, |geometry| guarded(0, || handle_of(geometry.clone_geometry().upcast()).unwrap_or(0)))
-}
-
-/// Writes the bounds (`x, y, width, height`) of a drawing.
-///
-/// # Safety
-/// `bounds` has room for four values.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_drawing_bounds(drawing: FerroHandle, bounds: *mut f64) -> FerroStatus {
-    let Some(drawing) = object_of(drawing).and_then(|object| object.cast::<Drawing>()).filter(|_| !bounds.is_null()) else {
-        return FERRO_BAD_HANDLE;
-    };
-    guarded(FERRO_INVALID_VALUE, || {
-        let found = drawing.get_bounds();
-        // SAFETY: as the caller says.
-        unsafe { std::slice::from_raw_parts_mut(bounds, 4) }.copy_from_slice(&[found.x, found.y, found.width, found.height]);
-        FERRO_OK
-    })
-}
-
-/// Whether a point is in the fill of a geometry, with a pen on its stroke.
-///
-/// # Safety
-/// `pen` is null or a stroke.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_geometry_contains(geometry: FerroHandle, pen: *const FerroStroke, x: f64, y: f64) -> bool {
-    let Some(geometry) = geometry_of(geometry) else {
-        return false;
-    };
-    // SAFETY: as the caller says.
-    guarded(false, || match unsafe { pen_of(pen) } {
-        Some(pen) => geometry.stroke_contains(&*pen, Point::new(x, y)),
-        None => geometry.fill_contains(Point::new(x, y)),
-    })
-}
-
-/// Writes the point of the outline at a distance and its tangent (`x, y, x, y`).
-///
-/// # Safety
-/// `point` has room for four values.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_geometry_point(geometry: FerroHandle, distance: f64, point: *mut f64) -> bool {
-    let Some(geometry) = geometry_of(geometry).filter(|_| !point.is_null()) else {
-        return false;
-    };
-    let Some((at, tangent)) = guarded(None, || geometry.try_get_point_and_tangent_at_distance(distance)) else {
-        return false;
-    };
-    // SAFETY: as the caller says.
-    unsafe { std::slice::from_raw_parts_mut(point, 4) }.copy_from_slice(&[at.x, at.y, tangent.x, tangent.y]);
-    true
-}
-
 // ---- drawing ------------------------------------------------------------------------------------
 
 /// A brush: an object of FerroUI, or else a color.
@@ -805,8 +724,6 @@ fn text_rendering_of(number: i32) -> TextRenderingMode {
         _ => TextRenderingMode::Unspecified,
     }
 }
-
-// ---- fonts --------------------------------------------------------------------------------------
 
 // ---- windows ------------------------------------------------------------------------------------
 

@@ -5,6 +5,7 @@
 //! GPU when Skia makes no Graphite context for the device, and when `FERROUI_SKIA_VULKAN=ganesh`
 //! asks for it; never the CPU.
 
+use super::graphite_vulkan_external_objects_feature::GraphiteVulkanExternalObjectsFeature;
 use super::vulkan_skia_gpu::is_ready_to_render;
 use super::sk_image_layout;
 use super::vulkan_skia_render_target::WrappedSurfaceKey;
@@ -15,13 +16,15 @@ use crate::gpu::{
 };
 use ferroui_base::platform::surfaces::IPlatformRenderSurface;
 use ferroui_base::platform::{
-    IOptionalFeatureProvider, IPlatformGraphicsContext, PlatformRenderTargetState, RenderTargetError,
-    RenderTargetSceneInfo,
+    IExternalObjectsRenderInterfaceContextFeature, IOptionalFeatureProvider, IPlatformGraphicsContext,
+    PlatformRenderTargetState, RenderTargetError, RenderTargetSceneInfo,
 };
 use ferroui_base::reactive::IDisposable;
 use ferroui_base::PixelSize;
 use ferroui_vulkan::ash::vk;
-use ferroui_vulkan::{IVulkanPlatformGraphicsContext, IVulkanRenderSession, IVulkanRenderTarget};
+use ferroui_vulkan::{
+    IVulkanContextExternalObjectsFeature, IVulkanPlatformGraphicsContext, IVulkanRenderSession, IVulkanRenderTarget,
+};
 use skia_safe::gpu::graphite;
 use skia_safe::gpu::vk::mutable_texture_states;
 use skia_safe::{ColorSpace, ColorType, Surface, SurfaceProps};
@@ -30,11 +33,22 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::Arc;
 
+/// Whether a Vulkan device is drawn with Graphite (in a build with the feature) for the given
+/// resolved backend preference (#2404): Graphite for `Auto` and `Graphite`, Ganesh for `Ganesh`.
+pub(crate) fn selects_graphite_preference(preference: crate::SkiaGpuBackendPreference) -> bool {
+    !matches!(preference, crate::SkiaGpuBackendPreference::Ganesh)
+}
+
 /// Whether a Vulkan device is drawn with Graphite (in a build with the feature): unless
 /// `FERROUI_SKIA_VULKAN` (`asked`) says `ganesh`, which keeps Ganesh, so that one build can be
 /// measured with both.
+#[cfg(test)]
 pub(crate) fn selects_graphite(asked: Option<&str>) -> bool {
-    !asked.is_some_and(|asked| asked.trim().eq_ignore_ascii_case("ganesh"))
+    selects_graphite_preference(crate::SkiaGpuBackendPreference::resolve(
+        crate::SkiaGpuBackendPreference::Auto,
+        None,
+        asked,
+    ))
 }
 
 /// The usage Graphite needs of the images it draws on besides the default ones: input attachment
@@ -63,10 +77,8 @@ impl GraphiteVulkanSkiaGpu {
         let gr_context = Rc::new(gr_context?);
         let features: &dyn IOptionalFeatureProvider = &*vulkan;
         let external_objects = features
-            .try_get::<dyn ferroui_vulkan::IVulkanContextExternalObjectsFeature>()
-            .map(|feature| {
-                Rc::new(GraphiteVulkanExternalObjectsFeature::new(gr_context.clone(), vulkan.clone(), feature))
-            });
+            .try_get::<dyn IVulkanContextExternalObjectsFeature>()
+            .map(|feature| Rc::new(GraphiteVulkanExternalObjectsFeature::new(gr_context.clone(), vulkan.clone(), feature)));
         Some(Rc::new(Self { vulkan, gr_context, external_objects }))
     }
 
@@ -98,9 +110,11 @@ impl GraphiteVulkanSkiaGpu {
 
 impl IOptionalFeatureProvider for GraphiteVulkanSkiaGpu {
     fn try_get_feature(&self, feature_type: TypeId) -> Option<Rc<dyn Any>> {
-        if feature_type == TypeId::of::<dyn ferroui_base::platform::IExternalObjectsRenderInterfaceContextFeature>() {
-            let feature: Rc<dyn ferroui_base::platform::IExternalObjectsRenderInterfaceContextFeature> =
-                self.external_objects.clone()?;
+        if feature_type == TypeId::of::<dyn IVulkanPlatformGraphicsContext>() {
+            return Some(Rc::new(self.vulkan.clone()));
+        }
+        if feature_type == TypeId::of::<dyn IExternalObjectsRenderInterfaceContextFeature>() {
+            let feature: Rc<dyn IExternalObjectsRenderInterfaceContextFeature> = self.external_objects.clone()?;
             return Some(Rc::new(feature));
         }
         None

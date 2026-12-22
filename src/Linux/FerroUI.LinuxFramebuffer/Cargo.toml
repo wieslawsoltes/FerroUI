@@ -19,6 +19,9 @@ ferroui-base.workspace = true
 ferroui-controls.workspace = true
 # The EGL display, contexts and surfaces of the DRM output.
 ferroui-opengl.workspace = true
+# Optional Vulkan DRM/KMS output backend (#2408). Off by default so fbdev and EGL/GBM builds
+# carry zero Vulkan dependency or runtime overhead unless enabled.
+ferroui-vulkan = { workspace = true, optional = true }
 
 # The example draws real frames, which needs a renderer, a text shaper and
 # a theme. They are optional so that the crate and its tests build without
@@ -33,6 +36,9 @@ libc.workspace = true
 
 [features]
 example = ["dep:ferroui-harfbuzz", "dep:ferroui-skia", "dep:ferroui-themes-simple"]
+# Enables the optional Vulkan DRM/KMS output backend (`VulkanDrmOutput`: VK_KHR_display
+# direct-to-display swapchain and Vulkan-to-DRM/KMS DMA-BUF scanout).
+vulkan = ["dep:ferroui-vulkan"]
 
 [[example]]
 name = "linuxfb_smoke"
