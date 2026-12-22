@@ -1039,15 +1039,6 @@
         "GetItemAt(_selectedIndex)": "GetItemAt(SelectedIndex)"
       }
     },
-    "Avalonia.Controls/Selection/SelectionModelSelectionChangedEventArgs.cs": {
-      "only": {
-        "SelectionModelSelectionChangedEventArgs": "new(IReadOnlyList<int>?,IReadOnlyList<int>?,IReadOnlyList<T?>?,IReadOnlyList<T?>?) _deselectedItems _selectedItems GetUntypedDeselectedItems GetUntypedSelectedItems"
-      },
-      "replace": {
-        "new SelectedItems<T>.Untyped(DeselectedItems)": "DeselectedItems.Cast<object?>().ToArray()",
-        "new SelectedItems<T>.Untyped(SelectedItems)": "SelectedItems.Cast<object?>().ToArray()"
-      }
-    },
     "Avalonia.Controls/VirtualizingPanel.cs": {
       "only": {
         "VirtualizingPanel": "EnsureItemsControl ThrowNotAttached"

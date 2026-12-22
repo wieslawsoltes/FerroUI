@@ -27,7 +27,6 @@
     "Avalonia.Controls/taken/SelectingItemsControl": "What is set during an update waits here with the objects of the application, the value of an item comes from its binding, and the events carry items; FerroUI selects.",
     "Avalonia.Controls/taken/InternalSelectionModel": "The list of the selected items is one an application gives, changes and hears, filled with its objects; FerroUI says which indexes joined and left.",
     "Avalonia.Controls/taken/SelectionModel": "The selected item is an object of the application, found by its equality, and is kept until the model has items.",
-    "Avalonia.Controls/taken/SelectionModelSelectionChangedEventArgs": "The items under the type parameter of the application, and as objects for those who hear any model.",
     "Avalonia.Controls/taken/AutoCompleteBox": "Functions of the application filter, format and fetch the items, the last one as a task with a token that cancels it; FerroUI searches, opens and selects.",
     "Avalonia.Controls/taken/ItemsControl": "The items, their keys and the containers a class of the application answers with are objects of .NET; FerroUI makes, places and reuses the containers.",
     "Avalonia.Controls/taken/ComboBox": "The template of the box is that of the items while nobody gives one, which are both templates of .NET.",
