@@ -1113,6 +1113,11 @@ public static unsafe partial class FerroImports
         return items.Take<T>();
     }
 
+    /// <summary>The pointer with a number FerroUI told, or one an application made: a handle the caller
+    /// releases, 0 for a pointer that is gone. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_pointer_of")]
+    public static partial ulong PointerOf(int number);
+
     /// <summary>Makes the options of a search for the next element to focus (<c>FindNextElementOptions</c>),
     /// for one call of the C functions of the focus manager: the element it begins at and its root, 0 for
     /// those of the manager, where it does not look, where the element should be with <c>has_hint</c>, and
@@ -1311,19 +1316,6 @@ public static unsafe partial class FerroImports
     /// attached one.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_registry_is_registered")]
     public static partial int RegistryIsRegistered(int registry, nint type, int id);
-
-    /// <summary><c>base.</c> of an override: the member of the FerroUI class, for the event .NET was called
-    /// with, and for a lost capture the pointer. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_recognizer_base")]
-    public static partial int RecognizerBase(ulong recognizer, int kind, long sequence, int pointer);
-
-    /// <summary>Captures a pointer to a recognizer. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_recognizer_capture")]
-    public static partial int RecognizerCapture(ulong recognizer, int pointer, int kind, [MarshalAs(UnmanagedType.U1)] bool isPrimary);
-
-    /// <summary>The recognizer that captured a pointer, <c>0</c> for none. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_pointer_recognizer")]
-    public static partial ulong PointerRecognizer(int pointer);
 
     /// <summary>Has a change of a property make the objects of a class invalid, for all that are made: their
     /// measurement (1), their arrangement (2), what they draw (4), and that also when the value changes

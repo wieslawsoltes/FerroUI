@@ -822,7 +822,7 @@ WHOLE = {"event": "routedEvent", "source": "(source as Interactive)!", "pointer"
          "modifiers": "(KeyModifiers)input.Modifiers"}
 WHOLE["last"] = "new PointerEventArgs(" + ", ".join(WHOLE[part] for part in ("event", "source", "pointer", "root", "position", "timestamp", "properties", "modifiers")) + ")"
 # how FerroUI gets such a part from the arguments of a pointer .NET raises: C#
-PARTS = {"pointer": "if ({0}.Pointer is {{ }} pointer) (input.Pointer, input.PointerType, input.IsPrimary) = (pointer.Id, (int)pointer.Type, pointer.IsPrimary ? 1 : 0); ",
+PARTS = {"pointer": "if ({0}.Pointer is {{ }} pointer) input.Pointer = Pointer.Given(pointer); ",
          "root": "root = {0}._eventPresentationSource?.RootVisual; ", "position": "if ({0}.GetPosition(null) is var position) (input.X, input.Y, input.HasPosition) = (position.X, position.Y, 1); ",
          "timestamp": "input.Timestamp = {0}.Timestamp; ", "properties": "input.Properties = Unsafe.BitCast<PointerPointProperties, FerroBasePointerPointProperties>({0}.Properties); ",
          "modifiers": "input.Modifiers = (int){0}.KeyModifiers; "}

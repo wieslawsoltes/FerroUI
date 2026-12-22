@@ -6,6 +6,6 @@ namespace Avalonia
     public static partial class Win32ApplicationExtensions
     {
         public static global::Avalonia.AppBuilder UseWin32(this global::Avalonia.AppBuilder builder)
-            => global::Avalonia.FerroPlatform.UseFerroWindowing(builder, global::FerroUI.Avalonia.Interop.FerroWindowingBackend.Win32, "FerroUI.Win32");
+            => global::Avalonia.FerroPlatform.UseFerroWindowing(builder, global::FerroUI.Avalonia.Interop.FerroWindowings.Win32, "FerroUI.Win32");
     }
 }

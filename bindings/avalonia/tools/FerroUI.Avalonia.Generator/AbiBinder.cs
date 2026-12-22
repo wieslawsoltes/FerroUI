@@ -642,8 +642,8 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
         foreach (var s in w.After) sb.Append(' ').Append(s);
         if (last != null) sb.Append(' ').Append(last);
         var body = sb.Append(" }").ToString();
-        // What goes by the elements there are sees all that .NET has set, and may run its handlers.
-        return owner.Namespace == "Avalonia.Input" && IsOwned(owner) ? ElementBinder.Entered(body) : body;
+        // What goes by the elements there are sees all that .NET has set, and may run its handlers. What only reads a number does not.
+        return owner.Namespace == "Avalonia.Input" && IsOwned(owner) && !_leaves.Contains(item.Function!) ? ElementBinder.Entered(body) : body;
     }
 
     private static bool IsEvent(Type t) { for (var of = t; of != null; of = of.BaseType) if (of.FullName == "Avalonia.Interactivity.RoutedEventArgs") return true; return false; }

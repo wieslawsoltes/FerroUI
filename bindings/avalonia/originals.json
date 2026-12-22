@@ -231,14 +231,6 @@
         "KeyBinding": "TryHandle(KeyEventArgs)"
       }
     },
-    "Avalonia.Base/Input/Pointer.cs": {
-      "without": [
-        "CaptureSource"
-      ],
-      "only": {
-        "Pointer": "s_NextFreePointerId GetNextFreeId new(int,PointerType,bool)"
-      }
-    },
     "Avalonia.Base/Input/PointerEventArgs.cs": {
       "without": [
         "PointerCaptureChangingEventArgs",

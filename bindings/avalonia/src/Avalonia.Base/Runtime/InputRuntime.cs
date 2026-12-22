@@ -208,44 +208,37 @@ namespace Avalonia.Input
         internal static unsafe string? TextOf(in FerroInputEvent input) => input.Text == 0 ? null : Encoding.UTF8.GetString((byte*)input.Text, (int)input.TextLength);
     }
 
-    /// <summary>The focus is the one of FerroUI.</summary>
-    public partial class FocusManager
-    {
-        public bool Focus(IInputElement? element, NavigationMethod method = NavigationMethod.Unspecified, KeyModifiers keyModifiers = KeyModifiers.None)
-            => (element is null or InputElement) && FerroElementBridge.Focus((ulong)InputElement.HandleOf(element), (int)method, (int)keyModifiers);
-    }
-
-    /// <summary>The pointers are those of FerroUI: an object of this class stands for one by its number.</summary>
+    /// <summary>The pointers are those of FerroUI: an object of this class has one.</summary>
     public partial class Pointer
     {
-        private static readonly Dictionary<int, Pointer> s_pointers = new();
+        /// <summary>The objects of the last pointers, by their numbers, and those that stand for the pointers of a class of the application.</summary>
+        private static readonly Dictionary<int, Pointer> s_known = new();
+        private static readonly ConditionalWeakTable<IPointer, Pointer> s_beside = new();
 
-        /// <summary>The recognizer of gestures that captured the pointer: it gets its events, not an element.</summary>
-        internal GestureRecognizers.GestureRecognizer? CapturedGestureRecognizer => FerroObjects.Take<GestureRecognizers.GestureRecognizer>(FerroImports.PointerRecognizer(Id));
+        internal static Pointer Of(in FerroInputEvent input) => s_known.TryGetValue(input.Pointer, out var known) ? known : Know(input.Pointer, new Pointer(FerroImports.PointerOf(input.Pointer)));
 
-        public IInputElement? Captured => FerroElementBridge.PointerCaptured(Id) as IInputElement;
+        /// <summary>The object of FerroUI's pointer for one of any class.</summary>
+        internal static Pointer Own(IPointer pointer) => pointer as Pointer ?? s_beside.GetValue(pointer, static other => new Pointer(other.Id, other.Type, other.IsPrimary));
 
-        public bool IsGestureRecognitionSkipped
+        /// <summary>The number of the pointer of an event .NET raises.</summary>
+        internal static int Given(IPointer pointer)
         {
-            get => FerroElementBridge.SkipGestures(Id, -1);
-            set => FerroElementBridge.SkipGestures(Id, value ? 1 : 0);
+            int number = pointer.Id;
+            Know(number, Own(pointer));
+            return number;
         }
 
-        internal static Pointer Of(in FerroInputEvent input)
+        private static Pointer Know(int number, Pointer pointer)
         {
-            var (type, isPrimary) = ((PointerType)input.PointerType, input.IsPrimary != 0);
-            if (s_pointers.TryGetValue(input.Pointer, out var known) && known.Type == type && known.IsPrimary == isPrimary) return known;
             // A touch has a number of its own: what is here is of touches that ended.
-            if (s_pointers.Count > 16) s_pointers.Clear();
-            return s_pointers[input.Pointer] = new Pointer(input.Pointer, type, isPrimary);
+            if (s_known.Count > 16) s_known.Clear();
+            return s_known[number] = pointer;
         }
 
         public void Capture(IInputElement? control)
         {
-            if (FerroElementBridge.CapturePointer(Id, (int)Type, IsPrimary, (ulong)InputElement.HandleOf(control))) PlatformCapture(control);
+            if (FerroElementBridge.CapturePointer(FerroHandle, (ulong)InputElement.HandleOf(control))) PlatformCapture(control);
         }
-
-        public void Dispose() => FerroElementBridge.ReleasePointer(Id);
     }
 }
 

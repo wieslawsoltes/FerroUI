@@ -1216,11 +1216,6 @@
       "Mouse, touch or pen."
     ],
     [
-      "is_primary",
-      "i32",
-      "Whether the pointer is the primary one."
-    ],
-    [
       "button",
       "i32",
       "The button a release began with."
@@ -2265,7 +2260,8 @@
       "FerroRoutedEvent",
       "ferro_avalonia_pointer_points",
       "FerroPointerPoint",
-      "ferro_avalonia_member_is"
+      "ferro_avalonia_member_is",
+      "ferro_avalonia_pointer_of"
     ],
     "bindings/avalonia/native/src/managed_fonts.rs": [],
     "bindings/avalonia/native/src/managed_palette.rs": [],
@@ -3490,21 +3486,6 @@
       "pointer_capture"
     ],
     [
-      "PointerCaptured",
-      "pointer_captured",
-      "plain"
-    ],
-    [
-      "SkipGestures",
-      "pointer_skip_gestures",
-      "plain"
-    ],
-    [
-      "ReleasePointer",
-      "pointer_release",
-      "plain"
-    ],
-    [
       "ShowFlyout",
       "flyout_show"
     ],
@@ -3544,10 +3525,6 @@
     [
       "HeadlessText",
       "headless_text_input"
-    ],
-    [
-      "Focus",
-      "input_focus"
     ],
     [
       "PointerOver",

@@ -14,8 +14,8 @@ use crate::managed_services::data_of_drag;
 use crate::managed_trees::visual_root;
 use ferroui_base::input::gesture_recognizers::GestureRecognizer;
 use ferroui_base::input::{
-    ContextRequestedEventArgs, DragDropEffects, DragEventArgs, FindNextElementOptions, FocusChangedEventArgs, FocusChangingEventArgs, FocusManager, HoldingRoutedEventArgs, ICommand, IPointer,
-    InputElement, Key, KeyDeviceType, KeyEventArgs, KeyModifiers, KeyboardDevice, MouseButton, NavigationMethod, PhysicalKey,
+    ContextRequestedEventArgs, DragDropEffects, DragEventArgs, FindNextElementOptions, FocusChangedEventArgs, FocusChangingEventArgs, HoldingRoutedEventArgs, ICommand, IPointer,
+    InputElement, Key, KeyDeviceType, KeyEventArgs, KeyModifiers, MouseButton, NavigationMethod, PhysicalKey,
     PinchEndedEventArgs, PinchEventArgs, Pointer, PointerCaptureLostEventArgs, PointerDeltaEventArgs, PointerEventArgs, PointerPoint, PointerPressedEventArgs,
     PointerReleasedEventArgs, PointerType, PointerWheelEventArgs, PullDirection, PullGestureEndedEventArgs, PullGestureEventArgs,
     ScrollGestureEndedEventArgs, ScrollGestureEventArgs, ScrollGestureInertiaStartingEventArgs, SwipeGestureEndedEventArgs, SwipeGestureEventArgs, TappedEventArgs,
@@ -72,8 +72,6 @@ ferroui_base::ferro_thread_local! {
     /// The plain events .NET knows, in the order of their numbers.
     static PLAIN: RefCell<Vec<RoutedEvent>> = const { RefCell::new(Vec::new()) };
     static POINTERS: RefCell<Vec<(i32, Weak<dyn IPointer>)>> = const { RefCell::new(Vec::new()) };
-    /// The pointers .NET made.
-    static OWN_POINTERS: RefCell<Vec<Rc<dyn IPointer>>> = const { RefCell::new(Vec::new()) };
 }
 
 // ---- the objects --------------------------------------------------------------------------------
@@ -128,6 +126,16 @@ fn remember_pointer(pointer: &Rc<dyn IPointer>) -> i32 {
     id
 }
 
+/// Has a number stand for a pointer of an application, whatever had it before.
+pub(crate) fn name_pointer(pointer: &Rc<dyn IPointer>) {
+    let id = pointer.id();
+    POINTERS.with(|pointers| {
+        let mut pointers = pointers.borrow_mut();
+        pointers.retain(|(known, weak)| *known != id && weak.strong_count() != 0);
+        pointers.push((id, Rc::downgrade(pointer)));
+    });
+}
+
 pub(crate) fn pointer_with(id: i32) -> Option<Rc<dyn IPointer>> {
     POINTERS.with(|pointers| pointers.borrow().iter().find(|(known, _)| *known == id).and_then(|(_, weak)| weak.upgrade()))
 }
@@ -135,7 +143,6 @@ pub(crate) fn pointer_with(id: i32) -> Option<Rc<dyn IPointer>> {
 pub(crate) fn read_pointer(event: &mut InputEvent, pointer: &Rc<dyn IPointer>) {
     event.pointer = remember_pointer(pointer);
     event.pointer_type = pointer.type_() as i32;
-    event.is_primary = i32::from(pointer.is_primary());
 }
 
 /// The root of .NET, where it is another one than that of the arguments: a window of FerroUI is in a host, whose place the arguments have.
@@ -297,14 +304,14 @@ fn activate(args: &dyn IRoutedEventArgs, event: InputEvent) -> Rc<UnsafeCell<Inp
     event
 }
 
-/// Runs `body` with the press of a pointer that is being handled, where one is.
-pub(crate) fn with_press<T>(body: impl FnOnce(&PointerPressedEventArgs) -> T) -> Option<T> {
+/// Runs `body` with the arguments of the innermost event of their type that is being handled, where one is.
+pub(crate) fn with_active<A: IRoutedEventArgs, T>(body: impl FnOnce(&A) -> T) -> Option<T> {
     let args = ACTIVE.with(|all| all.borrow().iter().rev().map(|active| active.args).find(|args| {
         // SAFETY: the arguments of an event in the list live (`activate`).
-        unsafe { &**args }.downcast_ref::<PointerPressedEventArgs>().is_some()
+        unsafe { &**args }.downcast_ref::<A>().is_some()
     }))?;
     // SAFETY: as above.
-    unsafe { &*args }.downcast_ref::<PointerPressedEventArgs>().map(body)
+    unsafe { &*args }.downcast_ref::<A>().map(body)
 }
 
 fn address_of_args_raw(args: *const dyn IRoutedEventArgs) -> usize {
@@ -914,14 +921,6 @@ fn set_command(object: &FerroObject, command: Option<Rc<dyn ICommand>>) {
 
 // ---- events .NET raises -------------------------------------------------------------------------
 
-fn pointer_type(value: i32) -> PointerType {
-    match value {
-        1 => PointerType::Touch,
-        2 => PointerType::Pen,
-        _ => PointerType::Mouse,
-    }
-}
-
 fn mouse_button(value: i32) -> MouseButton {
     match value {
         1 => MouseButton::Left,
@@ -942,14 +941,9 @@ fn navigation_method(value: i32) -> NavigationMethod {
     }
 }
 
-/// The pointer of an event .NET raises: the one with its number, or a new one.
+/// The pointer of an event .NET raises: the one with its number, which lives as long as that of .NET.
 pub(crate) fn pointer_for(event: &InputEvent) -> Rc<dyn IPointer> {
-    pointer_with(event.pointer).unwrap_or_else(|| {
-        let pointer: Rc<dyn IPointer> = Pointer::new(event.pointer, pointer_type(event.pointer_type), event.is_primary != 0);
-        remember_pointer(&pointer);
-        OWN_POINTERS.with(|own| own.borrow_mut().push(pointer.clone()));
-        pointer
-    })
+    pointer_with(event.pointer).unwrap_or_else(|| Pointer::new(event.pointer, PointerType::Mouse, false))
 }
 
 unsafe fn text_for(event: &InputEvent) -> Option<String> {
@@ -1190,82 +1184,24 @@ pub unsafe extern "C" fn ferro_avalonia_pointer_points(sequence: i64, relative_t
     unsafe { give(points.iter().map(item).collect(), out) }
 }
 
-/// Captures a pointer to an element; 0: releases it, and forgets one .NET made. Whether another element has the pointer after it, itself or through
-/// one of its recognizers, which the platform of the pointer has to know. UI thread only.
+/// Captures a pointer to an element; 0: releases it. Whether another element has the pointer after it, itself or through one of its recognizers, which
+/// the platform of the pointer has to know. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_pointer_capture(pointer: i32, kind: i32, is_primary: bool, element: FerroHandle) -> bool {
-    let pointer = pointer_for(&InputEvent { pointer, pointer_type: kind, is_primary: i32::from(is_primary), ..empty_event() });
+pub extern "C" fn ferro_avalonia_pointer_capture(pointer: FerroHandle, element: FerroHandle) -> bool {
+    let Ok(pointer) = opaque::get_rc::<Pointer>(pointer) else { return false };
     let element = object_of(element).and_then(|object| object.cast::<InputElement>());
-    let holder = || {
-        let recognizer = pointer.as_any().downcast_ref::<Pointer>().and_then(Pointer::captured_gesture_recognizer);
-        recognizer.and_then(|recognizer| recognizer.target()).or_else(|| pointer.captured())
-    };
+    let holder = || pointer.captured_gesture_recognizer().and_then(|recognizer| recognizer.target()).or_else(|| pointer.captured());
     let before = holder();
     status_of(|| pointer.capture(element.as_ref()));
-    if element.is_none() {
-        forget(pointer.id());
-    }
     holder() != before
 }
 
-/// The .NET object a pointer is captured to, null for none. UI thread only.
+/// The pointer with a number FerroUI told, or one an application made: a handle the caller releases, 0 for a pointer that is gone. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_pointer_captured(pointer: i32) -> *mut c_void {
-    data_of_element(pointer_with(pointer).and_then(|pointer| pointer.captured()).as_ref())
-}
-
-/// Whether the gestures leave a pointer alone until it is released; `skip` changes that, but for -1. UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_pointer_skip_gestures(pointer: i32, skip: i32) -> bool {
-    pointer_with(pointer).as_ref().and_then(|pointer| pointer.as_any().downcast_ref::<Pointer>()).is_some_and(|pointer| {
-        if skip >= 0 {
-            pointer.set_is_gesture_recognition_skipped(skip != 0);
-        }
-        pointer.is_gesture_recognition_skipped()
-    })
-}
-
-/// The pointer is gone: nobody has it any more, and nobody can capture it again. UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_pointer_release(pointer: i32) {
-    if let Some(known) = pointer_with(pointer) {
-        status_of(|| {
-            if let Some(pointer) = known.as_any().downcast_ref::<Pointer>() {
-                pointer.dispose();
-            }
-        });
-    }
-    forget(pointer);
-}
-
-/// Forgets a pointer .NET made.
-fn forget(pointer: i32) {
-    let own = OWN_POINTERS.with(|own| {
-        let mut own = own.borrow_mut();
-        let position = own.iter().position(|known| known.id() == pointer)?;
-        Some(own.swap_remove(position))
-    });
-    drop(own);
-}
-
-/// Focuses an element; 0: gives the focus back to the root. UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_focus(element: FerroHandle, method: i32, modifiers: i32) -> bool {
-    let modifiers = KeyModifiers::from_bits_truncate(modifiers);
-    let mut focused = false;
-    if element == 0 {
-        status_of(|| {
-            let manager = KeyboardDevice::instance().and_then(|keyboard| keyboard.focused_element());
-            if let Some(manager) = manager.and_then(|element| FocusManager::get_focus_manager(&element)) {
-                focused = manager.focus(None, navigation_method(method), modifiers);
-            }
-        });
-        return focused;
-    }
-    if let Some(element) = object_of(element).and_then(|object| object.cast::<InputElement>()) {
-        status_of(|| focused = element.focus_with(navigation_method(method), modifiers));
-    }
-    focused
+pub extern "C" fn ferro_avalonia_pointer_of(number: i32) -> FerroHandle {
+    let known = pointer_with(number).filter(|known| known.as_any().is::<Pointer>());
+    // SAFETY: the object is a pointer of FerroUI, whose allocation is the same without the interface.
+    known.map_or(0, |known| opaque::insert_rc::<Pointer>(unsafe { Rc::from_raw(Rc::into_raw(known).cast::<Pointer>()) }))
 }
 
 /// The .NET object of the element the pointer is over in the window of `element`, null for none. UI thread only.
