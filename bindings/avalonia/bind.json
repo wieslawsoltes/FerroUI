@@ -1,5 +1,5 @@
 {
-  "about": "What the binder of FerroUI.Avalonia cannot see by itself. members: a member of the public API and the member of FerroUI it is. net: members that exist for types of .NET only, with their body. owned: types of which each instance owns a handle of FerroUI. inline: classes whose instances have a small struct of FerroUI in them. backed: abstract classes FerroUI has the objects of, and the name of the class that asks them. recorded: abstract classes and interfaces whose calls are records or numbers in memory, and the name of the class that writes them. twins: the class of the property system FerroUI has for a value that is none, by its interface. text_parts: enumerators of the parts of a text, and the number of the parts. measured: the struct that has the measures of an object, which cross once. asked: classes of the property system whose methods and computed members are calls. handles: how the handle of an object is found that may be one of .NET. made: how the object of a handle is made. temporary: the call that makes the object a value stands for, for one call. texts: types that cross as their text. converters: what a converter from text makes where its name does not say it. calls: functions the handwritten code of an assembly calls. internals: internal members that linked source needs. kernel: functions the runtime itself calls.",
+  "about": "What the binder of FerroUI.Avalonia cannot see by itself. members: a member of the public API and the member of FerroUI it is. net: members that exist for types of .NET only, with their body. owned: types of which each instance owns a handle of FerroUI. inline: classes whose instances have a small struct of FerroUI in them. backed: abstract classes FerroUI has the objects of, and the name of the class that asks them. recorded: abstract classes and interfaces whose calls are records or numbers in memory, and the name of the class that writes them. twins: the class of the property system FerroUI has for a value that is none, by its interface. text_parts: enumerators of the parts of a text, and the number of the parts. measured: the struct that has the measures of an object, which cross once. asked: classes of the property system whose methods and computed members are calls. handles: how the handle of an object is found that may be one of .NET. made: how the object of a handle is made. temporary: the call that makes the object a value stands for, for one call. texts: types that cross as their text. converters: what a converter from text makes where its name does not say it. calls: functions the handwritten code of an assembly calls. internals: internal members that linked source needs. kernel: functions the runtime itself calls. windowing: the methods of each package that have an application run on a platform, with the platform of FerroUI, and after a colon its name where that is another one. tests: test programs that see internals.",
   "members": {
     "Avalonia.Media.TextFormatting.Unicode.Codepoint.BiDiClass()": "bi_di_class",
     "Avalonia.Media.Color.ToHsl(Byte,Byte,Byte,Byte)": "rgb_to_hsl",
@@ -248,6 +248,25 @@
     "Avalonia.Controls.TextBox.CopyGesture",
     "Avalonia.Controls.TextBox.CutGesture",
     "Avalonia.Controls.TextBox.PasteGesture"
+  ],
+  "windowing": {
+    "Avalonia.Browser": { "Avalonia.Browser.BrowserAppBuilder.UseBrowser": "Browser" },
+    "Avalonia.Desktop": { "Avalonia.AppBuilderDesktopExtensions.UsePlatformDetect": "Auto:PlatformDetect" },
+    "Avalonia.Native": { "Avalonia.AvaloniaNativePlatformExtensions.UseAvaloniaNative": "MacOSNative" },
+    "Avalonia.Wayland": {
+      "Avalonia.AvaloniaWaylandPlatformExtensions.UseWayland": "Wayland",
+      "Avalonia.AvaloniaWaylandPlatformExtensions.UseWaylandWithFallback": "Wayland"
+    },
+    "Avalonia.Win32": { "Avalonia.Win32ApplicationExtensions.UseWin32": "Win32" },
+    "Avalonia.X11": { "Avalonia.AvaloniaX11PlatformExtensions.UseX11": "X11" }
+  },
+  "tests": [
+    "Avalonia.Base.UnitTests",
+    "Avalonia.Markup.Xaml.UnitTests",
+    "FerroUI.Avalonia.Controls.UpstreamTests",
+    "FerroUI.Avalonia.Headless.UpstreamTests",
+    "FerroUI.Avalonia.ThemesAndExtras.UpstreamTests",
+    "FerroUI.Avalonia.UpstreamTests.Harness"
   ],
   "kernel": [
     "ferro_culture_info_get_culture_info",

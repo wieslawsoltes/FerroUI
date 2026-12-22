@@ -24,8 +24,7 @@ namespace Avalonia.Markup.Xaml
     {
         private const string Place = "Theme.", Shared = "Theme.+";
         private readonly string[] _waiting = assembly.GetManifestResourceNames().Where(name => name.StartsWith(Place, StringComparison.Ordinal)).OrderByDescending(name => name.Length).ToArray();
-        private readonly Dictionary<string, IResourceProvider> _loaded = new();
-        private string? _loading;
+        private readonly Dictionary<string, IResourceProvider?> _loaded = new();
 
         public override bool HasResources => _waiting.Length > 0;
 
@@ -55,11 +54,10 @@ namespace Avalonia.Markup.Xaml
 
         private IResourceProvider? Document(string name)
         {
+            if (_loaded.TryGetValue(name, out var known)) return known;
             // A document that is being loaded has no theme for itself yet.
-            if (_loaded.TryGetValue(name, out var known) || _loading == name) return known;
-            (var outer, _loading) = (_loading, name);
-            try { known = (IResourceProvider)OwnMarkup.Load(assembly, name, around: new Inside(this)); }
-            finally { _loading = outer; }
+            _loaded[name] = null;
+            known = (IResourceProvider)OwnMarkup.Load(assembly, name, around: new Inside(this));
             if (Owner is { } owner && known.Owner is null) known.AddOwner(owner);
             return _loaded[name] = known;
         }

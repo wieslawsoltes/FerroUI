@@ -1,117 +1,106 @@
 //! What the platform says of itself, for .NET.
 
 use crate::managed_media::{give, guarded};
+use ferroui_base::input::platform::PlatformHotkeyConfiguration;
 use ferroui_base::input::PointerType;
-use ferroui_base::platform::IPlatformSettings;
+use ferroui_base::platform::{DefaultPlatformSettings, IPlatformSettings};
 use ferroui_base::reactive::IDisposable;
 use ferroui_base::{FerroLocator, LocatorExtensions, PixelPoint, Upcast, Visual};
 use ferroui_controls::{TopLevel, Window};
 use ferroui_capi::{object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_INVALID_VALUE, FERRO_NOT_SUPPORTED, FERRO_OK};
 use ferroui_capi_base::FerroSlice;
 use std::cell::RefCell;
-use std::ffi::c_void;
-use std::fmt::Write;
+use std::ffi::{c_char, c_void};
 use std::rc::Rc;
-
-/// The settings of the platform: sizes for touch and for other pointers, times in milliseconds, colors as ARGB.
-#[repr(C)]
-#[derive(Clone, Copy, Default)]
-pub struct FerroPlatformSettings {
-    pub touch_tap_width: f64,
-    pub touch_tap_height: f64,
-    pub tap_width: f64,
-    pub tap_height: f64,
-    pub touch_double_tap_width: f64,
-    pub touch_double_tap_height: f64,
-    pub double_tap_width: f64,
-    pub double_tap_height: f64,
-    pub touch_double_tap_time: f64,
-    pub double_tap_time: f64,
-    pub hold_time: f64,
-    pub is_dark: i32,
-    pub is_high_contrast: i32,
-    pub accent1: u32,
-    pub accent2: u32,
-    pub accent3: u32,
-    pub command_modifiers: i32,
-    pub selection_modifiers: i32,
-    pub word_modifiers: i32,
-}
 
 ferroui_base::ferro_thread_local! {
     static WATCH: RefCell<Option<Rc<dyn IDisposable>>> = const { RefCell::new(None) };
 }
 
-/// Writes the settings of the platform, and gives its language and its key gestures as text: a line `name=gesture,gesture`
-/// for each, the language first. UI thread only.
+/// The settings of the platform; where there is none, as on any thread but that of the user interface, those every platform has.
+fn settings() -> Rc<dyn IPlatformSettings> {
+    FerroLocator::current().get_service::<dyn IPlatformSettings>().unwrap_or_else(|| Rc::new(DefaultPlatformSettings::new()))
+}
+
+/// The key gestures of the platform, as the settings.
+fn hotkeys() -> Rc<PlatformHotkeyConfiguration> {
+    match FerroLocator::current().get_service::<dyn IPlatformSettings>() {
+        Some(platform) => platform.hotkey_configuration(),
+        None => Rc::default(),
+    }
+}
+
+/// A setting of the platform as a number, for the kind of pointer `pointer` (0 a mouse, 1 a finger, 2 a pen) where it differs by it: the
+/// width (0) and height (1) of a tap, those of a double tap (2, 3) and its time in milliseconds (4), how long a press is held (5),
+/// whether the theme is dark (6) and the contrast high (7), the accent colors as ARGB (8 to 10), and the modifiers of commands (11), of a
+/// selection (12) and of whole words (13).
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_platform_number(setting: i32, pointer: i32) -> f64 {
+    let pointer = match pointer {
+        1 => PointerType::Touch,
+        2 => PointerType::Pen,
+        _ => PointerType::Mouse,
+    };
+    let milliseconds = |time: std::time::Duration| time.as_secs_f64() * 1000.0;
+    guarded(0.0, || match setting {
+        0 => settings().get_tap_size(pointer).width,
+        1 => settings().get_tap_size(pointer).height,
+        2 => settings().get_double_tap_size(pointer).width,
+        3 => settings().get_double_tap_size(pointer).height,
+        4 => milliseconds(settings().get_double_tap_time(pointer)),
+        5 => milliseconds(settings().hold_wait_duration()),
+        6 => f64::from(settings().get_color_values().theme_variant() as i32),
+        7 => f64::from(settings().get_color_values().contrast_preference() as i32),
+        8 => f64::from(settings().get_color_values().accent_color1().to_uint32()),
+        9 => f64::from(settings().get_color_values().accent_color2().to_uint32()),
+        10 => f64::from(settings().get_color_values().accent_color3().to_uint32()),
+        11 => f64::from(hotkeys().command_modifiers.bits()),
+        12 => f64::from(hotkeys().selection_modifiers.bits()),
+        13 => f64::from(hotkeys().whole_word_text_action_modifiers.bits()),
+        _ => 0.0,
+    })
+}
+
+/// Gives a text of the settings of the platform: without a name the language of the user, else the key gestures of `name`,
+/// `Copy`, with commas between them.
 ///
 /// # Safety
-/// `settings` and `out` are writable; `ferro_slice_release` gives the text back.
+/// `name` has `length` bytes and `out` is writable; `ferro_slice_release` gives the text back.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_platform_settings(
-    settings: *mut FerroPlatformSettings,
+pub unsafe extern "C" fn ferro_avalonia_platform_text(
+    name: *const c_char,
+    length: i64,
     out: *mut FerroSlice,
 ) -> FerroStatus {
-    let Some(platform) = FerroLocator::current().get_service::<dyn IPlatformSettings>().filter(|_| !settings.is_null()) else {
-        return FERRO_NOT_SUPPORTED;
-    };
-    let read = guarded(None, || {
-        let (touch, mouse) = (PointerType::Touch, PointerType::Mouse);
-        let (tap, touch_tap) = (platform.get_tap_size(mouse), platform.get_tap_size(touch));
-        let (double, touch_double) = (platform.get_double_tap_size(mouse), platform.get_double_tap_size(touch));
-        let milliseconds = |time: std::time::Duration| time.as_secs_f64() * 1000.0;
-        let colors = platform.get_color_values();
-        let keys = platform.hotkey_configuration();
-        let mut text = platform.preferred_application_language();
-        macro_rules! gestures {
-            ($($name:literal $field:ident),+ $(,)?) => {
-                $(
-                    let all: Vec<String> = keys.$field.iter().map(ToString::to_string).collect();
-                    let _ = write!(text, "\n{}={}", $name, all.join(","));
-                )+
-            };
-        }
-        gestures!(
-            "Copy" copy, "Cut" cut, "Paste" paste, "Undo" undo, "Redo" redo, "SelectAll" select_all,
-            "MoveCursorToTheStartOfLine" move_cursor_to_the_start_of_line, "MoveCursorToTheEndOfLine" move_cursor_to_the_end_of_line,
-            "MoveCursorToTheStartOfDocument" move_cursor_to_the_start_of_document, "MoveCursorToTheEndOfDocument" move_cursor_to_the_end_of_document,
-            "MoveCursorToTheStartOfLineWithSelection" move_cursor_to_the_start_of_line_with_selection,
-            "MoveCursorToTheEndOfLineWithSelection" move_cursor_to_the_end_of_line_with_selection,
-            "MoveCursorToTheStartOfDocumentWithSelection" move_cursor_to_the_start_of_document_with_selection,
-            "MoveCursorToTheEndOfDocumentWithSelection" move_cursor_to_the_end_of_document_with_selection,
-            "OpenContextMenu" open_context_menu, "Back" back, "PageUp" page_up, "PageDown" page_down, "PageLeft" page_left, "PageRight" page_right,
-        );
-        let settings = FerroPlatformSettings {
-            touch_tap_width: touch_tap.width,
-            touch_tap_height: touch_tap.height,
-            tap_width: tap.width,
-            tap_height: tap.height,
-            touch_double_tap_width: touch_double.width,
-            touch_double_tap_height: touch_double.height,
-            double_tap_width: double.width,
-            double_tap_height: double.height,
-            touch_double_tap_time: milliseconds(platform.get_double_tap_time(touch)),
-            double_tap_time: milliseconds(platform.get_double_tap_time(mouse)),
-            hold_time: milliseconds(platform.hold_wait_duration()),
-            is_dark: colors.theme_variant() as i32,
-            is_high_contrast: colors.contrast_preference() as i32,
-            accent1: colors.accent_color1().to_uint32(),
-            accent2: colors.accent_color2().to_uint32(),
-            accent3: colors.accent_color3().to_uint32(),
-            command_modifiers: keys.command_modifiers.bits(),
-            selection_modifiers: keys.selection_modifiers.bits(),
-            word_modifiers: keys.whole_word_text_action_modifiers.bits(),
+    // SAFETY: the caller's.
+    let name = unsafe { crate::managed_media::slice(name.cast::<u8>(), length) };
+    macro_rules! gestures {
+        ($($name:literal $field:ident),+ $(,)?) => {
+            match name {
+                b"" => settings().preferred_application_language(),
+                $($name => hotkeys().$field.iter().map(ToString::to_string).collect::<Vec<_>>().join(","),)+
+                _ => String::new(),
+            }
         };
-        Some((settings, text))
+    }
+    let text = guarded(None, || {
+        Some(gestures!(
+            b"Copy" copy, b"Cut" cut, b"Paste" paste, b"Undo" undo, b"Redo" redo, b"SelectAll" select_all,
+            b"MoveCursorToTheStartOfLine" move_cursor_to_the_start_of_line, b"MoveCursorToTheEndOfLine" move_cursor_to_the_end_of_line,
+            b"MoveCursorToTheStartOfDocument" move_cursor_to_the_start_of_document,
+            b"MoveCursorToTheEndOfDocument" move_cursor_to_the_end_of_document,
+            b"MoveCursorToTheStartOfLineWithSelection" move_cursor_to_the_start_of_line_with_selection,
+            b"MoveCursorToTheEndOfLineWithSelection" move_cursor_to_the_end_of_line_with_selection,
+            b"MoveCursorToTheStartOfDocumentWithSelection" move_cursor_to_the_start_of_document_with_selection,
+            b"MoveCursorToTheEndOfDocumentWithSelection" move_cursor_to_the_end_of_document_with_selection,
+            b"OpenContextMenu" open_context_menu, b"Back" back, b"PageUp" page_up, b"PageDown" page_down, b"PageLeft" page_left, b"PageRight" page_right,
+        ))
     });
-    let Some((values, text)) = read else {
+    let Some(text) = text else {
         return FERRO_INVALID_VALUE;
     };
     // SAFETY: as the caller says.
-    unsafe {
-        settings.write(values);
-        give(text.into_bytes(), out)
-    }
+    unsafe { give(text.into_bytes(), out) }
 }
 
 /// Calls `changed` when the platform has other colors. UI thread only.

@@ -199,6 +199,8 @@ internal static class Program
 
         foreach (var asmName in TargetAssemblies)
         {
+            var windowing = bindTable.Windowing.TryGetValue(asmName, out var platforms) ? WindowingEmitter.Emit(platforms) : null;
+            if (windowing != null) WriteOrCheck(Path.Combine(avaloniaRoot, "src", asmName, "Generated", "Windowing.g.cs"), windowing, checkOnly, ref staleCount);
             if (!upstreamDlls.TryGetValue(asmName, out var dllPath))
             {
                 Console.WriteLine($"[SKIP] Upstream assembly not found: {asmName}");
@@ -208,6 +210,7 @@ internal static class Program
             var projDir = Path.Combine(avaloniaRoot, "src", asmName);
             var runtimeDir = Path.Combine(projDir, "Runtime");
             var kernel = RuntimeKernelIndex.ScanDirectory(runtimeDir);
+            if (windowing != null) kernel.Add(Microsoft.CodeAnalysis.CSharp.SyntaxFactory.ParseCompilationUnit(windowing));
             links.Declare(asmName, kernel);
             var genDir = Path.Combine(projDir, "Generated");
             var asm = mlc.LoadFromAssemblyPath(dllPath);

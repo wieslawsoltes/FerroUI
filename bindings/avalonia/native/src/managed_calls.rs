@@ -39,6 +39,8 @@ pub const HOOK_TREES: u32 = 1 << 14;
 pub const HOOK_PLACES: u32 = 1 << 15;
 /// The element is the root of the trees below it.
 pub const HOOK_ROOT: u32 = 1 << 16;
+/// The class overrides `RegisterContentPresenter`.
+pub const HOOK_PRESENTERS: u32 = 1 << 17;
 
 /// The functions of .NET. The first argument of each is the `GCHandle` of the object.
 #[repr(C)]
@@ -61,6 +63,9 @@ pub struct ManagedCallbacks {
     pub build_template: unsafe extern "C" fn(*mut c_void, template: *mut c_void, scope: i64) -> FerroHandle,
     /// The template of the element is applied.
     pub template_applied: unsafe extern "C" fn(*mut c_void),
+    /// A content presenter is in the template of the object: whether the content of the object is shown
+    /// there.
+    pub register_presenter: unsafe extern "C" fn(*mut c_void, presenter: *const c_void) -> bool,
     /// Builds the panel of an items control: the object is its .NET template (0 for none).
     pub build_panel: unsafe extern "C" fn(*mut c_void) -> FerroHandle,
     /// Whether item `index` needs a container of its own, and the key it is recycled under (0: never).
@@ -106,7 +111,7 @@ pub struct ManagedCallbacks {
     /// three others: it came into the logical tree (0) or left it (1), with the root, the parent and the
     /// element that was put there; it came into the visual tree (2) or left it (3), with the root and the
     /// element it was put under; it is initialized (4); it has another parent (5), visual parent (6) or
-    /// templated parent (7), with the one before and the new one.
+    /// templated parent (7), or a content presenter another child (8), with the one before and the new one.
     pub tree: unsafe extern "C" fn(*mut c_void, what: i32, one: *const c_void, other: *const c_void, source: *const c_void),
     /// A list of the children of the element .NET follows is another one: at a place some went and then
     /// others came, or it is to be read again (-1).
@@ -133,8 +138,8 @@ pub struct ManagedCallbacks {
     /// What a box that completes the text asks or tells (`managed_search`), with a text (-1 bytes for none)
     /// and numbers; a text it asks for is written as `item_text` does.
     pub search: unsafe extern "C" fn(*mut c_void, what: i32, text: *const u8, length: i32, numbers: *const i32, count: i32, reply: *mut u8, capacity: i32) -> i32,
-    /// FerroUI changed the values a template reads of the control (1), its content (2), a list it fills of
-    /// elements that are no children (4) or the screens (6).
+    /// FerroUI changed the pages of a pager (1), a list it fills of elements that are no children (4) or the
+    /// screens (6).
     pub made: unsafe extern "C" fn(*mut c_void, what: i32),
     /// The turn of a job of .NET has come (`managed_jobs`): the first of its priority.
     pub turn: unsafe extern "C" fn(*mut c_void, priority: i32) -> FerroStatus,
@@ -161,6 +166,9 @@ impl ManagedCallbacks {
             0
         }
         unsafe extern "C" fn template_applied(_: *mut c_void) {}
+        unsafe extern "C" fn register_presenter(_: *mut c_void, _: *const c_void) -> bool {
+            false
+        }
         unsafe extern "C" fn build_panel(_: *mut c_void) -> FerroHandle {
             0
         }
@@ -233,6 +241,7 @@ impl ManagedCallbacks {
             data_context,
             build_template,
             template_applied,
+            register_presenter,
             build_panel,
             needs_container,
             create_container,

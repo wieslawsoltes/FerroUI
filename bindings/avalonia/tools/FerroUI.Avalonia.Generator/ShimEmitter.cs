@@ -146,7 +146,7 @@ internal sealed partial class ShimEmitter
             "FerroUI.Avalonia.Crates"
         };
         // The protocol compiles files of Avalonia.Base for itself: what they have is for nobody else.
-        foreach (var f in friends)
+        foreach (var f in _asmName is "Avalonia.Base" or "Avalonia.Controls" or "Avalonia.Markup.Xaml" ? friends.Concat(_table.Tests) : friends)
         {
             if (f != _asmName && _asmName != "Avalonia.Remote.Protocol")
                 sb.AppendLine($"[assembly: global::System.Runtime.CompilerServices.InternalsVisibleTo(\"{f}, PublicKey=\" + global::FerroUI.Avalonia.Interop.FerroPublicKeys.Avalonia)]");
@@ -578,6 +578,24 @@ internal sealed partial class ShimEmitter
         return sb.ToString();
     }
 
+    /// <summary>What is true of a value a property takes, by what is recorded of those it refuses.</summary>
+    private static string Taken(Type type, string[] refused, double? most, string value)
+    {
+        if (type.IsEnum) return $"global::System.Enum.IsDefined({value})";
+        if (type.FullName == "Avalonia.Thickness") return string.Join(" && ", new[] { "Left", "Top", "Right", "Bottom" }.Select(side => Taken(typeof(double), refused, most, $"{value}.{side}")));
+        if (type.FullName is not ("System.Double" or "System.Int32" or "System.TimeSpan")) throw new NotSupportedException($"Nothing is known of the values of {type} a property refuses.");
+        bool Refuses(string what) => refused.Contains(what);
+        // A comparison with NaN is false.
+        bool takesNaN = type.FullName == "System.Double" && !Refuses("NaN");
+        var zero = type.FullName == "System.TimeSpan" ? "global::System.TimeSpan.Zero" : "0";
+        var said = new List<string>();
+        if (type.FullName == "System.Double" && Refuses("Infinite")) said.Add(takesNaN ? $"!double.IsInfinity({value})" : $"double.IsFinite({value})");
+        else if (Refuses("NaN") && !Refuses("Negative")) said.Add($"!double.IsNaN({value})");
+        if (Refuses("Negative")) said.Add((takesNaN, Refuses("Zero")) switch { (true, true) => $"!({value} <= {zero})", (true, _) => $"!({value} < {zero})", (_, true) => $"{value} > {zero}", _ => $"{value} >= {zero}" });
+        if (most is { } limit) said.Add($"{value} <= {limit.ToString("R", System.Globalization.CultureInfo.InvariantCulture)}");
+        return string.Join(" && ", said);
+    }
+
     private string BuildAvaloniaPropertyInitializer(Type owner, FieldInfo f)
     {
         var fact = _facts.Properties.GetValueOrDefault($"{owner.FullName}.{f.Name}");
@@ -594,8 +612,7 @@ internal sealed partial class ShimEmitter
         if (fact?.Mode is { } mode) known += $", defaultBindingMode: global::Avalonia.Data.BindingMode.{mode}";
         if (fact is { Refuses: { } refuses } && f.FieldType.Name is "StyledProperty`1" or "AttachedProperty`1")
         {
-            var what = string.Join(" | ", refuses.Split(", ", StringSplitOptions.RemoveEmptyEntries).Select(n => $"global::Avalonia.FerroLimits.{n}"));
-            known += $", validate: global::Avalonia.FerroLimit.Of<{FormatType(f.FieldType.GetGenericArguments()[0])}>({(what.Length == 0 ? "0" : what)}{(fact.Most is { } most ? $", {most.ToString("R", System.Globalization.CultureInfo.InvariantCulture)}d" : "")})";
+            known += $", validate: static value => {Taken(f.FieldType.GetGenericArguments()[0], refuses.Split(", "), fact.Most, "value")}";
         }
         if (fact?.Validates == true && (f.FieldType.Name is "StyledProperty`1" or "DirectProperty`2")) known += ", enableDataValidation: true";
         var propName = f.Name.EndsWith("Property", StringComparison.Ordinal) ? f.Name[..^"Property".Length] : f.Name;

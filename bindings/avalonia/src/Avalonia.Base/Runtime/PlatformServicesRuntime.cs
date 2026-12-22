@@ -8,284 +8,161 @@ using Avalonia.Platform.Storage.FileIO;
 namespace Avalonia.Platform
 {
     /// <summary>The asynchronous operations of FerroUI as tasks.</summary>
-    internal static class FerroOperation
+    internal static unsafe class FerroOperation
     {
-        private const int NotSupported = -12, Canceled = -17;
-        private static readonly Dictionary<long, TaskCompletionSource<int>> s_running = new();
-
         /// <summary>What an operation ends with: its number and its items. Nothing for one the user cancelled or the platform does not have.</summary>
-        internal static async Task<(long Value, byte[][] Items)> Run(long operation)
+        internal static Task<(long Value, byte[][] Items)> Run(long operation)
         {
-            if (operation <= 0) return (0, []);
-            var status = await Ended(operation);
-            try
-            {
-                if (status is NotSupported or Canceled) return (0, []);
-                if (status < 0) throw new InvalidOperationException(Error(operation));
-                var items = new byte[Math.Max(0, FerroImports.OperationCount(operation))][];
-                for (int i = 0; i < items.Length; i++) items[i] = Item(operation, i);
-                return (FerroImports.OperationValue(operation), items);
-            }
-            finally
-            {
-                FerroImports.OperationRelease(operation);
-            }
-        }
-
-        internal static async Task<string[]> Texts(long operation) => Array.ConvertAll((await Run(operation)).Items, Encoding.UTF8.GetString);
-
-        private static unsafe Task<int> Ended(long operation)
-        {
-            var source = new TaskCompletionSource<int>();
-            s_running[operation] = source;
-            FerroImports.OperationOnComplete(operation, &OnComplete, 0);
+            var source = new TaskCompletionSource<(long, byte[][])>();
+            FerroImports.Operation(operation, &OnEnded, GCHandle.ToIntPtr(GCHandle.Alloc(source)));
             return source.Task;
         }
 
+        /// <summary>What a data object, or for 0 the clipboard of the window of an element, has in a format; without a format its formats.</summary>
+        internal static Task<(long Value, byte[][] Items)> Read(ulong element, long data, DataFormat? format)
+        {
+            var source = new TaskCompletionSource<(long, byte[][])>();
+            FerroImports.TransferRead(element, data, format is null ? -1 : (long)format.Kind, format?.Identifier, &OnEnded, GCHandle.ToIntPtr(GCHandle.Alloc(source)));
+            return source.Task;
+        }
+
+        /// <summary>A drag that starts with the press as FerroUI has it, whether its event is still being routed or not.</summary>
+        internal static Task<(long Value, byte[][] Items)> Drag(PointerPressedEventArgs e, long data, DragDropEffects effects)
+        {
+            var input = new FerroInputEvent { Kind = (int)FerroInput.PointerPressed, Count = e.ClickCount };
+            var root = InputElement.Fill(ref input, e);
+            return Run((e.Source as Visual ?? root) is { } element ? FerroImports.Drag(element.FerroHandle, &input, root?.FerroHandle ?? 0, data, (int)effects) : 0);
+        }
+
+        /// <summary>What a value is in a format outside of the process: a text, the path of a file, a picture as PNG, or bytes.</summary>
+        internal static byte[]? Bytes(object? value) => value switch
+        {
+            string text => Encoding.UTF8.GetBytes(text),
+            IStorageItem file => file.TryGetLocalPath() is { } path ? Encoding.UTF8.GetBytes(path) : null,
+            Bitmap picture => FerroImports.BitmapSave<byte>(picture.FerroHandle, -1),
+            _ => value as byte[],
+        };
+
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-        private static unsafe long OnComplete(long token, long operation, int status)
+        private static void OnEnded(long token, int status, long value, TransferItem* given, int count)
         {
-            if (s_running.Remove(operation, out var source)) source.SetResult(status);
-            return 0;
+            var handle = GCHandle.FromIntPtr((nint)token);
+            var source = (TaskCompletionSource<(long, byte[][])>)handle.Target!;
+            handle.Free();
+            var items = new byte[count][];
+            for (int i = 0; i < count; i++) items[i] = new ReadOnlySpan<byte>(given[i].Data, (int)given[i].Length).ToArray();
+            if (status < 0) source.SetException(new InvalidOperationException(Encoding.UTF8.GetString(items[0])));
+            else source.SetResult((value, items));
         }
-
-        private static unsafe byte[] Item(long operation, int index)
-        {
-            byte* data;
-            long length;
-            return FerroImports.OperationBytes(operation, index, &data, &length) == 0 ? new ReadOnlySpan<byte>(data, (int)length).ToArray() : [];
-        }
-
-        private static unsafe string Error(long operation) => Marshal.PtrToStringUTF8((nint)FerroImports.OperationError(operation)) ?? "The platform failed.";
     }
 
-    /// <summary>Data FerroUI holds, read as .NET asks for it, and data of .NET given to FerroUI.</summary>
-    internal sealed class FerroData(IReadOnlyList<DataFormat> formats, Func<DataFormat, Task<object?>> read, IReadOnlyList<IStorageItem> files)
-        : IDataTransfer, IAsyncDataTransfer
+    /// <summary>Data FerroUI holds, that of a drag or, for 0, of the clipboard of the window of an element, read as .NET asks for it.</summary>
+    internal sealed class FerroData(ulong element, long data, DataFormat[] formats, IStorageItem[] files) : IAsyncDataTransfer
     {
-        /// <summary>The name the platform has for a picture as PNG.</summary>
-        private static readonly string s_picture = OperatingSystem.IsMacOS() || OperatingSystem.IsIOS() ? "public.png" : OperatingSystem.IsWindows() ? "PNG" : "image/png";
-        private Item[]? _items;
-
-        private sealed class Item(IReadOnlyList<DataFormat> formats, Func<DataFormat, Task<object?>> read) : IDataTransferItem, IAsyncDataTransferItem
+        private sealed class Item(DataFormat[] formats, Func<DataFormat, Task<object?>> read) : IAsyncDataTransferItem
         {
             public IReadOnlyList<DataFormat> Formats => formats;
-            // What a drag carries is there already: the task has ended.
-            public object? TryGetRaw(DataFormat format) => formats.Contains(format) ? read(format).GetAwaiter().GetResult() : null;
             public Task<object?> TryGetRawAsync(DataFormat format) => formats.Contains(format) ? read(format) : Task.FromResult<object?>(null);
         }
 
         public IReadOnlyList<DataFormat> Formats => formats;
-        IReadOnlyList<IDataTransferItem> IDataTransfer.Items => Items;
-        IReadOnlyList<IAsyncDataTransferItem> IAsyncDataTransfer.Items => Items;
-        private Item[] Items => _items ??= MakeItems();
-
+        public IReadOnlyList<IAsyncDataTransferItem> Items => field ??= MakeItems();
         public void Dispose() { }
 
         private Item[] MakeItems()
         {
-            var items = new List<Item>();
-            var others = formats.Where(format => !format.Equals(DataFormat.File)).ToArray();
-            if (others.Length != 0) items.Add(new Item(others, read));
-            foreach (var file in files) items.Add(new Item([DataFormat.File], _ => Task.FromResult<object?>(file)));
-            return items.ToArray();
+            var others = Array.FindAll(formats, static format => !format.Equals(DataFormat.File));
+            var items = files.Select(static file => new Item([DataFormat.File], _ => Task.FromResult<object?>(file)));
+            return [.. others.Length == 0 ? items : items.Prepend(new Item(others, Value))];
         }
 
-        /// <summary>The bytes of a format as what .NET has for it.</summary>
-        private static object? ValueOf(DataFormat format, byte[]? bytes) => bytes is null ? null
-            : format is DataFormat<string> ? Encoding.UTF8.GetString(bytes)
-            : format is DataFormat<Bitmap> ? new Bitmap(new MemoryStream(bytes))
-            : bytes;
+        internal static async Task<string[]> Texts(Task<(long Value, byte[][] Items)> operation) => Array.ConvertAll((await operation).Items, Encoding.UTF8.GetString);
 
-        /// <summary>The kind of a format, which has the number FerroUI has for it, and its name.</summary>
-        private static (DataFormatKind Kind, string Name) NameOf(DataFormat format)
-            => format.Equals(DataFormat.Bitmap) ? (DataFormatKind.Platform, s_picture) : (format.Kind, format.Identifier);
+        private async Task<object?> Value(DataFormat format) => (await FerroOperation.Read(element, data, format)).Items is not [var bytes, ..] ? null
+            : format is DataFormat<string> ? Encoding.UTF8.GetString(bytes) : format is DataFormat<Bitmap> ? new Bitmap(new MemoryStream(bytes)) : bytes;
 
-        /// <summary>The formats FerroUI names, and that of a picture where it has one.</summary>
-        private static List<DataFormat> FormatsOf(IEnumerable<(DataFormatKind Kind, string Name)> names)
+        /// <summary>The format of the number of a kind and a name.</summary>
+        private static DataFormat FormatOf(string known) => ((DataFormatKind)(known[0] - '0'), known[1..]) switch
         {
-            var found = new List<DataFormat>();
-            foreach (var (kind, name) in names)
-            {
-                DataFormat? format = kind switch
-                {
-                    DataFormatKind.Universal => name switch { "Text" => DataFormat.Text, "File" => DataFormat.File, "Bitmap" => DataFormat.Bitmap, _ => null },
-                    DataFormatKind.Application => DataFormat.CreateBytesApplicationFormat(name),
-                    DataFormatKind.Platform => DataFormat.CreateBytesPlatformFormat(name),
-                    _ => null,
-                };
-                if (format != null && !found.Contains(format)) found.Add(format);
-                if (name == s_picture && !found.Contains(DataFormat.Bitmap)) found.Add(DataFormat.Bitmap);
-            }
-            return found;
-        }
+            (DataFormatKind.Application, var name) => DataFormat.CreateBytesApplicationFormat(name),
+            (DataFormatKind.Platform, var name) => DataFormat.CreateBytesPlatformFormat(name),
+            (_, "Text") => DataFormat.Text,
+            (_, "File") => DataFormat.File,
+            _ => DataFormat.Bitmap,
+        };
 
-        /// <summary>What a data object of FerroUI holds, as that of a drag.</summary>
-        internal static unsafe FerroData Of(long data)
+        /// <summary>What a drag carries, which is there already: the tasks that read it have ended.</summary>
+        internal static IDataTransfer Of(long data) => new AsyncToSyncDataTransfer(Of(0, data).GetAwaiter().GetResult());
+
+        internal static async Task<FerroData> Of(ulong element, long data)
         {
-            var formats = FormatsOf(Enumerable.Range(0, (int)Math.Max(0, FerroImports.DataFormatCount(data)))
-                .Select(i => ((DataFormatKind)FerroImports.DataFormatKind(data, i), Text(FerroImports.DataFormat(data, i)))));
-            var files = Enumerable.Range(0, (int)Math.Max(0, FerroImports.DataFileCount(data))).Select(i => ItemOf(Text(FerroImports.DataFile(data, i)))).ToArray();
-            return new FerroData(formats, format => Task.FromResult(ValueOf(format, Bytes(data, format))), files);
-        }
-
-        private static IStorageItem ItemOf(string path) => StorageProviderHelpers.TryCreateBclStorageItem(path) ?? new BclStorageFile(new(path));
-
-        private static unsafe string Text(byte* text) => Marshal.PtrToStringUTF8((nint)text) ?? "";
-
-        private static unsafe byte[]? Bytes(long data, DataFormat format)
-        {
-            var (kind, name) = NameOf(format);
-            var known = Encoding.UTF8.GetBytes(name);
-            byte* bytes = null;
-            long length = 0;
-            fixed (byte* text = known)
-                return FerroImports.DataBytes(data, (long)kind, text, known.Length, &bytes, &length) == 0 && bytes != null ? new ReadOnlySpan<byte>(bytes, (int)length).ToArray() : null;
-        }
-
-        /// <summary>What is on the clipboard of the window of an element, or null for nothing.</summary>
-        internal static async Task<FerroData?> OfClipboard(ulong element)
-        {
-            var (applications, names) = await FerroOperation.Run(FerroImports.ClipboardGetFormats(element));
-            var formats = FormatsOf(names.Select(Encoding.UTF8.GetString).Select((name, i) => name is "Text" or "File" or "Bitmap" ? (DataFormatKind.Universal, name)
-                : i < 63 && (applications >> i & 1) != 0 ? (DataFormatKind.Application, name) : (DataFormatKind.Platform, name)));
-            if (formats.Count == 0) return null;
-            var files = formats.Contains(DataFormat.File) ? await FerroOperation.Texts(FerroImports.ClipboardGetFiles(element)) : [];
-            return new FerroData(formats, async format => ValueOf(format, await ClipboardBytes(element, format)), Array.ConvertAll(files, ItemOf));
-        }
-
-        private static async Task<byte[]?> ClipboardBytes(ulong element, DataFormat format)
-            => (await FerroOperation.Run(StartClipboardBytes(element, format))).Items is [var bytes, ..] ? bytes : null;
-
-        private static unsafe long StartClipboardBytes(ulong element, DataFormat format)
-        {
-            if (format.Equals(DataFormat.Text)) return FerroImports.ClipboardGetText(element);
-            var (kind, name) = NameOf(format);
-            var known = Encoding.UTF8.GetBytes(name);
-            fixed (byte* text = known) return FerroImports.ClipboardGetBytes(element, (long)kind, text, known.Length);
+            var formats = Array.ConvertAll(await Texts(FerroOperation.Read(element, data, null)), FormatOf);
+            var files = formats.Contains(DataFormat.File) ? await Texts(FerroOperation.Read(element, data, DataFormat.File)) : [];
+            return new FerroData(element, data, formats, Array.ConvertAll(files, static path => StorageProviderHelpers.TryCreateBclStorageItem(path) ?? new BclStorageFile(new(path))));
         }
 
         /// <summary>A data object of FerroUI with what .NET has, which only takes values of the process where they have a form outside of it.</summary>
         internal static async Task<long> Make(IAsyncDataTransfer source)
         {
-            var data = FerroImports.DataNew();
+            var values = new List<(DataFormat, byte[])>();
             foreach (var item in source.Items)
                 foreach (var format in item.Formats)
-                    if (format.Kind != DataFormatKind.InProcess) Add(data, format, await item.TryGetRawAsync(format));
+                    if (format.Kind != DataFormatKind.InProcess && FerroOperation.Bytes(await item.TryGetRawAsync(format)) is { } bytes) values.Add((format, bytes));
+            var data = FerroImports.DataNew();
+            foreach (var (format, bytes) in values) FerroImports.TransferAdd(data, (long)format.Kind, format.Identifier, bytes);
             return data;
         }
 
-        internal static long Make(IDataTransfer source)
-        {
-            var data = FerroImports.DataNew();
-            foreach (var item in source.Items)
-                foreach (var format in item.Formats)
-                    if (format.Kind != DataFormatKind.InProcess) Add(data, format, item.TryGetRaw(format));
-            return data;
-        }
-
-        private static unsafe void Add(long data, DataFormat format, object? value)
-        {
-            byte[]? bytes = value switch
-            {
-                string text => Encoding.UTF8.GetBytes(text),
-                byte[] raw => raw,
-                IStorageItem file => file.TryGetLocalPath() is { } path ? Encoding.UTF8.GetBytes(path) : null,
-                Bitmap picture => Encoded(picture),
-                _ => null,
-            };
-            if (bytes is null) return;
-            fixed (byte* content = bytes)
-            {
-                if (format.Equals(DataFormat.Text)) FerroImports.DataAddText(data, content, bytes.Length);
-                else if (value is IStorageItem) FerroImports.DataAddFile(data, content, bytes.Length);
-                else
-                {
-                    var (kind, name) = NameOf(format);
-                    var known = Encoding.UTF8.GetBytes(name);
-                    fixed (byte* text = known) FerroImports.DataAddBytes(data, (long)kind, text, known.Length, content, bytes.Length);
-                }
-            }
-        }
-
-        private static byte[] Encoded(Bitmap picture)
-        {
-            using var stream = new MemoryStream();
-            picture.Save(stream);
-            return stream.ToArray();
-        }
+        internal static long Make(IDataTransfer source) => Make((IAsyncDataTransfer)new SyncToAsyncDataTransfer(source)).GetAwaiter().GetResult();
     }
 
-    /// <summary>The clipboard of the window of an element.</summary>
+    /// <summary>The clipboard of the window of an element, which gives the platform the data itself.</summary>
     internal sealed class FerroClipboard(Func<ulong> element) : IClipboard
     {
         /// <summary>Says that what is on the clipboard is what this process put there last, whose number it is.</summary>
-        private static readonly DataFormat<byte[]> s_mark = DataFormat.CreateBytesApplicationFormat($"ferroui.{Guid.NewGuid():N}");
+        private static readonly DataFormat s_mark = DataFormat.CreateBytesApplicationFormat($"ferroui.{Guid.NewGuid():N}");
         private static IAsyncDataTransfer? s_last;
 
-        public async Task ClearAsync()
+        private static void Keep(IAsyncDataTransfer? data)
         {
-            Forget();
-            await FerroOperation.Run(FerroImports.ClipboardClear(element()));
-        }
-
-        // FerroUI gives the platform the data itself.
-        public Task FlushAsync() => Task.CompletedTask;
-
-        public async Task SetDataAsync(IAsyncDataTransfer? dataTransfer)
-        {
-            if (dataTransfer is null)
-            {
-                await ClearAsync();
-                return;
-            }
-            Forget();
-            s_last = dataTransfer;
-            var data = await FerroData.Make(dataTransfer);
-            Mark(data);
-            await FerroOperation.Run(FerroImports.ClipboardSet(element(), data));
-        }
-
-        private static unsafe void Mark(long data)
-        {
-            var name = Encoding.UTF8.GetBytes(s_mark.Identifier);
-            byte one = 1;
-            fixed (byte* text = name) FerroImports.DataAddBytes(data, (long)s_mark.Kind, text, name.Length, &one, 1);
-        }
-
-        private static void Forget()
-        {
-            var last = s_last;
-            s_last = null;
+            (var last, s_last) = (s_last, data);
             last?.Dispose();
         }
 
-        public async Task<IAsyncDataTransfer?> TryGetDataAsync() => await FerroData.OfClipboard(element());
+        public Task ClearAsync()
+        {
+            Keep(null);
+            return FerroOperation.Run(FerroImports.ClipboardClear(element()));
+        }
 
-        public async Task<IAsyncDataTransfer?> TryGetInProcessDataAsync()
-            => s_last != null && await FerroData.OfClipboard(element()) is { } data && data.Formats.Contains(s_mark) ? s_last : null;
+        public async Task SetDataAsync(IAsyncDataTransfer? dataTransfer)
+        {
+            Keep(dataTransfer);
+            var data = dataTransfer is null ? 0 : await FerroData.Make(dataTransfer);
+            if (data != 0) FerroImports.TransferAdd(data, (long)s_mark.Kind, s_mark.Identifier, [1]);
+            await FerroOperation.Run(data == 0 ? FerroImports.ClipboardClear(element()) : FerroImports.ClipboardSet(element(), data));
+        }
+
+        public Task FlushAsync() => Task.CompletedTask;
+        public async Task<IAsyncDataTransfer?> TryGetDataAsync() => await FerroData.Of(element(), 0) is { Formats.Count: > 0 } data ? data : null;
+        public async Task<IAsyncDataTransfer?> TryGetInProcessDataAsync() => s_last != null && (await FerroData.Of(element(), 0)).Formats.Contains(s_mark) ? s_last : null;
     }
 
     /// <summary>The launcher of the window of an element.</summary>
     internal sealed class FerroLauncher(Func<ulong> element) : ILauncher
     {
+        private static async Task<bool> Succeeds(long operation) => (await FerroOperation.Run(operation)).Value != 0;
+
         public Task<bool> LaunchUriAsync(Uri uri)
         {
             ArgumentNullException.ThrowIfNull(uri);
-            return uri.IsAbsoluteUri ? Launch(uri.AbsoluteUri, file: false) : Task.FromResult(false);
+            return Succeeds(uri.IsAbsoluteUri ? FerroImports.LaunchUri(element(), uri.AbsoluteUri) : 0);
         }
 
         public Task<bool> LaunchFileAsync(IStorageItem storageItem)
         {
             ArgumentNullException.ThrowIfNull(storageItem);
-            return storageItem.TryGetLocalPath() is { } path ? Launch(path, file: true) : Task.FromResult(false);
-        }
-
-        private async Task<bool> Launch(string what, bool file) => (await FerroOperation.Run(Start(Encoding.UTF8.GetBytes(what), file))).Value != 0;
-
-        private unsafe long Start(byte[] what, bool file)
-        {
-            fixed (byte* text = what) return file ? FerroImports.LaunchFile(element(), text, what.Length) : FerroImports.LaunchUri(element(), text, what.Length);
+            return Succeeds(storageItem.TryGetLocalPath() is { } path ? FerroImports.LaunchFile(element(), path) : 0);
         }
     }
 
@@ -299,52 +176,34 @@ namespace Avalonia.Platform
         public override bool CanPickFolder => FerroImports.CanPick(element(), Folder);
 
         public override async Task<OpenFilePickerResult> OpenFilePickerWithResultAsync(FilePickerOpenOptions options)
-            => new() { Files = Array.ConvertAll(await FerroOperation.Texts(Pick(Open, options, options.FileTypeFilter, options.SuggestedFileType, null, options.AllowMultiple ? 1 : 0)), static path => (IStorageFile)new BclStorageFile(new(path))) };
+            => new() { Files = Array.ConvertAll(await Pick(Open, options, options.FileTypeFilter, options.SuggestedFileType, null, options.AllowMultiple ? 1 : 0), static path => (IStorageFile)new BclStorageFile(new(path))) };
 
         public override async Task<SaveFilePickerResult> SaveFilePickerWithResultAsync(FilePickerSaveOptions options)
         {
-            int flags = options.ShowOverwritePrompt is { } prompt ? 2 | (prompt ? 4 : 0) : 0;
-            return new() { File = await FerroOperation.Texts(Pick(Save, options, options.FileTypeChoices, options.SuggestedFileType, options.DefaultExtension, flags)) is [var path, ..] ? new BclStorageFile(new(path)) : null };
+            int flags = options.ShowOverwritePrompt is { } prompt ? prompt ? 6 : 2 : 0;
+            return new() { File = await Pick(Save, options, options.FileTypeChoices, options.SuggestedFileType, options.DefaultExtension, flags) is [var path, ..] ? new BclStorageFile(new(path)) : null };
         }
 
         public override async Task<IReadOnlyList<IStorageFolder>> OpenFolderPickerAsync(FolderPickerOpenOptions options)
-            => Array.ConvertAll(await FerroOperation.Texts(Pick(Folder, options, null, null, null, options.AllowMultiple ? 1 : 0)), static path => (IStorageFolder)new BclStorageFolder(new(path)));
+            => Array.ConvertAll(await Pick(Folder, options, null, null, null, options.AllowMultiple ? 1 : 0), static path => (IStorageFolder)new BclStorageFolder(new(path)));
 
         /// <summary>The base class knows no path of the downloads that the file system has, except on Windows.</summary>
         public override Task<IStorageFolder?> TryGetWellKnownFolderAsync(WellKnownFolder wellKnownFolder)
             => wellKnownFolder == WellKnownFolder.Downloads && !OperatingSystem.IsWindows()
                 ? TryGetFolderFromPathAsync(new Uri(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads"))) : base.TryGetWellKnownFolderAsync(wellKnownFolder);
 
-        private unsafe long Pick(int kind, PickerOptions options, IReadOnlyList<FilePickerFileType>? types, FilePickerFileType? suggested, string? extension, int flags)
+        private Task<string[]> Pick(int kind, PickerOptions options, IReadOnlyList<FilePickerFileType>? types, FilePickerFileType? suggested, string? extension, int flags)
         {
-            var lines = new StringBuilder();
-            foreach (var type in types ?? [])
-                lines.Append(type.Name).Append('|').AppendJoin(';', type.Patterns ?? []).Append('|').AppendJoin(';', type.MimeTypes ?? [])
-                    .Append('|').AppendJoin(';', type.AppleUniformTypeIdentifiers ?? []).Append('\n');
+            static string List(IReadOnlyList<string>? items) => string.Join(';', items ?? []);
+            var lines = (types ?? []).Select(static type => $"{type.Name}|{List(type.Patterns)}|{List(type.MimeTypes)}|{List(type.AppleUniformTypeIdentifiers)}");
             int first = suggested is null || types is null ? -1 : types.ToList().IndexOf(suggested);
-            byte[] title = Bytes(options.Title), filter = Bytes(lines.ToString()), name = Bytes(options.SuggestedFileName),
-                folder = Bytes(options.SuggestedStartLocation?.TryGetLocalPath()), suffix = Bytes(extension);
-            fixed (byte* t = title, f = filter, n = name, d = folder, e = suffix)
-                return FerroImports.Pick(element(), kind, t, title.Length, f, filter.Length, first, n, name.Length, d, folder.Length, e, suffix.Length, flags);
+            return FerroData.Texts(FerroOperation.Run(FerroImports.Pick(element(), kind, options.Title, string.Join('\n', lines), first, options.SuggestedFileName, options.SuggestedStartLocation?.TryGetLocalPath(), extension, flags)));
         }
-
-        private static byte[] Bytes(string? text) => Encoding.UTF8.GetBytes(text ?? "");
     }
 }
 
 namespace Avalonia.Input
 {
-    public partial class DragEventArgs
-    {
-        private readonly Point _location;
-
-        public DragEventArgs(Interactivity.RoutedEvent<DragEventArgs> routedEvent, IDataTransfer dataTransfer, Interactivity.Interactive target, Point targetLocation, KeyModifiers keyModifiers)
-            : base(routedEvent)
-            => (DataTransfer, _target, _location, KeyModifiers) = (dataTransfer, target, targetLocation, keyModifiers);
-
-        public Point GetPosition(Visual relativeTo) => _target is null ? default : _target.TranslatePoint(_location, relativeTo) ?? default;
-    }
-
     public static partial class DragDrop
     {
         /// <summary>What .NET drags: the target in this process takes it as it is.</summary>
@@ -354,28 +213,16 @@ namespace Avalonia.Input
         {
             ArgumentNullException.ThrowIfNull(triggerEvent);
             ArgumentNullException.ThrowIfNull(dataTransfer);
-            var before = Dragged;
-            Dragged = dataTransfer;
+            (var before, Dragged) = (Dragged, dataTransfer);
             try
             {
-                return (DragDropEffects)(await Avalonia.Platform.FerroOperation.Run(InputElement.StartDrag(triggerEvent, Avalonia.Platform.FerroData.Make(dataTransfer), allowedEffects))).Value;
+                return (DragDropEffects)(await Avalonia.Platform.FerroOperation.Drag(triggerEvent, Avalonia.Platform.FerroData.Make(dataTransfer), allowedEffects)).Value;
             }
             finally
             {
                 Dragged = before;
                 dataTransfer.Dispose();
             }
-        }
-    }
-
-    public partial class InputElement
-    {
-        /// <summary>The press a drag begins with, as FerroUI has it, whether its event is still being routed or not.</summary>
-        internal static unsafe long StartDrag(PointerPressedEventArgs e, long data, DragDropEffects effects)
-        {
-            var input = new FerroInputEvent { Kind = (int)FerroInput.PointerPressed, Count = e.ClickCount };
-            var root = Fill(ref input, e);
-            return (e.Source as Visual ?? root) is { } element ? FerroImports.Drag(element.FerroHandle, &input, root?.FerroHandle ?? 0, data, (int)effects) : 0;
         }
     }
 }

@@ -737,12 +737,19 @@ def documentation(text: str, prefix: str) -> list:
 
 
 def spans_of(rust: str, arguments: list, has_pointers: bool) -> tuple:
-    """What a function takes with spans in place of memory and its length, what it passes on, and what it pins; no pins where it has other
-    pointers and may not."""
-    taken, passed, pins, at = [], [], [], 0
+    """What a function takes with spans in place of memory and its length, and strings in place of texts, what it passes on, and what it
+    pins, with what comes before that; no pins where it has other pointers and may not."""
+    taken, passed, pins, before, at = [], [], [], [], 0
     while at < len(arguments):
         kind, argument = arguments[at].rsplit(" ", 1)
         length = re.fullmatch(r"(int|long) (\w*(?:[cC]ount|[lL]ength|[cC]apacity))", arguments[at + 1]) if at + 1 < len(arguments) else None
+        if length and re.search(rf"\b{snake(argument.lstrip('@'))}: \*const c_char\b", rust):
+            taken.append(f"string? {argument}")
+            before.append(f"long __{length[2]} = 0;")
+            pins.append(f"fixed (byte* __{argument} = {argument} is null ? default : FerroBound.Utf8({argument}, stackalloc byte[256], out __{length[2]})) ")
+            passed += [f"__{argument}", f"{'(int)' if length[1] == 'int' else ''}__{length[2]}"]
+            at += 2
+            continue
         if kind in ("int*", "double*", "byte*", "ulong*") and length:
             # The lengths of several blocks that share one follow the last of them: those have no spans.
             is_read = re.search(rf"\b{snake(argument.lstrip('@'))}: \*const", rust)
@@ -751,22 +758,23 @@ def spans_of(rust: str, arguments: list, has_pointers: bool) -> tuple:
             passed += [f"__{argument.lstrip('@')}", f"{argument}.Length"]
             at += 2
             continue
-        if "*" in kind and kind != "void*" and not has_pointers:
-            return [], [], []
+        # What else is an address stays one, beside a text.
+        if "*" in kind and kind != "void*" and not has_pointers and not re.search(r"\*const c_char\b", rust):
+            return [], [], [], []
         taken.append(arguments[at].replace("[MarshalAs(UnmanagedType.U1)] ", ""))
         passed.append(argument)
         at += 1
-    return taken, passed, pins
+    return taken, passed, pins, before
 
 
 def with_spans(name: str, returned: str, rust: str, arguments: list, doc: list) -> list:
-    """A function that takes memory and its length takes a span too, so that who calls it needs no pointer. No span at all is null, an
-    empty one is not."""
-    if not re.search(r"\*(?:const|mut) (?:i32|f64|u8|FerroHandle)\b", rust):
+    """A function that takes memory and its length takes a span too, and one that takes a text and its length a string, so that who calls it
+    needs no pointer. No span at all is null, an empty one is not."""
+    if not re.search(r"\*(?:const|mut) (?:i32|f64|u8|c_char|FerroHandle)\b", rust):
         return []
-    taken, passed, pins = spans_of(rust, arguments, False)
+    taken, passed, pins, before = spans_of(rust, arguments, False)
     call = f"{'' if returned == 'void' else 'return '}{name}({', '.join(passed)});"
-    return ["", *doc, f"    public static {returned} {name}({', '.join(taken)})", "    {", f"        {''.join(pins)}{call}", "    }"] if pins else []
+    return ["", *doc, f"    public static {returned} {name}({', '.join(taken)})", "    {", *(f"        {one}" for one in before), f"        {''.join(pins)}{call}", "    }"] if pins else []
 
 
 def with_list(name: str, returned: str, arguments: list, doc: list) -> list:
@@ -782,14 +790,14 @@ def with_list(name: str, returned: str, arguments: list, doc: list) -> list:
 def guarded(name: str, returned: str, rust: str, arguments: list, doc: list, how: str) -> list:
     """A function that may run code of .NET (`guarded` of the table): what .NET wrote is there first, and what that code threw is thrown
     here. Its status is checked, as that of an operation with `operation`, or given with `status`."""
-    taken, passed, pins = spans_of(rust, arguments, True)
+    taken, passed, pins, before = spans_of(rust, arguments, True)
     call = f"FerroImports.{name}({', '.join(passed)})"
     if rust.endswith("FerroStatus") and how != "status":
         returned = "void"
         call = f"FerroNative.Check({call});" if not how else f"if ({call} is not 0 and var status) FerroBound.ThrowOperation(status);"
     else:
         call = f"{'' if returned == 'void' else 'return '}{call};"
-    return ["", *doc, f"    public static {returned} {name}({', '.join(taken)})", "    {", "        FerroElementBridge.Enter();",
+    return ["", *doc, f"    public static {returned} {name}({', '.join(taken)})", "    {", *(f"        {one}" for one in before), "        FerroElementBridge.Enter();",
             f"        try {{ {''.join(pins)}{call} }}", "        finally { FerroElementBridge.Leave(); }", "    }"]
 
 

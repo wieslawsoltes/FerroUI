@@ -1,7 +1,7 @@
 //! The nodes of the framework language over the types of .NET: what the code of the markup compiler of .NET does for
 //! each, as calls of members of .NET. The nodes of the language itself are the interpreter's.
 
-use crate::managed_markup::{keep_content, make, Make, ManagedEnum, ManagedMember, ManagedServices, THROWN};
+use crate::managed_markup::{ask, boxed, content, delegate, same, service, type_named, Build, ManagedEnum, ManagedList, ManagedMember, ManagedServices, THROWN};
 use crate::markup_types::{Constructor, Field, ManagedType, Method};
 use ferroui_base::metadata::{from_markup_value, IServiceProvider, MarkupValue};
 use ferroui_base::BoxedValue;
@@ -27,22 +27,18 @@ type Node = Rc<dyn IXamlAstNode>;
 type ValueNode = Rc<dyn IXamlAstValueNode>;
 type Context<'a> = EvalContext<'a>;
 
-fn boxed<T: PartialEq + 'static>(value: T) -> MarkupValue {
-    Some(Rc::new(value))
-}
-
 fn type_value(context: &Context<'_>, type_: &Type) -> MarkupValue {
     Some(context.type_system().type_value(type_))
 }
 
 /// A number as a member of an enumeration.
 fn member_of(type_: &Type, value: i64) -> MarkupValue {
-    boxed(ManagedEnum { type_id: ManagedType::of(&**type_).map_or(0, |type_| type_.id), value })
+    boxed(ManagedEnum { type_id: ManagedType::number_of(&**type_), value })
 }
 
 /// A method as a value for .NET.
 fn method_value(method: Option<&Rc<dyn IXamlMethod>>) -> MarkupValue {
-    method.and_then(|method| method.as_any().downcast_ref::<Method>()).and_then(|method| boxed(ManagedMember(method.id)))
+    method.and_then(|method| method.as_any().downcast_ref::<Method>()).and_then(|method| boxed(ManagedMember(method.number())))
 }
 
 fn thrown(message: String, line: &dyn IXamlLineInfo) -> XamlError {
@@ -80,10 +76,12 @@ fn load(field: &Rc<dyn IXamlField>, line: &dyn IXamlLineInfo) -> XamlResult<Mark
     }
 }
 
-fn array(context: &Context<'_>, element: &Type, mut items: Vec<MarkupValue>) -> XamlResult<MarkupValue> {
-    items.insert(0, type_value(context, element));
-    make(Make::Array, &items)
+fn array(element: &Type, items: Vec<MarkupValue>) -> XamlResult<MarkupValue> {
+    same(boxed(ManagedList(ManagedType::number_of(&**element), items)))
 }
+
+/// The class of .NET with what markup makes of members: descriptions of properties, commands, and steps of paths.
+const MEMBERS: &str = "Avalonia.Markup.Xaml.XamlIl.Runtime.MarkupMembers";
 
 // ---- services -------------------------------------------------------------------------------------------------------
 
@@ -115,7 +113,7 @@ fn namespaces(context: &RuntimeContext) -> XamlResult<MarkupValue> {
             text += &format!("{prefix}\t{namespace}\t{}\n", place.clr_assembly_name.as_deref().unwrap_or_default());
         }
     }
-    let value = make(Make::Namespaces, &[boxed(text)])?;
+    let value = ask("Avalonia.Markup.Xaml.XamlIl.Runtime.MarkupNamespaces", ".ctor", &["System.String"], &[boxed(text)])?;
     NAMESPACES.with(|all| {
         let mut all = all.borrow_mut();
         all.retain(|(of, _)| of.strong_count() > 0);
@@ -141,7 +139,8 @@ fn services(context: &RuntimeContext) -> XamlResult<MarkupValue> {
         namespaces(context)?,
     ];
     values.extend(context.parents_stack());
-    make(Make::Services, &values)
+    let place = ManagedList(type_named("System.Object"), values);
+    ask("Avalonia.Markup.Xaml.XamlIl.Runtime.MarkupServices", ".ctor", &["System.Object[]"], &[boxed(place)])
 }
 
 struct Services;
@@ -151,7 +150,11 @@ impl IXamlIlContextServices for Services {
         None
     }
     fn get_parent_root_object(&self, parent: &Rc<dyn IServiceProvider>) -> Option<MarkupValue> {
-        make(Make::Root, &[services_of(Some(parent))]).ok()
+        const ROOT: &str = "Avalonia.Markup.Xaml.IRootObjectProvider";
+        match service(services_of(Some(parent)), ROOT).ok()? {
+            None => Some(None),
+            provider => ask(ROOT, "get_RootObject", &[], &[provider]).ok(),
+        }
     }
     fn get_parent_stack(&self, _: &Rc<dyn IServiceProvider>) -> Option<Vec<MarkupValue>> {
         None
@@ -188,8 +191,7 @@ impl ForeignBackEnd for ManagedBackEnd {
         }));
         interpreter.context_initializers.push(Rc::new(|context| {
             let around = services_of(context.parent_service_provider().as_ref());
-            let scope = if around.is_some() { make(Make::NameScope, &[around])? } else { None };
-            context.set_extension(Rc::new(Scope(scope)));
+            context.set_extension(Rc::new(Scope(service(around, "Avalonia.Controls.INameScope")?)));
             Ok(())
         }));
     }
@@ -197,7 +199,7 @@ impl ForeignBackEnd for ManagedBackEnd {
         "avares"
     }
     fn can_load(&self, absolute_uri: &str) -> bool {
-        make(Make::CanLoad, &[boxed(absolute_uri.to_string())]).is_ok_and(|answer| from_markup_value::<bool>(&answer) == Some(true))
+        ask(MEMBERS, "CanLoad", &[""], &[boxed(absolute_uri.to_string())]).is_ok_and(|answer| from_markup_value::<bool>(&answer) == Some(true))
     }
 }
 
@@ -269,7 +271,7 @@ impl Nodes {
         }
         if let Some(n) = node.cast::<FerroXamlIlArrayConstantAstNode>() {
             let items = n.values().iter().map(|value| as_type(value, context, n.element_type())).collect::<XamlResult<Vec<_>>>();
-            return typed(&*n, items.and_then(|items| array(context, n.element_type(), items)));
+            return typed(&*n, items.and_then(|items| array(n.element_type(), items)));
         }
         if let Some(n) = node.cast::<FerroXamlIlFerroListConstantAstNode>() {
             let value = (|| {
@@ -322,7 +324,7 @@ impl Nodes {
                 let target = if n.method.is_static() { None } else {
                     context.evaluate(&n.base.value().as_node(), Some(&n.method.declaring_type()))?
                 };
-                make(Make::Delegate, &[type_value(context, &n.delegate_type), target, method_value(Some(&n.method))])
+                delegate(type_value(context, &n.delegate_type), target, method_value(Some(&n.method)))
             })();
             return Some(value.map(|value| EvalResult::value(n.delegate_type.clone(), value)));
         }
@@ -346,10 +348,9 @@ impl Nodes {
             method_value(property.setter().as_ref()),
             type_value(context, &property.property_type()),
         ];
-        for argument in arguments.unwrap_or_default() {
-            values.push(own(argument, context)?);
-        }
-        let made = make(Make::Property, &values)?;
+        let index = arguments.unwrap_or_default().iter().map(|argument| own(argument, context)).collect::<XamlResult<Vec<_>>>()?;
+        values.push(boxed(ManagedList(type_named("System.Object"), index)));
+        let made = ask(MEMBERS, "Property", &[""; 5], &values)?;
         if arguments.is_none() {
             self.properties.borrow_mut().push((property.clone(), made.clone()));
         }
@@ -402,22 +403,22 @@ impl Nodes {
                 Step::ClrIndexer(e) => {
                     let property = self.property(&e.property, Some(&e.values), context)?;
                     let factory = match e.accessor_factory(context.configuration())? {
-                        XamlIlPropertyAccessorFactory::Indexer { index } => make(Make::ItemAccessors, &[own(&index, context)?])?,
+                        XamlIlPropertyAccessorFactory::Indexer { index } => ask(MEMBERS, "Items", &[""], &[own(&index, context)?])?,
                         _ => self.inpc(&types, &builder_type, context)?,
                     };
                     step(context, "Property", vec![property, factory])?
                 }
                 Step::ArrayIndexer(e) => {
                     let int = types.int.clone();
-                    let indices = array(context, &int, e.values.iter().map(|index| boxed(*index)).collect())?;
+                    let indices = array(&int, e.values.iter().map(|index| boxed(*index)).collect())?;
                     step(context, "ArrayElement", vec![indices, type_value(context, &e.type_())])?
                 }
                 Step::TypeCast(e) => step(context, "TypeCast", vec![type_value(context, &e.type_)])?,
-                Step::ClrMethod(e) => make(Make::PathMethod, &[builder.clone(), method_value(Some(&e.method)), boxed(e.accepts_null)])?,
+                Step::ClrMethod(e) => ask(MEMBERS, "Method", &[""; 3], &[builder.clone(), method_value(Some(&e.method)), boxed(e.accepts_null)])?,
                 Step::ClrMethodAsCommand(e) => {
                     let names = e.depends_on_properties.join("\n");
                     let (execute, can) = (method_value(Some(&e.execute_method)), method_value(e.can_execute_method.as_ref()));
-                    make(Make::PathCommand, &[builder.clone(), boxed(e.execute_method.name()), execute, can, boxed(names)])?
+                    ask(MEMBERS, "Command", &[""; 5], &[builder.clone(), boxed(e.execute_method.name()), execute, can, boxed(names)])?
                 }
                 Step::XBindFunction(_) | Step::XBindEventHandler(_) => return Err(XamlError::not_supported("x:Bind has no counterpart in Avalonia")),
             };
@@ -433,7 +434,7 @@ impl Nodes {
     fn factory(&self, types: &FerroXamlIlWellKnownTypes, name: &str, builder: &Type, context: &Context<'_>) -> XamlResult<MarkupValue> {
         let method = types.property_info_accessor_factory.get_method(|m| m.name() == name)?;
         let taking = builder.get_method(|m| m.name() == "Property" && !m.is_generic_method() && m.parameters().len() == 3)?;
-        make(Make::Delegate, &[type_value(context, &taking.parameters()[1]), None, method_value(Some(&method))])
+        delegate(type_value(context, &taking.parameters()[1]), None, method_value(Some(&method)))
     }
 
     fn inpc(&self, types: &FerroXamlIlWellKnownTypes, builder: &Type, context: &Context<'_>) -> XamlResult<MarkupValue> {
@@ -497,7 +498,7 @@ fn selector(node: &Node, context: &mut Context<'_>) -> XamlResult<MarkupValue> {
         if members.len() == 1 {
             return Ok(members.remove(0));
         }
-        let list = array(context, &n.type_().get_clr_type()?, members)?;
+        let list = array(&n.type_().get_clr_type()?, members)?;
         return context.call_method(&n.builder_method(&types)?, &[list], &*n);
     }
     Err(XamlError::load_exception(format!("There is no selector for {}", node.type_name()), Some(&**node)))
@@ -548,7 +549,7 @@ fn query(node: &Node, context: &mut Context<'_>) -> XamlResult<MarkupValue> {
     if members.len() == 1 {
         return Ok(members.remove(0));
     }
-    let list = array(context, &type_, members)?;
+    let list = array(&type_, members)?;
     context.call_method(&method?, &[list], &**node)
 }
 
@@ -611,14 +612,19 @@ fn deferred(node: &Rc<XamlDeferredContentNode>, context: &mut Context<'_>) -> Xa
     let value = node.value();
     let scope = Rc::as_ptr(node) as *const () as usize;
     let around = services(context.runtime_context()?)?;
-    let id = keep_content(Rc::new(move |provider: Option<Rc<dyn IServiceProvider>>| {
+    let build: Build = Rc::new(move |provider: Option<Rc<dyn IServiceProvider>>, _| {
         let inner = interpreter.create_context(provider.clone(), &document, &*value)?;
         if let Some(root) = provider.and_then(|provider| interpreter.services.get_parent_root_object(&provider)) {
             inner.set_root_object(root);
         }
         EvalContext::new(&interpreter, Some(inner), document.clone(), scope).evaluate(&value.as_node(), Some(&object))
-    }));
-    make(Make::Deferred, &[boxed(id), around, type_value(context, &result)])
+    });
+    let types = context.configuration().try_get_ferro_types()?;
+    let factory = types.runtime_helpers.get_method(|method| method.name() == "DeferredTransformationFactoryV2")?;
+    let (_, build) = content(build, &*factory.parameters()[0], "Build", "System.IServiceProvider")?;
+    // The factory gives a method of the content, which is what is asked for it.
+    let made = context.call_method(&factory.make_generic_method(&[result])?, &[build, around], &**node)?;
+    ask("System.Delegate", "get_Target", &[], &[made])
 }
 
 // ---- members --------------------------------------------------------------------------------------------------------
@@ -680,7 +686,9 @@ fn chosen(method: &Rc<dyn IXamlMethod>, options: &OptionsMarkupExtensionMethod, 
     }
     match container.default_node() {
         Some(node) => given(&node, context),
-        None if wanted.is_value_type() && !wanted.is_nullable() => make(Make::Default, &[type_value(context, &wanted)]),
+        None if wanted.is_value_type() && !wanted.is_nullable() => {
+            ask("System.Runtime.CompilerServices.RuntimeHelpers", "GetUninitializedObject", &["System.Type"], &[type_value(context, &wanted)])
+        },
         None => Ok(None),
     }
 }

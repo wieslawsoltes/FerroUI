@@ -30,7 +30,6 @@
     "Avalonia.Base/DirectPropertyBase.cs": {"without": ["DirectPropertyBase.CreateEffectiveValue", "DirectPropertyBase.RouteCoerceDefaultValue"]},
     "Avalonia.Base/Input/ContextRequestedEventArgs.cs": {"replace": {"private readonly PointerEventArgs? _pointerEventArgs;": "internal readonly PointerEventArgs? _pointerEventArgs;"}},
     "Avalonia.Base/Input/Cursor.cs": {"only": {"Cursor": "Default"}},
-    "Avalonia.Base/Input/DragEventArgs.cs": {"only": {"DragEventArgs": "_target"}},
     "Avalonia.Base/Input/FocusManager.cs": {"only": {"FocusManager": "GetIsFocusScope(IInputElement)"}},
     "Avalonia.Base/Input/GestureRecognizers/GestureRecognizer.cs": {"only": {"GestureRecognizer": "PointerCaptureLost(IPointer) PointerMoved(PointerEventArgs) PointerPressed(PointerPressedEventArgs) PointerReleased(PointerReleasedEventArgs)"}},
     "Avalonia.Base/Input/GestureRecognizers/GestureRecognizerCollection.cs": {"only": {"GestureRecognizerCollection": "IEnumerable.GetEnumerator()"}},
@@ -185,6 +184,9 @@
   "Avalonia.Markup.Xaml": {
     "Markup/Avalonia.Markup.Xaml/MarkupExtensions/CompiledBindings/PropertyInfoAccessorFactory.cs": {"replace": {"WeakEvents.AvaloniaPropertyChanged.Subscribe(reference, this);": "reference.AddPropertyListener(this, _property);", "WeakEvents.AvaloniaPropertyChanged.Unsubscribe(reference, this);": "reference.RemovePropertyListener(this);"}},
     "Markup/Avalonia.Markup.Xaml/MarkupExtensions/DynamicResourceExtension.cs": {}
+  },
+  "Avalonia.Dialogs": {
+    "Avalonia.Dialogs/AboutAvaloniaDialog.xaml.cs": {"replace": {"AvaloniaXamlLoader.Load(this);": "Markup.Xaml.OwnMarkup.Load(this);"}}
   },
   "Avalonia.Themes.Fluent": {
     "Avalonia.Themes.Fluent/ColorPaletteResources.Properties.cs": {"only": {"ColorPaletteResources": "AltHigh AltLow AltMedium AltMediumHigh AltMediumLow BaseHigh BaseLow BaseMedium BaseMediumHigh BaseMediumLow ChromeAltLow ChromeBlackHigh ChromeBlackLow ChromeBlackMedium ChromeBlackMediumLow ChromeDisabledHigh ChromeDisabledLow ChromeGray ChromeHigh ChromeLow ChromeMedium ChromeMediumLow ChromeWhite ErrorText ListLow ListMedium"}}
