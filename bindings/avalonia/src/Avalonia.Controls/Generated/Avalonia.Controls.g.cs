@@ -2485,7 +2485,6 @@ namespace Avalonia.Controls
     }
     public partial class ItemCollection : global::Avalonia.Controls.ItemsSourceView, global::System.Collections.IList
     {
-        internal ItemCollection() : base(global::Avalonia.Controls.ItemsSourceView.UninitializedSource) { }
     }
     [global::Avalonia.Controls.Metadata.PseudoClassesAttribute(new string[] { ":empty", ":singleitem" })]
     public partial class ItemsControl : global::Avalonia.Controls.Primitives.TemplatedControl, global::Avalonia.LogicalTree.IChildIndexProvider
@@ -2525,8 +2524,6 @@ namespace Avalonia.Controls
     }
     public partial class ItemsSourceView : global::System.Collections.Generic.IReadOnlyList<object>, global::System.Collections.Generic.IEnumerable<object>, global::System.Collections.IEnumerable, global::System.Collections.Generic.IReadOnlyCollection<object>, global::System.Collections.IList, global::System.Collections.ICollection, global::System.Collections.Specialized.INotifyCollectionChanged, global::Avalonia.Controls.Utils.ICollectionChangedListener
     {
-        private protected ItemsSourceView(global::System.Collections.IEnumerable source) { this.SetSource(source); }
-        protected internal ItemsSourceView() { }
         public int Count { get => this.Source.Count; }
         internal static object?[] UninitializedSource { get; } = [];
         public bool Contains(object? item) => this.Source.Contains(item);
@@ -4988,7 +4985,6 @@ namespace Avalonia.Controls.ApplicationLifetimes
         public string[]? Args { get; set; }
         public global::Avalonia.Controls.Window? MainWindow { get; set; }
         public global::Avalonia.Controls.ShutdownMode ShutdownMode { get; set; }
-        public int Start(string[] args) => this.StartCore(args);
     }
     public partial class ControlledApplicationLifetimeExitEventArgs : global::System.EventArgs
     {
@@ -6369,6 +6365,7 @@ namespace Avalonia.Controls.Primitives
         public static readonly global::Avalonia.StyledProperty<bool> WindowManagerAddShadowHintProperty = global::Avalonia.Controls.Primitives.Popup.WindowManagerAddShadowHintProperty.AddOwner<global::Avalonia.Controls.Primitives.PopupRoot>();
         public PopupRoot(global::Avalonia.Controls.TopLevel parent, global::Avalonia.Platform.IPopupImpl impl) : base(impl) { }
         public PopupRoot(global::Avalonia.Controls.TopLevel parent, global::Avalonia.Platform.IPopupImpl impl, global::Avalonia.IAvaloniaDependencyResolver? dependencyResolver) : base(impl, dependencyResolver) { }
+        internal PopupRoot() : base((global::Avalonia.Platform.IWindowBaseImpl)default!) { }
         public override global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Controls.Primitives.Popup> OpenedPopups { get => base.OpenedPopups; }
         unsafe public global::Avalonia.Controls.TopLevel ParentTopLevel { get { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); ulong __result; FerroAbi.Check(FerroAbi.ferro_popup_root_parent_top_level(__object0, &__result)); return FerroObjects.Take<global::Avalonia.Controls.TopLevel>(__result)!; } }
         public global::Avalonia.Platform.IPopupImpl? PlatformImpl { get => (global::Avalonia.Platform.IPopupImpl)base.PlatformImpl; }

@@ -133,12 +133,17 @@ python3 scripts/native_build.py verify --stage stage
 ```
 
 The same command builds for every platform: `--rid` names it, and `--profile` takes the place of the profile of the packages. It sets
-three things a plain `cargo build` does not:
+four things a plain `cargo build` does not:
 
 - `FERROUI_CAPI_FUNCTIONS`: of the C ABI only the functions this library names are compiled.
-- the linker `scripts/avalonia_linker.py`: only the functions the C# imports by name are exported, 274 of them with three the tests use, so that the linker drops
+- the linker `scripts/avalonia_linker.py`: only the functions the C# imports by name are exported, some 280 with those of the tests, so that the linker drops
   what nothing reaches. The others the C# calls are in a table of addresses. On Windows rustc starts it through
   `scripts/avalonia_linker.bat`; no library has been built there with it yet, so its effect is **not measured**.
+- the version of macOS: the same script links the library for macOS 12.0, the lowest version the packages have a framework for
+  (`net11.0-macos12.0`; the runtime of .NET 11 itself needs 14.0), where a program in Rust is for 11.0. From 12.0 on the linker writes
+  chained fixups in place of the older relocations: they are smaller, and a page of constants is changed when it is first touched, not all
+  of them when the library is loaded. The effect on size and start is **not measured yet**. Do not set `MACOSX_DEPLOYMENT_TARGET` for this:
+  it applies to every crate and has Skia built again.
 - the flags that strip the library without breaking its layout.
 
 ### 2.1 Profiles
@@ -155,14 +160,44 @@ The library in each of them, macOS arm64, all features of the packages:
 
 | Profile | Library | State |
 |---|---:|---|
-| `fast-release` | 90.95 MB | 22 December 2026, 2,572 functions exported |
-| `release-unwind` | 82.23 MB | 19 December 2026, before the exports were narrowed |
-| `dist-unwind` | 63.22 MB | 20 December 2026, before the exports were narrowed |
+| `fast-release` | 93.04 MB | 22 December 2026 |
+| `dist-unwind` | 72.11 MB | 22 December 2026, the same source |
+| `dist-unwind` | 63.22 MB | 20 December 2026, with fewer features and a smaller binding |
+| `release-unwind` | 82.23 MB | 19 December 2026, with fewer features and a smaller binding |
+
+All four have every function of the C ABI they contain among their exports. The build leaves only those the C# imports since then; a library
+built that way is not measured yet. What the 72.11 MB consist of is in [binary-size.md](binary-size.md), section 3.8.
 
 ### 2.2 Abort or unwinding
 
-**Not measured yet.** To come: which faults reach a .NET application as exceptions and which end the process, what standard error and
-the crash report show, the bytes of both, and how native code written against the C ABI returns an error.
+The packages ship a library that unwinds (`dist-unwind`). One that aborts at a panic (`dist`) is smaller, as it needs no tables for
+unwinding. **It has not been built and tested for FerroUI.Avalonia yet:** its size is not measured, and what this section says of it follows
+from the code and the platforms.
+
+**What an application causes is a result in both.** A wrong argument, a null, an index out of range, a second parent, a value of another
+type, a handle of an object that is gone, a call from another thread, an operation the state refuses: the function returns a status with its
+text, and .NET throws the exception that belongs to it (`InvalidOperationException`, `ArgumentException`, `NotSupportedException`). An
+exception of .NET in a handler, an override, a converter, a template or a job does not pass through FerroUI: it is kept, FerroUI finishes its
+work, and the call that was around the code throws it again with its own stack trace. What nobody called for goes to
+`Dispatcher.UnhandledException`. None of this needs unwinding ([3.9 of the architecture](avalonia-shim-architecture.md)).
+
+**What is left is a fault of FerroUI itself**, a broken rule between its own parts:
+
+| | Unwinding | Abort |
+| --- | --- | --- |
+| The program | goes on, with an object that may be half changed | ends |
+| What tells of it | an exception in .NET with the text of the panic (`FERRO_PANIC`) | standard error has the thread, the place in the source and the text; the crash report of the system has the signal (`SIGABRT`, on Windows a fail-fast exception) and the native stack, which the symbols name (2.4) |
+| `AppDomain.UnhandledException` | as for any exception nobody handles | not raised, as for any other end of a process by native code |
+
+**Native code against the C ABI.** A function that returns `FerroStatus` returns `FERRO_OK` or a negative status, and `ferro_last_error` has
+the text of the last failure on the same thread until the next one; a call that succeeds leaves it as it is, so look at the status first
+([c-abi.md](c-abi.md), section 5). A callback FerroUI calls returns the same and never throws, unwinds or jumps
+(`longjmp`) through FerroUI, in both forms: a panic of Rust or an exception of C++ is caught in the callback and returned as a status. A
+library in Rust that links the C ABI as a crate has the panic strategy of the program that links it.
+
+**To choose**, for a library of your own: abort for an application, where a fault of the library should end the program with a report, once
+the suites pass with it; unwinding for a tool that runs code it does not trust and has to survive a fault of the library, as a designer or a
+previewer does.
 
 ### 2.3 Features and flavors
 

@@ -9,6 +9,12 @@ namespace Avalonia.Animation
 {
     public sealed partial class Transitions : AvaloniaList<ITransition>, IAvaloniaListItemValidator<ITransition>
     {
+        public Transitions()
+        {
+            ResetBehavior = ResetBehavior.Remove;
+            Validator = this;
+        }
+
         void IAvaloniaListItemValidator<ITransition>.Validate(ITransition item)
         {
             Dispatcher.UIThread.VerifyAccess();

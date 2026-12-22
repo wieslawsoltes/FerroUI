@@ -17,10 +17,16 @@ namespace FerroUI.Avalonia.Generated
         internal static void Add()
         {
             
-            global::Avalonia.FerroObjects.Add(Of);
+            global::FerroUI.Avalonia.Interop.FerroImports.OfferControlsColorPicker(); global::Avalonia.FerroObjects.Add(Of);
         }
 
-        private static readonly long[] Numbers = [global::FerroUI.Avalonia.Interop.FerroImports.TypeBeside("ColorPicker"), global::FerroUI.Avalonia.Interop.FerroImports.TypeBeside("ColorView"), global::FerroUI.Avalonia.Interop.FerroImports.TypeBeside("ColorPreviewer"), global::FerroUI.Avalonia.Interop.FerroImports.TypeBeside("ColorSlider"), global::FerroUI.Avalonia.Interop.FerroImports.TypeBeside("ColorSpectrum")];
+        private static readonly long[] Numbers = Known();
+
+        private static long[] Known()
+        {
+            global::FerroUI.Avalonia.Interop.FerroImports.OfferControlsColorPicker();
+            return [global::FerroUI.Avalonia.Interop.FerroImports.TypeBeside("ColorPicker"), global::FerroUI.Avalonia.Interop.FerroImports.TypeBeside("ColorView"), global::FerroUI.Avalonia.Interop.FerroImports.TypeBeside("ColorPreviewer"), global::FerroUI.Avalonia.Interop.FerroImports.TypeBeside("ColorSlider"), global::FerroUI.Avalonia.Interop.FerroImports.TypeBeside("ColorSpectrum")];
+        }
 
         /// <summary>What makes the objects of a class: they are in groups, so that a program compiles those it has objects of.</summary>
         private static global::System.Func<global::Avalonia.AvaloniaObject>? Of(long type) => global::System.MemoryExtensions.IndexOf<long>(Numbers, type) switch
