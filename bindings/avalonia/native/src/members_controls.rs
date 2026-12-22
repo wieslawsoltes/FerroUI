@@ -2,7 +2,7 @@
 //! what a menu bar of the system says to a menu, and the lists of native menus and tray icons (`ferro_avalonia_set_parts`).
 
 use ferroui_base::reactive::Subscription;
-use ferroui_base::{FerroObject, ObjectType, Ref, Upcast};
+use ferroui_base::{FerroObject, ObjectType, Ref};
 use ferroui_capi::shim::{self, FerroReleaseFn};
 use ferroui_capi::{handle_of, object_of, FerroHandle, FerroStatus};
 use ferroui_capi_base::opaque;

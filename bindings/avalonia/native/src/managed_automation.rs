@@ -10,7 +10,7 @@ use crate::managed::{managed_of, original, original_table, status_of};
 use crate::slots::ManagedDecimal;
 use ferroui_base::data::core::{ValueType, ValueTypes};
 use ferroui_base::reactive::Subscription;
-use ferroui_base::utilities::Decimal;
+use ferroui_base::utilities::{Decimal, FormatError};
 use ferroui_base::{instantiate, AnyValue, BoxedValue, FerroObject, ObjectType, Rect, Ref, Upcast};
 use ferroui_capi::{handle_of, object_of, shim, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_NULL_POINTER, FERRO_OK, FERRO_TYPE_MISMATCH};
 use ferroui_controls::automation::peers::*;
@@ -19,6 +19,8 @@ use ferroui_controls::automation::*;
 use ferroui_controls::{AutoCompleteBox, Button, Calendar, CalendarDatePicker, CarouselPage, ComboBox, ContentControl, ContentPage, Control, DatePicker, DrawerPage, ItemsControl, Label, ListBox, MenuItem, NativeMenuBar, NavigationPage, NumericUpDown, PipsPager, RadioButton, ScrollViewer, SelectionMode, Slider, SplitButton, TabbedPage, TableViewRow, TextBlock, TextBox, TimePicker, ToggleSplitButton, ToolTip, TreeView, TreeViewItem, UserControl, Window, WindowBase};
 use ferroui_controls::embedding::EmbeddableControlRoot;
 use ferroui_controls::primitives::{CalendarDayButton, Popup, PopupRoot, RangeBase, ScrollBar, SelectingItemsControl, Thumb, ToggleButton};
+#[cfg(feature = "color-picker")]
+use ferroui_controls_color_picker::{automation::peers::ColorSpectrumAutomationPeer, primitives::ColorSpectrum};
 use std::cell::{Cell, RefCell};
 use std::ffi::{c_char, c_void};
 use std::rc::Rc;
@@ -333,33 +335,38 @@ macro_rules! patterns {
 
 patterns! { IScrollProvider, ISelectionProvider, }
 
-/// Why a member refused, as an error of all patterns.
+/// Why a member refused: the number of the refusal, and what it says.
 trait Refusal {
-    fn refused(self) -> AutomationError;
+    fn refused(self) -> (i32, String);
 }
 
 impl Refusal for AutomationError {
-    fn refused(self) -> AutomationError {
-        self
+    fn refused(self) -> (i32, String) {
+        refusal(self)
     }
 }
 
 impl Refusal for ElementNotEnabledError {
-    fn refused(self) -> AutomationError {
-        AutomationError::ElementNotEnabled(self)
+    fn refused(self) -> (i32, String) {
+        AutomationError::ElementNotEnabled(self).refused()
     }
 }
 
 impl Refusal for ProviderError {
-    fn refused(self) -> AutomationError {
-        self.downcast::<AutomationError>().map(|error| *error).or_else(|error| error.downcast::<ElementNotEnabledError>().map(|error| error.refused()))
-            .unwrap_or_else(|error| AutomationError::InvalidOperation(error.to_string()))
+    fn refused(self) -> (i32, String) {
+        let error = match self.downcast::<AutomationError>() {
+            Ok(error) => return error.refused(),
+            Err(error) => error,
+        };
+        match error.downcast::<ElementNotEnabledError>() {
+            Ok(error) => error.refused(),
+            Err(error) => (if error.is::<FormatError>() { FORMAT } else { NOT_KNOWN }, error.to_string()),
+        }
     }
 }
 
 macro_rules! refusals {
     ($($number:literal $refusal:ident,)*) => {
-        /// The number of a refusal, and what it says.
         fn refusal(error: AutomationError) -> (i32, String) {
             match error {
                 $(AutomationError::$refusal(why) => ($number, why.to_string()),)*
@@ -371,6 +378,8 @@ macro_rules! refusals {
 
 /// A refusal without a number is an operation that is not valid now.
 const NOT_KNOWN: i32 = 1;
+/// The refusal of a text that is no value of the control: an error of its own type.
+const FORMAT: i32 = 5;
 
 // .NET throws the exception with the name of the refusal.
 refusals! {
@@ -387,7 +396,7 @@ impl<E: Refusal> Crossing for Result<(), E> {
     }
     fn write(self, value: &mut PeerValue) {
         let Err(error) = self else { return };
-        let (kind, text) = refusal(error.refused());
+        let (kind, text) = error.refused();
         keep_text(text, value);
         value.kind = kind;
     }
@@ -800,12 +809,12 @@ fn owner_as<T: ObjectType>(owner: Option<&FerroObject>) -> Result<&T, String> {
 }
 
 macro_rules! peers {
-    ($($number:literal $peer:ident($owner:ident),)*) => {
+    ($($(#[$when:meta])* $number:literal $peer:ident($owner:ident),)*) => {
         fn make_peer(kind: i32, owner: Option<&FerroObject>) -> Result<Ref<AutomationPeer>, String> {
             Ok(match kind {
                 0 => instantiate(AutomationPeer::construct()),
                 1 => instantiate(UnrealizedElementAutomationPeer::construct()).upcast(),
-                $($number => instantiate($peer::construct(owner_as::<$owner>(owner)?)).upcast(),)*
+                $($(#[$when])* $number => instantiate($peer::construct(owner_as::<$owner>(owner)?)).upcast(),)*
                 _ => return Err(format!("There is no automation peer with the number {kind}.")),
             })
         }
@@ -862,6 +871,8 @@ peers! {
     48 UserControlAutomationPeer(UserControl),
     49 WindowAutomationPeer(Window),
     50 WindowBaseAutomationPeer(WindowBase),
+    #[cfg(feature = "color-picker")]
+    51 ColorSpectrumAutomationPeer(ColorSpectrum),
 }
 
 /// Gives FerroUI what .NET does for its peers. Once, before the first of them; UI thread only.

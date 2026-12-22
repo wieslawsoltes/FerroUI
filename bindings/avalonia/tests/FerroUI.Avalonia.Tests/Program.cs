@@ -109,6 +109,9 @@ internal static partial class Program
         Run("71. What Properties of an Application Affect", TestWhatPropertiesAffect);
         Run("72. Automation Peers of an Application, and Trees That Change While They Are Read", TestPeersAndWalks);
         Run("73. The Color Picker: Palettes, Overrides, Events, Converters & XAML", TestColorPicker);
+        Run("74. Handlers of a Write See the Same Values in the Same Order", TestHandlersOfWrites);
+        Run("75. Direct Properties of FerroUI Are Told to Those Who Hear Them", TestHeardDirectProperties);
+        Run("76. The Page of the Previewer Between Two Connections", TestPreviewer);
 
         Console.WriteLine("========================================================================");
         Console.WriteLine($"RESULT: {_passed} passed, {_failed} failed");

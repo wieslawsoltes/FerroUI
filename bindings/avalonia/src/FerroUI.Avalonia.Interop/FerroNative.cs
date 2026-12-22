@@ -16,6 +16,10 @@ public static unsafe partial class FerroNative
     /// <summary>The switch that is on in a program the library is linked into (<c>FerroUI.Avalonia.Deploy.targets</c>).</summary>
     public const string LinkedSwitch = "FerroUI.Avalonia.IsLinked";
 
+    /// <summary>Whether the library is linked into the program.</summary>
+    [System.Diagnostics.CodeAnalysis.FeatureSwitchDefinition(LinkedSwitch)]
+    public static bool IsLinked => FerroAbi.IsLinked;
+
     /// <summary>The functions of the library, from its first use on. Null: there is none this assembly was made for.</summary>
     private static class Library
     {
@@ -25,7 +29,12 @@ public static unsafe partial class FerroNative
         private static FerroAvaloniaApiTableNative* Load()
         {
             // The members of the table call the functions themselves then: there is none to point at.
-            if (FerroAbi.IsLinked) return FerroImports.Linked(FerroAvaloniaApiTableNative.Expected, FerroIds.Fingerprint, FerroAbi.Fingerprint) ? (FerroAvaloniaApiTableNative*)1 : Other();
+            if (FerroAbi.IsLinked)
+            {
+                if (!FerroImports.Linked(FerroAvaloniaApiTableNative.Expected, FerroIds.Fingerprint, FerroAbi.Fingerprint)) return Other();
+                FerroClassMap.Enter();
+                return (FerroAvaloniaApiTableNative*)1;
+            }
             FerroAvaloniaApiTableNative* table;
             try { table = FerroImports.ApiTable(); }
             // What only reads the assembly has no library.

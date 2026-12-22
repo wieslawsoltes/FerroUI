@@ -25,6 +25,8 @@ using Avalonia.VisualTree;
 
 namespace Avalonia.Controls
 {
+    public delegate bool AutoCompleteFilterPredicate<T>(string? search, T item);
+    public delegate string AutoCompleteSelector<T>(string? search, T item);
     public partial class AutoCompleteBox
     {
         private const string ElementSelectionAdapter = "PART_SelectionAdapter";
@@ -71,7 +73,7 @@ namespace Avalonia.Controls
                 }
 
                 _adapter = value;
-                FerroElementBridge.Call(() => FerroImports.SearchList(FerroHandle, value != null));
+                FerroCalls.SearchList(FerroHandle, value != null);
                 if (_adapter != null)
                 {
                     _adapter.SelectionChanged += OnAdapterSelectionChanged;
@@ -169,6 +171,119 @@ namespace Avalonia.Controls
             }
 
             return value == null ? String.Empty : value.ToString();
+        }
+
+        private static class AutoCompleteSearch
+        {
+            public static AutoCompleteFilterPredicate<string?>? GetFilter(AutoCompleteFilterMode FilterMode)
+            {
+                switch (FilterMode)
+                {
+                    case AutoCompleteFilterMode.Contains:
+                        return Contains;
+                    case AutoCompleteFilterMode.ContainsCaseSensitive:
+                        return ContainsCaseSensitive;
+                    case AutoCompleteFilterMode.ContainsOrdinal:
+                        return ContainsOrdinal;
+                    case AutoCompleteFilterMode.ContainsOrdinalCaseSensitive:
+                        return ContainsOrdinalCaseSensitive;
+                    case AutoCompleteFilterMode.Equals:
+                        return Equals;
+                    case AutoCompleteFilterMode.EqualsCaseSensitive:
+                        return EqualsCaseSensitive;
+                    case AutoCompleteFilterMode.EqualsOrdinal:
+                        return EqualsOrdinal;
+                    case AutoCompleteFilterMode.EqualsOrdinalCaseSensitive:
+                        return EqualsOrdinalCaseSensitive;
+                    case AutoCompleteFilterMode.StartsWith:
+                        return StartsWith;
+                    case AutoCompleteFilterMode.StartsWithCaseSensitive:
+                        return StartsWithCaseSensitive;
+                    case AutoCompleteFilterMode.StartsWithOrdinal:
+                        return StartsWithOrdinal;
+                    case AutoCompleteFilterMode.StartsWithOrdinalCaseSensitive:
+                        return StartsWithOrdinalCaseSensitive;
+                    case AutoCompleteFilterMode.None:
+                    case AutoCompleteFilterMode.Custom:
+                    default:
+                        return null;
+                }
+            }
+
+            private static bool Contains(string? s, string? value, StringComparison comparison)
+            {
+                if (s is not null && value is not null)
+                    return s.IndexOf(value, comparison) >= 0;
+                return false;
+            }
+
+            public static bool StartsWith(string? text, string? value)
+            {
+                if (value is not null && text is not null)
+                    return value.StartsWith(text, StringComparison.CurrentCultureIgnoreCase);
+                return false;
+            }
+
+            public static bool StartsWithCaseSensitive(string? text, string? value)
+            {
+                if (value is not null && text is not null)
+                    return value.StartsWith(text, StringComparison.CurrentCulture);
+                return false;
+            }
+
+            public static bool StartsWithOrdinal(string? text, string? value)
+            {
+                if (value is not null && text is not null)
+                    return value.StartsWith(text, StringComparison.OrdinalIgnoreCase);
+                return false;
+            }
+
+            public static bool StartsWithOrdinalCaseSensitive(string? text, string? value)
+            {
+                if (value is not null && text is not null)
+                    return value.StartsWith(text, StringComparison.Ordinal);
+                return false;
+            }
+
+            public static bool Contains(string? text, string? value)
+            {
+                return Contains(value, text, StringComparison.CurrentCultureIgnoreCase);
+            }
+
+            public static bool ContainsCaseSensitive(string? text, string? value)
+            {
+                return Contains(value, text, StringComparison.CurrentCulture);
+            }
+
+            public static bool ContainsOrdinal(string? text, string? value)
+            {
+                return Contains(value, text, StringComparison.OrdinalIgnoreCase);
+            }
+
+            public static bool ContainsOrdinalCaseSensitive(string? text, string? value)
+            {
+                return Contains(value, text, StringComparison.Ordinal);
+            }
+
+            public static bool Equals(string? text, string? value)
+            {
+                return string.Equals(value, text, StringComparison.CurrentCultureIgnoreCase);
+            }
+
+            public static bool EqualsCaseSensitive(string? text, string? value)
+            {
+                return string.Equals(value, text, StringComparison.CurrentCulture);
+            }
+
+            public static bool EqualsOrdinal(string? text, string? value)
+            {
+                return string.Equals(value, text, StringComparison.OrdinalIgnoreCase);
+            }
+
+            public static bool EqualsOrdinalCaseSensitive(string? text, string? value)
+            {
+                return string.Equals(value, text, StringComparison.Ordinal);
+            }
         }
     }
 }

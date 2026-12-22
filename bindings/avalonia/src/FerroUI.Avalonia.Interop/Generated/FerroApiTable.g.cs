@@ -93,7 +93,7 @@ public unsafe struct FerroAvaloniaApiTableNative
     private readonly delegate* unmanaged[Cdecl]<int, int, byte> _pointerSkipGestures;
     private readonly delegate* unmanaged[Cdecl]<int, void> _pointerRelease;
     private readonly delegate* unmanaged[Cdecl]<ulong, int, int, byte> _inputFocus;
-    private readonly delegate* unmanaged[Cdecl]<ulong, void*> _pointerOver;
+    private readonly delegate* unmanaged[Cdecl, SuppressGCTransition]<ulong, void*> _pointerOver;
     private readonly delegate* unmanaged[Cdecl]<ulong, int, int> _member;
     private readonly delegate* unmanaged[Cdecl]<ulong, byte, int> _command;
     private readonly delegate* unmanaged[Cdecl]<ulong, int> _watchClasses;
@@ -273,7 +273,7 @@ public unsafe struct FerroAvaloniaApiTableNative
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern byte ferro_avalonia_pointer_skip_gestures(int a0, int a1);
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_pointer_release(int a0);
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern byte ferro_avalonia_focus(ulong a0, int a1, int a2);
-        [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void* ferro_avalonia_pointer_over(ulong a0);
+        [DllImport(FerroNative.LibraryName, ExactSpelling = true), SuppressGCTransition] internal static extern void* ferro_avalonia_pointer_over(ulong a0);
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_avalonia_member(ulong a0, int a1);
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_avalonia_command(ulong a0, byte a1);
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_avalonia_watch_classes(ulong a0);
