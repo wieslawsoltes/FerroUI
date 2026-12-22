@@ -44,7 +44,8 @@ internal sealed partial class AbiModel
             if (File.Exists(path)) model.Read(path);
         }
         foreach (var header in Directory.GetDirectories(Path.Combine(repoRoot, "src"), "FerroUI.CApi*").SelectMany(d => Directory.Exists(Path.Combine(d, "include")) ? Directory.GetFiles(Path.Combine(d, "include"), "*.h") : []))
-            model.ReadHeader(File.ReadAllText(header), CrateName(Path.GetFileName(Path.GetDirectoryName(Path.GetDirectoryName(header))!)));
+            model.ReadHeader(File.ReadAllText(header), CrateName(Path.GetFileName(Path.GetDirectoryName(Path.GetDirectoryName(header))!)), Path.GetFileNameWithoutExtension(header).Replace("ferroui_", "", StringComparison.Ordinal));
+        foreach (var members in Directory.GetFiles(Path.Combine(repoRoot, "bindings", "avalonia", "native", "src"), "members*.rs").Order(StringComparer.Ordinal)) model.ReadNative(File.ReadAllText(members), "crate::" + Path.GetFileNameWithoutExtension(members));
         return model;
     }
 
@@ -97,7 +98,10 @@ internal sealed partial class AbiModel
 
     private static string CrateName(string directory) => "ferroui_capi" + string.Concat(directory["FerroUI.CApi".Length..].Split('.', StringSplitOptions.RemoveEmptyEntries).Select(static part => "_" + part.ToLowerInvariant()));
 
-    private void ReadHeader(string text, string crate)
+    /// <summary>The header of each function of a crate that is made of features.</summary>
+    public Dictionary<string, string> AreaOf { get; } = new(StringComparer.Ordinal);
+
+    private void ReadHeader(string text, string crate, string area)
     {
         text = Comments().Replace(text, "");
         foreach (Match m in StructPattern().Matches(text))
@@ -106,6 +110,7 @@ internal sealed partial class AbiModel
         {
             var ps = m.Groups[2].Value.Trim();
             CrateOf[m.Groups[1].Value] = crate;
+            if (crate is not ("ferroui_capi" or "ferroui_capi_base" or "ferroui_capi_controls")) AreaOf[m.Groups[1].Value] = area;
             Functions[m.Groups[1].Value] = ps is "" or "void" ? [] : SplitParameters(ps).Select(static p => { var (type, name) = Split(p); return new AbiParameter(type, name); }).ToArray();
         }
     }

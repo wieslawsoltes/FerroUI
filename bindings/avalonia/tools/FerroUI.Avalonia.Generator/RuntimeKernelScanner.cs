@@ -20,6 +20,7 @@ internal sealed class RuntimeKernelIndex
     public HashSet<string> LinkedTypes { get; } = new(StringComparer.Ordinal);
     public HashSet<string> ExplicitMembers { get; } = new(StringComparer.Ordinal);
     public HashSet<string> TypesWithCtorParamCounts { get; } = new(StringComparer.Ordinal);
+    public HashSet<string> Records { get; } = new(StringComparer.Ordinal);
 
     public static RuntimeKernelIndex ScanDirectory(string runtimeDir, params string[] preprocessorSymbols)
     {
@@ -67,6 +68,8 @@ internal sealed class RuntimeKernelIndex
         var name = arity > 0 ? $"{tds.Identifier.Text}`{arity}" : tds.Identifier.Text;
         var full = string.IsNullOrEmpty(prefix) ? name : (tds.Parent is TypeDeclarationSyntax ? $"{prefix}+{name}" : $"{prefix}.{name}");
         idx.DeclaredTypes.Add(full);
+        if (tds is RecordDeclarationSyntax) idx.Records.Add(full);
+        else if (tds.ParameterList is { Parameters: var first }) idx.ExplicitMembers.Add($"{full}::.ctor({string.Join(",", first.Select(static p => NormalizeType(p.Type?.ToString() ?? "")))})");
 
         foreach (var member in tds.Members)
         {

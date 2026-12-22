@@ -1,0 +1,248 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Text;
+
+namespace FerroUI.Avalonia.Generator;
+
+/// <summary>What a declaration says besides its members: who sees it, nullable annotations, layouts, records and functions of libraries.</summary>
+internal sealed partial class ShimEmitter
+{
+    /// <summary>The words of the sources that are compiled with the packages: what is internal is written when one of them names it.</summary>
+    public HashSet<string> Named { get; init; } = [];
+
+    /// <summary>Internal types and members that are named and not written, as the API does not say what they do: whoever needs one takes it from the C ABI.</summary>
+    public List<string> Unsure { get; } = [];
+
+    private static bool IsInternal(MethodBase m) => m.IsAssembly || m.IsFamilyAndAssembly;
+    private static bool IsInternal(Type t) => t.IsNested ? t.IsNestedAssembly || t.IsNestedFamANDAssem || IsInternal(t.DeclaringType!) : t.IsNotPublic;
+
+    /// <summary>A member by the name a source uses: that of the type for a constructor, that of the property for its accessors.</summary>
+    private static string NameOf(MethodBase m)
+        => m.IsConstructor ? StripArity(m.DeclaringType!.Name) : m.IsSpecialName && m.Name.IndexOf('_') is > 0 and var end && m.Name[..end] is "get" or "set" or "add" or "remove" ? m.Name[(m.Name.IndexOf('_') + 1)..] : m.Name;
+
+    /// <summary>Whether a type is written: what applications see, and what is internal and named, with the type around it.</summary>
+    private bool IsWritten(Type t) => IsVisible(t) || IsInternal(t) && !IsPrivate(t) && Named.Contains(StripArity(t.Name)) && !_absent.Contains(t) && (t.DeclaringType is null || IsWritten(t.DeclaringType));
+
+    /// <summary>The constructor of a structure that is one number: its own values are made by it.</summary>
+    private static bool IsNumber(ConstructorInfo c)
+        => c.DeclaringType is { IsValueType: true } t && t.GetFields(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance) is [{ FieldType.IsPrimitive: true } only] && c.GetParameters() is [var one] && one.ParameterType == only.FieldType;
+
+    private static bool IsPrivate(Type t) => t.IsNestedPrivate || t.DeclaringType != null && IsPrivate(t.DeclaringType);
+
+    /// <summary>The internal types that exist in the packages, whoever writes them, and those of this assembly that nobody writes.</summary>
+    private static readonly HashSet<string> s_present = new(StringComparer.Ordinal);
+    private readonly HashSet<Type> _absent = [];
+
+    /// <summary>Whether a type says that it has an interface: all that the interface names exists, and somebody asks for it.</summary>
+    private bool IsSaidOf(Type t, Type iface)
+        => IsVisible(iface) && iface.GetGenericArguments().All(IsVisible)
+            || IsWritten(iface) && iface.GetGenericArguments().All(IsPresent) && (IsInternal(t) || !_kernel.DeclaredTypes.Contains(GetTypeKey(iface.IsConstructedGenericType ? iface.GetGenericTypeDefinition() : iface)) && iface.GetInterfaces().Prepend(iface).All(one => IsVisible(one) || t.BaseType != null && one.IsAssignableFrom(t.BaseType) || IsAnswered(t, one, null)));
+
+    private readonly Dictionary<(Type, Type, MethodInfo?), bool> _answered = [];
+    private Type[] _types = [];
+
+    /// <summary>Whether it is known what a type does for an interface, or for one of its members.</summary>
+    private bool IsAnswered(Type t, Type iface, MethodInfo? member)
+    {
+        if (_answered.TryGetValue((t, iface, member), out bool isKnown)) return isKnown;
+        _answered[(t, iface, member)] = true;
+        return _answered[(t, iface, member)] = Certainly(new StringBuilder(), true, () => EmitMissingInterfaceImplementations(new StringBuilder(), t, "", (iface, member)));
+    }
+
+    /// <summary>The internal members of interfaces of the applications that are written: all types of their assembly answer them.</summary>
+    private static readonly Dictionary<string, bool> s_answered = new(StringComparer.Ordinal);
+
+    private bool IsAnswered(MethodBase m)
+    {
+        if (m is not MethodInfo { IsAbstract: true, DeclaringType: { IsInterface: true } iface } member || !IsVisible(iface)) return true;
+        string key = $"{m.Module.Name}:{m.MetadataToken}";
+        if (s_answered.TryGetValue(key, out bool isKnown)) return isKnown;
+        if (_kernel.LinkedTypes.Contains(GetTypeKey(iface))) return s_answered[key] = true;
+        s_answered[key] = true;
+        return s_answered[key] = _types.Where(t => !t.IsInterface && IsWritten(t) && !_kernel.LinkedTypes.Contains(GetTypeKey(t)) && !iface.IsAssignableFrom(t.BaseType) && iface.IsAssignableFrom(t)).All(t => IsAnswered(t, iface, member));
+    }
+
+    /// <summary>Whether all that sets a property which applications only read is written: the constructors.</summary>
+    private bool IsFilled(Type owner, PropertyInfo p)
+        => p.SetMethod is null && (IsCarried(owner, p) || owner.GetConstructors(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance).Any(c => _plain.Constructor(c)?.Body.Contains($"this.{Esc(p.Name)} = ", StringComparison.Ordinal) == true));
+
+    private bool IsPresent(Type t) => t.IsVisible || IsVisible(t) || t.Namespace?.StartsWith("Avalonia", StringComparison.Ordinal) != true || s_present.Contains(GetTypeKey(t.IsConstructedGenericType ? t.GetGenericTypeDefinition() : t));
+
+    /// <summary>What an internal type names has to exist too: those with a part nobody knows go, then those that named them.</summary>
+    private void FindPresent(IReadOnlyCollection<Type> types)
+    {
+        _types = [.. types];
+        s_present.UnionWith(_kernel.DeclaredTypes);
+        var written = types.Where(t => !t.IsVisible && !IsCompilerGenerated(t) && !_kernel.DeclaredTypes.Contains(GetTypeKey(t)) && IsWritten(t)).ToList();
+        s_present.UnionWith(written.Select(GetTypeKey));
+        for (int before = -1; before != _absent.Count;)
+        {
+            before = _absent.Count;
+            foreach (var t in written.Where(t => !_absent.Contains(t)))
+                if (!Certainly(new StringBuilder(), true, () => EmitType(new StringBuilder(), t, ""))) { _absent.Add(t); s_present.Remove(GetTypeKey(t)); }
+        }
+    }
+
+    /// <summary>An internal member of a class of the applications that other classes have to answer, or that answers one: who overrides it is not known here.</summary>
+    private static bool IsOnlyOverridden(MethodBase m) => m.IsVirtual && !m.IsFinal && !m.DeclaringType!.IsInterface && !IsInternal(m.DeclaringType);
+
+    /// <summary>Writes something internal, or leaves it out when a part of it would be a guess: nobody hears of a wrong one, the compiler hears of a missing one.</summary>
+    private bool Certainly(StringBuilder sb, bool isInternal, Action write)
+    {
+        if (!isInternal) { write(); return true; }
+        var (length, guesses, types, members) = (sb.Length, Guessed.Count, EmittedTypes, EmittedMembers);
+        var (used, unbound) = (Binder?.Used.ToArray(), Binder?.Unbound.Count ?? 0);
+        write();
+        if (Guessed.Count == guesses && (Binder is null || Binder.Unbound.Count == unbound)) return true;
+        Unsure.AddRange(Guessed.Skip(guesses));
+        Guessed.RemoveRange(guesses, Guessed.Count - guesses);
+        if (Binder is { } binder)
+        {
+            Unsure.AddRange(binder.Unbound.Skip(unbound).Select(static text => text.Split(':')[0]));
+            binder.Unbound.RemoveRange(unbound, binder.Unbound.Count - unbound);
+            binder.Used.IntersectWith(used!);
+        }
+        (sb.Length, EmittedTypes, EmittedMembers) = (length, types, members);
+        return false;
+    }
+
+    /// <summary>How much of what is written is a guess, without writing it.</summary>
+    private int GuessesOf(Action write)
+    {
+        var known = (Guessed.Count, EmittedTypes, EmittedMembers, Unbound: Binder?.Unbound.Count ?? 0, Used: Binder?.Used.ToArray());
+        write();
+        int count = Guessed.Count - known.Count + (Binder?.Unbound.Count ?? 0) - known.Unbound;
+        Guessed.RemoveRange(known.Count, Guessed.Count - known.Count);
+        (EmittedTypes, EmittedMembers) = (known.EmittedTypes, known.EmittedMembers);
+        Binder?.Unbound.RemoveRange(known.Unbound, Binder.Unbound.Count - known.Unbound);
+        Binder?.Used.IntersectWith(known.Used!);
+        return count;
+    }
+
+    private bool IsMissable(MethodBase m) => IsInternal(m) && !_table.Internals.Contains($"{m.DeclaringType!.FullName}.{m.Name}");
+
+    /// <summary>What a file declares that this would not write as it is: the members that are guesses, and types that nobody names or that are private.</summary>
+    public IEnumerable<string> MissingWithout(IReadOnlyCollection<string> types, Assembly assembly)
+    {
+        var (linked, declared) = (types.Where(_kernel.LinkedTypes.Remove).ToArray(), types.Where(_kernel.DeclaredTypes.Remove).ToArray());
+        int guesses = Guessed.Count, unsure = Unsure.Count, unbound = Binder?.Unbound.Count ?? 0;
+        var used = Binder?.Used.ToArray();
+        var missing = new List<string>();
+        foreach (var name in types)
+        {
+            if (assembly.GetType(name) is not { } type) { missing.Add($"{name} (not of this assembly)"); continue; }
+            if (type.IsNested && types.Contains(GetTypeKey(type.DeclaringType!))) continue;
+            if (IsWritten(type)) EmitType(new StringBuilder(), type, "");
+            else if (Named.Contains(StripArity(type.Name))) missing.Add($"{name} (private)");
+        }
+        missing.AddRange(Guessed.Skip(guesses).Concat(Unsure.Skip(unsure)).Concat(Binder?.Unbound.Skip(unbound) ?? []).Select(static line => line.Replace('\t', '.')).Distinct());
+        Guessed.RemoveRange(guesses, Guessed.Count - guesses);
+        Unsure.RemoveRange(unsure, Unsure.Count - unsure);
+        Binder?.Unbound.RemoveRange(unbound, Binder.Unbound.Count - unbound);
+        Binder?.Used.IntersectWith(used!);
+        _kernel.LinkedTypes.UnionWith(linked);
+        _kernel.DeclaredTypes.UnionWith(declared);
+        return missing;
+    }
+
+    // ---- Nullable annotations ----------------------------------------------------------------------------------------------
+
+    /// <summary>The annotations of the types of a signature: one for all of them, or one for each in the order they are written.</summary>
+    private sealed class Nullables(object? value)
+    {
+        private readonly byte _all = value as byte? ?? 0;
+        private readonly byte[]? _each = (value as IReadOnlyCollection<CustomAttributeTypedArgument>)?.Select(static one => (byte)one.Value!).ToArray();
+        private int _at;
+
+        public byte Next() => _each is null ? _all : _at < _each.Length ? _each[_at++] : (byte)0;
+        public string Mark() => Next() == 2 ? "?" : "";
+    }
+
+    private static object? Annotation(IList<CustomAttributeData> attributes, string name)
+        => attributes.FirstOrDefault(a => a.AttributeType.Name == name)?.ConstructorArguments[0].Value;
+
+    /// <summary>The annotations something has itself, or those that hold around it: in a method, its type and the types around that.</summary>
+    private static Nullables NullablesOf(IList<CustomAttributeData> own, MemberInfo? around)
+    {
+        var value = Annotation(own, "NullableAttribute");
+        for (; value is null && around != null; around = around.DeclaringType) value = Annotation(SafeCustomAttributes(around), "NullableContextAttribute");
+        return new(value);
+    }
+
+    /// <summary>In an override the annotation of a type parameter of the method would mean another type.</summary>
+    private bool _isOverride;
+
+    private string TypeOf(ParameterInfo p) => FormatType(p.ParameterType, NullablesOf(SafeCustomAttributes(p), p.Member));
+    private string TypeOf(PropertyInfo p) => FormatType(p.PropertyType, NullablesOf(SafeCustomAttributes(p), p.DeclaringType));
+    private string TypeOf(FieldInfo f) => FormatType(f.FieldType, NullablesOf(SafeCustomAttributes(f), f.DeclaringType));
+    private string TypeOf(EventInfo e) => FormatType(e.EventHandlerType!, NullablesOf(SafeCustomAttributes(e), e.DeclaringType));
+
+    // ---- Layouts, records, functions of libraries --------------------------------------------------------------------------
+
+    /// <summary>The attribute of a type whose fields lie another way than the compiler would lay them.</summary>
+    private static string? Layout(Type t)
+    {
+        if (t.IsInterface || t.IsEnum || t.StructLayoutAttribute is not { } layout) return null;
+        bool isUsual = layout.Value == (t.IsValueType ? LayoutKind.Sequential : LayoutKind.Auto);
+        int size = layout.Size == 1 && t.GetFields(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance).Length == 0 ? 0 : layout.Size;
+        bool isWide = layout.CharSet is CharSet.Unicode or CharSet.Auto;
+        if (isUsual && size == 0 && layout.Pack is 0 or 8 && !isWide) return null;
+        const string Space = "global::System.Runtime.InteropServices.";
+        return $"[{Space}StructLayout({Space}LayoutKind.{layout.Value}{(layout.Pack is 0 or 8 ? "" : $", Pack = {layout.Pack}")}{(size == 0 ? "" : $", Size = {size}")}{(isWide ? $", CharSet = {Space}CharSet.{layout.CharSet}" : "")})]";
+    }
+
+    /// <summary>The fields a struct is made of when its layout is what it is for: a public one says so, or the layout itself.</summary>
+    private bool HasFields(Type t)
+        => t is { IsValueType: true, IsEnum: false } && !IsBound(t) && t.GetFields(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance) is { Length: > 0 } fields
+            && fields.All(static f => !f.Name.StartsWith('<')) && (fields.Any(static f => f.IsPublic) || Layout(t) != null);
+
+    /// <summary>A field that is a row of values in place: `fixed byte Name[16]`.</summary>
+    private string? Row(FieldInfo f, string visibility)
+        => SafeCustomAttributes(f).FirstOrDefault(static a => a.AttributeType.Name == "FixedBufferAttribute") is { } row
+            ? $"{visibility} unsafe fixed {FormatType((Type)row.ConstructorArguments[0].Value!)} {Esc(f.Name)}[{row.ConstructorArguments[1].Value}];" : null;
+
+    /// <summary>Whether a type is written as a record: the compiler makes its members then. Those that are written by hand decide it for the rest.</summary>
+    private bool IsRecordHere(Type t)
+        => IsRecord(t) && (!_kernel.DeclaredTypes.Contains(GetTypeKey(t)) || _kernel.Records.Contains(GetTypeKey(t)))
+            && t.GetFields(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly).All(static f => f.IsPublic || f.Name.StartsWith('<'));
+
+    /// <summary>A function of a library.</summary>
+    private bool EmitImport(StringBuilder sb, MethodInfo m, string indent)
+    {
+        if ((m.Attributes & MethodAttributes.PinvokeImpl) == 0 || SafeCustomAttributes(m).FirstOrDefault(static a => a.AttributeType.Name == "DllImportAttribute") is not { } import) return false;
+        sb.AppendLine(indent + FormatAttribute(import));
+        if (SafeCustomAttributes(m.ReturnParameter).FirstOrDefault(static a => a.AttributeType.Name == "MarshalAsAttribute") is { } marshals) sb.AppendLine($"{indent}[return: {FormatAttribute(marshals)[1..]}");
+        sb.AppendLine($"{indent}{GetMethodVisibility(m)} static extern {TypeOf(m.ReturnParameter)} {Esc(m.Name)}({FormatParameters(m.GetParameters())});");
+        return true;
+    }
+
+    private void EmitAttributes(StringBuilder sb, MemberInfo member, string indent)
+    {
+        foreach (var attribute in SafeCustomAttributes(member).Where(IsSaid)) sb.AppendLine(indent + FormatAttribute(attribute));
+    }
+
+    /// <summary>What the compiler says to older ones with an attribute it says again by itself.</summary>
+    private static bool IsSaid(CustomAttributeData attribute)
+        => attribute.AttributeType.FullName is { } name && (AttributeCheck.IsWritten(name) || name == "System.Runtime.InteropServices.MarshalAsAttribute")
+            && !(name == "System.ObsoleteAttribute" && attribute.ConstructorArguments is [{ Value: string text }, ..] && (text.StartsWith("Types with embedded references", StringComparison.Ordinal) || text.StartsWith("Constructors of types with required members", StringComparison.Ordinal)));
+
+    // ---- Interfaces --------------------------------------------------------------------------------------------------------
+
+    /// <summary>What an interface does itself for those that do not: said in other words of the API, or a guess.</summary>
+    private string DefaultOf(Type owner, MethodInfo m)
+    {
+        if (_plain.Body(m) is { } said) return said;
+        Guess(owner, Signature(m));
+        return FormatDefaultBody(m);
+    }
+
+    /// <summary>What a type does for a member of an interface that is no member of its own.</summary>
+    private string? OnlyFor(Type owner, MethodInfo asked)
+    {
+        var name = $"{(asked.DeclaringType!.FullName ?? asked.DeclaringType.Name).Replace('+', '.')}.{asked.Name}";
+        return owner.GetMethods(BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly).FirstOrDefault(m => m.Name == name && m.GetParameters().Length == asked.GetParameters().Length) is { } own ? _plain.Body(own) : null;
+    }
+}

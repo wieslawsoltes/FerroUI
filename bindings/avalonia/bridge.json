@@ -339,6 +339,8 @@
     "bindings/avalonia/native/src/managed_text.rs": [],
     "bindings/avalonia/native/src/managed_typefaces.rs": [],
     "bindings/avalonia/native/src/managed_platform.rs": [],
+    "bindings/avalonia/native/src/managed_remote.rs": [],
+    "bindings/avalonia/native/src/managed_storage.rs": [],
     "bindings/avalonia/native/src/managed_transfer.rs": [],
     "bindings/avalonia/native/src/managed_content.rs": [],
     "bindings/avalonia/native/src/managed_reports.rs": ["ferro_avalonia_report_of", "ferro_avalonia_own_value", "ferro_avalonia_classes_set"],
@@ -473,6 +475,9 @@
     {"name": "FerroValueKind", "of": ["src/FerroUI.CApi/value_types.rs"], "prefix": "FERRO_VALUE_", "doc": "The kind of a value (`FERRO_VALUE_*`)."},
     {"name": "FerroSearch", "of": ["bindings/avalonia/native/src/managed_search.rs"], "doc": "What a box that completes the text asks or tells .NET (`managed_search.rs`)."},
     {"name": "FerroScrollMember", "of": ["bindings/avalonia/native/src/managed_scroll.rs"], "doc": "The members of `ILogicalScrollable` FerroUI asks a control of .NET for (`managed_scroll.rs`)."},
+    {"name": "FerroBson", "of": ["bindings/avalonia/native/src/managed_remote.rs"], "prefix": "FERRO_BSON_", "doc": "What a number in the JSON of a message stands for (`FERRO_BSON_*`)."},
+    {"name": "FerroStorage", "of": ["bindings/avalonia/native/src/managed_storage.rs"], "prefix": "FERRO_STORAGE_", "doc": "What is asked of a file or a folder (`FERRO_STORAGE_*`)."},
+    {"name": "FerroFound", "of": ["bindings/avalonia/native/src/managed_storage.rs"], "prefix": "FERRO_FOUND_", "doc": "What an answer about files is: the character before its text (`FERRO_FOUND_*`)."},
     {"name": "FerroStatus", "of": ["src/FerroUI.CApi/lib.rs", "bindings/avalonia/native/src/store.rs"], "prefix": "FERRO_(?:AVALONIA_)?", "type": "FerroStatus", "doc": "What a call of the C ABI answers: 0, or why it failed."}
   ],
   "entries": [

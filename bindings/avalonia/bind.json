@@ -18,6 +18,9 @@
     "Avalonia.Media.Fonts.Tables.Cmap.CharacterToGlyphMap.Item(Int32)": "get_glyph"
   },
   "net": {
+    "Avalonia.Controls.NativeMenu.Add(NativeMenuItemBase)": "=> Items.Add(item);",
+    "Avalonia.Controls.NativeMenu.GetEnumerator()": "=> Items.GetEnumerator();",
+    "Avalonia.Controls.NativeMenuItem.HasClickHandlers()": "=> _click is { IsHeard: true };",
     "Avalonia.Controls.TreeViewItem.TreeViewOwner()": "=> global::Avalonia.LogicalTree.LogicalExtensions.FindLogicalAncestorOfType<global::Avalonia.Controls.TreeView>(this);",
     "Avalonia.Input.KeyboardNavigation.GetTabIndex(IInputElement)": "=> ((global::Avalonia.AvaloniaObject)element).GetValue(TabIndexProperty);",
     "Avalonia.Input.KeyboardNavigation.SetTabIndex(IInputElement,Int32)": "=> ((global::Avalonia.AvaloniaObject)element).SetValue(TabIndexProperty, value);",
@@ -120,9 +123,15 @@
     "Avalonia.Media.PathFigure": "Segments",
     "Avalonia.Media.PolylineGeometry": "Points",
     "Avalonia.Media.PolyLineSegment": "Points",
-    "Avalonia.Media.PolyBezierSegment": "Points"
+    "Avalonia.Media.PolyBezierSegment": "Points",
+    "Avalonia.Controls.NativeMenu": "Items"
   },
   "asked": [
+    "Avalonia.Controls.NativeMenu",
+    "Avalonia.Controls.NativeMenuItemBase",
+    "Avalonia.Controls.NativeMenuItem",
+    "Avalonia.Controls.NativeMenuItemSeparator",
+    "Avalonia.Controls.TrayIcon",
     "Avalonia.Input.ScrollGestureEventArgs",
     "Avalonia.Media.Geometry",
     "Avalonia.Media.StreamGeometry",
@@ -178,6 +187,7 @@
     "Avalonia.Media.RenderOptions"
   ],
   "handles": {
+    "Avalonia.Headless.IHeadlessTouchPointer": "global::Avalonia.Headless.FerroTouchPointer.HandleOf({0})",
     "Avalonia.Media.Fonts.IFontCollection": "global::Avalonia.Media.Fonts.FontCollectionBase.HandleOf({0})",
     "Avalonia.Media.IPen": "global::Avalonia.Media.NativeMedia.HandleOf({0})",
     "Avalonia.Media.IBrush": "global::Avalonia.Media.NativeMedia.HandleOf({0})",
@@ -185,6 +195,7 @@
     "System.Type": "global::FerroUI.Avalonia.Interop.FerroClasses.HandleOf({0})"
   },
   "made": {
+    "Avalonia.Headless.IHeadlessTouchPointer": "new global::Avalonia.Headless.FerroTouchPointer({0})",
     "Avalonia.Media.Typeface": "global::Avalonia.Media.FontManager.TypefaceOf({0})",
     "Avalonia.Visual": "global::Avalonia.FerroObjects.Take<global::Avalonia.Visual>({0})!",
     "Avalonia.Media.Geometry": "global::Avalonia.FerroObjects.Take<global::Avalonia.Media.Geometry>({0})!",
@@ -229,14 +240,20 @@
       "ferro_selecting_items_control_set_selected_index",
       "ferro_managed_popup_positioner_place_by_value",
       "ferro_control_automation_peer_create_peer_for_element"
-    ]
+    ],
+    "Avalonia.Headless": ["ferro_i_disposable_dispose"]
   },
   "through": {},
   "views": {
     "Avalonia.Media.FontManager": "FontManager:Native()",
     "Avalonia.Media.Fonts.FontCollectionBase": "IFontCollection:FerroHandle|FontCollectionBase:BaseHandle"
   },
+  "features": {
+    "headless": "headless",
+    "system_core": "headless"
+  },
   "extends": {
+    "Avalonia.Headless.HeadlessWindowExtensions": "Avalonia.Controls.TopLevel",
     "Avalonia.Controls.ControlExtensions": "Avalonia.Controls.Control",
     "Avalonia.VisualExtensions": "Avalonia.Visual",
     "Avalonia.VisualTree.VisualExtensions": "Avalonia.Visual"

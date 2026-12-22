@@ -32,6 +32,9 @@ internal sealed class OriginalSource
             .ToDictionary(static p => p.Name, p => p.Value.Deserialize<Dictionary<string, Entry>>(options)!);
     }
 
+    /// <summary>All files members are taken from.</summary>
+    public IEnumerable<string> Files => _projects.Values.SelectMany(static files => files.Keys);
+
     /// <summary>The sources of a project, which <paramref name="kernel"/> has from then on.</summary>
     public List<(string Name, string Code)> Write(string project, RuntimeKernelIndex kernel, IEnumerable<Type> types)
     {

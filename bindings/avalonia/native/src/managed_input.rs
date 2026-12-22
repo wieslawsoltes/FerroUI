@@ -25,7 +25,7 @@ use ferroui_base::reactive::{Disposable, Subscription};
 use ferroui_base::{BoxedValue, FerroObject, Point, Rect, Ref, StyledElement, Upcast, Vector, Visual, WeakRef};
 use ferroui_capi::{known_handle, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_NOT_SUPPORTED, FERRO_NULL_POINTER, FERRO_OK, FERRO_TYPE_MISMATCH};
 use ferroui_capi_base::FerroBasePointerPointProperties;
-use ferroui_controls::{Button, Control, DrawerClosingEventArgs, MenuItem, RequestBringIntoViewEventArgs, SpinDirection, SpinEventArgs, SplitButton, TextChangedEventArgs, TextChangingEventArgs};
+use ferroui_controls::{Button, Control, DrawerClosingEventArgs, MenuItem, NativeMenuItem, RequestBringIntoViewEventArgs, SpinDirection, SpinEventArgs, SplitButton, TextChangedEventArgs, TextChangingEventArgs, TrayIcon};
 use std::cell::{Cell, RefCell};
 use std::ffi::c_void;
 use std::rc::{Rc, Weak};
@@ -716,6 +716,12 @@ fn command_of(object: &FerroObject) -> Option<Option<Rc<dyn ICommand>>> {
     if let Some(item) = object.downcast_ref::<MenuItem>() {
         return Some(item.command());
     }
+    if let Some(item) = object.downcast_ref::<NativeMenuItem>() {
+        return Some(item.command());
+    }
+    if let Some(icon) = object.downcast_ref::<TrayIcon>() {
+        return Some(icon.command());
+    }
     object.downcast_ref::<SplitButton>().map(SplitButton::command)
 }
 
@@ -724,6 +730,10 @@ fn set_command(object: &FerroObject, command: Option<Rc<dyn ICommand>>) {
         button.set_command(command);
     } else if let Some(item) = object.downcast_ref::<MenuItem>() {
         item.set_command(command);
+    } else if let Some(item) = object.downcast_ref::<NativeMenuItem>() {
+        item.set_command(command);
+    } else if let Some(icon) = object.downcast_ref::<TrayIcon>() {
+        icon.set_command(command);
     } else if let Some(button) = object.downcast_ref::<SplitButton>() {
         button.set_command(command);
     }

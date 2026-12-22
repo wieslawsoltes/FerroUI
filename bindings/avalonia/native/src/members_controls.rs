@@ -1,0 +1,164 @@
+//! Members of the controls of FerroUI the C ABI has no function for yet, by the rules of [`crate::members`]: the events that hand out their object,
+//! what a menu bar of the system says to a menu, and the lists of native menus and tray icons (`ferro_avalonia_set_parts`).
+
+use ferroui_base::reactive::Subscription;
+use ferroui_base::{FerroObject, ObjectType, Ref, Upcast};
+use ferroui_capi::shim::{self, FerroReleaseFn};
+use ferroui_capi::{handle_of, object_of, FerroHandle, FerroStatus};
+use ferroui_capi_base::opaque;
+use ferroui_controls::{Application, NativeMenu, NativeMenuItem, NativeMenuItemBase, TrayIcon, TrayIcons};
+use std::ffi::c_void;
+
+/// A function that hears an event: it gets its data only.
+pub type Handler = Option<unsafe extern "C" fn(*mut c_void)>;
+
+/// Has `handler` hear an event of an object, for as long as there is the subscription in `out`.
+///
+/// # Safety
+/// `release` may be called with `data` once, on the UI thread, and `out` can be written.
+unsafe fn hear<T: ObjectType>(
+    object: FerroHandle,
+    (handler, data, release): (Handler, *mut c_void, FerroReleaseFn),
+    out: *mut FerroHandle,
+    subscribe: impl FnOnce(&T, Box<dyn Fn()>) -> Subscription,
+) -> FerroStatus {
+    shim::run(|| {
+        // SAFETY: the caller's, for both.
+        let (handler, out) = unsafe { (shim::callback(handler, data, release)?, shim::out(out)?) };
+        let object = shim::object::<T>(object)?;
+        // SAFETY: the function takes the data it came with.
+        let heard = subscribe(&object, Box::new(move || unsafe { handler.function()(handler.user_data()) }));
+        out.set(opaque::insert::<Subscription>(heard));
+        Ok(())
+    })
+}
+
+/// A native menu is about to be shown and may be out of date. UI thread only.
+///
+/// # Safety
+/// As the events of the C ABI: `handler_release` may be called with `handler_data` once, and `out` can be written.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_native_menu_needs_update(object: FerroHandle, handler: Handler, handler_data: *mut c_void, handler_release: FerroReleaseFn, out: *mut FerroHandle) -> FerroStatus {
+    // SAFETY: the caller's.
+    unsafe { hear::<NativeMenu>(object, (handler, handler_data, handler_release), out, |menu, told| menu.needs_update(move |_| told())) }
+}
+
+/// A native menu opens. UI thread only.
+///
+/// # Safety
+/// As [`ferro_avalonia_native_menu_needs_update`].
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_native_menu_opening(object: FerroHandle, handler: Handler, handler_data: *mut c_void, handler_release: FerroReleaseFn, out: *mut FerroHandle) -> FerroStatus {
+    // SAFETY: the caller's.
+    unsafe { hear::<NativeMenu>(object, (handler, handler_data, handler_release), out, |menu, told| menu.opening(move |_| told())) }
+}
+
+/// A native menu closed. UI thread only.
+///
+/// # Safety
+/// As [`ferro_avalonia_native_menu_needs_update`].
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_native_menu_closed(object: FerroHandle, handler: Handler, handler_data: *mut c_void, handler_release: FerroReleaseFn, out: *mut FerroHandle) -> FerroStatus {
+    // SAFETY: the caller's.
+    unsafe { hear::<NativeMenu>(object, (handler, handler_data, handler_release), out, |menu, told| menu.closed(move |_| told())) }
+}
+
+/// An item of a native menu was clicked. UI thread only.
+///
+/// # Safety
+/// As [`ferro_avalonia_native_menu_needs_update`].
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_native_menu_item_click(object: FerroHandle, handler: Handler, handler_data: *mut c_void, handler_release: FerroReleaseFn, out: *mut FerroHandle) -> FerroStatus {
+    // SAFETY: the caller's.
+    unsafe { hear::<NativeMenuItem>(object, (handler, handler_data, handler_release), out, |item, told| item.click(move |_| told())) }
+}
+
+/// A tray icon was clicked. UI thread only.
+///
+/// # Safety
+/// As [`ferro_avalonia_native_menu_needs_update`].
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_tray_icon_clicked(object: FerroHandle, handler: Handler, handler_data: *mut c_void, handler_release: FerroReleaseFn, out: *mut FerroHandle) -> FerroStatus {
+    // SAFETY: the caller's.
+    unsafe { hear::<TrayIcon>(object, (handler, handler_data, handler_release), out, |icon, told| icon.clicked(move |_| told())) }
+}
+
+/// What shows a native menu says that it is about to. UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_native_menu_raise_needs_update(object: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        shim::object::<NativeMenu>(object)?.to_exporter_events_bridge().raise_needs_update();
+        Ok(())
+    })
+}
+
+/// What shows a native menu says that it opens. UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_native_menu_raise_opening(object: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        shim::object::<NativeMenu>(object)?.to_exporter_events_bridge().raise_opening();
+        Ok(())
+    })
+}
+
+/// What shows a native menu says that it closed. UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_native_menu_raise_closed(object: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        shim::object::<NativeMenu>(object)?.to_exporter_events_bridge().raise_closed();
+        Ok(())
+    })
+}
+
+/// What shows an item of a native menu says that it was clicked: its handlers hear it, and its command runs. UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_native_menu_item_raise_clicked(object: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        shim::object::<NativeMenuItem>(object)?.to_exporter_events_bridge().raise_clicked();
+        Ok(())
+    })
+}
+
+// ---- the lists of `ferro_avalonia_set_parts` and `ferro_avalonia_parts` ----------------------------
+
+/// Puts items into a native menu, or tray icons into those of an application; `None` for another object. An item that has a menu is refused
+/// before anything changes.
+pub(crate) fn set_parts(owner: &Ref<FerroObject>, index: i64, removed: i64, parts: &[FerroHandle]) -> Option<FerroStatus> {
+    fn coming<T: ObjectType>(parts: &[FerroHandle]) -> Vec<Ref<T>> {
+        parts.iter().filter_map(|part| object_of(*part)?.cast::<T>()).collect()
+    }
+    /// The place, and how many go there.
+    fn range(index: i64, removed: i64, count: usize) -> (usize, usize) {
+        let at = if removed < 0 { 0 } else { usize::try_from(index).unwrap_or(0).min(count) };
+        (at, usize::try_from(removed).unwrap_or(usize::MAX).min(count - at))
+    }
+    if let Some(menu) = owner.cast::<NativeMenu>() {
+        return Some(crate::managed::status_of(|| {
+            let (items, coming) = (menu.items(), coming::<NativeMenuItemBase>(parts));
+            let (at, gone) = range(index, removed, items.count());
+            let leaving = items.snapshot()[at..at + gone].to_vec();
+            if let Some(item) = coming.iter().find(|item| item.parent().is_some() && !leaving.contains(item)) {
+                panic!("The menu item {item:?} already has a parent {:?} while trying to add it as a child of {menu:?}.", item.parent());
+            }
+            items.remove_range(at, gone);
+            items.insert_range(at, coming);
+        }));
+    }
+    let application = owner.cast::<Application>()?;
+    Some(crate::managed::status_of(|| {
+        let icons = TrayIcon::get_icons(&application).unwrap_or_else(|| {
+            let icons = TrayIcons::new();
+            TrayIcon::set_icons(&application, Some(icons.clone()));
+            icons
+        });
+        let (at, gone) = range(index, removed, icons.count());
+        icons.remove_range(at, gone);
+        icons.insert_range(at, coming::<TrayIcon>(parts));
+    }))
+}
+
+/// The items of a native menu as handles that are the caller's; `None` for another object.
+pub(crate) fn parts(owner: &Ref<FerroObject>) -> Option<Vec<FerroHandle>> {
+    let menu = owner.cast::<NativeMenu>()?;
+    Some(menu.items().snapshot().iter().filter_map(|item| handle_of((**item).upcast())).collect())
+}

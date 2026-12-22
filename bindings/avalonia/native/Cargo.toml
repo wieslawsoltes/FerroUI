@@ -16,8 +16,8 @@ path = "src/lib.rs"
 crate-type = ["cdylib", "staticlib", "rlib"]
 
 [features]
-default = ["headless", "desktop", "skia", "vello", "themes-fluent", "themes-simple", "fonts-inter", "color-picker", "png-capture"]
-headless = ["dep:ferroui-headless", "dep:ferroui-harfbuzz"]
+default = ["headless", "desktop", "skia", "vello", "themes-fluent", "themes-simple", "fonts-inter", "color-picker", "png-capture", "remote-protocol"]
+headless = ["dep:ferroui-headless", "dep:ferroui-harfbuzz", "dep:ferroui-capi-platform", "ferroui-capi-platform/headless", "dep:ferroui-capi-frameworks", "ferroui-capi-frameworks/system-core"]
 skia = ["dep:ferroui-skia", "dep:ferroui-skia-capi", "dep:skia-safe", "dep:ferroui-harfbuzz"]
 vello = ["dep:ferroui-vello", "dep:ferroui-harfbuzz"]
 vello-hybrid = ["vello", "ferroui-vello/hybrid"]
@@ -50,16 +50,18 @@ all-themes = ["themes-fluent", "themes-simple", "themes-winui", "themes-material
 fonts-inter = ["dep:ferroui-fonts-inter"]
 color-picker = ["dep:ferroui-controls-color-picker"]
 png-capture = ["dep:png"]
+# The messages of the remote protocol (Avalonia.Remote.Protocol): BSON, no transport.
+remote-protocol = ["dep:ferroui-remote-protocol", "dep:serde", "dep:serde_json"]
 devtools = ["ferroui-capi/devtools"]
 
 # Full per-OS release profiles shipped in FerroUI.Avalonia.Native.<rid>
-all-linux = ["headless", "skia", "vello", "x11", "wayland", "linuxfb", "all-themes", "fonts-inter", "color-picker", "png-capture"]
-all-windows = ["headless", "skia", "vello", "win32-angle", "all-themes", "fonts-inter", "color-picker", "png-capture"]
-all-windows-direct2d = ["headless", "vello", "direct2d", "all-themes", "fonts-inter", "color-picker", "png-capture"]
-all-macos = ["headless", "skia", "vello", "macos-native", "quartz", "all-themes", "fonts-inter", "color-picker", "png-capture"]
-all-android = ["android-skia", "vello", "all-themes", "fonts-inter", "color-picker", "png-capture"]
-all-ios = ["ios-skia", "quartz", "vello", "all-themes", "fonts-inter", "color-picker", "png-capture"]
-all-browser = ["browser-skia", "browser-vello", "all-themes", "fonts-inter", "color-picker", "png-capture"]
+all-linux = ["headless", "skia", "vello", "x11", "wayland", "linuxfb", "all-themes", "fonts-inter", "color-picker", "png-capture", "remote-protocol"]
+all-windows = ["headless", "skia", "vello", "win32-angle", "all-themes", "fonts-inter", "color-picker", "png-capture", "remote-protocol"]
+all-windows-direct2d = ["headless", "vello", "direct2d", "all-themes", "fonts-inter", "color-picker", "png-capture", "remote-protocol"]
+all-macos = ["headless", "skia", "vello", "macos-native", "quartz", "all-themes", "fonts-inter", "color-picker", "png-capture", "remote-protocol"]
+all-android = ["android-skia", "vello", "all-themes", "fonts-inter", "color-picker", "png-capture", "remote-protocol"]
+all-ios = ["ios-skia", "quartz", "vello", "all-themes", "fonts-inter", "color-picker", "png-capture", "remote-protocol"]
+all-browser = ["browser-skia", "browser-vello", "all-themes", "fonts-inter", "color-picker", "png-capture", "remote-protocol"]
 
 # Granular slim zero-Skia flavors shipped in FerroUI.Avalonia.Native.<Flavor>.<rid>
 slim-headless = ["headless", "vello", "themes-fluent", "themes-simple", "fonts-inter", "png-capture"]
@@ -82,6 +84,9 @@ ferroui-capi = { path = "../../../src/FerroUI.CApi", default-features = false, f
 # The generated functions, of which the library has those its table names (src/bound.rs).
 ferroui-capi-base = { path = "../../../src/FerroUI.CApi.Base" }
 ferroui-capi-controls = { path = "../../../src/FerroUI.CApi.Controls" }
+# Of the areas they have, each is a feature of the library.
+ferroui-capi-frameworks = { path = "../../../src/FerroUI.CApi.Frameworks", default-features = false, optional = true }
+ferroui-capi-platform = { path = "../../../src/FerroUI.CApi.Platform", default-features = false, optional = true }
 ferroui-base = { workspace = true, features = ["full-reflection", "language-binding"] }
 ferroui-controls = { workspace = true, features = ["language-binding"] }
 ferroui-markup-xaml = { workspace = true }
@@ -104,6 +109,9 @@ ferroui-themes-macos = { workspace = true, optional = true }
 ferroui-fonts-inter = { workspace = true, optional = true }
 ferroui-controls-color-picker = { workspace = true, optional = true }
 png = { workspace = true, optional = true }
+ferroui-remote-protocol = { workspace = true, optional = true }
+serde = { workspace = true, optional = true }
+serde_json = { workspace = true, optional = true }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 ferroui-x11 = { workspace = true, optional = true }

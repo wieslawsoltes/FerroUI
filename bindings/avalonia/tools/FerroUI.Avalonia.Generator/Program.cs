@@ -57,10 +57,12 @@ internal static class Program
         string? skiaDll = null;
         bool checkOnly = false;
         bool cratesOnly = false;
-        bool factsOnly = false;
+        bool factsOnly = Environment.GetEnvironmentVariable("FACTS") == "1";
         string? attributesOf = null;
         string? fullModel = null;
         bool reportOnly = false;
+        // For each linked file whether the generator writes all it declares, or what it would have to guess.
+        string? linkedReport = Environment.GetEnvironmentVariable("LINKED");
 
         for (int i = 0; i < args.Length; i++)
         {
@@ -195,6 +197,8 @@ internal static class Program
         var guesses = new List<string>();
         var links = LinkedSource.Load(Path.Combine(avaloniaRoot, "links.props"), Path.Combine(repoRoot, "third_party", "Avalonia", "src"));
         var originals = new OriginalSource(Path.Combine(avaloniaRoot, "originals.json"), Path.Combine(repoRoot, "third_party", "Avalonia", "src"));
+        var words = links.Words(avaloniaRoot, originals.Files);
+        var linked = new List<string>();
         int totalTypes = 0, totalMembers = 0, totalAssemblies = 0;
 
         foreach (var asmName in TargetAssemblies)
@@ -221,7 +225,7 @@ internal static class Program
                     if (checkOnly) staleCount++; else File.Delete(left);
 
             var fwds = ReadForwardedTypes(dllPath);
-            var emitter = new ShimEmitter(asmName, ferroModel, kernel, facts, bindTable);
+            var emitter = new ShimEmitter(asmName, ferroModel, kernel, facts, bindTable) { Named = words };
             if (abi != null) emitter.Bind(new AbiBinder(abi, emitter.FormatType, bindTable));
 
             var attrCode = emitter.EmitAssemblyAttributes(asm, fwds);
@@ -241,10 +245,18 @@ internal static class Program
             totalTypes += emitter.EmittedTypes;
             totalMembers += emitter.EmittedMembers;
             guesses.AddRange(emitter.Guessed);
+            foreach (var name in emitter.Unsure.Distinct()) Console.WriteLine($"not known: {name.Replace('\t', '.')}");
+            if (linkedReport != null)
+                foreach (var (file, types) in links.Files(asmName))
+                {
+                    var missing = string.Join("; ", emitter.MissingWithout(types, asm));
+                    linked.Add($"{(missing.Length == 0 ? "whole" : "needs")}\t{asmName}\t{file}\t{missing}");
+                }
             if (emitter.PlainMembers > 0) Console.WriteLine($"{asmName}: {emitter.PlainMembers} members are plain");
             Console.WriteLine($"Generated {asmName,-32} types={emitter.EmittedTypes,4} members={emitter.EmittedMembers,5} fwds={fwds.Count,2}");
         }
 
+        if (linkedReport != null) File.WriteAllLines(linkedReport, linked);
         // For those who look for handwritten members the generator has by now.
         if (Environment.GetEnvironmentVariable("GUESSED") is { } guessed) File.WriteAllLines(guessed, guesses);
         if (binders.Count > 0)

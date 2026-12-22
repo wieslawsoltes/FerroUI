@@ -78,6 +78,10 @@
     "Avalonia.Base/Styling/ThemeVariant.cs": {"only": {"ThemeVariant": "Default Light Dark new(object,ThemeVariant?) new(object) Key InheritVariant Equals(ThemeVariant?) GetHashCode() ToString()"}},
     "Avalonia.Base/Visual.cs": {"only": {"Visual": "Render(DrawingContext) OnAttachedToVisualTree(VisualTreeAttachmentEventArgs) OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs) GetFlowDirection(Visual) SetFlowDirection(Visual,FlowDirection) IsAttachedToVisualTree"}},
     "Avalonia.Base/Threading/Dispatcher.Queue.cs": {},
+    "Avalonia.Base/Platform/Storage/FilePickerFileType.cs": {"only": {"FilePickerFileType": "Name"}},
+    "Avalonia.Base/Platform/Storage/ILauncher.cs": {"only": {"LauncherExtensions": "LaunchFileInfoAsync LaunchDirectoryInfoAsync"}, "replace": {"new BclStorageFile(fileInfo)": "new BclStorageFile(fileInfo.FullName)", "new BclStorageFolder(directoryInfo)": "new BclStorageFolder(directoryInfo.FullName)"}},
+    "Avalonia.Base/Platform/Storage/FileIO/StorageProviderHelpers.cs": {"only": {"StorageProviderHelpers": "TryGetPathFromFileUri"}},
+    "Avalonia.Base/Platform/Storage/StorageProviderExtensions.cs": {"replace": {"StorageProviderHelpers.TryCreateBclStorageItem(filePath)": "BclStorageItem.Found(global::FerroUI.Avalonia.Interop.FerroStorage.Find, filePath)", "StorageProviderHelpers.TryCreateBclStorageItem(folderPath)": "BclStorageItem.Found(global::FerroUI.Avalonia.Interop.FerroStorage.Find, folderPath)", "StorageProviderHelpers.TryGetUriFromFilePath(filePath, false)": "new BclStorageFile(filePath).Path", "StorageProviderHelpers.TryGetUriFromFilePath(folderPath, true)": "new BclStorageFolder(folderPath).Path", "item is IStorageItemWithFileSystemInfo storageItem": "item is BclStorageItem storageItem", "storageItem.FileSystemInfo.FullName": "storageItem.LocalPath"}},
     "Avalonia.Base/Threading/DispatcherOperation.cs": {},
     "Avalonia.Base/Controls/ResourceNodeExtensions.cs": {"replace": {"current.TryGetResource(key, theme, out value)": "NativeResources.FindFrom(ref current, key, theme, out value)"}},
     "Avalonia.Base/Styling/ControlTheme.cs": {"only": {"ControlTheme": "new() new(Type) ToString() SetParent(StyleBase?)"}},
@@ -150,7 +154,15 @@
     "Avalonia.Controls/TabControl.cs": {"only": {"TabControl": "_contentPart ContentPart _contentPresenter2 _previousSelectedIndex _currentTransition _shouldAnimate _pendingForward _selectedItemSubscriptions _selectedContent _selectedContentTemplate SelectedContent SelectedContentTemplate UpdateSelectedContent RegisterContentPresenter CreateContainerForItemOverride NeedsContainerOverride PrepareContainerForItemOverride ContainerIndexChangedOverride ClearContainerForItemOverride ShouldTriggerSelection UpdateSelectionFromEvent OnDetachedFromVisualTree ArrangeOverride OnPropertyChanged RunTransitionAsync SetControlContent ClearOwningContentPresenter ClearPresenterContent ResetTransitionPresenter"}, "replace": {"                tabItem.TabStripPlacement = TabStripPlacement;\n\n                if (IndicatorTemplate": "                if (IndicatorTemplate", "            if (change.Property == TabStripPlacementProperty)\n            {\n                RefreshContainers();\n            }\n            else if (change.Property == IndicatorTemplateProperty)\n            {\n                UpdateIndicatorTemplate();\n            }\n            else ": "            ", "            else if (change.Property == KeyboardNavigation.TabOnceActiveElementProperty &&\n                ItemsPresenterPart?.Panel is { } panel)\n            {\n                SetStripActiveElement(panel, change.GetNewValue<IInputElement?>());\n            }\n": ""}},
     "Avalonia.Controls/TabItem.cs": {"only": {"TabItem": "UpdateSelectionFromEvent(RoutedEventArgs)"}},
     "Avalonia.Controls/TextBlock.cs": {"only": {"TextBlock": "_inlines HasComplexContent"}},
-    "Avalonia.Controls/TopLevel.cs": {"only": {"TopLevel": "_storageProvider _screens StorageProvider InsetsManager InputPane Launcher RequestPlatformInhibition(PlatformInhibitionType,string)"}, "replace": {"new NoopStorageProvider()": "new FerroStorageProvider(() => FerroHandle)", "new NoopLauncher()": "new FerroLauncher(() => FerroHandle)"}},
+    "Avalonia.Controls/ApplicationLifetimes/ActivatableLifetimeBase.cs": {"only": {"ActivatableLifetimeBase": "OnActivated(ActivatedEventArgs) OnDeactivated(ActivatedEventArgs)"}},
+    "Avalonia.Controls/Platform/Dialogs/MountedDriveInfo.cs": {"only": {"MountedVolumeInfo": "Equals(MountedVolumeInfo?)"}},
+    "Avalonia.Controls/ApplicationLifetimes/StartupEventArgs.cs": {"only": {"ControlledApplicationLifetimeStartupEventArgs": "new(IEnumerable<string>)"}},
+    "Avalonia.Controls/Platform/IInputPane.cs": {"only": {"InputPaneBase": "OnStateChanged"}},
+    "Avalonia.Controls/Platform/IInsetsManager.cs": {"only": {"InsetsManagerBase": "OnSafeAreaChanged"}},
+    "Avalonia.Controls/Platform/IPlatformFeedback.cs": {"only": {"FeedbackAction": "Key new(string) Click Hold"}},
+    "Avalonia.Controls/Platform/IScreenImpl.cs": {"without": ["IScreenImpl"]},
+    "Avalonia.Controls/Platform/Screen.cs": {"only": {"Screen": "Scaling Equals(object?) ToString() OnRemoved()"}},
+    "Avalonia.Controls/TopLevel.cs": {"only": {"TopLevel": "_storageProvider _screens StorageProvider InsetsManager InputPane Launcher RequestPlatformInhibition(PlatformInhibitionType,string)"}, "replace": {"new NoopStorageProvider()": "new BclStorageProvider(() => FerroHandle)", "new NoopLauncher()": "new FerroLauncher(() => FerroHandle)"}},
     "Avalonia.Controls/TreeView.cs": {"only": {"TreeView": "CreateContainerForItemOverride NeedsContainerOverride TreeContainerFromItem(object) TreeItemFromContainer(Control) GetContainerFromEventSource(object) ShouldTriggerSelection(Visual,PointerEventArgs) ShouldTriggerSelection(Visual,KeyEventArgs) UpdateSelectionFromEvent(Control,RoutedEventArgs) UpdateSelectionFromEventSource(object,bool,bool,bool,bool)"}},
     "Avalonia.Controls/VirtualizingPanel.cs": {"without": ["VirtualizingPanel.InvalidateMeasureOnChildrenChanged"]},
     "Avalonia.Controls/Window.cs": {"only": {"Window": "PlatformImpl _dialogResult Show() Show(Window) ShowDialog(Window) Close() Close(object?)"}},
@@ -174,6 +186,7 @@
     "Skia/Avalonia.Skia/SkiaPlatform.cs": {"only": {"SkiaPlatform": "DefaultDpi"}}
   },
   "Avalonia.Markup.Xaml": {
+    "Markup/Avalonia.Markup.Xaml/Templates/WindowDrawnDecorationsTemplate.cs": {"only": {"WindowDrawnDecorationsTemplate": "Build"}},
     "Markup/Avalonia.Markup.Xaml/MarkupExtensions/CompiledBindings/PropertyInfoAccessorFactory.cs": {"replace": {"WeakEvents.AvaloniaPropertyChanged.Subscribe(reference, this);": "reference.AddPropertyListener(this, _property);", "WeakEvents.AvaloniaPropertyChanged.Unsubscribe(reference, this);": "reference.RemovePropertyListener(this);"}},
     "Markup/Avalonia.Markup.Xaml/MarkupExtensions/DynamicResourceExtension.cs": {}
   },
@@ -183,7 +196,9 @@
   "Avalonia.Themes.Fluent": {
     "Avalonia.Themes.Fluent/ColorPaletteResources.Properties.cs": {"only": {"ColorPaletteResources": "AltHigh AltLow AltMedium AltMediumHigh AltMediumLow BaseHigh BaseLow BaseMedium BaseMediumHigh BaseMediumLow ChromeAltLow ChromeBlackHigh ChromeBlackLow ChromeBlackMedium ChromeBlackMediumLow ChromeDisabledHigh ChromeDisabledLow ChromeGray ChromeHigh ChromeLow ChromeMedium ChromeMediumLow ChromeWhite ErrorText ListLow ListMedium"}}
   },
-  "Avalonia.Headless": {
-    "Headless/Avalonia.Headless/HeadlessWindowExtensions.cs": {"replace": {"AvaloniaLocator.Current.GetService<IPlatformRenderInterface>() is HeadlessPlatformRenderInterface": "FerroUI.Avalonia.Interop.FerroBackendHost.ActiveRenderer == FerroUI.Avalonia.Interop.FerroRenderingBackend.HeadlessStub", "TopLevel.PlatformImpl is IHeadlessWindow": "TopLevel.FerroHandle != 0"}}
+  "Avalonia.Remote.Protocol": {
+    "Avalonia.Remote.Protocol/BsonStreamTransport.cs": {"replace": {"Deserializer.Deserialize(new BinaryReader(new MemoryStream(buffer)),": "Deserializer.Deserialize(buffer,"}},
+    "Avalonia.Remote.Protocol/DesignMessages.cs": {"only": {"ExceptionDetails": "new(Exception)"}},
+    "Avalonia.Remote.Protocol/MetsysBson.cs": {"only": {"Helper": "Epoch", "ExpressionHelper": "GetName GetMemberExpression ExpressionNameVisitor"}}
   }
 }

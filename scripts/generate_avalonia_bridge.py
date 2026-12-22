@@ -773,14 +773,15 @@ def with_spans(name: str, returned: str, rust: str, arguments: list, doc: list) 
     return ["", *doc, f"    public static {returned} {name}({', '.join(taken)})", "    {", *(f"        {one}" for one in before), f"        {''.join(pins)}{call}", "    }"] if pins else []
 
 
-def with_list(name: str, returned: str, arguments: list, doc: list) -> list:
+def with_list(name: str, returned: str, rust: str, arguments: list, doc: list) -> list:
     """A function that gives a list (`FerroSlice`) returns the items too, and throws where it fails."""
-    *taken, last = arguments or [""]
-    if returned != "int" or last != "FerroSlice* @out" or any("*" in argument and not argument.startswith("void*") for argument in taken):
+    if returned != "int" or not arguments or arguments[-1] != "FerroSlice* @out":
         return []
-    passed = "".join(argument.rsplit(" ", 1)[1] + ", " for argument in taken)
-    return ["", *doc, f"    public static T[] {name}<T>({', '.join(taken).replace('[MarshalAs(UnmanagedType.U1)] ', '')}) where T : unmanaged", "    {",
-            "        FerroSlice items;", f"        FerroNative.Check({name}({passed}&items));", "        return items.Take<T>();", "    }"]
+    taken, passed, pins, before = spans_of(rust, arguments[:-1], True)
+    if any("*" in argument and not argument.startswith("void*") for argument in taken):
+        return []
+    return ["", *doc, f"    public static T[] {name}<T>({', '.join(taken)}) where T : unmanaged", "    {", *(f"        {one}" for one in before),
+            "        FerroSlice items;", f"        {''.join(pins)}FerroNative.Check({name}({''.join(one + ', ' for one in passed)}&items));", "        return items.Take<T>();", "    }"]
 
 
 def guarded(name: str, returned: str, rust: str, arguments: list, doc: list, how: str) -> list:
@@ -825,7 +826,7 @@ def csharp_imports(table: dict) -> str:
                 functions.append("    [return: MarshalAs(UnmanagedType.U1)]")
             functions.append(f"    public static partial {returned} {pascal(found[3])}({', '.join(arguments)});")
             functions += with_spans(pascal(found[3]), returned, found[4], arguments, documentation(found[1], "    "))
-            functions += with_list(pascal(found[3]), returned, arguments, documentation(found[1], "    "))
+            functions += with_list(pascal(found[3]), returned, found[4], arguments, documentation(found[1], "    "))
             if found[3] in table["guarded"]:
                 calls += guarded(pascal(found[3]), returned, f"{found[4]} {(found[5] or '').strip()}", arguments, documentation(found[1], "    "), table["guarded"][found[3]])
     return "\n".join([
