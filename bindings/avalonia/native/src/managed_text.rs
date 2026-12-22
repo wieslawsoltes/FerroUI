@@ -333,7 +333,7 @@ struct Lists<'a> {
 struct Described {
     source: Rc<ManagedSource>,
     paragraph: Rc<dyn TextParagraphProperties>,
-    trimming: Rc<dyn TextTrimming>,
+    trimming: Option<Rc<dyn TextTrimming>>,
 }
 
 impl Described {
@@ -406,15 +406,17 @@ fn describe(text: &FerroText, lists: Lists) -> Option<Described> {
         look.letter_spacing,
     );
     paragraph.set_line_spacing(look.line_spacing);
-    let trimming: Rc<dyn TextTrimming> = match text.trimming {
-        0 => <dyn TextTrimming>::none(),
-        kind => match described.pop()?.1 {
-            SourceRun::Characters(symbol, look) => {
-                Rc::new(ManagedTrimming { kind, prefix_length: text.prefix_length, symbol: String::from_utf16_lossy(symbol.span()), look })
-            }
-            SourceRun::Whole(_) => return None,
-        },
-    };
+    // The symbol is the last run. One that is no characters shortens nothing.
+    let symbol = if text.trimming == 0 { None } else { described.pop() };
+    let trimming = symbol.and_then(|(_, symbol)| match symbol {
+        SourceRun::Characters(symbol, look) => Some(Rc::new(ManagedTrimming {
+            kind: text.trimming,
+            prefix_length: text.prefix_length,
+            symbol: String::from_utf16_lossy(symbol.span()),
+            look,
+        }) as Rc<dyn TextTrimming>),
+        SourceRun::Whole(_) => None,
+    });
     Some(Described { source: Rc::new(ManagedSource { first: text.first, runs: described }), paragraph: Rc::new(paragraph), trimming })
 }
 
@@ -476,7 +478,7 @@ fn make(text: &FerroText, described: Described, what: i32, of: FerroHandle) -> O
         1 => Some(opaque::insert(TextLayout::from_text_source(
             described.source,
             described.paragraph,
-            Some(described.trimming),
+            described.trimming,
             text.max_width,
             text.max_height,
             text.max_lines,
@@ -484,7 +486,7 @@ fn make(text: &FerroText, described: Described, what: i32, of: FerroHandle) -> O
         ))),
         2 | 3 => {
             let look = described.paragraph.default_text_run_properties().clone();
-            let how = described.trimming.create_collapsing_properties(&TextCollapsingCreateInfo::new(text.max_width, look, flow));
+            let how = described.trimming?.create_collapsing_properties(&TextCollapsingCreateInfo::new(text.max_width, look, flow));
             if what == 2 { cut_to(how) } else { how.collapse(&*line_of(of)?).map(shortened) }
         }
         4 => cut_to(Rc::new(ManagedRuns { runs: described.runs(), symbol: Rc::new(TextEndOfLine::new()) })),
@@ -600,7 +602,7 @@ impl FerroTextRun {
     fn of(run: &Rc<dyn TextRun>) -> Self {
         let look = run.properties();
         let mut told = FerroTextRun {
-            kind: i32::from(run.as_text_end_of_line().is_some()),
+            kind: if run.is::<TextEndOfParagraph>() { 2 } else { i32::from(run.as_text_end_of_line().is_some()) },
             length: run.length(),
             style: look.map_or(-1, |look| look.source_number()),
             number: 0,
@@ -617,6 +619,14 @@ impl FerroTextRun {
         }
         told
     }
+}
+
+/// How a line ends: `-1` where the text does, else 1 for one that is split plus 2 for one from the right. UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_text_line_end(text: FerroHandle) -> i32 {
+    line_of(text).and_then(|line| line.text_line_break()).map_or(-1, |end| {
+        i32::from(end.is_split()) | i32::from(end.flow_direction() == FlowDirection::RightToLeft) << 1
+    })
 }
 
 /// Widens the spaces of a line to a width. UI thread only.

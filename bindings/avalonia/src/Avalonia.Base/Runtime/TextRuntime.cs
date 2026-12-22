@@ -138,7 +138,7 @@ namespace Avalonia.Media.TextFormatting
         internal NativeTextLine(ulong line, TextObjects objects, ITextSource source, TextParagraphProperties paragraph) : this(line) => (_objects, _source, _paragraph) = (objects, source, paragraph);
 
         public override IReadOnlyList<TextRun> TextRuns => _runs ??= Read(FerroHandle, _objects);
-        public override TextLineBreak? TextLineBreak => TextRuns.LastOrDefault() as TextEndOfLine is var end && end is null && _source.GetTextRun(FirstTextSourceIndex + Length) is null ? null : new TextLineBreak(end, _paragraph.FlowDirection);
+        public override TextLineBreak? TextLineBreak => FerroImports.TextLineEnd(FerroHandle) is >= 0 and var end ? new(TextRuns.OfType<TextEndOfLine>().FirstOrDefault(), (FlowDirection)(end >> 1), (end & 1) != 0) : null;
 
         private TextRun[] Read(ulong text, TextObjects objects)
         {
@@ -150,7 +150,7 @@ namespace Avalonia.Media.TextFormatting
                 {
                     3 => objects.Drawn[run.Number],
                     4 => new ShapedTextRun(run.Shaped, objects.Looks.ElementAtOrDefault(run.Style) ?? _paragraph.DefaultTextRunProperties, run.Number != 0),
-                    _ => _source.GetTextRun(index - run.Length) as TextEndOfLine ?? new TextEndOfLine(run.Length),
+                    _ => _source.GetTextRun(index - run.Length) as TextEndOfLine ?? (run.Kind == 2 ? new TextEndOfParagraph(run.Length) : new TextEndOfLine(run.Length)),
                 };
             });
         }

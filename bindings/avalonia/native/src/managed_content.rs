@@ -5,13 +5,14 @@
 use crate::managed::{managed_of, original_table, status_of, template_numbered, ManagedTemplate};
 use crate::managed_calls::HOOK_PRESENTERS;
 use crate::managed_object::{Form, ManagedObject, ObjectData};
-use crate::managed_resources::{application_of, write, ValueForm};
+use crate::managed_resources::{application_of, write, write_transform, ValueForm};
 use crate::managed_trees::{ferro_avalonia_owner_of, is_of_net};
 use crate::records::record_of;
 use crate::slots::{give, kind_of, ManagedProperties, ENUMERATION, FLAGS};
 use crate::store::{both, call, give_untold, net_beside, taking, tell_given};
 use ferroui_base::data::core::{UntypedObservableBindingExpression, ValueTypes};
 use ferroui_base::data::{BindingBase, BindingExpressionBase, BindingPriority, CompiledBinding};
+use ferroui_base::media::ITransform;
 use ferroui_base::reactive::IDisposable;
 use ferroui_base::{BoxedValue, FerroLocator, FerroObject, FerroObjectExtensions, FerroProperty, Ref, StyledElement, StyledProperty, StyledPropertyOptions, Upcast, Visual};
 use ferroui_capi::{
@@ -631,6 +632,9 @@ pub(crate) fn read_value(object: &FerroObject, property: &'static FerroProperty,
     }
     if crate::beside::kind_of_property(property.property_type()) != 0 {
         return Some(crate::beside::write((*value).as_any(), form) && form.what != 0);
+    }
+    if let Some(transform) = (*value).as_any().downcast_ref::<Option<Rc<dyn ITransform>>>() {
+        return Some(write_transform(transform.as_deref(), form));
     }
     let value = ValueTypes::normalize(value);
     if write(&value, form) {

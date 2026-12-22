@@ -1568,6 +1568,11 @@ public static unsafe partial class FerroImports
         return items.Take<T>();
     }
 
+    /// <summary>How a line ends: <c>-1</c> where the text does, else 1 for one that is split plus 2 for one
+    /// from the right. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_text_line_end")]
+    public static partial int TextLineEnd(ulong text);
+
     /// <summary>Widens the spaces of a line to a width. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_text_justify")]
     public static partial int TextJustify(ulong text, double width);
