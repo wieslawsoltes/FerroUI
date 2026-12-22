@@ -1495,6 +1495,19 @@
       "answers": "Point"
     },
     {
+      "class": "Panel",
+      "slot": "child_index_changed",
+      "name": "ChildIndexChanged",
+      "signal": true,
+      "of": "Avalonia.LogicalTree.IChildIndexProvider",
+      "shared": "ferroui_base::logical_tree::IChildIndexProvider",
+      "by": "child_index_provider",
+      "event": "ferroui_base::logical_tree::ChildIndexChangedEventArgs",
+      "handler": "System.EventHandler<LogicalTree.ChildIndexChangedEventArgs>",
+      "value": "i32::from(e.action() == ferroui_base::logical_tree::ChildIndexChangedAction::TotalCountChanged)",
+      "args": "value == 0 ? LogicalTree.ChildIndexChangedEventArgs.ChildIndexesReset : LogicalTree.ChildIndexChangedEventArgs.TotalCountChanged"
+    },
+    {
       "class": "MultiPage",
       "slot": "pages_changed",
       "name": "PagesChanged",

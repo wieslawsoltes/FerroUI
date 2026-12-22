@@ -80,6 +80,7 @@ pub mod managed_resources;
 pub mod managed_styles;
 pub mod managed_trees;
 mod managed_typefaces;
+mod managed_views;
 mod markup_nodes;
 mod markup_types;
 pub mod members;
