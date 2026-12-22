@@ -626,7 +626,7 @@
       "Avalonia.AvaloniaNativePlatformExtensions.UseAvaloniaNative": "windowing MacOSNative"
     },
     "Avalonia.Skia": {
-      "Avalonia.SkiaApplicationExtensions.UseSkia": "renderer Skia Skia"
+      "Avalonia.SkiaApplicationExtensions.UseSkia": "drawn by Skia"
     },
     "Avalonia.Wayland": {
       "Avalonia.AvaloniaWaylandPlatformExtensions.UseWayland": "windowing Wayland",

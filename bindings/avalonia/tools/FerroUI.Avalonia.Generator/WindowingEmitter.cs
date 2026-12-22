@@ -3,9 +3,9 @@ using System.Text;
 namespace FerroUI.Avalonia.Generator;
 
 /// <summary>Writes the methods that give the builder of an application a part of FerroUI, from the table <c>windowing</c>: what it is (<c>windowing</c>,
-/// <c>renderer</c>, <c>text</c> or <c>fonts</c>), which one, and the name the application knows it by, where that is another one than <c>FerroUI.</c> with
-/// this. A platform may take options, <c>Type:parameter</c>, and after that comes the option that says which renderer it has, with the one for it and the
-/// one for an application that asks for none. The parts are options of FerroUI, so the methods need nothing of the official package.</summary>
+/// <c>text</c> or <c>fonts</c>), which one, and the name the application knows it by, where that is another one than <c>FerroUI.</c> with this; or it is
+/// <c>drawn by</c> a renderer. A platform may take options, <c>Type:parameter</c>, and after that comes the option that says which renderer it has, with the
+/// one for it and the one for an application that asks for none. The parts are options of FerroUI, so the methods need nothing of the official package.</summary>
 internal static class WindowingEmitter
 {
     private const string Interop = "global::FerroUI.Avalonia.Interop.";
@@ -23,7 +23,7 @@ internal static class WindowingEmitter
             {
                 ["windowing", var one, _, var options, var drawn] => With(one, known, options.Split(':'), drawn.Split(':'), out parameters),
                 ["windowing", var one, ..] => $"global::Avalonia.FerroPlatform.UseFerroWindowing(builder, {Interop}FerroWindowings.{one}, \"{known}\")",
-                ["renderer", var one, ..] => $"global::Avalonia.FerroPlatform.UseFerroRendering(builder, {Interop}FerroRenderers.{one}, \"{known}\")",
+                ["drawn", "by", var one] => $"global::Avalonia.FerroPlatform.UseFerroRendering(builder, {Interop}FerroRenderers.{one}, \"{known}\")",
                 ["text", _, ..] => $"builder.UseTextShapingSubsystem(static () => {{ }}, \"{known}\")",
                 ["fonts", var one] => $"{{ if ({Interop}FerroNative.IsAvailable) {Interop}FerroImports.OfferFonts{one}(); return appBuilder; }}",
                 _ => throw new InvalidDataException($"windowing: {method} is {part}"),
