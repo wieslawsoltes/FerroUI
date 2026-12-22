@@ -1,6 +1,6 @@
 {
-  "lines": 108924,
-  "unexplained": 108924,
+  "lines": 109854,
+  "unexplained": 109854,
   "kept": {
     "Avalonia.Base/Input/DataFormat*.cs": "A format has the type of its values as a type parameter, and applications keep formats in static fields, compare them and use them as keys on any thread; a handle of FerroUI belongs to one thread.",
     "Avalonia.Base/Input/DataTransferItem.cs": "Keeps objects and functions of the application by their format, and calls a function when somebody asks for the value; FerroUI asks this class through its receiver.",
@@ -23,5 +23,10 @@
     "Avalonia.Base/taken/Cursor": "One cursor for all, made when somebody asks for it first.",
     "Avalonia.Controls/Converters/PlatformKeyGestureConverter.cs": "A converter applications derive from and put into markup; it calls ToString of the gesture, which runs in FerroUI."
   },
-  "more": []
+  "more": [
+    {
+      "lines": 930,
+      "because": "Members of handwritten files that are the original's own, taken from it instead (part of the work that began before the limit)."
+    }
+  ]
 }

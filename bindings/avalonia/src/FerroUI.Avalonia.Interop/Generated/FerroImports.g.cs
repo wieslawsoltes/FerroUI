@@ -1252,17 +1252,17 @@ public static unsafe partial class FerroImports
 
     /// <summary>Key gestures as numbers: the modifiers of commands, of whole words and of a selection, then
     /// each list of gestures as their number and the key and the modifiers of each, in the order of the
-    /// fields. <c>which</c> says of whom: the platform (0), those of Apple (1), or those the modifiers
-    /// <c>command</c>, <c>selection</c> and <c>words</c> make (2). The list is the caller's
-    /// (<c>ferro_slice_release</c>).</summary>
+    /// fields. <c>which</c> says of whom: the platform (0), those of Apple (1), those nobody changed (2), or
+    /// those the modifiers <c>command</c>, <c>selection</c> and <c>words</c> make (3). The list is the
+    /// caller's (<c>ferro_slice_release</c>).</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_hotkeys")]
     public static partial int Hotkeys(int which, int command, int selection, int words, FerroSlice* @out);
 
     /// <summary>Key gestures as numbers: the modifiers of commands, of whole words and of a selection, then
     /// each list of gestures as their number and the key and the modifiers of each, in the order of the
-    /// fields. <c>which</c> says of whom: the platform (0), those of Apple (1), or those the modifiers
-    /// <c>command</c>, <c>selection</c> and <c>words</c> make (2). The list is the caller's
-    /// (<c>ferro_slice_release</c>).</summary>
+    /// fields. <c>which</c> says of whom: the platform (0), those of Apple (1), those nobody changed (2), or
+    /// those the modifiers <c>command</c>, <c>selection</c> and <c>words</c> make (3). The list is the
+    /// caller's (<c>ferro_slice_release</c>).</summary>
     public static T[] Hotkeys<T>(int which, int command, int selection, int words) where T : unmanaged
     {
         FerroSlice items;
