@@ -1,0 +1,58 @@
+[package]
+name = "ferroui-skia-ganesh"
+description = "Skia Ganesh GPU backend for FerroUI (OpenGL/GLES/WebGL, Vulkan, and Apple Metal)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+build = "build.rs"
+
+[lib]
+path = "lib.rs"
+
+[dependencies]
+ferroui-base.workspace = true
+ferroui-controls = { workspace = true, optional = true }
+ferroui-skia-core.workspace = true
+skia-safe = { workspace = true, features = ["ganesh"] }
+ferroui-opengl = { workspace = true, optional = true }
+ferroui-vulkan = { workspace = true, optional = true }
+ferroui-metal = { workspace = true, optional = true }
+ferroui-render3d = { workspace = true, optional = true }
+
+[dev-dependencies]
+ferroui-base = { workspace = true, features = ["memory-diagnostics"] }
+ferroui-controls = { workspace = true, features = ["testing"] }
+
+[[test]]
+name = "vulkan_frames"
+path = "vulkan/frames_test.rs"
+required-features = ["vulkan"]
+
+[features]
+default = ["app-builder", "gl"]
+# Enables the `AppBuilder` extension (`ferroui-controls`). Disable with `default-features = false`
+# to use the driver standalone, without `ferroui-controls`.
+app-builder = ["dep:ferroui-controls"]
+# Ganesh on OpenGL / OpenGL ES / ANGLE / WebGL2 (`GlSkiaGpu`).
+gl = ["dep:ferroui-opengl", "skia-safe/gl"]
+# Ganesh on Vulkan (`VulkanSkiaGpu`).
+vulkan = ["dep:ferroui-vulkan", "skia-safe/vulkan"]
+# Ganesh on Apple Metal (`GaneshMetalSkiaGpu`, requires ZERO `RUSTFLAGS`).
+metal = ["dep:ferroui-metal", "skia-safe/metal"]
+# 3D scenes on Ganesh GL and Ganesh Vulkan (`Viewport3D`, #608).
+media3d = [
+    "ferroui-skia-core/media3d",
+    "dep:ferroui-render3d",
+    "ferroui-opengl?/scene3d",
+    "ferroui-vulkan?/scene3d",
+    "ferroui-metal?/scene3d",
+]
+
+[package.metadata.release]
+group = "rendering"

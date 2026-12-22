@@ -579,7 +579,7 @@ impl Clone for StoredShared {
     #[inline]
     fn clone(&self) -> Self {
         let owners = &self.head().owners;
-        owners.set(owners.get().checked_add(1).expect("a stored value has too many owners"));
+        owners.set(crate::expected!(owners.get().checked_add(1), "a stored value has too many owners"));
         Self(self.0)
     }
 }

@@ -320,6 +320,41 @@ class NativePackagingTests(unittest.TestCase):
                 done = subprocess.run([os.environ.get("DOTNET_BIN", "dotnet"), "msbuild", str(project), "-nologo", "-p:PublishTrimmed=true"], cwd=tmp, capture_output=True, text=True)
                 self.assertIn(f"has [FerroUI.Avalonia.HasAutomationPeers={expected}]", done.stdout + done.stderr)
 
+    @unittest.skipIf(os.name == "nt", "Windows starts no script in the place of rustc")
+    def test_a_compiled_crate_gets_no_path_of_the_machine(self) -> None:
+        env = dict(os.environ)
+        options = nb.without_paths("aarch64-apple-darwin", env)
+        wrapper = json.loads(options[1].partition("=")[2])
+
+        def flags(*given: str) -> list[str]:
+            ran = subprocess.run([wrapper, sys.executable, "-c", "import json, sys; print(json.dumps(sys.argv[1:]))", *given], env=env, capture_output=True, text=True, check=True)
+            return json.loads(ran.stdout)
+        feature = 'feature="a b"'
+        compiled = flags("--crate-name", "one", "--cfg", feature)
+        self.assertEqual(compiled[:4], ["--crate-name", "one", "--cfg", feature])
+        self.assertEqual(compiled[4], f"--remap-path-prefix={Path.home()}=~")
+        self.assertIn(f"--remap-path-prefix={REPO_ROOT}=", compiled)
+        self.assertEqual(len(compiled), 4 + len(nb.paths_of_this_machine()))
+        # A question to the compiler and a build script are left as they are.
+        for left in (["-vV"], ["--crate-name", "___", "--print=cfg"], ["--crate-name", "build_script_build", "build.rs"]):
+            self.assertEqual(flags(*left), left)
+
+    def test_a_library_with_a_path_of_the_machine_is_refused(self) -> None:
+        home, inner = Path(os.sep, "home", "someone"), Path(os.sep, "home", "someone", "repo")
+        named = b"\0".join(str(folder / "src" / "lib.rs").encode() for folder in (home, inner))
+        self.assertEqual(nb.count_paths(named, [home, inner]), 2)
+        self.assertEqual(nb.count_paths(b"src/lib.rs", [home, inner, Path(os.sep)]), 0)
+        with tempfile.TemporaryDirectory() as tmp:
+            stage = Path(tmp) / "stage"
+            stage_dummy_platform(stage, self.matrix, "avalonia", "full", nb.platform_by_rid(self.matrix)["linux-x64"])
+            nb.verify_stage(self.matrix, stage, None, "avalonia")
+            manifest = stage / "avalonia" / "full" / "linux-x64" / "ferroui-native-manifest.json"
+            read = json.loads(manifest.read_text(encoding="utf-8"))
+            read["files"][0]["paths_of_the_build"] = 3
+            manifest.write_text(json.dumps(read), encoding="utf-8")
+            with self.assertRaises(SystemExit):
+                nb.verify_stage(self.matrix, stage, None, "avalonia")
+
     def test_require_rids_fails_when_missing(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             stage = Path(tmp) / "stage"

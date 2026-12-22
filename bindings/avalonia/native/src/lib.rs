@@ -42,6 +42,8 @@ mod managed_convert;
 mod managed_culture;
 #[cfg(feature = "designer-support")]
 mod managed_designer;
+#[cfg(feature = "designer-support")]
+mod managed_previewer;
 #[cfg(feature = "dialogs")]
 mod managed_dialogs;
 mod managed_drawn;
@@ -125,6 +127,7 @@ mod offered;
 mod options;
 pub mod ring;
 pub mod slots;
+pub mod start_ahead;
 pub mod store;
 pub mod values;
 

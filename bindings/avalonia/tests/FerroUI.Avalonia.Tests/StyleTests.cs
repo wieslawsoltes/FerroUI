@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.Linq;
 using System.Threading;
 using Avalonia;
@@ -164,7 +165,7 @@ internal static partial class Program
         element.SetValue(Layoutable.MaxHeightProperty, 150.0, BindingPriority.Template);
         element.SetValue(Border.BackgroundProperty, Brushes.Red, BindingPriority.Template);
         string Frames() => string.Join("; ", element.GetValueStoreDiagnostic().AppliedFrames.Select(static frame =>
-            $"{frame.Type} {frame.Priority} {frame.IsActive}: {string.Join(", ", frame.Values.Select(static entry => $"{entry.Property.Name} {(entry.Value is ControlTheme ? "theme" : entry.Value)}").Order(StringComparer.Ordinal))}"));
+            $"{frame.Type} {frame.Priority} {frame.IsActive}: {string.Join(", ", frame.Values.Select(static entry => $"{entry.Property.Name} {(entry.Value is ControlTheme ? "theme" : Convert.ToString(entry.Value, CultureInfo.InvariantCulture))}").Order(StringComparer.Ordinal))}"));
         const string Set = "Local LocalValue True: Tag theme, Theme theme, VerticalAlignment Top, Width 100", Styled = "Theme Style True: MinWidth 5; Style Style True: HorizontalAlignment Left, Width 20",
             Given = "Template Template True: Background Red, MaxHeight 150";
         Assert(Frames() == $"{Set}; {Styled}; {Given}; Style StyleTrigger False: Width 30", $"The frames of an element: {Frames()}");

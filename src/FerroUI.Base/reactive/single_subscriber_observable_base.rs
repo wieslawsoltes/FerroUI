@@ -1,5 +1,6 @@
 use super::{IObserver, ObservableError};
-use std::cell::{Cell, RefCell};
+use ferroui_system::cell::RefCell;
+use std::cell::Cell;
 use std::rc::Rc;
 
 /// The base of observables that accept exactly one subscriber and hand

@@ -41,6 +41,7 @@ pub use uri::{Uri, UriFormatError, UriKind, UriToUrlError};
 pub use uri_ref::UriRef;
 
 mod disposable_lock;
+mod made_ahead;
 mod absent_cell;
 mod option_cell;
 mod ref_countable;
@@ -49,6 +50,8 @@ mod resting;
 mod uri_extensions;
 
 pub use disposable_lock::DisposableLock;
+#[doc(hidden)]
+pub use made_ahead::{MadeAhead, Promise};
 pub use absent_cell::{Absent, AbsentCell};
 pub use option_cell::OptionCell;
 pub use ref_countable::{RefCountable, RefCounted, WeakRefCounted};

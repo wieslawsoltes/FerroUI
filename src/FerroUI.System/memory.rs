@@ -71,8 +71,21 @@ fn list_of(layout: Layout) -> Option<(usize, Layout)> {
     if list >= LARGEST / STEP || layout.align() > STEP {
         return None;
     }
+    Some((list, layout_of(list)))
+}
+
+/// The layout of the blocks of a list.
+#[inline]
+fn layout_of(list: usize) -> Layout {
     // SAFETY: the alignment is a power of two, and the size is small.
-    Some((list, unsafe { Layout::from_size_align_unchecked((list + 1) * STEP, STEP) }))
+    unsafe { Layout::from_size_align_unchecked((list + 1) * STEP, STEP) }
+}
+
+/// The layout the system is asked for a block without a list. Those that do not need a wider border all have the one of the lists, which is
+/// not told again where a block is asked for. None for one that no memory is large enough for.
+#[inline]
+fn without_list(layout: Layout) -> Option<Layout> {
+    if layout.align() > STEP { Some(layout) } else { Layout::from_size_align(layout.size(), STEP).ok() }
 }
 
 impl<O: Owner> ThreadMemory<O> {
@@ -125,48 +138,99 @@ impl<O: Owner> Default for ThreadMemory<O> {
     }
 }
 
-// SAFETY: a block is one of the system for the layout asked for, or for the larger one of its list, and is in a list or with somebody, never
-// both. The lists call nothing that allocates.
-unsafe impl<O: Owner> GlobalAlloc for ThreadMemory<O> {
-    unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
-        // SAFETY: the caller's; the layout of a list is not empty.
-        unsafe {
-            let Some((list, rounded)) = list_of(layout) else { return System.alloc(layout) };
-            let waits = if O::is_here() { self.take(list) } else { None };
-            waits.unwrap_or_else(|| System.alloc(rounded))
+impl<O: Owner> ThreadMemory<O> {
+    /// A block of `size` bytes that lies on the border of the lists. Null only where the system has none and the size has no list.
+    ///
+    /// # Safety
+    /// The size is not zero.
+    // Called from every place where something is made: a function of its own, which needs no more than the size.
+    #[inline(never)]
+    unsafe fn give(&self, size: usize) -> *mut u8 {
+        let list = size.wrapping_sub(1) / STEP;
+        if list >= LARGEST / STEP {
+            let layout = Layout::from_size_align(size, STEP);
+            // SAFETY: the caller's.
+            return layout.map_or(std::ptr::null_mut(), |layout| unsafe { System.alloc(layout) });
+        }
+        match if O::is_here() { self.take(list) } else { None } {
+            Some(block) => block,
+            None => new_of(list),
         }
     }
+}
 
-    unsafe fn alloc_zeroed(&self, layout: Layout) -> *mut u8 {
-        // SAFETY: the caller's; the block has room for the layout.
+/// A new block for a list, from the system. Without memory for so small a block the process ends here, as it does everywhere such a block is
+/// made: nobody else has to look.
+#[inline(never)]
+fn new_of(list: usize) -> *mut u8 {
+    let layout = layout_of(list);
+    // SAFETY: the layout of a list is not empty.
+    let block = unsafe { System.alloc(layout) };
+    if block.is_null() {
+        std::alloc::handle_alloc_error(layout);
+    }
+    block
+}
+
+// SAFETY: a block is one of the system, for the layout of its list or for `without_list` of the one asked for, and is in a list or with
+// somebody, never both. The lists call nothing that allocates.
+//
+// `alloc` is what a program has at each place where it makes something: there it is the size and a call, and nothing looks for null after a
+// size that has a list. The others are functions of their own. Without that, whole-program optimization writes the lists out at every place
+// (docs/binary-size.md, section 4.40).
+unsafe impl<O: Owner> GlobalAlloc for ThreadMemory<O> {
+    #[inline(always)]
+    unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
+        if layout.align() > STEP {
+            // SAFETY: the caller's.
+            return unsafe { System.alloc(layout) };
+        }
+        // SAFETY: the caller's: the size is not zero. A size with a list is never answered with null.
         unsafe {
-            if list_of(layout).is_none() {
-                return System.alloc_zeroed(layout);
-            }
-            let block = self.alloc(layout);
-            if !block.is_null() {
-                block.write_bytes(0, layout.size());
+            let block = self.give(layout.size());
+            if layout.size() <= LARGEST {
+                std::hint::assert_unchecked(!block.is_null());
             }
             block
         }
     }
 
-    unsafe fn dealloc(&self, block: *mut u8, layout: Layout) {
-        // SAFETY: the caller's: the block was given for this layout, so it is one of the system for the rounded one.
+    #[inline(never)]
+    unsafe fn alloc_zeroed(&self, layout: Layout) -> *mut u8 {
+        // SAFETY: the caller's; the block has room for the layout.
         unsafe {
-            let Some((list, rounded)) = list_of(layout) else { return System.dealloc(block, layout) };
-            if !(O::is_here() && self.keep(list, block)) {
-                System.dealloc(block, rounded);
+            if list_of(layout).is_none() {
+                return without_list(layout).map_or(std::ptr::null_mut(), |layout| System.alloc_zeroed(layout));
             }
+            let block = self.alloc(layout);
+            block.write_bytes(0, layout.size());
+            block
         }
     }
 
+    #[inline(never)]
+    unsafe fn dealloc(&self, block: *mut u8, layout: Layout) {
+        // SAFETY: the caller's: the block was given for this layout, so it is one of the system for the one of its list, or for `without_list`.
+        unsafe {
+            let layout = match list_of(layout) {
+                Some((list, _)) if O::is_here() && self.keep(list, block) => return,
+                Some((_, rounded)) => rounded,
+                None => without_list(layout).unwrap_unchecked(),
+            };
+            System.dealloc(block, layout);
+        }
+    }
+
+    #[inline(never)]
     unsafe fn realloc(&self, block: *mut u8, layout: Layout, size: usize) -> *mut u8 {
         // SAFETY: the caller's: the size is not zero, and is valid with the alignment.
         unsafe {
             let wanted = Layout::from_size_align_unchecked(size, layout.align());
             match (list_of(layout), list_of(wanted)) {
-                (None, None) => System.realloc(block, layout, size),
+                (None, None) => match without_list(wanted) {
+                    Some(_) => System.realloc(block, without_list(layout).unwrap_unchecked(), size),
+                    None => std::ptr::null_mut(),
+                },
                 (Some((before, _)), Some((now, _))) if before == now => block,
                 _ => {
                     let other = self.alloc(wanted);

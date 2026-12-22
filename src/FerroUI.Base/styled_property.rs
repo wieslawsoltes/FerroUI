@@ -12,7 +12,8 @@ use crate::{
     UnsetValueType,
 };
 use std::any::{Any, TypeId};
-use std::cell::{OnceCell, RefCell};
+use ferroui_system::cell::RefCell;
+use std::cell::OnceCell;
 use std::marker::PhantomData;
 use std::ops::Deref;
 use std::rc::Rc;
@@ -150,16 +151,13 @@ impl<S: StyledValue> StoredProperty<S> {
                 default_not_valid(name);
             }
         }
-        let (property_type, property_type_name) = (form.value_type)();
         debug_assert!(
-            S::SHARED_STORAGE || property_type == TypeId::of::<S>(),
+            S::SHARED_STORAGE || (form.value_type)().0 == TypeId::of::<S>(),
             "a storage type that is not shared has one value type"
         );
         let init = FerroPropertyInit { inherits, is_attached, is_direct: false, is_read_only: false };
         let property: &'static Self = Box::leak(Box::new(Self {
-            base: FerroProperty::new_core(name, owner_type, init, notifying, property_type, property_type_name)
-                .with_members((form.members)())
-                .with_validation(validate.is_some()),
+            base: styled_base(name, owner_type, init, notifying, form.value_type, form.members, validate.is_some()),
             routes: StyledRoutes::new(),
             form,
             metadata: MetadataTable::new(host_type, metadata),
@@ -510,6 +508,23 @@ fn resolve_untyped_binding(
     } else {
         (BindingValueType::BINDING_ERROR, Some(BindingError::message(property.invalid_value_message())))
     }
+}
+
+/// The untyped part of a new property, compiled once.
+#[inline(never)]
+fn styled_base(
+    name: &str,
+    owner_type: &'static TypeInfo,
+    init: FerroPropertyInit,
+    notifying: Option<NotifyingCallback>,
+    value_type: fn() -> (TypeId, &'static str),
+    members: fn() -> Option<&'static EnumMembers>,
+    validates: bool,
+) -> FerroProperty {
+    let (property_type, property_type_name) = value_type();
+    FerroProperty::new_core(name, owner_type, init, notifying, property_type, property_type_name)
+        .with_members(members())
+        .with_validation(validates)
 }
 
 /// Gives a property its routes and its codec, once it has its address.

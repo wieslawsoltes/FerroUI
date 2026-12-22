@@ -3,7 +3,8 @@ use crate::data::{BindingError, BindingValue, BindingValueType};
 use crate::reactive::{IDisposable, IObservable, IObserver, ObservableError};
 use crate::{BoxedValue, FerroObject, FerroProperty, Ref, StyledProperty, StyledValue};
 use std::any::Any;
-use std::cell::{Cell, RefCell};
+use ferroui_system::cell::RefCell;
+use std::cell::Cell;
 use std::rc::{Rc, Weak};
 
 // The adapter is installed by the selected overload, so a typed source does

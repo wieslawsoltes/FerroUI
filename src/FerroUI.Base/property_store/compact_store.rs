@@ -701,7 +701,7 @@ impl<S: StyledValue> SlotOps<S> {
     ) -> EffectiveValueRef {
         let priority = slot.priority();
         let overridden = slot.is_overridden_current();
-        let value = unsafe { take_slot_value::<S>(slot) }.expect("promoting an occupied inline slot");
+        let value = ferroui_system::expected!(unsafe { take_slot_value::<S>(slot) }, "promoting an occupied inline slot");
         let effective = property.styled_codec().create_effective_value(owner);
         cast_effective_value::<S>(&*effective).initialize_from_inline(value, priority, overridden);
         effective
@@ -724,7 +724,7 @@ impl<S: StyledValue> SlotOps<S> {
             under => {
                 let mut out: Option<S> = None;
                 let priority = under.write(owner, property, &mut out);
-                (out.expect("a value as the store keeps it"), priority)
+                (ferroui_system::expected!(out, "a value as the store keeps it"), priority)
             }
         };
         if !value_equals(&new_value, &old_value) {

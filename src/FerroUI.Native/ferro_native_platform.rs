@@ -357,14 +357,13 @@ impl FerroNativePlatform {
                     break;
                 }
                 FerroNativeRenderingMode::Dawn => {
-                    if !ferroui_base::platform::render_interface_supports_dawn() {
-                        continue;
-                    }
                     #[cfg(feature = "dawn")]
                     {
-                        if let Some(dawn) = crate::dawn::MacOSDawnSupport::try_initialize(None, None, None) {
-                            *self.platform_graphics.borrow_mut() = Some(dawn);
-                            break;
+                        if ferroui_base::platform::render_interface_supports_dawn() {
+                            if let Some(dawn) = crate::dawn::MacOSDawnSupport::try_initialize(None, None, None) {
+                                *self.platform_graphics.borrow_mut() = Some(dawn);
+                                break;
+                            }
                         }
                     }
                     continue;
@@ -396,7 +395,13 @@ impl FerroNativePlatform {
         // records of pipelines makes them while the application builds its first screen
         // (desktop-performance.md, section 9.83).
         use ferroui_base::rendering::FirstFramePipelines;
-        if FirstFramePipelines::current() == FirstFramePipelines::Prewarm {
+        // Where a thread has been at that since the first call into the library, this one does not
+        // wait for it here, but with the first window.
+        #[cfg(feature = "language-binding")]
+        let is_made_ahead = crate::metal::ahead::goes_on();
+        #[cfg(not(feature = "language-binding"))]
+        let is_made_ahead = false;
+        if FirstFramePipelines::current() == FirstFramePipelines::Prewarm && !is_made_ahead {
             compositor.prepare_render_interface();
         }
         COMPOSITOR.with(|slot| *slot.borrow_mut() = Some(compositor.clone()));
