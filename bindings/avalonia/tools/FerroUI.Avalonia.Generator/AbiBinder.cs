@@ -46,7 +46,7 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
     private static readonly Dictionary<string, string> Renamed = new(StringComparer.Ordinal)
     {
         ["Avalonia.AvaloniaObject"] = "FerroObject", ["Avalonia.AvaloniaProperty"] = "FerroProperty", ["Avalonia.Collections.AvaloniaList`1"] = "FerroList", ["Avalonia.Headless.AvaloniaHeadlessPlatform"] = "FerroHeadlessPlatform", ["Avalonia.Headless.AvaloniaHeadlessPlatformOptions"] = "FerroHeadlessPlatformOptions",
-        ["Avalonia.Markup.Xaml.XamlIl.Runtime.IAvaloniaXamlIlParentStackProvider"] = "IFerroXamlIlParentStackProvider",
+        ["Avalonia.Markup.Xaml.XamlIl.Runtime.IAvaloniaXamlIlParentStackProvider"] = "IFerroXamlIlParentStackProvider", ["Avalonia.Browser.AvaloniaView"] = "FerroView",
     };
 
     public (Form Form, AbiType? Type) FormOf(Type t)

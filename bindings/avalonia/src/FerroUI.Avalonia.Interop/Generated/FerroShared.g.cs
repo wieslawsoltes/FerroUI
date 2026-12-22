@@ -358,7 +358,7 @@ public enum FerroAsk
     /// the others wait until who runs the jobs is back: the job failed, or was the last one it runs. A tick
     /// has the same answers.</summary>
     Turn = 0,
-    /// <summary>The timer at the address <c>value</c> is due. It is gone.</summary>
+    /// <summary>The timer with the number <c>value</c> ticks.</summary>
     Tick = 1,
     /// <summary>The platform is to call for the jobs. Any thread.</summary>
     Signal = 2,
