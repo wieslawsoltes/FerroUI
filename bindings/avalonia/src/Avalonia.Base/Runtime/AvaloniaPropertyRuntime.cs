@@ -186,6 +186,8 @@ namespace Avalonia
             Interlocked.MemoryBarrier();
             var answers = _answers != null ? _answers : _place.Slot.Answers;
             if (answers != null) FerroImports.Heard(answers);
+            // FerroUI tells one that was added to another class under the number of the first.
+            if (IsDirect) OfNumber(Id).Heard();
         }
 
         /// <summary>What a change has an effect on, where .NET may write the value itself; negative where FerroUI has to hear it at once.</summary>

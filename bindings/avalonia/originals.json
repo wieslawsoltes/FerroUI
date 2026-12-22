@@ -690,7 +690,7 @@
       "replace": {
         "                    _adapter.Cancel -= OnAdapterSelectionComplete;\n": "",
         "                    _adapter.Cancel += OnAdapterSelectionComplete;\n": "",
-        "                _adapter = value;\n": "                _adapter = value;\n                FerroElementBridge.Call(() => FerroImports.SearchList(FerroHandle, value != null));\n",
+        "                _adapter = value;\n": "                _adapter = value;\n                FerroCalls.SearchList(FerroHandle, value != null);\n",
         "                _populationCancellationTokenSource?.Dispose();\n                _populationCancellationTokenSource = null;\n": "                if (!cancellationToken.IsCancellationRequested)\n                    Dispatcher.UIThread.Post(() => FerroImports.SearchPopulated(FerroHandle));\n"
       }
     },

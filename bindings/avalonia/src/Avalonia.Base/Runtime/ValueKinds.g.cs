@@ -36,6 +36,13 @@ namespace Avalonia
                 : typeof(TValue).IsEnum || typeof(TValue) == typeof(long) ? Number : Given;
         }
 
+        /// <summary>Both sides have the values in the same form, or they are references.</summary>
+        internal static bool IsKnown
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get => !typeof(TValue).IsValueType || Of != Object && !IsApart;
+        }
+
         /// <summary>FerroUI has the values in a form of its own: .NET asks for them.</summary>
         internal static bool IsApart
         {

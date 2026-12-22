@@ -210,8 +210,22 @@ internal static partial class ElementBinder
     /// <summary>What .NET has sent before arrives before the call.</summary>
     private static string Flushed(string body) => body.StartsWith("{ ", StringComparison.Ordinal) && !body.Contains("TakeIfPending", StringComparison.Ordinal) ? "{ " + Flush + body[2..] : body;
 
-    /// <summary>A handler that throws below the call throws to who made it.</summary>
-    internal static string Entered(string body) => $"{{ global::FerroUI.Avalonia.Interop.FerroElementBridge.Enter(); try {body} finally {{ global::FerroUI.Avalonia.Interop.FerroElementBridge.Leave(); }} }}";
+    /// <summary>A handler that throws below the call throws to who made it. Nothing is thrown through a call of FerroUI, so one call needs no <c>finally</c>.</summary>
+    internal static string Entered(string body)
+    {
+        const string Bridge = "global::FerroUI.Avalonia.Interop.FerroElementBridge.";
+        var calls = OneCall().Matches(body);
+        return calls.Count == 1 && !Again().IsMatch(body)
+            ? body.Replace(Flush, "").Replace(calls[0].Value, $"{{ {Bridge}Enter(); int __status = {calls[0].Groups[2].Value}; {Bridge}Leave(); {calls[0].Groups[1].Value}(__status); }}")
+            : $"{{ {Bridge}Enter(); try {body} finally {{ {Bridge}Leave(); }} }}";
+    }
+
+    /// <summary>A function of the C ABI whose status is checked, with arguments that call nothing else.</summary>
+    [GeneratedRegex(@"(FerroAbi\.Check\w*)\((FerroAbi\.\w+\((?:HandleOf\([^()]*\)|(?!\w\()[^;])*?\))\);")]
+    private static partial Regex OneCall();
+    /// <summary>A place that may be passed more than once.</summary>
+    [GeneratedRegex(@"\b(?:for|foreach|while|goto)\b")]
+    private static partial Regex Again();
 
     private static bool Takes(string head, MethodInfo m, Func<Type, string> format)
     {

@@ -4,6 +4,10 @@ namespace FerroLean.Registry.Tooling
 open FerroLean.Core.LawEntry
 
 def laws : List LawEntry := [
+  LawEntry.mk "FerroLean.Bindings.Avalonia.AnswerRecords.waiting_is_no_difference" "Bindings/Avalonia" "bindings/avalonia/native/src/store.rs" "L1-L40" "An event that waits while nothing changes that .NET can read is the event told at once, for every handler.",
+  LawEntry.mk "FerroLean.Bindings.Avalonia.AnswerRecords.an_answer_is_a_callback" "Bindings/Avalonia" "bindings/avalonia/native/src/store.rs" "L1-L40" "A write that answers with its event leaves what one with callbacks leaves: every handler saw the same values, in the same order.",
+  LawEntry.mk "FerroLean.Bindings.Avalonia.AnswerRecords.a_write_makes_no_callback" "Bindings/Avalonia" "bindings/avalonia/native/src/store.rs" "L1-L40" "The write of a value, and of a second one before its event, calls .NET for none of them.",
+  LawEntry.mk "FerroLean.Bindings.Avalonia.AnswerRecords.a_value_after_the_event_is_seen" "Bindings/Avalonia" "bindings/avalonia/native/src/store.rs" "L1-L40" "Counterexample: where a value changes after the event, a handler that runs at the end of the write sees it too early.",
   LawEntry.mk "FerroLean.Bindings.Avalonia.SlotReading.every_read_agrees" "Bindings/Avalonia" "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroSlots.cs" "L95-L114" "For every history of a store, what .NET reads in a slot is what FerroUI has, or .NET is told to ask.",
   LawEntry.mk "FerroLean.Bindings.Avalonia.SlotReading.found_value_is_the_own_one" "Bindings/Avalonia" "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroSlots.cs" "L95-L114" "A value found in a slot is the one FerroUI answers.",
   LawEntry.mk "FerroLean.Bindings.Avalonia.SlotReading.nothing_found_is_unset" "Bindings/Avalonia" "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroSlots.cs" "L95-L114" "Nothing in a slot and no rare block: the property is not set, no call is needed.",
