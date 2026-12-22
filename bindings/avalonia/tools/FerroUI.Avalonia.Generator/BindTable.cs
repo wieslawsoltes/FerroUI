@@ -157,6 +157,8 @@ internal sealed class BindTable
     /// <summary>Members that are one function of FerroUI, which takes what the arguments and the fields of the object say, by the names of its parameters: the
     /// function, and after a bar what happens with its answer {0}.</summary>
     public Dictionary<string, string> Fed { get; private init; } = new(StringComparer.Ordinal);
+    /// <summary>Static classes with the names of what they keep beside objects of .NET (<c>ShimEmitter.Beside.cs</c>).</summary>
+    public Dictionary<string, string> Beside { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>Static classes whose methods turn a value into one of another package, with the Rust file that has a function for each (<c>ShimEmitter.Turned.cs</c>).</summary>
     public Dictionary<string, string> Turned { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>Formats of FerroUI that are providers of formats in .NET.</summary>
@@ -274,7 +276,7 @@ internal sealed class BindTable
             Through = Read("through"),
             Told = Read("told"),
             Trees = Read("trees"),
-            Turned = Read("turned"),
+            Turned = Read("turned"), Beside = Read("beside"),
             Twins = Read("twins"),
             Unchanging = Read("unchanging"),
             Unset = Read("unset"),

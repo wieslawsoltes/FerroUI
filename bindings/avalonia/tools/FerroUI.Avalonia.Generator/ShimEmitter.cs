@@ -465,6 +465,7 @@ internal sealed partial class ShimEmitter
 
         EmitKept(sb, t, mIndent);
         foreach (var member in States(t)) sb.AppendLine(mIndent + member);
+        EmitBeside(sb, t, mIndent);
 
         bool derivesAvaloniaObject = DerivesFrom(t, "Avalonia.AvaloniaObject");
         bool derivesInteractive = DerivesFrom(t, "Avalonia.Interactivity.Interactive");
@@ -894,6 +895,11 @@ internal sealed partial class ShimEmitter
         if (!isStruct && Binder?.Net(owner, c, "new") is { } own)
         {
             sb.AppendLine($"{indent}{vis} {name}({pars}){FormatCarryingBaseCall(owner.BaseType!, c)} {own}");
+            return;
+        }
+        if (!isStruct && Binder?.Continued(owner, c) is { } continued)
+        {
+            sb.AppendLine($"{indent}{vis} {name}({pars}) : this() {continued}");
             return;
         }
         if (IsBound(owner) && !isStruct) Missing(owner, Signature(c), "");
@@ -1578,7 +1584,7 @@ internal sealed partial class ShimEmitter
             return;
         }
 
-        if ((Shaped(owner, m) ?? Turned(owner, m) ?? Drawn(owner, m) ?? Numbered(owner, m) ?? Binder?.Net(owner, m) ?? OfTable(owner, m) ?? AtPlace(m) ?? TableMethod(owner, m) ?? Combines(owner, m) ?? Binder?.Fed(owner, m)) is { } net)
+        if ((Shaped(owner, m) ?? Turned(owner, m) ?? Drawn(owner, m) ?? Numbered(owner, m) ?? Binder?.Net(owner, m) ?? OfTable(owner, m) ?? AtPlace(m) ?? TableMethod(owner, m) ?? Combines(owner, m) ?? Beside(owner, m) ?? Binder?.Fed(owner, m)) is { } net)
         {
             sb.AppendLine($"{indent}{sig} {net}");
             return;

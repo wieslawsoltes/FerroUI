@@ -460,6 +460,11 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
         return Refuses?.Invoke(c) == "ArgumentException" ? body?.Replace("FerroAbi.Check(", "FerroAbi.CheckArgument(", StringComparison.Ordinal) : body;
     }
 
+    /// <summary>What a constructor of an element does with what it takes, after the one that takes nothing: the function <c>members</c> names for it.</summary>
+    public string? Continued(Type owner, ConstructorInfo c)
+        => FormOf(owner).Form == Form.Element && table.Members.GetValueOrDefault(KeyOf(owner, "new", c.GetParameters())) is { } name
+            && Bind(owner, [name], false, c.GetParameters().Select(static p => (p.Name!, Passed(p), p.IsOut)).ToArray(), null, []) is { } body ? ElementBinder.Entered(body) : null;
+
     /// <summary>The field a parameter of a constructor sets: the one of its name, or the only one of its type whose name ends with it, as `key_modifiers` for `modifiers`.</summary>
     private string? FieldOf((string Name, string Type, string Snake)[] fields, ParameterInfo p)
     {
@@ -595,6 +600,8 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
         public readonly List<string> Before = [], Fixed = [], Arguments = [], After = [];
         public int Names, Results;
         public bool Text, IsOwn, OfElement;
+        /// <summary>The object that keeps what the function is given of .NET, for as long as FerroUI has it.</summary>
+        public string Keeper = "global::Avalonia.Styling.NativeStyles.Values";
         public string Name(string of) => $"{new string(of.TrimStart('@').TakeWhile(static c => char.IsLetterOrDigit(c) || c == '_').ToArray())}_{Names++}";
     }
 
@@ -605,6 +612,7 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
         var c = new Queue<AbiParameter>(declared);
         // The members of an enumeration have the numbers of .NET in an own function.
         var w = new Writer { IsOwn = IsOwn(item), OfElement = form == Form.Element };
+        if (form == Form.Element && item.Receiver != null && instance == null) w.Keeper = "this";
         if (item.Receiver != null)
         {
             if (c.Count == 0) return No("no receiver");
@@ -804,6 +812,9 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
     };
     private static readonly Dictionary<string, string> Plain = Numbers.Values.ToDictionary(static v => v.C, static v => v.Cs, StringComparer.Ordinal);
 
+    /// <summary>The struct of the library of this package that has an object of any class.</summary>
+    private const string AnyValue = "ValueForm";
+
     private bool Fail(string why) { Why = why; return false; }
 
     /// <summary>Passes <paramref name="e"/> as the next parameters of the C function.</summary>
@@ -820,6 +831,15 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
         if (c.Count == 0) return Fail("too many parameters");
         var p = c.Dequeue();
         if (IsList(p, c)) return InList(w, p, c, t, e);
+        // An object of any class: as a resource crosses, with its value where that is a number or a struct.
+        if (p.Type == $"const {AnyValue}*" && !t.IsValueType)
+        {
+            var form = w.Name("form");
+            w.Before.Add($"global::FerroUI.Avalonia.Interop.{AnyValue} {form}; global::Avalonia.Controls.NativeResources.Write({w.Keeper}, {e}, &{form});");
+            w.Arguments.Add("&" + form);
+            w.After.Insert(0, $"global::System.GC.KeepAlive({e});");
+            return true;
+        }
         if (p.Type == "bool" && p.Name.StartsWith("has_", StringComparison.Ordinal) && t.IsClass && OfDerived(t, p.Name["has_".Length..]) is { } derived)
         {
             // What only the objects of a class derived from it have: the quality of a picture as JPEG.
@@ -843,6 +863,8 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
             else if (t.FullName == "System.Uri") { t = typeof(string); e = shape.Contains("option<", StringComparison.Ordinal) ? e + "?.OriginalString" : $"FerroBound.NotNull({e}).OriginalString"; }
             else if (t.FullName == "System.Net.IPAddress") { t = typeof(string); e += ".ToString()"; }
             else if (t.IsConstructedGenericType && t.GetGenericArguments().All(static of => of.FullName == "System.String") && Parts(t, e) != null) { t = typeof(string); e = $"FerroBound.Joined({e})"; }
+            // So is a row of texts, each of which ends with a NUL.
+            else if (t.IsArray && t.GetElementType()!.FullName == "System.String") { t = typeof(string); e = $"string.Concat(global::System.Linq.Enumerable.Select({e} ?? [], static one => one + '\\0'))"; }
             // A culture is its language.
             else if (t.FullName == "System.Globalization.CultureInfo" && (w.IsOwn || shape.Contains("Locale", StringComparison.Ordinal))) { t = typeof(string); e = shape.Contains("option<", StringComparison.Ordinal) ? e + "?.Name" : $"FerroBound.NotNull({e}).Name"; }
             // A dictionary of the texts of an enumeration is one text: for each the number, a tab, the text and a NUL.
@@ -862,6 +884,13 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
         }
         if (p.Type == AbiModel.Kept) { w.Arguments.Add($"global::FerroUI.Avalonia.Interop.FerroKnown.Keep({e})"); return true; }
         if (p.Type == "bool") { if (t.FullName != "System.Boolean") return Fail($"bool from {t.Name}"); w.Arguments.Add($"(byte)({e} ? 1 : 0)"); return true; }
+        // A template of .NET is known by its handle, which is a number.
+        if (p.Type == "int64_t" && w.IsOwn && t.FullName == "Avalonia.Controls.Templates.IDataTemplate")
+        {
+            w.Arguments.Add($"global::FerroUI.Avalonia.Interop.FerroElementBridge.TemplateId({e})");
+            w.After.Insert(0, $"global::System.GC.KeepAlive({e});");
+            return true;
+        }
         if (Plain.TryGetValue(p.Type, out var number))
         {
             if (t.FullName == "System.TimeSpan") { if (!w.IsOwn && !shape.Contains("duration", StringComparison.Ordinal)) return Fail("time"); w.Arguments.Add($"{e}.Ticks / 10"); return true; }
@@ -876,7 +905,8 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
         {
             // A function of the application lives until FerroUI lets go of it.
             c.Dequeue(); c.Dequeue();
-            w.Arguments.AddRange(["global::FerroUI.Avalonia.Interop.FerroEvent.Run", $"(void*)global::System.Runtime.InteropServices.GCHandle.ToIntPtr(global::System.Runtime.InteropServices.GCHandle.Alloc({e}))", "global::FerroUI.Avalonia.Interop.FerroEvent.Released"]);
+            string some = shape == "option<>" ? $"{e} is null ? null : " : "";
+            w.Arguments.AddRange([some + "global::FerroUI.Avalonia.Interop.FerroEvent.Run", $"{some}(void*)global::System.Runtime.InteropServices.GCHandle.ToIntPtr(global::System.Runtime.InteropServices.GCHandle.Alloc({e}))", "global::FerroUI.Avalonia.Interop.FerroEvent.Released"]);
             return true;
         }
         var plain = p.Type.Replace("const ", "").TrimEnd('*');
@@ -1087,6 +1117,11 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
         var held = w.Results++ == 0 ? "__result" : $"__result{w.Results}";
         // Where nobody has set a property yet, it gets a new one.
         if (type == AbiModel.Kept) { w.Before.Add($"void* {held};"); value = $"global::FerroUI.Avalonia.Interop.FerroKnown.Kept<{format(want)}>({held}){(_settable == null ? "!" : $" ?? ({_settable} = new())")}"; }
+        else if (type == AnyValue && !want.IsValueType)
+        {
+            w.Before.Add($"global::FerroUI.Avalonia.Interop.{AnyValue} {held};");
+            value = $"({format(want)})global::Avalonia.Controls.NativeResources.Read(&{held})";
+        }
         else if (OneNumber(type) is { } single && want.IsEnum) { w.Before.Add($"{single} {held};"); value = $"({format(want)}){held}"; }
         else if (type == "bool") { if (want.FullName != "System.Boolean") return No($"{t.Name} from bool"); w.Before.Add($"byte {held};"); value = $"{held} != 0"; }
         else if (Plain.TryGetValue(type, out var number))
