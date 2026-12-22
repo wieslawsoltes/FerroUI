@@ -1316,6 +1316,27 @@ namespace SkiaSharp
             }
         }
 
+        internal float[] Floats()
+        {
+            var values = new float[12];
+            MemoryMarshal.Write(MemoryMarshal.AsBytes(values.AsSpan()), in _rect);
+            MemoryMarshal.Cast<SKPoint, float>(_radii).CopyTo(values.AsSpan(4));
+            return values;
+        }
+
+        internal void SetFloats(float[] values)
+        {
+            _rect = MemoryMarshal.Cast<float, SKRect>(values)[0];
+            MemoryMarshal.Cast<float, SKPoint>(values.AsSpan(4)).CopyTo(_radii);
+        }
+
+        internal static SKRoundRect FromFloats(float[] values)
+        {
+            var made = new SKRoundRect();
+            made.SetFloats(values);
+            return made;
+        }
+
         public SKRect Rect => _rect;
         public float Width => _rect.Width;
         public float Height => _rect.Height;

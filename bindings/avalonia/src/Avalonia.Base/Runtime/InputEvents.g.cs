@@ -61,7 +61,7 @@ namespace Avalonia.Input
 
         protected virtual bool IsEnabledCore { get { FerroChanges.TakeIfPending(); return FerroImports.MemberInputElementIsEnabledCore(FerroHandle); } }
 
-        internal override bool ElementMemberIs(int member) => member switch { 44 => IsEnabledCore, _ => base.ElementMemberIs(member) };
+        internal override bool ElementMemberIs(int member) => member switch { 46 => IsEnabledCore, _ => base.ElementMemberIs(member) };
     }
 }
 
@@ -185,7 +185,7 @@ namespace Avalonia
 
         protected virtual bool BypassFlowDirectionPolicies { get { FerroChanges.TakeIfPending(); return FerroImports.MemberVisualBypassFlowDirectionPolicies(FerroHandle); } }
 
-        internal override bool ElementMemberIs(int member) => member switch { 45 => BypassFlowDirectionPolicies, _ => base.ElementMemberIs(member) };
+        internal override bool ElementMemberIs(int member) => member switch { 47 => BypassFlowDirectionPolicies, _ => base.ElementMemberIs(member) };
 
         public event System.EventHandler<VisualTreeAttachmentEventArgs>? AttachedToVisualTree
         {

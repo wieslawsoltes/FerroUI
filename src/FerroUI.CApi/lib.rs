@@ -322,7 +322,7 @@ pub use frame::{
     ferro_frame_event_text, ferro_frame_f64, ferro_frame_find, ferro_frame_i64, ferro_frame_key_str, ferro_frame_memo,
     ferro_frame_on, ferro_frame_open, ferro_frame_reuse, ferro_frame_str, ferro_frame_str16,
 };
-pub use handles::{ferro_create, ferro_release, ferro_retain, ferro_type_of, fetch_all, handle_of, known_handle, object_of, on_last_release, release_all, RELEASED_AT_ONCE};
+pub use handles::{ferro_create, ferro_release, ferro_retain, ferro_type_of, fetch_all, handle_of, handles_of, known_handle, object_of, on_last_release, release_all, RELEASED_AT_ONCE};
 #[cfg(feature = "lifetimes")]
 pub use lifetimes::{
     ferro_handle_count, ferro_handle_counts, ferro_release_any, ferro_release_drain, ferro_release_pending, ferro_weak_free,

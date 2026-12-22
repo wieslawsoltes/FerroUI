@@ -1506,6 +1506,13 @@ internal sealed partial class ShimEmitter
             return;
         }
 
+        // The routed event of another class.
+        if (Binder?.Net(owner, adder, e.Name) is { } accessors)
+        {
+            sb.AppendLine($"{indent}{string.Join(" ", mods)} event {eType} {Esc(e.Name)} {accessors}");
+            return;
+        }
+
         if (!adder.IsStatic && Said(owner, e, eType, string.Join(" ", mods), indent) is { } said)
         {
             sb.Append(said);
@@ -2327,10 +2334,22 @@ internal sealed partial class ShimEmitter
         return "internal";
     }
 
+    /// <summary>Whether a method overrides one of an assembly of .NET. A loaded context has no base definitions, so the classes above are looked through.</summary>
+    private static bool OverridesOfNet(MethodBase m)
+    {
+        if (!m.IsVirtual || m.Attributes.HasFlag(MethodAttributes.NewSlot)) return false;
+        for (var of = m.DeclaringType?.BaseType; of != null; of = of.BaseType)
+            if (!of.Assembly.GetName().Name!.StartsWith("Avalonia", StringComparison.Ordinal)
+                && of.GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly).Any(one => one.IsVirtual && one.Name == m.Name
+                    && one.GetParameters().Select(static x => x.ParameterType.FullName).SequenceEqual(m.GetParameters().Select(static x => x.ParameterType.FullName)))) return true;
+        return false;
+    }
+
     private static string GetMethodVisibility(MethodBase m)
     {
         if (m.IsPublic) return "public";
-        if (m.IsFamilyOrAssembly) return "protected internal";
+        // What overrides a member of another assembly that does not know this one as a friend says "protected" alone, though its metadata says both.
+        if (m.IsFamilyOrAssembly) return OverridesOfNet(m) ? "protected" : "protected internal";
         if (m.IsFamily) return "protected";
         return m.IsFamilyAndAssembly ? "private protected" : m.IsPrivate ? "private" : "internal";
     }

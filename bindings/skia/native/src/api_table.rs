@@ -501,6 +501,10 @@ pub struct FerroSkiaApiTable {
         *const FerroSkiaGraphiteDawnTextureInfo,
         *mut c_void,
     ) -> *mut c_void,
+
+    /// The table of `members.rs` for a caller that was made for the same functions, null for another one. It stays the
+    /// last field: a caller that does not know it reads the fields before it only.
+    pub members: extern "C" fn(u64) -> *const *const c_void,
 }
 
 static SKIA_API_TABLE: FerroSkiaApiTable = FerroSkiaApiTable {
@@ -864,6 +868,7 @@ static SKIA_API_TABLE: FerroSkiaApiTable = FerroSkiaApiTable {
     graphite_backend_texture_make_dawn: ferro_skia_graphite_backend_texture_make_dawn,
     graphite_backend_texture_make_dawn_with_info: ferro_skia_graphite_backend_texture_make_dawn_with_info,
     graphite_backend_texture_make_dawn_view: ferro_skia_graphite_backend_texture_make_dawn_view,
+    members: crate::members::members,
 };
 
 /// Returns the static versioned `FerroSkiaApiTable` owned by the library.

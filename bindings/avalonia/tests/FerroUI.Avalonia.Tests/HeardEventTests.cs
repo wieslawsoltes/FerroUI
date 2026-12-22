@@ -280,4 +280,46 @@ internal static partial class Program
             order.Clear();
         }
     }
+
+    /// <summary>What an application observes by an observable: each observer gets the value there is, and the others until it leaves.</summary>
+    private static void TestWhatIsObserved()
+    {
+        List<string?> seen = [], others = [];
+        var text = new TextBlock { Text = "one" };
+        var values = text.GetObservable(TextBlock.TextProperty);
+        var first = values.Subscribe(new ActionObserver<string?>(seen.Add));
+        text.Text = "two";
+        using (values.Subscribe(new ActionObserver<string?>(others.Add))) text.Text = "three";
+        first.Dispose();
+        text.Text = "four";
+        Assert(string.Join(' ', seen) == "one two three" && string.Join(' ', others) == "two three", $"the values of a property: {string.Join(' ', seen)}; {string.Join(' ', others)}");
+
+        seen.Clear();
+        var key = new object();
+        var (host, resources) = (new Border { Resources = { [key] = "a" } }, new ResourceDictionary { [key] = "own" });
+        using (host.GetResourceObservable(key).Subscribe(new ActionObserver<object?>(value => seen.Add(value as string))))
+        using (resources.GetResourceObservable(key, static value => value is string known ? known + "!" : value).Subscribe(new ActionObserver<object?>(value => others.Add(value as string))))
+        {
+            others.Clear();
+            host.Resources[key] = "b";
+            host.Resources = resources;
+        }
+        host.Resources[key] = "c";
+        Assert(seen is ["a", "b", .., "own"] && others is ["own!", ..] && !others.Contains("c!"), $"a resource of a host and of what comes to one: {string.Join(' ', seen)}; {string.Join(' ', others)}");
+
+        seen.Clear();
+        var list = new global::System.Collections.ObjectModel.ObservableCollection<string>();
+        var hears = global::Avalonia.Collections.NotifyCollectionChangedExtensions.WeakSubscribe(list, e => seen.Add((string?)e.NewItems?[0]));
+        list.Add("came");
+        hears.Dispose();
+        list.Add("later");
+        Assert(seen is ["came"], $"the changes of a collection: {string.Join(' ', seen)}");
+
+        seen.Clear();
+        var scope = new NameScope();
+        NameScopeLocator.Track(scope, "named").Subscribe(new ActionObserver<object?>(found => seen.Add((found as Control)?.Name)));
+        scope.Register("named", new Control { Name = "named" });
+        NameScopeLocator.Track(scope, "named").Subscribe(new ActionObserver<object?>(found => seen.Add((found as Control)?.Name)));
+        Assert(seen is ["named", "named"], "a name before and after it is given");
+    }
 }
