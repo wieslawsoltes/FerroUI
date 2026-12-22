@@ -14,11 +14,17 @@ namespace SkiaSharp
     internal static unsafe class SKReleases
     {
         internal static readonly delegate* unmanaged[Cdecl]<void*, void*, void> Done = &Run;
+        internal static readonly delegate* unmanaged[Cdecl]<void*, void> TextureDone = &RunOfTexture;
 
         internal static nint Keep(Action release) => GCHandle.ToIntPtr(GCHandle.Alloc(release));
 
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-        private static void Run(void* address, void* context)
+        private static void RunOfTexture(void* context) => Call(context);
+
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static void Run(void* address, void* context) => Call(context);
+
+        private static void Call(void* context)
         {
             var handle = GCHandle.FromIntPtr((nint)context);
             var release = (Action)handle.Target!;
@@ -80,6 +86,73 @@ namespace SkiaSharp
             public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
             public override void SetLength(long value) => throw new NotSupportedException();
         }
+    }
+
+    /// <summary>A stream whose first bytes can be read again: they are kept, as many as the size says.</summary>
+    public partial class SKFrontBufferedStream
+    {
+        private readonly Stream _source = Null;
+        private readonly bool _owned;
+        private readonly byte[] _front = [];
+        private int _filled;
+        private long _position;
+
+        public SKFrontBufferedStream(Stream stream) : this(stream, DefaultBufferSize, false) { }
+        public SKFrontBufferedStream(Stream stream, long bufferSize) : this(stream, bufferSize, false) { }
+        public SKFrontBufferedStream(Stream stream, bool disposeUnderlyingStream) : this(stream, DefaultBufferSize, disposeUnderlyingStream) { }
+        public SKFrontBufferedStream(Stream stream, long bufferSize, bool disposeUnderlyingStream)
+            => (_source, _front, _owned) = (stream ?? throw new ArgumentNullException(nameof(stream)), new byte[bufferSize], disposeUnderlyingStream);
+
+        public override bool CanRead => true;
+        public override bool CanSeek => true;
+        public override bool CanWrite => false;
+        public override long Length => _source.CanSeek ? _source.Length : -1;
+        public override long Position { get => _position; set => Seek(value, SeekOrigin.Begin); }
+
+        public override int Read(Span<byte> buffer)
+        {
+            int read = 0;
+            for (int got = 1; got > 0 && read < buffer.Length; read += got, _position += got)
+            {
+                var rest = buffer[read..];
+                if (_position == _filled && _filled < _front.Length)
+                    _filled += _source.Read(_front.AsSpan(_filled, Math.Min(rest.Length, _front.Length - _filled)));
+                got = Math.Min(rest.Length, _filled - (int)Math.Min(_position, _filled));
+                if (got > 0) _front.AsSpan((int)_position, got).CopyTo(rest);
+                else if (_position >= _front.Length) got = _source.Read(rest);
+            }
+            return read;
+        }
+        public override int Read(byte[] buffer, int offset, int count) => Read(buffer.AsSpan(offset, count));
+
+        /// <summary>Goes back within the bytes that are kept; forward it reads.</summary>
+        public override long Seek(long offset, SeekOrigin origin)
+        {
+            long to = offset + origin switch { SeekOrigin.Begin => 0, SeekOrigin.Current => _position, _ => Length };
+            if (to < _position && _position > _front.Length) throw new InvalidOperationException("The stream has read past the bytes that it keeps.");
+            _position = Math.Clamp(to, 0, _position);
+            Span<byte> passed = stackalloc byte[256];
+            for (int got = 1; got > 0 && _position < to;) got = Read(passed[..(int)Math.Min(passed.Length, to - _position)]);
+            return _position;
+        }
+        public override void Flush() { }
+        public override void SetLength(long value) => throw new NotSupportedException();
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing && _owned) _source.Dispose();
+            base.Dispose(disposing);
+        }
+    }
+
+    public partial class SKFrontBufferedManagedStream
+    {
+        public SKFrontBufferedManagedStream(Stream managedStream, int bufferSize) : this(managedStream, bufferSize, false) { }
+        public SKFrontBufferedManagedStream(SKStream nativeStream, int bufferSize) : this(nativeStream, bufferSize, false) { }
+        public SKFrontBufferedManagedStream(SKStream nativeStream, int bufferSize, bool disposeUnderlyingStream) : this(nativeStream._stream!, bufferSize, disposeUnderlyingStream) { }
+        public SKFrontBufferedManagedStream(Stream managedStream, int bufferSize, bool disposeUnderlyingStream)
+            => (_stream, _disposeStream) = (new SKFrontBufferedStream(managedStream, bufferSize, disposeUnderlyingStream), true);
     }
 
     public partial class SKAutoCoInitialize

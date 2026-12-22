@@ -1222,11 +1222,11 @@ namespace SkiaSharp
                 : FerroSkiaMembers.SurfaceCreateBudgeted((void*)context._handle, budgeted ? (byte)1 : (byte)0, &ni, sampleCount, (int)origin, shouldCreateWithMips ? (byte)1 : (byte)0, (uint)(props?.Flags ?? 0), (int)(props?.PixelGeometry ?? 0));
             return h != null ? new SKSurface((nint)h, true, props, context) : null;
         }
-        public static SKSurface? Create(GRRecordingContext context, bool budgeted, SKImageInfo info) => Create(context, budgeted, info, 0, GRSurfaceOrigin.TopLeft, null, false);
-        public static SKSurface? Create(GRRecordingContext context, bool budgeted, SKImageInfo info, int sampleCount) => Create(context, budgeted, info, sampleCount, GRSurfaceOrigin.TopLeft, null, false);
+        public static SKSurface? Create(GRRecordingContext context, bool budgeted, SKImageInfo info) => Create(context, budgeted, info, 0, GRSurfaceOrigin.BottomLeft, null, false);
+        public static SKSurface? Create(GRRecordingContext context, bool budgeted, SKImageInfo info, int sampleCount) => Create(context, budgeted, info, sampleCount, GRSurfaceOrigin.BottomLeft, null, false);
         public static SKSurface? Create(GRRecordingContext context, bool budgeted, SKImageInfo info, int sampleCount, GRSurfaceOrigin origin) => Create(context, budgeted, info, sampleCount, origin, null, false);
-        public static SKSurface? Create(GRRecordingContext context, bool budgeted, SKImageInfo info, SKSurfaceProperties? props) => Create(context, budgeted, info, 0, GRSurfaceOrigin.TopLeft, props, false);
-        public static SKSurface? Create(GRRecordingContext context, bool budgeted, SKImageInfo info, int sampleCount, SKSurfaceProperties? props) => Create(context, budgeted, info, sampleCount, GRSurfaceOrigin.TopLeft, props, false);
+        public static SKSurface? Create(GRRecordingContext context, bool budgeted, SKImageInfo info, SKSurfaceProperties? props) => Create(context, budgeted, info, 0, GRSurfaceOrigin.BottomLeft, props, false);
+        public static SKSurface? Create(GRRecordingContext context, bool budgeted, SKImageInfo info, int sampleCount, SKSurfaceProperties? props) => Create(context, budgeted, info, sampleCount, GRSurfaceOrigin.BottomLeft, props, false);
         public static SKSurface? Create(GRContext context, bool budgeted, SKImageInfo info) => Create((GRRecordingContext)context, budgeted, info);
         public static SKSurface? Create(GRContext context, bool budgeted, SKImageInfo info, int sampleCount) => Create((GRRecordingContext)context, budgeted, info, sampleCount);
         public static SKSurface? Create(GRContext context, bool budgeted, SKImageInfo info, int sampleCount, GRSurfaceOrigin origin) => Create((GRRecordingContext)context, budgeted, info, sampleCount, origin);
@@ -1297,11 +1297,9 @@ namespace SkiaSharp
         public static SKSurface? Create(SKGraphiteRecorder recorder, SKGraphiteBackendTexture backendTexture, SKColorType colorType, SKColorSpace? colorSpace, SKSurfaceProperties? props, SKGraphiteReleaseDelegate? releaseProc)
         {
             if (recorder is null || backendTexture is null || recorder._handle == IntPtr.Zero || backendTexture._handle == IntPtr.Zero || !FerroSkiaNative.HasV3) return null;
-            if (releaseProc != null) throw new NotSupportedException("SKSurface.Create with a function that is called when the texture is free is not supported by FerroUI.SkiaSharp yet.");
-            void* space = colorSpace != null ? (void*)colorSpace._handle : null;
-            void* h = props is null
-                ? FerroSkiaNative.Api->GraphiteSurfaceWrapBackendTexture((void*)recorder._handle, (void*)backendTexture._handle, (int)colorType, space)
-                : FerroSkiaMembers.SurfaceCreateGraphiteTexture((void*)recorder._handle, (void*)backendTexture._handle, (int)colorType, space, (uint)props.Flags, (int)props.PixelGeometry);
+            nint kept = releaseProc == null ? 0 : SKReleases.Keep(() => releaseProc());
+            void* h = FerroSkiaMembers.SurfaceCreateGraphiteTexture((void*)recorder._handle, (void*)backendTexture._handle, (int)colorType, colorSpace != null ? (void*)colorSpace._handle : null,
+                (uint)(props?.Flags ?? 0), (int)(props?.PixelGeometry ?? 0), kept == 0 ? null : SKReleases.TextureDone, (void*)kept);
             return h != null ? new SKSurface((nint)h, true, props) : null;
         }
         public static SKSurface? Create(SKGraphiteRecorder recorder, SKGraphiteBackendTexture backendTexture, SKColorType colorType) => Create(recorder, backendTexture, colorType, null, null, null);
@@ -1636,34 +1634,7 @@ namespace SkiaSharp
             }
         }
 
-        // Ganesh GPU Image factories
-        public static SKImage? FromTexture(GRRecordingContext context, GRBackendTexture texture, GRSurfaceOrigin origin, SKColorType colorType, SKAlphaType alpha, SKColorSpace? colorspace)
-        {
-            if (context is null || texture is null || context._handle == IntPtr.Zero || texture._handle == IntPtr.Zero || !FerroSkiaNative.HasV3) return null;
-            void* h = FerroSkiaNative.Api->ImageFromGaneshTex((void*)context._handle, (void*)texture._handle, (int)origin, (int)colorType, (int)alpha, colorspace != null ? (void*)colorspace._handle : null);
-            return h != null ? new SKImage((nint)h, true) : null;
-        }
-        public static SKImage? FromTexture(GRRecordingContext context, GRBackendTexture texture, SKColorType colorType) => FromTexture(context, texture, GRSurfaceOrigin.TopLeft, colorType, SKAlphaType.Premul, null);
-        public static SKImage? FromTexture(GRRecordingContext context, GRBackendTexture texture, GRSurfaceOrigin origin, SKColorType colorType) => FromTexture(context, texture, origin, colorType, SKAlphaType.Premul, null);
-        public static SKImage? FromTexture(GRRecordingContext context, GRBackendTexture texture, GRSurfaceOrigin origin, SKColorType colorType, SKAlphaType alpha) => FromTexture(context, texture, origin, colorType, alpha, null);
-        public static SKImage? FromTexture(GRContext context, GRBackendTexture texture, SKColorType colorType) => FromTexture((GRRecordingContext)context, texture, colorType);
-        public static SKImage? FromTexture(GRContext context, GRBackendTexture texture, GRSurfaceOrigin origin, SKColorType colorType) => FromTexture((GRRecordingContext)context, texture, origin, colorType);
-        public static SKImage? FromTexture(GRContext context, GRBackendTexture texture, GRSurfaceOrigin origin, SKColorType colorType, SKAlphaType alpha) => FromTexture((GRRecordingContext)context, texture, origin, colorType, alpha);
-        public static SKImage? FromTexture(GRContext context, GRBackendTexture texture, GRSurfaceOrigin origin, SKColorType colorType, SKAlphaType alpha, SKColorSpace? colorspace) => FromTexture((GRRecordingContext)context, texture, origin, colorType, alpha, colorspace);
-
         // Skia Graphite GPU Image factories (SkiaSharp v4)
-        public static SKImage? FromTexture(SKGraphiteRecorder recorder, SKGraphiteBackendTexture backendTexture, SKColorType colorType, SKAlphaType alphaType, SKColorSpace? colorSpace, SKGraphiteReleaseDelegate? releaseProc)
-        {
-            if (recorder is null || backendTexture is null || recorder._handle == IntPtr.Zero || backendTexture._handle == IntPtr.Zero || !FerroSkiaNative.HasV3) return null;
-            if (releaseProc != null) throw new NotSupportedException("SKImage.FromTexture with a function that is called when the texture is free is not supported by FerroUI.SkiaSharp yet.");
-            void* h = FerroSkiaNative.Api->GraphiteImageWrapTexture((void*)recorder._handle, (void*)backendTexture._handle, (int)colorType, (int)alphaType, colorSpace != null ? (void*)colorSpace._handle : null);
-            return h != null ? new SKImage((nint)h, true) : null;
-        }
-        public static SKImage? FromTexture(SKGraphiteRecorder recorder, SKGraphiteBackendTexture backendTexture, SKColorType colorType, SKAlphaType alphaType)
-            => FromTexture(recorder, backendTexture, colorType, alphaType, null, null);
-        public static SKImage? FromTexture(SKGraphiteRecorder recorder, SKGraphiteBackendTexture backendTexture, SKColorType colorType, SKAlphaType alphaType, SKColorSpace? colorSpace)
-            => FromTexture(recorder, backendTexture, colorType, alphaType, colorSpace, null);
-
         public SKImage? ToTextureImage(SKGraphiteRecorder recorder) => ToTextureImage(recorder, false);
         public SKImage? ToTextureImage(SKGraphiteRecorder recorder, bool mipmapped)
         {
@@ -1819,35 +1790,12 @@ namespace SkiaSharp
             return FerroSkiaNative.Api->ImageScalePixels((void*)_handle, &di, (byte*)dst.GetPixels(), (nuint)dst.RowBytes, &samp) != 0;
         }
 
-        public SKImage? ApplyImageFilter(SKImageFilter filter, SKRectI subset, SKRectI clipBounds, out SKRectI outSubset, out SKPointI outOffset)
-        {
-            outSubset = SKRectI.Empty;
-            outOffset = SKPointI.Empty;
-            if (_handle == IntPtr.Zero || filter is null || filter._handle == IntPtr.Zero || !FerroSkiaNative.HasV3) return null;
-            var s = new FerroSkiaIRectNative { Left = subset.Left, Top = subset.Top, Right = subset.Right, Bottom = subset.Bottom };
-            var c = new FerroSkiaIRectNative { Left = clipBounds.Left, Top = clipBounds.Top, Right = clipBounds.Right, Bottom = clipBounds.Bottom };
-            FerroSkiaIRectNative os;
-            int ox = 0, oy = 0;
-            void* h = FerroSkiaNative.Api->ImageApplyFilter((void*)_handle, (void*)filter._handle, &s, &c, &os, &ox, &oy);
-            if (h == null) return null;
-            outSubset = new SKRectI(os.Left, os.Top, os.Right, os.Bottom);
-            outOffset = new SKPointI(ox, oy);
-            return new SKImage((nint)h, true);
-        }
         public SKImage? ApplyImageFilter(SKImageFilter filter, SKRectI subset, SKRectI clipBounds, out SKRectI outSubset, out SKPoint outOffset)
         {
-            var img = ApplyImageFilter(filter, subset, clipBounds, out outSubset, out SKPointI off);
-            outOffset = new SKPoint(off.X, off.Y);
-            return img;
+            var image = ApplyImageFilter(filter, subset, clipBounds, out outSubset, out SKPointI offset);
+            outOffset = offset;
+            return image;
         }
-        public SKImage? ApplyImageFilter(GRContext? context, SKImageFilter filter, SKRectI subset, SKRectI clipBounds, out SKRectI outSubset, out SKPointI outOffset)
-            => context == null || !IsTextureBacked
-                ? ApplyImageFilter(filter, subset, clipBounds, out outSubset, out outOffset)
-                : throw new NotSupportedException("SKImage.ApplyImageFilter is not supported by FerroUI.SkiaSharp yet for an image in the memory of the GPU.");
-        public SKImage? ApplyImageFilter(GRRecordingContext? context, SKImageFilter filter, SKRectI subset, SKRectI clipBounds, out SKRectI outSubset, out SKPointI outOffset)
-            => context == null || !IsTextureBacked
-                ? ApplyImageFilter(filter, subset, clipBounds, out outSubset, out outOffset)
-                : throw new NotSupportedException("SKImage.ApplyImageFilter is not supported by FerroUI.SkiaSharp yet for an image in the memory of the GPU.");
 
         public SKShader? ToShader() => ToShader(SKShaderTileMode.Clamp, SKShaderTileMode.Clamp, SKSamplingOptions.Default);
         public SKShader? ToShader(SKShaderTileMode tileX, SKShaderTileMode tileY) => ToShader(tileX, tileY, SKSamplingOptions.Default);

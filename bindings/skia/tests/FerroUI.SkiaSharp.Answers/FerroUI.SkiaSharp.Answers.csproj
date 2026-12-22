@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- Without this file the program takes the assemblies beside it: scripts/skia_answers.py puts FerroUI's SkiaSharp.dll in the place of the official one. -->
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+    <SkiaSharpVersion Condition="'$(SkiaSharpVersion)' == ''">3.119.4</SkiaSharpVersion>
+  </PropertyGroup>
+  <!-- The official package only: the program asks every public member of it. -->
+  <ItemGroup>
+    <PackageReference Include="SkiaSharp" Version="$(SkiaSharpVersion)" />
+    <None Include="../../../../src/FerroUI.Fonts.Inter/Assets/Inter-Medium.ttf" Link="sample.ttf" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

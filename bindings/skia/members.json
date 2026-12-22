@@ -428,6 +428,10 @@
   ],
   "SKTextBlobBuilder.AllocateRawRotationScaleTextRun": [
    "text_blob_builder_allocate_rotation_scale_run"
+  ],
+  "SKImage.FromTexture": [
+   "image_from_texture",
+   "image_from_graphite_texture"
   ]
  },
  "own": [
@@ -558,6 +562,11 @@
   },
   "SKPaint.GetFillPath": {
    "resScale": "1f"
+  },
+  "SKImage.FromTexture": {
+   "origin": 1,
+   "alpha": 2,
+   "color_space": null
   }
  },
  "zero": [
@@ -590,6 +599,11 @@
   "offset",
   "rect",
   "value"
+ ],
+ "required": [
+  "SKImage.FromTexture.context",
+  "SKImage.FromAdoptedTexture.context",
+  "SKImage.ToTextureImage.context"
  ],
  "texts": [
   "text",
