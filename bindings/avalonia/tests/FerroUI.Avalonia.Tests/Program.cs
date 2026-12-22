@@ -593,10 +593,10 @@ internal static partial class Program
                 FontFallbacks = [new FontFallback { FontFamily = "Inter", UnicodeRange = new UnicodeRange(0x370, 0x3FF) }],
                 FontFamilyMappings = new Dictionary<string, FontFamily> { ["Known"] = "Inter", ["Other"] = FontFamily.Default },
             })
-            .With(new Avalonia.Rendering.Composition.CompositionOptions { MaxDirtyRects = 8 })
+            .With(new global::Avalonia.Rendering.Composition.CompositionOptions { MaxDirtyRects = 8 })
             .With(static () => new DispatcherOptions { InputStarvationTimeout = TimeSpan.FromMilliseconds(500) })
             .With(new SkiaOptions { UseStencilBuffers = false })
-            .With(new Avalonia.Vulkan.VulkanOptions { VulkanInstanceCreationOptions = { ApplicationName = "Test", EnabledLayers = { "one", "two" } } })
+            .With(new global::Avalonia.Vulkan.VulkanOptions { VulkanInstanceCreationOptions = { ApplicationName = "Test", EnabledLayers = { "one", "two" } } })
             .With(new Win32PlatformOptions { RenderingMode = [Win32RenderingMode.Wgl], WinUICompositionBackdropCornerRadius = 8 })
             .SetupWithoutStarting();
 
