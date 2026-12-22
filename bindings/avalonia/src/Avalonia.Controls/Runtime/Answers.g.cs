@@ -32,7 +32,7 @@ namespace Avalonia.Controls.Templates
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
         private static int CallText(FerroObjectForm* a0, byte a1, byte* a2, int a3)
         {
-            try { return Text(a0, a1 != 0, a2, a3); }
+            try { return Text(default(FerroHeld).Read(in *a0, 0), a1 != 0, a2, a3); }
             catch (Exception e) { FerroElementBridge.Failed(e); return 0; }
         }
     }

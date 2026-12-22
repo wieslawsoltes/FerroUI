@@ -61,7 +61,6 @@ namespace Avalonia.Utilities
     {
         private T? _result;
         internal bool IsCompleted { get; private set; }
-        public SynchronousCompletionAsyncResult<T> AsyncResult => new SynchronousCompletionAsyncResult<T>(this);
         internal T Result => IsCompleted ? _result! : throw new InvalidOperationException("Asynchronous operation is not yet completed");
 
         private List<Action>? _continuations;
