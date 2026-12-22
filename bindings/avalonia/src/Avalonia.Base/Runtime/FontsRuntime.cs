@@ -80,7 +80,7 @@ namespace Avalonia.Media.Fonts
         public IEnumerator<FontFamily> GetEnumerator() { for (int i = 0; i < Count; i++) yield return this[i]; }
     }
 
-    internal sealed class FontsOfSystem(ulong collection) : FontCollectionBase(collection)
+    internal sealed class SystemFontCollection(ulong collection) : FontCollectionBase(collection)
     {
         public override Uri Key { get; } = new("fonts:SystemFonts");
     }

@@ -8,7 +8,7 @@ using System.Threading;
 
 namespace Avalonia.Reactive
 {
-    internal abstract partial class LightweightObservableBase<T>
+    internal abstract partial class LightweightObservableBase<T> : IObservable<T>
     {
         private Exception? _error;
         private List<IObserver<T>>? _observers = new List<IObserver<T>>();
@@ -94,6 +94,8 @@ namespace Avalonia.Reactive
             }
         }
 
+        protected abstract void Initialize();
+        protected abstract void Deinitialize();
         protected void PublishNext(T value)
         {
             if (Volatile.Read(ref _observers) != null)
@@ -204,6 +206,10 @@ namespace Avalonia.Reactive
 
                 Deinitialize();
             }
+        }
+
+        protected virtual void Subscribed(IObserver<T> observer, bool first)
+        {
         }
     }
 }

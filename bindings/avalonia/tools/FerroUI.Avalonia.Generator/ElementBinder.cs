@@ -267,5 +267,5 @@ internal static partial class ElementBinder
     [GeneratedRegex(@"^(        protected (?:internal )?virtual void On(\w+)\([^,()]* e\) )\{ \}$")] private static partial Regex Raiser();
     [GeneratedRegex(@"^    public (?:abstract |sealed |unsafe )*partial class (\w+)")] private static partial Regex ClassPattern();
     [GeneratedRegex(@"^        public (?:abstract |sealed |unsafe )*partial class (\w+)")] private static partial Regex InnerPattern();
-    [GeneratedRegex(@" (?:\{ return default!; \}|\{ \}|\{ get; (?:set; )?\}(?: = [^;]*;)?|\{ get => (?:default!|-?\d+|true|false); \}|\{ get => \[\]; \})\s*$")] private static partial Regex Idle();
+    [GeneratedRegex(@" (?:\{ (?:\w+ = default!; )*return default!; \}|\{ \}|\{ get; (?:set; )?\}(?: = [^;]*;)?|\{ get => (?:default!|-?\d+|true|false); \}|\{ get => \[\]; \})\s*$")] private static partial Regex Idle();
 }

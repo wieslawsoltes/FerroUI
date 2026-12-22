@@ -13,13 +13,6 @@ internal partial class DispatcherPriorityQueue
     private readonly Stack<PriorityChain> _cacheReusableChains;
     private DispatcherOperation? _head;
     private DispatcherOperation? _tail;
-    public DispatcherPriorityQueue()
-    {
-        _priorityChains = new SortedList<int, PriorityChain>();
-        _cacheReusableChains = new Stack<PriorityChain>(10);
-        _head = _tail = null;
-    }
-
     public DispatcherPriority MaxPriority
     {
         get
@@ -75,21 +68,6 @@ internal partial class DispatcherPriorityQueue
         }
 
         return null;
-    }
-
-    public void RemoveItem(DispatcherOperation item)
-    {
-        Debug.Assert(item != null, "PriorityQueue.RemoveItem: invalid item.");
-        Debug.Assert(item.Chain != null, "PriorityQueue.RemoveItem: a chain should exist.");
-        RemoveItemFromPriorityChain(item);
-        RemoveItemFromSequentialChain(item);
-    }
-
-    public void ChangeItemPriority(DispatcherOperation item, DispatcherPriority priority)
-    {
-        RemoveItemFromPriorityChain(item);
-        PriorityChain chain = GetChain(priority);
-        InsertItemInPriorityChain(item, chain);
     }
 
     private PriorityChain GetChain(DispatcherPriority priority)
@@ -320,17 +298,4 @@ internal partial class DispatcherPriorityQueue
         _cacheReusableChains.Clear();
         _head = _tail = null;
     }
-}
-
-internal partial class PriorityChain
-{
-    public PriorityChain(DispatcherPriority priority)
-    {
-        Priority = priority;
-    }
-
-    public DispatcherPriority Priority { get; set; }
-    public int Count { get; set; }
-    public DispatcherOperation? Head { get; set; }
-    public DispatcherOperation? Tail { get; set; }
 }

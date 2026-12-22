@@ -29,7 +29,7 @@ public readonly struct FerroCrateObjectHandle : IDisposable
 }
 
 /// <summary>The crates of FerroUI, with their public types and functions, and objects of all types FerroUI has registered.</summary>
-public static class FerroWorkspace
+public static partial class FerroWorkspace
 {
     public static int TotalCrates => FerroCratesCatalog.CrateCount;
     public static int TotalPublicTypes => FerroCratesCatalog.TotalPublicTypes;
@@ -39,22 +39,11 @@ public static class FerroWorkspace
     public static IReadOnlyList<FerroCrateDescriptor> AllCrates => FerroCratesCatalog.All;
 
     private static IReadOnlyList<FerroCrateDescriptor> All(Func<FerroCrateDescriptor, bool> fits) => FerroCratesCatalog.All.Where(fits).ToList();
-    private static IReadOnlyList<FerroCrateDescriptor> Named(params string[] parts) => All(crate => parts.Any(part => crate.CrateName.Contains(part, StringComparison.OrdinalIgnoreCase)));
 
     public static FerroCrateDescriptor? FindCrate(string crateName) => FerroCratesCatalog.ByName.GetValueOrDefault(crateName);
     public static IReadOnlyList<FerroCrateDescriptor> FindCratesByPrefix(string prefix) => All(crate => crate.CrateName.StartsWith(prefix, StringComparison.OrdinalIgnoreCase));
     public static IReadOnlyList<FerroCrateDescriptor> FindCratesByCategory(string category) => All(crate => string.Equals(crate.Category, category, StringComparison.OrdinalIgnoreCase));
     public static IReadOnlyList<FerroCrateDescriptor> FindCratesContainingType(string typeName) => All(crate => crate.SampleTypes.Contains(typeName, StringComparer.OrdinalIgnoreCase));
-
-    public static IReadOnlyList<FerroCrateDescriptor> DockCrates => [.. FindCratesByPrefix("ferrodock"), .. FindCratesByPrefix("ferroui-dock")];
-    public static IReadOnlyList<FerroCrateDescriptor> EditorCrates => FindCratesByCategory("editor");
-    public static IReadOnlyList<FerroCrateDescriptor> TreeDataGridCrates => Named("treedatagrid");
-    public static IReadOnlyList<FerroCrateDescriptor> ChartCrates => Named("chart");
-    public static IReadOnlyList<FerroCrateDescriptor> ThemeCrates => FindCratesByPrefix("ferroui-themes");
-    public static IReadOnlyList<FerroCrateDescriptor> RenderingCrates => FindCratesByCategory("rendering-backend");
-    public static IReadOnlyList<FerroCrateDescriptor> PlatformCrates => FindCratesByCategory("windowing-backend");
-    public static IReadOnlyList<FerroCrateDescriptor> ReactiveCrates => Named("reactive", "dynamic");
-    public static IReadOnlyList<FerroCrateDescriptor> DiagnosticsCrates => FindCratesByCategory("tooling-and-diagnostics");
 
     /// <summary>Makes an object of a type by its name: a control of FerroUI, or what a crate has registered.</summary>
     public static FerroCrateObjectHandle CreateNativeObject(string typeName)

@@ -7,7 +7,7 @@ using System.Runtime.CompilerServices;
 
 namespace Avalonia.Utilities
 {
-    public record struct SynchronousCompletionAsyncResult<T> : INotifyCompletion
+    public partial record struct SynchronousCompletionAsyncResult<T> : INotifyCompletion
     {
         private readonly SynchronousCompletionAsyncResultSource<T>? _source;
         private readonly T? _result;
@@ -16,13 +16,6 @@ namespace Avalonia.Utilities
         {
             _source = source;
             _result = default;
-            _isValid = true;
-        }
-
-        public SynchronousCompletionAsyncResult(T result)
-        {
-            _result = result;
-            _source = null;
             _isValid = true;
         }
 

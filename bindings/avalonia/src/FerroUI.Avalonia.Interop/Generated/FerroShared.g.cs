@@ -718,6 +718,16 @@ public sealed unsafe partial class FerroSharedFrameBuffer
     }
 }
 
+unsafe partial class FerroCulture
+{
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static void OnAsked()
+    {
+        try { Give(); }
+        catch (Exception e) { FerroElementBridge.Failed(e); }
+    }
+}
+
 unsafe partial class FerroNative
 {
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]

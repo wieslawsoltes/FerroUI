@@ -22,7 +22,7 @@ use ferroui_base::media::{Color, IBrush, IEffect, IImmutableBrush, ITransform, S
 use ferroui_base::{Matrix, RelativePoint, RelativeRect, RelativeScalar, RelativeUnit};
 use ferroui_capi::{object_of, property_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_NOT_FOUND};
 use ferroui_capi_base::{enums, opaque, FerroSlice};
-use std::any::TypeId;
+use std::any::Any;
 use std::ffi::c_char;
 use std::rc::Rc;
 
@@ -198,6 +198,24 @@ fn describe_effect(effect: &dyn IEffect) -> Option<Vec<f64>> {
     Some(vec![11.0, shadow.offset_x(), shadow.offset_y(), shadow.blur_radius(), number(shadow.color()), shadow.opacity()])
 }
 
+/// A brush, an effect, a transform or a relative point as numbers; `None` for any other value, and for a brush with a picture.
+pub(crate) fn describe(value: &dyn Any) -> Option<Vec<f64>> {
+    if let Some(brush) = value.downcast_ref::<Option<Rc<dyn IBrush>>>() {
+        brush.as_ref().map_or(Some(vec![0.0]), |brush| describe_brush(&**brush))
+    } else if let Some(effect) = value.downcast_ref::<Option<Rc<dyn IEffect>>>() {
+        effect.as_ref().map_or(Some(vec![0.0]), |effect| describe_effect(&**effect))
+    } else if let Some(transform) = value.downcast_ref::<Option<Rc<dyn ITransform>>>() {
+        let Some(transform) = transform else { return Some(vec![0.0]) };
+        let mut out = vec![20.0];
+        add_matrix(&mut out, transform.value());
+        Some(out)
+    } else {
+        let mut out = vec![21.0];
+        add_point(&mut out, *value.downcast_ref::<RelativePoint>()?);
+        Some(out)
+    }
+}
+
 /// Gives the value a property of FerroUI has now as numbers: what an animation gives it, which no handle of .NET stands for; none for one that is
 /// not among those above. UI thread only.
 ///
@@ -212,28 +230,8 @@ pub unsafe extern "C" fn ferro_avalonia_describe(object: FerroHandle, property: 
         return FERRO_NOT_FOUND;
     };
     let value = object.get_value_untyped(property);
-    let (value, of) = ((*value).as_any(), property.property_type());
-    let numbers = if of == TypeId::of::<Option<Rc<dyn IBrush>>>() {
-        value.downcast_ref::<Option<Rc<dyn IBrush>>>().and_then(|brush| brush.as_ref().map_or(Some(vec![0.0]), |brush| describe_brush(&**brush)))
-    } else if of == TypeId::of::<Option<Rc<dyn IEffect>>>() {
-        value.downcast_ref::<Option<Rc<dyn IEffect>>>().and_then(|effect| effect.as_ref().map_or(Some(vec![0.0]), |effect| describe_effect(&**effect)))
-    } else if of == TypeId::of::<Option<Rc<dyn ITransform>>>() {
-        value.downcast_ref::<Option<Rc<dyn ITransform>>>().map(|transform| {
-            transform.as_ref().map_or(vec![0.0], |transform| {
-                let mut out = vec![20.0];
-                add_matrix(&mut out, transform.value());
-                out
-            })
-        })
-    } else {
-        value.downcast_ref::<RelativePoint>().map(|at| {
-            let mut out = vec![21.0];
-            add_point(&mut out, *at);
-            out
-        })
-    };
     // SAFETY: the caller's.
-    unsafe { give(numbers.unwrap_or_default(), out) }
+    unsafe { give(describe((*value).as_any()).unwrap_or_default(), out) }
 }
 
 /// The effect a text names (`blur(2)`, `drop-shadow(1 2 3 red)`), as numbers; none for a text that names no effect. It calls nobody.

@@ -35,7 +35,4 @@ public static partial class FerroBackendAppBuilderExtensions
     }
 
     public static FerroCapabilities QueryCapabilities() => FerroBackendHost.Capabilities;
-    public static FerroWindowingBackend ActiveWindowing => FerroBackendHost.ActiveWindowing;
-    public static FerroRenderingBackend ActiveRenderer => FerroBackendHost.ActiveRenderer;
-    public static FerroThemeKind ActiveTheme => FerroBackendHost.ActiveTheme;
 }

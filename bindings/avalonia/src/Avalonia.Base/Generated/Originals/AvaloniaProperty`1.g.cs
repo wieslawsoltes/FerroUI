@@ -12,11 +12,6 @@ namespace Avalonia
     public abstract partial class AvaloniaProperty<TValue> : AvaloniaProperty
     {
         private readonly LightweightSubject<AvaloniaPropertyChangedEventArgs<TValue>> _changed;
-        private protected AvaloniaProperty(string name, Type ownerType, Type hostType, AvaloniaPropertyMetadata metadata, Action<AvaloniaObject, bool>? notifying = null) : base(name, typeof(TValue), ownerType, hostType, metadata, notifying)
-        {
-            _changed = new LightweightSubject<AvaloniaPropertyChangedEventArgs<TValue>>();
-        }
-
         private protected AvaloniaProperty(AvaloniaProperty<TValue> source, Type ownerType, AvaloniaPropertyMetadata? metadata) : base(source, ownerType, metadata)
         {
             _changed = source._changed;
