@@ -2335,8 +2335,7 @@
         "step": "Step(IAnimator, int, double, nint, nint, nint)",
         "ease": "Ease(Easings.Easing, double) else 1",
         "ended": "Ended(long)",
-        "begin": "Begin(TransitionBase, nint, object?, object?)",
-        "made": "Made(double*, long, FerroObjectForm*)"
+        "begin": "Begin(TransitionBase, nint)"
       }
     ],
     "Avalonia.Animation.OwnTransitions": [

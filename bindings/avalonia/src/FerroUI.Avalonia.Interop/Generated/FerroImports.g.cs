@@ -608,12 +608,8 @@ public unsafe partial struct AnimationCalls
     /// <summary>A run is over, by its number, or was ended.</summary>
     public delegate* unmanaged[Cdecl]<long, void> Ended;
     /// <summary>Has a transition, by its weak handle, say what it is now, with
-    /// <c>ferro_avalonia_transition_start</c> for the second. For a property only .NET has the last two are
-    /// the values it goes from and to, else none.</summary>
-    public delegate* unmanaged[Cdecl]<void*, void*, FerroObjectForm*, FerroObjectForm*, void> Begin;
-    /// <summary>Makes an object of a value FerroUI found between two of .NET, which is given as numbers
-    /// (<c>described.rs</c>).</summary>
-    public delegate* unmanaged[Cdecl]<double*, long, FerroObjectForm*, void> Made;
+    /// <c>ferro_avalonia_transition_start</c> for the second.</summary>
+    public delegate* unmanaged[Cdecl]<void*, void*, void> Begin;
 }
 
 /// <summary>A transition of .NET in a list of them.</summary>
@@ -2830,27 +2826,41 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_animation_cancel")]
     public static partial void AnimationCancel(long number);
 
+    /// <summary>Finds the value between two brushes, effects or transforms of .NET, for a property only .NET
+    /// has, and gives it as numbers (<c>described.rs</c>): none for a value that has no numbers, as one with
+    /// a picture. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_between")]
+    public static partial int Between(ulong oldValue, ulong newValue, double progress, FerroSlice* @out);
+
+    /// <summary>Finds the value between two brushes, effects or transforms of .NET, for a property only .NET
+    /// has, and gives it as numbers (<c>described.rs</c>): none for a value that has no numbers, as one with
+    /// a picture. UI thread only.</summary>
+    public static T[] Between<T>(ulong oldValue, ulong newValue, double progress) where T : unmanaged
+    {
+        FerroSlice items;
+        FerroNative.Check(Between(oldValue, newValue, progress, &items));
+        return items.Take<T>();
+    }
+
     /// <summary>Gives a list of transitions those the one of .NET has now, and returns its handle: that of a
     /// new one for 0. One that stays goes on. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_transitions_set")]
     public static partial ulong TransitionsSet(ulong list, TransitionForm* items, long count);
 
     /// <summary>Says what a transition that starts is now: its time in ticks of 100 nanoseconds, its curve
-    /// by its name, and what finds the values between two others, where .NET does, or else what the two
-    /// values it was asked with are in FerroUI. <c>start</c> is what it was asked with. UI thread
-    /// only.</summary>
+    /// by its name, and what finds the values between two others, where .NET does. <c>start</c> is what it
+    /// was asked with. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_transition_start")]
-    public static partial int TransitionStart(void* start, long duration, long delay, byte* easing, long easingLength, FerroObjectForm* own, ulong oldValue, ulong newValue);
+    public static partial int TransitionStart(void* start, long duration, long delay, byte* easing, long easingLength, FerroObjectForm* own);
 
     /// <summary>Says what a transition that starts is now: its time in ticks of 100 nanoseconds, its curve
-    /// by its name, and what finds the values between two others, where .NET does, or else what the two
-    /// values it was asked with are in FerroUI. <c>start</c> is what it was asked with. UI thread
-    /// only.</summary>
+    /// by its name, and what finds the values between two others, where .NET does. <c>start</c> is what it
+    /// was asked with. UI thread only.</summary>
     [System.Runtime.CompilerServices.SkipLocalsInit]
-    public static int TransitionStart(void* start, long duration, long delay, string? easing, FerroObjectForm* own, ulong oldValue, ulong newValue)
+    public static int TransitionStart(void* start, long duration, long delay, string? easing, FerroObjectForm* own)
     {
         long __easingLength = 0;
-        fixed (byte* __easing = easing is null ? default : FerroBound.Utf8(easing, stackalloc byte[256], out __easingLength)) return TransitionStart(start, duration, delay, __easing, __easingLength, own, oldValue, newValue);
+        fixed (byte* __easing = easing is null ? default : FerroBound.Utf8(easing, stackalloc byte[256], out __easingLength)) return TransitionStart(start, duration, delay, __easing, __easingLength, own);
     }
 
     /// <summary>Gives the value a property of FerroUI has now as numbers: what an animation gives it, which

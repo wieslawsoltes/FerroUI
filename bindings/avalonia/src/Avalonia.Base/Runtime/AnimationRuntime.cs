@@ -1,5 +1,6 @@
 #nullable enable
 using Avalonia.Animation.Animators;
+using Avalonia.Media;
 
 namespace Avalonia.Animation
 {
@@ -61,7 +62,11 @@ namespace Avalonia.Animation
         internal IDisposable Apply(Animatable control, IClock? clock, IObservable<bool> match, Action? onComplete, bool isManuallyStarted = false) => NativeAnimations.Run(this, control, onComplete);
 
         /// <summary>The animator of .NET for a setter, if it has one.</summary>
-        internal static IAnimator? AnimatorOf(IAnimationSetter setter, AvaloniaProperty property) => (GetAnimator(setter) ?? GetAnimatorType(property))?.Factory();
+        internal static IAnimator? AnimatorOf(IAnimationSetter setter, AvaloniaProperty property) => (GetAnimator(setter) ?? GetAnimatorType(property))?.Factory() ?? Between(property);
+
+        /// <summary>What has FerroUI find the values between two objects, for a property only .NET has.</summary>
+        internal static IAnimator? Between(AvaloniaProperty property) => property.FerroPropertyId > 0 ? null
+            : property switch { StyledProperty<IBrush?> => new ObjectAnimator<IBrush>(), StyledProperty<IEffect?> => new ObjectAnimator<IEffect>(), StyledProperty<ITransform?> => new ObjectAnimator<ITransform>(), _ => null };
     }
 
     /// <summary>What FerroUI asks .NET for its animations (<c>managed_animations.rs</c>).</summary>
@@ -104,7 +109,7 @@ namespace Avalonia.Animation
                 if (property.FerroPropertyId <= 0)
                     throw new InvalidOperationException($"No animator registered for the property {property}. Add an animator to the Animation.Animators collection that matches this property to animate it.");
                 var value = setter.Value is BindingBase binding ? ValueOf(binding, target, property) : setter.Value;
-                (form.Second, form.Value) = ((ulong)property.FerroPropertyId, Media.NativeMedia.HandleOf(value));
+                (form.Second, form.Value) = ((ulong)property.FerroPropertyId, NativeMedia.HandleOf(value));
                 if (form.Value == 0 && value is not null) text = AvaloniaObject.TextOf(value) ?? throw new InvalidOperationException($"{value} is no value {property} is animated to.");
                 form.What = text is null ? 5u : 6u;
                 // The value of .NET is that of FerroUI while it animates it.
@@ -141,14 +146,12 @@ namespace Avalonia.Animation
             return true;
         }
 
-        /// <summary>Says what a transition that starts is now. One of an application finds the values itself; between two objects of a property only .NET has FerroUI does.</summary>
-        private static void Begin(TransitionBase transition, nint start, object? old, object? next)
+        /// <summary>Says what a transition that starts is now. One of an application finds the values itself.</summary>
+        private static void Begin(TransitionBase transition, nint start)
         {
-            var own = transition is IAnimator ? transition.KeepValue(transition) : default;
-            FerroNative.Check(FerroImports.TransitionStart((void*)start, transition.Duration.Ticks, transition.Delay.Ticks, transition.Easing.FerroName, &own, Media.NativeMedia.HandleOf(old), Media.NativeMedia.HandleOf(next)));
+            var own = (transition as IAnimator ?? Animation.Between(transition.Property!)) is { } found ? transition.KeepValue(found) : default;
+            FerroNative.Check(FerroImports.TransitionStart((void*)start, transition.Duration.Ticks, transition.Delay.Ticks, transition.Easing.FerroName, &own));
         }
-
-        private static void Made(double* numbers, long count, FerroObjectForm* form) => *form = NativeStyles.Keep(Media.Described.Read(new(numbers, (int)count))!);
 
         private static double Ease(Easings.Easing easing, double progress) => easing.Ease(progress);
         private static void Ended(long number) { if (s_runs.Remove(number, out var ended)) ended?.Invoke(); }
@@ -264,5 +267,12 @@ namespace Avalonia.Animation.Animators
     internal abstract class Animator<T> : IAnimator<T>
     {
         public abstract T Interpolate(double progress, T oldValue, T newValue);
+    }
+
+    /// <summary>The values between two objects as FerroUI finds them. One without numbers, as a brush with a picture, is there from the middle on.</summary>
+    internal sealed class ObjectAnimator<T> : Animator<T?> where T : class
+    {
+        public override T? Interpolate(double progress, T? oldValue, T? newValue)
+            => Described.Read(FerroImports.Between<double>(NativeMedia.HandleOf(oldValue), NativeMedia.HandleOf(newValue), progress)) as T ?? (progress < 0.5 ? oldValue : newValue);
     }
 }

@@ -7,7 +7,7 @@
 use crate::described::describe;
 use crate::managed::managed_of;
 use crate::managed_binding::BoundValues;
-use crate::managed_media::{easing_of, slice};
+use crate::managed_media::{easing_of, give, slice};
 use crate::managed_object::{Form, ManagedObject};
 use crate::managed_styles::{native_of, SetterForm};
 use crate::slots::{animator as animator_of, stepped, take};
@@ -30,7 +30,7 @@ use ferroui_base::threading::{CancellationToken, Dispatcher, DispatcherPriority}
 use ferroui_base::utilities::Decimal;
 use ferroui_base::{BoxedValue, CornerRadius, FerroObject, FerroProperty, Point, Ref, RelativePoint, Size, StyledValue, Thickness, Upcast, Vector};
 use ferroui_capi::{object_of, on_ui_thread, property_of, value_of_object, value_of_text, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_OK, FERRO_TYPE_MISMATCH};
-use ferroui_capi_base::opaque;
+use ferroui_capi_base::{opaque, FerroSlice};
 use std::any::TypeId;
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
@@ -50,11 +50,8 @@ pub struct AnimationCalls {
     pub ease: unsafe extern "C" fn(*mut c_void, f64) -> f64,
     /// A run is over, by its number, or was ended.
     pub ended: unsafe extern "C" fn(i64),
-    /// Has a transition, by its weak handle, say what it is now, with [`ferro_avalonia_transition_start`] for the second. For a property only .NET has
-    /// the last two are the values it goes from and to, else none.
-    pub begin: unsafe extern "C" fn(*mut c_void, *mut c_void, *const Form, *const Form),
-    /// Makes an object of a value FerroUI found between two of .NET, which is given as numbers (`described.rs`).
-    pub made: unsafe extern "C" fn(*const f64, i64, *mut Form),
+    /// Has a transition, by its weak handle, say what it is now, with [`ferro_avalonia_transition_start`] for the second.
+    pub begin: unsafe extern "C" fn(*mut c_void, *mut c_void),
 }
 
 ferroui_base::ferro_thread_local! {
@@ -404,9 +401,6 @@ struct Start {
     easing: Easing,
     /// What finds the values between two others in .NET, none where FerroUI does.
     own: ManagedObject,
-    /// What the two values are in FerroUI, for a property only .NET has.
-    old_value: FerroHandle,
-    new_value: FerroHandle,
 }
 
 /// A transition of .NET, by its weak handle, for a property.
@@ -433,57 +427,51 @@ fn transition_of(property: &'static FerroProperty) -> Option<Ref<TransitionBase>
     None
 }
 
-/// The object .NET makes of a value FerroUI found between two others.
-fn made(numbers: &[f64]) -> BoxedValue {
-    let mut form = Form::default();
-    if let Some(calls) = CALLS.with(Cell::get) {
-        // SAFETY: .NET gave the function; the numbers and the form live through the call.
-        unsafe { (calls.made)(numbers.as_ptr(), numbers.len() as i64, &mut form) };
-    }
-    Rc::new(ManagedObject::new(form))
-}
-
-/// The values between two brushes, effects or transforms of .NET, for a property only .NET has: those FerroUI finds, each as an object of .NET.
-fn objects_between(start: &Start, progress: Rc<dyn IObservable<f64>>, last: &BoxedValue) -> Option<Rc<dyn IObservable<BoxedValue>>> {
-    fn values<C: Transition<T>, T: StyledValue>(transition: Ref<C>, start: &Start, progress: &Rc<dyn IObservable<f64>>, last: &BoxedValue) -> Option<Rc<dyn IObservable<BoxedValue>>> {
+/// Finds the value between two brushes, effects or transforms of .NET, for a property only .NET has, and gives it as numbers (`described.rs`): none for a
+/// value that has no numbers, as one with a picture. UI thread only.
+///
+/// # Safety
+/// `out` is writable; `ferro_slice_release` gives the numbers back.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_between(old_value: FerroHandle, new_value: FerroHandle, progress: f64, out: *mut FerroSlice) -> FerroStatus {
+    fn found<C: Transition<T>, T: StyledValue>(transition: &C, handles: [FerroHandle; 2], progress: f64) -> Option<Vec<f64>> {
         let of = |handle| (*native_of(ValueType::of::<T>(), handle)?).as_any().downcast_ref::<T>().cloned();
-        let (old_value, new_value, last) = (of(start.old_value)?, of(start.new_value)?, last.clone());
-        Upcast::<TransitionBase>::upcast(&*transition).set_easing(start.easing.clone());
-        // One with a picture has no numbers: the last one is there at once.
-        Some(C::do_transition(&transition, progress.clone(), old_value, new_value).select(move |value| describe(&value).map_or_else(|| last.clone(), |numbers| made(&numbers))))
+        let ([old_value, new_value], value) = (handles.map(of), Rc::new(Cell::new(None)));
+        let to = value.clone();
+        C::do_transition(transition, Observable::return_(progress), old_value?, new_value?).subscribe_fn(move |value| to.set(Some(value))).dispose();
+        describe(&value.take()?)
     }
-    if start.old_value == 0 && start.new_value == 0 {
-        return None;
+    let (handles, mut numbers) = ([old_value, new_value], None);
+    let status = call(|| {
+        numbers = found(&*BrushTransition::new(), handles, progress)
+            .or_else(|| found(&*EffectTransition::new(), handles, progress))
+            .or_else(|| found(&*TransformOperationsTransition::new(), handles, progress));
+    });
+    if status != FERRO_OK {
+        return status;
     }
-    values(BrushTransition::new(), start, &progress, last)
-        .or_else(|| values(EffectTransition::new(), start, &progress, last))
-        .or_else(|| values(TransformOperationsTransition::new(), start, &progress, last))
+    // SAFETY: the caller's.
+    unsafe { give(numbers.unwrap_or_default(), out) }
 }
 
 impl ITransition for PropertyTransition {
     fn apply(&self, control: &Animatable, clock: Rc<dyn IClock>, old_value: &BoxedValue, new_value: &BoxedValue) -> Rc<dyn IDisposable> {
         let mut start: Option<Start> = None;
-        let form = |value: &BoxedValue| (**value).as_any().downcast_ref::<ManagedObject>().map_or(Form::default(), ManagedObject::form);
         if let Some(calls) = CALLS.with(Cell::get) {
-            // SAFETY: .NET gave the function and the handle, which it has as long as the transition is in its list; the rest lives through the call.
-            unsafe { (calls.begin)(self.own as *mut c_void, (&raw mut start).cast(), &form(old_value), &form(new_value)) };
+            // SAFETY: .NET gave the function and the handle, which it has as long as the transition is in its list; the place lives through the call.
+            unsafe { (calls.begin)(self.own as *mut c_void, (&raw mut start).cast()) };
         }
-        let Some(start) = start else { return Disposable::empty() };
-        let property = self.property;
-        let progress = || TransitionInstance::new(clock.clone(), start.delay, start.duration);
-        let values: Rc<dyn IObservable<BoxedValue>> = if start.own.form() != Form::default() {
-            let (own, old_value, new_value) = (start.own.clone(), old_value.clone(), new_value.clone());
-            TransitionObservableBase::new(progress(), start.easing.clone(), move |progress| stepped(property, &own, progress, &old_value, &new_value))
-        } else if let Some(transition) = transition_of(property) {
-            transition.set_duration(start.duration);
-            transition.set_delay(start.delay);
-            transition.set_easing(start.easing);
+        let Some(Start { duration, delay, easing, own }) = start else { return Disposable::empty() };
+        if own.form() == Form::default() {
+            let Some(transition) = transition_of(self.property) else { return Disposable::empty() };
+            transition.set_duration(duration);
+            transition.set_delay(delay);
+            transition.set_easing(easing);
             return transition.apply(control, clock, old_value, new_value);
-        } else if let Some(values) = objects_between(&start, progress(), new_value) {
-            values
-        } else {
-            return Disposable::empty();
-        };
+        }
+        let (property, old_value, new_value) = (self.property, old_value.clone(), new_value.clone());
+        let progress = TransitionInstance::new(clock, delay, duration);
+        let values = TransitionObservableBase::new(progress, easing, move |progress| stepped(property, &own, progress, &old_value, &new_value));
         control.bind_property_untyped(property, values, BindingPriority::Animation)
     }
 
@@ -510,39 +498,82 @@ pub unsafe extern "C" fn ferro_avalonia_transitions_set(list: FerroHandle, items
     let items = unsafe { slice(items, count) };
     let is = |known: &Rc<dyn ITransition>, item: &TransitionForm| known.reference_id() == item.own.cast_const().cast() && std::ptr::eq(known.property(), item.property);
     call(|| {
-        for at in (0..known.count()).rev().filter(|at| !items.iter().any(|item| is(&known.get(*at), item))) {
-            known.remove_at(at);
-        }
+        // After each step the list begins with the items so far, so what is left after the last one has gone. A move changes nothing on an object.
         for (at, item) in items.iter().enumerate() {
-            // SAFETY: the caller's; a property lives as long as the program.
-            let property: &'static FerroProperty = unsafe { &*item.property };
-            if !known.snapshot().iter().any(|one| is(one, item)) {
-                known.insert(at.min(known.count()), Rc::new(PropertyTransition { own: item.own as usize, property }));
+            let found = known.snapshot().iter().skip(at).position(|one| is(one, item));
+            match found {
+                Some(0) => {}
+                Some(further) => known.move_item(at + further, at),
+                None => {
+                    // SAFETY: the caller's; a property lives as long as the program.
+                    let property: &'static FerroProperty = unsafe { &*item.property };
+                    known.insert(at, Rc::new(PropertyTransition { own: item.own as usize, property }));
+                }
             }
+        }
+        while known.count() > items.len() {
+            known.remove_at(known.count() - 1);
         }
     });
     if list == 0 { opaque::insert(known) } else { list }
 }
 
 /// Says what a transition that starts is now: its time in ticks of 100 nanoseconds, its curve by its name, and what finds the values between two others,
-/// where .NET does, or else what the two values it was asked with are in FerroUI. `start` is what it was asked with. UI thread only.
+/// where .NET does. `start` is what it was asked with. UI thread only.
 ///
 /// # Safety
 /// `start` comes from the call this is an answer to, `easing` has as many bytes as said, and `own` is the form of an object.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_transition_start(
-    start: *mut c_void,
-    duration: i64,
-    delay: i64,
-    easing: *const c_char,
-    easing_length: i64,
-    own: *const Form,
-    old_value: FerroHandle,
-    new_value: FerroHandle,
-) -> FerroStatus {
+pub unsafe extern "C" fn ferro_avalonia_transition_start(start: *mut c_void, duration: i64, delay: i64, easing: *const c_char, easing_length: i64, own: *const Form) -> FerroStatus {
     // SAFETY: the caller's.
     let (start, easing, own) = unsafe { (&mut *start.cast::<Option<Start>>(), slice(easing.cast(), easing_length), *own) };
     let easing = std::str::from_utf8(easing).ok().and_then(easing_of).unwrap_or_default();
-    *start = Some(Start { duration: SignedDuration::from_ticks(duration), delay: SignedDuration::from_ticks(delay), easing, own: ManagedObject::new(own), old_value, new_value });
+    *start = Some(Start { duration: SignedDuration::from_ticks(duration), delay: SignedDuration::from_ticks(delay), easing, own: ManagedObject::new(own) });
     FERRO_OK
+}
+
+#[cfg(test)]
+pub(crate) mod tests {
+    use super::*;
+    use ferroui_base::{Layoutable, Visual};
+
+    /// A list follows that of .NET through changes by chance: it has the same transitions in the same order, and one that stays is the same object, so
+    /// that what it runs goes on.
+    pub(crate) fn a_list_has_the_transitions_it_is_given() {
+        let property = |of: usize| if of.is_multiple_of(2) { Visual::opacity_property().as_property() } else { Layoutable::width_property().as_property() };
+        // SAFETY: the forms live through the call, and nobody asks what is behind the handles.
+        let give = |list, items: &[usize]| unsafe {
+            let forms: Vec<_> = items.iter().map(|of| TransitionForm { own: (8 * (of + 1)) as *mut c_void, property: property(*of) }).collect();
+            ferro_avalonia_transitions_set(list, forms.as_ptr(), forms.len() as i64)
+        };
+        let list = give(0, &[]);
+        let known = opaque::clone_value::<Transitions>(list).unwrap();
+        let (mut chance, mut items) = (7u64, Vec::new());
+        for step in 0..500 {
+            chance = chance.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1_442_695_040_888_963_407);
+            let (what, place) = (chance >> 60, (chance >> 40) as usize % (items.len() + 1));
+            match what {
+                0..6 => items.insert(place, step),
+                6..11 if place < items.len() => {
+                    items.remove(place);
+                }
+                11..15 if place < items.len() => {
+                    let moved = items.remove(place);
+                    items.insert((chance >> 20) as usize % (items.len() + 1), moved);
+                }
+                15 => items.clear(),
+                _ => {}
+            }
+            let before = known.snapshot();
+            assert_eq!(give(list, &items), list);
+            let now = known.snapshot();
+            assert_eq!(now.iter().map(|one| one.reference_id() as usize / 8 - 1).collect::<Vec<_>>(), items, "step {step}");
+            for one in now.iter() {
+                assert!(std::ptr::eq(one.property(), property(one.reference_id() as usize / 8 - 1)));
+                let was = before.iter().find(|was| was.reference_id() == one.reference_id());
+                assert!(was.is_none_or(|was| Rc::ptr_eq(was, one)), "step {step}");
+            }
+        }
+        assert_eq!(ferroui_capi::ferro_release(list), FERRO_OK);
+    }
 }
