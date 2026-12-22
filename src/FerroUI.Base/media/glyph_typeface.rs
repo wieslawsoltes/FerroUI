@@ -578,11 +578,14 @@ impl GlyphTypeface {
             return typeface.clone();
         }
 
+        let before = crate::refusal::count();
         let text_shaper = FerroLocator::current().get_required_service::<dyn ITextShaperImpl>();
 
         let typeface = text_shaper.create_typeface(self);
 
-        *self.text_shaper_typeface.borrow_mut() = Some(typeface.clone());
+        if !crate::refusal::since(before) {
+            *self.text_shaper_typeface.borrow_mut() = Some(typeface.clone());
+        }
 
         typeface
     }

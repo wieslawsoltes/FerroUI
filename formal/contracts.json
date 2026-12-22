@@ -61258,6 +61258,18 @@
       "law": "FerroLean.Bindings.Avalonia.TakenObjects.kept_as_long_as_its_owner"
     },
     {
+      "id": "avalonia.known.new_object_is_told",
+      "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroKnown.cs",
+      "pattern": "nint weak = FerroImports\\.KnownAs\\(handle, 0\\);[\\s\\S]*?FerroImports\\.KnownAs\\(handle, GCHandle\\.ToIntPtr\\(GCHandle\\.Alloc\\(of, GCHandleType\\.Weak\\)\\)\\);",
+      "law": "FerroLean.Bindings.Avalonia.KnownObjects.one_object_for_one"
+    },
+    {
+      "id": "avalonia.kept.freed_by_its_owner",
+      "file": "bindings/avalonia/native/src/members_handlers.rs",
+      "pattern": "impl Drop for Own \\{\\s*fn drop\\(&mut self\\) \\{\\s*if self\\.kept != 0 \\{[\\s\\S]*?\\(self\\.calls\\.release\\)\\(self\\.kept\\(\\)\\)",
+      "law": "FerroLean.Bindings.Avalonia.KnownObjects.freed_as_often_as_given"
+    },
+    {
       "id": "avalonia.tree.mark_is_taken_once",
       "file": "bindings/avalonia/native/src/records.rs",
       "pattern": "self\\.has_left\\.swap\\(false, Ordering::Relaxed\\) \\{\\s*LEFT\\.fetch_sub\\(1, Ordering::Relaxed\\);",

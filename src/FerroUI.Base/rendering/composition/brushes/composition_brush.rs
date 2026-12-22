@@ -54,11 +54,25 @@ use std::cell::{Cell, RefCell};
 use std::ops::Deref;
 use std::rc::{Rc, Weak};
 
+/// The stops of a gradient brush in a list of a language binding, which has
+/// what the program of that language changes. As the list of the property it
+/// is read when the brush is committed.
+#[cfg(feature = "language-binding")]
+pub trait GradientStopSource: Any {
+    /// The stops as they are now.
+    fn gradient_stops(&self) -> Vec<Rc<dyn IGradientStop>>;
+
+    fn as_any(&self) -> &dyn Any;
+}
+
 /// What the hand-written `CompositionGradientBrush` adds to the generated
 /// `CompositionBrush`: the stops and the spread method.
 pub(crate) struct CompositionGradientBrushData {
     brush: CompositionBrushProps,
     gradient_stops: RefCell<FerroList<Rc<dyn IGradientStop>>>,
+    /// The list of a language binding, in the place of the one above.
+    #[cfg(feature = "language-binding")]
+    gradient_stop_source: RefCell<Option<Rc<dyn GradientStopSource>>>,
     spread_method: Cell<GradientSpreadMethod>,
     /// The WinUI `MappingMode`: the unit of the points the WinUI members set.
     pub(super) mapping_mode: Cell<CompositionMappingMode>,
@@ -71,10 +85,25 @@ impl CompositionGradientBrushData {
         Self {
             brush: CompositionBrushProps::new(),
             gradient_stops: RefCell::new(FerroList::new()),
+            #[cfg(feature = "language-binding")]
+            gradient_stop_source: RefCell::new(None),
             spread_method: Cell::new(GradientSpreadMethod::default()),
             mapping_mode: Cell::new(CompositionMappingMode::Relative),
             interpolation_space: Cell::new(CompositionColorSpace::Auto),
         }
+    }
+
+    /// The stops as they are now.
+    fn current_gradient_stops(&self) -> Vec<Rc<dyn IGradientStop>> {
+        #[cfg(feature = "language-binding")]
+        {
+            // Not borrowed while the list is read, which is code of the program.
+            let source = self.gradient_stop_source.borrow().clone();
+            if let Some(source) = source {
+                return source.gradient_stops();
+            }
+        }
+        self.gradient_stops.borrow().to_vec()
     }
 
     /// `SerializeChangesCore` of `CompositionGradientBrush`: the generated
@@ -82,9 +111,9 @@ impl CompositionGradientBrushData {
     fn serialize_changes_core(&self, host: &dyn CompositionBrushHooks, writer: &mut BatchStreamWriter<'_>) {
         self.brush.serialize_changes_core(host, writer);
         writer.write(self.spread_method.get());
-        let stops = self.gradient_stops.borrow().clone();
-        writer.write(stops.count() as i32);
-        for stop in stops.to_vec() {
+        let stops = self.current_gradient_stops();
+        writer.write(stops.len() as i32);
+        for stop in stops {
             let item: BatchResource<dyn IGradientStop> = match stop.as_composition_gradient_stop() {
                 Some(comp) => BatchResource::Server(comp.server()),
                 // A mutable UI-thread stop must not cross to the render thread
@@ -586,7 +615,7 @@ impl ISolidColorBrush for CompositionBrush {
 impl IGradientBrush for CompositionBrush {
     fn gradient_stops(&self) -> Vec<Rc<dyn IGradientStop>> {
         match self.gradient_data() {
-            Some(data) => data.gradient_stops.borrow().to_vec(),
+            Some(data) => data.current_gradient_stops(),
             None => not_of_kind("GradientStops"),
         }
     }
@@ -762,6 +791,21 @@ impl CompositionGradientBrush {
             return;
         }
         *self.data().gradient_stops.borrow_mut() = value;
+        self.0.register_for_serialization();
+    }
+
+    /// The list of a language binding the stops are in, if one was set.
+    #[cfg(feature = "language-binding")]
+    pub fn gradient_stop_source(&self) -> Option<Rc<dyn GradientStopSource>> {
+        self.data().gradient_stop_source.borrow().clone()
+    }
+
+    /// Has the stops in a list of a language binding from now on, or in
+    /// [`gradient_stops`](Self::gradient_stops) again.
+    #[cfg(feature = "language-binding")]
+    pub fn set_gradient_stop_source(&self, value: Option<Rc<dyn GradientStopSource>>) {
+        // What was there is dropped when nothing is borrowed any more.
+        let _before = self.data().gradient_stop_source.replace(value);
         self.0.register_for_serialization();
     }
 

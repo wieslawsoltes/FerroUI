@@ -2,8 +2,8 @@
   "format": 1,
   "generated_by": "scripts/generate_ferroui_crate_catalog.py",
   "crate_count": 189,
-  "total_public_types": 12588,
-  "total_public_functions": 72943,
+  "total_public_types": 12591,
+  "total_public_functions": 72952,
   "categories": {
     "build-and-macros": 5,
     "controls": 1,
@@ -845,10 +845,10 @@
         "type-tables",
         "ui-profiling"
       ],
-      "rs_files": 1794,
-      "source_lines": 493781,
-      "public_type_count": 2505,
-      "public_fn_count": 5250,
+      "rs_files": 1795,
+      "source_lines": 494127,
+      "public_type_count": 2508,
+      "public_fn_count": 5256,
       "sample_types": [
         "Absent",
         "AbsentCell",
@@ -941,9 +941,9 @@
         "vello"
       ],
       "rs_files": 105,
-      "source_lines": 34815,
+      "source_lines": 34838,
       "public_type_count": 102,
-      "public_fn_count": 488,
+      "public_fn_count": 490,
       "sample_types": [
         "BlobReadableStream",
         "BrowserAccessibility",
@@ -2126,9 +2126,9 @@
         "text-menu"
       ],
       "rs_files": 1246,
-      "source_lines": 445321,
+      "source_lines": 445333,
       "public_type_count": 1148,
-      "public_fn_count": 4961,
+      "public_fn_count": 4962,
       "sample_types": [
         "AccessText",
         "AccessibilityView",
@@ -5262,7 +5262,7 @@
         "default"
       ],
       "rs_files": 10,
-      "source_lines": 2153,
+      "source_lines": 2156,
       "public_type_count": 10,
       "public_fn_count": 22,
       "sample_types": [
@@ -11723,5 +11723,5 @@
       ]
     }
   ],
-  "catalog_fingerprint": "ad03da3012de0e3d"
+  "catalog_fingerprint": "2fc56e41a0d612e9"
 }

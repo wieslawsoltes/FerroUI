@@ -291,6 +291,10 @@ pub extern "C" fn ferro_create(type_id: i64) -> FerroHandle {
         let created = (|| -> Result<FerroHandle> {
             thread::check()?;
             let type_ = crate::ids::type_info(type_id)?;
+            if !ferroui_controls::platform::PlatformManager::can_make(type_) {
+                // What it was refused for is what the caller reads.
+                return Ok(0);
+            }
             let object = type_.create_instance().ok_or_else(|| {
                 Error::new(FERRO_NOT_SUPPORTED, format!("the type {} has no default constructor", type_.name()))
             })?;

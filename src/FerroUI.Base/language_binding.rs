@@ -7,6 +7,7 @@
 //! in bulk ([`apply_effects`]), before anything looks ([`set_hooks`]).
 
 use crate::data::BindingPriority;
+pub use crate::ferro_locator::set_stand_ins;
 use crate::ferro_property::Settled;
 use crate::input::{input_extensions, InputElement, KeyEventArgs};
 use crate::layout::Layoutable;

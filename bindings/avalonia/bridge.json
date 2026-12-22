@@ -2795,10 +2795,22 @@
         "convert": "Convert(Converters.IValueConverter, bool, ValueForm*, bool) quiet"
       }
     ],
+    "Avalonia.Rendering.Composition.Compositor": [
+      "members_handlers.rs",
+      {
+        "stops": "Give(List<Media.IGradientStop>, void*)",
+        "attach": "CompositionCustomVisualHandler.Attach(ulong)",
+        "message": "CompositionCustomVisualHandler.OnMessage(object?) logged",
+        "frame": "CompositionCustomVisualHandler.OnAnimationFrameUpdate() logged",
+        "bounds": "CompositionCustomVisualHandler.GetRenderBounds() to Rect logged",
+        "render": "CompositionCustomVisualHandler.OnRender(FerroImmediateDrawing*) logged",
+        "release": "GCHandle.Free()"
+      }
+    ],
     "Avalonia.Media.ImmediateDrawingContext": [
       "custom_draw.rs",
       {
-        "render": "Render(Rendering.SceneGraph.ICustomDrawOperation, FerroImmediateDrawing*)",
+        "render": "Render(object, FerroImmediateDrawing*)",
         "hit_test": "Rendering.SceneGraph.ICustomDrawOperation.HitTest(Point)",
         "dispose": "Rendering.SceneGraph.ICustomDrawOperation.Dispose() last"
       }
@@ -3170,6 +3182,11 @@
       "ferro_avalonia_freed_count"
     ],
     "bindings/avalonia/native/src/managed_media.rs": [],
+    "bindings/avalonia/native/src/members_handlers.rs": [
+      "CompositionCalls",
+      "ferro_avalonia_composition_calls",
+      "ferro_avalonia_composition_stops"
+    ],
     "bindings/avalonia/native/src/custom_draw.rs": [
       "ferro_avalonia_canvas_render",
       "ferro_avalonia_custom_draw",
@@ -3499,15 +3516,15 @@
     ],
     "2": [
       "ILinearGradientBrush",
-      "it.Opacity, (int)it.SpreadMethod, .. Point(it.StartPoint), .. Point(it.EndPoint), .. Stops(it), .. Turned(it)"
+      "it.Opacity, (int)it.SpreadMethod, .. Point(it.StartPoint), .. Point(it.EndPoint), .. Stops(it.GradientStops), .. Turned(it)"
     ],
     "3": [
       "IRadialGradientBrush",
-      "it.Opacity, (int)it.SpreadMethod, .. Point(it.Center), .. Point(it.GradientOrigin), .. Scalar(it.RadiusX), .. Scalar(it.RadiusY), .. Stops(it), .. Turned(it)"
+      "it.Opacity, (int)it.SpreadMethod, .. Point(it.Center), .. Point(it.GradientOrigin), .. Scalar(it.RadiusX), .. Scalar(it.RadiusY), .. Stops(it.GradientStops), .. Turned(it)"
     ],
     "4": [
       "IConicGradientBrush",
-      "it.Opacity, (int)it.SpreadMethod, .. Point(it.Center), it.Angle, .. Stops(it), .. Turned(it)"
+      "it.Opacity, (int)it.SpreadMethod, .. Point(it.Center), it.Angle, .. Stops(it.GradientStops), .. Turned(it)"
     ],
     "5": [
       "IImageBrush",
@@ -3534,8 +3551,8 @@
       "it.M11, it.M12, it.M13, it.M21, it.M22, it.M23, it.M31, it.M32, it.M33"
     ],
     "Stops": [
-      "IGradientBrush",
-      "it.GradientStops.Count, .. it.GradientStops.SelectMany(static stop => new double[] { stop.Offset, stop.Color.ToUInt32() })"
+      "IReadOnlyList<IGradientStop>",
+      "it.Count, .. it.SelectMany(static stop => new double[] { stop.Offset, stop.Color.ToUInt32() })"
     ],
     "Turned": [
       "IBrush",

@@ -7,6 +7,13 @@ namespace FerroUI.Avalonia.Interop
     {
         /// <summary>The object of a handle, or null for none.</summary>
         internal static object? At(nint handle) => handle == 0 ? null : GCHandle.FromIntPtr(handle).Target;
+
+        /// <summary>Says what a member of an object threw on a thread that draws, where nobody calls FerroUI who could get it.</summary>
+        internal static void Log(nint handle, string member, Exception e)
+        {
+            var of = At(handle);
+            global::Avalonia.Logging.Logger.TryGet(global::Avalonia.Logging.LogEventLevel.Error, global::Avalonia.Logging.LogArea.Visual)?.Log(of, $"Exception in {of?.GetType().Name}.{member} {{0}}", e);
+        }
     }
 }
 
@@ -147,6 +154,64 @@ namespace Avalonia.Data
     }
 }
 
+namespace Avalonia.Rendering.Composition
+{
+    unsafe partial class Compositor
+    {
+        static Compositor()
+        {
+            var calls = new CompositionCalls { Stops = &GiveCalled, Attach = &AttachCalled, Message = &OnMessageCalled, Frame = &OnAnimationFrameUpdateCalled, Bounds = &GetRenderBoundsCalled, Render = &OnRenderCalled, Release = &FreeCalled };
+            FerroImports.CompositionCalls(&calls);
+            Started();
+        }
+        static partial void Started();
+        /// <summary>FerroUI has the functions of the class from now on.</summary>
+        internal static void Start() { }
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static void GiveCalled(void* p0, void* p1)
+        {
+            try { if (FerroReceivers.At((nint)p0) is List<Media.IGradientStop> o0) Give(o0, p1); }
+            catch (Exception e) { FerroElementBridge.Failed(e); }
+        }
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static void AttachCalled(void* p0, ulong p1)
+        {
+            try { if (FerroReceivers.At((nint)p0) is CompositionCustomVisualHandler o0) o0.Attach(p1); }
+            catch (Exception e) { FerroElementBridge.Failed(e); }
+        }
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static void OnMessageCalled(void* p0, void* p1)
+        {
+            try { if (FerroReceivers.At((nint)p0) is CompositionCustomVisualHandler o0) o0.OnMessage(FerroReceivers.At((nint)p1) as object); }
+            catch (Exception e) { FerroReceivers.Log((nint)p0, "OnMessage", e); }
+        }
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static void OnAnimationFrameUpdateCalled(void* p0)
+        {
+            try { if (FerroReceivers.At((nint)p0) is CompositionCustomVisualHandler o0) o0.OnAnimationFrameUpdate(); }
+            catch (Exception e) { FerroReceivers.Log((nint)p0, "OnAnimationFrameUpdate", e); }
+        }
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static void GetRenderBoundsCalled(void* p0, double* p1)
+        {
+            try { if (FerroReceivers.At((nint)p0) is CompositionCustomVisualHandler o0) *(Rect*)p1 = o0.GetRenderBounds(); }
+            catch (Exception e) { FerroReceivers.Log((nint)p0, "GetRenderBounds", e); }
+        }
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static void OnRenderCalled(void* p0, FerroImmediateDrawing* p1)
+        {
+            try { if (FerroReceivers.At((nint)p0) is CompositionCustomVisualHandler o0) o0.OnRender(p1); }
+            catch (Exception e) { FerroReceivers.Log((nint)p0, "OnRender", e); }
+        }
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static void FreeCalled(void* p0)
+        {
+            try { GCHandle.FromIntPtr((nint)p0).Free(); }
+            catch (Exception e) { FerroElementBridge.Failed(e); }
+        }
+    }
+}
+
 namespace Avalonia.Media
 {
     unsafe partial class ImmediateDrawingContext
@@ -163,7 +228,7 @@ namespace Avalonia.Media
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
         private static void RenderCalled(void* p0, FerroImmediateDrawing* p1)
         {
-            try { if (FerroReceivers.At((nint)p0) is Rendering.SceneGraph.ICustomDrawOperation o0) Render(o0, p1); }
+            try { if (FerroReceivers.At((nint)p0) is object o0) Render(o0, p1); }
             catch (Exception e) { FerroElementBridge.Failed(e); }
         }
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
