@@ -150,22 +150,22 @@ public enum FerroSearch
 public enum FerroSelect
 {
     /// <summary>The selected index, or -1.</summary>
-    Index = 0,
+    SelectedIndex = 0,
     /// <summary>The index a range starts from.</summary>
-    Anchor = 1,
+    AnchorIndex = 1,
     /// <summary>How many are selected.</summary>
     Count = 2,
     /// <summary>Whether only one can be.</summary>
-    IsSingle = 3,
+    SingleSelect = 3,
     /// <summary>Whether the one at an index is.</summary>
     IsSelected = 4,
     /// <summary>The index of the n-th that is.</summary>
     SelectedAt = 5,
-    SetIndex = 6,
-    SetAnchor = 7,
-    SetSingle = 8,
-    Begin = 9,
-    End = 10,
+    SetSelectedIndex = 6,
+    SetAnchorIndex = 7,
+    SetSingleSelect = 8,
+    BeginBatchUpdate = 9,
+    EndBatchUpdate = 10,
     Select = 11,
     Deselect = 12,
     SelectRange = 13,
@@ -174,17 +174,34 @@ public enum FerroSelect
     Clear = 16,
     /// <summary>Its items are those the control has now.</summary>
     TakeSource = 17,
-    /// <summary>Holds back what changes (1) or commits it (0).</summary>
-    Hold = 18,
-    /// <summary>.NET hears every property, or no longer.</summary>
-    Watch = 19,
     /// <summary>An update of the control begins, or all end.</summary>
-    BeginUpdate = 20,
-    EndUpdate = 21,
+    BeginUpdate = 18,
+    EndUpdate = 19,
     /// <summary>Selects the first item where one is always selected.</summary>
-    SelectFirst = 22,
-    /// <summary>The control has the model of an application (1), or a new one of FerroUI (0).</summary>
-    Give = 23,
+    SelectFirst = 20,
+    /// <summary>Holds back what changes while the items do, and commits it.</summary>
+    OnSourceCollectionChangeStarted = 21,
+    OnSourceCollectionChangeFinished = 22,
+    /// <summary>.NET hears every property and the indexes that are others, or no longer.</summary>
+    Watch = 23,
+    /// <summary>It has a source, or none any more.</summary>
+    SetSource = 24,
+    /// <summary>The class of .NET overrides the members with these marks (<c>OVERRIDES_*</c>).</summary>
+    Overrides = 25,
+    /// <summary>Whether it keeps ranges, which a model of one item does not.</summary>
+    RangesEnabled = 26,
+    SetRangesEnabled = 27,
+    /// <summary>Adds a range to those of the node, or takes it away: how many indexes are others.</summary>
+    CommitSelect = 28,
+    CommitDeselect = 29,
+    /// <summary>What FerroUI does itself where the member of .NET is overridden and calls the one of its
+    /// base class: for items that came, how far the indexes behind them move.</summary>
+    OnItemsAdded = 30,
+    OnSourceReset = 31,
+    OnSelectionRemoved = 32,
+    /// <summary>The first index that moved, after <c>SELECTION_ON_ITEMS_ADDED</c> was asked of
+    /// .NET.</summary>
+    ShiftIndex = 33,
 }
 
 /// <summary>What happens to a selection (<c>managed_selection.rs</c>).</summary>
@@ -193,9 +210,21 @@ public enum FerroSelected
     Changed = 0,
     Reset = 1,
     Lost = 2,
+    /// <summary>The indexes from the first number on are others by the second.</summary>
     Indexes = 3,
-    /// <summary>With the number of the property in <c>PROPERTIES</c> added.</summary>
-    Property = 8,
+    /// <summary>The items are others, for a class that overrides what FerroUI does then.</summary>
+    SourceReset = 4,
+    /// <summary>As many items as the second number says left at the first one, for a class that overrides
+    /// what FerroUI does then, with those of them that were selected.</summary>
+    Removed = 5,
+    SelectedIndex = 6,
+    SelectedItem = 7,
+    AnchorIndex = 8,
+    SelectedIndexes = 9,
+    SelectedItems = 10,
+    SingleSelect = 11,
+    /// <summary>The items are those of another source.</summary>
+    Source = 12,
 }
 
 /// <summary>What is said with a change of a selection (<c>managed_selection.rs</c>).</summary>
@@ -207,6 +236,8 @@ public enum FerroChange
     Unknown = 2,
     /// <summary>The selected index and the selected item may be others.</summary>
     WithProperties = 4,
+    /// <summary>The list of the selected items follows it: that did not make the change.</summary>
+    Listed = 8,
 }
 
 /// <summary>The members of <c>ILogicalScrollable</c> FerroUI asks a control of .NET for (<c>managed_scroll.rs</c>).</summary>
@@ -230,24 +261,6 @@ public enum FerroScrollMember
     /// <summary>FerroUI listens to <c>ScrollInvalidated</c> from now on: .NET calls
     /// <c>ferro_avalonia_scroll_invalidated</c>.</summary>
     Listen = 13,
-}
-
-/// <summary>What a number in the JSON of a message stands for (<c>FERRO_BSON_*</c>).</summary>
-public enum FerroBson
-{
-    /// <summary>The bits of a <c>double</c>.</summary>
-    Double = 1,
-    /// <summary>The place of the 16 bytes of a <c>Guid</c>.</summary>
-    Guid = 3,
-    /// <summary>The place of bytes.</summary>
-    Bytes = 5,
-    /// <summary>The milliseconds since 1970 of a time.</summary>
-    Time = 9,
-    /// <summary>The place of the text of a regular expression: the number of its options, a zero, the
-    /// pattern.</summary>
-    Regex = 11,
-    /// <summary>A <c>long</c>.</summary>
-    Int64 = 18,
 }
 
 /// <summary>What is asked of a service, an item or data (<c>FERRO_ASKS_*</c>).</summary>
@@ -294,38 +307,6 @@ public enum FerroAsks
     TryGetFolderFromPath = 23,
     /// <summary><c>IStorageProvider.TryGetWellKnownFolderAsync</c>: the number of the folder.</summary>
     TryGetWellKnownFolder = 24,
-    /// <summary>The item a path is of, when it is there.</summary>
-    Find = 25,
-    /// <summary><c>IStorageItem.Name</c>. Of the items the path comes first, and who is asked is 1 for a
-    /// folder.</summary>
-    Name = 30,
-    /// <summary><c>IStorageItem.Path</c>.</summary>
-    Path = 31,
-    /// <summary><c>IStorageItem.CanBookmark</c>.</summary>
-    CanBookmark = 32,
-    /// <summary><c>IStorageItem.GetBasicPropertiesAsync</c>: the size and when it was made and changed in
-    /// ticks of .NET, or nothing for an item that is not there.</summary>
-    GetBasicProperties = 33,
-    /// <summary><c>IStorageItem.SaveBookmarkAsync</c>.</summary>
-    SaveBookmark = 34,
-    /// <summary><c>IStorageBookmarkItem.ReleaseBookmarkAsync</c>.</summary>
-    ReleaseBookmark = 35,
-    /// <summary><c>IStorageItem.GetParentAsync</c>.</summary>
-    GetParent = 36,
-    /// <summary><c>IStorageItem.DeleteAsync</c>: a folder goes with all that is in it.</summary>
-    Delete = 37,
-    /// <summary><c>IStorageItem.MoveAsync</c>: the path of the folder.</summary>
-    Move = 38,
-    /// <summary><c>IStorageFolder.GetItemsAsync</c>: the folders first.</summary>
-    GetItems = 39,
-    /// <summary><c>IStorageFolder.GetFolderAsync</c>: the name.</summary>
-    GetFolder = 40,
-    /// <summary><c>IStorageFolder.GetFileAsync</c>: the name.</summary>
-    GetFile = 41,
-    /// <summary><c>IStorageFolder.CreateFileAsync</c>: the name.</summary>
-    CreateFile = 42,
-    /// <summary><c>IStorageFolder.CreateFolderAsync</c>: the name.</summary>
-    CreateFolder = 43,
     /// <summary>Data of a drag by its number, as <c>FERRO_ASKS_TRY_GET_DATA</c> gives that of the
     /// clipboard.</summary>
     Dragged = 50,
@@ -436,6 +417,122 @@ public enum FerroStatus
     /// <summary>What the file system refuses, with its reason as the last error. For somebody who may not do
     /// it, it is <c>FERRO_ACCESS_DENIED</c>.</summary>
     Io = -101,
+}
+
+/// <summary>What a panel has done with a container (<c>managed_content.rs</c>).</summary>
+public enum FerroContainer
+{
+    /// <summary>It gets what it shows, its theme and its data.</summary>
+    Prepare = 0,
+    /// <summary>It is in the panel.</summary>
+    Prepared = 1,
+    /// <summary>It shows the same item at another index.</summary>
+    Moved = 2,
+    /// <summary>It is let go of.</summary>
+    Clear = 3,
+}
+
+/// <summary>What is decided by an event (<c>by_event.rs</c>).</summary>
+public enum FerroByEvent
+{
+    /// <summary>Selects a container if the event is one that does.</summary>
+    Selects = 0,
+    /// <summary>Whether an event is one that selects.</summary>
+    Triggers = 1,
+    /// <summary>Whether an event selects a range.</summary>
+    Range = 2,
+    /// <summary>Whether an event adds to what is selected.</summary>
+    Toggle = 3,
+}
+
+/// <summary>What an element has above it, and what an items control shows its items with.</summary>
+public enum FerroTree
+{
+    Parent = 0,
+    VisualParent = 1,
+    TemplatedParent = 2,
+    InheritanceParent = 3,
+    LogicalRoot = 4,
+    VisualRoot = 5,
+    InteractiveParent = 6,
+    ItemsPresenter = 7,
+    ItemsPanel = 8,
+}
+
+/// <summary>The lists of what an element has: those below it, the children of a panel, which are in both of these, the columns and rows of a grid, and the inlines of a text. Then what FerroUI has of a control beside its children: the commands of a command bar as .NET has them, those it shows and those in its overflow, the popups that are open in a window, the pages of a navigation page and those over all, and the columns of a table.</summary>
+public enum FerroBelow
+{
+    Logical = 0,
+    Visual = 1,
+    Panel = 2,
+    Columns = 3,
+    Rows = 4,
+    Inlines = 5,
+    Primary = 6,
+    Secondary = 7,
+    Shown = 8,
+    Overflow = 9,
+    Popups = 10,
+    Pages = 11,
+    Modal = 12,
+    TableColumns = 13,
+}
+
+/// <summary>The ways through the trees.</summary>
+public enum FerroWalk
+{
+    LogicalAncestors = 0,
+    VisualAncestors = 1,
+    LogicalDescendants = 2,
+    VisualDescendants = 3,
+}
+
+/// <summary>What a record of a message is (<c>FERRO_BSON_*</c>).</summary>
+public enum FerroBson
+{
+    /// <summary>Nothing.</summary>
+    Null = 0,
+    /// <summary>No more items or members.</summary>
+    End = 1,
+    /// <summary>A <c>bool</c>, as a <c>long</c>.</summary>
+    Boolean = 3,
+    /// <summary>An <c>int</c>, as a <c>long</c>.</summary>
+    Int32 = 9,
+    /// <summary>A <c>long</c>.</summary>
+    Int64 = 11,
+    /// <summary>A <c>float</c>, as a <c>double</c>.</summary>
+    Single = 13,
+    /// <summary>A <c>double</c>.</summary>
+    Double = 14,
+    /// <summary>The milliseconds since 1970 of a time.</summary>
+    Time = 16,
+    /// <summary>A text.</summary>
+    Text = 18,
+    /// <summary>Bytes behind their number.</summary>
+    Bytes = 20,
+    /// <summary>The 16 bytes of a <c>Guid</c>.</summary>
+    Guid = 21,
+    /// <summary>The text of a regular expression and the number of its options.</summary>
+    Regex = 22,
+    /// <summary>The items of an array.</summary>
+    Array = 23,
+    /// <summary>The members of an object.</summary>
+    Object = 24,
+}
+
+/// <summary>What a file or a folder is found by (<c>FERRO_STORAGE_*</c>).</summary>
+public enum FerroStorage
+{
+    /// <summary>The folder or the file of a path, when it is there.</summary>
+    There = 0,
+    /// <summary>The file of a path, which need not be there.</summary>
+    File = 1,
+    /// <summary>The folder of a path, which need not be there.</summary>
+    Folder = 2,
+    /// <summary>The item a bookmark is of, when it is there.</summary>
+    Bookmark = 3,
+    /// <summary>The first folder of the system: this and the number of a <c>WellKnownFolder</c>.</summary>
+    KnownFolder = 4,
 }
 
 unsafe partial class FerroNative
@@ -643,6 +740,19 @@ sealed unsafe partial class FerroEvent
     }
 }
 
+sealed unsafe partial class FerroEvent
+{
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static void OnRun(void* userData)
+    {
+        try { (GCHandle.FromIntPtr((nint)userData).Target as Action)?.Invoke(); }
+        catch (Exception e) { FerroElementBridge.Failed(e); }
+    }
+
+    /// <summary>The address of <see cref="OnRun"/>.</summary>
+    public static void* Run => (delegate* unmanaged[Cdecl]<void*, void>)&OnRun;
+}
+
 unsafe partial class FerroEvent
 {
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
@@ -651,4 +761,7 @@ unsafe partial class FerroEvent
         try { Release(userData); }
         catch (Exception e) { FerroElementBridge.Failed(e); }
     }
+
+    /// <summary>The address of <see cref="OnReleased"/>.</summary>
+    public static void* Released => (delegate* unmanaged[Cdecl]<void*, void>)&OnReleased;
 }

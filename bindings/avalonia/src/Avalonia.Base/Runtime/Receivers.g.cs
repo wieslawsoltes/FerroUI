@@ -19,6 +19,8 @@ namespace Avalonia.Animation
             var calls = new AnimationCalls { Prepare = &PrepareCalled, Step = &StepCalled, Ease = &EaseCalled, Ended = &EndedCalled };
             FerroImports.AnimationCalls(&calls);
         }
+        /// <summary>FerroUI has the functions of the class from now on.</summary>
+        internal static void Start() { }
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
         private static ulong PrepareCalled(FerroObjectForm* p0, void* p1)
         {
@@ -101,13 +103,21 @@ namespace Avalonia.Data
     {
         static NativeBindings()
         {
-            var calls = new BindingCalls { Follow = &FollowCalled, End = &DisposeCalled, Convert = &ConvertCalled };
+            var calls = new BindingCalls { Follow = &FollowCalled, Bind = &BindCalled, End = &DisposeCalled, Convert = &ConvertCalled };
             FerroImports.BindingCalls(&calls);
         }
+        /// <summary>FerroUI has the functions of the class from now on.</summary>
+        internal static void Start() { }
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
         private static void FollowCalled(FerroObjectForm* p0, void* p1, int p2, long p3, Followed* p4)
         {
             try { if (default(FerroHeld).Read(in *p0, 0) is BindingBase o0 && FerroReceivers.At((nint)p1) is AvaloniaObject o1) Follow(o0, o1, p2, p3, p4); }
+            catch (Exception e) { FerroElementBridge.Failed(e); }
+        }
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static void BindCalled(FerroObjectForm* p0, void* p1, void* p2, int p3, FerroObjectForm* p4)
+        {
+            try { if (default(FerroHeld).Read(in *p0, 0) is BindingBase o0 && FerroReceivers.At((nint)p1) is AvaloniaObject o1) Bind(o0, o1, AvaloniaObject.At((nint)p2), p3, p4); }
             catch (Exception e) { FerroElementBridge.Failed(e); }
         }
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
@@ -159,6 +169,8 @@ namespace Avalonia.Input
             var calls = new DataCalls { Read = &ReadCalled, Dispose = &DisposeCalled, Release = &ReleaseCalled };
             FerroImports.DataCalls(&calls);
         }
+        /// <summary>FerroUI has the functions of the class from now on.</summary>
+        internal static void Start() { }
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
         private static void ReadCalled(void* p0, int p1, int p2, long p3)
         {

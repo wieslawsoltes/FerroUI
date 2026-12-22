@@ -482,7 +482,7 @@ fn what_is_settled_together_is_what_is_settled_one_by_one() {
             std::ptr::eq(property, Layoutable::max_width_property().as_property())
         };
         let hears = |_: &FerroObject, property: &'static FerroProperty| std::ptr::eq(property, Layoutable::max_width_property().as_property());
-        set_hooks(Box::leak(Box::new(Hooks { watch: |_, _| {}, look: || {}, is_own: |_| false, hears, hearer, hears_on, assets: |_, _| None })));
+        set_hooks(Box::leak(Box::new(Hooks { watch: |_, _| {}, look: || {}, is_own: |_| false, hears, hearer, hears_on, assets: |_, _| None, keys: |_, _| {} })));
         let mut chance = seed;
         let mut next = move |count: usize| {
             chance = chance.wrapping_mul(0x5851_F42D_4C95_7F2D).wrapping_add(0x1405_7B7E_F767_814F);

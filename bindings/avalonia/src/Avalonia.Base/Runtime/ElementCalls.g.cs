@@ -104,10 +104,6 @@ namespace Avalonia
         internal virtual ulong ElementItemControl(int index) { return default; }
         ulong IFerroElement.ElementItemControl(int index) => ElementItemControl(index);
 
-        /// <summary>Builds the item template of an items control for item <c>index</c> (0 for none).</summary>
-        internal virtual ulong ElementBuildItem(int index) { return default; }
-        ulong IFerroElement.ElementBuildItem(int index) => ElementBuildItem(index);
-
         /// <summary>What a property of the object has, by the number .NET gave the property: the handle of an object of FerroUI, 1 for true, and 0 for anything else.</summary>
         internal virtual ulong ElementValueOf(int property) => GetValue(AvaloniaProperty.OfNumber(property)) switch { AvaloniaObject known => known.FerroHandle, true => 1, _ => 0 };
         ulong IFerroElement.ElementValueOf(int property) => ElementValueOf(property);
@@ -148,14 +144,6 @@ namespace Avalonia
         internal virtual bool ElementCoerce(int property, nint value) => AvaloniaProperty.OfNumber(property).Coerce(this, value);
         bool IFerroElement.ElementCoerce(int property, nint value) => ElementCoerce(property, value);
 
-        /// <summary>Something happened to the selection of an items control (<c>managed_selection</c>): the first and the last index of each range that joined it, and the same of those that left.</summary>
-        internal virtual void ElementSelectionChanged(int what, ReadOnlySpan<int> joined, int joinedRanges, ReadOnlySpan<int> left, int leftRanges, int flags) { }
-        void IFerroElement.ElementSelectionChanged(int what, ReadOnlySpan<int> joined, int joinedRanges, ReadOnlySpan<int> left, int leftRanges, int flags) => ElementSelectionChanged(what, joined, joinedRanges, left, leftRanges, flags);
-
-        /// <summary>Asks the model an application gave a control something, or changes it, by the numbers of <c>managed_selection</c>.</summary>
-        internal virtual int ElementSelectionCall(int what, int first, int last) { return default; }
-        int IFerroElement.ElementSelectionCall(int what, int first, int last) => ElementSelectionCall(what, first, last);
-
         /// <summary>The same for a tree: the .NET objects of the controls that have the items, and two numbers for each item, that of its control and its index.</summary>
         internal virtual void ElementTreeSelectionChanged(ReadOnlySpan<nint> owners, ReadOnlySpan<int> places, int added, int removed) { }
         void IFerroElement.ElementTreeSelectionChanged(ReadOnlySpan<nint> owners, ReadOnlySpan<int> places, int added, int removed) => ElementTreeSelectionChanged(owners, places, added, removed);
@@ -176,12 +164,32 @@ namespace Avalonia
         internal virtual int ElementPageEvent(nint what) { return default; }
         int IFerroElement.ElementPageEvent(nint what) => ElementPageEvent(what);
 
-        /// <summary>Calls the member a class overrides, by its number in <c>members</c>, with a number of what it takes.</summary>
-        internal virtual void ElementMemberWith(int member, long value) { }
-        void IFerroElement.ElementMemberWith(int member, long value) => ElementMemberWith(member, value);
-
         /// <summary>Asks the member a class overrides that answers yes or no, by its number in <c>members</c> (<c>asks</c>).</summary>
         internal virtual bool ElementMemberIs(int member) { return default; }
         bool IFerroElement.ElementMemberIs(int member) => ElementMemberIs(member);
+
+        /// <summary>Makes the automation peer of a control whose class says which it has.</summary>
+        internal virtual ulong ElementCreatePeer() { return default; }
+        ulong IFerroElement.ElementCreatePeer() => ElementCreatePeer();
+
+        /// <summary>A member of a panel of an application that makes the containers it shows (<c>managed_panels</c>), with the number it takes and the element.</summary>
+        internal virtual long ElementPanel(int member, Span<double> values, Visual? target) { return default; }
+        long IFerroElement.ElementPanel(int member, Span<double> values, IFerroElement? target) => ElementPanel(member, values, target as Visual);
+
+        /// <summary>Calls such a member that takes more than its number, which lies in the place of the four numbers: one that changes a value both sides have in the same form (<c>changes</c>), an event with some (<c>values</c>), or one with a number of what it takes (<c>parameters</c>).</summary>
+        internal virtual void ElementMemberWith(int member, Span<double> values) { }
+        void IFerroElement.ElementMemberWith(int member, Span<double> values) => ElementMemberWith(member, values);
+
+        /// <summary>Something happened to a selection (<c>managed_selection</c>): the first and the last index of each range that joined it, and the same of those that left.</summary>
+        internal virtual void ElementSelectionChanged(int what, ReadOnlySpan<int> joined, int joinedRanges, ReadOnlySpan<int> left, int leftRanges, int flags) { }
+        void IFerroElement.ElementSelectionChanged(int what, ReadOnlySpan<int> joined, int joinedRanges, ReadOnlySpan<int> left, int leftRanges, int flags) => ElementSelectionChanged(what, joined, joinedRanges, left, leftRanges, flags);
+
+        /// <summary>Asks a class that overrides a member what to do by an event (<c>by_event</c>) that came to an element.</summary>
+        internal virtual bool ElementByEvent(int what, nint of, ref FerroInputEvent told) => Input.InputElement.Route(this, ref told, (FerroByEvent)what, At(of) as Visual);
+        bool IFerroElement.ElementByEvent(int what, nint of, ref FerroInputEvent told) => ElementByEvent(what, of, ref told);
+
+        /// <summary>Asks a model of .NET something, or changes it, by the numbers of <c>managed_selection</c>.</summary>
+        internal virtual int ElementSelectionCall(int what, int first, int last) { return default; }
+        int IFerroElement.ElementSelectionCall(int what, int first, int last) => ElementSelectionCall(what, first, last);
     }
 }
