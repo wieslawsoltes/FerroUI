@@ -62,6 +62,23 @@ namespace Avalonia.Input
     }
 }
 
+namespace Avalonia.Input.GestureRecognizers
+{
+    public partial class GestureRecognizer
+    {
+        internal override void CallInputMember(FerroInput kind, RoutedEventArgs e)
+        {
+            switch (kind)
+            {
+                case FerroInput.PointerMoved: PointerMoved((PointerEventArgs)e); break;
+                case FerroInput.PointerPressed: PointerPressed((PointerPressedEventArgs)e); break;
+                case FerroInput.PointerReleased: PointerReleased((PointerReleasedEventArgs)e); break;
+                case FerroInput.PointerCaptureLost: PointerCaptureLost(((PointerCaptureLostEventArgs)e).Pointer); break;
+            }
+        }
+    }
+}
+
 namespace Avalonia
 {
     public partial class StyledElement

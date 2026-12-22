@@ -335,7 +335,7 @@ impl ClassicDesktopStyleApplicationLifetime {
             }
 
             if self.is_shutting_down.get() {
-                panic!("Application is already shutting down.");
+                ferroui_base::refuse!(State, return false, "Application is already shutting down.");
             }
         }
 

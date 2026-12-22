@@ -33,7 +33,7 @@ impl<T> SingleSubscriberObservableBase<T> {
     /// Panics when there already is a subscriber.
     pub fn subscribe(&self, observer: Rc<dyn IObserver<T>>, subscribed: impl FnOnce()) {
         if self.observer.borrow().is_some() {
-            panic!("The observable can only be subscribed once.");
+            crate::refuse!(State, return, "The observable can only be subscribed once.");
         }
         let error = self.error.borrow().clone();
         if let Some(error) = error {

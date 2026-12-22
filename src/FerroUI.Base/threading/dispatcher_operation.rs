@@ -783,7 +783,7 @@ impl<R: 'static> DispatcherOperation<R> {
     pub fn result(&self) -> Result<R, Canceled> {
         if !self.core.is_finished() {
             if self.core.dispatcher.check_access() {
-                panic!("Synchronous wait is only supported on non-UI threads");
+                crate::refuse!(State, return Err(Canceled), "Synchronous wait is only supported on non-UI threads");
             }
             self.core.block_until_finished();
         }

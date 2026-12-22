@@ -89,7 +89,7 @@ pub(crate) use opengl::{version_of, Current};
 pub(crate) fn stand_in(class: &'static TypeInfo) -> &'static TypeInfo {
     #[cfg(feature = "opengl")]
     if std::ptr::eq(class, <ferroui_opengl::controls::OpenGlControlBase as ferroui_base::StaticType>::TYPE) {
-        return <ManagedOpenGl as ferroui_base::StaticType>::TYPE;
+        return TypeInfo::register_constructor::<ManagedOpenGl>();
     }
     class
 }

@@ -110,16 +110,25 @@ impl ManagedTypes {
         })
     }
 
+    /// Finds the types of the runtime library every load needs. One is missing where an application was published without it, which the load says.
+    pub fn complete(&self) -> XamlResult<()> {
+        if self.well_known.get().is_none() {
+            let _ = self.well_known.set(Rc::new(XamlTypeWellKnownTypes::new(self)?));
+        }
+        Ok(())
+    }
+
     /// The assemblies that are loaded by now.
     fn loaded(&self) -> Ref<'_, Vec<Rc<Assembly>>> {
         let known = self.assemblies.borrow().len();
         for index in known.. {
-            let Some(image) = image_of(index) else { break };
+            let Some((number, image)) = image_of(index) else { break };
             let name = image.text(ASSEMBLY, 1, 7).to_string();
             let assembly = Rc::new_cyclic(|this| Assembly {
                 this: this.clone(),
                 system: self.this.clone(),
                 index,
+                number,
                 name,
                 image,
                 assemblies: RefCell::default(),
@@ -331,7 +340,7 @@ impl ManagedTypes {
             _ => self.top(assembly, namespace, name),
         };
         // What is not loaded yet .NET loads.
-        let found = found.or_else(|| self.numbered(resolve(assembly.index as i32, token(TYPE_REF, row))));
+        let found = found.or_else(|| self.numbered(resolve(assembly.number, token(TYPE_REF, row))));
         let found = found.unwrap_or_else(|| self.missing(namespace, name));
         assembly.types.borrow_mut().insert(row, found.clone());
         found
@@ -514,12 +523,8 @@ impl IXamlTypeSystem for ManagedTypes {
         self.loaded().iter().map(|assembly| assembly.clone() as Rc<dyn IXamlAssembly>).collect()
     }
     fn well_known_types(&self) -> Rc<XamlTypeWellKnownTypes> {
-        self.well_known
-            .get_or_init(|| match XamlTypeWellKnownTypes::new(self) {
-                Ok(types) => Rc::new(types),
-                Err(error) => panic!("a type of the runtime library is missing: {error}"),
-            })
-            .clone()
+        self.complete().expect("a load has looked for the types of the runtime library");
+        self.well_known.get().expect("they are complete").clone()
     }
     fn find_assembly(&self, name: &str) -> Option<Rc<dyn IXamlAssembly>> {
         let net = net_name(name);
@@ -539,6 +544,8 @@ struct Assembly {
     this: Weak<Self>,
     system: Weak<ManagedTypes>,
     index: usize,
+    /// The number .NET has for it.
+    number: i32,
     name: String,
     image: &'static Image,
     /// The assemblies and the types it refers to, by the rows of the references.
@@ -693,7 +700,7 @@ impl ManagedType {
             return *known;
         }
         let number = match &self.shape {
-            Shape::Definition(assembly, row) => resolve(assembly.index as i32, token(TYPE_DEF, *row)),
+            Shape::Definition(assembly, row) => resolve(assembly.number, token(TYPE_DEF, *row)),
             Shape::Instance(definition, arguments) => numbers(arguments).map_or(0, |arguments| {
                 ask_number("System.Type", "MakeGenericType", &["System.Type[]"], &[boxed(ManagedMember(definition.number())), types_of(arguments)])
             }),

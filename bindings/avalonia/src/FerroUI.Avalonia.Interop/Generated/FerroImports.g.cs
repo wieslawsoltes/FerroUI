@@ -1207,21 +1207,6 @@ public static unsafe partial class FerroImports
         fixed (byte* __name = name is null ? default : FerroBound.Utf8(name, stackalloc byte[256], out __length)) return TypeBeside(__name, __length);
     }
 
-    /// <summary>Loads the document FerroUI has for one of an official package, which an application includes
-    /// by its address there: <c>out</c> gets the object it has, or 0 for an address without one. UI thread
-    /// only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_document")]
-    public static partial int Document(byte* uri, long length, ulong* @out);
-
-    /// <summary>Loads the document FerroUI has for one of an official package, which an application includes
-    /// by its address there: <c>out</c> gets the object it has, or 0 for an address without one. UI thread
-    /// only.</summary>
-    public static int Document(string? uri, ulong* @out)
-    {
-        long __length = 0;
-        fixed (byte* __uri = uri is null ? default : FerroBound.Utf8(uri, stackalloc byte[256], out __length)) return Document(__uri, __length, @out);
-    }
-
     /// <summary>A new registry, by its number.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_registry_new")]
     public static partial int RegistryNew();
@@ -3329,17 +3314,6 @@ public static unsafe partial class FerroImports
 /// <summary>Those of them that may run code of .NET, whose exceptions they throw.</summary>
 public static unsafe class FerroCalls
 {
-    /// <summary>Loads the document FerroUI has for one of an official package, which an application includes
-    /// by its address there: <c>out</c> gets the object it has, or 0 for an address without one. UI thread
-    /// only.</summary>
-    public static void Document(string? uri, ulong* @out)
-    {
-        long __length = 0;
-        FerroElementBridge.Enter();
-        try { fixed (byte* __uri = uri is null ? default : FerroBound.Utf8(uri, stackalloc byte[256], out __length)) FerroNative.Check(FerroImports.Document(__uri, __length, @out)); }
-        finally { FerroElementBridge.Leave(); }
-    }
-
     /// <summary>Calls <c>ferroui_base::StyledElement::apply_styling</c> (generated; see
     /// <c>include/ferroui_base.h</c>). UI thread only.</summary>
     public static void StyledElementApplyStyling(ulong @object, bool* @out)

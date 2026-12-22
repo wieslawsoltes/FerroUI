@@ -997,7 +997,7 @@ impl PresenterVisualListener {
 
     fn attach(&self, presenter: &Ref<TextPresenter>) {
         if self.presenter.borrow().is_some() {
-            panic!("Listener is already attached to a TextPresenter");
+            ferroui_base::refuse!(State, return, "Listener is already attached to a TextPresenter");
         }
 
         self.dispose_all();

@@ -18,7 +18,9 @@ namespace Avalonia.Animation
         {
             var calls = new AnimationCalls { Prepare = &PrepareCalled, Step = &StepCalled, Ease = &EaseCalled, Ended = &EndedCalled };
             FerroImports.AnimationCalls(&calls);
+            Started();
         }
+        static partial void Started();
         /// <summary>FerroUI has the functions of the class from now on.</summary>
         internal static void Start() { }
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
@@ -81,7 +83,9 @@ namespace Avalonia.Data.Core.ExpressionNodes
         {
             var calls = new ElementCalls { Found = &TakeCalled, Is = &IsWantedCalled };
             FerroImports.ElementCalls(&calls);
+            Started();
         }
+        static partial void Started();
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
         private static void TakeCalled(FerroObjectForm* p0, void* p1)
         {
@@ -105,7 +109,9 @@ namespace Avalonia.Data
         {
             var calls = new BindingCalls { Follow = &FollowCalled, Bind = &BindCalled, End = &DisposeCalled, Convert = &ConvertCalled };
             FerroImports.BindingCalls(&calls);
+            Started();
         }
+        static partial void Started();
         /// <summary>FerroUI has the functions of the class from now on.</summary>
         internal static void Start() { }
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
@@ -155,6 +161,40 @@ namespace Avalonia.Media
         private static void DropCalled(long p0)
         {
             try { Drop(p0); }
+            catch (Exception e) { FerroElementBridge.Failed(e); }
+        }
+    }
+}
+
+namespace Avalonia.Input
+{
+    unsafe partial class FerroData
+    {
+        static FerroData()
+        {
+            var calls = new DataCalls { Read = &ReadCalled, Dispose = &DisposeCalled, Release = &ReleaseCalled };
+            FerroImports.DataCalls(&calls);
+            Started();
+        }
+        static partial void Started();
+        /// <summary>FerroUI has the functions of the class from now on.</summary>
+        internal static void Start() { }
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static void ReadCalled(void* p0, int p1, int p2, long p3)
+        {
+            try { if (FerroReceivers.At((nint)p0) is object o0) Read(o0, p1, p2, p3); }
+            catch (Exception e) { FerroElementBridge.Failed(e); }
+        }
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static void DisposeCalled(void* p0)
+        {
+            try { if (FerroReceivers.At((nint)p0) is IDisposable o0) o0.Dispose(); }
+            catch (Exception e) { FerroElementBridge.Failed(e); }
+        }
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static void ReleaseCalled(void* p0)
+        {
+            try { Release((nint)p0); }
             catch (Exception e) { FerroElementBridge.Failed(e); }
         }
     }

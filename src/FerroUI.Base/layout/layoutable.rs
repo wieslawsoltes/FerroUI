@@ -1103,7 +1103,7 @@ impl Layoutable {
     #[inline(never)]
     fn measure_at(&self, available_size: Size) {
         if available_size.width.is_nan() || available_size.height.is_nan() {
-            panic!("Cannot call Measure using a size with NaN values.");
+            crate::refuse!(State, return, "Cannot call Measure using a size with NaN values.");
         }
 
         #[cfg(feature = "ui-profiling")]
@@ -1124,7 +1124,7 @@ impl Layoutable {
         drop(guard);
 
         if Self::is_invalid_size(desired_size) {
-            panic!("Invalid size returned for Measure.");
+            crate::refuse!(State, return, "Invalid size returned for Measure.");
         }
 
         self.set_desired_size(desired_size);
@@ -1171,7 +1171,7 @@ impl Layoutable {
     #[inline(never)]
     fn arrange_at(&self, rect: Rect) {
         if Self::is_invalid_rect(rect) {
-            panic!("Invalid Arrange rectangle.");
+            crate::refuse!(State, return, "Invalid Arrange rectangle.");
         }
 
         if !self.has_flag(FLAG_MEASURE_VALID) {

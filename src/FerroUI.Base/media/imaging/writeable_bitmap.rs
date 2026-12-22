@@ -66,7 +66,7 @@ impl WriteableBitmap {
 
         let min_stride = (format.bits_per_pixel() as i32 * size.width + 7) / 8;
         if min_stride > stride {
-            panic!("stride is out of range: {stride}");
+            crate::refuse!(Argument, return result, "stride is out of range: {stride}");
         }
 
         let locked = result.lock();
@@ -165,7 +165,7 @@ impl WriteableBitmap {
         alpha_format: Option<AlphaFormat>,
     ) -> (std::sync::Arc<dyn IWriteableBitmapImpl>, Option<BitmapMemory>) {
         if size.width <= 0 || size.height <= 0 {
-            panic!("Size should be >= (1,1)");
+            crate::refuse!(Argument, return Self::create_platform_impl(PixelSize::new(1, 1), dpi, None, None), "Size should be >= (1,1)");
         }
 
         let ri = platform::render_interface();
@@ -178,7 +178,7 @@ impl WriteableBitmap {
         }
 
         if !PixelFormatReader::supports_format(final_format) {
-            panic!("Pixel format {final_format} is not supported");
+            crate::refuse!(NotSupported, return Self::create_platform_impl(PixelSize::new(1, 1), dpi, None, None), "Pixel format {final_format} is not supported");
         }
 
         final_alpha_format = if final_format.has_alpha() { final_alpha_format } else { AlphaFormat::Opaque };

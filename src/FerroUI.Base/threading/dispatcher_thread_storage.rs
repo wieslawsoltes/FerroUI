@@ -72,7 +72,7 @@ impl Dispatcher {
         CURRENT_THREAD_LOCAL.try_with(|slot| slot.borrow().clone()).ok().flatten()
     }
 
-    fn try_current_dispatcher() -> Option<Arc<Dispatcher>> {
+    pub(crate) fn try_current_dispatcher() -> Option<Arc<Dispatcher>> {
         CURRENT_THREAD_DISPATCHER
             .try_with(|slot| slot.borrow().as_ref().map(|current| current.0.clone()))
             .ok()

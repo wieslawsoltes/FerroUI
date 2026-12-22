@@ -103,7 +103,7 @@ impl CubicBezierEasingFunction {
     pub fn new(control_point1: Vector2, control_point2: Vector2) -> CubicBezierEasingFunction {
         for x in [control_point1.x, control_point2.x] {
             if !(0.0..=1.0).contains(&x) {
-                panic!("The X coordinate of a control point must be between 0 and 1");
+                crate::refuse!(Argument, (), "The X coordinate of a control point must be between 0 and 1");
             }
         }
         CubicBezierEasingFunction {

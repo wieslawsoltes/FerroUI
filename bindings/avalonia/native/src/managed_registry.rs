@@ -166,7 +166,7 @@ pub unsafe extern "C" fn ferro_avalonia_registry_register_attached(registry: i32
             return FERRO_OK;
         }
     }
-    status_of(|| panic!("{}", if is_attached { "The property is registered as attached already." } else { "Cannot register a non-attached property as attached." }))
+    status_of(|| ferroui_base::refuse!(State, (), "{}", if is_attached { "The property is registered as attached already." } else { "Cannot register a non-attached property as attached." }))
 }
 
 /// The properties of all classes, each `id` once.
@@ -255,7 +255,7 @@ pub unsafe extern "C" fn ferro_avalonia_registry_find_registered(registry: i32, 
     // SAFETY: as the caller says.
     let name = unsafe { std::slice::from_raw_parts(name, length as usize) };
     if name.contains(&u16::from(b'.')) {
-        return status_of(|| panic!("Attached properties not supported."));
+        return status_of(|| ferroui_base::refuse!(State, (), "Attached properties not supported."));
     }
     with(|tables| tables.walk(registry, type_ as usize, |class| class.own.iter().find(|property| *property.name == *name).map(|property| property.number)))
         .map_or_else(|unknown| unknown, |found| found.unwrap_or(0))

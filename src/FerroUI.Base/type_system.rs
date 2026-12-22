@@ -1712,6 +1712,9 @@ pub fn instantiate_with<T: ObjectType>(construct: impl FnOnce() -> T) -> Ref<T> 
 /// `construct_in` writes a value of the class to the place it is given.
 #[doc(hidden)]
 pub unsafe fn instantiate_in<T: ObjectType>(construct_in: impl FnOnce(*mut T)) -> Ref<T> {
+    // A language binding finds an object right after its counts (`language_binding::TreePlaces`).
+    #[cfg(feature = "language-binding")]
+    const { assert!(std::mem::align_of::<T>() <= crate::language_binding::COUNTS) };
     T::register_class();
     // The memory first, and as an address alone: with something to give back where the constructor panics, the compiler makes the value
     // on the stack and copies it. The memory is lost then.
