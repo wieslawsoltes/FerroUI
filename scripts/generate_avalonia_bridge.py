@@ -2631,7 +2631,7 @@ def csharp_receivers(receivers: dict, before: list) -> str:
     call gives back. One that `finds` has a last parameter of its own for what it finds, whose form the object writes when it found something. What the method
     throws is told, or answered with nothing after `quiet`; `last` frees the handle of the object after the call; or it is given by the method after `throws` to the place of the result, which is the last argument, with -1.
     `Type.Event += Call` has FerroUI hear an event by the number it gives (`heard_event`), and `Type.One|Other += Call` several. `set Type.Property(T*)` sets a
-    property to a value that lies there. With `handle` the answer is the handle of the object, and one that `gives Call` gives it to a call.
+    property to a value that lies there, and `GCHandle.Free()` frees the handle. With `handle` the answer is the handle of the object, and one that `gives Call` gives it to a call.
     A class with all functions of a table gives it to FerroUI before it is used, for which it has a `Start`, and does what its `Started` has to do then."""
     out = []
     for owner, (file, methods) in receivers.items():
@@ -2652,14 +2652,14 @@ def csharp_receivers(receivers: dict, before: list) -> str:
             returned = "byte" if answers else imported(found[2] or "c_void")
             is_read, own, method, wanted, written, other, quiet, is_last, throws, gives = re.fullmatch(r"(get |set )?(?:([\w.]+)\.)?(\w+)\((.*?)\)(?: to ([\w.]+)| else (\d+)| (quiet)| (last)| throws (\w+)| finds| handle| gives (\w+))?", text).groups()
             finds = text.endswith(" finds")
-            at, patterns, arguments = (1, [received(rust[0], 0, own)[0]], []) if own else (0, [], [])
+            at, patterns, arguments = (1, [], []) if own == "GCHandle" else (1, [received(rust[0], 0, own)[0]], []) if own else (0, [], [])
             for kind in filter(None, re.split(r", (?![^<]*>)", wanted)):
                 pattern, argument = received(rust[at], at, kind)
                 patterns += [pattern] if pattern else []
                 arguments.append(argument)
                 at += 2 if kind.rstrip("?") in ("string", "Point") else 1
             assert at == len(rust) - bool(written or finds), f"{owner}.{method} takes {at} of {len(rust)} parameters"
-            call = f"{'o0.' if own else ''}{method}" + (f" = *{arguments[0]}" if is_read == "set " else "" if is_read else f"({', '.join(arguments)})") + (" ? (byte)1 : (byte)0" if answers else "")
+            call = f"{'GCHandle.FromIntPtr((nint)p0).' if own == 'GCHandle' else 'o0.' if own else ''}{method}" + (f" = *{arguments[0]}" if is_read == "set " else "" if is_read else f"({', '.join(arguments)})") + (" ? (byte)1 : (byte)0" if answers else "")
             call = f"{call}?.FerroHandle ?? 0" if text.endswith(" handle") else f"FerroImports.{gives}({call})" if gives else call
             call = f"*({written}*)p{at} = {call}" if written else call
             call = f"o0.{method}({', '.join(arguments)}, out var found) && NativeResources.Write(o0, found, p{at}) ? (byte)1 : (byte)0" if finds else call

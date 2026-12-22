@@ -2668,7 +2668,7 @@
       {
         "read": "Read(object, int, int, long)",
         "dispose": "IDisposable.Dispose()",
-        "release": "Release(nint)",
+        "release": "GCHandle.Free()",
         "raise": "Raise(Exception)"
       }
     ],
@@ -2805,7 +2805,7 @@
           "resolve": "Resolve(int, int) quiet",
           "place": "Place(int, int*)",
           "invoke": "Invoke(int, ManagedItem*, int, ManagedItem*) throws Write",
-          "release": "Release(nint)"
+          "release": "GCHandle.Free()"
         }
       ]
     }

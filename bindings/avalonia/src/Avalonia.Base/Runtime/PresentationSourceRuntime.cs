@@ -18,14 +18,14 @@ namespace Avalonia
 
 namespace Avalonia.Controls
 {
-    internal sealed unsafe partial class PresentationSource(Visual root) : IPresentationSource, IHitTester, IInputRoot
+    internal sealed unsafe partial class PresentationSource(Visual root) : IPresentationSource, IInputRoot
     {
         public Visual? RootVisual => root;
         public InputElement FocusRoot => root as InputElement ?? throw new NotSupportedException($"{root.GetType()} takes no input.");
         public double RenderScaling => (root as ILayoutRoot)?.LayoutScaling ?? 1;
         IPlatformSettings? IPresentationSource.PlatformSettings => DefaultPlatformSettings.Current;
         IRenderer IPresentationSource.Renderer => throw InFerro;
-        IHitTester IPresentationSource.HitTester => this;
+        IHitTester IPresentationSource.HitTester => throw InFerro;
         IInputRoot IPresentationSource.InputRoot => root as IInputRoot ?? this;
         ILayoutRoot IPresentationSource.LayoutRoot => root as ILayoutRoot ?? throw new NotSupportedException($"{root.GetType()} lays nothing out.");
         Size IPresentationSource.ClientSize => root.Bounds.Size;
@@ -38,13 +38,8 @@ namespace Avalonia.Controls
         IInputElement? IInputRoot.PointerOverElement { get => throw InFerro; set => throw InFerro; }
         void IInputRoot.PointerOverInvalidated() => throw InFerro;
 
-        /// <summary>FerroUI renders, and has the state of the input: none of that is an object of .NET.</summary>
+        /// <summary>FerroUI renders, finds what is at a place, and has the state of the input: none of that is an object of .NET.</summary>
         private static NotSupportedException InFerro => new("FerroUI has this itself.");
-
-        public IEnumerable<Visual> HitTest(Point p, Visual root, Func<Visual, bool>? filter) => Test(root, p, null, isFirst: false, filter).ConvertAll(static hit => hit.VisualHit);
-        public IEnumerable<GeometryHitTestResult> HitTest(Geometry geometry, Visual root, Func<Visual, bool> filter) => Test(root, default, geometry, isFirst: false, filter);
-        public Visual? HitTestFirst(Point p, Visual root, Func<Visual, bool>? filter) => Test(root, p, null, isFirst: true, filter) is [var hit, ..] ? hit.VisualHit : null;
-        public GeometryHitTestResult? HitTestFirst(Geometry geometry, Visual root, Func<Visual, bool>? filter) => Test(root, default, geometry, isFirst: true, filter) is [var hit, ..] ? hit : null;
 
         /// <summary>What is at a point of an element or meets a geometry, of the elements that count (`ferro_avalonia_hit_test`).</summary>
         internal static List<GeometryHitTestResult> Test(Visual? visual, Point p, Geometry? geometry, bool isFirst, Func<Visual, bool>? filter, int elements = 0)

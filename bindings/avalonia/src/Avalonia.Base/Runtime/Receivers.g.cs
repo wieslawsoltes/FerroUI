@@ -188,7 +188,7 @@ namespace Avalonia.Input
     {
         static FerroData()
         {
-            var calls = new DataCalls { Read = &ReadCalled, Dispose = &DisposeCalled, Release = &ReleaseCalled, Raise = &RaiseCalled };
+            var calls = new DataCalls { Read = &ReadCalled, Dispose = &DisposeCalled, Release = &FreeCalled, Raise = &RaiseCalled };
             FerroImports.DataCalls(&calls);
             Started();
         }
@@ -208,9 +208,9 @@ namespace Avalonia.Input
             catch (Exception e) { FerroElementBridge.Failed(e); }
         }
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-        private static void ReleaseCalled(void* p0)
+        private static void FreeCalled(void* p0)
         {
-            try { Release((nint)p0); }
+            try { GCHandle.FromIntPtr((nint)p0).Free(); }
             catch (Exception e) { FerroElementBridge.Failed(e); }
         }
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]

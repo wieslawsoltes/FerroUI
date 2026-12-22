@@ -152,7 +152,6 @@ namespace Avalonia.Input
             => string.Join('\u0002', Async(data).Items.Select(static item => string.Join('\n', item.Formats.Select(NameOf))).Prepend($"{GCHandle.ToIntPtr(GCHandle.Alloc(data))}"));
 
         private long Number => answer.Value;
-        private static void Release(nint data) => GCHandle.FromIntPtr(data).Free();
 
         private static void Read(object data, int item, int format, long question) => FerroGiven.Read(Async(data).Items[item], format, question);
 
