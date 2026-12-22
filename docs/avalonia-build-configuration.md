@@ -136,7 +136,7 @@ The same command builds for every platform: `--rid` names it, and `--profile` ta
 four things a plain `cargo build` does not:
 
 - `FERROUI_CAPI_FUNCTIONS`: of the C ABI only the functions this library names are compiled.
-- the linker `scripts/avalonia_linker.py`: only the functions the C# imports by name are exported, 274 of them with three the tests use, so that the linker drops
+- the linker `scripts/avalonia_linker.py`: only the functions the C# imports by name are exported, 276 with those of the tests, so that the linker drops
   what nothing reaches. The others the C# calls are in a table of addresses. On Windows rustc starts it through
   `scripts/avalonia_linker.bat`; no library has been built there with it yet, so its effect is **not measured**.
 - the version of macOS: the same script links the library for macOS 12.0, the lowest version the packages have a framework for
@@ -160,9 +160,13 @@ The library in each of them, macOS arm64, all features of the packages:
 
 | Profile | Library | State |
 |---|---:|---|
-| `fast-release` | 90.95 MB | 22 December 2026, 2,572 functions exported |
-| `release-unwind` | 82.23 MB | 19 December 2026, before the exports were narrowed |
-| `dist-unwind` | 63.22 MB | 20 December 2026, before the exports were narrowed |
+| `fast-release` | 93.04 MB | 22 December 2026 |
+| `dist-unwind` | 72.11 MB | 22 December 2026, the same source |
+| `dist-unwind` | 63.22 MB | 20 December 2026, with fewer features and a smaller binding |
+| `release-unwind` | 82.23 MB | 19 December 2026, with fewer features and a smaller binding |
+
+All four have every function of the C ABI they contain among their exports. The build leaves only those the C# imports since then; a library
+built that way is not measured yet. What the 72.11 MB consist of is in [binary-size.md](binary-size.md), section 3.8.
 
 ### 2.2 Abort or unwinding
 
