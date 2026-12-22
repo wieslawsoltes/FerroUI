@@ -141,7 +141,7 @@ internal sealed partial class ShimEmitter
 
     /// <summary>Whether all that sets a property which applications only read is written: the constructors.</summary>
     private bool IsFilled(Type owner, PropertyInfo p)
-        => p.SetMethod is null && (IsCarried(owner, p) || owner.GetConstructors(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance).Any(c => _plain.Constructor(c)?.Body.Contains($"this.{Esc(p.Name)} = ", StringComparison.Ordinal) == true));
+        => p.SetMethod is null && (IsCarried(owner, p) || owner.GetConstructors(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance).Any(c => Lists(owner, c)?.Any(one => one.Property == p) == true || _plain.Constructor(c)?.Body.Contains($"this.{Esc(p.Name)} = ", StringComparison.Ordinal) == true));
 
     private bool IsPresent(Type t) => t.IsVisible || IsVisible(t) || t.Namespace?.StartsWith("Avalonia", StringComparison.Ordinal) != true || s_present.Contains(GetTypeKey(t.IsConstructedGenericType ? t.GetGenericTypeDefinition() : t));
 

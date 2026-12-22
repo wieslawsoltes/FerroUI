@@ -2681,7 +2681,7 @@
       {
         "read": "Read(object, int, int, long)",
         "dispose": "IDisposable.Dispose()",
-        "release": "Release(nint)",
+        "release": "GCHandle.Free()",
         "raise": "Raise(Exception)"
       }
     ],
@@ -2699,7 +2699,7 @@
         "changed": "OnChanged()"
       }
     ],
-    "Avalonia.Rendering.FerroPresentationSource": [
+    "Avalonia.Controls.PresentationSource": [
       "managed_hits.rs",
       {
         "filter": "Counts(Func<Visual, bool>, Visual?)"
@@ -2818,7 +2818,7 @@
           "resolve": "Resolve(int, int) quiet",
           "place": "Place(int, int*)",
           "invoke": "Invoke(int, ManagedItem*, int, ManagedItem*) throws Write",
-          "release": "Release(nint)"
+          "release": "GCHandle.Free()"
         }
       ]
     }
@@ -2968,6 +2968,7 @@
       "ferro_avalonia_event_text"
     ],
     "bindings/avalonia/native/src/managed_fonts.rs": [],
+    "bindings/avalonia/native/src/managed_frames.rs": [],
     "bindings/avalonia/native/src/managed_palette.rs": [],
     "bindings/avalonia/native/src/beside.rs": [],
     "bindings/avalonia/native/src/managed_registry.rs": [],
@@ -3156,6 +3157,7 @@
     "has_resources": "",
     "hit_test": "",
     "initialized": "",
+    "jobs_run": "",
     "list_change": "operation",
     "member_template": "numbers",
     "prepare_container": "numbers",
@@ -3859,23 +3861,6 @@
       "doc": "Something happened to a page (`FerroPageEvent` in `managed_pages`): 1 for a page that stays where it is asked, 2 for one that answers later."
     },
     {
-      "name": "turn",
-      "args": [
-        "priority i32"
-      ],
-      "returns": "status",
-      "to": "FerroJobs.RunTurn",
-      "failed": "FerroJobs.Failed",
-      "doc": "The turn of a job of .NET has come (`managed_jobs`): the first of its priority."
-    },
-    {
-      "name": "timer",
-      "returns": "status",
-      "to": "FerroJobs.Timer?.Invoke",
-      "failed": "FerroJobs.Failed",
-      "doc": "The time .NET gave its dispatcher is over (`managed_jobs`)."
-    },
-    {
       "name": "let_go",
       "to": "FerroFreed.Take",
       "doc": "FerroUI let go of objects of .NET with handles it took back (`managed_released`)."
@@ -4069,6 +4054,22 @@
       "doc": "The members of `ILogicalScrollable` FerroUI asks a control of .NET for (`managed_scroll.rs`)."
     },
     {
+      "name": "FerroAsk",
+      "of": [
+        "bindings/avalonia/native/src/managed_jobs.rs"
+      ],
+      "prefix": "FERRO_ASK_",
+      "doc": "What FerroUI asks of who has the jobs of a dispatcher (`FERRO_ASK_*`)."
+    },
+    {
+      "name": "FerroRun",
+      "of": [
+        "bindings/avalonia/native/src/managed_jobs.rs"
+      ],
+      "prefix": "FERRO_RUN_",
+      "doc": "What runs the jobs of a dispatcher (`FERRO_RUN_*`)."
+    },
+    {
       "name": "FerroPlatform",
       "of": [
         "bindings/avalonia/native/src/managed_platform.rs"
@@ -4134,6 +4135,18 @@
       "name": "OnAsked",
       "type": "FerroConventionsFn",
       "calls": "Give"
+    },
+    {
+      "in": "FerroJobs",
+      "name": "OnAsk",
+      "type": "AskJobs",
+      "object": "FerroJobs",
+      "calls": "Answer",
+      "as": {
+        "what": "FerroAsk"
+      },
+      "fails": "1",
+      "open": "Asked"
     },
     {
       "in": "FerroNative",
@@ -4444,22 +4457,6 @@
           "values",
           "ignore",
           "reads"
-        ]
-      ]
-    },
-    {
-      "in": "FerroJobs",
-      "calls": [
-        [
-          "HasLoops",
-          "has_loops",
-          "plain",
-          "property"
-        ],
-        [
-          "SetTimer",
-          "job_timer",
-          "plain"
         ]
       ]
     },

@@ -53,12 +53,12 @@ pub unsafe extern "C" fn ferro_avalonia_pointer_new(id: i32, type_: i32, is_prim
     })
 }
 
-/// Captures a pointer to an element; 0: releases it. UI thread only.
+/// Captures a pointer to an element for `source` (`CaptureSource`); 0: releases it. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_pointer_capture(this: FerroHandle, control: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_avalonia_pointer_capture(this: FerroHandle, control: FerroHandle, source: i32) -> FerroStatus {
     shim::run(|| {
         let control = shim::optional_object::<InputElement>(control)?;
-        opaque::get_rc::<Pointer>(this)?.capture(control.as_ref());
+        opaque::get_rc::<Pointer>(this)?.capture_with_source(control.as_ref(), enums::capture_source_from(source)?);
         Ok(())
     })
 }

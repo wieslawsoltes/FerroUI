@@ -27,8 +27,6 @@ namespace Avalonia.Controls
             SetCurrentValue(PrimaryCommandsProperty, (IList<ICommandBarElement>)primaryCommands);
             var secondaryCommands = new ObservableCollection<ICommandBarElement>();
             SetCurrentValue(SecondaryCommandsProperty, (IList<ICommandBarElement>)secondaryCommands);
-            RebuildCommandVisibilitySubscriptions(PrimaryCommands, _primaryCommandVisibilitySubscriptions);
-            RebuildCommandVisibilitySubscriptions(SecondaryCommands, _secondaryCommandVisibilitySubscriptions);
         }
 
         public ReadOnlyObservableCollection<ICommandBarElement> VisiblePrimaryCommands { get; }

@@ -169,7 +169,12 @@ public static unsafe partial class FerroNative
             FerroElementBridge.ThrowPending();
             return null;
         }
-        var message = Marshal.PtrToStringUTF8((nint)Api->ErrorText(status));
+        return Failure(status, Marshal.PtrToStringUTF8((nint)Api->ErrorText(status)));
+    }
+
+    /// <summary>What a status is with the text that came with it.</summary>
+    public static Exception Failure(int status, string? message)
+    {
         // FerroUI refuses what an object cannot do now with a panic.
         const string Refused = "the framework panicked: ";
         if (status == (int)FerroStatus.Panic && message?.StartsWith(Refused, StringComparison.Ordinal) == true) (status, message) = ((int)FerroStatus.InvalidState, message[Refused.Length..]);

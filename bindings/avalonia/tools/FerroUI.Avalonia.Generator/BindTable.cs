@@ -85,6 +85,8 @@ internal sealed class BindTable
     public Dictionary<string, string> Numbered { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>Lists nobody changes by their interfaces of .NET, with the words of the error.</summary>
     public Dictionary<string, string> Unchanging { get; private init; } = new(StringComparer.Ordinal);
+    /// <summary>Interfaces of plain values the runtime makes objects of, with the name of the record that has them.</summary>
+    public Dictionary<string, string> Valued { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>Structs that are a scope of their owner, with the two members they call of it.</summary>
     public Dictionary<string, string> Scopes { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>The names of the numbers of each enumeration of FerroUI (<c>FerroShared.g.cs</c>).</summary>
@@ -242,6 +244,7 @@ internal sealed class BindTable
             Twins = Read("twins"),
             Unchanging = Read("unchanging"),
             Unset = Read("unset"),
+            Valued = Read("valued"),
             Views = Read("views"),
             Walks = Read("walks"),
             Fed = Read("fed"),
