@@ -2281,7 +2281,7 @@
     ],
     "bindings/avalonia/native/src/managed_jobs.rs": [],
     "bindings/avalonia/native/src/api_table.rs": [
-      "ferro_avalonia_api_table"
+      "ferro_avalonia_api_table", "ferro_avalonia_linked"
     ],
     "bindings/avalonia/native/src/bound.rs": [],
     "bindings/avalonia/native/src/ring.rs": [

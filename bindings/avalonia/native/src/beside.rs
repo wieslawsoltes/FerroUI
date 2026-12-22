@@ -5,10 +5,12 @@
 use crate::managed_object::ManagedObject;
 use crate::managed_resources::ValueForm;
 use ferroui_base::data::BindingError;
+use ferroui_base::styling::IStyle;
 use ferroui_base::{BoxedValue, TypeInfo};
 use ferroui_capi::{ferro_type_id, FerroHandle};
 use std::any::{Any, TypeId};
 use std::ffi::c_char;
+use std::rc::Rc;
 
 /// The class with one of the numbers below 0 `FerroIds` has for them ([`crate::added_types::added_type`]), with its properties.
 pub(crate) fn added_type(id: i64) -> Option<&'static TypeInfo> {
@@ -38,6 +40,18 @@ pub unsafe extern "C" fn ferro_avalonia_type_beside(name: *const c_char, length:
     let known = std::str::from_utf8(unsafe { std::slice::from_raw_parts(name.cast(), length as usize) }).is_ok_and(is_known);
     // SAFETY: as above.
     if known { unsafe { ferro_type_id(name, length) } } else { 0 }
+}
+
+/// The styles the Fluent theme has for the controls of these crates: they come after it.
+#[cfg(feature = "color-picker")]
+pub(crate) fn fluent_styles() -> Option<Rc<dyn IStyle>> {
+    Some(ferroui_controls_color_picker::ColorPickerFluentTheme::new().as_style())
+}
+
+/// The styles the Fluent theme has for the controls of these crates: none.
+#[cfg(not(feature = "color-picker"))]
+pub(crate) fn fluent_styles() -> Option<Rc<dyn IStyle>> {
+    None
 }
 
 // ---- values -----------------------------------------------------------------------------------------------------------
