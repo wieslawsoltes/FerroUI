@@ -9,6 +9,8 @@ use crate::managed_events::{
 };
 use crate::managed_input::{asked_with, with_active, Laid};
 use crate::managed_media::easing_of;
+use crate::managed_text_input::NetInputMethod;
+use ferroui_base::input::text_input::ITextInputMethodImpl;
 use ferroui_base::input::{Cursor, InputElement, PointerPressedEventArgs};
 use ferroui_base::media::Color;
 use ferroui_base::platform::IOptionalFeatureProvider;
@@ -26,7 +28,7 @@ use ferroui_controls::platform::{
 use ferroui_controls::embedding::{EmbeddableControlRoot, EmbeddableControlRootImplExt};
 use ferroui_controls::{FeedbackAction, PlatformFeedbackExtensions, TopLevel, Window, WindowBase};
 use std::any::{Any, TypeId};
-use std::ffi::c_char;
+use std::ffi::{c_char, c_void};
 use std::rc::Rc;
 use std::time::Duration;
 
@@ -58,6 +60,7 @@ struct NetPlatform {
     window: WeakRef<TopLevel>,
     insets: Option<Rc<NetInsets>>,
     input_pane: Option<Rc<NetInputPane>>,
+    input_method: Option<Rc<NetInputMethod>>,
 }
 
 /// Has the platform of a window in .NET do something, or answer; `None` when the window is gone or .NET failed.
@@ -72,6 +75,8 @@ impl IOptionalFeatureProvider for NetPlatform {
             self.insets.clone().map(|insets| Rc::new(insets as Rc<dyn IInsetsManager>) as Rc<dyn Any>)
         } else if feature_type == TypeId::of::<dyn IInputPane>() {
             self.input_pane.clone().map(|pane| Rc::new(pane as Rc<dyn IInputPane>) as Rc<dyn Any>)
+        } else if feature_type == TypeId::of::<dyn ITextInputMethodImpl>() {
+            self.input_method.clone().map(|method| Rc::new(method as Rc<dyn ITextInputMethodImpl>) as Rc<dyn Any>)
         } else {
             None
         }
@@ -214,15 +219,21 @@ pub extern "C" fn ferro_avalonia_top_level_wnd_proc_hook_callback(object: FerroH
     })
 }
 
-/// Says that a window has a platform in .NET, and whether that has insets and an input pane. UI thread only.
+/// Says that a window has a platform in .NET, whether that has insets and an input pane, and gives the weak handle of its input method, null for none, which
+/// belongs to FerroUI from then on. UI thread only.
+///
+/// # Safety
+/// `input_method` is null or such a handle.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_top_level_has_platform(object: FerroHandle, has_insets: bool, has_input_pane: bool) -> FerroStatus {
+pub unsafe extern "C" fn ferro_avalonia_top_level_has_platform(object: FerroHandle, has_insets: bool, has_input_pane: bool, input_method: *mut c_void) -> FerroStatus {
+    let input_method = NetInputMethod::of(input_method);
     shim::run(|| {
         let window = shim::object::<TopLevel>(object)?;
         let platform = NetPlatform {
             window: window.downgrade(),
             insets: has_insets.then(|| Rc::new(NetInsets { window: window.downgrade(), own: InsetsManagerBase::new() })),
             input_pane: has_input_pane.then(|| Rc::new(NetInputPane { window: window.downgrade(), own: InputPaneBase::new() })),
+            input_method,
         };
         language_binding::give_platform(&window, Rc::new(platform));
         Ok(())

@@ -17,7 +17,7 @@ use crate::managed_trees::visual_root;
 use ferroui_base::input::gesture_recognizers::GestureRecognizer;
 use ferroui_base::input::text_input::{TextInputMethodClientRequeryRequestedEventArgs, TextInputMethodClientRequestedEventArgs};
 use ferroui_base::input::{
-    ContextRequestedEventArgs, DragDropEffects, DragEventArgs, FindNextElementOptions, FocusChangedEventArgs, FocusChangingEventArgs, HoldingRoutedEventArgs, IPointer,
+    AccessKeyEventArgs, ContextRequestedEventArgs, DragDropEffects, DragEventArgs, FindNextElementOptions, FocusChangedEventArgs, FocusChangingEventArgs, HoldingRoutedEventArgs, IPointer,
     InputElement, Key, KeyDeviceType, KeyEventArgs, KeyModifiers, KnownPlatformKeyInfoFormats, MouseButton, NavigationMethod, PhysicalKey, PlatformKeyInfo,
     PinchEndedEventArgs, PinchEventArgs, Pointer, PointerCaptureLostEventArgs, PointerDeltaEventArgs, PointerEventArgs, PointerPoint, PointerPressedEventArgs,
     PointerReleasedEventArgs, PointerType, PointerWheelEventArgs, PullDirection, PullGestureEndedEventArgs, PullGestureEventArgs,
@@ -1385,6 +1385,9 @@ unsafe fn args_for(event: &InputEvent, element: &Ref<Interactive>, root: Option<
         Box::new(asked)
     } else if known.event_args_is::<TextInputMethodClientRequeryRequestedEventArgs>() {
         Box::new(TextInputMethodClientRequeryRequestedEventArgs::with_event())
+    } else if known.event_args_is::<AccessKeyEventArgs>() {
+        // .NET has no arguments of its own for it: the key is that of the element alone.
+        Box::new(AccessKeyEventArgs::new("", false))
     } else if known.event_args_is::<TextChangedEventArgs>() {
         Box::new(TextChangedEventArgs::with_event(&known))
     } else if known.event_args_is::<TextChangingEventArgs>() {

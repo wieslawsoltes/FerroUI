@@ -351,6 +351,12 @@ pub fn given_platform(window: &TopLevel) -> Option<&Rc<dyn GivenPlatform>> {
     window.given_platform()
 }
 
+/// The input method of the platform a binding gave the window `root` is, if that has one.
+pub(crate) fn given_input_method(root: &InputElement) -> Option<Rc<dyn ferroui_base::input::text_input::ITextInputMethodImpl>> {
+    let given: &dyn ferroui_base::platform::IOptionalFeatureProvider = &**root.downcast_ref::<TopLevel>()?.given_platform()?;
+    given.try_get::<dyn ferroui_base::input::text_input::ITextInputMethodImpl>()
+}
+
 /// Tells the platform a binding gave the window `root` is, which cursor that shows.
 pub(crate) fn show_cursor(root: &InputElement, cursor: Option<&Cursor>, element: Option<&Ref<InputElement>>) {
     if let Some(platform) = root.downcast_ref::<TopLevel>().and_then(TopLevel::given_platform) {
