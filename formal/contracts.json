@@ -61387,13 +61387,13 @@
       "id": "avalonia.sources.an_entry_takes_its_values",
       "file": "src/FerroUI.Base/property_store/boxed_binding_entry.rs",
       "pattern": "let Some\\(source\\) = &self\\.source else \\{ return self\\.state\\.go_on\\(\\) \\};",
-      "law": "FerroLean.Bindings.Avalonia.GivenValues.same_answers"
+      "law": "FerroLean.Src.FerroUIBase.GivenValues.same_answers"
     },
     {
       "id": "avalonia.sources.nobody_is_told_while_it_rests",
       "file": "src/FerroUI.Base/property_store/boxed_binding_entry.rs",
       "pattern": "unused\\(self\\.value\\.replace\\(value\\.into_option\\(\\)\\)\\);\\s*if self\\.state\\.publishes\\(\\) \\{",
-      "law": "FerroLean.Bindings.Avalonia.GivenValues.same_told"
+      "law": "FerroLean.Src.FerroUIBase.GivenValues.same_told"
     },
     {
       "id": "avalonia.bindings.asked_for_with_a_number",

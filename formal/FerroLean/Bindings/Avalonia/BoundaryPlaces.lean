@@ -19,7 +19,6 @@ import FerroLean.Bindings.Avalonia.PathTexts
 import FerroLean.Bindings.Avalonia.RecordNumbers
 import FerroLean.Bindings.Avalonia.RecordOwner
 import FerroLean.Bindings.Avalonia.Refusals
-import FerroLean.Bindings.Avalonia.GivenValues
 import FerroLean.Bindings.Avalonia.Givers
 import FerroLean.Bindings.Avalonia.SecondHalves
 import FerroLean.Bindings.Avalonia.SeenValues
@@ -35,6 +34,7 @@ import FerroLean.Bindings.Avalonia.ValuesGivenBack
 import FerroLean.Bindings.Avalonia.WaitingTexts
 import FerroLean.Bindings.Avalonia.PeerTables
 import FerroLean.Bindings.Avalonia.OperationLaws
+import FerroLean.Src.FerroUIBase.GivenValues
 import FerroLean.Src.FerroUIBase.LanguageBinding
 import FerroLean.Src.FerroUIBase.RefusedCalls
 import FerroLean.Src.FerroUIBase.StyleEdges
@@ -119,7 +119,7 @@ def placesOf : Area → Places
   | .sources => {
       code := [native "store" "ferro_avalonia_store_open", ⟨"src/FerroUI.Base/language_binding.rs", "GivenValues"⟩, base "AvaloniaObject" "ValueSource"]
       tests := ["TestDataBinding", "TestPropertySystem"]
-      laws := [``GivenValues.same_answers, ``GivenValues.same_told, ``GivenValues.nobody_hears_what_rests,
+      laws := [``FerroLean.Src.FerroUIBase.GivenValues.same_answers, ``FerroLean.Src.FerroUIBase.GivenValues.same_told, ``FerroLean.Src.FerroUIBase.GivenValues.nobody_hears_what_rests,
         ``SourceTable.an_old_number_finds_no_other_source]
       costs := [``SourceTable.full_table_is_swept_for_each_add, ``SourceTable.table_that_grows_is_swept_rarely]
       contracts := ["given_at_a_priority", "an_entry_takes_its_values", "nobody_is_told_while_it_rests", "number_has_uses", "swept_when_full", "grows_when_little_is_found", "refused_value_is_emptied"] }
