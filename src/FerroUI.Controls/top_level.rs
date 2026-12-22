@@ -132,6 +132,9 @@ pub struct TopLevel {
     visual_layer_manager: RefCell<Option<Ref<crate::primitives::VisualLayerManager>>>,
     screens: RefCell<Option<Rc<Screens>>>,
     storage_provider: RefCell<Option<Rc<dyn ferroui_base::platform::storage::IStorageProvider>>>,
+    /// The clipboards the host of a language binding has for the window (`set_given_clipboards`).
+    #[cfg(feature = "language-binding")]
+    given_clipboards: OnceCell<Rc<dyn IPlatformClipboardManagerImpl>>,
     source: OnceCell<Rc<PresentationSource>>,
     top_level_host: OnceCell<Ref<TopLevelHost>>,
     platform_impl: RefCell<Option<Rc<dyn ITopLevelImpl>>>,
@@ -687,6 +690,8 @@ impl TopLevel {
             visual_layer_manager: RefCell::new(None),
             screens: RefCell::new(None),
             storage_provider: RefCell::new(None),
+            #[cfg(feature = "language-binding")]
+            given_clipboards: OnceCell::new(),
             source: OnceCell::new(),
             top_level_host: OnceCell::new(),
             platform_impl: RefCell::new(Some(platform_impl)),
@@ -1399,6 +1404,11 @@ impl TopLevel {
     /// Gets the platform's clipboard of the specified type, or `None` if
     /// the platform doesn't provide it.
     pub fn try_get_clipboard(&self, type_: ClipboardType) -> Option<Rc<dyn IClipboard>> {
+        #[cfg(feature = "language-binding")]
+        if let Some(given) = self.given_clipboards.get() {
+            return given.try_get_clipboard(type_);
+        }
+
         if let Some(clipboard_manager) = self.optional_feature::<dyn IPlatformClipboardManagerImpl>() {
             return clipboard_manager.try_get_clipboard(type_);
         }
@@ -1408,6 +1418,15 @@ impl TopLevel {
         } else {
             None
         }
+    }
+
+    /// Gives the window the clipboards of a platform the host of a language
+    /// binding has for it: they take the place of those of the platform
+    /// implementation, and one they do not have is not there. The first
+    /// ones stay.
+    #[cfg(feature = "language-binding")]
+    pub fn set_given_clipboards(&self, clipboards: Rc<dyn IPlatformClipboardManagerImpl>) {
+        let _ = self.given_clipboards.set(clipboards);
     }
 
     /// The focus manager of the root.

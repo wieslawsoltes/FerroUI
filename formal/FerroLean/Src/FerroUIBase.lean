@@ -127,6 +127,7 @@ import FerroLean.Src.FerroUIBase.StyleStore
 import FerroLean.Src.FerroUIBase.StyleTelling
 import FerroLean.Src.FerroUIBase.StyleVectors
 import FerroLean.Src.FerroUIBase.StyleReads
+import FerroLean.Src.FerroUIBase.StyleTemplateList
 import FerroLean.Src.FerroUIBase.StyleTurns
 import FerroLean.Src.FerroUIBase.StyleAsking
 import FerroLean.Src.FerroUIBase.StyleFrames

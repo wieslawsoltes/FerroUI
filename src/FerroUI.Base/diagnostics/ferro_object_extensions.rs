@@ -50,6 +50,7 @@ impl FerroObjectDiagnosticExtensions for FerroObject {
     }
 
     fn get_value_store_diagnostic(&self) -> ValueStoreDiagnostic {
+        self.values().write_out_template(self);
         self.values().get_store_diagnostic()
     }
 }

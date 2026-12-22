@@ -189,6 +189,17 @@ impl ValueFrameBase {
         self.entries.borrow_mut().push(value);
     }
 
+    /// Adds entries at places among those of its own that are there, each counted without the new ones; those of one
+    /// place in their order.
+    pub fn add_at(&self, values: &[(usize, Rc<dyn IValueEntry>)]) {
+        let mut entries = self.entries.borrow_mut();
+        let own = entries.own_mut();
+        own.reserve_exact(values.len());
+        for (at, value) in values.iter().rev() {
+            own.insert((*at).min(own.len()), value.clone());
+        }
+    }
+
     pub fn remove(&self, property: &FerroProperty) {
         debug_assert!(!property.is_direct());
         // A shared entry never completes.

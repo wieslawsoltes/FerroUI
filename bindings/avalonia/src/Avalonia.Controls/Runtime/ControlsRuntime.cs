@@ -211,7 +211,7 @@ namespace Avalonia.Controls
         Avalonia.Layout.Layoutable? Avalonia.Layout.ILayoutRoot.RootVisual => this;
 
         internal Avalonia.Layout.ILayoutManager LayoutManager => _layoutManager ??= new Avalonia.Layout.FerroLayoutManager(this);
-        public Screens Screens => _screens ??= new Screens(Feature<Avalonia.Platform.IScreenImpl>() ?? (_ownScreens = new FerroScreens(this)));
+        public Screens Screens => _screens ??= new Screens(PlatformImpl?.TryGetFeature<Avalonia.Platform.IScreenImpl>() ?? (_ownScreens = new FerroScreens(this)));
         public double RenderScaling => PlatformImpl is { RenderScaling: > 0 and var scaling } ? scaling : FerroNative.GetRenderScaling(FerroHandle);
 
         public void RequestAnimationFrame(Action<TimeSpan> action) => FerroNative.RequestAnimationFrame(FerroHandle, action);

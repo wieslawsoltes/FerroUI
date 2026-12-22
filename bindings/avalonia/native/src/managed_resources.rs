@@ -684,7 +684,9 @@ pub(crate) fn share_templates(object: &FerroObject) {
             application.data_templates().add_range(own.data_templates().snapshot().iter().cloned());
         }
         Some(_) => {}
-        None => FerroLocator::current_mutable().bind::<dyn IGlobalDataTemplates>().to_constant(own.as_global_data_templates()),
+        None => {
+            FerroLocator::current_mutable().bind::<dyn IGlobalDataTemplates>().to_constant(own.as_global_data_templates());
+        }
     }
 }
 

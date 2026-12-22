@@ -1,8 +1,10 @@
 //! What the benchmarks of the style engine share: a case, its measurement, and the lines that
 //! `scripts/perf/style-engine.py` reads. The tests of the engine in the base library include this file too.
 
+use super::memory::ThreadMemory;
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::Cell;
+use std::sync::atomic::{AtomicU8, Ordering};
 use std::time::Instant;
 
 thread_local! {
@@ -19,19 +21,46 @@ fn count(blocks: u64, bytes: usize, held: i64) {
     });
 }
 
-// SAFETY: every call goes to the system allocator as it came; the count beside it allocates nothing.
+static MEMORY: ThreadMemory = ThreadMemory::new();
+
+/// Whether `FERROUI_BENCH_MEMORY=thread` asks for the allocator of `ferroui_system::memory`: asked with the first block, as
+/// both have to free what they gave.
+fn is_of_thread() -> bool {
+    static ASKED: AtomicU8 = AtomicU8::new(0);
+    match ASKED.load(Ordering::Relaxed) {
+        0 => {
+            #[cfg(unix)]
+            let is_asked = {
+                extern "C" {
+                    fn getenv(name: *const std::ffi::c_char) -> *const std::ffi::c_char;
+                }
+                // SAFETY: both are strings that end with a zero; the environment is not changed meanwhile.
+                let value = unsafe { getenv(c"FERROUI_BENCH_MEMORY".as_ptr()) };
+                !value.is_null() && unsafe { std::ffi::CStr::from_ptr(value) } == c"thread"
+            };
+            #[cfg(not(unix))]
+            let is_asked = false;
+            ASKED.store(1 + u8::from(is_asked), Ordering::Relaxed);
+            is_asked
+        }
+        asked => asked == 2,
+    }
+}
+
+// SAFETY: every call goes to one of two allocators as it came, to the same one from the first to the last; the count beside
+// it allocates nothing.
 unsafe impl GlobalAlloc for Counting {
     unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
         count(1, layout.size(), layout.size() as i64);
-        unsafe { System.alloc(layout) }
+        if is_of_thread() { unsafe { MEMORY.alloc(layout) } } else { unsafe { System.alloc(layout) } }
     }
     unsafe fn dealloc(&self, ptr: *mut u8, layout: Layout) {
         count(0, 0, -(layout.size() as i64));
-        unsafe { System.dealloc(ptr, layout) }
+        if is_of_thread() { unsafe { MEMORY.dealloc(ptr, layout) } } else { unsafe { System.dealloc(ptr, layout) } }
     }
     unsafe fn realloc(&self, ptr: *mut u8, layout: Layout, size: usize) -> *mut u8 {
         count(1, size.saturating_sub(layout.size()), size as i64 - layout.size() as i64);
-        unsafe { System.realloc(ptr, layout, size) }
+        if is_of_thread() { unsafe { MEMORY.realloc(ptr, layout, size) } } else { unsafe { System.realloc(ptr, layout, size) } }
     }
 }
 
