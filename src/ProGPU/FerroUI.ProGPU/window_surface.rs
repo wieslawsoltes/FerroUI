@@ -671,7 +671,11 @@ impl WindowRenderTarget {
 
 impl IRenderTarget for WindowRenderTarget {
     fn properties(&self) -> RenderTargetProperties {
-        RenderTargetProperties { retains_previous_frame_contents: false, is_suitable_for_direct_rendering: true }
+        RenderTargetProperties {
+            retains_previous_frame_contents: false,
+            is_suitable_for_direct_rendering: true,
+            ..Default::default()
+        }
     }
 
     fn prepare_frame_ahead(&self, _scene_info: &RenderTargetSceneInfo) -> bool {
