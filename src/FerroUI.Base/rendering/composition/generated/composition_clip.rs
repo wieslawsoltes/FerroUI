@@ -10,14 +10,14 @@ use bitflags::bitflags;
 use crate::Matrix;
 use crate::Vector;
 use crate::rendering::composition::ICompositionObjectHost;
-use crate::rendering::composition::animations::AnimationInstanceFactory;
 use crate::rendering::composition::animations::ICompositionAnimation;
 use crate::rendering::composition::expressions::ExpressionVariant;
 use crate::rendering::composition::server::CompositionProperty;
 use crate::rendering::composition::server::CompositionPropertyOf;
 use crate::rendering::composition::server::IServerAnimatedPropertyHost;
 use crate::rendering::composition::server::ServerPropertyValue;
-use crate::rendering::composition::server::props_of;
+use crate::rendering::composition::server::animate_from_batch;
+use crate::rendering::composition::server::server_property;
 use crate::rendering::composition::transport::BatchStreamReader;
 use crate::rendering::composition::transport::BatchStreamWriter;
 use crate::rendering::composition::transport::BatchValue;
@@ -25,7 +25,6 @@ use crate::rendering::composition::transport::BatchValueReader;
 use std::any::Any;
 use std::any::TypeId;
 use std::cell::Cell;
-use std::sync::OnceLock;
 use std::time::Duration;
 
 bitflags! {
@@ -553,17 +552,7 @@ impl ServerCompositionClipProps {
 
     /// The composition property of `AnchorPoint`.
     pub fn id_of_anchor_point_property() -> &'static CompositionPropertyOf<Vector> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<Vector>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionClipProps, Vector>(
-                "AnchorPoint",
-                "ServerCompositionClip",
-                |obj| props_of::<ServerCompositionClipProps>(obj).anchor_point.get(),
-                |obj, v| props_of::<ServerCompositionClipProps>(obj).anchor_point.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerCompositionClipProps>(obj).anchor_point.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerCompositionClipProps>(obj).anchor_point.set(v.cast_or_default::<Vector>())),
-            )
-        })
+        server_property!(ServerCompositionClipProps.anchor_point: Cell<Vector>, "AnchorPoint" of "ServerCompositionClip", readable, animated)
     }
 
     /// `AnchorPoint` (animated).
@@ -578,17 +567,7 @@ impl ServerCompositionClipProps {
 
     /// The composition property of `CenterPoint`.
     pub fn id_of_center_point_property() -> &'static CompositionPropertyOf<Vector> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<Vector>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionClipProps, Vector>(
-                "CenterPoint",
-                "ServerCompositionClip",
-                |obj| props_of::<ServerCompositionClipProps>(obj).center_point.get(),
-                |obj, v| props_of::<ServerCompositionClipProps>(obj).center_point.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerCompositionClipProps>(obj).center_point.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerCompositionClipProps>(obj).center_point.set(v.cast_or_default::<Vector>())),
-            )
-        })
+        server_property!(ServerCompositionClipProps.center_point: Cell<Vector>, "CenterPoint" of "ServerCompositionClip", readable, animated)
     }
 
     /// `CenterPoint` (animated).
@@ -603,17 +582,7 @@ impl ServerCompositionClipProps {
 
     /// The composition property of `Offset`.
     pub fn id_of_offset_property() -> &'static CompositionPropertyOf<Vector> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<Vector>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionClipProps, Vector>(
-                "Offset",
-                "ServerCompositionClip",
-                |obj| props_of::<ServerCompositionClipProps>(obj).offset.get(),
-                |obj, v| props_of::<ServerCompositionClipProps>(obj).offset.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerCompositionClipProps>(obj).offset.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerCompositionClipProps>(obj).offset.set(v.cast_or_default::<Vector>())),
-            )
-        })
+        server_property!(ServerCompositionClipProps.offset: Cell<Vector>, "Offset" of "ServerCompositionClip", readable, animated)
     }
 
     /// `Offset` (animated).
@@ -628,17 +597,7 @@ impl ServerCompositionClipProps {
 
     /// The composition property of `RotationAngle`.
     pub fn id_of_rotation_angle_property() -> &'static CompositionPropertyOf<f32> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<f32>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionClipProps, f32>(
-                "RotationAngle",
-                "ServerCompositionClip",
-                |obj| props_of::<ServerCompositionClipProps>(obj).rotation_angle.get(),
-                |obj, v| props_of::<ServerCompositionClipProps>(obj).rotation_angle.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerCompositionClipProps>(obj).rotation_angle.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerCompositionClipProps>(obj).rotation_angle.set(v.cast_or_default::<f32>())),
-            )
-        })
+        server_property!(ServerCompositionClipProps.rotation_angle: Cell<f32>, "RotationAngle" of "ServerCompositionClip", readable, animated)
     }
 
     /// `RotationAngle` (animated).
@@ -653,17 +612,7 @@ impl ServerCompositionClipProps {
 
     /// The composition property of `Scale`.
     pub fn id_of_scale_property() -> &'static CompositionPropertyOf<Vector> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<Vector>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionClipProps, Vector>(
-                "Scale",
-                "ServerCompositionClip",
-                |obj| props_of::<ServerCompositionClipProps>(obj).scale.get(),
-                |obj, v| props_of::<ServerCompositionClipProps>(obj).scale.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerCompositionClipProps>(obj).scale.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerCompositionClipProps>(obj).scale.set(v.cast_or_default::<Vector>())),
-            )
-        })
+        server_property!(ServerCompositionClipProps.scale: Cell<Vector>, "Scale" of "ServerCompositionClip", readable, animated)
     }
 
     /// `Scale` (animated).
@@ -678,17 +627,7 @@ impl ServerCompositionClipProps {
 
     /// The composition property of `TransformMatrix`.
     pub fn id_of_transform_matrix_property() -> &'static CompositionPropertyOf<Matrix> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<Matrix>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionClipProps, Matrix>(
-                "TransformMatrix",
-                "ServerCompositionClip",
-                |obj| props_of::<ServerCompositionClipProps>(obj).transform_matrix.get(),
-                |obj, v| props_of::<ServerCompositionClipProps>(obj).transform_matrix.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerCompositionClipProps>(obj).transform_matrix.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerCompositionClipProps>(obj).transform_matrix.set(v.cast_or_default::<Matrix>())),
-            )
-        })
+        server_property!(ServerCompositionClipProps.transform_matrix: Cell<Matrix>, "TransformMatrix" of "ServerCompositionClip", readable, animated)
     }
 
     /// `TransformMatrix` (animated).
@@ -716,90 +655,48 @@ impl ServerCompositionClipProps {
             self.set_anchor_point(host, value);
         }
         if changed.contains(CompositionClipChangedFields::ANCHOR_POINT_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `AnchorPoint` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_anchor_point_property().base(),
-                ExpressionVariant::create(self.anchor_point.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_anchor_point_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.anchor_point.get()), committed_at);
         }
         if changed.contains(CompositionClipChangedFields::CENTER_POINT) {
             let value = reader.read::<Vector>();
             self.set_center_point(host, value);
         }
         if changed.contains(CompositionClipChangedFields::CENTER_POINT_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `CenterPoint` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_center_point_property().base(),
-                ExpressionVariant::create(self.center_point.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_center_point_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.center_point.get()), committed_at);
         }
         if changed.contains(CompositionClipChangedFields::OFFSET) {
             let value = reader.read::<Vector>();
             self.set_offset(host, value);
         }
         if changed.contains(CompositionClipChangedFields::OFFSET_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `Offset` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_offset_property().base(),
-                ExpressionVariant::create(self.offset.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_offset_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.offset.get()), committed_at);
         }
         if changed.contains(CompositionClipChangedFields::ROTATION_ANGLE) {
             let value = reader.read::<f32>();
             self.set_rotation_angle(host, value);
         }
         if changed.contains(CompositionClipChangedFields::ROTATION_ANGLE_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `RotationAngle` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_rotation_angle_property().base(),
-                ExpressionVariant::create(self.rotation_angle.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_rotation_angle_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.rotation_angle.get()), committed_at);
         }
         if changed.contains(CompositionClipChangedFields::SCALE) {
             let value = reader.read::<Vector>();
             self.set_scale(host, value);
         }
         if changed.contains(CompositionClipChangedFields::SCALE_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `Scale` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_scale_property().base(),
-                ExpressionVariant::create(self.scale.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_scale_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.scale.get()), committed_at);
         }
         if changed.contains(CompositionClipChangedFields::TRANSFORM_MATRIX) {
             let value = reader.read::<Matrix>();
             self.set_transform_matrix(host, value);
         }
         if changed.contains(CompositionClipChangedFields::TRANSFORM_MATRIX_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `TransformMatrix` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_transform_matrix_property().base(),
-                ExpressionVariant::create(self.transform_matrix.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_transform_matrix_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.transform_matrix.get()), committed_at);
         }
         ServerCompositionClipHooks::on_fields_deserialized(host, changed);
     }

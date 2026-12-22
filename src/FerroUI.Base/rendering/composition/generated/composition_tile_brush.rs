@@ -10,11 +10,10 @@ use crate::media::AlignmentX;
 use crate::media::AlignmentY;
 use crate::media::Stretch;
 use crate::media::TileMode;
-use crate::rendering::composition::server::CompositionProperty;
 use crate::rendering::composition::server::CompositionPropertyOf;
 use crate::rendering::composition::server::ServerPropertyValue;
 use crate::rendering::composition::server::ServerValueChange;
-use crate::rendering::composition::server::props_of;
+use crate::rendering::composition::server::server_property;
 use crate::rendering::composition::transport::BatchStreamReader;
 use crate::rendering::composition::transport::BatchStreamWriter;
 use crate::rendering::composition::transport::BatchValue;
@@ -22,7 +21,6 @@ use crate::rendering::composition::transport::BatchValueReader;
 use std::any::Any;
 use std::any::TypeId;
 use std::cell::Cell;
-use std::sync::OnceLock;
 use std::time::Duration;
 use super::ServerCompositionBrushHooks;
 use super::ServerCompositionBrushProps;
@@ -125,17 +123,7 @@ impl ServerCompositionTileBrushProps {
 
     /// The composition property of `AlignmentX`.
     pub fn id_of_alignment_x_property() -> &'static CompositionPropertyOf<AlignmentX> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<AlignmentX>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionTileBrushProps, AlignmentX>(
-                "AlignmentX",
-                "ServerCompositionTileBrush",
-                |obj| props_of::<ServerCompositionTileBrushProps>(obj).alignment_x.get(),
-                |obj, v| props_of::<ServerCompositionTileBrushProps>(obj).alignment_x.set(v),
-                None,
-                None,
-            )
-        })
+        server_property!(ServerCompositionTileBrushProps.alignment_x: Cell<AlignmentX>, "AlignmentX" of "ServerCompositionTileBrush")
     }
 
     /// `AlignmentX`.
@@ -166,17 +154,7 @@ impl ServerCompositionTileBrushProps {
 
     /// The composition property of `AlignmentY`.
     pub fn id_of_alignment_y_property() -> &'static CompositionPropertyOf<AlignmentY> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<AlignmentY>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionTileBrushProps, AlignmentY>(
-                "AlignmentY",
-                "ServerCompositionTileBrush",
-                |obj| props_of::<ServerCompositionTileBrushProps>(obj).alignment_y.get(),
-                |obj, v| props_of::<ServerCompositionTileBrushProps>(obj).alignment_y.set(v),
-                None,
-                None,
-            )
-        })
+        server_property!(ServerCompositionTileBrushProps.alignment_y: Cell<AlignmentY>, "AlignmentY" of "ServerCompositionTileBrush")
     }
 
     /// `AlignmentY`.
@@ -207,17 +185,7 @@ impl ServerCompositionTileBrushProps {
 
     /// The composition property of `DestinationRect`.
     pub fn id_of_destination_rect_property() -> &'static CompositionPropertyOf<RelativeRect> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<RelativeRect>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionTileBrushProps, RelativeRect>(
-                "DestinationRect",
-                "ServerCompositionTileBrush",
-                |obj| props_of::<ServerCompositionTileBrushProps>(obj).destination_rect.get(),
-                |obj, v| props_of::<ServerCompositionTileBrushProps>(obj).destination_rect.set(v),
-                None,
-                None,
-            )
-        })
+        server_property!(ServerCompositionTileBrushProps.destination_rect: Cell<RelativeRect>, "DestinationRect" of "ServerCompositionTileBrush")
     }
 
     /// `DestinationRect`.
@@ -248,17 +216,7 @@ impl ServerCompositionTileBrushProps {
 
     /// The composition property of `SourceRect`.
     pub fn id_of_source_rect_property() -> &'static CompositionPropertyOf<RelativeRect> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<RelativeRect>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionTileBrushProps, RelativeRect>(
-                "SourceRect",
-                "ServerCompositionTileBrush",
-                |obj| props_of::<ServerCompositionTileBrushProps>(obj).source_rect.get(),
-                |obj, v| props_of::<ServerCompositionTileBrushProps>(obj).source_rect.set(v),
-                None,
-                None,
-            )
-        })
+        server_property!(ServerCompositionTileBrushProps.source_rect: Cell<RelativeRect>, "SourceRect" of "ServerCompositionTileBrush")
     }
 
     /// `SourceRect`.
@@ -289,17 +247,7 @@ impl ServerCompositionTileBrushProps {
 
     /// The composition property of `Stretch`.
     pub fn id_of_stretch_property() -> &'static CompositionPropertyOf<Stretch> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<Stretch>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionTileBrushProps, Stretch>(
-                "Stretch",
-                "ServerCompositionTileBrush",
-                |obj| props_of::<ServerCompositionTileBrushProps>(obj).stretch.get(),
-                |obj, v| props_of::<ServerCompositionTileBrushProps>(obj).stretch.set(v),
-                None,
-                None,
-            )
-        })
+        server_property!(ServerCompositionTileBrushProps.stretch: Cell<Stretch>, "Stretch" of "ServerCompositionTileBrush")
     }
 
     /// `Stretch`.
@@ -330,17 +278,7 @@ impl ServerCompositionTileBrushProps {
 
     /// The composition property of `TileMode`.
     pub fn id_of_tile_mode_property() -> &'static CompositionPropertyOf<TileMode> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<TileMode>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionTileBrushProps, TileMode>(
-                "TileMode",
-                "ServerCompositionTileBrush",
-                |obj| props_of::<ServerCompositionTileBrushProps>(obj).tile_mode.get(),
-                |obj, v| props_of::<ServerCompositionTileBrushProps>(obj).tile_mode.set(v),
-                None,
-                None,
-            )
-        })
+        server_property!(ServerCompositionTileBrushProps.tile_mode: Cell<TileMode>, "TileMode" of "ServerCompositionTileBrush")
     }
 
     /// `TileMode`.

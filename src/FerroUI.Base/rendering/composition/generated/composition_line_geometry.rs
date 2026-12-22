@@ -6,13 +6,13 @@
 
 use bitflags::bitflags;
 use crate::Vector;
-use crate::rendering::composition::animations::AnimationInstanceFactory;
 use crate::rendering::composition::animations::ICompositionAnimation;
 use crate::rendering::composition::expressions::ExpressionVariant;
 use crate::rendering::composition::server::CompositionProperty;
 use crate::rendering::composition::server::CompositionPropertyOf;
 use crate::rendering::composition::server::ServerPropertyValue;
-use crate::rendering::composition::server::props_of;
+use crate::rendering::composition::server::animate_from_batch;
+use crate::rendering::composition::server::server_property;
 use crate::rendering::composition::transport::BatchStreamReader;
 use crate::rendering::composition::transport::BatchStreamWriter;
 use crate::rendering::composition::transport::BatchValue;
@@ -20,7 +20,6 @@ use crate::rendering::composition::transport::BatchValueReader;
 use std::any::Any;
 use std::any::TypeId;
 use std::cell::Cell;
-use std::sync::OnceLock;
 use std::time::Duration;
 use super::CompositionGeometryHooks;
 use super::CompositionGeometryProps;
@@ -294,17 +293,7 @@ impl ServerCompositionLineGeometryProps {
 
     /// The composition property of `Start`.
     pub fn id_of_start_property() -> &'static CompositionPropertyOf<Vector> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<Vector>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionLineGeometryProps, Vector>(
-                "Start",
-                "ServerCompositionLineGeometry",
-                |obj| props_of::<ServerCompositionLineGeometryProps>(obj).start.get(),
-                |obj, v| props_of::<ServerCompositionLineGeometryProps>(obj).start.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerCompositionLineGeometryProps>(obj).start.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerCompositionLineGeometryProps>(obj).start.set(v.cast_or_default::<Vector>())),
-            )
-        })
+        server_property!(ServerCompositionLineGeometryProps.start: Cell<Vector>, "Start" of "ServerCompositionLineGeometry", readable, animated)
     }
 
     /// `Start` (animated).
@@ -319,17 +308,7 @@ impl ServerCompositionLineGeometryProps {
 
     /// The composition property of `End`.
     pub fn id_of_end_property() -> &'static CompositionPropertyOf<Vector> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<Vector>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionLineGeometryProps, Vector>(
-                "End",
-                "ServerCompositionLineGeometry",
-                |obj| props_of::<ServerCompositionLineGeometryProps>(obj).end.get(),
-                |obj, v| props_of::<ServerCompositionLineGeometryProps>(obj).end.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerCompositionLineGeometryProps>(obj).end.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerCompositionLineGeometryProps>(obj).end.set(v.cast_or_default::<Vector>())),
-            )
-        })
+        server_property!(ServerCompositionLineGeometryProps.end: Cell<Vector>, "End" of "ServerCompositionLineGeometry", readable, animated)
     }
 
     /// `End` (animated).
@@ -358,30 +337,16 @@ impl ServerCompositionLineGeometryProps {
             self.set_start(host, value);
         }
         if changed.contains(CompositionLineGeometryChangedFields::START_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `Start` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_start_property().base(),
-                ExpressionVariant::create(self.start.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_start_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.start.get()), committed_at);
         }
         if changed.contains(CompositionLineGeometryChangedFields::END) {
             let value = reader.read::<Vector>();
             self.set_end(host, value);
         }
         if changed.contains(CompositionLineGeometryChangedFields::END_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `End` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_end_property().base(),
-                ExpressionVariant::create(self.end.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_end_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.end.get()), committed_at);
         }
         ServerCompositionLineGeometryHooks::on_fields_deserialized(host, changed);
     }

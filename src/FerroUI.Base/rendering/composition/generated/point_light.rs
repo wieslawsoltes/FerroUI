@@ -8,7 +8,6 @@ use bitflags::bitflags;
 use crate::Vector3D;
 use crate::media::Color;
 use crate::rendering::composition::ICompositionObject;
-use crate::rendering::composition::animations::AnimationInstanceFactory;
 use crate::rendering::composition::animations::ICompositionAnimation;
 use crate::rendering::composition::expressions::ExpressionVariant;
 use crate::rendering::composition::server::AsServerRenderResource;
@@ -17,8 +16,9 @@ use crate::rendering::composition::server::CompositionPropertyOf;
 use crate::rendering::composition::server::IServerObject;
 use crate::rendering::composition::server::ServerPropertyValue;
 use crate::rendering::composition::server::ServerValueChange;
-use crate::rendering::composition::server::props_of;
+use crate::rendering::composition::server::animate_from_batch;
 use crate::rendering::composition::server::read_server_object;
+use crate::rendering::composition::server::server_property;
 use crate::rendering::composition::transport::BatchStreamReader;
 use crate::rendering::composition::transport::BatchStreamWriter;
 use crate::rendering::composition::transport::BatchValue;
@@ -28,7 +28,6 @@ use std::any::Any;
 use std::any::TypeId;
 use std::cell::Cell;
 use std::rc::Rc;
-use std::sync::OnceLock;
 use std::time::Duration;
 use super::CompositionLightHooks;
 use super::CompositionLightProps;
@@ -754,17 +753,7 @@ impl ServerPointLightProps {
 
     /// The composition property of `Color`.
     pub fn id_of_color_property() -> &'static CompositionPropertyOf<Color> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<Color>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerPointLightProps, Color>(
-                "Color",
-                "ServerPointLight",
-                |obj| props_of::<ServerPointLightProps>(obj).color.get(),
-                |obj, v| props_of::<ServerPointLightProps>(obj).color.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerPointLightProps>(obj).color.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerPointLightProps>(obj).color.set(v.cast_or_default::<Color>())),
-            )
-        })
+        server_property!(ServerPointLightProps.color: Cell<Color>, "Color" of "ServerPointLight", readable, animated)
     }
 
     /// `Color` (animated).
@@ -779,17 +768,7 @@ impl ServerPointLightProps {
 
     /// The composition property of `ConstantAttenuation`.
     pub fn id_of_constant_attenuation_property() -> &'static CompositionPropertyOf<f32> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<f32>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerPointLightProps, f32>(
-                "ConstantAttenuation",
-                "ServerPointLight",
-                |obj| props_of::<ServerPointLightProps>(obj).constant_attenuation.get(),
-                |obj, v| props_of::<ServerPointLightProps>(obj).constant_attenuation.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerPointLightProps>(obj).constant_attenuation.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerPointLightProps>(obj).constant_attenuation.set(v.cast_or_default::<f32>())),
-            )
-        })
+        server_property!(ServerPointLightProps.constant_attenuation: Cell<f32>, "ConstantAttenuation" of "ServerPointLight", readable, animated)
     }
 
     /// `ConstantAttenuation` (animated).
@@ -804,17 +783,7 @@ impl ServerPointLightProps {
 
     /// The composition property of `LinearAttenuation`.
     pub fn id_of_linear_attenuation_property() -> &'static CompositionPropertyOf<f32> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<f32>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerPointLightProps, f32>(
-                "LinearAttenuation",
-                "ServerPointLight",
-                |obj| props_of::<ServerPointLightProps>(obj).linear_attenuation.get(),
-                |obj, v| props_of::<ServerPointLightProps>(obj).linear_attenuation.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerPointLightProps>(obj).linear_attenuation.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerPointLightProps>(obj).linear_attenuation.set(v.cast_or_default::<f32>())),
-            )
-        })
+        server_property!(ServerPointLightProps.linear_attenuation: Cell<f32>, "LinearAttenuation" of "ServerPointLight", readable, animated)
     }
 
     /// `LinearAttenuation` (animated).
@@ -829,17 +798,7 @@ impl ServerPointLightProps {
 
     /// The composition property of `QuadraticAttenuation`.
     pub fn id_of_quadratic_attenuation_property() -> &'static CompositionPropertyOf<f32> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<f32>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerPointLightProps, f32>(
-                "QuadraticAttenuation",
-                "ServerPointLight",
-                |obj| props_of::<ServerPointLightProps>(obj).quadratic_attenuation.get(),
-                |obj, v| props_of::<ServerPointLightProps>(obj).quadratic_attenuation.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerPointLightProps>(obj).quadratic_attenuation.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerPointLightProps>(obj).quadratic_attenuation.set(v.cast_or_default::<f32>())),
-            )
-        })
+        server_property!(ServerPointLightProps.quadratic_attenuation: Cell<f32>, "QuadraticAttenuation" of "ServerPointLight", readable, animated)
     }
 
     /// `QuadraticAttenuation` (animated).
@@ -854,17 +813,7 @@ impl ServerPointLightProps {
 
     /// The composition property of `CoordinateSpace`.
     pub fn id_of_coordinate_space_property() -> &'static CompositionPropertyOf<Option<Rc<dyn IServerObject>>> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<Option<Rc<dyn IServerObject>>>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerPointLightProps, Option<Rc<dyn IServerObject>>>(
-                "CoordinateSpace",
-                "ServerPointLight",
-                |obj| props_of::<ServerPointLightProps>(obj).coordinate_space.get(),
-                |obj, v| props_of::<ServerPointLightProps>(obj).coordinate_space.set(v),
-                None,
-                None,
-            )
-        })
+        server_property!(ServerPointLightProps.coordinate_space: OptionCell<Rc<dyn IServerObject>>, "CoordinateSpace" of "ServerPointLight")
     }
 
     /// `CoordinateSpace`.
@@ -895,17 +844,7 @@ impl ServerPointLightProps {
 
     /// The composition property of `Offset`.
     pub fn id_of_offset_property() -> &'static CompositionPropertyOf<Vector3D> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<Vector3D>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerPointLightProps, Vector3D>(
-                "Offset",
-                "ServerPointLight",
-                |obj| props_of::<ServerPointLightProps>(obj).offset.get(),
-                |obj, v| props_of::<ServerPointLightProps>(obj).offset.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerPointLightProps>(obj).offset.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerPointLightProps>(obj).offset.set(v.cast_or_default::<Vector3D>())),
-            )
-        })
+        server_property!(ServerPointLightProps.offset: Cell<Vector3D>, "Offset" of "ServerPointLight", readable, animated)
     }
 
     /// `Offset` (animated).
@@ -920,17 +859,7 @@ impl ServerPointLightProps {
 
     /// The composition property of `Intensity`.
     pub fn id_of_intensity_property() -> &'static CompositionPropertyOf<f32> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<f32>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerPointLightProps, f32>(
-                "Intensity",
-                "ServerPointLight",
-                |obj| props_of::<ServerPointLightProps>(obj).intensity.get(),
-                |obj, v| props_of::<ServerPointLightProps>(obj).intensity.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerPointLightProps>(obj).intensity.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerPointLightProps>(obj).intensity.set(v.cast_or_default::<f32>())),
-            )
-        })
+        server_property!(ServerPointLightProps.intensity: Cell<f32>, "Intensity" of "ServerPointLight", readable, animated)
     }
 
     /// `Intensity` (animated).
@@ -945,17 +874,7 @@ impl ServerPointLightProps {
 
     /// The composition property of `MinAttenuationCutoff`.
     pub fn id_of_min_attenuation_cutoff_property() -> &'static CompositionPropertyOf<f32> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<f32>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerPointLightProps, f32>(
-                "MinAttenuationCutoff",
-                "ServerPointLight",
-                |obj| props_of::<ServerPointLightProps>(obj).min_attenuation_cutoff.get(),
-                |obj, v| props_of::<ServerPointLightProps>(obj).min_attenuation_cutoff.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerPointLightProps>(obj).min_attenuation_cutoff.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerPointLightProps>(obj).min_attenuation_cutoff.set(v.cast_or_default::<f32>())),
-            )
-        })
+        server_property!(ServerPointLightProps.min_attenuation_cutoff: Cell<f32>, "MinAttenuationCutoff" of "ServerPointLight", readable, animated)
     }
 
     /// `MinAttenuationCutoff` (animated).
@@ -970,17 +889,7 @@ impl ServerPointLightProps {
 
     /// The composition property of `MaxAttenuationCutoff`.
     pub fn id_of_max_attenuation_cutoff_property() -> &'static CompositionPropertyOf<f32> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<f32>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerPointLightProps, f32>(
-                "MaxAttenuationCutoff",
-                "ServerPointLight",
-                |obj| props_of::<ServerPointLightProps>(obj).max_attenuation_cutoff.get(),
-                |obj, v| props_of::<ServerPointLightProps>(obj).max_attenuation_cutoff.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerPointLightProps>(obj).max_attenuation_cutoff.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerPointLightProps>(obj).max_attenuation_cutoff.set(v.cast_or_default::<f32>())),
-            )
-        })
+        server_property!(ServerPointLightProps.max_attenuation_cutoff: Cell<f32>, "MaxAttenuationCutoff" of "ServerPointLight", readable, animated)
     }
 
     /// `MaxAttenuationCutoff` (animated).
@@ -1010,60 +919,32 @@ impl ServerPointLightProps {
             self.set_color(host, value);
         }
         if changed.contains(PointLightChangedFields::COLOR_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `Color` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_color_property().base(),
-                ExpressionVariant::create(self.color.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_color_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.color.get()), committed_at);
         }
         if changed.contains(PointLightChangedFields::CONSTANT_ATTENUATION) {
             let value = reader.read::<f32>();
             self.set_constant_attenuation(host, value);
         }
         if changed.contains(PointLightChangedFields::CONSTANT_ATTENUATION_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `ConstantAttenuation` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_constant_attenuation_property().base(),
-                ExpressionVariant::create(self.constant_attenuation.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_constant_attenuation_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.constant_attenuation.get()), committed_at);
         }
         if changed.contains(PointLightChangedFields::LINEAR_ATTENUATION) {
             let value = reader.read::<f32>();
             self.set_linear_attenuation(host, value);
         }
         if changed.contains(PointLightChangedFields::LINEAR_ATTENUATION_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `LinearAttenuation` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_linear_attenuation_property().base(),
-                ExpressionVariant::create(self.linear_attenuation.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_linear_attenuation_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.linear_attenuation.get()), committed_at);
         }
         if changed.contains(PointLightChangedFields::QUADRATIC_ATTENUATION) {
             let value = reader.read::<f32>();
             self.set_quadratic_attenuation(host, value);
         }
         if changed.contains(PointLightChangedFields::QUADRATIC_ATTENUATION_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `QuadraticAttenuation` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_quadratic_attenuation_property().base(),
-                ExpressionVariant::create(self.quadratic_attenuation.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_quadratic_attenuation_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.quadratic_attenuation.get()), committed_at);
         }
         if changed.contains(PointLightChangedFields::COORDINATE_SPACE) {
             let value = read_server_object(reader, compositor.as_ref());
@@ -1074,60 +955,32 @@ impl ServerPointLightProps {
             self.set_offset(host, value);
         }
         if changed.contains(PointLightChangedFields::OFFSET_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `Offset` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_offset_property().base(),
-                ExpressionVariant::create(self.offset.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_offset_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.offset.get()), committed_at);
         }
         if changed.contains(PointLightChangedFields::INTENSITY) {
             let value = reader.read::<f32>();
             self.set_intensity(host, value);
         }
         if changed.contains(PointLightChangedFields::INTENSITY_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `Intensity` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_intensity_property().base(),
-                ExpressionVariant::create(self.intensity.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_intensity_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.intensity.get()), committed_at);
         }
         if changed.contains(PointLightChangedFields::MIN_ATTENUATION_CUTOFF) {
             let value = reader.read::<f32>();
             self.set_min_attenuation_cutoff(host, value);
         }
         if changed.contains(PointLightChangedFields::MIN_ATTENUATION_CUTOFF_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `MinAttenuationCutoff` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_min_attenuation_cutoff_property().base(),
-                ExpressionVariant::create(self.min_attenuation_cutoff.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_min_attenuation_cutoff_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.min_attenuation_cutoff.get()), committed_at);
         }
         if changed.contains(PointLightChangedFields::MAX_ATTENUATION_CUTOFF) {
             let value = reader.read::<f32>();
             self.set_max_attenuation_cutoff(host, value);
         }
         if changed.contains(PointLightChangedFields::MAX_ATTENUATION_CUTOFF_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `MaxAttenuationCutoff` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_max_attenuation_cutoff_property().base(),
-                ExpressionVariant::create(self.max_attenuation_cutoff.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_max_attenuation_cutoff_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.max_attenuation_cutoff.get()), committed_at);
         }
         ServerPointLightHooks::on_fields_deserialized(host, changed);
     }
