@@ -12,7 +12,7 @@ namespace FerroUI.Avalonia.Interop;
 public unsafe struct FerroAvaloniaApiTableNative
 {
     /// <summary>The version of the table this assembly is written for (`FERRO_AVALONIA_API_TABLE_VERSION`).</summary>
-    internal const uint Expected = 24;
+    internal const uint Expected = 25;
     public readonly uint Version;
     public readonly uint StructSize;
     private readonly delegate* unmanaged[Cdecl]<int> _init;
