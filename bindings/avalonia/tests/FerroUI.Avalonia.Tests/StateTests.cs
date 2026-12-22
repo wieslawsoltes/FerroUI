@@ -309,6 +309,17 @@ internal static partial class Program
     /// its own class where that finds none, after values are set and cleared and elements moved at random.</summary>
     private static void TestInheritedValues()
     {
+        // With more values than there are slots, and each bit of the filter taken, FerroUI looks for the value: it has the default of the class too.
+        var (crowded, plain) = (new OtherLevelPanel(), new LevelPanel());
+        for (int i = 0; i < 64; i++)
+        {
+            var one = AvaloniaProperty.RegisterAttached<LevelPanel, Control, int>($"Crowd{i}");
+            crowded.SetValue(one, i + 1);
+            plain.SetValue(one, i + 1);
+        }
+        Assert(crowded.GetValue(LevelPanel.LevelProperty) == 2 && crowded.GetValue(LevelPanel.MarkProperty) == "two", $"The default of a class, got {crowded.GetValue(LevelPanel.LevelProperty)}");
+        Assert(plain.GetValue(LevelPanel.LevelProperty) == 1 && plain.GetValue(LevelPanel.MarkProperty) == "one", $"The default of the property, got {plain.GetValue(LevelPanel.LevelProperty)}");
+
         var random = new Random(20261222);
         var panels = Enumerable.Range(0, 24).Select(static i => i % 3 == 0 ? new OtherLevelPanel() : new LevelPanel()).ToArray();
         var levels = new Dictionary<LevelPanel, double>();
