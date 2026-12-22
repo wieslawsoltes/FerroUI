@@ -25,7 +25,7 @@ const VISUAL_ROOT: i32 = 5;
 
 // The lists of what is below it.
 const LOGICAL_CHILDREN: i32 = 0;
-const VISUAL_CHILDREN: i32 = 1;
+pub(crate) const VISUAL_CHILDREN: i32 = 1;
 const PANEL_CHILDREN: i32 = 2;
 
 // What happens to it (`tree` in `bridge.json`).

@@ -240,7 +240,13 @@ mod tests {
                 match way {
                     0 => assert_eq!((t.set_handle)(parent, child_property, child), ferroui_capi::FERRO_OK),
                     1 => assert_eq!((t.panel_insert_child)(parent, -1, child), ferroui_capi::FERRO_OK),
-                    _ => assert_eq!((t.visual_insert)(parent, child, -1), ferroui_capi::FERRO_OK),
+                    _ => {
+                        let [above, below] = [parent, child].map(|handle| ferroui_capi::object_of(handle).unwrap());
+                        let came = std::ptr::from_ref::<ferroui_base::FerroObject>(&below).cast::<std::ffi::c_void>();
+                        // SAFETY: both elements live through the call.
+                        let status = unsafe { managed_trees::ferro_avalonia_tree_change(&*above, managed_trees::VISUAL_CHILDREN, 0, std::ptr::null(), 0, &raw const came, 1) };
+                        assert_eq!(status, ferroui_capi::FERRO_OK);
+                    }
                 }
                 let weak = [parent, child].map(|handle| ferroui_capi::object_of(handle).unwrap().downgrade());
                 let order = if parent_first { [parent, child] } else { [child, parent] };

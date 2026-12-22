@@ -1004,12 +1004,14 @@ impl StyledElement {
 
     /// Makes the element the root of a tree of its own: a class of a binding may be one where the class of FerroUI it derives from is
     /// none. Its table says so from here on.
+    #[doc(hidden)]
     #[cfg(feature = "language-binding")]
     pub fn become_logical_root(&self) {
         self.logical_root.set(Some(self.to_ref().downgrade()));
     }
 
     /// The root of the logical tree the element is attached to.
+    #[doc(hidden)]
     #[cfg(feature = "language-binding")]
     pub fn attached_logical_root(&self) -> Option<Ref<StyledElement>> {
         self.logical_root()
