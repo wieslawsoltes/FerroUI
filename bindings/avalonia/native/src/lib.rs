@@ -20,6 +20,7 @@ pub mod api_table;
 pub mod backend;
 mod beside;
 mod cells;
+mod class_parts;
 pub mod bound;
 pub mod by_event;
 pub mod changes;
@@ -229,6 +230,7 @@ mod tests {
     /// What needs the UI thread, which is the first one that asks: one test for all of it.
     #[test]
     fn on_the_ui_thread() {
+        class_parts::all();
         pool::tests::memory_keeps_what_is_in_it();
         managed::tests::the_second_object_of_an_element_stays_when_the_first_is_released();
         managed::tests::an_event_is_told_from_its_first_handler_on();

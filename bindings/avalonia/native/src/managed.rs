@@ -13,17 +13,13 @@
 
 pub use crate::managed_calls::*;
 use crate::custom_draw::run_managed_render;
-use crate::managed_gestures::{GestureTable, ManagedRecognizer};
 use crate::managed_object::Form;
-use crate::managed_panels::ManagedPanel;
 use crate::managed_media::slice;
-use crate::managed_range::ManagedRange;
 use crate::managed_selection::ManagedSelection;
 use crate::managed_trees::{tell, DATA_CONTEXT_BEGINS, DATA_CONTEXT_ENDS};
 use crate::records::{give_first_record, give_record, hold, numbered, record_of, take_from, Record};
 use ferroui_base::collections::FerroList;
 use ferroui_base::controls::{NameScope, NameScopeRef};
-use ferroui_base::input::gesture_recognizers::GestureRecognizer;
 use ferroui_base::input::InputElement;
 use ferroui_base::layout::{Layoutable, MeasureHold};
 use ferroui_base::media::{DrawingContext, Geometry};
@@ -37,11 +33,11 @@ use ferroui_capi::{
 use ferroui_controls::automation::peers::AutomationPeer;
 use ferroui_controls::generators::RecycleKey;
 use ferroui_controls::language_binding::is_reused;
-use ferroui_controls::shapes::{Path, Shape};
+use ferroui_controls::shapes::Shape;
 use ferroui_controls::presenters::ContentPresenter;
-use ferroui_controls::primitives::{Popup, PopupFlyoutBase, RangeBase, SelectingItemsControl, TemplateAppliedEventArgs, TemplatedControl};
+use ferroui_controls::primitives::{Popup, PopupFlyoutBase, SelectingItemsControl, TemplateAppliedEventArgs, TemplatedControl};
 use ferroui_controls::templates::{IControlTemplate, ITemplateOf, ITemplateWithParam, TemplateResult};
-use ferroui_controls::{Application, AutoCompleteBox, Control, Flyout, ItemsControl, ItemsSource, Panel, TopLevel, TreeView, TreeViewItem, VirtualizingPanel, Window};
+use ferroui_controls::{Application, AutoCompleteBox, Control, ItemsControl, ItemsSource, Panel, TopLevel, TreeViewItem, VirtualizingPanel, Window};
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::ffi::{c_char, c_void};
@@ -474,7 +470,7 @@ fn container_prepared_slot(this: &ItemsControl, container: &Ref<Control>, item: 
 }
 
 /// Tells .NET whose items a panel shows that makes only the containers that are seen.
-fn panel_hosted_slot(this: &VirtualizingPanel, before: Option<&Ref<ItemsControl>>) {
+pub(crate) fn panel_hosted_slot(this: &VirtualizingPanel, before: Option<&Ref<ItemsControl>>) {
     (original_table(this).on_items_control_changed)(this, before);
     if let Some((peer, calls)) = managed(this.upcast()) {
         // SAFETY: as in `measure_slot`; the caller has the control through the call.
@@ -526,6 +522,50 @@ fn update_geometry_slot(_this: &Shape, _geometry: &Ref<Geometry>) -> bool {
 
 // ---- the tables ---------------------------------------------------------------------------------
 
+/// Has .NET take part in the containers of an items control.
+///
+/// # Safety
+/// `table` is the table of an items control.
+pub(crate) unsafe fn patch_items(table: *mut u8, hooks: u32) {
+    if hooks & HOOK_ITEMS == 0 {
+        return;
+    }
+    crate::managed_selection::listen();
+    // SAFETY: the caller's.
+    let items = unsafe { &mut *(table as *mut ItemsTable) };
+    items.needs_container_override = needs_container_slot;
+    items.create_container_for_item_override = create_container_slot;
+    items.prepare_container_for_item_override = prepare_container_slot;
+    items.container_for_item_prepared_override = container_prepared_slot;
+    items.container_index_changed_override = container_index_changed_slot;
+    items.clear_container_for_item_override = clear_container_slot;
+}
+
+/// Has .NET make the presenter of a flyout.
+///
+/// # Safety
+/// `table` is the table of a flyout.
+pub(crate) unsafe fn patch_flyout(table: *mut u8, hooks: u32) {
+    if hooks & HOOK_TEMPLATE != 0 {
+        // SAFETY: the caller's.
+        unsafe { (*(table as *mut <PopupFlyoutBase as ObjectType>::VTable)).create_presenter = create_presenter_slot };
+    }
+}
+
+/// Has .NET make the geometry of a shape.
+///
+/// # Safety
+/// `table` is the table of a shape.
+pub(crate) unsafe fn patch_shape(table: *mut u8, hooks: u32) {
+    if hooks & HOOK_TEMPLATE == 0 {
+        return;
+    }
+    // SAFETY: the caller's.
+    let shape = unsafe { &mut *(table as *mut <Shape as ObjectType>::VTable) };
+    shape.create_defining_geometry = create_geometry_slot;
+    shape.update_defining_geometry = update_geometry_slot;
+}
+
 /// The table of the class `original` with the slots of `hooks` replaced: made once for each.
 fn patched(original: *const FerroObjectVTable, size: usize, hooks: u32, class: *const ManagedClass, object: &FerroObject) -> *const () {
     let key = (original as usize, class as usize, hooks);
@@ -562,8 +602,6 @@ fn patched(original: *const FerroObjectVTable, size: usize, hooks: u32, class: *
         }
         if hooks & HOOK_TREES != 0 {
             crate::managed_trees::patch(table, object);
-        } else if object.is::<SelectingItemsControl>() {
-            (*(table as *mut StyledTable)).on_initialized = crate::managed_selection::initialized_slot;
         }
         if hooks & HOOK_ROOT != 0 {
             crate::managed_trees::patch_root(table, object);
@@ -596,45 +634,15 @@ fn patched(original: *const FerroObjectVTable, size: usize, hooks: u32, class: *
         if object.is::<Control>() && hooks & HOOK_LOAD != 0 {
             crate::managed_events::patch_load(&mut *(table as *mut <Control as ObjectType>::VTable));
         }
-        if object.is::<GestureRecognizer>() && hooks & HOOK_GESTURES != 0 {
-            crate::managed_gestures::patch(&mut *(table as *mut GestureTable));
-        }
         if hooks & HOOK_MEMBERS != 0 {
             crate::managed_events::patch_members(table, object);
         }
         crate::managed_events::patch_asked(table, object, hooks);
-        if object.is::<PopupFlyoutBase>() && hooks & HOOK_TEMPLATE != 0 {
-            (*(table as *mut <PopupFlyoutBase as ObjectType>::VTable)).create_presenter = create_presenter_slot;
-        }
-        if object.is::<Shape>() && hooks & HOOK_TEMPLATE != 0 {
-            let shape = &mut *(table as *mut <Shape as ObjectType>::VTable);
-            shape.create_defining_geometry = create_geometry_slot;
-            shape.update_defining_geometry = update_geometry_slot;
-        }
         if object.is::<TemplatedControl>() && hooks & HOOK_TEMPLATE != 0 {
             (*(table as *mut LayoutTable)).apply_template = change_template_slot;
             (*(table as *mut TemplatedTable)).on_apply_template = apply_template_slot;
         }
-        if object.is::<ItemsControl>() && hooks & HOOK_ITEMS != 0 {
-            let items = &mut *(table as *mut ItemsTable);
-            items.needs_container_override = needs_container_slot;
-            items.create_container_for_item_override = create_container_slot;
-            items.prepare_container_for_item_override = prepare_container_slot;
-            items.container_for_item_prepared_override = container_prepared_slot;
-            items.container_index_changed_override = container_index_changed_slot;
-            items.clear_container_for_item_override = clear_container_slot;
-        }
-        if hooks & HOOK_SELECTING != 0 && object.is::<SelectingItemsControl>() {
-            crate::by_event::selecting::patch(&mut *(table as *mut <SelectingItemsControl as ObjectType>::VTable));
-        } else if hooks & HOOK_SELECTING != 0 && object.is::<TreeView>() {
-            crate::by_event::tree::patch(&mut *(table as *mut <TreeView as ObjectType>::VTable));
-        }
-        if object.is::<VirtualizingPanel>() && hooks & HOOK_ITEMS != 0 {
-            (*(table as *mut <VirtualizingPanel as ObjectType>::VTable)).on_items_control_changed = panel_hosted_slot;
-        }
-        if object.is::<VirtualizingPanel>() && hooks & HOOK_VIRTUALIZING != 0 {
-            crate::managed_panels::patch(&mut *(table as *mut <VirtualizingPanel as ObjectType>::VTable));
-        }
+        crate::class_parts::patch(table, object, hooks);
         let head: &'static PatchedHead = &*head;
         TABLES.with(|tables| tables.borrow_mut().insert(key, head));
         (head as *const PatchedHead).add(1) as *const ()
@@ -730,22 +738,10 @@ pub extern "C" fn ferro_avalonia_type(id: i64) -> *const TypeInfo {
 /// The class an object of `class` is made as: for one that can not be made and that applications derive from, the simplest that can. Its
 /// constructor is known then, also without the tables of types.
 fn stand_in(class: &'static TypeInfo) -> &'static TypeInfo {
-    let is = |abstract_class: &'static TypeInfo| std::ptr::eq(class, abstract_class);
-    if is(RangeBase::TYPE) {
-        TypeInfo::register_constructor::<ManagedRange>()
-    } else if is(GestureRecognizer::TYPE) {
-        TypeInfo::register_constructor::<ManagedRecognizer>()
-    } else if is(VirtualizingPanel::TYPE) {
-        TypeInfo::register_constructor::<ManagedPanel>()
-    } else if is(Shape::TYPE) {
-        TypeInfo::register_constructor::<Path>()
-    } else if is(ferroui_base::controls::ResourceProvider::TYPE) {
-        TypeInfo::register_constructor::<crate::managed_resources::ManagedProvider>()
-    } else if is(PopupFlyoutBase::TYPE) {
-        TypeInfo::register_constructor::<Flyout>()
-    } else {
-        crate::graphics::stand_in(class)
+    if std::ptr::eq(class, ferroui_base::controls::ResourceProvider::TYPE) {
+        return TypeInfo::register_constructor::<crate::managed_resources::ManagedProvider>();
     }
+    crate::class_parts::stand_in(class).unwrap_or_else(|| crate::graphics::stand_in(class))
 }
 
 /// Makes the class `name` of .NET a type of FerroUI that derives from `parent`. UI thread only.
@@ -848,11 +844,11 @@ pub unsafe extern "C" fn ferro_avalonia_make(class: *const TypeInfo, count: i32,
     // SAFETY: the caller's.
     let made_as: &'static TypeInfo = managed.map_or_else(|| unsafe { &*class }, |class| class.made_as);
     // What is no part of a tree, a window or a popup does something when it is made.
-    let can_wait = Visual::TYPE.is_assignable_from(made_as) && !TopLevel::TYPE.is_assignable_from(made_as) && !Popup::TYPE.is_assignable_from(made_as);
+    let can_wait = made_as.derives_from(Visual::IDENTITY) && !made_as.derives_from(TopLevel::IDENTITY) && !made_as.derives_from(Popup::IDENTITY);
     let count = if can_wait { count } else { count.min(1) };
     let mut ready = 0;
-    let is_style = ferroui_base::styling::StyleBase::TYPE.is_assignable_from(made_as);
-    let is_application = Application::TYPE.is_assignable_from(made_as);
+    let is_style = made_as.derives_from(ferroui_base::styling::StyleBase::IDENTITY);
+    let is_application = made_as.derives_from(Application::IDENTITY);
     let connects = needs_connection(made_as) || managed.and_then(|class| class.hooks.get()).unwrap_or(0) & HOOK_SIGNALS != 0;
     status_of(|| {
         while ready < count {
@@ -878,9 +874,6 @@ pub unsafe extern "C" fn ferro_avalonia_make(class: *const TypeInfo, count: i32,
             if let Some(hooks) = managed.and_then(|class| class.hooks.get()).filter(|_| maker.is_some() || class_of(object).is_some()) {
                 record.set_hooks(hooks);
                 record.is_known.set(true);
-                if hooks & HOOK_ITEMS != 0 {
-                    crate::managed_selection::listen();
-                }
                 if hooks & HOOK_ROOT != 0 {
                     crate::managed_trees::make_root(object);
                 }
@@ -979,9 +972,6 @@ pub extern "C" fn ferro_avalonia_managed_attach(handle: FerroHandle, data: *mut 
     if hooks & HOOK_ROOT != 0 && before.is_none_or(|peer| peer.hooks & HOOK_ROOT == 0) {
         crate::managed_trees::make_root(&object);
     }
-    if hooks & HOOK_ITEMS != 0 {
-        crate::managed_selection::listen();
-    }
     if before.is_none() && class_of(&object).is_none() {
         // An object FerroUI made: no table of a class of .NET tells its changes. All of them have the same handler.
         let handler = object.add_property_changed_handler(TELL.with(Rc::clone));
@@ -1004,42 +994,19 @@ pub(crate) fn hear_template(object: &FerroObject) {
 
 /// Whether [`connect`] does anything for the objects of a class that have no events FerroUI tells (`HOOK_SIGNALS`).
 fn needs_connection(class: &'static TypeInfo) -> bool {
-    let known: [&TypeInfo; 8] = [
-        Window::TYPE,
-        AutoCompleteBox::TYPE,
-        ferroui_controls::TabItem::TYPE,
-        ferroui_controls::primitives::FlyoutBase::TYPE,
-        ferroui_controls::ContextMenu::TYPE,
-        ferroui_controls::CommandBar::TYPE,
-        ferroui_controls::Page::TYPE,
-        ferroui_controls::ScrollViewer::TYPE,
-    ];
-    known.iter().any(|known| known.is_assignable_from(class))
+    class.derives_from(Window::IDENTITY) || crate::class_parts::connects(class)
 }
 
 /// What an element FerroUI tells .NET of needs beyond its table.
 fn connect(object: &Ref<FerroObject>) {
     if let Some(window) = object.cast::<Window>() {
         connect_window(&window);
-    } else if let Some(tab) = object.downcast_ref::<ferroui_controls::TabItem>() {
-        // The styles of .NET show which tab is selected.
-        tab.leave_indicator_to_theme();
-    } else if let Some(bar) = object.downcast_ref::<ferroui_controls::CommandBar>() {
-        crate::managed_lists::connect(object, bar);
-    } else if let Some(page) = object.downcast_ref::<ferroui_controls::Page>() {
-        crate::managed_pages::connect(page);
-    } else if let Some(viewer) = object.downcast_ref::<ferroui_controls::ScrollViewer>() {
-        crate::managed_scroll::connect(viewer);
-    } else if let Some(control) = object.downcast_ref::<AutoCompleteBox>() {
-        crate::managed_search::connect(object, control);
-    } else if let Some(settings) = object.downcast_ref::<ferroui_controls::PipsPagerTemplateSettings>() {
-        crate::managed_made::connect(object, settings);
     } else if let Some(peer) = object.cast::<AutomationPeer>() {
         let told = crate::managed_automation::tell_changes(&peer);
         hold(object);
         SUBSCRIPTIONS.with(|all| all.borrow_mut().entry(address_of(object)).or_default().peer = Some(told));
     }
-    crate::managed_popups::connect(object);
+    crate::class_parts::connect(object);
     if peer_of(object).is_some_and(|peer| peer.hooks & HOOK_SIGNALS != 0) {
         crate::managed_events::OVERRIDDEN_SIGNALS.iter().for_each(|member| hear_signal(object, *member));
     }
