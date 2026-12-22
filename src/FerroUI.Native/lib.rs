@@ -162,6 +162,11 @@ pub use dawn::{
     MacOSDawnSurfaceFactory, MacOSDawnSurfaceHooks, MacOSLiveResizeCoordinator, MACOS_DAWN_DISABLED_TOGGLES,
 };
 
+/// The device of the first window, made while the application is still starting.
+#[cfg(all(target_os = "macos", feature = "language-binding"))]
+#[doc(hidden)]
+pub use metal::ahead;
+
 #[cfg(target_os = "macos")]
 pub use self::{
     mac_os_accessibility_settings::register_accessibility_settings,

@@ -14,7 +14,8 @@ use crate::threading::{Dispatcher, DispatcherPriority};
 use crate::utilities::{HandlerList, ReleaseAtRest};
 use rustc_hash::FxHashSet;
 use crate::{FerroLocator, LocatorExtensions};
-use std::cell::{Cell, RefCell};
+use ferroui_system::cell::RefCell;
+use std::cell::Cell;
 use std::collections::{HashMap, VecDeque};
 use std::rc::{Rc, Weak};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -680,7 +681,7 @@ impl Compositor {
     }
 
     fn this(&self) -> Rc<Compositor> {
-        self.this.upgrade().expect("the compositor is alive while it is used")
+        ferroui_system::expected!(self.this.upgrade(), "the compositor is alive while it is used")
     }
 
     fn trigger_commit_requested(&self) {
@@ -820,6 +821,7 @@ impl Compositor {
 
     fn prepare_commit(&self) -> (Arc<CompositionBatch>, CommittedBatch) {
         self.dispatcher.verify_access();
+        crate::start_time!(Record);
 
         let commit = self.next_commit.borrow_mut().get_or_insert_with(CompositionBatch::new).clone();
 

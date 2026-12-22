@@ -2498,6 +2498,26 @@ What changed, in the order of the bytes:
   them. A property of a class and a value type is a view of the one of the value type: 122 of them had the construction written out. A read
   or a write on an object whose class declared the property asks nothing, where it compared the bases before; on a derived class it is one
   search where it was one search and two walks over the bases. Estimated 230 kB.
+- **The first use of a property is a description.** 1,791 accessors had 357 kB in their first call: the initialisation of the class, the
+  second look at the cell, ten options with their defaults, the write of the cell and the registration of the type of the values, about 200
+  bytes each. `__property_first_use` of an accessor now gives the cell it has in a register anyway, the class, the function that registers
+  and what the type of the values has to one function for all. A property with a default value and nothing else, as four in five are, names
+  its class, its name and the value; the options are written once for each storage type. The inlined part of an accessor is what it was:
+  the read of the cell and a call. Estimated 200 kB.
+- **A place that makes something is a size and a call.** The library has 22,300 of them, 19,200 with a size known when it is compiled. Each
+  had the call of an empty function, the alignment, a look for null and, for 14,800, a call with both numbers for the case without
+  memory: 440 kB. The allocator (`ferroui_system::memory`) never answers a size of its lists with null, so the compiler leaves the look
+  and the case out; it takes the size alone. With whole-program optimization the lists themselves would be written out at each place,
+  about 100 bytes for a new block and 60 for a freed one, 3 MB together. The functions of the allocator are not inlined for that reason. The
+  instructions of a block made and freed are those of the library without that optimization (14.4 against 14.5 billion in the same run).
+  A block above 2,048 bytes can be null as before: a picture with a wrong size is refused, not a fault.
+- **A fault in code that is copied has no position.** Of 37,300 places that end the process with a text, 50 lines of the source make 45 %:
+  small functions that are inlined, and functions made for each type. Each place kept its position (24 bytes) and the instructions that
+  load it, and for a missing value the text and its length. `ferroui_system::cell::RefCell` is the cell of the standard library with one
+  function for all borrows that fail, and `ferroui_system::expected!` is `Option::expect` with the text in a function of its own. The 43
+  files with the most copied borrows use the cell for their private fields (9,186 places), and 29 lines use the option (5,698 places). A cell
+  of a public function stays the one of the standard library. The instructions of a borrow that succeeds are the same, compared in a small
+  program; a build with debug assertions still tells the position. Estimated 240 kB, also for applications in Rust.
 
 **Exported functions.** 1,754 functions of the C ABI had 1.23 MB of code and their closures 0.24 MB: a function that reads one property had
 1,100 bytes, of which most found the object, gave a handle, or made a text for a failure. These are one function each now (`shim.rs`,

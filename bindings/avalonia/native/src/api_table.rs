@@ -28,7 +28,7 @@ use crate::{
 use ferroui_capi::*;
 use std::ffi::{c_char, c_void};
 
-pub const FERRO_AVALONIA_API_TABLE_VERSION: u32 = 26;
+pub const FERRO_AVALONIA_API_TABLE_VERSION: u32 = 27;
 
 /// Versioned function-pointer table returned by [`ferro_avalonia_api_table`].
 /// Every field is a direct `extern "C"` function pointer with stable layout.
@@ -133,7 +133,6 @@ pub struct FerroAvaloniaApiTable {
     // The input of the elements of .NET (`managed_input.rs`).
     pub input_base: extern "C" fn(FerroHandle, i32, i64, bool) -> bool,
     pub input_raise: unsafe extern "C" fn(FerroHandle, *mut InputEvent, FerroHandle) -> FerroStatus,
-    pub member: extern "C" fn(FerroHandle, i32) -> FerroStatus,
     pub watch_classes: extern "C" fn(FerroHandle) -> FerroStatus,
 }
 
@@ -205,7 +204,6 @@ static API_TABLE: FerroAvaloniaApiTable = FerroAvaloniaApiTable {
     window_set_scaling: ferro_avalonia_window_set_scaling,
     input_base: ferro_avalonia_input_base,
     input_raise: ferro_avalonia_input_raise,
-    member: ferro_avalonia_member,
     watch_classes: ferro_avalonia_watch_classes,
 };
 
@@ -214,6 +212,7 @@ static API_TABLE: FerroAvaloniaApiTable = FerroAvaloniaApiTable {
 /// and theme is offered, and the classes .NET has are entered. Never fails. Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_api_table() -> *const FerroAvaloniaApiTable {
+    ferroui_base::diagnostics::start_times::begin();
     crate::offered::all();
     #[cfg(not(feature = "all-types"))]
     {
@@ -229,6 +228,7 @@ pub extern "C" fn ferro_avalonia_api_table() -> *const FerroAvaloniaApiTable {
 /// out what the program does not call. Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_linked(version: u32, numbers: i64, functions: u64) -> bool {
+    ferroui_base::diagnostics::start_times::begin();
     version == FERRO_AVALONIA_API_TABLE_VERSION && numbers == ferro_api_fingerprint() && functions == crate::bound::FINGERPRINT
 }
 

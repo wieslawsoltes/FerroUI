@@ -5,7 +5,8 @@ use crate::ferro_property_metadata::{CoerceValueCallback, CoercionOperations, De
 use crate::utilities::OptionCell;
 use crate::{BoxedValue, EnumValue, FerroObject, FerroProperty, StyledPropertyMetadata, StyledValue};
 use std::any::{Any, TypeId};
-use std::cell::{Cell, RefCell};
+use ferroui_system::cell::RefCell;
+use std::cell::Cell;
 use std::rc::Rc;
 
 /// The untyped interface of an [`EffectiveValue`].
@@ -598,7 +599,7 @@ impl<T: Clone + 'static> EffectiveValue<T> {
     #[cold]
     #[inline(never)]
     fn replace_inputs_with_default(&self) -> (T, T) {
-        let uncommon = self.uncommon.as_ref().expect("a coerced write has the uncommon fields");
+        let uncommon = ferroui_system::expected!(self.uncommon.as_ref(), "a coerced write has the uncommon fields");
         let default = self.metadata.default_value().clone();
         (uncommon.uncoerced_value.replace(default.clone()), uncommon.uncoerced_base_value.replace(default))
     }
@@ -610,7 +611,7 @@ impl<T: Clone + 'static> EffectiveValue<T> {
     #[inline(never)]
     fn pending_input(&self, value: T, priority: BindingPriority, pending: EntryCoercion) -> (T, Option<T>) {
         if pending == EntryCoercion::RestoreBase {
-            let uncommon = self.uncommon.as_ref().expect("a coerced write has the uncommon fields");
+            let uncommon = ferroui_system::expected!(self.uncommon.as_ref(), "a coerced write has the uncommon fields");
             return (uncommon.uncoerced_base_value.borrow().clone(), None);
         }
         let output = match self.metadata.explicit_coercion() {
@@ -628,7 +629,7 @@ impl<T: Clone + 'static> EffectiveValue<T> {
         if self.state.base_priority.get() != BindingPriority::LocalValue {
             return true;
         }
-        let uncommon = self.uncommon.as_ref().expect("a coerced write has the uncommon fields");
+        let uncommon = ferroui_system::expected!(self.uncommon.as_ref(), "a coerced write has the uncommon fields");
         // Compared in place: a comparison does not write the input it reads.
         !(uncommon.operations.equals)(&uncommon.uncoerced_base_value.borrow(), requested)
     }
@@ -730,7 +731,7 @@ impl<T: Clone + 'static> EffectiveValue<T> {
         is_overridden_current_value: bool,
         is_coerced_default_value: bool,
     ) {
-        let uncommon_fields = self.uncommon.as_ref().expect("a coerced write has the uncommon fields");
+        let uncommon_fields = ferroui_system::expected!(self.uncommon.as_ref(), "a coerced write has the uncommon fields");
         let operations = &uncommon_fields.operations;
         // What the untyped store asked of this write instead of a coercion of its input.
         let (value, output) = match self.state.pending_coercion.replace(EntryCoercion::Recompute) {
@@ -938,7 +939,7 @@ pub(crate) fn box_stored<T: StyledValue>(property: &'static FerroProperty, value
     if T::SHARED_STORAGE {
         let mut boxed = None;
         with_values(property, None, value, |_, value| boxed = property.styled_codec().box_value(value));
-        boxed.expect("the property boxes a value of its own type")
+        ferroui_system::expected!(boxed, "the property boxes a value of its own type")
     } else {
         Rc::new(value.clone())
     }
@@ -955,7 +956,7 @@ impl<T: StyledValue> EffectiveValue<T> {
         old_value: Option<&dyn EffectiveValueDyn>,
         new_value: Option<&dyn EffectiveValueDyn>,
     ) {
-        let source = (source as &dyn Any).downcast_ref::<Self>().expect("inherited value has the property's Rust type");
+        let source = ferroui_system::expected!((source as &dyn Any).downcast_ref::<Self>(), "inherited value has the property's Rust type");
         debug_assert!(old_value.is_some() || new_value.is_some());
         let default = || source.metadata.default_value().clone();
         let o = old_value.map(|v| cast_effective_value::<T>(v).value()).unwrap_or_else(default);
@@ -1149,7 +1150,7 @@ impl<T: StyledValue> EffectiveValue<T> {
         }
 
         if value_changed {
-            self.notify_value_changed(owner, old_value.expect("the old value of a changed value is kept"));
+            self.notify_value_changed(owner, ferroui_system::expected!(old_value, "the old value of a changed value is kept"));
         } else if base_value_changed {
             self.notify_base_value_changed(owner);
         }
@@ -1259,7 +1260,7 @@ impl<T: StyledValue> EffectiveValueDyn for EffectiveValue<T> {
         debug_assert!(self.state.base_priority.get() != BindingPriority::Unset);
         self.state.update_value_entry(None, BindingPriority::Animation);
         // A coerced value takes its uncoerced base value instead (`EntryCoercion::RestoreBase`).
-        let base = self.base_value().expect("base value is set");
+        let base = ferroui_system::expected!(self.base_value(), "base value is set");
         self.set_and_raise_core(owner, base, self.state.base_priority.get(), false, false);
     }
 

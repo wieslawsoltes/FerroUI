@@ -353,7 +353,12 @@ namespace Avalonia
                     return;
                 }
             }
-            if (isEffective && property.NeedsSync && !isGiven) SyncPropertyToFerro(property, old, value);
+            if (isEffective && property.NeedsSync && !isGiven)
+            {
+                SyncPropertyToFerro(property, old, value);
+                // A class of FerroUI may have made another value of it (`take_coerced` in `store.rs`).
+                if (StyledProperty<T>.HasObjects && EqualityComparer<T>.Default.Equals(old, value = GetValue(property))) return;
+            }
             if (!typeof(T).IsValueType && property.IsElement && isEffective)
             {
                 ElementValueChanged(old, value);
@@ -477,7 +482,7 @@ namespace Avalonia
         {
             string text => text,
             char letter => letter == 0 ? "" : letter.ToString(),
-            Animation.IPageTransition transition => Animation.OwnTransitions.WordsOf(transition),
+            IFerroWords own when OwnAssemblies.Contains(own.GetType()) => own.Words,
             TextTrimming => value.ToString(),
             IEnumerable<FontFeature> features => string.Join(",", features),
             // The same in every culture, as FerroUI reads it with its own.
@@ -485,8 +490,11 @@ namespace Avalonia
             decimal or TimeSpan => ((IFormattable)value).ToString(null, CultureInfo.InvariantCulture),
             IFormattable formattable when isRead => formattable.ToString(null, CultureInfo.InvariantCulture),
             ValueType when isRead => value.ToString(),
-            _ => null,
+            _ => WordsOf?.Invoke(value),
         };
+
+        /// <summary>The words of a value of a class of an application, once there is a property with such values (<c>brought</c> in bind.json).</summary>
+        internal static Func<object, string?>? WordsOf;
 
         // ---- Bindings ----------------------------------------------------------------------------------------------------
 

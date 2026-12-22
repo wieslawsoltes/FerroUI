@@ -1,16 +1,18 @@
 //! Members of the controls of FerroUI the C ABI has no function for yet, by the rules of [`crate::members`]: the events that hand out their object,
-//! what a menu bar of the system says to a menu, and the lists of native menus and tray icons (`ferro_avalonia_set_parts`).
+//! and what a menu bar of the system says to a menu.
 
-use ferroui_base::reactive::Subscription;
-use ferroui_base::{FerroObject, ObjectType, Ref, Upcast};
-use ferroui_capi::shim::{self, FerroReleaseFn};
-use ferroui_capi::{handle_of, object_of, FerroHandle, FerroStatus};
+use ferroui_base::reactive::{ObservableExt, Subscription};
+use ferroui_base::{FerroObject, ObjectType, Ref, StyledElement, TypeInfo, Upcast};
+use ferroui_capi::shim::{self, FerroEventDataFn, FerroReleaseFn};
+use ferroui_capi::{handle_of, object_of, FERRO_INVALID_ARGUMENT, FerroHandle, FerroStatus};
+use crate::managed::address_of;
 use ferroui_capi_base::{opaque, FerroBaseSize};
 use ferroui_controls::chrome::WindowDrawnDecorationsContent;
 use ferroui_controls::language_binding;
 use ferroui_controls::presenters::ScrollContentPresenter;
+use ferroui_controls::utils::AncestorFinder;
 use ferroui_controls::{
-    Application, Control, Design, NativeMenu, NativeMenuItem, NativeMenuItemBase, RefreshCompletionDeferral, ScrollViewer, TableViewColumn, TableViewColumnHeader, TrayIcon, TrayIcons,
+    Application, Control, Design, NativeMenu, NativeMenuItem, RefreshCompletionDeferral, ScrollViewer, TableViewColumn, TableViewColumnHeader,
 };
 use std::ffi::{c_char, c_void};
 use ferroui_controls::documents::Inline;
@@ -35,6 +37,36 @@ unsafe fn hear<T: ObjectType>(
         // SAFETY: the function takes the data it came with.
         let heard = subscribe(&object, Box::new(move || unsafe { handler.function()(handler.user_data()) }));
         out.set(opaque::insert::<Subscription>(heard));
+        Ok(())
+    })
+}
+
+/// Tells a function the address of the nearest element of a class above one, 0 for none: now, and whenever it is another one, for as long as there is the
+/// subscription in `out`. UI thread only.
+///
+/// # Safety
+/// `ancestor` is a type `ferro_avalonia_class` or `ferro_avalonia_type` gave, `release` may be called with `data` once, on the UI thread, and `out` can be written.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_ancestor_follow(
+    object: FerroHandle,
+    ancestor: *const TypeInfo,
+    handler: FerroEventDataFn,
+    data: *mut c_void,
+    release: FerroReleaseFn,
+    out: *mut FerroHandle,
+) -> FerroStatus {
+    shim::run(|| {
+        // SAFETY: the caller's, for the function and the place.
+        let (handler, out) = unsafe { (shim::callback(handler, data, release)?, shim::out(out)?) };
+        // SAFETY: the caller's; a type lives as long as the process.
+        let ancestor: &'static TypeInfo = unsafe { ancestor.as_ref() }.ok_or_else(|| shim::fault(FERRO_INVALID_ARGUMENT, "no class"))?;
+        let object = shim::object::<StyledElement>(object)?;
+        let followed = AncestorFinder::create_for_type(&object, ancestor).subscribe_fn_guard(move |found: Option<Ref<StyledElement>>| {
+            let found = found.as_ref().map_or(0, |found| address_of((**found).upcast()));
+            // SAFETY: the function takes the data it came with; the element lives through the call.
+            unsafe { handler.function()(handler.user_data(), 0, found as i64) };
+        });
+        out.set(opaque::insert::<Subscription>(followed));
         Ok(())
     })
 }
@@ -194,60 +226,6 @@ pub extern "C" fn ferro_avalonia_native_menu_item_raise_clicked(object: FerroHan
     })
 }
 
-// ---- the lists of `ferro_avalonia_set_parts` and `ferro_avalonia_parts` ----------------------------
-
-/// Refuses an item that is in a menu, as FerroUI refuses what an object cannot do now.
-fn free(menu: &Ref<NativeMenu>, item: &Ref<NativeMenuItemBase>) {
-    if let Some(parent) = item.parent() {
-        ferroui_base::refuse!(State, (), "The menu item {item:?} already has a parent {parent:?} while trying to add it as a child of {menu:?}.");
-    }
-}
-
-/// Whether a collection takes a part, which every other one than that of a native menu does.
-pub(crate) fn allowed(owner: &Ref<FerroObject>, part: &Ref<FerroObject>) -> FerroStatus {
-    crate::managed::status_of(|| {
-        if let (Some(menu), Some(item)) = (owner.cast::<NativeMenu>(), part.cast::<NativeMenuItemBase>()) {
-            free(&menu, &item);
-        }
-    })
-}
-
-/// Puts items into a native menu, or tray icons into those of an application; `None` for another object. An item that has a menu is refused
-/// before anything changes.
-pub(crate) fn set_parts(owner: &Ref<FerroObject>, index: i64, removed: i64, parts: &[FerroHandle]) -> Option<FerroStatus> {
-    fn coming<T: ObjectType>(parts: &[FerroHandle]) -> Vec<Ref<T>> {
-        parts.iter().filter_map(|part| object_of(*part)?.cast::<T>()).collect()
-    }
-    /// The place, and how many go there.
-    fn range(index: i64, removed: i64, count: usize) -> (usize, usize) {
-        let at = if removed < 0 { 0 } else { usize::try_from(index).unwrap_or(0).min(count) };
-        (at, usize::try_from(removed).unwrap_or(usize::MAX).min(count - at))
-    }
-    if let Some(menu) = owner.cast::<NativeMenu>() {
-        return Some(crate::managed::status_of(|| {
-            let (items, coming) = (menu.items(), coming::<NativeMenuItemBase>(parts));
-            let (at, gone) = range(index, removed, items.count());
-            let leaving = items.snapshot()[at..at + gone].to_vec();
-            for item in coming.iter().filter(|item| !leaving.contains(item)) {
-                ferroui_base::unless_refused!(free(&menu, item), return);
-            }
-            items.remove_range(at, gone);
-            items.insert_range(at, coming);
-        }));
-    }
-    let application = owner.cast::<Application>()?;
-    Some(crate::managed::status_of(|| {
-        let icons = TrayIcon::get_icons(&application).unwrap_or_else(|| {
-            let icons = TrayIcons::new();
-            TrayIcon::set_icons(&application, Some(icons.clone()));
-            icons
-        });
-        let (at, gone) = range(index, removed, icons.count());
-        icons.remove_range(at, gone);
-        icons.insert_range(at, coming::<TrayIcon>(parts));
-    }))
-}
-
 /// The text of inlines, one after the other, whether they are in a text block or not: it is not present without any. UI thread only.
 ///
 /// # Safety
@@ -325,10 +303,4 @@ pub extern "C" fn ferro_avalonia_table_view_column_header_set_column(object: Fer
         language_binding::set_header_column(&*shim::object::<TableViewColumnHeader>(object)?, shim::optional_object::<TableViewColumn>(value)?);
         Ok(())
     })
-}
-
-/// The items of a native menu as handles that are the caller's; `None` for another object.
-pub(crate) fn parts(owner: &Ref<FerroObject>) -> Option<Vec<FerroHandle>> {
-    let menu = owner.cast::<NativeMenu>()?;
-    Some(menu.items().snapshot().iter().filter_map(|item| handle_of(item.clone().upcast())).collect())
 }

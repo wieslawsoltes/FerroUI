@@ -1,5 +1,5 @@
 #!/bin/sh
-# run.sh <library of FerroUI.Avalonia> <budgets | lives | aot | micro | compare | start | starts> [options]: counts, checks what lives, or times (README.md)
+# run.sh <library of FerroUI.Avalonia> <budgets | lives | aot | micro | compare | start | starts | parts> [options]: counts, checks what lives, or times (README.md)
 set -e
 here=$(cd "$(dirname "$0")" && pwd)
 library=$1; command=$2; shift 2
@@ -39,6 +39,20 @@ if [ "$command" = start ]; then
         done
     done
     exec dotnet "$ours/Ours.dll" report $(for one in $programs; do echo "$out/$one.txt"; done)
+fi
+if [ "$command" = parts ]; then
+    # What each step of the first window takes, compiled as it runs and (with CROSSGEN) ahead. The third process of each is printed: the others fill the caches of the disk.
+    out="$here/obj/parts"; rm -rf "$out"; mkdir -p "$out"; project="$here/Ours"; program=Ours
+    case " $* " in *" --drawn "*) project="$here"; program=FerroUI.Avalonia.Budgets;; esac
+    dotnet build -c Release -v q -nologo "$project" | grep -E "error" && exit 1
+    folder="$project/bin/Release/net11.0"; folders="$folder"
+    if [ -n "$CROSSGEN" ]; then "$here/ahead.sh" "$folder" "$out/ahead"; folders="$folder $out/ahead"; fi
+    for one in $folders; do
+        for turn in 1 2 3; do FERROUI_AVALONIA_LIBRARY="$library" dotnet "$one/$program.dll" parts "$@" > "$out/parts.txt"; done
+        if [ "$one" = "$folder" ]; then echo "compiled as it runs"; else echo "compiled ahead"; fi
+        cat "$out/parts.txt"
+    done
+    exit 0
 fi
 if [ "$command" = starts ]; then
     # The first window of one program with this library and with others: folder/<name>/<library>. Drawn, once with the font of the system and once with Inter.

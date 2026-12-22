@@ -12,6 +12,11 @@ use super::{Dispatcher, DispatcherPriority, DispatcherTimer, IDispatcherImpl};
 pub trait TurnHost: Send + Sync {
     /// The turn of a job has come: of the first one with this priority. Called on the thread of the dispatcher.
     fn turn(&self, priority: DispatcherPriority);
+
+    /// Whether the turns are in a dispatcher beside that of the thread, whose jobs are looked for before each one: no turn follows another one at once then.
+    fn is_beside(&self) -> bool {
+        false
+    }
 }
 
 crate::ferro_thread_local! {
@@ -39,6 +44,14 @@ impl Dispatcher {
         drop(ended);
         dispatcher.replace_implementation(Some(impl_));
         dispatcher
+    }
+
+    /// Runs the jobs of the dispatcher the calling thread has itself, down to a priority and as long as `goes_on` says so: for one [`beside`](Self::beside)
+    /// it, whose platform calls for both. Nothing runs where the thread has none, or while that one processes no jobs.
+    pub fn run_jobs_of_this_thread(priority: DispatcherPriority, goes_on: impl Fn() -> bool) {
+        if let Some(own) = Self::try_current_dispatcher().filter(|own| own.lock().disabled_processing_count == 0) {
+            own.run_jobs_while(Some(priority), goes_on);
+        }
     }
 
     /// Ends a dispatcher made by [`beside`](Self::beside): its turns and timers are dropped, and it hears nothing of its platform any more. Any thread.
@@ -139,7 +152,9 @@ mod tests {
         beside.run_jobs(None);
         assert_eq!(of_beside.taken(), [DispatcherPriority::BACKGROUND]);
         assert!(of_current.taken().is_empty());
-        current.run_jobs(None);
+        Dispatcher::run_jobs_of_this_thread(DispatcherPriority::SEND, || true);
+        assert!(of_current.taken().is_empty());
+        Dispatcher::run_jobs_of_this_thread(DispatcherPriority::NORMAL, || true);
         assert_eq!(of_current.taken(), [DispatcherPriority::NORMAL]);
         beside.post_turn(DispatcherPriority::NORMAL);
         beside.close_beside();

@@ -2,6 +2,7 @@
 // The assets of .NET in a program that uses them: what reads them is made when somebody asks for it, and a compiler ahead of time leaves it out where nobody does.
 using System.Reflection;
 using System.Runtime.InteropServices;
+using FerroAbi = FerroUI.Abi.Avalonia_Base.FerroAbi;
 
 [assembly: TypeMap<FerroClassMap>("addresses", typeof(Avalonia.Platform.AssetUris), typeof(Uri))]
 

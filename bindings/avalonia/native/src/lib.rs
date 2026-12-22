@@ -42,6 +42,8 @@ mod managed_convert;
 mod managed_culture;
 #[cfg(feature = "designer-support")]
 mod managed_designer;
+#[cfg(feature = "designer-support")]
+mod managed_previewer;
 #[cfg(feature = "dialogs")]
 mod managed_dialogs;
 mod managed_drawn;
@@ -65,6 +67,7 @@ mod managed_raw;
 pub mod managed_hits;
 mod managed_hosts;
 mod managed_input;
+mod managed_interfaces;
 mod managed_jobs;
 mod managed_lists;
 pub mod managed_media;
@@ -120,10 +123,12 @@ pub mod members_windows;
 pub mod members_x11;
 mod records;
 mod net_metadata;
+mod object_parts;
 mod offered;
 mod options;
 pub mod ring;
 pub mod slots;
+pub mod start_ahead;
 pub mod store;
 pub mod values;
 
@@ -296,12 +301,14 @@ mod tests {
         managed_input::tests::an_event_gets_the_arguments_of_its_class();
         managed_input::tests::a_move_gives_all_its_points();
         managed_input::tests::the_details_of_a_key_cross_whole();
+        managed_input::tests::an_event_leaves_both_lists();
         managed_raw::tests::a_device_takes_raw_events_of_dotnet();
         managed_text_input::tests::a_client_of_dotnet_is_one_for_the_input_method();
         managed_input::tests::what_dotnet_hears_of_an_event_is_there_for_both();
         managed_jobs::tests::a_job_that_fails_ends_who_runs_the_jobs_and_the_others_keep_their_places();
         managed_animations::tests::a_list_has_the_transitions_it_is_given();
         managed_jobs::tests::a_platform_of_dotnet_is_asked_and_calls();
+        managed_jobs::tests::a_platform_of_dotnet_calls_for_the_jobs_of_ferroui_too();
         managed_resources::tests::an_answer_is_given_again_until_a_resource_changes();
         managed_mixins::tests::a_class_of_dotnet_is_selectable();
         managed_frames::tests::the_frames_of_an_object_are_one_block();

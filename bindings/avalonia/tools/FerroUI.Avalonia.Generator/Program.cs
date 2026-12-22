@@ -277,14 +277,21 @@ internal static partial class Program
             var fwds = ReadForwardedTypes(dllPath);
             var attrCode = emitter.EmitAssemblyAttributes(asm, fwds);
             var typesCode = types;
-            if (asmName is "Avalonia.Base" or "Avalonia.Controls" or "Avalonia.Controls.ColorPicker" or "Avalonia.Themes.Fluent" && emitter.Binder is { } elements) typesCode = ElementBinder.Fill(typesCode, asm, elements, abi!, emitter.FormatType, bindTable, facts);
+            if (HasElements(asmName) && emitter.Binder is { } elements) typesCode = ElementBinder.Fill(typesCode, asm, elements, abi!, emitter.FormatType, bindTable, facts);
             else typesCode = ElementBinder.WithAccessors(typesCode);
             typesCode = ElementBinder.WithoutSetters(typesCode, facts);
+            var starts = emitter.EmitStarts(asm);
+            if (asmName is "Avalonia.Base" or "Avalonia.Controls" or "Avalonia.Controls.ColorPicker" && emitter.Binder is { } forms)
+            {
+                var declared = new DeclaredProperties(File.ReadAllText(Path.Combine(avaloniaRoot, "src", "Avalonia.Base", "Runtime", "ValueKinds.g.cs")),
+                    name => before.Select(one => one.Assembly.GetType(name)).FirstOrDefault(static found => found != null), forms.Same, emitter.FormatType);
+                (typesCode, starts) = (declared.Write(typesCode), starts is null ? null : declared.Write(starts));
+            }
 
             WriteOrCheck(Path.Combine(genDir, "AssemblyInfo.g.cs"), attrCode, checkOnly, ref staleCount);
             WriteOrCheck(Path.Combine(genDir, $"{asmName}.g.cs"), typesCode, checkOnly, ref staleCount);
             if (asmName is "Avalonia.Base" or "Avalonia.Controls" or "Avalonia.Controls.ColorPicker" && emitter.Binder is { } known) WriteOrCheck(Path.Combine(genDir, "FerroClasses.g.cs"), ElementBinder.EmitClasses(asm, known, ferroModel, emitter.FormatType, kernel.LinkedTypes), checkOnly, ref staleCount);
-            if (emitter.EmitStarts(asm) is { } starts) WriteOrCheck(Path.Combine(genDir, "Starts.g.cs"), starts, checkOnly, ref staleCount);
+            if (starts != null) WriteOrCheck(Path.Combine(genDir, "Starts.g.cs"), starts, checkOnly, ref staleCount);
 
             emitter.Binder?.Used.UnionWith(bindTable.Calls.GetValueOrDefault(asmName, []));
             if (emitter.Binder is { Used.Count: > 0 } binder) binders.Add((asmName, genDir, binder));
@@ -298,7 +305,20 @@ internal static partial class Program
         }
 
         if (linkedReport != null) File.WriteAllLines(linkedReport, needed.Report().Append("").Concat(needed.Members()));
-        // For those who look for handwritten members the generator has by now.
+        if (!checkOnly && abi != null)
+        {
+            ShimEmitter.Restart();
+            ByHand.Write(Path.Combine(avaloniaRoot, "tools", "FerroUI.Avalonia.Generator", "obj", "by-hand.txt"), before.Zip(written, (one, by) =>
+            {
+                var members = new ByHand(Path.Combine(avaloniaRoot, "src", one.Name, "Runtime"));
+                var other = new ShimEmitter(one.Name, ferroModel, members.Without(by.Kernel), facts, bindTable) { Library = by.Emitter.Library, Named = by.Emitter.Named, PeerNumbers = peers, Parts = by.Emitter.Parts, Mixed = by.Emitter.Mixed };
+                var functions = new AbiBinder(abi, other.FormatType, bindTable);
+                other.Bind(functions);
+                var code = other.EmitAssemblyTypes(one.Assembly);
+                if (HasElements(one.Name)) code = ElementBinder.Fill(code, one.Assembly, functions, abi, other.FormatType, bindTable, facts);
+                return members.Report(one.Name, code, other.Guessed.Concat(other.Unsure).Concat(functions.Unbound));
+            }));
+        }
         if (Environment.GetEnvironmentVariable("GUESSED") is { } guessed) File.WriteAllLines(guessed, guesses);
         if (binders.Count > 0)
         {
@@ -345,6 +365,9 @@ internal static partial class Program
         }
         return 0;
     }
+
+    /// <summary>Whether an assembly has classes whose values are those of FerroUI.</summary>
+    private static bool HasElements(string assembly) => assembly is "Avalonia.Base" or "Avalonia.Controls" or "Avalonia.Controls.ColorPicker" or "Avalonia.Themes.Fluent";
 
     private static int GenerateSkiaSharp(string repoRoot, string skiaDll, bool checkOnly)
     {

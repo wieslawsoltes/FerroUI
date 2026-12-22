@@ -138,7 +138,9 @@ internal sealed partial class ShimEmitter
         foreach (var ca in SafeCustomAttributes(asm))
         {
             var fn = ca.AttributeType.FullName;
-            if (fn is "Avalonia.Metadata.XmlnsDefinitionAttribute" or "Avalonia.Metadata.XmlnsPrefixAttribute")
+            // The assembly of the proxies of a test sees what it sees in the original: a test stands in for an internal interface.
+            if (fn is "Avalonia.Metadata.XmlnsDefinitionAttribute" or "Avalonia.Metadata.XmlnsPrefixAttribute"
+                || fn is "System.Runtime.CompilerServices.InternalsVisibleToAttribute" && ca.ConstructorArguments[0].Value is string friend && friend.StartsWith("DynamicProxyGenAssembly2,"))
             {
                 var args = string.Join(", ", ca.ConstructorArguments.Select(FormatAttrArg));
                 sb.AppendLine($"[assembly: global::{fn}({args})]");
@@ -510,6 +512,7 @@ internal sealed partial class ShimEmitter
         foreach (var member in HeardOf(t)) sb.AppendLine(mIndent + member);
         if (_table.Told.TryGetValue(t.FullName ?? "", out var told))
             sb.AppendLine($"{mIndent}static {Esc(bareName)}() {{ {string.Concat(told.Split('|').Select(one => Told(t, one.Split(' '))))}}}");
+        EmitCombined(sb, t, mIndent);
         if (t.FullName == "Avalonia.Media.Colors")
         {
             sb.AppendLine($"{mIndent}/// <summary>The colors by their names.</summary>");
@@ -795,7 +798,8 @@ internal sealed partial class ShimEmitter
         if (genName == "StyledProperty" && ft.IsGenericType && !isStaticOwner)
         {
             var valType = FormatType(ft.GetGenericArguments()[0]);
-            return $"global::Avalonia.AvaloniaProperty.Register<{ownerType}, {valType}>(\"{propName}\"{known})";
+            var registered = $"global::Avalonia.AvaloniaProperty.Register<{ownerType}, {valType}>(\"{propName}\"{known})";
+            return _table.Brought.TryGetValue(ft.GetGenericArguments()[0].FullName ?? "", out var brought) ? $"{brought}({registered})" : registered;
         }
         if (genName == "DirectProperty" && ft.IsGenericType && ft.GetGenericArguments().Length == 2)
         {
@@ -1564,7 +1568,7 @@ internal sealed partial class ShimEmitter
             return;
         }
 
-        if ((Shaped(owner, m) ?? Drawn(owner, m) ?? Numbered(owner, m) ?? Binder?.Net(owner, m) ?? OfTable(owner, m) ?? AtPlace(m) ?? TableMethod(owner, m) ?? Binder?.Fed(owner, m)) is { } net)
+        if ((Shaped(owner, m) ?? Turned(owner, m) ?? Drawn(owner, m) ?? Numbered(owner, m) ?? Binder?.Net(owner, m) ?? OfTable(owner, m) ?? AtPlace(m) ?? TableMethod(owner, m) ?? Combines(owner, m) ?? Binder?.Fed(owner, m)) is { } net)
         {
             sb.AppendLine($"{indent}{sig} {net}");
             return;
@@ -1797,6 +1801,8 @@ internal sealed partial class ShimEmitter
                 if (_kernel.ExplicitMembers.Contains($"{typeKey}::EXPLICIT:E:{normIface}.{e.Name}")) continue;
                 var expKey = $"{ifaceName}.E.{eKey}";
                 if (!emittedExplicit.Add(expKey)) continue;
+                // One that nobody raises: who waits for it would wait for ever.
+                Guess(t, $"{iface.Name}.{e.Name}");
                 sb.AppendLine($"{indent}event {FormatType(e.EventHandlerType!)} {ifaceName}.{Esc(e.Name)} {{ add {{ }} remove {{ }} }}");
             }
             foreach (var m in iface.GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly).Where(Counts))

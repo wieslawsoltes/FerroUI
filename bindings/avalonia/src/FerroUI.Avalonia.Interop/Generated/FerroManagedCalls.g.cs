@@ -71,6 +71,8 @@ public enum FerroHooks : uint
     Updating = 1 << 28,
     /// <summary>The class overrides <c>MeasureCore</c>, <c>ArrangeCore</c> or, where it has no template by its class, <c>ApplyTemplate</c>.</summary>
     Core = 1 << 29,
+    /// <summary>The class implements <c>IFocusScope</c>, <c>ICustomKeyboardNavigation</c> or <c>ICustomHitTest</c>.</summary>
+    Interfaces = 1 << 30,
 }
 
 /// <summary>The events of the input .NET takes part in.</summary>
@@ -387,28 +389,9 @@ public static unsafe partial class FerroElementBridge
         return result;
     }
 
-    /// <summary><c>base.</c> of an override of one of <c>members</c>, or the member itself where nothing
-    /// overrides it. UI thread only.</summary>
-    public static void CallMember(ulong element, int member)
-    {
-        FerroElementBridge.Enter();
-        int status = FerroNative.Api->Member(element, member);
-        FerroElementBridge.Leave();
-        FerroNative.Check(status);
-    }
-
     /// <summary>Somebody in .NET hears an event of an object from now on, by its number in <c>members</c>.
     /// UI thread only.</summary>
     public static void HearSignal(ulong @object, int member) { FerroNative.Check(FerroImports.HearSignal(@object, member)); }
-
-    /// <summary>What the FerroUI class of an element answers for one of <c>members</c> that answers:
-    /// <c>base.</c> of an override, or the member itself where nothing overrides it. False for an element
-    /// without the member. UI thread only.</summary>
-    public static bool AskMember(ulong element, int member)
-    {
-        FerroChanges.TakeIfPending();
-        return FerroImports.MemberIs(element, member);
-    }
 
     /// <summary>Tells .NET the classes an element has, and from now on each change of its pseudo classes.
     /// Once for an element. UI thread only.</summary>
@@ -624,7 +607,8 @@ unsafe partial class FerroNative
     /// cannot be started otherwise is the status, with the reason as its text. <c>headless_options</c> are
     /// those of the platform without a screen, which reads them for as long as it is in use
     /// (<c>members_headless.rs</c>), the output an application is shown on without a window system
-    /// (<c>members_framebuffer.rs</c>), or 0.</summary>
+    /// (<c>members_framebuffer.rs</c>), the connection of a previewer (<c>managed_previewer.rs</c>), or
+    /// 0.</summary>
     public static void InitBackend(int windowing, int renderer, int theme, ulong headlessOptions) { FerroNative.Check(FerroNative.Api->InitBackend(windowing, renderer, theme, headlessOptions)); }
 
     /// <summary>Configures FerroUI with another of its themes (<c>FERRO_THEME_*</c>), 0 for none. UI thread

@@ -103,6 +103,34 @@ def cargo_target_dir() -> Path:
     return Path(env_dir) if env_dir else REPO_ROOT / "target"
 
 
+def paths_of_this_machine() -> list[tuple[Path, str]]:
+    """The folders a compiled crate names in the texts of its panics, and what stands for each: of two that fit, the later."""
+    cargo_home = Path(os.environ.get("CARGO_HOME") or Path.home() / ".cargo").absolute()
+    return [(Path.home(), "~"), (REPO_ROOT, ""), (cargo_home / "registry" / "src", ""), (cargo_home / "git" / "checkouts", ""),
+            (cargo_target_dir().absolute(), "target")]
+
+
+def without_paths(rust_target: str, env: dict[str, str]) -> list[str]:
+    """The options of Cargo with which no crate has a path of this machine in it. A flag for all crates (RUSTFLAGS) has the build script of
+    skia-bindings run again, which builds Skia, so rustc gets it from a wrapper (`rustc_without_paths.sh`). Windows starts no script in the place
+    of rustc: there the flag is given in CI, where every build is a new one."""
+    given = [f"{folder}={name}" for folder, name in paths_of_this_machine()]
+    if os.name != "nt":
+        env["FERROUI_PATHS"] = "\n".join(given)
+        return ["--config", f"build.rustc-wrapper={json.dumps(str(REPO_ROOT / 'scripts' / 'rustc_without_paths.sh'))}"]
+    if not env.get("CI"):
+        return []
+    return ["--config", f"target.{rust_target}.rustflags={json.dumps([f'--remap-path-prefix={one}' for one in given])}"]
+
+
+def count_paths(data: bytes, folders: list[Path]) -> int:
+    """How often a library names one of the folders. The root of a disk is none."""
+    names = {str(folder) + os.sep for folder in folders if len(folder.parts) > 1}
+    # One in another is found with it.
+    outer = [name for name in names if not any(name != other and name.startswith(other) for other in names)]
+    return sum(data.count(name.encode()) for name in outer)
+
+
 def dynamic_link_args(plat: dict, lib_stem: str) -> tuple[list[str], list[str]]:
     """Returns (link_args, extra_rustc_args) matching FerroUI's capi_package.py conventions."""
     os_name = plat["os"]
@@ -352,6 +380,7 @@ def build_one(
         cmd += ["-C", f"link-arg={arg}"]
 
     env = os.environ.copy()
+    cmd[2:2] = without_paths(rust_target, env)
     if plat["os"] == "android" and not dry_run:
         env = configure_android_env(plat, env)
     if crate_key == "avalonia":
@@ -412,6 +441,10 @@ def build_one(
         if sym_ok is False:
             raise RuntimeError(f"Required C ABI symbol '{crate_info['abi_symbol']}' not exported by {dst_shared}")
 
+        paths = count_paths(dst_shared.read_bytes(), [folder for folder, _ in paths_of_this_machine()])
+        if paths:
+            print(f"  ! {shared_name} names folders of this machine {paths} times, and verify refuses it. A crate compiled before keeps its paths: build in a new target folder.", file=sys.stderr)
+
         digest = sha256_file(dst_shared)
         (stage_dir / f"{shared_name}.sha256").write_text(f"{digest}  {shared_name}\n", encoding="utf-8")
         staged_files.append(
@@ -422,6 +455,7 @@ def build_one(
                 "sha256": digest,
                 "format": fmt_info,
                 "abi_symbol_verified": sym_ok,
+                "paths_of_the_build": paths,
             }
         )
 
@@ -549,6 +583,8 @@ def verify_stage(matrix: dict, stage_root: Path, require_rids_spec: str | None, 
                     actual_sha = sha256_file(fpath)
                     if actual_sha != fentry["sha256"]:
                         errors.append(f"SHA-256 mismatch for {fpath}: expected {fentry['sha256']}, got {actual_sha}")
+                    if paths := fentry.get("paths_of_the_build"):
+                        errors.append(f"{fpath} names folders of the machine it was built on {paths} times: build it in a new target folder")
                     if fentry["role"] in ("shared", "static"):
                         try:
                             inspect_binary_format(fpath, plat, is_static=(fentry["role"] == "static"))

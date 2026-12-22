@@ -40,7 +40,7 @@ linuxfb = ["dep:ferroui-linuxframebuffer"]
 win32 = ["dep:ferroui-win32", "dep:ferroui-vulkan", "opengl"]
 win32-angle = ["win32", "ferroui-win32/angle"]
 direct2d = ["win32", "dep:ferroui-direct2d", "ferroui-win32/native-d3d11"]
-macos-native = ["dep:ferroui-native"]
+macos-native = ["dep:ferroui-native", "ferroui-native/language-binding"]
 quartz = ["dep:ferroui-quartz"]
 quartz-metal = ["quartz", "ferroui-quartz/metal"]
 android = ["dep:ferroui-android", "dep:ferroui-vulkan"]
@@ -60,8 +60,8 @@ all-themes = ["themes-fluent", "themes-simple", "themes-winui", "themes-material
 color-picker = ["dep:ferroui-controls-color-picker", "dep:ferroui-capi-controls-extra"]
 # The messages of the remote protocol (Avalonia.Remote.Protocol): BSON, no transport.
 remote-protocol = ["dep:ferroui-remote-protocol"]
-# The page of the previewer (Avalonia.DesignerSupport): its server and its frames.
-designer-support = ["dep:ferroui-designer-support", "remote-protocol"]
+# The previewer (Avalonia.DesignerSupport): its window, and its page with the server.
+designer-support = ["dep:ferroui-designer-support", "ferroui-designer-support/previewer-platform", "remote-protocol"]
 # The dialogs FerroUI draws itself (Avalonia.Dialogs).
 dialogs = ["dep:ferroui-dialogs"]
 devtools = ["ferroui-capi/devtools"]
