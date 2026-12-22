@@ -527,8 +527,7 @@
     },
     "Avalonia.Base/Reactive/Disposable.cs": {
       "without": [
-        "EmptyDisposable",
-        "AnonymousDisposable.IsDisposed"
+        "EmptyDisposable"
       ],
       "replace": {
         "public static IDisposable Empty => EmptyDisposable.Instance;": "public static IDisposable Empty { get; } = new AnonymousDisposable(static () => { });"
