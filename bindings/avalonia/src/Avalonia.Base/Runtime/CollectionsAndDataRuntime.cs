@@ -5,7 +5,7 @@ namespace Avalonia.Controls
     /// <summary>The classes of an element are FerroUI's too, which goes by them.</summary>
     public partial class Classes
     {
-        internal StyledElement? Owner { get; set; }
+        internal AvaloniaObject? Owner { get; set; }
 
         /// <summary>FerroUI has given the element a pseudo class, or taken one away.</summary>
         internal void Adopt(string name, bool has)

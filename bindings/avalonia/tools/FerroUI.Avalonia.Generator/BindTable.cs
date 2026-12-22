@@ -19,6 +19,8 @@ internal sealed class BindTable
 
     /// <summary>Types of which each instance owns a handle of FerroUI.</summary>
     public HashSet<string> Owned { get; private init; } = new(StringComparer.Ordinal);
+    /// <summary>Classes platforms derive from, whose `On…` raises its event in the thread of the user interface, whoever calls it.</summary>
+    public HashSet<string> Posted { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>The struct of the library an object is given to FerroUI as: its fields have the names of the properties.</summary>
     public Dictionary<string, string> Sent { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>The words an object is given to FerroUI as, where the name of a property stands for its value; none are the name of its class.</summary>
@@ -146,7 +148,8 @@ internal sealed class BindTable
     public Dictionary<string, string> Either { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>What a text is that a class cannot read, where that is not an error of its format: <c>Argument</c>, or <c>Data</c> of a file.</summary>
     public Dictionary<string, string> Refusals { get; private init; } = new(StringComparer.Ordinal);
-    /// <summary>The values objects of a type are compared by where its constructors do not say it, with spaces between.</summary>
+    /// <summary>The values objects of a type are compared by where its constructors do not say it, with spaces between. A text with a question mark is the same
+    /// where there is none as where it is empty.</summary>
     public Dictionary<string, string> Compared { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>The class of the runtime that does the work of an interface for the classes of these packages: its methods take the object, and then
     /// what the member takes, by the names of the parameters.</summary>
@@ -263,6 +266,7 @@ internal sealed class BindTable
             Parts = Read("parts"),
             Placed = Read("placed"),
             Places = places,
+            Posted = [.. Names("posted")],
             Ranges = Read("ranges"),
             Recorded = Read("recorded"),
             Refusals = Read("refusals"),

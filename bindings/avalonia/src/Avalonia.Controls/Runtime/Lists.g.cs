@@ -32,9 +32,38 @@ namespace Avalonia.Controls
 {
     public partial class CommandBar
     {
+        [global::Avalonia.Metadata.Content]
+        public IList<ICommandBarElement> PrimaryCommands
+        {
+            get
+            {
+                if (GetValue(PrimaryCommandsProperty) is null) SetCurrentValue(PrimaryCommandsProperty, new System.Collections.ObjectModel.ObservableCollection<ICommandBarElement>());
+                return GetValue(PrimaryCommandsProperty)!;
+            }
+            set => SetValue(PrimaryCommandsProperty, value);
+        }
+
         private void GivePrimaryCommands(object? sender, NotifyCollectionChangedEventArgs? e) => ChangeBelow(FerroBelow.Primary, 0, null, GetValue(PrimaryCommandsProperty)?.ToArray());
 
+        public IList<ICommandBarElement> SecondaryCommands
+        {
+            get
+            {
+                if (GetValue(SecondaryCommandsProperty) is null) SetCurrentValue(SecondaryCommandsProperty, new System.Collections.ObjectModel.ObservableCollection<ICommandBarElement>());
+                return GetValue(SecondaryCommandsProperty)!;
+            }
+            set => SetValue(SecondaryCommandsProperty, value);
+        }
+
         private void GiveSecondaryCommands(object? sender, NotifyCollectionChangedEventArgs? e) => ChangeBelow(FerroBelow.Secondary, 0, null, GetValue(SecondaryCommandsProperty)?.ToArray());
+
+        private readonly System.Collections.ObjectModel.ObservableCollection<ICommandBarElement> _visiblePrimaryCommands = new();
+        public System.Collections.ObjectModel.ReadOnlyObservableCollection<ICommandBarElement> VisiblePrimaryCommands => field ??= new(_visiblePrimaryCommands);
+
+        private readonly System.Collections.ObjectModel.ObservableCollection<ICommandBarElement> _overflowItems = new();
+        public System.Collections.ObjectModel.ReadOnlyObservableCollection<ICommandBarElement> OverflowItems => field ??= new(_overflowItems);
+
+        public CommandBar() => _ = (PrimaryCommands, SecondaryCommands);
 
         private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
@@ -148,6 +177,16 @@ namespace Avalonia.Controls
 {
     public partial class NavigationPage
     {
+        private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+        {
+            try { base.OnOwnPropertyChanged(change); }
+            catch when (change.Property == PagesProperty && change.NewValue != null)
+            {
+                SetCurrentValue(PagesProperty, change.OldValue);
+                throw;
+            }
+        }
+
         public IReadOnlyList<Page> NavigationStack => Below<Page>(FerroBelow.Pages);
 
         public IReadOnlyList<Page> ModalStack => Below<Page>(FerroBelow.Modal);
