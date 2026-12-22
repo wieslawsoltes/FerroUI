@@ -14,6 +14,8 @@ pub mod diagnostics;
 pub use ferroui_system::ferro_thread_local;
 /// An allocator that gives what the thread of the user interface frees to what it makes next.
 pub use ferroui_system::memory;
+/// The cell of code that is copied often, and the options of such code (`ferroui_system::cell`).
+pub use ferroui_system::{cell, expected};
 #[doc(hidden)]
 pub use ferroui_system::__ferro_thread_local_table;
 pub mod input;

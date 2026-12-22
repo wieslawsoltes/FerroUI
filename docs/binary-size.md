@@ -2481,6 +2481,13 @@ What changed, in the order of the bytes:
   about 100 bytes for a new block and 60 for a freed one, 3 MB together. The functions of the allocator are not inlined for that reason. The
   instructions of a block made and freed are those of the library without that optimization (14.4 against 14.5 billion in the same run).
   A block above 2,048 bytes can be null as before: a picture with a wrong size is refused, not a fault.
+- **A fault in code that is copied has no position.** Of 37,300 places that end the process with a text, 50 lines of the source make 45 %:
+  small functions that are inlined, and functions made for each type. Each place kept its position (24 bytes) and the instructions that
+  load it, and for a missing value the text and its length. `ferroui_system::cell::RefCell` is the cell of the standard library with one
+  function for all borrows that fail, and `ferroui_system::expected!` is `Option::expect` with the text in a function of its own. The 43
+  files with the most copied borrows use the cell for their private fields (9,186 places), and 29 lines use the option (5,698 places). A cell
+  of a public function stays the one of the standard library. The instructions of a borrow that succeeds are the same, compared in a small
+  program; a build with debug assertions still tells the position. Estimated 240 kB, also for applications in Rust.
 
 **Exported functions.** 1,754 functions of the C ABI had 1.23 MB of code and their closures 0.24 MB: a function that reads one property had
 1,100 bytes, of which most found the object, gave a handle, or made a text for a failure. These are one function each now (`shim.rs`,
