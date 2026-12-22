@@ -189,8 +189,16 @@ namespace Avalonia.Interactivity
                 case global::Avalonia.Input.Raw.RawMouseWheelEventArgs e: input.Kind = 3; (input.DeltaX, input.DeltaY) = (e.Delta.X, e.Delta.Y); input.Count = (int)e.Type; input.Modifiers = (int)e.InputModifiers; (input.X, input.Y) = (e.Position.X, e.Position.Y); input.Properties = new() { Twist = e.Point.Twist, Pressure = e.Point.Pressure, XTilt = e.Point.XTilt, YTilt = e.Point.YTilt, ContactRect = Unsafe.BitCast<Rect, FerroBaseRect>(e.Point.ContactRect) }; input.Transfer = e.RawPointerId; input.OldFocus = InputElement.HandleOf(e.InputHitTestResult.Item1); input.NewFocus = InputElement.HandleOf(e.InputHitTestResult.Item2); return true;
                 case global::Avalonia.Input.Raw.RawPointerGestureEventArgs e: input.Kind = 4; (input.DeltaX, input.DeltaY) = (e.Delta.X, e.Delta.Y); input.Count = (int)e.Type; input.Modifiers = (int)e.InputModifiers; (input.X, input.Y) = (e.Position.X, e.Position.Y); input.Properties = new() { Twist = e.Point.Twist, Pressure = e.Point.Pressure, XTilt = e.Point.XTilt, YTilt = e.Point.YTilt, ContactRect = Unsafe.BitCast<Rect, FerroBaseRect>(e.Point.ContactRect) }; input.Transfer = e.RawPointerId; input.OldFocus = InputElement.HandleOf(e.InputHitTestResult.Item1); input.NewFocus = InputElement.HandleOf(e.InputHitTestResult.Item2); return true;
                 case global::Avalonia.Input.Raw.RawPointerEventArgs e: input.Kind = 5; input.Count = (int)e.Type; input.Modifiers = (int)e.InputModifiers; (input.X, input.Y) = (e.Position.X, e.Position.Y); input.Properties = new() { Twist = e.Point.Twist, Pressure = e.Point.Pressure, XTilt = e.Point.XTilt, YTilt = e.Point.YTilt, ContactRect = Unsafe.BitCast<Rect, FerroBaseRect>(e.Point.ContactRect) }; input.Transfer = e.RawPointerId; input.OldFocus = InputElement.HandleOf(e.InputHitTestResult.Item1); input.NewFocus = InputElement.HandleOf(e.InputHitTestResult.Item2); return true;
+                case global::Avalonia.Input.Raw.RawDragEvent e: input.Kind = 6; input.Count = (int)e.Type; input.Modifiers = (int)e.KeyModifiers; (input.X, input.Y) = (e.Location.X, e.Location.Y); { ulong data; FerroNative.Check(FerroImports.TransferHandle(FerroData.Given(e.DataTransfer), &data)); input.Transfer = (long)data; } input.Button = (int)e.Effects; return true;
                 default: return false;
             }
+        }
+
+        /// <summary>Writes into a raw event what a device changed of it.</summary>
+        internal static void Changed(global::Avalonia.Input.Raw.RawInputEventArgs raw, in FerroInputEvent input)
+        {
+            raw.Handled = (input.Handled & 1) != 0;
+            if (raw is global::Avalonia.Input.Raw.RawDragEvent e) e.Effects = (DragDropEffects)input.Button;
         }
     }
 }

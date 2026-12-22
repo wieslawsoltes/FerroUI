@@ -106,6 +106,7 @@ public enum FerroInput
     Loaded,
     Unloaded,
     SizeChanged,
+    AccessKey,
 }
 
 /// <summary>What an event of the input carries.</summary>
@@ -578,8 +579,8 @@ unsafe partial class FerroNative
     public static void SetBool(ulong @object, long property, bool value) { FerroNative.Api->SetBool(@object, property, value ? (byte)1 : (byte)0); }
 
     /// <summary><c>ferro_set_handle</c> that takes the opaque handle of a value too: shadows, the families
-    /// of a font, the operations of a transform, a cursor, an icon, the transitions of an object or a
-    /// palette. UI thread only.</summary>
+    /// or the variations of a font, the operations of a transform, a cursor, an icon, glyphs, the
+    /// transitions of an object or a palette. UI thread only.</summary>
     public static void SetHandle(ulong @object, long property, ulong value) { FerroNative.Api->SetHandle(@object, property, value); }
 
     /// <summary><c>ferro_set_str16</c>, where a text is the name of a trimming or the lines of a transition

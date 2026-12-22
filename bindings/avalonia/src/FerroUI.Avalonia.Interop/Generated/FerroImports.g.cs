@@ -1294,7 +1294,8 @@ public static unsafe partial class FerroImports
     /// <c>window</c> the event is one of the platform that window has in .NET: it takes the way of the
     /// events of its own platform, by the element at the place and the input manager; one that is closed
     /// takes none. <c>FERRO_NOT_SUPPORTED</c>(ferroui_capi::FERRO_NOT_SUPPORTED): FerroUI has no such event;
-    /// <c>FERRO_TYPE_MISMATCH</c>: it is none for the device. UI thread only.</summary>
+    /// <c>FERRO_TYPE_MISMATCH</c>: it is none for the device. The event of a drag has the effects that are
+    /// left in <c>button</c>, and the handle of its data is released. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_device_process")]
     public static partial int DeviceProcess(ulong device, FerroInputEvent* @event, ulong root, ulong focus, ulong window, [MarshalAs(UnmanagedType.U1)] bool asks);
 
@@ -1686,25 +1687,25 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_canvas_render")]
     public static partial int CanvasRender(void* canvas, ulong visual, double* clip, double dpiX, double dpiY);
 
-    /// <summary>Makes something of a text, by the number <c>what</c>: - 0: a line, and 1: a layout of lines.
-    /// - 2: the line <c>of</c> cut to the width of the text with its trimming, and 3: the runs that would
-    /// have, <c>0</c> where the line fits. - 4: the line <c>of</c> with the runs of the text in the place of
-    /// its own, which a class of .NET cut it to. - 5: the runs of the first characters of the line
-    /// <c>of</c>, as many as the length of the prefix, and those of the text after them. - 6: the first run,
-    /// shaped. The text is its characters, their runs and the looks of those, whose cultures and features
-    /// are in <c>texts</c> and whose decorations in <c>decorations</c>. The handle the caller owns, or
-    /// <c>0</c>. UI thread only.</summary>
+    /// <summary>Makes something of a text, by the number <c>what</c>: - 0: a line, whose shaped runs the
+    /// cache <c>of</c> has from before or gets, and 1: a layout of lines. - 2: the line <c>of</c> cut to the
+    /// width of the text with its trimming, and 3: the runs that would have, <c>0</c> where the line fits. -
+    /// 4: the line <c>of</c> with the runs of the text in the place of its own, which a class of .NET cut it
+    /// to. - 5: the runs of the first characters of the line <c>of</c>, as many as the length of the prefix,
+    /// and those of the text after them. - 6: the first run, shaped. The text is its characters, their runs
+    /// and the looks of those, whose cultures and features are in <c>texts</c> and whose decorations in
+    /// <c>decorations</c>. The handle the caller owns, or <c>0</c>. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_text_create")]
     public static partial ulong TextCreate(FerroText text, int what, ulong of, char* characters, long charactersCount, FerroTextRun* runs, long runsCount, FerroTextStyle* styles, long stylesCount, char* texts, long textsCount, ulong* decorations, long decorationsCount);
 
-    /// <summary>Makes something of a text, by the number <c>what</c>: - 0: a line, and 1: a layout of lines.
-    /// - 2: the line <c>of</c> cut to the width of the text with its trimming, and 3: the runs that would
-    /// have, <c>0</c> where the line fits. - 4: the line <c>of</c> with the runs of the text in the place of
-    /// its own, which a class of .NET cut it to. - 5: the runs of the first characters of the line
-    /// <c>of</c>, as many as the length of the prefix, and those of the text after them. - 6: the first run,
-    /// shaped. The text is its characters, their runs and the looks of those, whose cultures and features
-    /// are in <c>texts</c> and whose decorations in <c>decorations</c>. The handle the caller owns, or
-    /// <c>0</c>. UI thread only.</summary>
+    /// <summary>Makes something of a text, by the number <c>what</c>: - 0: a line, whose shaped runs the
+    /// cache <c>of</c> has from before or gets, and 1: a layout of lines. - 2: the line <c>of</c> cut to the
+    /// width of the text with its trimming, and 3: the runs that would have, <c>0</c> where the line fits. -
+    /// 4: the line <c>of</c> with the runs of the text in the place of its own, which a class of .NET cut it
+    /// to. - 5: the runs of the first characters of the line <c>of</c>, as many as the length of the prefix,
+    /// and those of the text after them. - 6: the first run, shaped. The text is its characters, their runs
+    /// and the looks of those, whose cultures and features are in <c>texts</c> and whose decorations in
+    /// <c>decorations</c>. The handle the caller owns, or <c>0</c>. UI thread only.</summary>
     public static ulong TextCreate(FerroText text, int what, ulong of, ReadOnlySpan<char> characters, ReadOnlySpan<FerroTextRun> runs, ReadOnlySpan<FerroTextStyle> styles, ReadOnlySpan<char> texts, ReadOnlySpan<ulong> decorations)
     {
         fixed (char* __characters = &MemoryMarshal.GetReference(characters)) fixed (FerroTextRun* __runs = &MemoryMarshal.GetReference(runs)) fixed (FerroTextStyle* __styles = &MemoryMarshal.GetReference(styles)) fixed (char* __texts = &MemoryMarshal.GetReference(texts)) fixed (ulong* __decorations = &MemoryMarshal.GetReference(decorations)) return TextCreate(text, what, of, __characters, characters.Length, __runs, runs.Length, __styles, styles.Length, __texts, texts.Length, __decorations, decorations.Length);
@@ -2030,8 +2031,9 @@ public static unsafe partial class FerroImports
     public static partial bool PresenterRegister(void* host, void* presenter);
 
     /// <summary>Reads the value FerroUI gave an element it made itself, as <c>read_own</c>: whether there is
-    /// one. The kind of the form is 7 for a data template of .NET, with its weak handle, and 11 for
-    /// <c>length</c> colors. UI thread only.</summary>
+    /// one. The kind of the form is 7 for a data template of .NET, with its weak handle, 11 for
+    /// <c>length</c> colors, and 12 for a value the object .NET makes for it owns by the handle. UI thread
+    /// only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_own_object")]
     public static partial int OwnObject(ulong element, long id, ValueForm* form);
 

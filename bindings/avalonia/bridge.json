@@ -1389,6 +1389,12 @@
       "args": "SizeChangedEventArgs",
       "owner": "Control",
       "hook": "Load"
+    },
+    {
+      "name": "access_key",
+      "args": "RoutedEventArgs",
+      "of": "AccessKeyHandler",
+      "route": "Bubble"
     }
   ],
   "input_event": [
@@ -1939,6 +1945,13 @@
       "RawPointerId long transfer",
       "InputHitTestResult.Item1 Visual old_focus",
       "InputHitTestResult.Item2 Visual new_focus"
+    ],
+    "RawDragEvent": [
+      "Type RawDragEventType count",
+      "KeyModifiers KeyModifiers modifiers",
+      "Location Point position",
+      "DataTransfer IDataTransfer transfer",
+      "Effects DragDropEffects button back"
     ]
   },
   "navigates": {

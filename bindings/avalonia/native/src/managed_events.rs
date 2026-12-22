@@ -3,7 +3,7 @@
 
 use crate::managed::{original, original_table, InputTable};
 use crate::managed_input::{asked_member, overridden, overridden_member};
-use ferroui_base::input::{FocusChangedEventArgs, FocusChangingEventArgs, HoldingRoutedEventArgs, KeyEventArgs, PointerCaptureLostEventArgs, PointerEventArgs, PointerPressedEventArgs, PointerReleasedEventArgs, PointerWheelEventArgs, TappedEventArgs, TextInputEventArgs, VectorEventArgs, InputElement};
+use ferroui_base::input::{AccessKeyHandler, FocusChangedEventArgs, FocusChangingEventArgs, HoldingRoutedEventArgs, KeyEventArgs, PointerCaptureLostEventArgs, PointerEventArgs, PointerPressedEventArgs, PointerReleasedEventArgs, PointerWheelEventArgs, TappedEventArgs, TextInputEventArgs, VectorEventArgs, InputElement};
 use ferroui_base::interactivity::{CancelRoutedEventArgs, IRoutedEventArgs, RoutedEvent, RoutedEventArgs};
 use ferroui_capi_base::FerroBasePointerPointProperties;
 use ferroui_base::reactive::Subscription;
@@ -151,6 +151,7 @@ pub const TRANSITION_COMPLETED: i32 = 28;
 pub const LOADED: i32 = 29;
 pub const UNLOADED: i32 = 30;
 pub const SIZE_CHANGED: i32 = 31;
+pub const ACCESS_KEY: i32 = 32;
 
 // The classes of the raw events of .NET.
 pub const RAW_KEY_EVENT_ARGS: i32 = 1;
@@ -158,6 +159,7 @@ pub const RAW_TEXT_INPUT_EVENT_ARGS: i32 = 2;
 pub const RAW_MOUSE_WHEEL_EVENT_ARGS: i32 = 3;
 pub const RAW_POINTER_GESTURE_EVENT_ARGS: i32 = 4;
 pub const RAW_POINTER_EVENT_ARGS: i32 = 5;
+pub const RAW_DRAG_EVENT: i32 = 6;
 
 /// An event of the input by its number.
 pub(crate) fn input_event(kind: i32) -> Option<RoutedEvent> {
@@ -194,6 +196,7 @@ pub(crate) fn input_event(kind: i32) -> Option<RoutedEvent> {
         LOADED => Control::loaded_event().as_routed_event(),
         UNLOADED => Control::unloaded_event().as_routed_event(),
         SIZE_CHANGED => Control::size_changed_event().as_routed_event(),
+        ACCESS_KEY => AccessKeyHandler::access_key_event().as_routed_event(),
         _ => return None,
     })
 }
@@ -233,6 +236,7 @@ pub(crate) fn number_of(owner: &str, name: &str) -> Option<i32> {
         ("Control", "Loaded") => LOADED,
         ("Control", "Unloaded") => UNLOADED,
         ("Control", "SizeChanged") => SIZE_CHANGED,
+        ("InputElement", "AccessKey") => ACCESS_KEY,
         _ => return None,
     })
 }
@@ -363,6 +367,12 @@ fn size_changed_slot(this: &Control, e: &SizeChangedEventArgs) {
     }
 }
 
+fn access_key_slot(this: &InputElement, e: &dyn IRoutedEventArgs) {
+    if !overridden(this.upcast(), e, ACCESS_KEY) {
+        (original_table(this).on_access_key)(this, e);
+    }
+}
+
 /// Replaces the members of the input in a table.
 pub(crate) fn patch(table: &mut InputTable) {
     table.on_getting_focus = getting_focus_slot;
@@ -383,6 +393,7 @@ pub(crate) fn patch(table: &mut InputTable) {
     table.on_right_tapped = right_tapped_slot;
     table.on_double_tapped = double_tapped_slot;
     table.on_holding = holding_slot;
+    table.on_access_key = access_key_slot;
 }
 
 /// Replaces the members of a table for `HOOK_LOAD`.
@@ -504,6 +515,7 @@ pub(crate) fn call_original(this: &InputElement, args: &dyn IRoutedEventArgs, ki
                 (original(this).on_size_changed)(this, e);
             }
         }
+        ACCESS_KEY => (table.on_access_key)(this, args),
         _ => {}
     }
 }

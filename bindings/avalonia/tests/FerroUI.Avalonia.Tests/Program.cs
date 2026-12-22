@@ -137,6 +137,7 @@ internal static partial class Program
         Run("98. A Cache of Shaped Runs, and Glyphs That Are Released", TestCacheOfRuns);
         Run("99. The Outline of a Glyph Is a Geometry", TestOutlines);
         Run("100. The Typefaces of the Platform", TestPlatformTypefaces);
+        Run("101. Access Keys Come to an Override", TestAccessKeys);
 
         Console.WriteLine("========================================================================");
         Console.WriteLine($"RESULT: {_passed} passed, {_failed} failed");
