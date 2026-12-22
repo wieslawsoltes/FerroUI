@@ -1,6 +1,6 @@
 use crate::data::{BindingError, BindingNotification, BindingPriority, BindingValue, BindingValueType};
 use crate::ferro_property::{
-    copy_converted_property_value, own_box, take_boxed_value, unpack_binding_value, BoxedPayloadSlot,
+    box_enum_member, copy_converted_property_value, lend_enum_member, own_box, take_boxed_value, BoxedPayloadSlot,
     FerroPropertyInit, NotifyingCallback, PayloadSlot, PropertyRoutes,
 };
 use crate::ferro_property_metadata::MetadataTable;
@@ -8,51 +8,149 @@ use crate::property_store::{EffectiveValueDyn, IValueEntry};
 use crate::reactive::{IDisposable, IObservable};
 use crate::{
     AnyValue, BoxedValue, ObjectType, DoNothingType, FerroObject, FerroProperty, FerroPropertyMetadata,
-    EnumValue, FerroPropertyRegistry, PropertyValue, StyledPropertyMetadata, StyledValue, TypeInfo,
+    EnumMembers, EnumValue, FerroPropertyRegistry, StyledPropertyMetadata, StyledValue, TypeInfo,
     UnsetValueType,
 };
 use std::any::{Any, TypeId};
 use std::cell::{Cell, OnceCell, RefCell};
+use std::marker::PhantomData;
 use std::ops::Deref;
 use std::rc::Rc;
 
 /// A styled property: a property whose value is held by the property store
 /// and can come from local values, styles, templates, animations, bindings and
 /// inheritance, resolved by priority.
-pub struct StyledProperty<T: PropertyValue> {
+///
+/// It is a typed view of its [`StoredProperty`], which knows the values as the property store
+/// keeps them ([`StyledValue::Storage`]): what a property does is compiled once for each storage
+/// type, not once for each value type (docs/binary-size.md, section 4.36).
+#[repr(transparent)]
+pub struct StyledProperty<T: StyledValue> {
+    stored: StoredProperty<T::Storage>,
+    values: PhantomData<T>,
+}
+
+/// A styled property as the property store sees it: with the values of the storage type `S`
+/// ([`StyledValue::Storage`]) of its value type. What still depends on the value type is in its
+/// [`ValueForm`].
+pub(crate) struct StoredProperty<S: 'static> {
     base: FerroProperty,
     /// The routes of the property, shared code for every value type.
     routes: StyledRoutes,
-    metadata: MetadataTable<StyledPropertyMetadata<T>>,
+    /// What the value type of the property has of its own.
+    form: &'static ValueForm<S>,
+    metadata: MetadataTable<StyledPropertyMetadata<S>>,
     /// For performance, the default value is cached while there is only one,
     /// avoiding a metadata lookup that may walk the class hierarchy.
-    single_default_value: RefCell<Option<T>>,
-    validate: Option<Box<dyn Fn(&T) -> bool>>,
+    single_default_value: RefCell<Option<S>>,
+    validate: Option<Box<dyn Fn(&S) -> bool>>,
     /// Whether any metadata registered for this property carries a coercion callback.
     has_coercion: Cell<bool>,
 }
 
-impl<T: PropertyValue> Deref for StyledProperty<T> {
-    type Target = FerroProperty;
-    #[inline]
-    fn deref(&self) -> &FerroProperty {
-        &self.base
+/// What a value type has of its own, for the code that is compiled once for its storage type `S`:
+/// a constant for each value type.
+pub(crate) struct ValueForm<S: 'static> {
+    /// The value type and its name.
+    value_type: fn() -> (TypeId, &'static str),
+    /// The members of the value type, when it is an enumeration ([`StyledValue::MEMBERS`]).
+    members: fn() -> Option<&'static EnumMembers>,
+    /// How a value is kept as one of another type; `None` for a type that is its own storage type,
+    /// and for an enumeration with a table of its members, which is all there is to know of it.
+    conversion: Option<Conversion<S>>,
+    /// The parts of a binding value of the value type.
+    binding_parts: for<'a> fn(&'a dyn Any) -> Option<BindingParts<'a>>,
+}
+
+/// The way between a value type and its storage type `S`.
+struct Conversion<S: 'static> {
+    /// A value of the value type as the store keeps it; `None` for a value of another type.
+    store: fn(&dyn Any) -> Option<S>,
+    /// A stored value in a box of a value of the value type.
+    boxed: fn(S) -> BoxedValue,
+    /// Lends a stored value as a value of the value type.
+    lend: fn(&S, &mut dyn FnMut(&dyn AnyValue)),
+}
+
+/// The parts of a `BindingValue` of any value type, lent.
+pub(crate) struct BindingParts<'a> {
+    kind: BindingValueType,
+    value: Option<&'a dyn Any>,
+    error: Option<&'a BindingError>,
+}
+
+/// The constants of the value type `T`.
+struct FormOf<T>(PhantomData<T>);
+
+impl<T: StyledValue> FormOf<T> {
+    const FORM: ValueForm<T::Storage> = ValueForm {
+        value_type: || (TypeId::of::<T>(), std::any::type_name::<T>()),
+        members: T::members,
+        // A storage type that is not shared has one value type, itself.
+        conversion: if T::Storage::SHARED_STORAGE && !T::HAS_MEMBERS {
+            Some(Conversion {
+                store: |value| value.downcast_ref::<T>().map(|value| value.clone().into_storage()),
+                // SAFETY: the store of a property of `T` has only what `T::into_storage` made.
+                boxed: |value| Rc::new(unsafe { T::from_storage_trusted(value) }),
+                // SAFETY: as above.
+                lend: |value, f| unsafe { T::with_storage_trusted(value, |value| f(value)) },
+            })
+        } else {
+            None
+        },
+        binding_parts: |value| {
+            let value = value.downcast_ref::<BindingValue<T>>()?;
+            Some(BindingParts {
+                kind: value.value_type(),
+                value: if value.has_value() { Some(value.value()) } else { None },
+                error: value.error(),
+            })
+        },
+    };
+}
+
+impl<S: 'static> ValueForm<S> {
+    /// The form of the value type `T`.
+    pub(crate) const fn of<T: StyledValue<Storage = S>>() -> &'static Self {
+        const { &FormOf::<T>::FORM }
     }
 }
 
-impl<T: PropertyValue> StyledProperty<T> {
+impl<S: 'static> StoredProperty<S> {
+    /// The untyped base of the property.
+    #[inline]
+    pub(crate) fn as_property(&'static self) -> &'static FerroProperty {
+        &self.base
+    }
+
+    #[inline]
+    pub(crate) fn is_valid(&self, value: &S) -> bool {
+        match &self.validate {
+            Some(validate) => validate(value),
+            None => true,
+        }
+    }
+
+    /// Whether any metadata override on this property defines a coercion callback.
+    #[inline]
+    pub(crate) fn has_any_coercion(&self) -> bool {
+        self.has_coercion.get()
+    }
+}
+
+impl<S: StyledValue> StoredProperty<S> {
     #[allow(clippy::too_many_arguments)]
-    pub(crate) fn new(
+    pub(crate) fn create(
         name: &str,
         owner_type: &'static TypeInfo,
         host_type: &'static TypeInfo,
-        metadata: StyledPropertyMetadata<T>,
+        metadata: StyledPropertyMetadata<S>,
         inherits: bool,
-        validate: Option<Box<dyn Fn(&T) -> bool>>,
+        validate: Option<Box<dyn Fn(&S) -> bool>>,
         notifying: Option<NotifyingCallback>,
         is_attached: bool,
-        members: Option<&'static crate::EnumMembers>,
-    ) -> Self {
+        form: &'static ValueForm<S>,
+    ) -> &'static Self {
         let default_value = metadata.default_value().clone();
         let has_coercion = metadata.coercion().is_some();
         if let Some(validate) = &validate {
@@ -60,53 +158,202 @@ impl<T: PropertyValue> StyledProperty<T> {
                 default_not_valid(name);
             }
         }
-        Self {
-            base: FerroProperty::new::<T>(
-                name,
-                owner_type,
-                FerroPropertyInit { inherits, is_attached, is_direct: false, is_read_only: false },
-                notifying,
-            )
-            .with_members(members)
-            .with_validation(validate.is_some()),
+        let (property_type, property_type_name) = (form.value_type)();
+        debug_assert!(
+            S::SHARED_STORAGE || property_type == TypeId::of::<S>(),
+            "a storage type that is not shared has one value type"
+        );
+        let init = FerroPropertyInit { inherits, is_attached, is_direct: false, is_read_only: false };
+        let property: &'static Self = Box::leak(Box::new(Self {
+            base: FerroProperty::new_core(name, owner_type, init, notifying, property_type, property_type_name)
+                .with_members((form.members)())
+                .with_validation(validate.is_some()),
             routes: StyledRoutes::new(),
+            form,
             metadata: MetadataTable::new(host_type, metadata),
             single_default_value: RefCell::new(Some(default_value)),
             validate,
             has_coercion: Cell::new(has_coercion),
+        }));
+        // The property has its address now: its routes and its codec know it.
+        install_styled_routes(&property.base, &property.routes, property);
+        property
+    }
+
+    /// Gets the default value for the property on the type of `owner`.
+    #[inline(always)]
+    pub(crate) fn get_default_value_for(&self, owner: &FerroObject) -> S {
+        self.default_for(|| owner.get_type())
+    }
+
+    // Inlined into every read of a value: an unset property is the common case of the reads of a
+    // layout pass, per child. With `#[inline]` alone it became a call of its own when the typed
+    // read of the codec added a caller (`PanelMeasureArrange`, +3 % instructions, #997).
+    // The metadata lookup (a table search and an `Rc`) is out of line, so the always-inlined read
+    // stays small enough for every caller of `ValueStore::get_value`.
+    #[inline(always)]
+    fn default_for(&self, host: impl FnOnce() -> &'static TypeInfo) -> S {
+        if let Some(value) = &*self.single_default_value.borrow() {
+            return value.clone();
         }
+        self.metadata_default(host())
+    }
+
+    // The default of a property whose metadata is overridden for some class: the cold branch of
+    // `default_for`.
+    #[inline(never)]
+    fn metadata_default(&self, type_: &'static TypeInfo) -> S {
+        self.metadata.get(type_).default_value().clone()
+    }
+
+    /// Gets the property metadata for the type of `owner`.
+    #[inline]
+    pub(crate) fn get_metadata_for(&self, owner: &FerroObject) -> Rc<StyledPropertyMetadata<S>> {
+        self.metadata.get(owner.get_type())
+    }
+
+    /// Overrides the metadata for the property on the specified type.
+    pub(crate) fn override_metadata_for(&self, type_: &'static TypeInfo, metadata: StyledPropertyMetadata<S>) {
+        if metadata.has_default_value() && !self.is_valid(metadata.default_value()) {
+            default_not_valid(self.base.name());
+        }
+        if metadata.coercion().is_some() {
+            self.has_coercion.set(true);
+        }
+        let new_default = metadata.has_default_value().then(|| metadata.default_value().clone());
+        self.metadata.override_metadata(self.base.name(), type_, metadata);
+        let mut single = self.single_default_value.borrow_mut();
+        if let Some(new_default) = new_default {
+            if single.as_ref() != Some(&new_default) {
+                *single = None;
+            }
+        }
+    }
+
+    /// `value`, of the value type, as the store keeps it; `None` for a value of another type.
+    #[inline]
+    fn stored_of(&self, value: &dyn Any) -> Option<S> {
+        // Decided when the function is compiled: a type that is its own storage type, and the
+        // members of an enumeration, which are read as numbers with one check of their type.
+        if S::SHARED_STORAGE {
+            if let Some(conversion) = &self.form.conversion {
+                return (conversion.store)(value);
+            }
+            if TypeId::of::<S>() == TypeId::of::<EnumValue>() {
+                if value.type_id() != self.base.property_type() {
+                    return None;
+                }
+                let members = self.base.members()?;
+                // SAFETY: `value` is of the type of the property, whose members these are.
+                let number = EnumValue::new(unsafe { members.number_trusted(value) });
+                return (&number as &dyn Any).downcast_ref::<S>().cloned();
+            }
+        }
+        value.downcast_ref::<S>().cloned()
+    }
+
+    /// `stored` in a box of its own, as a value of the value type.
+    fn boxed_of(&self, stored: S) -> BoxedValue {
+        if S::SHARED_STORAGE {
+            if let Some(conversion) = &self.form.conversion {
+                return (conversion.boxed)(stored);
+            }
+            if let (Some(members), Some(number)) = (self.base.members(), number_of(&stored)) {
+                let index = members.index_of(number).expect("a stored number of an enumeration is one of a member");
+                return box_enum_member(members, index).expect("the index of a member");
+            }
+        }
+        Rc::new(stored)
+    }
+
+    /// Lends `stored` as a value of the value type.
+    fn lend(&self, stored: &S, f: &mut dyn FnMut(&dyn AnyValue)) {
+        if S::SHARED_STORAGE {
+            if let Some(conversion) = &self.form.conversion {
+                return (conversion.lend)(stored, f);
+            }
+            if let (Some(members), Some(number)) = (self.base.members(), number_of(stored)) {
+                return lend_enum_member(members, number, f);
+            }
+        }
+        f(stored)
+    }
+}
+
+/// The number of a stored value of an enumeration; `None` for any other storage type, decided
+/// when the function is compiled.
+#[inline(always)]
+fn number_of<S: 'static>(stored: &S) -> Option<i64> {
+    (stored as &dyn Any).downcast_ref::<EnumValue>().map(|number| number.value())
+}
+
+impl<T: StyledValue> Deref for StyledProperty<T> {
+    type Target = FerroProperty;
+    #[inline]
+    fn deref(&self) -> &FerroProperty {
+        &self.stored.base
+    }
+}
+
+impl<T: StyledValue> StyledProperty<T> {
+    /// The typed view of `stored`, a property of the value type `T`.
+    #[inline]
+    pub(crate) fn from_stored(stored: &'static StoredProperty<T::Storage>) -> &'static Self {
+        debug_assert!(stored.base.property_type() == TypeId::of::<T>());
+        // SAFETY: the view is a transparent wrapper of the property it is made of.
+        unsafe { &*(stored as *const StoredProperty<T::Storage> as *const Self) }
+    }
+
+    /// The typed view of `codec`, the codec of a property whose value type is `T`.
+    ///
+    /// # Safety
+    /// `codec` is the [`StoredProperty`] of a property of the value type `T`.
+    #[inline(always)]
+    pub(crate) unsafe fn from_codec(codec: &'static dyn StyledCodec) -> &'static Self {
+        // SAFETY: the caller's; the view is a transparent wrapper of the property.
+        unsafe { &*(codec as *const dyn StyledCodec as *const Self) }
+    }
+
+    /// The property as the store sees it.
+    #[inline(always)]
+    pub(crate) fn stored(&self) -> &StoredProperty<T::Storage> {
+        &self.stored
     }
 
     /// The untyped base of the property.
     #[inline]
     pub fn as_property(&'static self) -> &'static FerroProperty {
-        &self.base
+        &self.stored.base
     }
 
     /// The value validation callback for the property.
     #[inline]
-    pub fn validate_value(&self) -> Option<&dyn Fn(&T) -> bool> {
-        self.validate.as_deref()
+    pub fn validate_value(&self) -> Option<impl Fn(&T) -> bool + '_> {
+        self.stored.validate.is_some().then_some(move |value: &T| self.is_valid(value))
     }
 
     #[inline]
     pub(crate) fn is_valid(&self, value: &T) -> bool {
-        match &self.validate {
-            Some(validate) => validate(value),
-            None => true,
+        let Some(validate) = &self.stored.validate else { return true };
+        // Decided when the function is compiled: a type that is its own storage type is asked as it
+        // is.
+        match (value as &dyn Any).downcast_ref::<T::Storage>() {
+            Some(value) => validate(value),
+            None => validate(&value.clone().into_storage()),
         }
     }
 
     /// Whether values are checked before they are set.
     #[cfg(feature = "language-binding")]
     pub(crate) fn is_validated(&self) -> bool {
-        self.validate.is_some()
+        self.stored.validate.is_some()
     }
 
     /// Whether any metadata override on this property defines a coercion callback.
+    #[cfg(feature = "language-binding")]
     #[inline]
     pub(crate) fn has_any_coercion(&self) -> bool {
-        self.has_coercion.get()
+        self.stored.has_any_coercion()
     }
 
     /// Registers the property on another class.
@@ -125,9 +372,10 @@ impl<T: PropertyValue> StyledProperty<T> {
     /// Coerces `base_value` with the coercion callback registered for the
     /// type of `instance`, if any.
     pub fn coerce_value(&self, instance: &FerroObject, base_value: T) -> T {
-        let metadata = self.get_metadata_for(instance);
+        let metadata = self.stored.get_metadata_for(instance);
         match metadata.coerce_value() {
-            Some(coerce) => coerce(instance, base_value),
+            // SAFETY: the callback gives a value `T::into_storage` made.
+            Some(coerce) => unsafe { T::from_storage_trusted(coerce(instance, base_value.into_storage())) },
             None => base_value,
         }
     }
@@ -135,33 +383,15 @@ impl<T: PropertyValue> StyledProperty<T> {
     /// Gets the default value for the property on the specified type.
     #[inline]
     pub fn get_default_value(&self, type_: &'static TypeInfo) -> T {
-        self.default_for(|| type_)
+        // SAFETY: the property keeps values `T::into_storage` made.
+        unsafe { T::from_storage_trusted(self.stored.default_for(|| type_)) }
     }
 
     /// Gets the default value for the property on the type of `owner`.
-    #[inline]
-    pub fn get_default_value_for(&self, owner: &FerroObject) -> T {
-        self.default_for(|| owner.get_type())
-    }
-
-    // Inlined into every read of a value: an unset property is the common case of the reads of a
-    // layout pass, per child. With `#[inline]` alone it became a call of its own when the typed
-    // read of the codec added a caller (`PanelMeasureArrange`, +3 % instructions, #997).
-    // The metadata lookup (a table search and an `Rc`) is out of line, so the always-inlined read
-    // stays small enough for every caller of `ValueStore::get_value`.
     #[inline(always)]
-    fn default_for(&self, host: impl FnOnce() -> &'static TypeInfo) -> T {
-        if let Some(value) = &*self.single_default_value.borrow() {
-            return value.clone();
-        }
-        self.metadata_default(host())
-    }
-
-    // The default of a property whose metadata is overridden for some class: the cold branch of
-    // `default_for`.
-    #[inline(never)]
-    fn metadata_default(&self, type_: &'static TypeInfo) -> T {
-        self.get_metadata(type_).default_value().clone()
+    pub fn get_default_value_for(&self, owner: &FerroObject) -> T {
+        // SAFETY: as above.
+        unsafe { T::from_storage_trusted(self.stored.get_default_value_for(owner)) }
     }
 
     /// A binding keeps the first fallback it observes for its owner, even if
@@ -178,13 +408,13 @@ impl<T: PropertyValue> StyledProperty<T> {
     /// Gets the property metadata for the specified type.
     #[inline]
     pub fn get_metadata(&self, type_: &'static TypeInfo) -> Rc<StyledPropertyMetadata<T>> {
-        self.metadata.get(type_)
+        StyledPropertyMetadata::from_stored(self.stored.metadata.get(type_))
     }
 
     /// Gets the property metadata for the type of `owner`.
     #[inline]
     pub fn get_metadata_for(&self, owner: &FerroObject) -> Rc<StyledPropertyMetadata<T>> {
-        self.metadata.get(owner.get_type())
+        self.get_metadata(owner.get_type())
     }
 
     /// Overrides the default value for the property on class `TOwner`.
@@ -194,7 +424,7 @@ impl<T: PropertyValue> StyledProperty<T> {
 
     /// Overrides the default value for the property on the specified type.
     pub fn override_default_value_for(&self, type_: &'static TypeInfo, default_value: T) {
-        self.override_metadata_for(type_, StyledPropertyMetadata::new(Some(default_value)));
+        self.stored.override_metadata_for(type_, StyledPropertyMetadata::new(Some(default_value.into_storage())));
     }
 
     /// Overrides the metadata for the property on class `TOwner`.
@@ -204,25 +434,35 @@ impl<T: PropertyValue> StyledProperty<T> {
 
     /// Overrides the metadata for the property on the specified type.
     pub fn override_metadata_for(&self, type_: &'static TypeInfo, metadata: StyledPropertyMetadata<T>) {
-        if metadata.has_default_value() && !self.is_valid(metadata.default_value()) {
-            default_not_valid(self.name());
-        }
-        if metadata.coercion().is_some() {
-            self.has_coercion.set(true);
-        }
-        let new_default = metadata.has_default_value().then(|| metadata.default_value().clone());
-        self.metadata.override_metadata(self.name(), type_, metadata);
-        let mut single = self.single_default_value.borrow_mut();
-        if let Some(new_default) = new_default {
-            if single.as_ref() != Some(&new_default) {
-                *single = None;
-            }
-        }
+        self.stored.override_metadata_for(type_, metadata.into_stored());
     }
 
     /// Removes the metadata registered for the specified type.
     pub fn unregister(&self, type_: &'static TypeInfo) {
-        self.metadata.unregister(type_);
+        self.stored.metadata.unregister(type_);
+    }
+
+    /// Creates a property that is not registered, for tests.
+    #[cfg(test)]
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn create(
+        name: &str,
+        owner_type: &'static TypeInfo,
+        host_type: &'static TypeInfo,
+        metadata: StyledPropertyMetadata<T>,
+        inherits: bool,
+        validate: Option<Box<dyn Fn(&T) -> bool>>,
+        notifying: Option<NotifyingCallback>,
+        is_attached: bool,
+    ) -> &'static Self {
+        let validate = validate.map(|validate| -> Box<dyn Fn(&T::Storage) -> bool> {
+            // SAFETY: the values of the property are values `T::into_storage` made.
+            Box::new(move |value| unsafe { T::with_storage_trusted(value, |value| validate(value)) })
+        });
+        Self::from_stored(StoredProperty::create(
+            name, owner_type, host_type, metadata.into_stored(), inherits, validate, notifying, is_attached,
+            ValueForm::of::<T>(),
+        ))
     }
 }
 
@@ -285,33 +525,7 @@ fn resolve_untyped_binding(
     }
 }
 
-impl<T: StyledValue> StyledProperty<T> {
-    #[allow(clippy::too_many_arguments)]
-    pub(crate) fn create(
-        name: &str,
-        owner_type: &'static TypeInfo,
-        host_type: &'static TypeInfo,
-        metadata: StyledPropertyMetadata<T>,
-        inherits: bool,
-        validate: Option<Box<dyn Fn(&T) -> bool>>,
-        notifying: Option<NotifyingCallback>,
-        is_attached: bool,
-    ) -> &'static Self {
-        let property: &'static Self = Box::leak(Box::new(Self::new(
-            name, owner_type, host_type, metadata, inherits, validate, notifying, is_attached, T::members(),
-        )));
-        property.install_routes();
-        property
-    }
-
-    /// Gives the property its routes and its codec, once it has its address.
-    #[inline]
-    pub(crate) fn install_routes(&'static self) {
-        install_styled_routes(&self.base, &self.routes, self);
-    }
-}
-
-/// [`StyledProperty::install_routes`], compiled once.
+/// Gives a property its routes and its codec, once it has its address.
 #[inline(never)]
 fn install_styled_routes(base: &'static FerroProperty, routes: &'static StyledRoutes, codec: &'static dyn StyledCodec) {
     if routes.property.set(base).is_err() {
@@ -321,16 +535,13 @@ fn install_styled_routes(base: &'static FerroProperty, routes: &'static StyledRo
     base.set_routes(routes);
 }
 
-/// A stored value of a property whose value type is `T`, as a `T`.
-// (removed unused stored_value helper; `StyledCodec::with_values` borrows via `with_storage_trusted`)
-
-/// The operations of the routes of a styled property that depend on its value type: implemented
-/// by `StyledProperty<T>`, one table for each value type. Everything else the routes do is in
-/// [`StyledRoutes`], compiled once (#997).
+/// The operations of the routes of a styled property that depend on the type of its values:
+/// implemented by [`StoredProperty`], one table for each storage type. Everything else the routes
+/// do is in [`StyledRoutes`], compiled once (#997).
 pub(crate) trait StyledCodec {
-    // The untyped write and read of a value of the value type are typed, as the routes of each
-    // value type were: a shared route cost an untyped write or read of an enumeration 7 to 8 %
-    // more instructions (docs/binary-size.md, section 4.27).
+    // The untyped write and read are typed with the storage type: a route shared by every type
+    // cost an untyped write or read of an enumeration 7 to 8 % more instructions
+    // (docs/binary-size.md, section 4.27).
 
     /// The write of `value`, a value of the value type, with `priority`; `None` for a value of
     /// another type.
@@ -344,9 +555,6 @@ pub(crate) trait StyledCodec {
     /// type that is not kept as one (decided when the function is compiled) and for a value of
     /// another type. One check of the type, where `copy_value` has two.
     fn enum_storage(&'static self, value: &dyn Any) -> Option<EnumValue>;
-    /// Whether some class coerces the values.
-    #[cfg(feature = "language-binding")]
-    fn is_coerced(&'static self) -> bool;
     /// The current value from `value`, a value of the value type; whether it was one.
     fn set_current_value(&'static self, o: &FerroObject, value: &dyn Any) -> bool;
     /// The value of the property on `o` in a box of its own.
@@ -361,7 +569,8 @@ pub(crate) trait StyledCodec {
     fn coerce_default_value(&'static self, o: &FerroObject);
     /// The default value of the property on `type_`, boxed.
     fn default_value_boxed(&'static self, type_: &'static TypeInfo) -> BoxedValue;
-    /// Writes the property's default value in its `StyledValue::Storage` representation into `out` (`&mut Option<T::Storage>`).
+    /// Writes the property's default value as the store keeps it into `out` (`&mut Option<S>` of
+    /// its storage type).
     fn default_storage_value(&'static self, o: &FerroObject, out: &mut dyn Any) -> bool;
     /// The base metadata of the property on `type_`.
     fn metadata(&'static self, type_: &'static TypeInfo) -> FerroPropertyMetadata;
@@ -382,15 +591,19 @@ pub(crate) trait StyledCodec {
     );
     /// [`PropertyRoutes::route_enable_data_validation`].
     fn enable_data_validation(&'static self, owner: &FerroObject) -> Option<bool>;
-    /// [`PropertyRoutes::route_unpack_binding_value`].
-    fn unpack_binding_value(&'static self, value: &dyn Any) -> Option<BindingValue<BoxedValue>>;
-    /// The typed property, for downcasting.
-    fn typed(&'static self) -> &'static dyn Any;
+    /// The parts of `value` if it is a `BindingValue` of the value type.
+    fn binding_parts<'a>(&'static self, value: &'a dyn Any) -> Option<BindingParts<'a>>;
     /// Whether values of the property are coerced, for some class.
     fn has_coercion(&'static self) -> bool;
 }
 
-impl<T: StyledValue> StyledCodec for StyledProperty<T> {
+/// A stored value the store hands out as one of any type.
+#[inline]
+fn stored_ref<S: 'static>(value: &dyn Any) -> &S {
+    value.downcast_ref::<S>().expect("a stored value of a property is not of its storage type")
+}
+
+impl<S: StyledValue> StyledCodec for StoredProperty<S> {
     fn has_coercion(&'static self) -> bool {
         self.has_any_coercion()
     }
@@ -401,29 +614,23 @@ impl<T: StyledValue> StyledCodec for StyledProperty<T> {
         value: &dyn Any,
         priority: BindingPriority,
     ) -> Option<Rc<dyn IDisposable>> {
-        match value.downcast_ref::<T>() {
-            Some(value) => o.set_value_with_priority(self, value.clone(), priority),
+        match self.stored_of(value) {
+            Some(value) => o.set_stored_value_with_priority(self, value, priority),
             None => set_other_styled_value(&self.base, self, o, value, priority),
         }
     }
 
     fn enum_storage(&'static self, value: &dyn Any) -> Option<EnumValue> {
-        if TypeId::of::<T::Storage>() != TypeId::of::<EnumValue>() {
+        if TypeId::of::<S>() != TypeId::of::<EnumValue>() {
             return None;
         }
-        let stored = value.downcast_ref::<T>()?.clone().into_storage();
-        (&stored as &dyn Any).downcast_ref::<EnumValue>().cloned()
-    }
-
-    #[cfg(feature = "language-binding")]
-    fn is_coerced(&'static self) -> bool {
-        self.has_any_coercion()
+        number_of(&self.stored_of(value)?).map(EnumValue::new)
     }
 
     fn set_current_value(&'static self, o: &FerroObject, value: &dyn Any) -> bool {
-        match value.downcast_ref::<T>() {
+        match self.stored_of(value) {
             Some(value) => {
-                o.set_current_value(self, value.clone());
+                o.set_current_stored_value(self, value);
                 true
             }
             None => false,
@@ -431,35 +638,38 @@ impl<T: StyledValue> StyledCodec for StyledProperty<T> {
     }
 
     fn get_value_boxed(&'static self, o: &FerroObject) -> BoxedValue {
-        Rc::new(o.values().get_value_outlined(o, self))
+        self.boxed_of(o.values().get_stored_value(o, self))
     }
 
     fn with_value(&'static self, o: &FerroObject, f: &mut dyn FnMut(&dyn AnyValue)) {
-        f(&o.values().get_value_outlined(o, self))
+        self.lend(&o.values().get_stored_value(o, self), f)
     }
 
     fn set_local_boxed(&'static self, o: &FerroObject, value: BoxedValue) {
-        if let Some(value) = take_boxed_value::<T>(value) {
-            o.values().set_local_value(o, self, value);
+        // Decided when the function is compiled: a value that is kept as it is moves out of a box
+        // nobody else holds.
+        let value = if S::SHARED_STORAGE { self.stored_of(value.as_any()) } else { take_boxed_value::<S>(value) };
+        if let Some(value) = value {
+            o.values().set_local_stored_value(o, self, value);
         }
     }
 
     fn create_effective_value(&'static self, o: &FerroObject) -> Rc<dyn EffectiveValueDyn> {
-        o.values().create_effective_value(o, self)
+        o.values().create_stored_effective_value(&self.base, self.get_metadata_for(o))
     }
 
     fn coerce_default_value(&'static self, o: &FerroObject) {
-        o.values().coerce_default_value(o, self);
+        o.values().coerce_stored_default(o, self);
     }
 
     fn default_value_boxed(&'static self, type_: &'static TypeInfo) -> BoxedValue {
-        Rc::new(self.get_default_value(type_))
+        self.boxed_of(self.default_for(|| type_))
     }
 
     fn default_storage_value(&'static self, o: &FerroObject, out: &mut dyn Any) -> bool {
-        match out.downcast_mut::<Option<T::Storage>>() {
+        match out.downcast_mut::<Option<S>>() {
             Some(out) => {
-                *out = Some(self.get_default_value_for(o).into_storage());
+                *out = Some(self.get_default_value_for(o));
                 true
             }
             None => false,
@@ -467,34 +677,32 @@ impl<T: StyledValue> StyledCodec for StyledProperty<T> {
     }
 
     fn metadata(&'static self, type_: &'static TypeInfo) -> FerroPropertyMetadata {
-        let metadata = self.get_metadata(type_);
+        let metadata = self.metadata.get(type_);
         let base: &FerroPropertyMetadata = &metadata;
         base.clone()
     }
 
     fn unregister(&'static self, type_: &'static TypeInfo) {
-        StyledProperty::unregister(self, type_)
+        self.metadata.unregister(type_)
     }
 
     fn is_valid_value(&'static self, value: &dyn Any) -> bool {
-        match value.downcast_ref::<T>() {
-            Some(v) => self.is_valid(v),
+        self.stored_of(value).is_some_and(|value| self.is_valid(&value))
+    }
+
+    fn copy_value(&'static self, value: &dyn Any, out: &mut dyn Any) -> bool {
+        let Some(out) = out.downcast_mut::<Option<S>>() else { return false };
+        match self.stored_of(value) {
+            Some(value) => {
+                *out = Some(value);
+                true
+            }
             None => false,
         }
     }
 
-    fn copy_value(&'static self, value: &dyn Any, out: &mut dyn Any) -> bool {
-        match (value.downcast_ref::<T>(), out.downcast_mut::<Option<T::Storage>>()) {
-            (Some(value), Some(out)) => {
-                *out = Some(value.clone().into_storage());
-                true
-            }
-            _ => false,
-        }
-    }
-
     fn box_value(&'static self, value: &dyn Any) -> Option<BoxedValue> {
-        value.downcast_ref::<T>().map(|value| Rc::new(value.clone()) as BoxedValue)
+        self.stored_of(value).map(|value| self.boxed_of(value))
     }
 
     fn with_values(
@@ -505,36 +713,21 @@ impl<T: StyledValue> StyledCodec for StyledProperty<T> {
     ) {
         // A type that is its own storage type is never asked (`with_values`): its codec stays the
         // one line it needs (decided when the function is compiled).
-        if !T::Storage::SHARED_STORAGE {
+        if !S::SHARED_STORAGE {
             return f(old, new);
         }
-        let new = new
-            .downcast_ref::<T::Storage>()
-            .expect("a stored value of a property is not of its storage type");
-        // SAFETY: `EffectiveValue<T::Storage>` only stores values created by `T::into_storage`.
-        unsafe {
-            T::with_storage_trusted(new, |new| match old {
-                Some(old) => {
-                    let old = old
-                        .downcast_ref::<T::Storage>()
-                        .expect("a stored value of a property is not of its storage type");
-                    T::with_storage_trusted(old, |old| f(Some(old), new));
-                }
-                None => f(None, new),
-            });
-        }
+        self.lend(stored_ref(new), &mut |new| match old {
+            Some(old) => self.lend(stored_ref(old), &mut |old| f(Some(old.as_any()), new.as_any())),
+            None => f(None, new.as_any()),
+        });
     }
 
     fn enable_data_validation(&'static self, owner: &FerroObject) -> Option<bool> {
         self.get_metadata_for(owner).enable_data_validation()
     }
 
-    fn unpack_binding_value(&'static self, value: &dyn Any) -> Option<BindingValue<BoxedValue>> {
-        unpack_binding_value::<T>(value)
-    }
-
-    fn typed(&'static self) -> &'static dyn Any {
-        self
+    fn binding_parts<'a>(&'static self, value: &'a dyn Any) -> Option<BindingParts<'a>> {
+        (self.form.binding_parts)(value)
     }
 }
 
@@ -651,7 +844,7 @@ impl PropertyRoutes for StyledRoutes {
     }
 
     fn as_any(&'static self) -> &'static dyn Any {
-        self.codec().typed()
+        self
     }
 
     fn route_copy_value(&'static self, value: &dyn Any, out: &mut dyn Any) -> bool {
@@ -676,7 +869,9 @@ impl PropertyRoutes for StyledRoutes {
     }
 
     fn route_unpack_binding_value(&'static self, value: &dyn Any) -> Option<BindingValue<BoxedValue>> {
-        self.codec().unpack_binding_value(value)
+        let BindingParts { kind, value, error } = self.codec().binding_parts(value)?;
+        let value = value.and_then(|value| self.codec().box_value(value));
+        Some(BindingValue::from_notification_parts(kind, value, error.cloned()))
     }
 
     fn route_set_local_value(&'static self, o: &FerroObject, value: BoxedValue) {
@@ -722,11 +917,12 @@ fn converted_value(property: &'static FerroProperty, codec: &'static dyn StyledC
 
 /// An attached property: a styled property that is defined by one class and
 /// set on objects of another.
-pub struct AttachedProperty<T: PropertyValue> {
+#[repr(transparent)]
+pub struct AttachedProperty<T: StyledValue> {
     base: StyledProperty<T>,
 }
 
-impl<T: PropertyValue> Deref for AttachedProperty<T> {
+impl<T: StyledValue> Deref for AttachedProperty<T> {
     type Target = StyledProperty<T>;
     #[inline]
     fn deref(&self) -> &StyledProperty<T> {
@@ -735,6 +931,15 @@ impl<T: PropertyValue> Deref for AttachedProperty<T> {
 }
 
 impl<T: StyledValue> AttachedProperty<T> {
+    /// The typed view of `stored`, an attached property of the value type `T`.
+    #[inline]
+    pub(crate) fn from_stored(stored: &'static StoredProperty<T::Storage>) -> &'static Self {
+        // SAFETY: the view is a transparent wrapper of the property it is made of.
+        unsafe { &*(StyledProperty::<T>::from_stored(stored) as *const StyledProperty<T> as *const Self) }
+    }
+
+    /// Creates a property that is not registered, for tests.
+    #[cfg(test)]
     pub(crate) fn create(
         name: &str,
         owner_type: &'static TypeInfo,
@@ -744,17 +949,10 @@ impl<T: StyledValue> AttachedProperty<T> {
         validate: Option<Box<dyn Fn(&T) -> bool>>,
         notifying: Option<NotifyingCallback>,
     ) -> &'static Self {
-        let property: &'static Self = Box::leak(Box::new(Self {
-            base: StyledProperty::new(
-                name, owner_type, host_type, metadata, inherits, validate, notifying, true, T::members(),
-            ),
-        }));
-        property.base.install_routes();
-        property
+        let property = StyledProperty::create(name, owner_type, host_type, metadata, inherits, validate, notifying, true);
+        Self::from_stored(&property.stored)
     }
-}
 
-impl<T: PropertyValue> AttachedProperty<T> {
     /// Attaches the property as a non-attached property on class `TOwner`.
     pub fn add_owner<TOwner: ObjectType>(&'static self) -> &'static Self {
         FerroPropertyRegistry::instance().register(TOwner::TYPE, &self.base);

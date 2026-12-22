@@ -82,6 +82,11 @@ pub trait StyledValue: Clone + PartialEq + 'static {
     #[doc(hidden)]
     const NULLABLE_MEMBERS: Option<&'static EnumMembers> = None;
 
+    /// Whether the type has the table of its members ([`MEMBERS`](Self::MEMBERS) is `Some`): what
+    /// generic code of another crate decides when it is compiled.
+    #[doc(hidden)]
+    const HAS_MEMBERS: bool = false;
+
     /// Whether the type has the table of its nullable form ([`NULLABLE_MEMBERS`](Self::NULLABLE_MEMBERS)
     /// is `Some`): what generic code of another crate decides when it is compiled.
     #[doc(hidden)]
@@ -336,6 +341,8 @@ macro_rules! __styled_enum {
                 }
             };
 
+            const HAS_MEMBERS: bool = true;
+
             const HAS_NULLABLE_MEMBERS: bool = $crate::EnumMembers::keeps_nullable::<$type_>();
 
             // The tables for another crate: functions of this crate in the browser build, where a
@@ -377,6 +384,20 @@ macro_rules! __styled_enum {
                 )*
                 $crate::EnumValue::foreign()
             }
+
+            // The number of a member is its representation (checked by `EnumMembers::new`): no
+            // comparison with each member.
+            #[inline(always)]
+            unsafe fn from_storage_trusted(storage: $crate::EnumValue) -> Self {
+                // SAFETY: the caller's: the number of a member of this enumeration.
+                unsafe { storage.member_trusted::<Self>() }
+            }
+
+            #[inline(always)]
+            unsafe fn with_storage_trusted<R>(storage: &$crate::EnumValue, read: impl FnOnce(&Self) -> R) -> R {
+                // SAFETY: as above.
+                read(&unsafe { storage.member_trusted::<Self>() })
+            }
         }
     };
 }
@@ -410,6 +431,21 @@ impl EnumValue {
     #[inline]
     pub const fn value(self) -> i64 {
         self.0
+    }
+
+    /// The member of the enumeration `T` whose numeric value this is.
+    ///
+    /// # Safety
+    /// `T` is an enumeration without fields that has a member with this number, and the
+    /// representation of its members is their numeric value ([`EnumMembers::new`]).
+    #[doc(hidden)]
+    #[inline(always)]
+    pub unsafe fn member_trusted<T>(self) -> T {
+        let bytes = self.0.to_ne_bytes();
+        // The low bytes of the number.
+        let first = if cfg!(target_endian = "big") { bytes.len() - core::mem::size_of::<T>() } else { 0 };
+        // SAFETY: the caller's: the representation of a member, which has at most eight bytes.
+        unsafe { bytes.as_ptr().add(first).cast::<T>().read_unaligned() }
     }
 
     /// A stored value that is no member of the enumeration it is read as: a value of another
@@ -805,6 +841,25 @@ impl EnumMembers {
         Some(unsafe { self.read(value as *const dyn Any as *const u8) })
     }
 
+    /// [`number_of`](Self::number_of) for a value that is known to be of the type of the members:
+    /// the read of one byte, which most enumerations are, is part of its caller.
+    ///
+    /// # Safety
+    /// `value` is of the type of the members.
+    #[doc(hidden)]
+    #[inline(always)]
+    pub unsafe fn number_trusted(&self, value: &dyn Any) -> i64 {
+        let representation = value as *const dyn Any as *const u8;
+        // SAFETY: the caller's: a value of the type of the members.
+        unsafe {
+            if self.size == 1 && self.flags & Self::SIGNED == 0 {
+                representation.read() as i64
+            } else {
+                self.read(representation)
+            }
+        }
+    }
+
     /// The place of a member whose numeric value is `number`, in the order of the declaration
     /// (two names of one member are the same value). `None` when no member has it.
     #[inline]
@@ -1024,6 +1079,40 @@ mod tests {
         }
         assert!(EnumValue::new(1).member_of(Side::MEMBERS).is_none());
         assert!(f64::MEMBERS.is_none());
+    }
+
+    #[test]
+    fn a_member_is_read_from_its_number() {
+        #[derive(Clone, Copy, Debug, PartialEq)]
+        #[repr(i32)]
+        enum Wide {
+            Below = -5,
+            Zero = 0,
+            Above = 100_000,
+        }
+        styled_enum!(Wide { Below, Zero, Above });
+        #[derive(Clone, Copy, Debug, PartialEq)]
+        enum One {
+            Only = 7,
+        }
+        styled_enum!(One { Only });
+        fn check<T: StyledValue<Storage = EnumValue> + std::fmt::Debug>(members: &[T]) {
+            let table = T::members().expect("a table");
+            for member in members {
+                let stored = member.clone().into_storage();
+                // SAFETY: the numbers of members of `T`, and values of `T`.
+                unsafe {
+                    assert_eq!(T::from_storage_trusted(stored), *member);
+                    T::with_storage_trusted(&stored, |read| assert_eq!(read, member));
+                    assert_eq!(table.number_trusted(member), stored.value());
+                }
+            }
+            assert!(T::HAS_MEMBERS);
+        }
+        check(&[Side::Left, Side::Right]);
+        check(&[Wide::Below, Wide::Zero, Wide::Above]);
+        check(&[One::Only]);
+        assert!(!f64::HAS_MEMBERS && !Option::<Side>::HAS_MEMBERS);
     }
 
     #[test]

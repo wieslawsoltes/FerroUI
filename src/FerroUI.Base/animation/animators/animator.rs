@@ -7,7 +7,7 @@ use crate::reactive::{
     CompositeDisposable, Disposable, IDisposable, IObservable, IObserver, LightweightSubject,
     ObservableError,
 };
-use crate::{AnyValue, BoxedValue, FerroProperty, FerroPropertyRegistry, PropertyValue, Ref, StyledProperty, Visual};
+use crate::{AnyValue, BoxedValue, FerroProperty, FerroPropertyRegistry, Ref, StyledProperty, StyledValue, Visual};
 use std::any::TypeId;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -61,7 +61,7 @@ impl AnimatorBase {
     /// when the animator has no property or the property has another type,
     /// which [`Animator::apply`] checks first with
     /// [`try_styled_property`](Self::try_styled_property).
-    pub fn styled_property<T: PropertyValue>(&self) -> &'static StyledProperty<T> {
+    pub fn styled_property<T: StyledValue>(&self) -> &'static StyledProperty<T> {
         match self.try_styled_property::<T>() {
             Ok(property) => property,
             Err(error) => panic!("{error}"),
@@ -71,7 +71,7 @@ impl AnimatorBase {
     /// The target property as a styled property of value type `T`; an error
     /// when the animator has no property or the property has another type
     /// (#567).
-    pub fn try_styled_property<T: PropertyValue>(&self) -> Result<&'static StyledProperty<T>, AnimationError> {
+    pub fn try_styled_property<T: StyledValue>(&self) -> Result<&'static StyledProperty<T>, AnimationError> {
         let Some(property) = self.property.get() else {
             return Err(AnimationError(NO_PROPERTY.to_owned()));
         };

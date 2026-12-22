@@ -17910,7 +17910,7 @@
       "id": "src.ferro_ui_base.ferro_property_registry_property_slot_precedence",
       "file": "src/FerroUI.Base/ferro_property_registry.rs",
       "law": "FerroLean.Src.FerroUIBase.RootFilesPart01.ferro_property_registry_property_slot_precedence",
-      "pattern": "impl<T:\\ PropertyValue>\\ Registrable\\ for\\ crate::StyledProperty<T>\\ \\{"
+      "pattern": "impl<T:\\ crate::StyledValue>\\ Registrable\\ for\\ crate::StyledProperty<T>\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.i_data_context_provider_idata_context_provider_type_contract",
@@ -18030,7 +18030,7 @@
       "id": "src.ferro_ui_base.styled_property_property_slot_precedence",
       "file": "src/FerroUI.Base/styled_property.rs",
       "law": "FerroLean.Src.FerroUIBase.RootFilesPart02.styled_property_property_slot_precedence",
-      "pattern": "pub\\ struct\\ StyledProperty<T:\\ PropertyValue>\\ \\{"
+      "pattern": "pub\\ struct\\ StyledProperty<T:\\ StyledValue>\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.styled_value_property_slot_precedence",
@@ -25754,7 +25754,7 @@
       "id": "src.ferro_ui_base.styling_selectors_property_slot_precedence",
       "file": "src/FerroUI.Base/styling/selectors.rs",
       "law": "FerroLean.Src.FerroUIBase.StylingFilesPart02.styling_selectors_property_slot_precedence",
-      "pattern": "BoxedValue,\\ FerroProperty,\\ ObjectType,\\ PropertyValue,\\ StyledElement,\\ StyledProperty,\\ TypeIdentity,\\ TypeInfo,\\ U"
+      "pattern": "BoxedValue,\\ FerroProperty,\\ ObjectType,\\ StyledElement,\\ StyledProperty,\\ StyledValue,\\ TypeIdentity,\\ TypeInfo,\\ U"
     },
     {
       "id": "src.ferro_ui_base.styling_setter_setter_value_discriminants_valid",

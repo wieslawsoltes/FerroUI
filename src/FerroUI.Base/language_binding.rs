@@ -453,7 +453,7 @@ pub fn put_over<T: StyledValue>(object: &FerroObject, property: &'static StyledP
         return None;
     }
     let value = value.into_storage();
-    let before = object.values().put_local_over(property.as_property(), value.clone(), || Some(property.get_default_value_for(object).into_storage()))?;
+    let before = object.values().put_local_over(property.as_property(), value.clone(), || Some(property.stored().get_default_value_for(object)))?;
     let is_other = !crate::ferro_property::value_equals(&before, &value);
     // SAFETY: the store has values of the property in its storage type.
     Some((unsafe { T::from_storage_trusted(before) }, is_other))
@@ -461,6 +461,8 @@ pub fn put_over<T: StyledValue>(object: &FerroObject, property: &'static StyledP
 
 /// [`put_over`] for a property [`member_slot`] has an answer for, with the numbers of its members.
 pub fn put_member_over(object: &FerroObject, property: &'static FerroProperty, number: i64) -> Option<(i64, bool)> {
+    // The store has numbers of members only.
+    property.members()?.index_of(number)?;
     let default = || property.styled_codec().enum_storage((*default_value(property, object.get_type())).as_any());
     let before = object.values().put_local_over(property, crate::EnumValue::new(number), default)?.value();
     Some((before, before != number))
@@ -500,7 +502,7 @@ pub struct MemberSlot {
 pub fn member_slot(object: &FerroObject, property: &'static FerroProperty, is_own: fn(&TypeInfo) -> bool) -> Option<MemberSlot> {
     let members = property.members()?;
     let count = members.count_in_order()?;
-    if property.is_direct() || property.styled_codec().is_coerced() || property.validates_values() {
+    if property.is_direct() || property.styled_codec().has_coercion() || property.validates_values() {
         return None;
     }
     // Only what the store keeps as a number.
