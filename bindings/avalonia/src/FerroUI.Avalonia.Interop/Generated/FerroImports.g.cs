@@ -637,6 +637,19 @@ public unsafe partial struct AnimationCalls
     public delegate* unmanaged[Cdecl]<void*, double, double> Ease;
     /// <summary>A run is over, by its number, or was ended.</summary>
     public delegate* unmanaged[Cdecl]<long, void> Ended;
+    /// <summary>Has a transition, by its weak handle, say what it is now, with
+    /// <c>ferro_avalonia_transition_start</c> for the second.</summary>
+    public delegate* unmanaged[Cdecl]<void*, void*, void> Begin;
+}
+
+/// <summary>A transition of .NET in a list of them.</summary>
+public unsafe partial struct TransitionForm
+{
+    /// <summary>Its weak handle.</summary>
+    public void* Own;
+    /// <summary>The property it moves: that of FerroUI beside one of .NET whose values are
+    /// objects.</summary>
+    public void* Property;
 }
 
 /// <summary>The records of the objects with an effect that is not taken yet: .NET adds one behind the
@@ -2506,7 +2519,21 @@ public static unsafe partial class FerroImports
     /// <c>ended</c> gets the token, a status, the .NET object of the page that was popped, and the text of
     /// what failed. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_page_go")]
-    public static partial int PageGo(ulong owner, int what, ulong page, ulong before, [MarshalAs(UnmanagedType.U1)] bool animates, byte* text, long length, ulong parameterNumber, ulong parameterSerial, delegate* unmanaged[Cdecl]<long, int, long, byte*, long, void> ended, long token);
+    public static partial int PageGo(ulong owner, int what, ulong page, ulong before, [MarshalAs(UnmanagedType.U1)] bool animates, byte* text, long textLength, ulong parameterNumber, ulong parameterSerial, delegate* unmanaged[Cdecl]<long, int, long, byte*, long, void> ended, long token);
+
+    /// <summary>Navigates. <c>what</c>: 0 pushes <c>page</c>, 1 pops, 2 pops to the root, 3 pops to
+    /// <c>page</c>, 4 pushes <c>page</c> over all, 5 pops the top one from there, 6 pops all from there, 7
+    /// replaces the top by <c>page</c>, 8 inserts <c>page</c> before <c>before</c>, 9 removes <c>page</c>.
+    /// With <c>animates</c> the transition is the one of <c>text</c> (the lines of
+    /// <c>ferro_avalonia_set_transition</c>), none for an empty one; else it is that of the owner.
+    /// <c>ended</c> gets the token, a status, the .NET object of the page that was popped, and the text of
+    /// what failed. UI thread only.</summary>
+    [System.Runtime.CompilerServices.SkipLocalsInit]
+    public static int PageGo(ulong owner, int what, ulong page, ulong before, bool animates, string? text, ulong parameterNumber, ulong parameterSerial, delegate* unmanaged[Cdecl]<long, int, long, byte*, long, void> ended, long token)
+    {
+        long __textLength = 0;
+        fixed (byte* __text = text is null ? default : FerroBound.Utf8(text, stackalloc byte[256], out __textLength)) return PageGo(owner, what, page, before, animates, __text, __textLength, parameterNumber, parameterSerial, ended, token);
+    }
 
     /// <summary>The texts of the path of a binding, with U+001F between them: <c>1</c> when it names its
     /// source, or nothing, and then what each node is and what it is made of; for the name of a property its
@@ -2943,6 +2970,43 @@ public static unsafe partial class FerroImports
     /// that of the UI it ends when that gets to it.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_animation_cancel")]
     public static partial void AnimationCancel(long number);
+
+    /// <summary>Finds the value between two brushes, effects or transforms of .NET, for a property only .NET
+    /// has, and gives it as numbers (<c>described.rs</c>): none for a value that has no numbers, as one with
+    /// a picture. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_between")]
+    public static partial int Between(ulong oldValue, ulong newValue, double progress, FerroSlice* @out);
+
+    /// <summary>Finds the value between two brushes, effects or transforms of .NET, for a property only .NET
+    /// has, and gives it as numbers (<c>described.rs</c>): none for a value that has no numbers, as one with
+    /// a picture. UI thread only.</summary>
+    public static T[] Between<T>(ulong oldValue, ulong newValue, double progress) where T : unmanaged
+    {
+        FerroSlice items;
+        FerroNative.Check(Between(oldValue, newValue, progress, &items));
+        return items.Take<T>();
+    }
+
+    /// <summary>Gives a list of transitions those the one of .NET has now, and returns its handle: that of a
+    /// new one for 0. One that stays goes on. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_transitions_set")]
+    public static partial ulong TransitionsSet(ulong list, TransitionForm* items, long count);
+
+    /// <summary>Says what a transition that starts is now: its time in ticks of 100 nanoseconds, its curve
+    /// by its name, and what finds the values between two others, where .NET does. <c>start</c> is what it
+    /// was asked with. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_transition_start")]
+    public static partial int TransitionStart(void* start, long duration, long delay, byte* easing, long easingLength, FerroObjectForm* own);
+
+    /// <summary>Says what a transition that starts is now: its time in ticks of 100 nanoseconds, its curve
+    /// by its name, and what finds the values between two others, where .NET does. <c>start</c> is what it
+    /// was asked with. UI thread only.</summary>
+    [System.Runtime.CompilerServices.SkipLocalsInit]
+    public static int TransitionStart(void* start, long duration, long delay, string? easing, FerroObjectForm* own)
+    {
+        long __easingLength = 0;
+        fixed (byte* __easing = easing is null ? default : FerroBound.Utf8(easing, stackalloc byte[256], out __easingLength)) return TransitionStart(start, duration, delay, __easing, __easingLength, own);
+    }
 
     /// <summary>Gives the value a property of FerroUI has now as numbers: what an animation gives it, which
     /// no handle of .NET stands for; none for one that is not among those above. UI thread only.</summary>
@@ -4115,6 +4179,16 @@ public static unsafe class FerroCalls
         int result = FerroImports.AnimationRun(animation, target, number);
         FerroElementBridge.Leave();
         if (result != 0) FerroBound.ThrowOperation(result);
+    }
+
+    /// <summary>Gives a list of transitions those the one of .NET has now, and returns its handle: that of a
+    /// new one for 0. One that stays goes on. UI thread only.</summary>
+    public static ulong TransitionsSet(ulong list, TransitionForm* items, long count)
+    {
+        FerroElementBridge.Enter();
+        ulong result = FerroImports.TransitionsSet(list, items, count);
+        FerroElementBridge.Leave();
+        return result;
     }
 
     /// <summary>The client of .NET with a number tells what changed: 0 the visual that shows the text, 1 the

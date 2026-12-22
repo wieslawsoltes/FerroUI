@@ -76,7 +76,7 @@ namespace Avalonia.Media
         /// <summary>Gives an object its collection, or another one; false for a value that is none.</summary>
         internal static bool Give<T>(AvaloniaObject owner, AvaloniaProperty property, T old, T value)
         {
-            if (typeof(T).IsValueType || typeof(T) == typeof(string) || !AreNumbers(value) && (owner is StyledElement || (value ?? old) is not INotifyCollectionChanged)) return false;
+            if (typeof(T).IsValueType || typeof(T) == typeof(string) || !AreNumbers(value) && (owner is StyledElement || (value ?? old) is not INotifyCollectionChanged or IFerroOwned)) return false;
             var own = Of(owner, property);
             if (old is INotifyCollectionChanged before) before.CollectionChanged -= own.OnChanged;
             if (old is GeometryCollection { Parent: { } parent } left && parent == owner) left.Parent = null;

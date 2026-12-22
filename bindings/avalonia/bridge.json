@@ -2185,7 +2185,8 @@
         "prepare": "Prepare(Animation, AvaloniaObject)",
         "step": "IAnimator.Step(int, double, nint, nint, nint)",
         "ease": "Easings.Easing.Ease(double) else 1",
-        "ended": "Ended(long)"
+        "ended": "Ended(long)",
+        "begin": "Begin(TransitionBase, nint)"
       }
     ],
     "Avalonia.Animation.OwnTransitions": [
@@ -2654,6 +2655,7 @@
     "styled_element_apply_styling": "",
     "theme_dictionary": "operation",
     "transition_run": "operation",
+    "transitions_set": "",
     "transition_update": "operation",
     "tree_change": "",
     "tree_move": "",

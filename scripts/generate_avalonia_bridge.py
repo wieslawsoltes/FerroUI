@@ -1180,6 +1180,15 @@ def imported(rust: str) -> str:
     return IMPORTED.get(rust, rust)
 
 
+def once(pairs: list) -> dict:
+    """An object of the table. A merge can leave an entry in it twice, of which only the last would count."""
+    found = dict(pairs)
+    if len(found) != len(pairs):
+        twice = sorted({key for key, _ in pairs if sum(key == other for other, _ in pairs) > 1})
+        raise SystemExit(f"{TABLE.name} has {', '.join(twice)} twice")
+    return found
+
+
 def name_of(text: str) -> str:
     return "@" + text if text in ("object", "this", "base", "lock", "event", "ref", "params", "string", "class", "out", "in", "namespace", "default") else text
 
@@ -2522,7 +2531,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--check", action="store_true", help="write nothing; exit 1 if a file is stale")
     check = parser.parse_args().check
-    table = json.loads(TABLE.read_text())
+    table = json.loads(TABLE.read_text(), object_pairs_hook=once)
     calls = [Call(entry) for entry in table["calls"]]
     kinds = {name for entry in table["enums"] if entry["name"] == "FerroThemeKind" for _, name, _ in constants(entry)}
     stale = 0
