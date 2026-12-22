@@ -4,7 +4,7 @@
     python3 scripts/avalonia_pulled.py             what there is, by project, and how much of it has no reason yet
     python3 scripts/avalonia_pulled.py --files     every file without a reason, the largest first
     python3 scripts/avalonia_pulled.py --check     fails when there is more than `bindings/avalonia/pulled.json` says
-    python3 scripts/avalonia_pulled.py --unused    linked files with internal types only that nothing uses any more: they go with their last user
+    python3 scripts/avalonia_pulled.py --unused    pulled files with internal types only that nothing uses any more: they go with their last user
     python3 scripts/avalonia_pulled.py --write     records less; more is recorded with `--because <reason>` only
 
 Counted are the files that `bindings/avalonia/links.props` compiles unchanged and the members the generator takes from upstream files
@@ -35,12 +35,16 @@ def lines(path):
     return path.read_text(encoding="utf-8-sig", errors="replace").count("\n")
 
 
-def pulled():
-    """Every pulled file with its lines; a file with taken members is `<project>/taken/<name>`."""
-    files = {name: lines(UPSTREAM / name) for name in linked_files()}
+def sources():
+    """Every pulled file with its path; a file with taken members is `<project>/taken/<name>`."""
+    files = {name: UPSTREAM / name for name in linked_files()}
     for path in SHIM.glob("src/*/Generated/Originals/*.g.cs"):
-        files[f"{path.parents[2].name}/taken/{path.name[:-5]}"] = lines(path)
+        files[f"{path.parents[2].name}/taken/{path.name[:-5]}"] = path
     return files
+
+
+def pulled():
+    return {name: lines(path) for name, path in sources().items()}
 
 
 def linked_files():
@@ -48,8 +52,11 @@ def linked_files():
 
 
 def unused():
-    """Linked files whose types are all internal, and which no file names that is generated, written here or has a public type."""
-    texts = {name: ASIDE.sub("", (UPSTREAM / name).read_text(encoding="utf-8-sig", errors="replace")) for name in linked_files()}
+    """Pulled files whose types are all internal, and which no file names that is generated, written here or has a public type."""
+    def text_of(path):
+        return ASIDE.sub("", path.read_text(encoding="utf-8-sig", errors="replace"))
+
+    texts = {name: text_of(path) for name, path in sources().items()}
     waiting, words = {}, set()
     for name, text in texts.items():
         found = TYPE.findall(text)
@@ -58,7 +65,7 @@ def unused():
         if types and not any("public" in modifiers.split() for modifiers, _ in types):
             waiting[name] = {form for _, type_name in types for form in (type_name, type_name.removesuffix("Attribute"))} | set(EXTENSION.findall(text))
     reached = [text for name, text in texts.items() if name not in waiting]
-    reached += [ASIDE.sub("", path.read_text(encoding="utf-8-sig", errors="replace")) for path in SHIM.glob("src/**/*.cs") if not {"bin", "obj"} & set(path.parts)]
+    reached += [text_of(path) for path in SHIM.glob("src/**/*.cs") if not {"bin", "obj", "Originals"} & set(path.parts)]
     while reached:
         for text in reached:
             words.update(re.findall(r"\w+", text))
@@ -105,7 +112,7 @@ def main():
     if options.check:
         faults = [f"  {name}: {now[name]}, recorded are {record[name]}" for name in now if now[name] > record[name]]
         faults += [f"  the reason for '{pattern}' has no file" for pattern in idle]
-        faults += [f"  {name} is linked and nothing uses it" for name in unused()]
+        faults += [f"  {name} is pulled and nothing uses it" for name in unused()]
         if faults:
             print("\nFerroUI.Avalonia compiles more upstream C# than before (docs/avalonia-shim-architecture.md, section 2.1)")
             print("\n".join(faults))
