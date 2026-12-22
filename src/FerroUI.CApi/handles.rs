@@ -10,6 +10,8 @@ use crate::error::{guard, status, Error, Result};
 use crate::thread::{self, UiCell};
 use crate::{FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_NOT_FOUND, FERRO_NOT_SUPPORTED};
 use ferroui_base::{FerroObject, Ref};
+#[cfg(feature = "shim")]
+use ferroui_base::TypeIdentity;
 
 struct Slot {
     generation: u32,
@@ -23,6 +25,13 @@ struct Table {
 }
 
 impl Table {
+    /// The object of a handle that is valid.
+    #[inline]
+    fn object(&self, handle: FerroHandle) -> Option<&Ref<FerroObject>> {
+        let (index, generation) = split(handle)?;
+        self.slots.get(index).filter(|slot| slot.generation == generation)?.object.as_ref()
+    }
+
     /// The place of the slot of an object that has a handle.
     #[inline]
     fn place(&self, object: &FerroObject) -> Option<usize> {
@@ -76,18 +85,18 @@ fn bad_handle(handle: FerroHandle) -> Error {
     }
 }
 
-/// The object of `handle`; an error off the UI thread.
-#[inline]
+/// The object of `handle`; an error off the UI thread. Nearly every exported function asks for one, so it is not compiled into each.
+#[inline(never)]
 pub(crate) fn get(handle: FerroHandle) -> Result<Ref<FerroObject>> {
+    TABLE.with(|table| table.object(handle).cloned())?.ok_or_else(|| bad_handle(handle))
+}
+
+/// The object of `handle` where it is of the class `class`: `None` for one of another class. Its reference is counted only then.
+#[cfg(feature = "shim")]
+#[inline(always)]
+pub(crate) fn get_of(handle: FerroHandle, class: &'static TypeIdentity) -> Result<Option<Ref<FerroObject>>> {
     TABLE
-        .with(|table| {
-            let (index, generation) = split(handle)?;
-            let slot = table.slots.get(index)?;
-            if slot.generation != generation {
-                return None;
-            }
-            slot.object.clone()
-        })?
+        .with(|table| table.object(handle).map(|object| (**object).get_type().derives_from(class).then(|| object.clone())))?
         .ok_or_else(|| bad_handle(handle))
 }
 
@@ -134,6 +143,19 @@ pub(crate) fn insert(object: Ref<FerroObject>) -> Result<FerroHandle> {
             Some(join(index, slot.generation))
         })?
         .ok_or_else(|| Error::new(FERRO_BAD_HANDLE, "handle reference count overflow"))
+}
+
+/// As [`insert`] for an object the caller keeps: where it has a handle already, no reference to the object is counted for a moment.
+#[cfg(feature = "shim")]
+#[inline(never)]
+pub(crate) fn insert_shared(object: &Ref<FerroObject>) -> Result<FerroHandle> {
+    let counted = TABLE.with(|table| {
+        let index = table.place(object)?;
+        let slot = &mut table.slots[index];
+        slot.count = slot.count.checked_add(1)?;
+        Some(join(index, slot.generation))
+    })?;
+    counted.map_or_else(|| insert(object.clone()), Ok)
 }
 
 /// Counts one more reference to `handle`.

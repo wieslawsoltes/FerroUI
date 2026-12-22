@@ -22,7 +22,7 @@ use ferroui_controls::language_binding::{Copied, CopiedFrom};
 use ferroui_controls::language_binding::content::{give_made, give_search, set_hooks, take_search, ContentHooks, DataOf, Search};
 use ferroui_controls::presenters::{as_content_presenter_host, ContentPresenter};
 use ferroui_controls::templates::{DataTemplates, IDataTemplate, IRecyclingDataTemplate, ITemplateWithParam, ITreeDataTemplate};
-use ferroui_controls::{Application, Control, IGlobalDataTemplates, ItemsControl, TabControl};
+use ferroui_controls::{Application, Control, IGlobalDataTemplates, ItemsControl};
 use std::any::TypeId;
 use std::cell::{Cell, OnceCell, RefCell};
 use std::ffi::c_void;
@@ -316,8 +316,7 @@ fn data_context(presenter: &ContentPresenter, made: Option<&BoxedValue>, data: D
         DataOf::Nothing => None,
         DataOf::Given => presenter
             .host()
-            .and_then(|host| host.cast::<TabControl>())
-            .and_then(|tabs| tabs.container_from_index(tabs.selected_index()))
+            .and_then(|host| crate::class_parts::selected(&host))
             .map(|tab| tab.get_value(property)),
         DataOf::Content(None) => (is_of_net(object) || made.is_some()).then(ManagedObject::default),
         DataOf::Content(Some(content)) => content

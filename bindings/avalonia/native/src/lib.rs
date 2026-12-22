@@ -98,6 +98,8 @@ mod members_input;
 pub mod members_items;
 #[cfg(feature = "designer-support")]
 pub mod members_designer;
+#[cfg(all(target_os = "linux", feature = "linuxfb"))]
+pub mod members_framebuffer;
 #[cfg(feature = "headless")]
 pub mod members_headless;
 pub mod members_shown;

@@ -259,7 +259,7 @@
     {
       "path": "src/Skia/FerroUI.Skia/text",
       "implementation": "backendSkia",
-      "fileCount": 41,
+      "fileCount": 44,
       "primaryLaw": "FerroLean.Src.Skia.FerroUISkia.Root.glyph_run_offset_preserves_width"
     },
     {

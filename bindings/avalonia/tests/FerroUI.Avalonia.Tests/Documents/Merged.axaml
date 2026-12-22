@@ -1,0 +1,7 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <ResourceDictionary.MergedDictionaries>
+    <ResourceInclude Source="Colors.axaml" />
+    <MergeResourceInclude Source="avares://FerroUI.Avalonia.Tests/Documents/Sizes.axaml" />
+  </ResourceDictionary.MergedDictionaries>
+  <x:Double x:Key="Own">3</x:Double>
+</ResourceDictionary>

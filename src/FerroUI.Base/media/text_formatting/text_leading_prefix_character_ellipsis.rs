@@ -36,7 +36,7 @@ impl TextLeadingPrefixCharacterEllipsis {
         flow_direction: FlowDirection,
     ) -> Self {
         let prefix_length = if prefix_length < 0 {
-            crate::refuse!(Argument, 0, "Specified argument was out of the range of valid values. (Parameter 'prefixLength')")
+            crate::refuse!(Range, 0, "Specified argument was out of the range of valid values. (Parameter 'prefixLength')")
         } else {
             prefix_length
         };

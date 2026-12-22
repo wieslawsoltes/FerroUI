@@ -286,7 +286,7 @@ namespace Avalonia.UnitTests
         ~TestRoot()
         {
             var (host, canvas) = (_host, _canvas);
-            if (host != 0) FerroNative.PostToUiThread(() => { FerroElementBridge.CloseWindow(host, 0, true, true); FerroHandleRegistry.ScheduleRelease(canvas); FerroHandleRegistry.ScheduleRelease(host); });
+            if (host != 0) FerroNative.PostToUiThread(() => { FerroElementBridge.Enter(); int closed = global::FerroUI.Abi.Avalonia_Controls.FerroAbi.ferro_window_close_core(host, 0, 1, 1); FerroElementBridge.Leave(); FerroNative.Check(closed); FerroHandleRegistry.ScheduleRelease(canvas); FerroHandleRegistry.ScheduleRelease(host); });
         }
 
         /// <summary>FerroUI lays out what is in a window: the root is in a headless one.</summary>

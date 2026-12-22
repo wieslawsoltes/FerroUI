@@ -625,11 +625,10 @@ public unsafe partial struct StyleCalls
 }
 
 /// <summary>A setter: <c>what</c> is 0 for a value of the type of <c>kind</c> at <c>value</c>, 1 for a
-/// binding, 2 for a template, 3 for the setter itself when .NET keeps the property, 4 for an animation, and
-/// 5 for what the property follows without .NET, which <c>crate::managed_binding::ferro_avalonia_follow</c>
-/// made; the form of the object is there. <c>property</c> is null for 3 and 4. For an object <c>fourth</c>
-/// is 1 when <c>third</c> is the handle of what it is for FerroUI, whose property beside this one gets it
-/// too.</summary>
+/// binding, 2 for a template, 3 for the setter itself when .NET keeps the property, and 5 for what the
+/// property follows without .NET, which <c>crate::managed_binding::ferro_avalonia_follow</c> made; the form
+/// of the object is there. <c>property</c> is null for 3. For an object <c>fourth</c> is 1 when <c>third</c>
+/// is the handle of what it is for FerroUI, whose property beside this one gets it too.</summary>
 public unsafe partial struct SetterForm
 {
     public void* Property;
@@ -2924,6 +2923,12 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_style_setters")]
     public static partial int StyleSetters(void* style, SetterForm* setters, int count);
 
+    /// <summary>Gives a style one of its animations, after its setters and in their order. It is a function
+    /// of its own for the programs the library is linked into: one whose styles have no animations has
+    /// nothing that runs them. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_style_animation")]
+    public static partial int StyleAnimation(void* style, FerroObjectForm* animation);
+
     /// <summary>The list of a <c>Styles</c>, of the children of a style, of the dictionaries merged into
     /// one, or of the data templates of a control or of the application changed: <c>removed</c> items at
     /// <c>from</c> went, then <c>count</c> came at <c>to</c>, and .NET has <c>length</c> of them now. The
@@ -4169,6 +4174,17 @@ public static unsafe class FerroCalls
         int result = FerroImports.StyleSetters(style, setters, count);
         FerroElementBridge.Leave();
         if (result != 0) FerroBound.ThrowOperation(result);
+    }
+
+    /// <summary>Gives a style one of its animations, after its setters and in their order. It is a function
+    /// of its own for the programs the library is linked into: one whose styles have no animations has
+    /// nothing that runs them. UI thread only.</summary>
+    public static void StyleAnimation(void* style, FerroObjectForm* animation)
+    {
+        FerroElementBridge.Enter();
+        int result = FerroImports.StyleAnimation(style, animation);
+        FerroElementBridge.Leave();
+        FerroNative.Check(result);
     }
 
     /// <summary>The list of a <c>Styles</c>, of the children of a style, of the dictionaries merged into

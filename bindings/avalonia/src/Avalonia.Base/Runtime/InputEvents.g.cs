@@ -59,9 +59,9 @@ namespace Avalonia.Input
         protected virtual void OnHolding(HoldingRoutedEventArgs e) => CallElementMember(FerroInput.Holding, e);
         protected virtual void OnAccessKey(RoutedEventArgs e) => CallElementMember(FerroInput.AccessKey, e);
 
-        protected virtual bool IsEnabledCore => FerroElementBridge.AskMember(FerroHandle, 43);
+        protected virtual bool IsEnabledCore => FerroElementBridge.AskMember(FerroHandle, 44);
 
-        internal override bool ElementMemberIs(int member) => member switch { 43 => IsEnabledCore, _ => base.ElementMemberIs(member) };
+        internal override bool ElementMemberIs(int member) => member switch { 44 => IsEnabledCore, _ => base.ElementMemberIs(member) };
     }
 }
 
