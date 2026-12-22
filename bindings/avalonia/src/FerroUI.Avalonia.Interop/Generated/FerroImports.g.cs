@@ -3036,13 +3036,14 @@ public static unsafe partial class FerroImports
     /// radii of corners (which corners, the scale), 3 for the radius of one corner (which), 4 for a margin
     /// times a number (whether the bottom has it, the number, and whether the left, the right and the top
     /// have it), and 5 for the indent of an item of a tree. Those after them are of a crate beside the
-    /// controls (<c>beside.rs</c>), and some of them convert back (<c>is_back</c>). The numbers at
-    /// <c>settings</c> are what is set of the object, in the order of the names of its properties. The form
-    /// at <c>values</c> after the last of the <c>count</c> values is the parameter, unless that is a text,
-    /// at <c>text</c>, which else is null. A value with the kind of an enumeration is the visibility of a
-    /// scroll bar, and <c>what</c> is 2 for an object of .NET. The <c>what</c> of the result is 8 for no
-    /// value, 9 for one of those given, whose place is its <c>value</c>, and 10 for nothing to be done. What
-    /// it has lies there until the next call. UI thread only.</summary>
+    /// controls (<c>beside.rs</c>), and some of them convert back (<c>is_back</c>), but for 13, the size of
+    /// a file in the dialogs. The numbers at <c>settings</c> are what is set of the object, in the order of
+    /// the names of its properties. The form at <c>values</c> after the last of the <c>count</c> values is
+    /// the parameter, unless that is a text, at <c>text</c>, which else is null. A value with the kind of an
+    /// enumeration is the visibility of a scroll bar, and <c>what</c> is 2 for an object of .NET. The
+    /// <c>what</c> of the result is 8 for no value, 9 for one of those given, whose place is its
+    /// <c>value</c>, and 10 for nothing to be done. What it has lies there until the next call. UI thread
+    /// only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_convert")]
     public static partial int Convert(int converter, [MarshalAs(UnmanagedType.U1)] bool isBack, double* settings, int settingCount, ValueForm* values, int count, byte* text, int textLength, ValueForm* result);
 
@@ -3051,13 +3052,14 @@ public static unsafe partial class FerroImports
     /// radii of corners (which corners, the scale), 3 for the radius of one corner (which), 4 for a margin
     /// times a number (whether the bottom has it, the number, and whether the left, the right and the top
     /// have it), and 5 for the indent of an item of a tree. Those after them are of a crate beside the
-    /// controls (<c>beside.rs</c>), and some of them convert back (<c>is_back</c>). The numbers at
-    /// <c>settings</c> are what is set of the object, in the order of the names of its properties. The form
-    /// at <c>values</c> after the last of the <c>count</c> values is the parameter, unless that is a text,
-    /// at <c>text</c>, which else is null. A value with the kind of an enumeration is the visibility of a
-    /// scroll bar, and <c>what</c> is 2 for an object of .NET. The <c>what</c> of the result is 8 for no
-    /// value, 9 for one of those given, whose place is its <c>value</c>, and 10 for nothing to be done. What
-    /// it has lies there until the next call. UI thread only.</summary>
+    /// controls (<c>beside.rs</c>), and some of them convert back (<c>is_back</c>), but for 13, the size of
+    /// a file in the dialogs. The numbers at <c>settings</c> are what is set of the object, in the order of
+    /// the names of its properties. The form at <c>values</c> after the last of the <c>count</c> values is
+    /// the parameter, unless that is a text, at <c>text</c>, which else is null. A value with the kind of an
+    /// enumeration is the visibility of a scroll bar, and <c>what</c> is 2 for an object of .NET. The
+    /// <c>what</c> of the result is 8 for no value, 9 for one of those given, whose place is its
+    /// <c>value</c>, and 10 for nothing to be done. What it has lies there until the next call. UI thread
+    /// only.</summary>
     [System.Runtime.CompilerServices.SkipLocalsInit]
     public static int Convert(int converter, bool isBack, ReadOnlySpan<double> settings, ValueForm* values, int count, string? text, ValueForm* result)
     {

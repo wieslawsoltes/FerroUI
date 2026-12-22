@@ -2,6 +2,8 @@
   "lines": 34355,
   "unexplained": 6998,
   "kept": {
+    "Avalonia.Dialogs/Internal/ChildFitter.cs": "A decorator whose measure is a method of its own, which FerroUI calls as that of each class an application derives.",
+    "Avalonia.Dialogs/Internal/ResourceSelectorConverter.cs": "A dictionary of resources whose markup an application writes, that is a converter of .NET itself: a binding of the application calls it with the key.",
     "Avalonia.Controls/taken/ClassicDesktopStyleApplicationLifetime": "Methods of `AppBuilder`, which calls the functions of the application, around a lifetime that is FerroUI's.",
     "Avalonia.Base/Platform/AssetLoader.cs": "Asks the loader of the application, which may be its own, and names the scheme of its addresses to the runtime.",
     "Avalonia.Base/Platform/IScopedResource.cs": "Generic over a type of the application, whose function it calls once at the end.",
@@ -209,8 +211,6 @@
     "Avalonia.Base/taken/StorageProviderHelpers": "The path in a `Uri` of .NET, which has the rules for it.",
     "Avalonia.Dialogs/taken/ManagedFileDialogExtensions": "The options an application has in its locator, and its window type as a function that makes one.",
     "Avalonia.Dialogs/taken/AboutAvaloniaDialog.xaml": "The window of the package with its own markup.",
-    "Avalonia.Dialogs/Internal/*.cs": "Models, sources and converters an application binds templates of its own to or derives from: bindings of .NET read them and change their collections. The dialogs of FerroUI have those of FerroUI.Dialogs.",
-    "Avalonia.Dialogs/taken/ManagedFileChooserViewModel": "As the other models: an application binds a template of its own to it.",
     "Avalonia.Dialogs/ManagedFileChooser*.cs": "The control for the models above in a template of an application; the dialogs of FerroUI have that of FerroUI.Dialogs.",
     "Avalonia.Remote.Protocol/TcpTransportBase.cs": "The base class of a transport over the sockets and tasks of .NET.",
     "Avalonia.Remote.Protocol/TransportConnectionWrapper.cs": "The tasks an application waits for and the exceptions of its handlers, over any connection it implements.",

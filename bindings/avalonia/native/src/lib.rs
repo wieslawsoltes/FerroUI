@@ -31,6 +31,7 @@ mod errors;
 pub mod given_options;
 pub mod graphics;
 pub mod immediate_drawing;
+mod known;
 pub mod managed;
 pub mod managed_calls;
 pub mod managed_events;
@@ -105,6 +106,8 @@ pub mod managed_search;
 pub mod managed_selection;
 pub mod managed_scroll;
 pub mod members_controls;
+#[cfg(feature = "dialogs")]
+pub mod members_dialogs;
 pub mod members_given;
 mod members_input;
 pub mod members_items;
@@ -323,6 +326,8 @@ mod tests {
         managed_jobs::tests::a_platform_of_dotnet_is_asked_and_calls();
         managed_jobs::tests::a_platform_of_dotnet_calls_for_the_jobs_of_ferroui_too();
         members_layout::tests::a_layout_manager_is_heard_until_its_subscription_ends();
+        #[cfg(feature = "dialogs")]
+        known::tests::an_object_is_known_until_nobody_has_it();
         managed_resources::tests::an_answer_is_given_again_until_a_resource_changes();
         managed_mixins::tests::a_class_of_dotnet_is_selectable();
         managed_frames::tests::the_frames_of_an_object_are_one_block();

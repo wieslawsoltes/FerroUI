@@ -37,7 +37,7 @@ pub(crate) unsafe fn hear_said<T: 'static>(
 }
 
 /// Texts as one, with a zero after each.
-fn ended<T: AsRef<str>>(texts: &[T]) -> String {
+pub(crate) fn ended<T: AsRef<str>>(texts: &[T]) -> String {
     texts.iter().flat_map(|text| [text.as_ref(), "\0"]).collect()
 }
 
