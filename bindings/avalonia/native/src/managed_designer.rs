@@ -2,13 +2,13 @@
 //! connection to the designer is an object of .NET, which gets what the transport has to say there; the messages it has for the application go
 //! past this.
 
-use ferroui_capi::shim::{self, Outcome};
+use ferroui_capi::shim;
 use ferroui_capi::{FerroHandle, FerroStatus};
 use ferroui_capi_base::opaque;
 use ferroui_designer_support::remote::html_transport::HtmlWebSocketTransport;
-use ferroui_remote_protocol::metsys_bson::{BinaryReader, Deserializer, Serializer, Type, Value, ValueRef};
+use ferroui_remote_protocol::metsys_bson::{Serializer, ValueRef};
 use ferroui_remote_protocol::viewport::FrameMessage;
-use ferroui_remote_protocol::{message_handler, DefaultMessageTypeResolver, Delegate, ExceptionHandler, HandlerToken, IFerroRemoteTransportConnection, IMessageTypeResolver, Message, MessageHandler, Task, Uuid};
+use ferroui_remote_protocol::{message_handler, DefaultMessageTypeResolver, Delegate, ExceptionHandler, HandlerToken, IFerroRemoteTransportConnection, IMessageTypeResolver, Message, MessageHandler, Task};
 use std::ffi::{c_char, c_void};
 use std::sync::{Arc, LazyLock, Mutex, PoisonError};
 
@@ -37,45 +37,22 @@ impl Heard {
 }
 
 /// The class of a message, the 16 bytes of the `Guid`, and its BSON. None for one no other side can read.
-pub(crate) fn written(message: &Message) -> Option<([u8; 16], Vec<u8>)> {
+fn written(message: &Message) -> Option<([u8; 16], Vec<u8>)> {
     let class = CLASSES.get_guid(message.get_type()).ok()?;
     Some((class.to_bytes_le(), Serializer::serialize_object(ValueRef::Object(&**message)).ok()?))
 }
 
-/// The message that was [`written`]; none where its class is one of the application.
-pub(crate) fn read(class: &[u8], document: &[u8]) -> Outcome<Option<Message>> {
-    let class = Uuid::from_slice_le(class).map_err(|error| shim::failed_display(&error))?;
-    let Ok(class) = CLASSES.get_by_guid(class) else { return Ok(None) };
-    let message = Deserializer::deserialize_type(&mut BinaryReader::new(document), &Type::Class(class), None).map_err(|error| shim::failed_display(&error))?;
-    Ok(if let Value::Object(message) = message { Some(Arc::from(message)) } else { None })
-}
-
 /// The connection to the designer, which is an object of .NET: that starts it, and hears what comes from there itself.
-pub(crate) struct Designer {
-    send: Box<dyn Fn(&Message) + Send + Sync>,
+struct Designer {
+    heard: Heard,
     messages: Mutex<Delegate<Message>>,
-}
-
-impl Designer {
-    /// The connection whose object of .NET sends a message with `send`.
-    pub(crate) fn new(send: impl Fn(&Message) + Send + Sync + 'static) -> Arc<Self> {
-        Arc::new(Self { send: Box::new(send), messages: Mutex::default() })
-    }
-
-    /// Tells FerroUI of a message from there. Any thread.
-    pub(crate) fn hear(&self, message: &Message) {
-        let handlers = self.messages.lock().unwrap_or_else(PoisonError::into_inner).snapshot();
-        for handler in handlers {
-            handler(self, message);
-        }
-    }
 }
 
 impl IFerroRemoteTransportConnection for Designer {
     fn dispose(&self) {}
 
     fn send(&self, data: Message) -> Task {
-        (self.send)(&data);
+        self.heard.tell(true, &data);
         Task::completed()
     }
 
@@ -109,8 +86,8 @@ pub unsafe extern "C" fn ferro_avalonia_html_transport(address: *const c_char, l
         // SAFETY: the caller's, for both.
         let (address, out) = unsafe { (shim::text(address, length)?, shim::out(out)?) };
         let heard = Heard(hear, owner);
-        let designer = Designer::new(move |message| heard.tell(true, message));
-        let transport = HtmlWebSocketTransport::new(designer, &shim::parsed(address)?).map_err(|error| shim::failed_display(&error))?;
+        let designer = Designer { heard, messages: Mutex::default() };
+        let transport = HtmlWebSocketTransport::new(Arc::new(designer), &shim::parsed(address)?).map_err(|error| shim::failed_display(&error))?;
         transport.on_message(message_handler(move |_, message| heard.tell(false, message)));
         out.set(opaque::insert_value::<Arc<HtmlWebSocketTransport>>(transport));
         Ok(())

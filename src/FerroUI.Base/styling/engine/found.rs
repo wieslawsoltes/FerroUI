@@ -18,7 +18,7 @@ use crate::controls::shared_lookups::{version, Looked};
 use crate::data::{BindingBase, ResourceFound};
 use crate::media::IBrush;
 use crate::property_store::IValueEntry;
-use crate::styling::{SetterValue, ThemeVariant};
+use crate::styling::SetterValue;
 use crate::{BoxedValue, FerroObject, FerroProperty, StyledElement};
 use std::any::Any;
 use std::cell::RefCell;

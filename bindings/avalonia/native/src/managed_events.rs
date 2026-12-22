@@ -5,6 +5,7 @@ use crate::managed::{original, original_table, InputTable};
 use crate::managed_input::{asked_member, overridden, overridden_member};
 use ferroui_base::input::{AccessKeyHandler, FocusChangedEventArgs, FocusChangingEventArgs, HoldingRoutedEventArgs, KeyEventArgs, PointerCaptureLostEventArgs, PointerEventArgs, PointerPressedEventArgs, PointerReleasedEventArgs, PointerWheelEventArgs, TappedEventArgs, TextInputEventArgs, VectorEventArgs, InputElement};
 use ferroui_base::interactivity::{CancelRoutedEventArgs, IRoutedEventArgs, RoutedEvent, RoutedEventArgs};
+use ferroui_capi::{FerroHandle, FerroStatus};
 use ferroui_capi_base::FerroBasePointerPointProperties;
 use ferroui_base::reactive::Subscription;
 use ferroui_base::{FerroObject, ObjectType, Ref, Upcast};
