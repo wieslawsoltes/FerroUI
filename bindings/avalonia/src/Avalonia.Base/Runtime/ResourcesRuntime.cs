@@ -239,7 +239,7 @@ namespace Avalonia.Controls
             made = value switch
             {
                 string words => to.IsEnum && Enum.TryParse(to, words, out var member) ? member : to.IsAssignableFrom(typeof(Media.Transformation.TransformOperations)) ? Media.Transformation.TransformOperations.Parse(words) : null,
-                IConvertible => to.IsEnum ? Enum.ToObject(to, value) : typeof(IConvertible).IsAssignableFrom(to) ? Convert.ChangeType(value, to, CultureInfo.InvariantCulture) : null,
+                IConvertible number => to.IsEnum ? Enum.ToObject(to, value) : to.IsPrimitive || to == typeof(decimal) ? Utilities.TypeUtilities.Number(number, Type.GetTypeCode(to)) : null,
                 _ => null,
             };
             return made is not null;
@@ -307,7 +307,7 @@ namespace Avalonia.Controls
 
 namespace Avalonia.Styling
 {
-    public sealed partial class ThemeVariant
+    public sealed partial record ThemeVariant
     {
         private static readonly Dictionary<int, ThemeVariant> s_known = new();
 

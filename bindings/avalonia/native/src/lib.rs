@@ -85,6 +85,7 @@ pub mod members_bitmaps;
 pub mod members_browser;
 pub mod members_composition;
 pub mod members_handlers;
+pub mod members_interop;
 pub mod members_shaped;
 pub mod members_typefaces;
 mod managed_panels;
@@ -100,6 +101,7 @@ pub mod managed_scroll;
 pub mod members_controls;
 mod members_input;
 pub mod members_items;
+pub mod members_menus;
 #[cfg(feature = "designer-support")]
 pub mod members_designer;
 #[cfg(all(target_os = "linux", feature = "linuxfb"))]
@@ -111,7 +113,11 @@ pub mod members_headless;
 pub mod members_shown;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod members_storage;
+#[cfg(all(windows, feature = "win32"))]
+pub mod members_win32;
 pub mod members_windows;
+#[cfg(all(target_os = "linux", feature = "x11"))]
+pub mod members_x11;
 mod records;
 mod net_metadata;
 mod offered;
@@ -237,12 +243,33 @@ mod tests {
     #[cfg(all(feature = "headless", feature = "skia"))]
     use std::ffi::CString;
 
+    /// The library keeps no name of a Rust type of a value (`original-names` of `ferroui-base`): each is looked up for the message.
+    fn messages_name_types_as_the_original_does() {
+        use ferroui_base::data::core::ValueType;
+        use ferroui_base::type_names::{stored_name, type_name};
+        use ferroui_base::{AnyValue, Ref};
+        use ferroui_controls::Border;
+
+        struct Unknown;
+        assert_eq!(stored_name::<String>(), "");
+        assert_eq!(type_name::<String>(), "System.String");
+        assert!(std::ptr::eq(type_name::<String>(), type_name::<Option<String>>()), "a text is kept once");
+        let border = Border::new();
+        let class = border.get_type().full_name();
+        assert_eq!(type_name::<Ref<Border>>(), class);
+        assert_eq!(ValueType::of::<Option<Ref<Border>>>().name(), class);
+        assert_eq!((&Some(border) as &dyn AnyValue).type_name(), class);
+        // Nothing is known of it: its number.
+        assert!(type_name::<Unknown>().starts_with("TypeId("));
+    }
+
     /// What needs the UI thread, which is the first one that asks: one test for all of it.
     #[test]
     fn on_the_ui_thread() {
         assert_eq!(ferroui_capi::ferro_init(), ferroui_capi::FERRO_OK);
         class_parts::all();
         slots::all_kinds();
+        messages_name_types_as_the_original_does();
         managed::tests::the_second_object_of_an_element_stays_when_the_first_is_released();
         managed::tests::an_event_is_told_from_its_first_handler_on();
         records::tests::a_record_goes_with_the_last_handle();
@@ -251,6 +278,7 @@ mod tests {
         managed_content::tests::a_child_takes_one_call();
         store::tests::an_answer_is_what_a_callback_tells();
         store::tests::a_member_of_an_enumeration_is_its_number();
+        store::tests::what_a_theme_gives_is_read_where_net_gives_nothing();
         managed_content::tests::texts_come_as_forms();
         managed_convert::tests::a_conversion_is_one_call();
         records::tests::what_a_value_has_an_effect_on_outlives_the_record();
@@ -286,6 +314,9 @@ mod tests {
         managed_automation::tests::two_texts_cross_at_once();
         managed_automation::tests::a_password_box_shows_its_mask();
         managed_automation::tests::a_peer_is_of_a_control_of_its_class();
+        members_interop::tests::a_picture_crosses_with_what_it_is_like();
+        members_interop::tests::a_renderer_says_what_it_can_import();
+        members_interop::tests::a_task_ends_as_the_job_does();
         errors::tests::a_status_without_a_text_has_its_own();
         #[cfg(feature = "themes-simple")]
         backend::tests::a_theme_works_where_it_is();

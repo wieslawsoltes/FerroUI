@@ -75,7 +75,7 @@ impl StaticResourceExtension {
         if let Some(setter_property) =
             target_object.as_ref().and_then(rc_of::<Setter>).and_then(|setter| setter.property())
         {
-            target_type = Some(ValueType::new(setter_property.property_type(), setter_property.property_type_name()));
+            target_type = Some(ferroui_base::type_names::value_type_of(setter_property));
         }
 
         // Look upwards though the ambient context for IResourceNodes

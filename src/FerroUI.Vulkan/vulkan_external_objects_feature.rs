@@ -217,7 +217,11 @@ impl IVulkanContextExternalObjectsFeature for VulkanExternalObjectsFeature {
         image_handle_type: &str,
     ) -> CompositionGpuImportedImageSynchronizationCapabilities {
         if !supports(&self.supported_image_handle_types, Some(image_handle_type)) {
-            panic!("Value does not fall within the expected range.");
+            ferroui_base::refuse!(
+                Argument,
+                return CompositionGpuImportedImageSynchronizationCapabilities::default(),
+                "Value does not fall within the expected range."
+            );
         }
         match image_handle_type {
             KnownPlatformGraphicsExternalImageHandleTypes::D3D11_TEXTURE_NT_HANDLE
@@ -235,27 +239,43 @@ impl IVulkanContextExternalObjectsFeature for VulkanExternalObjectsFeature {
         properties: PlatformGraphicsExternalImageProperties,
     ) -> Rc<dyn IVulkanExternalImage> {
         if !supports(&self.supported_image_handle_types, handle.handle_descriptor()) {
-            panic!("Specified method is not supported.");
+            ferroui_base::refuse!(
+                NotSupported,
+                return Rc::new(ImportedImage::none(&self.context, &self.pool)),
+                "Specified method is not supported."
+            );
         }
 
         match ImportedImage::new(self.context.clone(), self.pool.clone(), handle, properties) {
             Ok(image) => Rc::new(image),
-            Err(error) => panic!("{error}"),
+            Err(error) => {
+                ferroui_base::refuse!(
+                    State,
+                    Rc::new(ImportedImage::none(&self.context, &self.pool)),
+                    "{error}"
+                )
+            }
         }
     }
 
     fn import_semaphore(&self, handle: Rc<dyn IPlatformHandle>) -> Rc<dyn IVulkanExternalSemaphore> {
-        if !supports(&self.supported_semaphore_types, handle.handle_descriptor()) {
-            panic!("Specified method is not supported.");
-        }
+        let imported = |semaphore: Option<VulkanSemaphore>| {
+            Rc::new(ImportedSemaphore { context: self.context.clone(), pool: self.pool.clone(), sem: RefCell::new(semaphore) })
+        };
+        let type_bit = supports(&self.supported_semaphore_types, handle.handle_descriptor())
+            .then(|| semaphore_handle_type(handle.handle_descriptor()))
+            .flatten();
+        let Some(type_bit) = type_bit else {
+            ferroui_base::refuse!(NotSupported, return imported(None), "Specified method is not supported.")
+        };
 
-        let type_bit = semaphore_handle_type(handle.handle_descriptor())
-            .unwrap_or_else(|| panic!("Specified method is not supported."));
-
-        let semaphore = VulkanSemaphore::new(self.context.clone()).unwrap_or_else(|error| panic!("{error}"));
+        let semaphore = match VulkanSemaphore::new(self.context.clone()) {
+            Ok(semaphore) => semaphore,
+            Err(error) => ferroui_base::refuse!(State, return imported(None), "{error}"),
+        };
         let api = self.context.device_api();
         let device = self.context.device_handle();
-        let imported = if handle.handle_descriptor()
+        let result = if handle.handle_descriptor()
             == Some(KnownPlatformGraphicsExternalSemaphoreHandleTypes::VULKAN_OPAQUE_POSIX_FILE_DESCRIPTOR)
         {
             let info = vk::ImportSemaphoreFdInfoKHR::default()
@@ -270,11 +290,11 @@ impl IVulkanContextExternalObjectsFeature for VulkanExternalObjectsFeature {
                 .semaphore(semaphore.handle());
             api.import_semaphore_win32_handle_khr(device, &info).throw_on_error("vkImportSemaphoreWin32HandleKHR")
         };
-        if let Err(error) = imported {
+        if let Err(error) = result {
             semaphore.dispose();
-            panic!("{error}");
+            ferroui_base::refuse!(State, return imported(None), "{error}");
         }
-        Rc::new(ImportedSemaphore { context: self.context.clone(), pool: self.pool.clone(), sem: RefCell::new(Some(semaphore)) })
+        imported(Some(semaphore))
     }
 }
 
@@ -318,11 +338,15 @@ impl IVulkanExternalSemaphore for ImportedSemaphore {
     }
 
     fn submit_wait_semaphore(&self) {
-        self.submit_semaphore(true, false).unwrap_or_else(|error| panic!("{error}"));
+        if let Err(error) = self.submit_semaphore(true, false) {
+            ferroui_base::refuse!(State, (), "{error}");
+        }
     }
 
     fn submit_signal_semaphore(&self) {
-        self.submit_semaphore(false, true).unwrap_or_else(|error| panic!("{error}"));
+        if let Err(error) = self.submit_semaphore(false, true) {
+            ferroui_base::refuse!(State, (), "{error}");
+        }
     }
 
     fn dispose(&self) {
@@ -337,6 +361,13 @@ struct ImportedImage {
 }
 
 impl ImportedImage {
+    /// An image without anything, for a refused import. Only the library of a binding goes on after a refusal.
+    #[allow(dead_code)]
+    fn none(context: &Rc<dyn IVulkanPlatformGraphicsContext>, pool: &Rc<VulkanCommandBufferPool>) -> Self {
+        let size = PixelSize::new(0, 0);
+        Self { base: VulkanImageBase::new(context.clone(), pool.clone(), vk::Format::UNDEFINED, size, 1) }
+    }
+
     fn new(
         context: Rc<dyn IVulkanPlatformGraphicsContext>,
         command_buffer_pool: Rc<VulkanCommandBufferPool>,

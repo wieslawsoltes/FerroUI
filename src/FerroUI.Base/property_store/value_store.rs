@@ -319,6 +319,12 @@ impl StoreLayout {
     }
 }
 
+#[cold]
+#[inline(never)]
+fn slot_is_borrowed() -> ! {
+    panic!("cannot mutate a property while it is borrowed via with_value")
+}
+
 impl ValueStore {
     pub fn new() -> Self {
         Self {
@@ -662,18 +668,20 @@ impl ValueStore {
 
     /// Used by `compact_store::notify_inline_value_changed` to re-read the live value of an
     /// inheriting property after synchronous handlers may have mutated it.
-    pub(crate) fn read_stored_value_for_notify<S: StyledValue>(&self, property: &FerroProperty, fallback: &S) -> S {
-        let id = property.id();
-        if let Some(v) = self.try_read_inline_stored::<S>(id) {
-            return v;
+    pub(crate) fn read_stored_value_for_notify<S: StyledValue>(&self, property: &'static FerroProperty, fallback: &S) -> S {
+        if let Some(payload) = self.slot_payload(property.id()) {
+            // SAFETY: the slot was written exclusively for properties with storage type `S`.
+            return unsafe { clone_soa_value::<S>(payload) };
         }
-        if let Some(v) = self.try_read_rare_stored::<S>(id) {
-            return v;
-        }
-        if let Some(v) = self.style_stored::<S>(id) {
-            return v;
-        }
-        fallback.clone()
+        let own = if self.is_set(property) { self.try_get_stored_value(property) } else { None };
+        own.unwrap_or_else(|| fallback.clone())
+    }
+
+    /// The payload word of the slot of a property, for readers that are not in a hurry: the search is not written out in each of them.
+    #[inline(never)]
+    fn slot_payload(&self, id: u32) -> Option<u64> {
+        // SAFETY: a short read of a slot that is there.
+        self.find_inline_index(id).map(|at| unsafe { *(&*self.inline_payloads.get()).get_unchecked(at) })
     }
 
     /// Whether `property` is currently stored directly in an inline slot (for unit tests).
@@ -1130,7 +1138,7 @@ impl ValueStore {
     ) {
         if property.is_direct() {
             if has_value_changed {
-                property.routes().route_set_direct_value_unchecked(owner, &**entry);
+                crate::direct_property::set_from_entry(owner, property, &**entry);
             }
         } else if has_value_changed {
             if priority == BindingPriority::LocalValue {
@@ -1343,15 +1351,28 @@ impl ValueStore {
         priority: BindingPriority,
     ) -> Option<Rc<dyn IDisposable>> {
         let frame = self.get_or_create_immediate_value_frame(owner, property, priority);
-        let result = frame.add_value(property, value);
-        let entry: Rc<dyn IValueEntry> = result.clone();
+        let entry = frame.new_value(property, value);
+        self.add_frame_value(owner, property, &frame, entry.clone(), priority);
+        Some(entry)
+    }
+
+    /// Puts an entry of [`set_frame_value`](Self::set_frame_value) into its frame and gives the property the value: for every type of value.
+    #[inline(never)]
+    fn add_frame_value(
+        &self,
+        owner: &FerroObject,
+        property: &'static FerroProperty,
+        frame: &ImmediateValueFrame,
+        entry: Rc<dyn IValueEntry>,
+        priority: BindingPriority,
+    ) {
+        frame.add_entry(entry.clone());
         let effective = self.get_or_add_effective_value(owner, property);
         effective.set_and_raise(owner, &entry, priority);
         if effective.priority() != priority && self.has_style() {
             // The entry is noted though a stronger one gives the value.
             effective.came_without_a_look();
         }
-        Some(result)
     }
 
     #[inline(never)]
@@ -1406,10 +1427,9 @@ impl ValueStore {
                 let new_for_notify = changed.then(|| value.clone());
                 // SAFETY: short non-reentrant mutation before calling user handlers.
                 let previous = unsafe {
-                    assert!(
-                        meta_borrow_count(*(&*self.inline_meta.get()).get_unchecked(idx)) == 0,
-                        "cannot mutate a property while it is borrowed via with_value"
-                    );
+                    if meta_borrow_count(*(&*self.inline_meta.get()).get_unchecked(idx)) != 0 {
+                        slot_is_borrowed();
+                    }
                     let slot_payload = (&mut *self.inline_payloads.get()).get_unchecked_mut(idx);
                     replace_soa_value::<S>(slot_payload, value)
                 };
@@ -1419,57 +1439,89 @@ impl ValueStore {
                 drop(previous);
                 return;
             }
-            // Already promoted to a rare EffectiveValue.
-            if self.has_rare_values() {
-                if let Some(effective) = self.get_rare_effective_value(prop) {
-                    cast_effective_value::<S>(&*effective).set_local_value_and_raise(owner, value);
+        }
+
+        // 2. Brand-new property: store inline if eligible (zero EffectiveValue allocation). Nearly every one: the
+        // store has nothing for the property, which its Bloom bit says, and a slot is free.
+        let fits = can_store_in_compact_slot::<S>();
+        let at_once = fits && self.is_slot_free_at_once(id) && !prop.coerces(|| owner.get_type());
+        let effective = if at_once { None } else { self.effective_for_local(owner, prop, fits) };
+        let effective = match effective {
+            Some(effective) => effective,
+            None => {
+                // The value of a style, else the inherited value, else the default value.
+                let old_value = if at_once && !prop.inherits() {
+                    property.get_default_value_for(owner)
+                } else {
+                    self.get_stored_value(owner, property)
+                };
+                let changed = !crate::ferro_property::value_equals(&old_value, &value);
+                let new_for_notify = changed.then(|| value.clone());
+                // Looked at again: the default value and the comparison may have re-entered.
+                if self.is_slot_free_at_once(id) || self.has_free_slot_for(id) {
+                    // SAFETY: the slot takes the value over.
+                    let (meta, payload) = unsafe { write_soa_value::<S>(prop, value) };
+                    self.append_inline_slot(prop, meta, payload);
+                    if prop.inherits() {
+                        self.on_inherited_value_added(owner, prop);
+                    }
+                    if let Some(new_val) = new_for_notify {
+                        notify_inline_value_changed::<S>(owner, prop, &old_value, &new_val, BindingPriority::LocalValue);
+                    }
                     return;
                 }
+                self.get_or_add_effective_value(owner, prop)
             }
-        }
-
-        // 2. Brand-new property: store inline if eligible (zero EffectiveValue allocation).
-        let len = self.inline_len();
-        if can_store_in_compact_slot::<S>()
-            && len < INLINE_SLOTS
-            && id < u16::MAX as u32
-            && !self.has_higher_than_local_frames()
-            && !prop.coerces(|| owner.get_type())
-        {
-            let old_value = if let Some(styled) = self.style_stored::<S>(id) {
-                styled
-            } else if prop.inherits() {
-                self.try_get_inherited_stored::<S>(prop).unwrap_or_else(|| property.get_default_value_for(owner))
-            } else {
-                property.get_default_value_for(owner)
-            };
-            let changed = !crate::ferro_property::value_equals(&old_value, &value);
-            let new_for_notify = changed.then(|| value.clone());
-            // Re-check `inline_len` in case the default value / the inherited one re-entered.
-            let insert_idx = self.inline_len();
-            if insert_idx < INLINE_SLOTS && self.find_inline_index(id).is_none() && !self.has_rare_value_for(id) {
-                self.append_inline_slot(insert_idx, prop, value);
-                if prop.inherits() {
-                    self.on_inherited_value_added(owner, prop);
-                }
-                if let Some(new_val) = new_for_notify {
-                    notify_inline_value_changed::<S>(owner, prop, &old_value, &new_val, BindingPriority::LocalValue);
-                }
-                return;
-            }
-        }
-
-        // 3. Fallback: coerce, > 8 properties, > 128 B, or active animation frame.
-        self.set_local_stored_value_rare(owner, prop, value);
+        };
+        // 3. Coerced, > 8 properties, > 128 B, or an active animation frame.
+        cast_effective_value::<S>(&*effective).set_local_value_and_raise(owner, value);
     }
 
-    /// Makes the slot at `at`, which is the first free one, for a value of a property that has none.
+    /// Whether a property gets a slot of its own without a look at what the store has: it has nothing for it, which the Bloom bit says, and a slot
+    /// is free.
     #[inline(always)]
-    fn append_inline_slot<S: StyledValue>(&self, at: usize, prop: &'static FerroProperty, value: S) {
-        debug_assert!(at == self.inline_len() && at < INLINE_SLOTS);
+    fn is_slot_free_at_once(&self, id: u32) -> bool {
+        (self.bloom_mask.get() & bloom_bit(id)) == 0
+            && self.inline_len() < INLINE_SLOTS
+            && id < u16::MAX as u32
+            && !self.has_higher_than_local_frames()
+    }
+
+    /// The effective value a local value of a property without a slot goes to, for every type of value; `None` where the property gets a slot of
+    /// its own. `fits` says whether a value of the property fits in one.
+    #[inline(never)]
+    fn effective_for_local(
+        &self,
+        owner: &FerroObject,
+        property: &'static FerroProperty,
+        fits: bool,
+    ) -> Option<EffectiveValueRef> {
+        if (self.bloom_mask.get() & bloom_bit(property.id())) != 0 {
+            if let Some(effective) = self.get_rare_effective_value(property) {
+                return Some(effective);
+            }
+        }
+        let has_slot = fits
+            && self.inline_len() < INLINE_SLOTS
+            && property.id() < u16::MAX as u32
+            && !self.has_higher_than_local_frames()
+            && !property.coerces(|| owner.get_type());
+        if has_slot { None } else { Some(self.get_or_add_effective_value(owner, property)) }
+    }
+
+    /// Whether there is a slot for a property, and the store has no value of its own for it.
+    #[inline(never)]
+    fn has_free_slot_for(&self, id: u32) -> bool {
+        self.inline_len() < INLINE_SLOTS && self.find_inline_index(id).is_none() && !self.has_rare_value_for(id)
+    }
+
+    /// Makes the first free slot, which there is, that of a value `write_soa_value` wrote, of a property that has none.
+    #[inline(never)]
+    fn append_inline_slot(&self, prop: &'static FerroProperty, meta: u16, payload: u64) {
+        let at = self.inline_len();
+        debug_assert!(at < INLINE_SLOTS);
         self.advance_value_generation();
         // SAFETY: `at < INLINE_SLOTS` and slot is unoccupied.
-        let (meta, payload) = unsafe { write_soa_value::<S>(prop, value) };
         unsafe {
             *(&mut *self.inline_ids.get()).get_unchecked_mut(at) = prop.id() as u16;
             *(&mut *self.inline_meta.get()).get_unchecked_mut(at) = meta;
@@ -1484,34 +1536,22 @@ impl ValueStore {
     /// are told now ([`crate::language_binding::put_over`]).
     #[cfg(feature = "language-binding")]
     pub(crate) fn put_local_over<S: StyledValue>(&self, prop: &'static FerroProperty, value: S, default: impl FnOnce() -> Option<S>) -> Option<S> {
-        let (id, at) = (prop.id(), self.inline_len());
+        let id = prop.id();
         if self.flag(FLAG_HAS_HIGHER_THAN_LOCAL_FRAMES | style_part::FLAG_STYLE_GOING)
-            || at == INLINE_SLOTS
             || !can_store_in_compact_slot::<S>()
             || prop.inherits()
             || id >= u16::MAX as u32
-            || self.find_inline_index(id).is_some()
-            || self.has_rare_value_for(id)
+            || !self.has_free_slot_for(id)
         {
             return None;
         }
         let before = self.style_stored::<S>(id).or_else(default)?;
         #[cfg(all(debug_assertions, feature = "hot-reload"))]
         self.record_local_write(prop);
-        self.append_inline_slot(at, prop, value);
+        // SAFETY: the slot takes the value over.
+        let (meta, payload) = unsafe { write_soa_value::<S>(prop, value) };
+        self.append_inline_slot(prop, meta, payload);
         Some(before)
-    }
-
-    #[cold]
-    #[inline(never)]
-    fn set_local_stored_value_rare<S: StyledValue>(
-        &self,
-        owner: &FerroObject,
-        property: &'static FerroProperty,
-        value: S,
-    ) {
-        let effective = self.get_or_add_effective_value(owner, property);
-        cast_effective_value::<S>(&*effective).set_local_value_and_raise(owner, value);
     }
 
     #[inline]
@@ -1751,7 +1791,11 @@ impl ValueStore {
     pub fn coerce_value(&self, owner: &FerroObject, property: &'static FerroProperty) {
         match self.get_or_promote_effective_value(owner, property) {
             Some(v) => v.coerce_value(owner),
-            None => property.routes().route_coerce_default_value(owner),
+            None => {
+                if let Some(codec) = property.styled_codec_if_any() {
+                    codec.coerce_default_value(owner);
+                }
+            }
         }
     }
 
@@ -1876,7 +1920,7 @@ impl ValueStore {
 
     /// The holder that a holder inherits from.
     #[inline]
-    fn holder_above(&self, owner: &Ref<FerroObject>) -> Option<Ref<FerroObject>> {
+    pub(crate) fn holder_above(&self, owner: &Ref<FerroObject>) -> Option<Ref<FerroObject>> {
         self.inheritance_ancestor().filter(|above| !above.ptr_eq(owner))
     }
 
@@ -2380,6 +2424,7 @@ impl ValueStore {
         result
     }
 
+    #[inline(never)]
     fn get_or_add_effective_value(&self, owner: &FerroObject, property: &'static FerroProperty) -> EffectiveValueRef {
         match self.get_or_promote_effective_value(owner, property) {
             Some(existing) => existing,

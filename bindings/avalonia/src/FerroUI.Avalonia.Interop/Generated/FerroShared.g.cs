@@ -402,6 +402,11 @@ public enum FerroPlatform
     DoubleTapTime = 3,
     /// <summary>How long a pointer is held for a press that is long (kind 32).</summary>
     HoldTime = 4,
+    /// <summary>The language of the user, which is a text
+    /// (<c>ferro_avalonia_platform_language</c>).</summary>
+    Language = 5,
+    /// <summary>The key gestures (<c>ferro_avalonia_hotkeys</c>).</summary>
+    Hotkeys = 6,
 }
 
 /// <summary>What a call of the C ABI answers: 0, or why it failed.</summary>
@@ -838,6 +843,18 @@ unsafe partial class FerroEvent
         try { (GCHandle.FromIntPtr((nint)userData).Target as FerroEvent)?.Raise(); }
         catch (Exception e) { FerroElementBridge.Failed(e); }
     }
+
+    public event EventHandler? Raised;
+    public event EventHandler<EventArgs>? RaisedWith;
+    public void Raise()
+    {
+        Raised?.Invoke(_owner, EventArgs.Empty);
+        RaisedWith?.Invoke(_owner, EventArgs.Empty);
+    }
+
+    /// <summary>The one an object has, which subscribes when it is asked for the first time: the object, its handle and the function of the event.</summary>
+    public static FerroEvent Of(ref FerroEvent? held, object owner, ulong handle, delegate*<ulong, void*, void*, void*, ulong*, int> subscribe)
+        => held ??= new(owner, handle, subscribe, (delegate* unmanaged[Cdecl]<void*, void>)&OnRaised);
 }
 
 unsafe partial class FerroEvent
@@ -845,9 +862,19 @@ unsafe partial class FerroEvent
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
     private static void OnNamed(void* userData, byte* name, long length)
     {
-        try { (GCHandle.FromIntPtr((nint)userData).Target as FerroEvent)?.Raise(new ReadOnlySpan<byte>(name, (int)length)); }
+        try { (GCHandle.FromIntPtr((nint)userData).Target as FerroEvent)?.Raise(Encoding.UTF8.GetString(new ReadOnlySpan<byte>(name, (int)length))); }
         catch (Exception e) { FerroElementBridge.Failed(e); }
     }
+
+    public event System.ComponentModel.PropertyChangedEventHandler? Named;
+    public void Raise(string name)
+    {
+        Named?.Invoke(_owner, new(name));
+    }
+
+    /// <summary>The one an object has, which subscribes when it is asked for the first time: the object, its handle and the function of the event.</summary>
+    public static FerroEvent OfNames(ref FerroEvent? held, object owner, ulong handle, delegate*<ulong, void*, void*, void*, ulong*, int> subscribe)
+        => held ??= new(owner, handle, subscribe, (delegate* unmanaged[Cdecl]<void*, byte*, long, void>)&OnNamed);
 }
 
 unsafe partial class FerroEvent
@@ -858,6 +885,16 @@ unsafe partial class FerroEvent
         try { (GCHandle.FromIntPtr((nint)userData).Target as FerroEvent)?.Raise(at, removed, added); }
         catch (Exception e) { FerroElementBridge.Failed(e); }
     }
+
+    public event Action<int, int, int>? Placed;
+    public void Raise(int at, int removed, int added)
+    {
+        Placed?.Invoke(at, removed, added);
+    }
+
+    /// <summary>The one an object has, which subscribes when it is asked for the first time: the object, its handle and the function of the event.</summary>
+    public static FerroEvent OfPlaces(ref FerroEvent? held, object owner, ulong handle, delegate*<ulong, void*, void*, void*, ulong*, int> subscribe)
+        => held ??= new(owner, handle, subscribe, (delegate* unmanaged[Cdecl]<void*, int, int, int, void>)&OnPlaced);
 }
 
 unsafe partial class FerroEvent
@@ -897,6 +934,12 @@ unsafe partial class FerroEvent
 
     /// <summary>The address of <see cref="OnReleased"/>.</summary>
     public static void* Released => (delegate* unmanaged[Cdecl]<void*, void>)&OnReleased;
+}
+
+unsafe partial class FerroEvent
+{
+    /// <summary>Somebody hears one of the events.</summary>
+    public bool IsHeard => Raised != null || RaisedWith != null || Named != null || Placed != null;
 }
 
 /// <summary>The platform the windows are of (<c>FERRO_WINDOWING_*</c>). An application says here which it uses: a program the library is linked into has those alone, and any other has all.</summary>

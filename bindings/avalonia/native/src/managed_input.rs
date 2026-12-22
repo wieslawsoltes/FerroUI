@@ -783,13 +783,11 @@ pub(crate) fn asked_member(object: &FerroObject, member: i32) -> Option<bool> {
     Some(unsafe { (calls.member_is)(data, member) })
 }
 
-/// What the FerroUI class of an element answers for one of `members` that answers: `base.` of an override, or the member itself where nothing
-/// overrides it. False for an element without the member. UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_member_is(element: FerroHandle, member: i32) -> bool {
+/// What the FerroUI class of an element answers for a member (`ferro_avalonia_member_<class>_<member>`), false for an element without it.
+pub(crate) fn ask_member(element: FerroHandle, member: fn(&FerroObject) -> bool) -> bool {
     let mut answer = false;
     if let Some(object) = object_of(element) {
-        status_of(|| answer = events::member_is(&object, member));
+        status_of(|| answer = member(&object));
     }
     answer
 }
@@ -908,6 +906,28 @@ impl Laid for ferroui_base::Rect {
     }
     fn taken(room: &[f64]) -> Option<Self> {
         Some(ferroui_base::Rect::new(room[0], room[1], room[2], room[3]))
+    }
+}
+
+impl Laid for ferroui_base::Thickness {
+    const NUMBERS: usize = 4;
+    fn lay(self, room: &mut [f64]) {
+        room[..4].copy_from_slice(&[self.left, self.top, self.right, self.bottom]);
+    }
+    fn taken(room: &[f64]) -> Option<Self> {
+        Some(ferroui_base::Thickness::new(room[0], room[1], room[2], room[3]))
+    }
+}
+
+impl Laid for ferroui_base::media::Color {
+    const NUMBERS: usize = 1;
+    /// Its four bytes lie as the struct has them, at the start of the number.
+    fn lay(self, room: &mut [f64]) {
+        room[0] = f64::from_ne_bytes([self.a, self.r, self.g, self.b, 0, 0, 0, 0]);
+    }
+    fn taken(room: &[f64]) -> Option<Self> {
+        let [a, r, g, b, ..] = room[0].to_ne_bytes();
+        Some(Self { a, r, g, b })
     }
 }
 
@@ -1107,30 +1127,26 @@ pub(crate) fn signal_lists(object: &Ref<FerroObject>, member: i32) -> impl Fn([&
     }
 }
 
-/// `base.` of an override of one of `members`, or the member itself where nothing overrides it. UI thread
-/// only.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_member(element: FerroHandle, member: i32) -> FerroStatus {
-    let Some(object) = object_of(element) else {
-        return FERRO_BAD_HANDLE;
-    };
-    let mut known = false;
-    let status = status_of(|| known = events::call_member(&object, member));
-    if status == FERRO_OK && !known { not_supported("the element has no such member") } else { status }
+/// Runs a member of the FerroUI class of an element (`ferro_avalonia_member_<class>_<member>`), which says whether the element has it.
+pub(crate) fn run_member(element: FerroHandle, member: fn(&FerroObject) -> bool) -> FerroStatus {
+    ran(element, member)
 }
 
-/// [`ferro_avalonia_member`] for a member that changes a value in its place, or takes and answers with values. UI thread only.
+/// [`run_member`] for one that changes a value in its place, or takes and answers with values.
 ///
 /// # Safety
-/// `value` is a value of the type the member takes, or the room of a call with what it takes.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_member_with(element: FerroHandle, member: i32, value: *mut c_void) -> FerroStatus {
+/// `value` is what the member takes.
+pub(crate) unsafe fn run_member_with(element: FerroHandle, value: *mut c_void, member: unsafe fn(&FerroObject, *mut c_void) -> bool) -> FerroStatus {
+    // SAFETY: the caller's.
+    ran(element, |object| unsafe { member(object, value) })
+}
+
+fn ran(element: FerroHandle, member: impl FnOnce(&FerroObject) -> bool) -> FerroStatus {
     let Some(object) = object_of(element) else {
         return FERRO_BAD_HANDLE;
     };
     let mut known = false;
-    // SAFETY: the caller's.
-    let status = status_of(|| known = unsafe { events::call_member_with(&object, member, value) });
+    let status = status_of(|| known = member(&object));
     if status == FERRO_OK && !known { not_supported("the element has no such member") } else { status }
 }
 

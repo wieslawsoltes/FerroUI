@@ -190,7 +190,7 @@ enum CoercionRequest<'a, T> {
         callback: &'a CoerceValueCallback<T>,
         value: &'a T,
         operations: CoercionOperations<T>,
-        result: &'a mut Option<UncommonFields<T>>,
+        result: &'a mut Option<Box<UncommonFields<T>>>,
     },
 }
 
@@ -244,7 +244,8 @@ impl<T> Coercion<T> {
         result.expect("coercion dispatch returns type-safe metadata")
     }
 
-    pub(crate) fn initialize_uncommon(&self, value: &T, operations: CoercionOperations<T>) -> UncommonFields<T> {
+    /// Boxed where they are made: a value type without a coercer has no code that moves them.
+    pub(crate) fn initialize_uncommon(&self, value: &T, operations: CoercionOperations<T>) -> Box<UncommonFields<T>> {
         let mut result = None;
         // Borrow the callback here. Its original Rc clone belongs inside the
         // initializer, before either value clone, including partial unwind.
@@ -278,7 +279,7 @@ impl<T: Clone + 'static> Coercion<T> {
                 *result = Some(StyledPropertyMetadata::generate_type_safe_metadata(metadata));
             }
             CoercionRequest::InitializeUncommon { callback, value, operations, result } => {
-                *result = Some(UncommonFields::new(callback, value, operations));
+                *result = Some(Box::new(UncommonFields::new(callback, value, operations)));
             }
         }
     }
@@ -544,8 +545,9 @@ pub(crate) fn stored_coercion<T: StyledValue>(callback: CoerceValueCallback<T>) 
     Rc::new(move |owner, value| T::into_storage(callback(owner, unsafe { T::from_storage_trusted(value) })))
 }
 
-/// Metadata for direct properties.
+/// Metadata for direct properties. The part all value types have is first, so that code that reads only this is the same for each of them.
 #[derive(Clone)]
+#[repr(C)]
 pub struct DirectPropertyMetadata<T> {
     base: FerroPropertyMetadata,
     unset_value: Option<T>,
@@ -706,6 +708,20 @@ impl MetadataEntries {
         match &*entries.borrow() {
             MetadataEntries::Single(existing) => existing.as_ref().is_some_and(|(t, _)| std::ptr::eq(*t, type_)),
             MetadataEntries::Multiple(table) => host_index(&table.hosts.owners, type_).is_some(),
+        }
+    }
+
+    /// The value for `type_`: that of the nearest class of its bases that has one, else `default`.
+    #[inline(never)]
+    fn find(entries: &RefCell<Self>, default: RawValue, type_: &'static TypeInfo) -> RawValue {
+        let mut inner = entries.borrow_mut();
+        match &mut *inner {
+            MetadataEntries::Single(Some((host, value))) if host.is_assignable_from(type_) => *value,
+            MetadataEntries::Single(_) => default,
+            MetadataEntries::Multiple(table) => {
+                let slot = table.hosts.resolve(type_);
+                table.values.get(slot).copied().unwrap_or(default)
+            }
         }
     }
 
@@ -974,6 +990,24 @@ impl<M: PropertyMetadata> MetadataTable<M> {
             Some(value) => unsafe { Self::share(*value) },
             None => self.default_metadata.clone(),
         }
+    }
+
+    /// [`get`](Self::get) for the metadata of direct properties, which are asked for seldom: the look-up is shared.
+    pub fn get_seldom(&self, type_: &'static TypeInfo) -> Rc<M> {
+        // SAFETY: a value of the entries of this table, or its default one.
+        unsafe { Self::share(self.find(type_)) }
+    }
+
+    /// What `read` takes from the metadata of `type_`, with no handle to it: `read` calls nothing that may change the table.
+    #[inline]
+    pub fn read<R>(&self, type_: &'static TypeInfo, read: impl FnOnce(&M) -> R) -> R {
+        // SAFETY: as in `get_seldom`, and the table keeps the value while `read` runs.
+        read(unsafe { &*self.find(type_).cast::<M>() })
+    }
+
+    #[inline]
+    fn find(&self, type_: &'static TypeInfo) -> RawValue {
+        MetadataEntries::find(&self.inner, Rc::as_ptr(&self.default_metadata).cast(), type_)
     }
 
     pub fn override_metadata(&self, property_name: &str, type_: &'static TypeInfo, mut metadata: M) {

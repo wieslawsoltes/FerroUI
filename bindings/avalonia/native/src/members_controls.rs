@@ -6,10 +6,11 @@ use ferroui_base::{FerroObject, ObjectType, Ref, Upcast};
 use ferroui_capi::shim::{self, FerroReleaseFn};
 use ferroui_capi::{handle_of, object_of, FerroHandle, FerroStatus};
 use ferroui_capi_base::{opaque, FerroBaseSize};
+use ferroui_controls::chrome::WindowDrawnDecorationsContent;
 use ferroui_controls::language_binding;
 use ferroui_controls::presenters::ScrollContentPresenter;
 use ferroui_controls::{
-    Application, Design, NativeMenu, NativeMenuItem, NativeMenuItemBase, RefreshCompletionDeferral, ScrollViewer, TableViewColumn, TableViewColumnHeader, TrayIcon, TrayIcons,
+    Application, Control, Design, NativeMenu, NativeMenuItem, NativeMenuItemBase, RefreshCompletionDeferral, ScrollViewer, TableViewColumn, TableViewColumnHeader, TrayIcon, TrayIcons,
 };
 use std::ffi::{c_char, c_void};
 use ferroui_controls::documents::Inline;
@@ -70,6 +71,32 @@ pub unsafe extern "C" fn ferro_avalonia_application_set_name(object: FerroHandle
         own.set_name(name);
         Ok(())
     })
+}
+
+/// Gives the decorations a window draws a control, 0 for none, in one of their three places. The control is their logical child as long as it is there.
+fn decorate(object: FerroHandle, value: FerroHandle, set: fn(&WindowDrawnDecorationsContent, Option<Ref<Control>>)) -> FerroStatus {
+    shim::run(|| {
+        set(&*shim::object::<WindowDrawnDecorationsContent>(object)?, shim::optional_object(value)?);
+        Ok(())
+    })
+}
+
+/// What the decorations of a window have above its content. UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_window_drawn_decorations_content_set_overlay(object: FerroHandle, value: FerroHandle) -> FerroStatus {
+    decorate(object, value, |content, value| content.set_overlay(value))
+}
+
+/// What the decorations of a window have below its content. UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_window_drawn_decorations_content_set_underlay(object: FerroHandle, value: FerroHandle) -> FerroStatus {
+    decorate(object, value, |content, value| content.set_underlay(value))
+}
+
+/// What the decorations of a full screen window show for a pointer at its top. UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_window_drawn_decorations_content_set_fullscreen_popover(object: FerroHandle, value: FerroHandle) -> FerroStatus {
+    decorate(object, value, |content, value| content.set_fullscreen_popover(value))
 }
 
 /// Takes the deferral of a refresh once more: the refresh is over when each who took it is done. UI thread only.

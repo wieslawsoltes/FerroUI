@@ -33,10 +33,12 @@ pub struct StyleCalls {
     /// Gives the setters of a style with [`ferro_avalonia_style_setters`]: whether it could. If not, the style has none and asks again at
     /// the next element.
     pub setters: unsafe extern "C" fn(ObjectData, *const StyleBase) -> bool,
-    /// Builds what the template of a setter makes for an element, which keeps it, as a value of the property with a number of .NET.
-    pub build: unsafe extern "C" fn(*const Form, ObjectData, i32, *mut c_void),
-    /// Gives an element the value of a setter whose property .NET keeps; the last argument says whether the style has an activator.
-    pub apply: unsafe extern "C" fn(*const Form, ObjectData, bool),
+    /// Builds what the template of a setter makes for the element at an address, which keeps it, as a value of the property with a number of .NET.
+    pub build: unsafe extern "C" fn(*const Form, *const FerroObject, i32, *mut c_void),
+    /// Gives the element at an address the value of a setter whose property .NET keeps; the last argument says whether the style has an activator.
+    pub apply: unsafe extern "C" fn(*const Form, *const FerroObject, bool),
+    /// Has .NET make its object for the element at an address, which FerroUI made.
+    pub known: unsafe extern "C" fn(*const FerroObject),
     /// Whether two objects are equal; for a property .NET keeps, by its number, whether an object has a value equal to the second.
     pub equal: unsafe extern "C" fn(*const Form, *const Form, ObjectData, i32) -> bool,
 }
@@ -44,7 +46,7 @@ pub struct StyleCalls {
 /// A setter: `what` is 0 for a value of the type of `kind` at `value`, 1 for a binding, 2 for a template, 3 for the setter itself when
 /// .NET keeps the property, and 5 for what the property follows without .NET, which
 /// [`crate::managed_binding::ferro_avalonia_follow`] made; the form of the object is there. `property` is null for 3. For an object
-/// `fourth` is 1 when `third` is the handle of what it is for FerroUI, whose property beside this one gets it too.
+/// `fourth` is 1 when `third` is the handle of what it is for FerroUI, whose property beside this one gets it too, and 2 when it is that of a template.
 #[repr(C)]
 pub struct SetterForm {
     pub property: *const FerroProperty,
@@ -128,7 +130,7 @@ pub unsafe extern "C" fn ferro_avalonia_style_setters(style: *const StyleBase, s
             }
             if given.what == 0 && given.kind == 13 && given.fourth == 1 {
                 if let Some(own) = own_beside(property) {
-                    let native = native_of(ValueType::new(own.property_type(), own.property_type_name()), given.third);
+                    let native = native_of(ferroui_base::type_names::value_type_of(own), given.third);
                     if let Some(native) = native {
                         // SAFETY: the form of an object lies there.
                         let form = unsafe { place.cast::<Form>().read() };
@@ -137,6 +139,12 @@ pub unsafe extern "C" fn ferro_avalonia_style_setters(style: *const StyleBase, s
                         style.add_setter(Setter::with_value(property, SetterValue::Value(Rc::new(ManagedObject::with_native(form, native)))));
                         continue;
                     }
+                }
+            }
+            if given.what == 0 && given.kind == 13 && given.fourth == 2 {
+                // An element of .NET sends its template on to FerroUI itself, and one FerroUI made has nobody who does.
+                if let Some((own, value)) = own_beside(property).and_then(|own| Some((own, crate::managed::template_in_setter(own, given.third as i64)?))) {
+                    style.add_setter(Setter::with_value(own, value));
                 }
             }
             // SAFETY: the value has the form `kind` says.
@@ -189,12 +197,20 @@ impl ITemplate for Template {
 
     fn build_for(&self, target: &StyledElement) -> BoxedValue {
         let mut built = [0u64; 4];
-        if let (Some((data, _)), Some(calls)) = (managed_of(target.upcast()), for_call(CALLS.with(Cell::get))) {
-            // SAFETY: .NET gave the function and the data; the form and the room, which takes a value of every kind, live through the call.
-            unsafe { (calls.build)(&self.template.form(), data, number_of(self.property), built.as_mut_ptr().cast()) };
+        if let Some(calls) = for_call(CALLS.with(Cell::get)) {
+            // SAFETY: .NET gave the function; the element, the form and the room, which takes a value of every kind, live through the call.
+            unsafe { (calls.build)(&self.template.form(), std::ptr::from_ref(target.upcast()), number_of(self.property), built.as_mut_ptr().cast()) };
         }
         // SAFETY: .NET wrote a value of the property, or left the room empty, which is none of an object.
         unsafe { take(self.property, kind_of(self.property), built.as_ptr().cast()) }.unwrap_or_else(|| self.build())
+    }
+}
+
+/// Has .NET make its object for an element FerroUI made, which keeps what .NET builds for it.
+pub(crate) fn make_known(element: &FerroObject) {
+    if let Some(calls) = for_call(CALLS.with(Cell::get)) {
+        // SAFETY: .NET gave the function; the element lives through the call.
+        unsafe { (calls.known)(std::ptr::from_ref(element)) };
     }
 }
 
@@ -203,9 +219,9 @@ struct Applied(ManagedObject);
 
 impl SetterBase for Applied {
     fn instance(self: Rc<Self>, instance: &Rc<StyleInstance>, target: &StyledElement) -> SetterInstance {
-        if let (Some((data, _)), Some(calls)) = (managed_of(target.upcast()), for_call(CALLS.with(Cell::get))) {
-            // SAFETY: .NET gave the function and the data; the form lives through the call.
-            unsafe { (calls.apply)(&self.0.form(), data, instance.has_activator()) };
+        if let Some(calls) = for_call(CALLS.with(Cell::get)) {
+            // SAFETY: .NET gave the function; the element and the form live through the call.
+            unsafe { (calls.apply)(&self.0.form(), std::ptr::from_ref(target.upcast()), instance.has_activator()) };
         }
         SetterInstance::applied()
     }

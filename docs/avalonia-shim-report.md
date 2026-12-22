@@ -591,7 +591,6 @@ Two comparisons with the official packages cover what unit tests do not. A galle
 
 These exist for binary compatibility and do nothing yet, or return nothing:
 
-- What the compositor shares with the graphics of an application (`TryGetCompositionGpuInterop`, `CompositionDrawingSurface.Update…Async`)
 - `Calendar.SelectedDates` and `Calendar.BlackoutDates`
 - The stacks of `NavigationPage`, `CarouselPage` and `TabbedPage`
 - `NativeMenu.Items` and the menu bar of the system

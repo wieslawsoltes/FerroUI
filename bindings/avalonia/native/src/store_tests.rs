@@ -4,11 +4,12 @@
 use super::*;
 use crate::managed::tests::{class, make, Element};
 use crate::managed_calls::ManagedCallbacks;
-use crate::managed_object::{ferro_avalonia_freed, ferro_avalonia_freed_count};
+use crate::managed_object::{ferro_avalonia_freed, ferro_avalonia_freed_count, PLACE_BITS};
 use crate::slots::{
     ferro_avalonia_property, ferro_avalonia_slot_clear, ferro_avalonia_slot_read, ferro_avalonia_slot_write, ferro_avalonia_slot_write_both, Counterpart, PropertyForm, PropertyPlace, SlotProperty,
 };
 use ferroui_base::TypeInfo;
+use ferroui_controls::documents::TextElement;
 use ferroui_controls::Border;
 use std::collections::HashSet;
 use std::sync::atomic::Ordering;
@@ -34,7 +35,9 @@ struct Net {
     properties: Vec<SlotProperty>,
     sources: RefCell<Vec<(i64, usize)>>,
     log: RefCell<Vec<Heard>>,
-    /// The serials of the objects FerroUI let go of, whose places are empty.
+    /// The history and which of its two runs it is, for the numbers of the objects: FerroUI lets go of some of them when the next run is under way.
+    run: u64,
+    /// The numbers of the objects FerroUI let go of, whose places are empty.
     gone: RefCell<HashSet<u64>>,
     serial: Cell<u64>,
     depth: Cell<u32>,
@@ -62,12 +65,12 @@ impl Net {
         at % count
     }
 
-    /// The form of an object, which is another one each time.
+    /// The form of an object, which is another one each time: its number of all runs, its serial of this one, so that two runs can be compared.
     fn object(&self) -> [u64; 4] {
         self.empty();
         let serial = self.serial.get() + 1;
         self.serial.set(serial);
-        [serial << 16 | 1, serial, 0, 0]
+        [(self.run << 24 | serial) << PLACE_BITS | 1, serial, 0, 0]
     }
 
     /// Empties the places of what FerroUI has let go (`FerroFreed.Take`).
@@ -78,7 +81,7 @@ impl Net {
         // SAFETY: as above; the count lives as long as the process.
         unsafe { (*ferro_avalonia_freed_count()).fetch_sub(count, Ordering::Relaxed) };
         // SAFETY: as above.
-        self.gone.borrow_mut().extend((0..count as usize).map(|place| unsafe { (*freed.forms.get().add(place)).serial }));
+        self.gone.borrow_mut().extend((0..count as usize).map(|place| unsafe { (*freed.forms.get().add(place)).number }));
     }
 
     /// What a handler reads: an object by its serial.
@@ -107,7 +110,7 @@ impl Net {
         let is_object = self.properties[property].kind == OBJECT;
         let (old, new) = if is_object { (values[1], values[5]) } else { (values[0], values[4]) };
         let old = if flags & 2 != 0 { old } else { 0 };
-        if is_object && [old, new].iter().any(|serial| self.gone.borrow().contains(serial)) {
+        if is_object && (flags & 2 != 0 && self.gone.borrow().contains(&values[0]) || self.gone.borrow().contains(&values[4])) {
             self.lost.set(self.lost.get() + 1);
         }
         let is_effective = flags & 1 != 0;
@@ -183,7 +186,7 @@ impl Net {
 }
 
 /// Runs a history: what the handlers heard, what is there at the end, and how often FerroUI called and answered.
-fn run(chance: u64, takes: bool, owner: *const TypeInfo, properties: &[SlotProperty]) -> (Vec<Heard>, Vec<u64>, u32, u32) {
+fn run(history: u64, takes: bool, owner: *const TypeInfo, properties: &[SlotProperty]) -> (Vec<Heard>, Vec<u64>, u32, u32) {
     let elements: Vec<Element> = (0..3).map(|_| make(owner)).collect();
     let border = |place: usize| elements[place].object.downcast_ref::<Border>().unwrap();
     // The second inherits from the first.
@@ -202,7 +205,7 @@ fn run(chance: u64, takes: bool, owner: *const TypeInfo, properties: &[SlotPrope
     }
     let properties = properties.iter().map(|of| SlotProperty { ..*of }).collect();
     let net = Rc::new(Net {
-        takes, chance: Cell::new(chance), elements, properties, sources: RefCell::default(), log: RefCell::default(), gone: RefCell::default(),
+        takes, chance: Cell::new(history.wrapping_mul(0x9e37_79b9_7f4a_7c15)), run: history << 1 | u64::from(takes), elements, properties, sources: RefCell::default(), log: RefCell::default(), gone: RefCell::default(),
         serial: Cell::new(1), depth: Cell::new(0), callbacks: Cell::new(0), answers: Cell::new(0), lost: Cell::new(0),
     });
     NET.set(Some(net.clone()));
@@ -244,8 +247,8 @@ pub(crate) fn an_answer_is_what_a_callback_tells() {
     assert!(!std::ptr::eq(properties[PAINT].address, Border::background_property().as_property()));
     let (mut called, mut left, mut answered) = (0, 0, 0);
     for history in 1..=400u64 {
-        let before = run(history.wrapping_mul(0x9e37_79b9_7f4a_7c15), false, owner, &properties);
-        let after = run(history.wrapping_mul(0x9e37_79b9_7f4a_7c15), true, owner, &properties);
+        let before = run(history, false, owner, &properties);
+        let after = run(history, true, owner, &properties);
         for (place, (one, other)) in before.0.iter().zip(&after.0).enumerate() {
             assert_eq!(one, other, "change {place} of history {history}");
         }
@@ -296,4 +299,63 @@ pub(crate) fn a_member_of_an_enumeration_is_its_number() {
             assert_eq!(read(), then);
         }
     }
+}
+
+/// What a theme of FerroUI gives a property of its own is the value .NET reads of the one beside it, where that has none: of an inherited one the nearest
+/// element with either counts. Needs the UI thread: called by `tests::on_the_ui_thread` of the crate.
+pub(crate) fn what_a_theme_gives_is_read_where_net_gives_nothing() {
+    assert_eq!(ferroui_capi::ferro_init(), FERRO_OK);
+    let place_of = |owner: &str, name: &str, flags: u32, number: i32| {
+        let none = [0u64; 4];
+        let form = PropertyForm { class: std::ptr::null(), default: none.as_ptr().cast(), first: std::ptr::null(), kind: OBJECT, flags, number };
+        let mut place = std::mem::MaybeUninit::<PropertyPlace>::uninit();
+        // SAFETY: the names have their lengths, the default is no object, and there is room for the answer.
+        unsafe {
+            assert!(ferro_avalonia_property(owner.as_ptr().cast(), owner.len() as i32, name.as_ptr().cast(), name.len() as i32, &form, place.as_mut_ptr()));
+            let place = place.assume_init();
+            assert_eq!(place.paired, 1);
+            place.slot
+        }
+    };
+    let whose = |object: &FerroObject, of: &SlotProperty| {
+        let mut room = [0u64; 4];
+        // SAFETY: there is room for a value of every kind.
+        unsafe { ferro_avalonia_slot_read(object, of.address, of.kind, room.as_mut_ptr().cast()) }
+    };
+    // SAFETY: the addresses are those of an object and a property.
+    let state = |object: &FerroObject, of: &SlotProperty| unsafe { ferro_avalonia_store_state(object, of.address) };
+    // SAFETY: as above; the value is that there is no object.
+    let give_none = |object: &FerroObject, of: &SlotProperty| unsafe {
+        assert_eq!(ferro_avalonia_slot_write(object, of.address, of.kind, [0u64; 4].as_ptr().cast(), 0, std::ptr::null_mut()), FERRO_OK);
+    };
+    // SAFETY: as above.
+    let clear = |object: &FerroObject, of: &SlotProperty| unsafe { assert_eq!(ferro_avalonia_slot_clear(object, of.address, std::ptr::null_mut()), FERRO_OK) };
+    let brush = || Some(cached_solid_brush(0xff00_ff00));
+
+    let line = place_of("Avalonia.Controls.Border", "BorderBrush", 8 | 32, 91);
+    let border = Border::new();
+    assert_eq!((whose(&border, &line), state(&border, &line)), (0, 255));
+    let _theme = border.set_value_with_priority(Border::border_brush_property(), brush(), BindingPriority::Style);
+    assert_eq!((whose(&border, &line), state(&border, &line)), (2, 512 | (BindingPriority::Style as i32 + 1)));
+    give_none(&border, &line);
+    assert_eq!(whose(&border, &line), 0, "none is a value of .NET too");
+    clear(&border, &line);
+    assert_eq!(whose(&border, &line), 2);
+
+    let text = place_of("Avalonia.Controls.Documents.TextElement", "Foreground", 1 | 8 | 32, 92);
+    let own = TextElement::foreground_property();
+    let all: [Ref<Border>; 3] = std::array::from_fn(|_| Border::new());
+    for (above, below) in all.iter().zip(&all[1..]) {
+        below.set_inheritance_parent(above.clone().upcast::<FerroObject>());
+    }
+    let read = || all.each_ref().map(|one| whose(one, &text));
+    assert_eq!(read(), [1; 3], "the default of an inherited property");
+    let _theme = all[1].set_value_with_priority(own, brush(), BindingPriority::Style);
+    assert_eq!(read(), [1, 2, 2]);
+    give_none(&all[0], &text);
+    assert_eq!(read(), [0, 2, 2], "the nearer one counts");
+    give_none(&all[1], &text);
+    assert_eq!(read(), [0; 3], "where an element has both, that of .NET counts");
+    clear(&all[1], &text);
+    assert_eq!(read(), [0, 2, 2]);
 }

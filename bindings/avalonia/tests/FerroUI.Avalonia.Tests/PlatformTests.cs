@@ -1,0 +1,238 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Chrome;
+using Avalonia.Controls.Embedding;
+using Avalonia.Controls.Embedding.Offscreen;
+using Avalonia.Controls.Platform;
+using Avalonia.Controls.Primitives;
+using Avalonia.Controls.Templates;
+using Avalonia.Headless;
+using Avalonia.Input;
+using Avalonia.Input.Raw;
+using Avalonia.Interactivity;
+using Avalonia.LogicalTree;
+using Avalonia.Media;
+using Avalonia.Media.Imaging;
+using Avalonia.Platform;
+using Avalonia.Platform.Surfaces;
+using Avalonia.Styling;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+
+namespace FerroUI.Avalonia.Tests;
+
+/// <summary>What FerroUI calls of a window, a flyout and a platform an application has a class for.</summary>
+internal static partial class Program
+{
+    private sealed class OwnCursor(string name) : ICursorImpl
+    {
+        public string Name => name;
+        public void Dispose() { }
+    }
+
+    private sealed class OwnCursors : ICursorFactory
+    {
+        private readonly Dictionary<StandardCursorType, OwnCursor> _known = new();
+        public ICursorImpl GetCursor(StandardCursorType cursorType) => _known.TryGetValue(cursorType, out var known) ? known : _known[cursorType] = new OwnCursor(cursorType.ToString());
+        public ICursorImpl CreateCursor(Bitmap cursor, PixelPoint hotSpot) => new OwnCursor($"{cursor.PixelSize} {hotSpot}");
+    }
+
+    private sealed class OwnPane : InputPaneBase
+    {
+        private Rect _covered;
+        public override Rect OccludedRect { get => _covered; protected set => _covered = value; }
+
+        public void Say(InputPaneState state, Rect covered)
+        {
+            (State, OccludedRect) = (state, covered);
+            OnStateChanged(new InputPaneStateEventArgs(state, null, covered));
+        }
+    }
+
+    private sealed class OwnInsets : InsetsManagerBase
+    {
+        private Color? _color;
+        public override Color? SystemBarColor { get => _color; set => _color = value; }
+
+        public void Say(Thickness padding)
+        {
+            SafeAreaPadding = padding;
+            OnSafeAreaChanged(new SafeAreaChangedArgs(padding));
+        }
+    }
+
+    private sealed class OwnPlatform : OffscreenTopLevelImplBase
+    {
+        public readonly OwnPane Pane = new();
+        public readonly OwnInsets Insets = new();
+        public readonly List<string?> Cursors = new();
+        public override IPlatformRenderSurface[] Surfaces => [];
+        public override IMouseDevice MouseDevice { get; } = new MouseDevice(new Pointer(Pointer.GetNextFreeId(), PointerType.Mouse, true));
+        public override void SetCursor(ICursorImpl? cursor) => Cursors.Add((cursor as OwnCursor)?.Name);
+        public override object? TryGetFeature(Type featureType) => featureType == typeof(IInputPane) ? Pane : featureType == typeof(IInsetsManager) ? Insets : base.TryGetFeature(featureType);
+        public void Move(ulong at, Point point) => Input!(new RawPointerEventArgs(MouseDevice, at, InputRoot!, RawPointerEventType.Move, point, RawInputModifiers.None));
+    }
+
+    private sealed class ToldWindow(string name, List<string> told) : Window
+    {
+        protected override Type StyleKeyOverride => typeof(Window);
+        public override void Show() { told.Add($"show {name}"); base.Show(); }
+        public override void Hide() { told.Add($"hide {name}"); base.Hide(); }
+    }
+
+    private sealed class ToldFlyout : FlyoutBase
+    {
+        public readonly List<string> Told = new();
+        public override void ShowAt(Control placementTarget)
+        {
+            Told.Add($"at {placementTarget.Name}");
+            IsOpen = true;
+        }
+
+        public override void Hide()
+        {
+            Told.Add("hide");
+            IsOpen = false;
+        }
+    }
+
+    /// <summary>A platform of a window that wants the title bar drawn: it keeps what it is given.</summary>
+    internal class OwnWindowPlatform : DispatchProxy
+    {
+        private readonly Dictionary<string, object?> _kept = new() { ["NeedsManagedDecorations"] = true, ["RequestedDrawnDecorations"] = PlatformRequestedDrawnDecoration.TitleBar };
+
+        protected override object? Invoke(MethodInfo? method, object?[]? given)
+        {
+            var (name, answer) = (method!.Name, method.ReturnType);
+            if (name.StartsWith("set_", StringComparison.Ordinal)) _kept[name[4..]] = given![0];
+            return name.StartsWith("get_", StringComparison.Ordinal) && _kept.TryGetValue(name[4..], out var known) ? known : answer.IsValueType && answer != typeof(void) ? Activator.CreateInstance(answer) : null;
+        }
+    }
+
+    private sealed class OwnDecorations : IWindowDrawnDecorationsTemplate
+    {
+        public readonly List<Button> Built = new();
+        object? ITemplate.Build() => Build();
+        public TemplateResult<WindowDrawnDecorationsContent> Build()
+        {
+            var (close, names) = (new Button { Name = "PART_CloseButton" }, new NameScope());
+            names.Register(close.Name!, close);
+            Built.Add(close);
+            return new(new WindowDrawnDecorationsContent { Overlay = new Panel { Children = { close } } }, names);
+        }
+    }
+
+    /// <summary>The platform of an application is told the cursor, and its insets and its input pane are those of the window.</summary>
+    private static void TestPlatformOfAnApplication()
+    {
+        using var scope = AvaloniaLocator.EnterScope();
+        AvaloniaLocator.CurrentMutable.Bind<ICursorFactory>().ToConstant(new OwnCursors());
+        var platform = new OwnPlatform();
+        var filled = new Border { Background = Brushes.Blue, Cursor = new Cursor(StandardCursorType.Hand) };
+        var decorator = new InputPaneAwareDecorator { Behavior = InputPaneAwareBehavior.Resize, Child = filled };
+        var page = new UserControl { Content = decorator };
+        using var root = new EmbeddableControlRoot(platform) { Content = page };
+        root.Prepare();
+        root.StartRendering();
+        void Settle() { Dispatcher.UIThread.RunJobs(); AvaloniaHeadlessPlatform.ForceRenderTimerTick(); Dispatcher.UIThread.RunJobs(); }
+        Settle();
+
+        platform.Move(1, new Point(20, 60));
+        Assert(platform.Cursors is [.., "Hand"], $"The platform shows the cursor of the element, got {string.Join("|", platform.Cursors)}");
+        filled.Cursor = new Cursor(StandardCursorType.Cross);
+        Assert(platform.Cursors is [.., "Cross"], $"And the other one it gets, got {string.Join("|", platform.Cursors)}");
+        using var picture = new WriteableBitmap(new PixelSize(4, 3), new Vector(96, 96), PixelFormat.Bgra8888, AlphaFormat.Premul);
+        filled.Cursor = new Cursor(picture, new PixelPoint(1, 2));
+        Assert(platform.Cursors[^1]?.EndsWith("1, 2", StringComparison.Ordinal) == true, $"One of a picture is that of the factory, got {string.Join("|", platform.Cursors)}");
+        filled.Cursor = null;
+        Assert(platform.Cursors[^1] is null, $"None is the default one, got {string.Join("|", platform.Cursors)}");
+
+        TopLevel.SetSystemBarColor(root, new SolidColorBrush(Colors.Red));
+        Assert(platform.Insets.SystemBarColor == Colors.Red, $"The bars have the color of the window, got {platform.Insets.SystemBarColor}");
+        platform.Insets.Say(new Thickness(0, 20, 0, 0));
+        Settle();
+        Assert(page.Padding == new Thickness(0, 20, 0, 0), $"The content keeps clear of the bars, got {page.Padding}");
+
+        double height = filled.Bounds.Height;
+        platform.Pane.Say(InputPaneState.Open, new Rect(0, root.Bounds.Height - 100, root.Bounds.Width, 100));
+        Settle();
+        Assert(height > 100 && Math.Abs(filled.Bounds.Height - (height - 100)) < 0.01, $"The input pane takes its height, got {filled.Bounds.Height} of {height}");
+        platform.Pane.Say(InputPaneState.Closed, default);
+        Settle();
+        Assert(Math.Abs(filled.Bounds.Height - height) < 0.01, $"And gives it back, got {filled.Bounds.Height} of {height}");
+    }
+
+    /// <summary>A window and a flyout of an application hear when FerroUI shows and hides them.</summary>
+    private static void TestShownByFerro()
+    {
+        var told = new List<string>();
+        var (owner, child) = (new ToldWindow("owner", told) { Width = 200, Height = 200 }, new ToldWindow("child", told) { Width = 100, Height = 100 });
+        var flyout = new ToldFlyout();
+        var button = new Button { Name = "button", Width = 100, Height = 40, Flyout = flyout };
+        owner.Content = button;
+        owner.Show();
+        child.Show(owner);
+        owner.IsVisible = false;
+        Assert(string.Join("|", told) == "show owner|hide owner|hide child", $"A window that is not visible hides, and its children, got {string.Join("|", told)}");
+        told.Clear();
+        owner.IsVisible = true;
+        owner.Hide();
+        owner.Show();
+        Assert(string.Join("|", told) == "show owner|hide owner|show owner", $"Each is said once, got {string.Join("|", told)}");
+        Assert(owner.IsVisible && !child.IsVisible, "The window is shown again");
+
+        Dispatcher.UIThread.RunJobs();
+        AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+        var point = new Point(100, 100);
+        owner.MouseMove(point);
+        owner.MouseDown(point, MouseButton.Left);
+        owner.MouseUp(point, MouseButton.Left);
+        Assert(flyout.Told is ["at button"], $"The button shows its flyout, got {string.Join("|", flyout.Told)}");
+        button.Flyout = null;
+        Assert(flyout.Told is ["at button", "hide"], $"And hides the one it had, got {string.Join("|", flyout.Told)}");
+        child.Close();
+        owner.Close();
+    }
+    /// <summary>A style of an application gives its templates to elements FerroUI made too: the parts of a theme, and the decorations of a window whose platform
+    /// wants them drawn.</summary>
+    private static void TestTemplatesForFerro()
+    {
+        var bars = new List<ScrollBar>();
+        var content = new WindowDrawnDecorationsContent { Overlay = new Border(), Underlay = new Panel() };
+        Assert(content.Overlay is Border over && content.GetLogicalChildren().SequenceEqual([over, content.Underlay!]) && over.Parent == content, "The decorations have what they are given as children");
+        content.Overlay = null;
+        Assert(content.Overlay is null && content.GetLogicalChildren().Single() == content.Underlay && content.FullscreenPopover is null, "And no longer what is taken away");
+
+        var viewer = new ScrollViewer { Width = 100, Height = 100, Content = new Border { Height = 400 } };
+        var template = new FuncControlTemplate<ScrollBar>((bar, _) =>
+        {
+            bars.Add(bar);
+            return new Border { Name = "own" };
+        });
+        var window = new Window { Width = 200, Height = 200, Content = viewer, Styles = { new Style(static x => x.OfType<ScrollBar>()) { Setters = { new Setter(TemplatedControl.TemplateProperty, template) } } } };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        var shown = viewer.GetVisualDescendants().OfType<ScrollBar>().ToArray();
+        Assert(shown.Length > 0 && shown.All(bar => bars.Contains(bar) && ReferenceEquals(bar.Template, template) && bar.GetVisualChildren().SingleOrDefault() is Border { Name: "own" }),
+            $"The bars of the theme have the template of the style, got {shown.Length} bars and {bars.Count} built");
+        window.Close();
+
+        var decorations = new OwnDecorations();
+        var decorated = new Window(DispatchProxy.Create<IWindowImpl, OwnWindowPlatform>())
+        {
+            Width = 200, Height = 200,
+            WindowDecorationsTheme = new ControlTheme(typeof(WindowDrawnDecorations)) { Setters = { new Setter(WindowDrawnDecorations.TemplateProperty, decorations) } },
+        };
+        bool isClosed = false;
+        decorated.Closed += (_, _) => isClosed = true;
+        decorated.Show();
+        Dispatcher.UIThread.RunJobs();
+        Assert(decorations.Built is [{ } close] && close.IsAttachedToVisualTree(), $"The window draws the decorations of its theme, got {decorations.Built.Count}");
+        close.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Assert(isClosed, "The button with the name of the part closes the window");
+    }
+}

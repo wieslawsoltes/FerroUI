@@ -401,7 +401,11 @@ impl IMetalExternalObjectsFeature for MetalExternalObjectsFeature {
         };
 
         if handle.handle_descriptor() != Some(KnownPlatformGraphicsExternalImageHandleTypes::IO_SURFACE_REF) {
-            panic!("Specified method is not supported.");
+            ferroui_base::refuse!(
+                NotSupported,
+                return Rc::new(ImportedTexture { texture: RefCell::new(None) }),
+                "Specified method is not supported."
+            );
         }
 
         // SAFETY: by its descriptor the handle is an `IOSurfaceRef`. The
@@ -410,9 +414,12 @@ impl IMetalExternalObjectsFeature for MetalExternalObjectsFeature {
         // run; another caller keeps the surface alive for the call. The
         // texture the native device makes of it retains the surface.
         let texture = unsafe { self.native().import_io_surface(handle.handle() as *mut c_void, format) }
-            .and_then(|texture| texture.ok_or(HResult::POINTER))
-            .check();
-        Rc::new(ImportedTexture { texture: RefCell::new(Some(texture)) })
+            .and_then(|texture| texture.ok_or(HResult::POINTER));
+        let texture = match texture {
+            Ok(texture) => Some(texture),
+            Err(error) => ferroui_base::refuse!(State, None, "Native call failed: {error}"),
+        };
+        Rc::new(ImportedTexture { texture: RefCell::new(texture) })
     }
 
     /// # Panics
@@ -420,7 +427,11 @@ impl IMetalExternalObjectsFeature for MetalExternalObjectsFeature {
     /// native device cannot import it.
     fn import_shared_event(&self, handle: Rc<dyn IPlatformHandle>) -> Rc<dyn IMetalSharedEvent> {
         if handle.handle_descriptor() != Some(KnownPlatformGraphicsExternalSemaphoreHandleTypes::METAL_SHARED_EVENT) {
-            panic!("Specified method is not supported.");
+            ferroui_base::refuse!(
+                NotSupported,
+                return Rc::new(SharedEvent { inner: RefCell::new(None) }),
+                "Specified method is not supported."
+            );
         }
         // SAFETY: by its descriptor the handle is an `id<MTLSharedEvent>`.
         // The compositor hands over the handle the wrapping feature of the
@@ -428,23 +439,30 @@ impl IMetalExternalObjectsFeature for MetalExternalObjectsFeature {
         // run; another caller keeps the event alive for the call. The
         // native device makes an event of its own from it.
         let inner = unsafe { self.native().import_shared_event(handle.handle() as *mut c_void) }
-            .and_then(|event| event.ok_or(HResult::POINTER))
-            .check();
-        Rc::new(SharedEvent { inner: RefCell::new(Some(inner)) })
+            .and_then(|event| event.ok_or(HResult::POINTER));
+        let inner = match inner {
+            Ok(inner) => Some(inner),
+            Err(error) => ferroui_base::refuse!(State, None, "Native call failed: {error}"),
+        };
+        Rc::new(SharedEvent { inner: RefCell::new(inner) })
     }
 
     /// # Panics
     /// Panics when the event was not imported by a device of this backend.
     fn submit_wait(&self, event: &dyn IMetalSharedEvent, wait_for_value: u64) {
         let event = SharedEvent::from_contract(event).native();
-        self.native().submit_wait(Some(&*event), wait_for_value).check();
+        if let Err(error) = self.native().submit_wait(Some(&*event), wait_for_value) {
+            ferroui_base::refuse!(State, (), "Native call failed: {error}");
+        }
     }
 
     /// # Panics
     /// Panics when the event was not imported by a device of this backend.
     fn submit_signal(&self, event: &dyn IMetalSharedEvent, signal_value: u64) {
         let event = SharedEvent::from_contract(event).native();
-        self.native().submit_signal(Some(&*event), signal_value).check();
+        if let Err(error) = self.native().submit_signal(Some(&*event), signal_value) {
+            ferroui_base::refuse!(State, (), "Native call failed: {error}");
+        }
     }
 }
 

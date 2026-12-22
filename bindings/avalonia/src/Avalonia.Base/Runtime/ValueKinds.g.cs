@@ -8,7 +8,7 @@ namespace Avalonia
     /// <summary>The kind the values of a type have in the slots of FerroUI (<c>slots.rs</c>).</summary>
     internal static class ValueKind<TValue>
     {
-        internal const uint Object = 13, Element = 16, Number = 12, Length = 18, Flags = 29;
+        internal const uint Object = 13, Element = 16, Number = 12, Length = 18, Flags = 36;
 
         /// <summary>The kind of a type another assembly has, which says what it is there.</summary>
         internal static uint Given = Object;
@@ -41,6 +41,12 @@ namespace Avalonia
                 : typeof(TValue) == typeof(ushort) ? 26u
                 : typeof(TValue) == typeof(uint) ? 27u
                 : typeof(TValue) == typeof(ulong) ? 28u
+                : typeof(TValue) == typeof(DateTime) ? 29u
+                : typeof(TValue) == typeof(DateTime?) ? 30u
+                : typeof(TValue) == typeof(DateTimeOffset) ? 31u
+                : typeof(TValue) == typeof(DateTimeOffset?) ? 32u
+                : typeof(TValue) == typeof(TimeSpan) ? 33u
+                : typeof(TValue) == typeof(TimeSpan?) ? 34u
                 : typeof(TValue).IsEnum || typeof(TValue) == typeof(long) ? Number : Given;
         }
 
@@ -65,6 +71,13 @@ namespace Avalonia
             if (typeof(TValue) == typeof(ushort)) FerroKinds.ferro_avalonia_kind_u16();
             if (typeof(TValue) == typeof(uint)) FerroKinds.ferro_avalonia_kind_u32();
             if (typeof(TValue) == typeof(ulong)) FerroKinds.ferro_avalonia_kind_u64();
+            if (typeof(TValue) == typeof(DateTime)) FerroKinds.ferro_avalonia_kind_date();
+            if (typeof(TValue) == typeof(DateTime?)) FerroKinds.ferro_avalonia_kind_maybe_date();
+            if (typeof(TValue) == typeof(DateTimeOffset)) FerroKinds.ferro_avalonia_kind_date_offset();
+            if (typeof(TValue) == typeof(DateTimeOffset?)) FerroKinds.ferro_avalonia_kind_maybe_date_offset();
+            if (typeof(TValue) == typeof(TimeSpan)) FerroKinds.ferro_avalonia_kind_time();
+            if (typeof(TValue) == typeof(TimeSpan?)) FerroKinds.ferro_avalonia_kind_maybe_time();
+            if (typeof(TValue) == typeof(TimeSpan)) FerroKinds.ferro_avalonia_kind_duration();
         }
 
         /// <summary>Both sides have the values in the same form, or they are references.</summary>
@@ -78,7 +91,7 @@ namespace Avalonia
         internal static bool IsApart
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            get => Of is 14 or 15 or 20;
+            get => Of is 14 or 15 or 20 or 29 or 30 or 31 or 32 or 33 or 34;
         }
     }
 
@@ -102,5 +115,12 @@ namespace Avalonia
         [System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_kind_u16();
         [System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_kind_u32();
         [System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_kind_u64();
+        [System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_kind_date();
+        [System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_kind_maybe_date();
+        [System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_kind_date_offset();
+        [System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_kind_maybe_date_offset();
+        [System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_kind_time();
+        [System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_kind_maybe_time();
+        [System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_kind_duration();
     }
 }

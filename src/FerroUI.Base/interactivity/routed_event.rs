@@ -247,7 +247,7 @@ fn create_inner<TEventArgs: IRoutedEventArgs>(
         name: name.into(),
         routing_strategies,
         event_args_type: TypeId::of::<TEventArgs>(),
-        event_args_type_name: std::any::type_name::<TEventArgs>(),
+        event_args_type_name: crate::type_names::stored_name::<TEventArgs>(),
         event_args_is: TEventArgs::is_args_type,
         owner_type,
         raised: RoutedEventObservable { handlers: HandlerList::new(), listeners: Cell::new(0) },
@@ -304,7 +304,7 @@ impl<TEventArgs: ?Sized> RoutedEvent<TEventArgs> {
     /// The Rust type name of the event's args.
     #[inline]
     pub fn event_args_type_name(&self) -> &'static str {
-        self.inner.event_args_type_name
+        crate::type_names::name_of(self.inner.event_args_type, self.inner.event_args_type_name)
     }
 
     /// Whether the event's args type is `T` or derives from it, i.e. whether
@@ -483,14 +483,20 @@ macro_rules! ferro_routed_event {
                 static CELL: ::std::cell::Cell<::std::option::Option<&'static $ty>> =
                     const { ::std::cell::Cell::new(::std::option::Option::None) };
             }
-            match CELL.get() {
+            CELL.with(|cell| match cell.get() {
                 ::std::option::Option::Some(routed_event) => routed_event,
-                ::std::option::Option::None => $crate::__property_first_use(|| {
-                    let routed_event: &'static $ty = $body;
-                    CELL.set(::std::option::Option::Some(routed_event));
-                    routed_event
+                ::std::option::Option::None => $crate::__property_first_use(cell, || $crate::__FirstUse::<$ty> {
+                    owner: ::std::option::Option::None,
+                    register: || {
+                        let routed_event: &'static $ty = $body;
+                        routed_event
+                    },
+                    value_type: $crate::__UsedValueType {
+                        markup: ::std::option::Option::None,
+                        conversions: ::std::option::Option::None,
+                    },
                 }),
-            }
+            })
         }
     };
 }

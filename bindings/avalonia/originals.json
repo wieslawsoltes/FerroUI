@@ -22,7 +22,8 @@
     },
     "Avalonia.Base/AvaloniaLocator.cs": {
       "replace": {
-        "_locator = locator;": "_locator = locator;\n                Platform.DefaultPlatformSettings.Bound(typeof(TService));"
+        "_locator = locator;": "_locator = locator;\n                Platform.DefaultPlatformSettings.Bound(typeof(TService));",
+        "return _registry.TryGetValue(t, out var rv) ? rv() : _parentScope?.GetService(t);": "if (_registry.TryGetValue(t, out var rv))\n                return rv();\n            if (t == typeof(Platform.IAssetLoader))\n            {\n                if (_hasAssets)\n                    return ToLoader();\n            }\n\n            return _parentScope?.GetService(t);"
       }
     },
     "Avalonia.Base/AvaloniaObject.cs": {
@@ -56,6 +57,13 @@
         "AvaloniaProperty.RouteCoerceDefaultValue"
       ],
       "replace": {
+        "private readonly AvaloniaPropertyMetadata _defaultMetadata;": "private AvaloniaPropertyMetadata? _known;\n        private AvaloniaPropertyMetadata _defaultMetadata { get => _known ?? MakeMetadata(); init => _known = value; }",
+        "private readonly Dictionary<Type, AvaloniaPropertyMetadata> _metadata = new(ReferenceEqualityComparer.Instance);": "private Dictionary<Type, AvaloniaPropertyMetadata> _metadata { get { if (_says != 0 && _known is null) MakeMetadata(); return field; } set; } = new(ReferenceEqualityComparer.Instance);",
+        "private readonly Dictionary<Type, AvaloniaPropertyMetadata> _metadataCache = new(ReferenceEqualityComparer.Instance);": "private Dictionary<Type, AvaloniaPropertyMetadata> _metadataCache => field ??= new(ReferenceEqualityComparer.Instance);",
+        "public string Name { get; }": "public string Name { get; private set; }",
+        "public Type PropertyType { get; }": "public Type PropertyType { get => field ??= ValueType; private set; }",
+        "public Type OwnerType { get; }": "public Type OwnerType { get; private set; }",
+        "internal int Id { get; }": "internal int Id { get; private set; }",
         "Id = s_nextId++;": "Id = Number = TakeNumber();",
         "Id = source.Id;": "(Id, Number) = (source.Id, TakeNumber());",
         "_singleHostType = null;": "_singleHostType = null;\n            Overridden(type, baseMetadata);"
@@ -74,7 +82,11 @@
     },
     "Avalonia.Base/AvaloniaProperty`1.cs": {
       "replace": {
-        "> Changed => _changed;": "> Changed { get { Heard(); return _changed; } }"
+        "private readonly LightweightSubject<AvaloniaPropertyChangedEventArgs<TValue>> _changed;": "/// <summary>The property this one was added from, whose observers hear this one too.</summary>\n        private readonly AvaloniaProperty<TValue>? _source;\n\n        /// <summary>Those who hear the property on all objects. Few do, so it is made for the first one.</summary>\n        private LightweightSubject<AvaloniaPropertyChangedEventArgs<TValue>>? _changed;",
+        "_changed = new LightweightSubject<AvaloniaPropertyChangedEventArgs<TValue>>();": "",
+        "_changed = source._changed;": "_source = source._source ?? source;",
+        "> Changed => _changed;": "> Changed\n        {\n            get\n            {\n                Heard();\n                ref var changed = ref (_source ?? this)._changed;\n                if (changed is null) System.Threading.Interlocked.CompareExchange(ref changed, new(), null);\n                return changed!;\n            }\n        }",
+        "_changed.OnNext(e);": "(_source ?? this)._changed?.OnNext(e);"
       }
     },
     "Avalonia.Base/Controls/ChildNameScope.cs": {
@@ -206,12 +218,20 @@
         "AvaloniaObjectExtensions.GetValueStoreDiagnostic"
       ]
     },
-    "Avalonia.Base/DirectProperty.cs": {},
+    "Avalonia.Base/DirectProperty.cs": {
+      "replace": {
+        "public Func<TOwner, TValue> Getter { get; }": "public Func<TOwner, TValue> Getter { get => System.Runtime.CompilerServices.Unsafe.As<Func<TOwner, TValue>>(_first!); private init => _first = value; }",
+        "public Action<TOwner, TValue>? Setter { get; }": "public Action<TOwner, TValue>? Setter { get => System.Runtime.CompilerServices.Unsafe.As<Action<TOwner, TValue>?>(_second); private init => _second = value; }"
+      }
+    },
     "Avalonia.Base/DirectPropertyBase.cs": {
       "without": [
         "DirectPropertyBase.CreateEffectiveValue",
         "DirectPropertyBase.RouteCoerceDefaultValue"
-      ]
+      ],
+      "replace": {
+        "public Type Owner { get; }": "public Type Owner { get => OwnerType; private init { } }"
+      }
     },
     "Avalonia.Base/Input/ContextRequestedEventArgs.cs": {
       "replace": {
@@ -332,7 +352,12 @@
       "without": [
         "StyledProperty.CreateEffectiveValue",
         "StyledProperty.RouteCoerceDefaultValue"
-      ]
+      ],
+      "replace": {
+        "public Func<TValue, bool>? ValidateValue { get; }": "public Func<TValue, bool>? ValidateValue { get => Unsafe.As<Func<TValue, bool>?>(_first); private init => _first = value; }",
+        "GetMetadata(type).DefaultValue;": "HasOneDefault ? TakeDefault() : GetMetadata(type).DefaultValue;",
+        "GetMetadata(owner).DefaultValue;": "HasOneDefault ? TakeDefault() : GetMetadata(owner).DefaultValue;"
+      }
     },
     "Avalonia.Base/Styling/Style.cs": {
       "only": {
@@ -350,6 +375,12 @@
     "Avalonia.Base/Styling/ThemeVariant.cs": {
       "only": {
         "ThemeVariant": "Default Light Dark new(object,ThemeVariant?) new(object) Key InheritVariant Equals(ThemeVariant?) GetHashCode() ToString()"
+      }
+    },
+    "Avalonia.Base/Utilities/TypeUtilities.cs": {
+      "replace": {
+        "public static bool AcceptsNull(Type type)": "/// <summary>A number as one of another type. Convert.ChangeType has dates and texts with it, and all that reads and writes them.</summary>\n        internal static object Number(IConvertible value, TypeCode to) => to switch\n        {\n            TypeCode.Boolean => value.ToBoolean(CultureInfo.InvariantCulture),\n            TypeCode.Char => value.ToChar(CultureInfo.InvariantCulture),\n            TypeCode.SByte => value.ToSByte(CultureInfo.InvariantCulture),\n            TypeCode.Byte => value.ToByte(CultureInfo.InvariantCulture),\n            TypeCode.Int16 => value.ToInt16(CultureInfo.InvariantCulture),\n            TypeCode.UInt16 => value.ToUInt16(CultureInfo.InvariantCulture),\n            TypeCode.Int32 => value.ToInt32(CultureInfo.InvariantCulture),\n            TypeCode.UInt32 => value.ToUInt32(CultureInfo.InvariantCulture),\n            TypeCode.Int64 => value.ToInt64(CultureInfo.InvariantCulture),\n            TypeCode.UInt64 => value.ToUInt64(CultureInfo.InvariantCulture),\n            TypeCode.Single => value.ToSingle(CultureInfo.InvariantCulture),\n            TypeCode.Double => value.ToDouble(CultureInfo.InvariantCulture),\n            TypeCode.Decimal => value.ToDecimal(CultureInfo.InvariantCulture),\n            _ => throw new InvalidCastException(),\n        };\n\n        public static bool AcceptsNull(Type type)",
+        "result = Convert.ChangeType(value, to, CultureInfo.InvariantCulture);": "result = Number((IConvertible)value, Type.GetTypeCode(to));"
       }
     },
     "Avalonia.Base/Utilities/WeakEvent.cs": {
@@ -733,6 +764,12 @@
     "Avalonia.Base/AttachedProperty.cs": {},
     "Avalonia.Base/PropertyStore/IValueEntry.cs": {},
     "Avalonia.Base/Platform/Surfaces/IFramebufferPlatformSurface.cs": {},
+    "Avalonia.Base/Platform/StandardRuntimePlatformServices.cs": {
+      "replace": {
+        "AssetLoader.RegisterResUriParsers();": "AssetUris.Register();",
+        "\n            .Bind<IAssetLoader>().ToConstant(new StandardAssetLoader(assembly));": ".HaveAssets(assembly);"
+      }
+    },
     "Avalonia.Base/Platform/Internal/AssetDescriptor.cs": {},
     "Avalonia.Base/Platform/Internal/AssemblyDescriptor.cs": {
       "replace": {
@@ -1260,6 +1297,13 @@
     "Markup/Avalonia.Markup.Xaml/RuntimeXamlLoaderConfiguration.cs": {
       "only": {
         "RuntimeXamlLoaderConfiguration": "_createSourceInfo CreateSourceInfo"
+      }
+    },
+    "Markup/Avalonia.Markup.Xaml/XamlIl/Runtime/FunctionPointerPropertyInfo.cs": {
+      "replace": {
+        "public Type PropertyType { get; }\n    public bool CanGet => _getter != null;\n    public bool CanSet => _setter != null;": "public Type PropertyType { get; }\n    public bool CanGet => _getter != null || _get != null;\n    public bool CanSet => _setter != null || _set != null;",
+        "public object? Get(object target)\n    {\n        if (_getter == null)\n            throw": "public object? Get(object target)\n    {\n        if (_getter == null)\n            return _get != null ? _get.Get(target) : throw",
+        "public void Set(object target, object? value)\n    {\n": "public void Set(object target, object? value)\n    {\n        if (_setter == null && _set != null)\n        {\n            _set.Set(target, value);\n            return;\n        }\n"
       }
     },
     "Markup/Avalonia.Markup.Xaml/Styling/ResourceInclude.cs": {

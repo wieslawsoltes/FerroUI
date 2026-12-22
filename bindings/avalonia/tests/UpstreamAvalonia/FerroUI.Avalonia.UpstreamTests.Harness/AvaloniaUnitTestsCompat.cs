@@ -69,6 +69,10 @@ namespace Avalonia.UnitTests
 
         public virtual void Dispose()
         {
+            // A window a test leaves open keeps the application of that test in the original. FerroUI has one for all tests, so the window would get
+            // the styles and the template of each test after it: it goes with its test.
+            if (FerroNative.IsAvailable && FerroNative.IsUiThread)
+                foreach (var window in Window.s_open.ToArray()) window.CloseCore(WindowCloseReason.ApplicationShutdown, true, true);
             if (FerroNative.IsAvailable)
                 FerroHandleRegistry.DrainPendingReleases();
             _scope.Dispose();
@@ -436,17 +440,17 @@ namespace Avalonia.UnitTests
     {
         private static readonly Size s_screenSize = new Size(1280, 1024);
         private readonly Func<IWindowImpl>? _windowImpl;
-        private readonly Func<IWindowBaseImpl, IPopupImpl>? _popupImpl;
-        private readonly Func<ITrayIconImpl>? _trayIconImpl;
+        private readonly Func<IWindowBaseImpl, IPopupImpl?>? _popupImpl;
+        private readonly Func<ITrayIconImpl?>? _trayIconImpl;
 
         public MockWindowingPlatform(
-            Func<IWindowImpl>? window = null,
-            Func<IWindowBaseImpl, IPopupImpl>? popup = null,
-            Func<ITrayIconImpl>? trayIcon = null)
+            Func<IWindowImpl>? windowImpl = null,
+            Func<IWindowBaseImpl, IPopupImpl?>? popupImpl = null,
+            Func<ITrayIconImpl?>? trayIconImpl = null)
         {
-            _windowImpl = window;
-            _popupImpl = popup;
-            _trayIconImpl = trayIcon;
+            _windowImpl = windowImpl;
+            _popupImpl = popupImpl;
+            _trayIconImpl = trayIconImpl;
         }
 
         public static Mock<IWindowImpl> CreateWindowMock(double initialWidth = 800, double initialHeight = 600, Compositor? compositor = null)

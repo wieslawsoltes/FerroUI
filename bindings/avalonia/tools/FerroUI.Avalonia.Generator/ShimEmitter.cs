@@ -138,7 +138,9 @@ internal sealed partial class ShimEmitter
         foreach (var ca in SafeCustomAttributes(asm))
         {
             var fn = ca.AttributeType.FullName;
-            if (fn is "Avalonia.Metadata.XmlnsDefinitionAttribute" or "Avalonia.Metadata.XmlnsPrefixAttribute")
+            // The assembly of the proxies of a test sees what it sees in the original: a test stands in for an internal interface.
+            if (fn is "Avalonia.Metadata.XmlnsDefinitionAttribute" or "Avalonia.Metadata.XmlnsPrefixAttribute"
+                || fn is "System.Runtime.CompilerServices.InternalsVisibleToAttribute" && ca.ConstructorArguments[0].Value is string friend && friend.StartsWith("DynamicProxyGenAssembly2,"))
             {
                 var args = string.Join(", ", ca.ConstructorArguments.Select(FormatAttrArg));
                 sb.AppendLine($"[assembly: global::{fn}({args})]");
@@ -256,8 +258,14 @@ internal sealed partial class ShimEmitter
         foreach (var callback in platform.GetProperties().Where(static p => p.SetMethod != null && p.PropertyType.GetMethod("Invoke") != null))
             if (Binder!.Handler(t, callback) is { } hears) says.Append($" platform.{callback.Name} = {hears};");
             else Binder.Unbound.Add($"{by}.{callback.Name}: {Binder.Why}");
-        return $"private unsafe void Hear({FormatType(platform)} platform) {{{says}{(more.Length > 0 ? $" {more};" : "")} }}";
+        return $"internal unsafe void Hear({FormatType(platform)} platform) {{{says}{(more.Length > 0 ? $" {more};" : "")} }}";
     }
+
+    /// <summary>The members of the interface of a platform that have a window hear one. A program that has no such platform calls nobody there, and what a window
+    /// hears of one, its clipboards among it, is not in the program.</summary>
+    private IEnumerable<string> HeardOf(Type t)
+        => from known in t.IsInterface ? _table.Heard : [] where known.Value.Split(' ')[0] == t.FullName
+           select $"internal void HeardBy{known.Key.Split('.')[^1]}({FormatType(t.Assembly.GetType(known.Key)!)} window) => window.Hear(this);";
 
     /// <summary>The member of an abstract class that raises one of its events: `RaiseChanged` for `Changed`, `RequestReset` for `ResetRequested`.</summary>
     private static string? RaiserOf(Type t, string name)
@@ -270,7 +278,7 @@ internal sealed partial class ShimEmitter
     {
         if (!IsHeard(t, out var by, out _) || c.GetParameters() is not [{ } given, .. var more] || given.ParameterType.FullName != by) return null;
         var platform = Esc(given.Name!);
-        return more.Length > 0 ? $" : this({platform}) {{ }}" : $"{FormatCarryingBaseCall(t.BaseType!, c)} {{ {(PlatformOf(t) is { } own ? $"{own.Name} = {platform}; " : "")}if ({platform} != null) Hear({platform}); }}";
+        return more.Length > 0 ? $" : this({platform}) {{ }}" : $"{FormatCarryingBaseCall(t.BaseType!, c)} {{ {(PlatformOf(t) is { } own ? $"{own.Name} = {platform}; " : "")}{platform}?.HeardBy{t.Name}(this); }}";
     }
 
     /// <summary>The property of a window that keeps its platform; those of the classes below show it.</summary>
@@ -316,6 +324,9 @@ internal sealed partial class ShimEmitter
                 sb.AppendLine($"{inner}{(p.GetMethod!.IsPublic ? overrides : "internal override")} {FormatType(p.PropertyType)} {Esc(p.Name)} {{ get {reads}{(string.IsNullOrEmpty(writes) ? "" : " set " + writes)} }}");
             }
             else Binder.Unbound.Add($"{t.FullName}.{p.Name}: {Binder.Why}");
+        // What an interface has an answer for of its own, FerroUI answers for its object where it has the member.
+        foreach (var p in all.Where(static of => of.IsInterface).SelectMany(static of => of.GetProperties(BindingFlags.Public | BindingFlags.Instance)).Where(p => p is { GetMethod: { IsVirtual: true, IsAbstract: false }, SetMethod: null } && !_kernel.ExplicitMembers.Contains($"{key}::P:{p.Name}")))
+            if (Bound(of => Binder.Getter(of, p)) is { } answers && answers.Contains("FerroAbi.", StringComparison.Ordinal)) sb.AppendLine($"{inner}{overrides} {FormatType(p.PropertyType)} {Esc(p.Name)} {{ get {answers} }}");
         foreach (var m in all.SelectMany(static of => of.GetMethods(BindingFlags.Public | BindingFlags.Instance)).Where(m => m.IsAbstract && !m.IsSpecialName && !_kernel.ExplicitMembers.Any(known => known.StartsWith($"{key}::M:{m.Name}`", StringComparison.Ordinal))))
             if (Bound(of => Binder.Method(of, m)) is { } asks) sb.AppendLine($"{inner}{overrides} {FormatType(m.ReturnType)} {Esc(m.Name)}({FormatParameters(m.GetParameters(), includeDefaults: false)}) {asks}");
             else Binder.Unbound.Add($"{t.FullName}.{m.Name}: {Binder.Why}");
@@ -498,6 +509,7 @@ internal sealed partial class ShimEmitter
         }
 
         if (IsHeard(t, out var heard, out var more)) sb.AppendLine(mIndent + Hear(t, heard, more));
+        foreach (var member in HeardOf(t)) sb.AppendLine(mIndent + member);
         if (_table.Told.TryGetValue(t.FullName ?? "", out var told))
             sb.AppendLine($"{mIndent}static {Esc(bareName)}() {{ {string.Concat(told.Split('|').Select(one => Told(t, one.Split(' '))))}}}");
         if (t.FullName == "Avalonia.Media.Colors")
@@ -724,7 +736,7 @@ internal sealed partial class ShimEmitter
             return $$"""
                 namespace {{type[..^(name.Length + 1)]}}
                 {
-                    public partial class {{name}}
+                    public partial {{(IsRecordHere(assembly.GetType(type)!) ? "record class" : "class")}} {{name}}
                     {
                         static {{name}}()
                         {
@@ -785,7 +797,8 @@ internal sealed partial class ShimEmitter
         if (genName == "StyledProperty" && ft.IsGenericType && !isStaticOwner)
         {
             var valType = FormatType(ft.GetGenericArguments()[0]);
-            return $"global::Avalonia.AvaloniaProperty.Register<{ownerType}, {valType}>(\"{propName}\"{known})";
+            var registered = $"global::Avalonia.AvaloniaProperty.Register<{ownerType}, {valType}>(\"{propName}\"{known})";
+            return _table.Brought.TryGetValue(ft.GetGenericArguments()[0].FullName ?? "", out var brought) ? $"{brought}({registered})" : registered;
         }
         if (genName == "DirectProperty" && ft.IsGenericType && ft.GetGenericArguments().Length == 2)
         {
@@ -1044,7 +1057,7 @@ internal sealed partial class ShimEmitter
     {
         if (_table.Compared.TryGetValue(owner.FullName ?? "", out var names)) return [.. names.Split(' ').Select(name => owner.GetProperty(name) ?? throw new InvalidOperationException($"{owner.FullName} has no {name}"))];
         var all = owner.GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly);
-        var known = all.Where(p => IsCarried(owner, p) || IsRecord(owner) && p.GetGetMethod() != null && IsPlain(owner, p)).ToList();
+        var known = all.Where(p => IsCarried(owner, p) || IsRecord(owner) && p.GetGetMethod() != null && (IsPlain(owner, p) || KeepsFields(owner) && _plain.IsRead(p))).ToList();
         // A value somebody wrote by hand is one as well: without it different objects would be equal.
         return known.Count == 0 ? known : all.Where(p => known.Contains(p) || IsByHand(owner, p) && p.GetGetMethod() != null && p.GetIndexParameters().Length == 0).ToList();
     }
@@ -1235,6 +1248,7 @@ internal sealed partial class ShimEmitter
             ? $"{string.Join(" ", mods)} {propType} this[{FormatParameters(idx)}]"
             : $"{string.Join(" ", mods)} {propType} {Esc(p.Name)}";
 
+        int attributesAt = sb.Length;
         EmitAttributes(sb, p, indent);
         if (HasAttr(p, "System.Runtime.CompilerServices.RequiredMemberAttribute")) header = header[..propVis.Length] + " required" + header[propVis.Length..];
         bool isAbstractMember = !isInterface && mods.Contains("abstract");
@@ -1334,7 +1348,8 @@ internal sealed partial class ShimEmitter
         }
         if (IsBound(owner) && (gVis ? Binder!.Getter(owner, p) : "") is { } read && (sVis ? Binder!.Setter(owner, p) : "") is { } write)
         {
-            foreach (var kept in Binder!.KeptMembers(owner, p, ref read)) sb.AppendLine(indent + kept);
+            // Before the attributes, which are those of the property.
+            sb.Insert(attributesAt, string.Concat(Binder!.KeptMembers(owner, p, ref read).Select(kept => indent + kept + Environment.NewLine)));
             if (sVis && IsTold(owner) && write.StartsWith("{ ", StringComparison.Ordinal)) write = $"{{ if (global::System.Collections.Generic.EqualityComparer<{propType}>.Default.Equals({Esc(p.Name)}, value)) return; {write[2..^2]} {Tells(owner, Esc(p.Name))} }}";
             sb.AppendLine($"{indent}{header} {{ {(gVis ? $"{AccessorPrefix(getter!, propVis)}get {read} " : "")}{(sVis ? $"{AccessorPrefix(setter!, propVis)}{(isInitOnly ? "init" : "set")} {write} " : "")}}}");
             return;
@@ -2061,10 +2076,15 @@ internal sealed partial class ShimEmitter
             var fn = ca.AttributeType.FullName;
             if (isEnum && fn == "System.FlagsAttribute")
                 sb.AppendLine($"{indent}[global::System.Flags]");
-            else if (fn == "System.AttributeUsageAttribute" || fn != "System.Reflection.DefaultMemberAttribute" && (AttributeCheck.IsCarried(fn!) || AttributeCheck.IsWritten(fn!) && !_kernel.DeclaredTypes.Contains(GetTypeKey(t))))
+            else if (fn == "System.AttributeUsageAttribute" || fn != "System.Reflection.DefaultMemberAttribute" && AttributeCheck.IsWritten(fn!) && !_kernel.Attributes.Contains($"{GetTypeKey(t)}:{ca.AttributeType.Name.Replace("Attribute", "")}") && !NamesHidden(t, ca))
                 sb.AppendLine(indent + FormatAttribute(ca));
         }
     }
+
+    /// <summary>Whether a debugger is told to show a member that is not there: what only the original has inside.</summary>
+    private static bool NamesHidden(Type t, CustomAttributeData ca)
+        => ca.AttributeType.Name == "DebuggerDisplayAttribute" && ca.ConstructorArguments is [{ Value: string text }]
+            && text.Split('{').Skip(1).Select(static part => new string([.. part.TakeWhile(static c => char.IsLetterOrDigit(c) || c == '_')])).Any(name => name.Length > 0 && t.GetMember(name).Length == 0);
 
     private string FormatAttribute(CustomAttributeData ca)
     {

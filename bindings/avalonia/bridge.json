@@ -492,6 +492,10 @@
     "GridSplitter": [
       "ferroui_controls",
       "Avalonia.Controls"
+    ],
+    "FlyoutBase": [
+      "ferroui_controls::primitives",
+      "Avalonia.Controls.Primitives"
     ]
   },
   "members": [
@@ -1349,6 +1353,83 @@
       "class": "TextPresenter",
       "slot": "invalidate_text_layout",
       "name": "InvalidateTextLayout"
+    },
+    {
+      "class": "WindowBase",
+      "slot": "hide",
+      "name": "Hide",
+      "access": "public virtual",
+      "overrides": [
+        "Window"
+      ]
+    },
+    {
+      "class": "WindowBase",
+      "slot": "show",
+      "name": "Show",
+      "access": "public virtual"
+    },
+    {
+      "class": "FlyoutBase",
+      "slot": "show_at",
+      "name": "ShowAt",
+      "access": "public abstract",
+      "given": "placement_target: &&Control"
+    },
+    {
+      "class": "FlyoutBase",
+      "slot": "hide",
+      "name": "Hide",
+      "access": "public abstract"
+    },
+    {
+      "class": "TopLevel",
+      "slot": "platform_cursor",
+      "name": "PlatformCursor",
+      "told": "PlatformImpl?.SetCursor(cursor is null ? null : (element?.Cursor is { } own && own.ToString() == cursor ? own : global::Avalonia.Input.Cursor.Parse(cursor)).PlatformImpl)",
+      "given": "cursor: text?, element: IInputElement?"
+    },
+    {
+      "class": "TopLevel",
+      "slot": "platform_safe_area",
+      "name": "PlatformSafeArea",
+      "told": "InsetsManager?.SafeAreaPadding ?? default",
+      "answers": "Thickness"
+    },
+    {
+      "class": "TopLevel",
+      "slot": "platform_edge_to_edge",
+      "name": "PlatformEdgeToEdge",
+      "told": "if (InsetsManager is { } insets) insets.DisplayEdgeToEdgePreference = preference",
+      "given": "preference: bool"
+    },
+    {
+      "class": "TopLevel",
+      "slot": "platform_system_bar_color",
+      "name": "PlatformSystemBarColor",
+      "told": "if (InsetsManager is { } insets) insets.SystemBarColor = color",
+      "given": "color: Color"
+    },
+    {
+      "class": "TopLevel",
+      "slot": "platform_input_pane_is_open",
+      "name": "PlatformInputPaneIsOpen",
+      "told": "InputPane?.State == global::Avalonia.Controls.Platform.InputPaneState.Open",
+      "answers": "bool"
+    },
+    {
+      "class": "TopLevel",
+      "slot": "platform_input_pane_rect",
+      "name": "PlatformInputPaneRect",
+      "told": "InputPane?.OccludedRect ?? default",
+      "answers": "Rect"
+    },
+    {
+      "class": "TopLevel",
+      "slot": "platform_decorations",
+      "name": "PlatformDecorations",
+      "told": "PlatformImpl is global::Avalonia.Platform.IWindowImpl { NeedsManagedDecorations: true } window ? (int)window.RequestedDrawnDecorations : -1",
+      "answers": "i32"
     }
   ],
   "kept": {
@@ -2303,6 +2384,12 @@
     "Avalonia.Controls.ScrollViewer": {
       "scroll_changed": "OnScrollChanged ScrollChangedEventArgs Vector:width,height Vector:x,y Vector:viewport_width,viewport_height"
     },
+    "Avalonia.Controls.Primitives.TemplatedControl": {
+      "build_template": "Avalonia.Controls.Templates.IControlTemplate.Build this > built"
+    },
+    "Avalonia.Controls.Chrome.WindowDrawnDecorations": {
+      "build_template": "IWindowDrawnDecorationsTemplate.Build > built"
+    },
     "Avalonia.Controls.TopLevel": {
       "made": {
         "6": "_ownScreens?.OnChanged"
@@ -2425,7 +2512,7 @@
       "MeasureInvalidated": "OnMeasureInvalidated()"
     },
     "Control": {
-      "Peer": "OnCreateAutomationPeer():AutomationPeer",
+      "Peer": "HasPeers && IsOfApplication(OnCreateAutomationPeer)",
       "Scroll": "this is Primitives.ILogicalScrollable && !OwnAssemblies.Contains(GetType())"
     },
     "ContentControl": {
@@ -2549,6 +2636,47 @@
     "TreeView": {
       "Selects": "UpdateSelectionFromEvent(Control,RoutedEventArgs)",
       "Triggers": "ShouldTriggerSelection(Visual,PointerEventArgs) ShouldTriggerSelection(Visual,KeyEventArgs)"
+    }
+  },
+  "handlers": {
+    "DefaultMenuInteractionHandler": {
+      "in": "Avalonia.Controls.Platform",
+      "of": "MenuBase.InteractionHandler",
+      "events": {
+        "GotFocus": "FocusChangedEventArgs InputElement.GotFocusEvent",
+        "LostFocus": "RoutedEventArgs MenuItem.PointerEnteredItemEvent",
+        "KeyDown": "KeyEventArgs InputElement.KeyDownEvent",
+        "AccessKeyPressed": "RoutedEventArgs MenuItem.PointerEnteredItemEvent",
+        "PointerEntered": "RoutedEventArgs MenuItem.PointerEnteredItemEvent",
+        "PointerMoved": "PointerEventArgs InputElement.PointerMovedEvent",
+        "PointerExited": "RoutedEventArgs MenuItem.PointerEnteredItemEvent",
+        "PointerPressed": "PointerPressedEventArgs InputElement.PointerPressedEvent",
+        "PointerReleased": "PointerReleasedEventArgs InputElement.PointerReleasedEvent",
+        "MenuOpened": "RoutedEventArgs MenuItem.PointerEnteredItemEvent",
+        "RootPointerPressed": "PointerPressedEventArgs InputElement.PointerPressedEvent"
+      },
+      "members": {
+        "WindowDeactivated": [
+          "object? sender, System.EventArgs e",
+          "TopLevel.GetTopLevel(this), System.EventArgs.Empty",
+          "0"
+        ],
+        "RawInput": [
+          "Avalonia.Input.Raw.RawInputEventArgs e",
+          "",
+          "(int?)(e as Avalonia.Input.Raw.RawPointerEventArgs)?.Type ?? -1"
+        ]
+      },
+      "given": {
+        "DelayRun": [
+          "ulong action, long ticks",
+          "new FerroOwned(action).Run, System.TimeSpan.FromTicks(ticks)"
+        ]
+      },
+      "calls": [
+        "Attach",
+        "Detach"
+      ]
     }
   },
   "raised": {
@@ -2884,6 +3012,7 @@
         "setters": "StyleBase.Give(void*)",
         "build": "Build(ITemplate, AvaloniaObject, int, void*)",
         "apply": "Setter.ApplyTo(AvaloniaObject, bool)",
+        "known": "Known(AvaloniaObject)",
         "equal": "IsEqual(object?, object?, AvaloniaObject?, int)"
       }
     ],
@@ -2975,6 +3104,7 @@
     "Avalonia.Base": {
       "Avalonia.Media.FontManagerOptions": {
         "is": "ferroui_base::media::FontManagerOptions",
+        "first": "if (DefaultFamilyName != null) Fonts.FontAssets.Start();",
         "fields": {
           "DefaultFamilyName": "text?",
           "FontFallbacks": "fallbacks",
@@ -3149,16 +3279,17 @@
     "bindings/avalonia/native/src/managed_raw.rs": [
       "ferro_avalonia_device_process"
     ],
+    "bindings/avalonia/native/src/managed_events.rs": [
+      "ferro_avalonia_member_*"
+    ],
     "bindings/avalonia/native/src/managed_input.rs": [
       "ferro_avalonia_focus_options",
       "ferro_avalonia_event_of",
       "ferro_avalonia_listen",
       "ferro_avalonia_hears",
-      "ferro_avalonia_member_with",
       "FerroRoutedEvent",
       "ferro_avalonia_pointer_points",
       "FerroPointerPoint",
-      "ferro_avalonia_member_is",
       "ferro_avalonia_pointer_of",
       "ferro_avalonia_event_text"
     ],
@@ -3172,7 +3303,8 @@
     "src/FerroUI.CApi.Base/generated.rs": [
       "FerroBaseRect",
       "FerroBasePointerPointProperties",
-      "ferro_styled_element_apply_styling"
+      "ferro_styled_element_apply_styling",
+      "FerroBaseThickness"
     ],
     "bindings/avalonia/native/src/errors.rs": [
       "ferro_avalonia_error_is_range"
@@ -3335,12 +3467,25 @@
     "bindings/avalonia/native/src/members_input.rs": [
       "ferro_avalonia_pointer_new"
     ],
+    "bindings/avalonia/native/src/members_menus.rs": [
+      "ferro_avalonia_handler_new",
+      "ferro_avalonia_handler_give",
+      "ferro_avalonia_handler_base",
+      "ferro_avalonia_handler_attach",
+      "ferro_avalonia_handler_detach",
+      "ferro_avalonia_run"
+    ],
     "bindings/avalonia/native/src/managed_text_input.rs": [],
     "bindings/avalonia/native/src/members_bitmaps.rs": [
       "ferro_avalonia_bitmap_save",
       "ferro_avalonia_bitmap_shown"
     ],
-    "bindings/avalonia/native/src/managed_clipboard.rs": []
+    "bindings/avalonia/native/src/managed_clipboard.rs": [],
+    "bindings/avalonia/native/src/members_windows.rs": [
+      "ferro_avalonia_top_level_has_platform",
+      "ferro_avalonia_top_level_safe_area_changed",
+      "ferro_avalonia_top_level_input_pane_changed"
+    ]
   },
   "guarded": {
     "animation_frame": "operation",
@@ -3358,6 +3503,9 @@
     "document": "",
     "element_follow": "",
     "follow": "",
+    "handler_attach": "",
+    "handler_base": "",
+    "handler_detach": "",
     "has_resources": "",
     "hit_test": "",
     "initialized": "",
@@ -3374,6 +3522,7 @@
     "resources_notify": "",
     "resources_set": "operation",
     "resources_watch": "",
+    "run": "",
     "search_function": "",
     "search_list": "",
     "search_list_event": "",
@@ -3407,6 +3556,7 @@
   "lent": {
     "PlacementForm": {
       "class": "Avalonia.Controls.Primitives.PopupPositioning.CustomPopupPlacement",
+      "record": true,
       "calls": "CustomPopupPlacementCallback",
       "gets": "Size PopupSize, Thickness Deflate, Visual Target",
       "sets": "Rect AnchorRectangle, PopupAnchor Anchor, PopupGravity Gravity, PopupPositionerConstraintAdjustment ConstraintAdjustment, Point Offset",
@@ -4391,21 +4541,39 @@
       "name": "OnRaised",
       "type": "FerroPostDataFn",
       "object": "FerroEvent",
-      "calls": "Raise"
+      "calls": "Raise",
+      "of": "Of",
+      "raises": {
+        "Raised": "EventHandler: _owner, EventArgs.Empty",
+        "RaisedWith": "EventHandler<EventArgs>: _owner, EventArgs.Empty"
+      }
     },
     {
       "in": "FerroEvent",
       "name": "OnNamed",
       "type": "unsafe extern \"C\" fn(user_data: *mut c_void, name: *const u8, length: i64)",
       "object": "FerroEvent",
-      "calls": "Raise"
+      "calls": "Raise",
+      "as": {
+        "name": "Encoding.UTF8.GetString"
+      },
+      "takes": "string name",
+      "of": "OfNames",
+      "raises": {
+        "Named": "System.ComponentModel.PropertyChangedEventHandler: _owner, new(name)"
+      }
     },
     {
       "in": "FerroEvent",
       "name": "OnPlaced",
       "type": "unsafe extern \"C\" fn(user_data: *mut c_void, at: i32, removed: i32, added: i32)",
       "object": "FerroEvent",
-      "calls": "Raise"
+      "calls": "Raise",
+      "takes": "int at, int removed, int added",
+      "of": "OfPlaces",
+      "raises": {
+        "Placed": "Action<int, int, int>: at, removed, added"
+      }
     },
     {
       "in": "FerroEvent",
@@ -4474,18 +4642,9 @@
       "input_base"
     ],
     [
-      "CallMember",
-      "member"
-    ],
-    [
       "HearSignal",
       "hear_signal",
       "plain"
-    ],
-    [
-      "AskMember",
-      "member_is",
-      "reads"
     ],
     [
       "WatchClasses",

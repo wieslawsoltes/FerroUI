@@ -685,7 +685,7 @@ impl Curve {
             key_frames!(animation, Point, "point", point, Point);
         }
         if let Some(animation) = timeline.downcast_ref::<ObjectAnimationUsingKeyFrames>() {
-            let value_type = ValueType::new(property.property_type(), property.property_type_name());
+            let value_type = ferroui_base::type_names::value_type_of(property);
             let mut frames = Vec::new();
             for frame in animation.key_frames().snapshot().iter() {
                 match convert(frame.value(), value_type, property) {

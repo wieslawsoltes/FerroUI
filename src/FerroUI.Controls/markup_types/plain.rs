@@ -660,7 +660,7 @@ fn scroll_changed_event_args<R>(
         .and_then(|args| args.downcast_ref::<ScrollChangedEventArgs>())
     {
         Some(args) => Ok(f(args)),
-        None => Err(format!("The arguments are not {}.", std::any::type_name::<ScrollChangedEventArgs>())),
+        None => Err(format!("The arguments are not {}.", ferroui_base::type_names::type_name::<ScrollChangedEventArgs>())),
     }
 }
 

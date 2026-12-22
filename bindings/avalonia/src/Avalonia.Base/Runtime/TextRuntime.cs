@@ -124,12 +124,29 @@ namespace Avalonia.Media.TextFormatting
 
         public override TextLine? FormatLine(ITextSource textSource, int firstTextSourceIndex, double paragraphWidth, TextParagraphProperties paragraphProperties, TextLineBreak? previousLineBreak, TextRunCache? textRunCache)
         {
-            var description = new TextDescription();
-            description.Read(textSource, firstTextSourceIndex, paragraphProperties.DefaultTextRunProperties, onlyLine: true);
-            var line = description.Send(new() { First = firstTextSourceIndex, MaxWidth = paragraphWidth, MaxHeight = double.PositiveInfinity }, paragraphProperties, 0, textRunCache?.FerroHandle ?? 0);
+            var before = previousLineBreak?.Line;
+            var text = new FerroText { First = firstTextSourceIndex, MaxWidth = paragraphWidth, MaxHeight = double.PositiveInfinity, Before = before?.FerroHandle ?? 0, BeforeEnds = previousLineBreak switch { null => 0, { TextEndOfLine: TextEndOfParagraph } => 2, _ => 1 } };
+            // A line that was wrapped has the rest of its characters, shaped: the source is read only where somebody took them already.
+            var line = before != null && previousLineBreak!.IsSplit ? Line(new(before._objects), 0) : null;
+            if (line == null)
+            {
+                var description = new TextDescription();
+                description.Read(textSource, firstTextSourceIndex, paragraphProperties.DefaultTextRunProperties, onlyLine: true);
+                line = Line(description, textRunCache?.FerroHandle ?? 0);
+            }
             GC.KeepAlive(textRunCache);
-            return line == 0 ? null : new NativeTextLine(line, description.Objects, textSource, paragraphProperties);
+            GC.KeepAlive(before);
+            return line;
+
+            TextLine? Line(TextDescription description, ulong cache)
+                => description.Send(text, paragraphProperties, 0, cache) is not 0 and var made ? new NativeTextLine(made, description.Objects, textSource, paragraphProperties) : null;
         }
+    }
+
+    public partial class TextLineBreak
+    {
+        /// <summary>The line of FerroUI that ends here, which has what is left of the characters of a wrapped one.</summary>
+        internal NativeTextLine? Line { get; init; }
     }
 
     /// <summary>A line of text, which FerroUI has, with the runs of .NET in it.</summary>
@@ -137,13 +154,14 @@ namespace Avalonia.Media.TextFormatting
     {
         private readonly ITextSource _source;
         private readonly TextParagraphProperties _paragraph;
-        private readonly TextObjects _objects;
+        internal readonly TextObjects _objects;
         private IReadOnlyList<TextRun>? _runs;
+        private TextLineBreak? _end;
 
         internal NativeTextLine(ulong line, TextObjects objects, ITextSource source, TextParagraphProperties paragraph) : this(line) => (_objects, _source, _paragraph) = (objects, source, paragraph);
 
         public override IReadOnlyList<TextRun> TextRuns => _runs ??= Read(FerroHandle, _objects);
-        public override TextLineBreak? TextLineBreak => FerroImports.TextLineEnd(FerroHandle) is >= 0 and var end ? new(TextRuns.OfType<TextEndOfLine>().FirstOrDefault(), (FlowDirection)(end >> 1), (end & 1) != 0) : null;
+        public override TextLineBreak? TextLineBreak => _end ??= FerroImports.TextLineEnd(FerroHandle) is >= 0 and var end ? new((end & 4) != 0 ? TextRuns.OfType<TextEndOfLine>().FirstOrDefault() : null, (FlowDirection)(end >> 1 & 1), (end & 1) != 0) { Line = this } : null;
 
         private TextRun[] Read(ulong text, TextObjects objects)
         {
@@ -212,7 +230,7 @@ namespace Avalonia.Media.TextFormatting
             _isMeasured = false;
         }
 
-        public override void Dispose() { }
+        public override void Dispose() => _ferro.Release();
     }
 
     public partial class ShapedTextRun
@@ -258,6 +276,5 @@ namespace Avalonia.Media.TextFormatting
         }
 
         public void Draw(DrawingContext context, Point origin) => TextDescription.Draw(context, _ferro, origin, _objects.Drawn);
-        public void Dispose() { }
     }
 }

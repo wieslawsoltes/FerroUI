@@ -1,4 +1,5 @@
 use crate::data::{BindingBase, BindingError, BindingExpressionBase, BindingPriority, BindingValue, BindingValueType};
+use crate::direct_property;
 use crate::property_store::{BindingSource, DirectBindingObserver, Followed, LocalValueBindingObserver, TemplateShape, ValueStore};
 use crate::reactive::{Disposable, IDisposable, IObservable};
 use crate::threading::Dispatcher;
@@ -6,7 +7,7 @@ use crate::type_system::{__forwards_to_parent, cast_this, parent_vtable};
 use crate::utilities::{HandlerList, OptionCell};
 use crate::styled_property::StoredProperty;
 use crate::{
-    AnyValue, BoxedValue, DirectPropertyBase, FerroProperty, FerroPropertyChangedEventArgs, FerroPropertyRegistry,
+    AnyValue, BoxedValue, DirectPropertyBase, FerroProperty, FerroPropertyChangedEventArgs,
     Nullable, ObjectType, PropertyValue, Ref, StaticType, StyledProperty, Subclassable, TypeIdentity, TypeInfo, Upcast, WeakRef,
 };
 use std::any::{Any, TypeId};
@@ -1287,50 +1288,36 @@ impl FerroObject {
 
     /// Gets a direct property value.
     pub fn get_direct_value<T: PropertyValue>(&self, property: &'static DirectPropertyBase<T>) -> T {
-        let registered = FerroPropertyRegistry::instance().get_registered_direct_for(self, property);
-        registered.invoke_getter(self)
+        property.get_on(self)
     }
 
     /// Sets a direct property value.
     pub fn set_direct_value<T: PropertyValue>(&self, property: &'static DirectPropertyBase<T>, value: T) {
-        let registered = FerroPropertyRegistry::instance().get_registered_direct_for(self, property);
-        registered.invoke_setter(self, BindingValue::new(value));
+        property.set_on(self, value);
     }
 
     /// Resets a direct property to its unset value.
     pub fn clear_direct_value<T: PropertyValue>(&self, property: &'static DirectPropertyBase<T>) {
-        let registered = FerroPropertyRegistry::instance().get_registered_direct_for(self, property);
-        let unset = registered.get_unset_value_for(self);
-        registered.invoke_setter(self, BindingValue::new(unset));
+        direct_property::clear(self, property.as_property());
     }
 
+    /// Sets a direct property from what a binding gave: this very property, which the binding found for the object when it began.
     pub(crate) fn set_direct_value_unchecked<T: PropertyValue>(
         &self,
         property: &'static DirectPropertyBase<T>,
         value: BindingValue<T>,
     ) {
-        let state = value.value_type();
-        let error = value.error().cloned();
-        // The value the setter is called with: one call of the setter for every state that sets.
-        let value = match state {
-            BindingValueType::UNSET_VALUE | BindingValueType::BINDING_ERROR if !value.has_value() => {
-                Some(value.with_value(property.get_unset_value_for(self)))
-            }
-            BindingValueType::UNSET_VALUE
-            | BindingValueType::BINDING_ERROR
-            | BindingValueType::VALUE
-            | BindingValueType::BINDING_ERROR_WITH_FALLBACK
-            | BindingValueType::DATA_VALIDATION_ERROR
-            | BindingValueType::DATA_VALIDATION_ERROR_WITH_FALLBACK => Some(value),
-            // Do nothing, and the flag combinations that no binding value has.
+        let kind = value.value_type();
+        let (value, error) = value.into_value_and_error();
+        let value = match value {
+            Some(value) if direct_property::sets(kind) => Some(value),
+            None if direct_property::sets_unset(kind) => Some(property.get_unset_value_for(self)),
             _ => None,
         };
         if let Some(value) = value {
-            property.invoke_setter(self, value);
+            property.write(self, value);
         }
-        if property.get_metadata_for(self).enable_data_validation() == Some(true) {
-            self.on_update_data_validation(property, state, error);
-        }
+        direct_property::tell_validation(self, property.as_property(), kind, error);
     }
 
     /// Binds a direct property to an observable.
@@ -1359,20 +1346,21 @@ impl FerroObject {
         property: &'static DirectPropertyBase<T>,
         source: Rc<dyn IObservable<BoxedValue>>,
     ) -> Rc<dyn IDisposable> {
-        let Some(property) = self.writable_direct(property) else { return crate::reactive::Disposable::empty() };
-        self.values.add_direct_boxed_binding(self, property.as_property(), source)
+        self.bind_direct_boxed(property.as_property(), source)
+    }
+
+    fn bind_direct_boxed(&self, property: &'static FerroProperty, source: Rc<dyn IObservable<BoxedValue>>) -> Rc<dyn IDisposable> {
+        match direct_property::property_to_bind(self, property) {
+            Some(property) => self.values.add_direct_boxed_binding(self, property, source),
+            None => crate::reactive::Disposable::empty(),
+        }
     }
 
     fn writable_direct<T: PropertyValue>(
         &self,
         property: &'static DirectPropertyBase<T>,
     ) -> Option<&'static DirectPropertyBase<T>> {
-        let property = FerroPropertyRegistry::instance().get_registered_direct_for(self, property);
-        if property.is_read_only() {
-            crate::direct_property::read_only(property);
-            return None;
-        }
-        Some(property)
+        direct_property::property_to_bind(self, property.as_property())?.as_direct::<T>()
     }
 
     /// Sets the backing field of a direct property, raising a change
@@ -1448,7 +1436,10 @@ impl FerroObject {
         // value type was (#997).
         match property.styled_codec_if_any() {
             Some(codec) => codec.set_value(self, value, priority),
-            None => property.routes().route_set_value(self, value, priority),
+            None => {
+                direct_property::set_untyped(self, property, value);
+                None
+            }
         }
     }
 
@@ -1475,12 +1466,19 @@ impl FerroObject {
 
     /// [`set_current_value`](Self::set_current_value) with an untyped value.
     pub fn set_current_value_untyped(&self, property: &'static FerroProperty, value: &dyn Any) {
-        property.routes().route_set_current_value(self, value)
+        match property.styled_codec_if_any() {
+            Some(codec) => crate::styled_property::set_current_untyped(self, property, codec, value),
+            None => direct_property::set_untyped(self, property, value),
+        }
     }
 
     /// Clears a property's local value.
     pub fn clear_value_untyped(&self, property: &'static FerroProperty) {
-        property.routes().route_clear_value(self)
+        if property.is_direct() {
+            direct_property::clear(self, property);
+        } else {
+            self.values.clear_value(self, property);
+        }
     }
 
     /// Binds a property to an observable of untyped values.
@@ -1490,7 +1488,11 @@ impl FerroObject {
         source: Rc<dyn IObservable<BoxedValue>>,
         priority: BindingPriority,
     ) -> Rc<dyn IDisposable> {
-        property.routes().route_bind(self, source, priority)
+        if property.is_direct() {
+            return self.bind_direct_boxed(property, source);
+        }
+        crate::unless_refused!(Self::validate_priority(priority), return crate::reactive::Disposable::empty());
+        self.values.add_boxed_binding(self, property, source, priority)
     }
 
     // --- change notification ----------------------------------------------
@@ -1811,3 +1813,7 @@ fn value_marker<T: 'static>(value: &T) -> Option<ValueMarker> {
         None
     }
 }
+
+#[cfg(test)]
+#[path = "property_changed_listeners_tests.rs"]
+mod property_changed_listeners_tests;

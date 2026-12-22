@@ -39,6 +39,7 @@ internal static partial class Program
         Assert(AssetLoader.Exists(new Uri(Documents + "Colors.axaml")), "A document is an asset of the project");
         var merged = (ResourceDictionary)AvaloniaXamlLoader.Load(new Uri(Documents + "Merged.axaml"));
         Assert(Has(merged, "Own", 3.0) && Has(merged, "Accent", accent) && Has(merged, "Gap", 7.0), "A document has its resources and those of its includes");
+        Assert(merged.MergedDictionaries[0] is ResourceDictionary, $"A document has the place of the include, not {merged.MergedDictionaries[0]}");
         var include = new ResourceInclude(new Uri(Documents)) { Source = new Uri("Merged.axaml", UriKind.Relative) };
         var around = new ResourceDictionary { MergedDictionaries = { include } };
         Assert(Has(around, "Gap", 7.0) && ReferenceEquals(include.Loaded, include.Loaded), "An include in a merged dictionary has the resources of its document");

@@ -30,7 +30,7 @@ impl PropertySetterTemplateInstance {
         // The object the template built is a value of the property when it is
         // assignable to its type (the managed runtime casts it): it is held
         // as a value of exactly that type.
-        let type_ = crate::data::core::ValueType::new(self.property.property_type(), self.property.property_type_name());
+        let type_ = crate::type_names::value_type_of(self.property);
         let value = crate::data::core::ValueTypes::try_cast(&built, type_).unwrap_or(built);
         *self.value.borrow_mut() = Some(value.clone());
         value

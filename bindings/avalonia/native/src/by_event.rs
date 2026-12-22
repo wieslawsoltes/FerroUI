@@ -3,8 +3,9 @@
 //! overrides one of the members is asked by the slots here. The members of other controls that take an event go the same way, by their numbers.
 
 use crate::managed::{address_of, callbacks, original, original_table, peer_data, status_of};
-use crate::managed_events::InputEvent;
+use crate::managed_events::{InputEvent, HANDLER};
 use crate::managed_input::{args_of, ask};
+use crate::members_menus::by_event;
 use ferroui_base::input::{KeyEventArgs, PointerEventArgs};
 use ferroui_base::interactivity::IRoutedEventArgs;
 use ferroui_base::{FerroObject, ObjectType, Ref, Upcast, Visual};
@@ -33,7 +34,12 @@ fn asked(this: &FerroObject, what: i32, of: &Visual, args: &dyn IRoutedEventArgs
 
 /// Has the member of the .NET class that overrides one of `members` take an event. False: there is no object of it.
 pub(crate) fn told(this: &Visual, member: i32, args: &dyn IRoutedEventArgs) -> bool {
-    asked(this.upcast(), BY_EVENT_MEMBER + member, this, args).is_some()
+    told_of(this, this, member, args)
+}
+
+/// [`told`] for a member of an object the element has (`handlers`), with the element that heard the event.
+pub(crate) fn told_of(this: &Visual, of: &Visual, member: i32, args: &dyn IRoutedEventArgs) -> bool {
+    asked(this.upcast(), BY_EVENT_MEMBER + member, of, args).is_some()
 }
 
 /// Tells .NET an event of an object that has the arguments of a routed one, by its number in `members`.
@@ -89,14 +95,27 @@ members_of!(selecting, SelectingItemsControl);
 members_of!(tree, TreeView);
 
 /// What FerroUI decides, or does, by an event (`BY_EVENT_…`): `base.` of the members a control has for it, those of the class that has the rules where
-/// `control` is 0, and for a container its owner's, with what an application overrides. Whether the event is handled is written back. `root` is an
-/// element of the tree the position of an event an application made is one of the root of. UI thread only.
+/// `control` is 0, and for a container its owner's, with what an application overrides. For a member of a handler (`HANDLER_…`) `control` is that of the
+/// handler, and `of` the element that heard the event, or 0. Whether the event is handled is written back. `root` is an element of the tree the position of
+/// an event an application made is one of the root of. UI thread only.
 ///
 /// # Safety
 /// `event` points to an event whose text lives through the call.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_by_event(control: FerroHandle, of: FerroHandle, event: *mut InputEvent, root: FerroHandle, what: i32) -> bool {
-    let Some(of) = object_of(of).and_then(|object| object.cast::<Visual>()) else { return false };
+    let element = |handle| object_of(handle).and_then(|object| object.cast::<Visual>());
+    let mut result = false;
+    if what >= BY_EVENT_MEMBER + HANDLER {
+        // SAFETY: the caller's.
+        let event = unsafe { &mut *event };
+        let sender = element(of);
+        if let Some(at) = sender.clone().or_else(|| element(event.source as FerroHandle)) {
+            // SAFETY: the caller's.
+            status_of(|| result = unsafe { args_of(event, &at, root, |args| by_event(control, what - BY_EVENT_MEMBER, sender.as_deref(), args)) }.unwrap_or(false));
+        }
+        return result;
+    }
+    let Some(of) = element(of) else { return false };
     let decide = |args: &dyn IRoutedEventArgs| {
         let control = object_of(control);
         if what >= BY_EVENT_MEMBER {
@@ -122,7 +141,6 @@ pub unsafe extern "C" fn ferro_avalonia_by_event(control: FerroHandle, of: Ferro
             },
         }
     };
-    let mut result = false;
     // SAFETY: the caller's.
     status_of(|| result = unsafe { args_of(&mut *event, &of, root, decide) }.unwrap_or(false));
     result

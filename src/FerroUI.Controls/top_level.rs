@@ -135,6 +135,9 @@ pub struct TopLevel {
     /// The clipboards the host of a language binding has for the window (`set_given_clipboards`).
     #[cfg(feature = "language-binding")]
     given_clipboards: OnceCell<Rc<dyn IPlatformClipboardManagerImpl>>,
+    /// The platform the host of a language binding has for the window, beside the platform implementation.
+    #[cfg(feature = "language-binding")]
+    given_platform: OnceCell<Rc<dyn crate::language_binding::GivenPlatform>>,
     source: OnceCell<Rc<PresentationSource>>,
     top_level_host: OnceCell<Ref<TopLevelHost>>,
     platform_impl: RefCell<Option<Rc<dyn ITopLevelImpl>>>,
@@ -692,6 +695,8 @@ impl TopLevel {
             storage_provider: RefCell::new(None),
             #[cfg(feature = "language-binding")]
             given_clipboards: OnceCell::new(),
+            #[cfg(feature = "language-binding")]
+            given_platform: OnceCell::new(),
             source: OnceCell::new(),
             top_level_host: OnceCell::new(),
             platform_impl: RefCell::new(Some(platform_impl)),
@@ -1342,6 +1347,13 @@ impl TopLevel {
 
     pub(crate) fn optional_feature<T: ?Sized + 'static>(&self) -> Option<Rc<T>> {
         let platform_impl = self.platform_impl()?;
+        #[cfg(feature = "language-binding")]
+        if let Some(feature) = self.given_platform().and_then(|given| {
+            let given: &dyn IOptionalFeatureProvider = &**given;
+            given.try_get::<T>()
+        }) {
+            return Some(feature);
+        }
         let provider: &dyn IOptionalFeatureProvider = &*platform_impl;
         provider.try_get::<T>()
     }
@@ -1427,6 +1439,19 @@ impl TopLevel {
     #[cfg(feature = "language-binding")]
     pub fn set_given_clipboards(&self, clipboards: Rc<dyn IPlatformClipboardManagerImpl>) {
         let _ = self.given_clipboards.set(clipboards);
+    }
+
+    /// The platform the host of a language binding has for the window, if it has one.
+    #[cfg(feature = "language-binding")]
+    pub(crate) fn given_platform(&self) -> Option<&Rc<dyn crate::language_binding::GivenPlatform>> {
+        self.given_platform.get()
+    }
+
+    /// Gives the window the platform the host of a language binding has for it. The first one stays.
+    #[cfg(feature = "language-binding")]
+    pub(crate) fn set_given_platform(&self, platform: Rc<dyn crate::language_binding::GivenPlatform>) {
+        let _ = self.given_platform.set(platform);
+        self.invalidate_child_insets_padding();
     }
 
     /// The focus manager of the root.
