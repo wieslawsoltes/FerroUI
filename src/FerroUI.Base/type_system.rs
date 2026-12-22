@@ -1676,6 +1676,12 @@ impl<T: ObjectType> WeakRef<T> {
         std::ptr::addr_eq(self.ptr.as_ptr(), object as *const T)
     }
 
+    /// Where the object is or was: no other one is there as long as the weak reference is.
+    #[cfg(feature = "language-binding")]
+    pub(crate) fn address(&self) -> *const () {
+        self.ptr.as_ptr().cast()
+    }
+
     /// Whether two weak references point at the same object, alive or not.
     #[inline]
     pub fn ptr_eq<U: ObjectType>(&self, other: &WeakRef<U>) -> bool {
