@@ -29,11 +29,11 @@ def operations : List Operation := [
     timeToday := some ⟨1000 * makeWeight.tenths, false⟩, timePlanned := some ⟨1000 * (nativeWeight.tenths + birthWeight.tenths), false⟩ },
   { key := "set_value_unheard", text := "Set a value nobody listens to", sizes := [("writes", 1)], cost := (·.setValue false)
     timeToday := some ⟨quietWeight.tenths, false⟩, timePlanned := some ⟨quietWeight.tenths, false⟩ },
-  { key := "set_value_heard", text := "Set a value somebody listens to", sizes := [("writes", 1)], cost := (·.setValue true)
+  { key := "set_value_heard", text := "Set a value a handler of .NET hears", sizes := [("writes", 1)], cost := (·.setValue true)
     timeToday := some ⟨toldWeight.tenths, false⟩, timePlanned := some ⟨toldWeight.tenths, false⟩ },
   { key := "read_value", text := "Read a value of the object", sizes := [("reads", 1)], cost := (·.readValue)
     timeToday := some ⟨slotWeight.tenths, false⟩, timePlanned := some ⟨slotWeight.tenths, false⟩ },
-  { key := "read_value_elsewhere", text := "Read a value that is inherited or of a style", sizes := [("reads", 1)], cost := (·.readFromElsewhere)
+  { key := "read_value_elsewhere", text := "Read a value that is inherited", sizes := [("reads", 1)], cost := (·.readFromElsewhere)
     timeToday := some ⟨elsewhereWeight.tenths, false⟩, timePlanned := some ⟨elsewhereWeight.tenths, false⟩ },
   { key := "update_binding", text := "The source of a binding changes", sizes := [("bindings", 1)], cost := (·.updateBinding)
     timeToday := some ⟨bindingWeight.tenths, false⟩ },

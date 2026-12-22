@@ -18,9 +18,11 @@ theorem read_costs_no_call :
     (today.readValue.crossings = 0 ∧ today.readValue.netBytes = 0) ∧
     (planned.readValue.crossings = 0 ∧ planned.readValue.netBytes = 0) := by decide
 
-/-- A change nobody hears does not cross, and leaves the collector nothing. One that is heard crosses twice. -/
+/-- A change does not cross, whether .NET hears it or nobody does. One nobody hears leaves the collector nothing, one that is heard
+    the arguments of the event. -/
 theorem unheard_change_never_crosses :
-    (today.setValue false).crossings = 0 ∧ (today.setValue false).netBytes = 0 ∧ (today.setValue true).crossings = 2 := by decide
+    (today.setValue false).crossings = 0 ∧ (today.setValue false).netBytes = 0 ∧
+    (today.setValue true).crossings = 0 ∧ (today.setValue true).netBytes = argsBytes := by decide
 
 /-- Layout crosses for the classes that override it and the children they measure, not for the others. -/
 theorem layout_crosses_for_overrides_only (n overrides kids : Nat) :

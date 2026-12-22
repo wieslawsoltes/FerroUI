@@ -50,9 +50,9 @@ def flow (direction : String) (boxes : List Box) (arrows : List Arrow) : List St
 
 def wholeBoxes : List Box := [
   ⟨"app", "Application and libraries", .outside⟩, ⟨"api", "Public API<br/>that of the official packages", .net⟩,
-  ⟨"calls", "Generated calls", .net⟩, ⟨"objects", "Objects of the application<br/>handlers, data, overrides", .net⟩,
+  ⟨"calls", "Generated calls", .net⟩, ⟨"objects", "Objects of the application<br/>handlers, data, bindings, overrides", .net⟩,
   ⟨"slots", "Values, records, pixels, signals<br/>used where they are", .shared⟩, ⟨"abi", "C ABI", .rust⟩,
-  ⟨"store", "Property store, bindings, markup", .rust⟩, ⟨"engine", "Tree, styles, layout, input, text", .rust⟩,
+  ⟨"store", "Property store, markup", .rust⟩, ⟨"engine", "Tree, styles, layout, input, text", .rust⟩,
   ⟨"recording", "Recording of a frame", .rust⟩, ⟨"render", "Renderer, its own thread", .rust⟩, ⟨"gpu", "GPU", .outside⟩]
 def wholeArrows : List Arrow := [
   ⟨"app", "api", "members, unchanged", false⟩, ⟨"api", "slots", "read and written in place", false⟩, ⟨"api", "calls", "everything else", false⟩,
@@ -66,7 +66,7 @@ def frameBoxes : List Box := [
   ⟨"styles", "Styles", .rust⟩, ⟨"layout", "Measure and arrange<br/>what is marked", .rust⟩, ⟨"overrides", "Overrides of the application", .net⟩,
   ⟨"record", "Recording of what changed", .rust⟩, ⟨"render", "Renderer, its own thread", .rust⟩, ⟨"pixels", "Pixels", .outside⟩]
 def frameArrows : List Arrow := [
-  ⟨"write", "slot", "nobody hears it: in place", false⟩, ⟨"write", "list", "what it has an effect on", false⟩, ⟨"write", "notify", "somebody hears it: call", false⟩,
+  ⟨"write", "slot", "FerroUI does not hear it: in place", false⟩, ⟨"write", "list", "what it has an effect on", false⟩, ⟨"write", "notify", "FerroUI hears it: call", false⟩, ⟨"write", "handlers", ".NET hears it: told there", false⟩,
   ⟨"notify", "handlers", "call of .NET", false⟩, ⟨"notify", "take", "marks the element", false⟩, ⟨"list", "take", "", false⟩, ⟨"take", "styles", "", false⟩,
   ⟨"styles", "layout", "", false⟩, ⟨"layout", "overrides", "call of .NET", false⟩, ⟨"overrides", "list", "what they write, taken when they return", false⟩,
   ⟨"layout", "record", "", false⟩, ⟨"record", "render", "handed over", false⟩, ⟨"render", "pixels", "GPU", false⟩]
@@ -110,9 +110,9 @@ structure Story where
 def unheard : Story := ⟨"A Value Nobody Listens To",
   [⟨"App", "Net", "sets a property", 0⟩, ⟨"Net", "Memory", "no watch bit, so the value goes into its slot", 0⟩, ⟨"Net", "Memory", "notes the effect, and the record in the list", 0⟩,
    ⟨"Ferro", "Memory", "takes the list before it lays out", 0⟩], []⟩
-def heard : Story := ⟨"A Value Somebody Listens To",
-  [⟨"App", "Net", "sets a property", 0⟩, ⟨"Net", "Memory", "finds the watch bit set", 0⟩, ⟨"Net", "Ferro", "writes the value", 1⟩,
-   ⟨"Ferro", "Net", "the value changed, with the old one", 1⟩, ⟨"Net", "App", "calls the handlers", 0⟩], []⟩
+def heard : Story := ⟨"A Value a Handler of .NET Hears",
+  [⟨"App", "Net", "sets a property", 0⟩, ⟨"Net", "Memory", "FerroUI does not hear it, so the value goes into its slot", 0⟩, ⟨"Net", "Memory", "notes the effect, and the record in the list", 0⟩,
+   ⟨"Net", "App", "calls the handlers", 0⟩, ⟨"Ferro", "Memory", "takes the list before it lays out", 0⟩], []⟩
 def bound_ : Story := ⟨"The Source of a Binding Changes",
   [⟨"App", "Net", "a member changed", 0⟩, ⟨"Net", "Net", "runs the steps of the path", 0⟩,
    ⟨"Net", "Memory", "writes the property itself", 0⟩], []⟩

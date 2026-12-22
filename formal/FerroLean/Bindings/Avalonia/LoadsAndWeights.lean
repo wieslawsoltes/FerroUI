@@ -25,21 +25,24 @@ def machine : String := "Apple M3 Pro, .NET 11, other builds running"
 /-- The middle of the rounds of `FerroUI.Avalonia.Budgets`, which `micro.json` has. -/
 def budgetRun : String := "2026-12-20 15:10, 8c9016dead"
 
+/-- The middle of the rounds that `docs/performance-review.md` has for the last step that made the operation faster. -/
+def reviewRun : String := "2026-12-22, performance-review.md"
+
 def callWeight : Weight := { what := "a call with a transition of the collector, for a function that does nothing else", tenths := 21 }
 def leafWeight : Weight := { what := "a call without one", tenths := 14 }
 def unsetWeight : Weight := { what := "a value read that is not set", tenths := 40, when_ := budgetRun }
 def slotWeight : Weight := { what := "a value read that is set", tenths := 59, when_ := budgetRun }
-def elsewhereWeight : Weight := { what := "a value read that is inherited", tenths := 464, when_ := budgetRun }
+def elsewhereWeight : Weight := { what := "a value read that is inherited", tenths := 58, when_ := reviewRun }
 def boundsWeight : Weight := { what := "the bounds read by a call, before they were read in place", tenths := 118, when_ := budgetRun }
 def quietWeight : Weight := { what := "a value set that nobody hears", tenths := 129, when_ := budgetRun }
-def enumWeight : Weight := { what := "an enumeration set", tenths := 445, when_ := budgetRun }
-def toldWeight : Weight := { what := "a value set that a listener hears", tenths := 777, when_ := budgetRun }
+def enumWeight : Weight := { what := "an enumeration set", tenths := 80, when_ := reviewRun }
+def toldWeight : Weight := { what := "a value set that a listener hears", tenths := 180, when_ := reviewRun }
 def brushWeight : Weight := { what := "a brush set", tenths := 958, when_ := budgetRun }
 def makeWeight : Weight := { what := "a border made", tenths := 2478, when_ := budgetRun }
 def filledWeight : Weight := { what := "a border made with five values", tenths := 3597, when_ := budgetRun }
-def bindingWeight : Weight := { what := "a binding to a number, updated", tenths := 2502, when_ := budgetRun }
-def textBindingWeight : Weight := { what := "a binding to a text, updated", tenths := 5791, when_ := budgetRun }
-def classWeight : Weight := { what := "a class that turns three values on or off, before FerroUI had the styles", tenths := 7479, when_ := budgetRun }
+def bindingWeight : Weight := { what := "a binding to a number, updated: 65 to 92 ns", tenths := 920, when_ := reviewRun }
+def textBindingWeight : Weight := { what := "a binding to a text, updated", tenths := 2420, when_ := reviewRun }
+def classWeight : Weight := { what := "a class that turns three values on or off", tenths := 2060, when_ := reviewRun }
 def attachWeight : Weight := { what := "an element a style gives two values, attached and taken away, before FerroUI had the styles", tenths := 93589, when_ := budgetRun }
 def layoutWeight : Weight := { what := "an element laid out again", tenths := 3280, when_ := budgetRun }
 def nativeWeight : Weight := { what := "the object of FerroUI in a border", tenths := 810, when_ := "2026-12-20 12:31, 90cf82b7a8" }
