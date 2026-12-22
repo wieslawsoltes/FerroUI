@@ -651,28 +651,35 @@ ferroui_base::ferro_thread_local! {
 }
 
 /// The type of the class of FerroUI with the type ID `id`, null for none; 0 is the class of all objects, and one below 0 of a crate that is
-/// a feature of the library. UI thread only.
+/// a feature of the library. In a library without the tables of types it is null for a class whose entry was not called, with the reason as the
+/// last error: FerroUI may know that class because it uses it, but not how one is made. UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_type(id: i64) -> *const TypeInfo {
     if id == 0 {
         return FerroObject::TYPE;
     }
+    #[cfg(not(feature = "all-types"))]
+    if id > 0 && !ferroui_capi::is_entered(id) {
+        not_supported("the entry of this class (ferro_type_<class>) was not called: the library has the classes of the program alone");
+        return std::ptr::null();
+    }
     ferroui_capi::type_of(id).or_else(|| crate::beside::added_type(id)).map_or(std::ptr::null(), |type_info| type_info as *const TypeInfo)
 }
 
-/// The class an object of `class` is made as: for one that can not be made and that applications derive from, the simplest that can.
+/// The class an object of `class` is made as: for one that can not be made and that applications derive from, the simplest that can. Its
+/// constructor is known then, also without the tables of types.
 fn stand_in(class: &'static TypeInfo) -> &'static TypeInfo {
     let is = |abstract_class: &'static TypeInfo| std::ptr::eq(class, abstract_class);
     if is(RangeBase::TYPE) {
-        ManagedRange::TYPE
+        TypeInfo::register_constructor::<ManagedRange>()
     } else if is(GestureRecognizer::TYPE) {
-        ManagedRecognizer::TYPE
+        TypeInfo::register_constructor::<ManagedRecognizer>()
     } else if is(Shape::TYPE) {
-        Path::TYPE
+        TypeInfo::register_constructor::<Path>()
     } else if is(ferroui_base::controls::ResourceProvider::TYPE) {
-        crate::managed_resources::ManagedProvider::TYPE
+        TypeInfo::register_constructor::<crate::managed_resources::ManagedProvider>()
     } else if is(PopupFlyoutBase::TYPE) {
-        Flyout::TYPE
+        TypeInfo::register_constructor::<Flyout>()
     } else {
         crate::graphics::stand_in(class)
     }
