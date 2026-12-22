@@ -250,8 +250,6 @@ public unsafe struct FerroManagedCallbacks
     public delegate* unmanaged[Cdecl]<void*, int, byte*, int, byte*, int, int*, int, byte*, int, int> Search;
     public delegate* unmanaged[Cdecl]<void*, int, void> Made;
     public delegate* unmanaged[Cdecl]<void*, void*, int> PageEvent;
-    public delegate* unmanaged[Cdecl]<void*, int, int> Turn;
-    public delegate* unmanaged[Cdecl]<void*, int> Timer;
     public delegate* unmanaged[Cdecl]<void*, void> LetGo;
     public delegate* unmanaged[Cdecl]<void*, int, byte> MemberIs;
     public delegate* unmanaged[Cdecl]<void*, int, void*, int> GivenBack;
@@ -264,8 +262,6 @@ public static unsafe partial class FerroElementBridge
     {
         var calls = new FerroManagedCallbacks
         {
-            Turn = &OnTurn,
-            Timer = &OnTimer,
             LetGo = &OnLetGo,
         };
         Elements(&calls);
@@ -276,20 +272,6 @@ public static unsafe partial class FerroElementBridge
     public static delegate*<FerroManagedCallbacks*, void> Elements;
 
     public static object? ObjectOf(void* data) => data != null ? GCHandle.FromIntPtr((nint)data).Target : null;
-
-    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static int OnTurn(void* data, int priority)
-    {
-        try { FerroJobs.RunTurn(priority); return 0; }
-        catch (Exception e) { FerroJobs.Failed(e); return -1; }
-    }
-
-    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static int OnTimer(void* data)
-    {
-        try { FerroJobs.Timer?.Invoke(); return 0; }
-        catch (Exception e) { FerroJobs.Failed(e); return -1; }
-    }
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
     private static void OnLetGo(void* data)
@@ -694,16 +676,6 @@ unsafe partial class FerroBackendHost
         double x = 0, y = 0, w = 0, h = 0;
         FerroNative.Api->ElementBounds(handle, &x, &y, &w, &h); return (x, y, w, h);
     }
-}
-
-unsafe partial class FerroJobs
-{
-    /// <summary>Whether the platform can run a loop inside its own. UI thread only.</summary>
-    public static bool HasLoops => FerroImports.HasLoops();
-
-    /// <summary>Has FerroUI call .NET once after <c>milliseconds</c>, instead of what it was asked for
-    /// before; negative for never. UI thread only.</summary>
-    public static void SetTimer(long milliseconds) { FerroNative.Check(FerroImports.JobTimer(milliseconds)); }
 }
 
 unsafe partial class FerroSharedSignals

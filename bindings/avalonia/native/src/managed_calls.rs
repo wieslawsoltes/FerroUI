@@ -175,10 +175,6 @@ pub struct ManagedCallbacks {
     /// Something happened to a page (`FerroPageEvent` in `managed_pages`): 1 for a page that stays where it
     /// is asked, 2 for one that answers later.
     pub page_event: unsafe extern "C" fn(*mut c_void, what: *const c_void) -> i32,
-    /// The turn of a job of .NET has come (`managed_jobs`): the first of its priority.
-    pub turn: unsafe extern "C" fn(*mut c_void, priority: i32) -> FerroStatus,
-    /// The time .NET gave its dispatcher is over (`managed_jobs`).
-    pub timer: unsafe extern "C" fn(*mut c_void) -> FerroStatus,
     /// FerroUI let go of objects of .NET with handles it took back (`managed_released`).
     pub let_go: unsafe extern "C" fn(*mut c_void),
     /// Asks the member a class overrides that answers yes or no, by its number in `members` (`asks`).
@@ -278,12 +274,6 @@ impl ManagedCallbacks {
         unsafe extern "C" fn page_event(_: *mut c_void, _: *const c_void) -> i32 {
             0
         }
-        unsafe extern "C" fn turn(_: *mut c_void, _: i32) -> FerroStatus {
-            FERRO_OK
-        }
-        unsafe extern "C" fn timer(_: *mut c_void) -> FerroStatus {
-            FERRO_OK
-        }
         unsafe extern "C" fn let_go(_: *mut c_void) {}
         unsafe extern "C" fn member_is(_: *mut c_void, _: i32) -> bool {
             false
@@ -334,8 +324,6 @@ impl ManagedCallbacks {
             search,
             made,
             page_event,
-            turn,
-            timer,
             let_go,
             member_is,
             given_back,

@@ -190,7 +190,7 @@ def placesOf : Area → Places
       code := [native "managed_text" "ferro_avalonia_text_create", base "Text" "TextLayout"]
       tests := ["TestInlinesAndMultiBindingInpc"], contracts := ["pinned_for_the_call"] }
   | .dispatcher => {
-      code := [interop "FerroJobs" "FerroJobs", base "Threading" "DispatcherPriorityQueue"]
+      code := [interop "FerroJobs" "FerroJobs", base "Threading" "FerroJobQueue"]
       tests := ["TestThreading", "TestOneQueue"], contracts := ["job_stays_in_net"] }
   | .release => {
       code := [native "managed_released" "ferro_avalonia_release_later", native "managed_released" "take_back", interop "FerroElements" "Look"]

@@ -483,9 +483,15 @@ Eleven mechanisms save a call, a list or a walk where most changes need none. Ea
 looks at the element first: a measure that is not valid does not become it again, and what is in no window is not drawn. So the values of an
 element that is being made, and the second value one gets before the next layout, are notes no more, and no call follows for them.
 
-**Which jobs wait.** The dispatcher of .NET asks before each job whether one of FerroUI has a higher priority. The queue of FerroUI has one bit for each
-priority with a job, in a word that .NET reads: no call, no lock. A job that another thread adds at that moment is seen or not, as with the lock, and
-wakes the thread in any case. Handles that wait to be taken back come before all jobs, as they may make some; a second word says whether there are any.
+**One dispatcher.** The queue of priorities, the wake-up of the thread, the loops, the clock and the timers of `Avalonia.Threading.Dispatcher` are those of
+FerroUI's dispatcher (`src/FerroUI.Base/threading`). .NET has the delegates of the application with their operations, tasks, awaits and the synchronization
+context. The UI thread has one dispatcher for both sides. A dispatcher of another thread, or one whose `IDispatcherImpl` is an object of the application,
+has one of FerroUI beside it (`Dispatcher::beside`), whose platform is that object: FerroUI asks it for a signal or a timer, and it calls back
+(`managed_jobs.rs`). A `DispatcherTimer` waits as one of FerroUI, at the same priority.
+
+**Which jobs wait.** The queue of FerroUI has one bit for each priority with a job, in a word that .NET reads: no call, no lock. A job that another thread
+adds at that moment is seen or not, as with the lock, and wakes the thread in any case. Handles that wait to be taken back come before all jobs, as they
+may make some.
 
 **Turns of the jobs of .NET.** .NET keeps the jobs of its dispatcher, and the queue of FerroUI has a turn for each, so that both kinds run in one order.
 Turns of one priority with nothing else queued between are one item with their number. As long as that is the last item of the queue, its number is in a
@@ -494,8 +500,8 @@ word both sides have: a job of the same priority is one more, which .NET writes.
 again. FerroUI calls .NET for the first turn of an item. .NET runs the next ones at once, and takes them from the number, while the item is the first one
 of its priority, no job of a higher one waits, and nothing else has happened in the dispatcher of FerroUI: no job, no change of a timer, no shutdown. The
 last turn, and each at a priority that yields to input, is a call of FerroUI. After a millisecond FerroUI looks at its timers in any case.
-`Dispatcher.RunJobs` is one call for all priorities down to the one it is asked for. It ends at the first job of .NET that fails; the others wait for the next
-call.
+`Dispatcher.RunJobs` is one call for all priorities down to the one it is asked for, and so are a loop and what the platform calls for. Each ends at the
+first job of .NET that fails, and throws what it threw; the others keep their places for the next call.
 
 **Values that wait beside their object.** `Border.Background` and `TextBlock.Text` have two properties: the one of .NET, whose value is an object, and the one of FerroUI beside it, which draws. .NET writes the new object into its place, and beside it the color, or where the text is in a buffer both sides have (`Changes::texts`). FerroUI gives its property the value when it takes the notes, before anything looks at the layout or the drawing. The last of several values is enough, so this is only for properties whose handlers make something invalid or listen to the value itself (`may_wait`). Where anybody in FerroUI listens to the property of the object, or the object is watched, the value crosses at once as before. .NET tells its own handlers at once in both cases, so nothing public changes. A text has the time of the buffer it is in: it is read by its object or by nobody (`WaitingTexts.lean`).
 
