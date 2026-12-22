@@ -82,6 +82,7 @@ mod markup_types;
 pub mod members;
 pub mod members_bitmaps;
 pub mod members_composition;
+pub mod members_handlers;
 pub mod members_shaped;
 pub mod members_typefaces;
 mod managed_panels;

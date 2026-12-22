@@ -526,7 +526,8 @@
     "Avalonia.Controls.MaterialHalfColorPalette": "MaterialHalfColorPalette:FerroHandle|IColorPalette:FerroHandle",
     "Avalonia.Controls.SixteenColorPalette": "IColorPalette:FerroHandle",
     "Avalonia.Media.FontManager": "FontManager:Native()",
-    "Avalonia.Media.Fonts.FontCollectionBase": "IFontCollection:FerroHandle|FontCollectionBase:BaseHandle"
+    "Avalonia.Media.Fonts.FontCollectionBase": "IFontCollection:FerroHandle|FontCollectionBase:BaseHandle",
+    "Avalonia.Rendering.Composition.CompositionCustomVisualHandler": "CompositionCustomVisualHandler:Host"
   },
   "walks": {
     "Avalonia.VisualTree.VisualExtensions": "Visual",

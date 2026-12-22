@@ -1886,7 +1886,7 @@ def csharp_described(table: dict) -> str:
     kinds = {kind: written for kind, written in table["written"].items() if kind.isdigit()}
     parts += ["", "        /// <summary>The numbers of a brush or a pen that does not change (<c>written</c> of <c>bridge.json</c>), none for one that has more than numbers say.</summary>",
               "        internal static double[] Write(object value) => value switch", "        {", *(f"            {name} it => [{kind}, {numbers}]," for kind, (name, numbers) in kinds.items()), "            _ => [],", "        };",
-              *(f"        private static double[] {kind}({name} it) => [{numbers}];" for kind, (name, numbers) in table["written"].items() if kind not in kinds)]
+              *(f"        internal static double[] {kind}({name} it) => [{numbers}];" for kind, (name, numbers) in table["written"].items() if kind not in kinds)]
     return "\n".join(out + parts + ["    }", "}", ""])
 
 
@@ -2650,6 +2650,13 @@ RECEIVERS = [
     "    {",
     "        /// <summary>The object of a handle, or null for none.</summary>",
     "        internal static object? At(nint handle) => handle == 0 ? null : GCHandle.FromIntPtr(handle).Target;",
+    "",
+    "        /// <summary>Says what a member of an object threw on a thread that draws, where nobody calls FerroUI who could get it.</summary>",
+    "        internal static void Log(nint handle, string member, Exception e)",
+    "        {",
+    "            var of = At(handle);",
+    "            global::Avalonia.Logging.Logger.TryGet(global::Avalonia.Logging.LogEventLevel.Error, global::Avalonia.Logging.LogArea.Visual)?.Log(of, $\"Exception in {of?.GetType().Name}.{member} {{0}}\", e);",
+    "        }",
     "    }",
     "}",
 ]
@@ -2713,7 +2720,7 @@ def csharp_receivers(receivers: dict, before: list) -> str:
     call gives back. One that `finds` has a last parameter of its own for what it finds, whose form the object writes when it found something. What the method
     throws is told, or answered with nothing after `quiet`; `last` frees the handle of the object after the call; or it is given by the method after `throws` to the place of the result, which is the last argument, with -1.
     `Type.Event += Call` has FerroUI hear an event by the number it gives (`heard_event`), and `Type.One|Other += Call` several. `set Type.Property(T*)` sets a
-    property to a value that lies there, and `GCHandle.Free()` frees the handle. With `handle` the answer is the handle of the object, and one that `gives Call` gives it to a call.
+    property to a value that lies there, and `GCHandle.Free()` frees the handle. What one that is `logged` throws goes to the log, as nobody waits for it. With `handle` the answer is the handle of the object, and one that `gives Call` gives it to a call.
     A class with all functions of a table gives it to FerroUI before it is used, for which it has a `Start`, and does what its `Started` has to do then."""
     out = []
     for owner, (file, methods) in receivers.items():
@@ -2732,6 +2739,7 @@ def csharp_receivers(receivers: dict, before: list) -> str:
                 continue
             answers = found[2] in ("bool", "u8")
             returned = "byte" if answers else imported(found[2] or "c_void")
+            is_logged, text = text.endswith(" logged"), text.removesuffix(" logged")
             is_read, own, method, wanted, written, other, quiet, is_last, throws, gives = re.fullmatch(r"(get |set )?(?:([\w.]+)\.)?(\w+)\((.*?)\)(?: to ([\w.]+)| else (\d+)| (quiet)| (last)| throws (\w+)| finds| handle| gives (\w+))?", text).groups()
             finds = text.endswith(" finds")
             at, patterns, arguments = (1, [], []) if own == "GCHandle" else (1, [received(rust[0], 0, own)[0]], []) if own else (0, [], [])
@@ -2752,7 +2760,7 @@ def csharp_receivers(receivers: dict, before: list) -> str:
             else:
                 call = f"return {' && '.join(patterns)} ? {f'({call})' if answers else call} : {missing};" if patterns else f"return {call};"
             parameters = ", ".join(f"{'byte' if kind == 'bool' else imported(kind)} p{i}" for i, kind in enumerate(rust))
-            thrown = f"catch (Exception e) {{ {throws}(e, p{len(rust) - 1}); return -1; }}" if throws else f"catch (Exception) {{ return {missing}; }}" if quiet else (
+            thrown = f'catch (Exception e) {{ FerroReceivers.Log((nint)p0, "{method}", e);{"" if returned == "void" else f" return {missing};"} }}' if is_logged else f"catch (Exception e) {{ {throws}(e, p{len(rust) - 1}); return -1; }}" if throws else f"catch (Exception) {{ return {missing}; }}" if quiet else (
                 f"catch (Exception e) {{ FerroElementBridge.Failed(e);{'' if returned == 'void' else f' return {missing};'} }}")
             out += ["        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]", f"        private static {returned} {method}Called({parameters})", "        {",
                     f"            try {{ {call} }}", f"            {thrown}", *(["            finally { GCHandle.FromIntPtr((nint)p0).Free(); }"] if is_last else []), "        }"]

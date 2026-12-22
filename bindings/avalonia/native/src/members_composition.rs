@@ -322,7 +322,7 @@ impl Known {
             Composed::Brush(one) => one.clone(),
             Composed::Stop(one) => one.clone(),
             Composed::Surface(one) => one.clone(),
-            Composed::Drawn(one) => Rc::clone(one),
+            Composed::Drawn(one) => Rc::<CompositionSurface>::clone(one),
             Composed::Implicit(one) => one.clone(),
             Composed::Group(one) => one.clone(),
             Composed::Expression(one) => one.clone(),
@@ -366,6 +366,16 @@ pub fn drawing_surface_of(handle: FerroHandle) -> Outcome<CompositionDrawingSurf
     if let Composed::Drawn(surface) = &known(handle)?.object { Ok(surface.clone()) } else { Err(other()) }
 }
 
+/// The gradient brush a handle of .NET is of.
+pub(crate) fn gradient_brush_of(handle: FerroHandle) -> Outcome<CompositionGradientBrush> {
+    known(handle)?.gradient_brush()
+}
+
+/// The stop of a gradient a handle of .NET is of, if it is one of the composition.
+pub(crate) fn stop_of(handle: FerroHandle) -> Option<Rc<CompositionGradientStop>> {
+    if handle == 0 { None } else { known(handle).ok()?.stop().ok().cloned() }
+}
+
 /// Writes a result.
 ///
 /// # Safety
@@ -386,6 +396,19 @@ unsafe fn give<T: Given<C>, C>(out: *mut C, value: impl FnOnce() -> Outcome<T>) 
 unsafe fn make(compositor: FerroHandle, out: *mut FerroHandle, made: impl FnOnce(&Rc<Compositor>) -> Outcome<Composed>) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe { give(out, || Ok(handle_for(made(known(compositor)?.compositor()?)?))) }
+}
+
+/// Writes the handle of a visual a compositor makes.
+///
+/// # Safety
+/// `out` can be written.
+pub(crate) unsafe fn make_visual(
+    compositor: FerroHandle,
+    out: *mut FerroHandle,
+    made: impl FnOnce(&Rc<Compositor>) -> Outcome<Rc<CompositionVisual>>,
+) -> FerroStatus {
+    // SAFETY: the caller's.
+    unsafe { make(compositor, out, |compositor| made(compositor).map(Composed::Visual)) }
 }
 
 // ---- values as they cross ----------------------------------------------------------------------------------------------
@@ -954,7 +977,7 @@ pub extern "C" fn ferro_avalonia_composition_surface_visual_set_surface(this: Fe
     })
 }
 
-fn visual_of(handle: FerroHandle) -> Outcome<Rc<CompositionVisual>> {
+pub(crate) fn visual_of(handle: FerroHandle) -> Outcome<Rc<CompositionVisual>> {
     Ok(known(handle)?.visual()?.clone())
 }
 

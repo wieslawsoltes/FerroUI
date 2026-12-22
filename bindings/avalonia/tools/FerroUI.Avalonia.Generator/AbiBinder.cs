@@ -134,9 +134,13 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
         return null;
     }
 
+    /// <summary>The property whose getter is written, where it can be set to a new object of its type.</summary>
+    private string? _settable;
+
     public string? Getter(Type owner, PropertyInfo p)
     {
         if (_view is null && table.Views.ContainsKey(owner.FullName ?? "")) return InViews(owner, () => Getter(owner, p));
+        _settable = p.SetMethod != null && p.PropertyType.GetConstructor([]) != null ? p.Name : null;
         var snake = AbiModel.Snake(p.Name);
         if (table.Net.TryGetValue(KeyOf(owner, p.Name, []), out var net)) return net;
         var (form, type) = FormOf(owner);
@@ -293,7 +297,7 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
     {
         bool pointer = c.EndsWith('*');
         var bare = c.Replace("const ", "").TrimEnd('*');
-        var type = bare switch { "FerroHandle" => "ulong", "char" or "bool" => "byte", "callback" or "FerroReleaseFn" => "void*", _ => Plain.GetValueOrDefault(bare) };
+        var type = bare switch { "FerroHandle" => "ulong", "char" or "bool" => "byte", "callback" or "FerroReleaseFn" or AbiModel.Kept => "void*", _ => Plain.GetValueOrDefault(bare) };
         if (type != null) return pointer ? type + "*" : type;
         return pointer ? "void*" : _structs.TryGetValue(bare, out var known) ? LayoutOf(known) : _turned.ContainsKey(bare) ? "FerroAbi." + bare : OneNumber(bare) ?? throw new InvalidOperationException($"{c} has no type in C#");
     }
@@ -812,6 +816,7 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
             w.Arguments.Add(text); w.Arguments.Add(text + "_length");
             return true;
         }
+        if (p.Type == AbiModel.Kept) { w.Arguments.Add($"global::FerroUI.Avalonia.Interop.FerroKnown.Keep({e})"); return true; }
         if (p.Type == "bool") { if (t.FullName != "System.Boolean") return Fail($"bool from {t.Name}"); w.Arguments.Add($"(byte)({e} ? 1 : 0)"); return true; }
         if (Plain.TryGetValue(p.Type, out var number))
         {
@@ -1021,7 +1026,9 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
         if (type == null) return No("returns " + p.Type);
         var want = inner ?? t;
         var held = w.Results++ == 0 ? "__result" : $"__result{w.Results}";
-        if (OneNumber(type) is { } single && want.IsEnum) { w.Before.Add($"{single} {held};"); value = $"({format(want)}){held}"; }
+        // Where nobody has set a property yet, it gets a new one.
+        if (type == AbiModel.Kept) { w.Before.Add($"void* {held};"); value = $"global::FerroUI.Avalonia.Interop.FerroKnown.Kept<{format(want)}>({held}){(_settable == null ? "!" : $" ?? ({_settable} = new())")}"; }
+        else if (OneNumber(type) is { } single && want.IsEnum) { w.Before.Add($"{single} {held};"); value = $"({format(want)}){held}"; }
         else if (type == "bool") { if (want.FullName != "System.Boolean") return No($"{t.Name} from bool"); w.Before.Add($"byte {held};"); value = $"{held} != 0"; }
         else if (Plain.TryGetValue(type, out var number))
         {
