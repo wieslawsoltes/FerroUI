@@ -14,8 +14,8 @@ use crate::rendering::composition::server::CompositionPropertyOf;
 use crate::rendering::composition::server::IServerObject;
 use crate::rendering::composition::server::ServerPropertyValue;
 use crate::rendering::composition::server::ServerValueChange;
-use crate::rendering::composition::server::props_of;
 use crate::rendering::composition::server::read_server_object;
+use crate::rendering::composition::server::server_property;
 use crate::rendering::composition::transport::BatchStreamReader;
 use crate::rendering::composition::transport::BatchStreamWriter;
 use crate::rendering::composition::transport::BatchValue;
@@ -25,7 +25,6 @@ use std::any::Any;
 use std::any::TypeId;
 use std::cell::Cell;
 use std::rc::Rc;
-use std::sync::OnceLock;
 use std::time::Duration;
 use super::CompositionBrushHooks;
 use super::CompositionBrushProps;
@@ -243,17 +242,7 @@ impl ServerCompositionMaskBrushProps {
 
     /// The composition property of `Source`.
     pub fn id_of_source_property() -> &'static CompositionPropertyOf<Option<Rc<dyn IServerObject>>> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<Option<Rc<dyn IServerObject>>>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionMaskBrushProps, Option<Rc<dyn IServerObject>>>(
-                "Source",
-                "ServerCompositionMaskBrush",
-                |obj| props_of::<ServerCompositionMaskBrushProps>(obj).source.get(),
-                |obj, v| props_of::<ServerCompositionMaskBrushProps>(obj).source.set(v),
-                None,
-                None,
-            )
-        })
+        server_property!(ServerCompositionMaskBrushProps.source: OptionCell<Rc<dyn IServerObject>>, "Source" of "ServerCompositionMaskBrush")
     }
 
     /// `Source`.
@@ -284,17 +273,7 @@ impl ServerCompositionMaskBrushProps {
 
     /// The composition property of `Mask`.
     pub fn id_of_mask_property() -> &'static CompositionPropertyOf<Option<Rc<dyn IServerObject>>> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<Option<Rc<dyn IServerObject>>>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionMaskBrushProps, Option<Rc<dyn IServerObject>>>(
-                "Mask",
-                "ServerCompositionMaskBrush",
-                |obj| props_of::<ServerCompositionMaskBrushProps>(obj).mask.get(),
-                |obj, v| props_of::<ServerCompositionMaskBrushProps>(obj).mask.set(v),
-                None,
-                None,
-            )
-        })
+        server_property!(ServerCompositionMaskBrushProps.mask: OptionCell<Rc<dyn IServerObject>>, "Mask" of "ServerCompositionMaskBrush")
     }
 
     /// `Mask`.

@@ -572,7 +572,7 @@ pub(crate) fn templates_of(owner: &FerroObject) -> Option<DataTemplates> {
 }
 
 /// Reads the value FerroUI gave an element it made itself, as [`read_own`]: whether there is one. The kind of the form is 7 for a data template
-/// of .NET, with its weak handle, and 11 for `length` colors. UI thread only.
+/// of .NET, with its weak handle, 11 for `length` colors, and 12 for a value the object .NET makes for it owns by the handle. UI thread only.
 ///
 /// # Safety
 /// `form` is writable.
@@ -628,6 +628,10 @@ pub(crate) fn write_of(property: &'static FerroProperty, value: BoxedValue, form
     }
     if let Some(transform) = (*value).as_any().downcast_ref::<Option<Rc<dyn ITransform>>>() {
         return Some((write_transform(transform.as_deref(), form), None));
+    }
+    if let Some((class, handle)) = crate::values::owned_value((*value).as_any()) {
+        (form.what, form.kind, form.value) = (12, class, handle);
+        return Some(true);
     }
     let value = ValueTypes::normalize(value);
     write(&value, form).then_some((true, value))

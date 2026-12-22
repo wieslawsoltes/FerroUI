@@ -8,7 +8,6 @@ use bitflags::bitflags;
 use crate::Vector;
 use crate::rendering::composition::CompositionStretch;
 use crate::rendering::composition::ICompositionObjectHost;
-use crate::rendering::composition::animations::AnimationInstanceFactory;
 use crate::rendering::composition::animations::ICompositionAnimation;
 use crate::rendering::composition::expressions::ExpressionVariant;
 use crate::rendering::composition::server::CompositionProperty;
@@ -16,7 +15,8 @@ use crate::rendering::composition::server::CompositionPropertyOf;
 use crate::rendering::composition::server::IServerAnimatedPropertyHost;
 use crate::rendering::composition::server::ServerPropertyValue;
 use crate::rendering::composition::server::ServerValueChange;
-use crate::rendering::composition::server::props_of;
+use crate::rendering::composition::server::animate_from_batch;
+use crate::rendering::composition::server::server_property;
 use crate::rendering::composition::transport::BatchStreamReader;
 use crate::rendering::composition::transport::BatchStreamWriter;
 use crate::rendering::composition::transport::BatchValue;
@@ -24,7 +24,6 @@ use crate::rendering::composition::transport::BatchValueReader;
 use std::any::Any;
 use std::any::TypeId;
 use std::cell::Cell;
-use std::sync::OnceLock;
 use std::time::Duration;
 
 bitflags! {
@@ -457,17 +456,7 @@ impl ServerCompositionViewBoxProps {
 
     /// The composition property of `HorizontalAlignmentRatio`.
     pub fn id_of_horizontal_alignment_ratio_property() -> &'static CompositionPropertyOf<f32> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<f32>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionViewBoxProps, f32>(
-                "HorizontalAlignmentRatio",
-                "ServerCompositionViewBox",
-                |obj| props_of::<ServerCompositionViewBoxProps>(obj).horizontal_alignment_ratio.get(),
-                |obj, v| props_of::<ServerCompositionViewBoxProps>(obj).horizontal_alignment_ratio.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerCompositionViewBoxProps>(obj).horizontal_alignment_ratio.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerCompositionViewBoxProps>(obj).horizontal_alignment_ratio.set(v.cast_or_default::<f32>())),
-            )
-        })
+        server_property!(ServerCompositionViewBoxProps.horizontal_alignment_ratio: Cell<f32>, "HorizontalAlignmentRatio" of "ServerCompositionViewBox", readable, animated)
     }
 
     /// `HorizontalAlignmentRatio` (animated).
@@ -482,17 +471,7 @@ impl ServerCompositionViewBoxProps {
 
     /// The composition property of `Offset`.
     pub fn id_of_offset_property() -> &'static CompositionPropertyOf<Vector> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<Vector>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionViewBoxProps, Vector>(
-                "Offset",
-                "ServerCompositionViewBox",
-                |obj| props_of::<ServerCompositionViewBoxProps>(obj).offset.get(),
-                |obj, v| props_of::<ServerCompositionViewBoxProps>(obj).offset.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerCompositionViewBoxProps>(obj).offset.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerCompositionViewBoxProps>(obj).offset.set(v.cast_or_default::<Vector>())),
-            )
-        })
+        server_property!(ServerCompositionViewBoxProps.offset: Cell<Vector>, "Offset" of "ServerCompositionViewBox", readable, animated)
     }
 
     /// `Offset` (animated).
@@ -507,17 +486,7 @@ impl ServerCompositionViewBoxProps {
 
     /// The composition property of `Size`.
     pub fn id_of_size_property() -> &'static CompositionPropertyOf<Vector> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<Vector>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionViewBoxProps, Vector>(
-                "Size",
-                "ServerCompositionViewBox",
-                |obj| props_of::<ServerCompositionViewBoxProps>(obj).size.get(),
-                |obj, v| props_of::<ServerCompositionViewBoxProps>(obj).size.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerCompositionViewBoxProps>(obj).size.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerCompositionViewBoxProps>(obj).size.set(v.cast_or_default::<Vector>())),
-            )
-        })
+        server_property!(ServerCompositionViewBoxProps.size: Cell<Vector>, "Size" of "ServerCompositionViewBox", readable, animated)
     }
 
     /// `Size` (animated).
@@ -532,17 +501,7 @@ impl ServerCompositionViewBoxProps {
 
     /// The composition property of `Stretch`.
     pub fn id_of_stretch_property() -> &'static CompositionPropertyOf<CompositionStretch> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<CompositionStretch>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionViewBoxProps, CompositionStretch>(
-                "Stretch",
-                "ServerCompositionViewBox",
-                |obj| props_of::<ServerCompositionViewBoxProps>(obj).stretch.get(),
-                |obj, v| props_of::<ServerCompositionViewBoxProps>(obj).stretch.set(v),
-                None,
-                None,
-            )
-        })
+        server_property!(ServerCompositionViewBoxProps.stretch: Cell<CompositionStretch>, "Stretch" of "ServerCompositionViewBox")
     }
 
     /// `Stretch`.
@@ -573,17 +532,7 @@ impl ServerCompositionViewBoxProps {
 
     /// The composition property of `VerticalAlignmentRatio`.
     pub fn id_of_vertical_alignment_ratio_property() -> &'static CompositionPropertyOf<f32> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<f32>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionViewBoxProps, f32>(
-                "VerticalAlignmentRatio",
-                "ServerCompositionViewBox",
-                |obj| props_of::<ServerCompositionViewBoxProps>(obj).vertical_alignment_ratio.get(),
-                |obj, v| props_of::<ServerCompositionViewBoxProps>(obj).vertical_alignment_ratio.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerCompositionViewBoxProps>(obj).vertical_alignment_ratio.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerCompositionViewBoxProps>(obj).vertical_alignment_ratio.set(v.cast_or_default::<f32>())),
-            )
-        })
+        server_property!(ServerCompositionViewBoxProps.vertical_alignment_ratio: Cell<f32>, "VerticalAlignmentRatio" of "ServerCompositionViewBox", readable, animated)
     }
 
     /// `VerticalAlignmentRatio` (animated).
@@ -611,45 +560,24 @@ impl ServerCompositionViewBoxProps {
             self.set_horizontal_alignment_ratio(host, value);
         }
         if changed.contains(CompositionViewBoxChangedFields::HORIZONTAL_ALIGNMENT_RATIO_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `HorizontalAlignmentRatio` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_horizontal_alignment_ratio_property().base(),
-                ExpressionVariant::create(self.horizontal_alignment_ratio.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_horizontal_alignment_ratio_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.horizontal_alignment_ratio.get()), committed_at);
         }
         if changed.contains(CompositionViewBoxChangedFields::OFFSET) {
             let value = reader.read::<Vector>();
             self.set_offset(host, value);
         }
         if changed.contains(CompositionViewBoxChangedFields::OFFSET_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `Offset` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_offset_property().base(),
-                ExpressionVariant::create(self.offset.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_offset_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.offset.get()), committed_at);
         }
         if changed.contains(CompositionViewBoxChangedFields::SIZE) {
             let value = reader.read::<Vector>();
             self.set_size(host, value);
         }
         if changed.contains(CompositionViewBoxChangedFields::SIZE_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `Size` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_size_property().base(),
-                ExpressionVariant::create(self.size.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_size_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.size.get()), committed_at);
         }
         if changed.contains(CompositionViewBoxChangedFields::STRETCH) {
             let value = reader.read::<CompositionStretch>();
@@ -660,15 +588,8 @@ impl ServerCompositionViewBoxProps {
             self.set_vertical_alignment_ratio(host, value);
         }
         if changed.contains(CompositionViewBoxChangedFields::VERTICAL_ALIGNMENT_RATIO_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `VerticalAlignmentRatio` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_vertical_alignment_ratio_property().base(),
-                ExpressionVariant::create(self.vertical_alignment_ratio.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_vertical_alignment_ratio_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.vertical_alignment_ratio.get()), committed_at);
         }
         ServerCompositionViewBoxHooks::on_fields_deserialized(host, changed);
     }

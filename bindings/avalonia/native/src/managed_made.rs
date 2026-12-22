@@ -1,12 +1,11 @@
 //! What FerroUI makes for a control of .NET: the parts of a template, and the pages of a pager.
 
-use crate::managed::{callbacks, leaf, peer_data};
+use crate::managed::{callbacks, peer_data};
 use ferroui_base::{FerroObject, Ref, Visual};
 use ferroui_capi::{handle_of, object_of, FerroHandle};
 use ferroui_controls::PipsPagerTemplateSettings;
 use std::rc::Rc;
 
-const PIPS: i32 = 1;
 pub(crate) const SCREENS: i32 = 6;
 
 /// Tells .NET that what it was made changed.
@@ -17,27 +16,21 @@ pub(crate) fn tell(object: &FerroObject, what: i32) {
     }
 }
 
-/// How many pages the template of a `PipsPager` shows, from its settings: they are numbered from 1. It reads, and calls nobody; UI thread
-/// only.
-///
-/// # Safety
-/// `settings` is the address of the settings.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_pips(settings: *const FerroObject) -> i32 {
-    let _leaf = leaf();
-    // SAFETY: the caller's.
-    unsafe { &*settings }.downcast_ref::<PipsPagerTemplateSettings>().map_or(0, |settings| settings.pips().count() as i32)
-}
-
-/// Tells .NET how many pages a pager has, and when they change (`made`, 1).
+/// Tells .NET how many pages a pager has, which are numbered from 1, and when they change (`made`, with their number).
 pub(crate) fn connect(object: &Ref<FerroObject>, settings: &PipsPagerTemplateSettings) {
     let weak = object.downgrade();
     settings.pips().add_collection_changed(Rc::new(move |_| {
         if let Some(object) = weak.upgrade() {
-            tell(&object, PIPS);
+            tell_pages(&object);
         }
     }));
-    tell(object, PIPS);
+    tell_pages(object);
+}
+
+fn tell_pages(object: &FerroObject) {
+    if let Some(settings) = object.downcast_ref::<PipsPagerTemplateSettings>() {
+        tell(object, settings.pips().count() as i32);
+    }
 }
 
 /// The element named `name` (UTF-8) in the template of a control, where the template is one of FerroUI: its handle, or `0`. UI

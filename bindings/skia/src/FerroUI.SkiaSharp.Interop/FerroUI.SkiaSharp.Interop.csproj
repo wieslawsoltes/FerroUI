@@ -2,6 +2,5 @@
   <PropertyGroup>
     <AssemblyName>FerroUI.SkiaSharp.Interop</AssemblyName>
     <RootNamespace>FerroUI.SkiaSharp.Interop</RootNamespace>
-    <IsTrimmable>true</IsTrimmable>
   </PropertyGroup>
 </Project>
