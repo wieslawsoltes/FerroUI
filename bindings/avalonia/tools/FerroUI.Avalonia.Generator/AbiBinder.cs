@@ -404,6 +404,7 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
     /// <summary>What the object of FerroUI does when a callback of a platform is called: its method `handle_…`, as a lambda.</summary>
     public string? Handler(Type owner, PropertyInfo callback)
     {
+        if (table.Net.TryGetValue(KeyOf(owner, callback.Name, []), out var net)) return net;
         var call = callback.PropertyType.GetMethod("Invoke")!;
         var ps = call.GetParameters().Select(static p => (p.Name!, p.ParameterType, false)).ToArray();
         return Bind(owner, ["handle_" + AbiModel.Snake(callback.Name)], false, ps, call.ReturnType.FullName == "System.Void" ? null : call.ReturnType, []) is { } body

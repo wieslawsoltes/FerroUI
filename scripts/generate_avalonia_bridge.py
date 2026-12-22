@@ -2048,7 +2048,8 @@ def csharp_options(table: dict, package: str) -> str:
         body = "".join(found[2] for found in re.finditer(rf"class {kind}\b[^\n]*\n( *)\{{\n(.*?)^\1\}}", source, re.M | re.S))
         return set(re.findall(r"^ *public [^\n(]*? (\w+) \{ get; set; \}", body, re.M))
 
-    out = [*GENERATED, "using System;", "using System.Linq;", "using FerroUI.Avalonia.Interop;"]
+    # Among the options are some the packages say may still change.
+    out = [*GENERATED, "#pragma warning disable", "using System;", "using System.Linq;", "using FerroUI.Avalonia.Interop;"]
     if package == "Avalonia.Base":
         out += ["", "namespace Avalonia", "{", "    /// <summary>Options of a part of FerroUI, which has them before it starts.</summary>", "    internal interface IFerroOptions", "    {", "        void Give();", "    }", "}"]
     for name, entry in table["options"][package].items():
