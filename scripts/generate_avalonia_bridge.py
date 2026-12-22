@@ -2390,7 +2390,7 @@ def csharp_options(table: dict, package: str) -> str:
         if left:
             raise ValueError(f"{name}: {', '.join(sorted(left))} is only in the class or only in the table `options`")
         unused = [f"        // {field} is of no use here: {why}" for field, why in entry.get("without", {}).items()]
-        out += ["", f"namespace {space}", "{", f"    public partial {entry.get('form', 'class')} {kind} : global::Avalonia.IFerroOptions", "    {", *unused, "        void global::Avalonia.IFerroOptions.Give()", "        {",
+        out += ["", f"namespace {space}", "{", f"    public partial {entry.get('form', 'class')} {kind} : global::Avalonia.IFerroOptions", "    {", *unused, "        void global::Avalonia.IFerroOptions.Give()", "        {", *([f"            {entry['first']}"] if "first" in entry else []),
                 f"            FerroNative.Check(FerroImports.{pascal(snake(kind.replace('MacOS', 'Macos').removeprefix('Avalonia')))}({', '.join(one[2] for one in options_of(entry))}));", "            GC.KeepAlive(this);", "        }", "    }", "}"]
     return "\n".join([*out, ""])
 

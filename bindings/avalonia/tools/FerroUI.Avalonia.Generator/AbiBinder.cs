@@ -613,6 +613,7 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
             else if (form == Form.Enum && instance != null && Plain.ContainsKey(self.Type) && Converted(owner, instance, true) is { } member) w.Arguments.Add(member);
             else return No("receiver " + self.Type);
         }
+        if (item.Receiver == null && parameters.Any(static p => p.Type.FullName == "System.String") && table.First.TryGetValue(owner.FullName ?? "", out var does)) w.Before.Add($"{does}();");
         // What a stream gets is written into it at the end: the bytes the function gives under its name.
         var written = IsOwn(item) && declared is [.., { Type: "FerroSlice*", Name: var into }] ? parameters.FirstOrDefault(p => p.Type.FullName == "System.IO.Stream" && AbiModel.Snake(p.Name) == into).Name : null;
         var taken = parameters.Where(p => !p.IsOut && p.Name != written).ToArray();

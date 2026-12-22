@@ -3090,6 +3090,7 @@
     "Avalonia.Base": {
       "Avalonia.Media.FontManagerOptions": {
         "is": "ferroui_base::media::FontManagerOptions",
+        "first": "if (DefaultFamilyName != null) Fonts.FontAssets.Start();",
         "fields": {
           "DefaultFamilyName": "text?",
           "FontFallbacks": "fallbacks",
