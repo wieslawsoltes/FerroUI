@@ -100,6 +100,8 @@ internal sealed partial class ShimEmitter
     /// <summary>The accessors of a property that is more than its value, with the field before them where it has one.</summary>
     private (string Field, string Accessors)? KeptProperty(Type owner, PropertyInfo p, string initial)
     {
+        // An awaiter is asked once and always goes on later.
+        if (p.Name == "IsCompleted" && IsAwaited(owner)) return ("", "=> false;");
         if (KeptBy(owner) is { } kept && kept.GetProperties().Where(o => o.PropertyType == p.PropertyType && o.Name.EndsWith(p.Name, StringComparison.Ordinal)).ToArray() is [var passed])
             return ("", $"{{ get => {AbiBinder.Kept}.{Esc(passed.Name)}; {(p.GetSetMethod() == null ? "" : $"set => {AbiBinder.Kept}.{Esc(passed.Name)} = value; ")}}}");
         // One of several properties: the others can not be set then.
