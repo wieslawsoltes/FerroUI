@@ -52,6 +52,7 @@
     "Avalonia.Input.KeyboardDevice.SetFocusedElement(IInputElement,NavigationMethod,KeyModifiers)": "=> SetFocusedElement(element, method, keyModifiers, true);",
     "Avalonia.Input.KeyboardDevice.ProcessRawEvent(RawInputEventArgs)": "=> InputElement.Process(this, e);",
     "Avalonia.Input.KeyboardDevice.RaisePropertyChanged(String)": "=> _propertyChanged?.Raise(propertyName);",
+    "Avalonia.Controls.TopLevel.Input()": "raw => global::Avalonia.Input.InputElement.Process(raw.Device, raw, false, this)",
     "Avalonia.Input.MouseDevice.ProcessRawEvent(RawInputEventArgs)": "=> InputElement.Process(this, e);",
     "Avalonia.Input.MouseDevice.TryGetPointer(RawPointerEventArgs)": "=> InputElement.Process(this, ev, true);",
     "Avalonia.Input.PenDevice.ProcessRawEvent(RawInputEventArgs)": "=> InputElement.Process(this, e);",
@@ -382,6 +383,7 @@
     ],
     "Avalonia.Controls": [
       "ferro_popup_child",
+      "ferro_light_dismiss_overlay_layer_get_light_dismiss_overlay_layer",
       "ferro_visual_layer_manager_set_enable_popup_overlay_layer",
       "ferro_selecting_items_control_selected_index",
       "ferro_selecting_items_control_set_selected_index",
@@ -473,10 +475,12 @@
     "Avalonia.Controls.ColumnDefinition.new",
     "Avalonia.Controls.ContextMenu.Open",
     "Avalonia.Controls.Control.UpdateDataValidation",
+    "Avalonia.Controls.DatePicker.OnSelectedDateChanged",
     "Avalonia.Controls.LayoutTransformControl.get_TransformRoot",
     "Avalonia.Controls.MenuBase.CreateContainerForItemOverride",
     "Avalonia.Controls.MenuItem.CreateContainerForItemOverride",
     "Avalonia.Controls.NumericUpDown.RaiseValueChangedEvent",
+    "Avalonia.Controls.Primitives.TemplatedControl.OnTemplateChanged",
     "Avalonia.Controls.Primitives.ToggleButton.OnIsCheckedChanged",
     "Avalonia.Controls.RowDefinition.new",
     "Avalonia.Controls.ScrollViewer.OnScrollChanged",
@@ -687,11 +691,6 @@
     "Avalonia.Input.Platform.IClipboard": "FerroClipboard",
     "Avalonia.Platform.Storage.ILauncher": "FerroLauncher",
     "Avalonia.Platform.Storage.IStorageProvider": "BclStorageProvider"
-  },
-  "handled": {
-    "Avalonia.Controls.AutoCompleteBox": "TextChanged",
-    "Avalonia.Controls.Expander": "Collapsing Collapsed Expanding Expanded",
-    "Avalonia.Controls.SplitView": "PaneClosed PaneClosing PaneOpened PaneOpening"
   },
   "heard": {
     "Avalonia.Controls.TopLevel": "Avalonia.Platform.ITopLevelImpl FerroClipboards.Own(this)",
