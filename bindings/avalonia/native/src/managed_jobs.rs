@@ -34,7 +34,7 @@ ferroui_base::ferro_thread_local! {
 }
 
 fn place(priority: DispatcherPriority) {
-    Dispatcher::ui_thread().post(move || turn(priority), priority);
+    Dispatcher::ui_thread().post_turn(priority, turn);
 }
 
 /// The first job of a priority runs, unless one before it failed.
@@ -75,6 +75,10 @@ fn run(runner: Runner, jobs: impl FnOnce(&Dispatcher)) -> FerroStatus {
     });
     JOBS.with_borrow_mut(|jobs| jobs.runners.push(runner));
     let status = status_of(|| refusal::for_caller(end, || jobs(&Dispatcher::ui_thread())));
+    if status != FERRO_OK {
+        // Jobs may wait that nobody is awake for: the next one of .NET has to come here.
+        Dispatcher::ui_thread().close_turns();
+    }
     let waiting = JOBS.with_borrow_mut(|jobs| {
         jobs.runners.pop();
         jobs.has_failed = false;
@@ -84,8 +88,8 @@ fn run(runner: Runner, jobs: impl FnOnce(&Dispatcher)) -> FerroStatus {
     status
 }
 
-/// Gives a job of .NET its place among those of FerroUI: .NET hears of its turn when the jobs of this priority queued before are done.
-/// Nothing is queued before there is a UI thread. Any thread.
+/// Gives a job of .NET its place among those of FerroUI: .NET hears of its turn when the jobs of this priority queued before are done. Where the last
+/// item of the queue has turns of this priority, .NET adds one itself ([`JobPlaces::last_turns`]). Nothing is queued before there is a UI thread. Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_post_job(priority: i32) -> FerroStatus {
     if !crate::backend::is_running() {
@@ -97,11 +101,13 @@ pub extern "C" fn ferro_avalonia_post_job(priority: i32) -> FerroStatus {
     })
 }
 
-/// Where .NET reads what waits for the thread of the interface.
+/// Where .NET reads what waits for the thread of the interface, and adds turns for its own jobs.
 #[repr(C)]
 pub struct JobPlaces {
     /// A bit for each priority a job waits with, the lowest for `first`.
     pub waiting: *const AtomicU32,
+    /// The number of the turns of .NET that the last item of the queue has, and from bit 24 on their priority, 1 for `first`; 0 where it has none.
+    pub last_turns: *const AtomicU32,
     /// Whether handles wait to be taken back: what goes with one may make jobs, so that comes first.
     pub has_released: *const AtomicBool,
     pub first: i32,
@@ -109,11 +115,14 @@ pub struct JobPlaces {
     pub last: i32,
 }
 
-/// Where .NET reads the jobs that wait, for the life of the process. UI thread only.
+/// Where .NET reads the jobs that wait, for the life of the process. Any thread, once there is a UI thread.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_job_places() -> JobPlaces {
+    // SAFETY: the words are never given back.
+    let words = unsafe { &*Arc::into_raw(Dispatcher::ui_thread().queue_words()) };
     JobPlaces {
-        waiting: Arc::into_raw(Dispatcher::ui_thread().waiting_priorities()),
+        waiting: &words.waiting,
+        last_turns: &words.last_turns,
         has_released: crate::managed_released::waiting_place(),
         first: DispatcherPriority::INVALID.value(),
         last: DispatcherPriority::MAX_VALUE.value(),

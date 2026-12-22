@@ -800,11 +800,6 @@ unsafe partial class FerroJobs
     /// <summary>Whether the platform can run a loop inside its own. UI thread only.</summary>
     public static bool HasLoops => FerroImports.HasLoops();
 
-    /// <summary>Gives a job of .NET its place among those of FerroUI: .NET hears of its turn when the jobs
-    /// of this priority queued before are done. Nothing is queued before there is a UI thread. Any
-    /// thread.</summary>
-    public static bool Place(int priority) { return FerroImports.PostJob(priority) >= 0; }
-
     /// <summary>Has FerroUI call .NET once after <c>milliseconds</c>, instead of what it was asked for
     /// before; negative for never. UI thread only.</summary>
     public static void SetTimer(long milliseconds) { FerroNative.Check(FerroImports.JobTimer(milliseconds)); }

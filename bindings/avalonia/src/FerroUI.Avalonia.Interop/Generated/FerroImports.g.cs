@@ -804,11 +804,15 @@ public unsafe partial struct Counterpart
     public ulong Value;
 }
 
-/// <summary>Where .NET reads what waits for the thread of the interface.</summary>
+/// <summary>Where .NET reads what waits for the thread of the interface, and adds turns for its own
+/// jobs.</summary>
 public unsafe partial struct JobPlaces
 {
     /// <summary>A bit for each priority a job waits with, the lowest for <c>first</c>.</summary>
     public uint* Waiting;
+    /// <summary>The number of the turns of .NET that the last item of the queue has, and from bit 24 on
+    /// their priority, 1 for <c>first</c>; 0 where it has none.</summary>
+    public uint* LastTurns;
     /// <summary>Whether handles wait to be taken back: what goes with one may make jobs, so that comes
     /// first.</summary>
     public bool* HasReleased;
@@ -3069,12 +3073,14 @@ public static unsafe partial class FerroImports
     public static int SlotClear(void* @object, void* property) => SlotClear(@object, property, null);
 
     /// <summary>Gives a job of .NET its place among those of FerroUI: .NET hears of its turn when the jobs
-    /// of this priority queued before are done. Nothing is queued before there is a UI thread. Any
-    /// thread.</summary>
+    /// of this priority queued before are done. Where the last item of the queue has turns of this priority,
+    /// .NET adds one itself (<c>JobPlaces::last_turns</c>). Nothing is queued before there is a UI thread.
+    /// Any thread.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_post_job")]
     public static partial int PostJob(int priority);
 
-    /// <summary>Where .NET reads the jobs that wait, for the life of the process. UI thread only.</summary>
+    /// <summary>Where .NET reads the jobs that wait, for the life of the process. Any thread, once there is
+    /// a UI thread.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_job_places")]
     public static partial JobPlaces JobPlaces();
 

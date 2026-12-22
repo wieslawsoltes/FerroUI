@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
+using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
@@ -180,6 +181,18 @@ internal static partial class Operations
             Dispatcher.UIThread.RunJobs();
             return (() => { s_value++; for (int i = 50; i < n; i += 100) borders[i].Height = 5 + s_value % 7; window.UpdateLayout(); }, window.Close);
         }),
+        new("post jobs to the thread of the interface, and run them", static n => new Case(() =>
+        {
+            for (int i = 0; i < n; i++) Dispatcher.UIThread.Post(static () => s_value++);
+            Dispatcher.UIThread.RunJobs();
+        }, static () => { })),
+        new("await a job on the thread of the interface", static n => new Case(() =>
+        {
+            static async Task Wait(int times) { for (int i = 0; i < times; i++) await Dispatcher.UIThread.InvokeAsync(static () => s_value++); }
+            var work = Wait(n);
+            Dispatcher.UIThread.RunJobs();
+            if (!work.IsCompletedSuccessfully) throw new InvalidOperationException("The jobs did not run.");
+        }, static () => { })),
         new("bring an item of a list into view", static n =>
         {
             var list = new ListBox { ItemsSource = Enumerable.Range(0, 100 * n).Select(static i => $"item {i}").ToList(), Width = 300, Height = 300 };

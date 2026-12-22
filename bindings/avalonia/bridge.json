@@ -3992,12 +3992,6 @@
           "property"
         ],
         [
-          "Place",
-          "post_job",
-          "plain",
-          "did"
-        ],
-        [
           "SetTimer",
           "job_timer",
           "plain"

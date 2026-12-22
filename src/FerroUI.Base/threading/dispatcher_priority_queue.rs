@@ -42,6 +42,24 @@ struct Node {
     chain: Option<usize>,
 }
 
+/// What a language binding reads of a queue without its lock, and where it adds turns of its own.
+///
+/// A turn is a job the binding has: the queue has only its place and its priority. Turns of one priority that follow each other with nothing else queued
+/// between are one item with their number. While that is the last item its number is here, so that the next turn is one more, without the lock.
+#[cfg(feature = "language-binding")]
+#[derive(Default)]
+#[doc(hidden)]
+pub struct QueueWords {
+    /// A bit for each priority with an item, from [`DispatcherPriority::INVALID`] on.
+    pub waiting: AtomicU32,
+    /// The number of the turns of the last item, and from bit 24 on their priority, 1 for [`DispatcherPriority::INVALID`]; 0 where the last item has none.
+    pub last_turns: AtomicU32,
+}
+
+/// The number of turns in [`QueueWords::last_turns`].
+#[cfg(feature = "language-binding")]
+const TURNS: u32 = (1 << 24) - 1;
+
 /// The dispatcher work queue.
 ///
 /// Items are linked into two intrusive lists at once: a "sequential" list in
@@ -57,9 +75,11 @@ pub(crate) struct DispatcherPriorityQueue {
     free: Vec<usize>,
     priority_chains: [PriorityChain; CHAIN_COUNT],
     non_empty_chains: u32,
-    /// The same for a language binding, which reads it without the lock.
     #[cfg(feature = "language-binding")]
-    seen_chains: Arc<AtomicU32>,
+    words: Arc<QueueWords>,
+    /// An item for turns that waits for its next use.
+    #[cfg(feature = "language-binding")]
+    unused_turns: Option<Arc<OperationCore>>,
     head: Option<usize>,
     tail: Option<usize>,
 }
@@ -72,7 +92,9 @@ impl DispatcherPriorityQueue {
             priority_chains: [PriorityChain::default(); CHAIN_COUNT],
             non_empty_chains: 0,
             #[cfg(feature = "language-binding")]
-            seen_chains: Arc::default(),
+            words: Arc::default(),
+            #[cfg(feature = "language-binding")]
+            unused_turns: None,
             head: None,
             tail: None,
         }
@@ -81,13 +103,53 @@ impl DispatcherPriorityQueue {
     fn set_non_empty_chains(&mut self, chains: u32) {
         self.non_empty_chains = chains;
         #[cfg(feature = "language-binding")]
-        self.seen_chains.store(chains, Ordering::Release);
+        self.words.waiting.store(chains, Ordering::Release);
     }
 
-    /// The priorities with an item as they are now and will be: a bit for each, from [`DispatcherPriority::INVALID`] on.
+    /// What a binding reads of this queue as long as either lives.
     #[cfg(feature = "language-binding")]
-    pub(crate) fn seen_priorities(&self) -> Arc<AtomicU32> {
-        self.seen_chains.clone()
+    pub(crate) fn words(&self) -> Arc<QueueWords> {
+        self.words.clone()
+    }
+
+    /// The turns of the last item are those it has now: something is queued after it, or the next turn has to wake the thread.
+    #[cfg(feature = "language-binding")]
+    pub(crate) fn close_turns(&mut self) {
+        let last = self.words.last_turns.swap(0, Ordering::AcqRel);
+        if last != 0 {
+            let item = self.tail.and_then(|slot| self.nodes[slot].item.as_ref());
+            debug_assert!(item.is_some_and(|item| item.turn().is_some()), "the last item has turns");
+            if let Some(item) = item {
+                item.set_turns(last & TURNS);
+            }
+        }
+    }
+
+    /// Queues one turn as an item of its own, which the next ones join.
+    #[cfg(feature = "language-binding")]
+    pub(crate) fn enqueue_turn(&mut self, priority: DispatcherPriority, new: impl FnOnce() -> Arc<OperationCore>) {
+        let item = self.unused_turns.take().unwrap_or_else(new);
+        item.store_priority(priority);
+        self.enqueue(priority, item);
+        self.words.last_turns.store((chain_index(priority) as u32 + 1) << 24 | 1, Ordering::Release);
+    }
+
+    /// Takes a turn of an item, and the item with its last one.
+    #[cfg(feature = "language-binding")]
+    pub(crate) fn take_turn(&mut self, item: &Arc<OperationCore>) {
+        let joined = (self.tail == Some(item.queue_slot())).then(|| {
+            let one_less = |last: u32| (last != 0).then(|| if last & TURNS == 1 { 0 } else { last - 1 });
+            self.words.last_turns.fetch_update(Ordering::AcqRel, Ordering::Acquire, one_less)
+        });
+        let left = match joined {
+            Some(Ok(last)) => (last & TURNS) - 1,
+            _ => item.turns().saturating_sub(1),
+        };
+        item.set_turns(left);
+        if left == 0 {
+            self.remove_item(item);
+            self.unused_turns = Some(item.clone());
+        }
     }
 
     fn max_chain(&self) -> Option<usize> {
@@ -107,6 +169,8 @@ impl DispatcherPriorityQueue {
 
     pub(crate) fn enqueue(&mut self, priority: DispatcherPriority, item: Arc<OperationCore>) {
         debug_assert_eq!(item.queue_slot(), NOT_QUEUED, "item must not already be queued");
+        #[cfg(feature = "language-binding")]
+        self.close_turns();
 
         let slot = match self.free.pop() {
             Some(slot) => slot,
@@ -154,6 +218,12 @@ impl DispatcherPriorityQueue {
         debug_assert!(slot != NOT_QUEUED, "a chain should exist");
         if slot == NOT_QUEUED {
             return;
+        }
+
+        // All turns of the last item go with it.
+        #[cfg(feature = "language-binding")]
+        if self.tail == Some(slot) {
+            self.words.last_turns.store(0, Ordering::Release);
         }
 
         // Step 1: Remove the item from its priority chain.
@@ -391,6 +461,11 @@ impl DispatcherPriorityQueue {
     /// Empties the queue and returns the items that were in it so that the
     /// caller can drop them outside of the dispatcher lock.
     pub(crate) fn clear(&mut self) -> Vec<Arc<OperationCore>> {
+        #[cfg(feature = "language-binding")]
+        {
+            self.words.last_turns.store(0, Ordering::Release);
+            self.unused_turns = None;
+        }
         let operations = self.peek_all();
         for operation in &operations {
             operation.set_queue_slot(NOT_QUEUED);

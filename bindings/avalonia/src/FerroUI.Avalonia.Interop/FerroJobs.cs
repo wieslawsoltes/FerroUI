@@ -30,6 +30,21 @@ public static partial class FerroJobs
         return Volatile.Read(ref *(byte*)places.HasReleased) != 0 ? places.Last : places.First + BitOperations.Log2(Volatile.Read(ref *places.Waiting));
     }
 
+    /// <summary>Gives a job its turn among those of FerroUI. Where the last thing FerroUI has to do is a turn of this priority, it is one more of those, which
+    /// is written. Any thread.</summary>
+    public static unsafe void Place(int priority)
+    {
+        ref readonly var places = ref Places.All;
+        ref uint last = ref *places.LastTurns;
+        for (uint seen = Volatile.Read(ref last); seen >> 24 == (uint)(priority - places.First + 1) && (seen & 0xFFFFFF) != 0xFFFFFF;)
+        {
+            uint now = Interlocked.CompareExchange(ref last, seen + 1, seen);
+            if (now == seen) return;
+            seen = now;
+        }
+        FerroImports.PostJob(priority);
+    }
+
     /// <summary>Runs the jobs of both sides down to a priority, and throws what one of .NET threw. UI thread only.</summary>
     public static void Run(int least)
     {
