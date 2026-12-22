@@ -125,7 +125,7 @@ internal sealed partial class ShimEmitter
     public ShimEmitter(string asmName, FerroApiModel ferro, RuntimeKernelIndex kernel, PropertyFacts facts, BindTable table)
     {
         _table = table;
-        _plain = new PlainCode(FormatType, Esc, FormatLiteral, KeepsFields, IsMemberVisible);
+        _plain = new PlainCode(FormatType, Esc, FormatLiteral, KeepsFields, IsMemberVisible, IsPresent, IsThere);
         _facts = facts;
         _asmName = asmName;
         _ferro = ferro;
@@ -421,6 +421,13 @@ internal sealed partial class ShimEmitter
         {
             var type = t.GetProperty(collection)!.PropertyType;
             sb.AppendLine($"{mIndent}private protected override void OnTaken() {{ base.OnTaken(); var parts = global::Avalonia.Media.MediaParts.Take(this, {collection}Property, new {PartsType(type)}()); Adopt({collection}Property, parts, isLocal: true); }}");
+        }
+        if (_table.Taken.GetValueOrDefault(t.FullName ?? "")?.Split(' ') is [var given, .. var again])
+        {
+            var read = Binder!.Getter(t, t.GetProperty(given)!) ?? throw new InvalidDataException($"bind.json: nothing reads {t.FullName}.{given}");
+            sb.AppendLine($"{mIndent}private protected override void OnTaken() {{ base.OnTaken(); {string.Concat(again.Select(changes => $"{changes} += (_, _) => Take{given}(); "))}Take{given}(); }}");
+            sb.AppendLine($"{mIndent}private void Take{given}() {{ if (Given{given} is {{ }} given) Adopt({given}Property, given); }}");
+            sb.AppendLine($"{mIndent}private {FormatType(t.GetProperty(given)!.PropertyType)} Given{given} {{ get {read} }}");
         }
 
         // Index AvaloniaProperty fields and RoutedEvent fields declared on this type for smart property/event wiring
@@ -1526,7 +1533,7 @@ internal sealed partial class ShimEmitter
             return;
         }
 
-        if (FormatComparison(owner, m) is null && Plain(owner, m) is { } plain)
+        if (Plain(owner, m) is { } plain)
         {
             sb.AppendLine($"{indent}{sig} {plain}");
             return;
@@ -1598,7 +1605,7 @@ internal sealed partial class ShimEmitter
         EmittedMembers++;
         var ret = WithNames(TypeOf(m.ReturnParameter), m.ReturnParameter.GetCustomAttributesData());
         var pars = FormatParameters(m.GetParameters());
-        sb.AppendLine($"{indent}public static {ret} operator {opTok}({pars}) {Order(owner, m) ?? (IsBound(owner) ? Binder!.Operator(owner, m) : null) ?? FormatComparison(owner, m) ?? Plain(owner, m) ?? Unknown(owner, m) ?? Missing(owner, $"{m.Name}({string.Join(",", m.GetParameters().Select(static p => p.ParameterType.Name))})", FormatDefaultBody(m))}");
+        sb.AppendLine($"{indent}public static {ret} operator {opTok}({pars}) {Order(owner, m) ?? (IsBound(owner) ? Binder!.Operator(owner, m) : null) ?? Plain(owner, m) ?? FormatComparison(owner, m) ?? Unknown(owner, m) ?? Missing(owner, $"{m.Name}({string.Join(",", m.GetParameters().Select(static p => p.ParameterType.Name))})", FormatDefaultBody(m))}");
     }
 
     private void EmitConversionOperator(StringBuilder sb, Type owner, MethodInfo m, string indent)

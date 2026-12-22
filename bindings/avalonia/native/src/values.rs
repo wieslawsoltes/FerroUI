@@ -13,7 +13,7 @@ use ferroui_base::data::BindingPriority;
 use ferroui_base::input::Cursor;
 use ferroui_base::media::transformation::TransformOperations;
 use ferroui_base::media::{text_trimming_named, BoxShadows, Color, FontFamily, IBrush, ITransform, MediaCollection, Points, TextTrimming};
-use ferroui_base::{BoxedValue, FerroObject, FerroProperty, Matrix, PixelPoint, Point, Ref, StyledValue};
+use ferroui_base::{BoxedValue, FerroObject, FerroProperty, Matrix, Point, Ref, StyledValue};
 use ferroui_capi::images::bitmap_of_handle as bitmap_of;
 use ferroui_capi::{
     call, ferro_clear, ferro_set_bool, ferro_set_f64, ferro_set_handle, ferro_set_i64, ferro_set_str16, known_handle, object_of, property_of, FerroHandle,
@@ -222,12 +222,6 @@ pub extern "C" fn ferro_avalonia_set_handle(object: FerroHandle, property: i64, 
         return ferro_set_handle(object, property, value);
     }
     set_made(object, property, |of| opaque_value(of, value)).unwrap_or(FERRO_TYPE_MISMATCH)
-}
-
-/// A cursor with the picture of a bitmap, whose point `x, y` points. UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_cursor_of(bitmap: FerroHandle, x: i32, y: i32) -> FerroHandle {
-    bitmap_of(bitmap).map_or(0, |bitmap| guarded(0, || opaque::insert_rc(Cursor::from_bitmap(&bitmap, PixelPoint::new(x, y)))))
 }
 
 /// The icon of a window with the picture of a bitmap. UI thread only.

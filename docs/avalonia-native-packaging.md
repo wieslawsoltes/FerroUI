@@ -30,11 +30,12 @@ Every platform RID, Rust target triple, GitHub runner, NuGet platform TFM, artif
 | `iossimulator-arm64` | iOS | `net11.0-ios15.0` | `aarch64-apple-ios-sim` | `runtimes/iossimulator-arm64/native/libferroui_*.a` + `buildTransitive/` `<NativeReference>` | `dist-unwind` | `full`, `quartz`, `vello` |
 | `browser-wasm` | Browser | `net11.0-browser1.0` | `wasm32-unknown-emscripten` | `build/wasm/libferroui_*.a` + `buildTransitive/` `<NativeFileReference>` | `browser-unwind` | `full`, `vello` |
 
-### Granular Native Flavors (Zero-Skia Options)
+### Granular Native Flavors
 
 | Flavor | Package Pattern | Linked Renderer(s) | Skia Linked? | Ideal Use Case |
 |---|---|---|---|---|
 | **`full`** *(default)* | `FerroUI.Avalonia.Native.<rid>` | Skia + Vello + OS windowing + all 5 themes + unified `ferroui-skia-capi` | Yes | General apps, full `Avalonia.Skia` & `FerroUI.SkiaSharp` interop |
+| **`standard`** | `FerroUI.Avalonia.Native.Standard.<rid>` | Skia + OS windowing + Fluent/Simple + unified `ferroui-skia-capi`; every control | Yes | Applications with the Fluent or the Simple theme; without the themes WinUI, Material and macOS and without Vello and Quartz. The release workflow does not build it yet |
 | **`vello`** | `FerroUI.Avalonia.Native.Vello.<rid>` | Pure-Rust Vello (CPU/Hybrid/GPU) + OS windowing + Fluent/Simple | **No (0 Skia)** | Lightweight desktop/mobile/browser apps without C++ Skia |
 | **`headless`** | `FerroUI.Avalonia.Native.Headless.<rid>` | Pure-Rust Vello CPU + Headless windowing + PNG capture | **No (0 Skia)** | Fast CI unit testing, server-side rendering, headless containers |
 | **`direct2d`** | `FerroUI.Avalonia.Native.Direct2D.<rid>` | Windows Direct2D + Win32 native D3D11 (`win-x64`, `win-arm64`) | **No (0 Skia)** | Native Windows renderer without ANGLE/Skia |
@@ -209,7 +210,7 @@ All 7 end-to-end consumer projects were built and executed from `/tmp/ferroui_e2
 # 1. Build & verify host native binaries (including prebuilt skia-bindings feature check)
 python3 scripts/native_build.py build \
   --rid linux-x64 --crate both --flavor full,vello,headless \
-  --profile release-unwind --check-skia-features --out ./stage
+  --check-skia-features --out ./stage
 
 python3 scripts/native_build.py verify --stage ./stage --require-rids linux-x64
 

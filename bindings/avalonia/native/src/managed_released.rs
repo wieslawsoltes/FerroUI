@@ -23,7 +23,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, PoisonError};
 
 /// A handle of .NET, the weak handle of the object it belongs to, 0 for none, and the record of that, null where there is none: a list of them is
-/// what .NET looks through after a collection, and gives back as it is.
+/// what .NET looks through after a collection (`managed_collected`).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Released {
@@ -78,19 +78,8 @@ pub extern "C" fn ferro_avalonia_release_later(handle: FerroHandle, peer: isize)
     }
 }
 
-/// Releases handles on the UI thread, as [`ferro_avalonia_release_later`] each: all that went with a collection. Any thread.
-///
-/// # Safety
-/// `released` has `count` handles that .NET holds.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_release_all_later(released: *const Released, count: i32) {
-    if count > 0 && !released.is_null() {
-        // SAFETY: the caller's.
-        put_down(unsafe { std::slice::from_raw_parts(released, count as usize) });
-    }
-}
-
-fn put_down(some: &[Released]) {
+/// Puts down handles for the UI thread, which releases each as [`ferro_avalonia_release_later`]: all that went with a collection. Any thread.
+pub(crate) fn put_down(some: &[Released]) {
     {
         let mut released = RELEASED.lock().unwrap_or_else(PoisonError::into_inner);
         released.extend_from_slice(some);

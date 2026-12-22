@@ -7,6 +7,16 @@ using System.Runtime.InteropServices;
 
 namespace FerroUI.Avalonia.Interop;
 
+/// <summary>A feature of a font as numbers. The units of its tag in UTF-16 are one after the other in
+/// <c>tag</c>, none for a text that names no feature.</summary>
+public unsafe partial struct FontFeatureForm
+{
+    public ulong Tag;
+    public int Value;
+    public int Start;
+    public int End;
+}
+
 /// <summary>An event FerroUI has, for .NET.</summary>
 public unsafe partial struct FerroRoutedEvent
 {
@@ -938,8 +948,8 @@ public unsafe partial struct FerroSlice
 }
 
 /// <summary>A handle of .NET, the weak handle of the object it belongs to, 0 for none, and the record of
-/// that, null where there is none: a list of them is what .NET looks through after a collection, and gives
-/// back as it is.</summary>
+/// that, null where there is none: a list of them is what .NET looks through after a collection
+/// (<c>managed_collected</c>).</summary>
 public unsafe partial struct FerroReleased
 {
     public ulong Handle;
@@ -964,10 +974,48 @@ public static unsafe partial class FerroImports
         fixed (byte* __name = &MemoryMarshal.GetReference(name)) return GlAddress(__name, name.Length);
     }
 
-    /// <summary>A cursor with the picture of a bitmap, whose point <c>x, y</c> points. UI thread
-    /// only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_cursor_of")]
-    public static partial ulong CursorOf(ulong bitmap, int x, int y);
+    /// <summary>The features of a font a text names, with commas between them. It calls nobody.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_font_features")]
+    public static partial int FontFeatures(byte* text, long length, FerroSlice* @out);
+
+    /// <summary>The features of a font a text names, with commas between them. It calls nobody.</summary>
+    public static int FontFeatures(string? text, FerroSlice* @out)
+    {
+        long __length = 0;
+        fixed (byte* __text = text is null ? default : FerroBound.Utf8(text, stackalloc byte[256], out __length)) return FontFeatures(__text, __length, @out);
+    }
+
+    /// <summary>The features of a font a text names, with commas between them. It calls nobody.</summary>
+    public static T[] FontFeatures<T>(string? text) where T : unmanaged
+    {
+        long __length = 0;
+        FerroSlice items;
+        fixed (byte* __text = text is null ? default : FerroBound.Utf8(text, stackalloc byte[256], out __length)) FerroNative.Check(FontFeatures(__text, __length, &items));
+        return items.Take<T>();
+    }
+
+    /// <summary>The points of a text, two numbers for each with commas or spaces between them. It calls
+    /// nobody.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_points")]
+    public static partial int Points(byte* text, long length, FerroSlice* @out);
+
+    /// <summary>The points of a text, two numbers for each with commas or spaces between them. It calls
+    /// nobody.</summary>
+    public static int Points(string? text, FerroSlice* @out)
+    {
+        long __length = 0;
+        fixed (byte* __text = text is null ? default : FerroBound.Utf8(text, stackalloc byte[256], out __length)) return Points(__text, __length, @out);
+    }
+
+    /// <summary>The points of a text, two numbers for each with commas or spaces between them. It calls
+    /// nobody.</summary>
+    public static T[] Points<T>(string? text) where T : unmanaged
+    {
+        long __length = 0;
+        FerroSlice items;
+        fixed (byte* __text = text is null ? default : FerroBound.Utf8(text, stackalloc byte[256], out __length)) FerroNative.Check(Points(__text, __length, &items));
+        return items.Take<T>();
+    }
 
     /// <summary>The icon of a window with the picture of a bitmap. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_icon_of")]
@@ -2170,7 +2218,8 @@ public static unsafe partial class FerroImports
         fixed (byte* __name = &MemoryMarshal.GetReference(name)) return Part(control, __name, name.Length);
     }
 
-    /// <summary>Where .NET reads how many elements wait for its collector.</summary>
+    /// <summary>Where .NET reads how many elements wait for its collector, and behind it how many may until
+    /// it asks for a collection: it writes the largest number there once it did.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_left")]
     public static partial int* Left();
 
@@ -2367,6 +2416,32 @@ public static unsafe partial class FerroImports
     /// only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_element_follow")]
     public static partial long ElementFollow(void* element, int tree, void* @class, [MarshalAs(UnmanagedType.U1)] bool asked, int level, FerroObjectForm* askedBy);
+
+    /// <summary>.NET has an object for one of FerroUI without a record from now on: its handle, and the weak
+    /// handle of its object. Any thread.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_elements_add")]
+    public static partial void ElementsAdd(ulong handle, nint peer);
+
+    /// <summary>As <c>ferro_avalonia_elements_add</c>, for objects <c>ferro_avalonia_make</c> made, whose
+    /// records have their weak handles. The objects of .NET come later: the class in the record of one is 0
+    /// until it is there. Any thread.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_elements_made")]
+    public static partial void ElementsMade(FerroMade* made, int count);
+
+    /// <summary>The elements a collection may have taken, of which <c>count</c> says how many: .NET looks at
+    /// each and adds to the address of its record 1 for one only a full collection takes from now on, and 2
+    /// for one whose object is gone. They stay there until <c>ferro_avalonia_elements_looked</c>. On the
+    /// thread of the finalizers.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_elements_look")]
+    public static partial FerroReleased* ElementsLook([MarshalAs(UnmanagedType.U1)] bool isFull, int* count);
+
+    /// <summary>.NET has looked at the elements it was given: what FerroUI has for those that are gone goes
+    /// back. Whether .NET asks for a full collection now, which runs beside the program. <c>memory</c> is
+    /// what the collector looks after, and <c>collections</c> how many there were of more than the newest
+    /// objects. On the thread of the finalizers.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_elements_looked")]
+    [return: MarshalAs(UnmanagedType.U1)]
+    public static partial bool ElementsLooked([MarshalAs(UnmanagedType.U1)] bool isFull, long memory, int collections);
 
     /// <summary>Gives the controls of a class the pseudo class <c>:pressed</c> while a pointer presses them.
     /// UI thread only.</summary>
@@ -3145,9 +3220,18 @@ public static unsafe partial class FerroImports
     public static partial int JobTimer(long milliseconds);
 
     /// <summary>Returns the static versioned function-pointer table owned by the library for the lifetime of
-    /// the process. Never fails. Any thread.</summary>
+    /// the process. Who calls over it has all the library has: every window system, renderer and theme is
+    /// offered. Never fails. Any thread.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_api_table")]
     public static partial FerroAvaloniaApiTableNative* ApiTable();
+
+    /// <summary>Whether a program this library is linked into was generated for it: by the version of the
+    /// table, the fingerprint of the numbers of the types, properties and events, and the one of the
+    /// functions it calls. Such a program calls the functions themselves, and this names none of them, so
+    /// that the linker leaves out what the program does not call. Any thread.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_linked")]
+    [return: MarshalAs(UnmanagedType.U1)]
+    public static partial bool Linked(uint version, long numbers, ulong functions);
 
     /// <summary>The table, or NULL for code generated for another one.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_bound")]
@@ -3184,11 +3268,6 @@ public static unsafe partial class FerroImports
     /// this one. Any thread.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_release_later")]
     public static partial void ReleaseLater(ulong handle, nint peer);
-
-    /// <summary>Releases handles on the UI thread, as <c>ferro_avalonia_release_later</c> each: all that
-    /// went with a collection. Any thread.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_release_all_later")]
-    public static partial void ReleaseAllLater(FerroReleased* released, int count);
 
     /// <summary>Takes the handles that wait back now, all of them. Nothing happens on another thread than
     /// the UI thread.</summary>

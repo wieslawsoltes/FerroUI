@@ -145,6 +145,7 @@ namespace Avalonia.OpenGL
     }
     public unsafe partial class GlInterface : global::Avalonia.OpenGL.GlBasicInfoInterface
     {
+        public GlInterface(global::Avalonia.OpenGL.GlVersion version, global::System.Func<string, nint> getProcAddress) : this(global::Avalonia.OpenGL.GlInterface.GlContextInfo.Create(version, getProcAddress), getProcAddress) { }
         private delegate* unmanaged[Stdcall]<int, void> _addr_ClearStencil;
         private delegate* unmanaged[Stdcall]<float, float, float, float, void> _addr_ClearColor;
         private delegate* unmanaged[Stdcall]<double, void> _addr_ClearDepthDouble;
@@ -689,7 +690,9 @@ namespace Avalonia.OpenGL.Egl
     }
     public unsafe partial class EglInterface
     {
+        public EglInterface() : this(global::Avalonia.OpenGL.Egl.EglInterface.Load()) { }
         public EglInterface(global::System.Func<string, nint> getProcAddress) { Initialize(getProcAddress); }
+        public EglInterface(string library) : this(global::Avalonia.OpenGL.Egl.EglInterface.Load(library)) { }
         private delegate* unmanaged[Stdcall]<int> _addr_GetError;
         private delegate* unmanaged[Stdcall]<nint, nint> _addr_GetDisplay;
         private delegate* unmanaged[Stdcall]<int, nint, int*, nint> _addr_GetPlatformDisplayExt;
@@ -920,6 +923,7 @@ namespace Avalonia.OpenGL.Features
     }
     public partial class ExternalObjectsOpenGlExtensionFeature : global::Avalonia.OpenGL.IGlContextExternalObjectsFeature
     {
+        public global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Platform.PlatformGraphicsExternalImageFormat> GetSupportedFormatsForExternalMemoryType(string type) => ;
     }
 }
 
@@ -932,7 +936,7 @@ namespace Avalonia.OpenGL.Surfaces
     [global::Avalonia.Metadata.PrivateApiAttribute()]
     public partial interface IGlPlatformSurfaceRenderTarget : global::System.IDisposable, global::Avalonia.Platform.Surfaces.IPlatformRenderSurfaceRenderTarget
     {
-         global::Avalonia.Platform.RenderTargetProperties Properties { get { return default!; } }
+         global::Avalonia.Platform.RenderTargetProperties Properties { get => default(global::Avalonia.Platform.RenderTargetProperties); }
          global::Avalonia.OpenGL.Surfaces.IGlPlatformSurfaceRenderingSession BeginDraw(global::Avalonia.Platform.IRenderTarget.RenderTargetSceneInfo sceneInfo);
     }
     public partial interface IGlPlatformSurfaceRenderingSession : global::System.IDisposable

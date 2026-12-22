@@ -55,11 +55,6 @@ namespace Metsys.Bson.Configuration
 {
     public static partial class ExpressionHelper
     {
-        public static string GetName(this MemberExpression expression)
-        {
-            return new ExpressionNameVisitor().Visit(expression);
-        }
-
         public static MemberExpression GetMemberExpression<T, TValue>(this Expression<Func<T, TValue>> expression)
         {
             if (expression == null)

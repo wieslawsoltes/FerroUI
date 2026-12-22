@@ -19,9 +19,18 @@ internal sealed class RuntimeKernelIndex
     /// <summary>The types that are whole, in linked upstream files or as they are not partial: nothing is generated for them.</summary>
     public HashSet<string> LinkedTypes { get; } = new(StringComparer.Ordinal);
     public HashSet<string> ExplicitMembers { get; } = new(StringComparer.Ordinal);
+    public HashSet<string> TypesWithCtorParamCounts { get; } = new(StringComparer.Ordinal);
     /// <summary>The types declared as records: the compiler compares them and says what they are.</summary>
     public HashSet<string> Records { get; } = new(StringComparer.Ordinal);
-    public HashSet<string> TypesWithCtorParamCounts { get; } = new(StringComparer.Ordinal);
+    /// <summary>The members of originals that are left to the generator, as it writes them too.</summary>
+    public HashSet<string> LeftMembers { get; } = new(StringComparer.Ordinal);
+
+    public RuntimeKernelIndex Copy()
+    {
+        var copy = new RuntimeKernelIndex();
+        foreach (var (from, to) in new[] { (DeclaredTypes, copy.DeclaredTypes), (LinkedTypes, copy.LinkedTypes), (ExplicitMembers, copy.ExplicitMembers), (TypesWithCtorParamCounts, copy.TypesWithCtorParamCounts), (Records, copy.Records) }) to.UnionWith(from);
+        return copy;
+    }
 
     public static RuntimeKernelIndex ScanDirectory(string runtimeDir, params string[] preprocessorSymbols)
     {

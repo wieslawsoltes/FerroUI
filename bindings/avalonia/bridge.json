@@ -1782,6 +1782,9 @@
         "IsVisible": "OnIsVisibleChanged",
         "Owner": "OnOwnerChanged"
       },
+      "Avalonia.Controls.Primitives.RangeBase": {
+        "Value": "RaiseEvent RangeBaseValueChangedEventArgs:ValueChangedEvent first"
+      },
       "Avalonia.Controls.Primitives.ToggleButton": {
         "IsChecked": "OnIsCheckedChanged RoutedEventArgs:IsCheckedChangedEvent"
       },
@@ -2264,9 +2267,13 @@
   },
   "imports": {
     "bindings/avalonia/native/src/graphics.rs": [],
+    "bindings/avalonia/native/src/members.rs": [
+      "FontFeatureForm",
+      "ferro_avalonia_font_features",
+      "ferro_avalonia_points"
+    ],
     "bindings/avalonia/native/src/values.rs": [
       "ferro_avalonia_set_numbers",
-      "ferro_avalonia_cursor_of",
       "ferro_avalonia_icon_of"
     ],
     "bindings/avalonia/native/src/managed_input.rs": [
@@ -2346,6 +2353,7 @@
     "bindings/avalonia/native/src/managed_pages.rs": [],
     "bindings/avalonia/native/src/managed_paths.rs": [],
     "bindings/avalonia/native/src/managed_elements.rs": [],
+    "bindings/avalonia/native/src/managed_collected.rs": [],
     "bindings/avalonia/native/src/managed_mixins.rs": [],
     "bindings/avalonia/native/src/managed_markup.rs": [],
     "bindings/avalonia/native/src/managed_automation.rs": [],
@@ -2397,7 +2405,7 @@
     ],
     "bindings/avalonia/native/src/managed_jobs.rs": [],
     "bindings/avalonia/native/src/api_table.rs": [
-      "ferro_avalonia_api_table"
+      "ferro_avalonia_api_table", "ferro_avalonia_linked"
     ],
     "bindings/avalonia/native/src/bound.rs": [],
     "bindings/avalonia/native/src/ring.rs": [

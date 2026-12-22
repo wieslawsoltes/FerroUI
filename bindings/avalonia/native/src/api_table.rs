@@ -270,8 +270,19 @@ static API_TABLE: FerroAvaloniaApiTable = FerroAvaloniaApiTable {
 };
 
 /// Returns the static versioned function-pointer table owned by the library for the
-/// lifetime of the process. Never fails. Any thread.
+/// lifetime of the process. Who calls over it has all the library has: every window system, renderer
+/// and theme is offered. Never fails. Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_api_table() -> *const FerroAvaloniaApiTable {
+    crate::offered::all();
     &API_TABLE
+}
+
+/// Whether a program this library is linked into was generated for it: by the version of the table, the
+/// fingerprint of the numbers of the types, properties and events, and the one of the functions it calls.
+/// Such a program calls the functions themselves, and this names none of them, so that the linker leaves
+/// out what the program does not call. Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_linked(version: u32, numbers: i64, functions: u64) -> bool {
+    version == FERRO_AVALONIA_API_TABLE_VERSION && numbers == ferro_api_fingerprint() && functions == crate::bound::FINGERPRINT
 }

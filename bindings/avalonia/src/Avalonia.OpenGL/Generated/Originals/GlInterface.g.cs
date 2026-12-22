@@ -6,7 +6,6 @@ using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using System.Text;
 using Avalonia.Metadata;
-using Avalonia.Platform.Interop;
 using static Avalonia.OpenGL.GlConsts;
 
 namespace Avalonia.OpenGL
@@ -46,10 +45,6 @@ namespace Avalonia.OpenGL
             Renderer = GetString(GL_RENDERER);
             Vendor = GetString(GL_VENDOR);
             Initialize(getProcAddress, ContextInfo);
-        }
-
-        public GlInterface(GlVersion version, Func<string, IntPtr> getProcAddress) : this(GlContextInfo.Create(version, getProcAddress), getProcAddress)
-        {
         }
 
         public IntPtr GetProcAddress(string proc) => _getProcAddress(proc);

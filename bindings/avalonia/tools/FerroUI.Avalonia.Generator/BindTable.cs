@@ -33,6 +33,8 @@ internal sealed class BindTable
     public Dictionary<string, string> Measured { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>The collection a class of the media is made of, by the class: it is there from the start, and FerroUI gets its changes.</summary>
     public Dictionary<string, string> Parts { get; private init; } = new(StringComparer.Ordinal);
+    /// <summary>The property an object of .NET reads of the one FerroUI made, by its class, with the event after which it reads it again.</summary>
+    public Dictionary<string, string> Taken { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>Classes of the property system whose methods and computed members are calls.</summary>
     public HashSet<string> Asked { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>How the handle of an object is found that may be one of .NET, by its type: <c>Handle({0})</c>.</summary>
@@ -200,6 +202,7 @@ internal sealed class BindTable
             Scopes = Read("scopes"),
             Served = Read("served"),
             Tables = Read("tables"),
+            Taken = Read("taken"),
             Temporary = Read("temporary"),
             Tests = Names("tests"),
             TextParts = Read("text_parts"),

@@ -11,11 +11,6 @@ namespace Avalonia.Data.Converters
     public partial class FuncMultiValueConverter<TIn, TOut>
     {
         private readonly Func<IReadOnlyList<TIn?>, TOut> _convert;
-        public FuncMultiValueConverter(Func<IReadOnlyList<TIn?>, TOut> convert)
-        {
-            _convert = convert;
-        }
-
         public FuncMultiValueConverter(Func<IEnumerable<TIn?>, TOut> convert) : this(new Func<IReadOnlyList<TIn?>, TOut>(convert))
         {
         }
