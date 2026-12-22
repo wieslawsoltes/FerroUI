@@ -32,7 +32,7 @@ use std::mem::{offset_of, size_of};
 use std::sync::atomic::AtomicU64;
 
 /// An enumeration: its number, in 64 bits.
-const ENUMERATION: u32 = 1;
+pub(crate) const ENUMERATION: u32 = 1;
 /// A number of 32 bits.
 const NUMBER: u32 = 4;
 /// The number of a direct property nobody has given another value.
@@ -40,7 +40,7 @@ static NO_CHANGE: i32 = 0;
 /// The place of an object of .NET.
 const OBJECT: u32 = 13;
 /// The first kind of flags (`flags!`), which come last: .NET has their types from the property.
-const FLAGS: u32 = 23;
+pub(crate) const FLAGS: u32 = 23;
 /// The kind of an element, as the child of a decorator.
 pub(crate) const ELEMENT: u32 = 16;
 

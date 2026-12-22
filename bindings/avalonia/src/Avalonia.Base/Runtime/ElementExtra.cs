@@ -9,8 +9,6 @@ namespace Avalonia
     {
         public IResourceDictionary? Resources;
         public Styles? Styles;
-        /// <summary>What FerroUI tells the element of (<c>NativeResources</c>).</summary>
-        public int Watched;
         public EventHandler? DataContextChanged, ActualThemeVariantChanged, Initialized, LayoutUpdated;
         public EventHandler<LogicalTreeAttachmentEventArgs>? AttachedToLogicalTree, DetachedFromLogicalTree;
         public EventHandler<ResourcesChangedEventArgs>? ResourcesChanged;

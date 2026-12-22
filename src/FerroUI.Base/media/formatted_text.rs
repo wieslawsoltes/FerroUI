@@ -183,7 +183,7 @@ impl FormattedText {
 
             // run_props can never be null because the rider is already checked to be in range
             let Some(run_props) = run_props else {
-                crate::refuse!(NotSupported, return None, "run_props can not be null.");
+                crate::refuse!(NotSupported, return, "run_props can not be null.");
             };
 
             let Some(new_props) = create_new_props(&*run_props) else {

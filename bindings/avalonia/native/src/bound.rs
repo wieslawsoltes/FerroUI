@@ -14,7 +14,7 @@ extern "C" fn not_here() -> ferroui_capi::FerroStatus {
     crate::managed::not_supported("this library was built without it")
 }
 
-static TABLE: [Bound; 1093] = [
+static TABLE: [Bound; 1097] = [
     #[cfg(feature = "color-picker")]
     Bound(ferroui_capi_controls_extra::color_picker::ferro_accent_color_converter_get_accent as *const ()),
     #[cfg(not(feature = "color-picker"))]
@@ -205,7 +205,6 @@ static TABLE: [Bound; 1093] = [
     Bound(crate::members::ferro_avalonia_quartic_ease_in_out_ease as *const ()),
     Bound(crate::members::ferro_avalonia_quintic_ease_in_out_ease as *const ()),
     Bound(crate::members::ferro_avalonia_quintic_ease_out_ease as *const ()),
-    Bound(crate::members_controls::ferro_avalonia_refresh_completion_deferral_get as *const ()),
     Bound(crate::members::ferro_avalonia_render_target_bitmap_create_drawing_context as *const ()),
     Bound(crate::members::ferro_avalonia_render_target_bitmap_render as *const ()),
     Bound(crate::members::ferro_avalonia_shape_create_defining_geometry as *const ()),
@@ -623,14 +622,6 @@ static TABLE: [Bound; 1093] = [
     Bound(ferroui_capi_base::ferro_color_rgb_to_hsl as *const ()),
     Bound(ferroui_capi_base::ferro_color_rgb_to_hsv as *const ()),
     #[cfg(feature = "color-picker")]
-    Bound(ferroui_capi_controls_extra::color_picker::ferro_color_spectrum_automation_peer_is_read_only as *const ()),
-    #[cfg(not(feature = "color-picker"))]
-    Bound(not_here as *const ()),
-    #[cfg(feature = "color-picker")]
-    Bound(ferroui_capi_controls_extra::color_picker::ferro_color_spectrum_automation_peer_value as *const ()),
-    #[cfg(not(feature = "color-picker"))]
-    Bound(not_here as *const ()),
-    #[cfg(feature = "color-picker")]
     Bound(ferroui_capi_controls_extra::color_picker::ferro_color_spectrum_third_component as *const ()),
     #[cfg(not(feature = "color-picker"))]
     Bound(not_here as *const ()),
@@ -666,6 +657,10 @@ static TABLE: [Bound; 1093] = [
     Bound(ferroui_capi_controls::ferro_control_bring_into_view as *const ()),
     Bound(ferroui_capi_controls::ferro_control_bring_into_view_rect as *const ()),
     Bound(ferroui_capi_controls::ferro_control_is_loaded as *const ()),
+    Bound(ferroui_capi_base::ferro_control_theme_based_on as *const ()),
+    Bound(ferroui_capi_base::ferro_control_theme_set_based_on as *const ()),
+    Bound(ferroui_capi_base::ferro_control_theme_set_target_type as *const ()),
+    Bound(ferroui_capi_base::ferro_control_theme_target_type as *const ()),
     Bound(ferroui_capi_base::ferro_corner_radius_parse as *const ()),
     Bound(ferroui_capi_base::ferro_corner_radius_to_string as *const ()),
     Bound(ferroui_capi_base::ferro_cropped_bitmap_invalidated as *const ()),
@@ -1116,7 +1111,6 @@ static TABLE: [Bound; 1093] = [
     Bound(ferroui_capi_base::ferro_ltrb_rect_contains as *const ()),
     Bound(ferroui_capi_base::ferro_ltrb_rect_to_string as *const ()),
     Bound(ferroui_capi_base::ferro_ltrb_rect_union as *const ()),
-    Bound(ferroui_capi_controls::ferro_managed_popup_positioner_place_by_value as *const ()),
     Bound(ferroui_capi_controls::ferro_masked_text_box_mask_completed as *const ()),
     Bound(ferroui_capi_controls::ferro_masked_text_box_mask_full as *const ()),
     #[cfg(feature = "color-picker")]
@@ -1256,8 +1250,6 @@ static TABLE: [Bound; 1093] = [
     Bound(ferroui_capi_controls::ferro_radio_button_automation_peer_is_selected as *const ()),
     Bound(ferroui_capi_base::ferro_rect_parse as *const ()),
     Bound(ferroui_capi_base::ferro_rect_to_string as *const ()),
-    Bound(ferroui_capi_controls::ferro_refresh_completion_deferral_complete as *const ()),
-    Bound(ferroui_capi_controls::ferro_refresh_completion_deferral_new as *const ()),
     Bound(ferroui_capi_controls::ferro_refresh_visualizer_refresh_visualizer_state as *const ()),
     Bound(ferroui_capi_base::ferro_relative_point_parse as *const ()),
     Bound(ferroui_capi_base::ferro_relative_point_to_string as *const ()),
@@ -1322,6 +1314,7 @@ static TABLE: [Bound; 1093] = [
     Bound(ferroui_capi_controls::ferro_selecting_multi_page_resolve_page_at_index as *const ()),
     Bound(ferroui_capi_controls::ferro_selecting_multi_page_selected_page as *const ()),
     Bound(ferroui_capi_controls::ferro_selecting_multi_page_store_selected_index as *const ()),
+    Bound(ferroui_capi_base::ferro_selector_target_type as *const ()),
     Bound(ferroui_capi_base::ferro_selector_to_string_with_owner as *const ()),
     Bound(ferroui_capi_base::ferro_selectors_child as *const ()),
     Bound(ferroui_capi_base::ferro_selectors_class as *const ()),
@@ -1356,7 +1349,11 @@ static TABLE: [Bound; 1093] = [
     Bound(ferroui_capi_controls::ferro_split_view_template_settings as *const ()),
     Bound(ferroui_capi_controls::ferro_stack_panel_get_irregular_snap_points as *const ()),
     Bound(ferroui_capi_base::ferro_stream_geometry_parse as *const ()),
+    Bound(ferroui_capi_base::ferro_style_base_parent as *const ()),
+    Bound(ferroui_capi_base::ferro_style_selector as *const ()),
+    Bound(ferroui_capi_base::ferro_style_set_selector as *const ()),
     Bound(ferroui_capi_base::ferro_styled_element_apply_styling as *const ()),
+    Bound(ferroui_capi_base::ferro_styled_element_name as *const ()),
     Bound(ferroui_capi_base::ferro_styled_element_set_name as *const ()),
     Bound(ferroui_capi_base::ferro_styled_element_styles as *const ()),
     Bound(ferroui_capi_controls::ferro_tab_item_tab_strip_placement as *const ()),
@@ -1505,6 +1502,7 @@ static TABLE: [Bound; 1093] = [
     Bound(ferroui_capi_base::ferro_visual_calculate_distance_from_ancestor as *const ()),
     Bound(ferroui_capi_base::ferro_visual_find_common_visual_ancestor as *const ()),
     Bound(ferroui_capi_base::ferro_visual_get_transformed_bounds as *const ()),
+    Bound(ferroui_capi_base::ferro_visual_invalidate_visual as *const ()),
     Bound(ferroui_capi_base::ferro_visual_is_attached_to_visual_tree as *const ()),
     Bound(ferroui_capi_base::ferro_visual_is_visual_ancestor_of as *const ()),
     Bound(ferroui_capi_controls::ferro_visual_layer_manager_enable_adorner_layer as *const ()),
@@ -1554,7 +1552,7 @@ static TABLE: [Bound; 1093] = [
 /// The table, or NULL for code generated for another one.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_bound(fingerprint: u64) -> *const Bound {
-    if fingerprint == 16000858309852977713 {
+    if fingerprint == 17632147014231784320 {
         TABLE.as_ptr()
     } else {
         std::ptr::null()

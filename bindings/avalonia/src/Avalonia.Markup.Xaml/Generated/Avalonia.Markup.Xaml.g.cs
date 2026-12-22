@@ -11,14 +11,6 @@ namespace Avalonia.Markup.Xaml
         [global::System.Diagnostics.CodeAnalysis.RequiresUnreferencedCodeAttribute("AvaloniaXamlLoader.Load(uri, baseUri) dynamically loads referenced assembly with Avalonia resources.")]
         public static object Load(global::System.Uri uri, global::System.Uri? baseUri = null) => global::Avalonia.Markup.Xaml.AvaloniaXamlLoader.Load(null, uri, baseUri);
     }
-    internal partial struct EagerParentStackEnumerator
-    {
-        public EagerParentStackEnumerator(global::Avalonia.Markup.Xaml.XamlIl.Runtime.IAvaloniaXamlIlEagerParentStackProvider? provider) { this._currentParentsStack = null; this._currentIndex = 0; this._provider = provider; }
-    }
-    internal static unsafe partial class Extensions
-    {
-        public static T? GetService<T>(this global::System.IServiceProvider sp) => (T)sp.GetService(typeof(T));
-    }
     public partial interface IProvideValueTarget
     {
          object TargetObject { get; }
@@ -366,16 +358,6 @@ namespace Avalonia.Markup.Xaml.XamlIl.Runtime
         public string ClrAssemblyName { get; set; } = "";
         public string ClrNamespace { get; set; } = "";
     }
-    internal sealed unsafe partial class FunctionPointerPropertyInfo : global::Avalonia.Data.Core.IPropertyInfo
-    {
-        public string Name { get; }
-        public global::System.Type PropertyType { get; }
-    }
-    internal sealed unsafe partial class FunctionPointerPropertyInfo<TSource, TValue> : global::Avalonia.Data.Core.IPropertyInfo<TSource, TValue>, global::Avalonia.Data.Core.IPropertyInfo where TSource : class
-    {
-        public string Name { get; }
-        public global::System.Type PropertyType { get => typeof(TValue); }
-    }
     public partial interface IAvaloniaXamlIlControlTemplateProvider
     {
     }
@@ -391,18 +373,6 @@ namespace Avalonia.Markup.Xaml.XamlIl.Runtime
     public partial interface IAvaloniaXamlIlXmlNamespaceInfoProvider
     {
          global::System.Collections.Generic.IReadOnlyDictionary<string, global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Markup.Xaml.XamlIl.Runtime.AvaloniaXamlIlXmlNamespaceInfo>> XmlNamespaces { get; }
-    }
-    internal sealed partial class XamlIlParentStackProviderWrapper : global::Avalonia.Markup.Xaml.XamlIl.Runtime.IAvaloniaXamlIlEagerParentStackProvider, global::Avalonia.Markup.Xaml.XamlIl.Runtime.IAvaloniaXamlIlParentStackProvider
-    {
-        public XamlIlParentStackProviderWrapper(global::Avalonia.Markup.Xaml.XamlIl.Runtime.IAvaloniaXamlIlParentStackProvider provider) { this._provider = provider; }
-        public global::Avalonia.Markup.Xaml.XamlIl.Runtime.IAvaloniaXamlIlEagerParentStackProvider? ParentProvider { get => null; }
-    }
-    public static unsafe partial class XamlIlRuntimeHelpers
-    {
-        public static global::System.IServiceProvider CreateInnerServiceProviderV1(global::System.IServiceProvider compiled) => new global::Avalonia.Markup.Xaml.XamlIl.Runtime.XamlIlRuntimeHelpers.InnerServiceProvider(compiled);
-        public static global::System.IServiceProvider CreateRootServiceProviderV2() => new global::Avalonia.Markup.Xaml.XamlIl.Runtime.XamlIlRuntimeHelpers.RootServiceProvider(new global::Avalonia.Controls.NameScope(), null);
-        public static global::System.IServiceProvider CreateRootServiceProviderV3(global::System.IServiceProvider? parentServiceProvider) => new global::Avalonia.Markup.Xaml.XamlIl.Runtime.XamlIlRuntimeHelpers.RootServiceProvider(new global::Avalonia.Controls.NameScope(), parentServiceProvider);
-        public static global::System.Func<global::System.IServiceProvider, object> DeferredTransformationFactoryV1(global::System.Func<global::System.IServiceProvider, object> builder, global::System.IServiceProvider provider) => global::Avalonia.Markup.Xaml.XamlIl.Runtime.XamlIlRuntimeHelpers.DeferredTransformationFactoryV2<global::Avalonia.Controls.Control>(builder, provider);
     }
 }
 

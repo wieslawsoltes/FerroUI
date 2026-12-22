@@ -9,7 +9,14 @@ namespace Avalonia.Markup.Xaml.MarkupExtensions
 {
     public sealed unsafe partial class DynamicResourceExtension : IFollowedBinding
     {
-        BindingPriority? IFollowedBinding.Followed(AvaloniaProperty property, FollowedForm* form) => NativeResources.Follow(ResourceKey, _anchor, _themeVariant, form) ? _priority : null;
+        BindingPriority? IFollowedBinding.Followed(AvaloniaProperty property, FollowedForm* form)
+        {
+            if (ResourceKey is null) return null;
+            (form->Variant, form->Place) = (_themeVariant?.Number ?? 0, _anchor is AvaloniaObject or IResourceProvider ? NativeResources.HandleOf(_anchor) : 0);
+            // The number of a key holds for the next call.
+            form->Key = NativeResources.KeyOf(ResourceKey);
+            return _priority;
+        }
 
         /// <summary>The values of the resource for what is no property of the store.</summary>
         private IObservable<object?> ValuesFor(AvaloniaObject target, AvaloniaProperty? property)

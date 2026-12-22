@@ -60241,7 +60241,7 @@
       "id": "src.ferro_ui_system.handler_list_sparse_tombstone_compaction",
       "file": "src/FerroUI.System/events/handler_list.rs",
       "law": "FerroLean.Src.FerroUISystem.Events.handler_list_strictly_sorted_append_and_remove",
-      "pattern": "enum\\ HandlerState<F:\\ \\?Sized>"
+      "pattern": "const\\ REMOVED:\\ u64\\ =\\ 1\\ <<\\ 63;"
     },
     {
       "id": "src.ferro_ui_base.property_changed_filtered_listener_dispatch",
@@ -61184,6 +61184,12 @@
       "file": "src/FerroUI.Base/styled_element.rs",
       "pattern": "self\\.hears_resources\\.replace\\(true\\) \\{\\s*return;\\s*\\}\\s*if let Some\\(parent\\) = self\\.parent\\(\\) \\{\\s*parent\\.hear_resources\\(\\)",
       "law": "FerroLean.Src.FerroUIBase.HearersBelow.whoever_hears_is_told"
+    },
+    {
+      "id": "base.resources.a_shared_state_has_its_version",
+      "file": "src/FerroUI.Base/styling/engine/found.rs",
+      "pattern": "asked\\.versions == now && asked\\.theme == theme && is_same_place\\(&asked\\.place, &place\\)[\\s\\S]*?if is_kept && versions\\(\\) == now",
+      "law": "FerroLean.Src.FerroUIBase.FoundResources.what_is_shared_is_what_a_look_finds"
     },
     {
       "id": "avalonia.object_values.last_copy_frees",

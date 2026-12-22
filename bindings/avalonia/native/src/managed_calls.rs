@@ -2,7 +2,7 @@
 //! `bindings/avalonia/bridge.json`: do not edit.
 
 use crate::managed_events::InputEvent;
-use ferroui_capi::{FerroHandle, FerroStatus, FerroValue};
+use ferroui_capi::{FerroHandle, FerroStatus};
 use std::ffi::c_void;
 
 /// The class overrides `MeasureOverride`.
@@ -51,6 +51,10 @@ pub const HOOK_PEER: u32 = 1 << 20;
 pub const HOOK_ENABLED: u32 = 1 << 21;
 /// The class overrides `BypassFlowDirectionPolicies`.
 pub const HOOK_MIRROR: u32 = 1 << 22;
+/// The class overrides `LogicalChildrenCollectionChanged`: it hears its children from the first on.
+pub const HOOK_CHILDREN: u32 = 1 << 23;
+/// The class is one of an application, whose properties may have defaults of its own.
+pub const HOOK_DEFAULTS: u32 = 1 << 24;
 
 /// The functions of .NET. The first argument of each is the `GCHandle` of the object.
 #[repr(C)]
@@ -66,8 +70,6 @@ pub struct ManagedCallbacks {
     pub bounds_changed: unsafe extern "C" fn(*mut c_void, before: *const f64, after: *const f64),
     /// The measure of the element is no longer valid.
     pub measure_invalidated: unsafe extern "C" fn(*mut c_void),
-    /// The update of the data context of the element begins, or ends.
-    pub data_context: unsafe extern "C" fn(*mut c_void, is_begin: bool),
     /// Builds the control template `template` for the object, registers its names in `scope`, and returns
     /// the element of its root (0 for none). Null for `template`: what it built last is removed. A scope of
     /// 0: a part of the object that is not of its template, as an adorner.
@@ -116,7 +118,7 @@ pub struct ManagedCallbacks {
     /// FerroUI, 1 for true, and 0 for anything else.
     pub value_of: unsafe extern "C" fn(*mut c_void, property: i32) -> FerroHandle,
     /// An event of the input, for the handlers of the object or for the member it overrides.
-    pub input: unsafe extern "C" fn(*mut c_void, input: *mut InputEvent),
+    pub input: unsafe extern "C" fn(*mut c_void, input: *mut InputEvent) -> FerroStatus,
     /// Calls the member a class overrides, by its number in `members`.
     pub member: unsafe extern "C" fn(*mut c_void, member: i32),
     /// Calls such a member that takes more than its number, which lies in the place of the four numbers: one
@@ -137,8 +139,6 @@ pub struct ManagedCallbacks {
     /// A list of the children of the element .NET follows is another one: at a place some went and then
     /// others came, or it is to be read again (-1).
     pub children_changed: unsafe extern "C" fn(*mut c_void, which: i32, at: i32, removed: i32, added: i32),
-    /// FerroUI gave a property another value (`reports`); the number is the one .NET gave the property.
-    pub property_changed: unsafe extern "C" fn(*mut c_void, property: i32, value: *const FerroValue),
     /// A property of an object .NET made has another value (`store.rs`): the number is the one .NET gave the
     /// property, the flags say whether it is the effective value (1) and whether there is the value before
     /// (2), which values begins with; the new one is 32 bytes after it, for a direct property where they say
@@ -174,6 +174,9 @@ pub struct ManagedCallbacks {
     pub let_go: unsafe extern "C" fn(*mut c_void),
     /// Asks the member a class overrides that answers yes or no, by its number in `members` (`asks`).
     pub member_is: unsafe extern "C" fn(*mut c_void, member: i32) -> bool,
+    /// FerroUI gave a property another value (`reports`), which is a `ValueForm`; the number is the one .NET
+    /// gave the property.
+    pub property_changed: unsafe extern "C" fn(*mut c_void, property: i32, value: *const c_void),
 }
 
 #[cfg(test)]
@@ -190,7 +193,6 @@ impl ManagedCallbacks {
         unsafe extern "C" fn render(_: *mut c_void, _: i64) {}
         unsafe extern "C" fn bounds_changed(_: *mut c_void, _: *const f64, _: *const f64) {}
         unsafe extern "C" fn measure_invalidated(_: *mut c_void) {}
-        unsafe extern "C" fn data_context(_: *mut c_void, _: bool) {}
         unsafe extern "C" fn build_template(_: *mut c_void, _: *mut c_void, _: i64) -> FerroHandle {
             0
         }
@@ -234,7 +236,9 @@ impl ManagedCallbacks {
         unsafe extern "C" fn value_of(_: *mut c_void, _: i32) -> FerroHandle {
             0
         }
-        unsafe extern "C" fn input(_: *mut c_void, _: *mut InputEvent) {}
+        unsafe extern "C" fn input(_: *mut c_void, _: *mut InputEvent) -> FerroStatus {
+            FERRO_OK
+        }
         unsafe extern "C" fn member(_: *mut c_void, _: i32) {}
         unsafe extern "C" fn member_with(_: *mut c_void, _: i32, _: *mut f64) {}
         unsafe extern "C" fn command(_: *mut c_void, _: bool) -> bool {
@@ -245,7 +249,6 @@ impl ManagedCallbacks {
         }
         unsafe extern "C" fn tree(_: *mut c_void, _: i32, _: *const c_void, _: *const c_void, _: *const c_void) {}
         unsafe extern "C" fn children_changed(_: *mut c_void, _: i32, _: i32, _: i32, _: i32) {}
-        unsafe extern "C" fn property_changed(_: *mut c_void, _: i32, _: *const FerroValue) {}
         unsafe extern "C" fn value_changed(_: *mut c_void, _: i32, _: i32, _: i32, _: *const c_void) {}
         unsafe extern "C" fn coerce(_: *mut c_void, _: i32, _: *const c_void) -> bool {
             false
@@ -276,13 +279,13 @@ impl ManagedCallbacks {
         unsafe extern "C" fn member_is(_: *mut c_void, _: i32) -> bool {
             false
         }
+        unsafe extern "C" fn property_changed(_: *mut c_void, _: i32, _: *const c_void) {}
         Self {
             measure,
             arrange,
             render,
             bounds_changed,
             measure_invalidated,
-            data_context,
             build_template,
             template_applied,
             register_presenter,
@@ -311,7 +314,6 @@ impl ManagedCallbacks {
             popup_event,
             tree,
             children_changed,
-            property_changed,
             value_changed,
             coerce,
             selection_changed,
@@ -326,6 +328,7 @@ impl ManagedCallbacks {
             timer,
             let_go,
             member_is,
+            property_changed,
         }
     }
 }

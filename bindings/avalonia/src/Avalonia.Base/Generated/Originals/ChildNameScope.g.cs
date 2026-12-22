@@ -9,7 +9,7 @@ namespace Avalonia.Controls
     internal partial class ChildNameScope : INameScope
     {
         private readonly INameScope _parentScope;
-        private readonly NameScope _inner = new NameScope();
+        internal readonly NameScope _inner = new NameScope();
         public ChildNameScope(INameScope parentScope)
         {
             _parentScope = parentScope;
