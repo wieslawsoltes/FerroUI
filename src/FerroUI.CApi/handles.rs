@@ -39,6 +39,28 @@ impl Table {
         // An object of another thread has the number of a slot there.
         self.slots.get(index)?.object.as_ref().is_some_and(|held| std::ptr::eq::<FerroObject>(&**held, object)).then_some(index)
     }
+
+    /// The handle of an object with one more reference counted, which it has already or gets now. `None` where that are too many.
+    #[inline]
+    fn give(&mut self, object: Ref<FerroObject>) -> Option<FerroHandle> {
+        if let Some(index) = self.place(&object) {
+            let slot = &mut self.slots[index];
+            slot.count = slot.count.checked_add(1)?;
+            return Some(join(index, slot.generation));
+        }
+        let index = match self.free.pop() {
+            Some(index) => index as usize,
+            None => {
+                self.slots.push(Slot { generation: 1, count: 0, object: None });
+                self.slots.len() - 1
+            }
+        };
+        let slot = &mut self.slots[index];
+        object.set_record_number(index as u32 + 1);
+        slot.count = 1;
+        slot.object = Some(object);
+        Some(join(index, slot.generation))
+    }
 }
 
 impl Drop for Table {
@@ -122,27 +144,21 @@ pub(crate) fn find(object: &FerroObject) -> Option<FerroHandle> {
 /// A handle for `object` with one more reference counted: its handle if it has one, else a new
 /// one. An error off the UI thread.
 pub(crate) fn insert(object: Ref<FerroObject>) -> Result<FerroHandle> {
-    TABLE
-        .with(|table| {
-            if let Some(index) = table.place(&object) {
-                let slot = &mut table.slots[index];
-                slot.count = slot.count.checked_add(1)?;
-                return Some(join(index, slot.generation));
+    TABLE.with(|table| table.give(object))?.ok_or_else(|| Error::new(FERRO_BAD_HANDLE, "handle reference count overflow"))
+}
+
+/// As [`handle_of`] for all of `objects` that are there, with one look at the thread and at the table for them: `given` hears the place of each and its
+/// handle, and uses no handle itself. Whether this is the UI thread.
+#[doc(hidden)]
+pub fn handles_of(objects: &mut [Option<Ref<FerroObject>>], mut given: impl FnMut(usize, FerroHandle)) -> bool {
+    let given = TABLE.with(|table| {
+        for (place, object) in objects.iter_mut().enumerate() {
+            if let Some(handle) = object.take().and_then(|object| table.give(object)) {
+                given(place, handle);
             }
-            let index = match table.free.pop() {
-                Some(index) => index as usize,
-                None => {
-                    table.slots.push(Slot { generation: 1, count: 0, object: None });
-                    table.slots.len() - 1
-                }
-            };
-            let slot = &mut table.slots[index];
-            object.set_record_number(index as u32 + 1);
-            slot.count = 1;
-            slot.object = Some(object);
-            Some(join(index, slot.generation))
-        })?
-        .ok_or_else(|| Error::new(FERRO_BAD_HANDLE, "handle reference count overflow"))
+        }
+    });
+    given.is_ok()
 }
 
 /// As [`insert`] for an object the caller keeps: where it has a handle already, no reference to the object is counted for a moment.

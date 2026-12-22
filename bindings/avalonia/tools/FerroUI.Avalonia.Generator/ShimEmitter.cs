@@ -1582,7 +1582,7 @@ internal sealed partial class ShimEmitter
                     var baseSlot = FindVirtualBaseSlot(owner, m);
                     if (baseSlot != null)
                     {
-                        mods[0] = GetMethodVisibility(baseSlot);
+                        mods[0] = baseSlot.IsFamilyOrAssembly && !baseSlot.Module.Assembly.GetName().Name!.StartsWith("Avalonia", StringComparison.Ordinal) ? "protected" : GetMethodVisibility(baseSlot);
                     }
                 }
             }
@@ -2338,7 +2338,7 @@ internal sealed partial class ShimEmitter
     {
         if (m.IsPublic) return "public";
         // What overrides a member of another assembly that does not know this one as a friend says "protected" alone, though its metadata says both.
-        if (m.IsFamilyOrAssembly) return m is MethodInfo { IsVirtual: true } own && own.GetBaseDefinition().DeclaringType!.Assembly is var from && from != own.DeclaringType!.Assembly && !from.GetName().Name!.StartsWith("Avalonia", StringComparison.Ordinal) ? "protected" : "protected internal";
+        if (m.IsFamilyOrAssembly) return "protected internal";
         if (m.IsFamily) return "protected";
         return m.IsFamilyAndAssembly ? "private protected" : m.IsPrivate ? "private" : "internal";
     }

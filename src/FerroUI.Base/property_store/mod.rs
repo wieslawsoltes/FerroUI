@@ -57,3 +57,5 @@ pub(crate) use value_store::ValueStore;
 pub(crate) use value_store::{frames_and_rules, take_going_counts};
 #[cfg(all(feature = "language-binding", test))]
 pub(crate) use value_store::{take_beginnings, take_turns};
+#[cfg(feature = "language-binding")]
+pub(crate) use value_store::states_going;

@@ -103,7 +103,7 @@ pub(crate) fn a_change_of_net_is_not_told_to_it_again() {
     peer.raise_property_changed_event(name, None, text("three"));
     assert_eq!(TOLD.take(), [(7, Some("one".to_owned())), (7, Some("three".to_owned()))]);
     // The object of .NET is gone, and another one comes for the same peer: it is told once.
-    crate::managed::forget(handle, 8 as *mut c_void);
+    crate::managed::forget([(handle, 8)].into_iter());
     peer.raise_property_changed_event(name, None, text("four"));
     assert_eq!(ferro_avalonia_managed_attach(handle, 16 as *mut c_void, 0), FERRO_OK);
     peer.raise_property_changed_event(name, None, text("five"));
