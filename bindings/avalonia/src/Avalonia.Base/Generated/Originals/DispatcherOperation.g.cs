@@ -26,8 +26,6 @@ public partial class DispatcherOperation
 
     protected internal object? Callback;
     protected object? TaskSource;
-    internal bool IsQueued => Chain != null;
-
     private EventHandler? _aborted;
     private EventHandler? _completed;
     private DispatcherPriority _priority;

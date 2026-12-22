@@ -74,7 +74,7 @@ impl IndexerBindingExpression {
 /// is not of the receiving type is passed on as it is, and is the invalid
 /// value it is upstream.
 fn cast_to_property(value: BoxedValue, property: &'static FerroProperty) -> BoxedValue {
-    let target = ValueType::new(property.property_type(), property.property_type_name());
+    let target = crate::type_names::value_type_of(property);
     if ValueType::of_value(&*value).id() == target.id() {
         return value;
     }

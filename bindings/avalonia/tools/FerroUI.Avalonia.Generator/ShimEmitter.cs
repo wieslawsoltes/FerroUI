@@ -1047,7 +1047,7 @@ internal sealed partial class ShimEmitter
     {
         if (_table.Compared.TryGetValue(owner.FullName ?? "", out var names)) return [.. names.Split(' ').Select(name => owner.GetProperty(name) ?? throw new InvalidOperationException($"{owner.FullName} has no {name}"))];
         var all = owner.GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly);
-        var known = all.Where(p => IsCarried(owner, p) || IsRecord(owner) && p.GetGetMethod() != null && IsPlain(owner, p)).ToList();
+        var known = all.Where(p => IsCarried(owner, p) || IsRecord(owner) && p.GetGetMethod() != null && (IsPlain(owner, p) || KeepsFields(owner) && _plain.IsRead(p))).ToList();
         // A value somebody wrote by hand is one as well: without it different objects would be equal.
         return known.Count == 0 ? known : all.Where(p => known.Contains(p) || IsByHand(owner, p) && p.GetGetMethod() != null && p.GetIndexParameters().Length == 0).ToList();
     }
@@ -1238,6 +1238,7 @@ internal sealed partial class ShimEmitter
             ? $"{string.Join(" ", mods)} {propType} this[{FormatParameters(idx)}]"
             : $"{string.Join(" ", mods)} {propType} {Esc(p.Name)}";
 
+        int attributesAt = sb.Length;
         EmitAttributes(sb, p, indent);
         if (HasAttr(p, "System.Runtime.CompilerServices.RequiredMemberAttribute")) header = header[..propVis.Length] + " required" + header[propVis.Length..];
         bool isAbstractMember = !isInterface && mods.Contains("abstract");
@@ -1337,7 +1338,8 @@ internal sealed partial class ShimEmitter
         }
         if (IsBound(owner) && (gVis ? Binder!.Getter(owner, p) : "") is { } read && (sVis ? Binder!.Setter(owner, p) : "") is { } write)
         {
-            foreach (var kept in Binder!.KeptMembers(owner, p, ref read)) sb.AppendLine(indent + kept);
+            // Before the attributes, which are those of the property.
+            sb.Insert(attributesAt, string.Concat(Binder!.KeptMembers(owner, p, ref read).Select(kept => indent + kept + Environment.NewLine)));
             if (sVis && IsTold(owner) && write.StartsWith("{ ", StringComparison.Ordinal)) write = $"{{ if (global::System.Collections.Generic.EqualityComparer<{propType}>.Default.Equals({Esc(p.Name)}, value)) return; {write[2..^2]} {Tells(owner, Esc(p.Name))} }}";
             sb.AppendLine($"{indent}{header} {{ {(gVis ? $"{AccessorPrefix(getter!, propVis)}get {read} " : "")}{(sVis ? $"{AccessorPrefix(setter!, propVis)}{(isInitOnly ? "init" : "set")} {write} " : "")}}}");
             return;
@@ -2064,10 +2066,15 @@ internal sealed partial class ShimEmitter
             var fn = ca.AttributeType.FullName;
             if (isEnum && fn == "System.FlagsAttribute")
                 sb.AppendLine($"{indent}[global::System.Flags]");
-            else if (fn == "System.AttributeUsageAttribute" || fn != "System.Reflection.DefaultMemberAttribute" && (AttributeCheck.IsCarried(fn!) || AttributeCheck.IsWritten(fn!) && !_kernel.DeclaredTypes.Contains(GetTypeKey(t))))
+            else if (fn == "System.AttributeUsageAttribute" || fn != "System.Reflection.DefaultMemberAttribute" && AttributeCheck.IsWritten(fn!) && !_kernel.Attributes.Contains($"{GetTypeKey(t)}:{ca.AttributeType.Name.Replace("Attribute", "")}") && !NamesHidden(t, ca))
                 sb.AppendLine(indent + FormatAttribute(ca));
         }
     }
+
+    /// <summary>Whether a debugger is told to show a member that is not there: what only the original has inside.</summary>
+    private static bool NamesHidden(Type t, CustomAttributeData ca)
+        => ca.AttributeType.Name == "DebuggerDisplayAttribute" && ca.ConstructorArguments is [{ Value: string text }]
+            && text.Split('{').Skip(1).Select(static part => new string([.. part.TakeWhile(static c => char.IsLetterOrDigit(c) || c == '_')])).Any(name => name.Length > 0 && t.GetMember(name).Length == 0);
 
     private string FormatAttribute(CustomAttributeData ca)
     {

@@ -174,7 +174,8 @@ internal sealed class OriginalSource
                 }).ToHashSet();
                 var kept = type.BaseList?.Types.Where(one => said.Contains($"{one.Type.ToString().Replace(" ", "")}.")).ToArray() ?? [];
                 type = type.WithBaseList(kept.Length == 0 ? null : SyntaxFactory.BaseList(SyntaxFactory.SeparatedList(kept)).NormalizeWhitespace());
-                if (type is RecordDeclarationSyntax record)
+                // A class is a record in all its parts, unless one of them is written as none.
+                if (type is RecordDeclarationSyntax record && (record.ClassOrStructKeyword.IsKind(SyntaxKind.StructKeyword) || record.ParameterList != null || kernel.DeclaredTypes.Contains(full) && !kernel.Records.Contains(full)))
                     type = (TypeDeclarationSyntax)SyntaxFactory.ParseMemberDeclaration($"{record.Modifiers} {(record.ClassOrStructKeyword.IsKind(SyntaxKind.StructKeyword) ? "struct" : "class")} {record.Identifier}{record.TypeParameterList} {{ }}")!.NormalizeWhitespace() is var plain ? ((TypeDeclarationSyntax)plain).WithMembers(record.Members) : type;
             }
             return isWhole || type.Modifiers.Any(SyntaxKind.PartialKeyword) ? type : type.AddModifiers(SyntaxFactory.Token(SyntaxKind.PartialKeyword));

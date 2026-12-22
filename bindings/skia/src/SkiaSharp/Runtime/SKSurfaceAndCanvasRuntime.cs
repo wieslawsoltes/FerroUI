@@ -788,7 +788,7 @@ namespace SkiaSharp
         }
         public void DrawPicture(SKPicture picture, SKPoint p, SKPaint? paint = null) => DrawPicture(picture, p.X, p.Y, paint);
 
-        public void DrawDrawable(SKDrawable drawable, ref SKMatrix matrix) => drawable?.Draw(this, ref matrix);
+        public void DrawDrawable(SKDrawable drawable, in SKMatrix matrix) => drawable?.Draw(this, in matrix);
         public void DrawDrawable(SKDrawable drawable, float x, float y) => drawable?.Draw(this, x, y);
         public void DrawDrawable(SKDrawable drawable, SKPoint p) => drawable?.Draw(this, p.X, p.Y);
 
@@ -837,17 +837,17 @@ namespace SkiaSharp
                 DrawRect(mesh.Bounds, paint);
         }
 
-        public void DrawAtlas(SKImage atlas, SKRect[] sprites, SKRotationScaleMatrix[] transforms, SKPaint? paint)
+        public void DrawAtlas(SKImage atlas, SKRect[] sprites, SKRotationScaleMatrix[] transforms, SKPaint? paint = null)
             => DrawAtlas(atlas, sprites, transforms, null, SKBlendMode.Dst, SKSamplingOptions.Default, SKRect.Empty, paint);
-        public void DrawAtlas(SKImage atlas, SKRect[] sprites, SKRotationScaleMatrix[] transforms, SKSamplingOptions sampling, SKPaint? paint)
+        public void DrawAtlas(SKImage atlas, SKRect[] sprites, SKRotationScaleMatrix[] transforms, SKSamplingOptions sampling, SKPaint? paint = null)
             => DrawAtlas(atlas, sprites, transforms, null, SKBlendMode.Dst, sampling, SKRect.Empty, paint);
-        public void DrawAtlas(SKImage atlas, SKRect[] sprites, SKRotationScaleMatrix[] transforms, SKColor[]? colors, SKBlendMode mode, SKPaint? paint)
+        public void DrawAtlas(SKImage atlas, SKRect[] sprites, SKRotationScaleMatrix[] transforms, SKColor[]? colors, SKBlendMode mode, SKPaint? paint = null)
             => DrawAtlas(atlas, sprites, transforms, colors, mode, SKSamplingOptions.Default, SKRect.Empty, paint);
-        public void DrawAtlas(SKImage atlas, SKRect[] sprites, SKRotationScaleMatrix[] transforms, SKColor[]? colors, SKBlendMode mode, SKSamplingOptions sampling, SKPaint? paint)
+        public void DrawAtlas(SKImage atlas, SKRect[] sprites, SKRotationScaleMatrix[] transforms, SKColor[]? colors, SKBlendMode mode, SKSamplingOptions sampling, SKPaint? paint = null)
             => DrawAtlas(atlas, sprites, transforms, colors, mode, sampling, SKRect.Empty, paint);
-        public void DrawAtlas(SKImage atlas, SKRect[] sprites, SKRotationScaleMatrix[] transforms, SKColor[]? colors, SKBlendMode mode, SKRect cullRect, SKPaint? paint)
+        public void DrawAtlas(SKImage atlas, SKRect[] sprites, SKRotationScaleMatrix[] transforms, SKColor[]? colors, SKBlendMode mode, SKRect cullRect, SKPaint? paint = null)
             => DrawAtlas(atlas, sprites, transforms, colors, mode, SKSamplingOptions.Default, cullRect, paint);
-        public void DrawAtlas(SKImage atlas, SKRect[] sprites, SKRotationScaleMatrix[] transforms, SKColor[]? colors, SKBlendMode mode, SKSamplingOptions sampling, SKRect cullRect, SKPaint? paint)
+        public void DrawAtlas(SKImage atlas, SKRect[] sprites, SKRotationScaleMatrix[] transforms, SKColor[]? colors, SKBlendMode mode, SKSamplingOptions sampling, SKRect cullRect, SKPaint? paint = null)
         {
             if (_handle == IntPtr.Zero || atlas is null || atlas._handle == IntPtr.Zero || sprites is null || transforms is null || !FerroSkiaNative.HasV3) return;
             int n = Math.Min(sprites.Length, transforms.Length);
@@ -1046,7 +1046,7 @@ namespace SkiaSharp
         public SKRect Bounds => OnGetBounds();
         public int ApproximateBytesUsed => OnGetApproximateBytesUsed();
 
-        public void Draw(SKCanvas canvas, ref SKMatrix matrix)
+        public void Draw(SKCanvas canvas, in SKMatrix matrix)
         {
             if (canvas is null) return;
             canvas.Save();
@@ -1751,9 +1751,9 @@ namespace SkiaSharp
             if (string.IsNullOrEmpty(filename) || !File.Exists(filename)) return null;
             return FromEncodedData(File.ReadAllBytes(filename));
         }
-        public static SKImage? FromEncodedData(Stream stream)
+        public static SKImage? FromEncodedData(Stream data)
         {
-            if (stream is null) return null;
+            if (data is not { } stream) return null;
             if (stream is MemoryStream existingMs && existingMs.TryGetBuffer(out var seg))
             {
                 long pos64 = existingMs.Position;
@@ -2356,7 +2356,7 @@ namespace SkiaSharp
 
         public SKCanvas? RecordingCanvas => _recordingCanvas;
 
-        public SKCanvas BeginRecording(SKRect cullRect, bool useRTree = false)
+        public SKCanvas BeginRecording(SKRect cullRect, bool useRTree)
         {
             if (_recordingCanvas != null)
             {

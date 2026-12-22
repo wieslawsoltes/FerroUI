@@ -16,11 +16,15 @@ namespace Avalonia.Markup.Xaml
 
         public static void Load(object obj)
         {
+            if (OwnMarkup.LoadsMarkup && OwnMarkup.Load(null, obj))
+                return;
             throw new XamlLoadException($"No precompiled XAML found for {obj.GetType()}, make sure to specify x:Class and include your XAML file as AvaloniaResource");
         }
 
         public static void Load(IServiceProvider? sp, object obj)
         {
+            if (OwnMarkup.LoadsMarkup && OwnMarkup.Load(sp, obj))
+                return;
             throw new XamlLoadException($"No precompiled XAML found for {obj.GetType()}, make sure to specify x:Class and include your XAML file as AvaloniaResource");
         }
 
@@ -59,7 +63,7 @@ namespace Avalonia.Markup.Xaml
             }
 
             var runtimeLoader = AvaloniaLocator.Current.GetService<IRuntimeXamlLoader>();
-            if (runtimeLoader != null)
+            if (runtimeLoader != null || OwnMarkup.LoadsMarkup && assetLocator.Exists(uri, baseUri))
             {
                 var asset = assetLocator.OpenAndGetAssembly(uri, baseUri);
                 using (var stream = asset.stream)
@@ -72,7 +76,7 @@ namespace Avalonia.Markup.Xaml
                     {
                         LocalAssembly = asset.assembly
                     };
-                    return runtimeLoader.Load(document, configuration);
+                    return runtimeLoader != null ? runtimeLoader.Load(document, configuration) : OwnMarkup.LoadsMarkup ? AvaloniaRuntimeXamlLoader.Load(document, configuration) : null !;
                 }
             }
 

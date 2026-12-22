@@ -243,12 +243,33 @@ mod tests {
     #[cfg(all(feature = "headless", feature = "skia"))]
     use std::ffi::CString;
 
+    /// The library keeps no name of a Rust type of a value (`original-names` of `ferroui-base`): each is looked up for the message.
+    fn messages_name_types_as_the_original_does() {
+        use ferroui_base::data::core::ValueType;
+        use ferroui_base::type_names::{stored_name, type_name};
+        use ferroui_base::{AnyValue, Ref};
+        use ferroui_controls::Border;
+
+        struct Unknown;
+        assert_eq!(stored_name::<String>(), "");
+        assert_eq!(type_name::<String>(), "System.String");
+        assert!(std::ptr::eq(type_name::<String>(), type_name::<Option<String>>()), "a text is kept once");
+        let border = Border::new();
+        let class = border.get_type().full_name();
+        assert_eq!(type_name::<Ref<Border>>(), class);
+        assert_eq!(ValueType::of::<Option<Ref<Border>>>().name(), class);
+        assert_eq!((&Some(border) as &dyn AnyValue).type_name(), class);
+        // Nothing is known of it: its number.
+        assert!(type_name::<Unknown>().starts_with("TypeId("));
+    }
+
     /// What needs the UI thread, which is the first one that asks: one test for all of it.
     #[test]
     fn on_the_ui_thread() {
         assert_eq!(ferroui_capi::ferro_init(), ferroui_capi::FERRO_OK);
         class_parts::all();
         slots::all_kinds();
+        messages_name_types_as_the_original_does();
         managed::tests::the_second_object_of_an_element_stays_when_the_first_is_released();
         managed::tests::an_event_is_told_from_its_first_handler_on();
         records::tests::a_record_goes_with_the_last_handle();

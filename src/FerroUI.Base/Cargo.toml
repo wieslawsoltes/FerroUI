@@ -36,6 +36,10 @@ memory-diagnostics = []
 # (`language_binding`): what the changes of a property have an effect on. Off by default, so that an application
 # without such a binding keeps nothing for it; the library of that binding turns it on.
 language-binding = []
+# Messages name a type as the original does (`System.String`, the full name of a class) and the names Rust has for the types of
+# values are not kept (`type_names`). Off by default: an application in Rust reads the names it wrote. The library of a binding
+# whose applications know the names of the original only turns it on.
+original-names = []
 # The JSON of Chromium's custom clipboard format map, which exchanges application formats with a
 # browser. Off by default: an application that does not enable it neither publishes nor reads the
 # map and links no JSON library. Enabled by `ferroui-edit`.

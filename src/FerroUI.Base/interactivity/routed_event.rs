@@ -247,7 +247,7 @@ fn create_inner<TEventArgs: IRoutedEventArgs>(
         name: name.into(),
         routing_strategies,
         event_args_type: TypeId::of::<TEventArgs>(),
-        event_args_type_name: std::any::type_name::<TEventArgs>(),
+        event_args_type_name: crate::type_names::stored_name::<TEventArgs>(),
         event_args_is: TEventArgs::is_args_type,
         owner_type,
         raised: RoutedEventObservable { handlers: HandlerList::new(), listeners: Cell::new(0) },
@@ -304,7 +304,7 @@ impl<TEventArgs: ?Sized> RoutedEvent<TEventArgs> {
     /// The Rust type name of the event's args.
     #[inline]
     pub fn event_args_type_name(&self) -> &'static str {
-        self.inner.event_args_type_name
+        crate::type_names::name_of(self.inner.event_args_type, self.inner.event_args_type_name)
     }
 
     /// Whether the event's args type is `T` or derives from it, i.e. whether

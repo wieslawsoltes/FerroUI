@@ -78,6 +78,40 @@ internal static partial class Program
         window.Close();
     }
 
+    /// <summary>What a property refuses, and what it does with a value it takes.</summary>
+    private static void TestValuesOfProperties()
+    {
+        static string? Refusal<T>(Action does) where T : Exception
+        {
+            try { does(); }
+            catch (T e) { return e.Message; }
+            return null;
+        }
+        var place = new PopupPositionerParameters { Anchor = PopupAnchor.TopLeft, Gravity = PopupGravity.Bottom };
+        Assert(Refusal<ArgumentException>(() => place.Anchor = PopupAnchor.Left | PopupAnchor.Right) == "Opposite edges specified" && place.Anchor == PopupAnchor.TopLeft, $"Opposite edges are refused, got {place.Anchor}");
+        Assert(Refusal<ArgumentException>(() => place.Gravity = PopupGravity.TopLeft | PopupGravity.Bottom) == "Opposite edges specified" && place.Gravity == PopupGravity.Bottom, $"as for the gravity, got {place.Gravity}");
+        Assert(place != new PopupPositionerParameters { Anchor = PopupAnchor.TopLeft, Gravity = PopupGravity.Top }, "The gravity is compared");
+        Assert(place == new PopupPositionerParameters { Anchor = PopupAnchor.TopLeft, Gravity = PopupGravity.Bottom }, "Parameters with the same values are equal");
+
+        var error = new CalendarDatePickerDateValidationErrorEventArgs(null!, "text");
+        Assert(Refusal<ArgumentException>(() => error.ThrowException = true) == "Cannot Throw Null Exception" && !error.ThrowException, "No exception can not be thrown");
+        var application = Application.Current!;
+        Assert(Refusal<InvalidOperationException>(() => application.ApplicationLifetime = null)?.Contains("ApplicationLifetime") == true, "An application that runs keeps its lifetime");
+
+        var (first, second) = (new Border(), new Border());
+        var content = new global::Avalonia.Controls.Chrome.WindowDrawnDecorationsContent { Overlay = first, Underlay = second };
+        Assert(ReferenceEquals(content.Overlay, first) && ReferenceEquals(first.Parent, content) && ReferenceEquals(second.Parent, content), $"What decorates a window is a child of it, got {first.Parent}, {second.Parent}");
+        content.Overlay = null;
+        Assert(content.Overlay is null && first.Parent is null, "and is none when it is replaced");
+
+        var day = new DateTimeOffset(2024, 5, 6, 0, 0, 0, TimeSpan.Zero);
+        var picker = new DatePicker();
+        var told = new List<DateTimeOffset?>();
+        picker.SelectedDateChanged += (_, e) => told.Add(e.NewDate);
+        picker.SelectedDate = day;
+        Assert(told is [{ } one] && one == day, $"A picker tells its date once, not {told.Count} times");
+    }
+
     /// <summary>The container of the source of an event in a tree, the gestures of the platform, and the feedback of an element.</summary>
     private static void TestMembersThatAnswer()
     {

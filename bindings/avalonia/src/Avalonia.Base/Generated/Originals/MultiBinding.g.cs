@@ -13,12 +13,6 @@ namespace Avalonia.Data
 {
     public sealed partial class MultiBinding
     {
-        public MultiBinding()
-        {
-            FallbackValue = AvaloniaProperty.UnsetValue;
-            TargetNullValue = AvaloniaProperty.UnsetValue;
-        }
-
         private MultiBindingExpression InstanceCore(AvaloniaObject target, AvaloniaProperty? targetProperty)
         {
             var targetType = targetProperty?.PropertyType ?? typeof(object);
