@@ -32,9 +32,12 @@
     "Avalonia.Controls.Primitives.CalendarBlackoutDatesCollection.Contains(DateTime,DateTime)": "contains_dates",
     "Avalonia.LinuxFramebuffer.FbdevOutput.new(FbDevOutputOptions)": "new_options",
     "Avalonia.Rendering.Composition.Animations.ImplicitAnimationCollection.Lookup(String)": "try_get_value",
+    "Avalonia.Rendering.Composition.ICompositionGpuInterop.ImportImage(ICompositionImportableSharedGpuContextImage)": "import_shared_image",
     "Avalonia.X11.XEmbedPlug.Create(IntPtr)": "create_in"
   },
   "net": {
+    "Avalonia.Rendering.Composition.Compositor.TryGetRenderInterfaceFeature(Type)": "=> default;",
+    "Avalonia.Rendering.Composition.ICompositionGpuInterop.ImportSemaphore(ICompositionImportableSharedGpuContextSemaphore)": "=> throw new global::System.NotSupportedException();",
     "Avalonia.Media.GlyphRun.TryCreateImmutableGlyphRunReference()": "{ var picture = global::FerroUI.Avalonia.Interop.FerroImports.GlyphRunPicture(FerroHandle); global::System.GC.KeepAlive(this); return picture == 0 ? null : new global::Avalonia.Media.ImmutableGlyphRunReference(picture); }",
     "Avalonia.Automation.Peers.AutomationPeer.EnsureEnabled()": "{ if (!IsEnabled()) throw new global::Avalonia.Automation.ElementNotEnabledException(); }",
     "Avalonia.Automation.Peers.AutomationPeer.GetProvider()": "=> (T)GetProviderCore(typeof(T));",
@@ -308,7 +311,10 @@
     "Avalonia.Platform.IGeometryImpl": "FerroGeometryImpl",
     "Avalonia.Platform.ITransformedGeometryImpl": "FerroTransformedGeometryImpl",
     "Avalonia.Media.IPlatformTypeface": "FerroPlatformTypeface",
-    "Avalonia.Media.ITextShaperTypeface": "FerroTextShaperTypeface"
+    "Avalonia.Media.ITextShaperTypeface": "FerroTextShaperTypeface",
+    "Avalonia.Rendering.Composition.ICompositionGpuInterop": "FerroGpuInterop",
+    "Avalonia.Rendering.Composition.ICompositionImportedGpuImage": "FerroImportedGpuImage",
+    "Avalonia.Rendering.Composition.ICompositionImportedGpuSemaphore": "FerroImportedGpuSemaphore"
   },
   "told": {
     "Avalonia.Controls.WaylandProperties": "AppId Avalonia.Controls.Platform.IWaylandOptionsToplevelImplFeature SetAppId",
@@ -433,6 +439,7 @@
     "Avalonia.Animation.Easings.IEasing": "global::Avalonia.Animation.OwnTransitions.WordsOf({0})",
     "Avalonia.Animation.Easings.Easing": "global::Avalonia.Animation.OwnTransitions.WordsOf({0})",
     "Avalonia.Rendering.Composition.Animations.ICompositionAnimationBase": "((global::Avalonia.Rendering.Composition.CompositionObject)FerroBound.NotNull({0})).FerroHandle",
+    "Avalonia.Rendering.Composition.ICompositionImportableSharedGpuContextImage": "FerroBound.HandleOf({0})",
     "Avalonia.Platform.IPlatformGraphics": "({0} is null ? 0ul : throw new global::System.NotSupportedException(\"FerroUI finds the graphics it draws with itself.\"))"
   },
   "made": {

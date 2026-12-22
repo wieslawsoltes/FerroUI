@@ -62,6 +62,8 @@ internal static partial class Program
         Assert(picture.PixelSize == new PixelSize(40, 30), $"A picture has the size of the visual: {picture.PixelSize}");
         Assert(Refuses<InvalidOperationException>(() => Frames(compositor.CreateCompositionVisualSnapshot(solid.Compositor.CreateContainerVisual(), 1))), "A visual that is nowhere has no picture");
         Frames(compositor.RequestCompositionBatchCommitAsync().Rendered.ContinueWith(static ended => ended.IsCompletedSuccessfully));
+        Assert(Frames(compositor.TryGetCompositionGpuInterop().AsTask()) is null, "What draws in the memory of the process imports no picture of a graphics card");
+        Assert(compositor.TryGetRenderInterfaceFeature(typeof(ICompositionGpuInterop)) is { IsCompletedSuccessfully: true, Result: null }, "The renderer of FerroUI has no features that are objects of .NET");
         ElementComposition.SetElementChildVisual(host, null);
         Assert(ElementComposition.GetElementChildVisual(host) is null, "The visual is taken away again");
         window.Close();

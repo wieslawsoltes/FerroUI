@@ -85,6 +85,7 @@ pub mod members_bitmaps;
 pub mod members_browser;
 pub mod members_composition;
 pub mod members_handlers;
+pub mod members_interop;
 pub mod members_shaped;
 pub mod members_typefaces;
 mod managed_panels;
@@ -291,6 +292,9 @@ mod tests {
         managed_automation::tests::two_texts_cross_at_once();
         managed_automation::tests::a_password_box_shows_its_mask();
         managed_automation::tests::a_peer_is_of_a_control_of_its_class();
+        members_interop::tests::a_picture_crosses_with_what_it_is_like();
+        members_interop::tests::a_renderer_says_what_it_can_import();
+        members_interop::tests::a_task_ends_as_the_job_does();
         errors::tests::a_status_without_a_text_has_its_own();
         #[cfg(feature = "themes-simple")]
         backend::tests::a_theme_works_where_it_is();

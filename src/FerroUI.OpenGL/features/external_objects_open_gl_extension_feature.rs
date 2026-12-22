@@ -154,12 +154,9 @@ impl ExternalObjectsOpenGlExtensionFeature {
     }
 }
 
-/// `handle.Handle.ToInt32()`.
-///
-/// # Panics
-/// Panics if the handle is not a file descriptor (the overflow of the original).
-fn file_descriptor(handle: &dyn IPlatformHandle) -> i32 {
-    i32::try_from(handle.handle()).expect("the handle is a file descriptor")
+/// `handle.Handle.ToInt32()`. A handle that is no file descriptor is an error (the overflow of the original).
+fn file_descriptor(handle: &dyn IPlatformHandle) -> Result<i32, OpenGlError> {
+    i32::try_from(handle.handle()).map_err(|_| OpenGlError::new("The handle is not a file descriptor"))
 }
 
 impl IGlContextExternalObjectsFeature for ExternalObjectsOpenGlExtensionFeature {
@@ -211,6 +208,7 @@ impl IGlContextExternalObjectsFeature for ExternalObjectsOpenGlExtensionFeature 
         }
 
         if handle_descriptor == KnownPlatformGraphicsExternalImageHandleTypes::VULKAN_OPAQUE_POSIX_FILE_DESCRIPTOR {
+            let descriptor = file_descriptor(&*handle)?;
             let gl = self.context.gl_interface();
             while gl.get_error() != 0 {
                 // Skip existing errors
@@ -222,7 +220,7 @@ impl IGlContextExternalObjectsFeature for ExternalObjectsOpenGlExtensionFeature 
                 memory_object,
                 properties.memory_size,
                 GL_HANDLE_TYPE_OPAQUE_FD_EXT,
-                file_descriptor(&*handle),
+                descriptor,
             );
 
             let err = gl.get_error();
@@ -272,10 +270,11 @@ impl IGlContextExternalObjectsFeature for ExternalObjectsOpenGlExtensionFeature 
         }
 
         if handle_descriptor == KnownPlatformGraphicsExternalSemaphoreHandleTypes::VULKAN_OPAQUE_POSIX_FILE_DESCRIPTOR {
+            let descriptor = file_descriptor(&*handle)?;
             let mut semaphore = 0u32;
             // SAFETY: the pointer is valid for the one name written.
             unsafe { self.ext.gen_semaphores_ext(1, &mut semaphore) };
-            self.ext.import_semaphore_fd_ext(semaphore, GL_HANDLE_TYPE_OPAQUE_FD_EXT, file_descriptor(&*handle));
+            self.ext.import_semaphore_fd_ext(semaphore, GL_HANDLE_TYPE_OPAQUE_FD_EXT, descriptor);
             return Ok(Rc::new(ExternalSemaphore {
                 context: self.context.clone(),
                 ext: self.ext.clone(),
@@ -347,7 +346,11 @@ impl IGlExternalSemaphore for ExternalSemaphore {
     }
 
     fn signal_timeline_semaphore(&self, _texture: &dyn IGlExternalImageTexture, _value: u64) {
-        ferroui_base::refuse!(NotSupported, return, "This semaphore type doesn't support value-based signaling");
+        ferroui_base::refuse!(
+            NotSupported,
+            return,
+            "This semaphore type doesn't support value-based signaling"
+        );
     }
 }
 
@@ -374,11 +377,11 @@ impl IGlExternalImageTexture for ExternalImageTexture {
     }
 
     fn acquire_keyed_mutex(&self, _key: u32) {
-        ferroui_base::refuse!(Argument, return, "Specified method is not supported.");
+        ferroui_base::refuse!(NotSupported, return, "Specified method is not supported.");
     }
 
     fn release_keyed_mutex(&self, _key: u32) {
-        ferroui_base::refuse!(Argument, return, "Specified method is not supported.");
+        ferroui_base::refuse!(NotSupported, return, "Specified method is not supported.");
     }
 
     fn texture_id(&self) -> i32 {
