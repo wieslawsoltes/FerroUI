@@ -827,14 +827,17 @@ impl X11Window {
         if egl.is_some() {
             surfaces.insert(
                 0,
-                EglGlPlatformSurface::new(Arc::new(SurfaceInfo {
-                    shared: window.shared.clone(),
-                    display: x11.deferred_display(),
-                    parent: handle,
-                    handle: render_handle,
-                    last_resized_width: AtomicI32::new(0),
-                    last_resized_height: AtomicI32::new(0),
-                })),
+                EglGlPlatformSurface::new_with_partial_presentation(
+                    Arc::new(SurfaceInfo {
+                        shared: window.shared.clone(),
+                        display: x11.deferred_display(),
+                        parent: handle,
+                        handle: render_handle,
+                        last_resized_width: AtomicI32::new(0),
+                        last_resized_height: AtomicI32::new(0),
+                    }),
+                    platform.options().use_partial_presentation.unwrap_or(false),
+                ),
             );
         }
         if glx.is_some() {
