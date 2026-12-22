@@ -31,7 +31,7 @@ public enum FerroHooks : uint
     Input = 1 << 8,
     /// <summary>The class overrides one of <c>members</c> (one with <c>call</c> is only called).</summary>
     Members = 1 << 9,
-    /// <summary>FerroUI raises events of the class that have no arguments (<c>signal</c> in <c>members</c>).</summary>
+    /// <summary>The class overrides a member FerroUI calls for one of its events (<c>signal</c> in <c>members</c> with a name).</summary>
     Signals = 1 << 10,
     /// <summary>The class overrides a member of a gesture recognizer.</summary>
     Gestures = 1 << 11,
@@ -57,10 +57,18 @@ public enum FerroHooks : uint
     Enabled = 1 << 21,
     /// <summary>The class overrides <c>BypassFlowDirectionPolicies</c>.</summary>
     Mirror = 1 << 22,
+    /// <summary>The class says itself which containers its items have, or what one shows of its item.</summary>
+    Containers = 1 << 23,
+    /// <summary>Somebody hears when a container has its item, gets another index or is cleared.</summary>
+    Prepared = 1 << 24,
     /// <summary>The class overrides <c>LogicalChildrenCollectionChanged</c>: it hears its children from the first on.</summary>
-    Children = 1 << 23,
+    Children = 1 << 25,
     /// <summary>The class is one of an application, whose properties may have defaults of its own.</summary>
-    Defaults = 1 << 24,
+    Defaults = 1 << 26,
+    /// <summary>Somebody may keep a window from closing, or hears that it has closed: its class overrides <c>OnClosing</c> or <c>OnClosed</c>, an event has a handler, or a dialog waits.</summary>
+    Closing = 1 << 27,
+    /// <summary>No member: an update of a selecting control runs, in which what is to be selected waits. FerroUI writes it, .NET reads it.</summary>
+    Updating = 1 << 28,
 }
 
 /// <summary>The events of the input .NET takes part in.</summary>
@@ -204,12 +212,12 @@ public unsafe struct FerroManagedCallbacks
     public delegate* unmanaged[Cdecl]<void*, void*, byte> RegisterPresenter;
     public delegate* unmanaged[Cdecl]<void*, ulong> CreatePeer;
     public delegate* unmanaged[Cdecl]<void*, int, long*, byte> NeedsContainer;
-    public delegate* unmanaged[Cdecl]<void*, int, long, ulong> CreateContainer;
-    public delegate* unmanaged[Cdecl]<void*, void*, int, void> PrepareContainer;
+    public delegate* unmanaged[Cdecl]<void*, int, ulong> CreateContainer;
+    public delegate* unmanaged[Cdecl]<void*, void*, int, FerroObjectForm*, byte*, int, int> PrepareContainer;
     public delegate* unmanaged[Cdecl]<void*, void*, int, void> ContainerPrepared;
     public delegate* unmanaged[Cdecl]<void*, void*, void> PanelHosted;
     public delegate* unmanaged[Cdecl]<void*, void*, int, int, void> ContainerIndexChanged;
-    public delegate* unmanaged[Cdecl]<void*, void*, void> ClearContainer;
+    public delegate* unmanaged[Cdecl]<void*, void*, byte, void> ClearContainer;
     public delegate* unmanaged[Cdecl]<void*, FerroRect*, void> EffectiveViewportChanged;
     public delegate* unmanaged[Cdecl]<void*, void> LayoutUpdated;
     public delegate* unmanaged[Cdecl]<void*, double, double, double, double, double, double, void> ScrollChanged;
@@ -240,7 +248,7 @@ public unsafe struct FerroManagedCallbacks
     public delegate* unmanaged[Cdecl]<void*, int> Timer;
     public delegate* unmanaged[Cdecl]<void*, void> LetGo;
     public delegate* unmanaged[Cdecl]<void*, int, byte> MemberIs;
-    public delegate* unmanaged[Cdecl]<void*, int, void*, void> PropertyChanged;
+    public delegate* unmanaged[Cdecl]<void*, int, void*, int> GivenBack;
 }
 
 public static unsafe partial class FerroElementBridge
@@ -347,13 +355,15 @@ public static unsafe partial class FerroElementBridge
         FerroNative.Check(status);
     }
 
-    /// <summary>Closes a window as its <c>close</c> does: the events tell .NET, which may cancel it. UI
-    /// thread only.</summary>
-    public static void CloseWindow(ulong window)
+    /// <summary>Closes a window for the reason with a number, as its <c>close</c> does: who hears it may
+    /// cancel it, unless that is to be ignored. 1: it has closed and .NET, where nobody heard it, was not
+    /// told; 0: it was told, or the window stays; below 0: it failed. UI thread only.</summary>
+    public static long CloseWindow(ulong window, int reason, bool isProgrammatic, bool ignoreCancel)
     {
         FerroElementBridge.Enter();
-        FerroNative.Api->WindowClose(window);
+        long number = FerroNative.Api->WindowClose(window, reason, isProgrammatic ? (byte)1 : (byte)0, ignoreCancel ? (byte)1 : (byte)0);
         FerroElementBridge.Leave();
+        if (number < 0) FerroNative.Check((int)number); return number;
     }
 
     /// <summary>The .NET object of an element raised its <c>ScrollInvalidated</c>. UI thread only.</summary>
@@ -444,6 +454,10 @@ public static unsafe partial class FerroElementBridge
         FerroNative.Check(status);
     }
 
+    /// <summary>Somebody in .NET hears an event of an object from now on, by its number in <c>members</c>.
+    /// UI thread only.</summary>
+    public static void HearSignal(ulong @object, int member) { FerroNative.Check(FerroImports.HearSignal(@object, member)); }
+
     /// <summary>What the FerroUI class of an element answers for one of <c>members</c> that answers:
     /// <c>base.</c> of an override, or the member itself where nothing overrides it. False for an element
     /// without the member. UI thread only.</summary>
@@ -528,6 +542,7 @@ public static unsafe partial class FerroElementBridge
 
     /// <summary>Presses or releases a key in a headless window; <c>key</c> 0 with a <c>physical_key</c>: the
     /// one a keyboard of the United States has there. UI thread only.</summary>
+    [System.Runtime.CompilerServices.SkipLocalsInit]
     public static void HeadlessKey(ulong window, bool down, int key, int physicalKey, int modifiers, string? symbol)
     {
         long __length = 0;
@@ -540,6 +555,7 @@ public static unsafe partial class FerroElementBridge
 
     /// <summary>Injects headless UTF-8 text input into a <c>Window</c>/<c>TopLevel</c> handle. UI thread
     /// only.</summary>
+    [System.Runtime.CompilerServices.SkipLocalsInit]
     public static void HeadlessText(ulong window, string? text)
     {
         long __length = 0;
@@ -571,11 +587,6 @@ public static unsafe partial class FerroElementBridge
     /// longer valid; the object itself lives on while the framework holds it (a child in a panel, an open
     /// window). UI thread only.</summary>
     public static void Release(ulong @object) { FerroNative.Api->Release(@object); }
-
-    /// <summary>Has FerroUI tell .NET the changes of the property <c>id</c> under the number <c>number</c>:
-    /// of the elements of the class of <c>element</c> (<c>is_class</c>), or of this one alone, where a
-    /// control of FerroUI writes to it as a part of its template. UI thread only.</summary>
-    public static void Report(ulong element, long id, int number, bool isClass) { FerroNative.Api->Report(element, id, number, isClass ? (byte)1 : (byte)0); }
 
     /// <summary>Has FerroUI tell .NET an event: with <c>how</c> 1 at the elements that say they hear it
     /// (<c>ferro_avalonia_hears</c>), with 2 at every element of .NET, with 4 when its route is finished,
@@ -612,6 +623,7 @@ unsafe partial class FerroNative
     /// nothing is written to <c>buffer</c> and <c>FERRO_BUFFER_TOO_SMALL</c> is returned, with the length
     /// written: a caller can ask for the length first with a <c>NULL</c> buffer and a capacity of <c>0</c>.
     /// UI thread only.</summary>
+    [System.Runtime.CompilerServices.SkipLocalsInit]
     public static string GetString(ulong @object, long property)
     {
         byte* room = stackalloc byte[256];
@@ -624,6 +636,7 @@ unsafe partial class FerroNative
     /// class owns, attached properties included): a positive ID. The ID is the name: it is checked against a
     /// class when it is first used with an object of that class (<c>FERRO_NOT_FOUND</c> then). <c>length</c>
     /// as for <c>ferro_type_id</c>. Any thread.</summary>
+    [System.Runtime.CompilerServices.SkipLocalsInit]
     public static long ResolvePropertyId(string? name)
     {
         long __length = 0;
@@ -633,6 +646,7 @@ unsafe partial class FerroNative
     /// <summary>Resolves a FerroUI type by UTF-8 name (<c>length</c> bytes, negative for NUL-terminated) and
     /// creates a reference-counted instance handle, or returns <c>0</c> on failure. UI thread
     /// only.</summary>
+    [System.Runtime.CompilerServices.SkipLocalsInit]
     public static ulong CreateByName(string? name)
     {
         long __length = 0;
@@ -691,6 +705,7 @@ unsafe partial class FerroNative
     /// theme variant root, where the variant takes effect for what it holds: a window, a
     /// <c>ThemeVariantScope</c> (<c>FERRO_NOT_FOUND</c> for an object without the property). UI thread
     /// only.</summary>
+    [System.Runtime.CompilerServices.SkipLocalsInit]
     public static void SetThemeVariant(ulong target, string? variant)
     {
         long __length = 0;
@@ -702,6 +717,7 @@ unsafe partial class FerroNative
     /// NUL-terminated text. <c>0</c> on a failure: <c>FERRO_INVALID_VALUE</c> for markup that does not load
     /// (the message of the loader, with its line and position, is the last error),
     /// <c>FERRO_NOT_SUPPORTED</c> in a library without the feature <c>markup</c>. UI thread only.</summary>
+    [System.Runtime.CompilerServices.SkipLocalsInit]
     public static ulong LoadMarkup(string? text)
     {
         long __length = 0;
@@ -878,6 +894,9 @@ public static unsafe class FerroTrees
     private static readonly nint s_isPointerOver = (nint)s_places.IsPointerOver;
     private static readonly nint s_object = (nint)s_places.Object;
     private static readonly nint s_child = (nint)s_places.Child;
+
+    /// <summary>The bytes from the counts of an object, which a reference has, to the object.</summary>
+    internal static nint Object => s_object;
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static FerroRecord* Record(nint element) { return *(uint*)(element + s_number) is var number && number >> 10 < Blocks.All->Count ? Blocks.All->First[number >> 10] + (number & 1023) : *Blocks.All->First; }

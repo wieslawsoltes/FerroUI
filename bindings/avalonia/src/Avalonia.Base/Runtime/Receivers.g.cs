@@ -168,19 +168,6 @@ namespace Avalonia.Media
 
 namespace Avalonia.Input
 {
-    unsafe partial class Pointer
-    {
-        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-        private static void PlatformCaptureCalled(void* p0, void* p1)
-        {
-            try { if (FerroReceivers.At((nint)p0) is Pointer o0) o0.PlatformCapture(AvaloniaObject.At((nint)p1) as IInputElement); }
-            catch (Exception e) { FerroElementBridge.Failed(e); }
-        }
-    }
-}
-
-namespace Avalonia.Input
-{
     unsafe partial class FerroData
     {
         static FerroData()
@@ -412,6 +399,19 @@ namespace Avalonia.Styling
         {
             try { return IsEqual(default(FerroHeld).Read(in *p0, 0) as object, default(FerroHeld).Read(in *p1, 0) as object, FerroReceivers.At((nint)p2) as AvaloniaObject, p3) ? (byte)1 : (byte)0; }
             catch (Exception e) { FerroElementBridge.Failed(e); return default; }
+        }
+    }
+}
+
+namespace Avalonia.Input
+{
+    unsafe partial class Pointer
+    {
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static void PlatformCaptureCalled(void* p0, void* p1)
+        {
+            try { if (FerroReceivers.At((nint)p0) is Pointer o0) o0.PlatformCapture(AvaloniaObject.At((nint)p1) as IInputElement); }
+            catch (Exception e) { FerroElementBridge.Failed(e); }
         }
     }
 }
