@@ -20,7 +20,6 @@
     "Avalonia.Base/taken/Classes": "A list applications derive from and that checks each name before the base class sees it; a change goes to FerroUI in one call.",
     "Avalonia.Base/taken/ResourceNodeExtensions": "Walks hosts of .NET between the elements of FerroUI, and observables that call a converter of the application; the search in elements and dictionaries is one call.",
     "Avalonia.Base/taken/ResourceDictionary": "Deferred content of applications, which FerroUI has built when it is first asked for.",
-    "Avalonia.Base/taken/ResourceProvider": "The base class of providers of applications; its members are theirs to override.",
     "Avalonia.Base/taken/Setter": "A value of any type of .NET with the interface that is told of its setter; FerroUI takes it when a style is first used.",
     "Avalonia.Base/taken/Style": "Constructors that call a function of the application, and the text of a style; the style is an object of FerroUI.",
     "Avalonia.Base/taken/StyleBase": "The lists of a style with setters and animations of applications; FerroUI asks for them once and has its own from then on.",

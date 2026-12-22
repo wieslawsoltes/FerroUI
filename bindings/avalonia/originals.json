@@ -11,7 +11,6 @@
     "Avalonia.Base/Controls/Classes.cs": {"without": ["Classes._listeners", "Classes.ListenerCount", "Classes.AddListener", "Classes.RemoveListener"]},
     "Avalonia.Base/Controls/NameScope.cs": {"without": ["NameScope.NameScopeProperty"]},
     "Avalonia.Base/Controls/ResourceDictionary.cs": {"only": {"ResourceDictionary": "new() new(IResourceHost) AddDeferred AddNotSharedDeferred IEnumerable.GetEnumerator() ICollection<KeyValuePair<object,object?>>.IsReadOnly ICollection<KeyValuePair<object,object?>>.Add(KeyValuePair<object,object?>) DeferredItem NotSharedDeferredItem"}},
-    "Avalonia.Base/Controls/ResourceProvider.cs": {"only": {"ResourceProvider": "new() HasResources TryGetResource(object,ThemeVariant?,object?)"}},
     "Avalonia.Base/Data/Core/BindingExpression.cs": {"replace": {"target.PropertyChanged += OnTargetPropertyChanged;": "target.AddPropertyListener(OnTargetPropertyChanged, TargetProperty);", "_source = new(source);": "_source = WeakObject.To(source);"}},
     "Avalonia.Base/Data/Core/ExpressionNodes/AvaloniaPropertyAccessorNode.cs": {"replace": {"WeakEvents.AvaloniaPropertyChanged.Subscribe(newObject, this);": "newObject.AddPropertyListener(this, Property);", "WeakEvents.AvaloniaPropertyChanged.Unsubscribe(oldObject, this);": "oldObject.RemovePropertyListener(this);"}},
     "Avalonia.Base/Data/Core/ExpressionNodes/DataContextNode.cs": {"replace": {"ao.PropertyChanged += OnPropertyChanged;": "ao.AddPropertyListener(OnPropertyChanged, StyledElement.DataContextProperty);"}},

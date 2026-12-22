@@ -486,6 +486,9 @@ namespace Avalonia.Controls
     }
     public abstract partial class ResourceProvider : global::Avalonia.AvaloniaObject, global::Avalonia.Controls.IResourceProvider, global::Avalonia.Controls.IResourceNode
     {
+        public ResourceProvider() { }
+        public abstract bool HasResources { get; }
+        public abstract bool TryGetResource(object key, global::Avalonia.Styling.ThemeVariant theme, out object value);
     }
     public readonly unsafe partial struct ResourcesChangedEventArgs : global::System.IEquatable<global::Avalonia.Controls.ResourcesChangedEventArgs>
     {
