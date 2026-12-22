@@ -467,11 +467,11 @@ impl StyleSet {
         StateRef::new(self, state)
     }
 
-    /// The state of an element with these classes, whose set is plain.
+    /// The state of an element with these classes, whose set is plain, with the resources it finds.
     #[cfg(feature = "language-binding")]
-    pub fn plain_state(self: &Rc<Self>, own: Mask) -> StateRef {
+    pub fn plain_state(self: &Rc<Self>, own: Mask, owner: &crate::FerroObject) -> StateRef {
         debug_assert!(self.is_plain);
-        self.state(Key { own: own & self.own, ..Key::default() })
+        super::found::complete(self.state(Key { own: own & self.own, ..Key::default() }), owner)
     }
 
     /// The state where `has` tells of the classes, one test after the other: for lists that have a class twice.

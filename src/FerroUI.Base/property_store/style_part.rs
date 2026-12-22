@@ -490,7 +490,7 @@ impl ValueStore {
         } else if let Some(classes) = owner.classes_if_created() {
             classes.set_styled(owner, asked);
         }
-        let state = engine::found::complete(set.plain_state(own), owner);
+        let state = set.plain_state(own, owner);
         debug_assert!(state == engine::state(&set, owner, None, SmallVec::new()), "the state its classes lead to");
         crate::perf_count!(StylingPassesCompleted);
         #[cfg(any(test, feature = "testing"))]

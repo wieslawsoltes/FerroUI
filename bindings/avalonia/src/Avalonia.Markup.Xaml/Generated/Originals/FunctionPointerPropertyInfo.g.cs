@@ -5,7 +5,7 @@ using System;
 using Avalonia.Data.Core;
 
 namespace Avalonia.Markup.Xaml.XamlIl.Runtime;
-internal sealed unsafe class FunctionPointerPropertyInfo : IPropertyInfo
+internal sealed unsafe partial class FunctionPointerPropertyInfo : IPropertyInfo
 {
     private readonly delegate* managed<object, object? > _getter;
     private readonly delegate* managed<object, object? , void> _setter;
@@ -19,8 +19,6 @@ internal sealed unsafe class FunctionPointerPropertyInfo : IPropertyInfo
         PropertyType = propertyType;
     }
 
-    public string Name { get; }
-    public Type PropertyType { get; }
     public bool CanGet => _getter != null;
     public bool CanSet => _setter != null;
 
@@ -39,7 +37,7 @@ internal sealed unsafe class FunctionPointerPropertyInfo : IPropertyInfo
     }
 }
 
-internal sealed unsafe class FunctionPointerPropertyInfo<TSource, TValue> : IPropertyInfo<TSource, TValue> where TSource : class
+internal sealed unsafe partial class FunctionPointerPropertyInfo<TSource, TValue> : IPropertyInfo<TSource, TValue> where TSource : class
 {
     private readonly delegate* managed<TSource, TValue> _getter;
     private readonly delegate* managed<TSource, TValue, void> _setter;
@@ -52,8 +50,6 @@ internal sealed unsafe class FunctionPointerPropertyInfo<TSource, TValue> : IPro
         _helperType = helperType;
     }
 
-    public string Name { get; }
-    public Type PropertyType => typeof(TValue);
     public bool CanGet => _getter != null;
     public bool CanSet => _setter != null;
 

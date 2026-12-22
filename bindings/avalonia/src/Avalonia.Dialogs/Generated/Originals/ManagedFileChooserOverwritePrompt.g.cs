@@ -6,7 +6,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 
 namespace Avalonia.Dialogs;
-public class ManagedFileChooserOverwritePrompt : TemplatedControl
+public partial class ManagedFileChooserOverwritePrompt : TemplatedControl
 {
     internal event Action<bool>? Result;
     private string _fileName = "";
