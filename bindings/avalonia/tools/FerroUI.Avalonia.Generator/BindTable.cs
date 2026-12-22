@@ -23,6 +23,8 @@ internal sealed class BindTable
     public Dictionary<string, string> Sent { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>The words an object is given to FerroUI as, where the name of a property stands for its value; none are the name of its class.</summary>
     public Dictionary<string, string> Words { get; private init; } = new(StringComparer.Ordinal);
+    /// <summary>Classes whose tasks go on in the call that ends them, which their documentation promises.</summary>
+    public HashSet<string> AtOnce { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>Classes whose objects are the library's of this package, and those derived from them: only its own functions take one.</summary>
     public HashSet<string> Ours { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>Classes of which FerroUI gives back the object .NET has, and those derived from them, which <c>owned</c> has too (<c>KNOWN_…</c> in the library). The first
@@ -77,6 +79,8 @@ internal sealed class BindTable
     public HashSet<string> There { get; private init; } = [];
     /// <summary>The classes only .NET makes objects of, and others have a property of: a program uses them where it makes one.</summary>
     public HashSet<string> MadeByNet { get; private init; } = [];
+    /// <summary>What a class does before it gives FerroUI a text to make one of its objects of.</summary>
+    public Dictionary<string, string> First { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>The properties FerroUI writes objects of .NET to before anybody in .NET has asked for one, by their class.</summary>
     public Dictionary<string, string> Written { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>Functions that read what lies in memory and call nobody: .NET need not leave its own code for one.</summary>
@@ -197,6 +201,7 @@ internal sealed class BindTable
             Above = Read("above"),
             Absent = Read("absent"),
             Asked = [.. Names("asked")],
+            AtOnce = [.. Names("at_once")],
             Backed = Read("backed"),
             Calls = Table("calls").EnumerateObject().ToDictionary(static p => p.Name, static p => p.Value.EnumerateArray().Select(static f => f.GetString()!).ToArray(), StringComparer.Ordinal),
             Cells = cells.ToDictionary(static c => c.Groups[1].Value, static c => c.Groups[2].Value, StringComparer.Ordinal),
@@ -208,6 +213,7 @@ internal sealed class BindTable
             Either = Read("either"),
             Extends = Read("extends"),
             Features = Read("features"),
+            First = Read("first"),
             Formats = [.. Names("formats")],
             Handles = Read("handles"),
             Heard = Read("heard"),

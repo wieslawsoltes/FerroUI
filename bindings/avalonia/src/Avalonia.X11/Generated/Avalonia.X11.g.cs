@@ -3,12 +3,15 @@
 // </auto-generated>
 #nullable enable annotations
 #pragma warning disable
+using FerroAbi = global::FerroUI.Abi.Avalonia_X11.FerroAbi;
+using FerroBound = global::FerroUI.Avalonia.Interop.FerroBound;
+using GC = global::System.GC;
 
 namespace Avalonia
 {
     public static unsafe partial class AvaloniaX11PlatformExtensions
     {
-        public static void InitializeX11Platform(global::Avalonia.X11PlatformOptions? options = null) { }
+        public static void InitializeX11Platform(global::Avalonia.X11PlatformOptions? options = null) { ((global::Avalonia.IFerroOptions)(options ?? new global::Avalonia.X11PlatformOptions())).Give(); global::Avalonia.FerroPlatform.Start(global::FerroUI.Avalonia.Interop.FerroWindowings.X11); }
     }
     public partial class X11PlatformOptions
     {
@@ -83,26 +86,30 @@ namespace Avalonia.X11
         FirstExtensionError = unchecked((int)128),
         LastExtensionError = unchecked((int)255),
     }
-    public partial class XEmbedPlug : global::System.IDisposable
+    public unsafe partial class XEmbedPlug : global::System.IDisposable, global::FerroUI.Avalonia.Interop.IFerroOwned
     {
+        internal global::FerroUI.Avalonia.Interop.FerroOwned _ferro;
+        internal XEmbedPlug(ulong ferro) { _ferro = new(ferro); }
+        ulong global::FerroUI.Avalonia.Interop.IFerroOwned.FerroHandle => FerroHandle;
+        internal ulong FerroHandle => _ferro.Handle;
         protected internal XEmbedPlug() { }
-        public global::Avalonia.Media.Color BackgroundColor { get; set; }
-        public object? Content { get; set; }
-        public nint Handle { get => default!; }
-        public double ScaleFactor { get; set; }
-        public static global::Avalonia.X11.XEmbedPlug Create() { return default!; }
-        public static global::Avalonia.X11.XEmbedPlug Create(nint embedderXid) { return default!; }
-        public void Dispose() { }
-        public void ProcessInteractiveResize(global::Avalonia.PixelSize size) { }
+        public global::Avalonia.Media.Color BackgroundColor { get { global::Avalonia.Media.Color __result; FerroAbi.Check(FerroAbi.ferro_avalonia_x_embed_plug_background_color(FerroHandle, &__result)); global::System.GC.KeepAlive(_ferro); return __result; } set { FerroAbi.Check(FerroAbi.ferro_avalonia_x_embed_plug_set_background_color(FerroHandle, value)); global::System.GC.KeepAlive(_ferro); } }
+        public object? Content { get { ulong root; FerroAbi.Check(FerroAbi.ferro_avalonia_x_embed_plug_root(FerroHandle, &root)); global::System.GC.KeepAlive(_ferro); return global::Avalonia.FerroObjects.Take<global::Avalonia.Controls.Embedding.EmbeddableControlRoot>(root)!.Content; } set { ulong root; FerroAbi.Check(FerroAbi.ferro_avalonia_x_embed_plug_root(FerroHandle, &root)); global::System.GC.KeepAlive(_ferro); global::Avalonia.FerroObjects.Take<global::Avalonia.Controls.Embedding.EmbeddableControlRoot>(root)!.Content = value; } }
+        public nint Handle { get { nint __result; FerroAbi.Check(FerroAbi.ferro_avalonia_x_embed_plug_handle(FerroHandle, &__result)); global::System.GC.KeepAlive(_ferro); return __result; } }
+        public double ScaleFactor { get { double __result; FerroAbi.Check(FerroAbi.ferro_avalonia_x_embed_plug_scale_factor(FerroHandle, &__result)); global::System.GC.KeepAlive(_ferro); return __result; } set { FerroAbi.Check(FerroAbi.ferro_avalonia_x_embed_plug_set_scale_factor(FerroHandle, value)); global::System.GC.KeepAlive(_ferro); } }
+        public static global::Avalonia.X11.XEmbedPlug Create() { ulong __result; FerroAbi.Check(FerroAbi.ferro_avalonia_x_embed_plug_create(&__result)); return (__result == 0 ? default(global::Avalonia.X11.XEmbedPlug) : new global::Avalonia.X11.XEmbedPlug(__result)); }
+        public static global::Avalonia.X11.XEmbedPlug Create(nint embedderXid) { ulong __result; FerroAbi.Check(FerroAbi.ferro_avalonia_x_embed_plug_create_in(embedderXid, &__result)); return (__result == 0 ? default(global::Avalonia.X11.XEmbedPlug) : new global::Avalonia.X11.XEmbedPlug(__result)); }
+        public void Dispose() { FerroAbi.Check(FerroAbi.ferro_avalonia_x_embed_plug_dispose(FerroHandle)); global::System.GC.KeepAlive(_ferro); }
+        public void ProcessInteractiveResize(global::Avalonia.PixelSize size) { FerroAbi.Check(FerroAbi.ferro_avalonia_x_embed_plug_process_interactive_resize(FerroHandle, size)); global::System.GC.KeepAlive(_ferro); }
     }
 }
 
 namespace Avalonia.X11.Interop
 {
-    public partial class GtkInteropHelper
+    public unsafe partial class GtkInteropHelper
     {
         public GtkInteropHelper() { }
-        public static global::System.Threading.Tasks.Task<T> RunOnGlibThread<T>(global::System.Func<T> cb) { return default!; }
+        public static global::System.Threading.Tasks.Task<T> RunOnGlibThread<T>(global::System.Func<T> cb) { var task = new global::System.Threading.Tasks.TaskCompletionSource<object>(); var done = task.Task.ContinueWith(there => there.Exception is { InnerException: var none } ? throw new global::System.ComponentModel.Win32Exception(none.Message) : cb(), global::System.Threading.CancellationToken.None, global::System.Threading.Tasks.TaskContinuationOptions.ExecuteSynchronously, global::System.Threading.Tasks.TaskScheduler.Default); FerroAbi.Check(FerroAbi.ferro_avalonia_gtk_interop_helper_run_on_glib_thread(global::FerroUI.Avalonia.Interop.FerroEvent.Ended, global::FerroUI.Avalonia.Interop.FerroKnown.Ends(task, static _ => null), global::FerroUI.Avalonia.Interop.FerroEvent.Released)); return done; }
     }
 }
 

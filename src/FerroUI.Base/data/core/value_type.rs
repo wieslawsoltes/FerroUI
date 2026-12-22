@@ -9,6 +9,7 @@
 //! (compiled) bindings whose source and target types match never consult the
 //! table.
 
+use crate::stored_call::{Call1, Call2};
 use crate::utilities::CultureInfo;
 use icu_locale_core::Locale;
 use crate::{AnyValue, BoxedValue, FerroObject, ObjectType, PropertyValue, Ref, StyledElement, TypeInfo, Upcast};
@@ -32,7 +33,7 @@ impl ValueType {
     /// The value type of `T`.
     #[inline]
     pub fn of<T: 'static>() -> Self {
-        Self { id: TypeId::of::<T>(), name: std::any::type_name::<T>() }
+        Self { id: TypeId::of::<T>(), name: crate::type_names::stored_name::<T>() }
     }
 
     /// Creates a value type from its parts.
@@ -44,7 +45,7 @@ impl ValueType {
     /// The value type of the contents of an untyped value.
     #[inline]
     pub fn of_value(value: &dyn AnyValue) -> Self {
-        Self { id: value_type_id(&*value), name: value.type_name() }
+        Self { id: value_type_id(&*value), name: value.any_value_type_name() }
     }
 
     /// The "any value" type: the type of targets that accept every value
@@ -61,7 +62,7 @@ impl ValueType {
 
     #[inline]
     pub fn name(&self) -> &'static str {
-        self.name
+        crate::type_names::name_of(self.id, self.name)
     }
 
     #[inline]
@@ -94,13 +95,13 @@ impl Eq for ValueType {}
 
 impl fmt::Debug for ValueType {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(self.name)
+        f.write_str(self.name())
     }
 }
 
 impl fmt::Display for ValueType {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(self.name)
+        f.write_str(self.name())
     }
 }
 
@@ -147,9 +148,9 @@ enum ErasedConversion {
     /// One of the casts between the forms of a reference type ([`ValueTypes::register_reference`]).
     Reference(fn(ReferenceCastKind, &BoxedValue) -> Option<BoxedValue>, ReferenceCastKind),
     /// A closure of a borrowed value.
-    AnyClosure(Rc<dyn Fn(&dyn std::any::Any) -> Option<BoxedValue>>),
+    AnyClosure(AnyClosure),
     /// A closure that needs the shared box itself ([`ValueTypes::register_boxed_cast`]).
-    BoxedClosure(Rc<dyn Fn(&BoxedValue) -> Option<BoxedValue>>),
+    BoxedClosure(BoxedClosure),
 }
 
 impl ErasedConversion {
@@ -159,8 +160,8 @@ impl ErasedConversion {
             ErasedConversion::Typed(typed) => typed.apply(value.as_any()),
             ErasedConversion::Nullable(operation) => operation(NullableRequest::Wrap(value.as_any())),
             ErasedConversion::Reference(cast, kind) => cast(*kind, value),
-            ErasedConversion::AnyClosure(convert) => convert(value.as_any()),
-            ErasedConversion::BoxedClosure(convert) => convert(value),
+            ErasedConversion::AnyClosure(convert) => convert.run(value.as_any()),
+            ErasedConversion::BoxedClosure(convert) => convert.run(value),
         }
     }
 
@@ -170,7 +171,7 @@ impl ErasedConversion {
         match self {
             ErasedConversion::Typed(typed) => typed.apply(value),
             ErasedConversion::Nullable(operation) => operation(NullableRequest::Wrap(value)),
-            ErasedConversion::AnyClosure(convert) => convert(value),
+            ErasedConversion::AnyClosure(convert) => convert.run(value),
             ErasedConversion::Reference(..) | ErasedConversion::BoxedClosure(_) => None,
         }
     }
@@ -345,7 +346,7 @@ impl HandleForm {
             class: T::TYPE,
             identity: T::IDENTITY,
             ids: || [TypeId::of::<Ref<T>>(), TypeId::of::<Option<Ref<T>>>()],
-            name: std::any::type_name::<Ref<T>>,
+            name: crate::type_names::stored_name::<Ref<T>>,
             from_object: from_object::<T>,
             nullable: nullable::<T>,
             boxed: boxed::<T>,
@@ -421,11 +422,37 @@ fn nullable_enum_member(
 
 type ObjectFn = fn(&dyn AnyValue) -> Option<Ref<FerroObject>>;
 type FromObjectFn = fn(Ref<FerroObject>) -> Option<BoxedValue>;
-type InterfaceFn = Rc<dyn Fn(&Ref<FerroObject>) -> Option<BoxedValue>>;
-type ReferenceIdentityFn = Rc<dyn Fn(&dyn AnyValue) -> Option<*const ()>>;
-type InterfaceObjectFn = Rc<dyn Fn(&dyn AnyValue) -> Option<Ref<FerroObject>>>;
-type OrderingFn = Rc<dyn Fn(&dyn AnyValue, &dyn AnyValue) -> Option<std::cmp::Ordering>>;
+type AnyClosure = Rc<dyn for<'a> Call1<&'a dyn std::any::Any, Option<BoxedValue>>>;
+type BoxedClosure = Rc<dyn for<'a> Call1<&'a BoxedValue, Option<BoxedValue>>>;
+type ReferenceIdentityFn = Rc<dyn for<'a> Call1<&'a dyn AnyValue, Option<*const ()>>>;
+type InterfaceObjectFn = Rc<dyn for<'a> Call1<&'a dyn AnyValue, Option<Ref<FerroObject>>>>;
+type OrderingFn = Rc<dyn for<'a, 'b> Call2<&'a dyn AnyValue, &'b dyn AnyValue, Option<std::cmp::Ordering>>>;
 type ReferenceViewFn = Rc<dyn Fn(&BoxedValue) -> Option<BoxedValue>>;
+
+/// The cast of an object to the handle of an interface its class declares, with its types erased as in [`TypedConvert`].
+#[derive(Clone, Copy)]
+struct InterfaceFn {
+    adapter: unsafe fn(*const (), &Ref<FerroObject>) -> Option<BoxedValue>,
+    typed: *const (),
+}
+
+impl InterfaceFn {
+    fn of<T: ObjectType, I: PropertyValue>(cast: fn(Ref<T>) -> I) -> Self {
+        /// # Safety
+        /// `typed` is a `fn(Ref<T>) -> I`.
+        unsafe fn adapter<T: ObjectType, I: PropertyValue>(typed: *const (), object: &Ref<FerroObject>) -> Option<BoxedValue> {
+            // SAFETY: the constructor stored a function of this type.
+            let cast = unsafe { std::mem::transmute::<*const (), fn(Ref<T>) -> I>(typed) };
+            object.cast::<T>().map(|object| Rc::new(cast(object)) as BoxedValue)
+        }
+        Self { adapter: adapter::<T, I>, typed: cast as *const () }
+    }
+
+    fn apply(self, object: &Ref<FerroObject>) -> Option<BoxedValue> {
+        // SAFETY: `adapter` was made for `typed` by the constructor that paired them.
+        unsafe { (self.adapter)(self.typed, object) }
+    }
+}
 
 /// The registrations that recover values from `Rc<dyn Any>` (the erased boxers and the reference
 /// views), apart from the table: only an application that makes one links them and their maps.
@@ -1027,7 +1054,7 @@ impl ValueTypes {
     /// Registers an assignability cast as [`register_cast`](Self::register_cast) does, with a
     /// cast that captures state: a closure stored for the pair of types.
     pub fn register_cast_with<TFrom: 'static, TTo: PropertyValue>(cast: impl Fn(&TFrom) -> TTo + 'static) {
-        let convert: Rc<dyn Fn(&dyn std::any::Any) -> Option<BoxedValue>> =
+        let convert: AnyClosure =
             Rc::new(move |v: &dyn std::any::Any| v.downcast_ref::<TFrom>().map(|v| Rc::new(cast(v)) as BoxedValue));
         insert_any_cast((TypeId::of::<TFrom>(), TypeId::of::<TTo>()), ErasedConversion::AnyClosure(convert));
     }
@@ -1136,7 +1163,7 @@ impl ValueTypes {
     pub fn register_conversion_with<TFrom: 'static, TTo: PropertyValue>(
         convert: impl Fn(&TFrom) -> Option<TTo> + 'static,
     ) {
-        let convert: Rc<dyn Fn(&dyn std::any::Any) -> Option<BoxedValue>> = Rc::new(move |v: &dyn std::any::Any| {
+        let convert: AnyClosure = Rc::new(move |v: &dyn std::any::Any| {
             v.downcast_ref::<TFrom>().and_then(&convert).map(|v| Rc::new(v) as BoxedValue)
         });
         insert_conversion((TypeId::of::<TFrom>(), TypeId::of::<TTo>()), ErasedConversion::AnyClosure(convert));
@@ -1240,9 +1267,7 @@ impl ValueTypes {
     /// this when the class is initialised. When several classes of a chain
     /// register the same interface, the most derived one converts.
     pub fn register_interface<T: ObjectType, I: PropertyValue>(cast: fn(Ref<T>) -> I) {
-        let convert: InterfaceFn =
-            Rc::new(move |o: &Ref<FerroObject>| o.cast::<T>().map(|o| Rc::new(cast(o)) as BoxedValue));
-        insert_interface(TypeId::of::<I>(), T::TYPE, convert);
+        insert_interface(TypeId::of::<I>(), T::TYPE, InterfaceFn::of(cast));
         Self::register_nullable::<I>();
     }
 
@@ -1256,14 +1281,14 @@ impl ValueTypes {
         let class = object.get_type();
         let (cast, wrap) = with_registry(|r| {
             if let Some(cast) = r.interface_cast(target, class) {
-                return (Some(cast.clone()), None);
+                return (Some(*cast), None);
             }
             let Some(inner) = r.nullable_inner.get(&target) else {
                 return (None, None);
             };
-            (r.interface_cast(inner.id(), class).cloned(), r.casts.get(&(inner.id(), target)).cloned())
+            (r.interface_cast(inner.id(), class).copied(), r.casts.get(&(inner.id(), target)).cloned())
         });
-        let value = cast?(object)?;
+        let value = cast?.apply(object)?;
         match wrap {
             Some(wrap) => wrap.apply(&value),
             None if value_type_id(&*value) == target => Some(value),
@@ -1415,7 +1440,9 @@ impl ValueTypes {
                 format!("System.Nullable`1[{}]", Self::type_full_name(inner))
             }
             Some(inner) => Self::type_full_name(inner),
-            None => type_.name().to_string(),
+            // With `original-names` there is no name of a Rust type.
+            None if type_.name.is_empty() => format!("{:?}", type_.id),
+            None => type_.name.to_string(),
         }
     }
 
@@ -1513,7 +1540,7 @@ impl ValueTypes {
     /// never a temporary adapter or a value-derived hash. The address is only
     /// compared, never dereferenced. Registration does not change conversions.
     pub fn register_reference_identity<T: 'static>(identity: fn(&T) -> *const ()) {
-        let identity: ReferenceIdentityFn = Rc::new(move |value| value.downcast_ref::<T>().map(identity));
+        let identity: ReferenceIdentityFn = Rc::new(move |value: &dyn AnyValue| value.downcast_ref::<T>().map(identity));
         with_registry(|r| { r.reference_identities.insert(TypeId::of::<T>(), identity); });
     }
 
@@ -1529,7 +1556,7 @@ impl ValueTypes {
 
     fn boxed_reference_identity(value: &BoxedValue) -> *const () {
         let identity = with_registry(|r| r.reference_identities.get(&value_type_id(&**value)).cloned());
-        if let Some(identity) = identity.and_then(|identity| identity(&**value)) {
+        if let Some(identity) = identity.and_then(|identity| identity.run(&**value)) {
             return identity;
         }
         let object = Self::reference_object(value).unwrap_or_else(|| value.clone());
@@ -1583,7 +1610,7 @@ impl ValueTypes {
         });
         match f {
             Some(f) => f(value),
-            None => interface.and_then(|f| f(value)),
+            None => interface.and_then(|f| f.run(value)),
         }
     }
 
@@ -2152,13 +2179,13 @@ impl ValueTypes {
             with_registry(|r| (r.orderings.get(&a_id).cloned(), r.orderings.contains_key(&b_id)));
         let compare = compare?;
         if a_id == b_id {
-            return compare(&*a, &*b);
+            return compare.run(&*a, &*b);
         }
         if !right_is_ordered && !Self::is_enumeration(b_id) {
             return None;
         }
         match Self::try_convert(Some(&b), ValueType::of_value(&*a)) {
-            Some(Some(converted)) => compare(&*a, &*converted),
+            Some(Some(converted)) => compare.run(&*a, &*converted),
             _ => Some(float_order(number_as_f64(&*a)?, number_as_f64(&*b)?)),
         }
     }
@@ -2739,7 +2766,7 @@ impl ValueTypes {
     /// object to the handle of a contract it implements). A cast is also a
     /// conversion.
     pub fn register_boxed_cast<TFrom: 'static, TTo: PropertyValue>(cast: impl Fn(&BoxedValue) -> Option<TTo> + 'static) {
-        let cast: Rc<dyn Fn(&BoxedValue) -> Option<BoxedValue>> = Rc::new(move |v: &BoxedValue| cast(v).map(|v| Rc::new(v) as BoxedValue));
+        let cast: BoxedClosure = Rc::new(move |v: &BoxedValue| cast(v).map(|v| Rc::new(v) as BoxedValue));
         insert_cast((TypeId::of::<TFrom>(), TypeId::of::<TTo>()), ErasedConversion::BoxedClosure(cast));
     }
 

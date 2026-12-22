@@ -666,12 +666,14 @@ public unsafe partial struct StyleCalls
     /// <summary>Gives the setters of a style with <c>ferro_avalonia_style_setters</c>: whether it could. If
     /// not, the style has none and asks again at the next element.</summary>
     public delegate* unmanaged[Cdecl]<void*, void*, byte> Setters;
-    /// <summary>Builds what the template of a setter makes for an element, which keeps it, as a value of the
-    /// property with a number of .NET.</summary>
+    /// <summary>Builds what the template of a setter makes for the element at an address, which keeps it, as
+    /// a value of the property with a number of .NET.</summary>
     public delegate* unmanaged[Cdecl]<FerroObjectForm*, void*, int, void*, void> Build;
-    /// <summary>Gives an element the value of a setter whose property .NET keeps; the last argument says
-    /// whether the style has an activator.</summary>
+    /// <summary>Gives the element at an address the value of a setter whose property .NET keeps; the last
+    /// argument says whether the style has an activator.</summary>
     public delegate* unmanaged[Cdecl]<FerroObjectForm*, void*, byte, void> Apply;
+    /// <summary>Has .NET make its object for the element at an address, which FerroUI made.</summary>
+    public delegate* unmanaged[Cdecl]<void*, void> Known;
     /// <summary>Whether two objects are equal; for a property .NET keeps, by its number, whether an object
     /// has a value equal to the second.</summary>
     public delegate* unmanaged[Cdecl]<FerroObjectForm*, FerroObjectForm*, void*, int, byte> Equal;
@@ -681,7 +683,8 @@ public unsafe partial struct StyleCalls
 /// binding, 2 for a template, 3 for the setter itself when .NET keeps the property, and 5 for what the
 /// property follows without .NET, which <c>crate::managed_binding::ferro_avalonia_follow</c> made; the form
 /// of the object is there. <c>property</c> is null for 3. For an object <c>fourth</c> is 1 when <c>third</c>
-/// is the handle of what it is for FerroUI, whose property beside this one gets it too.</summary>
+/// is the handle of what it is for FerroUI, whose property beside this one gets it too, and 2 when it is
+/// that of a template.</summary>
 public unsafe partial struct SetterForm
 {
     public void* Property;
@@ -1535,7 +1538,8 @@ public static unsafe partial class FerroImports
     public static partial int FocusOptions(ulong focusedElement, ulong searchRoot, FerroBaseRect exclusion, [MarshalAs(UnmanagedType.U1)] bool hasHint, FerroBaseRect hint, int strategy, [MarshalAs(UnmanagedType.U1)] bool ignoreOcclusivity, ulong* @out);
 
     /// <summary>Sets the function that reads the assets of .NET, which FerroUI asks for the fonts of a
-    /// family. UI thread only.</summary>
+    /// family from now on. Any thread: the first name of a font may be given on another one than that of the
+    /// interface, which calls this when it starts.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_assets")]
     public static partial void Assets(delegate* unmanaged[Cdecl]<byte*, long, byte, void*, void> read);
 
@@ -3429,7 +3433,8 @@ public static unsafe partial class FerroImports
 
     /// <summary>The priority of the value of a property (<c>BindingPriority</c> and 1, 255 for none), and
     /// whether an animation gives it (256) and whether the property is set (512) and has a current value
-    /// over the one of the priority (1024). UI thread only.</summary>
+    /// over the one of the priority (1024). Where .NET gave it none, those of the property of FerroUI beside
+    /// it. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_store_state")]
     [SuppressGCTransition]
     public static partial int StoreState(void* @object, void* property);
@@ -3589,7 +3594,8 @@ public static unsafe partial class FerroImports
     public static int SlotWriteBoth(void* @object, void* property, FerroObjectForm* value, Counterpart* own) => SlotWriteBoth(@object, property, value, own, null);
 
     /// <summary>The value a property has, whatever gives it: 1 for the default of an inherited one, which is
-    /// that of the class of the object, else 0.</summary>
+    /// that of the class of the object, 2 where FerroUI gave the property beside it a value and .NET this
+    /// one none (<c>crate::store::is_beside</c>): .NET reads that one then. Else 0.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_slot_read")]
     public static partial int SlotRead(void* @object, void* property, uint kind, void* @out);
 

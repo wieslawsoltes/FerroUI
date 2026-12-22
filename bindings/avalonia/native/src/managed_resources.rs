@@ -404,7 +404,7 @@ struct ManagedResource {
 }
 
 impl AnyValue for ManagedResource {
-    fn any_value_as_any(&self) -> &dyn Any {
+    fn any_value_held(&self) -> Option<&dyn Any> {
         let native = self.native.get_or_init(|| {
             let mut given = ValueForm::none();
             // SAFETY: .NET gave the function; both forms live through the call, and the text until the next one.
@@ -417,11 +417,11 @@ impl AnyValue for ManagedResource {
             }
             native
         });
-        native.as_ref().map_or(&self.object, |native| native.as_any())
+        Some(native.as_ref().map_or(&self.object, |native| native.as_any()))
     }
 
     fn any_value_eq(&self, other: &dyn AnyValue) -> bool {
-        if let Some(asked) = other.any_value_as_any().downcast_ref::<Asked>() {
+        if let Some(asked) = other.downcast_ref::<Asked>() {
             *asked.0.borrow_mut() = self.object.clone();
             return true;
         }
@@ -1337,7 +1337,7 @@ fn adapt(property: &'static FerroProperty, own: Option<&'static FerroProperty>, 
 
 /// A resource as the value of a property of FerroUI.
 fn own_value(own: &'static FerroProperty, value: ResourceValue) -> ResourceValue {
-    let target = ValueType::new(own.property_type(), own.property_type_name());
+    let target = ferroui_base::type_names::value_type_of(own);
     let value = match target.is::<Rc<dyn IBrush>>() || target.is::<Option<Rc<dyn IBrush>>>() {
         true => ColorToBrushConverter::convert_to(value, Some(ValueType::of::<Rc<dyn IBrush>>())),
         false => value,

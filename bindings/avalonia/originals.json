@@ -22,7 +22,8 @@
     },
     "Avalonia.Base/AvaloniaLocator.cs": {
       "replace": {
-        "_locator = locator;": "_locator = locator;\n                Platform.DefaultPlatformSettings.Bound(typeof(TService));"
+        "_locator = locator;": "_locator = locator;\n                Platform.DefaultPlatformSettings.Bound(typeof(TService));",
+        "return _registry.TryGetValue(t, out var rv) ? rv() : _parentScope?.GetService(t);": "if (_registry.TryGetValue(t, out var rv))\n                return rv();\n            if (t == typeof(Platform.IAssetLoader))\n            {\n                if (_hasAssets)\n                    return ToLoader();\n            }\n\n            return _parentScope?.GetService(t);"
       }
     },
     "Avalonia.Base/AvaloniaObject.cs": {
@@ -743,6 +744,12 @@
     "Avalonia.Base/AttachedProperty.cs": {},
     "Avalonia.Base/PropertyStore/IValueEntry.cs": {},
     "Avalonia.Base/Platform/Surfaces/IFramebufferPlatformSurface.cs": {},
+    "Avalonia.Base/Platform/StandardRuntimePlatformServices.cs": {
+      "replace": {
+        "AssetLoader.RegisterResUriParsers();": "AssetUris.Register();",
+        "\n            .Bind<IAssetLoader>().ToConstant(new StandardAssetLoader(assembly));": ".HaveAssets(assembly);"
+      }
+    },
     "Avalonia.Base/Platform/Internal/AssetDescriptor.cs": {},
     "Avalonia.Base/Platform/Internal/AssemblyDescriptor.cs": {
       "replace": {

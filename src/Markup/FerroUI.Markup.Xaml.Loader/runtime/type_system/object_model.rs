@@ -11,7 +11,6 @@
 
 use std::rc::Rc;
 
-use ferroui_base::data::core::ValueType;
 use ferroui_base::data::{BindingBase, BindingPriority};
 use ferroui_base::interactivity::Interactive;
 use ferroui_base::metadata::{from_markup_value, MarkupInvokeError, MarkupValue};
@@ -31,7 +30,7 @@ fn argument<T: Clone + 'static>(arguments: &[MarkupValue], index: usize) -> Resu
         .ok_or(MarkupInvokeError::ArgumentCount { expected: index + 1, actual: arguments.len() })?;
     from_markup_value::<T>(value).ok_or_else(|| MarkupInvokeError::Argument {
         index,
-        expected: std::any::type_name::<T>(),
+        expected: ferroui_base::type_names::type_name::<T>(),
         actual: match value {
             Some(value) => value.type_name().to_string(),
             None => "null".to_string(),
@@ -82,7 +81,7 @@ fn set_value(arguments: &[MarkupValue]) -> Result<MarkupValue, MarkupInvokeError
     }
     let value = to_exact(
         arguments.get(2).unwrap_or(&None),
-        ValueType::new(property.property_type(), property.property_type_name()),
+        ferroui_base::type_names::value_type_of(property),
         2,
     )?;
     Ok(disposable(target.set_value_untyped(property, value.as_any(), priority)))

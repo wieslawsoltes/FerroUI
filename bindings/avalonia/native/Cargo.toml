@@ -121,7 +121,7 @@ ferroui-capi-controls = { path = "../../../src/FerroUI.CApi.Controls" }
 ferroui-capi-controls-extra = { path = "../../../src/FerroUI.CApi.Controls.Extra", optional = true, features = ["color-picker"] }
 ferroui-capi-frameworks = { path = "../../../src/FerroUI.CApi.Frameworks", default-features = false, optional = true }
 ferroui-capi-platform = { path = "../../../src/FerroUI.CApi.Platform", default-features = false, optional = true }
-ferroui-base = { workspace = true, features = ["language-binding"] }
+ferroui-base = { workspace = true, features = ["language-binding", "original-names"] }
 ferroui-controls = { workspace = true, features = ["language-binding"] }
 ferroui-markup = { workspace = true }
 ferroui-markup-xaml = { workspace = true }

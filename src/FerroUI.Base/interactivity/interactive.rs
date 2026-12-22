@@ -176,7 +176,7 @@ impl Interactive {
     ) -> RoutedEventHandlerToken {
         let untyped = routed_event.as_routed_event();
         if !untyped.event_args_is::<THandlerArgs>() {
-            handler_cannot_be_attached(std::any::type_name::<THandlerArgs>(), untyped);
+            handler_cannot_be_attached(crate::type_names::type_name::<THandlerArgs>(), untyped);
         }
         let stored = make_stored_route_handler::<THandlerArgs, _>(handler);
         self.add_erased_handler(untyped, stored, routes, handled_events_too)
@@ -208,13 +208,13 @@ impl Interactive {
         routes: RoutingStrategies,
         handled_events_too: bool,
     ) -> RoutedEventHandlerToken {
-        let adapter: RouteHandler = Rc::new(move |sender: &Interactive, args: &dyn IRoutedEventArgs| {
+        let adapter = Rc::new(move |sender: &Interactive, args: &dyn IRoutedEventArgs| {
             let sender: BoxedValue = Rc::new(sender.to_ref());
             let args: BoxedValue = Rc::new(args.share());
             handler.invoke(&[Some(sender), Some(args)]);
         });
 
-        self.add_erased_handler(routed_event, StoredRouteHandler::Shared(adapter), routes, handled_events_too)
+        self.add_erased_handler(routed_event, StoredRouteHandler::Typed(adapter), routes, handled_events_too)
     }
 
     /// Adds an already adapted handler for a routed event.
@@ -416,19 +416,19 @@ where
                     let f: F = unsafe { std::mem::zeroed() };
                     f(sender, typed_args);
                 }
-                None => wrong_args_raised(std::any::type_name::<THandlerArgs>()),
+                None => wrong_args_raised(crate::type_names::type_name::<THandlerArgs>()),
             }
         }
         StoredRouteHandler::FnPtr(invoke_zst::<THandlerArgs, F>)
     } else {
         // Capturing closure: single Rc allocation instead of nested Rc(adapter(Rc(handler))).
-        let adapter: RouteHandler = Rc::new(move |sender: &Interactive, args: &dyn IRoutedEventArgs| {
+        let adapter = Rc::new(move |sender: &Interactive, args: &dyn IRoutedEventArgs| {
             match args.downcast_ref::<THandlerArgs>() {
                 Some(typed_args) => handler(sender, typed_args),
-                None => wrong_args_raised(std::any::type_name::<THandlerArgs>()),
+                None => wrong_args_raised(crate::type_names::type_name::<THandlerArgs>()),
             }
         });
-        StoredRouteHandler::Shared(adapter)
+        StoredRouteHandler::Typed(adapter)
     }
 }
 

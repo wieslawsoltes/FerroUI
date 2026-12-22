@@ -27,6 +27,7 @@ pub mod numerics;
 pub mod platform;
 pub mod reactive;
 pub mod rendering;
+mod stored_call;
 pub mod styling;
 pub mod threading;
 pub mod utilities;
@@ -37,6 +38,9 @@ pub mod property_store;
 
 #[doc(hidden)]
 pub mod refusal;
+
+#[doc(hidden)]
+pub mod type_names;
 
 #[cfg(feature = "language-binding")]
 #[doc(hidden)]
