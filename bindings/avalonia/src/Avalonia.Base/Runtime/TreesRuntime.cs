@@ -160,10 +160,6 @@ namespace Avalonia
             foreach (var item in items) add(list, item);
             return list;
         }
-
-        /// <summary>What a function makes of each item, without nulls; null for no list.</summary>
-        internal static object[]? Made<T>(IEnumerable<T>? items, Func<T, object?> made) where T : class
-            => items is null ? null : Into(new List<object>(), items, (list, item) => { if (made(item) is { } one) list.Add(one); }).ToArray();
     }
 
     /// <summary>Ties a list of .NET to what is below an element of FerroUI. A change of the list is made there; one FerroUI makes is taken from there where the
