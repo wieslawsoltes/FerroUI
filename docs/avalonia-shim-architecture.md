@@ -765,7 +765,7 @@ A class whose work FerroUI does itself and that no application makes is in `abse
 
 Such a control must not draw, handle text, virtualize, or measure many elements itself: each member it overrides is a call for each element in each pass. A control with such work stays in FerroUI, also when its tests would pass with the linked source. Its gaps are closed in FerroUI, in the C ABI or in the generator.
 
-A class of linked source counts as one of an application: the generator names it to the runtime (`OwnAssemblies.Linked`), so that FerroUI calls the members it overrides. Its themes are the documents of the release, as `LinkedResource` items with the name `Theme.<Control>.xaml`.
+A class of linked source counts as one of an application: the generator names it to the runtime (`OwnAssemblies.Linked`), so that FerroUI calls the members it overrides. Its theme is the one the themes of FerroUI have for a control of its name, which are compiled into the library: a package has no document of a theme, because the loader of documents would then be in every application with that theme.
 
 ### 4.8 Controls of a Crate Beside the Others
 
