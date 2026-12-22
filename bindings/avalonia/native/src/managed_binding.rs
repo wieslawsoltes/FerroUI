@@ -5,9 +5,7 @@
 use crate::managed::managed_of;
 use crate::managed_object::{Form, ManagedObject};
 use crate::slots::{kind_of, take, ManagedDecimal, Room};
-use crate::store::{
-    ferro_avalonia_store_end, given, keep_following, keep_open, number_of, own_beside, Takes,
-};
+use crate::store::{ferro_avalonia_store_end, given, keep_following, keep_open, number_of, own_beside, Takes};
 use ferroui_base::data::converters::IValueConverter;
 use ferroui_base::data::core::{UntypedObservableBindingExpression, ValueType};
 use ferroui_base::data::{BindingBase, BindingError, BindingExpressionBase, BindingPriority, BindingValue, BindingValueType, TemplateBinding};
