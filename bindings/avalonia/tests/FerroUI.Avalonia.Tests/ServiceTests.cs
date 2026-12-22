@@ -993,6 +993,7 @@ internal static partial class Program
         var names = new KeyGestureFormatInfo(new Dictionary<Key, string> { [Key.Left] = "to the\nleft", [Key.A] = "" }, ctrl: "C", shift: "S");
         Assert(names.FormatKey(Key.Left) == "to the\nleft" && names.FormatKey(Key.A) == "" && names.FormatKey(Key.D1) == "1" && names is { Ctrl: "C", Shift: "S", Meta: "Cmd", Alt: "Alt" }, "The names of a format");
         Assert(new KeyGesture(Key.Left, KeyModifiers.Control | KeyModifiers.Shift).ToString("p", names) == "C+S+to the\nleft", "A gesture in the names of a format");
+        Assert(new KeyGesture(Key.A, KeyModifiers.Meta).ToString("p", KeyGestureFormatInfo.Apple) == "\u2318+A", "A gesture in the names of Apple");
         Assert(KeyGestureFormatInfo.GetInstance(names) == names && names.GetFormat(typeof(string)) is null && KeyGestureFormatInfo.Invariant.FormatKey(Key.D1) == "D1", "A format gives itself");
         Assert(new KeyGestureFormatInfo(new Dictionary<Key, string>()).FormatKey(Key.Left) == "Left Arrow" && new KeyGestureFormatInfo().FormatKey(Key.Left) == "Left", "Names nobody gave");
 
