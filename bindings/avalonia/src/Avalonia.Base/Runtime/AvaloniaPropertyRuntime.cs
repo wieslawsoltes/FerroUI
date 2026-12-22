@@ -177,14 +177,7 @@ namespace Avalonia
 
         /// <summary>Whether the values have the form in memory the kind stands for.</summary>
         private protected virtual bool IsSlotKind(uint kind) => false;
-
-        // What is called with a property whose type of values is not known.
-        internal abstract object? RouteGetValue(AvaloniaObject target);
         internal virtual object? RouteGetBaseValue(AvaloniaObject target) => UnsetValue;
-        internal abstract IDisposable? RouteSetValue(AvaloniaObject target, object? value, BindingPriority priority);
-        internal abstract void RouteSetCurrentValue(AvaloniaObject target, object? value);
-        internal abstract void RouteClearValue(AvaloniaObject target);
-        internal abstract IDisposable RouteBind(AvaloniaObject target, IObservable<object?> source, BindingPriority priority);
         internal virtual void ValueChanged(AvaloniaObject target, BindingPriority priority, int flags, nint values) { }
         internal virtual bool Coerce(AvaloniaObject target, nint value) => false;
 
@@ -384,14 +377,9 @@ namespace Avalonia
 
         /// <summary>The path of a binding to this property alone, which all of them share.</summary>
         internal CompiledBindingPath Path => field ??= new CompiledBindingPathBuilder().Property(this, PropertyAccessor.Of!).Build();
-
-        public IndexerDescriptor Bind() => new() { Property = this };
         public bool Equals(AvaloniaProperty? other) => ReferenceEquals(this, other);
         public override bool Equals(object? obj) => ReferenceEquals(this, obj);
-        public override int GetHashCode() => Id;
         public override string ToString() => $"{_ownerType.Name}.{_name}";
-
-        public AvaloniaPropertyMetadata GetMetadata<T>() where T : AvaloniaObject => GetMetadata(typeof(T));
         public AvaloniaPropertyMetadata GetMetadata(AvaloniaObject owner) => GetMetadata(owner.GetType());
         /// <summary>The metadata of the classes that were asked for, replaced as a whole when one is added: every read
         /// of a value that is not set comes here, so it takes no lock and does not walk the base classes.</summary>
@@ -463,51 +451,6 @@ namespace Avalonia
             => new AvaloniaObject.UntypedPropertyChangedEventArgs(sender, this, oldValue, newValue, priority);
         internal virtual void NotifyChanged(AvaloniaPropertyChangedEventArgs e) => _changed.OnNext(e);
 
-        public static StyledProperty<TValue> Register<TOwner, TValue>(
-            string name,
-            TValue defaultValue = default!,
-            bool inherits = false,
-            BindingMode defaultBindingMode = BindingMode.OneWay,
-            Func<TValue, bool>? validate = null,
-            Func<AvaloniaObject, TValue, TValue>? coerce = null,
-            bool enableDataValidation = false)
-            where TOwner : AvaloniaObject
-        {
-            var meta = new StyledPropertyMetadata<TValue>(new Optional<TValue>(defaultValue), defaultBindingMode, coerce, enableDataValidation);
-            var prop = new StyledProperty<TValue>(name, typeof(TOwner), typeof(TOwner), meta, inherits, validate);
-            AvaloniaPropertyRegistry.Instance.Register(typeof(TOwner), prop);
-            return prop;
-        }
-
-        public static AttachedProperty<TValue> RegisterAttached<TOwner, THost, TValue>(
-            string name,
-            TValue defaultValue = default!,
-            bool inherits = false,
-            BindingMode defaultBindingMode = BindingMode.OneWay,
-            Func<TValue, bool>? validate = null,
-            Func<AvaloniaObject, TValue, TValue>? coerce = null)
-            where THost : AvaloniaObject
-        {
-            return RegisterAttached<THost, TValue>(name, typeof(TOwner), defaultValue, inherits, defaultBindingMode, validate, coerce);
-        }
-
-        public static AttachedProperty<TValue> RegisterAttached<THost, TValue>(
-            string name,
-            Type ownerType,
-            TValue defaultValue = default!,
-            bool inherits = false,
-            BindingMode defaultBindingMode = BindingMode.OneWay,
-            Func<TValue, bool>? validate = null,
-            Func<AvaloniaObject, TValue, TValue>? coerce = null)
-            where THost : AvaloniaObject
-        {
-            var meta = new StyledPropertyMetadata<TValue>(new Optional<TValue>(defaultValue), defaultBindingMode, coerce, false);
-            var prop = new AttachedProperty<TValue>(name, ownerType, typeof(THost), meta, inherits, validate);
-            AvaloniaPropertyRegistry.Instance.Register(ownerType, prop);
-            AvaloniaPropertyRegistry.Instance.RegisterAttached(typeof(THost), prop);
-            return prop;
-        }
-
         public static DirectProperty<TOwner, TValue> RegisterDirect<TOwner, TValue>(
             string name,
             Func<TOwner, TValue> getter,
@@ -525,13 +468,6 @@ namespace Avalonia
 
         public static bool operator ==(AvaloniaProperty? a, AvaloniaProperty? b) => ReferenceEquals(a, b);
         public static bool operator !=(AvaloniaProperty? a, AvaloniaProperty? b) => !ReferenceEquals(a, b);
-        public static IndexerDescriptor operator !(AvaloniaProperty property) => new() { Property = property, Priority = BindingPriority.LocalValue };
-        public static IndexerDescriptor operator ~(AvaloniaProperty property) => new() { Property = property, Priority = BindingPriority.Template };
-
-        bool Avalonia.Data.Core.IPropertyInfo.CanGet => true;
-        bool Avalonia.Data.Core.IPropertyInfo.CanSet => !IsReadOnly;
-        object? Avalonia.Data.Core.IPropertyInfo.Get(object target) => target is AvaloniaObject ao ? ao.GetValue(this) : null;
-        void Avalonia.Data.Core.IPropertyInfo.Set(object target, object? value) { if (target is AvaloniaObject ao) ao.SetValue(this, value); }
     }
 
     public abstract partial class AvaloniaProperty<TValue>
@@ -642,8 +578,6 @@ namespace Avalonia
             ulong* room = stackalloc ulong[4];
             FerroSlots.SetDefault(Slot.Address, known, Slot.Kind, ToSlot(GetDefaultValue(type), Slot.Kind, room));
         }
-
-        internal override object? RouteGetValue(AvaloniaObject target) => target.GetValue(this);
         internal override object? RouteGetBaseValue(AvaloniaObject target) => target.GetBaseValueCore(this) is { HasValue: true } value ? value.Value : UnsetValue;
         internal override IDisposable? RouteSetValue(AvaloniaObject target, object? value, BindingPriority priority)
         {
@@ -658,8 +592,6 @@ namespace Avalonia
             if (ReferenceEquals(value, UnsetValue)) target.ClearValue(this);
             else target.SetCurrentValue(this, (TValue)Taken(value)!);
         }
-        internal override void RouteClearValue(AvaloniaObject target) => target.ClearValue(this);
-        internal override IDisposable RouteBind(AvaloniaObject target, IObservable<object?> source, BindingPriority priority) => target.Bind(this, source, priority);
         internal override unsafe void ValueChanged(AvaloniaObject target, BindingPriority priority, int flags, nint values)
         {
             var (old, value) = ((flags & 2) != 0 ? target.FromForm(this, (void*)values) : GetDefaultValue(target), target.FromForm(this, (void*)(values + 32)));
@@ -685,15 +617,6 @@ namespace Avalonia
         public TValue GetDefaultValue(Type type) => GetMetadata(type).DefaultValue;
         public new StyledPropertyMetadata<TValue> GetMetadata(AvaloniaObject owner) => GetMetadata(owner.GetType());
         public new StyledPropertyMetadata<TValue> GetMetadata(Type type) => base.GetMetadata(type) as StyledPropertyMetadata<TValue> ?? (StyledPropertyMetadata<TValue>)_defaultMetadata;
-        public TValue CoerceValue(AvaloniaObject instance, TValue baseValue)
-        {
-            var coerce = GetMetadata(instance).CoerceValue;
-            if (coerce is null) return baseValue;
-            return coerce(instance, baseValue);
-        }
-        public void OverrideDefaultValue<T>(TValue defaultValue) where T : AvaloniaObject => OverrideDefaultValue(typeof(T), defaultValue);
-        public void OverrideDefaultValue(Type type, TValue defaultValue) => OverrideMetadata(type, new StyledPropertyMetadata<TValue>(new Optional<TValue>(defaultValue)));
-        public void OverrideMetadata<T>(StyledPropertyMetadata<TValue> metadata) where T : AvaloniaObject => OverrideMetadata(typeof(T), metadata);
         public void OverrideMetadata(Type type, StyledPropertyMetadata<TValue> metadata)
         {
             var baseMeta = GetMetadata(type.BaseType ?? typeof(AvaloniaObject));
@@ -709,17 +632,10 @@ namespace Avalonia
             if (hasDefault) SendDefault(type);
             SendCoercion(type);
         }
-        public StyledProperty<TValue> AddOwner<TOwner>(StyledPropertyMetadata<TValue>? metadata = null) where TOwner : AvaloniaObject
-        {
-            if (metadata != null) OverrideMetadata(typeof(TOwner), metadata);
-            AvaloniaPropertyRegistry.Instance.Register(typeof(TOwner), this);
-            return this;
-        }
         internal override object? GetDefaultValueUntyped(Type type) => GetDefaultValue(type);
 
         private protected override AvaloniaPropertyMetadata? CreateDefaultMetadata(Type type, object? defaultValue)
             => new StyledPropertyMetadata<TValue>(new Optional<TValue>((TValue)defaultValue!));
-        public override string ToString() => Name;
     }
 
     public abstract partial class DirectPropertyBase<TValue>
@@ -727,8 +643,6 @@ namespace Avalonia
         internal Type _directOwner = typeof(AvaloniaObject);
         internal TValue _unsetValue = default!;
         public Type Owner => _directOwner;
-        public TValue GetUnsetValue(Type type) => GetMetadata(type).UnsetValue;
-        public TValue GetUnsetValue(AvaloniaObject owner) => GetMetadata(owner).UnsetValue;
         public new DirectPropertyMetadata<TValue> GetMetadata(AvaloniaObject owner) => GetMetadata(owner.GetType());
         public new DirectPropertyMetadata<TValue> GetMetadata(Type type) => base.GetMetadata(type) as DirectPropertyMetadata<TValue> ?? (DirectPropertyMetadata<TValue>)_defaultMetadata;
         public void OverrideMetadata<T>(DirectPropertyMetadata<TValue> metadata) where T : AvaloniaObject => OverrideMetadata(typeof(T), metadata);
@@ -742,7 +656,6 @@ namespace Avalonia
             metadata.Merge(baseMeta, this);
             SetMetadata(type, metadata);
         }
-        internal override object? RouteGetValue(AvaloniaObject target) => target.GetValue(this);
         internal override IDisposable? RouteSetValue(AvaloniaObject target, object? value, BindingPriority priority)
         {
             RouteSetCurrentValue(target, value);
@@ -754,10 +667,6 @@ namespace Avalonia
             if (ReferenceEquals(value, UnsetValue)) target.ClearValue(this);
             else target.SetValue(this, (TValue)Taken(value)!);
         }
-        internal override void RouteClearValue(AvaloniaObject target) => target.ClearValue(this);
-        internal override IDisposable RouteBind(AvaloniaObject target, IObservable<object?> source, BindingPriority priority) => target.Bind(this, source);
-
-        internal abstract TValue InvokeGetter(AvaloniaObject instance);
         internal abstract void InvokeSetter(AvaloniaObject instance, TValue value);
         internal override object? GetDefaultValueUntyped(Type type) => GetUnsetValue(type);
     }

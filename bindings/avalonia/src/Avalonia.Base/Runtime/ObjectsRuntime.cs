@@ -44,18 +44,6 @@ namespace Avalonia
         private protected virtual void OnTaken() { }
 
         internal void Taken() => OnTaken();
-
-        /// <summary>What a debugger shows of the object.</summary>
-        internal string DebugDisplay => GetDebugDisplay(includeContent: true);
-
-        internal string GetDebugDisplay(bool includeContent)
-        {
-            var builder = new System.Text.StringBuilder();
-            BuildDebugDisplay(builder, includeContent);
-            return builder.ToString();
-        }
-
-        internal virtual void BuildDebugDisplay(System.Text.StringBuilder builder, bool includeContent) => builder.Append(GetType().Name);
     }
 }
 

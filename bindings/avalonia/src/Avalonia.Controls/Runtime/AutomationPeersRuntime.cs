@@ -51,7 +51,6 @@ namespace Avalonia.Automation.Peers
 
         private static readonly ConditionalWeakTable<Control, AutomationPeer> s_peers = new();
         private readonly Control _owner = null!;
-        private AutomationPeer? _parent;
 
         public ControlAutomationPeer(Control owner)
         {
@@ -77,28 +76,7 @@ namespace Avalonia.Automation.Peers
             if (element == null) throw new ArgumentNullException(nameof(element));
             return s_peers.TryGetValue(element, out var existing) ? existing : null;
         }
-
-        public AutomationPeer GetOrCreate(Control element) => CreatePeerForElement(element);
-
-        protected override AutomationControlType GetControlTypeOverrideCore()
-            => AutomationProperties.GetControlTypeOverride(_owner) ?? GetAutomationControlTypeCore();
-        protected override string? GetAutomationIdCore()
-            => AutomationProperties.GetAutomationId(_owner) ?? _owner.Name;
         protected override Rect GetBoundingRectangleCore() => _owner.Bounds;
-        protected override string GetClassNameOverrideCore()
-            => AutomationProperties.GetClassNameOverride(_owner) ?? GetClassNameCore();
-        protected override string? GetHelpTextCore() => AutomationProperties.GetHelpText(_owner);
-        protected override AutomationPeer? GetLabeledByCore()
-            => AutomationProperties.GetLabeledBy(_owner) is { } lbl ? CreatePeerForElement(lbl) : null;
-
-        protected override string? GetNameCore()
-        {
-            var name = AutomationProperties.GetName(_owner);
-            if (!string.IsNullOrEmpty(name)) return name;
-            var labeledBy = AutomationProperties.GetLabeledBy(_owner);
-            if (labeledBy != null) return CreatePeerForElement(labeledBy).GetName();
-            return null;
-        }
 
         protected virtual IReadOnlyList<AutomationPeer> GetChildrenCore()
         {
@@ -146,34 +124,6 @@ namespace Avalonia.Automation.Peers
             }
             return null;
         }
-
-        protected override bool IsContentElementOverrideCore()
-        {
-            var view = AutomationProperties.GetAccessibilityView(_owner);
-            return view switch
-            {
-                AccessibilityView.Content => true,
-                AccessibilityView.Control => false,
-                AccessibilityView.Raw => false,
-                _ => IsContentElementCore(),
-            };
-        }
-
-        protected override bool IsControlElementOverrideCore()
-        {
-            if (AutomationProperties.GetIsControlElementOverride(_owner) is bool b)
-                return b;
-            var view = AutomationProperties.GetAccessibilityView(_owner);
-            return view switch
-            {
-                AccessibilityView.Content or AccessibilityView.Control => true,
-                AccessibilityView.Raw => false,
-                _ => IsControlElementCore(),
-            };
-        }
-
-        protected override bool ShowContextMenuCore() => false;
-        protected internal override bool TrySetParent(AutomationPeer? parent) { _parent = parent; return true; }
     }
 
     public partial class MenuItemAutomationPeer
@@ -181,7 +131,6 @@ namespace Avalonia.Automation.Peers
         public MenuItemAutomationPeer(MenuItem owner) : base(owner) { }
         public ToggleState ToggleState => Owner.IsChecked ? ToggleState.On : ToggleState.Off;
         void IInvokeProvider.Invoke() => Owner.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent, Owner));
-        void IToggleProvider.Toggle() => Owner.SetCurrentValue(MenuItem.IsCheckedProperty, !Owner.IsChecked);
     }
 
     public partial class PopupAutomationPeer

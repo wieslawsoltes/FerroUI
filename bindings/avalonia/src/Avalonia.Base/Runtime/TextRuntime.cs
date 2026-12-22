@@ -292,12 +292,5 @@ namespace Avalonia.Media.TextFormatting
 {
     public partial class TextCharacters
     {
-        public TextCharacters(ReadOnlyMemory<char> text, TextRunProperties textRunProperties)
-        {
-            if (textRunProperties.FontRenderingEmSize <= 0) throw new ArgumentOutOfRangeException(nameof(textRunProperties), textRunProperties.FontRenderingEmSize, "The size of the font must be positive.");
-            (Text, Properties) = (text, textRunProperties);
-        }
-
-        public override int Length => Text.Length;
     }
 }

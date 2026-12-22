@@ -109,10 +109,5 @@ namespace Avalonia.Platform
                 AccentColor1 = Color.FromUInt32(values.Accent1), AccentColor2 = Color.FromUInt32(values.Accent2), AccentColor3 = Color.FromUInt32(values.Accent3),
             };
         }
-
-        public virtual event EventHandler<PlatformColorValues>? ColorValuesChanged;
-        public virtual event EventHandler? PreferredApplicationLanguageChanged;
-        protected void OnColorValuesChanged(PlatformColorValues colorValues) => ColorValuesChanged?.Invoke(this, colorValues);
-        protected void OnPreferredApplicationLanguageChanged() => PreferredApplicationLanguageChanged?.Invoke(this, EventArgs.Empty);
     }
 }

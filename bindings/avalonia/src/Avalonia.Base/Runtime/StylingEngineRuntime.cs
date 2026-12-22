@@ -25,8 +25,6 @@ namespace Avalonia.Styling
     {
         internal static Selector Of(ulong handle) => new Known(handle);
         internal unsafe Type? TargetType => FerroClasses.ClassOf((nint)FerroImports.SelectorTarget(FerroHandle));
-        public override string ToString() => ToString(null);
-        public abstract string ToString(Style? owner);
 
         private sealed unsafe class Known(ulong handle) : Selector(handle)
         {
@@ -290,18 +288,12 @@ namespace Avalonia.Styling
 
     public partial class Style
     {
-        private Selector? _selector;
-
-        public Style() { }
-        public Style(Func<Selector?, Selector> selector) { ArgumentNullException.ThrowIfNull(selector); Selector = selector(null); }
 
         public unsafe Selector? Selector
         {
             get => _selector;
             set { NativeStyles.Check(FerroImports.StyleSelector((void*)NativeAddress, value?.FerroHandle ?? 0)); _selector = value; }
         }
-
-        public override string ToString() => Selector?.ToString(this) ?? "Style";
     }
 
     public partial class ControlTheme
@@ -321,7 +313,6 @@ namespace Avalonia.Styling
     public partial class Styles : IResourceListener
     {
         private readonly AvaloniaList<IStyle> _items = new() { ResetBehavior = ResetBehavior.Remove };
-        private IResourceDictionary? _resources;
         private EventHandler? _ownerChanged;
         private int _watched;
 
@@ -339,10 +330,7 @@ namespace Avalonia.Styling
             CollectionChanged?.Invoke(this, e);
         }
 
-        public event NotifyCollectionChangedEventHandler? CollectionChanged;
-
         public int Count => _items.Count;
-        bool ICollection<IStyle>.IsReadOnly => false;
         IReadOnlyList<IStyle> IStyle.Children => _items;
 
         public IResourceDictionary Resources
@@ -390,12 +378,7 @@ namespace Avalonia.Input
 
     public partial class InputElement
     {
-        private bool _isEffectivelyEnabled = true;
-        private bool _isFocused;
-        private bool _isKeyboardFocusWithin;
         private List<KeyBinding>? _keyBindings { get => _extra?.KeyBindings; set => Extra.KeyBindings = value; }
-
-        protected virtual bool IsEnabledCore => IsEnabled;
 
         /// <summary>FerroUI keeps the state, with the commands and the elements around this one.</summary>
         protected void UpdateIsEffectivelyEnabled() { }

@@ -21,7 +21,6 @@ namespace Avalonia.Media
 
         public PathMarkupParser(IGeometryContext geometryContext) => _context = geometryContext ?? throw new ArgumentNullException(nameof(geometryContext));
         protected internal PathMarkupParser() { }
-        void IDisposable.Dispose() => Dispose(true);
         protected virtual void Dispose(bool disposing) => _context = null;
 
         public unsafe void Parse(string pathData)

@@ -32,7 +32,6 @@ namespace Avalonia.Controls
 
         private readonly AvaloniaList<object?> _view = new();
         private ItemsSourceView? _itemsView;
-        private ISelectionAdapter? _adapter;
         private object? _selected;
         private bool _isFollowing, _hasOwnTemplate;
         private BindingEvaluator<string?>? _texts;
@@ -250,10 +249,5 @@ namespace Avalonia.Controls
             _texts.ClearDataContext();
             return text;
         }
-
-        [Obsolete($"Use {nameof(IsKeyboardFocusWithin)} instead.")]
-        protected bool HasFocus() => IsKeyboardFocusWithin;
-
-        protected virtual void OnSelectionChanged(SelectionChangedEventArgs e) => RaiseEvent(e);
     }
 }

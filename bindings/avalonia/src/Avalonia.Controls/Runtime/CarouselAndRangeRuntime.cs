@@ -22,13 +22,8 @@ namespace Avalonia.Controls
 {
     public abstract partial class VirtualizingPanel
     {
-        private ItemsControl? _itemsControl;
         private IReadOnlyList<object?> _items = Array.Empty<object?>();
         private ItemContainerGenerator? _generator;
-
-        public ItemContainerGenerator? ItemContainerGenerator => _generator;
-        protected IReadOnlyList<object?> Items => _items;
-        protected ItemsControl? ItemsControl => _itemsControl;
 
         internal void Attach(ItemsControl itemsControl)
         {
@@ -78,9 +73,6 @@ namespace Avalonia.Controls
             for (int i = 0; i < count && index < Children.Count; i++)
                 Children.RemoveAt(index);
         }
-
-        IInputElement? INavigableContainer.GetControl(NavigationDirection direction, IInputElement? from, bool wrap)
-            => GetControl(direction, from, wrap);
     }
 
     /// <summary>FerroUI makes, places and moves the items of a carousel.</summary>

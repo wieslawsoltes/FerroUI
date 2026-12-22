@@ -81,7 +81,6 @@ namespace Avalonia.Input.GestureRecognizers
         }
 
         public IEnumerator<GestureRecognizer> GetEnumerator() => ((IEnumerable<GestureRecognizer>)Array.ConvertAll(Handles(), static handle => FerroObjects.Take<GestureRecognizer>(handle)!)).GetEnumerator();
-        IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
     }
 
     public abstract partial class GestureRecognizer
@@ -100,11 +99,6 @@ namespace Avalonia.Input.GestureRecognizers
 
         protected void Capture(IPointer pointer)
             => FerroNative.Check(FerroImports.RecognizerCapture(FerroHandle, pointer.Id, (int)pointer.Type, pointer.IsPrimary));
-
-        protected abstract void PointerCaptureLost(IPointer pointer);
-        protected abstract void PointerMoved(PointerEventArgs e);
-        protected abstract void PointerPressed(PointerPressedEventArgs e);
-        protected abstract void PointerReleased(PointerReleasedEventArgs e);
 
         /// <summary><c>base.</c> of an override: the member of the recognizer of FerroUI.</summary>
         private protected void CallBase(RoutedEventArgs e) => FerroNative.Check(FerroImports.RecognizerBase(FerroHandle, e.RoutedEvent!.InputKind, e.Sequence, 0));
@@ -135,6 +129,5 @@ namespace Avalonia.Input
 {
     public sealed partial class ScrollGestureInertiaStartingEventArgs
     {
-        internal ScrollGestureInertiaStartingEventArgs(int id, Vector inertia) : base(InputElement.ScrollGestureInertiaStartingEvent) => (Id, Inertia) = (id, inertia);
     }
 }

@@ -417,12 +417,7 @@ namespace Avalonia.Controls
     {
         private EventHandler? _ownerChanged;
         private int _watched;
-
-        public ResourceProvider() { }
         public ResourceProvider(IResourceHost? owner) { if (owner != null) ((IResourceProvider)this).AddOwner(owner); }
-
-        public abstract bool HasResources { get; }
-        public abstract bool TryGetResource(object key, ThemeVariant? theme, out object? value);
 
         public IResourceHost? Owner => NativeResources.OwnerOf(this);
         public event EventHandler? OwnerChanged
@@ -447,9 +442,6 @@ namespace Avalonia.Controls
     {
         private AvaloniaList<IResourceProvider>? _merged;
         private AvaloniaDictionary<ThemeVariant, IThemeVariantProvider>? _themed;
-
-        public ResourceDictionary() { }
-        public ResourceDictionary(IResourceHost? owner) : base(owner) { }
 
         public sealed override bool HasResources => NativeResources.Has(this);
         public override bool TryGetResource(object key, ThemeVariant? theme, out object? value) => NativeResources.Find(this, 1, key, theme, out value);
@@ -501,9 +493,6 @@ namespace Avalonia.Controls
         public bool TryGetValue(object key, out object? value) => NativeResources.Find(this, 0, key, null, out value);
 
         public IEnumerator<KeyValuePair<object, object?>> GetEnumerator() => NativeResources.KeysOf(this).Select(key => new KeyValuePair<object, object?>(key, this[key])).GetEnumerator();
-        IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
-        bool ICollection<KeyValuePair<object, object?>>.IsReadOnly => false;
-        void ICollection<KeyValuePair<object, object?>>.Add(KeyValuePair<object, object?> item) => Add(item.Key, item.Value);
         bool ICollection<KeyValuePair<object, object?>>.Contains(KeyValuePair<object, object?> item) => TryGetValue(item.Key, out var value) && Equals(value, item.Value);
         void ICollection<KeyValuePair<object, object?>>.CopyTo(KeyValuePair<object, object?>[] array, int arrayIndex) { foreach (var item in this) array[arrayIndex++] = item; }
         bool ICollection<KeyValuePair<object, object?>>.Remove(KeyValuePair<object, object?> item) => ((ICollection<KeyValuePair<object, object?>>)this).Contains(item) && Remove(item.Key);
@@ -525,12 +514,6 @@ namespace Avalonia.Styling
 
         private ThemeVariant(string key, int number) => (Key, s_known[_number = number]) = (key, this);
 
-        public ThemeVariant(object key, ThemeVariant? inheritVariant)
-        {
-            Key = key ?? throw new ArgumentNullException(nameof(key));
-            InheritVariant = inheritVariant == Default ? throw new ArgumentException("Inheriting default theme variant is not supported.", nameof(inheritVariant)) : inheritVariant;
-        }
-
         /// <summary>The number FerroUI has for the variant.</summary>
         internal int Number
         {
@@ -542,13 +525,7 @@ namespace Avalonia.Styling
         }
 
         internal static ThemeVariant? Of(int number) => number == 0 ? null : s_known.TryGetValue(number, out var known) ? known : s_known[number] = NativeResources.VariantOf(number);
-
-        public object Key { get; }
-        public ThemeVariant? InheritVariant { get; }
-        public bool Equals(ThemeVariant? other) => other is not null && Equals(Key, other.Key);
         public override bool Equals(object? obj) => obj is ThemeVariant variant && Equals(variant);
-        public override int GetHashCode() => Key.GetHashCode();
-        public override string ToString() => Key.ToString() ?? "";
         public static bool operator ==(ThemeVariant? left, ThemeVariant? right) => Equals(left, right);
         public static bool operator !=(ThemeVariant? left, ThemeVariant? right) => !Equals(left, right);
     }

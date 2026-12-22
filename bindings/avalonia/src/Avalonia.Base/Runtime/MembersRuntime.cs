@@ -27,14 +27,6 @@ namespace Avalonia.Media
 {
     public readonly partial struct RenderOptions
     {
-        public RenderOptions MergeWith(RenderOptions other) => new()
-        {
-            BitmapInterpolationMode = BitmapInterpolationMode == BitmapInterpolationMode.Unspecified ? other.BitmapInterpolationMode : BitmapInterpolationMode,
-            EdgeMode = EdgeMode == EdgeMode.Unspecified ? other.EdgeMode : EdgeMode,
-            TextRenderingMode = TextRenderingMode == TextRenderingMode.Unspecified ? other.TextRenderingMode : TextRenderingMode,
-            BitmapBlendingMode = BitmapBlendingMode == BitmapBlendingMode.Unspecified ? other.BitmapBlendingMode : BitmapBlendingMode,
-            RequiresFullOpacityHandling = RequiresFullOpacityHandling ?? other.RequiresFullOpacityHandling,
-        };
     }
 }
 

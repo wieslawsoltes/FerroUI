@@ -210,9 +210,13 @@ internal static class Program
             var kernel = RuntimeKernelIndex.ScanDirectory(runtimeDir);
             links.Declare(asmName, kernel);
             var genDir = Path.Combine(projDir, "Generated");
-            foreach (var (name, code) in originals.Write(asmName, kernel)) WriteOrCheck(Path.Combine(genDir, "Originals", name), code, checkOnly, ref staleCount);
-
             var asm = mlc.LoadFromAssemblyPath(dllPath);
+            var taken = originals.Write(asmName, kernel, asm.GetExportedTypes());
+            foreach (var (name, code) in taken) WriteOrCheck(Path.Combine(genDir, "Originals", name), code, checkOnly, ref staleCount);
+            foreach (var left in Directory.Exists(Path.Combine(genDir, "Originals")) ? Directory.GetFiles(Path.Combine(genDir, "Originals")) : [])
+                if (!taken.Exists(one => one.Name == Path.GetFileName(left)))
+                    if (checkOnly) staleCount++; else File.Delete(left);
+
             var fwds = ReadForwardedTypes(dllPath);
             var emitter = new ShimEmitter(asmName, ferroModel, kernel, facts, bindTable);
             if (abi != null) emitter.Bind(new AbiBinder(abi, emitter.FormatType, bindTable));

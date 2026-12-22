@@ -9,9 +9,6 @@ namespace Avalonia
 {
     public partial class Application : IResourceListener
     {
-        private IResourceDictionary? _resources;
-        private Styles? _styles;
-        private Controls.Templates.DataTemplates? _dataTemplates;
         private Action<IReadOnlyList<IStyle>>? _globalStylesAdded;
         private Action<IReadOnlyList<IStyle>>? _globalStylesRemoved;
         private EventHandler? _actualThemeVariantChanged;
@@ -22,8 +19,6 @@ namespace Avalonia
         {
             FerroElementBridge.Call(() => FerroImports.Application((void*)NativeAddress));
         }
-
-        public static Application? Current => AvaloniaLocator.Current.GetService<Application>();
         /// <summary>The styles of the application, which FerroUI has after those of its theme.</summary>
         public Styles Styles
         {
@@ -35,8 +30,6 @@ namespace Avalonia
                 return _styles;
             }
         }
-        public Controls.Templates.DataTemplates DataTemplates => _dataTemplates ??= new Controls.Templates.DataTemplates();
-        bool Controls.Templates.IDataTemplateHost.IsDataTemplatesInitialized => _dataTemplates != null;
 
         public IResourceDictionary Resources
         {
@@ -55,9 +48,6 @@ namespace Avalonia
             add => _globalStylesRemoved += value;
             remove => _globalStylesRemoved -= value;
         }
-
-        bool IStyleHost.IsStylesInitialized => _styles != null;
-        IStyleHost? IStyleHost.StylingParent => null;
         void IStyleHost.StylesAdded(IReadOnlyList<IStyle> styles) => _globalStylesAdded?.Invoke(styles);
         void IStyleHost.StylesRemoved(IReadOnlyList<IStyle> styles) => _globalStylesRemoved?.Invoke(styles);
         void IResourceHost.NotifyHostedResourcesChanged(ResourcesChangedEventArgs e) => NativeResources.Notify(this);
@@ -82,29 +72,9 @@ namespace Avalonia
             else _actualThemeVariantChanged?.Invoke(this, EventArgs.Empty);
         }
 
-        public ThemeVariant? RequestedThemeVariant
-        {
-            get => GetValue(RequestedThemeVariantProperty);
-            set => SetValue(RequestedThemeVariantProperty, value);
-        }
-
         public unsafe ThemeVariant ActualThemeVariant => ThemeVariant.Of(FerroImports.VariantOf((void*)NativeAddress)) ?? ThemeVariant.Light;
 
         public Platform.IPlatformSettings PlatformSettings => Platform.DefaultPlatformSettings.Current;
-
-        private string? _name;
-
-        public string? Name
-        {
-            get => _name;
-            set
-            {
-                if (string.Equals(_name, value, StringComparison.Ordinal)) return;
-                var old = _name;
-                _name = value;
-                RaisePropertyChanged(NameProperty, old!, value!);
-            }
-        }
 
     }
 

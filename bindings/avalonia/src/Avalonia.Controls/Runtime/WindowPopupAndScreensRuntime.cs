@@ -75,7 +75,6 @@ namespace Avalonia.Controls
         private static Screen[] s_known = [];
 
         public IReadOnlyList<Screen> All => _impl?.AllScreens ?? Read(_owner, out _);
-        public Screen? Primary => All.FirstOrDefault(static screen => screen.IsPrimary);
         public int ScreenCount => All.Count;
 
         public Task<bool> RequestScreenDetails() => _impl?.RequestScreenDetails() ?? Task.FromResult(true);
@@ -90,12 +89,6 @@ namespace Avalonia.Controls
         }
 
         public Screen? ScreenFromWindow(WindowBase window) => ScreenFromTopLevel(window);
-
-        public Screen? ScreenFromVisual(Visual visual)
-        {
-            ArgumentNullException.ThrowIfNull(visual);
-            return TopLevel.GetTopLevel(visual) is { } root ? ScreenFromTopLevel(root) : null;
-        }
 
         private static unsafe Screen[] Read(TopLevel? window, out int current)
         {
@@ -117,7 +110,6 @@ namespace Avalonia.Controls
 
     public partial class WindowBase
     {
-        public new Screens Screens => base.Screens;
     }
 }
 
@@ -127,8 +119,6 @@ namespace Avalonia.Controls.Primitives
     public sealed partial class PopupRoot
     {
         internal PopupRoot() { }
-
-        public void SetChild(Control? control) => Content = control;
     }
 
     /// <summary>The layers over the content of a window, which FerroUI makes: those of its tree hold them.</summary>
@@ -164,8 +154,6 @@ namespace Avalonia.Controls.Primitives
 
     public partial class TextSelectorLayer
     {
-        public void Add(Control control) => Children.Add(control);
-        public void Remove(Control control) => Children.Remove(control);
         public static TextSelectorLayer? GetTextSelectorLayer(Visual visual) => AdornerLayer.Of(visual, 2, static () => new TextSelectorLayer());
     }
 

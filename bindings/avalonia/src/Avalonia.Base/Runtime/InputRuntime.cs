@@ -180,7 +180,6 @@ namespace Avalonia.Input
         private static uint s_finishInterest;
         private static List<RoutedEventArgs?>? s_raised;
         private static readonly List<RoutedEventArgs> s_active = new(4);
-        private bool _isPointerOver;
 
         static InputElement()
         {
@@ -636,12 +635,6 @@ namespace Avalonia.Input
 
     public partial class KeyBinding
     {
-        public void TryHandle(KeyEventArgs args)
-        {
-            if (Gesture?.Matches(args) != true || Command is not { } command) return;
-            args.Handled = true;
-            if (command.CanExecute(CommandParameter)) command.Execute(CommandParameter);
-        }
     }
 
     /// <summary>The focus is the one of FerroUI.</summary>
@@ -682,7 +675,6 @@ namespace Avalonia.Input
         public static IInputElement FindLastFocusableElement(IInputElement searchScope) => Find(searchScope, 2)!;
         public IInputElement FindNextElement(NavigationDirection direction, FindNextElementOptions? options = null)
             => Find(options?.FocusedElement ?? GetFocusedElement() ?? Root, 3 + (int)direction)!;
-        public static bool GetIsFocusScope(IInputElement e) => e is IFocusScope;
 
         public bool TryMoveFocus(NavigationDirection direction, FindNextElementOptions? options = null)
             => FindNextElement(direction, options) is { } next && next.Focus(direction is NavigationDirection.Next or NavigationDirection.Previous ? NavigationMethod.Tab : NavigationMethod.Directional);

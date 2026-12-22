@@ -1,12 +1,12 @@
 {
   "total": {
-    "lines": 20795,
+    "lines": 20050,
     "imports": 34,
     "unsafe": 148
   },
   "projects": {
     "Avalonia.Base": {
-      "lines": 10605,
+      "lines": 10232,
       "imports": 0,
       "unsafe": 89
     },
@@ -16,7 +16,7 @@
       "unsafe": 0
     },
     "Avalonia.Controls": {
-      "lines": 5141,
+      "lines": 4816,
       "imports": 0,
       "unsafe": 24
     },
@@ -56,7 +56,7 @@
       "unsafe": 0
     },
     "Avalonia.Markup.Xaml": {
-      "lines": 736,
+      "lines": 731,
       "imports": 0,
       "unsafe": 2
     },
@@ -66,12 +66,12 @@
       "unsafe": 0
     },
     "Avalonia.Skia": {
-      "lines": 447,
+      "lines": 432,
       "imports": 0,
       "unsafe": 2
     },
     "Avalonia.Themes.Fluent": {
-      "lines": 136,
+      "lines": 109,
       "imports": 0,
       "unsafe": 1
     },

@@ -113,12 +113,6 @@ namespace Avalonia.Media.Fonts
             catch (Exception e) { FerroElementBridge.Failed(e); return 0; }
         }
 
-        protected virtual bool TryMatchCharacterFromPlatform(int codepoint, FontCollectionKey key, string? familyName, System.Globalization.CultureInfo? culture, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out GlyphTypeface? glyphTypeface)
-        {
-            glyphTypeface = null;
-            return false;
-        }
-
         protected bool TryGetNearestMatch(IDictionary<FontCollectionKey, GlyphTypeface?> glyphTypefaces, FontCollectionKey key, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out GlyphTypeface? glyphTypeface)
         {
             var (keys, typefaces) = (glyphTypefaces.Keys.ToArray(), glyphTypefaces.Values.ToArray());
@@ -180,7 +174,6 @@ namespace Avalonia.Media.Fonts
         }
 
         public IEnumerator<FontFamily> GetEnumerator() { for (int i = 0; i < Count; i++) yield return this[i]; }
-        System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
     }
 
     /// <summary>A collection FerroUI has itself, or that of the fonts a path leads to.</summary>
@@ -320,7 +313,6 @@ namespace Avalonia.Media.TextFormatting.Unicode
 
     public ref partial struct WordBreakEnumerator
     {
-        private readonly ReadOnlySpan<char> _text;
         private TextParts _parts;
         public WordBreakEnumerator(ReadOnlySpan<char> text) { _text = text; _parts = new(text, 1, 4); }
         public bool MoveNext(out WordSegment segment)
@@ -333,7 +325,6 @@ namespace Avalonia.Media.TextFormatting.Unicode
 
     public ref partial struct SentenceBreakEnumerator
     {
-        private readonly ReadOnlySpan<char> _text;
         private TextParts _parts;
         public SentenceBreakEnumerator(ReadOnlySpan<char> text) { _text = text; _parts = new(text, 2, 2); }
         public bool MoveNext(out SentenceSegment segment)

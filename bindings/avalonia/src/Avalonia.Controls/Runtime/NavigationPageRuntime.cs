@@ -15,8 +15,6 @@ namespace Avalonia.Controls
     {
         static Page() => PageNavigationSystemBackButtonPressedEvent.AddClassHandler<Page>(static (page, e) => e.Handled = e.Handled || page.OnSystemBackButtonPressed());
 
-        protected virtual bool OnSystemBackButtonPressed() => false;
-
         protected override unsafe void OnNativeHandleCreated(ulong handle)
         {
             base.OnNativeHandleCreated(handle);
@@ -216,8 +214,5 @@ namespace Avalonia.Controls
         public Task ReplaceAsync(Page page, IPageTransition? transition, object? parameter) => Go(Way.Replace, Given(page), animates: true, transition: transition, parameter: parameter);
         public void InsertPage(Page page, Page before) => Go(Way.Insert, Given(page), Given(before)).GetAwaiter().GetResult();
         public void RemovePage(Page page) => Go(Way.Remove, Given(page)).GetAwaiter().GetResult();
-
-        public static object? GetHeader(Page page) => page.Header;
-        public static void SetHeader(Page page, object? header) => page.Header = header;
     }
 }

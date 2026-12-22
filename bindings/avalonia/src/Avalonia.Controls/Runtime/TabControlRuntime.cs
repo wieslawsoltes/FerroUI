@@ -8,7 +8,6 @@ namespace Avalonia.Controls
     [global::FerroUI.Avalonia.Interop.FerroHears("SelectedIndex")]
     public partial class TabControl
     {
-        private ContentPresenter? _contentPart;
         private Control? _shown;
 
         protected virtual bool RegisterContentPresenter(ContentPresenter presenter)

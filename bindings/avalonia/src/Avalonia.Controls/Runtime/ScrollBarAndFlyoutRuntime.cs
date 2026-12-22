@@ -8,11 +8,6 @@ namespace Avalonia.Controls.Primitives
 {
     public partial class ScrollEventArgs
     {
-        public ScrollEventArgs(ScrollEventType eventType, double newValue)
-        {
-            ScrollEventType = eventType;
-            NewValue = newValue;
-        }
         protected internal ScrollEventArgs() { }
     }
 
@@ -32,18 +27,7 @@ namespace Avalonia.Controls.Primitives
         private protected override void OnNativeObjectCreated(ulong handle)
             => FerroElementBridge.Attach(handle, Weak, FerroHooks.None);
 
-        public bool IsOpen
-        {
-            get => GetValue(IsOpenProperty);
-            protected set => SetValue(IsOpenProperty, value);
-        }
-
         public Control? Target { get; protected set; }
-
-        public static void ShowAttachedFlyout(Control flyoutOwner) => GetAttachedFlyout(flyoutOwner)?.ShowAt(flyoutOwner);
-
-        protected virtual void OnOpened() => Opened?.Invoke(this, EventArgs.Empty);
-        protected virtual void OnClosed() => Closed?.Invoke(this, EventArgs.Empty);
 
         internal override bool ElementPopupEvent(int what)
         {
@@ -77,10 +61,6 @@ namespace Avalonia.Controls.Primitives
             foreach (var name in classes)
                 if (!presenter.Classes.Contains(name)) presenter.Classes.Add(name);
         }
-
-        public sealed override void ShowAt(Control placementTarget) => ShowAt(placementTarget, false);
-        public void ShowAt(Control placementTarget, bool showAtPointer) => ShowAtCore(placementTarget, showAtPointer);
-        public sealed override void Hide() => HideCore();
 
         internal override bool ElementPopupEvent(int what)
         {
@@ -124,12 +104,6 @@ namespace Avalonia.Controls
     {
         private Classes? _flyoutPresenterClasses;
         public Classes FlyoutPresenterClasses => _flyoutPresenterClasses ??= new Classes();
-
-        protected override Control CreatePresenter() => new FlyoutPresenter
-        {
-            [!ContentControl.ContentProperty] = this[!ContentProperty],
-            [!ContentControl.ContentTemplateProperty] = this[!ContentTemplateProperty],
-        };
 
         protected override void OnOpening(CancelEventArgs args)
         {

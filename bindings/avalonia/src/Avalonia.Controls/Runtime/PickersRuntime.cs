@@ -13,8 +13,6 @@ namespace Avalonia.Controls
             base.OnOwnPropertyChanged(change);
             if (change.Property == SelectedDateProperty) OnSelectedDateChanged(this, new(change.GetOldValue<DateTimeOffset?>(), change.GetNewValue<DateTimeOffset?>()));
         }
-
-        protected virtual void OnSelectedDateChanged(object? sender, DatePickerSelectedValueChangedEventArgs e) => SelectedDateChanged?.Invoke(sender, e);
     }
 
     public partial class TimePicker
@@ -27,8 +25,6 @@ namespace Avalonia.Controls
             base.OnOwnPropertyChanged(change);
             if (change.Property == SelectedTimeProperty) OnSelectedTimeChanged(change.GetOldValue<TimeSpan?>(), change.GetNewValue<TimeSpan?>());
         }
-
-        protected virtual void OnSelectedTimeChanged(TimeSpan? oldTime, TimeSpan? newTime) => SelectedTimeChanged?.Invoke(this, new(oldTime, newTime));
     }
 
     public partial class CalendarDatePicker
@@ -44,7 +40,6 @@ namespace Avalonia.Controls
 
     public partial class CalendarDateChangedEventArgs
     {
-        internal CalendarDateChangedEventArgs(DateTime? removedDate, DateTime? addedDate) => (RemovedDate, AddedDate) = (removedDate, addedDate);
     }
 
     [FerroHears("DisplayDate", "DisplayMode")]

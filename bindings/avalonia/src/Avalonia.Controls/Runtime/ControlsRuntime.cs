@@ -442,19 +442,16 @@ namespace Avalonia.Controls
     public abstract partial class DefinitionBase
     {
         internal int Index { get; set; }
-        internal Grid? Parent { get; set; }
         internal void OnEnterParentTree() { }
         internal void OnExitParentTree() { }
     }
 
     public partial class ColumnDefinition
     {
-        public ColumnDefinition(double value, GridUnitType type) { Width = new GridLength(value, type); }
     }
 
     public partial class RowDefinition
     {
-        public RowDefinition(double value, GridUnitType type) { Height = new GridLength(value, type); }
     }
 
     public partial class Grid
@@ -536,7 +533,6 @@ namespace Avalonia.Controls
 
     public partial class Button
     {
-        internal void PerformClick() => OnClick();
     }
 
     /// <summary>FerroUI scrolls; its offset, extent and viewport are the values of the properties.</summary>
@@ -555,9 +551,6 @@ namespace Avalonia.Controls
             OnScrollChanged(args);
             RaiseEvent(args);
         }
-
-        bool IScrollable.CanHorizontallyScroll => CanHorizontallyScroll;
-        bool IScrollable.CanVerticallyScroll => CanVerticallyScroll;
     }
 
     public partial class ItemsControl
@@ -570,7 +563,6 @@ namespace Avalonia.Controls
         private Templates.IDataTemplate? _displayTemplate;
         private ItemsSourceView? _itemsView;
         private ItemsSourceView? _shownView;
-        private Generators.ItemContainerGenerator? _itemContainerGenerator;
 
         static ItemsControl()
         {
@@ -625,8 +617,6 @@ namespace Avalonia.Controls
 
         private ItemsPresenter? _presenter;
         public Panel? ItemsPanelRoot => FerroNative.IsAvailable ? FerroElementBridge.PanelOf(FerroHandle) as Panel : null;
-
-        public Generators.ItemContainerGenerator ItemContainerGenerator => _itemContainerGenerator ??= new Generators.ItemContainerGenerator(this);
 
         private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers() | FerroHooks.Items;
 
@@ -821,7 +811,6 @@ namespace Avalonia.Controls
         internal void PrepareItemContainer(Control container, object? item, int index) => PrepareContainerForItemOverride(container, item, index);
         internal void ItemContainerPrepared(Control container, object? item, int index) => ContainerForItemPreparedOverride(container, item, index);
         internal void ItemContainerIndexChanged(Control container, int oldIndex, int newIndex) => ContainerIndexChangedOverride(container, oldIndex, newIndex);
-        internal void ClearItemContainer(Control container) => ClearContainerForItemOverride(container);
 
         private static long RecycleKeyOf(object? key)
             => key is null ? 0 : s_recycleKeys.GetValue(key, static _ => new(System.Threading.Interlocked.Increment(ref s_nextRecycleKey))).Value;
@@ -894,8 +883,6 @@ namespace Avalonia.Controls
             panel.ReleaseContainer(container);
             if (ItemsView.IndexOf(container) < 0) ReleaseLogicalChild(container);
         }
-
-        public void ScrollIntoView(object item) => ScrollIntoView(ItemsView.IndexOf(item));
         public Control? ContainerFromItem(object item) => ContainerFromIndex(ItemsView.IndexOf(item));
 
         public object? ItemFromContainer(Control container) => ItemAt(IndexFromContainer(container));
@@ -906,7 +893,6 @@ namespace Avalonia.Controls
         private readonly Avalonia.Platform.ITopLevelImpl? _platformImpl;
         private Avalonia.Layout.ILayoutManager? _layoutManager;
         internal readonly List<Avalonia.Controls.Primitives.Popup> _openedPopups = new();
-        private Screens? _screens;
         private Avalonia.Input.FocusManager? _focusManager;
 
         /// <summary>The styles of the application are around those of every window.</summary>
@@ -980,15 +966,12 @@ namespace Avalonia.Controls
         public WindowBase(Avalonia.Platform.IWindowBaseImpl? impl) : base(impl) { }
         protected internal WindowBase() : base(null) { }
         private protected void RaisePositionChanged(PixelPoint place) => PositionChanged?.Invoke(this, new PixelPointEventArgs(place));
-        public new Avalonia.Platform.IWindowBaseImpl? PlatformImpl => base.PlatformImpl as Avalonia.Platform.IWindowBaseImpl;
     }
 
     public partial class Window
     {
         public Window() : this(AvaloniaLocator.Current.GetService<Avalonia.Platform.IWindowingPlatform>()?.CreateWindow()) { }
         public Window(Avalonia.Platform.IWindowImpl? impl) : base(impl) { }
-
-        public new Avalonia.Platform.IWindowImpl? PlatformImpl => base.PlatformImpl as Avalonia.Platform.IWindowImpl;
 
         public bool IsShown { get; private set; }
 
@@ -1030,16 +1013,12 @@ namespace Avalonia.Controls
 
         public override void Show() => PrepareForDisplay(showWindowNow: true);
 
-        private object? _dialogResult;
-
         public void Show(Window owner)
         {
             ArgumentNullException.ThrowIfNull(owner);
             Owner = owner;
             PrepareForDisplay(showWindowNow: true, owner);
         }
-
-        public Task ShowDialog(Window owner) => ShowDialog<object>(owner);
 
         /// <summary>Shows the window over its owner, which takes no input until the window closes.</summary>
         public Task<TResult> ShowDialog<TResult>(Window owner)
@@ -1125,7 +1104,6 @@ namespace Avalonia.Controls
 
     public partial class TextBlock
     {
-        private InlineCollection? _inlines;
 
         private protected override void OnTaken()
         {
@@ -1159,15 +1137,6 @@ namespace Avalonia.Controls
 
     public static partial class ControlExtensions
     {
-        public static T? FindControl<T>(this Control control, string name) where T : Control
-        {
-            ArgumentNullException.ThrowIfNull(control);
-            ArgumentNullException.ThrowIfNull(name);
-            return (control.FindNameScope() ?? throw new InvalidOperationException("Could not find parent name scope.")).Find<T>(name);
-        }
-
-        public static T GetControl<T>(this Control control, string name) where T : Control
-            => control.FindControl<T>(name) ?? throw new ArgumentException($"Could not find control named '{name}'.", nameof(name));
     }
 }
 
@@ -1202,8 +1171,6 @@ namespace Avalonia.Controls.Documents
             if (Simple is { } block) block.Text += text;
             else Add(new Run(text));
         }
-
-        public void Add(Control control) => Add(new InlineUIContainer(control));
         public string? Text => Count == 0 ? null : string.Concat(this.Select(TextOf));
 
         private static string? TextOf(Inline inline) => inline switch { Run run => run.Text, LineBreak => Environment.NewLine, Span span => span.Inlines?.Text, _ => null };
@@ -1238,7 +1205,6 @@ namespace Avalonia.Controls.Documents
 
     public partial class Span
     {
-        public Span() => Inlines = new InlineCollection();
 
         private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
@@ -1247,10 +1213,6 @@ namespace Avalonia.Controls.Documents
             (change.OldValue as InlineCollection)?.SetHost(null);
             (change.NewValue as InlineCollection)?.SetHost(this);
         }
-
-        void Avalonia.Metadata.IAddChild<Inline>.AddChild(Inline child) => Inlines.Add(child);
-        void Avalonia.Metadata.IAddChild<Control>.AddChild(Control child) => Inlines.Add(child);
-        void Avalonia.Metadata.IAddChild<string>.AddChild(string child) => Inlines.Add(child);
     }
 }
 
@@ -1402,7 +1364,6 @@ namespace Avalonia.Controls.Presenters
     [global::FerroUI.Avalonia.Interop.FerroHears("RecognizesAccessKey")]
     public partial class ContentPresenter
     {
-        public static readonly DirectProperty<ContentPresenter, Control?> ChildProperty = AvaloniaProperty.RegisterDirect<ContentPresenter, Control?>(nameof(Child), static presenter => presenter.Child);
 
         private Control? _presentedChild;
 

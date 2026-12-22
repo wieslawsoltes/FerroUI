@@ -95,35 +95,6 @@ namespace Avalonia.Controls
 
         /// <summary>An item may be its own container, also one FerroUI has not shown yet.</summary>
         private TreeViewItem? ContainerOf(object? item) => item as TreeViewItem ?? (item is null ? null : TreeContainerFromItem(item) as TreeViewItem);
-
-        public Control? TreeContainerFromItem(object item)
-        {
-            foreach (var container in GetRealizedTreeContainers())
-                if (ReferenceEquals(container, item) || Equals(TreeItemFromContainer(container), item)) return container;
-            return null;
-        }
-
-        public object? TreeItemFromContainer(Control container) => ItemsControlFromItemContainer(container)?.ItemFromContainer(container);
-
-        protected TreeViewItem? GetContainerFromEventSource(object? eventSource) => (eventSource as Visual)?.FindAncestorOfType<TreeViewItem>(includeSelf: true);
-
-        protected virtual bool ShouldTriggerSelection(Visual selectable, PointerEventArgs eventArgs) => ItemSelectionEventTriggers.ShouldTriggerSelection(selectable, eventArgs);
-        protected virtual bool ShouldTriggerSelection(Visual selectable, KeyEventArgs eventArgs) => ItemSelectionEventTriggers.ShouldTriggerSelection(selectable, eventArgs);
-
-        public virtual bool UpdateSelectionFromEvent(Control container, RoutedEventArgs eventArgs)
-        {
-            if (eventArgs.Handled || !(eventArgs is PointerEventArgs pointer ? ShouldTriggerSelection(container, pointer) : eventArgs is KeyEventArgs key && ShouldTriggerSelection(container, key))) return false;
-            UpdateSelectionFromContainer(container, true, ItemSelectionEventTriggers.HasRangeSelectionModifier(container, eventArgs), ItemSelectionEventTriggers.HasToggleSelectionModifier(container, eventArgs),
-                eventArgs is PointerEventArgs { Properties.IsRightButtonPressed: true });
-            return eventArgs.Handled = true;
-        }
-
-        protected bool UpdateSelectionFromEventSource(object? eventSource, bool select = true, bool rangeModifier = false, bool toggleModifier = false, bool rightButton = false)
-        {
-            if (GetContainerFromEventSource(eventSource) is not { } container) return false;
-            UpdateSelectionFromContainer(container, select, rangeModifier, toggleModifier, rightButton);
-            return true;
-        }
     }
 
     [global::FerroUI.Avalonia.Interop.FerroHears("IsExpanded", "IsSelected")]

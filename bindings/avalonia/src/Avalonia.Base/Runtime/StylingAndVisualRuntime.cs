@@ -26,7 +26,6 @@ namespace Avalonia
 {
     public partial class StyledElement : global::Avalonia.Controls.IResourceListener
     {
-        private Classes? _classes;
         /// <summary>The children: one of them itself, the list of a panel (both only of children this is the parent of), or a list of
         /// their own, made when somebody asks for it.</summary>
         private protected object? _logical;
@@ -36,10 +35,7 @@ namespace Avalonia
         private IResourceDictionary? _resources { get => _extra?.Resources; set => Extra.Resources = value; }
         private Styles? _styles { get => _extra?.Styles; set => Extra.Styles = value; }
         private StyledElement? _parent;
-        private AvaloniaObject? _templatedParent;
-        private ILogicalRoot? _logicalRoot;
         private bool _isInitialized;
-        private string? _name;
 
         public StyledElement()
         {
@@ -86,12 +82,6 @@ namespace Avalonia
             }
         }
 
-        public object? DataContext
-        {
-            get => GetValue(DataContextProperty);
-            set => SetValue(DataContextProperty, value);
-        }
-
         public StyledElement? Parent => _parent;
         ILogical? ILogical.LogicalParent => _parent;
         IAvaloniaReadOnlyList<ILogical> ILogical.LogicalChildren => LogicalChildren;
@@ -124,8 +114,6 @@ namespace Avalonia
         }
 
         public bool IsInitialized => _isInitialized;
-        public Type StyleKey => StyleKeyOverride;
-        protected virtual Type StyleKeyOverride => GetType();
 
         public IResourceDictionary Resources
         {
@@ -141,15 +129,12 @@ namespace Avalonia
             FerroAbi.Check(FerroAbi.ferro_styled_element_styles(FerroHandle, &handle));
             return Existing(handle, () => new Styles(this))!;
         }
-        bool IStyleHost.IsStylesInitialized => _styles != null;
         IStyleHost? IStyleHost.StylingParent => GetStylingParentCore();
 
         internal virtual IStyleHost? GetStylingParentCore()
         {
             return InheritanceParent as IStyleHost ?? _parent ?? (this as Visual)?.VisualParent as IStyleHost;
         }
-
-        public ControlTheme? Theme { get => GetValue(ThemeProperty); set => SetValue(ThemeProperty, value); }
         public unsafe ThemeVariant ActualThemeVariant => ThemeVariant.Of(FerroImports.VariantOf((void*)NativeAddress)) ?? ThemeVariant.Default;
 
         public event EventHandler? DataContextChanged
@@ -271,9 +256,6 @@ namespace Avalonia
                 if (LogicalAt(i) is { IsAttachedToLogicalTree: true } child) child.NotifyDetachedFromLogicalTree(e);
         }
 
-        protected virtual void OnAttachedToLogicalTree(LogicalTreeAttachmentEventArgs e) { }
-        protected virtual void OnDetachedFromLogicalTree(LogicalTreeAttachmentEventArgs e) { }
-
         /// <summary>Set while this class keeps the .NET lists of children after FerroUI changed its own (the child of a
         /// decorator, the children of a panel, a template): the change is not made in FerroUI a second time.</summary>
         [ThreadStatic] private static int s_adopting;
@@ -359,10 +341,7 @@ namespace Avalonia
             // FerroUI tells those that come into a tree; a root that is put into one is in its own already.
             if (this is ILogicalRoot) NativeResources.Notify(this);
         }
-
-        protected virtual void OnDataContextBeginUpdate() { }
         protected virtual void OnDataContextChanged(EventArgs e) => _extra?.DataContextChanged?.Invoke(this, e);
-        protected virtual void OnDataContextEndUpdate() { }
         internal override void ElementDataContext(bool isBegin) { if (isBegin) OnDataContextBeginUpdate(); else OnDataContextEndUpdate(); }
         internal override bool OverridesMemberFor(AvaloniaProperty property) => property == DataContextProperty && IsOfApplication((Action<EventArgs>)OnDataContextChanged);
 
@@ -454,7 +433,6 @@ namespace Avalonia
         protected virtual void OnInitialized() => _extra?.Initialized?.Invoke(this, EventArgs.Empty);
 
         void ISetLogicalParent.SetParent(ILogical? parent) => SetLogicalParent(parent as StyledElement);
-        void ISetInheritanceParent.SetParent(AvaloniaObject? parent) => InheritanceParent = parent;
     }
 
     [global::FerroUI.Avalonia.Interop.FerroHears("FlowDirection")]
@@ -464,7 +442,6 @@ namespace Avalonia
         private object? _visual;
         private bool _keepsChildrenPlain;
         private protected override bool KeepsChildrenPlain => _keepsChildrenPlain;
-        private Visual? _visualParent;
         private Visual? _visualRoot;
         private bool _isElementKnown;
         private FerroHooks _hooks;
@@ -682,7 +659,6 @@ namespace Avalonia
         /// <summary>Those .NET knows already, without a list made of them.</summary>
         internal int VisualCount => CountOf(_visual);
         internal Visual? VisualAt(int index) => ChildAt(_visual, index) is Visual child && (_visual is AvaloniaList<Visual> || ReferenceEquals(child._visualParent, this)) ? child : null;
-        protected internal Visual? VisualParent => _visualParent;
         protected internal Visual? VisualRoot => _visualRoot;
         public bool IsEffectivelyVisible => IsVisible && (_visualParent == null || _visualParent.IsEffectivelyVisible);
 
@@ -792,8 +768,6 @@ namespace Avalonia
             protected set { }
         }
 
-        public virtual void Render(DrawingContext context) { }
-
         /// <summary>Draws the elements of a class again when a value of these properties changes, or a brush, a pen or a geometry that is
         /// the value of one.</summary>
         protected static void AffectsRender<T>(params AvaloniaProperty[] properties) where T : Visual
@@ -845,15 +819,11 @@ namespace Avalonia
             var h = FerroHandle;
             FerroNative.Invalidate(h, 0);
         }
-
-        protected virtual void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e) { }
         protected virtual void OnAttachedToVisualTreeCore(VisualTreeAttachmentEventArgs e)
         {
             OnAttachedToVisualTree(e);
             _extra?.AttachedToVisualTree?.Invoke(this, e);
         }
-
-        protected virtual void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e) { }
         protected virtual void OnDetachedFromVisualTreeCore(VisualTreeAttachmentEventArgs e)
         {
             OnDetachedFromVisualTree(e);
@@ -936,26 +906,6 @@ namespace Avalonia
             ReleaseVisualChild(child, at);
             if (ReferenceEquals(child.Parent, this))
                 child.SetLogicalParent(null);
-        }
-
-        private bool _hasMirrorTransform;
-
-        public bool HasMirrorTransform
-        {
-            get => _hasMirrorTransform;
-            protected set => SetAndRaise(HasMirrorTransformProperty, ref _hasMirrorTransform, value);
-        }
-
-        public static FlowDirection GetFlowDirection(Visual visual)
-        {
-            if (visual is null) throw new ArgumentNullException(nameof(visual));
-            return visual.FlowDirection;
-        }
-
-        public static void SetFlowDirection(Visual visual, FlowDirection value)
-        {
-            if (visual is null) throw new ArgumentNullException(nameof(visual));
-            visual.FlowDirection = value;
         }
 
         protected internal virtual void InvalidateMirrorTransform()
@@ -1099,8 +1049,6 @@ namespace Avalonia.Media
             => DrawRectangleCore(brush, pen, new RoundedRect(rect, radiusX, radiusY), boxShadows);
         public void DrawRectangle(IBrush? brush, IPen? pen, RoundedRect rrect, BoxShadows boxShadows = default)
             => DrawRectangleCore(brush, pen, rrect, boxShadows);
-        public void FillRectangle(IBrush brush, Rect rect, float cornerRadius = 0)
-            => DrawRectangle(brush, null, rect, cornerRadius, cornerRadius);
         public void DrawEllipse(IBrush? brush, IPen? pen, Rect rect) => DrawEllipseCore(brush, pen, rect);
         public void DrawEllipse(IBrush? brush, IPen? pen, Point center, double radiusX, double radiusY)
             => DrawEllipseCore(brush, pen, new Rect(center.X - radiusX, center.Y - radiusY, radiusX * 2, radiusY * 2));
@@ -1115,9 +1063,6 @@ namespace Avalonia.Media
         public PushedState PushEffect(IEffect effect, Rect bounds) { PushEffectCore(effect, bounds); return new PushedState(this); }
         public PushedState PushRenderOptions(RenderOptions renderOptions) { PushRenderOptionsCore(renderOptions); return new PushedState(this); }
         public PushedState PushTextOptions(TextOptions textOptions) { PushTextOptionsCore(textOptions); return new PushedState(this); }
-        public void DrawRectangle(IPen pen, Rect rect, float cornerRadius = 0f) => DrawRectangle(null, pen, rect, cornerRadius, cornerRadius);
-        public virtual void DrawImage(IImage source, Rect rect) => DrawImage(source, new Rect(source.Size), rect);
-        public virtual void DrawImage(IImage source, Rect sourceRect, Rect destRect) { if (destRect.Width > 0 && destRect.Height > 0) source.Draw(this, sourceRect, destRect); }
         /// <summary>Draws an image that FerroUI has.</summary>
         internal virtual void DrawNativeImage(ulong image, Rect source, Rect destination) { }
 

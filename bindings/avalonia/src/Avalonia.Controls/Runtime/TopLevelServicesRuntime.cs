@@ -19,7 +19,6 @@ namespace Avalonia.Controls
     {
         private IClipboard? _clipboard;
         private ILauncher? _launcher;
-        private IStorageProvider? _storageProvider;
         private RendererDiagnostics? _diagnostics;
 
         private T? Feature<T>() where T : class => _platformImpl?.TryGetFeature(typeof(T)) as T;

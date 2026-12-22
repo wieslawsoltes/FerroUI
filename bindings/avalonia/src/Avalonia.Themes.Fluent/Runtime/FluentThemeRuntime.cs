@@ -27,33 +27,6 @@ namespace Avalonia.Themes.Fluent
             get => _accent;
             set { Set(value); SetAndRaise(AccentProperty, ref _accent, value); }
         }
-
-        public Color AltHigh { get => Get(); set => Set(value); }
-        public Color AltLow { get => Get(); set => Set(value); }
-        public Color AltMedium { get => Get(); set => Set(value); }
-        public Color AltMediumHigh { get => Get(); set => Set(value); }
-        public Color AltMediumLow { get => Get(); set => Set(value); }
-        public Color BaseHigh { get => Get(); set => Set(value); }
-        public Color BaseLow { get => Get(); set => Set(value); }
-        public Color BaseMedium { get => Get(); set => Set(value); }
-        public Color BaseMediumHigh { get => Get(); set => Set(value); }
-        public Color BaseMediumLow { get => Get(); set => Set(value); }
-        public Color ChromeAltLow { get => Get(); set => Set(value); }
-        public Color ChromeBlackHigh { get => Get(); set => Set(value); }
-        public Color ChromeBlackLow { get => Get(); set => Set(value); }
-        public Color ChromeBlackMedium { get => Get(); set => Set(value); }
-        public Color ChromeBlackMediumLow { get => Get(); set => Set(value); }
-        public Color ChromeDisabledHigh { get => Get(); set => Set(value); }
-        public Color ChromeDisabledLow { get => Get(); set => Set(value); }
-        public Color ChromeGray { get => Get(); set => Set(value); }
-        public Color ChromeHigh { get => Get(); set => Set(value); }
-        public Color ChromeLow { get => Get(); set => Set(value); }
-        public Color ChromeMedium { get => Get(); set => Set(value); }
-        public Color ChromeMediumLow { get => Get(); set => Set(value); }
-        public Color ChromeWhite { get => Get(); set => Set(value); }
-        public Color ErrorText { get => Get(); set => Set(value); }
-        public Color ListLow { get => Get(); set => Set(value); }
-        public Color ListMedium { get => Get(); set => Set(value); }
         public Color RegionColor { get => Get(); set => Set(value); }
 
         private Color Get([CallerMemberName] string name = "") => Find(FerroHandle, KeyOf(name), false, out var color) ? color : default;

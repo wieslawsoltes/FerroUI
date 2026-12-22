@@ -15,13 +15,8 @@ namespace Avalonia.Markup.Xaml.MarkupExtensions
 
     public sealed partial class DynamicResourceExtension
     {
-        public DynamicResourceExtension() { }
-        public DynamicResourceExtension(object resourceKey) { ResourceKey = resourceKey; }
-        [global::Avalonia.Metadata.ConstructorArgument("resourceKey")]
-        public object? ResourceKey { get; set; }
 
         private BindingPriority _ownPriority = BindingPriority.LocalValue;
-        private object? _anchor;
         private ThemeVariant? _theme;
 
         public BindingBase ProvideValue(IServiceProvider serviceProvider)

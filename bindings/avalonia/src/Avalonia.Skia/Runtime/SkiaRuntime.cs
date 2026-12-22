@@ -33,7 +33,6 @@ namespace Avalonia.Skia
     public static unsafe partial class SkiaPlatform
     {
         private static bool s_initialized;
-        public static Vector DefaultDpi { get; } = new Vector(96, 96);
 
 #pragma warning disable CA2255
         [ModuleInitializer]
@@ -428,20 +427,6 @@ namespace Avalonia.Skia.Helpers
                 _fillPaint.Dispose();
                 _strokePaint.Dispose();
             }
-        }
-
-        public static bool TryCreateDashEffect(IPen? pen, out SKPathEffect? effect)
-        {
-            effect = null;
-            if (pen?.DashStyle?.Dashes is not { Count: > 0 } dashes) return false;
-            int count = dashes.Count;
-            int len = (count & 1) == 0 ? count : count * 2;
-            var intervals = new float[len];
-            float thickness = pen.Thickness > 0 ? (float)pen.Thickness : 1f;
-            for (int i = 0; i < len; i++)
-                intervals[i] = (float)dashes[i % count] * thickness;
-            effect = SKPathEffect.CreateDash(intervals, (float)pen.DashStyle.Offset * thickness);
-            return effect != null;
         }
     }
 }

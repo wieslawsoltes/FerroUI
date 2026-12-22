@@ -347,7 +347,6 @@ namespace Avalonia.Input
 {
     public partial class DragEventArgs
     {
-        private readonly Interactivity.Interactive? _target;
         private readonly Point _location;
 
         public DragEventArgs(Interactivity.RoutedEvent<DragEventArgs> routedEvent, IDataTransfer dataTransfer, Interactivity.Interactive target, Point targetLocation, KeyModifiers keyModifiers)

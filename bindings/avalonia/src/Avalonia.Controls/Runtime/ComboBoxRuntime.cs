@@ -15,14 +15,6 @@ namespace Avalonia.Controls
         public static readonly StyledProperty<IDataTemplate?> SelectionBoxItemTemplateProperty = AvaloniaProperty.Register<ComboBox, IDataTemplate?>(
             nameof(SelectionBoxItemTemplate), defaultBindingMode: BindingMode.TwoWay, coerce: static (box, template) => template ?? (box as ComboBox)?.EffectiveItemTemplate);
 
-        private object? _selectionBoxItem;
-
-        public object? SelectionBoxItem
-        {
-            get => _selectionBoxItem;
-            protected set => SetAndRaise(SelectionBoxItemProperty, ref _selectionBoxItem, value);
-        }
-
         protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
         {
             base.OnAttachedToVisualTree(e);

@@ -42,7 +42,6 @@ namespace Avalonia
         private protected GCHandle Weak => _weak;
         /// <summary>The objects that are values of this one: FerroUI has their places.</summary>
         private FerroHeld _held;
-        private AvaloniaObject? _inheritanceParent;
         private Rare? _rare;
 
         /// <summary>What few objects have.</summary>
@@ -180,12 +179,6 @@ namespace Avalonia
 
         protected virtual void OnInheritanceParentChanged() { }
 
-        public object? this[AvaloniaProperty property]
-        {
-            get => GetValue(property);
-            set => SetValue(property, value);
-        }
-
         public BindingBase this[IndexerDescriptor binding]
         {
             get => binding?.Property is { } property
@@ -197,8 +190,6 @@ namespace Avalonia
                     Bind(binding.Property, value);
             }
         }
-
-        private EventHandler<AvaloniaPropertyChangedEventArgs>? _propertyChanged;
 
         public event EventHandler<AvaloniaPropertyChangedEventArgs>? PropertyChanged
         {
@@ -260,12 +251,6 @@ namespace Avalonia
             add { HearAll(); (_rare ??= new()).Listeners += value; }
             remove { if (_rare is { } rare) rare.Listeners -= value; }
         }
-
-        public bool CheckAccess() => Dispatcher.UIThread.CheckAccess();
-        public void VerifyAccess() => Dispatcher.UIThread.VerifyAccess();
-
-        public sealed override bool Equals(object? obj) => ReferenceEquals(this, obj);
-        public sealed override int GetHashCode() => RuntimeHelpers.GetHashCode(this);
 
         internal bool TryGetDirectStoreValue<T>(AvaloniaProperty prop, out T value)
         {
@@ -516,8 +501,6 @@ namespace Avalonia
             if (property is null) throw new ArgumentNullException(nameof(property));
             property.RouteClearValue(this);
         }
-
-        public void ClearValue<T>(AvaloniaProperty<T> property) => ClearValue((AvaloniaProperty)property);
         public void ClearValue<T>(DirectPropertyBase<T> property)
         {
             VerifyAccessIfStrict();
@@ -716,12 +699,10 @@ namespace Avalonia
         internal virtual bool OverridesMemberFor(AvaloniaProperty property) => false;
 
         protected virtual void OnPropertyChangedCore(AvaloniaPropertyChangedEventArgs change) { }
-        protected virtual void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change) { }
 
         /// <summary>What a class of this package does with a change where the same class of Avalonia does not override
         /// <see cref="OnPropertyChanged"/>: a subclass compiled against Avalonia calls past such an override.</summary>
         private protected virtual void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change) { }
-        protected virtual void UpdateDataValidation(AvaloniaProperty property, BindingValueType state, Exception? error) { }
 
         /// <summary>FerroUI has a new value already, or gets it in another way.</summary>
         private protected bool IsSyncSuspended;
@@ -941,36 +922,11 @@ namespace Avalonia
 
     public static partial class AvaloniaObjectExtensions
     {
-        public static IDisposable Bind<T>(this AvaloniaObject target, AvaloniaProperty<T> property, IObservable<BindingValue<T>> source, BindingPriority priority = BindingPriority.LocalValue)
-        {
-            if (target is null) throw new ArgumentNullException(nameof(target));
-            if (property is null) throw new ArgumentNullException(nameof(property));
-            if (source is null) throw new ArgumentNullException(nameof(source));
-            if (property is StyledProperty<T> styled) return target.Bind(styled, source, priority);
-            if (property is DirectPropertyBase<T> direct) return target.Bind(direct, source);
-            throw new NotSupportedException($"Unsupported property type '{property.GetType()}'.");
-        }
-
-        public static IDisposable Bind<T>(this AvaloniaObject target, AvaloniaProperty<T> property, IObservable<T> source, BindingPriority priority = BindingPriority.LocalValue)
-        {
-            if (target is null) throw new ArgumentNullException(nameof(target));
-            if (property is null) throw new ArgumentNullException(nameof(property));
-            if (source is null) throw new ArgumentNullException(nameof(source));
-            if (property is StyledProperty<T> styled) return target.Bind(styled, source, priority);
-            if (property is DirectPropertyBase<T> direct) return target.Bind(direct, source);
-            throw new NotSupportedException($"Unsupported property type '{property.GetType()}'.");
-        }
 
         public static BindingBase ToBinding<T>(this IObservable<T> source)
         {
             if (source is null) throw new ArgumentNullException(nameof(source));
             return new ObservableBinding<T>(source);
-        }
-
-        public static T GetValue<T>(this AvaloniaObject target, AvaloniaProperty<T> property)
-        {
-            var v = target.GetValue((AvaloniaProperty)property);
-            return v is T tv ? tv : default!;
         }
 
         public static IObservable<object?> GetObservable(this AvaloniaObject o, AvaloniaProperty property) =>

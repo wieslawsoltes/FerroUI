@@ -119,12 +119,6 @@ namespace Avalonia.Media.Imaging
 
         public void Save(Stream stream, int? quality = null) => Encode(stream, -1);
 
-        public void Save(string fileName, BitmapEncoderOptions options)
-        {
-            using var file = File.Create(fileName);
-            Save(file, options);
-        }
-
         public void Save(Stream stream, BitmapEncoderOptions options) => Encode(stream, options is JpegBitmapEncoderOptions jpeg ? jpeg.Quality : -1);
 
         private void Encode(Stream stream, int quality)

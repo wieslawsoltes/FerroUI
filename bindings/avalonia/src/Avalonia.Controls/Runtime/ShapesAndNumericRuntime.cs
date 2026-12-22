@@ -33,9 +33,6 @@ namespace Avalonia.Controls
             else if (change.Property == IncrementProperty) OnIncrementChanged(change.GetOldValue<decimal>(), change.GetNewValue<decimal>());
             else if (change.Property == IsReadOnlyProperty) OnIsReadOnlyChanged(change.GetOldValue<bool>(), change.GetNewValue<bool>());
         }
-
-        protected virtual void RaiseValueChangedEvent(decimal? oldValue, decimal? newValue)
-            => RaiseEvent(new NumericUpDownValueChangedEventArgs(ValueChangedEvent, oldValue, newValue));
     }
 }
 
@@ -96,7 +93,6 @@ namespace Avalonia.Controls.Shapes
 
     public partial class Polyline
     {
-        public Polyline() => SetValue(PointsProperty, new Points(), BindingPriority.Template);
         protected override Geometry CreateDefiningGeometry() => DefiningGeometry!;
 
         private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
@@ -108,7 +104,6 @@ namespace Avalonia.Controls.Shapes
 
     public partial class Polygon
     {
-        public Polygon() => SetValue(PointsProperty, new Points(), BindingPriority.Template);
         protected override Geometry CreateDefiningGeometry() => DefiningGeometry!;
 
         private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
@@ -125,11 +120,6 @@ namespace Avalonia.Controls.Primitives
     public partial class ToggleButton
     {
         static ToggleButton() => IsCheckedChangedEvent.KeepManaged();
-
-        protected virtual void OnIsCheckedChanged(global::Avalonia.Interactivity.RoutedEventArgs e)
-        {
-            RaiseEvent(e);
-        }
 
         protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
@@ -164,8 +154,6 @@ namespace Avalonia.Controls
             // The control whose template has this one is the one whose errors it shows.
             if (change.Property == TemplatedParentProperty) Owner ??= change.NewValue as Control;
         }
-
-        public static void ClearErrors(Control control) => SetErrors(control, null);
 
         public static void SetErrors(Control control, IEnumerable<object>? errors)
         {

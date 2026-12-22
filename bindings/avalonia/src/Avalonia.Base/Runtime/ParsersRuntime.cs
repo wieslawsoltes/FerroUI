@@ -113,8 +113,6 @@ namespace Avalonia.Input
         private readonly Func<ulong>? _picture;
         private FerroOwned? _made;
 
-        public static readonly Cursor Default = new(StandardCursorType.Arrow);
-
         public Cursor(StandardCursorType cursorType) => _type = cursorType;
         public Cursor(Media.Imaging.Bitmap cursor, PixelPoint hotSpot) => _picture = () => FerroImports.CursorOf(cursor.FerroHandle, hotSpot.X, hotSpot.Y);
 

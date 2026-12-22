@@ -62,40 +62,6 @@ namespace Avalonia.Controls.Primitives
 {
     public partial class SelectingItemsControl
     {
-        public static new SelectingItemsControl? ItemsControlFromItemContainer(Control container) => ItemsControl.ItemsControlFromItemContainer(container) as SelectingItemsControl;
-
-        protected void UpdateSelection(Control container, bool select = true, bool rangeModifier = false, bool toggleModifier = false, bool rightButton = false, bool fromFocus = false)
-        {
-            if (IndexFromContainer(container) is >= 0 and var index) UpdateSelection(index, select, rangeModifier, toggleModifier, rightButton, fromFocus);
-        }
-
-        protected bool UpdateSelectionFromEventSource(object? eventSource, bool select = true, bool rangeModifier = false, bool toggleModifier = false, bool rightButton = false, bool fromFocus = false)
-        {
-            if (GetContainerFromEventSource(eventSource) is not { } container) return false;
-            UpdateSelection(container, select, rangeModifier, toggleModifier, rightButton, fromFocus);
-            return true;
-        }
-
-        protected Control? GetContainerFromEventSource(object? eventSource)
-            => (eventSource as Visual)?.GetSelfAndVisualAncestors().TakeWhile(visual => visual != this).OfType<Control>().FirstOrDefault(control => IndexFromContainer(control) >= 0);
-
-        protected virtual bool ShouldTriggerSelection(Visual selectable, PointerEventArgs eventArgs) => ItemSelectionEventTriggers.ShouldTriggerSelection(selectable, eventArgs);
-        protected virtual bool ShouldTriggerSelection(Visual selectable, KeyEventArgs eventArgs) => ItemSelectionEventTriggers.ShouldTriggerSelection(selectable, eventArgs);
-
-        public virtual bool UpdateSelectionFromEvent(Control container, RoutedEventArgs eventArgs)
-        {
-            bool triggers = eventArgs switch
-            {
-                { Handled: true } => false,
-                PointerEventArgs pointer => ShouldTriggerSelection(container, pointer),
-                KeyEventArgs key => ShouldTriggerSelection(container, key),
-                _ => eventArgs is FocusChangedEventArgs,
-            };
-            if (!triggers || IndexFromContainer(container) is not (>= 0 and var index)) return false;
-            UpdateSelection(index, true, ItemSelectionEventTriggers.HasRangeSelectionModifier(container, eventArgs), ItemSelectionEventTriggers.HasToggleSelectionModifier(container, eventArgs),
-                eventArgs is PointerEventArgs { Properties.IsRightButtonPressed: true }, eventArgs is FocusChangedEventArgs);
-            return eventArgs.Handled = true;
-        }
     }
 }
 
@@ -103,11 +69,9 @@ namespace Avalonia.Controls
 {
     public partial class ListBoxItem
     {
-        protected bool UpdateSelectionFromEvent(RoutedEventArgs e) => SelectingItemsControl.ItemsControlFromItemContainer(this)?.UpdateSelectionFromEvent(this, e) ?? false;
     }
 
     public partial class TabItem
     {
-        protected bool UpdateSelectionFromEvent(RoutedEventArgs e) => SelectingItemsControl.ItemsControlFromItemContainer(this)?.UpdateSelectionFromEvent(this, e) ?? false;
     }
 }

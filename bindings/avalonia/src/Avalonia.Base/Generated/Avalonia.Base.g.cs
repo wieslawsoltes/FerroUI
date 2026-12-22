@@ -1520,15 +1520,6 @@ namespace Avalonia.Input
         None = unchecked((int)4),
         Local = unchecked((int)5),
     }
-    public enum MouseButton : int
-    {
-        None = unchecked((int)0),
-        Left = unchecked((int)1),
-        Right = unchecked((int)2),
-        Middle = unchecked((int)3),
-        XButton1 = unchecked((int)4),
-        XButton2 = unchecked((int)5),
-    }
     public partial class MouseDevice : global::Avalonia.Input.IMouseDevice, global::Avalonia.Input.IPointerDevice, global::Avalonia.Input.IInputDevice, global::System.IDisposable
     {
         public MouseDevice(global::Avalonia.Input.Pointer pointer = null) { }
@@ -1903,33 +1894,6 @@ namespace Avalonia.Input
     {
         public int Id { get; }
         public global::Avalonia.Vector Inertia { get; }
-    }
-    public enum StandardCursorType : int
-    {
-        Arrow = unchecked((int)0),
-        Ibeam = unchecked((int)1),
-        Wait = unchecked((int)2),
-        Cross = unchecked((int)3),
-        UpArrow = unchecked((int)4),
-        SizeWestEast = unchecked((int)5),
-        SizeNorthSouth = unchecked((int)6),
-        SizeAll = unchecked((int)7),
-        No = unchecked((int)8),
-        Hand = unchecked((int)9),
-        AppStarting = unchecked((int)10),
-        Help = unchecked((int)11),
-        TopSide = unchecked((int)12),
-        BottomSide = unchecked((int)13),
-        LeftSide = unchecked((int)14),
-        RightSide = unchecked((int)15),
-        TopLeftCorner = unchecked((int)16),
-        TopRightCorner = unchecked((int)17),
-        BottomLeftCorner = unchecked((int)18),
-        BottomRightCorner = unchecked((int)19),
-        DragMove = unchecked((int)20),
-        DragCopy = unchecked((int)21),
-        DragLink = unchecked((int)22),
-        None = unchecked((int)23),
     }
     public enum SwipeDirection : int
     {

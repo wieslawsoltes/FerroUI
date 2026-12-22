@@ -147,7 +147,6 @@ namespace Avalonia.Controls
     public partial class ContextMenu
     {
         public void Open(Control? control) => FerroElementBridge.ShowFlyout(EnsureElement(), control?.EnsureElement() ?? 0, false);
-        public override void Open() => Open(null);
         public override void Close() => FerroElementBridge.HideFlyout(FerroHandle, true);
     }
 
@@ -200,16 +199,6 @@ namespace Avalonia.Controls
 
         [global::Avalonia.Metadata.Content]
         public ItemCollection Items { get; } = new();
-
-        protected override Control CreatePresenter()
-        {
-            return new MenuFlyoutPresenter
-            {
-                ItemsSource = Items,
-                [!ItemsControl.ItemTemplateProperty] = this[!ItemTemplateProperty],
-                [!ItemsControl.ItemContainerThemeProperty] = this[!ItemContainerThemeProperty],
-            };
-        }
 
         protected override void OnOpening(System.ComponentModel.CancelEventArgs args)
         {

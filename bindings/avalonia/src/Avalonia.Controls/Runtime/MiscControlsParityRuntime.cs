@@ -11,23 +11,11 @@ namespace Avalonia.Controls
     public partial class Control
     {
         private Avalonia.Controls.Templates.DataTemplates? _dataTemplates { get => OfControl?.DataTemplates; set => MakeOfControl().DataTemplates = value; }
-
-        public Avalonia.Controls.Templates.DataTemplates DataTemplates
-            => _dataTemplates ??= new Avalonia.Controls.Templates.DataTemplates();
-
-        bool Avalonia.Controls.Templates.IDataTemplateHost.IsDataTemplatesInitialized => _dataTemplates != null;
     }
 
     /// <summary>FerroUI makes room for the input pane.</summary>
     public partial class InputPaneAwareDecorator
     {
-        private InputPaneAwareBehavior _behavior;
-
-        public InputPaneAwareBehavior Behavior
-        {
-            get => _behavior;
-            set => SetAndRaise(BehaviorProperty, ref _behavior, value);
-        }
     }
 }
 
@@ -127,16 +115,7 @@ namespace Avalonia.Controls.Primitives
 
         internal void PrepareItemContainer(ItemsControl parent) => _treeItems.Prepare(this, parent, Header, HeaderTemplate, ItemsSourceProperty);
 
-        public Avalonia.Controls.Presenters.ContentPresenter? HeaderPresenter { get; private set; }
-
         private protected override void RegisterPresenter(Avalonia.Controls.Presenters.ContentPresenter presenter) => RegisterContentPresenter(presenter);
-
-        protected virtual bool RegisterContentPresenter(Avalonia.Controls.Presenters.ContentPresenter presenter)
-        {
-            if (presenter?.Name != "PART_HeaderPresenter") return false;
-            HeaderPresenter = presenter;
-            return true;
-        }
     }
 }
 
@@ -145,8 +124,6 @@ namespace Avalonia.Controls.Primitives.PopupPositioning
     /// <summary>Places a popup of .NET where FerroUI places its own.</summary>
     public unsafe partial class ManagedPopupPositioner
     {
-        private readonly IManagedPopupPositionerPopup? _popup;
-        public ManagedPopupPositioner(IManagedPopupPositionerPopup popup) => _popup = popup;
 
         public void Update(PopupPositionerParameters parameters)
         {

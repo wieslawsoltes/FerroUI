@@ -15,12 +15,6 @@ namespace Avalonia.Controls
 {
     public partial class ListBox
     {
-        public new static readonly DirectProperty<SelectingItemsControl, IList?> SelectedItemsProperty = SelectingItemsControl.SelectedItemsProperty;
-        public new static readonly DirectProperty<SelectingItemsControl, ISelectionModel> SelectionProperty = SelectingItemsControl.SelectionProperty;
-
-        public new IList? SelectedItems { get => base.SelectedItems; set => base.SelectedItems = value; }
-        public new ISelectionModel Selection { get => base.Selection; set => base.Selection = value; }
-        private IScrollable? _scroll;
 
         /// <summary>The scroll viewer in the template, also in one of FerroUI.</summary>
         public IScrollable? Scroll => Template is null ? this.FindDescendantOfType<ScrollViewer>() : _scroll;
@@ -59,7 +53,6 @@ namespace Avalonia.Controls.Selection
 {
     public abstract partial class SelectionNodeBase<T>
     {
-        private IEnumerable? _source;
 
         protected IEnumerable? Source { get => _source; set => SetSource(value); }
 
@@ -166,19 +159,11 @@ namespace Avalonia.Controls.Selection
                 }
             }
         }
-
-        private SelectedIndexes<T>? _selectedIndexes;
-        private SelectedItems<T>? _selectedItems;
-
-        public IReadOnlyList<int> SelectedIndexes => _selectedIndexes ??= new(this);
         public IReadOnlyList<T?> SelectedItems => ItemsView is null && _wanted.Is ? [_wanted.Item] : _selectedItems ??= new(this);
-
-        object? ISelectionModel.SelectedItem { get => SelectedItem; set { if (value is T item) SelectedItem = item; else SelectedIndex = -1; } }
         IReadOnlyList<object?> ISelectionModel.SelectedItems => new SelectedItems<T>.Untyped(SelectedItems);
         event EventHandler<SelectionModelSelectionChangedEventArgs>? ISelectionModel.SelectionChanged { add => _selectionChanged += value; remove => _selectionChanged -= value; }
 
         public BatchUpdateOperation BatchUpdate() => new(this);
-        protected void RaisePropertyChanged(string propertyName) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
 
         protected override void OnSourceCollectionChanged(NotifyCollectionChangedEventArgs e)
         {
@@ -317,7 +302,6 @@ namespace Avalonia.Controls.Primitives
     [global::FerroUI.Avalonia.Interop.FerroHears("SelectedIndex", "SelectionMode")]
     public partial class SelectingItemsControl
     {
-        private ISelectionModel? _selection;
         private SelectionAdapter? _adapter;
         private IList? _selectedItems;
         /// <summary>A value here follows another one: no change is an order.</summary>

@@ -373,8 +373,6 @@ namespace Avalonia.Controls
         EqualsOrdinalCaseSensitive = unchecked((int)12),
         Custom = unchecked((int)13),
     }
-    public delegate bool AutoCompleteFilterPredicate<T>(string search, T item);
-    public delegate string AutoCompleteSelector<T>(string search, T item);
     public enum BarLayoutBehavior : int
     {
         Inset = unchecked((int)0),
@@ -603,25 +601,12 @@ namespace Avalonia.Controls
         public global::System.DateTime End { get; }
         public global::System.DateTime Start { get; }
     }
-    public enum CalendarMode : int
-    {
-        Month = unchecked((int)0),
-        Year = unchecked((int)1),
-        Decade = unchecked((int)2),
-    }
     public partial class CalendarModeChangedEventArgs : global::Avalonia.Interactivity.RoutedEventArgs
     {
         public CalendarModeChangedEventArgs(global::Avalonia.Controls.CalendarMode oldMode, global::Avalonia.Controls.CalendarMode newMode) { OldMode = oldMode; NewMode = newMode; }
         protected internal CalendarModeChangedEventArgs() { }
         public global::Avalonia.Controls.CalendarMode NewMode { get; }
         public global::Avalonia.Controls.CalendarMode OldMode { get; }
-    }
-    public enum CalendarSelectionMode : int
-    {
-        SingleDate = unchecked((int)0),
-        SingleRange = unchecked((int)1),
-        MultipleRange = unchecked((int)2),
-        None = unchecked((int)3),
     }
     public partial class Canvas : global::Avalonia.Controls.Panel, global::Avalonia.Input.INavigableContainer
     {
@@ -690,11 +675,6 @@ namespace Avalonia.Controls
     {
         protected override long FerroTypeId => global::FerroUI.Avalonia.Interop.FerroIds.Types.CheckBox;
         public CheckBox() { }
-    }
-    public enum ClickMode : int
-    {
-        Release = unchecked((int)0),
-        Press = unchecked((int)1),
     }
     public partial class ColumnDefinition : global::Avalonia.Controls.DefinitionBase
     {
@@ -2518,14 +2498,6 @@ namespace Avalonia.Controls
         OnMainWindowClose = unchecked((int)1),
         OnExplicitShutdown = unchecked((int)2),
     }
-    [global::System.Flags]
-    public enum SizeToContent : int
-    {
-        Manual = unchecked((int)0),
-        Width = unchecked((int)1),
-        Height = unchecked((int)2),
-        WidthAndHeight = unchecked((int)3),
-    }
     [global::Avalonia.Controls.Metadata.TemplatePartAttribute("PART_DecreaseButton", typeof(global::Avalonia.Controls.Button))]
     [global::Avalonia.Controls.Metadata.TemplatePartAttribute("PART_IncreaseButton", typeof(global::Avalonia.Controls.Button))]
     [global::Avalonia.Controls.Metadata.TemplatePartAttribute("PART_Track", typeof(global::Avalonia.Controls.Primitives.Track))]
@@ -3542,17 +3514,6 @@ namespace Avalonia.Controls
         protected override void OnPropertyChanged(global::Avalonia.AvaloniaPropertyChangedEventArgs change) { base.OnPropertyChanged(change); }
         protected virtual void OnResized(global::Avalonia.Controls.WindowResizedEventArgs e) => Resized?.Invoke(this, e);
         public virtual void Show() { }
-    }
-    public enum WindowClosingBehavior : int
-    {
-        OwnerAndChildWindows = unchecked((int)0),
-        OwnerWindowOnly = unchecked((int)1),
-    }
-    public enum WindowDecorations : int
-    {
-        None = unchecked((int)0),
-        BorderOnly = unchecked((int)1),
-        Full = unchecked((int)2),
     }
     public enum WindowEdge : int
     {

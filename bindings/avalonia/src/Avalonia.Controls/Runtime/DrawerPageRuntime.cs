@@ -17,7 +17,6 @@ namespace Avalonia.Controls
     /// <summary>FerroUI keeps the page within the safe area, tells it what happens and gives it the button for going back.</summary>
     public partial class PageNavigationHost
     {
-        protected override Type StyleKeyOverride => typeof(ContentControl);
 
         protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
@@ -29,7 +28,6 @@ namespace Avalonia.Controls
     /// <summary>FerroUI shows the two bars, and keeps them and the content within the safe area.</summary>
     public partial class ContentPage
     {
-        protected override Type StyleKeyOverride => typeof(ContentPage);
     }
 
     public partial class ToolTip

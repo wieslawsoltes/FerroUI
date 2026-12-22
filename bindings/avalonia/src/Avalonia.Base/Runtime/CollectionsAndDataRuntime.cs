@@ -19,10 +19,6 @@ namespace Avalonia.Controls
     {
         internal StyledElement? Owner { get; set; }
 
-        public Classes() { }
-        public Classes(IEnumerable<string> items) : base(items) { }
-        public Classes(params string[] items) : base(items) { }
-
         public override void Add(string name)
         {
             if (string.IsNullOrEmpty(name) || Contains(name)) return;
@@ -67,12 +63,6 @@ namespace Avalonia.Controls
             }
             foreach (var r in toRemove) Remove(r);
             foreach (var a in source) Add(a);
-        }
-
-        public void Set(string name, bool value)
-        {
-            if (value) Add(name);
-            else Remove(name);
         }
 
         void IPseudoClasses.Add(string name) => Add(name);
@@ -176,39 +166,12 @@ namespace Avalonia.Data
 
     public partial class ReflectionBinding
     {
-        public ReflectionBinding() { }
-        public ReflectionBinding(string path) { Path = path; }
         public ReflectionBinding(string path, BindingMode mode) { Path = path; Mode = mode; }
-        [global::Avalonia.Metadata.ConstructorArgument("path")]
-        public string Path { get; set; } = string.Empty;
-        public string? ElementName { get; set; }
-        public RelativeSource? RelativeSource { get; set; }
-        public object? Source { get; set; } = AvaloniaProperty.UnsetValue;
-        public IValueConverter? Converter { get; set; }
-        public object? ConverterParameter { get; set; }
-        public string? StringFormat { get; set; }
-        public object? FallbackValue { get; set; } = AvaloniaProperty.UnsetValue;
-        public object? TargetNullValue { get; set; } = AvaloniaProperty.UnsetValue;
-        public BindingMode Mode { get; set; }
-        public BindingPriority Priority { get; set; }
-
-        /// <summary>What stands for a target that is no element: the closest element in the markup.</summary>
-        internal WeakReference? DefaultAnchor { get; set; }
-        internal WeakReference<Controls.INameScope?>? NameScope { get; set; }
     }
 
     public partial class TemplateBinding
     {
-        public TemplateBinding() { }
-        public TemplateBinding([global::Avalonia.Metadata.InheritDataTypeFrom(global::Avalonia.Metadata.InheritDataTypeFromScopeKind.ControlTemplate)] AvaloniaProperty property) { Property = property; }
-        [global::Avalonia.Metadata.ConstructorArgument("property")]
-        [global::Avalonia.Metadata.InheritDataTypeFrom(global::Avalonia.Metadata.InheritDataTypeFromScopeKind.ControlTemplate)]
-        public AvaloniaProperty? Property { get; set; }
-        public IValueConverter? Converter { get; set; }
-        public object? ConverterParameter { get; set; }
         public string? StringFormat { get; set; }
-        public BindingMode Mode { get; set; }
-        public BindingBase ProvideValue() => this;
     }
 
     public static partial class BindingOperations
@@ -267,8 +230,6 @@ namespace Avalonia.Data
         private string? _elementName;
         private Controls.INameScope? _elementScope;
 
-        public CompiledBindingPathBuilder() { }
-
         private CompiledBindingPathBuilder Add(in BindingStep step)
         {
             _steps.Add(step);
@@ -280,9 +241,6 @@ namespace Avalonia.Data
             _root = root;
             return this;
         }
-
-        public CompiledBindingPathBuilder Property(Core.IPropertyInfo info, Func<WeakReference<object>, Core.IPropertyInfo, Core.Plugins.IPropertyAccessor> accessorFactory)
-            => Property(info, accessorFactory, acceptsNull: false);
 
         public CompiledBindingPathBuilder Property(Core.IPropertyInfo info, Func<WeakReference<object>, Core.IPropertyInfo, Core.Plugins.IPropertyAccessor> accessorFactory, bool acceptsNull)
             => Add(new BindingStep { Kind = StepKind.Property, Name = info.Name, Info = info, Accessors = accessorFactory!, AcceptsNull = acceptsNull });
@@ -307,9 +265,6 @@ namespace Avalonia.Data
         public CompiledBindingPathBuilder StreamObservable() => Add(new BindingStep { Kind = StepKind.Stream, Name = string.Empty });
         public CompiledBindingPathBuilder StreamTask<T>() => StreamObservable();
         public CompiledBindingPathBuilder StreamTask() => StreamObservable();
-
-        public CompiledBindingPathBuilder Method(RuntimeMethodHandle handle, RuntimeTypeHandle delegateType)
-            => Method(handle, delegateType, acceptsNull: false);
 
         public CompiledBindingPathBuilder Method(RuntimeMethodHandle handle, RuntimeTypeHandle delegateType, bool acceptsNull)
         {
@@ -358,26 +313,9 @@ namespace Avalonia.Data
 
     public partial class CompiledBinding
     {
-        public CompiledBinding() { }
-        public CompiledBinding(CompiledBindingPath path) { Path = path; }
 
         [global::Avalonia.Metadata.ConstructorArgument("path")]
         public CompiledBindingPath Path { get; set; } = new CompiledBindingPath();
-        public object? Source { get; set; } = AvaloniaProperty.UnsetValue;
-        public IValueConverter? Converter { get; set; }
-        [global::System.ComponentModel.TypeConverter(typeof(global::Avalonia.Data.CultureInfoIetfLanguageTagConverter))]
-        public CultureInfo? ConverterCulture { get; set; }
-        public object? ConverterParameter { get; set; }
-        public int Delay { get; set; }
-        public object? FallbackValue { get; set; } = AvaloniaProperty.UnsetValue;
-        public BindingMode Mode { get; set; }
-        public BindingPriority Priority { get; set; }
-        public string? StringFormat { get; set; }
-        public object? TargetNullValue { get; set; } = AvaloniaProperty.UnsetValue;
-        public UpdateSourceTrigger UpdateSourceTrigger { get; set; }
-
-        /// <summary>What stands for a target that is no element: the closest element in the markup.</summary>
-        internal WeakReference? DefaultAnchor { get; set; }
 
         public static CompiledBinding Create<TIn, TOut>(
             System.Linq.Expressions.Expression<Func<TIn, TOut>> expression,
@@ -465,16 +403,9 @@ namespace Avalonia.Data
 
     public partial class MultiBinding
     {
-        [global::Avalonia.Metadata.Content]
-        [global::Avalonia.Data.AssignBinding]
-        public IList<BindingBase> Bindings { get; set; } = new List<BindingBase>();
-        public IMultiValueConverter? Converter { get; set; }
-        public object? ConverterParameter { get; set; }
-        public string? StringFormat { get; set; }
         public object? FallbackValue { get; set; } = AvaloniaProperty.UnsetValue;
         public object? TargetNullValue { get; set; } = AvaloniaProperty.UnsetValue;
         public BindingMode Mode { get; set; }
-        public BindingPriority Priority { get; set; }
 
         internal override BindingExpressionBase CreateExpression(
             AvaloniaObject target,

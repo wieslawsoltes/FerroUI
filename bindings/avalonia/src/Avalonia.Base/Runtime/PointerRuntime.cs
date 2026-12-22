@@ -11,7 +11,6 @@ namespace Avalonia.Input
     {
         private readonly Visual? _rootVisual;
         private readonly Point _rootVisualPosition;
-        private readonly Lazy<IReadOnlyList<RawPointerPoint>>? _previousPoints;
 
         public PointerEventArgs(
             RoutedEvent routedEvent,

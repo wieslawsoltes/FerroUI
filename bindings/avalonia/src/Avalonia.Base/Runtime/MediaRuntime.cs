@@ -171,7 +171,6 @@ namespace Avalonia.Media
 
     public partial class SolidColorBrush
     {
-        public static SolidColorBrush Parse(string s) => new(Color.Parse(s));
     }
 
     public abstract partial class Brush
@@ -182,14 +181,11 @@ namespace Avalonia.Media
     public abstract partial class GradientBrush
     {
         internal GradientBrush() { if (!FerroObjects.IsTaking) GradientStops = new GradientStops(); }
-
-        IReadOnlyList<IGradientStop> IGradientBrush.GradientStops => GradientStops;
     }
 
 
     public partial class DashStyle
     {
-        public DashStyle(IEnumerable<double>? dashes, double offset) => (Dashes, Offset) = (new(dashes ?? Array.Empty<double>()), offset);
 
         public static IDashStyle Dash { get; } = new ImmutableDashStyle([2, 2], 1);
         public static IDashStyle Dot { get; } = new ImmutableDashStyle([0, 2], 0);
@@ -197,8 +193,8 @@ namespace Avalonia.Media
         public static IDashStyle DashDotDot { get; } = new ImmutableDashStyle([2, 2, 0, 2, 0, 2], 1);
     }
 
-    public partial class Pen { public ImmutablePen ToImmutable() => new(Brush?.ToImmutable(), Thickness, DashStyle?.ToImmutable(), LineCap, LineJoin, MiterLimit); }
-    public partial class ImageBrush { public IImmutableBrush ToImmutable() => new ImmutableImageBrush(this); }
+    public partial class Pen { }
+    public partial class ImageBrush { }
 
     public sealed partial class TransformGroup
     {
@@ -269,7 +265,6 @@ namespace Avalonia.Media
 
     public partial class StreamGeometry
     {
-        public StreamGeometry() { }
 
         public StreamGeometryContext Open() => new(this is PathGeometry path ? new Visuals.Platform.PathGeometryContext(path) : new FigureNumbers(this) as Platform.IGeometryContext);
 
@@ -323,12 +318,11 @@ namespace Avalonia.Media
 
     }
 
-    public sealed partial class LineSegment { public override string ToString() => FormattableString.Invariant($"L {Point}"); }
-    public sealed partial class BezierSegment { public override string ToString() => FormattableString.Invariant($"C {Point1} {Point2} {Point3}"); }
-    public sealed partial class QuadraticBezierSegment { public override string ToString() => FormattableString.Invariant($"Q {Point1} {Point2}"); }
+    public sealed partial class LineSegment { }
+    public sealed partial class BezierSegment { }
+    public sealed partial class QuadraticBezierSegment { }
 
     public sealed partial class ArcSegment
     {
-        public override string ToString() => FormattableString.Invariant($"A {Size} {RotationAngle} {(IsLargeArc ? 1 : 0)} {(int)SweepDirection} {Point}");
     }
 }
