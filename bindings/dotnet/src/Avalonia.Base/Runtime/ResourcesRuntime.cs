@@ -101,6 +101,7 @@ namespace Avalonia.Controls
             8 => (FerroElementBridge.ObjectOf((void*)form->Value) as AvaloniaObject)?.ItemAt((int)form->Second),
             11 => new ReadOnlySpan<Color>((void*)form->Value, (int)form->Length).ToArray(),
             12 => form->Kind switch { 1 => new Input.Cursor(form->Value), 2 => new BoxShadows(form->Value), 3 => new FontVariationSettings(form->Value), 5 => new FontFamily(form->Value), _ => new GlyphRun(form->Value) },
+            13 => (FerroElementBridge.ObjectOf((void*)form->Value) as AvaloniaObject)?.GivenItems,
             _ => null,
         };
 

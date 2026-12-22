@@ -195,10 +195,11 @@ namespace Avalonia.Input
             return answer;
         }
 
-        /// <summary><c>base.On…(e)</c> of an override: the member of the FerroUI class.</summary>
+        /// <summary><c>base.On…(e)</c> of an override: the member of the FerroUI class, for an event of a route or one an application made.</summary>
         private protected void CallElementMember(FerroInput kind, RoutedEventArgs e)
         {
             if (e.Sequence != 0) e.Handled = FerroElementBridge.CallInputMember(FerroHandle, (int)kind, e.Sequence, e.Handled);
+            else ByEvent(FerroHandle, this, e, FerroByEvent.Input + (int)kind, RoutedEvent.Of(new FerroInputEvent { Kind = (int)kind }));
         }
 
         /// <summary>Has a device of FerroUI process a raw event, of the platform of a window by its way, or only find the pointer it has for one. A device of the application does it itself.</summary>

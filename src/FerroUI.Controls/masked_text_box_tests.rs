@@ -1054,17 +1054,16 @@ fn paste_without_clipboard_text_does_nothing() {
     assert_eq!(Some("__/__"), target.text().as_deref());
 }
 
-// Not in the reference, which has no test for a failing paste: a clipboard
-// that timed out is silently ignored, one that denied access is logged, and
-// every other failure leaves the key handler and is raised on the
-// dispatcher.
+// A failure platform clipboards are known for is logged, and every other one
+// leaves the key handler and is raised on the dispatcher.
 #[test]
 fn paste_does_not_change_text_when_clipboard_fails() {
+    let logged: &[&str] = &["Failed to read text from clipboard: {Error}"];
     let cases: [(ClipboardErrorKind, &[&str], bool); 5] = [
-        (ClipboardErrorKind::Timeout, &[], false),
-        (ClipboardErrorKind::AccessDenied, &["Failed to read text from clipboard: {Error}"], false),
-        (ClipboardErrorKind::Canceled, &[], true),
-        (ClipboardErrorKind::Platform, &[], true),
+        (ClipboardErrorKind::Timeout, logged, false),
+        (ClipboardErrorKind::AccessDenied, logged, false),
+        (ClipboardErrorKind::Canceled, logged, false),
+        (ClipboardErrorKind::Platform, logged, false),
         (ClipboardErrorKind::Other, &[], true),
     ];
 

@@ -6,7 +6,7 @@ use crate::managed::{address_of, callbacks, original, original_table, peer_data,
 use crate::managed_events::{InputEvent, HANDLER};
 use crate::managed_input::{args_of, ask};
 use crate::members_menus::by_event;
-use ferroui_base::input::{KeyEventArgs, PointerEventArgs};
+use ferroui_base::input::{InputElement, KeyEventArgs, PointerEventArgs};
 use ferroui_base::interactivity::IRoutedEventArgs;
 use ferroui_base::{FerroObject, ObjectType, Ref, Upcast, Visual};
 use ferroui_capi::{handle_of, object_of, FerroHandle};
@@ -24,6 +24,8 @@ const BY_EVENT_RANGE: i32 = 2;
 const BY_EVENT_TOGGLE: i32 = 3;
 /// Runs one of `members` that takes the event (`routed` in `bridge.json`): this, and the number of the member.
 const BY_EVENT_MEMBER: i32 = 16;
+/// Runs `base.On…(e)` of the input events (`FerroInput`) with an event an application made: this, and the number of the event.
+const BY_EVENT_INPUT: i32 = 32768;
 
 /// Asks the class of .NET an object is of. `None`: there is no object of it.
 fn asked(this: &FerroObject, what: i32, of: &Visual, args: &dyn IRoutedEventArgs) -> Option<bool> {
@@ -105,7 +107,7 @@ members_of!(tree, TreeView);
 pub unsafe extern "C" fn ferro_avalonia_by_event(control: FerroHandle, of: FerroHandle, event: *mut InputEvent, root: FerroHandle, what: i32) -> bool {
     let element = |handle| object_of(handle).and_then(|object| object.cast::<Visual>());
     let mut result = false;
-    if what >= BY_EVENT_MEMBER + HANDLER {
+    if (BY_EVENT_MEMBER + HANDLER..BY_EVENT_INPUT).contains(&what) {
         // SAFETY: the caller's.
         let event = unsafe { &mut *event };
         let sender = element(of);
@@ -118,6 +120,10 @@ pub unsafe extern "C" fn ferro_avalonia_by_event(control: FerroHandle, of: Ferro
     let Some(of) = element(of) else { return false };
     let decide = |args: &dyn IRoutedEventArgs| {
         let control = object_of(control);
+        if what >= BY_EVENT_INPUT {
+            let input = control.as_ref().and_then(|control| control.downcast_ref::<InputElement>());
+            return input.map(|input| crate::managed_events::call_original(input, args, what - BY_EVENT_INPUT)).is_some();
+        }
         if what >= BY_EVENT_MEMBER {
             return control.is_some_and(|control| crate::managed_events::call_member_by(&control, what - BY_EVENT_MEMBER, args));
         }

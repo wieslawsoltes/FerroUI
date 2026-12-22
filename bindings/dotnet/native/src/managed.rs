@@ -1040,13 +1040,16 @@ pub(crate) fn hear_template(object: &FerroObject) {
 
 /// Whether [`connect`] does anything for the objects of a class that have no events FerroUI tells (`HOOK_SIGNALS`).
 fn needs_connection(class: &'static TypeInfo) -> bool {
-    class.derives_from(Window::IDENTITY) || crate::class_parts::connects(class)
+    class.derives_from(TopLevel::IDENTITY) || crate::class_parts::connects(class)
 }
 
 /// What an element FerroUI tells .NET of needs beyond its table.
 fn connect(object: &Ref<FerroObject>) {
-    if let Some(window) = object.cast::<Window>() {
-        connect_window(&window);
+    if let Some(top_level) = object.cast::<TopLevel>() {
+        connect_top_level(&top_level);
+        if let Some(window) = object.cast::<Window>() {
+            connect_window(&window);
+        }
     } else if let Some(peer) = object.cast::<AutomationPeer>() {
         let told = crate::managed_automation::tell_changes(&peer);
         hold(object);
@@ -1080,6 +1083,20 @@ pub extern "C" fn ferro_avalonia_hear_signal(object: FerroHandle, member: i32) -
     status_of(|| hear_signal(&object, member))
 }
 
+/// Tells .NET that a top level closed, whoever did it.
+fn connect_top_level(window: &Ref<TopLevel>) {
+    let weak = window.downgrade();
+    window
+        .closed(move || {
+            let Some(window) = weak.upgrade() else { return };
+            if let Some((peer, calls)) = managed(root(&window)) {
+                // SAFETY: .NET gave the function and the data for this object.
+                unsafe { (calls.closed)(peer.data) };
+            }
+        })
+        .detach();
+}
+
 /// Tells .NET what becomes of a window, whoever does it: it keeps the object of an open one.
 fn connect_window(window: &Ref<Window>) {
     let weak = window.downgrade();
@@ -1092,16 +1109,6 @@ fn connect_window(window: &Ref<Window>) {
                 if unsafe { (calls.closing)(peer.data, args.close_reason() as i32, args.is_programmatic()) } {
                     args.set_cancel(true);
                 }
-            }
-        })
-        .detach();
-    let weak = window.downgrade();
-    window
-        .closed(move || {
-            let Some(window) = weak.upgrade() else { return };
-            if let Some((peer, calls)) = managed(root(&window)) {
-                // SAFETY: as above.
-                unsafe { (calls.closed)(peer.data) };
             }
         })
         .detach();
@@ -1644,6 +1651,11 @@ struct Items {
 /// The items of a control, by its address.
 pub(crate) fn items_of(owner: usize) -> Option<Rc<FerroList<ManagedItem>>> {
     ITEMS.with(|items| items.borrow().get(&owner).map(|items| items.tokens.clone()))
+}
+
+/// Whether a source has the items FerroUI knows of a control.
+pub(crate) fn has_items(owner: &FerroObject, source: &ItemsSource) -> bool {
+    items_of(address_of(owner)).is_some_and(|items| ItemsSource::from(items) == *source)
 }
 
 fn while_leaving(owner: usize, leaving: (Vec<ManagedItem>, bool), change: impl FnOnce()) {
