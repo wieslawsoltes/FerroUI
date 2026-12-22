@@ -1680,8 +1680,8 @@ def spans_of(rust: str, arguments: list, has_pointers: bool) -> tuple:
         if length and re.search(rf"\b{snake(argument.lstrip('@'))}: \*const c_char\b", rust):
             taken.append(f"string? {argument}")
             before.append(f"long __{length[2]} = 0;")
-            pins.append(f"fixed (byte* __{argument} = {argument} is null ? default : FerroBound.Utf8({argument}, stackalloc byte[256], out __{length[2]})) ")
-            passed += [f"__{argument}", f"{'(int)' if length[1] == 'int' else ''}__{length[2]}"]
+            pins.append(f"fixed (byte* __{argument.lstrip('@')} = {argument} is null ? default : FerroBound.Utf8({argument}, stackalloc byte[256], out __{length[2]})) ")
+            passed += [f"__{argument.lstrip('@')}", f"{'(int)' if length[1] == 'int' else ''}__{length[2]}"]
             at += 2
             continue
         if re.fullmatch(r"(?:int|double|byte|ulong|char|Ferro\w+)\*", kind) and length:
@@ -2688,7 +2688,7 @@ def wrapped(table: list, static: str = "static ") -> list:
             elif kind in ("*const c_char", "*const u8") and has_length:
                 length = arguments.pop(0)
                 taken.append(f"string? {one}")
-                pins.append(f"fixed (byte* __{one} = {one} is null ? default : FerroBound.Utf8({one}, stackalloc byte[256], out __{length[0]})) ")
+                pins.append(f"fixed (byte* __{one.lstrip('@')} = {one} is null ? default : FerroBound.Utf8({one}, stackalloc byte[256], out __{length[0]})) ")
                 given += [f"__{one}", f"{'(int)' if length[1] == 'i32' else ''}__{length[0]}"]
                 how = [*how, f"long __{length[0]} = 0;"]
             elif kind == "*const u16" and has_length:
