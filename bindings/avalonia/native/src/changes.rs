@@ -81,6 +81,7 @@ pub extern "C" fn ferro_avalonia_hearing_version() -> *const u32 {
 
 /// Has FerroUI tell this thread of listeners and before it looks at a layout.
 pub(crate) fn listen() {
+    ferroui_base::language_binding::set_asset_scheme("avares");
     set_hooks(&Hooks { watch, look: take, is_own: is_managed, hears: crate::store::hears, hearer: crate::store::hearer, hears_on: crate::store::hears_on, hears_inherited: crate::store::hears_inherited, asks_inherited: crate::store::asks_inherited, assets: crate::managed_fonts::asset, keys: crate::managed_input::run_key_bindings });
 }
 

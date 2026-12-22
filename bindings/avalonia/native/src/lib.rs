@@ -67,6 +67,7 @@ mod managed_raw;
 pub mod managed_hits;
 mod managed_hosts;
 mod managed_input;
+mod managed_interfaces;
 mod managed_jobs;
 mod managed_lists;
 pub mod managed_media;
@@ -103,6 +104,8 @@ pub mod managed_scroll;
 pub mod members_controls;
 mod members_input;
 pub mod members_items;
+#[cfg(feature = "opengl")]
+pub mod members_opengl;
 pub mod members_menus;
 #[cfg(feature = "designer-support")]
 pub mod members_designer;
@@ -307,6 +310,7 @@ mod tests {
         managed_jobs::tests::a_job_that_fails_ends_who_runs_the_jobs_and_the_others_keep_their_places();
         managed_animations::tests::a_list_has_the_transitions_it_is_given();
         managed_jobs::tests::a_platform_of_dotnet_is_asked_and_calls();
+        managed_jobs::tests::a_platform_of_dotnet_calls_for_the_jobs_of_ferroui_too();
         managed_resources::tests::an_answer_is_given_again_until_a_resource_changes();
         managed_mixins::tests::a_class_of_dotnet_is_selectable();
         managed_frames::tests::the_frames_of_an_object_are_one_block();
@@ -322,6 +326,10 @@ mod tests {
         members_interop::tests::a_picture_crosses_with_what_it_is_like();
         members_interop::tests::a_renderer_says_what_it_can_import();
         members_interop::tests::a_task_ends_as_the_job_does();
+        #[cfg(feature = "opengl")]
+        members_opengl::tests::a_context_is_current_as_long_as_its_handle();
+        #[cfg(feature = "opengl")]
+        members_opengl::tests::a_frame_keeps_what_it_is_drawn_with();
         errors::tests::a_status_without_a_text_has_its_own();
         #[cfg(feature = "themes-simple")]
         backend::tests::a_theme_works_where_it_is();

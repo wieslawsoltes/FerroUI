@@ -602,6 +602,7 @@ LAID = {
     "f64": ("f64", "double", 1),
     "i32": ("i32", "int", 1),
     "Point": ("ferroui_base::Point", "global::Avalonia.Point", 2),
+    "PixelPoint": ("ferroui_base::PixelPoint", "global::Avalonia.PixelPoint", 1),
     "Decimal": ("ferroui_base::utilities::Decimal", "decimal", 2),
     "Option<Decimal>": ("Option<ferroui_base::utilities::Decimal>", "decimal?", 3, "*{0} != 0 ? *(decimal*)({0} + 1) : null", "*{0} = {1} is null ? 0 : 1; *(decimal*)({0} + 1) = {1} ?? 0;"),
     "NavigationType": ("ferroui_controls::NavigationType", "global::Avalonia.Controls.NavigationType", 1),
@@ -614,6 +615,9 @@ LAID = {
     "NavigationDirection": ("ferroui_base::input::NavigationDirection", "global::Avalonia.Input.NavigationDirection", 1),
     "text": ("String", "string?", 2, "global::System.Text.Encoding.UTF8.GetString(*(byte**){0}, (int)*(long*)({0} + 1))",
              "{{ var __text = FerroImports.PeerText({1}); *(byte**){0} = (byte*)__text->Data; *(long*)({0} + 1) = __text->Whole; }}"),
+    "(bool, IInputElement?)": ("(bool, Option<ferroui_base::Ref<ferroui_base::input::InputElement>>)", "(bool, global::Avalonia.Input.IInputElement?)", 3,
+                               "(*(bool*){0}, *({0} + 1) != 0 ? (global::Avalonia.Input.IInputElement)At(*(nint*)({0} + 2))! : null)",
+                               "*(bool*){0} = {1}.Item1; *({0} + 1) = {1}.Item2 is null ? 0 : 1; *(ulong*)({0} + 2) = ({1}.Item2 as global::Avalonia.AvaloniaObject)?.FerroHandle ?? 0;"),
     # Its handle, which .NET owns when it gets one.
     "TextLayout": ("std::rc::Rc<ferroui_base::media::text_formatting::TextLayout>", "global::Avalonia.Media.TextFormatting.TextLayout", 1, "new global::Avalonia.Media.TextFormatting.TextLayout(*(ulong*){0})",
                    "*(ulong*){0} = {1}?.FerroHandle ?? 0;"),
@@ -626,7 +630,8 @@ LAID |= {name: (f"ferroui_base::Ref<{rust}>", net, 1, f"({net})At(*(nint*){{0}})
     ("Grid", "ferroui_controls::Grid", "global::Avalonia.Controls.Grid"),
     ("StyledElement", "ferroui_base::StyledElement", "global::Avalonia.StyledElement"),
     ("InputElement", "ferroui_base::input::InputElement", "global::Avalonia.Input.InputElement"),
-    ("IInputElement", "ferroui_base::input::InputElement", "global::Avalonia.Input.IInputElement"))}
+    ("IInputElement", "ferroui_base::input::InputElement", "global::Avalonia.Input.IInputElement"),
+    ("Geometry", "ferroui_base::media::Geometry", "global::Avalonia.Media.Geometry"))}
 LAID |= {f"{name}?": (f"Option<{rust}>", f"{net.rstrip('?')}?", numbers + 1, f"*{{0}} != 0 ? {read.replace('{0}', '({0} + 1)')} : null", f"*{{0}} = {{1}} is null ? 0 : 1; {write.replace('{0}', '({0} + 1)')}")
          for name, (rust, net, numbers, *ways) in LAID.items() if len(ways) == 2 and name not in ("Option<Decimal>", "PlatformHandle") for read, write in [ways]}
 
@@ -2804,12 +2809,16 @@ def csharp_lists(table: dict) -> str:
 
 
 # What crosses as a number or a form that has one meaning in .NET.
-READ = {"object key": "NativeResources.ReadKey({0})!", "ThemeVariant?": "ThemeVariant.Of({0})", "FontCollectionKey": "*(FontCollectionKey*){0}"}
+READ = {"object key": "NativeResources.ReadKey({0})!", "ThemeVariant?": "ThemeVariant.Of({0})", "FontCollectionKey": "*(FontCollectionKey*){0}", "Rect": "*(Rect*){0}",
+        "TextInputMethodClient?": "NativeTextInput.Of(in *{0}, null)"}
 
 
 def member(name: str, rust: str, at: int, casts: dict) -> str:
-    """What gives a member of an object the parameter of its name: bytes with the length behind them, a number, or the type `casts` has for it."""
-    given = f"new ReadOnlySpan<byte>(p{at}, (int)p{at + 1}).ToArray()" if rust == "*const u8" else f"({casts[pascal(name)]})p{at}" if pascal(name) in casts else f"p{at}"
+    """What gives a member of an object the parameter of its name: bytes with the length behind them, a number, or the type `casts` has for it: `bool?` is a
+    number below 0 for none, and `string[]?` a text with a line for each."""
+    cast = casts.get(pascal(name))
+    given = (f"p{at} < 0 ? null : p{at} != 0" if cast == "bool?" else f"p{at} == null ? null : Encoding.UTF8.GetString(p{at}, (int)p{at + 1}).Split('\\n')" if cast == "string[]?" else f"({cast})p{at}" if cast
+             else f"new ReadOnlySpan<byte>(p{at}, (int)p{at + 1}).ToArray()" if rust == "*const u8" else f"p{at} != 0" if rust == "bool" else f"p{at}")
     return f"{pascal(name)} = {given}"
 
 
@@ -2831,7 +2840,7 @@ def received(rust: str, at: int, wanted: str, rest: list = ()) -> tuple:
     if wanted in READ:
         return None, READ[wanted].format(given)
     if made := re.fullmatch(r"new ([\w.]+) \{(.*)\}", wanted):
-        casts = dict(re.findall(r"(\w+): ([\w.]+)", made[2]))
+        casts = dict(re.findall(r"(\w+): ([\w.?\[\]]+)", made[2]))
         return None, f"new {made[1]} {{ {', '.join(member(name, kind, at + i, casts) for i, (name, kind) in enumerate(rest) if name != 'length')} }}"
     if wanted.startswith("new "):
         return None, f"{wanted}({given})"
@@ -2962,7 +2971,7 @@ def csharp_receivers(receivers: dict, before: list) -> str:
             is_read, own, method, wanted, written, other, quiet, is_last, throws, gives, found_as = re.fullmatch(r"(get |set )?(?:([\w.]+)\.)?(\w+)\((.*?)\)(?: to ([\w.]+)| else (\d+)| (quiet)| (last)| throws (\w+)| finds| handle| gives (\w+)| out (\w+))?", text).groups()
             finds = text.endswith(" finds")
             at, patterns, arguments = (1, [], []) if own == "GCHandle" else (1, [received(rust[0], 0, own)[0]], []) if own else (0, [], [])
-            for kind in filter(None, re.split(r", (?![^<]*>)", wanted)):
+            for kind in filter(None, re.split(r", (?![^<]*>)(?![^{]*\})", wanted)):
                 pattern, argument = received(rust[at], at, kind, named[at:])
                 patterns += [pattern] if pattern else []
                 arguments.append(argument)

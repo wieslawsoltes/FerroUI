@@ -73,6 +73,9 @@ internal static partial class Program
         public override IPlatformRenderSurface[] Surfaces => [];
         public override IMouseDevice MouseDevice { get; } = new MouseDevice(new Pointer(Pointer.GetNextFreeId(), PointerType.Mouse, true));
         public override void SetCursor(ICursorImpl? cursor) => Cursors.Add((cursor as OwnCursor)?.Name);
+        public PixelPoint Place { get; init; }
+        public override PixelPoint PointToScreen(Point point) => PixelPoint.FromPoint(point, 1) + Place;
+        public override Point PointToClient(PixelPoint point) => (point - Place).ToPoint(1);
         public override object? TryGetFeature(Type featureType) => featureType == typeof(IInputPane) ? Pane : featureType == typeof(IInsetsManager) ? Insets : base.TryGetFeature(featureType);
         public void Move(ulong at, Point point) => Input!(new RawPointerEventArgs(MouseDevice, at, InputRoot!, RawPointerEventType.Move, point, RawInputModifiers.None));
     }
@@ -196,6 +199,40 @@ internal static partial class Program
         platform.Pane.Say(InputPaneState.Closed, default);
         Settle();
         Assert(Math.Abs(filled.Bounds.Height - height) < 0.01, $"And gives it back, got {filled.Bounds.Height} of {height}");
+    }
+
+    /// <summary>The platform of an application knows where its window is; one that is closed is nowhere.</summary>
+    private static void TestPlaceOfAnApplication()
+    {
+        static (OwnPlatform, EmbeddableControlRoot, Border) Shown(PixelPoint place)
+        {
+            var platform = new OwnPlatform { Place = place };
+            var filled = new Border { Background = Brushes.Blue };
+            var root = new EmbeddableControlRoot(platform) { Content = filled };
+            root.Prepare();
+            root.StartRendering();
+            Dispatcher.UIThread.RunJobs();
+            AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+            Dispatcher.UIThread.RunJobs();
+            return (platform, root, filled);
+        }
+
+        var (platform, first, from) = Shown(new PixelPoint(500, 300));
+        var (_, second, to) = Shown(new PixelPoint(400, 280));
+        Assert(from.PointToScreen(new Point(10, 20)) == new PixelPoint(510, 320), $"The place of a point is that of the platform, got {from.PointToScreen(new Point(10, 20))}");
+        Assert(from.PointToClient(new PixelPoint(510, 320)) == new Point(10, 20), $"And back, got {from.PointToClient(new PixelPoint(510, 320))}");
+
+        PointerEventArgs? moved = null;
+        from.PointerMoved += (_, e) => moved = e;
+        platform.Move(1, new Point(20, 60));
+        Assert(moved?.GetPosition(from) == new Point(20, 60), $"The pointer is where the platform says, got {moved?.GetPosition(from)}");
+        Assert(moved?.GetPosition(to) == new Point(120, 80), $"In another window it is as far away as that, got {moved?.GetPosition(to)}");
+        second.Dispose();
+        Assert(moved?.GetPosition(to) == default(Point), $"A closed window has no place for it, got {moved?.GetPosition(to)}");
+        (_, second, to) = Shown(new PixelPoint(400, 280));
+        first.Dispose();
+        Assert(moved?.GetPosition(to) == default(Point), $"Nor has an event of a closed one, got {moved?.GetPosition(to)}");
+        second.Dispose();
     }
 
     /// <summary>A window and a flyout of an application hear when FerroUI shows and hides them.</summary>

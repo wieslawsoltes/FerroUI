@@ -46,7 +46,7 @@ namespace Avalonia.Platform
                 FerroNative.Check(FerroImports.PlatformOwn(service == typeof(IPlatformSettings) ? 0 : (int)FerroPlatform.Hotkeys, &AskCalled));
         }
 
-        /// <summary>Gives FerroUI what an application says instead of the platform; nothing where it has nothing of its own.</summary>
+        /// <summary>Gives FerroUI what an application says instead of the platform; nothing where it has nothing of its own, or says none.</summary>
         private static void Ask(int what, int pointer, void* into)
         {
             var (own, setting, type) = (Own, (FerroPlatform)what, (PointerType)pointer);
@@ -59,14 +59,14 @@ namespace Avalonia.Platform
             if (own is null) return;
             if (setting == FerroPlatform.Language)
             {
-                FerroImports.AssetGive(into, Encoding.UTF8.GetBytes(own.PreferredApplicationLanguage));
+                if (own.PreferredApplicationLanguage is { } language) FerroImports.AssetGive(into, Encoding.UTF8.GetBytes(language));
                 return;
             }
             static double[] Of(Size size) => [size.Width, size.Height];
             static double[] Colors(PlatformColorValues of) => [(double)of.ThemeVariant, (double)of.ContrastPreference, of.AccentColor1.ToUInt32(), of.AccentColor2.ToUInt32(), of.AccentColor3.ToUInt32()];
             double[] numbers = setting switch
             {
-                FerroPlatform.Colors => Colors(own.GetColorValues()),
+                FerroPlatform.Colors => own.GetColorValues() is { } colors ? Colors(colors) : [],
                 FerroPlatform.TapSize => Of(own.GetTapSize(type)),
                 FerroPlatform.DoubleTapSize => Of(own.GetDoubleTapSize(type)),
                 FerroPlatform.DoubleTapTime => [own.GetDoubleTapTime(type).TotalSeconds],

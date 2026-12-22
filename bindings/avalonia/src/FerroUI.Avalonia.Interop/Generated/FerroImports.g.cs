@@ -1186,6 +1186,17 @@ public unsafe partial struct TextClientCalls
     public delegate* unmanaged[Cdecl]<FerroObjectForm*, long, byte, void> Hear;
 }
 
+/// <summary>What .NET does with the input method of a platform there, by its weak handle.</summary>
+public unsafe partial struct InputMethodCalls
+{
+    /// <summary>Gives it the client it talks to, an empty form for none.</summary>
+    public delegate* unmanaged[Cdecl]<void*, FerroObjectForm*, void> TalkTo;
+    /// <summary>Where the cursor of the text is, in the root of the window.</summary>
+    public delegate* unmanaged[Cdecl]<void*, double*, void> CursorAt;
+    /// <summary>Begins again.</summary>
+    public delegate* unmanaged[Cdecl]<void*, void> Reset;
+}
+
 /// <summary>What .NET does with the clipboards of a window.</summary>
 public unsafe partial struct ClipboardCalls
 {
@@ -4096,8 +4107,9 @@ public static unsafe partial class FerroImports
     public static partial bool JobsHasLoops(void* jobs);
 
     /// <summary>Runs what <c>how</c> says, one of <c>FERRO_RUN_*</c>: the jobs of both sides down to the
-    /// priority <c>least</c>, a loop, or what the platform was asked for. All of it ends with a job that
-    /// fails or is the last one, and a loop with nothing else. The thread of the dispatcher only.</summary>
+    /// priority <c>least</c>, a loop, or what the platform was asked for, which is the jobs of FerroUI on
+    /// this thread too. All of it ends with a job that fails or is the last one, and a loop with nothing
+    /// else. The thread of the dispatcher only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_jobs_run")]
     public static partial int JobsRun(void* jobs, int how, int least);
 
@@ -4371,6 +4383,11 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_text_client_changed")]
     public static partial int TextClientChanged(long number, int what);
 
+    /// <summary>Sets what .NET does with the input methods of its platforms. Once, before the first
+    /// one.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_input_method_calls")]
+    public static partial void InputMethodCalls(InputMethodCalls* calls);
+
     /// <summary>Encodes a bitmap: as JPEG with a quality, as PNG without one. The bytes are the caller's
     /// (<c>ferro_slice_release</c>). Any thread.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_bitmap_save")]
@@ -4406,10 +4423,11 @@ public static unsafe partial class FerroImports
     [return: MarshalAs(UnmanagedType.U1)]
     public static partial bool HasClipboard(ulong window, int kind);
 
-    /// <summary>Says that a window has a platform in .NET, and whether that has insets and an input pane. UI
+    /// <summary>Says that a window has a platform in .NET, whether that has insets and an input pane, and
+    /// gives the weak handle of its input method, null for none, which belongs to FerroUI from then on. UI
     /// thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_top_level_has_platform")]
-    public static partial int TopLevelHasPlatform(ulong @object, [MarshalAs(UnmanagedType.U1)] bool hasInsets, [MarshalAs(UnmanagedType.U1)] bool hasInputPane);
+    public static partial int TopLevelHasPlatform(ulong @object, [MarshalAs(UnmanagedType.U1)] bool hasInsets, [MarshalAs(UnmanagedType.U1)] bool hasInputPane, void* inputMethod);
 
     /// <summary>The part of the window nothing of the system covers is another one. UI thread
     /// only.</summary>
@@ -5030,8 +5048,9 @@ public static unsafe class FerroCalls
     }
 
     /// <summary>Runs what <c>how</c> says, one of <c>FERRO_RUN_*</c>: the jobs of both sides down to the
-    /// priority <c>least</c>, a loop, or what the platform was asked for. All of it ends with a job that
-    /// fails or is the last one, and a loop with nothing else. The thread of the dispatcher only.</summary>
+    /// priority <c>least</c>, a loop, or what the platform was asked for, which is the jobs of FerroUI on
+    /// this thread too. All of it ends with a job that fails or is the last one, and a loop with nothing
+    /// else. The thread of the dispatcher only.</summary>
     public static void JobsRun(void* jobs, int how, int least)
     {
         FerroElementBridge.Enter();

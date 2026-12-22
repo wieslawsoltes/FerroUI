@@ -24,7 +24,7 @@ use ferroui_base::data::BindingBase;
 use ferroui_base::input::{Cursor, InputElement};
 use ferroui_base::language_binding::is_own;
 use ferroui_base::reactive::IDisposable;
-use ferroui_base::{BoxedValue, FerroObject, FerroProperty, Ref, Size, StyledElement};
+use ferroui_base::{BoxedValue, FerroObject, FerroProperty, PixelPoint, Point, Ref, Size, StyledElement};
 use std::cell::Cell;
 use std::rc::Rc;
 
@@ -343,6 +343,16 @@ pub trait GivenPlatform: ferroui_base::platform::IOptionalFeatureProvider {
         None
     }
 
+    /// Where a point of the window is on the screens, `None` for a platform that leaves it to FerroUI's own.
+    fn point_to_screen(&self, _point: Point) -> Option<PixelPoint> {
+        None
+    }
+
+    /// Where a point of the screens is in the window, `None` for a platform that leaves it to FerroUI's own.
+    fn point_to_client(&self, _point: PixelPoint) -> Option<Point> {
+        None
+    }
+
     /// The platform as the binding knows it.
     fn as_any(&self) -> &dyn std::any::Any;
 }
@@ -355,6 +365,12 @@ pub fn give_platform(window: &TopLevel, platform: Rc<dyn GivenPlatform>) {
 /// The platform a binding gave a window.
 pub fn given_platform(window: &TopLevel) -> Option<&Rc<dyn GivenPlatform>> {
     window.given_platform()
+}
+
+/// The input method of the platform a binding gave the window `root` is, if that has one.
+pub(crate) fn given_input_method(root: &InputElement) -> Option<Rc<dyn ferroui_base::input::text_input::ITextInputMethodImpl>> {
+    let given: &dyn ferroui_base::platform::IOptionalFeatureProvider = &**root.downcast_ref::<TopLevel>()?.given_platform()?;
+    given.try_get::<dyn ferroui_base::input::text_input::ITextInputMethodImpl>()
 }
 
 /// Tells the platform a binding gave the window `root` is, which cursor that shows.

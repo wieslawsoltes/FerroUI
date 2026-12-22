@@ -6,7 +6,7 @@
     <TargetFramework>net11.0</TargetFramework>
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
-    <DefineConstants>$(DefineConstants);OFFICIAL</DefineConstants>
+    <DefineConstants>$(DefineConstants);OFFICIAL;HEARS</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../Operations.cs;../Styles.cs;../Walks.cs;../Uses.cs;../Media.cs;../Times.cs;../Program.cs;../Start.cs" />

@@ -145,6 +145,10 @@
     [
       "Core",
       "The class overrides `MeasureCore`, `ArrangeCore` or, where it has no template by its class, `ApplyTemplate`."
+    ],
+    [
+      "Interfaces",
+      "The class implements `IFocusScope`, `ICustomKeyboardNavigation` or `ICustomHitTest`."
     ]
   ],
   "properties_of_net": [
@@ -1444,6 +1448,53 @@
       "answers": "i32"
     },
     {
+      "class": "Visual",
+      "slot": "implemented",
+      "name": "Implemented",
+      "told": "(this is Input.IFocusScope ? 1 : 0) | (this is Input.ICustomKeyboardNavigation ? 2 : 0) | (this is Rendering.ICustomHitTest ? 4 : 0)",
+      "answers": "i32"
+    },
+    {
+      "class": "Visual",
+      "slot": "point_hit",
+      "name": "PointHit",
+      "told": "((Rendering.ICustomHitTest)this).HitTest(point)",
+      "given": "point: Point",
+      "answers": "bool"
+    },
+    {
+      "class": "Visual",
+      "slot": "geometry_hit",
+      "name": "GeometryHit",
+      "told": "(int)((Rendering.ICustomHitTest)this).HitTest(geometry)",
+      "given": "geometry: Geometry",
+      "answers": "i32"
+    },
+    {
+      "class": "InputElement",
+      "slot": "next_element",
+      "name": "NextElement",
+      "told": "((ICustomKeyboardNavigation)this).GetNext(element, direction)",
+      "given": "element: IInputElement, direction: NavigationDirection",
+      "answers": "(bool, IInputElement?)"
+    },
+    {
+      "class": "TopLevel",
+      "slot": "platform_point_to_screen",
+      "name": "PlatformPointToScreen",
+      "told": "PlatformImpl?.PointToScreen(point) ?? default",
+      "given": "point: Point",
+      "answers": "PixelPoint"
+    },
+    {
+      "class": "TopLevel",
+      "slot": "platform_point_to_client",
+      "name": "PlatformPointToClient",
+      "told": "PlatformImpl?.PointToClient(point) ?? default",
+      "given": "point: PixelPoint",
+      "answers": "Point"
+    },
+    {
       "class": "MultiPage",
       "slot": "pages_changed",
       "name": "PagesChanged",
@@ -1892,7 +1943,7 @@
     [
       "place",
       "i32",
-      "Where .NET keeps its arguments of the event, from 1 on; 0: it has none yet."
+      "Where .NET keeps its arguments of the event, from 1 on. Not above 0: it has none yet, and the last event below this one has those at the place without the sign."
     ]
   ],
   "arguments": {
@@ -2584,7 +2635,8 @@
       "Render": "Render(DrawingContext)",
       "Bounds": "HearsInApplication",
       "Trees": "OnAttachedToVisualTree(VisualTreeAttachmentEventArgs) OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs) OnAttachedToVisualTreeCore(VisualTreeAttachmentEventArgs) OnDetachedFromVisualTreeCore(VisualTreeAttachmentEventArgs)",
-      "Places": "OnVisualParentChanged(Visual,Visual) InvalidateMirrorTransform()"
+      "Places": "OnVisualParentChanged(Visual,Visual) InvalidateMirrorTransform()",
+      "Interfaces": "this is Input.IFocusScope or Input.ICustomKeyboardNavigation or Rendering.ICustomHitTest && !OwnAssemblies.Contains(GetType())"
     },
     "Layoutable": {
       "Measure": "MeasureOverride(Size):Size",
@@ -3119,6 +3171,15 @@
         "preedit_at": "TextInputMethodClient.SetPreeditText(string?, int?)",
         "act": "TextInputMethodClient.ExecuteContextMenuAction(ContextMenuAction)",
         "hear": "TextInputMethodClient.TextViewVisualChanged|CursorRectangleChanged|SurroundingTextChanged|SelectionChanged|ResetRequested|InputPaneActivationRequested += TextClientChanged"
+      }
+    ],
+    "Avalonia.Input.TextInput.NativeInputMethod": [
+      "managed_text_input.rs",
+      {
+        "talk_to": "ITextInputMethodImpl.SetClient(TextInputMethodClient?)",
+        "cursor_at": "ITextInputMethodImpl.SetCursorRect(Rect)",
+        "options": "ITextInputMethodImpl.SetOptions(new TextInputOptions { ContentType: TextInputContentType, ReturnKeyType: TextInputReturnKeyType, ShowSuggestions: bool?, LocaleHints: string[]? })",
+        "reset": "ITextInputMethodImpl.Reset()"
       }
     ]
   },

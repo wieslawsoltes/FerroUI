@@ -9,6 +9,7 @@ using System.Reactive.Concurrency;
 using System.Reactive.Disposables;
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
 using Avalonia.Animation;
@@ -221,6 +222,7 @@ namespace Avalonia.UnitTests
             // FerroUI has one UI thread: another one fails here, before anything is changed.
             Dispatcher.UIThread.VerifyAccess();
             var locatorScope = AvaloniaLocator.EnterScope();
+            if (services?.PlatformSettings is { } settings) AvaloniaLocator.CurrentMutable.Bind<IPlatformSettings>().ToConstant(settings);
             var app = new UnitTestApplication(services);
             if (FerroNative.IsAvailable) FerroNative.Check(FerroImports.AnimationClockManual(MockGlobalClock.IsUsed = app.Services.GlobalClock is MockGlobalClock));
             // The keyboard is that of FerroUI, which the test before had, too.
@@ -361,7 +363,17 @@ namespace Avalonia.UnitTests
         public IInputElement? PointerOverElement { get; set; }
         public IInputElement? CursorElement { get; set; }
         public InputElement RootElement => this;
-        public global::Avalonia.Input.TextInput.ITextInputMethodImpl? InputMethod { get; set; }
+        /// <summary>The input method of the root is that of the platform of its window.</summary>
+        public unsafe global::Avalonia.Input.TextInput.ITextInputMethodImpl? InputMethod
+        {
+            get;
+            set
+            {
+                field = value;
+                global::Avalonia.Input.TextInput.NativeInputMethod.Start();
+                if (_host != 0 && value != null) FerroNative.Check(FerroImports.TopLevelHasPlatform(_host, false, false, (void*)GCHandle.ToIntPtr(FerroWeak.For(value))));
+            }
+        }
         public void PointerOverInvalidated() { }
         public InputElement FocusRoot => this;
 

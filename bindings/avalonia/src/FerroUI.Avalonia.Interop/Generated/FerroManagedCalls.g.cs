@@ -71,6 +71,8 @@ public enum FerroHooks : uint
     Updating = 1 << 28,
     /// <summary>The class overrides <c>MeasureCore</c>, <c>ArrangeCore</c> or, where it has no template by its class, <c>ApplyTemplate</c>.</summary>
     Core = 1 << 29,
+    /// <summary>The class implements <c>IFocusScope</c>, <c>ICustomKeyboardNavigation</c> or <c>ICustomHitTest</c>.</summary>
+    Interfaces = 1 << 30,
 }
 
 /// <summary>The events of the input .NET takes part in.</summary>
@@ -203,7 +205,7 @@ public struct FerroInputEvent
     public int Threw;
     /// <summary>0: the handlers of an element; 1: its overridden member; 2: the route is finished; 3: the member, for an event without a route; 4: the key bindings, before the event of a key.</summary>
     public int Phase;
-    /// <summary>Where .NET keeps its arguments of the event, from 1 on; 0: it has none yet.</summary>
+    /// <summary>Where .NET keeps its arguments of the event, from 1 on. Not above 0: it has none yet, and the last event below this one has those at the place without the sign.</summary>
     public int Place;
 }
 
