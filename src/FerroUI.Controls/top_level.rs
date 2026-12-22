@@ -1296,6 +1296,11 @@ impl TopLevel {
         self.presentation_source().get_last_pointer_position(self)
     }
 
+    /// Where the pointer was last, in the coordinates of the client area.
+    pub(crate) fn pointer_in_client(&self) -> Point {
+        self.point_to_client(self.last_pointer_position().unwrap_or_default())
+    }
+
     /// The access key handler for the window.
     pub fn access_key_handler(&self) -> Option<Rc<dyn IAccessKeyHandler>> {
         self.access_key_handler.borrow().clone()

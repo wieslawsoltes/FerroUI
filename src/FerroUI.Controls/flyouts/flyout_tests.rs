@@ -11,14 +11,14 @@
 
 use super::{Flyout, FlyoutBase, FlyoutPresenter, FlyoutShowMode, MenuFlyout};
 use crate::platform::{IPopupImpl, ITopLevelImpl, IWindowImpl};
-use crate::primitives::{LightDismissOverlayLayer, TemplatedControl};
+use crate::primitives::{LightDismissOverlayLayer, PopupRoot, TemplatedControl};
 use crate::mouse_test_helper::MouseTestHelper;
 use crate::platform::{FeedbackAction, FeedbackType, IPlatformFeedback, PlatformFeedback};
 use crate::testing::{
     MockWindowImpl, MockWindowingPlatform, TestServices, UnitTestApplication, UnitTestApplicationScope,
 };
 use crate::test_support::boxed_str;
-use crate::{Border, Button, ClickMode, ContentControl, Control, MenuItem, Panel, StackPanel, TextBlock, TopLevel, Window};
+use crate::{Border, Button, Canvas, ClickMode, ContentControl, Control, MenuItem, Panel, StackPanel, TextBlock, TopLevel, Window};
 use ferroui_base::data::core::Value;
 use ferroui_base::data::model::{Event, INotifyPropertyChanged, Model};
 use ferroui_base::data::{BindingMode, ReflectionBinding};
@@ -32,7 +32,7 @@ use ferroui_base::layout::{HorizontalAlignment, VerticalAlignment};
 use ferroui_base::media::{Brushes, Colors, Geometry, GeometryHitTestResult, IBrush};
 use ferroui_base::rendering::IHitTester;
 use ferroui_base::styling::{Selectors, Setter, Style};
-use ferroui_base::threading::Dispatcher;
+use ferroui_base::threading::{Dispatcher, DispatcherPriority};
 use ferroui_base::{ferro_model, BoxedValue, PixelPoint, Point, Rect, Ref, Size, Visual};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -616,6 +616,103 @@ fn key_up_raised_on_flyout_closes_opened_context_flyout(use_overlay_popups: bool
     assert!(!flyout.is_open());
 }
 
+/// A window with a border whose flyout opens where the pointer is, and what the flyout shows.
+fn window_with_a_flyout_at_the_pointer() -> (Ref<Window>, Ref<Border>, Ref<Flyout>, Ref<Button>) {
+    let flyout_content = Button::new();
+    flyout_content.set_width(100.0);
+    flyout_content.set_height(20.0);
+    let flyout = Flyout::new();
+    flyout.set_content(Some(Control::boxed(flyout_content.clone())));
+    let target = Border::new();
+    target.set_width(200.0);
+    target.set_height(200.0);
+    target.set_context_flyout(&flyout);
+    let window = prepared_window(Some(target.clone().upcast()));
+    window.show();
+    (window, target, flyout, flyout_content)
+}
+
+fn move_pointer(window: &Window, mouse: &Rc<MouseDevice>, position: Point) {
+    let window_impl = window.platform_impl().expect("the window is open");
+    ITopLevelImpl::input(&*window_impl).expect("the window handles input")(Rc::new(RawPointerEventArgs::new(
+        mouse.clone(),
+        0,
+        window.input_root(),
+        RawPointerEventType::Move,
+        position,
+        RawInputModifiers::NONE,
+    )));
+}
+
+fn popup_position(flyout: &Flyout) -> Point {
+    let host = flyout.popup().host().expect("the flyout is open").as_control();
+    match host.clone().cast::<PopupRoot>() {
+        Some(root) => {
+            let platform_impl = root.platform_impl().expect("the popup is open");
+            let position = platform_impl.as_window_base_impl().expect("a popup is a window base").position();
+            Point::new(f64::from(position.x), f64::from(position.y))
+        }
+        None => Point::new(Canvas::get_left(&host), Canvas::get_top(&host)),
+    }
+}
+
+fn flyout_with_pointer_placement_keeps_position_when_content_grows_after_pointer_moves(use_overlay_popups: bool) {
+    let _app = create_services_with_focus(use_overlay_popups);
+    let (window, target, flyout, flyout_content) = window_with_a_flyout_at_the_pointer();
+
+    let mouse = MouseDevice::new();
+    move_pointer(&window, &mouse, Point::new(30.0, 40.0));
+    MouseTestHelper::new().click_with(&target, &target, MouseButton::Right, None, KeyModifiers::NONE);
+    Dispatcher::ui_thread().run_jobs(Some(DispatcherPriority::AFTER_RENDER));
+
+    assert!(flyout.is_open());
+    assert_eq!(popup_position(&flyout), Point::new(30.0, 40.0));
+
+    move_pointer(&window, &mouse, Point::new(120.0, 50.0));
+    flyout_content.set_height(80.0);
+    let host = flyout.popup().host().expect("the flyout is open").as_control();
+    host.update_layout();
+    Dispatcher::ui_thread().run_jobs(Some(DispatcherPriority::AFTER_RENDER));
+
+    assert_eq!(popup_position(&flyout), Point::new(30.0, 40.0));
+    assert_eq!(host.desired_size(), host.bounds().size());
+}
+
+fn flyout_with_pointer_placement_keeps_anchor_when_offset_changes_after_pointer_moves(use_overlay_popups: bool) {
+    let _app = create_services_with_focus(use_overlay_popups);
+    let (window, target, flyout, _) = window_with_a_flyout_at_the_pointer();
+
+    let mouse = MouseDevice::new();
+    move_pointer(&window, &mouse, Point::new(30.0, 40.0));
+    MouseTestHelper::new().click_with(&target, &target, MouseButton::Right, None, KeyModifiers::NONE);
+    Dispatcher::ui_thread().run_jobs(Some(DispatcherPriority::AFTER_RENDER));
+    assert!(flyout.is_open());
+
+    move_pointer(&window, &mouse, Point::new(120.0, 50.0));
+    flyout.popup().set_horizontal_offset(5.0);
+    Dispatcher::ui_thread().run_jobs(Some(DispatcherPriority::AFTER_RENDER));
+
+    assert_eq!(popup_position(&flyout), Point::new(35.0, 40.0));
+}
+
+fn flyout_with_pointer_placement_opens_at_new_pointer_after_reopen(use_overlay_popups: bool) {
+    let _app = create_services_with_focus(use_overlay_popups);
+    let (window, target, flyout, _) = window_with_a_flyout_at_the_pointer();
+
+    let mouse = MouseDevice::new();
+    for place in [Point::new(30.0, 40.0), Point::new(120.0, 50.0)] {
+        move_pointer(&window, &mouse, place);
+        MouseTestHelper::new().click_with(&target, &target, MouseButton::Right, None, KeyModifiers::NONE);
+        Dispatcher::ui_thread().run_jobs(Some(DispatcherPriority::AFTER_RENDER));
+        assert!(flyout.is_open());
+        assert_eq!(popup_position(&flyout), place);
+
+        flyout.hide();
+        Dispatcher::ui_thread().run_jobs(Some(DispatcherPriority::AFTER_RENDER));
+        assert!(!flyout.is_open());
+    }
+}
+
 fn flyout_with_pointer_placement_keeps_position_on_resize(use_overlay_popups: bool) {
     let _app = create_services_with_focus(use_overlay_popups);
     let flyout_content = Button::new();
@@ -993,6 +1090,9 @@ flyout_tests! {
     key_up_raised_on_target_closes_opened_context_flyout,
     key_up_raised_on_flyout_closes_opened_context_flyout,
     flyout_with_pointer_placement_keeps_position_on_resize,
+    flyout_with_pointer_placement_keeps_position_when_content_grows_after_pointer_moves,
+    flyout_with_pointer_placement_keeps_anchor_when_offset_changes_after_pointer_moves,
+    flyout_with_pointer_placement_opens_at_new_pointer_after_reopen,
     should_reset_popup_parent_on_target_detached,
     should_reset_popup_parent_on_target_attach_following_detach,
     context_flyout_can_be_set_in_styles,

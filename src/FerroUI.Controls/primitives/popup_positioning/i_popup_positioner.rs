@@ -414,9 +414,7 @@ impl dyn IPopupPositioner {
         };
 
         if position_request.placement() == PlacementMode::Pointer {
-            let position = top_level.point_to_client(
-                position_request.pointer_position().or_else(|| top_level.last_pointer_position()).unwrap_or_default(),
-            );
+            let position = position_request.pointer_position().unwrap_or_else(|| top_level.pointer_in_client());
 
             positioner_parameters.anchor_rectangle = Rect::from_position_size(position, Size::new(1.0, 1.0));
             positioner_parameters.set_anchor(PopupAnchor::TOP_LEFT);

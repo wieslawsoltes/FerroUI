@@ -308,9 +308,9 @@ impl PopupRoot {
     pub fn configure_position(&self, request: PopupPositionRequest) {
         // Keep the opening pointer position while the native popup grows or shrinks.
         // A tooltip can acquire its shadow margin after the window is shown.
-        let request = if request.placement() == PlacementMode::Pointer {
-            let position = self.parent_top_level().and_then(|parent| parent.last_pointer_position());
-            request.with_pointer_position(position.unwrap_or_default())
+        let request = if request.placement() == PlacementMode::Pointer && request.pointer_position().is_none() {
+            let position = self.parent_top_level().map(|parent| parent.pointer_in_client());
+            request.with_pointer_position(position)
         } else {
             request
         };
