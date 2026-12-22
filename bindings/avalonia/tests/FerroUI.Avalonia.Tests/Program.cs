@@ -143,6 +143,9 @@ internal static partial class Program
         Run("103. Documents Without a Compiled Form", TestDocuments);
         Run("104. A Class Measures and Places Itself", TestLayoutCores);
         Run("105. A Class Steers the Focus", TestTabStops);
+        Run("106. Visuals of the Composition Are FerroUI's", TestVisualsOfComposition);
+        Run("107. Lists and Animations of the Composition", TestListsOfComposition);
+        Run("108. A Paragraph of a Class, and a Line It Spreads", TestParagraphsOfClasses);
 
         Console.WriteLine("========================================================================");
         Console.WriteLine($"RESULT: {_passed} passed, {_failed} failed");
@@ -1242,7 +1245,11 @@ internal static partial class Program
         var n1 = new TreeViewItem { Header = "Root" };
         tv.Items.Add(n1);
         tv.SelectedItem = n1;
+        Assert(ReferenceEquals(tv.SelectedItem, n1) && !n1.IsSelected, "TreeView SelectedItem marks no row before there is one");
+        var treeWindow = new Window { Width = 200, Height = 200, Content = tv };
+        treeWindow.Show();
         Assert(ReferenceEquals(tv.SelectedItem, n1) && n1.IsSelected, "TreeView SelectedItem sets TreeViewItem.IsSelected");
+        treeWindow.Close();
 
         var hostCtrl = new Border();
         hostCtrl.DataTemplates.Add(new FuncDataTemplate<int>((x, _) => new TextBlock { Text = $"#{x}" }));

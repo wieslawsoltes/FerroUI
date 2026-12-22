@@ -3048,6 +3048,10 @@
       "ferro_avalonia_points",
       "ferro_avalonia_set_numbers"
     ],
+    "bindings/avalonia/native/src/members_composition.rs": [
+      "ferro_avalonia_known_as",
+      "ferro_avalonia_known_peer"
+    ],
     "bindings/avalonia/native/src/managed_raw.rs": [
       "ferro_avalonia_device_process"
     ],
@@ -4293,6 +4297,14 @@
       "object": "Action",
       "calls": "Invoke",
       "open": "Run"
+    },
+    {
+      "in": "FerroEvent",
+      "name": "OnEnded",
+      "type": "unsafe extern \"C\" fn(user_data: *mut c_void, status: i32, handle: FerroHandle)",
+      "object": "Action<int, ulong>",
+      "calls": "Invoke",
+      "open": "Ended"
     },
     {
       "in": "FerroEvent",
