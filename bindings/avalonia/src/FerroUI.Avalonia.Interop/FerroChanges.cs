@@ -13,10 +13,12 @@ public partial struct FerroRecord
 public static unsafe class FerroChanges
 {
     private static Changes* s_list;
-    private static readonly uint* s_version = FerroImports.HearingVersion();
+
+    /// <summary>Apart, so that no call of the others has to look whether this class has started.</summary>
+    private static class Hearing { internal static readonly uint* Version = FerroImports.HearingVersion(); }
 
     /// <summary>Changes with every answer of <see cref="FerroImports.Quiet"/>.</summary>
-    public static uint Version => *s_version;
+    public static uint Version => *Hearing.Version;
 
     /// <summary>The objects whose changes FerroUI has not taken yet.</summary>
     public static int Waiting => s_list != null ? (int)s_list->Count : 0;

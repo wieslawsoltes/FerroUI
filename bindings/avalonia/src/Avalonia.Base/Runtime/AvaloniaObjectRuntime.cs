@@ -266,7 +266,7 @@ namespace Avalonia
 
         /// <summary>Whether a value takes the place of the one before for nothing: another object does not, also where it is equal.</summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        private static bool IsSame<T>(T old, T value) => typeof(T).IsValueType || value is string ? EqualityComparer<T>.Default.Equals(old, value) : ReferenceEquals(old, value);
+        private protected static bool IsSame<T>(T old, T value) => typeof(T).IsValueType || value is string ? EqualityComparer<T>.Default.Equals(old, value) : ReferenceEquals(old, value);
 
         /// <summary>Writes a value that is no object: into the slot of the property, into a new one, or into one over the value of a style.</summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining), SkipLocalsInit]

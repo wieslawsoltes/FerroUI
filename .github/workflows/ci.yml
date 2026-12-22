@@ -252,11 +252,12 @@ jobs:
           python3 scripts/generate_avalonia_ids.py --check
           python3 scripts/generate_avalonia_bridge.py --check
           python3 bindings/avalonia/tools/hears.py
+          python3 scripts/avalonia_leaves.py --check
           python3 scripts/generate_lean4_bindings.py --check
       - name: The C# of FerroUI.Avalonia that is written by hand only becomes less
         run: |
           python3 scripts/avalonia_handwritten.py --check
-          python3 -m unittest scripts/test_avalonia_handwritten.py scripts/test_avalonia_pulled.py
+          python3 -m unittest scripts/test_avalonia_handwritten.py scripts/test_avalonia_pulled.py scripts/test_avalonia_leaves.py
           git submodule update --init --depth 1 third_party/Avalonia
           python3 scripts/avalonia_pulled.py --check
       - name: The generated C ABI as it should be (on a failure)
