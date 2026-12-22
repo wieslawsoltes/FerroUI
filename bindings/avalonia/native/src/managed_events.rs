@@ -116,7 +116,7 @@ pub struct InputEvent {
     pub threw: i32,
     /// 0: the handlers of an element; 1: its overridden member; 2: the route is finished; 3: the member, for an event without a route; 4: the key bindings, before the event of a key.
     pub phase: i32,
-    /// Where .NET keeps its arguments of the event, from 1 on. Not above 0: it has none yet, and the last event below this one has those at the place without the sign.
+    /// Where .NET keeps its arguments of the event, from 1 on; 0: it has none yet.
     pub place: i32,
 }
 
@@ -643,6 +643,12 @@ pub const MEMBER_TOP_LEVEL_PLATFORM_SYSTEM_BAR_COLOR: i32 = 128;
 pub const MEMBER_TOP_LEVEL_PLATFORM_INPUT_PANE_IS_OPEN: i32 = 129;
 pub const MEMBER_TOP_LEVEL_PLATFORM_INPUT_PANE_RECT: i32 = 130;
 pub const MEMBER_TOP_LEVEL_PLATFORM_DECORATIONS: i32 = 131;
+pub const MEMBER_VISUAL_IMPLEMENTED: i32 = 132;
+pub const MEMBER_VISUAL_POINT_HIT: i32 = 133;
+pub const MEMBER_VISUAL_GEOMETRY_HIT: i32 = 134;
+pub const MEMBER_INPUT_ELEMENT_NEXT_ELEMENT: i32 = 135;
+pub const MEMBER_TOP_LEVEL_PLATFORM_POINT_TO_SCREEN: i32 = 136;
+pub const MEMBER_TOP_LEVEL_PLATFORM_POINT_TO_CLIENT: i32 = 137;
 
 /// The number of the first member of a handler (`DefaultMenuInteractionHandler` of `handlers`), above those of `members`.
 pub const HANDLER: i32 = 16384;

@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Runtime;
+using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
@@ -30,7 +31,7 @@ internal static class Start
         return 0;
     }
 
-    private static void Show(bool isDrawn)
+    internal static void Show(bool isDrawn)
     {
         var window = new Window { Width = 800, Height = 600, Content = Page() };
         window.Show();
@@ -74,7 +75,7 @@ internal static class Start
     }
 
     /// <summary>What each step of the first window takes, and beside it the same step of a second one: milliseconds, the methods .NET compiled meanwhile and the
-    /// milliseconds that took, and the bytes it allocated. The window is there before it gets its content.</summary>
+    /// milliseconds that took, the bytes it allocated, and the pages of memory the program touched for the first time. The window is there before it gets its content.</summary>
     public static int Parts(bool isDrawn)
     {
         var steps = new List<(string Name, Took First, Took Second)>();
@@ -115,19 +116,27 @@ internal static class Start
             Dispatcher.UIThread.RunJobs();
             Step("the window is closed");
         }
-        Console.WriteLine($"{"",-30}{"ms",8}{"compiled",10}{"its ms",8}{"kB",8}{"the second",14}{"compiled",10}{"its ms",8}{"kB",8}");
+        Console.WriteLine($"{"",-30}{"ms",8}{"compiled",10}{"its ms",8}{"kB",8}{"pages",8}{"the second",14}{"compiled",10}{"its ms",8}{"kB",8}{"pages",8}");
         steps.Add(("all of it", steps.Aggregate(default(Took), static (sum, s) => sum.And(s.First)), steps.Aggregate(default(Took), static (sum, s) => sum.And(s.Second))));
         foreach (var (name, first, second) in steps)
-            Console.WriteLine(FormattableString.Invariant($"{name,-30}{first.Time,8:0.00}{first.Methods,10}{first.Compiling,8:0.00}{first.Bytes / 1000.0,8:0.0}{second.Time,14:0.00}{second.Methods,10}{second.Compiling,8:0.00}{second.Bytes / 1000.0,8:0.0}"));
+            Console.WriteLine(FormattableString.Invariant($"{name,-30}{first.Time,8:0.00}{first.Methods,10}{first.Compiling,8:0.00}{first.Bytes / 1000.0,8:0.0}{first.Pages,8}{second.Time,14:0.00}{second.Methods,10}{second.Compiling,8:0.00}{second.Bytes / 1000.0,8:0.0}{second.Pages,8}"));
         return 0;
     }
 
-    /// <summary>Where this thread is: the time, what .NET compiled for it, and what it allocated.</summary>
-    private readonly record struct Took(double Time, long Methods, double Compiling, long Bytes)
+    /// <summary>Where this thread is: the time, what .NET compiled for it, what it allocated, and the pages of the program.</summary>
+    private readonly record struct Took(double Time, long Methods, double Compiling, long Bytes, long Pages)
     {
-        public static Took Now() => new(Stopwatch.GetTimestamp() * 1000.0 / Stopwatch.Frequency, JitInfo.GetCompiledMethodCount(true), JitInfo.GetCompilationTime(true).TotalMilliseconds, GC.GetAllocatedBytesForCurrentThread());
-        public Took Since(Took other) => new(Time - other.Time, Methods - other.Methods, Compiling - other.Compiling, Bytes - other.Bytes);
-        public Took And(Took other) => new(Time + other.Time, Methods + other.Methods, Compiling + other.Compiling, Bytes + other.Bytes);
+        public static Took Now() => new(Stopwatch.GetTimestamp() * 1000.0 / Stopwatch.Frequency, JitInfo.GetCompiledMethodCount(true), JitInfo.GetCompilationTime(true).TotalMilliseconds, GC.GetAllocatedBytesForCurrentThread(), Touched());
+        public Took Since(Took other) => new(Time - other.Time, Methods - other.Methods, Compiling - other.Compiling, Bytes - other.Bytes, Pages - other.Pages);
+        public Took And(Took other) => new(Time + other.Time, Methods + other.Methods, Compiling + other.Compiling, Bytes + other.Bytes, Pages + other.Pages);
+
+        private static long Touched()
+        {
+            long[] usage = new long[18];
+            return !OperatingSystem.IsWindows() && getrusage(0, usage) == 0 ? usage[8] + usage[9] : 0;
+        }
+
+        [DllImport("libc")] private static extern int getrusage(int who, [Out] long[] usage);
     }
 
     /// <summary>The times of several programs beside each other: the first is what the others are compared with.</summary>

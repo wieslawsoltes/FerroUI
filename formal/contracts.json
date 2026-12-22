@@ -55298,7 +55298,7 @@
     {
       "id": "src.ferro_ui_markup_xaml_loader.markup_xaml_loader_diagnostic_bands_disjoint",
       "file": "src/Markup/FerroUI.Markup.Xaml.Loader/Cargo.toml",
-      "pattern": "runtime = \\[[^\\]]*\"ferroui-base/full-themes\"\\][\\s\\S]*?compiler = \\[[^\\]]*\"ferroui-base/markup-functions\"\\]",
+      "pattern": "runtime = \\[[^\\]]*\"ferroui-base/full-themes\"[^\\]]*\\][\\s\\S]*?compiler = \\[[^\\]]*\"ferroui-base/markup-functions\"\\]",
       "law": "FerroLean.Src.Markup.FerroUIMarkupXamlLoader.CompilerExtensions.markup_xaml_loader_diagnostic_bands_disjoint"
     },
     {

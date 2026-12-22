@@ -1,14 +1,16 @@
 //! Members of the controls of FerroUI the C ABI has no function for yet, by the rules of [`crate::members`]: the events that hand out their object,
 //! and what a menu bar of the system says to a menu.
 
-use ferroui_base::reactive::Subscription;
-use ferroui_base::{ObjectType, Ref, Upcast};
-use ferroui_capi::shim::{self, FerroReleaseFn};
-use ferroui_capi::{FerroHandle, FerroStatus};
+use ferroui_base::reactive::{ObservableExt, Subscription};
+use ferroui_base::{FerroObject, ObjectType, Ref, StyledElement, TypeInfo, Upcast};
+use ferroui_capi::shim::{self, FerroEventDataFn, FerroReleaseFn};
+use ferroui_capi::{handle_of, object_of, FERRO_INVALID_ARGUMENT, FerroHandle, FerroStatus};
+use crate::managed::address_of;
 use ferroui_capi_base::{opaque, FerroBaseSize};
 use ferroui_controls::chrome::WindowDrawnDecorationsContent;
 use ferroui_controls::language_binding;
 use ferroui_controls::presenters::ScrollContentPresenter;
+use ferroui_controls::utils::AncestorFinder;
 use ferroui_controls::{
     Application, Control, Design, NativeMenu, NativeMenuItem, RefreshCompletionDeferral, ScrollViewer, TableViewColumn, TableViewColumnHeader,
 };
@@ -35,6 +37,36 @@ unsafe fn hear<T: ObjectType>(
         // SAFETY: the function takes the data it came with.
         let heard = subscribe(&object, Box::new(move || unsafe { handler.function()(handler.user_data()) }));
         out.set(opaque::insert::<Subscription>(heard));
+        Ok(())
+    })
+}
+
+/// Tells a function the address of the nearest element of a class above one, 0 for none: now, and whenever it is another one, for as long as there is the
+/// subscription in `out`. UI thread only.
+///
+/// # Safety
+/// `ancestor` is a type `ferro_avalonia_class` or `ferro_avalonia_type` gave, `release` may be called with `data` once, on the UI thread, and `out` can be written.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_ancestor_follow(
+    object: FerroHandle,
+    ancestor: *const TypeInfo,
+    handler: FerroEventDataFn,
+    data: *mut c_void,
+    release: FerroReleaseFn,
+    out: *mut FerroHandle,
+) -> FerroStatus {
+    shim::run(|| {
+        // SAFETY: the caller's, for the function and the place.
+        let (handler, out) = unsafe { (shim::callback(handler, data, release)?, shim::out(out)?) };
+        // SAFETY: the caller's; a type lives as long as the process.
+        let ancestor: &'static TypeInfo = unsafe { ancestor.as_ref() }.ok_or_else(|| shim::fault(FERRO_INVALID_ARGUMENT, "no class"))?;
+        let object = shim::object::<StyledElement>(object)?;
+        let followed = AncestorFinder::create_for_type(&object, ancestor).subscribe_fn_guard(move |found: Option<Ref<StyledElement>>| {
+            let found = found.as_ref().map_or(0, |found| address_of((**found).upcast()));
+            // SAFETY: the function takes the data it came with; the element lives through the call.
+            unsafe { handler.function()(handler.user_data(), 0, found as i64) };
+        });
+        out.set(opaque::insert::<Subscription>(followed));
         Ok(())
     })
 }

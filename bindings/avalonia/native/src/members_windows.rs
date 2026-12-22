@@ -1,33 +1,35 @@
 //! Where a window is, its platform and the drags of its frame, and what the platform a window has in .NET tells it (the callbacks of `ITopLevelImpl` and of the interfaces below it), by the rules of
 //! [`crate::members`]. FerroUI's window has a platform of its own beside it, and does what it does when that one says the same. A window that is
 //! closed has none, and hears nothing. What FerroUI tells and asks the platform in .NET is a member of the window there (`told` in `members` of the bridge):
-//! the cursor, the decorations it wants drawn, and the features it offers ([`NetPlatform`]).
+//! the cursor, the decorations it wants drawn, where a point is on the screens, and the features it offers ([`NetPlatform`]).
 
 use crate::managed_events::{
     MEMBER_TOP_LEVEL_PLATFORM_CURSOR, MEMBER_TOP_LEVEL_PLATFORM_DECORATIONS, MEMBER_TOP_LEVEL_PLATFORM_EDGE_TO_EDGE, MEMBER_TOP_LEVEL_PLATFORM_INPUT_PANE_IS_OPEN,
-    MEMBER_TOP_LEVEL_PLATFORM_INPUT_PANE_RECT, MEMBER_TOP_LEVEL_PLATFORM_SAFE_AREA, MEMBER_TOP_LEVEL_PLATFORM_SYSTEM_BAR_COLOR,
+    MEMBER_TOP_LEVEL_PLATFORM_INPUT_PANE_RECT, MEMBER_TOP_LEVEL_PLATFORM_POINT_TO_CLIENT, MEMBER_TOP_LEVEL_PLATFORM_POINT_TO_SCREEN, MEMBER_TOP_LEVEL_PLATFORM_SAFE_AREA,
+    MEMBER_TOP_LEVEL_PLATFORM_SYSTEM_BAR_COLOR,
 };
 use crate::managed_input::{asked_with, with_active, Laid};
 use crate::managed_media::easing_of;
+use crate::managed_text_input::NetInputMethod;
+use ferroui_base::input::text_input::ITextInputMethodImpl;
 use ferroui_base::input::{Cursor, InputElement, PointerPressedEventArgs};
 use ferroui_base::media::Color;
 use ferroui_base::platform::IOptionalFeatureProvider;
 use ferroui_base::reactive::IDisposable;
-use ferroui_base::{Rect, Ref, Thickness, Upcast, WeakRef};
+use ferroui_base::{FerroObject, PixelPoint, Point, Rect, Ref, Thickness, Upcast, WeakRef};
 use ferroui_capi::shim::{self, Outcome};
 use ferroui_capi::{FerroHandle, FerroStatus};
 use ferroui_base::platform::IPlatformHandle;
 use ferroui_capi_base::{opaque, FerroBasePixelPoint, FerroBaseRect, FerroBaseSize, FerroBaseThickness};
 use ferroui_capi_controls::enums;
-use ferroui_controls::chrome::WindowDrawnDecorationsContent;
 use ferroui_controls::language_binding::{self, GivenPlatform};
 use ferroui_controls::platform::{
-    IInputPane, IInsetsManager, ITopLevelImpl, IWindowBaseImpl, IWindowImpl, InputPaneBase, InputPaneState, InputPaneStateEventArgs, InsetsManagerBase, PlatformRequestedDrawnDecoration, SafeAreaChangedArgs,
+    CustomWindowStylesCallback, CustomWndProcHookCallback, IInputPane, IInsetsManager, ITopLevelImpl, IWin32OptionsTopLevelImpl, IWindowBaseImpl, IWindowImpl, InputPaneBase, InputPaneState, InputPaneStateEventArgs, InsetsManagerBase, PlatformRequestedDrawnDecoration, SafeAreaChangedArgs,
 };
 use ferroui_controls::embedding::{EmbeddableControlRoot, EmbeddableControlRootImplExt};
-use ferroui_controls::{Control, FeedbackAction, PlatformFeedbackExtensions, TopLevel, Window, WindowBase};
+use ferroui_controls::{FeedbackAction, PlatformFeedbackExtensions, TopLevel, Window, WindowBase};
 use std::any::{Any, TypeId};
-use std::ffi::c_char;
+use std::ffi::{c_char, c_void};
 use std::rc::Rc;
 use std::time::Duration;
 
@@ -53,12 +55,13 @@ pub unsafe extern "C" fn ferro_avalonia_top_level_try_get_platform_handle(
     })
 }
 
-/// The platform a window has in .NET. FerroUI's own shows the window; this one is told the cursor, says which decorations the window draws, and has its insets
-/// and its input pane where it offers them.
+/// The platform a window has in .NET. FerroUI's own shows the window; this one is told the cursor, says which decorations the window draws and where its points
+/// are on the screens, and has its insets and its input pane where it offers them.
 struct NetPlatform {
     window: WeakRef<TopLevel>,
     insets: Option<Rc<NetInsets>>,
     input_pane: Option<Rc<NetInputPane>>,
+    input_method: Option<Rc<NetInputMethod>>,
 }
 
 /// Has the platform of a window in .NET do something, or answer; `None` when the window is gone or .NET failed.
@@ -73,6 +76,8 @@ impl IOptionalFeatureProvider for NetPlatform {
             self.insets.clone().map(|insets| Rc::new(insets as Rc<dyn IInsetsManager>) as Rc<dyn Any>)
         } else if feature_type == TypeId::of::<dyn IInputPane>() {
             self.input_pane.clone().map(|pane| Rc::new(pane as Rc<dyn IInputPane>) as Rc<dyn Any>)
+        } else if feature_type == TypeId::of::<dyn ITextInputMethodImpl>() {
+            self.input_method.clone().map(|method| Rc::new(method as Rc<dyn ITextInputMethodImpl>) as Rc<dyn Any>)
         } else {
             None
         }
@@ -87,6 +92,14 @@ impl GivenPlatform for NetPlatform {
     fn drawn_decorations(&self) -> Option<PlatformRequestedDrawnDecoration> {
         let wanted: i32 = ask(&self.window, MEMBER_TOP_LEVEL_PLATFORM_DECORATIONS, ())?;
         (wanted >= 0).then(|| PlatformRequestedDrawnDecoration::from_bits_truncate(wanted))
+    }
+
+    fn point_to_screen(&self, point: Point) -> Option<PixelPoint> {
+        ask(&self.window, MEMBER_TOP_LEVEL_PLATFORM_POINT_TO_SCREEN, (point,))
+    }
+
+    fn point_to_client(&self, point: PixelPoint) -> Option<Point> {
+        ask(&self.window, MEMBER_TOP_LEVEL_PLATFORM_POINT_TO_CLIENT, (point,))
     }
 
     fn as_any(&self) -> &dyn Any {
@@ -163,42 +176,73 @@ impl IInputPane for NetInputPane {
     }
 }
 
-/// Gives the content of the decorations a window draws what lies above the client area, or nothing for 0. UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_window_drawn_decorations_content_set_overlay(object: FerroHandle, value: FerroHandle) -> FerroStatus {
+/// What .NET makes of the styles of a window: `styles` has the two numbers, and gets those the window is to have.
+type StylesCall = Option<unsafe extern "C" fn(window: *const FerroObject, style: u32, ex_style: u32, styles: *mut u32)>;
+
+/// What .NET does with a message of a window: what it answers, and whether the window has nothing left to do for it.
+type MessageCall = Option<unsafe extern "C" fn(window: *const FerroObject, handle: isize, message: u32, w: isize, l: isize, is_handled: *mut bool) -> isize>;
+
+/// Gives a window something of its platform that only Windows has: nothing happens on another one.
+fn with_win32(object: FerroHandle, give: impl FnOnce(WeakRef<TopLevel>, &dyn IWin32OptionsTopLevelImpl)) -> FerroStatus {
     shim::run(|| {
-        shim::object::<WindowDrawnDecorationsContent>(object)?.set_overlay(shim::optional_object::<Control>(value)?);
+        let window = shim::object::<TopLevel>(object)?;
+        if let Some(platform) = window.platform_impl() {
+            if let Some(options) = platform.as_win32_options_top_level_impl() {
+                give(window.downgrade(), options);
+            }
+        }
         Ok(())
     })
 }
 
-/// Gives the content of the decorations a window draws what lies below the client area, or nothing for 0. UI thread only.
+/// Has a window ask .NET for its styles, or no more where there is no function. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_window_drawn_decorations_content_set_underlay(object: FerroHandle, value: FerroHandle) -> FerroStatus {
-    shim::run(|| {
-        shim::object::<WindowDrawnDecorationsContent>(object)?.set_underlay(shim::optional_object::<Control>(value)?);
-        Ok(())
+pub extern "C" fn ferro_avalonia_top_level_window_styles_callback(object: FerroHandle, asks: StylesCall) -> FerroStatus {
+    with_win32(object, |window, options| {
+        options.set_window_styles_callback(asks.map(|asks| -> CustomWindowStylesCallback {
+            Rc::new(move |style, ex_style| {
+                let mut styles = [style, ex_style];
+                if let Some(window) = window.upgrade() {
+                    let object: &FerroObject = (*window).upcast();
+                    // SAFETY: .NET gave the function; the window and the two numbers live through the call.
+                    unsafe { asks(object, style, ex_style, styles.as_mut_ptr()) };
+                }
+                (styles[0], styles[1])
+            })
+        }));
     })
 }
 
-/// Gives the content of the decorations a window draws what a pointer at the top of a window in full screen shows, or nothing for 0. UI thread only.
+/// Has a window show .NET its messages, or no more where there is no function. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_window_drawn_decorations_content_set_fullscreen_popover(object: FerroHandle, value: FerroHandle) -> FerroStatus {
-    shim::run(|| {
-        shim::object::<WindowDrawnDecorationsContent>(object)?.set_fullscreen_popover(shim::optional_object::<Control>(value)?);
-        Ok(())
+pub extern "C" fn ferro_avalonia_top_level_wnd_proc_hook_callback(object: FerroHandle, tells: MessageCall) -> FerroStatus {
+    with_win32(object, |window, options| {
+        options.set_wnd_proc_hook_callback(tells.map(|tells| -> CustomWndProcHookCallback {
+            Rc::new(move |handle, message, w, l, is_handled| {
+                let Some(window) = window.upgrade() else { return 0 };
+                let object: &FerroObject = (*window).upcast();
+                // SAFETY: .NET gave the function; the window and the mark live through the call.
+                unsafe { tells(object, handle, message, w, l, is_handled) }
+            })
+        }));
     })
 }
 
-/// Says that a window has a platform in .NET, and whether that has insets and an input pane. UI thread only.
+/// Says that a window has a platform in .NET, whether that has insets and an input pane, and gives the weak handle of its input method, null for none, which
+/// belongs to FerroUI from then on. UI thread only.
+///
+/// # Safety
+/// `input_method` is null or such a handle.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_top_level_has_platform(object: FerroHandle, has_insets: bool, has_input_pane: bool) -> FerroStatus {
+pub unsafe extern "C" fn ferro_avalonia_top_level_has_platform(object: FerroHandle, has_insets: bool, has_input_pane: bool, input_method: *mut c_void) -> FerroStatus {
+    let input_method = NetInputMethod::of(input_method);
     shim::run(|| {
         let window = shim::object::<TopLevel>(object)?;
         let platform = NetPlatform {
             window: window.downgrade(),
             insets: has_insets.then(|| Rc::new(NetInsets { window: window.downgrade(), own: InsetsManagerBase::new() })),
             input_pane: has_input_pane.then(|| Rc::new(NetInputPane { window: window.downgrade(), own: InputPaneBase::new() })),
+            input_method,
         };
         language_binding::give_platform(&window, Rc::new(platform));
         Ok(())

@@ -8,7 +8,8 @@ namespace FerroUI.Avalonia.Generator;
 /// <summary>How much of the public API the binder can write as calls of the C ABI, and what keeps it from the rest.</summary>
 internal static class BindReport
 {
-    public static readonly string[] Crates = ["ferroui_base", "ferroui_controls", "ferroui_system", "ferroui_markup", "ferroui_markup_xaml", "ferroui_controls_color_picker", "ferroui_headless", "ferroui_themes_fluent", "ferroui_themes_simple", "ferroui_skia", "ferroui_designer_support", "ferroui_harfbuzz", "ferroui_linuxframebuffer", "ferroui_browser", "ferroui_x11", "ferroui_win32:KeyInterop"];
+    public static readonly string[] Crates = ["ferroui_base", "ferroui_controls", "ferroui_system", "ferroui_markup", "ferroui_markup_xaml", "ferroui_controls_color_picker", "ferroui_headless", "ferroui_themes_fluent", "ferroui_themes_simple", "ferroui_skia", "ferroui_designer_support", "ferroui_harfbuzz", "ferroui_linuxframebuffer", "ferroui_browser", "ferroui_x11", "ferroui_win32:KeyInterop",
+        "ferroui_opengl:GlVersion", "ferroui_opengl:CompositionGlTextureInfo", "ferroui_opengl:ICompositionGlContext", "ferroui_opengl:ICompositionGlTexture", "ferroui_opengl:ICompositionGlTextureLease", "ferroui_opengl:IGlContext"];
 
     public static int Run(AbiModel model, string root, IReadOnlyList<Assembly> assemblies)
     {

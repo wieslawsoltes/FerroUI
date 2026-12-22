@@ -93,6 +93,13 @@ namespace Avalonia.Controls
         [global::Avalonia.Metadata.Content]
         public Controls Children => ChildrenLink<Control>.Of<Controls>(ref _childrenLink, this, FerroBelow.Panel);
 
+        private protected override void HearChildren()
+        {
+            base.HearChildren();
+            Children.CollectionChanged += ChildrenChanged;
+            _childrenLink!.Follow();
+        }
+
         internal override void ElementChildrenChanged(int which, int at, int removed, int added)
         {
             if (which == (int)FerroBelow.Panel) _childrenLink?.Told(at, removed, added);

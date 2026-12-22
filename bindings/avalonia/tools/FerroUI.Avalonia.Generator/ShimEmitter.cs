@@ -321,6 +321,7 @@ internal sealed partial class ShimEmitter
             {
                 string? writes = p.SetMethod is { IsAbstract: true, IsPublic: true } ? Bound(of => Binder.Setter(of, p)) : "";
                 if (writes is null) Binder.Unbound.Add($"{t.FullName}.{p.Name}: {Binder.Why}");
+                if (string.IsNullOrEmpty(writes)) (reads, _) = ElementBinder.Kept(t, p, reads, "", _table);
                 sb.AppendLine($"{inner}{(p.GetMethod!.IsPublic ? overrides : "internal override")} {FormatType(p.PropertyType)} {Esc(p.Name)} {{ get {reads}{(string.IsNullOrEmpty(writes) ? "" : " set " + writes)} }}");
             }
             else Binder.Unbound.Add($"{t.FullName}.{p.Name}: {Binder.Why}");
@@ -512,6 +513,7 @@ internal sealed partial class ShimEmitter
         foreach (var member in HeardOf(t)) sb.AppendLine(mIndent + member);
         if (_table.Told.TryGetValue(t.FullName ?? "", out var told))
             sb.AppendLine($"{mIndent}static {Esc(bareName)}() {{ {string.Concat(told.Split('|').Select(one => Told(t, one.Split(' '))))}}}");
+        EmitCombined(sb, t, mIndent);
         if (t.FullName == "Avalonia.Media.Colors")
         {
             sb.AppendLine($"{mIndent}/// <summary>The colors by their names.</summary>");
@@ -1567,7 +1569,7 @@ internal sealed partial class ShimEmitter
             return;
         }
 
-        if ((Shaped(owner, m) ?? Turned(owner, m) ?? Drawn(owner, m) ?? Numbered(owner, m) ?? Binder?.Net(owner, m) ?? OfTable(owner, m) ?? AtPlace(m) ?? TableMethod(owner, m) ?? Binder?.Fed(owner, m)) is { } net)
+        if ((Shaped(owner, m) ?? Turned(owner, m) ?? Drawn(owner, m) ?? Numbered(owner, m) ?? Binder?.Net(owner, m) ?? OfTable(owner, m) ?? AtPlace(m) ?? TableMethod(owner, m) ?? Combines(owner, m) ?? Binder?.Fed(owner, m)) is { } net)
         {
             sb.AppendLine($"{indent}{sig} {net}");
             return;

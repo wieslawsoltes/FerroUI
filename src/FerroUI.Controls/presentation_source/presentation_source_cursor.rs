@@ -83,6 +83,10 @@ impl IInputRoot for PresentationSource {
     }
 
     fn input_method(&self) -> Option<Rc<dyn ITextInputMethodImpl>> {
+        #[cfg(feature = "language-binding")]
+        if let Some(given) = self.focus_root.upgrade().and_then(|root| crate::language_binding::given_input_method(&root)) {
+            return Some(given);
+        }
         let platform_impl = self.platform_impl()?;
         let provider: &dyn IOptionalFeatureProvider = &*platform_impl;
         provider.try_get::<dyn ITextInputMethodImpl>()

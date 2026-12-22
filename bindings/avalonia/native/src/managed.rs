@@ -636,6 +636,9 @@ fn patched(original: *const FerroObjectVTable, size: usize, hooks: u32, class: *
         if hooks & HOOK_PEER != 0 {
             crate::managed_automation::patch(table, object);
         }
+        if object.is::<Visual>() && hooks & HOOK_INTERFACES != 0 {
+            crate::managed_interfaces::patch(table, object);
+        }
         if object.is::<Visual>() && hooks & HOOK_RENDER != 0 {
             (*(table as *mut VisualTable)).render = render_slot;
         }
@@ -710,6 +713,8 @@ pub struct ManagedClass {
     maker: Cell<Option<Maker>>,
     /// The members its objects override, once .NET has told them: they are known to FerroUI from the moment they are made.
     hooks: Cell<Option<u32>>,
+    /// Which of the interfaces of `managed_interfaces.rs` it implements, once one of its objects was asked.
+    pub(crate) interfaces: Cell<Option<i32>>,
 }
 
 #[derive(Clone, Copy)]
@@ -791,7 +796,7 @@ pub unsafe extern "C" fn ferro_avalonia_class(name: *const u8, length: i32, pare
     let above = CLASSES.with(|classes| classes.borrow().get(&(parent as *const TypeInfo as usize)).copied());
     let made_as = above.map_or_else(|| stand_in(parent), |class| class.made_as);
     let style_key = if std::ptr::eq(made_as, stand_in(parent)) { parent } else { made_as };
-    let class: &'static ManagedClass = Box::leak(Box::new(ManagedClass { type_info, made_as, style_key: Cell::new(style_key), table_size: made_as.table_size(), maker: Cell::new(None), hooks: Cell::new(None) }));
+    let class: &'static ManagedClass = Box::leak(Box::new(ManagedClass { type_info, made_as, style_key: Cell::new(style_key), table_size: made_as.table_size(), maker: Cell::new(None), hooks: Cell::new(None), interfaces: Cell::new(None) }));
     CLASSES.with(|classes| classes.borrow_mut().insert(type_info as *const TypeInfo as usize, class));
     type_info
 }

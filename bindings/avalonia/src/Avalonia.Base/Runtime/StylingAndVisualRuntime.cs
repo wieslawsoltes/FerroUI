@@ -31,8 +31,10 @@ namespace Avalonia
             if ((hooks & FerroHooks.Defaults) != 0) AvaloniaProperty.SendDefaults(this, GetType());
             // One of FerroUI goes on as it was: .NET only hears of it.
             RequestHooks(AvaloniaProperty.HeardOfAll | (IsMadeKnown ? 0 : _isOfFerro ? hooks & (FerroHooks.Signals | FerroHooks.Trees | FerroHooks.Places) : hooks));
-            if ((hooks & FerroHooks.Children) != 0) _ = LogicalChildren;
+            if ((hooks & FerroHooks.Children) != 0) HearChildren();
         }
+
+        private protected virtual void HearChildren() => _ = LogicalChildren;
 
         /// <summary>Has FerroUI know the properties of a class it has the values of, or changes itself (<c>bridge.json</c>), once for each class.</summary>
         private static void FindProperties(Type type)
