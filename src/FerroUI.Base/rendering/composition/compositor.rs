@@ -821,6 +821,7 @@ impl Compositor {
 
     fn prepare_commit(&self) -> (Arc<CompositionBatch>, CommittedBatch) {
         self.dispatcher.verify_access();
+        crate::start_time!(Record);
 
         let commit = self.next_commit.borrow_mut().get_or_insert_with(CompositionBatch::new).clone();
 

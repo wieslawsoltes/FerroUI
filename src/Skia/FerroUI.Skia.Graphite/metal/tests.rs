@@ -473,7 +473,10 @@ impl GraphiteTarget {
     /// A render target of `side` by `side` pixels at `scaling` (its DPI; the
     /// drawing is not scaled to it, a test sets the transform).
     fn with_side(device: &Rc<TestMetalDevice>, side: i32, scaling: f64) -> Self {
-        let gpu = super::SkiaMetalGpu::new(device.clone(), None, None);
+        Self::of(super::SkiaMetalGpu::new(device.clone(), None, None), side, scaling)
+    }
+
+    fn of(gpu: Rc<super::SkiaMetalGpu>, side: i32, scaling: f64) -> Self {
         let gr_context = gpu.gr_context();
         let context = ferroui_skia_core::SkiaContext::new(Some(gpu));
         let layer = context.create_offscreen_render_target(PixelSize::new(side, side), Vector::new(scaling, scaling), true);
@@ -509,6 +512,40 @@ const WHITE: (u8, u8, u8, u8) = (255, 255, 255, 255);
 const RED: (u8, u8, u8, u8) = (255, 0, 0, 255);
 const BLUE: (u8, u8, u8, u8) = (0, 0, 255, 255);
 const LIME: (u8, u8, u8, u8) = (0, 255, 0, 255);
+
+/// A thread that knows nothing but the device makes the context while this one asks for it, with the pipelines of the records; what is drawn with
+/// it here is what one made here draws. Whoever has another device or queue leaves it there.
+#[cfg(feature = "language-binding")]
+#[test]
+fn a_context_made_ahead_on_another_thread_draws_the_window_of_its_device() {
+    use super::context_ahead::{take_from, MetalContextAhead};
+    use ferroui_base::utilities::MadeAhead;
+
+    let Some(device) = TestMetalDevice::try_new() else {
+        eprintln!("skipped: no Metal device available");
+        return;
+    };
+    let place = &*Box::leak(Box::new(MadeAhead::new()));
+    let ahead = MetalContextAhead::ask_for(place).expect("nobody asked before");
+    assert!(MetalContextAhead::ask_for(place).is_none(), "it is made once");
+    let (at, queue) = (device.device as usize, device.queue as usize);
+    // SAFETY: both live as long as the test, which waits for the thread.
+    let maker = std::thread::spawn(move || unsafe { ahead.make(at as *mut c_void, queue as *mut c_void) });
+    assert!(take_from(place, device.device, std::ptr::null_mut()).is_none(), "the context of another queue");
+    let context = take_from(place, device.device, device.queue).expect("the context made ahead");
+    assert!(take_from(place, device.device, device.queue).is_none(), "it is given once");
+    maker.join().expect("the thread ends");
+
+    let gpu_budget = crate::graphite::default_graphite_gpu_budget(None);
+    let target = GraphiteTarget::of(super::SkiaMetalGpu::with_context(device.clone(), context, gpu_budget), 64, 1.0);
+    let bitmap = two_tone_bitmap();
+    target.draw(|context| {
+        context.clear(Colors::WHITE);
+        context.draw_bitmap(&*bitmap, 1.0, Rect::new(0.0, 0.0, 4.0, 4.0), Rect::new(8.0, 8.0, 16.0, 16.0));
+    });
+    assert_eq!([WHITE, RED, BLUE], [target.pixel(2, 2), target.pixel(12, 16), target.pixel(20, 16)]);
+    target.dispose();
+}
 
 #[test]
 fn graphite_draws_raster_bitmaps() {

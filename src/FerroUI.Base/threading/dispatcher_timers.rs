@@ -143,6 +143,7 @@ impl Dispatcher {
     }
 
     pub(crate) fn on_os_timer(&self) {
+        crate::count_activity!(timers);
         let need_to_promote_timers;
         let need_to_process_queue;
         {

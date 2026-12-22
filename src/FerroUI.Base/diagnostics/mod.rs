@@ -9,6 +9,8 @@ mod i_value_frame_diagnostic;
 mod local_value_frame_diagnostic;
 pub(crate) mod memory_diagnostics;
 pub mod perf_counters;
+#[doc(hidden)]
+pub mod start_times;
 pub mod ui_profile;
 mod property_value_trace;
 mod rsx_source_info;

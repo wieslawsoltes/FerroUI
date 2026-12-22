@@ -28,7 +28,7 @@ public static class FerroStart
 
     private static void LetGo()
     {
-        // It ended by itself when more was needed, or the application asked for a collection.
-        if (Interlocked.Exchange(ref s_isHeld, 0) != 0 && GCSettings.LatencyMode == GCLatencyMode.NoGCRegion) GC.EndNoGCRegion();
+        // It ended by itself when more was needed, or the application asked for a collection. The timer is over with it: a program at rest is not woken.
+        if (s_latest!.Change(Timeout.Infinite, Timeout.Infinite) && Interlocked.Exchange(ref s_isHeld, 0) != 0 && GCSettings.LatencyMode == GCLatencyMode.NoGCRegion) GC.EndNoGCRegion();
     }
 }

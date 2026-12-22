@@ -24,6 +24,9 @@ mod platform_render_interface;
 #[cfg(feature = "app-builder")]
 mod skia_application_extensions;
 mod skia_platform;
+#[cfg(feature = "language-binding")]
+#[doc(hidden)]
+pub mod start_ahead;
 
 pub use ferroui_skia_core::{
     try_get_drawable_bitmap, try_get_geometry_impl, typeface_simulator_of, CanvasSource,

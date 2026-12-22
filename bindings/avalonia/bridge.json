@@ -3375,6 +3375,7 @@
     ],
     "bindings/avalonia/native/src/managed_search.rs": [],
     "bindings/avalonia/native/src/managed_culture.rs": [],
+    "bindings/avalonia/native/src/start_ahead.rs": [],
     "bindings/avalonia/native/src/managed_made.rs": [],
     "bindings/avalonia/native/src/managed_trees.rs": [],
     "bindings/avalonia/native/src/managed_pages.rs": [],
