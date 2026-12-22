@@ -8,7 +8,7 @@
 use crate::managed_events::InputEvent;
 use crate::managed_input::press_of;
 use crate::managed_media::{guarded, slice};
-use ferroui_base::input::platform::{ClipboardError, ClipboardErrorKind};
+use ferroui_base::input::platform::{ClipboardError, ClipboardErrorKind, ClipboardType};
 use ferroui_base::input::{
     DataFormat, DataFormatKind, DragDrop, DragDropEffects, DragEventArgs, IAsyncDataTransfer, IAsyncDataTransferItem, IDataTransfer,
     IDataTransferItem, LocalBoxFuture, PointerPressedEventArgs,
@@ -63,6 +63,8 @@ pub const FERRO_ASKS_FLUSH: i32 = 10;
 pub const FERRO_ASKS_TRY_GET_DATA: i32 = 11;
 /// `IClipboard.TryGetInProcessDataAsync`: the object of .NET that is on the clipboard, as a negative number.
 pub const FERRO_ASKS_TRY_GET_IN_PROCESS_DATA: i32 = 12;
+/// This and the number of what is asked of a clipboard ask it of the primary selection.
+pub const FERRO_ASKS_OF_PRIMARY_SELECTION: i32 = 64;
 
 /// `IStorageProvider.OpenFileBookmarkAsync`: the bookmark.
 pub const FERRO_ASKS_OPEN_FILE_BOOKMARK: i32 = 20;
@@ -96,8 +98,20 @@ pub const FERRO_GIVES_TEXT: i32 = 2;
 pub const FERRO_GIVES_FILE: i32 = 3;
 /// The value is the bitmap of the handle.
 pub const FERRO_GIVES_PICTURE: i32 = 4;
-/// The application failed to make the value, and this is why.
+/// The application failed, and this is why: the handle of the exception, which FerroUI has from now on.
 pub const FERRO_GIVES_FAILURE: i32 = 5;
+/// The value is data of an application, as [`Given`] reads it.
+pub const FERRO_GIVES_DATA: i32 = 6;
+/// The value is data of FerroUI .NET knows by this number.
+pub const FERRO_GIVES_OWN_DATA: i32 = 7;
+/// The clipboard did not answer in time.
+pub const FERRO_GIVES_TIMEOUT: i32 = 8;
+/// It was canceled.
+pub const FERRO_GIVES_CANCELED: i32 = 9;
+/// The platform does not allow it.
+pub const FERRO_GIVES_ACCESS_DENIED: i32 = 10;
+/// A call of the platform failed.
+pub const FERRO_GIVES_PLATFORM_FAILURE: i32 = 11;
 
 /// What .NET writes for a text that is null.
 const NULL: &str = "\u{1}";
@@ -278,7 +292,7 @@ unsafe fn text(data: *const c_char, length: i64) -> String {
 async fn answer(asked: i32, of: u64, given: String) -> Answered {
     let mut taken = Taken(given.split('\0'));
     match asked {
-        FERRO_ASKS_LAUNCH_URI..=FERRO_ASKS_TRY_GET_IN_PROCESS_DATA => {
+        FERRO_ASKS_LAUNCH_URI..=FERRO_ASKS_TRY_GET_IN_PROCESS_DATA | FERRO_ASKS_OF_PRIMARY_SELECTION..=i32::MAX => {
             let element = object_of(of).and_then(|object: Ref<FerroObject>| object.cast::<Visual>());
             let window = element.and_then(|element| TopLevel::get_top_level(Some(&*element)));
             match window {
@@ -363,8 +377,12 @@ async fn of_window(asked: i32, window: &TopLevel, taken: &mut Taken<'_>) -> Answ
 }
 
 async fn of_clipboard(asked: i32, window: &TopLevel, taken: &mut Taken<'_>) -> Answered {
+    let (asked, type_) = match asked - FERRO_ASKS_OF_PRIMARY_SELECTION {
+        of_primary @ 0.. => (of_primary, ClipboardType::PrimarySelection),
+        _ => (asked, ClipboardType::Default),
+    };
     let data = if asked == FERRO_ASKS_SET_DATA { taken.text().map(Given::new) } else { None };
-    let Some(clipboard) = window.clipboard() else {
+    let Some(clipboard) = window.try_get_clipboard(type_) else {
         // Whoever gets data disposes it.
         data.iter().for_each(|data| data.dispose());
         return Ok(Answer::default());
@@ -460,7 +478,7 @@ mod files {
 
 /// Data .NET knows by a number: that of the clipboard until .NET disposes it, that of a drag until the next one.
 #[derive(Clone)]
-enum Held {
+pub(crate) enum Held {
     Async(Rc<dyn IAsyncDataTransfer>),
     Sync(Rc<dyn IDataTransfer>),
 }
@@ -492,13 +510,15 @@ ferroui_base::ferro_thread_local! {
     /// The data applications gave away that is still somewhere.
     static GIVEN: RefCell<Vec<Weak<Given>>> = const { RefCell::new(Vec::new()) };
     static QUESTIONS: RefCell<HashMap<i64, Rc<Question>>> = RefCell::new(HashMap::new());
+    /// The last exception of an application no clipboard is known for, with the code of its error.
+    static FAILED: RefCell<Option<(i32, Object)>> = const { RefCell::new(None) };
 }
 
 fn next() -> i64 {
     LAST.with(|last| last.replace(last.get() + 1)) + 1
 }
 
-fn keep(data: Held) -> i64 {
+pub(crate) fn keep(data: Held) -> i64 {
     let number = next();
     DATA.with(|all| all.borrow_mut().insert(number, data));
     number
@@ -511,15 +531,23 @@ fn data_of(number: u64) -> Result<Held, Refused> {
 /// The number of data, and the formats of each of its items, with a line for each: those only a process has are not there. Data without any format
 /// is none.
 fn described(number: i64, data: Rc<dyn IAsyncDataTransfer>) -> Answered {
-    let mut items = Vec::new();
-    for item in data.try_items()?.iter() {
-        let formats = item.try_formats()?;
-        items.push(formats.iter().filter_map(name_of).collect::<Vec<_>>().join("\n"));
-    }
+    let items = formats_of(&*data)?;
     if items.iter().all(String::is_empty) {
         return Ok(Answer::default());
     }
     Ok(Answer { value: number, ..Answer::texts(items) })
+}
+
+fn formats_of(data: &dyn IAsyncDataTransfer) -> Result<Vec<String>, ClipboardError> {
+    let items = data.try_items()?;
+    items.iter().map(|item| Ok(item.try_formats()?.iter().filter_map(name_of).collect::<Vec<_>>().join("\n"))).collect()
+}
+
+/// Data for .NET: its object where it is one of .NET, or a number, and the formats of its items, with a zero after each. .NET disposes it.
+pub(crate) fn data_for_net(data: Rc<dyn IAsyncDataTransfer>) -> Result<(i64, Vec<u8>), ClipboardError> {
+    let formats = Answer::texts(formats_of(&*data)?).bytes;
+    let given = Given::known(Rc::as_ptr(&data).cast());
+    Ok((given.map_or_else(|| keep(Held::Async(data)), |given| given.number()), formats))
 }
 
 /// The bytes .NET makes a value of: a text as UTF-8, a file with the character for what it is before its path, a picture as PNG.
@@ -598,6 +626,8 @@ pub struct DataCalls {
     pub dispose: unsafe extern "C" fn(*mut c_void),
     /// Frees the handle: nobody has the data any more.
     pub release: unsafe extern "C" fn(*mut c_void),
+    /// Raises the exception, which nobody handles.
+    pub raise: unsafe extern "C" fn(*mut c_void),
 }
 
 static CALLS: AtomicPtr<DataCalls> = AtomicPtr::new(std::ptr::null_mut());
@@ -610,6 +640,7 @@ static CALLS: AtomicPtr<DataCalls> = AtomicPtr::new(std::ptr::null_mut());
 pub unsafe extern "C" fn ferro_avalonia_data_calls(calls: *const DataCalls) {
     // SAFETY: the caller's.
     CALLS.store(Box::leak(Box::new(unsafe { *calls })), Ordering::Release);
+    ferroui_controls::utils::set_clipboard_error_raiser(raise);
 }
 
 fn calls() -> &'static DataCalls {
@@ -618,7 +649,7 @@ fn calls() -> &'static DataCalls {
 }
 
 /// The handle of an object of .NET, which is freed with this.
-struct Object(*mut c_void);
+pub(crate) struct Object(pub(crate) *mut c_void);
 
 impl Drop for Object {
     fn drop(&mut self) {
@@ -716,22 +747,61 @@ impl IAsyncDataTransfer for Given {
     }
 }
 
-/// A value .NET was asked for.
+/// What .NET answers: a value, none, or why it failed.
+pub(crate) type Told = Result<Option<Rc<dyn Any>>, ClipboardError>;
+
+/// Something .NET was asked.
 #[derive(Default)]
-struct Question {
-    answer: RefCell<Option<Result<Option<Rc<dyn Any>>, String>>>,
+pub(crate) struct Question {
+    answer: RefCell<Option<Told>>,
     waker: RefCell<Option<Waker>>,
 }
 
+impl Question {
+    /// Has `ask` ask .NET with the number of a new question. What .NET knows at once is there when this returns.
+    pub(crate) fn ask(ask: impl FnOnce(i64)) -> Rc<Self> {
+        let (question, number) = (Rc::new(Self::default()), next());
+        QUESTIONS.with(|all| all.borrow_mut().insert(number, question.clone()));
+        ask(number);
+        question
+    }
+
+    /// The answer, as soon as it is there.
+    pub(crate) async fn answer(self: Rc<Self>) -> Told {
+        poll_fn(|context| match self.answer.take() {
+            Some(answer) => Poll::Ready(answer),
+            None => {
+                self.waker.replace(Some(context.waker().clone()));
+                Poll::Pending
+            }
+        })
+        .await
+    }
+}
+
+/// Why .NET failed with an exception no clipboard is known for. The code of the error leads back to it.
+fn failure(exception: *mut c_void, message: String) -> ClipboardError {
+    let code = (next() & i64::from(i32::MAX)) as i32;
+    drop(FAILED.with(|failed| failed.replace(Some((code, Object(exception))))));
+    ClipboardError::other(message).with_code(code)
+}
+
+/// Raises the exception of an error in .NET, where it is one of an application: there it leaves the method of the control as it does from a method
+/// without a task.
+fn raise(error: &ClipboardError) -> bool {
+    let code = error.code().filter(|_| error.kind() == ClipboardErrorKind::Other);
+    let is_last = FAILED.with(|failed| failed.borrow().as_ref().is_some_and(|(known, _)| Some(*known) == code));
+    let failed = if is_last { FAILED.with(RefCell::take) } else { None };
+    // SAFETY: the handle is there as long as the object is.
+    failed.map(|(_, exception)| unsafe { (calls().raise)(exception.0) }).is_some()
+}
+
 impl GivenItem {
-    /// Asks for the value of a format. What .NET knows at once is there when this returns.
+    /// Asks for the value of a format.
     fn ask(&self, format: &DataFormat) -> Option<Rc<Question>> {
         let at = self.formats.iter().position(|known| known == format)?;
-        let (question, number) = (Rc::new(Question::default()), next());
-        QUESTIONS.with(|all| all.borrow_mut().insert(number, question.clone()));
         // SAFETY: the handle is there as long as this is.
-        unsafe { (calls().read)(self.object.0, self.at, at as i32, number) };
-        Some(question)
+        Some(Question::ask(|question| unsafe { (calls().read)(self.object.0, self.at, at as i32, question) }))
     }
 }
 
@@ -753,38 +823,41 @@ impl IAsyncDataTransferItem for GivenItem {
     fn try_get_raw_async(&self, format: &DataFormat) -> LocalBoxFuture<Result<Option<Rc<dyn Any>>, ClipboardError>> {
         let question = self.ask(format);
         Box::pin(async move {
-            let Some(question) = question else { return Ok(None) };
-            let answer = poll_fn(|context| match question.answer.take() {
-                Some(answer) => Poll::Ready(answer),
-                None => {
-                    question.waker.replace(Some(context.waker().clone()));
-                    Poll::Pending
-                }
-            });
-            answer.await.map_err(ClipboardError::other)
+            match question {
+                Some(question) => question.answer().await,
+                None => Ok(None),
+            }
         })
     }
 }
 
-/// Answers the question for the value of a format: `gives` says what it is (`FERRO_GIVES_*`), `picture` is the handle of a bitmap, and `bytes` is
-/// what the others are. UI thread only.
+/// Answers a question: `gives` says what the value is (`FERRO_GIVES_*`), `of` is the handle of a bitmap or of an exception, or the number of data, and
+/// `bytes` is what the others are, or the message of a failure. UI thread only.
 ///
 /// # Safety
 /// `bytes` has `length` bytes.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_data_answer(question: i64, gives: i32, picture: FerroHandle, bytes: *const u8, length: i64) {
+pub unsafe extern "C" fn ferro_avalonia_data_answer(question: i64, gives: i32, of: u64, bytes: *const u8, length: i64) {
     let Some(question) = QUESTIONS.with(|all| all.borrow_mut().remove(&question)) else { return };
     // SAFETY: the caller's.
     let bytes = unsafe { slice(bytes, length) };
     let text = || String::from_utf8_lossy(bytes).into_owned();
-    let value: Option<Rc<dyn Any>> = match gives {
-        FERRO_GIVES_BYTES => Some(Rc::new(Rc::<[u8]>::from(bytes))),
-        FERRO_GIVES_TEXT => Some(Rc::new(text())),
-        FERRO_GIVES_FILE => files::item_at(&text()).map(|item| Rc::new(item) as Rc<dyn Any>),
-        FERRO_GIVES_PICTURE => crate::members_bitmaps::bitmap_of(picture).map(|picture| Rc::new(Rc::new(picture)) as Rc<dyn Any>),
-        _ => None,
+    let data = |data: Rc<dyn IAsyncDataTransfer>| Rc::new(data) as Rc<dyn Any>;
+    let told: Told = match gives {
+        FERRO_GIVES_BYTES => Ok(Some(Rc::new(Rc::<[u8]>::from(bytes)))),
+        FERRO_GIVES_TEXT => Ok(Some(Rc::new(text()))),
+        FERRO_GIVES_FILE => Ok(files::item_at(&text()).map(|item| Rc::new(item) as Rc<dyn Any>)),
+        FERRO_GIVES_PICTURE => Ok(crate::members_bitmaps::bitmap_of(of).map(|picture| Rc::new(Rc::new(picture)) as Rc<dyn Any>)),
+        FERRO_GIVES_DATA => Ok(Some(data(Given::new(&text())))),
+        FERRO_GIVES_OWN_DATA => data_of(of).map(|held| Some(data(held.to_asynchronous_view()))).map_err(|refused| ClipboardError::other(refused.message)),
+        FERRO_GIVES_FAILURE => Err(failure(of as usize as *mut c_void, text())),
+        FERRO_GIVES_TIMEOUT => Err(ClipboardError::timeout(text())),
+        FERRO_GIVES_CANCELED => Err(ClipboardError::canceled(text())),
+        FERRO_GIVES_ACCESS_DENIED => Err(ClipboardError::access_denied(text())),
+        FERRO_GIVES_PLATFORM_FAILURE => Err(ClipboardError::new(ClipboardErrorKind::Platform, text())),
+        _ => Ok(None),
     };
-    question.answer.replace(Some(if gives == FERRO_GIVES_FAILURE { Err(text()) } else { Ok(value) }));
+    question.answer.replace(Some(told));
     if let Some(waker) = question.waker.take() {
         waker.wake();
     }
@@ -917,7 +990,7 @@ mod tests {
             CALLED.with(|all| all.borrow_mut().push(("release", object as i64)));
         }
         // SAFETY: functions of the program.
-        unsafe { ferro_avalonia_data_calls(&DataCalls { read, dispose, release }) };
+        unsafe { ferro_avalonia_data_calls(&DataCalls { read, dispose, release, raise: release }) };
         let given = Given::new("4\u{2}2Text\n3own\u{2}0a.b");
         assert_eq!(given.items.len(), 2);
         assert_eq!(IDataTransfer::formats(&*given).len(), 3);

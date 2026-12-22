@@ -116,16 +116,14 @@ impl<T: Clone + Eq, P: Places<T>> LoopQueueInfo<T, P> {
         self.places.find(item).filter(|&place| self.entries.get(place).is_some_and(|(there, _)| there == item))
     }
 
-    fn try_get_value(&self, item: &T) -> Option<Info> {
-        self.find(item).map(|place| self.entries[place].1)
-    }
-
-    fn set(&mut self, item: T, info: Info) {
-        match self.find(&item) {
+    /// Sets the information of an item, at the place [`find`](Self::find) gave.
+    #[inline]
+    fn set(&mut self, place: Option<usize>, item: &T, info: Info) {
+        match place {
             Some(place) => self.entries[place].1 = info,
             None => {
-                self.places.set(&item, self.entries.len());
-                self.entries.push((item, info));
+                self.places.set(item, self.entries.len());
+                self.entries.push((item.clone(), info));
             }
         }
     }
@@ -177,21 +175,21 @@ impl<T: LayoutQueueItem, P: Places<T> + 'static> LayoutQueue<T, P> {
     pub fn dequeue(&mut self) -> T {
         let result = self.inner.pop_front().expect("Queue empty.");
 
-        if let Some(mut info) = self.loop_queue_info.try_get_value(&result) {
-            info.active = false;
-            self.loop_queue_info.set(result.clone(), info);
+        if let Some(place) = self.loop_queue_info.find(&result) {
+            self.loop_queue_info.entries[place].1.active = false;
         }
 
         result
     }
 
     pub fn enqueue(&mut self, item: T) {
-        let info = self.loop_queue_info.try_get_value(&item).unwrap_or_default();
+        let place = self.loop_queue_info.find(&item);
+        let info = place.map_or_else(Info::default, |place| self.loop_queue_info.entries[place].1);
 
         if !info.active {
             if info.count < self.max_enqueue_count_per_loop {
-                self.inner.push_back(item.clone());
-                self.loop_queue_info.set(item, Info { active: true, count: info.count + 1 });
+                self.loop_queue_info.set(place, &item, Info { active: true, count: info.count + 1 });
+                self.inner.push_back(item);
             } else if let Some(logger) = Logger::try_get(LogEventLevel::Warning, LogArea::LAYOUT) {
                 logger.log_with_values(
                     Some(self as &dyn Any),
@@ -227,7 +225,8 @@ impl<T: LayoutQueueItem, P: Places<T> + 'static> LayoutQueue<T, P> {
         let mut not_finalized_buffer = std::mem::take(&mut self.not_finalized_buffer);
         for (item, _) in &not_finalized_buffer {
             if (self.should_enqueue)(item) {
-                self.loop_queue_info.set(item.clone(), Info { active: true, count: 0 });
+                let place = self.loop_queue_info.find(item);
+                self.loop_queue_info.set(place, item, Info { active: true, count: 0 });
                 self.inner.push_back(item.clone());
             }
         }

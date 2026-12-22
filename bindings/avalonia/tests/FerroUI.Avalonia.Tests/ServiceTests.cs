@@ -270,6 +270,19 @@ internal static partial class Program
             Assert(ran.SequenceEqual(expected), $"Jobs run by their priority and then as they came, round {round}: {string.Join(" ", ran)}, not {string.Join(" ", expected)}");
         }
 
+        // One that fails ends it at once: the others wait for the next call, whatever their priority is.
+        var done = new List<string>();
+        Dispatcher.UIThread.Post(() => done.Add("low"), DispatcherPriority.Background);
+        Dispatcher.UIThread.Post(() => done.Add("first"), DispatcherPriority.Normal);
+        Dispatcher.UIThread.Post(() => throw new InvalidOperationException("a job"), DispatcherPriority.Normal);
+        Dispatcher.UIThread.Post(() => done.Add("last"), DispatcherPriority.Normal);
+        string? failure = null;
+        try { Dispatcher.UIThread.RunJobs(); }
+        catch (InvalidOperationException e) { failure = e.Message; }
+        Assert(failure == "a job" && done is ["first"], $"The jobs end with one that fails: {failure}, {string.Join(" ", done)}");
+        Dispatcher.UIThread.RunJobs();
+        Assert(done is ["first", "last", "low"], $"The jobs after it run with the next call: {string.Join(" ", done)}");
+
         var seen = Enumerable.Range(0, 4).Select(_ => new List<int>()).ToArray();
         var threads = seen.Select(list => new Thread(() => { for (int i = 0; i < 5000; i++) { int job = i; Dispatcher.UIThread.Post(() => list.Add(job), DispatcherPriority.Normal); } })).ToArray();
         foreach (var thread in threads) thread.Start();

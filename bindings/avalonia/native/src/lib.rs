@@ -20,6 +20,7 @@ pub mod api_table;
 pub mod backend;
 mod beside;
 mod cells;
+mod class_parts;
 pub mod bound;
 pub mod by_event;
 pub mod changes;
@@ -45,6 +46,7 @@ mod managed_designer;
 mod managed_dialogs;
 mod managed_drawn;
 mod managed_collected;
+mod managed_clipboard;
 mod managed_commands;
 mod managed_elements;
 mod managed_fonts;
@@ -229,7 +231,8 @@ mod tests {
     /// What needs the UI thread, which is the first one that asks: one test for all of it.
     #[test]
     fn on_the_ui_thread() {
-        pool::tests::memory_keeps_what_is_in_it();
+        assert_eq!(ferroui_capi::ferro_init(), ferroui_capi::FERRO_OK);
+        class_parts::all();
         managed::tests::the_second_object_of_an_element_stays_when_the_first_is_released();
         managed::tests::an_event_is_told_from_its_first_handler_on();
         records::tests::a_record_goes_with_the_last_handle();
@@ -286,6 +289,7 @@ mod tests {
             managed_trees::tests::the_trees_in_place_are_those_of_the_elements();
             managed_trees::tests::an_element_gets_a_second_object_of_net();
             assets_of_dotnet_are_read();
+            managed_raw::tests::the_input_of_a_platform_of_dotnet_takes_the_way_of_the_window();
         }
     }
 

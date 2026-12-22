@@ -106,6 +106,15 @@ impl UntypedBindingExpressionBase {
         self.value.get()
     }
 
+    /// Marks an attached expression as one that runs already, with the value it published last (`None`: none yet).
+    pub(crate) fn go_on_with(&self, value: Option<Option<BoxedValue>>) {
+        crate::perf_count!(BindingExpressionsStarted);
+        self.is_running.set(true);
+        if let Some(value) = value {
+            self.set_value(value);
+        }
+    }
+
     /// Whether the value of the expression is `value` (the same, or equal), without the check
     /// that it runs and without a copy of it.
     #[inline(never)]

@@ -1059,6 +1059,8 @@ public unsafe partial struct DataCalls
     public delegate* unmanaged[Cdecl]<void*, void> Dispose;
     /// <summary>Frees the handle: nobody has the data any more.</summary>
     public delegate* unmanaged[Cdecl]<void*, void> Release;
+    /// <summary>Raises the exception, which nobody handles.</summary>
+    public delegate* unmanaged[Cdecl]<void*, void> Raise;
 }
 
 /// <summary>What .NET does with the client of a text control.</summary>
@@ -1087,6 +1089,17 @@ public unsafe partial struct TextClientCalls
     /// <summary>Adds the listener with a number to the events of the client, which tells each with
     /// <c>ferro_avalonia_text_client_changed</c>, or takes it away.</summary>
     public delegate* unmanaged[Cdecl]<FerroObjectForm*, long, byte, void> Hear;
+}
+
+/// <summary>What .NET does with the clipboards of a window.</summary>
+public unsafe partial struct ClipboardCalls
+{
+    /// <summary>Whether the window has a clipboard of a type.</summary>
+    public delegate* unmanaged[Cdecl]<void*, int, byte> Has;
+    /// <summary>Has the clipboard of a type do what <c>FERRO_ASKS_*</c> says, and answers the question at
+    /// once or later: the window, the type, what is asked, the number of the data with the formats of its
+    /// items and their length, and the question.</summary>
+    public delegate* unmanaged[Cdecl]<void*, int, int, long, byte*, long, long, void> Ask;
 }
 
 /// <summary>What .NET calls of FerroUI beside the table of functions.</summary>
@@ -1149,6 +1162,25 @@ public static unsafe partial class FerroImports
     /// truth value that is null, the smallest number and no number are null, too. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_linux_framebuffer_platform_options")]
     public static partial int LinuxFramebufferPlatformOptions(int fps, [MarshalAs(UnmanagedType.U1)] bool shouldRenderOnUiThread);
+
+    /// <summary>Gives FerroUI the <c>VulkanOptions</c> of an application, which are read when the part they
+    /// are for starts; a library without it has no use for them. A negative number is a truth value that is
+    /// null, the smallest number and no number are null, too. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_vulkan_options")]
+    public static partial int VulkanOptions(byte* applicationName, long applicationNameLength, int* vulkanVersion, int vulkanVersionCount, byte* instanceExtensions, long instanceExtensionsLength, byte* enabledLayers, long enabledLayersLength, [MarshalAs(UnmanagedType.U1)] bool useDebug, [MarshalAs(UnmanagedType.U1)] bool requireSurfaceExtension, byte* deviceExtensions, long deviceExtensionsLength, [MarshalAs(UnmanagedType.U1)] bool preferDiscreteGpu, [MarshalAs(UnmanagedType.U1)] bool requireComputeBit, [MarshalAs(UnmanagedType.U1)] bool requireSwapchainExtension);
+
+    /// <summary>Gives FerroUI the <c>VulkanOptions</c> of an application, which are read when the part they
+    /// are for starts; a library without it has no use for them. A negative number is a truth value that is
+    /// null, the smallest number and no number are null, too. UI thread only.</summary>
+    [System.Runtime.CompilerServices.SkipLocalsInit]
+    public static int VulkanOptions(string? applicationName, ReadOnlySpan<int> vulkanVersion, string? instanceExtensions, string? enabledLayers, bool useDebug, bool requireSurfaceExtension, string? deviceExtensions, bool preferDiscreteGpu, bool requireComputeBit, bool requireSwapchainExtension)
+    {
+        long __applicationNameLength = 0;
+        long __instanceExtensionsLength = 0;
+        long __enabledLayersLength = 0;
+        long __deviceExtensionsLength = 0;
+        fixed (byte* __applicationName = applicationName is null ? default : FerroBound.Utf8(applicationName, stackalloc byte[256], out __applicationNameLength)) fixed (int* __vulkanVersion = &MemoryMarshal.GetReference(vulkanVersion)) fixed (byte* __instanceExtensions = instanceExtensions is null ? default : FerroBound.Utf8(instanceExtensions, stackalloc byte[256], out __instanceExtensionsLength)) fixed (byte* __enabledLayers = enabledLayers is null ? default : FerroBound.Utf8(enabledLayers, stackalloc byte[256], out __enabledLayersLength)) fixed (byte* __deviceExtensions = deviceExtensions is null ? default : FerroBound.Utf8(deviceExtensions, stackalloc byte[256], out __deviceExtensionsLength)) return VulkanOptions(__applicationName, __applicationNameLength, __vulkanVersion, vulkanVersion.Length, __instanceExtensions, __instanceExtensionsLength, __enabledLayers, __enabledLayersLength, useDebug, requireSurfaceExtension, __deviceExtensions, __deviceExtensionsLength, preferDiscreteGpu, requireComputeBit, requireSwapchainExtension);
+    }
 
     /// <summary>Gives FerroUI the <c>Win32PlatformOptions</c> of an application, which are read when the
     /// part they are for starts; a library without it has no use for them. A negative number is a truth
@@ -1258,11 +1290,13 @@ public static unsafe partial class FerroImports
     /// <summary>Has a device process a raw event of .NET, and tells whether it is handled; or with
     /// <c>asks</c> only finds the pointer the device has for it, whose number is <c>pointer</c> then, −1 for
     /// none. <c>root</c> and <c>focus</c> are the elements of the root the event names, 0 for one .NET does
-    /// not know: the one the input goes to and the one that gets the keys where nothing has the focus.
-    /// <c>FERRO_NOT_SUPPORTED</c>(ferroui_capi::FERRO_NOT_SUPPORTED): FerroUI has no such event;
+    /// not know: the one the input goes to and the one that gets the keys where nothing has the focus. With
+    /// <c>window</c> the event is one of the platform that window has in .NET: it takes the way of the
+    /// events of its own platform, by the element at the place and the input manager; one that is closed
+    /// takes none. <c>FERRO_NOT_SUPPORTED</c>(ferroui_capi::FERRO_NOT_SUPPORTED): FerroUI has no such event;
     /// <c>FERRO_TYPE_MISMATCH</c>: it is none for the device. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_device_process")]
-    public static partial int DeviceProcess(ulong device, FerroInputEvent* @event, ulong root, ulong focus, [MarshalAs(UnmanagedType.U1)] bool asks);
+    public static partial int DeviceProcess(ulong device, FerroInputEvent* @event, ulong root, ulong focus, ulong window, [MarshalAs(UnmanagedType.U1)] bool asks);
 
     /// <summary>The event <c>name</c> of the class <c>owner</c>; null where FerroUI has no such event. UI
     /// thread only.</summary>
@@ -3313,7 +3347,8 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_call_once")]
     public static partial int CallOnce(ulong topLevel, [MarshalAs(UnmanagedType.U1)] bool isEnd, delegate* unmanaged[Cdecl]<long, long, void> function, long token);
 
-    /// <summary>Runs the jobs of both sides down to the priority <c>least</c>. UI thread only.</summary>
+    /// <summary>Runs the jobs of both sides down to the priority <c>least</c>, or to one of .NET that fails:
+    /// .NET throws it, and the others stay. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_run_jobs")]
     public static partial int RunJobs(int least);
 
@@ -3482,18 +3517,18 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_data_calls")]
     public static partial void DataCalls(DataCalls* calls);
 
-    /// <summary>Answers the question for the value of a format: <c>gives</c> says what it is
-    /// (<c>FERRO_GIVES_*</c>), <c>picture</c> is the handle of a bitmap, and <c>bytes</c> is what the others
-    /// are. UI thread only.</summary>
+    /// <summary>Answers a question: <c>gives</c> says what the value is (<c>FERRO_GIVES_*</c>), <c>of</c> is
+    /// the handle of a bitmap or of an exception, or the number of data, and <c>bytes</c> is what the others
+    /// are, or the message of a failure. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_data_answer")]
-    public static partial void DataAnswer(long question, int gives, ulong picture, byte* bytes, long length);
+    public static partial void DataAnswer(long question, int gives, ulong of, byte* bytes, long length);
 
-    /// <summary>Answers the question for the value of a format: <c>gives</c> says what it is
-    /// (<c>FERRO_GIVES_*</c>), <c>picture</c> is the handle of a bitmap, and <c>bytes</c> is what the others
-    /// are. UI thread only.</summary>
-    public static void DataAnswer(long question, int gives, ulong picture, ReadOnlySpan<byte> bytes)
+    /// <summary>Answers a question: <c>gives</c> says what the value is (<c>FERRO_GIVES_*</c>), <c>of</c> is
+    /// the handle of a bitmap or of an exception, or the number of data, and <c>bytes</c> is what the others
+    /// are, or the message of a failure. UI thread only.</summary>
+    public static void DataAnswer(long question, int gives, ulong of, ReadOnlySpan<byte> bytes)
     {
-        fixed (byte* __bytes = &MemoryMarshal.GetReference(bytes)) DataAnswer(question, gives, picture, __bytes, bytes.Length);
+        fixed (byte* __bytes = &MemoryMarshal.GetReference(bytes)) DataAnswer(question, gives, of, __bytes, bytes.Length);
     }
 
     /// <summary>Starts a drag of data an application gives (<c>given</c>, as <c>Given</c> reads it) with the
@@ -3583,6 +3618,21 @@ public static unsafe partial class FerroImports
     /// only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_bitmap_shown")]
     public static partial ulong BitmapShown(ulong bitmap);
+
+    /// <summary>Sets what .NET does with the clipboards of a window. Once, before the first such
+    /// window.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_clipboard_calls")]
+    public static partial void ClipboardCalls(ClipboardCalls* calls);
+
+    /// <summary>The window has a platform in .NET, whose clipboards take the place of those of its platform
+    /// in FerroUI. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_own_clipboards")]
+    public static partial int OwnClipboards(ulong window);
+
+    /// <summary>Whether the platform of the window has a clipboard of a type. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_has_clipboard")]
+    [return: MarshalAs(UnmanagedType.U1)]
+    public static partial bool HasClipboard(ulong window, int kind);
 }
 
 /// <summary>Those of them that may run code of .NET, whose exceptions they throw.</summary>

@@ -3,14 +3,14 @@
 
 use crate::managed::{original, original_table, InputTable};
 use crate::managed_input::{asked_member, overridden, overridden_member};
-use ferroui_base::input::{FocusChangedEventArgs, FocusChangingEventArgs, HoldingRoutedEventArgs, KeyEventArgs, PointerCaptureLostEventArgs, PointerEventArgs, PointerPressedEventArgs, PointerReleasedEventArgs, PointerWheelEventArgs, TappedEventArgs, TextInputEventArgs, InputElement};
-use ferroui_base::interactivity::{IRoutedEventArgs, RoutedEvent, RoutedEventArgs};
+use ferroui_base::input::{FocusChangedEventArgs, FocusChangingEventArgs, HoldingRoutedEventArgs, KeyEventArgs, PointerCaptureLostEventArgs, PointerEventArgs, PointerPressedEventArgs, PointerReleasedEventArgs, PointerWheelEventArgs, TappedEventArgs, TextInputEventArgs, VectorEventArgs, InputElement};
+use ferroui_base::interactivity::{CancelRoutedEventArgs, IRoutedEventArgs, RoutedEvent, RoutedEventArgs};
 use ferroui_capi_base::FerroBasePointerPointProperties;
 use ferroui_base::reactive::Subscription;
 use ferroui_base::{FerroObject, ObjectType, Ref, Upcast};
 use ferroui_base::Visual;
 use ferroui_base::input::DragDrop;
-use ferroui_controls::{AutoCompleteBox, Button, ButtonSpinner, CalendarDatePicker, Canvas, CommandBar, Control, DrawerPage, Expander, GridSplitter, MenuBase, MenuItem, MultiPage, NativeControlHost, NotificationCard, NumericUpDown, Page, SelectingMultiPage, Slider, Spinner, SplitButton, SplitView, StackPanel, TextBox, ToggleSplitButton, ToolTip, TopLevel, TransitioningContentControl, TreeViewItem, WindowBase, SizeChangedEventArgs};
+use ferroui_controls::{AutoCompleteBox, Button, ButtonSpinner, CalendarDatePicker, Canvas, Control, Expander, GridSplitter, MenuBase, MenuItem, MultiPage, NativeControlHost, NumericUpDown, Page, SelectingMultiPage, Slider, Spinner, SplitButton, SplitView, StackPanel, TextBox, ToggleSplitButton, TopLevel, TreeViewItem, WindowBase, RequestBringIntoViewEventArgs, SizeChangedEventArgs, SpinEventArgs, TextChangedEventArgs};
 use ferroui_controls::date_time_pickers::{DateTimePickerPanel, PickerPresenterBase};
 use ferroui_controls::presenters::{ContentPresenter, ItemsPresenter, TextPresenter};
 use ferroui_controls::primitives::{Popup, ScrollBar, TemplatedControl, Thumb, ToggleButton, Track};
@@ -182,15 +182,15 @@ pub(crate) fn input_event(kind: i32) -> Option<RoutedEvent> {
         HOLDING => InputElement::holding_event().as_routed_event(),
         CONTEXT_REQUESTED => InputElement::context_requested_event().as_routed_event(),
         CONTEXT_CANCELED => InputElement::context_canceled_event().as_routed_event(),
-        DRAG_STARTED => Thumb::drag_started_event().as_routed_event(),
-        DRAG_DELTA => Thumb::drag_delta_event().as_routed_event(),
-        DRAG_COMPLETED => Thumb::drag_completed_event().as_routed_event(),
-        SPIN => Spinner::spin_event().as_routed_event(),
+        DRAG_STARTED => crate::class_parts::event("Thumb", "DragStarted")?,
+        DRAG_DELTA => crate::class_parts::event("Thumb", "DragDelta")?,
+        DRAG_COMPLETED => crate::class_parts::event("Thumb", "DragCompleted")?,
+        SPIN => crate::class_parts::event("Spinner", "Spin")?,
         DRAG_ENTER => DragDrop::drag_enter_event().as_routed_event(),
         DRAG_OVER => DragDrop::drag_over_event().as_routed_event(),
         DRAG_LEAVE => DragDrop::drag_leave_event().as_routed_event(),
         DROP => DragDrop::drop_event().as_routed_event(),
-        TRANSITION_COMPLETED => TransitioningContentControl::transition_completed_event().as_routed_event(),
+        TRANSITION_COMPLETED => crate::class_parts::event("TransitioningContentControl", "TransitionCompleted")?,
         LOADED => Control::loaded_event().as_routed_event(),
         UNLOADED => Control::unloaded_event().as_routed_event(),
         SIZE_CHANGED => Control::size_changed_event().as_routed_event(),
@@ -506,33 +506,6 @@ pub(crate) fn call_original(this: &InputElement, args: &dyn IRoutedEventArgs, ki
         }
         _ => {}
     }
-}
-
-/// An event FerroUI registers when somebody first asks for it, by its class and its name (`plain_events`).
-pub(crate) fn plain_event(owner: &str, name: &str) -> Option<RoutedEvent> {
-    Some(match (owner, name) {
-        ("AutoCompleteBox", "TextChanged") => AutoCompleteBox::text_changed_event().as_routed_event(),
-        ("CommandBar", "Closed") => CommandBar::closed_event().as_routed_event(),
-        ("CommandBar", "Closing") => CommandBar::closing_event().as_routed_event(),
-        ("CommandBar", "Opened") => CommandBar::opened_event().as_routed_event(),
-        ("CommandBar", "Opening") => CommandBar::opening_event().as_routed_event(),
-        ("DrawerPage", "Closed") => DrawerPage::closed_event().as_routed_event(),
-        ("DrawerPage", "Closing") => DrawerPage::closing_event().as_routed_event(),
-        ("DrawerPage", "Opened") => DrawerPage::opened_event().as_routed_event(),
-        ("Expander", "Collapsing") => Expander::collapsing_event().as_routed_event(),
-        ("Expander", "Expanding") => Expander::expanding_event().as_routed_event(),
-        ("NotificationCard", "NotificationClosed") => NotificationCard::notification_closed_event().as_routed_event(),
-        ("SplitView", "PaneClosed") => SplitView::pane_closed_event().as_routed_event(),
-        ("SplitView", "PaneClosing") => SplitView::pane_closing_event().as_routed_event(),
-        ("SplitView", "PaneOpened") => SplitView::pane_opened_event().as_routed_event(),
-        ("SplitView", "PaneOpening") => SplitView::pane_opening_event().as_routed_event(),
-        ("TextBox", "TextChanged") => TextBox::text_changed_event().as_routed_event(),
-        ("TextBox", "TextChanging") => TextBox::text_changing_event().as_routed_event(),
-        ("ToolTip", "ToolTipOpening") => ToolTip::tool_tip_opening_event().as_routed_event(),
-        ("TreeViewItem", "Collapsed") => TreeViewItem::collapsed_event().as_routed_event(),
-        ("TreeViewItem", "Expanded") => TreeViewItem::expanded_event().as_routed_event(),
-        _ => return None,
-    })
 }
 
 pub const MEMBER_BUTTON_ON_CLICK: i32 = 0;

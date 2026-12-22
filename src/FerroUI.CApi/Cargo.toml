@@ -229,6 +229,8 @@ serde_json = { workspace = true }
 # The unit tests look types up by name, as the full mode does, and measure text and build geometries
 # with the test fonts and the render interface of the framework's tests (`testing`).
 ferroui-base = { workspace = true, features = ["full-reflection", "testing"] }
+# The memory benchmark runs on the headless platform with its drawing that draws nothing: no renderer.
+ferroui-headless = { workspace = true }
 
 # The cost of a call through the ABI against the same operation in Rust (docs/c-abi.md, section 8).
 [[bench]]
@@ -250,6 +252,13 @@ name = "headless"
 path = "benches/headless.rs"
 harness = false
 required-features = ["headless"]
+
+# The bytes and the allocations of an element (docs/element-memory.md): alone, in a tree, styled, laid out, drawn.
+[[bench]]
+name = "memory"
+path = "benches/memory.rs"
+harness = false
+required-features = ["theme-units"]
 
 [package.metadata.release]
 group = "tools"
