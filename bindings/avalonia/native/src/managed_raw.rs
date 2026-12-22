@@ -107,7 +107,7 @@ unsafe fn raw_args(event: &InputEvent, device: Rc<dyn IInputDevice>, root: Rc<dy
         args.set_raw_pointer_id(event.transfer);
         args.set_input_hit_test_result(element(event.old_focus), element(event.new_focus));
     };
-    Some(match event.kind {
+    let args: Box<dyn IRawInputEventArgs> = match event.kind {
         events::RAW_KEY_EVENT_ARGS => {
             let type_ = if event.count == 0 { RawKeyEventType::KeyDown } else { RawKeyEventType::KeyUp };
             let (key, physical_key) = (enums::key_from(event.key).unwrap_or_default(), enums::physical_key_from(event.physical_key).unwrap_or_default());
@@ -141,7 +141,8 @@ unsafe fn raw_args(event: &InputEvent, device: Rc<dyn IInputDevice>, root: Rc<dy
             Box::new(args)
         }
         _ => return None,
-    })
+    };
+    Some(args)
 }
 
 /// Has a device process a raw event of .NET, and tells whether it is handled; or with `asks` only finds the pointer the device has for it, whose number is
@@ -181,4 +182,39 @@ pub unsafe extern "C" fn ferro_avalonia_device_process(device: FerroHandle, even
             event.handled = i32::from(state.handled());
         }
     })
+}
+
+#[cfg(test)]
+pub(crate) mod tests {
+    use super::*;
+    use crate::managed_input::empty_event;
+    use ferroui_base::input::{Key, KeyModifiers, NavigationMethod};
+    use ferroui_base::Upcast;
+    use ferroui_capi::{handle_of, FERRO_OK};
+    use std::cell::RefCell;
+
+    /// A device gets a raw event of .NET with all it has, and one that is not for it is refused. Needs the UI thread: called by `tests::on_the_ui_thread` of the crate.
+    pub(crate) fn a_device_takes_raw_events_of_dotnet() {
+        let button = ferroui_controls::Button::new();
+        let element: Ref<InputElement> = button.clone().upcast();
+        let told = Rc::new(RefCell::new(Vec::new()));
+        let heard = told.clone();
+        let _heard = element.key_down(move |_, e| heard.borrow_mut().push((e.key, e.key_text.clone(), e.platform_key_info.map(|info| (info.format, info.scan_code)))));
+        let keyboard = KeyboardDevice::new();
+        keyboard.set_focused_element(Some(&element), NavigationMethod::Unspecified, KeyModifiers::empty());
+        let (keyboard, touch, root) = (opaque::insert_rc(keyboard), opaque::insert_rc(TouchDevice::new()), handle_of(button.upcast()).unwrap());
+        let (text, name) = ("a", "Own");
+        let mut event = InputEvent {
+            kind: events::RAW_KEY_EVENT_ARGS, key: Key::A as i32, consumed: -1, key_text: text.as_ptr(), key_text_length: 1, reported: 3, scan_code: 0,
+            platform: name.as_ptr(), platform_length: name.len() as i64, ..empty_event()
+        };
+        // SAFETY: the event and its texts live through the calls.
+        let process = |device, event: &mut InputEvent, asks| unsafe { ferro_avalonia_device_process(device, event, root, root, asks) };
+        assert_eq!(process(keyboard, &mut event, false), FERRO_OK);
+        assert_eq!(*told.borrow(), [(Key::A, Some("a".to_owned()), Some(("Own", Some(0))))]);
+        assert_eq!(process(touch, &mut event, false), FERRO_TYPE_MISMATCH);
+        assert_eq!(process(root, &mut event, false), FERRO_BAD_HANDLE);
+        let mut touched = InputEvent { kind: events::RAW_POINTER_EVENT_ARGS, pointer: 7, transfer: 3, ..empty_event() };
+        assert_eq!((process(touch, &mut touched, true), touched.pointer), (FERRO_OK, -1));
+    }
 }

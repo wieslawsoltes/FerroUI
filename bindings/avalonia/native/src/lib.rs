@@ -241,6 +241,8 @@ mod tests {
         managed_drawn::tests::a_property_has_its_effect_on_a_class_of_dotnet();
         managed_input::tests::an_event_gets_the_arguments_of_its_class();
         managed_input::tests::a_move_gives_all_its_points();
+        managed_input::tests::the_details_of_a_key_cross_whole();
+        managed_raw::tests::a_device_takes_raw_events_of_dotnet();
         managed_input::tests::what_dotnet_hears_of_an_event_is_there_for_both();
         managed_jobs::tests::a_job_that_fails_ends_who_runs_the_jobs_and_the_others_keep_their_places();
         managed_resources::tests::an_answer_is_given_again_until_a_resource_changes();

@@ -872,6 +872,7 @@ internal static partial class Program
     {
         public List<string> Told { get; } = [];
         public InputElement? On => Target as InputElement;
+        public void Take(IPointer pointer) => Capture(pointer);
         protected override void PointerPressed(PointerPressedEventArgs e) => Told.Add($"down {e.GetPosition(null).X}");
         protected override void PointerMoved(PointerEventArgs e) { Told.Add($"move {e.GetPosition(null).X}"); Capture(e.Pointer); }
         protected override void PointerReleased(PointerReleasedEventArgs e) => Told.Add("up");
@@ -1149,6 +1150,12 @@ internal static partial class Program
 
     /// <summary>A pointer is FerroUI's, whoever made it: the arguments of its events have the object the application made or was told, one of a class of the
     /// application too. A focus manager gives the focus to an element and takes it.</summary>
+    private sealed class TellingPointer() : Pointer(GetNextFreeId(), PointerType.Mouse, true)
+    {
+        public readonly List<IInputElement?> Told = [];
+        protected override void PlatformCapture(IInputElement? element) => Told.Add(element);
+    }
+
     private static void TestPointersAndFocus()
     {
         var target = new Button { Width = 40, Height = 20 };
@@ -1168,6 +1175,15 @@ internal static partial class Program
         Assert(made.IsGestureRecognitionSkipped && made.Captured == target, "A pointer has what it was given");
         made.Dispose();
         Assert(made.Captured is null && !made.IsGestureRecognitionSkipped, "A pointer that is gone has nothing");
+
+        var (telling, taker) = (new TellingPointer(), new DragRecognizer());
+        window.GestureRecognizers.Add(taker);
+        telling.Capture(target);
+        telling.Capture(target);
+        taker.Take(telling);
+        Assert(telling.Captured is null && telling.Told.SequenceEqual([target, window]), $"A pointer of an application is told who has it for the platform, a recognizer too, got {telling.Told.Count}");
+        telling.Capture(null);
+        Assert(telling.Told is [_, _, null], "And that nobody has it");
 
         var focus = window.FocusManager!;
         Assert(focus.Focus(target) && target.IsFocused && focus.GetFocusedElement() == target, "The element gets the focus");

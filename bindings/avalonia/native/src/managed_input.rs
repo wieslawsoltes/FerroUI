@@ -1221,6 +1221,26 @@ pub(crate) mod tests {
         assert!(points(sequence).0 != FERRO_OK, "the event is over");
     }
 
+    /// The details of a key are in the record, and what is made of them says the same: nothing reported is not zero. Needs the UI thread.
+    pub(crate) fn the_details_of_a_key_cross_whole() {
+        let button: Ref<Interactive> = ferroui_controls::Button::new().upcast();
+        let mut platform = PlatformKeyInfo::new(KnownPlatformKeyInfoFormats::MACOS);
+        (platform.scan_code, platform.modifiers) = (Some(0), Some(1 << 40));
+        let mut key = KeyEventArgs::new();
+        (key.key, key.key_symbol, key.key_text, key.consumed_modifiers) = (Key::A, Some("a".into()), Some("\0".into()), Some(KeyModifiers::empty()));
+        for platform in [Some(platform), Some(PlatformKeyInfo::new("Own")), None] {
+            key.platform_key_info = platform;
+            let event = read(&key, events::KEY_DOWN, -1);
+            // SAFETY: the texts are those of the key, which lives.
+            let made = unsafe { args_for(&event, &button, None) }.unwrap();
+            let made = made.downcast_ref::<KeyEventArgs>().unwrap();
+            assert_eq!((made.key, &made.key_symbol, &made.key_text, &made.alternate_key_text), (key.key, &key.key_symbol, &key.key_text, &None));
+            assert_eq!((made.consumed_modifiers, made.platform_key_info), (key.consumed_modifiers, platform));
+        }
+        key.consumed_modifiers = None;
+        assert_eq!(read(&key, events::KEY_DOWN, -1).consumed, -1);
+    }
+
     /// .NET reads what it hears of an event where FerroUI has it. Needs the UI thread.
     pub(crate) fn what_dotnet_hears_of_an_event_is_there_for_both() {
         // SAFETY: the texts have their lengths, and what is there stays there.
