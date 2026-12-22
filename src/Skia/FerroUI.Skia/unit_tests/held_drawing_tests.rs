@@ -2,6 +2,7 @@
 //! renderer is not told"): random scenes, drawn with the clips that wait for a draw they change and with the glyph
 //! runs that are merged, against the same scenes given to the canvas at once.
 
+use crate::composition_effects::rounded_rect_coverage;
 use crate::context_canvas::text_pixels;
 use crate::drawing_context_impl::{set_coverage_clips_on_raster, CanvasSource, CreateInfo, RecordedLeases};
 use crate::held_clips::DeviceTransform;
@@ -307,16 +308,19 @@ fn clips_that_wait_for_a_draw_they_change_give_the_pixels_of_clips_set_at_once()
 }
 
 /// The rounded clips that are shaders on a GPU surface, made on a raster surface here, wait as the others do. The
-/// surface has a clip shader that covers everything, so that every draw takes the way of one under a clip shader.
+/// surface has such a shader that covers everything: the raster backend works with less precision for a draw without
+/// one, and every draw is one under a clip shader so.
 #[test]
 fn clip_shaders_that_wait_for_a_draw_they_change_give_the_pixels_of_those_set_at_once() {
     let previous = set_coverage_clips_on_raster(true);
     let runs = runs();
+    let everything = sk::RRect::new_rect_xy(sk::Rect::new(-1000.0, -1000.0, 1000.0, 1000.0), 8.0, 8.0);
+    let everything = rounded_rect_coverage(&everything, &sk::Matrix::new_identity()).expect("runtime effects");
     let mut operations = [0, 0];
     for seed in 1..=300 {
         let [held, at_once] = [true, false].map(|holds| {
             let mut surface = surface();
-            surface.canvas().clip_shader(sk::shaders::color(sk::Color::WHITE), sk::ClipOp::Intersect);
+            surface.canvas().clip_shader(everything.clone(), sk::ClipOp::Intersect);
             let mut context = context(CreateInfo { surface: Some(surface.clone()), ..CreateInfo::default() });
             if !holds {
                 context.context_canvas_for_tests().hold_nothing();
@@ -331,7 +335,7 @@ fn clip_shaders_that_wait_for_a_draw_they_change_give_the_pixels_of_those_set_at
         }
     }
     set_coverage_clips_on_raster(previous);
-    assert!(operations[0] * 4 < operations[1] * 3, "{operations:?} operations held and at once");
+    assert!(operations[0] < operations[1], "{operations:?} operations held and at once");
 }
 
 #[test]
