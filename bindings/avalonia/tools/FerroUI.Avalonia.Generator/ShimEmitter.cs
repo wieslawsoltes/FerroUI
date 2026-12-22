@@ -1272,7 +1272,8 @@ internal sealed partial class ShimEmitter
         if (isInterface || isAbstractMember)
         {
             var accs = new List<string>();
-            string Does(MethodInfo accessor, string word) => isInterface && !accessor.IsAbstract ? $"{word} {DefaultOf(owner, accessor)}" : word + ";";
+            var refuses = isInterface ? Absent(owner, p.Name) : null;
+            string Does(MethodInfo accessor, string word) => refuses != null ? $"{word} => {refuses};" : isInterface && !accessor.IsAbstract ? $"{word} {DefaultOf(owner, accessor)}" : word + ";";
             if (gVis) accs.Add(AccessorPrefix(getter!, propVis) + Does(getter!, "get"));
             if (sVis) accs.Add(AccessorPrefix(setter!, propVis) + Does(setter!, isInitOnly ? "init" : "set"));
             sb.AppendLine($"{indent}{header} {{ {string.Join(" ", accs)} }}");
@@ -1588,7 +1589,7 @@ internal sealed partial class ShimEmitter
             if (isInterface && !m.IsAbstract)
                 sb.AppendLine($"{indent}{sig} {DefaultOf(owner, m)}");
             else
-                sb.AppendLine($"{indent}{sig};");
+                sb.AppendLine($"{indent}{sig}{(isInterface && Absent(owner, m.Name) is { } refuses ? " => " + refuses : "")};");
             return;
         }
 
@@ -1809,7 +1810,7 @@ internal sealed partial class ShimEmitter
                 if (!emittedExplicit.Add(expKey)) continue;
                 var pt = TypeOf(p);
                 var answer = own == null && idx.Length == 0 ? Answering(t, p) : null;
-                var (gets, sets) = answer is null ? (needGet ? own ?? OfPeer(t, p, p.PropertyType, []) ?? Shape(t, p.GetGetMethod(true)!) ?? OnlyFor(t, p.GetGetMethod(true)!) ?? (Initialized(t, p) is { } made ? $"=> {made};" : null) : null, needSet ? Shape(t, p.GetSetMethod(true)!) ?? OnlyFor(t, p.GetSetMethod(true)!) : null) : (null, null);
+                var (gets, sets) = answer is null ? (needGet ? own ?? OfPeer(t, p, p.PropertyType, []) ?? Shape(t, p.GetGetMethod(true)!) ?? OnlyFor(t, p.GetGetMethod(true)!) ?? Binder?.Viewed(t, p.GetGetMethod(true)!) ?? (Initialized(t, p) is { } made ? $"=> {made};" : null) : null, needSet ? Shape(t, p.GetSetMethod(true)!) ?? OnlyFor(t, p.GetSetMethod(true)!) ?? Binder?.Viewed(t, p.GetSetMethod(true)!) : null) : (null, null);
                 if (answer is null && (needGet && gets is null || needSet && sets is null)) Guess(t, $"{iface.Name}.{p.Name}");
                 var g = needGet ? $"get {gets ?? $"=> {(answer is null ? "default!" : Esc(p.Name))};"} " : "";
                 var s = needSet ? answer?.GetSetMethod() != null && answer.PropertyType == p.PropertyType ? $"set => {Esc(p.Name)} = value; " : $"set {sets ?? "{ }"} " : "";
@@ -1825,6 +1826,13 @@ internal sealed partial class ShimEmitter
                 if (_kernel.ExplicitMembers.Contains($"{typeKey}::EXPLICIT:E:{normIface}.{e.Name}")) continue;
                 var expKey = $"{ifaceName}.E.{eKey}";
                 if (!emittedExplicit.Add(expKey)) continue;
+                if (e.EventHandlerType!.FullName == "System.EventHandler" && Binder?.Viewed(t, e) is { } raised)
+                {
+                    var held = $"_{char.ToLowerInvariant(iface.Name[1])}{iface.Name[2..]}{e.Name}";
+                    sb.AppendLine($"{indent}private global::FerroUI.Avalonia.Interop.FerroEvent {held};");
+                    sb.AppendLine($"{indent}unsafe event {FormatType(e.EventHandlerType!)} {ifaceName}.{Esc(e.Name)} {{ add => global::FerroUI.Avalonia.Interop.FerroEvent.Of(ref {held}, this, FerroHandle, &FerroAbi.{raised}).Raised += value; remove {{ if ({held} != null) {held}.Raised -= value; }} }}");
+                    continue;
+                }
                 // One that nobody raises: who waits for it would wait for ever.
                 Guess(t, $"{iface.Name}.{e.Name}");
                 sb.AppendLine($"{indent}event {FormatType(e.EventHandlerType!)} {ifaceName}.{Esc(e.Name)} {{ add {{ }} remove {{ }} }}");
@@ -1849,7 +1857,7 @@ internal sealed partial class ShimEmitter
     }
 
     private string Forward(Type owner, MethodInfo asked)
-        => Answering(owner, asked) is null ? Served(owner, asked) ?? OfPeer(owner, asked, asked.ReturnType, asked.GetParameters()) ?? (IsAsked(owner) ? Binder?.Method(owner, asked) : null) ?? (IsEnumerated(owner, asked) ? "=> GetEnumerator();" : Shape(owner, asked) ?? OnlyFor(owner, asked) ?? Unanswered(owner, asked))
+        => Answering(owner, asked) is null ? Served(owner, asked) ?? OfPeer(owner, asked, asked.ReturnType, asked.GetParameters()) ?? (IsAsked(owner) ? Binder?.Method(owner, asked) : null) ?? (IsEnumerated(owner, asked) ? "=> GetEnumerator();" : Shape(owner, asked) ?? OnlyFor(owner, asked) ?? Binder?.Viewed(owner, asked) ?? Unanswered(owner, asked))
             : $"=> {Esc(asked.Name)}({string.Join(", ", asked.GetParameters().Select(p => (p.IsOut ? "out " : p.ParameterType.IsByRef ? "ref " : "") + Esc(p.Name!)))});";
 
     private string Unanswered(Type owner, MethodInfo asked)

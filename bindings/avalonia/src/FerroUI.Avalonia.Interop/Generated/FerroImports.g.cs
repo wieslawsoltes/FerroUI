@@ -17,8 +17,8 @@ public unsafe partial struct FontFeatureForm
     public int End;
 }
 
-/// <summary>An event FerroUI has, for .NET, as long as the thread. Before .NET raises the event it looks
-/// whether anybody listens, on either side.</summary>
+/// <summary>An event for both sides, as long as the thread: one of FerroUI's, or one made for an event of an
+/// application. Before .NET raises the event it looks whether anybody listens, on either side.</summary>
 public unsafe partial struct FerroRoutedEvent
 {
     /// <summary>How many handlers of its own FerroUI has for the event.</summary>
@@ -192,6 +192,14 @@ public unsafe partial struct FerroStroke
     public double Thickness;
 }
 
+/// <summary>What .NET does with what an application adds to a route.</summary>
+public unsafe partial struct RouteCalls
+{
+    /// <summary>The route has no use for an object any more, whose handle goes with this. Any
+    /// thread.</summary>
+    public delegate* unmanaged[Cdecl]<void*, void> Release;
+}
+
 /// <summary>What .NET does with the objects of an application the composition has, each by its handle. Those
 /// of a handler are called on the thread that draws.</summary>
 public unsafe partial struct CompositionCalls
@@ -329,6 +337,28 @@ public unsafe partial struct FerroTextPart
     public int Start;
     public int Length;
     public int Look;
+}
+
+/// <summary>What an application says instead of the platform. Each function writes its answer, or gives its
+/// bytes with <c>ferro_avalonia_asset_give</c>, and returns whether it did: the application may have nothing
+/// of its own.</summary>
+public unsafe partial struct PlatformAsks
+{
+    /// <summary>The theme, the contrast and the three accent colors (kind 30 of
+    /// <c>crate::described</c>).</summary>
+    public delegate* unmanaged[Cdecl]<void*, byte> Colors;
+    /// <summary>How far a pointer of a kind (0 a mouse, 1 a finger, 2 a pen) may move in a tap.</summary>
+    public delegate* unmanaged[Cdecl]<int, double*, byte> TapSize;
+    /// <summary>How far apart the taps of a double tap may be.</summary>
+    public delegate* unmanaged[Cdecl]<int, double*, byte> DoubleTapSize;
+    /// <summary>How long after a tap another one makes a double tap, in ticks of 100 nanoseconds.</summary>
+    public delegate* unmanaged[Cdecl]<int, long*, byte> DoubleTapTime;
+    /// <summary>How long a pointer is held for a press that is long, in ticks of 100 nanoseconds.</summary>
+    public delegate* unmanaged[Cdecl]<long*, byte> HoldTime;
+    /// <summary>The language of the user, a text.</summary>
+    public delegate* unmanaged[Cdecl]<void*, byte> Language;
+    /// <summary>The key gestures, as <c>numbers_of</c> writes them.</summary>
+    public delegate* unmanaged[Cdecl]<void*, byte> Hotkeys;
 }
 
 /// <summary>A screen, with all in pixels.</summary>
@@ -1886,16 +1916,18 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_member_flyout_base_hide")]
     public static partial int MemberFlyoutBaseHide(ulong element);
 
-    /// <summary>The event <c>name</c> of the class <c>owner</c>; null where FerroUI has no such event. UI
-    /// thread only.</summary>
+    /// <summary>The event <c>name</c> of the class <c>owner</c>. Where FerroUI has no such event, or without
+    /// an owner, it is one made for .NET, with the <c>strategies</c> it has there: FerroUI routes the events
+    /// of an application as its own. Null for a name that is no text. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_event_of")]
-    public static partial FerroRoutedEvent* EventOf(byte* owner, long ownerLength, byte* name, long nameLength);
+    public static partial FerroRoutedEvent* EventOf(byte* owner, long ownerLength, byte* name, long nameLength, int strategies);
 
-    /// <summary>The event <c>name</c> of the class <c>owner</c>; null where FerroUI has no such event. UI
-    /// thread only.</summary>
-    public static FerroRoutedEvent* EventOf(ReadOnlySpan<byte> owner, ReadOnlySpan<byte> name)
+    /// <summary>The event <c>name</c> of the class <c>owner</c>. Where FerroUI has no such event, or without
+    /// an owner, it is one made for .NET, with the <c>strategies</c> it has there: FerroUI routes the events
+    /// of an application as its own. Null for a name that is no text. UI thread only.</summary>
+    public static FerroRoutedEvent* EventOf(ReadOnlySpan<byte> owner, ReadOnlySpan<byte> name, int strategies)
     {
-        fixed (byte* __owner = &MemoryMarshal.GetReference(owner)) fixed (byte* __name = &MemoryMarshal.GetReference(name)) return EventOf(__owner, owner.Length, __name, name.Length);
+        fixed (byte* __owner = &MemoryMarshal.GetReference(owner)) fixed (byte* __name = &MemoryMarshal.GetReference(name)) return EventOf(__owner, owner.Length, __name, name.Length, strategies);
     }
 
     /// <summary>Has FerroUI tell .NET an event: with <c>how</c> 1 at the elements that say they hear it
@@ -2276,6 +2308,38 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_registry_is_registered")]
     public static partial int RegistryIsRegistered(int registry, nint type, int id);
 
+    /// <summary>A new registry, by its number.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_routed_new")]
+    public static partial int RoutedNew();
+
+    /// <summary>.NET has let a registry go.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_routed_free")]
+    public static partial void RoutedFree(int routed);
+
+    /// <summary>A class has one event more.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_routed_register")]
+    public static partial void RoutedRegister(int routed, nint type, int place);
+
+    /// <summary>The events of all classes.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_routed_get_all_registered")]
+    public static partial int RoutedGetAllRegistered(int routed, int* numbers, int capacity);
+
+    /// <summary>The events of all classes.</summary>
+    public static int RoutedGetAllRegistered(int routed, Span<int> numbers)
+    {
+        fixed (int* __numbers = &MemoryMarshal.GetReference(numbers)) return RoutedGetAllRegistered(routed, __numbers, numbers.Length);
+    }
+
+    /// <summary>The events of a class.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_routed_get_registered")]
+    public static partial int RoutedGetRegistered(int routed, nint type, int* numbers, int capacity);
+
+    /// <summary>The events of a class.</summary>
+    public static int RoutedGetRegistered(int routed, nint type, Span<int> numbers)
+    {
+        fixed (int* __numbers = &MemoryMarshal.GetReference(numbers)) return RoutedGetRegistered(routed, type, __numbers, numbers.Length);
+    }
+
     /// <summary>Has a change of a property make the objects of a class invalid, for all that are made: their
     /// measurement (1), their arrangement (2), what they draw (4), and that also when the value changes
     /// itself (32), or the measurement (8) or the arrangement (16) of their visual parents of that class,
@@ -2294,6 +2358,44 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_error_is_range")]
     [return: MarshalAs(UnmanagedType.U1)]
     public static partial bool ErrorIsRange();
+
+    /// <summary>The text of a message for a log, whose bytes are the caller's (<c>ferro_slice_release</c>):
+    /// the area, the template with the values in the places it has for them, and the source by the name of
+    /// its class and its own, without which there is none. The values are one text with a NUL between two of
+    /// them. Any thread.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_log_text")]
+    public static partial int LogText(byte* area, long areaLength, byte* template, long templateLength, byte* values, long valuesLength, byte* @class, long classLength, byte* name, long nameLength, FerroSlice* @out);
+
+    /// <summary>The text of a message for a log, whose bytes are the caller's (<c>ferro_slice_release</c>):
+    /// the area, the template with the values in the places it has for them, and the source by the name of
+    /// its class and its own, without which there is none. The values are one text with a NUL between two of
+    /// them. Any thread.</summary>
+    [System.Runtime.CompilerServices.SkipLocalsInit]
+    public static int LogText(string? area, string? template, string? values, string? @class, string? name, FerroSlice* @out)
+    {
+        long __areaLength = 0;
+        long __templateLength = 0;
+        long __valuesLength = 0;
+        long __classLength = 0;
+        long __nameLength = 0;
+        fixed (byte* __area = area is null ? default : FerroBound.Utf8(area, stackalloc byte[256], out __areaLength)) fixed (byte* __template = template is null ? default : FerroBound.Utf8(template, stackalloc byte[256], out __templateLength)) fixed (byte* __values = values is null ? default : FerroBound.Utf8(values, stackalloc byte[256], out __valuesLength)) fixed (byte* __@class = @class is null ? default : FerroBound.Utf8(@class, stackalloc byte[256], out __classLength)) fixed (byte* __name = name is null ? default : FerroBound.Utf8(name, stackalloc byte[256], out __nameLength)) return LogText(__area, __areaLength, __template, __templateLength, __values, __valuesLength, __@class, __classLength, __name, __nameLength, @out);
+    }
+
+    /// <summary>The text of a message for a log, whose bytes are the caller's (<c>ferro_slice_release</c>):
+    /// the area, the template with the values in the places it has for them, and the source by the name of
+    /// its class and its own, without which there is none. The values are one text with a NUL between two of
+    /// them. Any thread.</summary>
+    public static T[] LogText<T>(string? area, string? template, string? values, string? @class, string? name) where T : unmanaged
+    {
+        long __areaLength = 0;
+        long __templateLength = 0;
+        long __valuesLength = 0;
+        long __classLength = 0;
+        long __nameLength = 0;
+        FerroSlice items;
+        fixed (byte* __area = area is null ? default : FerroBound.Utf8(area, stackalloc byte[256], out __areaLength)) fixed (byte* __template = template is null ? default : FerroBound.Utf8(template, stackalloc byte[256], out __templateLength)) fixed (byte* __values = values is null ? default : FerroBound.Utf8(values, stackalloc byte[256], out __valuesLength)) fixed (byte* __@class = @class is null ? default : FerroBound.Utf8(@class, stackalloc byte[256], out __classLength)) fixed (byte* __name = name is null ? default : FerroBound.Utf8(name, stackalloc byte[256], out __nameLength)) FerroNative.Check(LogText(__area, __areaLength, __template, __templateLength, __values, __valuesLength, __@class, __classLength, __name, __nameLength, &items));
+        return items.Take<T>();
+    }
 
     /// <summary>Where the number of the objects FerroUI has let go is, those of all threads. .NET takes
     /// those off it that it has read.</summary>
@@ -2354,6 +2456,11 @@ public static unsafe partial class FerroImports
         FerroNative.Check(Parts(owner, &items));
         return items.Take<T>();
     }
+
+    /// <summary>Sets what .NET does with what an application adds to a route. Once, before it makes
+    /// one.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_route_calls")]
+    public static partial void RouteCalls(RouteCalls* calls);
 
     /// <summary>Sets what .NET does with the objects of an application the composition has. Once, before it
     /// makes a compositor.</summary>
@@ -2579,11 +2686,15 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_platform_watch")]
     public static partial int PlatformWatch(delegate* unmanaged[Cdecl]<byte, void> changed);
 
-    /// <summary>Has FerroUI ask .NET from now on, in place of the platform there is: for the key gestures
-    /// (<c>FERRO_PLATFORM_HOTKEYS</c>) or for the settings (any other number). A platform that starts later
-    /// has its own again. UI thread only.</summary>
+    /// <summary>Sets what is asked of .NET for the settings of an application. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_platform_asks")]
+    public static partial void PlatformAsks(PlatformAsks* calls);
+
+    /// <summary>Has FerroUI ask .NET (<c>PlatformAsks</c>) from now on, in place of the platform there is:
+    /// for the key gestures or for the settings. A platform that starts later has its own again. UI thread
+    /// only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_platform_own")]
-    public static partial int PlatformOwn(int which, delegate* unmanaged[Cdecl]<int, int, void*, void> ask);
+    public static partial int PlatformOwn([MarshalAs(UnmanagedType.U1)] bool isKeys);
 
     /// <summary>The settings of the application have other colors, or another language (<c>is_language</c>).
     /// UI thread only.</summary>

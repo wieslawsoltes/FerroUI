@@ -69,8 +69,8 @@ internal sealed partial class ShimEmitter
         {
             var ends = Ends(t);
             yield return "private int _level;";
-            yield return ends.Length == 0 ? $"private void Pop(int level) {{ {InOrder} Record(FerroDraw.Pop, 0, default, default); }}"
-                : $"private void Pop(int level, int end) {{ if (_level < 0) return; {InOrder} switch (end) {{ {string.Concat(ends.Select(static (name, at) => $"case {at}: {name}(); break; "))}}} }}";
+            yield return ends.Length == 0 ? $"private void Pop(int level) {{ {RightLevel} Record(FerroDraw.Pop, 0, default, default); }}"
+                : $"private void Pop(int level, int end) {{ if (_level < 0) return; {RightLevel} switch (end) {{ {string.Concat(ends.Select(static (name, at) => $"case {at}: {name}(); break; "))}}} }}";
         }
         else if (IsState(t))
         {
@@ -81,7 +81,7 @@ internal sealed partial class ShimEmitter
         }
     }
 
-    private const string InOrder = "if (level != _level) throw new global::System.InvalidOperationException(\"Wrong Push/Pop state order\"); _level--;";
+    private const string RightLevel = "if (level != _level) throw new global::System.InvalidOperationException(\"Wrong Push/Pop state order\"); _level--;";
 
     /// <summary>A public call of an abstract context: the one with <c>Core</c> that takes the same, and the next level for what is pushed. Whether there is anything to see is what FerroUI asks.</summary>
     private static string? Passed(Type owner, MethodInfo m)
