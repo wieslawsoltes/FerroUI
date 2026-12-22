@@ -831,7 +831,7 @@
     {
       "path": "src/FerroUI.OpenGL",
       "domain": "graphicsAndGpu",
-      "fileCount": 56,
+      "fileCount": 58,
       "primaryLaw": "FerroLean.Src.FerroUIOpenGL.RootPart01.opengl_swapchain_never_reuses_broken"
     },
     {
