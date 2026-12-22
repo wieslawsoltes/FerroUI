@@ -402,6 +402,11 @@ public enum FerroPlatform
     DoubleTapTime = 3,
     /// <summary>How long a pointer is held for a press that is long (kind 32).</summary>
     HoldTime = 4,
+    /// <summary>The language of the user, which is a text
+    /// (<c>ferro_avalonia_platform_language</c>).</summary>
+    Language = 5,
+    /// <summary>The key gestures (<c>ferro_avalonia_hotkeys</c>).</summary>
+    Hotkeys = 6,
 }
 
 /// <summary>What a call of the C ABI answers: 0, or why it failed.</summary>

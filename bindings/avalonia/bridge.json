@@ -2800,7 +2800,8 @@
     "Avalonia.Platform.DefaultPlatformSettings": [
       "managed_platform.rs",
       {
-        "changed": "OnChanged()"
+        "changed": "OnChanged(bool)",
+        "ask": "Ask(int, int, void*)"
       }
     ],
     "Avalonia.Controls.PresentationSource": [

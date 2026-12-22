@@ -1966,19 +1966,15 @@ public static unsafe partial class FerroImports
         return items.Take<T>();
     }
 
-    /// <summary>Key gestures as numbers: the modifiers of commands, of whole words and of a selection, then
-    /// each list of gestures as their number and the key and the modifiers of each, in the order of the
-    /// fields. <c>which</c> says of whom: the platform (0), those of Apple (1), those nobody changed (2), or
-    /// those the modifiers <c>command</c>, <c>selection</c> and <c>words</c> make (3). The list is the
-    /// caller's (<c>ferro_slice_release</c>).</summary>
+    /// <summary>Key gestures as <c>numbers_of</c> writes them. <c>which</c> says of whom: the platform (0),
+    /// those of Apple (1), those nobody changed (2), or those the modifiers <c>command</c>, <c>selection</c>
+    /// and <c>words</c> make (3). The list is the caller's (<c>ferro_slice_release</c>).</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_hotkeys")]
     public static partial int Hotkeys(int which, int command, int selection, int words, FerroSlice* @out);
 
-    /// <summary>Key gestures as numbers: the modifiers of commands, of whole words and of a selection, then
-    /// each list of gestures as their number and the key and the modifiers of each, in the order of the
-    /// fields. <c>which</c> says of whom: the platform (0), those of Apple (1), those nobody changed (2), or
-    /// those the modifiers <c>command</c>, <c>selection</c> and <c>words</c> make (3). The list is the
-    /// caller's (<c>ferro_slice_release</c>).</summary>
+    /// <summary>Key gestures as <c>numbers_of</c> writes them. <c>which</c> says of whom: the platform (0),
+    /// those of Apple (1), those nobody changed (2), or those the modifiers <c>command</c>, <c>selection</c>
+    /// and <c>words</c> make (3). The list is the caller's (<c>ferro_slice_release</c>).</summary>
     public static T[] Hotkeys<T>(int which, int command, int selection, int words) where T : unmanaged
     {
         FerroSlice items;
@@ -1986,9 +1982,21 @@ public static unsafe partial class FerroImports
         return items.Take<T>();
     }
 
-    /// <summary>Calls <c>changed</c> when the platform has other colors. UI thread only.</summary>
+    /// <summary>Calls <c>changed</c> when the platform has other colors (<c>false</c>) or the user another
+    /// language (<c>true</c>). UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_platform_watch")]
-    public static partial int PlatformWatch(delegate* unmanaged[Cdecl]<void> changed);
+    public static partial int PlatformWatch(delegate* unmanaged[Cdecl]<byte, void> changed);
+
+    /// <summary>Has FerroUI ask .NET from now on, in place of the platform there is: for the key gestures
+    /// (<c>FERRO_PLATFORM_HOTKEYS</c>) or for the settings (any other number). A platform that starts later
+    /// has its own again. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_platform_own")]
+    public static partial int PlatformOwn(int which, delegate* unmanaged[Cdecl]<int, int, void*, void> ask);
+
+    /// <summary>The settings of the application have other colors, or another language (<c>is_language</c>).
+    /// UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_platform_own_changed")]
+    public static partial int PlatformOwnChanged([MarshalAs(UnmanagedType.U1)] bool isLanguage);
 
     /// <summary>Has FerroUI tell .NET when the screens a window may be on change (<c>made</c>, 6). Once for
     /// a window; UI thread only.</summary>
