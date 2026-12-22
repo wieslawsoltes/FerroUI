@@ -2357,8 +2357,7 @@ fn raise_command_failure(
         MarkupInvokeError::Argument { expected, actual, .. } => {
             if parameter.is_none() && parameter_is_value_type {
                 // `unbox.any` of a null reference.
-                ferroui_base::refuse!(State, (), "NullReferenceException: Object reference not set to an instance of an object.");
-                return;
+                ferroui_base::refuse!(State, return, "NullReferenceException: Object reference not set to an instance of an object.");
             }
             ferroui_base::refuse!(State, (), "InvalidCastException: Unable to cast object of type '{actual}' to type '{expected}'.");
         }

@@ -332,9 +332,9 @@ impl TimePicker {
         self.set_value(Self::minute_increment_property(), value)
     }
 
-    fn coerce_minute_increment(sender: &FerroObject, value: i32) -> i32 {
+    fn coerce_minute_increment(_sender: &FerroObject, value: i32) -> i32 {
         if !(1..=59).contains(&value) {
-            ferroui_base::refuse!(Argument, return sender.get_value(Self::minute_increment_property()), "1 >= MinuteIncrement <= 59");
+            ferroui_base::refuse!(Argument, return _sender.get_value(Self::minute_increment_property()), "1 >= MinuteIncrement <= 59");
         }
 
         value
@@ -349,9 +349,9 @@ impl TimePicker {
         self.set_value(Self::second_increment_property(), value)
     }
 
-    fn coerce_second_increment(sender: &FerroObject, value: i32) -> i32 {
+    fn coerce_second_increment(_sender: &FerroObject, value: i32) -> i32 {
         if !(1..=59).contains(&value) {
-            ferroui_base::refuse!(Argument, return sender.get_value(Self::second_increment_property()), "1 >= SecondIncrement <= 59");
+            ferroui_base::refuse!(Argument, return _sender.get_value(Self::second_increment_property()), "1 >= SecondIncrement <= 59");
         }
 
         value
@@ -366,9 +366,9 @@ impl TimePicker {
         self.set_value(Self::clock_identifier_property(), value.to_string())
     }
 
-    fn coerce_clock_identifier(sender: &FerroObject, value: String) -> String {
+    fn coerce_clock_identifier(_sender: &FerroObject, value: String) -> String {
         if !(value.is_empty() || value == "12HourClock" || value == "24HourClock") {
-            ferroui_base::refuse!(Argument, return sender.get_value(Self::clock_identifier_property()), "Invalid ClockIdentifier");
+            ferroui_base::refuse!(Argument, return _sender.get_value(Self::clock_identifier_property()), "Invalid ClockIdentifier");
         }
 
         value
