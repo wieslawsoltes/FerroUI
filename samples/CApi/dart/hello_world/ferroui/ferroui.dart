@@ -1576,6 +1576,10 @@ abstract final class FerroProps {
   static const int zIndex = 1151;
   static const int isTextScaleFactorEnabled = 1162;
   static const int topLevelAutoInputPanePadding = 1172;
+  static const int backdropEffect = 1176;
+  static const int backdropEffectBoundsSource = 1177;
+  static const int backdropEffectCache = 1178;
+  static const int fontVariations = 1179;
 }
 
 abstract final class FerroEvents {

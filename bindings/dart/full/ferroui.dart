@@ -2863,6 +2863,7 @@ abstract final class FerroTypes {
   static const int WindowNotificationManager = 538;
   static const int XamlAmbientLight = 540;
   static const int BitmapImage = 544;
+  static const int TableViewRowAutomationPeer = 545;
 }
 
 abstract final class FerroProps {
@@ -4041,6 +4042,11 @@ abstract final class FerroProps {
   static const int platformMenuUseSystemMenu = 1173;
   static const int autofillGroup = 1174;
   static const int autofillIsEnabled = 1175;
+  static const int backdropEffect = 1176;
+  static const int backdropEffectBoundsSource = 1177;
+  static const int backdropEffectCache = 1178;
+  static const int fontVariations = 1179;
+  static const int textElementFontVariations = 1180;
 }
 
 abstract final class FerroEvents {
