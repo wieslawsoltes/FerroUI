@@ -10,7 +10,8 @@ What .NET knows of FerroUI is declared from the Rust source itself: the function
 the functions of .NET FerroUI gets the address of, by the Rust type of the callback (`entries`). Calls that need
 no more than what comes before and after every call are members of a class (`wrappers`, `parts`), and what the
 layout knows is read where a struct of Rust says it is (`places`). Where the library itself may be is in the table
-too (`library`), and what a culture of .NET is sent as follows from the order in which Rust reads it.
+too (`library`), and what a culture of .NET is sent as follows from the order in which Rust reads it. What .NET does itself in
+shared memory is written in Rust once, and here in C# (`avalonia_shared_code.py`).
 
 The two sides agree on nothing but the order and the types of the pointers, which no compiler checks, so
 neither is written by hand. A receiver catches what the object throws: nothing unwinds through FerroUI.
@@ -28,12 +29,18 @@ import sys
 
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import avalonia_shared_code
+
 ROOT = Path(__file__).resolve().parent.parent
 TABLE = ROOT / "bindings/avalonia/bridge.json"
 RUST = ROOT / "bindings/avalonia/native/src/managed_calls.rs"
 RUST_CELLS = ROOT / "bindings/avalonia/native/src/cells.rs"
 CSHARP = ROOT / "bindings/avalonia/src/FerroUI.Avalonia.Interop/Generated/FerroManagedCalls.g.cs"
 CSHARP_SHARED = ROOT / "bindings/avalonia/src/FerroUI.Avalonia.Interop/Generated/FerroShared.g.cs"
+SHARED_CODE = ROOT / "bindings/avalonia/native/src/shared.rs"
+CSHARP_SHARED_CODE = ROOT / "bindings/avalonia/src/FerroUI.Avalonia.Interop/Generated/FerroSharedCode.g.cs"
 CSHARP_BACKENDS = ROOT / "bindings/avalonia/src/FerroUI.Avalonia.Backends/Generated/FerroBackendExtensions.g.cs"
 FRAMES = ROOT / "src/FerroUI.CApi/frame.rs"
 RUST_OPTIONS = ROOT / "bindings/avalonia/native/src/given_options.rs"
@@ -3281,7 +3288,8 @@ def main() -> int:
     # The functions of this one are read below.
     stale += settled(RUST_OPTIONS, rust_options(table))
     for path, text in ((RUST, rust(table, calls)), (CSHARP, csharp(table, calls)),
-                       (CSHARP_SHARED, csharp_shared(table)), (CSHARP_BACKENDS, csharp_backends(table)),
+                       (CSHARP_SHARED, csharp_shared(table)), (CSHARP_SHARED_CODE, avalonia_shared_code.csharp(sys.modules[__name__], SHARED_CODE.read_text(encoding="utf-8"), {entry["in"] for entry in table["places"]})),
+                       (CSHARP_BACKENDS, csharp_backends(table)),
                        (RUST_EVENTS, rust_events(table)), (CSHARP_EVENTS, csharp_events(table)),
                        (CSHARP_MEMBERS, csharp_members(table)),
                        *((CSHARP_SOURCES / package / "Runtime/ElementMembers.g.cs", csharp_members(table, package)) for package in filter(None, dict.fromkeys(package_of(table, name) for name in table["classes"]))),

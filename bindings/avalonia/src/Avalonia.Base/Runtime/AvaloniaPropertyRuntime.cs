@@ -303,11 +303,7 @@ namespace Avalonia
 
         /// <summary>What a change has an effect on, where .NET may write the value itself; negative where FerroUI has to hear it at once.</summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal long AnswerFor(AvaloniaObject target, int type)
-        {
-            var answers = _answers;
-            return answers != null && (uint)type < answers->Count && answers->Version == FerroChanges.Version && answers->All[type] is not 0 and var answer ? answer : Ask(target);
-        }
+        internal long AnswerFor(AvaloniaObject target, uint type) => FerroAnswers.Of(_answers, type) is not 0 and var answer ? answer : Ask(target);
 
         private long Ask(AvaloniaObject target)
         {

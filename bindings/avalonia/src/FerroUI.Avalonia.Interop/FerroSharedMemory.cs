@@ -24,13 +24,7 @@ public sealed unsafe partial class FerroSharedSignals
         return new(signals, slot, signals.BindProperty(slot, handle, propertyId));
     }
 
-    /// <summary>The value, and then the mark that it is another one. Any thread.</summary>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal void Write(long slot, ulong bits)
-    {
-        Volatile.Write(ref _table->Values[slot], bits);
-        Interlocked.Or(ref _table->Dirty[slot >> 6], 1UL << (int)slot);
-    }
+    internal void Write(long slot, ulong bits) => FerroSignals.Write(_table, slot, bits);
 }
 
 /// <summary>A slot of the shared signals that is bound to a property.</summary>

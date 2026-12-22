@@ -137,6 +137,11 @@ pub mod members_windows;
 #[cfg(all(target_os = "linux", feature = "x11"))]
 pub mod members_x11;
 mod records;
+// What is for .NET alone is run by the tests of this package only.
+#[allow(dead_code)]
+pub(crate) mod shared;
+#[cfg(test)]
+mod shared_tests;
 mod net_metadata;
 mod object_parts;
 mod offered;
@@ -294,6 +299,9 @@ mod tests {
         managed::tests::the_second_object_of_an_element_stays_when_the_first_is_released();
         managed::tests::an_event_is_told_from_its_first_handler_on();
         records::tests::a_record_goes_with_the_last_handle();
+        shared_tests::what_dotnet_does_in_the_memory_is_what_ferroui_has();
+        shared_tests::a_place_is_for_another_object_where_nobody_else_has_it();
+        shared_tests::what_waits_is_noted_once();
         managed_released::tests::what_another_thread_releases_goes_with_the_next_call();
         managed_released::tests::objects_made_together_have_what_one_has();
         managed_collected::tests::an_element_is_in_one_list_until_its_object_is_gone();

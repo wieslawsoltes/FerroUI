@@ -2,7 +2,7 @@
   # FerroLean.Bindings.Avalonia.ChangeNotes
 
   What .NET wrote without a call and FerroUI has not looked at yet: the effects in the record of the object (`Dirty`), and
-  the list of the records with any (`FerroChanges.cs`, `native/src/changes.rs`). FerroUI takes one record after the
+  the list of the records with any (`shared::changes`, `native/src/changes.rs`). FerroUI takes one record after the
   other; what that calls may write or release more, which are steps between two of them.
 
   What is owed belongs to the object, not to the record: the record goes to another object, and FerroUI may show the first

@@ -61205,20 +61205,20 @@
     },
     {
       "id": "avalonia.dispatcher.joined_at_the_same_priority",
-      "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroJobs.cs",
-      "pattern": "\\(seen >> 24 & 0x7F\\) == \\(uint\\)\\(priority - _places\\.First \\+ 1\\)",
+      "file": "bindings/avalonia/native/src/shared.rs",
+      "pattern": "seen >> 24 & 0x7f == \\(priority - places\\.first \\+ 1\\) as u32",
       "law": "FerroLean.Bindings.Avalonia.JoinedTurns.the_same_jobs_run"
     },
     {
       "id": "avalonia.dispatcher.one_more_is_written",
-      "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroJobs.cs",
-      "pattern": "Interlocked\\.CompareExchange\\(ref last, seen \\+ 1, seen\\);\\s*if \\(now == seen\\) return;",
+      "file": "bindings/avalonia/native/src/shared.rs",
+      "pattern": "if last\\.compare_exchange\\(seen, seen \\+ 1, Ordering::AcqRel, Ordering::Acquire\\)\\.is_ok\\(\\) \\{\\s*return true;",
       "law": "FerroLean.Bindings.Avalonia.JoinedTurns.one_call_for_a_row"
     },
     {
       "id": "avalonia.dispatcher.next_one_at_once",
-      "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroJobs.cs",
-      "pattern": "uint first = 1u << 31 \\| \\(uint\\)\\(priority - _places\\.First \\+ 1\\) << 24;\\s*for \\(uint seen = Volatile\\.Read\\(ref last\\); seen >= first \\+ 2",
+      "file": "bindings/avalonia/native/src/shared.rs",
+      "pattern": "let first = 1_u32 << 31 \\| \\(\\(priority - places\\.first \\+ 1\\) as u32\\) << 24;[\\s\\S]*?if seen >= first \\+ 2",
       "law": "FerroLean.Bindings.Avalonia.JoinedTurns.one_less_is_the_next_turn"
     },
     {
@@ -61241,8 +61241,8 @@
     },
     {
       "id": "avalonia.values.read_in_place",
-      "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroSlots.cs",
-      "pattern": "& s_arena\\) != 0 \\? \\*\\(byte\\*\\*\\)payload : payload;",
+      "file": "bindings/avalonia/native/src/shared.rs",
+      "pattern": "& LAYOUT\\.arena_bit != 0 \\{ payload\\.cast::<\\*mut u8>\\(\\)\\.read\\(\\) \\} else \\{ payload \\}",
       "law": "FerroLean.Bindings.Avalonia.OperationLaws.read_costs_no_call"
     },
     {
@@ -61691,8 +61691,8 @@
     },
     {
       "id": "avalonia.signals.atomic_words",
-      "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroSharedMemory.cs",
-      "pattern": "Volatile\\.Write\\(ref _table->Values\\[slot\\], bits\\);\\s*Interlocked\\.Or\\(ref _table->Dirty\\[slot >> 6\\]",
+      "file": "bindings/avalonia/native/src/shared.rs",
+      "pattern": "\\.store\\(bits, Ordering::Release\\);\\s*AtomicU64::from_ptr\\(\\(\\*table\\)\\.dirty\\.add\\(\\(slot >> 6\\) as usize\\)\\)\\.fetch_or\\(",
       "law": "FerroLean.Bindings.Avalonia.BoundaryRules.breaches_are_the_named_debts"
     },
     {
@@ -61763,8 +61763,8 @@
     },
     {
       "id": "avalonia.values.filter_then_compare",
-      "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroSlots.cs",
-      "pattern": "uint hits = MayHave\\(target, id\\) \\? Vector128\\.Equals\\(",
+      "file": "bindings/avalonia/native/src/shared.rs",
+      "pattern": "if may_have\\(target, id\\) \\{ among_eight\\(",
       "law": "FerroLean.Bindings.Avalonia.SlotReading.every_read_agrees"
     },
     {
@@ -61823,8 +61823,8 @@
     },
     {
       "id": "avalonia.values.seen_by_the_same_holder",
-      "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroSlots.cs",
-      "pattern": "if \\(seen\\[0\\] != \\*\\(ulong\\*\\)\\(target \\+ s_holder\\) \\|\\| seen\\[1\\] != \\*s_version\\) Inherit\\(",
+      "file": "bindings/avalonia/native/src/shared.rs",
+      "pattern": "if seen\\.read\\(\\) != holder\\(target\\) \\|\\| seen\\.add\\(1\\)\\.read\\(\\) != inherited_version\\(\\) \\{\\s*inherit\\(",
       "law": "FerroLean.Bindings.Avalonia.SeenValues.what_was_seen_is_read"
     },
     {
@@ -61871,14 +61871,14 @@
     },
     {
       "id": "avalonia.values.new_slot_is_asked_for",
-      "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroSlots.cs",
-      "pattern": "if \\(MayHave\\(target, id\\) \\|\\| \\(answer & 1L << 32\\) == 0 \\|\\| slot == 8 \\|\\| \\(state & s_higher\\) != 0\\) return false;",
+      "file": "bindings/avalonia/native/src/shared.rs",
+      "pattern": "if may_have\\(target, id\\) \\|\\| answer & 1_i64 << 32 == 0 \\|\\| slot == 8 \\|\\| count\\.read\\(\\) >> LAYOUT\\.higher_bit & 1 != 0 \\{\\s*return false;",
       "law": "FerroLean.Bindings.Avalonia.DirectWrite.put_is_the_write_of_the_store"
     },
     {
       "id": "avalonia.values.borrowed_value_is_not_written",
-      "file": "bindings/avalonia/src/Avalonia.Base/Runtime/AvaloniaObjectRuntime.cs",
-      "pattern": "if \\(FerroSlots\\.IsLent\\(_address, at\\)\\) return false;\\s*Unsafe\\.CopyBlockUnaligned\\(FerroSlots\\.At\\(_address, at\\), room,",
+      "file": "bindings/avalonia/native/src/shared.rs",
+      "pattern": "if is_lent\\(target, slot\\) \\{\\s*return LEFT;\\s*\\}\\s*std::ptr::copy_nonoverlapping\\(value\\.cast::<u8>\\(\\), at\\(target, slot\\),",
       "law": "FerroLean.Bindings.Avalonia.DirectWrite.put_is_the_write_of_the_store"
     },
     {
@@ -61907,8 +61907,8 @@
     },
     {
       "id": "avalonia.sets_of_changes.room_then_marked",
-      "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroChanges.cs",
-      "pattern": "if \\(list->Count == list->Capacity\\) FerroNative\\.Check\\(FerroImports\\.ChangesTake\\(\\)\\);\\s*uint before = record->Dirty;\\s*record->Dirty = before \\| effects;\\s*if \\(before != 0\\) return;",
+      "file": "bindings/avalonia/native/src/shared.rs",
+      "pattern": "if \\(\\*changes\\)\\.count\\.get\\(\\) == \\(\\*changes\\)\\.capacity \\{\\s*check\\(ferro_avalonia_changes_take\\(\\)\\);\\s*\\}\\s*let before = \\(\\*record\\)\\.dirty\\.get\\(\\);\\s*\\(\\*record\\)\\.dirty\\.set\\(before \\| effects\\);\\s*if before != 0 \\{\\s*return;",
       "law": "FerroLean.Bindings.Avalonia.ChangeTakes.making_room_first_keeps_it"
     },
     {

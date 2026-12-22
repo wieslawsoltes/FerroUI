@@ -3,7 +3,7 @@ import FerroLean.Src.FerroUIBase.CompactSlotWrites
 /-!
   # FerroLean.Bindings.Avalonia.SlotReading
 
-  What .NET reads without a call (`FerroUI.Avalonia.Interop/FerroSlots.cs`, `SlotOf`, `At` and `HasElsewhere`): the presence bit, the compare of
+  What .NET reads without a call (`shared::slots`, from which `FerroSlots` is written: `SlotOf`, `At` and `HasElsewhere`): the presence bit, the compare of
   eight numbers, the arena bit, and the pointer to the rare block for what is in no slot. For every state a store can
   be in between two of its steps, the answer is the one of FerroUI. No code of .NET runs inside a step: what calls out
   (a coercion, a notification) does so before or after it.

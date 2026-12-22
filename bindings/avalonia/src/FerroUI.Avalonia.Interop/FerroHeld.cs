@@ -12,14 +12,9 @@ public interface IFerroHolder
 /// <summary>What FerroUI has of an object of .NET (<c>Form</c> in <c>managed_object.rs</c>): the weak handle of the one that keeps it with the
 /// place there, and a serial that tells it from what has the place later. The number 0 is no object.</summary>
 [StructLayout(LayoutKind.Sequential)]
-public readonly struct FerroObjectForm(ulong number, ulong serial)
+public readonly partial struct FerroObjectForm(ulong number, ulong serial)
 {
-    private const int PlaceBits = 16;
     public readonly ulong Number = number, Serial = serial;
-
-    internal static FerroObjectForm Of(nint holder, int place, ulong serial) => new((ulong)holder << PlaceBits | (uint)place, serial);
-    internal nint Holder => (nint)(Number >> PlaceBits);
-    internal int Place => (ushort)Number;
 }
 
 /// <summary>The objects of .NET somebody keeps for FerroUI. The collector sees them here: FerroUI keeps nothing of .NET alive. FerroUI counts its

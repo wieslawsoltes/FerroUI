@@ -1,5 +1,3 @@
-using System.Numerics;
-
 namespace FerroUI.Avalonia.Interop;
 
 /// <summary>What FerroUI has for a dispatcher of .NET (`managed_jobs.rs`): the turns of its jobs, what runs them, and its timers. Who has the jobs is derived from it.</summary>
@@ -29,17 +27,10 @@ public abstract unsafe partial class FerroJobs
     /// <summary>Does what FerroUI asks for: runs a job or a tick, or asks the platform.</summary>
     protected abstract long Ask(FerroAsk what, long value);
 
-    /// <summary>Gives a job its turn. Where the last thing FerroUI has to do is a turn of this priority, it is one more of those, which is written. Any thread.</summary>
+    /// <summary>Gives a job its turn. Any thread.</summary>
     public void Place(int priority)
     {
-        ref uint last = ref *_places.LastTurns;
-        for (uint seen = Volatile.Read(ref last); (seen >> 24 & 0x7F) == (uint)(priority - _places.First + 1) && (seen & 0xFFFFFF) != 0xFFFFFF;)
-        {
-            uint now = Interlocked.CompareExchange(ref last, seen + 1, seen);
-            if (now == seen) return;
-            seen = now;
-        }
-        FerroNative.Check(FerroImports.JobsPost(_places.Jobs, priority));
+        if (!FerroTurns.Add(in _places, priority)) FerroNative.Check(FerroImports.JobsPost(_places.Jobs, priority));
         GC.KeepAlive(this);
     }
 
@@ -47,15 +38,8 @@ public abstract unsafe partial class FerroJobs
     /// but the last job has happened since. FerroUI looks at its timers after a millisecond at most.</summary>
     private bool GoesOn(int priority)
     {
-        ref uint last = ref *_places.LastTurns;
-        uint first = 1u << 31 | (uint)(priority - _places.First + 1) << 24;
-        for (uint seen = Volatile.Read(ref last); seen >= first + 2 && seen <= first + 0xFFFFFF;)
-        {
-            if (*_places.GoesOn == 0 || _places.First + BitOperations.Log2(Volatile.Read(ref *_places.Waiting)) != priority || Ask(FerroAsk.Now, 0) != _since) return false;
-            uint now = Interlocked.CompareExchange(ref last, seen - 1, seen);
-            if (now == seen) return true;
-            seen = now;
-        }
+        while (FerroTurns.Following(in _places, priority) is not 0 and var seen && Ask(FerroAsk.Now, 0) == _since)
+            if (FerroTurns.Take(in _places, seen)) return true;
         return false;
     }
 

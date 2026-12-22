@@ -16,7 +16,7 @@ use std::sync::atomic::{AtomicBool, AtomicI32, AtomicU32, AtomicU64, Ordering};
 /// The records of a block, of which .NET has the same number (`FerroTrees.Record`).
 const BLOCK: usize = 1024;
 
-/// A mark of a record: FerroUI tells .NET what happens to the element, for its class was told before the element was made, or .NET told of it itself.
+/// A mark of a record: FerroUI tells .NET what happens to the element, for its class was told before the element was made, or .NET told of it itself. [`Record::is_known`] reads it.
 const KNOWN: u8 = 1;
 /// Another one: something is in a table by the address of the object.
 const HELD: u8 = 1 << 1;
@@ -66,12 +66,6 @@ impl Record {
         self.class.get().into()
     }
 
-    /// Whether somebody in .NET may listen to the property with a number on this object.
-    #[inline]
-    pub(crate) fn is_heard(&self, id: u32) -> bool {
-        self.heard().have(id)
-    }
-
     /// The properties somebody in .NET listens to on this object.
     #[inline]
     pub(crate) fn heard(&self) -> Marks {
@@ -103,12 +97,6 @@ impl Record {
     #[inline]
     fn mark(&self, mark: u8) {
         self.marks.set(self.marks.get() | mark);
-    }
-
-    /// Whether FerroUI tells .NET what happens to the element.
-    #[inline]
-    pub(crate) fn is_known(&self) -> bool {
-        self.has(KNOWN)
     }
 
     /// It does from now on.

@@ -1,7 +1,7 @@
 /-!
   # FerroLean.Bindings.Avalonia.SeenValues
 
-  What .NET reads of an inherited property without a call (`FerroUI.Avalonia.Interop/FerroSlots.cs`, `Inherited`).
+  What .NET reads of an inherited property without a call (`shared::slots`, `inherited`).
 
   An object knows its holder: the nearest object above it with a value of any inherited property. What the last read of a
   property found is used again for every object with the same holder and no value of its own, while no inherited value changed
