@@ -113,6 +113,13 @@ def main():
             if "--write" in sys.argv:
                 with open(path, "w", encoding="utf-8") as out:
                     out.write(text)
+    # A project none of whose classes has a handler any more has no such file.
+    for project in sorted(os.listdir(SOURCE)):
+        path = os.path.join(SOURCE, project, "Generated", "Hears.g.cs")
+        if project not in projects and os.path.exists(path):
+            stale.append(os.path.relpath(path, SOURCE))
+            if "--write" in sys.argv:
+                os.remove(path)
     if stale and "--write" not in sys.argv:
         print("not what the handlers say, run `hears.py --write`: " + ", ".join(stale))
         return 1

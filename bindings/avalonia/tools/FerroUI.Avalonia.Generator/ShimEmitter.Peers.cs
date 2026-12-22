@@ -16,6 +16,7 @@ internal sealed partial class ShimEmitter
     {
         if (t.Name == "AutomationPeer" || !AbiBinder.IsPeer(t) || !_kernel.ExplicitMembers.Contains($"{Peers}.PeerKind::V:{t.Name}")) return;
         sb.AppendLine($"{indent}private protected override global::{Peers}.PeerKind Kind => global::{Peers}.PeerKind.{t.Name};");
+        if (!t.IsAbstract) sb.AppendLine($"{indent}private protected override bool IsOfApplication => GetType() != typeof({FormatType(t)});");
         // A member that hears the control, which a class of an application overrides.
         if (t.GetMethod("OwnerPropertyChanged", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.DeclaredOnly) is { IsFamily: true } hears && hears.Attributes.HasFlag(MethodAttributes.NewSlot)
             && !_kernel.ExplicitMembers.Contains($"{t.FullName}::M:HearOwner`0()"))

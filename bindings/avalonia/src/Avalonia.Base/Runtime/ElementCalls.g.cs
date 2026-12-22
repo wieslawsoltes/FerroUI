@@ -44,6 +44,10 @@ namespace Avalonia
         internal virtual bool ElementRegisterPresenter(nint presenter) { return default; }
         bool IFerroElement.ElementRegisterPresenter(nint presenter) => ElementRegisterPresenter(presenter);
 
+        /// <summary>Makes the automation peer of a control whose class says which it has.</summary>
+        internal virtual ulong ElementCreatePeer() { return default; }
+        ulong IFerroElement.ElementCreatePeer() => ElementCreatePeer();
+
         /// <summary>Whether item <c>index</c> needs a container of its own, and the key it is recycled under (0: never).</summary>
         internal virtual bool ElementNeedsContainer(int index, out long recycleKey) { recycleKey = default; return default; }
         bool IFerroElement.ElementNeedsContainer(int index, out long recycleKey) => ElementNeedsContainer(index, out recycleKey);
@@ -120,6 +124,10 @@ namespace Avalonia
         internal virtual void ElementMember(int member) { }
         void IFerroElement.ElementMember(int member) => ElementMember(member);
 
+        /// <summary>Calls such a member that takes more than its number, which lies in the place of the four numbers: one that changes a value both sides have in the same form (<c>changes</c>), an event with some (<c>values</c>), or one with a number of what it takes (<c>parameters</c>).</summary>
+        internal virtual void ElementMemberWith(int member, Span<double> values) { }
+        void IFerroElement.ElementMemberWith(int member, Span<double> values) => ElementMemberWith(member, values);
+
         /// <summary>Whether the command of the object can run, or runs it.</summary>
         internal virtual bool ElementCommand(bool execute) { return default; }
         bool IFerroElement.ElementCommand(bool execute) => ElementCommand(execute);
@@ -176,8 +184,8 @@ namespace Avalonia
         internal virtual int ElementPageEvent(nint what) { return default; }
         int IFerroElement.ElementPageEvent(nint what) => ElementPageEvent(what);
 
-        /// <summary>Calls the member a class overrides, by its number in <c>members</c>, with a number of what it takes.</summary>
-        internal virtual void ElementMemberWith(int member, long value) { }
-        void IFerroElement.ElementMemberWith(int member, long value) => ElementMemberWith(member, value);
+        /// <summary>Asks the member a class overrides that answers yes or no, by its number in <c>members</c> (<c>asks</c>).</summary>
+        internal virtual bool ElementMemberIs(int member) { return default; }
+        bool IFerroElement.ElementMemberIs(int member) => ElementMemberIs(member);
     }
 }
