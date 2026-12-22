@@ -24,6 +24,12 @@ class Pulled(unittest.TestCase):
         for pattern, reason in record["kept"].items():
             self.assertGreater(len(reason.split()), 4, pattern)
 
+    def test_types_are_found_with_what_can_see_them(self):
+        text = "namespace A\n{\n    internal static class Outer\n    {\n        public struct Inner { }\n        public static int Twice(this int one) => one * 2;\n    }\n}\n"
+        self.assertEqual([(modifiers.strip(), name) for _, modifiers, name in pulled.TYPE.findall(text)], [("internal static", "Outer"), ("public", "Inner")])
+        self.assertEqual(pulled.EXTENSION.findall(text), ["Twice"])
+        self.assertEqual(pulled.TYPE.findall(pulled.ASIDE.sub("", "#if !BUILDTASK\n    public\n#endif\n    static class Seen { } // class Aside"))[0][1].split(), ["public", "static"])
+
 
 if __name__ == "__main__":
     unittest.main()

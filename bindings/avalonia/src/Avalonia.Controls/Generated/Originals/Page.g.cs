@@ -26,10 +26,6 @@ namespace Avalonia.Controls
             });
         }
 
-        protected virtual void OnNavigatedTo(NavigatedToEventArgs args) => NavigatedTo?.Invoke(this, args);
-        protected virtual void OnNavigatedFrom(NavigatedFromEventArgs args) => NavigatedFrom?.Invoke(this, args);
-        protected virtual bool OnSystemBackButtonPressed() => false;
-        internal void SendNavigatedTo(NavigatedToEventArgs args) => OnNavigatedTo(args);
         internal async Task SendNavigatingAsync(NavigatingFromEventArgs args)
         {
             OnNavigatingFrom(args);
@@ -46,7 +42,5 @@ namespace Avalonia.Controls
                 }
             }
         }
-
-        internal void SendNavigatedFrom(NavigatedFromEventArgs args) => OnNavigatedFrom(args);
     }
 }

@@ -10,7 +10,7 @@ using Avalonia.PropertyStore;
 
 namespace Avalonia.Styling
 {
-    public abstract partial class StyleBase
+    public abstract partial class StyleBase : IStyle, IAddChild
     {
         private AvaloniaList<IStyle>? _children;
         private IResourceDictionary? _resources;

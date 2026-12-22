@@ -53,6 +53,7 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_android_keyboard_device_instance(std::ptr::null_mut()) } < 0, "ferro_android_keyboard_device_instance");
     assert!(unsafe { ferro_android_keyboard_device_new(std::ptr::null_mut()) } < 0, "ferro_android_keyboard_device_new");
     assert!(unsafe { ferro_android_keyboard_device_convert_key(0, std::ptr::null_mut()) } < 0, "ferro_android_keyboard_device_convert_key");
+    assert!(unsafe { ferro_android_rendering_mode_to_string(-1, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_android_rendering_mode_to_string");
     assert!(unsafe { ferro_application_lifetime_new(std::ptr::null_mut()) } < 0, "ferro_application_lifetime_new");
     assert!(unsafe { ferro_android_back_requested_event_args_new(std::ptr::null_mut()) } < 0, "ferro_android_back_requested_event_args_new");
     assert!(unsafe { ferro_android_back_requested_event_args_handled(0, std::ptr::null_mut()) } < 0, "ferro_android_back_requested_event_args_handled");

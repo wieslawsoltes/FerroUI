@@ -71,6 +71,18 @@ impl PlatformDetails for Ios {
         if features[feature::METAL] {
             libs.push("framework=Metal");
         }
+        if features[feature::DAWN] {
+            for lib in [
+                "framework=Foundation",
+                "framework=IOSurface",
+                "framework=Metal",
+                "framework=QuartzCore",
+            ] {
+                if !libs.contains(&lib) {
+                    libs.push(lib);
+                }
+            }
+        }
 
         libs.iter().map(|s| s.to_string()).collect()
     }

@@ -38,6 +38,11 @@ public static unsafe class FerroBound
         return room;
     }
 
+    /// <summary>Texts as one, with a zero between them, and back.</summary>
+    public static string Joined(Dictionary<string, string> texts) => string.Join('\0', texts.Select(static one => one.Key + '\0' + one.Value));
+    public static string[] Split(string texts) => texts.Length == 0 ? [] : texts.Split('\0');
+    public static Dictionary<string, string> Pairs(string texts) => Split(texts).Chunk(2).ToDictionary(static one => one[0], static one => one[1]);
+
     /// <summary>The room for a list or a text FerroUI writes. It grows when the number of the items says so.</summary>
     public ref struct List<T>(T* room, long size) where T : unmanaged
     {

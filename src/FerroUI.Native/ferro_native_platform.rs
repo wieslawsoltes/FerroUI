@@ -342,6 +342,19 @@ impl FerroNativePlatform {
                     *self.platform_graphics.borrow_mut() = Some(Arc::new(metal));
                     break;
                 }
+                FerroNativeRenderingMode::Dawn => {
+                    if !ferroui_base::platform::render_interface_supports_dawn() {
+                        continue;
+                    }
+                    #[cfg(feature = "dawn")]
+                    {
+                        if let Some(dawn) = crate::dawn::MacOSDawnSupport::try_initialize(None, None, None) {
+                            *self.platform_graphics.borrow_mut() = Some(dawn);
+                            break;
+                        }
+                    }
+                    continue;
+                }
                 FerroNativeRenderingMode::Software => break,
             }
         }

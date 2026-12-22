@@ -102,6 +102,10 @@ platform-menu = []
 # (`ferroui-desktop/trackpad-scroll`, `ferroui/trackpad-scroll`). Without it the wheel events of a
 # trackpad scroll as those of a mouse, as on main.
 trackpad-scroll = ["ferroui-base/trackpad-scroll"]
+# Opt-in Dawn (WebGPU over Metal) platform graphics and CAMetalLayer surface integration (#2418).
+# Off by default so default macOS native Graphite Metal builds carry zero Dawn dependency or
+# startup overhead.
+dawn = ["dep:ferroui-dawn"]
 
 [dependencies]
 ferroui-base.workspace = true
@@ -117,6 +121,8 @@ url.workspace = true
 # Printing through the print panel of AppKit (`printing`, #1888): the print provider of a top level
 # and the PDF writer of its pages. Optional: an application that does not print links none of it.
 ferroui-printing = { workspace = true, optional = true }
+# Opt-in Dawn (WebGPU) platform contracts (feature `dawn`, #2418).
+ferroui-dawn = { workspace = true, optional = true }
 
 # The spell checker of AppKit (`spell_checker.rs`, #1261) and the notifications of the
 # UserNotifications framework (`app_notification_manager.rs`, #1276, #1868), reached through the

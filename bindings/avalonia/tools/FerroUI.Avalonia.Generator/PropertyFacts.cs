@@ -23,7 +23,8 @@ internal sealed class PropertyFacts
         [property: JsonPropertyName("validates")] bool Validates = false,
         // The values the property does not take: "NaN, Infinite, Negative, Zero, Undefined", and the greatest one it takes.
         [property: JsonPropertyName("refuses")] string? Refuses = null,
-        [property: JsonPropertyName("most")] double? Most = null);
+        [property: JsonPropertyName("most")] double? Most = null,
+        [property: JsonPropertyName("owner")] string? Owner = null);
 
     public sealed record Override(
         [property: JsonPropertyName("type")] string Type,
@@ -49,6 +50,9 @@ internal sealed class PropertyFacts
 
     /// <summary>The defaults no literal can say, for a person to read.</summary>
     [JsonPropertyName("unknown")] public SortedSet<string> Unknown { get; init; } = new(StringComparer.Ordinal);
+
+    /// <summary>The names of what is not known, without what is said of it.</summary>
+    [JsonIgnore] public HashSet<string> Unsaid => field ??= Unknown.Select(static text => text.Split(':')[0]).ToHashSet(StringComparer.Ordinal);
 
     private static readonly JsonSerializerOptions s_options = new()
     {
@@ -80,7 +84,7 @@ internal sealed class PropertyFacts
         var element = property.Assembly.GetType("Avalonia.AvaloniaObject")!;
         var registry = property.Assembly.GetType("Avalonia.AvaloniaPropertyRegistry")!;
         var types = loaded.SelectMany(TypesOf).Where(type => !type.ContainsGenericParameters)
-            .Where(type => element.IsAssignableFrom(type) || type.GetFields(BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly).Any(field => property.IsAssignableFrom(field.FieldType))).ToList();
+            .Where(type => element.IsAssignableFrom(type) || StaticFields(type).Any(field => property.IsAssignableFrom(field.FieldType))).ToList();
         var failed = new HashSet<Type>();
         foreach (var type in types)
             try { RuntimeHelpers.RunClassConstructor(type.TypeHandle); }
@@ -91,22 +95,26 @@ internal sealed class PropertyFacts
             }
         bool Runs(Type? type) => type is null || !failed.Contains(type) && Runs(type.BaseType);
 
-        var fields = types.SelectMany(type => type.GetFields(BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly))
+        var fields = types.SelectMany(StaticFields)
             .Where(field => property.IsAssignableFrom(field.FieldType)).Select(field => (Field: field, Value: Value(field))).Where(pair => pair.Value != null).ToList();
         var declared = fields.Where(pair => (Type)Get(pair.Value!, "OwnerType")! == pair.Field.DeclaringType && pair.Field.DeclaringType!.IsVisible).DistinctBy(pair => pair.Value, ReferenceEqualityComparer.Instance)
             .ToDictionary(pair => pair.Value!, pair => pair.Field, ReferenceEqualityComparer.Instance);
+        // A class that is no element has properties for others: those are the same, whoever adds itself to the owners.
+        foreach (var (field, value) in fields.Where(pair => pair.Field.DeclaringType!.IsVisible && !element.IsAssignableFrom(pair.Field.DeclaringType))) declared.TryAdd(value!, field);
         // A direct property with another owner is an object of its own with the number of the first, which the registry finds by it.
         var properties = property.Assembly.GetType("Avalonia.AvaloniaPropertyRegistry")!;
         var all = properties.GetProperty("Instance", BindingFlags.Public | BindingFlags.Static)!.GetValue(null)!;
         var byNumber = properties.GetMethod("FindRegistered", BindingFlags.NonPublic | BindingFlags.Instance, [typeof(int)])!;
         var number = property.GetProperty("Id", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance)!;
+        // A class that does not see the protected field of the first owner has the property from a class between them that shows it.
+        FieldInfo? Home(FieldInfo field, object value) => declared.GetValueOrDefault(value) is not { } home ? null
+            : home.IsFamily && !home.DeclaringType!.IsAssignableFrom(field.DeclaringType) && fields.Find(pair => ReferenceEquals(pair.Value, value) && pair.Field.IsPublic && home.DeclaringType.IsAssignableFrom(pair.Field.DeclaringType)).Field is { } shown ? shown : home;
         foreach (var (field, value) in fields)
             facts.Add($"{field.DeclaringType!.FullName}.{field.Name}", field.DeclaringType!, value!,
-                declared.GetValueOrDefault(field.FieldType.Name == "DirectProperty`2" ? byNumber.Invoke(all, [number.GetValue(value)]) ?? value! : value!));
+                Home(field, field.FieldType.Name == "DirectProperty`2" ? byNumber.Invoke(all, [number.GetValue(value)]) ?? value! : value!));
 
         var routed = property.Assembly.GetType("Avalonia.Interactivity.RoutedEvent")!;
-        var events = loaded.SelectMany(TypesOf).Where(type => type.IsVisible && !type.ContainsGenericParameters)
-            .SelectMany(type => type.GetFields(BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly)).Where(field => routed.IsAssignableFrom(field.FieldType))
+        var events = loaded.SelectMany(TypesOf).Where(type => type.IsVisible && !type.ContainsGenericParameters).SelectMany(StaticFields).Where(field => routed.IsAssignableFrom(field.FieldType))
             .Select(field => (Field: field, Value: Value(field))).Where(pair => pair.Value != null).ToList();
         var home = events.Where(pair => (Type)Get(pair.Value!, "OwnerType")! == pair.Field.DeclaringType).DistinctBy(pair => pair.Value, ReferenceEqualityComparer.Instance)
             .ToDictionary(pair => pair.Value!, pair => pair.Field, ReferenceEqualityComparer.Instance);
@@ -124,7 +132,7 @@ internal sealed class PropertyFacts
             foreach (var value in registered.SelectMany(method => ((System.Collections.IEnumerable)method.Invoke(instance, [type])!).Cast<object>()).Distinct())
                 facts.AddOverride(type, value);
 
-        foreach (var type in loaded.SelectMany(TypesOf).Where(type => type.IsVisible && !type.ContainsGenericParameters && !type.IsEnum && !type.IsInterface && !typeof(Delegate).IsAssignableFrom(type) && Runs(type)).OrderBy(Depth).ThenBy(type => type.FullName, StringComparer.Ordinal))
+        foreach (var type in loaded.SelectMany(TypesOf).Where(type => !type.ContainsGenericParameters && !type.IsEnum && !type.IsInterface && !type.Name.StartsWith('<') && type.Namespace?.StartsWith("CompiledAvaloniaXaml", StringComparison.Ordinal) != true && !typeof(Delegate).IsAssignableFrom(type) && Runs(type)).OrderBy(Depth).ThenBy(type => type.FullName, StringComparer.Ordinal))
             facts.AddValues(type, field => property.IsAssignableFrom(field) || routed.IsAssignableFrom(field));
         return facts;
     }
@@ -133,10 +141,10 @@ internal sealed class PropertyFacts
 
     private void AddValues(Type type, Func<Type, bool> isRegistered)
     {
-        const BindingFlags Own = BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly;
-        foreach (var field in type.GetFields(Own).Where(field => !field.IsLiteral && !isRegistered(field.FieldType))) Record(field.Name, field.FieldType, () => field.GetValue(null));
-        foreach (var member in type.GetProperties(Own).Where(p => p.GetIndexParameters().Length == 0 && p.GetGetMethod() != null)) Record(member.Name, member.PropertyType, () => member.GetSetMethod() != null && !member.PropertyType.IsValueType ? null : member.GetValue(null));
-        if (type.IsAbstract || type.IsValueType || type.GetConstructor(Type.EmptyTypes) is null) return;
+        const BindingFlags Own = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.DeclaredOnly;
+        foreach (var field in StaticFields(type).Where(field => !field.IsLiteral && !isRegistered(field.FieldType))) Record(field.Name, field.FieldType, () => field.GetValue(null));
+        foreach (var member in type.GetProperties(Own).Where(p => p.GetIndexParameters().Length == 0 && p.GetGetMethod(true) is { IsPrivate: false })) Record(member.Name, member.PropertyType, () => member.GetSetMethod() != null && !member.PropertyType.IsValueType ? null : member.GetValue(null));
+        if (type.IsAbstract || type.IsValueType || !type.IsVisible || type.GetConstructor(Type.EmptyTypes) is null) return;
         object first, second;
         try { (first, second) = (Activator.CreateInstance(type)!, Activator.CreateInstance(type)!); }
         catch (Exception) { return; }
@@ -158,9 +166,25 @@ internal sealed class PropertyFacts
         void Record(string name, Type kind, Func<object?> get)
         {
             // What only another member of the class says is made by hand.
-            try { if (Expression(get(), kind) is { } value && !value.StartsWith(TypeName(type) + ".", StringComparison.Ordinal)) Values[$"{type.FullName}.{name}"] = value; } catch (Exception) { }
+            object? known;
+            try { known = get(); } catch (Exception e) { Unknown.Add($"{type.FullName}.{name}: {(e.InnerException ?? e).GetType().Name}"); return; }
+            var key = $"{type.FullName}.{name}";
+            if (known is null || known.GetType() == type && Number(known, BindingFlags.Public | BindingFlags.NonPublic) is null && IsDefault(type, known)) return;
+            string? value = known.GetType() == type ? Number(known, BindingFlags.Public | BindingFlags.NonPublic) : null;
+            try { value ??= Expression(known, kind); } catch (Exception) { }
+            if (value is not null && !value.StartsWith(TypeName(type) + ".", StringComparison.Ordinal)) Values[key] = value;
+            else if (!IsDefault(known.GetType(), known)) Unknown.Add($"{key}: a {known.GetType().Name}");
         }
     }
+
+    /// <summary>What a type declares for all, for applications or for the packages.</summary>
+    private static IEnumerable<FieldInfo> StaticFields(Type type)
+        => type.GetFields(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.DeclaredOnly).Where(static field => !field.IsPrivate && !field.Name.StartsWith('<'));
+
+    /// <summary>A structure that is one number, made from it.</summary>
+    private static string? Number(object value, BindingFlags constructors)
+        => value.GetType() is { IsValueType: true, IsEnum: false, IsPrimitive: false } type && type.GetFields(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance) is [{ FieldType.IsPrimitive: true } only]
+            && type.GetConstructor(constructors | BindingFlags.Instance, [only.FieldType]) != null && Literal(only.GetValue(value)!) is { } number ? $"new {TypeName(type)}({number})" : null;
 
     private readonly HashSet<string> _seen = new(StringComparer.Ordinal);
 
@@ -269,6 +293,7 @@ internal sealed class PropertyFacts
         if (value != null && !IsDefault(type, value) && (literal = Literal(value) ?? Expression(value, typeof(object))) == null) Unknown.Add($"{name}: {value.GetType().FullName}");
         var fact = new Fact(literal, mode is "Default" or "OneWay" ? null : mode, (bool)Get(property, "Inherits")!, null, Validates(property, owner));
         fact = WithLimits(fact, name, property, type);
+        if ((Type)Get(property, "OwnerType")! is var registered && registered != owner && registered.IsVisible && registered != typeof(object)) fact = fact with { Owner = TypeName(registered) };
         if (fact != new Fact(null, null, false)) Properties[name] = fact;
     }
 
@@ -349,6 +374,9 @@ internal sealed class PropertyFacts
             case float number: return number.ToString("R", CultureInfo.InvariantCulture) + "f";
             case int number: return number == int.MaxValue ? "int.MaxValue" : number == int.MinValue ? "int.MinValue" : number.ToString(CultureInfo.InvariantCulture);
             case long number: return number.ToString(CultureInfo.InvariantCulture) + "L";
+            case uint number: return number.ToString(CultureInfo.InvariantCulture) + "u";
+            case ulong number: return number.ToString(CultureInfo.InvariantCulture) + "ul";
+            case byte or sbyte or short or ushort: return Convert.ToInt32(value, CultureInfo.InvariantCulture).ToString(CultureInfo.InvariantCulture);
             case decimal number: return number == decimal.MaxValue ? "decimal.MaxValue" : number == decimal.MinValue ? "decimal.MinValue" : number.ToString(CultureInfo.InvariantCulture) + "m";
             case string text: return JsonSerializer.Serialize(text, s_options);
             case char letter: return $"'{(letter == '\'' || letter == '\\' ? "\\" : "")}{letter}'";
@@ -375,6 +403,7 @@ internal sealed class PropertyFacts
                 var color = Get(value, "Color")!;
                 return $"new {TypeName(type)}(0x{color.GetType().GetMethod("ToUInt32")!.Invoke(color, null):X8}u)";
         }
+        if (type.IsVisible && Number(value, BindingFlags.Public) is { } made) return made;
         // A value a static member of its class or of its base class names, as TextTrimming.None.
         for (var t = type; t != null && t != typeof(object); t = t.BaseType)
             foreach (var member in t.GetProperties(BindingFlags.Public | BindingFlags.Static).Where(p => p.GetIndexParameters().Length == 0 && t.IsVisible))

@@ -71,7 +71,7 @@ namespace Avalonia.Media.TextFormatting
                 (text.IsFirstLine, text.IsCollapsible) = (paragraph.FirstLineInParagraph ? 1 : 0, paragraph.AlwaysCollapsible ? 1 : 0);
                 (text.LineHeight, text.Indent, text.LetterSpacing) = (paragraph.LineHeight, paragraph.Indent, paragraph.LetterSpacing);
             }
-            FerroSharedRing.FlushIfPending();
+            FerroChanges.TakeIfPending();
             var made = FerroImports.TextCreate(text, isLayout, shortened, CollectionsMarshal.AsSpan(_characters), CollectionsMarshal.AsSpan(_runs), CollectionsMarshal.AsSpan(_styles), CollectionsMarshal.AsSpan(_texts), CollectionsMarshal.AsSpan(_decorations));
             GC.KeepAlive(_looks);
             return made;

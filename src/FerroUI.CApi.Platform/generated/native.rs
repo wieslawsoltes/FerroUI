@@ -16,6 +16,7 @@ pub mod enums {
             1 => Ok(::ferroui_native::FerroNativeRenderingMode::OpenGl),
             2 => Ok(::ferroui_native::FerroNativeRenderingMode::Software),
             3 => Ok(::ferroui_native::FerroNativeRenderingMode::Metal),
+            4 => Ok(::ferroui_native::FerroNativeRenderingMode::Dawn),
             _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
         }
     }
@@ -26,6 +27,7 @@ pub mod enums {
             ::ferroui_native::FerroNativeRenderingMode::OpenGl => 1,
             ::ferroui_native::FerroNativeRenderingMode::Software => 2,
             ::ferroui_native::FerroNativeRenderingMode::Metal => 3,
+            ::ferroui_native::FerroNativeRenderingMode::Dawn => 4,
         }
     }
 
@@ -52,5 +54,17 @@ impl FerroNativeMacOSPlatformOptions {
     pub fn from_rust(value: &::ferroui_native::MacOSPlatformOptions) -> Self {
         Self { show_in_dock: value.show_in_dock, disable_default_application_menu_items: value.disable_default_application_menu_items, disable_native_menus: value.disable_native_menus, disable_set_process_name: value.disable_set_process_name, disable_ferro_app_delegate: value.disable_ferro_app_delegate }
     }
+}
+
+/// Calls `ferroui_native::FerroNativeRenderingMode::to_string` (generated; see `include/ferroui_native.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ferro_native_rendering_mode_to_string(this: i32, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = crate::native::enums::ferro_native_rendering_mode_from(this)?;
+        let result = ::ferroui_native::FerroNativeRenderingMode::to_string(&receiver);
+        buffer.set(&result)?;
+        Ok(())
+    })
 }
 

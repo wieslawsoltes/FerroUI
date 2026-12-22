@@ -10,11 +10,14 @@ use ferroui_base::animation::easings::{
     ExponentialEaseOut, IEasing, QuadraticEaseInOut, QuarticEaseInOut, QuinticEaseInOut, QuinticEaseOut, SpringEasing,
 };
 use ferroui_base::animation::{Cue, KeySplineSolver};
+use ferroui_base::input::platform::KeyGestureFormatInfo;
+use ferroui_base::input::raw::RawPointerPoint;
+use ferroui_base::input::{Key, PointerPointProperties};
 use ferroui_base::media::fonts::tables::cmap::CharacterToGlyphMap;
 use ferroui_base::media::fonts::{FontCollectionBase, IFontCollectionBase};
 use ferroui_base::media::text_formatting::TextLayout;
 use ferroui_base::media::{
-    Brush, Color, Drawing, DrawingGroup, Effect, ExperimentalAcrylicMaterial, FontFamily, FontFeature, Geometry, GlyphTypeface, IExperimentalAcrylicMaterial, IPen, PathMarkupParser,
+    Brush, Color, Drawing, DrawingGroup, ExperimentalAcrylicMaterial, FontFamily, FontFeature, Geometry, GlyphTypeface, IExperimentalAcrylicMaterial, IPen, PathMarkupParser,
     PathSegment, StreamGeometryContext, SweepDirection, TextDecorationCollection, Transform,
 };
 use ferroui_base::platform::IGeometryContext;
@@ -23,9 +26,9 @@ use ferroui_base::utilities::{CultureInfo, FormatError, SpanStringTokenizer};
 use ferroui_base::Visual;
 use ferroui_capi::images::{invalidate_bitmap, target_of_handle};
 use ferroui_capi::{shim, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_INVALID_STATE, FERRO_INVALID_VALUE};
+use ferroui_capi_base::{memory, opaque, FerroBaseColor, FerroBaseCue, FerroBaseGlyphMetrics, FerroBaseMatrix, FerroBasePoint, FerroBasePointerPointProperties, FerroBaseRect, FerroBaseSize, FerroSlice};
 use ferroui_controls::shapes::Shape;
-use ferroui_capi_base::{memory, opaque, FerroBaseColor, FerroBaseCue, FerroBaseGlyphMetrics, FerroBaseMatrix, FerroBasePoint, FerroBaseRect, FerroBaseSize, FerroSlice};
-use std::os::raw::c_char;
+use std::ffi::c_char;
 use std::rc::Rc;
 
 // ---- geometries and drawings --------------------------------------------------------------------
@@ -249,6 +252,74 @@ pub unsafe extern "C" fn ferro_avalonia_font_collection_base_try_add_glyph_typef
             out.set(opaque::optional_insert_rc::<GlyphTypeface>(FontCollectionBase::try_add_glyph_typeface_from_stream(collection, &mut file)));
             Ok(())
         })
+    })
+}
+
+// ---- input --------------------------------------------------------------------------------------
+
+/// The properties of a point between two events: the buttons of the event `based_on`, and the pen of the point.
+///
+/// # Safety
+/// `out` can be written.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_pointer_point_properties_based_on(
+    based_on: FerroBasePointerPointProperties,
+    twist: f32,
+    pressure: f32,
+    x_tilt: f32,
+    y_tilt: f32,
+    out: *mut FerroBasePointerPointProperties,
+) -> FerroStatus {
+    shim::run(|| {
+        // SAFETY: the caller's.
+        let out = unsafe { shim::out(out) }?;
+        let mut point = RawPointerPoint::new();
+        (point.twist, point.pressure, point.x_tilt, point.y_tilt) = (twist, pressure, x_tilt, y_tilt);
+        out.set(FerroBasePointerPointProperties::from_rust(&PointerPointProperties::based_on(based_on.into_rust()?, point)));
+        Ok(())
+    })
+}
+
+/// How key gestures are written: with the names of the modifiers, and where `has_platform_key_overrides` with the names of keys: for each the
+/// number of the key, a tab, its name and a NUL.
+///
+/// # Safety
+/// The texts have their lengths, and `out` can be written.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_key_gesture_format_info_new(
+    has_platform_key_overrides: bool,
+    platform_key_overrides: *const c_char,
+    platform_key_overrides_length: i64,
+    meta: *const c_char,
+    meta_length: i64,
+    ctrl: *const c_char,
+    ctrl_length: i64,
+    alt: *const c_char,
+    alt_length: i64,
+    shift: *const c_char,
+    shift_length: i64,
+    out: *mut FerroHandle,
+) -> FerroStatus {
+    shim::run(|| {
+        // SAFETY: the caller's.
+        let out = unsafe { shim::out(out) }?;
+        // SAFETY: the caller's, for each of the texts.
+        let (names, meta, ctrl, alt, shift) = unsafe {
+            (
+                shim::text(platform_key_overrides, platform_key_overrides_length)?,
+                shim::text(meta, meta_length)?,
+                shim::text(ctrl, ctrl_length)?,
+                shim::text(alt, alt_length)?,
+                shim::text(shift, shift_length)?,
+            )
+        };
+        let names = names.split('\0').filter_map(|name| {
+            let (key, name) = name.split_once('\t')?;
+            Some((Key::from_value(key.parse().ok()?)?, name.to_string()))
+        });
+        let names = has_platform_key_overrides.then(|| names.collect());
+        out.set(opaque::insert(KeyGestureFormatInfo::new(names, meta, ctrl, alt, shift)));
+        Ok(())
     })
 }
 
@@ -554,52 +625,6 @@ pub unsafe extern "C" fn ferro_avalonia_solid_color_brush_parse(s: *const c_char
         let brush = Brush::parse(text).map_err(|error| shim::failed_display(&error))?;
         let brush = brush.as_solid_color_brush().ok_or_else(|| shim::fault(FERRO_INVALID_VALUE, "the brush has no colour"))?;
         color.set(FerroBaseColor::from_rust(&brush.color()));
-        Ok(())
-    })
-}
-
-/// The values of the effect a text names: a blur (`which` 0) or a shadow (1).
-///
-/// # Safety
-/// `s` has `s_length` bytes and the other parameters can be written.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_effect_parse(
-    s: *const c_char,
-    s_length: i64,
-    immutable_blur_effect_radius: *mut f64,
-    immutable_drop_shadow_effect_offset_x: *mut f64,
-    immutable_drop_shadow_effect_offset_y: *mut f64,
-    immutable_drop_shadow_effect_blur_radius: *mut f64,
-    immutable_drop_shadow_effect_color: *mut FerroBaseColor,
-    immutable_drop_shadow_effect_opacity: *mut f64,
-    which: *mut i32,
-) -> FerroStatus {
-    shim::run(|| {
-        // SAFETY: the caller's.
-        let (text, which) = unsafe { (shim::text(s, s_length)?, shim::out(which)?) };
-        let effect = Effect::parse(text).map_err(|error| shim::failed_display(&error))?;
-        if let Some(blur) = effect.as_blur_effect() {
-            // SAFETY: the caller's.
-            unsafe { shim::out(immutable_blur_effect_radius) }?.set(blur.radius());
-            which.set(0);
-        } else if let Some(shadow) = effect.as_drop_shadow_effect() {
-            let values = [
-                (immutable_drop_shadow_effect_offset_x, shadow.offset_x()),
-                (immutable_drop_shadow_effect_offset_y, shadow.offset_y()),
-                (immutable_drop_shadow_effect_blur_radius, shadow.blur_radius()),
-                (immutable_drop_shadow_effect_opacity, shadow.opacity()),
-            ];
-            for (place, value) in values {
-                // SAFETY: the caller's.
-                unsafe { shim::out(place) }?.set(value);
-            }
-            // SAFETY: the caller's.
-            unsafe { shim::out(immutable_drop_shadow_effect_color) }?.set(FerroBaseColor::from_rust(&shadow.color()));
-            which.set(1);
-        } else {
-            // An effect of an application is an object of FerroUI's own.
-            return Err(shim::fault(FERRO_INVALID_VALUE, "the effect has no class of .NET"));
-        }
         Ok(())
     })
 }

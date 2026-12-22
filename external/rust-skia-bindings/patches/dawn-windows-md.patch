@@ -1,0 +1,137 @@
+FerroUI patch 1/4 for Skia m153 `third_party/dawn`: Windows `/MD` CRT consistency,
+removal of `/WHOLEARCHIVE:dawn_combined.lib`, D3D11 default on Windows, and
+system DXC/FXC (`-DDAWN_USE_BUILT_DXC=OFF`) without bundling DXC LLVM objects.
+
+Applies to Skia `m153-0.101.2` before `dawn-ios-frameworks.patch`.
+
+diff --git a/third_party/dawn/args.gni b/third_party/dawn/args.gni
+--- a/third_party/dawn/args.gni
++++ b/third_party/dawn/args.gni
+@@ -4,9 +4,11 @@
+ 
+ declare_args() {
+   # All of these are the same as Dawn's versions for backwards compatibility.
+-  dawn_enable_d3d11 = false
++  dawn_enable_d3d11 = is_win
+   dawn_enable_d3d12 = is_win
+   dawn_enable_opengles = false
+   dawn_enable_metal = is_mac || is_ios
+   dawn_enable_vulkan = is_linux || is_android
++  dawn_msvc_crt_static = false
++  dawn_use_built_dxc = false
+ }
+diff --git a/third_party/dawn/BUILD.gn b/third_party/dawn/BUILD.gn
+--- a/third_party/dawn/BUILD.gn
++++ b/third_party/dawn/BUILD.gn
+@@ -143,14 +143,15 @@ config("dawn_api_config") {
+     include_dirs = []
+   }
+   if (is_win) {
+-    ldflags = [ "/WHOLEARCHIVE:dawn_combined.lib" ]
+     libs = [
+       "onecore.lib",
+       "user32.lib",
+       "delayimp.lib",
+       "dxguid.lib",
+-      "libcpmt.lib",
+     ]
++    if (dawn_msvc_crt_static) {
++      libs += [ "libcpmt.lib" ]
++    }
+   } else {
+     libs = []
+   }
+@@ -257,6 +258,16 @@ action("dawn_cmake") {
+       "--win_vc=" + win_vc,
+       "--win_toolchain_version=" + win_toolchain_version,
+     ]
++    if (dawn_msvc_crt_static) {
++      args += [ "--msvc_crt_static=true" ]
++    } else {
++      args += [ "--msvc_crt_static=false" ]
++    }
++    if (dawn_use_built_dxc) {
++      args += [ "--dawn_use_built_dxc=true" ]
++    } else {
++      args += [ "--dawn_use_built_dxc=false" ]
++    }
+   }
+   if (is_android) {
+     args += [
+diff --git a/third_party/dawn/build_dawn.py b/third_party/dawn/build_dawn.py
+--- a/third_party/dawn/build_dawn.py
++++ b/third_party/dawn/build_dawn.py
+@@ -54,6 +54,10 @@ def main():
+       "--dawn_enable_metal", default="false", help="Enable Metal backend.")
+   parser.add_argument(
+       "--dawn_enable_vulkan", default="false", help="Enable Vulkan backend.")
++  parser.add_argument(
++      "--dawn_use_built_dxc",
++      default="false",
++      help="Build DXC from source instead of loading system DXC/FXC on Windows.")
+   args = parser.parse_args()
+ 
+   cmake_exe = shutil.which("cmake")
+@@ -75,8 +79,9 @@ def main():
+   build_targets = ["webgpu_headers_gen", "dawn_proc", "dawn_native"]
+   depfile_path = args.depfile_path
+ 
+-  # On Windows, Debug build has CRT compatibility issues with Skia (MTd vs MT).
+-  # Use RelWithDebInfo instead to keep MT, with optimization flags overridden below.
++  # On Windows, Debug build has CRT compatibility issues with Skia (MDd/MTd vs MD/MT).
++  # Use RelWithDebInfo instead to keep the configured release CRT (/MD or /MT),
++  # with optimization flags overridden below.
+   if args.build_type == "Debug" and target_os == "Windows":
+     cmake_build_type = "RelWithDebInfo"
+   else:
+@@ -117,6 +122,7 @@ def main():
+       # SPIRV_VALIDATION defaults to on in Windows builds, which we don't need
+       # in a D3D only build.
+       f"-DDAWN_ENABLE_SPIRV_VALIDATION={gn_bool_to_cmake(args.dawn_enable_vulkan)}",
++      f"-DDAWN_USE_BUILT_DXC={gn_bool_to_cmake(args.dawn_use_built_dxc)}",
+   ]
+   configure_cmd += get_third_party_locations()
+ 
+@@ -141,7 +147,7 @@ def main():
+     if args.build_type == "Debug":
+       # Override RelWithDebInfo defaults to be unoptimized and debuggable.
+       # /DNDEBUG is intentionally omitted so Dawn's debug assertions stay active.
+-      # CRT stays MT (no MTd/MT mismatch) because the build type is RelWithDebInfo.
++      # CRT stays MD or MT (never MDd/MTd) because the build type is RelWithDebInfo.
+       configure_cmd.append("-DCMAKE_CXX_FLAGS_RELWITHDEBINFO=/Od /Ob0 /Zi")
+       configure_cmd.append("-DCMAKE_C_FLAGS_RELWITHDEBINFO=/Od /Ob0 /Zi")
+       configure_cmd.append("-DDAWN_ALWAYS_ASSERT=ON")
+diff --git a/third_party/dawn/cmake_utils.py b/third_party/dawn/cmake_utils.py
+--- a/third_party/dawn/cmake_utils.py
++++ b/third_party/dawn/cmake_utils.py
+@@ -56,6 +56,10 @@ def add_common_cmake_args(parser):
+   parser.add_argument("--is_clang", action=argparse.BooleanOptionalAction)
+   parser.add_argument(
+       "--enable_rtti", action=argparse.BooleanOptionalAction, help="Enable RTTI.")
++  parser.add_argument(
++      "--msvc_crt_static",
++      default="false",
++      help="Use /MT static CRT on Windows (false selects /MD to match Rust default).")
+ 
+ def add_next_batch_to_command(base_cmd, workset):
+   if sys.platform != 'win32':
+@@ -321,10 +325,15 @@ def get_windows_settings(args):
+         "/I" + quote_if_needed(os.path.join(args.win_sdk, "Include", args.win_sdk_version, "winrt")),
+     ]
+ 
+-  # We want to build Dawn (and its dependencies) with /MT so we can statically
+-  # link it into Skia.
+-  win_cfgs.append("-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded")
+-  win_cfgs.append("-DABSL_MSVC_STATIC_RUNTIME=ON")
++  # Match Skia and Rust's Windows CRT selection: /MD by default, /MT only when
++  # +crt-static is explicitly requested.
++  use_static_crt = getattr(args, "msvc_crt_static", "false").lower() == "true"
++  if use_static_crt:
++    win_cfgs.append("-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded")
++    win_cfgs.append("-DABSL_MSVC_STATIC_RUNTIME=ON")
++  else:
++    win_cfgs.append("-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreadedDLL")
++    win_cfgs.append("-DABSL_MSVC_STATIC_RUNTIME=OFF")
+ 
+   return win_cfgs, win_cxx, win_ld
+ 

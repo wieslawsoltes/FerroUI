@@ -231,6 +231,8 @@ pub struct TopLevelImpl {
     surfaces: SharedSurfaces,
     gl_surface: RefCell<Option<Arc<GlPlatformSurface>>>,
     metal_surface: RefCell<Option<Arc<MetalPlatformSurface>>>,
+    #[cfg(feature = "dawn")]
+    dawn_surface: RefCell<Option<Arc<crate::dawn::MacOSDawnSurface>>>,
     framebuffer_surface: RefCell<Option<Arc<TopLevelFramebufferSurface>>>,
 
     input: RefCell<Option<Rc<dyn Fn(Rc<dyn IRawInputEventArgs>)>>>,
@@ -277,6 +279,8 @@ impl TopLevelImpl {
             surfaces: Arc::new(Mutex::new(Vec::new())),
             gl_surface: RefCell::new(None),
             metal_surface: RefCell::new(None),
+            #[cfg(feature = "dawn")]
+            dawn_surface: RefCell::new(None),
             framebuffer_surface: RefCell::new(None),
             input: RefCell::new(None),
             paint: RefCell::new(None),
@@ -304,14 +308,39 @@ impl TopLevelImpl {
         let gl_surface = GlPlatformSurface::new(native.clone());
         let metal_surface = MetalPlatformSurface::new(native.clone());
         let framebuffer_surface =
-            TopLevelFramebufferSurface::new(native, self.saved_logical_size.get(), self.saved_scaling.get());
+            TopLevelFramebufferSurface::new(native.clone(), self.saved_logical_size.get(), self.saved_scaling.get());
         *self.gl_surface.borrow_mut() = Some(gl_surface.clone());
         *self.metal_surface.borrow_mut() = Some(metal_surface.clone());
         *self.framebuffer_surface.borrow_mut() = Some(framebuffer_surface.clone());
         let gl_surface: Arc<dyn IPlatformRenderSurface> = gl_surface;
         let metal_surface: Arc<dyn IPlatformRenderSurface> = metal_surface;
         let framebuffer_surface: Arc<dyn IPlatformRenderSurface> = framebuffer_surface;
-        *lock_shared(&self.surfaces) = vec![gl_surface, metal_surface, framebuffer_surface];
+        #[cfg(feature = "dawn")]
+        let surfaces = {
+            let logical = self.saved_logical_size.get();
+            let scaling = self.saved_scaling.get();
+            let pixel_size = ferroui_base::PixelSize::new(
+                ((logical.width * scaling).round() as i32).max(1),
+                ((logical.height * scaling).round() as i32).max(1),
+            );
+            let ns_view = native.obtain_ns_view_handle().check() as *mut c_void;
+            let hooks = FerroLocator::current()
+                .get_service::<Arc<dyn crate::dawn::MacOSDawnSurfaceHooks>>()
+                .map(|h| (*h).clone());
+            let dawn_surface = crate::dawn::MacOSDawnSurface::with_hooks(
+                std::ptr::null_mut(),
+                ns_view,
+                crate::dawn::MacOSDawnLayerConfig { size: pixel_size, scaling, ..Default::default() },
+                hooks,
+                None,
+            );
+            *self.dawn_surface.borrow_mut() = Some(dawn_surface.clone());
+            let dawn_surface: Arc<dyn IPlatformRenderSurface> = dawn_surface;
+            vec![gl_surface, metal_surface, dawn_surface, framebuffer_surface]
+        };
+        #[cfg(not(feature = "dawn"))]
+        let surfaces = vec![gl_surface, metal_surface, framebuffer_surface];
+        *lock_shared(&self.surfaces) = surfaces;
     }
 
     /// Hands the size and the scaling the top-level saved to its software
@@ -319,6 +348,16 @@ impl TopLevelImpl {
     fn update_surface_metrics(&self) {
         if let Some(surface) = self.framebuffer_surface.borrow().as_ref() {
             surface.set_metrics(self.saved_logical_size.get(), self.saved_scaling.get());
+        }
+        #[cfg(feature = "dawn")]
+        if let Some(dawn_surface) = self.dawn_surface.borrow().as_ref() {
+            let logical = self.saved_logical_size.get();
+            let scaling = self.saved_scaling.get();
+            let pixel_size = ferroui_base::PixelSize::new(
+                ((logical.width * scaling).round() as i32).max(1),
+                ((logical.height * scaling).round() as i32).max(1),
+            );
+            dawn_surface.update_metrics(pixel_size, scaling);
         }
     }
 
@@ -1070,6 +1109,10 @@ impl TopLevelImpl {
         let metal_surface = self.metal_surface.borrow_mut().take();
         if let Some(metal_surface) = metal_surface {
             metal_surface.close();
+        }
+        #[cfg(feature = "dawn")]
+        if let Some(dawn_surface) = self.dawn_surface.borrow_mut().take() {
+            dawn_surface.close();
         }
         let framebuffer_surface = self.framebuffer_surface.borrow_mut().take();
         if let Some(framebuffer_surface) = framebuffer_surface {

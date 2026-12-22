@@ -13,7 +13,7 @@ using Avalonia.Metadata;
 
 namespace Avalonia.Animation
 {
-    public sealed partial class Animation
+    public sealed partial class Animation : IAnimation
     {
         private static readonly Dictionary<IAnimationSetter, (Type Type, Func<IAnimator> Factory)> s_animators = new();
         internal static (Type Type, Func<IAnimator> Factory)? GetAnimator(IAnimationSetter setter)

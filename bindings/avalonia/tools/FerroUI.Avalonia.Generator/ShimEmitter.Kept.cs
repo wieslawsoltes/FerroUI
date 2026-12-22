@@ -14,7 +14,7 @@ internal sealed partial class ShimEmitter
     private const string NotNull = "global::FerroUI.Avalonia.Interop.FerroBound.NotNull";
 
     /// <summary>The body of a method that is a function of what the object has.</summary>
-    private string? Kept(Type owner, MethodInfo m) => Forwarded(owner, m) ?? Binder?.Held(owner, m) ?? Immutable(owner, m) ?? Said(owner, m) ?? Affecting(owner, m) ?? Merged(owner, m) ?? InOrder(owner, m) ?? InFile(owner, m) ?? Shown(owner, m);
+    private string? Kept(Type owner, MethodInfo m) => Forwarded(owner, m) ?? Binder?.Held(owner, m) ?? Immutable(owner, m) ?? Affecting(owner, m) ?? Merged(owner, m) ?? InOrder(owner, m) ?? InFile(owner, m) ?? Shown(owner, m);
 
     // ---- An object that is kept ------------------------------------------------------------------------------------------------
 
@@ -150,6 +150,14 @@ internal sealed partial class ShimEmitter
         => property.GetSetMethod() != null && _table.Ranges.ContainsKey($"{owner.FullName}.{property.Name}") ? $" {FieldOf(property)} = {value};"
             : $" {(property.Name == value ? "this." : "")}{Esc(property.Name)} = {InRange(owner, property, value) ?? value};";
 
+    /// <summary>What a constructor does, and the collection of its parts, which is set once: an object FerroUI has comes with one.</summary>
+    private string WithParts(Type owner, string body)
+    {
+        if (FirstParts(owner) is not { Length: > 0 } first) return body;
+        int at = body.IndexOf($" this.{Esc(_table.Parts[owner.FullName!])} = ", StringComparison.Ordinal), end = at < 0 ? 0 : body.IndexOf(';', at) + 1;
+        return at < 0 ? "{" + first + body[1..] : body[at..end].EndsWith("();", StringComparison.Ordinal) ? "{" + first + body[1..at] + body[end..] : body;
+    }
+
     /// <summary>The properties a constructor sets though no parameter has their name and type.</summary>
     private IEnumerable<(PropertyInfo Property, string Value)> CarriedOtherwise(Type owner, ConstructorInfo c, PropertyInfo[] own, HashSet<string> known)
     {
@@ -233,9 +241,6 @@ internal sealed partial class ShimEmitter
     }
 
     // ---- What a value says and is compared by --------------------------------------------------------------------------------------
-
-    private string? Said(Type owner, MethodInfo m)
-        => m.GetParameters().Length == 0 && _table.Says.TryGetValue($"{owner.FullName}.{m.Name}", out var said) ? $"=> {said}{(m.Name == "ToString" ? ".ToString()" : "")};" : null;
 
     /// <summary>The interface another object has to have to be equal, with its values: the public one with most of them.</summary>
     private Type? LikenessOf(Type owner)

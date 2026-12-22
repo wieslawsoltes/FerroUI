@@ -150,10 +150,6 @@ namespace Avalonia
 
         internal unsafe void AttachStyleForTest(Style style) => FerroCalls.StyleAttach((void*)style.NativeAddress, (void*)NativeAddress);
 
-        // FerroUI hears of them from the list.
-        void IStyleHost.StylesAdded(IReadOnlyList<IStyle> styles) { }
-        void IStyleHost.StylesRemoved(IReadOnlyList<IStyle> styles) { }
-
         void ILogical.NotifyResourcesChanged(ResourcesChangedEventArgs e) => NativeResources.Notify(this);
     }
 

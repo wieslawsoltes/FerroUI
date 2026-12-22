@@ -71641,7 +71641,7 @@
    "doc": "Whether the user can zoom the content of a scroll viewer (WinUI `Microsoft.UI.Xaml.Controls.ZoomMode`; not upstream, see docs/porting/winui-composition.md, phase 7)."
   }
  ],
- "model_fingerprint": 358865207501098187,
+ "model_fingerprint": -3251107799703767881,
  "generated_areas": [
   {
    "name": "base",
@@ -105772,6 +105772,7 @@
     "ferro_android_keyboard_device_instance",
     "ferro_android_keyboard_device_new",
     "ferro_android_keyboard_device_convert_key",
+    "ferro_android_rendering_mode_to_string",
     "ferro_application_lifetime_new",
     "ferro_android_back_requested_event_args_new",
     "ferro_android_back_requested_event_args_handled",
@@ -106249,6 +106250,7 @@
     "ferro_browser_render_target_kind_software",
     "ferro_browser_render_target_kind_web_gl",
     "ferro_browser_render_target_kind_web_gpu",
+    "ferro_browser_render_target_kind_dawn_web_gpu",
     "ferro_browser_add_render_target_registered",
     "ferro_browser_remove_render_target_registered",
     "ferro_browser_on_render_target_registered",
@@ -106348,6 +106350,14 @@
     "ferro_browser_on_shutdown_requested",
     "ferro_browser_on_before_unload",
     "ferro_browser_on_window_visibility_changed",
+    "ferro_skia_web_gpu_runtime_bridge_handles",
+    "ferro_skia_web_gpu_runtime_bridge_is_device_lost",
+    "ferro_skia_web_gpu_runtime_bridge_device_loss_reason",
+    "ferro_skia_web_gpu_runtime_bridge_configure_size",
+    "ferro_skia_web_gpu_runtime_bridge_acquire_current_texture",
+    "ferro_skia_web_gpu_runtime_bridge_release_current_texture",
+    "ferro_skia_web_gpu_runtime_bridge_present_frame",
+    "ferro_skia_web_gpu_runtime_bridge_poll_work",
     "ferro_browser_schedule_webgl_completion",
     "ferro_browser_initialize_worker",
     "ferro_browser_pending_render_thread",
@@ -106425,6 +106435,19 @@
     "ferro_render_worker_canvas_thread_id",
     "ferro_render_worker_on_render_target_registered",
     "ferro_render_worker_page_thread",
+    "ferro_skia_web_gpu_handles_is_valid",
+    "ferro_skia_web_gpu_device_new",
+    "ferro_skia_web_gpu_device_mark_lost",
+    "ferro_skia_web_gpu_device_loss_reason",
+    "ferro_skia_web_gpu_device_recover",
+    "ferro_skia_web_gpu_context_skia_device",
+    "ferro_skia_web_gpu_render_target_with_bridge",
+    "ferro_skia_web_gpu_render_target_dawn_context",
+    "ferro_skia_web_gpu_render_target_configured_size",
+    "ferro_skia_web_gpu_render_target_is_lost",
+    "ferro_skia_web_gpu_render_target_on_device_lost",
+    "ferro_skia_web_gpu_render_target_recover",
+    "ferro_skia_web_gpu_render_target_dispose",
     "ferro_browser_render_target_platform_graphics_context",
     "ferro_browser_render_target_kind",
     "ferro_blob_readable_stream_can_read",
@@ -106456,10 +106479,12 @@
     "ferro_browser_activatable_lifetime_is_foreground",
     "ferro_browser_rendering_mode_parse",
     "ferro_browser_rendering_mode_name",
+    "ferro_browser_rendering_mode_dawn_webgpu_fallback_chain",
     "ferro_browser_renderer_parse",
     "ferro_browser_renderer_name",
     "ferro_browser_renderer_is_available",
     "ferro_browser_renderer_rendering_modes",
+    "ferro_browser_platform_options_with_dawn_webgpu",
     "ferro_browser_app_notification_manager_new",
     "ferro_browser_app_notification_manager_register",
     "ferro_browser_app_state_new",
@@ -109686,7 +109711,9 @@
    "structs": [
     "FerroNativeMacOSPlatformOptions"
    ],
-   "functions": []
+   "functions": [
+    "ferro_ferro_native_rendering_mode_to_string"
+   ]
   },
   {
    "name": "media-opengl",
@@ -113812,6 +113839,7 @@
     "ferro_ferro_wayland_error_inner",
     "ferro_ferro_wayland_error_is_network",
     "ferro_ferro_wayland_error_to_string",
+    "ferro_wayland_rendering_mode_to_string",
     "ferro_wayland_platform_options_new",
     "ferro_wayland_platform_options_for_worker",
     "ferro_wayland_worker_options_reconnects_disabled",

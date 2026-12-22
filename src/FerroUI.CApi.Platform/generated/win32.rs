@@ -75,6 +75,7 @@ pub mod enums {
             3 => Ok(::ferroui_win32::Win32RenderingMode::Wgl),
             4 => Ok(::ferroui_win32::Win32RenderingMode::Vulkan),
             5 => Ok(::ferroui_win32::Win32RenderingMode::Direct3D11),
+            6 => Ok(::ferroui_win32::Win32RenderingMode::Dawn),
             _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
         }
     }
@@ -87,6 +88,7 @@ pub mod enums {
             ::ferroui_win32::Win32RenderingMode::Wgl => 3,
             ::ferroui_win32::Win32RenderingMode::Vulkan => 4,
             ::ferroui_win32::Win32RenderingMode::Direct3D11 => 5,
+            ::ferroui_win32::Win32RenderingMode::Dawn => 6,
         }
     }
 

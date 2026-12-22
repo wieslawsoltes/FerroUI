@@ -15,6 +15,7 @@ pub mod enums {
         match value {
             1 => Ok(::ferroui_ios::IosRenderingMode::OpenGl),
             2 => Ok(::ferroui_ios::IosRenderingMode::Metal),
+            3 => Ok(::ferroui_ios::IosRenderingMode::Dawn),
             _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
         }
     }
@@ -24,6 +25,7 @@ pub mod enums {
         match value {
             ::ferroui_ios::IosRenderingMode::OpenGl => 1,
             ::ferroui_ios::IosRenderingMode::Metal => 2,
+            ::ferroui_ios::IosRenderingMode::Dawn => 3,
         }
     }
 

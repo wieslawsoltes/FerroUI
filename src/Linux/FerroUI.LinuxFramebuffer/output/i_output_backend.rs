@@ -17,7 +17,7 @@ pub trait IOutputBackend: IPlatformRenderSurface {
     fn as_render_surface(self: Arc<Self>) -> Arc<dyn IPlatformRenderSurface>;
 
     /// Backend-neutral GPU platform graphics provider for outputs that render with a GPU API
-    /// (OpenGL/EGL via [`IGlOutputBackend`], Vulkan via `VulkanDrmOutput`, etc.).
+    /// (OpenGL/EGL via [`IGlOutputBackend`], Vulkan via `VulkanDrmOutput`, Dawn via `DawnDrmOutput`).
     ///
     /// Defaults to delegating to [`as_gl_output_backend`](Self::as_gl_output_backend) so existing
     /// OpenGL output backends work automatically without changes; CPU framebuffer outputs return

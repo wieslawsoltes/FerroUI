@@ -74,28 +74,18 @@ internal sealed partial class AbiBinder
         return values.Contains(null) ? null : made != null ? $"new {format(t)}({string.Join(", ", values)})" : $"new {format(t)} {{ {string.Join(", ", set.Zip(values, static (p, value) => $"{p.Name} = {value}"))} }}";
     }
 
-    /// <summary>The classes a function gives the values of, by the names of the classes and of the parameters of their constructors, and which of them it
-    /// is where there are several.</summary>
+    /// <summary>The object of a class a function names with its values, by the names of the class and of the parameters of its constructor.</summary>
     private string? OneOf(Writer w, Queue<AbiParameter> c, Type t, string[] names)
     {
-        var made = new List<string>();
-        for (int i = 0; i < names.Length && names[i] != "which";)
-        {
-            if (t.Assembly.GetExportedTypes().FirstOrDefault(k => k.IsClass && t.IsAssignableFrom(k) && names[i].StartsWith(AbiModel.Snake(k.Name) + "_", StringComparison.Ordinal)) is not { } type) return null;
-            var own = names[i..].TakeWhile(n => n.StartsWith(AbiModel.Snake(type.Name) + "_", StringComparison.Ordinal)).Select(n => n[(AbiModel.Snake(type.Name).Length + 1)..]).ToArray();
-            if (Maker(type, own) is not { } parameters) return null;
-            var values = parameters.Take(own.Length).Select(p => Out(w, c, p.ParameterType, null)).ToArray();
-            if (values.Contains(null)) return null;
-            made.Add($"new {format(type)}({string.Join(", ", values)})");
-            i += own.Length;
-        }
-        if (made.Count == 1) return made[0];
-        return c.Count == 1 && c.Peek().Type == "int32_t*" && Out(w, c, typeof(int), null) is { } which ? $"{which} switch {{ {string.Join(", ", made.Select((m, i) => $"{(i == made.Count - 1 ? "_" : i)} => {m}"))} }}" : null;
+        if (t.Assembly.GetExportedTypes().FirstOrDefault(k => k.IsClass && t.IsAssignableFrom(k) && names.All(n => n.StartsWith(AbiModel.Snake(k.Name) + "_", StringComparison.Ordinal))) is not { } type
+            || Maker(type, [.. names.Select(n => n[(AbiModel.Snake(type.Name).Length + 1)..])]) is not { } parameters) return null;
+        var values = parameters.Take(names.Length).Select(p => Out(w, c, p.ParameterType, null)).ToArray();
+        return values.Contains(null) ? null : $"new {format(type)}({string.Join(", ", values)})";
     }
 
     /// <summary>The parameters of the constructor that takes values of these names, and needs no more. The number of a colour is named as the colour is.</summary>
     private static ParameterInfo[]? Maker(Type t, string[] names)
-        => t.GetConstructors().Select(static k => k.GetParameters()).Where(ps => ps.Skip(names.Length).All(static p => p.IsOptional) && ps.Take(names.Length).Select(static p => AbiModel.Snake(p.Name!)).SequenceEqual(names))
+        => t.GetConstructors().Select(static k => k.GetParameters()).Where(ps => ps.All(static p => p.Name != null) && ps.Skip(names.Length).All(static p => p.IsOptional) && ps.Take(names.Length).Select(static p => AbiModel.Snake(p.Name!)).SequenceEqual(names))
             .MinBy(static ps => ps.Count(static p => !p.IsOptional && p.ParameterType.IsPrimitive && p.Name!.EndsWith("color", StringComparison.OrdinalIgnoreCase)));
 
     /// <summary>A map of numbers, from the pairs of them.</summary>
