@@ -6,7 +6,8 @@ use crate::utilities::OptionCell;
 use crate::{
     BoxedValue, DirectPropertyBase, FerroObject, FerroProperty, FerroPropertyChangedEventArgs, PropertyValue, StyledProperty, StyledValue, WeakRef,
 };
-use std::cell::{Cell, RefCell};
+use ferroui_system::cell::RefCell;
+use std::cell::Cell;
 use std::rc::{Rc, Weak};
 
 /// The source keeps its observer weakly. The value store holds the observer

@@ -26,11 +26,14 @@
 //! - [`StyledValue`]: the form a property store keeps a value in, with [`EnumValue`] for the
 //!   members of every enumeration and the macros that state it for a type ([`styled_value!`],
 //!   [`styled_enum!`]).
+//! - [`cell`]: the cell of values that are borrowed while the program runs, for code that is copied often, and [`expected!`] for the options
+//!   of such code.
 //! - [`memory`]: an allocator for applications that gives what the thread of the user interface frees to
 //!   what it makes next ([`memory::ThreadMemory`]).
 //! - [`ferro_thread_local!`]: thread-local variables, `std::thread_local!` on every target with
 //!   thread-local statics and one table per thread on Android ([`mod@ferro_thread_local`]).
 
+pub mod cell;
 pub mod collections;
 pub mod component_model;
 pub mod events;

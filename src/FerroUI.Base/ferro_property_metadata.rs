@@ -2,7 +2,7 @@ use crate::data::BindingMode;
 use crate::property_store::{cast_effective_value, EffectiveValue, EffectiveValueDyn, ExplicitFns, UncommonFields};
 use crate::{FerroObject, StyledValue, TypeInfo};
 use std::any::{Any, TypeId};
-use std::cell::RefCell;
+use ferroui_system::cell::RefCell;
 use std::marker::PhantomData;
 use std::rc::Rc;
 
@@ -241,7 +241,7 @@ impl<T> Coercion<T> {
     fn type_safe_metadata(&self, metadata: &Rc<StyledPropertyMetadata<T>>) -> Rc<StyledPropertyMetadata<T>> {
         let mut result = None;
         (self.apply)(CoercionRequest::TypeSafeMetadata { metadata, result: &mut result });
-        result.expect("coercion dispatch returns type-safe metadata")
+        ferroui_system::expected!(result, "coercion dispatch returns type-safe metadata")
     }
 
     /// Boxed where they are made: a value type without a coercer has no code that moves them.
@@ -255,7 +255,7 @@ impl<T> Coercion<T> {
             operations,
             result: &mut result,
         });
-        result.expect("coercion dispatch initializes uncommon fields")
+        ferroui_system::expected!(result, "coercion dispatch initializes uncommon fields")
     }
 }
 
@@ -456,7 +456,7 @@ impl<T: Clone + 'static> StyledPropertyMetadata<T> {
     /// merged with a base that provides one.
     #[inline]
     pub fn default_value(&self) -> &T {
-        self.default_value.as_ref().expect("metadata has no default value")
+        ferroui_system::expected!(self.default_value.as_ref(), "metadata has no default value")
     }
 
     pub(crate) fn has_default_value(&self) -> bool {
@@ -585,7 +585,7 @@ impl<T: Clone + 'static> DirectPropertyMetadata<T> {
     /// The value to use when the property is set to the unset value.
     #[inline]
     pub fn unset_value(&self) -> &T {
-        self.unset_value.as_ref().expect("metadata has no unset value")
+        ferroui_system::expected!(self.unset_value.as_ref(), "metadata has no unset value")
     }
 }
 

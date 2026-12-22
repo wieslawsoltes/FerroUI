@@ -26,7 +26,8 @@ use ferroui_base::{
     StyledProperty, StyledPropertyMetadata, Visual, VisualImpl, VisualImplExt,
     VisualTreeAttachmentEventArgs, WeakRef,
 };
-use std::cell::{Cell, RefCell};
+use ferroui_base::cell::RefCell;
+use std::cell::Cell;
 use std::rc::{Rc, Weak};
 use std::time::Duration;
 

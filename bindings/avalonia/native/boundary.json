@@ -21,7 +21,7 @@
     "registry": {
       "what": "the properties and the classes",
       "functions": [
-        "ferro_avalonia_affects", "ferro_avalonia_alive", "ferro_avalonia_api_table", "ferro_avalonia_apply_template", "ferro_avalonia_base_arrange",
+        "ferro_avalonia_activity", "ferro_avalonia_affects", "ferro_avalonia_alive", "ferro_avalonia_api_table", "ferro_avalonia_apply_template", "ferro_avalonia_base_arrange",
         "ferro_avalonia_base_measure", "ferro_avalonia_batch_create", "ferro_avalonia_batch_release", "ferro_avalonia_cells", "ferro_avalonia_class",
         "ferro_avalonia_class_auto_complete_box", "ferro_avalonia_class_calendar_date_picker", "ferro_avalonia_class_carousel",
         "ferro_avalonia_class_carousel_page", "ferro_avalonia_class_command_bar", "ferro_avalonia_class_context_menu",
@@ -37,19 +37,20 @@
         "ferro_avalonia_class_virtualizing_panel", "ferro_avalonia_create_by_name", "ferro_avalonia_elements_add", "ferro_avalonia_elements_look",
         "ferro_avalonia_elements_looked", "ferro_avalonia_elements_made", "ferro_avalonia_freed", "ferro_avalonia_freed_count",
         "ferro_avalonia_initialized", "ferro_avalonia_items_changed", "ferro_avalonia_items_container", "ferro_avalonia_items_scroll_into_view",
-        "ferro_avalonia_kind_color", "ferro_avalonia_kind_decimal", "ferro_avalonia_kind_f32", "ferro_avalonia_kind_hsl_color",
-        "ferro_avalonia_kind_hsv_color", "ferro_avalonia_kind_i16", "ferro_avalonia_kind_maybe_bool", "ferro_avalonia_kind_maybe_decimal",
-        "ferro_avalonia_kind_point", "ferro_avalonia_kind_rect", "ferro_avalonia_kind_relative_point", "ferro_avalonia_kind_size",
-        "ferro_avalonia_kind_u16", "ferro_avalonia_kind_u32", "ferro_avalonia_kind_u64", "ferro_avalonia_kind_u8", "ferro_avalonia_kind_vector",
-        "ferro_avalonia_layout_events", "ferro_avalonia_layout_places", "ferro_avalonia_make", "ferro_avalonia_mixin_pressed",
-        "ferro_avalonia_mixin_selectable", "ferro_avalonia_registered_type_count", "ferro_avalonia_registry_find_registered",
-        "ferro_avalonia_registry_find_registered_direct", "ferro_avalonia_registry_free", "ferro_avalonia_registry_get_registered",
-        "ferro_avalonia_registry_get_registered_attached", "ferro_avalonia_registry_get_registered_direct",
-        "ferro_avalonia_registry_get_registered_inherited", "ferro_avalonia_registry_is_registered", "ferro_avalonia_registry_new",
-        "ferro_avalonia_registry_properties", "ferro_avalonia_registry_register", "ferro_avalonia_registry_register_attached",
-        "ferro_avalonia_registry_type", "ferro_avalonia_release_later", "ferro_avalonia_release_now", "ferro_avalonia_scope_fill",
-        "ferro_avalonia_selection_wants", "ferro_avalonia_type", "ferro_avalonia_type_beside", "ferro_avalonia_unused_weak",
-        "ferro_avalonia_window_set_scaling"
+        "ferro_avalonia_kind_color", "ferro_avalonia_kind_date", "ferro_avalonia_kind_date_offset", "ferro_avalonia_kind_decimal",
+        "ferro_avalonia_kind_duration", "ferro_avalonia_kind_f32", "ferro_avalonia_kind_hsl_color", "ferro_avalonia_kind_hsv_color",
+        "ferro_avalonia_kind_i16", "ferro_avalonia_kind_maybe_bool", "ferro_avalonia_kind_maybe_date", "ferro_avalonia_kind_maybe_date_offset",
+        "ferro_avalonia_kind_maybe_decimal", "ferro_avalonia_kind_maybe_time", "ferro_avalonia_kind_point", "ferro_avalonia_kind_rect",
+        "ferro_avalonia_kind_relative_point", "ferro_avalonia_kind_size", "ferro_avalonia_kind_time", "ferro_avalonia_kind_u16",
+        "ferro_avalonia_kind_u32", "ferro_avalonia_kind_u64", "ferro_avalonia_kind_u8", "ferro_avalonia_kind_vector", "ferro_avalonia_layout_events",
+        "ferro_avalonia_layout_places", "ferro_avalonia_make", "ferro_avalonia_mixin_pressed", "ferro_avalonia_mixin_selectable",
+        "ferro_avalonia_registered_type_count", "ferro_avalonia_registry_find_registered", "ferro_avalonia_registry_find_registered_direct",
+        "ferro_avalonia_registry_free", "ferro_avalonia_registry_get_registered", "ferro_avalonia_registry_get_registered_attached",
+        "ferro_avalonia_registry_get_registered_direct", "ferro_avalonia_registry_get_registered_inherited", "ferro_avalonia_registry_is_registered",
+        "ferro_avalonia_registry_new", "ferro_avalonia_registry_properties", "ferro_avalonia_registry_register",
+        "ferro_avalonia_registry_register_attached", "ferro_avalonia_registry_type", "ferro_avalonia_release_later", "ferro_avalonia_release_now",
+        "ferro_avalonia_scope_fill", "ferro_avalonia_selection_wants", "ferro_avalonia_type", "ferro_avalonia_type_beside",
+        "ferro_avalonia_unused_weak", "ferro_avalonia_window_set_scaling"
       ]
     },
     "layout": {
@@ -427,11 +428,12 @@
       "ferro_avalonia_linux_framebuffer_platform_options", "ferro_avalonia_macos_platform_options", "ferro_avalonia_native_platform_options",
       "ferro_avalonia_offer_controls_color_picker", "ferro_avalonia_offer_renderer_auto", "ferro_avalonia_offer_theme_macos",
       "ferro_avalonia_offer_theme_material", "ferro_avalonia_offer_theme_simple", "ferro_avalonia_offer_theme_winui",
-      "ferro_avalonia_offer_windowing_auto", "ferro_avalonia_skia_options", "ferro_avalonia_vulkan_options",
+      "ferro_avalonia_offer_windowing_auto", "ferro_avalonia_skia_options", "ferro_avalonia_start_ahead", "ferro_avalonia_vulkan_options",
       "ferro_avalonia_wayland_platform_options", "ferro_avalonia_win32_platform_options", "ferro_avalonia_x11_platform_options"
     ],
     "takes a function of the other side, in which nothing but null can be wrong": [
-      "ferro_avalonia_platform_own", "ferro_avalonia_top_level_hit_tester"
+      "ferro_avalonia_ancestor_follow", "ferro_avalonia_platform_own", "ferro_avalonia_top_level_hit_tester",
+      "ferro_avalonia_top_level_window_styles_callback", "ferro_avalonia_top_level_wnd_proc_hook_callback"
     ],
     "answers a call of the library, with the place that call gave": [
       "ferro_avalonia_font_faces_give", "ferro_avalonia_immediate_flush", "ferro_avalonia_immediate_lease", "ferro_avalonia_immediate_lease_end",

@@ -61032,7 +61032,7 @@
     {
       "id": "avalonia.values.both_before_the_event",
       "file": "bindings/avalonia/native/src/slots.rs",
-      "pattern": "second_half\\(object, property, told, \\|\\| unsafe \\{ crate::values::give_counterpart\\(object, own, given\\) \\}\\);\\s*drop\\(before\\);",
+      "pattern": "second_half\\(object, property, told, \\|\\| unsafe \\{\\s*let status = crate::values::give_counterpart\\(object, own, given\\);\\s*crate::store::take_coerced\\(object, own, told\\);\\s*status\\s*\\}\\);\\s*drop\\(before\\);",
       "law": "FerroLean.Bindings.Avalonia.AnswerRecords.a_write_makes_no_callback"
     },
     {
@@ -61674,7 +61674,7 @@
     {
       "id": "avalonia.values.default_is_of_the_class",
       "file": "bindings/avalonia/native/src/slots.rs",
-      "pattern": "\\(FERRO_OK, true\\) => i32::from\\(is_default\\),",
+      "pattern": "_ => i32::from\\(property\\.inherits\\(\\) && ferroui_base::language_binding::has_default\\(object, property\\)\\),[\\s\\S]{0,200}?\\(FERRO_OK, true\\) => whose,",
       "law": "FerroLean.Bindings.Avalonia.SeenValues.a_default_is_not_for_others"
     },
     {

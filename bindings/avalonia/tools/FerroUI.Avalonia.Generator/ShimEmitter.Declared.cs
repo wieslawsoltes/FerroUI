@@ -111,12 +111,18 @@ internal sealed partial class ShimEmitter
         return $"=> global::Avalonia.Controls.Templates.NativeContent.Convert({number}, {(given[0].ParameterType.FullName == "System.Object" ? $"[{Esc(given[0].Name!)}]" : Esc(given[0].Name!))}, {Esc(given[2].Name!)}, [{string.Join(", ", settings)}]{(isBack ? ", true" : "")});";
     }
 
+    /// <summary>The class of the parent of an object that is no element, where it can have one only.</summary>
+    private static Type? ParentOf(Type owner)
+        => DerivesFrom(owner, "Avalonia.Visual") ? null : owner.GetProperty("Parent", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly)?.PropertyType is { } type && DerivesFrom(type, "Avalonia.Visual") ? type : null;
+
     /// <summary>`AffectsMeasure` and its neighbours for the classes of elements: FerroUI hears the changes of the properties itself, and is told once what
-    /// they have an effect on (`ferro_avalonia_affects`). A value that may change itself is one more thing it follows.</summary>
+    /// they have an effect on (`ferro_avalonia_affects`). A value that may change itself is one more thing it follows. A class that is no element, as a row of
+    /// a grid, has a parent of one class.</summary>
     private static string? Effect(Type owner, MethodInfo m)
     {
-        if (!m.IsStatic || !m.IsGenericMethodDefinition || m.GetGenericArguments() is not [var of] || m.GetParameters() is not [{ ParameterType: { IsArray: true } array } properties] || array.GetElementType()!.FullName != "Avalonia.AvaloniaProperty"
-            || !DerivesFrom(owner, "Avalonia.Visual")) return null;
+        var of = m.IsGenericMethodDefinition ? m.GetGenericArguments() is [var given] ? given.Name : null : ParentOf(owner)?.FullName is { } parent ? $"global::{parent}" : null;
+        if (!m.IsStatic || of is null || m.GetParameters() is not [{ ParameterType: { IsArray: true } array } properties] || array.GetElementType()!.FullName != "Avalonia.AvaloniaProperty"
+            || !DerivesFrom(owner, "Avalonia.Visual") && ParentOf(owner) is null) return null;
         const string Property = "property";
         var what = m.Name switch
         {
@@ -125,6 +131,6 @@ internal sealed partial class ShimEmitter
             _ => null,
         };
         const string Interop = "global::FerroUI.Avalonia.Interop.";
-        return what is null ? null : $"=> {Interop}FerroClasses.Declare(() => {{ foreach (var {Property} in {Esc(properties.Name!)}) {Interop}FerroNative.Check({Interop}FerroImports.Affects((void*){Interop}FerroClasses.Of(typeof({of.Name})), {Property}.Watched, {Property}.Number, {what})); }});";
+        return what is null ? null : $"=> {Interop}FerroClasses.Declare(() => {{ foreach (var {Property} in {Esc(properties.Name!)}) {Interop}FerroNative.Check({Interop}FerroImports.Affects((void*){Interop}FerroClasses.Of(typeof({of})), {Property}.Watched, {Property}.Number, {what})); }});";
     }
 }

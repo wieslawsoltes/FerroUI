@@ -6,7 +6,7 @@ use super::expressions::ExpressionVariant;
 use super::server::{CompositionProperty, ServerObjectId};
 use super::transport::{BatchStreamWriter, IRegisterForSerialization};
 use std::any::Any;
-use std::cell::RefCell;
+use ferroui_system::cell::RefCell;
 use std::rc::Rc;
 
 /// A UI-thread composition object as other composition objects refer to

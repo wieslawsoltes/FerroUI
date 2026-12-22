@@ -380,7 +380,7 @@ impl ControlAutomationPeer {
     /// the life of the tree keeps the control with it, or asks
     /// [`try_owner`](Self::try_owner)).
     pub fn owner(&self) -> Ref<Control> {
-        self.owner.upgrade().expect("The control of the automation peer no longer exists.")
+        ferroui_base::expected!(self.owner.upgrade(), "The control of the automation peer no longer exists.")
     }
 
     /// Gets the owning control, or `None` if it no longer exists.

@@ -3270,6 +3270,9 @@
     }
   },
   "imports": {
+    "bindings/avalonia/native/src/members_controls.rs": [
+      "ferro_avalonia_ancestor_follow"
+    ],
     "bindings/avalonia/native/src/given_options.rs": [],
     "bindings/avalonia/native/src/cells.rs": [],
     "bindings/avalonia/native/src/graphics.rs": [],
@@ -3375,6 +3378,7 @@
     ],
     "bindings/avalonia/native/src/managed_search.rs": [],
     "bindings/avalonia/native/src/managed_culture.rs": [],
+    "bindings/avalonia/native/src/start_ahead.rs": [],
     "bindings/avalonia/native/src/managed_made.rs": [],
     "bindings/avalonia/native/src/managed_trees.rs": [],
     "bindings/avalonia/native/src/managed_pages.rs": [],

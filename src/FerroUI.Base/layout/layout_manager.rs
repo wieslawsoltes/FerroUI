@@ -677,6 +677,7 @@ impl ILayoutManager for LayoutManager {
         }
 
         if !self.running.get() {
+            crate::start_time!(Layout);
             const TIMING_LOG_LEVEL: LogEventLevel = LogEventLevel::Information;
             let capture_timing =
                 self.layout_pass_timed.borrow().is_some() || Logger::is_enabled(TIMING_LOG_LEVEL, LogArea::LAYOUT);
@@ -783,6 +784,7 @@ impl ILayoutManager for LayoutManager {
         let Some(owner) = self.owner.upgrade() else { return };
         let root = owner.root_visual();
 
+        crate::start_time!(Layout);
         self.running.set(true);
         {
             let _guard = RunningGuard::new(&self.running);
