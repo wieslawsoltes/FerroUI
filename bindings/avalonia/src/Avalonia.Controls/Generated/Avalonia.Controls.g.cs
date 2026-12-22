@@ -433,9 +433,9 @@ namespace Avalonia.Controls
 {
     public unsafe partial record struct AcrylicPlatformCompensationLevels : global::System.IEquatable<global::Avalonia.Controls.AcrylicPlatformCompensationLevels>
     {
-        private double _transparent_level;
-        private double _blur_level;
-        private double _acrylic_blur_level;
+        internal double _transparent_level;
+        internal double _blur_level;
+        internal double _acrylic_blur_level;
         public AcrylicPlatformCompensationLevels(double transparent, double blurred, double acrylic) { global::Avalonia.Controls.AcrylicPlatformCompensationLevels __result; FerroAbi.Check(FerroAbi.ferro_acrylic_platform_compensation_levels_new_by_value(transparent, blurred, acrylic, &__result)); this = __result; }
         public double TransparentLevel { get => _transparent_level; }
         public double BlurLevel { get => _blur_level; }
@@ -1583,8 +1583,8 @@ namespace Avalonia.Controls
     }
     public readonly unsafe partial struct FlexBasis : global::System.IEquatable<global::Avalonia.Controls.FlexBasis>
     {
-        private readonly double _value;
-        private readonly global::Avalonia.Controls.FlexBasisKind _kind;
+        internal readonly double _value;
+        internal readonly global::Avalonia.Controls.FlexBasisKind _kind;
         public FlexBasis(double value) { global::Avalonia.Controls.FlexBasis __result; FerroAbi.Check(FerroAbi.ferro_flex_basis_absolute_by_value(value, &__result)); this = __result; }
         public FlexBasis(double value, global::Avalonia.Controls.FlexBasisKind kind) { this._value = value; this._kind = kind; }
         public static global::Avalonia.Controls.FlexBasis Auto { get { global::Avalonia.Controls.FlexBasis __result; FerroAbi.Check(FerroAbi.ferro_flex_basis_auto_by_value(&__result)); return __result; } }
@@ -1708,8 +1708,8 @@ namespace Avalonia.Controls
     }
     public unsafe partial struct GridLength : global::System.IEquatable<global::Avalonia.Controls.GridLength>
     {
-        private int _type;
-        private double _value;
+        internal int _type;
+        internal double _value;
         public GridLength(double value) { global::Avalonia.Controls.GridLength __result; FerroAbi.Check(FerroAbi.ferro_grid_length_from_pixels_by_value(value, &__result)); this = __result; }
         public GridLength(double value, global::Avalonia.Controls.GridUnitType type) { global::Avalonia.Controls.GridLength __result; FerroAbi.CheckArgument(FerroAbi.ferro_grid_length_new_by_value(value, (int)type, &__result)); this = __result; }
         public static global::Avalonia.Controls.GridLength Auto { get { global::Avalonia.Controls.GridLength __result; FerroAbi.Check(FerroAbi.ferro_grid_length_auto_by_value(&__result)); return __result; } }
@@ -2623,15 +2623,15 @@ namespace Avalonia.Controls
         public global::Avalonia.Controls.Page? CurrentPage { get; }
         public global::Avalonia.Controls.Page? PreviousPage { get; }
     }
-    public partial class Panel : global::Avalonia.Controls.Control, global::Avalonia.LogicalTree.IChildIndexProvider
+    public unsafe partial class Panel : global::Avalonia.Controls.Control, global::Avalonia.LogicalTree.IChildIndexProvider
     {
         protected override long FerroTypeId => global::FerroUI.Avalonia.Interop.FerroIds.Types.Panel;
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.IBrush?> BackgroundProperty = global::Avalonia.Controls.Border.BackgroundProperty.AddOwner<global::Avalonia.Controls.Panel>();
         public Panel() { }
         public global::Avalonia.Media.IBrush? Background { get => GetValue(BackgroundProperty); set => SetValue(BackgroundProperty, value); }
         unsafe public bool IsItemsHost { get { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); byte __result; FerroAbi.Check(FerroAbi.ferro_panel_is_items_host(__object0, &__result)); return __result != 0; } }
-        protected static void AffectsParentArrange<TPanel>(params global::Avalonia.AvaloniaProperty[] properties) where TPanel : global::Avalonia.Controls.Panel => global::FerroUI.Avalonia.Interop.FerroClasses.Declare(() => { foreach (var property in properties) global::FerroUI.Avalonia.Interop.FerroNative.Check(global::FerroUI.Avalonia.Interop.FerroImports.Affects((void*)global::FerroUI.Avalonia.Interop.FerroClasses.Of(typeof(TPanel)), property.Watched, property.Id, 16)); });
-        protected static void AffectsParentMeasure<TPanel>(params global::Avalonia.AvaloniaProperty[] properties) where TPanel : global::Avalonia.Controls.Panel => global::FerroUI.Avalonia.Interop.FerroClasses.Declare(() => { foreach (var property in properties) global::FerroUI.Avalonia.Interop.FerroNative.Check(global::FerroUI.Avalonia.Interop.FerroImports.Affects((void*)global::FerroUI.Avalonia.Interop.FerroClasses.Of(typeof(TPanel)), property.Watched, property.Id, 8)); });
+        protected static void AffectsParentArrange<TPanel>(params global::Avalonia.AvaloniaProperty[] properties) where TPanel : global::Avalonia.Controls.Panel => global::FerroUI.Avalonia.Interop.FerroClasses.Declare(() => { foreach (var property in properties) global::FerroUI.Avalonia.Interop.FerroNative.Check(global::FerroUI.Avalonia.Interop.FerroImports.Affects((void*)global::FerroUI.Avalonia.Interop.FerroClasses.Of(typeof(TPanel)), property.Watched, property.Number, 16)); });
+        protected static void AffectsParentMeasure<TPanel>(params global::Avalonia.AvaloniaProperty[] properties) where TPanel : global::Avalonia.Controls.Panel => global::FerroUI.Avalonia.Interop.FerroClasses.Declare(() => { foreach (var property in properties) global::FerroUI.Avalonia.Interop.FerroNative.Check(global::FerroUI.Avalonia.Interop.FerroImports.Affects((void*)global::FerroUI.Avalonia.Interop.FerroClasses.Of(typeof(TPanel)), property.Watched, property.Number, 8)); });
         protected virtual void ChildrenChanged(object? sender, global::System.Collections.Specialized.NotifyCollectionChangedEventArgs e) { }
         public sealed override void Render(global::Avalonia.Media.DrawingContext context) { base.Render(context); }
         event global::System.EventHandler<global::Avalonia.LogicalTree.ChildIndexChangedEventArgs> global::Avalonia.LogicalTree.IChildIndexProvider.ChildIndexChanged { add { } remove { } }
@@ -4832,7 +4832,7 @@ namespace Avalonia.Controls.Mixins
     }
     public static unsafe partial class SelectableMixin
     {
-        public static void Attach<TControl>(global::Avalonia.AvaloniaProperty<bool> isSelected) where TControl : global::Avalonia.Controls.Control { global::System.ArgumentNullException.ThrowIfNull(isSelected); global::FerroUI.Avalonia.Interop.FerroClasses.Declare(() => global::FerroUI.Avalonia.Interop.FerroNative.Check(global::FerroUI.Avalonia.Interop.FerroImports.MixinSelectable((void*)global::FerroUI.Avalonia.Interop.FerroClasses.Of(typeof(TControl)), isSelected.Watched, isSelected.Id))); }
+        public static void Attach<TControl>(global::Avalonia.AvaloniaProperty<bool> isSelected) where TControl : global::Avalonia.Controls.Control { global::System.ArgumentNullException.ThrowIfNull(isSelected); global::FerroUI.Avalonia.Interop.FerroClasses.Declare(() => global::FerroUI.Avalonia.Interop.FerroNative.Check(global::FerroUI.Avalonia.Interop.FerroImports.MixinSelectable((void*)global::FerroUI.Avalonia.Interop.FerroClasses.Of(typeof(TControl)), isSelected.Watched, isSelected.Number))); }
     }
 }
 

@@ -1,6 +1,7 @@
 {
-  "about": "What the binder of FerroUI.Avalonia cannot see by itself. members: a member of the public API and the member of FerroUI it is. net: members that exist for types of .NET only, with their body. owned: types of which each instance owns a handle of FerroUI. inline: classes whose instances have a small struct of FerroUI in them. backed: abstract classes FerroUI has the objects of, and the name of the class that asks them. recorded: abstract classes and interfaces whose calls are records or numbers in memory, and the name of the class that writes them. twins: the class of the property system FerroUI has for a value that is none, by its interface. text_parts: enumerators of the parts of a text, and the number of the parts. measured: the struct that has the measures of an object, which cross once. asked: classes of the property system whose methods and computed members are calls. handles: how the handle of an object is found that may be one of .NET. made: how the object of a handle is made. temporary: the call that makes the object a value stands for, for one call, with its whole name where it is one of the binding itself. texts: types that cross as their text. converters: what a converter from text makes where its name does not say it. calls: functions the handwritten code of an assembly calls. kept: members that give one object as long as the element lives, and the place that has it. there: direct properties with a setter whose values FerroUI has, by the property or the class; those without one are found. leaves: functions that read what lies in memory and call nobody. internals: internal members and types that linked source needs. says: members of the classes of elements of which the official code says it all. converting: the converters FerroUI has, by their numbers in managed_convert.rs. containers: the classes of the items that are containers themselves, by the class of the control. defaults: defaults of properties that are objects nobody can read. kernel: functions the runtime itself calls. windowing: the methods of each package that have an application run on a platform, with the platform of FerroUI, and after a colon its name where that is another one. tests: test programs that see internals.",
+  "about": "What the binder of FerroUI.Avalonia cannot see by itself. members: a member of the public API and the member of FerroUI it is. net: members that exist for types of .NET only, with their body. owned: types of which each instance owns a handle of FerroUI. inline: classes whose instances have a small struct of FerroUI in them. backed: abstract classes FerroUI has the objects of, and the name of the class that asks them. recorded: abstract classes and interfaces whose calls are records or numbers in memory, and the name of the class that writes them. twins: the class of the property system FerroUI has for a value that is none, by its interface. text_parts: enumerators of the parts of a text, and the number of the parts. measured: the struct that has the measures of an object, which cross once. asked: classes of the property system whose methods and computed members are calls. handles: how the handle of an object is found that may be one of .NET. made: how the object of a handle is made. temporary: the call that makes the object a value stands for, for one call, with its whole name where it is one of the binding itself. texts: types that cross as their text. converters: what a converter from text makes where its name does not say it. calls: functions the handwritten code of an assembly calls. tables: classes whose state the library of this package has, with the Rust file of the functions that are their members. kept: members that give one object as long as the element lives, and the place that has it. there: direct properties with a setter whose values FerroUI has, by the property or the class; those without one are found. leaves: functions that read what lies in memory and call nobody. internals: internal members and types that linked source needs. says: members of the classes of elements of which the official code says it all. converting: the converters FerroUI has, by their numbers in managed_convert.rs. containers: the classes of the items that are containers themselves, by the class of the control. defaults: defaults of properties that are objects nobody can read. kernel: functions the runtime itself calls. windowing: the methods of each package that have an application run on a platform, with the platform of FerroUI, and after a colon its name where that is another one. tests: test programs that see internals.",
   "members": {
+    "Avalonia.AvaloniaPropertyRegistry.GetRegisteredDirect(AvaloniaObject,DirectPropertyBase`1)": "find_registered_direct",
     "Avalonia.Input.KeyGesture.ToString(String,IFormatProvider)": "to_string_format",
     "Avalonia.Input.PointerPointProperties.new()": "none",
     "Avalonia.Input.PointerPointProperties.new(RawInputModifiers,PointerUpdateKind,Single,Single,Single,Single)": "with_pen_state",
@@ -25,6 +26,7 @@
     "Avalonia.Input.GestureRecognizers.GestureRecognizerCollection.GetEnumerator()": "to_vec"
   },
   "net": {
+    "Avalonia.AvaloniaPropertyRegistry.UnregisterByModule(IEnumerable`1)": "{ global::System.ArgumentNullException.ThrowIfNull(types); foreach (var type in types) foreach (var property in global::Avalonia.AvaloniaProperty.Numbered) property?.Unregister(type); return true; }",
     "Avalonia.Styling.Selector.ToString()": "=> ToString(null);",
     "Avalonia.Controls.PseudoClassesExtensions.Set(IPseudoClasses,String,Boolean)": "{ global::System.ArgumentNullException.ThrowIfNull(classes); if (value) classes.Add(name); else classes.Remove(name); }",
     "Avalonia.Utilities.SpanHelpers.TryParseEnum(ReadOnlySpan`1,Boolean,TEnum&)": "=> global::System.Enum.TryParse(span, ignoreCase, out value);",
@@ -256,6 +258,9 @@
     "Avalonia.Media.TransformConverter": "Avalonia.Media.Transformation.TransformOperations",
     "Avalonia.Markup.Xaml.Converters.FontFamilyTypeConverter": "Avalonia.Media.FontFamily"
   },
+  "tables": {
+    "Avalonia.AvaloniaPropertyRegistry": "managed_registry.rs"
+  },
   "calls": {
     "Avalonia.Base": [
       "ferro_gesture_recognizer_collection_add",
@@ -346,6 +351,7 @@
   },
   "internals": [
     "Avalonia.Vulkan.UnmanagedInterop.VkResult",
+    "Avalonia.AvaloniaPropertyRegistry.get_Properties", "Avalonia.IDirectPropertyAccessor", "Avalonia.IStyledPropertyAccessor", "Avalonia.Layout.ILayoutRoot",
     "Avalonia.Controls.IContentControl", "Avalonia.Controls.IHeadered",
     "Avalonia.Controls.CalendarDateChangedEventArgs..ctor", "Avalonia.Controls.Button.PerformClick", "Avalonia.Controls.SplitButton.InvokePrimary", "Avalonia.Controls.ToggleSplitButton.ToggleForAutomation",
     "Avalonia.Input.HoldingRoutedEventArgs.new(HoldingState,Point,PointerType,PointerEventArgs)", "Avalonia.Input.HoldingRoutedEventArgs.get_PointerEventArgs",

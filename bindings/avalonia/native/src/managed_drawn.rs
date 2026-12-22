@@ -4,13 +4,13 @@
 
 use crate::managed::{address_of, managed_of, Addresses};
 use crate::store::own_beside;
-use ferroui_base::language_binding::{ARRANGE, MEASURE, RENDER};
+use ferroui_base::language_binding::{apply_effects, ARRANGE, MEASURE, RENDER};
 use ferroui_base::layout::Layoutable;
 use ferroui_base::media::imaging::CroppedBitmap;
 use ferroui_base::media::{Brush, DrawingImage, Effect, Geometry, IAffectsRender, Pen, Transform};
 use ferroui_base::reactive::Subscription;
 use ferroui_base::{FerroObject, FerroProperty, TypeInfo, Upcast, Visual, WeakRef};
-use ferroui_capi::{object_of, shim, FerroStatus};
+use ferroui_capi::{object_of, shim, FerroStatus, FERRO_INVALID_ARGUMENT};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
@@ -117,13 +117,14 @@ const DRAWN_WITH: u32 = 32;
 /// that class. No change is told to .NET for it; an object that is drawn with is asked for by the `number` of the property. UI thread only.
 ///
 /// # Safety
-/// `class` is a type `ferro_avalonia_class` or `ferro_avalonia_type` gave, and `property` a property.
+/// `class` is a type `ferro_avalonia_class` or `ferro_avalonia_type` gave, and `property` a property, or null where there are too many of them.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_affects(class: *const TypeInfo, property: *const FerroProperty, number: i32, what: u32) -> FerroStatus {
     // SAFETY: the caller's; both live as long as the process.
-    let (class, property): (&'static TypeInfo, &'static FerroProperty) = unsafe { (&*class, &*property) };
+    let (class, property): (&'static TypeInfo, Option<&'static FerroProperty>) = unsafe { (&*class, property.as_ref()) };
     shim::run(|| {
         shim::ui()?;
+        let property = property.ok_or_else(|| shim::fault(FERRO_INVALID_ARGUMENT, "there are too many properties"))?;
         // FerroUI may give a value to its own property beside that of .NET.
         for property in std::iter::once(property).chain(own_beside(property)) {
             affects(class, property, number, what);
@@ -142,23 +143,15 @@ fn affects(class: &'static TypeInfo, property: &'static FerroProperty, number: i
         }).detach();
         return;
     }
-    let is_drawn_with = what & DRAWN_WITH != 0;
-    let effect = if is_drawn_with { 0 } else { what as u8 & (MEASURE | ARRANGE | RENDER) };
-    property.changed().add_handler_of_class(class, effect, move |change| {
+    let (effects, is_drawn_with) = (what as u8 & (MEASURE | ARRANGE | RENDER), what & DRAWN_WITH != 0);
+    property.changed().add_handler_of_class(class, if is_drawn_with { 0 } else { effects }, move |change| {
         let sender = change.sender();
-        if what & (u32::from(MEASURE) | u32::from(ARRANGE)) != 0 {
-            let Some(element) = sender.downcast_ref::<Layoutable>() else { return };
-            if what & u32::from(MEASURE) != 0 { element.invalidate_measure() } else { element.invalidate_arrange() }
-        }
-        let Some(visual) = sender.downcast_ref::<Visual>().filter(|_| what & u32::from(RENDER) != 0) else { return };
-        if is_drawn_with {
-            let value = managed_of(sender).and_then(|(data, calls)| {
-                // SAFETY: .NET gave the function and the data.
-                object_of(unsafe { (calls.value_of)(data, number) })
-            });
+        if let Some(visual) = sender.downcast_ref::<Visual>().filter(|_| is_drawn_with) {
+            // SAFETY: .NET gave the function and the data.
+            let value = managed_of(sender).and_then(|(data, calls)| object_of(unsafe { (calls.value_of)(data, number) }));
             draw_with(visual, number, value.as_deref());
         }
-        visual.invalidate_visual();
+        apply_effects(sender, effects);
     }).detach();
 }
 

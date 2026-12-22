@@ -3,7 +3,7 @@
 
 use crate::managed::managed_of;
 use ferroui_base::{FerroProperty, TypeInfo};
-use ferroui_capi::{shim, FerroStatus};
+use ferroui_capi::{shim, FerroStatus, FERRO_INVALID_ARGUMENT};
 use ferroui_controls::mixins::{PressedMixin, SelectableMixin};
 
 /// Gives the controls of a class the pseudo class `:pressed` while a pointer presses them. UI thread only.
@@ -25,14 +25,15 @@ pub unsafe extern "C" fn ferro_avalonia_mixin_pressed(class: *const TypeInfo) ->
 /// changes. UI thread only.
 ///
 /// # Safety
-/// `class` is a type `ferro_avalonia_class` or `ferro_avalonia_type` gave, and `property` a property: one whose value .NET keeps has only its
-/// changes here, and .NET is asked for the value by the `number` of the property.
+/// `class` is a type `ferro_avalonia_class` or `ferro_avalonia_type` gave, and `property` a property, or null where there are too many of them: one
+/// whose value .NET keeps has only its changes here, and .NET is asked for the value by the `number` of the property.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_mixin_selectable(class: *const TypeInfo, property: *const FerroProperty, number: i32) -> FerroStatus {
     // SAFETY: the caller's; both live as long as the process.
-    let (class, property): (&'static TypeInfo, &'static FerroProperty) = unsafe { (&*class, &*property) };
+    let (class, property): (&'static TypeInfo, Option<&'static FerroProperty>) = unsafe { (&*class, property.as_ref()) };
     shim::run(|| {
         shim::ui()?;
+        let property = property.ok_or_else(|| shim::fault(FERRO_INVALID_ARGUMENT, "there are too many properties"))?;
         let is_known = property.as_styled::<bool>().is_some();
         SelectableMixin::attach_to(class, property, move |change| {
             if is_known {

@@ -25,30 +25,12 @@ namespace Avalonia
     {
         internal bool IsAttachedToVisualTree => this.PresentationSource != null;
 
-        public static FlowDirection GetFlowDirection(Visual visual)
-        {
-            return visual.GetValue(FlowDirectionProperty);
-        }
-
-        public static void SetFlowDirection(Visual visual, FlowDirection value)
-        {
-            visual.SetValue(FlowDirectionProperty, value);
-        }
-
         public virtual void Render(DrawingContext context)
         {
             if (context is null)
             {
                 throw new ArgumentNullException(nameof(context));
             }
-        }
-
-        protected virtual void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
-        {
-        }
-
-        protected virtual void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
-        {
         }
     }
 }

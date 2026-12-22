@@ -225,7 +225,7 @@ internal static class Program
                     if (checkOnly) staleCount++; else File.Delete(left);
 
             var fwds = ReadForwardedTypes(dllPath);
-            var emitter = new ShimEmitter(asmName, ferroModel, kernel, facts, bindTable) { Named = words };
+            var emitter = new ShimEmitter(asmName, ferroModel, kernel, facts, bindTable) { Library = Path.Combine(avaloniaRoot, "native", "src"), Named = words };
             if (abi != null) emitter.Bind(new AbiBinder(abi, emitter.FormatType, bindTable));
 
             var attrCode = emitter.EmitAssemblyAttributes(asm, fwds);
@@ -245,6 +245,7 @@ internal static class Program
             totalTypes += emitter.EmittedTypes;
             totalMembers += emitter.EmittedMembers;
             guesses.AddRange(emitter.Guessed);
+            if (emitter.Binder?.InPlaceMembers > 0) Console.WriteLine($"{asmName}: {emitter.Binder.InPlaceMembers} members are written in place");
             foreach (var name in emitter.Unsure.Distinct()) Console.WriteLine($"not known: {name.Replace('\t', '.')}");
             if (linkedReport != null)
                 foreach (var (file, types) in links.Files(asmName))

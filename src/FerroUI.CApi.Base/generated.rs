@@ -51756,17 +51756,6 @@ pub unsafe extern "C" fn ferro_xy_focus_helpers_find_xy_search_root(visual: Ferr
     })
 }
 
-/// Calls `ferroui_base::input::XYFocusNavigationModes::DISABLED` (generated; see `include/ferroui_base.h`). Any thread.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_xy_focus_navigation_modes_disabled(out: *mut i32) -> FerroStatus {
-    shim::run(|| {
-        let out = unsafe { shim::out(out) }?;
-        let result = ::ferroui_base::input::XYFocusNavigationModes::DISABLED;
-        out.set(crate::enums::xy_focus_navigation_modes_to(result));
-        Ok(())
-    })
-}
-
 /// Calls `ferroui_base::input::platform::KeyGestureFormatInfo::apple` (generated; see `include/ferroui_base.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_key_gesture_format_info_apple(out: *mut FerroHandle) -> FerroStatus {
