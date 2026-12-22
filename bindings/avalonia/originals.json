@@ -683,6 +683,12 @@
     "Avalonia.Base/Animation/ICustomAnimator.cs": {}
   },
   "Avalonia.Controls": {
+    "Avalonia.Controls/AppBuilder.cs": {
+      "replace": {
+        "ToConstant(options);": "ToConstant(options);\n                (options as IRendererOptions)?.Give();",
+        "ToFunc(options);": "ToFunc(options);\n                if (typeof(T).IsAssignableTo(typeof(IRendererOptions))) (options() as IRendererOptions)?.Give();"
+      }
+    },
     "Avalonia.Controls/Application.cs": {
       "replace": {
         "_dataTemplates ?? (_dataTemplates = new DataTemplates())": "_dataTemplates ??= NativeContent.Tie(this, new DataTemplates())"
@@ -980,7 +986,6 @@
         "private RefreshCompletionDeferral _": "internal RefreshCompletionDeferral _"
       }
     },
-    "Avalonia.Controls/AppBuilder.cs": {},
     "Avalonia.Controls/Controls.cs": {},
     "Avalonia.Controls/Templates/FuncTreeDataTemplate`1.cs": {},
     "Avalonia.Controls/Generators/ItemContainerGenerator.cs": {

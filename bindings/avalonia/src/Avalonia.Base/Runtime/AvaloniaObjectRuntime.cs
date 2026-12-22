@@ -419,7 +419,7 @@ namespace Avalonia
             fixed (char* chars = text)
             {
                 var own = new Counterpart { Property = property.Place.Own, Id = property.FerroPropertyId, Kind = kind, Value = text != null ? (ulong)chars : kind == 7 ? (ulong)&matrix : bits, Length = text?.Length ?? sizeof(Matrix) / sizeof(double) };
-                Answered(property, FerroImports.SlotWriteBoth(There, kept != null || property.Place.OwnKind == 8 ? property.Slot.Address : null, kept, &own, told), told);
+                Answered(property, FerroImports.SlotWriteBoth(There, kept != null || kind == 8 ? property.Slot.Address : null, kept, &own, told), told);
             }
             GC.KeepAlive(value);
             FerroFreed.Take();
@@ -432,7 +432,13 @@ namespace Avalonia
             if (typeof(T) == typeof(double)) return (4, Unsafe.As<T, ulong>(ref value), null);
             if (typeof(T) == typeof(bool)) return (5, Unsafe.As<T, byte>(ref value), null);
             if (typeof(T) == typeof(int)) return (6, (ulong)Unsafe.As<T, int>(ref value), null);
-            if (property.Place.OwnKind is 3 or 8 && value is string given) return (3, 0, given);
+            if (property.Place.OwnKind == 3 && value is string given) return (3, 0, given);
+            // A command and its parameter are the objects themselves (KEPT in slots.rs).
+            if (property.Place.OwnKind == 12)
+            {
+                if (value is System.Windows.Input.ICommand) Input.NativeCommands.Start();
+                return (value is null or UnsetValueType ? 0 : 8, 0, null);
+            }
             if (property.Place.OwnKind is 8 or 9 or 10 && (object?)value is { } own and not UnsetValueType)
                 return property.Place.OwnKind == 9 ? (9, (ulong)FerroElementBridge.TemplateId(own), null) : own is StyledElement { FerroHandle: not 0 and var element } ? (2, element, null)
                     : property.Place.OwnKind == 10 && OwnAssemblies.Contains(own.GetType()) ? (2, Media.NativeMedia.HandleOf(own), null) : (8, 0, null);

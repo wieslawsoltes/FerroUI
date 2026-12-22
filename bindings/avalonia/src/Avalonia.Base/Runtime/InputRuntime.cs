@@ -260,11 +260,6 @@ namespace Avalonia.Input
             if (s_known.Count > 16) s_known.Clear();
             return s_known[number] = pointer;
         }
-
-        public void Capture(IInputElement? control)
-        {
-            if (FerroElementBridge.CapturePointer(FerroHandle, (ulong)InputElement.HandleOf(control))) PlatformCapture(control);
-        }
     }
 }
 

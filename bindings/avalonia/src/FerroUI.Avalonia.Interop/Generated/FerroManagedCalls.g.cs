@@ -223,7 +223,6 @@ public unsafe struct FerroManagedCallbacks
     public delegate* unmanaged[Cdecl]<void*, FerroInputEvent*, int> Input;
     public delegate* unmanaged[Cdecl]<void*, int, void> Member;
     public delegate* unmanaged[Cdecl]<void*, int, double*, void> MemberWith;
-    public delegate* unmanaged[Cdecl]<void*, byte, byte> Command;
     public delegate* unmanaged[Cdecl]<void*, int, byte> PopupEvent;
     public delegate* unmanaged[Cdecl]<void*, int, void*, void*, void*, void> Tree;
     public delegate* unmanaged[Cdecl]<void*, int, int, int, int, void> ChildrenChanged;
@@ -454,26 +453,6 @@ public static unsafe partial class FerroElementBridge
         return FerroImports.MemberIs(element, member);
     }
 
-    /// <summary>Gives an element a command of .NET, or takes it away. With the command it has, the command
-    /// says that whether it can run changed. UI thread only.</summary>
-    public static void SetCommand(ulong element, bool hasCommand)
-    {
-        FerroElementBridge.Enter();
-        FerroNative.Api->Command(element, hasCommand ? (byte)1 : (byte)0);
-        FerroElementBridge.Leave();
-    }
-
-    /// <summary>Captures a pointer to an element; 0: releases it. Whether another element has the pointer
-    /// after it, itself or through one of its recognizers, which the platform of the pointer has to know. UI
-    /// thread only.</summary>
-    public static bool CapturePointer(ulong pointer, ulong element)
-    {
-        FerroElementBridge.Enter();
-        bool result = FerroNative.Api->PointerCapture(pointer, element) != 0;
-        FerroElementBridge.Leave();
-        return result;
-    }
-
     /// <summary>Shows a flyout at a control, or a context menu. UI thread only.</summary>
     public static void ShowFlyout(ulong flyout, ulong target, bool atPointer)
     {
@@ -617,25 +596,6 @@ public static unsafe partial class FerroElementBridge
     {
         FerroChanges.TakeIfPending();
         int count; var first = FerroImports.SelectionRanges((void*)@object, &count); return new(first, count);
-    }
-
-    /// <summary>What the class of FerroUI a panel is of has for a member, by its number: a handle or an
-    /// index. A member takes the container or the element it is asked with as <c>of</c>. UI thread
-    /// only.</summary>
-    public static long OwnPanel(nint panel, int member, int value, nint of, bool wrap)
-    {
-        FerroChanges.TakeIfPending();
-        return FerroImports.PanelOwn((void*)panel, member, value, (void*)of, wrap);
-    }
-
-    /// <summary>The next control of a panel in a direction from another one, or from none, whether the focus
-    /// can go there or not: its handle, or 0. UI thread only.</summary>
-    public static ulong NextControl(nint panel, int direction, nint from, bool wrap)
-    {
-        FerroElementBridge.Enter();
-        ulong result = FerroImports.NextControl((void*)panel, direction, (void*)from, wrap);
-        FerroElementBridge.Leave();
-        return result;
     }
 }
 

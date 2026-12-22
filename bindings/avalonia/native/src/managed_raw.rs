@@ -67,12 +67,14 @@ impl IInputRoot for GivenRoot {
     }
 }
 
-/// The root with these elements, that of FerroUI where it has one. A window of FerroUI has its host as its root element, which .NET does not know.
+/// The root with these elements, that of FerroUI where it has one. A window of FerroUI has its host as its root element, for which .NET has the window.
 fn root_of(root: Option<Ref<InputElement>>, focus: Option<Ref<InputElement>>) -> Option<Rc<dyn IInputRoot>> {
     let within = root.as_ref().or(focus.as_ref())?;
     let around = within.get_input_root();
-    let is = |found: &Rc<dyn IInputRoot>| root.as_ref().is_none_or(|root| found.try_root_element().as_ref() == Some(root)) && focus.as_ref().is_none_or(|focus| found.focus_root() == *focus);
-    if let Some(found) = around.as_ref().filter(|found| is(found)) {
+    let is_own = |found: &Rc<dyn IInputRoot>| {
+        focus.as_ref().is_none_or(|focus| found.focus_root() == *focus) && (root.is_none() || root == focus || found.try_root_element() == root)
+    };
+    if let Some(found) = around.as_ref().filter(|found| is_own(found)) {
         return Some(found.clone());
     }
     let (root, focus) = (root.clone().unwrap_or_else(|| within.clone()), focus.clone().unwrap_or_else(|| within.clone()));

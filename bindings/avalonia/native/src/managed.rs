@@ -449,9 +449,8 @@ fn container_prepared_slot(this: &ItemsControl, container: &Ref<Control>, item: 
 fn panel_hosted_slot(this: &VirtualizingPanel, before: Option<&Ref<ItemsControl>>) {
     (original_table(this).on_items_control_changed)(this, before);
     if let Some((peer, calls)) = managed(this.upcast()) {
-        let control = this.items_control().map(|control| place_of(&control.upcast()));
-        // SAFETY: as in `measure_slot`; the presenter has the control through the call.
-        unsafe { (calls.panel_hosted)(peer.data, control.unwrap_or(std::ptr::null())) };
+        // SAFETY: as in `measure_slot`; the caller has the control through the call.
+        unsafe { (calls.panel_hosted)(peer.data, before.map_or(std::ptr::null(), |before| std::ptr::from_ref::<FerroObject>((**before).upcast()).cast())) };
     }
 }
 

@@ -8,7 +8,6 @@ namespace Avalonia.Controls
     [global::FerroUI.Avalonia.Interop.FerroHears("SelectedDate")] partial class CalendarDatePicker { }
     [global::FerroUI.Avalonia.Interop.FerroHears("DisplayMemberBinding", "ItemTemplate", "SelectionBoxItemTemplate")] partial class ComboBox { }
     [global::FerroUI.Avalonia.Interop.FerroHears("PrimaryCommands", "SecondaryCommands")] partial class CommandBar { }
-    [global::FerroUI.Avalonia.Interop.FerroHears("Command")] partial class Control { }
     [global::FerroUI.Avalonia.Interop.FerroHears("SelectedDate")] partial class DatePicker { }
     [global::FerroUI.Avalonia.Interop.FerroHears("DisplayMemberBinding", "ItemTemplate", "ItemsSource")] partial class ItemsControl { }
     [global::FerroUI.Avalonia.Interop.FerroHears("ItemsSource")] partial class MenuFlyout { }

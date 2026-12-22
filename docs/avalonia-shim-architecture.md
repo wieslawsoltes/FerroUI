@@ -251,6 +251,8 @@ The render thread walks the visuals and tells Skia what they draw; the threads o
 
 **Memory.** The text that waits has one coverage bitmap for each band (one bit a pixel, in blocks that are made when text falls on them), the glyphs of the frame and its last blobs. A thread keeps up to eight of them for its next frame and gives back what 120 frames in a row used less than a quarter of. A glyph run has the box of its ink (one for its life), and a thread the boxes of the glyphs of the last 16 typefaces.
 
+The packages for graphics cost an application nothing that does not use them: OpenGL, EGL and Vulkan are constants, enumerations, and addresses each context has of its own, without a static constructor or a list made at the start, and no assembly for graphics runs code when it is loaded. An interface that lends something of the renderer names the class that lends it (`[LentBy]` on `ISkiaSharpApiLeaseFeature`), which is made when an operation asks for it. SkiaSharp finds the Skia of the loaded library at its first call (`FerroUI.SkiaApiTable` of `AppContext`), or calls the function itself where the library is linked into the program. Options of a renderer that an application gives with `AppBuilder.With` (`SkiaOptions`) go to FerroUI before its renderer starts.
+
 ---
 
 ### 3.5 The Thin Object

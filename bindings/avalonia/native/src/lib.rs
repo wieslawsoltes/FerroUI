@@ -42,6 +42,7 @@ mod managed_designer;
 mod managed_dialogs;
 mod managed_drawn;
 mod managed_collected;
+mod managed_commands;
 mod managed_elements;
 mod managed_fonts;
 mod managed_gestures;
@@ -83,6 +84,7 @@ pub mod managed_selection;
 pub mod managed_scroll;
 pub mod members_controls;
 mod members_input;
+pub mod members_items;
 #[cfg(feature = "designer-support")]
 pub mod members_designer;
 #[cfg(feature = "headless")]

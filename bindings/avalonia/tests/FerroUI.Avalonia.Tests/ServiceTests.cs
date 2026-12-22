@@ -1175,6 +1175,39 @@ internal static partial class Program
         window.Close();
     }
 
+    private sealed class OwnKeyboard : KeyboardDevice
+    {
+        public void Say(string name) => RaisePropertyChanged(name);
+    }
+
+    private static void TestInputDevices()
+    {
+        var (first, second) = (new Button(), new Button());
+        var window = new Window { Width = 100, Height = 100, Content = new StackPanel { Children = { first, second } } };
+        window.Show();
+        var keyboard = new OwnKeyboard();
+        keyboard.Say("Nobody");
+        var told = new List<string?>();
+        System.ComponentModel.PropertyChangedEventHandler hears = (sender, e) => told.Add(sender == keyboard ? e.PropertyName : null);
+        keyboard.PropertyChanged += hears;
+        keyboard.SetFocusedElement(first, NavigationMethod.Tab, KeyModifiers.None);
+        Assert(keyboard.FocusedElement == first && first.IsFocused, "A keyboard has the element that got its focus");
+        second.GettingFocus += (_, e) => e.TryCancel();
+        keyboard.SetFocusedElement(second, NavigationMethod.Tab, KeyModifiers.None);
+        Assert(keyboard.FocusedElement == first && !second.IsFocused, "A handler stops the change");
+        keyboard.SetFocusedElement(null, NavigationMethod.Unspecified, KeyModifiers.None);
+        Assert(keyboard.FocusedElement is null && !first.IsFocused, "No element has the focus");
+        keyboard.Say("Own");
+        Assert(told.SequenceEqual(["FocusedElement", "FocusedElement", "Own"]), $"The names of what changed, got {string.Join(", ", told)}");
+        keyboard.PropertyChanged -= hears;
+        keyboard.Say("Nobody");
+        Assert(told.Count == 3, "A handler that went hears nothing");
+        using (new MouseDevice(new Pointer(Pointer.GetNextFreeId(), PointerType.Mouse, true))) { }
+        using (new TouchDevice()) { }
+        using (new PenDevice(releasePointerOnPenUp: true)) { }
+        window.Close();
+    }
+
     private static void Refuses<T>(Action action, string what) where T : Exception
     {
         try { action(); }

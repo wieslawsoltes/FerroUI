@@ -13,7 +13,7 @@ use crate::managed_object::{Form, ManagedObject};
 use crate::store::{answered, call, number_of, second_half, waits, Hearing, Source, Takes};
 use ferroui_base::animation::{ICustomAnimator, InterpolatingAnimator};
 use ferroui_base::data::{BindingPriority, BindingValue, BindingValueType};
-use ferroui_base::input::XYFocusNavigationModes;
+use ferroui_base::input::{ICommand, XYFocusNavigationModes};
 use ferroui_base::media::{Color, FontWeight, HslColor, HsvColor, IBrush};
 use ferroui_base::property_store::StoreLayout;
 use ferroui_base::reactive::{IDisposable, IObservable, IObserver, LightweightSubject};
@@ -1060,12 +1060,16 @@ pub unsafe extern "C" fn ferro_avalonia_slot_write_both(object: *const FerroObje
     unsafe { crate::values::give_counterpart(object, own, given) }
 }
 
-/// The objects, the templates and the bindings .NET gives in another way: an item is a number of FerroUI, which has nothing of it to bind, the
-/// parameter of a command and a tag stay in .NET, and the data context goes to what is below an element by itself.
-const GIVEN_OTHERWISE: [&str; 9] = [
-    "DataContext", "SelectedItem", "SelectedValue", "CommandParameter", "PageTemplate", "Tag", "DisplayMemberBinding", "SelectedValueBinding",
+/// The objects, the templates and the bindings .NET gives in another way: an item is a number of FerroUI, which has nothing of it to bind, a tag
+/// stays in .NET, and the data context goes to what is below an element by itself.
+const GIVEN_OTHERWISE: [&str; 8] = [
+    "DataContext", "SelectedItem", "SelectedValue", "PageTemplate", "Tag", "DisplayMemberBinding", "SelectedValueBinding",
     "ValueMemberBinding",
 ];
+
+/// The kind of a property of FerroUI that keeps the object of .NET as it is, an element or a text too, and gives it back to nobody but .NET: a command,
+/// and the parameter it is asked with. No class of FerroUI writes one, and an element below it would have a strong reference it can be part of.
+const KEPT: i32 = 12;
 
 /// Which of the values of [`ferro_avalonia_slot_write_both`] a property of FerroUI takes ([`PropertyPlace::own_kind`]).
 pub(crate) fn kind_beside(property: &FerroProperty) -> i32 {
@@ -1074,6 +1078,8 @@ pub(crate) fn kind_beside(property: &FerroProperty) -> i32 {
         1
     } else if of == TypeId::of::<Option<String>>() || of == TypeId::of::<String>() {
         3
+    } else if of == TypeId::of::<Option<Rc<dyn ICommand>>>() || property.name() == "CommandParameter" {
+        KEPT
     } else if GIVEN_OTHERWISE.contains(&property.name()) {
         0
     } else if of == TypeId::of::<Option<BoxedValue>>() || of == TypeId::of::<Option<AssignedBinding>>() {

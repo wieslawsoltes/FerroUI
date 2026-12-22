@@ -11,7 +11,7 @@ use ferroui_base::Visual;
 use ferroui_base::input::DragDrop;
 use ferroui_controls::{AutoCompleteBox, Button, CalendarDatePicker, ComboBox, CommandBar, ContextMenu, Control, DatePicker, DrawerPage, Expander, MenuItem, MultiPage, NotificationCard, RefreshContainer, RefreshVisualizer, ScrollViewer, SelectableTextBlock, Spinner, SplitButton, SplitView, TextBox, TimePicker, ToolTip, TopLevel, TransitioningContentControl, TreeViewItem, WindowBase, SizeChangedEventArgs};
 use ferroui_controls::date_time_pickers::{DateTimePickerPanel, PickerPresenterBase};
-use ferroui_controls::presenters::{ContentPresenter, TextPresenter};
+use ferroui_controls::presenters::{ContentPresenter, ItemsPresenter, TextPresenter};
 use ferroui_controls::primitives::{Popup, ScrollBar, TemplatedControl, Thumb, ToggleButton};
 #[cfg(feature = "color-picker")]
 use ferroui_controls_color_picker::ColorView;
@@ -600,21 +600,22 @@ pub const MEMBER_POPUP_OPENED: i32 = 69;
 pub const MEMBER_POPUP_CLOSED: i32 = 70;
 pub const MEMBER_CONTENT_PRESENTER_APPLY_TEMPLATE: i32 = 71;
 pub const MEMBER_TEMPLATED_CONTROL_APPLY_TEMPLATE: i32 = 72;
-pub const MEMBER_CONTEXT_MENU_CLOSE: i32 = 73;
-pub const MEMBER_OPEN_GL_CONTROL_BASE_ON_OPEN_GL_INIT: i32 = 74;
-pub const MEMBER_OPEN_GL_CONTROL_BASE_ON_OPEN_GL_DEINIT: i32 = 75;
-pub const MEMBER_OPEN_GL_CONTROL_BASE_ON_OPEN_GL_LOST: i32 = 76;
-pub const MEMBER_OPEN_GL_CONTROL_BASE_ON_OPEN_GL_RENDER: i32 = 77;
-pub const MEMBER_OPEN_GL_CONTROL_BASE_REQUEST_NEXT_FRAME_RENDERING: i32 = 78;
-pub const MEMBER_COLOR_VIEW_ON_COERCE_COLOR: i32 = 79;
-pub const MEMBER_COLOR_VIEW_ON_COERCE_HSV_COLOR: i32 = 80;
-pub const MEMBER_COLOR_VIEW_COLOR_CHANGED: i32 = 81;
-pub const MEMBER_COLOR_PREVIEWER_COLOR_CHANGED: i32 = 82;
-pub const MEMBER_COLOR_SLIDER_COLOR_CHANGED: i32 = 83;
-pub const MEMBER_COLOR_SPECTRUM_COLOR_CHANGED: i32 = 84;
-pub const MEMBER_COLOR_SPECTRUM_RAISE_COLOR_CHANGED: i32 = 85;
-pub const MEMBER_INPUT_ELEMENT_IS_ENABLED_CORE: i32 = 86;
-pub const MEMBER_VISUAL_BYPASS_FLOW_DIRECTION_POLICIES: i32 = 87;
+pub const MEMBER_ITEMS_PRESENTER_APPLY_TEMPLATE: i32 = 73;
+pub const MEMBER_CONTEXT_MENU_CLOSE: i32 = 74;
+pub const MEMBER_OPEN_GL_CONTROL_BASE_ON_OPEN_GL_INIT: i32 = 75;
+pub const MEMBER_OPEN_GL_CONTROL_BASE_ON_OPEN_GL_DEINIT: i32 = 76;
+pub const MEMBER_OPEN_GL_CONTROL_BASE_ON_OPEN_GL_LOST: i32 = 77;
+pub const MEMBER_OPEN_GL_CONTROL_BASE_ON_OPEN_GL_RENDER: i32 = 78;
+pub const MEMBER_OPEN_GL_CONTROL_BASE_REQUEST_NEXT_FRAME_RENDERING: i32 = 79;
+pub const MEMBER_COLOR_VIEW_ON_COERCE_COLOR: i32 = 80;
+pub const MEMBER_COLOR_VIEW_ON_COERCE_HSV_COLOR: i32 = 81;
+pub const MEMBER_COLOR_VIEW_COLOR_CHANGED: i32 = 82;
+pub const MEMBER_COLOR_PREVIEWER_COLOR_CHANGED: i32 = 83;
+pub const MEMBER_COLOR_SLIDER_COLOR_CHANGED: i32 = 84;
+pub const MEMBER_COLOR_SPECTRUM_COLOR_CHANGED: i32 = 85;
+pub const MEMBER_COLOR_SPECTRUM_RAISE_COLOR_CHANGED: i32 = 86;
+pub const MEMBER_INPUT_ELEMENT_IS_ENABLED_CORE: i32 = 87;
+pub const MEMBER_VISUAL_BYPASS_FLOW_DIRECTION_POLICIES: i32 = 88;
 
 fn button_on_click_slot(this: &Button) {
     if !overridden_member(this.upcast(), MEMBER_BUTTON_ON_CLICK) {
@@ -862,6 +863,7 @@ pub(crate) fn call_member(object: &FerroObject, member: i32) -> bool {
         MEMBER_SCROLL_BAR_SCROLL_TO_HOME => object.downcast_ref::<ScrollBar>().map(|this| this.scroll_to_home()).is_some(),
         MEMBER_CONTENT_PRESENTER_APPLY_TEMPLATE => object.downcast_ref::<ContentPresenter>().map(|this| this.apply_template()).is_some(),
         MEMBER_TEMPLATED_CONTROL_APPLY_TEMPLATE => object.downcast_ref::<TemplatedControl>().map(|this| this.apply_template()).is_some(),
+        MEMBER_ITEMS_PRESENTER_APPLY_TEMPLATE => object.downcast_ref::<ItemsPresenter>().map(|this| this.apply_template()).is_some(),
         MEMBER_CONTEXT_MENU_CLOSE => object.downcast_ref::<ContextMenu>().map(|this| this.close()).is_some(),
         #[cfg(feature = "opengl")]
         MEMBER_OPEN_GL_CONTROL_BASE_REQUEST_NEXT_FRAME_RENDERING => object.downcast_ref::<OpenGlControlBase>().map(|this| this.request_next_frame_rendering()).is_some(),

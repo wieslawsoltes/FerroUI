@@ -1,6 +1,6 @@
 {
-  "lines": 44321,
-  "unexplained": 16341,
+  "lines": 34355,
+  "unexplained": 6998,
   "kept": {
     "Avalonia.Base/Media/Text*Trimming.cs": "Applications derive from TextTrimming and are asked for the collapsing properties; these five classes choose which of them, and FerroUI cuts the text.",
     "Avalonia.Base/taken/FontFeatureCollection": "A list of .NET that applications derive from; FerroUI reads each feature of its text.",

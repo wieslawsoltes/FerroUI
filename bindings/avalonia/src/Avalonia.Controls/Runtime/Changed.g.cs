@@ -214,3 +214,19 @@ namespace Avalonia.Controls.Primitives
         }
     }
 }
+
+namespace Avalonia.Controls.Presenters
+{
+    public partial class ItemsPresenter
+    {
+        private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+        {
+            base.OnOwnPropertyChanged(change);
+            if (change.Property == TemplatedParentProperty)
+            {
+                var (before, now) = change.ValuesOf(TemplatedParentProperty);
+                (now as ItemsControl)?.OnPresenterChanged();
+            }
+        }
+    }
+}
