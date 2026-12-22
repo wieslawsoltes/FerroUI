@@ -171,7 +171,8 @@
     "Avalonia.LinuxFramebuffer.Input.EvDev.EvDevBackend.Initialize(IScreenInfoProvider,Action`1)": "=> throw new global::System.NotSupportedException(\"FerroUI starts the input itself, with the window of the application.\");",
     "Avalonia.LinuxFramebuffer.Input.EvDev.EvDevBackend.SetInputRoot(IInputRoot)": "=> throw new global::System.NotSupportedException(\"FerroUI gives the input to the window of the application itself.\");",
     "Avalonia.LinuxFramebuffer.Input.LibInput.LibInputBackend.Initialize(IScreenInfoProvider,Action`1)": "=> throw new global::System.NotSupportedException(\"FerroUI starts the input itself, with the window of the application.\");",
-    "Avalonia.LinuxFramebuffer.Input.LibInput.LibInputBackend.SetInputRoot(IInputRoot)": "=> throw new global::System.NotSupportedException(\"FerroUI gives the input to the window of the application itself.\");"
+    "Avalonia.LinuxFramebuffer.Input.LibInput.LibInputBackend.SetInputRoot(IInputRoot)": "=> throw new global::System.NotSupportedException(\"FerroUI gives the input to the window of the application itself.\");",
+    "Avalonia.Browser.AvaloniaView.new(JSObject)": "{ global::System.ArgumentNullException.ThrowIfNull(host); ulong made; var (page, name) = (global::System.Runtime.InteropServices.JavaScript.JSHost.GlobalThis, \"ferroui-object-\" + host.GetHashCode()); page.SetProperty(name, host); try { global::FerroUI.Avalonia.Interop.FerroNative.Check(global::FerroUI.Avalonia.Interop.FerroImports.BrowserView(host.GetHashCode(), &made)); } finally { page.SetProperty(name, (string)null); } _ferro = new(made); }"
   },
   "owned": [
     "Avalonia.Controls.FlatColorPalette",
@@ -272,7 +273,8 @@
     "Avalonia.Rendering.Composition.Animations.ImplicitAnimationCollection",
     "Avalonia.Rendering.Composition.Animations.KeyFrameAnimation",
     "Avalonia.Rendering.Composition.Transport.CompositionBatch",
-    "Avalonia.Harfbuzz.HarfBuzzTextShaper"
+    "Avalonia.Harfbuzz.HarfBuzzTextShaper",
+    "Avalonia.Browser.AvaloniaView"
   ],
   "inline": [
     "Avalonia.Input.KeyGesture",

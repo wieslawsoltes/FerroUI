@@ -2249,11 +2249,12 @@ def rust_options(table: dict) -> str:
 
 
 def csharp_options(table: dict, package: str) -> str:
-    """The options an application gives with `AppBuilder.With`, which go to FerroUI. A property the table does not name is an error: the text says why one is of no use."""
+    """The options an application gives with `AppBuilder.With`, which go to FerroUI. A property the table does not name is an error: the text says why one is of no use.
+    An entry has a `form` where the original is a record."""
     source = "".join(path.read_text(encoding="utf-8") for path in sorted((CSHARP_SOURCES / package / "Generated").glob("**/*.g.cs")))
 
     def properties(kind: str) -> set:
-        body = "".join(found[2] for found in re.finditer(rf"class {kind}\b[^\n]*\n( *)\{{\n(.*?)^\1\}}", source, re.M | re.S))
+        body = "".join(found[2] for found in re.finditer(rf"(?:class|record) {kind}\b[^\n]*\n( *)\{{\n(.*?)^\1\}}", source, re.M | re.S))
         return set(re.findall(r"^ *public [^\n(]*? (\w+) \{ get; set; \}", body, re.M))
 
     # Among the options are some the packages say may still change.
@@ -2270,7 +2271,7 @@ def csharp_options(table: dict, package: str) -> str:
         if left:
             raise ValueError(f"{name}: {', '.join(sorted(left))} is only in the class or only in the table `options`")
         unused = [f"        // {field} is of no use here: {why}" for field, why in entry.get("without", {}).items()]
-        out += ["", f"namespace {space}", "{", f"    public partial class {kind} : global::Avalonia.IFerroOptions", "    {", *unused, "        void global::Avalonia.IFerroOptions.Give()", "        {",
+        out += ["", f"namespace {space}", "{", f"    public partial {entry.get('form', 'class')} {kind} : global::Avalonia.IFerroOptions", "    {", *unused, "        void global::Avalonia.IFerroOptions.Give()", "        {",
                 f"            FerroNative.Check(FerroImports.{pascal(snake(kind.replace('MacOS', 'Macos').removeprefix('Avalonia')))}({', '.join(one[2] for one in options_of(entry))}));", "            GC.KeepAlive(this);", "        }", "    }", "}"]
     return "\n".join([*out, ""])
 

@@ -647,6 +647,8 @@ Upstream Avalonia 12.2.1 Metadata       bindings/model/ferroui-api.json       sr
   Compares the API and the attributes with the official Avalonia 12.2.1
 ```
 
+The packages for one platform only (`Avalonia.LinuxFramebuffer`, `Avalonia.Browser`) need no official assembly: where it is not in the folder of the others, the generator compiles their source in `third_party/Avalonia` against those and reads what comes of it (`SourceAssembly.cs`).
+
 ### 4.2 Generated, Linked and Handwritten Members of One Class
 
 So that the whole surface is there, and each member does what it says:
