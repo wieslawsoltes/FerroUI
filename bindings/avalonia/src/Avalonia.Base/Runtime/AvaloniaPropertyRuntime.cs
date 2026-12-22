@@ -38,9 +38,9 @@ namespace Avalonia
 
         private long FindFerroId()
         {
-            if (!OwnAssemblies.Contains(OwnerType) || !FerroIds.PropertyByName.TryGetValue($"{OwnerType.Name}.{Name}", out var known) && !FerroIds.PropertyByName.TryGetValue(Name, out known)) return _ferroId = 0;
-            FerroKind = known.Kind;
-            return _ferroId = known.Id;
+            if (!OwnAssemblies.Contains(OwnerType) || !FerroIds.TryGetProperty(OwnerType.Name, Name, out long id, out var kind) && !FerroIds.TryGetProperty([], Name, out id, out kind)) return _ferroId = 0;
+            FerroKind = kind;
+            return _ferroId = id;
         }
 
         /// <summary>The property of FerroUI that has the values: the one of the same name where its values have a form both sides know, else one

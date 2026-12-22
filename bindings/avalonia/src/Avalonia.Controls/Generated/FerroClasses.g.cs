@@ -8,168 +8,274 @@ namespace FerroUI.Avalonia.Generated
         internal static void Add()
         {
             global::Avalonia.OwnAssemblies.Linked([]);
-            global::Avalonia.FerroObjects.Filling += Fill;
+            global::Avalonia.FerroObjects.Makers = [.. global::Avalonia.FerroObjects.Makers, Of];
         }
 
-        private static void Fill(global::System.Collections.Generic.Dictionary<long, global::System.Func<global::Avalonia.AvaloniaObject>> classes)
+        private static global::System.ReadOnlySpan<long> Numbers => [global::FerroUI.Avalonia.Interop.FerroIds.Types.Application, global::FerroUI.Avalonia.Interop.FerroIds.Types.AutoCompleteBox, global::FerroUI.Avalonia.Interop.FerroIds.Types.Border, global::FerroUI.Avalonia.Interop.FerroIds.Types.Button, global::FerroUI.Avalonia.Interop.FerroIds.Types.ButtonSpinner, global::FerroUI.Avalonia.Interop.FerroIds.Types.Calendar, global::FerroUI.Avalonia.Interop.FerroIds.Types.CalendarDatePicker, global::FerroUI.Avalonia.Interop.FerroIds.Types.Canvas, global::FerroUI.Avalonia.Interop.FerroIds.Types.Carousel, global::FerroUI.Avalonia.Interop.FerroIds.Types.CarouselPage, global::FerroUI.Avalonia.Interop.FerroIds.Types.CheckBox, global::FerroUI.Avalonia.Interop.FerroIds.Types.WindowDrawnDecorations, global::FerroUI.Avalonia.Interop.FerroIds.Types.WindowDrawnDecorationsContent, global::FerroUI.Avalonia.Interop.FerroIds.Types.ColumnDefinition, global::FerroUI.Avalonia.Interop.FerroIds.Types.ComboBox, global::FerroUI.Avalonia.Interop.FerroIds.Types.ComboBoxItem, global::FerroUI.Avalonia.Interop.FerroIds.Types.CommandBar, global::FerroUI.Avalonia.Interop.FerroIds.Types.CommandBarButton, global::FerroUI.Avalonia.Interop.FerroIds.Types.CommandBarSeparator, global::FerroUI.Avalonia.Interop.FerroIds.Types.CommandBarToggleButton, global::FerroUI.Avalonia.Interop.FerroIds.Types.ContentControl, global::FerroUI.Avalonia.Interop.FerroIds.Types.ContentPage, global::FerroUI.Avalonia.Interop.FerroIds.Types.ContextMenu, global::FerroUI.Avalonia.Interop.FerroIds.Types.Control, global::FerroUI.Avalonia.Interop.FerroIds.Types.DataValidationErrors, global::FerroUI.Avalonia.Interop.FerroIds.Types.DatePicker, global::FerroUI.Avalonia.Interop.FerroIds.Types.DatePickerPresenter, global::FerroUI.Avalonia.Interop.FerroIds.Types.Decorator, global::FerroUI.Avalonia.Interop.FerroIds.Types.DockPanel, global::FerroUI.Avalonia.Interop.FerroIds.Types.Bold, global::FerroUI.Avalonia.Interop.FerroIds.Types.InlineUIContainer, global::FerroUI.Avalonia.Interop.FerroIds.Types.Italic, global::FerroUI.Avalonia.Interop.FerroIds.Types.LineBreak, global::FerroUI.Avalonia.Interop.FerroIds.Types.Run, global::FerroUI.Avalonia.Interop.FerroIds.Types.Span, global::FerroUI.Avalonia.Interop.FerroIds.Types.Underline, global::FerroUI.Avalonia.Interop.FerroIds.Types.DrawerPage, global::FerroUI.Avalonia.Interop.FerroIds.Types.DropDownButton, global::FerroUI.Avalonia.Interop.FerroIds.Types.EmbeddableControlRoot, global::FerroUI.Avalonia.Interop.FerroIds.Types.Expander, global::FerroUI.Avalonia.Interop.FerroIds.Types.ExperimentalAcrylicBorder, global::FerroUI.Avalonia.Interop.FerroIds.Types.FlexPanel, global::FerroUI.Avalonia.Interop.FerroIds.Types.Flyout, global::FerroUI.Avalonia.Interop.FerroIds.Types.FlyoutPresenter, global::FerroUI.Avalonia.Interop.FerroIds.Types.Grid, global::FerroUI.Avalonia.Interop.FerroIds.Types.GridSplitter, global::FerroUI.Avalonia.Interop.FerroIds.Types.GroupBox, global::FerroUI.Avalonia.Interop.FerroIds.Types.HyperlinkButton, global::FerroUI.Avalonia.Interop.FerroIds.Types.Image, global::FerroUI.Avalonia.Interop.FerroIds.Types.InputPaneAwareDecorator, global::FerroUI.Avalonia.Interop.FerroIds.Types.ItemsControl, global::FerroUI.Avalonia.Interop.FerroIds.Types.Label, global::FerroUI.Avalonia.Interop.FerroIds.Types.LayoutTransformControl, global::FerroUI.Avalonia.Interop.FerroIds.Types.ListBox, global::FerroUI.Avalonia.Interop.FerroIds.Types.ListBoxItem, global::FerroUI.Avalonia.Interop.FerroIds.Types.MaskedTextBox, global::FerroUI.Avalonia.Interop.FerroIds.Types.Menu, global::FerroUI.Avalonia.Interop.FerroIds.Types.MenuFlyout, global::FerroUI.Avalonia.Interop.FerroIds.Types.MenuFlyoutPresenter, global::FerroUI.Avalonia.Interop.FerroIds.Types.MenuItem, global::FerroUI.Avalonia.Interop.FerroIds.Types.NativeControlHost, global::FerroUI.Avalonia.Interop.FerroIds.Types.NativeMenu, global::FerroUI.Avalonia.Interop.FerroIds.Types.NativeMenuBar, global::FerroUI.Avalonia.Interop.FerroIds.Types.NativeMenuItem, global::FerroUI.Avalonia.Interop.FerroIds.Types.NativeMenuItemBase, global::FerroUI.Avalonia.Interop.FerroIds.Types.NativeMenuItemSeparator, global::FerroUI.Avalonia.Interop.FerroIds.Types.NavigationPage, global::FerroUI.Avalonia.Interop.FerroIds.Types.NotificationCard, global::FerroUI.Avalonia.Interop.FerroIds.Types.WindowNotificationManager, global::FerroUI.Avalonia.Interop.FerroIds.Types.NumericUpDown, global::FerroUI.Avalonia.Interop.FerroIds.Types.PageNavigationHost, global::FerroUI.Avalonia.Interop.FerroIds.Types.Panel, global::FerroUI.Avalonia.Interop.FerroIds.Types.PathIcon, global::FerroUI.Avalonia.Interop.FerroIds.Types.PipsPager, global::FerroUI.Avalonia.Interop.FerroIds.Types.ContentPresenter, global::FerroUI.Avalonia.Interop.FerroIds.Types.ItemsPresenter, global::FerroUI.Avalonia.Interop.FerroIds.Types.ScrollContentPresenter, global::FerroUI.Avalonia.Interop.FerroIds.Types.TableViewCellsPresenter, global::FerroUI.Avalonia.Interop.FerroIds.Types.TableViewColumnHeadersPresenter, global::FerroUI.Avalonia.Interop.FerroIds.Types.TextPresenter, global::FerroUI.Avalonia.Interop.FerroIds.Types.AccessText, global::FerroUI.Avalonia.Interop.FerroIds.Types.AdornerLayer, global::FerroUI.Avalonia.Interop.FerroIds.Types.CalendarButton, global::FerroUI.Avalonia.Interop.FerroIds.Types.CalendarDayButton, global::FerroUI.Avalonia.Interop.FerroIds.Types.CalendarItem, global::FerroUI.Avalonia.Interop.FerroIds.Types.DateTimePickerPanel, global::FerroUI.Avalonia.Interop.FerroIds.Types.HeaderedContentControl, global::FerroUI.Avalonia.Interop.FerroIds.Types.HeaderedItemsControl, global::FerroUI.Avalonia.Interop.FerroIds.Types.HeaderedSelectingItemsControl, global::FerroUI.Avalonia.Interop.FerroIds.Types.OverlayLayer, global::FerroUI.Avalonia.Interop.FerroIds.Types.OverlayPopupHost, global::FerroUI.Avalonia.Interop.FerroIds.Types.PipsPagerTemplateSettings, global::FerroUI.Avalonia.Interop.FerroIds.Types.Popup, global::FerroUI.Avalonia.Interop.FerroIds.Types.PopupRoot, global::FerroUI.Avalonia.Interop.FerroIds.Types.ScrollBar, global::FerroUI.Avalonia.Interop.FerroIds.Types.SelectingItemsControl, global::FerroUI.Avalonia.Interop.FerroIds.Types.SplitViewTemplateSettings, global::FerroUI.Avalonia.Interop.FerroIds.Types.TabStrip, global::FerroUI.Avalonia.Interop.FerroIds.Types.TabStripItem, global::FerroUI.Avalonia.Interop.FerroIds.Types.TemplatedControl, global::FerroUI.Avalonia.Interop.FerroIds.Types.TextSelectionHandle, global::FerroUI.Avalonia.Interop.FerroIds.Types.TextSelectorLayer, global::FerroUI.Avalonia.Interop.FerroIds.Types.Thumb, global::FerroUI.Avalonia.Interop.FerroIds.Types.ToggleButton, global::FerroUI.Avalonia.Interop.FerroIds.Types.Track, global::FerroUI.Avalonia.Interop.FerroIds.Types.UniformGrid, global::FerroUI.Avalonia.Interop.FerroIds.Types.VisualLayerManager, global::FerroUI.Avalonia.Interop.FerroIds.Types.ProgressBar, global::FerroUI.Avalonia.Interop.FerroIds.Types.RadioButton, global::FerroUI.Avalonia.Interop.FerroIds.Types.RefreshContainer, global::FerroUI.Avalonia.Interop.FerroIds.Types.RefreshVisualizer, global::FerroUI.Avalonia.Interop.FerroIds.Types.RelativePanel, global::FerroUI.Avalonia.Interop.FerroIds.Types.RepeatButton, global::FerroUI.Avalonia.Interop.FerroIds.Types.ReversibleStackPanel, global::FerroUI.Avalonia.Interop.FerroIds.Types.RowDefinition, global::FerroUI.Avalonia.Interop.FerroIds.Types.ScrollViewer, global::FerroUI.Avalonia.Interop.FerroIds.Types.SelectableTextBlock, global::FerroUI.Avalonia.Interop.FerroIds.Types.Separator, global::FerroUI.Avalonia.Interop.FerroIds.Types.Arc, global::FerroUI.Avalonia.Interop.FerroIds.Types.Ellipse, global::FerroUI.Avalonia.Interop.FerroIds.Types.Line, global::FerroUI.Avalonia.Interop.FerroIds.Types.Path, global::FerroUI.Avalonia.Interop.FerroIds.Types.Polygon, global::FerroUI.Avalonia.Interop.FerroIds.Types.Polyline, global::FerroUI.Avalonia.Interop.FerroIds.Types.Rectangle, global::FerroUI.Avalonia.Interop.FerroIds.Types.Sector, global::FerroUI.Avalonia.Interop.FerroIds.Types.Slider, global::FerroUI.Avalonia.Interop.FerroIds.Types.SplitButton, global::FerroUI.Avalonia.Interop.FerroIds.Types.SplitView, global::FerroUI.Avalonia.Interop.FerroIds.Types.StackPanel, global::FerroUI.Avalonia.Interop.FerroIds.Types.TabControl, global::FerroUI.Avalonia.Interop.FerroIds.Types.TabItem, global::FerroUI.Avalonia.Interop.FerroIds.Types.TabbedPage, global::FerroUI.Avalonia.Interop.FerroIds.Types.TableView, global::FerroUI.Avalonia.Interop.FerroIds.Types.TableViewCell, global::FerroUI.Avalonia.Interop.FerroIds.Types.TableViewColumn, global::FerroUI.Avalonia.Interop.FerroIds.Types.TableViewColumnHeader, global::FerroUI.Avalonia.Interop.FerroIds.Types.TableViewRow, global::FerroUI.Avalonia.Interop.FerroIds.Types.TextBlock, global::FerroUI.Avalonia.Interop.FerroIds.Types.TextBox, global::FerroUI.Avalonia.Interop.FerroIds.Types.ThemeVariantScope, global::FerroUI.Avalonia.Interop.FerroIds.Types.TickBar, global::FerroUI.Avalonia.Interop.FerroIds.Types.TimePicker, global::FerroUI.Avalonia.Interop.FerroIds.Types.TimePickerPresenter, global::FerroUI.Avalonia.Interop.FerroIds.Types.ToggleSplitButton, global::FerroUI.Avalonia.Interop.FerroIds.Types.ToggleSwitch, global::FerroUI.Avalonia.Interop.FerroIds.Types.ToolTip, global::FerroUI.Avalonia.Interop.FerroIds.Types.TransitioningContentControl, global::FerroUI.Avalonia.Interop.FerroIds.Types.TrayIcon, global::FerroUI.Avalonia.Interop.FerroIds.Types.TreeView, global::FerroUI.Avalonia.Interop.FerroIds.Types.TreeViewItem, global::FerroUI.Avalonia.Interop.FerroIds.Types.UserControl, global::FerroUI.Avalonia.Interop.FerroIds.Types.Viewbox, global::FerroUI.Avalonia.Interop.FerroIds.Types.VirtualizingCarouselPanel, global::FerroUI.Avalonia.Interop.FerroIds.Types.VirtualizingStackPanel, global::FerroUI.Avalonia.Interop.FerroIds.Types.Window, global::FerroUI.Avalonia.Interop.FerroIds.Types.WrapPanel];
+
+        /// <summary>What makes the objects of a class: they are in groups, so that a program compiles those it has objects of.</summary>
+        private static global::System.Func<global::Avalonia.AvaloniaObject>? Of(long type) => global::System.MemoryExtensions.IndexOf(Numbers, type) switch
         {
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.Application] = static () => new global::Avalonia.Application();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.AutoCompleteBox] = static () => new global::Avalonia.Controls.AutoCompleteBox();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.Border] = static () => new global::Avalonia.Controls.Border();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.Button] = static () => new global::Avalonia.Controls.Button();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.ButtonSpinner] = static () => new global::Avalonia.Controls.ButtonSpinner();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.Calendar] = static () => new global::Avalonia.Controls.Calendar();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.CalendarDatePicker] = static () => new global::Avalonia.Controls.CalendarDatePicker();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.Canvas] = static () => new global::Avalonia.Controls.Canvas();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.Carousel] = static () => new global::Avalonia.Controls.Carousel();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.CarouselPage] = static () => new global::Avalonia.Controls.CarouselPage();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.CheckBox] = static () => new global::Avalonia.Controls.CheckBox();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.WindowDrawnDecorations] = static () => new global::Avalonia.Controls.Chrome.WindowDrawnDecorations();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.WindowDrawnDecorationsContent] = static () => new global::Avalonia.Controls.Chrome.WindowDrawnDecorationsContent();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.ColumnDefinition] = static () => new global::Avalonia.Controls.ColumnDefinition();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.ComboBox] = static () => new global::Avalonia.Controls.ComboBox();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.ComboBoxItem] = static () => new global::Avalonia.Controls.ComboBoxItem();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.CommandBar] = static () => new global::Avalonia.Controls.CommandBar();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.CommandBarButton] = static () => new global::Avalonia.Controls.CommandBarButton();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.CommandBarSeparator] = static () => new global::Avalonia.Controls.CommandBarSeparator();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.CommandBarToggleButton] = static () => new global::Avalonia.Controls.CommandBarToggleButton();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.ContentControl] = static () => new global::Avalonia.Controls.ContentControl();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.ContentPage] = static () => new global::Avalonia.Controls.ContentPage();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.ContextMenu] = static () => new global::Avalonia.Controls.ContextMenu();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.Control] = static () => new global::Avalonia.Controls.Control();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.DataValidationErrors] = static () => new global::Avalonia.Controls.DataValidationErrors();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.DatePicker] = static () => new global::Avalonia.Controls.DatePicker();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.DatePickerPresenter] = static () => new global::Avalonia.Controls.DatePickerPresenter();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.Decorator] = static () => new global::Avalonia.Controls.Decorator();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.DockPanel] = static () => new global::Avalonia.Controls.DockPanel();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.Bold] = static () => new global::Avalonia.Controls.Documents.Bold();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.InlineUIContainer] = static () => new global::Avalonia.Controls.Documents.InlineUIContainer();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.Italic] = static () => new global::Avalonia.Controls.Documents.Italic();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.LineBreak] = static () => new global::Avalonia.Controls.Documents.LineBreak();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.Run] = static () => new global::Avalonia.Controls.Documents.Run();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.Span] = static () => new global::Avalonia.Controls.Documents.Span();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.Underline] = static () => new global::Avalonia.Controls.Documents.Underline();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.DrawerPage] = static () => new global::Avalonia.Controls.DrawerPage();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.DropDownButton] = static () => new global::Avalonia.Controls.DropDownButton();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.EmbeddableControlRoot] = static () => new global::Avalonia.Controls.Embedding.EmbeddableControlRoot();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.Expander] = static () => new global::Avalonia.Controls.Expander();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.ExperimentalAcrylicBorder] = static () => new global::Avalonia.Controls.ExperimentalAcrylicBorder();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.FlexPanel] = static () => new global::Avalonia.Controls.FlexPanel();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.Flyout] = static () => new global::Avalonia.Controls.Flyout();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.FlyoutPresenter] = static () => new global::Avalonia.Controls.FlyoutPresenter();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.Grid] = static () => new global::Avalonia.Controls.Grid();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.GridSplitter] = static () => new global::Avalonia.Controls.GridSplitter();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.GroupBox] = static () => new global::Avalonia.Controls.GroupBox();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.HyperlinkButton] = static () => new global::Avalonia.Controls.HyperlinkButton();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.Image] = static () => new global::Avalonia.Controls.Image();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.InputPaneAwareDecorator] = static () => new global::Avalonia.Controls.InputPaneAwareDecorator();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.ItemsControl] = static () => new global::Avalonia.Controls.ItemsControl();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.Label] = static () => new global::Avalonia.Controls.Label();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.LayoutTransformControl] = static () => new global::Avalonia.Controls.LayoutTransformControl();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.ListBox] = static () => new global::Avalonia.Controls.ListBox();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.ListBoxItem] = static () => new global::Avalonia.Controls.ListBoxItem();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.MaskedTextBox] = static () => new global::Avalonia.Controls.MaskedTextBox();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.Menu] = static () => new global::Avalonia.Controls.Menu();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.MenuFlyout] = static () => new global::Avalonia.Controls.MenuFlyout();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.MenuFlyoutPresenter] = static () => new global::Avalonia.Controls.MenuFlyoutPresenter();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.MenuItem] = static () => new global::Avalonia.Controls.MenuItem();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.NativeControlHost] = static () => new global::Avalonia.Controls.NativeControlHost();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.NativeMenu] = static () => new global::Avalonia.Controls.NativeMenu();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.NativeMenuBar] = static () => new global::Avalonia.Controls.NativeMenuBar();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.NativeMenuItem] = static () => new global::Avalonia.Controls.NativeMenuItem();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.NativeMenuItemBase] = static () => new global::Avalonia.Controls.NativeMenuItemBase();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.NativeMenuItemSeparator] = static () => new global::Avalonia.Controls.NativeMenuItemSeparator();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.NavigationPage] = static () => new global::Avalonia.Controls.NavigationPage();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.NotificationCard] = static () => new global::Avalonia.Controls.Notifications.NotificationCard();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.WindowNotificationManager] = static () => new global::Avalonia.Controls.Notifications.WindowNotificationManager();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.NumericUpDown] = static () => new global::Avalonia.Controls.NumericUpDown();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.PageNavigationHost] = static () => new global::Avalonia.Controls.PageNavigationHost();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.Panel] = static () => new global::Avalonia.Controls.Panel();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.PathIcon] = static () => new global::Avalonia.Controls.PathIcon();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.PipsPager] = static () => new global::Avalonia.Controls.PipsPager();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.ContentPresenter] = static () => new global::Avalonia.Controls.Presenters.ContentPresenter();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.ItemsPresenter] = static () => new global::Avalonia.Controls.Presenters.ItemsPresenter();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.ScrollContentPresenter] = static () => new global::Avalonia.Controls.Presenters.ScrollContentPresenter();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.TableViewCellsPresenter] = static () => new global::Avalonia.Controls.Presenters.TableViewCellsPresenter();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.TableViewColumnHeadersPresenter] = static () => new global::Avalonia.Controls.Presenters.TableViewColumnHeadersPresenter();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.TextPresenter] = static () => new global::Avalonia.Controls.Presenters.TextPresenter();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.AccessText] = static () => new global::Avalonia.Controls.Primitives.AccessText();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.AdornerLayer] = static () => new global::Avalonia.Controls.Primitives.AdornerLayer();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.CalendarButton] = static () => new global::Avalonia.Controls.Primitives.CalendarButton();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.CalendarDayButton] = static () => new global::Avalonia.Controls.Primitives.CalendarDayButton();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.CalendarItem] = static () => new global::Avalonia.Controls.Primitives.CalendarItem();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.DateTimePickerPanel] = static () => new global::Avalonia.Controls.Primitives.DateTimePickerPanel();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.HeaderedContentControl] = static () => new global::Avalonia.Controls.Primitives.HeaderedContentControl();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.HeaderedItemsControl] = static () => new global::Avalonia.Controls.Primitives.HeaderedItemsControl();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.HeaderedSelectingItemsControl] = static () => new global::Avalonia.Controls.Primitives.HeaderedSelectingItemsControl();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.OverlayLayer] = static () => new global::Avalonia.Controls.Primitives.OverlayLayer();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.OverlayPopupHost] = static () => new global::Avalonia.Controls.Primitives.OverlayPopupHost();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.PipsPagerTemplateSettings] = static () => new global::Avalonia.Controls.Primitives.PipsPagerTemplateSettings();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.Popup] = static () => new global::Avalonia.Controls.Primitives.Popup();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.PopupRoot] = static () => new global::Avalonia.Controls.Primitives.PopupRoot();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.ScrollBar] = static () => new global::Avalonia.Controls.Primitives.ScrollBar();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.SelectingItemsControl] = static () => new global::Avalonia.Controls.Primitives.SelectingItemsControl();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.SplitViewTemplateSettings] = static () => new global::Avalonia.Controls.Primitives.SplitViewTemplateSettings();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.TabStrip] = static () => new global::Avalonia.Controls.Primitives.TabStrip();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.TabStripItem] = static () => new global::Avalonia.Controls.Primitives.TabStripItem();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.TemplatedControl] = static () => new global::Avalonia.Controls.Primitives.TemplatedControl();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.TextSelectionHandle] = static () => new global::Avalonia.Controls.Primitives.TextSelectionHandle();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.TextSelectorLayer] = static () => new global::Avalonia.Controls.Primitives.TextSelectorLayer();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.Thumb] = static () => new global::Avalonia.Controls.Primitives.Thumb();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.ToggleButton] = static () => new global::Avalonia.Controls.Primitives.ToggleButton();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.Track] = static () => new global::Avalonia.Controls.Primitives.Track();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.UniformGrid] = static () => new global::Avalonia.Controls.Primitives.UniformGrid();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.VisualLayerManager] = static () => new global::Avalonia.Controls.Primitives.VisualLayerManager();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.ProgressBar] = static () => new global::Avalonia.Controls.ProgressBar();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.RadioButton] = static () => new global::Avalonia.Controls.RadioButton();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.RefreshContainer] = static () => new global::Avalonia.Controls.RefreshContainer();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.RefreshVisualizer] = static () => new global::Avalonia.Controls.RefreshVisualizer();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.RelativePanel] = static () => new global::Avalonia.Controls.RelativePanel();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.RepeatButton] = static () => new global::Avalonia.Controls.RepeatButton();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.ReversibleStackPanel] = static () => new global::Avalonia.Controls.ReversibleStackPanel();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.RowDefinition] = static () => new global::Avalonia.Controls.RowDefinition();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.ScrollViewer] = static () => new global::Avalonia.Controls.ScrollViewer();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.SelectableTextBlock] = static () => new global::Avalonia.Controls.SelectableTextBlock();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.Separator] = static () => new global::Avalonia.Controls.Separator();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.Arc] = static () => new global::Avalonia.Controls.Shapes.Arc();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.Ellipse] = static () => new global::Avalonia.Controls.Shapes.Ellipse();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.Line] = static () => new global::Avalonia.Controls.Shapes.Line();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.Path] = static () => new global::Avalonia.Controls.Shapes.Path();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.Polygon] = static () => new global::Avalonia.Controls.Shapes.Polygon();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.Polyline] = static () => new global::Avalonia.Controls.Shapes.Polyline();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.Rectangle] = static () => new global::Avalonia.Controls.Shapes.Rectangle();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.Sector] = static () => new global::Avalonia.Controls.Shapes.Sector();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.Slider] = static () => new global::Avalonia.Controls.Slider();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.SplitButton] = static () => new global::Avalonia.Controls.SplitButton();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.SplitView] = static () => new global::Avalonia.Controls.SplitView();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.StackPanel] = static () => new global::Avalonia.Controls.StackPanel();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.TabControl] = static () => new global::Avalonia.Controls.TabControl();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.TabItem] = static () => new global::Avalonia.Controls.TabItem();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.TabbedPage] = static () => new global::Avalonia.Controls.TabbedPage();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.TableView] = static () => new global::Avalonia.Controls.TableView();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.TableViewCell] = static () => new global::Avalonia.Controls.TableViewCell();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.TableViewColumn] = static () => new global::Avalonia.Controls.TableViewColumn();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.TableViewColumnHeader] = static () => new global::Avalonia.Controls.TableViewColumnHeader();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.TableViewRow] = static () => new global::Avalonia.Controls.TableViewRow();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.TextBlock] = static () => new global::Avalonia.Controls.TextBlock();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.TextBox] = static () => new global::Avalonia.Controls.TextBox();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.ThemeVariantScope] = static () => new global::Avalonia.Controls.ThemeVariantScope();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.TickBar] = static () => new global::Avalonia.Controls.TickBar();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.TimePicker] = static () => new global::Avalonia.Controls.TimePicker();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.TimePickerPresenter] = static () => new global::Avalonia.Controls.TimePickerPresenter();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.ToggleSplitButton] = static () => new global::Avalonia.Controls.ToggleSplitButton();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.ToggleSwitch] = static () => new global::Avalonia.Controls.ToggleSwitch();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.ToolTip] = static () => new global::Avalonia.Controls.ToolTip();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.TransitioningContentControl] = static () => new global::Avalonia.Controls.TransitioningContentControl();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.TrayIcon] = static () => new global::Avalonia.Controls.TrayIcon();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.TreeView] = static () => new global::Avalonia.Controls.TreeView();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.TreeViewItem] = static () => new global::Avalonia.Controls.TreeViewItem();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.UserControl] = static () => new global::Avalonia.Controls.UserControl();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.Viewbox] = static () => new global::Avalonia.Controls.Viewbox();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.VirtualizingCarouselPanel] = static () => new global::Avalonia.Controls.VirtualizingCarouselPanel();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.VirtualizingStackPanel] = static () => new global::Avalonia.Controls.VirtualizingStackPanel();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.Window] = static () => new global::Avalonia.Controls.Window();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.WrapPanel] = static () => new global::Avalonia.Controls.WrapPanel();
-        }
+            < 0 => null,
+            < 8 and var one => Of0(one),
+            < 16 and var one => Of1(one),
+            < 24 and var one => Of2(one),
+            < 32 and var one => Of3(one),
+            < 40 and var one => Of4(one),
+            < 48 and var one => Of5(one),
+            < 56 and var one => Of6(one),
+            < 64 and var one => Of7(one),
+            < 72 and var one => Of8(one),
+            < 80 and var one => Of9(one),
+            < 88 and var one => Of10(one),
+            < 96 and var one => Of11(one),
+            < 104 and var one => Of12(one),
+            < 112 and var one => Of13(one),
+            < 120 and var one => Of14(one),
+            < 128 and var one => Of15(one),
+            < 136 and var one => Of16(one),
+            < 144 and var one => Of17(one),
+            < 152 and var one => Of18(one),
+            < 160 and var one => Of19(one),
+            _ => null,
+        };
+
+        private static global::System.Func<global::Avalonia.AvaloniaObject>? Of0(int one) => one switch
+        {
+            0 => static () => new global::Avalonia.Application(),
+            1 => static () => new global::Avalonia.Controls.AutoCompleteBox(),
+            2 => static () => new global::Avalonia.Controls.Border(),
+            3 => static () => new global::Avalonia.Controls.Button(),
+            4 => static () => new global::Avalonia.Controls.ButtonSpinner(),
+            5 => static () => new global::Avalonia.Controls.Calendar(),
+            6 => static () => new global::Avalonia.Controls.CalendarDatePicker(),
+            7 => static () => new global::Avalonia.Controls.Canvas(),
+            _ => null,
+        };
+        private static global::System.Func<global::Avalonia.AvaloniaObject>? Of1(int one) => one switch
+        {
+            8 => static () => new global::Avalonia.Controls.Carousel(),
+            9 => static () => new global::Avalonia.Controls.CarouselPage(),
+            10 => static () => new global::Avalonia.Controls.CheckBox(),
+            11 => static () => new global::Avalonia.Controls.Chrome.WindowDrawnDecorations(),
+            12 => static () => new global::Avalonia.Controls.Chrome.WindowDrawnDecorationsContent(),
+            13 => static () => new global::Avalonia.Controls.ColumnDefinition(),
+            14 => static () => new global::Avalonia.Controls.ComboBox(),
+            15 => static () => new global::Avalonia.Controls.ComboBoxItem(),
+            _ => null,
+        };
+        private static global::System.Func<global::Avalonia.AvaloniaObject>? Of2(int one) => one switch
+        {
+            16 => static () => new global::Avalonia.Controls.CommandBar(),
+            17 => static () => new global::Avalonia.Controls.CommandBarButton(),
+            18 => static () => new global::Avalonia.Controls.CommandBarSeparator(),
+            19 => static () => new global::Avalonia.Controls.CommandBarToggleButton(),
+            20 => static () => new global::Avalonia.Controls.ContentControl(),
+            21 => static () => new global::Avalonia.Controls.ContentPage(),
+            22 => static () => new global::Avalonia.Controls.ContextMenu(),
+            23 => static () => new global::Avalonia.Controls.Control(),
+            _ => null,
+        };
+        private static global::System.Func<global::Avalonia.AvaloniaObject>? Of3(int one) => one switch
+        {
+            24 => static () => new global::Avalonia.Controls.DataValidationErrors(),
+            25 => static () => new global::Avalonia.Controls.DatePicker(),
+            26 => static () => new global::Avalonia.Controls.DatePickerPresenter(),
+            27 => static () => new global::Avalonia.Controls.Decorator(),
+            28 => static () => new global::Avalonia.Controls.DockPanel(),
+            29 => static () => new global::Avalonia.Controls.Documents.Bold(),
+            30 => static () => new global::Avalonia.Controls.Documents.InlineUIContainer(),
+            31 => static () => new global::Avalonia.Controls.Documents.Italic(),
+            _ => null,
+        };
+        private static global::System.Func<global::Avalonia.AvaloniaObject>? Of4(int one) => one switch
+        {
+            32 => static () => new global::Avalonia.Controls.Documents.LineBreak(),
+            33 => static () => new global::Avalonia.Controls.Documents.Run(),
+            34 => static () => new global::Avalonia.Controls.Documents.Span(),
+            35 => static () => new global::Avalonia.Controls.Documents.Underline(),
+            36 => static () => new global::Avalonia.Controls.DrawerPage(),
+            37 => static () => new global::Avalonia.Controls.DropDownButton(),
+            38 => static () => new global::Avalonia.Controls.Embedding.EmbeddableControlRoot(),
+            39 => static () => new global::Avalonia.Controls.Expander(),
+            _ => null,
+        };
+        private static global::System.Func<global::Avalonia.AvaloniaObject>? Of5(int one) => one switch
+        {
+            40 => static () => new global::Avalonia.Controls.ExperimentalAcrylicBorder(),
+            41 => static () => new global::Avalonia.Controls.FlexPanel(),
+            42 => static () => new global::Avalonia.Controls.Flyout(),
+            43 => static () => new global::Avalonia.Controls.FlyoutPresenter(),
+            44 => static () => new global::Avalonia.Controls.Grid(),
+            45 => static () => new global::Avalonia.Controls.GridSplitter(),
+            46 => static () => new global::Avalonia.Controls.GroupBox(),
+            47 => static () => new global::Avalonia.Controls.HyperlinkButton(),
+            _ => null,
+        };
+        private static global::System.Func<global::Avalonia.AvaloniaObject>? Of6(int one) => one switch
+        {
+            48 => static () => new global::Avalonia.Controls.Image(),
+            49 => static () => new global::Avalonia.Controls.InputPaneAwareDecorator(),
+            50 => static () => new global::Avalonia.Controls.ItemsControl(),
+            51 => static () => new global::Avalonia.Controls.Label(),
+            52 => static () => new global::Avalonia.Controls.LayoutTransformControl(),
+            53 => static () => new global::Avalonia.Controls.ListBox(),
+            54 => static () => new global::Avalonia.Controls.ListBoxItem(),
+            55 => static () => new global::Avalonia.Controls.MaskedTextBox(),
+            _ => null,
+        };
+        private static global::System.Func<global::Avalonia.AvaloniaObject>? Of7(int one) => one switch
+        {
+            56 => static () => new global::Avalonia.Controls.Menu(),
+            57 => static () => new global::Avalonia.Controls.MenuFlyout(),
+            58 => static () => new global::Avalonia.Controls.MenuFlyoutPresenter(),
+            59 => static () => new global::Avalonia.Controls.MenuItem(),
+            60 => static () => new global::Avalonia.Controls.NativeControlHost(),
+            61 => static () => new global::Avalonia.Controls.NativeMenu(),
+            62 => static () => new global::Avalonia.Controls.NativeMenuBar(),
+            63 => static () => new global::Avalonia.Controls.NativeMenuItem(),
+            _ => null,
+        };
+        private static global::System.Func<global::Avalonia.AvaloniaObject>? Of8(int one) => one switch
+        {
+            64 => static () => new global::Avalonia.Controls.NativeMenuItemBase(),
+            65 => static () => new global::Avalonia.Controls.NativeMenuItemSeparator(),
+            66 => static () => new global::Avalonia.Controls.NavigationPage(),
+            67 => static () => new global::Avalonia.Controls.Notifications.NotificationCard(),
+            68 => static () => new global::Avalonia.Controls.Notifications.WindowNotificationManager(),
+            69 => static () => new global::Avalonia.Controls.NumericUpDown(),
+            70 => static () => new global::Avalonia.Controls.PageNavigationHost(),
+            71 => static () => new global::Avalonia.Controls.Panel(),
+            _ => null,
+        };
+        private static global::System.Func<global::Avalonia.AvaloniaObject>? Of9(int one) => one switch
+        {
+            72 => static () => new global::Avalonia.Controls.PathIcon(),
+            73 => static () => new global::Avalonia.Controls.PipsPager(),
+            74 => static () => new global::Avalonia.Controls.Presenters.ContentPresenter(),
+            75 => static () => new global::Avalonia.Controls.Presenters.ItemsPresenter(),
+            76 => static () => new global::Avalonia.Controls.Presenters.ScrollContentPresenter(),
+            77 => static () => new global::Avalonia.Controls.Presenters.TableViewCellsPresenter(),
+            78 => static () => new global::Avalonia.Controls.Presenters.TableViewColumnHeadersPresenter(),
+            79 => static () => new global::Avalonia.Controls.Presenters.TextPresenter(),
+            _ => null,
+        };
+        private static global::System.Func<global::Avalonia.AvaloniaObject>? Of10(int one) => one switch
+        {
+            80 => static () => new global::Avalonia.Controls.Primitives.AccessText(),
+            81 => static () => new global::Avalonia.Controls.Primitives.AdornerLayer(),
+            82 => static () => new global::Avalonia.Controls.Primitives.CalendarButton(),
+            83 => static () => new global::Avalonia.Controls.Primitives.CalendarDayButton(),
+            84 => static () => new global::Avalonia.Controls.Primitives.CalendarItem(),
+            85 => static () => new global::Avalonia.Controls.Primitives.DateTimePickerPanel(),
+            86 => static () => new global::Avalonia.Controls.Primitives.HeaderedContentControl(),
+            87 => static () => new global::Avalonia.Controls.Primitives.HeaderedItemsControl(),
+            _ => null,
+        };
+        private static global::System.Func<global::Avalonia.AvaloniaObject>? Of11(int one) => one switch
+        {
+            88 => static () => new global::Avalonia.Controls.Primitives.HeaderedSelectingItemsControl(),
+            89 => static () => new global::Avalonia.Controls.Primitives.OverlayLayer(),
+            90 => static () => new global::Avalonia.Controls.Primitives.OverlayPopupHost(),
+            91 => static () => new global::Avalonia.Controls.Primitives.PipsPagerTemplateSettings(),
+            92 => static () => new global::Avalonia.Controls.Primitives.Popup(),
+            93 => static () => new global::Avalonia.Controls.Primitives.PopupRoot(),
+            94 => static () => new global::Avalonia.Controls.Primitives.ScrollBar(),
+            95 => static () => new global::Avalonia.Controls.Primitives.SelectingItemsControl(),
+            _ => null,
+        };
+        private static global::System.Func<global::Avalonia.AvaloniaObject>? Of12(int one) => one switch
+        {
+            96 => static () => new global::Avalonia.Controls.Primitives.SplitViewTemplateSettings(),
+            97 => static () => new global::Avalonia.Controls.Primitives.TabStrip(),
+            98 => static () => new global::Avalonia.Controls.Primitives.TabStripItem(),
+            99 => static () => new global::Avalonia.Controls.Primitives.TemplatedControl(),
+            100 => static () => new global::Avalonia.Controls.Primitives.TextSelectionHandle(),
+            101 => static () => new global::Avalonia.Controls.Primitives.TextSelectorLayer(),
+            102 => static () => new global::Avalonia.Controls.Primitives.Thumb(),
+            103 => static () => new global::Avalonia.Controls.Primitives.ToggleButton(),
+            _ => null,
+        };
+        private static global::System.Func<global::Avalonia.AvaloniaObject>? Of13(int one) => one switch
+        {
+            104 => static () => new global::Avalonia.Controls.Primitives.Track(),
+            105 => static () => new global::Avalonia.Controls.Primitives.UniformGrid(),
+            106 => static () => new global::Avalonia.Controls.Primitives.VisualLayerManager(),
+            107 => static () => new global::Avalonia.Controls.ProgressBar(),
+            108 => static () => new global::Avalonia.Controls.RadioButton(),
+            109 => static () => new global::Avalonia.Controls.RefreshContainer(),
+            110 => static () => new global::Avalonia.Controls.RefreshVisualizer(),
+            111 => static () => new global::Avalonia.Controls.RelativePanel(),
+            _ => null,
+        };
+        private static global::System.Func<global::Avalonia.AvaloniaObject>? Of14(int one) => one switch
+        {
+            112 => static () => new global::Avalonia.Controls.RepeatButton(),
+            113 => static () => new global::Avalonia.Controls.ReversibleStackPanel(),
+            114 => static () => new global::Avalonia.Controls.RowDefinition(),
+            115 => static () => new global::Avalonia.Controls.ScrollViewer(),
+            116 => static () => new global::Avalonia.Controls.SelectableTextBlock(),
+            117 => static () => new global::Avalonia.Controls.Separator(),
+            118 => static () => new global::Avalonia.Controls.Shapes.Arc(),
+            119 => static () => new global::Avalonia.Controls.Shapes.Ellipse(),
+            _ => null,
+        };
+        private static global::System.Func<global::Avalonia.AvaloniaObject>? Of15(int one) => one switch
+        {
+            120 => static () => new global::Avalonia.Controls.Shapes.Line(),
+            121 => static () => new global::Avalonia.Controls.Shapes.Path(),
+            122 => static () => new global::Avalonia.Controls.Shapes.Polygon(),
+            123 => static () => new global::Avalonia.Controls.Shapes.Polyline(),
+            124 => static () => new global::Avalonia.Controls.Shapes.Rectangle(),
+            125 => static () => new global::Avalonia.Controls.Shapes.Sector(),
+            126 => static () => new global::Avalonia.Controls.Slider(),
+            127 => static () => new global::Avalonia.Controls.SplitButton(),
+            _ => null,
+        };
+        private static global::System.Func<global::Avalonia.AvaloniaObject>? Of16(int one) => one switch
+        {
+            128 => static () => new global::Avalonia.Controls.SplitView(),
+            129 => static () => new global::Avalonia.Controls.StackPanel(),
+            130 => static () => new global::Avalonia.Controls.TabControl(),
+            131 => static () => new global::Avalonia.Controls.TabItem(),
+            132 => static () => new global::Avalonia.Controls.TabbedPage(),
+            133 => static () => new global::Avalonia.Controls.TableView(),
+            134 => static () => new global::Avalonia.Controls.TableViewCell(),
+            135 => static () => new global::Avalonia.Controls.TableViewColumn(),
+            _ => null,
+        };
+        private static global::System.Func<global::Avalonia.AvaloniaObject>? Of17(int one) => one switch
+        {
+            136 => static () => new global::Avalonia.Controls.TableViewColumnHeader(),
+            137 => static () => new global::Avalonia.Controls.TableViewRow(),
+            138 => static () => new global::Avalonia.Controls.TextBlock(),
+            139 => static () => new global::Avalonia.Controls.TextBox(),
+            140 => static () => new global::Avalonia.Controls.ThemeVariantScope(),
+            141 => static () => new global::Avalonia.Controls.TickBar(),
+            142 => static () => new global::Avalonia.Controls.TimePicker(),
+            143 => static () => new global::Avalonia.Controls.TimePickerPresenter(),
+            _ => null,
+        };
+        private static global::System.Func<global::Avalonia.AvaloniaObject>? Of18(int one) => one switch
+        {
+            144 => static () => new global::Avalonia.Controls.ToggleSplitButton(),
+            145 => static () => new global::Avalonia.Controls.ToggleSwitch(),
+            146 => static () => new global::Avalonia.Controls.ToolTip(),
+            147 => static () => new global::Avalonia.Controls.TransitioningContentControl(),
+            148 => static () => new global::Avalonia.Controls.TrayIcon(),
+            149 => static () => new global::Avalonia.Controls.TreeView(),
+            150 => static () => new global::Avalonia.Controls.TreeViewItem(),
+            151 => static () => new global::Avalonia.Controls.UserControl(),
+            _ => null,
+        };
+        private static global::System.Func<global::Avalonia.AvaloniaObject>? Of19(int one) => one switch
+        {
+            152 => static () => new global::Avalonia.Controls.Viewbox(),
+            153 => static () => new global::Avalonia.Controls.VirtualizingCarouselPanel(),
+            154 => static () => new global::Avalonia.Controls.VirtualizingStackPanel(),
+            155 => static () => new global::Avalonia.Controls.Window(),
+            156 => static () => new global::Avalonia.Controls.WrapPanel(),
+            _ => null,
+        };
     }
 }
