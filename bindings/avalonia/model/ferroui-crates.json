@@ -2033,7 +2033,7 @@
         "text-menu"
       ],
       "rs_files": 1245,
-      "source_lines": 444225,
+      "source_lines": 444223,
       "public_type_count": 1146,
       "public_fn_count": 4950,
       "sample_types": [
@@ -11515,5 +11515,5 @@
       ]
     }
   ],
-  "catalog_fingerprint": "adb54419e4411494"
+  "catalog_fingerprint": "7b87ae4eaff374ab"
 }

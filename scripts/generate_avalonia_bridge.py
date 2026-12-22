@@ -487,6 +487,7 @@ def csharp_members(table: dict) -> str:
                 "", "        internal override void CallInputMember(FerroInput kind, RoutedEventArgs e)", "        {", "            switch (kind)", "            {",
                 *(f"                case FerroInput.{pascal(e['name'])}: On{pascal(e['name'])}({'' if e['args'] == 'RoutedEventArgs' else '(' + e['args'] + ')'}e); break;" for e in owned),
                 "                default: base.CallInputMember(kind, e); break;", "            }", "        }", "    }", "}", ""]
+    out += csharp_overrides(table, "ferroui_controls")
     out += csharp_navigates(table["navigates"])
     out += csharp_asked(table["asked"])
     for name in classes_of(table, called=True):
@@ -525,11 +526,13 @@ def overridden(members: str) -> str:
     return " || ".join(f"IsOfApplication((System.{'Func' if returned else 'Action'}{f'<{given}>' if given else ''}){name})" for name, given, returned in types)
 
 
-def csharp_overrides(table: dict) -> list:
+def csharp_overrides(table: dict, crate: str) -> list:
     """What FerroUI calls an object of a class for (`overrides`), by the members an application overrides; and the events FerroUI tells an
     object of once it is asked (`subscribed`): the type of the arguments, what asks at the first handler, and what ends that at the last."""
     out = []
     for name in dict.fromkeys([*table["overrides"], *table["subscribed"]]):
+        if table["classes"][name][0].split("::")[0] != crate:
+            continue
         out += [f"namespace {table['classes'][name][1]}", "{", f"    public partial class {name}", "    {"]
         if name in table["overrides"]:
             hooks = [f"({overridden(members)} ? FerroHooks.{hook} : 0)" for hook, members in table["overrides"][name].items()]
@@ -558,7 +561,7 @@ def csharp_events(table: dict) -> str:
     out += ["            }", "        }", ""]
     for event in members:
         out += [f"        protected virtual void On{pascal(event['name'])}({event['args']} e) => CallElementMember(FerroInput.{pascal(event['name'])}, e);"]
-    out += ["    }", "}", "", *csharp_overrides(table), "namespace Avalonia", "{", "    /// <summary>The properties whose changes FerroUI tells .NET, by the name of the class.</summary>",
+    out += ["    }", "}", "", *csharp_overrides(table, "ferroui_base"), "namespace Avalonia", "{", "    /// <summary>The properties whose changes FerroUI tells .NET, by the name of the class.</summary>",
             "    internal static class ReportedProperties", "    {", "        public static string[]? Of(string type) => type switch", "        {"]
     for owner, names in table["reports"].items():
         out.append(f"            \"{owner}\" => [{', '.join(chr(34) + name + chr(34) for name in names)}],")

@@ -22,6 +22,7 @@ internal static class DefaultOverrides
             "Avalonia.Controls.ListBoxItem" => true,
             "Avalonia.Controls.MenuItem" => true,
             "Avalonia.Controls.NumericUpDown" => true,
+            "Avalonia.Controls.Primitives.ColorSpectrum" => true,
             "Avalonia.Controls.Primitives.DateTimePickerPanel" => true,
             "Avalonia.Controls.SelectableTextBlock" => true,
             "Avalonia.Controls.Slider" => true,

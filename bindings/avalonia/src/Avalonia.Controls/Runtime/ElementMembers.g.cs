@@ -26,6 +26,15 @@ namespace Avalonia.Controls
     }
 }
 
+namespace Avalonia.Controls.Notifications
+{
+    public partial class WindowNotificationManager
+    {
+        private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers()
+            | (true ? FerroHooks.Template : 0);
+    }
+}
+
 namespace Avalonia.Controls
 {
     public partial class NavigationPage

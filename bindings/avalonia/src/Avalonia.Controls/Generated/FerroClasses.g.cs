@@ -98,10 +98,12 @@ namespace FerroUI.Avalonia.Generated
             classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.HeaderedSelectingItemsControl] = static () => new global::Avalonia.Controls.Primitives.HeaderedSelectingItemsControl();
             classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.OverlayLayer] = static () => new global::Avalonia.Controls.Primitives.OverlayLayer();
             classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.OverlayPopupHost] = static () => new global::Avalonia.Controls.Primitives.OverlayPopupHost();
+            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.PipsPagerTemplateSettings] = static () => new global::Avalonia.Controls.Primitives.PipsPagerTemplateSettings();
             classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.Popup] = static () => new global::Avalonia.Controls.Primitives.Popup();
             classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.PopupRoot] = static () => new global::Avalonia.Controls.Primitives.PopupRoot();
             classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.ScrollBar] = static () => new global::Avalonia.Controls.Primitives.ScrollBar();
             classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.SelectingItemsControl] = static () => new global::Avalonia.Controls.Primitives.SelectingItemsControl();
+            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.SplitViewTemplateSettings] = static () => new global::Avalonia.Controls.Primitives.SplitViewTemplateSettings();
             classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.TabStrip] = static () => new global::Avalonia.Controls.Primitives.TabStrip();
             classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.TabStripItem] = static () => new global::Avalonia.Controls.Primitives.TabStripItem();
             classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.TemplatedControl] = static () => new global::Avalonia.Controls.Primitives.TemplatedControl();

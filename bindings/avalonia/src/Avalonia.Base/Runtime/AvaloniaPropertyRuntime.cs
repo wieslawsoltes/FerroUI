@@ -59,10 +59,11 @@ namespace Avalonia
 
         /// <summary>FerroUI has another property of this name, which gets each value too.</summary>
         internal bool NeedsSync { get; private set; }
-        /// <summary>The property of FerroUI beside this one when FerroUI knows that the two are one, so that a style gives both their values, and what it
-        /// takes of an object in one write with it: 1 brushes, 3 texts, 0 nothing.</summary>
+        /// <summary>The property of FerroUI beside this one, and what it takes of an object in one write with it (<c>ferro_avalonia_counterpart_kind</c>).</summary>
         internal void* Own { get; private set; }
         internal int OwnKind { get; private set; }
+        /// <summary>FerroUI knows that the two are one: what gives one a value gives it to both, and .NET need not be told.</summary>
+        private bool _isPaired;
         /// <summary>The value is an element FerroUI has as the value of its property, too: there is no other one to keep in step.</summary>
         internal bool IsElement { get; private set; }
 
@@ -83,10 +84,11 @@ namespace Avalonia
                 var own = slot.Address;
                 slot = RegisterSlot();
                 NeedsSync = FerroPropertyId > 0;
-                // What may be an element is none FerroUI keeps for a style.
-                if (own != null && NeedsSync && slot.Kind == FerroSlots.Object && (Inherits || PropertyType != typeof(object) && !typeof(Visual).IsAssignableFrom(PropertyType)))
+                if (own != null && NeedsSync && slot.Kind == FerroSlots.Object)
                 {
-                    FerroImports.StorePair(slot.Address, own);
+                    // What may be an element is none FerroUI keeps for a style.
+                    _isPaired = Inherits || PropertyType != typeof(object) && !typeof(Visual).IsAssignableFrom(PropertyType);
+                    FerroImports.StorePair(slot.Address, own, _isPaired);
                     Own = own;
                     OwnKind = FerroImports.CounterpartKind(own);
                 }
@@ -237,7 +239,7 @@ namespace Avalonia
                 Interlocked.MemoryBarrier();
                 if (_isHeard) FerroImports.Heard(_answers);
             }
-            return FerroImports.Quiet((void*)target.NativeAddress, _slot.Address, _answers, _slot.Kind, About | (NeedsSync && Own == null || IsHeardBy(target) ? 1u : 0));
+            return FerroImports.Quiet((void*)target.NativeAddress, _slot.Address, _answers, _slot.Kind, About | (NeedsSync && !_isPaired || IsHeardBy(target) ? 1u : 0));
         }
 
         /// <summary>Whether the class of an object reacts to a change itself: one of an application does when it overrides the member for that.</summary>

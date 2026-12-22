@@ -146,15 +146,18 @@ fn know(id: usize, change: impl FnOnce(&mut Known)) {
 }
 
 /// Names the property `own` FerroUI has beside one of .NET with the same meaning and values of another form. A style that has a value for
-/// one of them gives it to both, so .NET does not send it on. UI thread only.
+/// one of them gives it to both, so .NET does not send it on: `is_one`. Without it FerroUI only knows where .NET has the value of its own
+/// property. UI thread only.
 ///
 /// # Safety
 /// Both are addresses of properties.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_store_pair(property: *const FerroProperty, own: *const FerroProperty) {
+pub unsafe extern "C" fn ferro_avalonia_store_pair(property: *const FerroProperty, own: *const FerroProperty, is_one: bool) {
     // SAFETY: the caller's; a property lives as long as the program.
     let (property, own): (&'static FerroProperty, &'static FerroProperty) = unsafe { (&*property, &*own) };
-    know(property.id() as usize, |known| known.own = Some(own));
+    if is_one {
+        know(property.id() as usize, |known| known.own = Some(own));
+    }
     know(own.id() as usize, |known| known.net = Some(property));
 }
 

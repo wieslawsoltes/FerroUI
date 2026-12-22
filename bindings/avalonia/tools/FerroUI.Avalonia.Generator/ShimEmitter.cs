@@ -630,6 +630,8 @@ internal sealed partial class ShimEmitter
         {
             var oType = FormatType(ft.GetGenericArguments()[0]);
             var valType = FormatType(ft.GetGenericArguments()[1]);
+            // The same property with another owner, by either of which its value is found.
+            if (fact?.From is { } first) return $"global::{first}.AddOwner<{oType}>({DirectAccess(owner, propName)}{known.Replace("defaultValue:", "unsetValue:")})";
             return $"global::Avalonia.AvaloniaProperty.RegisterDirect<{oType}, {valType}>(\"{propName}\", {DirectAccess(owner, propName)}{known.Replace("defaultValue:", "unsetValue:")})";
         }
         if (genName is "AttachedProperty" or "AvaloniaProperty" && ft.IsGenericType)

@@ -71,13 +71,4 @@ namespace Avalonia.Controls.Primitives
             if (change.Property == DefaultFocusAdornerProperty) SetPartTemplate(4, DefaultFocusAdorner, 1);
         }
     }
-
-    public partial class Popup
-    {
-        private protected override void OnTaken()
-        {
-            base.OnTaken();
-            ChildProperty.ReadBack(this);
-        }
-    }
 }

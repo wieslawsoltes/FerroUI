@@ -255,7 +255,7 @@ namespace Avalonia
         private T Object<T>(StyledProperty<T> property, FerroObjectForm* form)
         {
             if (form == null || form->Number == 0) return property.GetDefaultValue(this);
-            var held = !property.IsElement ? _held.Read(in *form, WeakHandle) : form->Serial != 0 ? GCHandle.FromIntPtr((nint)form->Serial).Target : null;
+            var held = !property.IsElement ? _held.Read(in *form, WeakHandle) : form->Serial != 0 && GCHandle.FromIntPtr((nint)form->Serial).Target is { } known ? known : At((nint)form->Number);
             return held is Media.ValueInFerro ? Media.ValueInFerro.Read<T>(this, property) : held is T typed ? typed : default!;
         }
 
@@ -438,6 +438,8 @@ namespace Avalonia
         internal void ValueChanged<T>(StyledProperty<T> property, T old, T value, BindingPriority priority, bool isEffective, bool isGiven)
         {
             var record = (FerroRecord*)_record;
+            // FerroUI tells objects apart, .NET what they are: an equal one is no change.
+            if (StyledProperty<T>.HasObjects && EqualityComparer<T>.Default.Equals(old, value)) return;
             // An object no class names is told in any case, unless FerroUI has it from its own property: a child has an owner to tell.
             if (record != null && (!StyledProperty<T>.HasObjects || isGiven || !property.IsElement && !property.Inherits))
             {
@@ -449,7 +451,6 @@ namespace Avalonia
                     return;
                 }
             }
-            if (StyledProperty<T>.HasObjects && EqualityComparer<T>.Default.Equals(old, value)) return;
             if (isEffective && property.NeedsSync && !isGiven) SyncPropertyToFerro(property, old, value);
             if (property.IsElement && isEffective)
             {
@@ -464,9 +465,13 @@ namespace Avalonia
         /// <summary>A child was set, and FerroUI has done with it what it does. It tells the change before.</summary>
         private protected virtual void OnElementWritten() { }
 
+        /// <summary>A property changed that no class hears: an event of its own tells it.</summary>
+        private protected virtual void OnChangedForHearers(AvaloniaProperty property) { }
+
         /// <summary>Tells a change to those who hear only this property, which keep nothing of what they are told.</summary>
         private void TellHearers<T>(StyledProperty<T> property, T old, T value, BindingPriority priority)
         {
+            OnChangedForHearers(property);
             if (_rare?.Hearers.Of(property) is not { } hearers) return;
             var args = property.TakeArgs() ?? new(this, property, default, default, priority);
             args.SetSender(this);

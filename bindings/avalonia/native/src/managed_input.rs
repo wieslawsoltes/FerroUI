@@ -826,8 +826,6 @@ unsafe fn args_for(event: &InputEvent, element: &Ref<Interactive>, root: Option<
         // SAFETY: the caller's.
         args.text = unsafe { text_for(event) };
         Box::new(args)
-    } else if known.event_args_is::<PointerEventArgs>() {
-        Box::new(pointer_args())
     } else if known.event_args_is::<PointerPressedEventArgs>() {
         let (pointer, observer, position, properties) = pointed();
         Box::new(PointerPressedEventArgs::new(source(), pointer, &observer, position, event.timestamp, properties, modifiers, event.count))
@@ -840,6 +838,9 @@ unsafe fn args_for(event: &InputEvent, element: &Ref<Interactive>, root: Option<
     } else if known.event_args_is::<PointerDeltaEventArgs>() {
         let (pointer, observer, position, properties) = pointed();
         Box::new(PointerDeltaEventArgs::new(Some(&known), source(), pointer, &observer, position, event.timestamp, properties, modifiers, delta))
+    } else if known.event_args_is::<PointerEventArgs>() {
+        // After the classes derived from it, for which it is true as well.
+        Box::new(pointer_args())
     } else if known.event_args_is::<PointerCaptureLostEventArgs>() {
         Box::new(PointerCaptureLostEventArgs::new(source(), pointer_for(event)))
     } else if known.event_args_is::<TappedEventArgs>() {
@@ -1054,8 +1055,23 @@ fn direction(value: i32) -> Option<NavigationDirection> {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
+
+    /// The arguments made for an event of .NET have the class the event says, for each event FerroUI has a number for: its class handlers
+    /// take them. Needs the UI thread: called by `tests::on_the_ui_thread` of the crate.
+    pub(crate) fn an_event_gets_the_arguments_of_its_class() {
+        let button: Ref<Interactive> = ferroui_controls::Button::new().upcast();
+        let mut count = 0;
+        for kind in 0..PLAIN_EVENTS {
+            let Some(known) = event_of(kind) else { continue };
+            // SAFETY: the event has no text.
+            let args = unsafe { args_for(&InputEvent { kind, sequence: -1, ..empty_event() }, &button, None) }.unwrap();
+            assert!(args.query_args(known.event_args_type()).is_some(), "{} has arguments of another class", known.name());
+            count += 1;
+        }
+        assert!(count > 30, "{count} events");
+    }
 
     #[test]
     fn an_event_is_found_by_its_arguments_and_its_kind() {

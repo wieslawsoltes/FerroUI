@@ -14,7 +14,7 @@ use ferroui_base::{BoxedValue, FerroObject, FerroProperty, Matrix, PixelPoint, P
 use ferroui_capi::images::bitmap_of_handle as bitmap_of;
 use ferroui_capi::{
     call, ferro_clear, ferro_set_bool, ferro_set_f64, ferro_set_handle, ferro_set_i64, ferro_set_str16, known_handle, object_of, property_of, FerroHandle,
-    FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_INVALID_VALUE, FERRO_OK, FERRO_TYPE_MISMATCH,
+    FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_INVALID_VALUE, FERRO_OK, FERRO_PANIC, FERRO_TYPE_MISMATCH,
 };
 use ferroui_capi_base::opaque;
 use ferroui_controls::templates::{IControlTemplate, IDataTemplate};
@@ -65,7 +65,9 @@ pub(crate) unsafe fn give_counterpart(object: &FerroObject, own: &Counterpart, g
     let (id, number) = (own.id, own.value as i64);
     // SAFETY: the caller's.
     let units = || unsafe { slice(own.value as *const u16, i64::from(own.length)) };
-    crate::store::call(|| {
+    // What the function of the kind answers: FerroUI may refuse a value, as the page another page gets for its content.
+    let mut refused = FERRO_OK;
+    let status = crate::store::call(|| {
         // Most are a brush or a text for a property that is known: nothing is looked up for them.
         match (own.kind, property) {
             (1, Some(property)) => {
@@ -108,7 +110,7 @@ pub(crate) unsafe fn give_counterpart(object: &FerroObject, own: &Counterpart, g
             _ => {}
         }
         let Some(handle) = known_handle(object) else { return };
-        let _ = match own.kind {
+        let answer = match own.kind {
             1 | 6 => ferro_avalonia_set_number(handle, id, number),
             2 => ferro_avalonia_set_handle(handle, id, own.value),
             // SAFETY: the caller's.
@@ -119,7 +121,12 @@ pub(crate) unsafe fn give_counterpart(object: &FerroObject, own: &Counterpart, g
             7 => unsafe { ferro_avalonia_set_numbers(handle, id, own.value as *const f64, own.length.into(), false) },
             _ => ferro_clear(handle, id),
         };
-    })
+        // A property that takes no value of the kind is none that .NET gives one.
+        if answer == FERRO_PANIC || answer == crate::store::FERRO_AVALONIA_THROWN {
+            refused = answer;
+        }
+    });
+    if status == FERRO_OK { refused } else { status }
 }
 
 /// [`ferro_set_i64`], where a number is the color (ARGB) of a brush or a color too. UI thread only.

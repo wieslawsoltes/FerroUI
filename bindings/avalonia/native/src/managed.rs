@@ -39,6 +39,7 @@ use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::ffi::c_void;
 use std::rc::{Rc, Weak};
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 type VisualTable = <Visual as ObjectType>::VTable;
 type LayoutTable = <Layoutable as ObjectType>::VTable;
@@ -185,8 +186,32 @@ pub(crate) fn change_interest(object: &FerroObject, change: impl FnOnce(u32) -> 
     }
 }
 
+/// Whether the table of an object is one this module made. Its address says so: the table stays when .NET lets go of the object, whose
+/// record says nothing then.
 fn is_patched(object: &FerroObject) -> bool {
-    std::ptr::eq(object.get_type().module_path().as_ptr(), MANAGED.as_ptr()) || peer_of(object).is_some_and(|peer| peer.hooks != 0)
+    let table = FerroObject::vtable_of::<FerroObject>(object) as *const FerroObjectVTable as usize;
+    REGIONS.iter().map(|region| region.load(Ordering::Relaxed)).take_while(|start| *start != 0).any(|start| table.wrapping_sub(start) < REGION)
+}
+
+/// The tables lie in regions of their own that are never given back: where each starts, 0 for none.
+static REGIONS: [AtomicUsize; 64] = [const { AtomicUsize::new(0) }; 64];
+const REGION: usize = 1 << 20;
+
+/// Room for a table and its head in a region.
+fn room_for(words: usize) -> *mut usize {
+    thread_local! {
+        /// The next free word of the region of this thread, and how many follow.
+        static FREE: Cell<(usize, usize)> = const { Cell::new((0, 0)) };
+    }
+    let (mut next, mut free) = FREE.with(Cell::get);
+    if free < words {
+        let region: &'static mut [usize] = Box::leak(vec![0; REGION / size_of::<usize>()].into_boxed_slice());
+        (next, free) = (region.as_mut_ptr() as usize, region.len());
+        let is_noted = REGIONS.iter().any(|region| region.compare_exchange(0, next, Ordering::Relaxed, Ordering::Relaxed).is_ok());
+        assert!(is_noted && free >= words, "too many tables of classes of .NET");
+    }
+    FREE.with(|room| room.set((next + words * size_of::<usize>(), free - words)));
+    next as *mut usize
 }
 
 /// The module path of the types of the classes of .NET: its address tells them from all others.
@@ -463,7 +488,17 @@ fn table_size(class: &'static TypeInfo) -> Option<usize> {
     } else {
         class
     };
-    crate::table_sizes::SIZES.iter().find(|(known, _)| std::ptr::eq(*known, class)).map(|(_, size)| *size)
+    let size_of = |class: &TypeInfo| crate::table_sizes::SIZES.iter().find(|(known, _)| std::ptr::eq(*known, class)).map(|(_, size)| *size);
+    // A class these two crates keep to themselves adds none either (`generate_avalonia_ids.py` looks for that).
+    let is_kept = |class: &TypeInfo| matches!(class.module_path().split("::").next(), Some("ferroui_base" | "ferroui_controls"));
+    let mut above = Some(class);
+    while let Some(class) = above {
+        if let Some(size) = size_of(class) {
+            return Some(size);
+        }
+        above = class.base_type().filter(|_| is_kept(class));
+    }
+    None
 }
 
 /// The table of the class `original` with the slots of `hooks` replaced: made once for each.
@@ -474,8 +509,7 @@ fn patched(original: *const FerroObjectVTable, size: usize, hooks: u32, class: *
         return unsafe { (head as *const PatchedHead).add(1) } as *const ();
     }
     let words = (std::mem::size_of::<PatchedHead>() + size).div_ceil(std::mem::size_of::<usize>());
-    let block: &'static mut [usize] = Box::leak(vec![0_usize; words].into_boxed_slice());
-    let head = block.as_mut_ptr() as *mut PatchedHead;
+    let head = room_for(words) as *mut PatchedHead;
     // SAFETY: the block holds the head and `size` bytes after it, and `original` is the table of the
     // most-derived class of `object`, `size` bytes long (`table_size`). A table is `#[repr(C)]` and starts
     // with the table of its base, so the part of a base class is written where the object derives from it.
@@ -1278,14 +1312,6 @@ pub struct ManagedItem {
 ferroui_base::styled_value!(ManagedItem);
 
 impl ManagedItem {
-    pub(crate) fn id(&self) -> i64 {
-        self.id
-    }
-
-    pub(crate) fn owner(&self) -> usize {
-        self.owner
-    }
-
     /// The .NET object of the items control, or null.
     pub(crate) fn owner_data(&self) -> *mut c_void {
         self.owner_peer().map_or(std::ptr::null_mut(), |peer| peer.data)

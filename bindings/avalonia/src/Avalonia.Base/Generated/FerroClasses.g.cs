@@ -36,6 +36,7 @@ namespace FerroUI.Avalonia.Generated
             classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.DrawingImage] = static () => new global::Avalonia.Media.DrawingImage();
             classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.DropShadowDirectionEffect] = static () => new global::Avalonia.Media.DropShadowDirectionEffect();
             classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.DropShadowEffect] = static () => new global::Avalonia.Media.DropShadowEffect();
+            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.Effect] = static () => new global::Avalonia.Media.Effect();
             classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.EllipseGeometry] = static () => new global::Avalonia.Media.EllipseGeometry();
             classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.ExperimentalAcrylicMaterial] = static () => new global::Avalonia.Media.ExperimentalAcrylicMaterial();
             classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.GeometryDrawing] = static () => new global::Avalonia.Media.GeometryDrawing();

@@ -258,6 +258,7 @@
   "overrides": {
     "Visual": {"Render": "Render(DrawingContext)", "Bounds": "HearsInApplication", "Trees": "OnAttachedToVisualTree(VisualTreeAttachmentEventArgs) OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs) OnAttachedToVisualTreeCore(VisualTreeAttachmentEventArgs) OnDetachedFromVisualTreeCore(VisualTreeAttachmentEventArgs)", "Places": "OnVisualParentChanged(Visual,Visual) InvalidateMirrorTransform()"},
     "Layoutable": {"Measure": "MeasureOverride(Size):Size", "Arrange": "ArrangeOverride(Size):Size", "MeasureInvalidated": "OnMeasureInvalidated()"},
+    "WindowNotificationManager": { "Template": "true" },
     "GestureRecognizer": {"Gestures": "PointerPressed(PointerPressedEventArgs) PointerMoved(PointerEventArgs) PointerReleased(PointerReleasedEventArgs) PointerCaptureLost(IPointer)"}
   },
   "subscribed": {

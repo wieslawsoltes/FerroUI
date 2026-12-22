@@ -16,6 +16,7 @@ loaded library before its first call.
 
 import argparse
 import json
+import re
 import sys
 
 from pathlib import Path
@@ -116,11 +117,29 @@ def render_sizes(model: dict) -> str:
     ]) + "\n"
 
 
+def added_functions(model: dict) -> list:
+    """The classes the crates of the elements keep to themselves that add functions to their virtual table: the library takes the size
+    of the class above for these, so there may be none."""
+    known = {c["rust_path"].rsplit("::", 1)[-1] for c in model["classes"] if c["rust_path"]}
+    found = []
+    for crate in ("src/FerroUI.Base", "src/FerroUI.Controls"):
+        for file in (ROOT / crate).rglob("*.rs"):
+            if "tests" in file.name or "tests" in file.parent.name:
+                continue
+            for made in re.finditer(r"ferro_class!\s*[({]\s*(?:#\[[^\]]*\]\s*)*(\w+)\s*:\s*[\w:]+\s*(\S)", file.read_text(encoding="utf-8")):
+                if made[1] not in known and made[2] != ")":
+                    found.append(f"{file.relative_to(ROOT)}: {made[1]}")
+    return found
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--check", action="store_true", help="exit 1 if a file is stale, write nothing")
     options = parser.parse_args()
     model = json.loads(MODEL.read_text(encoding="utf-8"))
+    if added := added_functions(model):
+        print("functions in the virtual tables of classes that are not public: " + ", ".join(added))
+        return 1
     stale = 0
     for out, text in ((OUT, render(model)), (SIZES, render_sizes(model))):
         if out.exists() and out.read_bytes().replace(b"\r\n", b"\n") == text.encode("utf-8"):

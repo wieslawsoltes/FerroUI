@@ -208,6 +208,8 @@ mod tests {
             the_owner_is_the_nearest_element_of_net_around();
             a_list_that_follows_is_the_one_of_ferroui();
         }
+        managed_drawn::tests::a_value_counts_from_when_it_is_named_to_when_another_is();
+        managed_input::tests::an_event_gets_the_arguments_of_its_class();
         managed_jobs::tests::a_job_that_fails_ends_who_runs_the_jobs_and_the_others_keep_their_places();
         managed_resources::tests::an_answer_is_given_again_until_a_resource_changes();
         managed_reports::tests::an_element_has_the_classes_of_dotnet();
@@ -219,6 +221,7 @@ mod tests {
             managed_trees::tests::a_window_is_the_top_and_its_host_is_nobody();
             managed_trees::tests::an_element_outlives_its_object_of_net();
             managed_trees::tests::elements_that_left_are_counted_once();
+            managed_trees::tests::an_element_gets_a_second_object_of_net();
             assets_of_dotnet_are_read();
         }
     }

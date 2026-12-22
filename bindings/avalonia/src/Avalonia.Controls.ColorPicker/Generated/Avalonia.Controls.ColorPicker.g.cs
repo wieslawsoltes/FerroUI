@@ -29,10 +29,10 @@ namespace Avalonia.Controls
     }
     public partial class ColorPicker : global::Avalonia.Controls.ColorView
     {
-        public static readonly global::Avalonia.StyledProperty<object> ContentProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.ColorPicker, object>("Content");
-        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Controls.Templates.IDataTemplate> ContentTemplateProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.ColorPicker, global::Avalonia.Controls.Templates.IDataTemplate>("ContentTemplate");
-        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Layout.HorizontalAlignment> HorizontalContentAlignmentProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.ColorPicker, global::Avalonia.Layout.HorizontalAlignment>("HorizontalContentAlignment");
-        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Layout.VerticalAlignment> VerticalContentAlignmentProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.ColorPicker, global::Avalonia.Layout.VerticalAlignment>("VerticalContentAlignment");
+        public static readonly global::Avalonia.StyledProperty<object> ContentProperty = global::Avalonia.Controls.ContentControl.ContentProperty.AddOwner<global::Avalonia.Controls.ColorPicker>();
+        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Controls.Templates.IDataTemplate> ContentTemplateProperty = global::Avalonia.Controls.ContentControl.ContentTemplateProperty.AddOwner<global::Avalonia.Controls.ColorPicker>();
+        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Layout.HorizontalAlignment> HorizontalContentAlignmentProperty = global::Avalonia.Controls.ContentControl.HorizontalContentAlignmentProperty.AddOwner<global::Avalonia.Controls.ColorPicker>();
+        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Layout.VerticalAlignment> VerticalContentAlignmentProperty = global::Avalonia.Controls.ContentControl.VerticalContentAlignmentProperty.AddOwner<global::Avalonia.Controls.ColorPicker>();
         public ColorPicker() { }
         [global::Avalonia.Metadata.ContentAttribute()]
         [global::Avalonia.Metadata.DependsOnAttribute("ContentTemplate")]
@@ -58,32 +58,32 @@ namespace Avalonia.Controls
     [global::Avalonia.Controls.Metadata.TemplatePartAttribute("PART_HexTextBox", typeof(global::Avalonia.Controls.TextBox))]
     public partial class ColorView : global::Avalonia.Controls.Primitives.TemplatedControl
     {
-        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Controls.ColorModel> ColorModelProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.ColorView, global::Avalonia.Controls.ColorModel>("ColorModel");
-        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.Color> ColorProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.ColorView, global::Avalonia.Media.Color>("Color");
-        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Controls.ColorSpectrumComponents> ColorSpectrumComponentsProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.ColorView, global::Avalonia.Controls.ColorSpectrumComponents>("ColorSpectrumComponents");
+        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Controls.ColorModel> ColorModelProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.ColorView, global::Avalonia.Controls.ColorModel>("ColorModel", defaultValue: global::Avalonia.Controls.ColorModel.Rgba);
+        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.Color> ColorProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.ColorView, global::Avalonia.Media.Color>("Color", defaultValue: global::Avalonia.Media.Color.FromUInt32(0xFFFFFFFFu), defaultBindingMode: global::Avalonia.Data.BindingMode.TwoWay);
+        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Controls.ColorSpectrumComponents> ColorSpectrumComponentsProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.ColorView, global::Avalonia.Controls.ColorSpectrumComponents>("ColorSpectrumComponents", defaultValue: global::Avalonia.Controls.ColorSpectrumComponents.HueSaturation);
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Controls.ColorSpectrumShape> ColorSpectrumShapeProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.ColorView, global::Avalonia.Controls.ColorSpectrumShape>("ColorSpectrumShape");
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Controls.AlphaComponentPosition> HexInputAlphaPositionProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.ColorView, global::Avalonia.Controls.AlphaComponentPosition>("HexInputAlphaPosition");
-        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.HsvColor> HsvColorProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.ColorView, global::Avalonia.Media.HsvColor>("HsvColor");
-        public static readonly global::Avalonia.StyledProperty<bool> IsAccentColorsVisibleProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.ColorView, bool>("IsAccentColorsVisible");
-        public static readonly global::Avalonia.StyledProperty<bool> IsAlphaEnabledProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.ColorView, bool>("IsAlphaEnabled");
-        public static readonly global::Avalonia.StyledProperty<bool> IsAlphaVisibleProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.ColorView, bool>("IsAlphaVisible");
-        public static readonly global::Avalonia.StyledProperty<bool> IsColorComponentsVisibleProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.ColorView, bool>("IsColorComponentsVisible");
-        public static readonly global::Avalonia.StyledProperty<bool> IsColorModelVisibleProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.ColorView, bool>("IsColorModelVisible");
-        public static readonly global::Avalonia.StyledProperty<bool> IsColorPaletteVisibleProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.ColorView, bool>("IsColorPaletteVisible");
-        public static readonly global::Avalonia.StyledProperty<bool> IsColorPreviewVisibleProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.ColorView, bool>("IsColorPreviewVisible");
-        public static readonly global::Avalonia.StyledProperty<bool> IsColorSpectrumSliderVisibleProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.ColorView, bool>("IsColorSpectrumSliderVisible");
-        public static readonly global::Avalonia.StyledProperty<bool> IsColorSpectrumVisibleProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.ColorView, bool>("IsColorSpectrumVisible");
-        public static readonly global::Avalonia.StyledProperty<bool> IsComponentSliderVisibleProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.ColorView, bool>("IsComponentSliderVisible");
-        public static readonly global::Avalonia.StyledProperty<bool> IsComponentTextInputVisibleProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.ColorView, bool>("IsComponentTextInputVisible");
-        public static readonly global::Avalonia.StyledProperty<bool> IsHexInputVisibleProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.ColorView, bool>("IsHexInputVisible");
-        public static readonly global::Avalonia.StyledProperty<int> MaxHueProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.ColorView, int>("MaxHue");
-        public static readonly global::Avalonia.StyledProperty<int> MaxSaturationProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.ColorView, int>("MaxSaturation");
-        public static readonly global::Avalonia.StyledProperty<int> MaxValueProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.ColorView, int>("MaxValue");
+        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.HsvColor> HsvColorProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.ColorView, global::Avalonia.Media.HsvColor>("HsvColor", defaultBindingMode: global::Avalonia.Data.BindingMode.TwoWay);
+        public static readonly global::Avalonia.StyledProperty<bool> IsAccentColorsVisibleProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.ColorView, bool>("IsAccentColorsVisible", defaultValue: true);
+        public static readonly global::Avalonia.StyledProperty<bool> IsAlphaEnabledProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.ColorView, bool>("IsAlphaEnabled", defaultValue: true);
+        public static readonly global::Avalonia.StyledProperty<bool> IsAlphaVisibleProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.ColorView, bool>("IsAlphaVisible", defaultValue: true);
+        public static readonly global::Avalonia.StyledProperty<bool> IsColorComponentsVisibleProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.ColorView, bool>("IsColorComponentsVisible", defaultValue: true);
+        public static readonly global::Avalonia.StyledProperty<bool> IsColorModelVisibleProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.ColorView, bool>("IsColorModelVisible", defaultValue: true);
+        public static readonly global::Avalonia.StyledProperty<bool> IsColorPaletteVisibleProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.ColorView, bool>("IsColorPaletteVisible", defaultValue: true);
+        public static readonly global::Avalonia.StyledProperty<bool> IsColorPreviewVisibleProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.ColorView, bool>("IsColorPreviewVisible", defaultValue: true);
+        public static readonly global::Avalonia.StyledProperty<bool> IsColorSpectrumSliderVisibleProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.ColorView, bool>("IsColorSpectrumSliderVisible", defaultValue: true);
+        public static readonly global::Avalonia.StyledProperty<bool> IsColorSpectrumVisibleProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.ColorView, bool>("IsColorSpectrumVisible", defaultValue: true);
+        public static readonly global::Avalonia.StyledProperty<bool> IsComponentSliderVisibleProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.ColorView, bool>("IsComponentSliderVisible", defaultValue: true);
+        public static readonly global::Avalonia.StyledProperty<bool> IsComponentTextInputVisibleProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.ColorView, bool>("IsComponentTextInputVisible", defaultValue: true);
+        public static readonly global::Avalonia.StyledProperty<bool> IsHexInputVisibleProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.ColorView, bool>("IsHexInputVisible", defaultValue: true);
+        public static readonly global::Avalonia.StyledProperty<int> MaxHueProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.ColorView, int>("MaxHue", defaultValue: 359);
+        public static readonly global::Avalonia.StyledProperty<int> MaxSaturationProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.ColorView, int>("MaxSaturation", defaultValue: 100);
+        public static readonly global::Avalonia.StyledProperty<int> MaxValueProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.ColorView, int>("MaxValue", defaultValue: 100);
         public static readonly global::Avalonia.StyledProperty<int> MinHueProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.ColorView, int>("MinHue");
         public static readonly global::Avalonia.StyledProperty<int> MinSaturationProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.ColorView, int>("MinSaturation");
         public static readonly global::Avalonia.StyledProperty<int> MinValueProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.ColorView, int>("MinValue");
         public static readonly global::Avalonia.StyledProperty<global::System.Collections.Generic.IEnumerable<global::Avalonia.Media.Color>> PaletteColorsProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.ColorView, global::System.Collections.Generic.IEnumerable<global::Avalonia.Media.Color>>("PaletteColors");
-        public static readonly global::Avalonia.StyledProperty<int> PaletteColumnCountProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.ColorView, int>("PaletteColumnCount");
+        public static readonly global::Avalonia.StyledProperty<int> PaletteColumnCountProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.ColorView, int>("PaletteColumnCount", defaultValue: 4);
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Controls.IColorPalette> PaletteProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.ColorView, global::Avalonia.Controls.IColorPalette>("Palette");
         public static readonly global::Avalonia.StyledProperty<int> SelectedIndexProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.ColorView, int>("SelectedIndex");
         protected bool _ignorePropertyChanged;
@@ -371,8 +371,8 @@ namespace Avalonia.Controls
     public partial class FluentColorPalette : global::Avalonia.Controls.IColorPalette
     {
         public FluentColorPalette() { }
-        public int ColorCount { get => default!; }
-        public int ShadeCount { get => default!; }
+        public int ColorCount { get => 6; }
+        public int ShadeCount { get => 8; }
         public global::Avalonia.Media.Color GetColor(int colorIndex, int shadeIndex) { return default!; }
     }
     public enum HsvComponent : int
@@ -673,8 +673,8 @@ namespace Avalonia.Controls
     public partial class SixteenColorPalette : global::Avalonia.Controls.IColorPalette
     {
         public SixteenColorPalette() { }
-        public int ColorCount { get => default!; }
-        public int ShadeCount { get => default!; }
+        public int ColorCount { get => 8; }
+        public int ShadeCount { get => 2; }
         public global::Avalonia.Media.Color GetColor(int colorIndex, int shadeIndex) { return default!; }
     }
 }
@@ -691,7 +691,7 @@ namespace Avalonia.Controls.Primitives
     [global::Avalonia.Controls.Metadata.TemplatePartAttribute("PART_AccentIncrement2Border", typeof(global::Avalonia.Controls.Border))]
     public partial class ColorPreviewer : global::Avalonia.Controls.Primitives.TemplatedControl
     {
-        public static readonly global::Avalonia.StyledProperty<bool> IsAccentColorsVisibleProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.Primitives.ColorPreviewer, bool>("IsAccentColorsVisible");
+        public static readonly global::Avalonia.StyledProperty<bool> IsAccentColorsVisibleProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.Primitives.ColorPreviewer, bool>("IsAccentColorsVisible", defaultValue: true);
         public ColorPreviewer() { }
         public global::Avalonia.Media.HsvColor HsvColor { get => GetValue(HsvColorProperty); set => SetValue(HsvColorProperty, value); }
         public bool IsAccentColorsVisible { get => GetValue(IsAccentColorsVisibleProperty); set => SetValue(IsAccentColorsVisibleProperty, value); }
@@ -702,11 +702,11 @@ namespace Avalonia.Controls.Primitives
     [global::Avalonia.Controls.Metadata.PseudoClassesAttribute(new string[] { ":dark-selector", ":light-selector" })]
     public partial class ColorSlider : global::Avalonia.Controls.Slider
     {
-        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Controls.ColorComponent> ColorComponentProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.Primitives.ColorSlider, global::Avalonia.Controls.ColorComponent>("ColorComponent");
-        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Controls.ColorModel> ColorModelProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.Primitives.ColorSlider, global::Avalonia.Controls.ColorModel>("ColorModel");
-        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.Color> ColorProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.Primitives.ColorSlider, global::Avalonia.Media.Color>("Color");
+        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Controls.ColorComponent> ColorComponentProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.Primitives.ColorSlider, global::Avalonia.Controls.ColorComponent>("ColorComponent", defaultValue: global::Avalonia.Controls.ColorComponent.Component1);
+        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Controls.ColorModel> ColorModelProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.Primitives.ColorSlider, global::Avalonia.Controls.ColorModel>("ColorModel", defaultValue: global::Avalonia.Controls.ColorModel.Rgba);
+        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.Color> ColorProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.Primitives.ColorSlider, global::Avalonia.Media.Color>("Color", defaultValue: global::Avalonia.Media.Color.FromUInt32(0xFFFFFFFFu), defaultBindingMode: global::Avalonia.Data.BindingMode.TwoWay);
         public static readonly global::Avalonia.StyledProperty<bool> IsAlphaVisibleProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.Primitives.ColorSlider, bool>("IsAlphaVisible");
-        public static readonly global::Avalonia.StyledProperty<bool> IsPerceptiveProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.Primitives.ColorSlider, bool>("IsPerceptive");
+        public static readonly global::Avalonia.StyledProperty<bool> IsPerceptiveProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.Primitives.ColorSlider, bool>("IsPerceptive", defaultValue: true);
         public static readonly global::Avalonia.StyledProperty<bool> IsRoundingEnabledProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.Primitives.ColorSlider, bool>("IsRoundingEnabled");
         protected bool ignorePropertyChanged;
         protected const string pcDarkSelector = ":dark-selector";
@@ -733,16 +733,16 @@ namespace Avalonia.Controls.Primitives
     [global::Avalonia.Controls.Metadata.PseudoClassesAttribute(new string[] { ":pressed", ":large-selector", ":dark-selector", ":light-selector" })]
     public partial class ColorSpectrum : global::Avalonia.Controls.Primitives.TemplatedControl
     {
-        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.Color> ColorProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.Primitives.ColorSpectrum, global::Avalonia.Media.Color>("Color");
-        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Controls.ColorSpectrumComponents> ComponentsProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.Primitives.ColorSpectrum, global::Avalonia.Controls.ColorSpectrumComponents>("Components");
-        public static readonly global::Avalonia.StyledProperty<int> MaxHueProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.Primitives.ColorSpectrum, int>("MaxHue");
-        public static readonly global::Avalonia.StyledProperty<int> MaxSaturationProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.Primitives.ColorSpectrum, int>("MaxSaturation");
-        public static readonly global::Avalonia.StyledProperty<int> MaxValueProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.Primitives.ColorSpectrum, int>("MaxValue");
+        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.Color> ColorProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.Primitives.ColorSpectrum, global::Avalonia.Media.Color>("Color", defaultValue: global::Avalonia.Media.Color.FromUInt32(0xFFFFFFFFu), defaultBindingMode: global::Avalonia.Data.BindingMode.TwoWay);
+        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Controls.ColorSpectrumComponents> ComponentsProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.Primitives.ColorSpectrum, global::Avalonia.Controls.ColorSpectrumComponents>("Components", defaultValue: global::Avalonia.Controls.ColorSpectrumComponents.HueSaturation);
+        public static readonly global::Avalonia.StyledProperty<int> MaxHueProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.Primitives.ColorSpectrum, int>("MaxHue", defaultValue: 359);
+        public static readonly global::Avalonia.StyledProperty<int> MaxSaturationProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.Primitives.ColorSpectrum, int>("MaxSaturation", defaultValue: 100);
+        public static readonly global::Avalonia.StyledProperty<int> MaxValueProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.Primitives.ColorSpectrum, int>("MaxValue", defaultValue: 100);
         public static readonly global::Avalonia.StyledProperty<int> MinHueProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.Primitives.ColorSpectrum, int>("MinHue");
         public static readonly global::Avalonia.StyledProperty<int> MinSaturationProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.Primitives.ColorSpectrum, int>("MinSaturation");
         public static readonly global::Avalonia.StyledProperty<int> MinValueProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.Primitives.ColorSpectrum, int>("MinValue");
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Controls.ColorSpectrumShape> ShapeProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.Primitives.ColorSpectrum, global::Avalonia.Controls.ColorSpectrumShape>("Shape");
-        public static readonly global::Avalonia.DirectProperty<global::Avalonia.Controls.Primitives.ColorSpectrum, global::Avalonia.Controls.ColorComponent> ThirdComponentProperty = global::Avalonia.AvaloniaProperty.RegisterDirect<global::Avalonia.Controls.Primitives.ColorSpectrum, global::Avalonia.Controls.ColorComponent>("ThirdComponent", static _ => default!, null);
+        public static readonly global::Avalonia.DirectProperty<global::Avalonia.Controls.Primitives.ColorSpectrum, global::Avalonia.Controls.ColorComponent> ThirdComponentProperty = global::Avalonia.AvaloniaProperty.RegisterDirect<global::Avalonia.Controls.Primitives.ColorSpectrum, global::Avalonia.Controls.ColorComponent>("ThirdComponent", static _ => global::Avalonia.Controls.ColorComponent.Component3, null);
         protected const string pcDarkSelector = ":dark-selector";
         protected const string pcLargeSelector = ":large-selector";
         protected const string pcLightSelector = ":light-selector";

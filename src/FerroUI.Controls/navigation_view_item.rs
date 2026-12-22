@@ -140,7 +140,6 @@ impl NavigationViewItemBase {
 #[derive(Clone, Default)]
 struct Parts {
     root_grid: Option<Ref<Panel>>,
-    presenter: Option<Ref<Control>>,
     content_grid: Option<Ref<Control>>,
     chevron: Option<Ref<Control>>,
     selection_indicator: Option<Ref<Control>>,
@@ -431,7 +430,6 @@ impl TemplatedControlImpl for NavigationViewItem {
         let scope = args.name_scope();
         let mut parts = Parts {
             root_grid: scope.find_as("NVIRootGrid"),
-            presenter: scope.find_as("NavigationViewItemPresenter"),
             content_grid: scope.find_as("ContentGrid"),
             chevron: scope.find_as("ExpandCollapseChevron"),
             selection_indicator: scope.find_as("SelectionIndicator"),

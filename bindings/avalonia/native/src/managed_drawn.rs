@@ -121,14 +121,15 @@ pub extern "C" fn ferro_avalonia_draws_with(
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use ferroui_base::media::{Color, SolidColorBrush};
     use ferroui_capi::handle_of;
     use ferroui_controls::Border;
 
-    #[test]
-    fn a_value_counts_from_when_it_is_named_to_when_another_is() {
+    /// Needs the UI thread: called by `tests::on_the_ui_thread` of the crate.
+    pub(crate) fn a_value_counts_from_when_it_is_named_to_when_another_is() {
+        assert_eq!(ferroui_capi::ferro_init(), FERRO_OK);
         let element = Border::new();
         let brush = SolidColorBrush::with_color(Color::from_rgb(1, 2, 3));
         let (at, value) = (

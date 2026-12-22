@@ -51,7 +51,7 @@ unsafe extern "C" fn tell_children(_: *mut c_void, _: i32, at: i32, removed: i32
     });
 }
 
-fn start() {
+pub(crate) fn start() {
     assert_eq!(ferro_init(), FERRO_OK);
     let calls = ManagedCallbacks { tree: tell_tree, children_changed: tell_children, ..ManagedCallbacks::none() };
     // SAFETY: the table lives through the call.
@@ -398,4 +398,26 @@ pub(crate) fn elements_that_left_are_counted_once() {
     assert_eq!(left(), before + 2);
     [c, d, &panel, &window].iter().for_each(|element| element.release());
     assert_eq!(left(), before);
+}
+
+/// An element FerroUI made gets a .NET object, loses it to the collector and gets another: its table is copied from the one of its class
+/// both times, and not from the copy.
+pub(crate) fn an_element_gets_a_second_object_of_net() {
+    use ferroui_capi::{ferro_release, handle_of};
+    start();
+    let (border, first, second) = (Border::new(), Border::new(), Border::new());
+    let object: &FerroObject = (*border).upcast();
+    for data in 1_usize..4 {
+        let handle = handle_of(object.to_ref()).unwrap();
+        assert_eq!(crate::managed::ferro_avalonia_managed_attach(handle, data as *mut c_void, HOOK_PLACES | HOOK_TREES), FERRO_OK);
+        TOLD.with(|told| told.borrow_mut().clear());
+        first.set_child(Some(border.clone().upcast()));
+        first.set_child(None);
+        assert!(TOLD.with(|told| told.borrow().iter().all(|(of, ..)| *of == data) && !told.borrow().is_empty()));
+        crate::records::take_record(object);
+        assert_eq!(ferro_release(handle), FERRO_OK);
+        // Nobody of .NET is there: it does what its class does.
+        second.set_child(Some(border.clone().upcast()));
+        second.set_child(None);
+    }
 }

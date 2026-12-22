@@ -194,7 +194,8 @@ namespace Avalonia.Controls
             base.OnPropertyChanged(change);
             if (change.Property == ItemsSourceProperty)
             {
-                _isSourceChanging = true;
+                // The collection tells the items that go and come before it says that its source is another one.
+                _isSourceNew = _isSourceChanging = true;
                 try { _items.SetItemsSource(ItemsSource); }
                 finally { _isSourceChanging = false; }
             }

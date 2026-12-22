@@ -2042,9 +2042,10 @@ public static unsafe partial class FerroImports
 
     /// <summary>Names the property <c>own</c> FerroUI has beside one of .NET with the same meaning and
     /// values of another form. A style that has a value for one of them gives it to both, so .NET does not
-    /// send it on. UI thread only.</summary>
+    /// send it on: <c>is_one</c>. Without it FerroUI only knows where .NET has the value of its own
+    /// property. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_store_pair")]
-    public static partial void StorePair(void* property, void* own);
+    public static partial void StorePair(void* property, void* own, [MarshalAs(UnmanagedType.U1)] bool isOne);
 
     /// <summary>Code of .NET that FerroUI called threw: whether a write of .NET is under way, which returns
     /// that. UI thread only.</summary>

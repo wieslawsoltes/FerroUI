@@ -336,7 +336,9 @@ ferroui_base::ferro_thread_local! {
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
+    use crate::managed::tests::{class, make};
     use crate::managed::{ferro_avalonia_template_create, ferro_avalonia_template_release};
+    use crate::managed_calls::HOOK_ROOT;
     use ferroui_controls::Border;
 
     ferroui_base::ferro_thread_local! {
@@ -375,26 +377,26 @@ pub(crate) mod tests {
 
     /// Called by the test of what needs the UI thread.
     pub(crate) fn a_child_takes_one_call() {
-        assert_eq!(ferroui_capi::ferro_init(), ferroui_capi::FERRO_OK);
+        crate::managed_trees::tests::start();
         let before = CALLS.with(Cell::get);
         // SAFETY: the functions live as long as the process.
         unsafe { ferro_avalonia_content_calls(&ContentCalls { show, text }) };
         let numbers = [ferro_avalonia_template_create(8 as *mut c_void), ferro_avalonia_template_create(16 as *mut c_void)];
-        let presenter = ContentPresenter::new();
+        let (root, presenter) = (make(class("Border", HOOK_ROOT)), ContentPresenter::new());
+        // Only one in a tree keeps its child when it gets other content.
+        root.object.downcast_ref::<Border>().unwrap().set_child(Some(presenter.clone().upcast()));
         let object: &FerroObject = (*presenter).upcast();
         // SAFETY: the address of an object and the numbers of two templates.
         assert_eq!(unsafe { ferro_avalonia_data_templates(object, numbers.as_ptr(), 2) }, ferroui_capi::FERRO_OK);
         let data = |serial| Some(Rc::new(ManagedObject::new(Form { number: 2 << 16 | 1, serial })) as BoxedValue);
 
         presenter.set_content(data(1));
-        presenter.update_child();
         assert_eq!(asked(), [(8, MATCHES | BUILDS, false), (16, MATCHES | BUILDS, false)]);
         let first = presenter.child();
         assert!(first.is_some() && presenter.is_set(kept_property().as_property()));
 
         // The same template shows other data with the same control, and the object of that stays.
         presenter.set_content(data(2));
-        presenter.update_child();
         assert_eq!(asked(), [(8, MATCHES | BUILDS, false), (16, MATCHES | BUILDS, true)]);
         assert!(presenter.child() == first && presenter.is_set(kept_property().as_property()));
 
@@ -402,14 +404,14 @@ pub(crate) mod tests {
         // SAFETY: as above.
         assert_eq!(unsafe { ferro_avalonia_data_templates(object, numbers.as_ptr(), 1) }, ferroui_capi::FERRO_OK);
         presenter.set_content(data(3));
-        presenter.update_child();
         assert_eq!(asked(), [(8, MATCHES | BUILDS, false)]);
         let block = presenter.child().and_then(|child| child.cast::<ferroui_controls::TextBlock>());
         assert_eq!(block.and_then(|block| block.text()).as_deref(), Some("data"));
         assert!(!presenter.is_set(kept_property().as_property()));
 
-        numbers.map(ferro_avalonia_template_release);
+        numbers.map(|number| ferro_avalonia_template_release(number));
         CONTROLS.with(RefCell::take);
+        root.release();
         CALLS.with(|calls| calls.set(before));
     }
 }

@@ -371,7 +371,7 @@ impl ManagedTypes {
                 let (element, rank) = (self.signature(assembly, from, generics), from.number());
                 // The sizes and the first indices of its dimensions are nothing to its type.
                 for _ in 0..2 {
-                    (0..from.number()).for_each(|_| drop(from.number()));
+                    (0..from.number()).for_each(|_| _ = from.number());
                 }
                 self.array(&element, rank as i32)
             }

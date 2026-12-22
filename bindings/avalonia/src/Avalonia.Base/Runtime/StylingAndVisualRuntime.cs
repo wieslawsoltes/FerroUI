@@ -156,6 +156,10 @@ namespace Avalonia
             remove { if (_extra != null) _extra.DataContextChanged -= value; }
         }
         protected virtual void OnDataContextChanged(EventArgs e) => _extra?.DataContextChanged?.Invoke(this, e);
+        private protected override void OnChangedForHearers(AvaloniaProperty property)
+        {
+            if (ReferenceEquals(property, DataContextProperty)) _extra?.DataContextChanged?.Invoke(this, EventArgs.Empty);
+        }
         internal override void ElementDataContext(bool isBegin) { if (isBegin) OnDataContextBeginUpdate(); else OnDataContextEndUpdate(); }
         internal override bool OverridesMemberFor(AvaloniaProperty property) => property == DataContextProperty && IsOfApplication((Action<EventArgs>)OnDataContextChanged);
 

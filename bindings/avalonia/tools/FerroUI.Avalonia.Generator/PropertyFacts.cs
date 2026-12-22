@@ -95,8 +95,14 @@ internal sealed class PropertyFacts
             .Where(field => property.IsAssignableFrom(field.FieldType)).Select(field => (Field: field, Value: Value(field))).Where(pair => pair.Value != null).ToList();
         var declared = fields.Where(pair => (Type)Get(pair.Value!, "OwnerType")! == pair.Field.DeclaringType && pair.Field.DeclaringType!.IsVisible).DistinctBy(pair => pair.Value, ReferenceEqualityComparer.Instance)
             .ToDictionary(pair => pair.Value!, pair => pair.Field, ReferenceEqualityComparer.Instance);
+        // A direct property with another owner is an object of its own with the number of the first, which the registry finds by it.
+        var properties = property.Assembly.GetType("Avalonia.AvaloniaPropertyRegistry")!;
+        var all = properties.GetProperty("Instance", BindingFlags.Public | BindingFlags.Static)!.GetValue(null)!;
+        var byNumber = properties.GetMethod("FindRegistered", BindingFlags.NonPublic | BindingFlags.Instance, [typeof(int)])!;
+        var number = property.GetProperty("Id", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance)!;
         foreach (var (field, value) in fields)
-            facts.Add($"{field.DeclaringType!.FullName}.{field.Name}", field.DeclaringType!, value!, declared.GetValueOrDefault(value!));
+            facts.Add($"{field.DeclaringType!.FullName}.{field.Name}", field.DeclaringType!, value!,
+                declared.GetValueOrDefault(field.FieldType.Name == "DirectProperty`2" ? byNumber.Invoke(all, [number.GetValue(value)]) ?? value! : value!));
 
         var routed = property.Assembly.GetType("Avalonia.Interactivity.RoutedEvent")!;
         var events = loaded.SelectMany(TypesOf).Where(type => type.IsVisible && !type.ContainsGenericParameters)

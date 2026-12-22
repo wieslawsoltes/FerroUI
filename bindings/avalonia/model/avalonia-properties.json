@@ -509,6 +509,79 @@
     "Avalonia.Controls.Chrome.WindowDrawnDecorations.TitleBarDecorationsProperty": {
       "default": "global::Avalonia.Controls.Chrome.TitleBarDecorations.All"
     },
+    "Avalonia.Controls.ColorPicker.ContentProperty": {
+      "from": "Avalonia.Controls.ContentControl.ContentProperty"
+    },
+    "Avalonia.Controls.ColorPicker.ContentTemplateProperty": {
+      "from": "Avalonia.Controls.ContentControl.ContentTemplateProperty"
+    },
+    "Avalonia.Controls.ColorPicker.HorizontalContentAlignmentProperty": {
+      "from": "Avalonia.Controls.ContentControl.HorizontalContentAlignmentProperty"
+    },
+    "Avalonia.Controls.ColorPicker.VerticalContentAlignmentProperty": {
+      "from": "Avalonia.Controls.ContentControl.VerticalContentAlignmentProperty"
+    },
+    "Avalonia.Controls.ColorView.ColorModelProperty": {
+      "default": "global::Avalonia.Controls.ColorModel.Rgba"
+    },
+    "Avalonia.Controls.ColorView.ColorProperty": {
+      "default": "global::Avalonia.Media.Color.FromUInt32(0xFFFFFFFFu)",
+      "mode": "TwoWay"
+    },
+    "Avalonia.Controls.ColorView.ColorSpectrumComponentsProperty": {
+      "default": "global::Avalonia.Controls.ColorSpectrumComponents.HueSaturation"
+    },
+    "Avalonia.Controls.ColorView.HsvColorProperty": {
+      "mode": "TwoWay"
+    },
+    "Avalonia.Controls.ColorView.IsAccentColorsVisibleProperty": {
+      "default": "true"
+    },
+    "Avalonia.Controls.ColorView.IsAlphaEnabledProperty": {
+      "default": "true"
+    },
+    "Avalonia.Controls.ColorView.IsAlphaVisibleProperty": {
+      "default": "true"
+    },
+    "Avalonia.Controls.ColorView.IsColorComponentsVisibleProperty": {
+      "default": "true"
+    },
+    "Avalonia.Controls.ColorView.IsColorModelVisibleProperty": {
+      "default": "true"
+    },
+    "Avalonia.Controls.ColorView.IsColorPaletteVisibleProperty": {
+      "default": "true"
+    },
+    "Avalonia.Controls.ColorView.IsColorPreviewVisibleProperty": {
+      "default": "true"
+    },
+    "Avalonia.Controls.ColorView.IsColorSpectrumSliderVisibleProperty": {
+      "default": "true"
+    },
+    "Avalonia.Controls.ColorView.IsColorSpectrumVisibleProperty": {
+      "default": "true"
+    },
+    "Avalonia.Controls.ColorView.IsComponentSliderVisibleProperty": {
+      "default": "true"
+    },
+    "Avalonia.Controls.ColorView.IsComponentTextInputVisibleProperty": {
+      "default": "true"
+    },
+    "Avalonia.Controls.ColorView.IsHexInputVisibleProperty": {
+      "default": "true"
+    },
+    "Avalonia.Controls.ColorView.MaxHueProperty": {
+      "default": "359"
+    },
+    "Avalonia.Controls.ColorView.MaxSaturationProperty": {
+      "default": "100"
+    },
+    "Avalonia.Controls.ColorView.MaxValueProperty": {
+      "default": "100"
+    },
+    "Avalonia.Controls.ColorView.PaletteColumnCountProperty": {
+      "default": "4"
+    },
     "Avalonia.Controls.ColumnDefinition.MaxWidthProperty": {
       "default": "double.PositiveInfinity"
     },
@@ -983,6 +1056,9 @@
     "Avalonia.Controls.Presenters.ItemsPresenter.ItemsPanelProperty": {
       "from": "Avalonia.Controls.ItemsControl.ItemsPanelProperty"
     },
+    "Avalonia.Controls.Presenters.ScrollContentPresenter.ExtentProperty": {
+      "from": "Avalonia.Controls.ScrollViewer.ExtentProperty"
+    },
     "Avalonia.Controls.Presenters.ScrollContentPresenter.HorizontalSnapPointsAlignmentProperty": {
       "from": "Avalonia.Controls.ScrollViewer.HorizontalSnapPointsAlignmentProperty"
     },
@@ -1000,6 +1076,9 @@
     },
     "Avalonia.Controls.Presenters.ScrollContentPresenter.VerticalSnapPointsTypeProperty": {
       "from": "Avalonia.Controls.ScrollViewer.VerticalSnapPointsTypeProperty"
+    },
+    "Avalonia.Controls.Presenters.ScrollContentPresenter.ViewportProperty": {
+      "from": "Avalonia.Controls.ScrollViewer.ViewportProperty"
     },
     "Avalonia.Controls.Presenters.TextPresenter.BackgroundProperty": {
       "from": "Avalonia.Controls.Border.BackgroundProperty"
@@ -1046,6 +1125,47 @@
     },
     "Avalonia.Controls.Primitives.CalendarItem.HeaderBackgroundProperty": {
       "from": "Avalonia.Controls.Calendar.HeaderBackgroundProperty"
+    },
+    "Avalonia.Controls.Primitives.ColorPreviewer.HsvColorProperty": {
+      "mode": "TwoWay"
+    },
+    "Avalonia.Controls.Primitives.ColorPreviewer.IsAccentColorsVisibleProperty": {
+      "default": "true"
+    },
+    "Avalonia.Controls.Primitives.ColorSlider.ColorComponentProperty": {
+      "default": "global::Avalonia.Controls.ColorComponent.Component1"
+    },
+    "Avalonia.Controls.Primitives.ColorSlider.ColorModelProperty": {
+      "default": "global::Avalonia.Controls.ColorModel.Rgba"
+    },
+    "Avalonia.Controls.Primitives.ColorSlider.ColorProperty": {
+      "default": "global::Avalonia.Media.Color.FromUInt32(0xFFFFFFFFu)",
+      "mode": "TwoWay"
+    },
+    "Avalonia.Controls.Primitives.ColorSlider.HsvColorProperty": {
+      "mode": "TwoWay"
+    },
+    "Avalonia.Controls.Primitives.ColorSlider.IsPerceptiveProperty": {
+      "default": "true"
+    },
+    "Avalonia.Controls.Primitives.ColorSpectrum.ColorProperty": {
+      "default": "global::Avalonia.Media.Color.FromUInt32(0xFFFFFFFFu)",
+      "mode": "TwoWay"
+    },
+    "Avalonia.Controls.Primitives.ColorSpectrum.ComponentsProperty": {
+      "default": "global::Avalonia.Controls.ColorSpectrumComponents.HueSaturation"
+    },
+    "Avalonia.Controls.Primitives.ColorSpectrum.HsvColorProperty": {
+      "mode": "TwoWay"
+    },
+    "Avalonia.Controls.Primitives.ColorSpectrum.MaxHueProperty": {
+      "default": "359"
+    },
+    "Avalonia.Controls.Primitives.ColorSpectrum.MaxSaturationProperty": {
+      "default": "100"
+    },
+    "Avalonia.Controls.Primitives.ColorSpectrum.MaxValueProperty": {
+      "default": "100"
     },
     "Avalonia.Controls.Primitives.DateTimePickerPanel.ItemFormatProperty": {
       "default": "\"yyyy\""
@@ -1236,6 +1356,9 @@
     "Avalonia.Controls.ScrollViewer.BringIntoViewOnFocusChangeProperty": {
       "default": "true"
     },
+    "Avalonia.Controls.ScrollViewer.IsExpandedProperty": {
+      "from": "Avalonia.Controls.Primitives.ScrollBar.IsExpandedProperty"
+    },
     "Avalonia.Controls.ScrollViewer.IsScrollChainingEnabledProperty": {
       "default": "true"
     },
@@ -1244,6 +1367,9 @@
     },
     "Avalonia.Controls.ScrollViewer.VerticalScrollBarVisibilityProperty": {
       "default": "global::Avalonia.Controls.Primitives.ScrollBarVisibility.Auto"
+    },
+    "Avalonia.Controls.SelectableTextBlock.CanCopyProperty": {
+      "from": "Avalonia.Controls.TextBox.CanCopyProperty"
     },
     "Avalonia.Controls.SelectableTextBlock.SelectionBrushProperty": {
       "from": "Avalonia.Controls.TextBox.SelectionBrushProperty"
@@ -1543,7 +1669,7 @@
       "from": "Avalonia.Controls.Primitives.SelectingItemsControl.AutoScrollToSelectedItemProperty"
     },
     "Avalonia.Controls.TreeView.SelectedItemProperty": {
-      "mode": "TwoWay"
+      "from": "Avalonia.Controls.Primitives.SelectingItemsControl.SelectedItemProperty"
     },
     "Avalonia.Controls.TreeViewItem.IsExpandedProperty": {
       "mode": "TwoWay"
@@ -2007,6 +2133,11 @@
         "type": "Avalonia.Controls.Primitives.TemplatedControl",
         "property": "Avalonia.Visual.ClipToBounds",
         "default": "true"
+      },
+      {
+        "type": "Avalonia.Controls.Primitives.ColorSpectrum",
+        "property": "Avalonia.Input.InputElement.Focusable",
+        "default": "true"
       }
     ],
     "Avalonia.Controls": [
@@ -2242,15 +2373,26 @@
     "Avalonia.Controls.ColumnDefinitions.ResetBehavior": "global::Avalonia.Collections.ResetBehavior.Remove",
     "Avalonia.Controls.Control.DataTemplates": "new()",
     "Avalonia.Controls.Controls.ResetBehavior": "global::Avalonia.Collections.ResetBehavior.Remove",
+    "Avalonia.Controls.Converters.ColorToHexConverter.IsAlphaVisible": "true",
     "Avalonia.Controls.Converters.CornerRadiusFilterConverter.Scale": "1d",
     "Avalonia.Controls.Converters.MenuScrollingVisibilityConverter.Instance": "new()",
     "Avalonia.Controls.Converters.TreeViewItemIndentConverter.Instance": "new()",
     "Avalonia.Controls.Documents.InlineCollection.ResetBehavior": "global::Avalonia.Collections.ResetBehavior.Remove",
+    "Avalonia.Controls.FlatColorPalette.ColorCount": "20",
+    "Avalonia.Controls.FlatColorPalette.ShadeCount": "10",
+    "Avalonia.Controls.FlatHalfColorPalette.ColorCount": "10",
+    "Avalonia.Controls.FlatHalfColorPalette.ShadeCount": "5",
+    "Avalonia.Controls.FluentColorPalette.ColorCount": "6",
+    "Avalonia.Controls.FluentColorPalette.ShadeCount": "8",
     "Avalonia.Controls.Flyout.FlyoutPresenterClasses": "new()",
     "Avalonia.Controls.Grid.ColumnDefinitions": "new()",
     "Avalonia.Controls.Grid.RowDefinitions": "new()",
     "Avalonia.Controls.GridLength.Star": "new global::Avalonia.Controls.GridLength(1d, global::Avalonia.Controls.GridUnitType.Star)",
     "Avalonia.Controls.ListBox.SelectedItems": "new global::Avalonia.Collections.AvaloniaList<global::System.Object>()",
+    "Avalonia.Controls.MaterialColorPalette.ColorCount": "19",
+    "Avalonia.Controls.MaterialColorPalette.ShadeCount": "10",
+    "Avalonia.Controls.MaterialHalfColorPalette.ColorCount": "10",
+    "Avalonia.Controls.MaterialHalfColorPalette.ShadeCount": "5",
     "Avalonia.Controls.MenuFlyout.FlyoutPresenterClasses": "new()",
     "Avalonia.Controls.Metadata.TemplatePartAttribute.Name": "\"\"",
     "Avalonia.Controls.NavigationPage.EffectiveBarHeight": "48d",
@@ -2261,6 +2403,8 @@
     "Avalonia.Controls.Presenters.TextPresenter.FontStretch": "global::Avalonia.Media.FontStretch.Normal",
     "Avalonia.Controls.Presenters.TextPresenter.FontWeight": "global::Avalonia.Media.FontWeight.Normal",
     "Avalonia.Controls.Presenters.TextPresenter.Foreground": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF000000u)",
+    "Avalonia.Controls.Primitives.ColorHelper.ToDisplayNameExists": "true",
+    "Avalonia.Controls.Primitives.ColorSpectrum.ThirdComponent": "global::Avalonia.Controls.ColorComponent.Component3",
     "Avalonia.Controls.Primitives.DateTimePickerPanel.CanVerticallyScroll": "true",
     "Avalonia.Controls.Primitives.DateTimePickerPanel.Increment": "1",
     "Avalonia.Controls.Primitives.DateTimePickerPanel.IsLogicalScrollEnabled": "true",
@@ -2283,6 +2427,8 @@
     "Avalonia.Controls.SelectingMultiPage.SelectedIndex": "-1",
     "Avalonia.Controls.Shapes.Shape.DefiningGeometry": "new global::Avalonia.Media.StreamGeometry()",
     "Avalonia.Controls.Shapes.Shape.RenderedGeometry": "new global::Avalonia.Media.StreamGeometry()",
+    "Avalonia.Controls.SixteenColorPalette.ColorCount": "8",
+    "Avalonia.Controls.SixteenColorPalette.ShadeCount": "2",
     "Avalonia.Controls.TableView.Columns": "new global::Avalonia.Collections.AvaloniaList<global::Avalonia.Controls.TableViewColumn>() { ResetBehavior = global::Avalonia.Collections.ResetBehavior.Remove }",
     "Avalonia.Controls.TableViewColumn.ActualWidth": "double.NaN",
     "Avalonia.Controls.Templates.DataTemplates.ResetBehavior": "global::Avalonia.Collections.ResetBehavior.Remove",
@@ -2690,6 +2836,7 @@
     "Avalonia.Controls.CalendarDatePicker.CustomDateFormatStringProperty: what it refuses, String",
     "Avalonia.Controls.Carousel: Avalonia.Controls.ItemsControl.ItemsPanel: Avalonia.Controls.Templates.FuncTemplate`1[[Avalonia.Controls.Panel, Avalonia.Controls, Version=12.2.1.0, Culture=neutral, PublicKeyToken=c8d484a7012f9a8b]]",
     "Avalonia.Controls.CarouselPage: Avalonia.Controls.ItemsControl.ItemsPanel: Avalonia.Controls.Templates.FuncTemplate`1[[Avalonia.Controls.Panel, Avalonia.Controls, Version=12.2.1.0, Culture=neutral, PublicKeyToken=c8d484a7012f9a8b]]",
+    "Avalonia.Controls.ColorView.HsvColorProperty: Avalonia.Media.HsvColor",
     "Avalonia.Controls.ComboBox: Avalonia.Controls.ItemsControl.ItemsPanel: Avalonia.Controls.Templates.FuncTemplate`1[[Avalonia.Controls.Panel, Avalonia.Controls, Version=12.2.1.0, Culture=neutral, PublicKeyToken=c8d484a7012f9a8b]]",
     "Avalonia.Controls.ContentControl: Avalonia.Controls.Primitives.TemplatedControl.Template: Avalonia.Controls.Templates.FuncControlTemplate",
     "Avalonia.Controls.DatePicker.MaxYearProperty: System.DateTimeOffset",
@@ -2704,6 +2851,9 @@
     "Avalonia.Controls.MultiPage.PageTemplateProperty: Avalonia.Controls.DefaultPageDataTemplate",
     "Avalonia.Controls.NativeMenuBar: Avalonia.Controls.Primitives.TemplatedControl.Template: Avalonia.Controls.Templates.FuncControlTemplate",
     "Avalonia.Controls.PageNavigationHost: Avalonia.Controls.ContentControl.ContentTemplate: Avalonia.Controls.DefaultPageDataTemplate",
+    "Avalonia.Controls.Primitives.ColorPreviewer.HsvColorProperty: Avalonia.Media.HsvColor",
+    "Avalonia.Controls.Primitives.ColorSlider.HsvColorProperty: Avalonia.Media.HsvColor",
+    "Avalonia.Controls.Primitives.ColorSpectrum.HsvColorProperty: Avalonia.Media.HsvColor",
     "Avalonia.Controls.Primitives.TabStrip: Avalonia.Controls.ItemsControl.ItemsPanel: Avalonia.Controls.Templates.FuncTemplate`1[[Avalonia.Controls.Panel, Avalonia.Controls, Version=12.2.1.0, Culture=neutral, PublicKeyToken=c8d484a7012f9a8b]]",
     "Avalonia.Controls.RelativePanel.AlignHorizontalCenterWithProperty: System.RuntimeType",
     "Avalonia.Controls.TabControl: Avalonia.Controls.ItemsControl.ItemsPanel: Avalonia.Controls.Templates.FuncTemplate`1[[Avalonia.Controls.Panel, Avalonia.Controls, Version=12.2.1.0, Culture=neutral, PublicKeyToken=c8d484a7012f9a8b]]",
