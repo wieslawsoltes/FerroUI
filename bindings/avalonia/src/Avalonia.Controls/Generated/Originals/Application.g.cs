@@ -26,11 +26,6 @@ namespace Avalonia
         private IResourceDictionary? _resources;
         private Action<IReadOnlyList<IStyle>>? _stylesAdded;
         private Action<IReadOnlyList<IStyle>>? _stylesRemoved;
-        public Application()
-        {
-            Name = "Avalonia Application";
-        }
-
         public ThemeVariant? RequestedThemeVariant { get => GetValue(RequestedThemeVariantProperty); set => SetValue(RequestedThemeVariantProperty, value); }
         public static Application? Current { get => AvaloniaLocator.Current.GetService<Application>(); }
         public DataTemplates DataTemplates => _dataTemplates ??= NativeContent.Tie(this, new DataTemplates());

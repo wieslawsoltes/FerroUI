@@ -45,20 +45,30 @@ struct Node {
 /// What a language binding reads of a queue without its lock, and where it adds turns of its own.
 ///
 /// A turn is a job the binding has: the queue has only its place and its priority. Turns of one priority that follow each other with nothing else queued
-/// between are one item with their number. While that is the last item its number is here, so that the next turn is one more, without the lock.
+/// between are one item with their number. While that is the last item its number is here, so that the next turn is one more, without the lock. Where
+/// it is the first one of its priority as well, the binding runs the next turn at once after the one it was called for, and takes one from the number:
+/// as long as another one is left, for which it is called, no job of a higher priority waits, and [`QueueWords::goes_on`] says so.
 #[cfg(feature = "language-binding")]
 #[derive(Default)]
 #[doc(hidden)]
 pub struct QueueWords {
     /// A bit for each priority with an item, from [`DispatcherPriority::INVALID`] on.
     pub waiting: AtomicU32,
-    /// The number of the turns of the last item, and from bit 24 on their priority, 1 for [`DispatcherPriority::INVALID`]; 0 where the last item has none.
+    /// The number of the turns of the last item, from bit 24 on their priority, 1 for [`DispatcherPriority::INVALID`], and bit 31 where no other item is
+    /// before it at this priority; 0 where the last item has none.
     pub last_turns: AtomicU32,
+    /// 1 while a turn runs after which the dispatcher would do nothing but look for the next job: no other job has run since, no timer has another due
+    /// time, no shutdown has begun, and there is no input to ask for at this priority.
+    pub goes_on: AtomicU32,
 }
 
 /// The number of turns in [`QueueWords::last_turns`].
 #[cfg(feature = "language-binding")]
 const TURNS: u32 = (1 << 24) - 1;
+
+/// The item with these turns is the first one of its priority.
+#[cfg(feature = "language-binding")]
+const IS_FIRST: u32 = 1 << 31;
 
 /// The dispatcher work queue.
 ///
@@ -131,7 +141,9 @@ impl DispatcherPriorityQueue {
         let item = self.unused_turns.take().unwrap_or_else(new);
         item.store_priority(priority);
         self.enqueue(priority, item);
-        self.words.last_turns.store((chain_index(priority) as u32 + 1) << 24 | 1, Ordering::Release);
+        let chain = chain_index(priority);
+        let first = if self.priority_chains[chain].count == 1 { IS_FIRST } else { 0 };
+        self.words.last_turns.store(first | (chain as u32 + 1) << 24 | 1, Ordering::Release);
     }
 
     /// Takes a turn of an item, and the item with its last one.
@@ -245,6 +257,9 @@ impl DispatcherPriorityQueue {
         if slot == NOT_QUEUED {
             return;
         }
+        // The item may come before the last one there.
+        #[cfg(feature = "language-binding")]
+        self.close_turns();
 
         // Step 1: Remove the item from the priority chain.
         self.remove_item_from_priority_chain(slot);

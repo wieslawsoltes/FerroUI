@@ -548,11 +548,11 @@ namespace Avalonia
             /// <summary>Where the values go while FerroUI waits for the answer.</summary>
             public Followed* Answer;
 
-            /// <summary>What takes the values, by the <paramref name="number"/> FerroUI has for them where it asked.</summary>
-            public ValueSource(AvaloniaObject owner, StyledProperty<T> property, BindingPriority priority, long number = 0)
+            /// <summary>What takes the values, by the <paramref name="number"/> FerroUI has for them where it asked. A single value has no errors.</summary>
+            public ValueSource(AvaloniaObject owner, StyledProperty<T> property, BindingPriority priority, long number = 0, bool isSingle = false)
             {
                 (_owner, _property) = (new(owner), property);
-                _validates = property.GetMetadata(owner).EnableDataValidation == true;
+                _validates = !isSingle && property.GetMetadata(owner).EnableDataValidation == true;
                 _number = number != 0 ? number : FerroImports.StoreOpen(owner.There, property.Slot.Address, property.Slot.Kind, (int)priority);
             }
 
@@ -767,7 +767,7 @@ namespace Avalonia.PropertyStore
         public IDisposable? SetValue<T>(StyledProperty<T> property, T value, BindingPriority priority)
         {
             if (property.ValidateValue?.Invoke(value) == false) throw new ArgumentException($"{value} is not a valid value for '{property.Name}.");
-            var source = priority != BindingPriority.LocalValue ? new AvaloniaObject.ValueSource<T>(owner, property, priority) : null;
+            var source = priority != BindingPriority.LocalValue ? new AvaloniaObject.ValueSource<T>(owner, property, priority, isSingle: true) : null;
             if (source is null) owner.Write(property, value);
             else source.Give(owner, true, value);
             return source;
