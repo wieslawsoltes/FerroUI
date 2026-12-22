@@ -23,11 +23,15 @@ impl TextShaper {
             return current;
         }
 
+        let before = crate::refusal::count();
         let text_shaper_impl = FerroLocator::current().get_required_service::<dyn ITextShaperImpl>();
 
         let current = Rc::new(TextShaper::new(text_shaper_impl));
 
-        FerroLocator::current_mutable().bind::<TextShaper>().to_constant(current.clone());
+        // One without a backend is for the call that is refused.
+        if !crate::refusal::since(before) {
+            FerroLocator::current_mutable().bind::<TextShaper>().to_constant(current.clone());
+        }
 
         current
     }

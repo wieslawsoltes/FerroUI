@@ -571,6 +571,8 @@ If the same write makes a second change that has to be told, the one that waits 
 
 **Code of .NET throws.** Each function FerroUI calls catches what its body throws (`FerroElementBridge.Failed`), keeps it with the number of the calls into FerroUI around it, and answers with the value of a failure. FerroUI finishes its work. The innermost call into FerroUI that was around the code throws the exception again when it returns, with its own stack trace, so a handler that catches what its own call threw catches it.
 
+**No platform yet.** A window, a cursor, a bitmap or a text needs a service of the platform. Where nobody registered it the call is refused ("Unable to locate ..."), as an `InvalidOperationException`: an object of a class that has a part of the platform is not begun (`PlatformManager::can_make`), and any other call goes on until it returns with a service that does nothing (`ferroui_headless::stand_in`). What was made with that is nobody's: a font manager, the form of a geometry or a cursor that is made once is not kept, so the next call gets the one of the platform there is by then. A library without `headless` has no such services, and ends there.
+
 **Nobody called.** What a job, a timer, a frame or an event of the platform throws or refuses goes to `Dispatcher.UnhandledException`, as with the original. If no handler takes it, it leaves `Dispatcher.MainLoop` or `RunJobs`.
 
 What an application sees of an exception in the middle of the work of FerroUI:
