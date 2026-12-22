@@ -9,6 +9,8 @@ One program, and a few questions. `run.sh` builds it and gives it the library of
 | `run.sh <library> aot` | The same lives in a program compiled ahead (Native AOT). | As `lives`. |
 | `run.sh <library> micro` | How long does an operation take? | Never: times are for judging. `--write` keeps them in `micro.json`, and the next run says for each line whether the difference is more than the noise. |
 | `run.sh <library> compare` | How many times as fast as with the official packages is every operation (`Operations.cs`), are styles in an application with a theme (`Styles.cs`), are the ways through the trees (`Walks.cs`), and is what somebody does with an application (`Uses.cs`)? | Never. The counts of the same cases are in `budgets.json`, and `budgets` fails when one grows. |
+| `run.sh <library> start` | How long does the first window take, beside the official packages? Each turn is a process of its own; nothing is drawn. | Never. |
+| `run.sh <library> starts <library>...` | How long does the first window take with this library and with others, drawn, with the font of the system and with Inter? The name of a library is that of its folder. | Never. |
 
 - `--only <text>` takes the operations or histories with the text in their names. `budgets --detail` names the functions that were called.
 - The counts are exact and the same in every run: `tools/counting` builds a library that has the same functions as that of FerroUI, adds one to a counter and jumps on.
