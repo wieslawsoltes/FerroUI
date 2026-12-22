@@ -14,7 +14,7 @@ internal sealed partial class ShimEmitter
         if (!_table.Walks.TryGetValue(owner.FullName ?? "", out var tree) || !m.IsStatic || m.GetParameters() is not [{ } first, .. var rest]) return null;
         var from = Esc(first.Name!);
         var said = m.Name.Replace(tree, "", StringComparison.Ordinal);
-        string Through(string ends) => $"global::FerroUI.Avalonia.Interop.FerroWalk.{tree}{ends}";
+        string Through(string ends) => $"global::Avalonia.FerroWalk.{tree}{ends}";
         if (said is "GetAncestors" or "GetDescendants" or "GetSelfAndAncestors" or "GetSelfAndDescendants")
             return $"=> global::Avalonia.AvaloniaObject.Walk({from} ?? throw new global::System.ArgumentNullException(nameof({from})), {Through(said.EndsWith("Ancestors", StringComparison.Ordinal) ? "Ancestors" : "Descendants")}, {(said.StartsWith("GetSelf", StringComparison.Ordinal) ? "true" : "false")});";
         if (said is "FindAncestorOfType" or "FindDescendantOfType")
