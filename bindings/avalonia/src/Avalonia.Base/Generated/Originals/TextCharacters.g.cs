@@ -20,7 +20,5 @@ namespace Avalonia.Media.TextFormatting
             Text = text;
             Properties = textRunProperties;
         }
-
-        public override int Length => Text.Length;
     }
 }

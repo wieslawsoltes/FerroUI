@@ -7,7 +7,7 @@ namespace FerroUI.Abi.Avalonia_X11
     using FerroUI.Avalonia.Interop;
     internal static unsafe class FerroAbi
     {
-        internal const ulong Fingerprint = 3851650697421773551UL;
+        internal const ulong Fingerprint = 10748206657079627052UL;
         [global::System.Diagnostics.CodeAnalysis.FeatureSwitchDefinition(FerroNative.LinkedSwitch)] internal static bool IsLinked => false;
         private static readonly nint* s_table = FerroBound.Table(Fingerprint);
         internal static void Check(int status) { if (status != 0) FerroBound.Throw(status); }
@@ -16,16 +16,16 @@ namespace FerroUI.Abi.Avalonia_X11
         internal static void CheckArgument(int status) { if (status != 0) FerroBound.ThrowArgument(status); }
         internal static void CheckOperation(int status) { if (status != 0) FerroBound.ThrowOperation(status); }
         internal static int ferro_avalonia_gtk_interop_helper_run_on_glib_thread(void* completed, void* completed_data, void* completed_release) => IsLinked ? Linked.ferro_avalonia_gtk_interop_helper_run_on_glib_thread(completed, completed_data, completed_release) : ((delegate* unmanaged[Cdecl]<void*, void*, void*, int>)s_table[317])(completed, completed_data, completed_release);
-        internal static int ferro_avalonia_x_embed_plug_background_color(ulong @this, void* @out) => IsLinked ? Linked.ferro_avalonia_x_embed_plug_background_color(@this, @out) : ((delegate* unmanaged[Cdecl, SuppressGCTransition]<ulong, void*, int>)s_table[623])(@this, @out);
-        internal static int ferro_avalonia_x_embed_plug_create(ulong* @out) => IsLinked ? Linked.ferro_avalonia_x_embed_plug_create(@out) : ((delegate* unmanaged[Cdecl]<ulong*, int>)s_table[624])(@out);
-        internal static int ferro_avalonia_x_embed_plug_create_in(nint embedder_xid, ulong* @out) => IsLinked ? Linked.ferro_avalonia_x_embed_plug_create_in(embedder_xid, @out) : ((delegate* unmanaged[Cdecl]<nint, ulong*, int>)s_table[625])(embedder_xid, @out);
-        internal static int ferro_avalonia_x_embed_plug_dispose(ulong @this) => IsLinked ? Linked.ferro_avalonia_x_embed_plug_dispose(@this) : ((delegate* unmanaged[Cdecl]<ulong, int>)s_table[626])(@this);
-        internal static int ferro_avalonia_x_embed_plug_handle(ulong @this, nint* @out) => IsLinked ? Linked.ferro_avalonia_x_embed_plug_handle(@this, @out) : ((delegate* unmanaged[Cdecl]<ulong, nint*, int>)s_table[627])(@this, @out);
-        internal static int ferro_avalonia_x_embed_plug_process_interactive_resize(ulong @this, global::Avalonia.PixelSize size) => IsLinked ? Linked.ferro_avalonia_x_embed_plug_process_interactive_resize(@this, size) : ((delegate* unmanaged[Cdecl]<ulong, global::Avalonia.PixelSize, int>)s_table[628])(@this, size);
-        internal static int ferro_avalonia_x_embed_plug_root(ulong @this, ulong* @out) => IsLinked ? Linked.ferro_avalonia_x_embed_plug_root(@this, @out) : ((delegate* unmanaged[Cdecl]<ulong, ulong*, int>)s_table[629])(@this, @out);
-        internal static int ferro_avalonia_x_embed_plug_scale_factor(ulong @this, double* @out) => IsLinked ? Linked.ferro_avalonia_x_embed_plug_scale_factor(@this, @out) : ((delegate* unmanaged[Cdecl]<ulong, double*, int>)s_table[630])(@this, @out);
-        internal static int ferro_avalonia_x_embed_plug_set_background_color(ulong @this, global::Avalonia.Media.Color value) => IsLinked ? Linked.ferro_avalonia_x_embed_plug_set_background_color(@this, value) : ((delegate* unmanaged[Cdecl]<ulong, global::Avalonia.Media.Color, int>)s_table[631])(@this, value);
-        internal static int ferro_avalonia_x_embed_plug_set_scale_factor(ulong @this, double value) => IsLinked ? Linked.ferro_avalonia_x_embed_plug_set_scale_factor(@this, value) : ((delegate* unmanaged[Cdecl]<ulong, double, int>)s_table[632])(@this, value);
+        internal static int ferro_avalonia_x_embed_plug_background_color(ulong @this, void* @out) => IsLinked ? Linked.ferro_avalonia_x_embed_plug_background_color(@this, @out) : ((delegate* unmanaged[Cdecl, SuppressGCTransition]<ulong, void*, int>)s_table[624])(@this, @out);
+        internal static int ferro_avalonia_x_embed_plug_create(ulong* @out) => IsLinked ? Linked.ferro_avalonia_x_embed_plug_create(@out) : ((delegate* unmanaged[Cdecl]<ulong*, int>)s_table[625])(@out);
+        internal static int ferro_avalonia_x_embed_plug_create_in(nint embedder_xid, ulong* @out) => IsLinked ? Linked.ferro_avalonia_x_embed_plug_create_in(embedder_xid, @out) : ((delegate* unmanaged[Cdecl]<nint, ulong*, int>)s_table[626])(embedder_xid, @out);
+        internal static int ferro_avalonia_x_embed_plug_dispose(ulong @this) => IsLinked ? Linked.ferro_avalonia_x_embed_plug_dispose(@this) : ((delegate* unmanaged[Cdecl]<ulong, int>)s_table[627])(@this);
+        internal static int ferro_avalonia_x_embed_plug_handle(ulong @this, nint* @out) => IsLinked ? Linked.ferro_avalonia_x_embed_plug_handle(@this, @out) : ((delegate* unmanaged[Cdecl]<ulong, nint*, int>)s_table[628])(@this, @out);
+        internal static int ferro_avalonia_x_embed_plug_process_interactive_resize(ulong @this, global::Avalonia.PixelSize size) => IsLinked ? Linked.ferro_avalonia_x_embed_plug_process_interactive_resize(@this, size) : ((delegate* unmanaged[Cdecl]<ulong, global::Avalonia.PixelSize, int>)s_table[629])(@this, size);
+        internal static int ferro_avalonia_x_embed_plug_root(ulong @this, ulong* @out) => IsLinked ? Linked.ferro_avalonia_x_embed_plug_root(@this, @out) : ((delegate* unmanaged[Cdecl]<ulong, ulong*, int>)s_table[630])(@this, @out);
+        internal static int ferro_avalonia_x_embed_plug_scale_factor(ulong @this, double* @out) => IsLinked ? Linked.ferro_avalonia_x_embed_plug_scale_factor(@this, @out) : ((delegate* unmanaged[Cdecl]<ulong, double*, int>)s_table[631])(@this, @out);
+        internal static int ferro_avalonia_x_embed_plug_set_background_color(ulong @this, global::Avalonia.Media.Color value) => IsLinked ? Linked.ferro_avalonia_x_embed_plug_set_background_color(@this, value) : ((delegate* unmanaged[Cdecl]<ulong, global::Avalonia.Media.Color, int>)s_table[632])(@this, value);
+        internal static int ferro_avalonia_x_embed_plug_set_scale_factor(ulong @this, double value) => IsLinked ? Linked.ferro_avalonia_x_embed_plug_set_scale_factor(@this, value) : ((delegate* unmanaged[Cdecl]<ulong, double, int>)s_table[633])(@this, value);
 
         private static class Linked
         {

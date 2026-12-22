@@ -8,7 +8,7 @@ pub struct Bound(*const ());
 // SAFETY: the addresses of functions, which are the same on every thread.
 unsafe impl Sync for Bound {}
 
-static TABLE: [Bound; 1782] = [
+static TABLE: [Bound; 1785] = [
     #[cfg(not(feature = "color-picker"))]
     Bound(absent::ferro_accent_color_converter_get_accent as *const ()),
     #[cfg(feature = "color-picker")]
@@ -106,7 +106,6 @@ static TABLE: [Bound; 1782] = [
     Bound(crate::members_composition::ferro_avalonia_composition_conic_gradient_brush_set_angle as *const ()),
     Bound(crate::members_composition::ferro_avalonia_composition_conic_gradient_brush_set_center as *const ()),
     Bound(crate::members_composition::ferro_avalonia_composition_container_visual_children as *const ()),
-    Bound(crate::members_handlers::ferro_avalonia_composition_custom_visual_handler_get_render_bounds as *const ()),
     Bound(crate::members_handlers::ferro_avalonia_composition_custom_visual_send_handler_message as *const ()),
     Bound(crate::members_interop::ferro_avalonia_composition_drawing_surface_update_async as *const ()),
     Bound(crate::members_interop::ferro_avalonia_composition_drawing_surface_update_with_keyed_mutex_async as *const ()),
@@ -220,6 +219,7 @@ static TABLE: [Bound; 1782] = [
     Bound(crate::members_composition::ferro_avalonia_compositor_try_get_default_compositor as *const ()),
     Bound(crate::members_shown::ferro_avalonia_context_menu_open as *const ()),
     Bound(crate::members_controls::ferro_avalonia_control_i_logical_scrollable_get_control_in_direction as *const ()),
+    Bound(crate::members_controls::ferro_avalonia_control_initialize_setter as *const ()),
     Bound(crate::members::ferro_avalonia_cubic_ease_in_out_ease as *const ()),
     Bound(crate::members::ferro_avalonia_cue_parse as *const ()),
     Bound(crate::members_input::ferro_avalonia_cursor_new as *const ()),
@@ -1016,6 +1016,7 @@ static TABLE: [Bound; 1782] = [
     Bound(crate::members_input::ferro_avalonia_pointer_is_primary as *const ()),
     Bound(crate::members::ferro_avalonia_pointer_point_properties_based_on as *const ()),
     Bound(crate::members_input::ferro_avalonia_pointer_type as *const ()),
+    Bound(crate::members_shown::ferro_avalonia_popup_flyout_base_create_presenter as *const ()),
     Bound(crate::members_shown::ferro_avalonia_popup_flyout_base_hide_core as *const ()),
     Bound(crate::members_shown::ferro_avalonia_popup_flyout_base_show_at_core as *const ()),
     Bound(crate::members::ferro_avalonia_quadratic_ease_in_out_ease as *const ()),
@@ -2131,6 +2132,7 @@ static TABLE: [Bound; 1782] = [
     Bound(ferroui_capi_controls::ferro_list_item_automation_peer_new as *const ()),
     Bound(ferroui_capi_base::ferro_ltrb_rect_contains as *const ()),
     Bound(ferroui_capi_base::ferro_ltrb_rect_to_string as *const ()),
+    Bound(ferroui_capi_base::ferro_ltrb_rect_transform_to_aabb as *const ()),
     Bound(ferroui_capi_base::ferro_ltrb_rect_union as *const ()),
     #[cfg(not(any(feature = "dialogs", feature = "themes-fluent")))]
     Bound(absent::ferro_managed_file_chooser_filter_view_model_index as *const ()),
@@ -2780,6 +2782,7 @@ static TABLE: [Bound; 1782] = [
     Bound(ferroui_capi_controls::ferro_window_base_ignore_visibility_changes as *const ()),
     Bound(ferroui_capi_controls::ferro_window_base_owner as *const ()),
     Bound(ferroui_capi_controls::ferro_window_base_set_owner as *const ()),
+    Bound(ferroui_capi_controls::ferro_window_close as *const ()),
     Bound(ferroui_capi_controls::ferro_window_close_core as *const ()),
     Bound(ferroui_capi_controls::ferro_window_drawn_decorations_content as *const ()),
     Bound(ferroui_capi_controls::ferro_window_drawn_decorations_content_fullscreen_popover as *const ()),
@@ -3475,7 +3478,7 @@ mod absent {
 }
 
 /// A number that differs when the functions, or what they take, do.
-pub const FINGERPRINT: u64 = 3851650697421773551;
+pub const FINGERPRINT: u64 = 10748206657079627052;
 
 /// The table, or NULL for code generated for another one.
 #[no_mangle]
