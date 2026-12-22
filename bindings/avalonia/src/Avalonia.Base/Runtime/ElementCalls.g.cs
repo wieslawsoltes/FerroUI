@@ -38,6 +38,9 @@ namespace Avalonia
         /// <summary>A content presenter is in the template of the object: whether the content of the object is shown there.</summary>
         internal virtual bool ElementRegisterPresenter(nint presenter) { return default; }
 
+        /// <summary>Makes the automation peer of a control whose class says which it has.</summary>
+        internal virtual ulong ElementCreatePeer() { return default; }
+
         /// <summary>Whether item <c>index</c> needs a container of its own, and the key it is recycled under (0: never).</summary>
         internal virtual bool ElementNeedsContainer(int index, out long recycleKey) { recycleKey = default; return default; }
 
@@ -74,6 +77,9 @@ namespace Avalonia
         /// <summary>The window is closed.</summary>
         internal virtual void ElementClosed() { }
 
+        /// <summary>A member of a panel of an application that makes the containers it shows (<c>managed_panels</c>), with the number it takes and the element.</summary>
+        internal virtual long ElementPanel(int member, Span<double> values, Visual? target) { return default; }
+
         /// <summary>A member of <c>ILogicalScrollable</c> (<c>managed_scroll</c>), with the four values it takes and returns.</summary>
         internal virtual long ElementScroll(int member, Span<double> values, Visual? target) { return default; }
 
@@ -83,14 +89,17 @@ namespace Avalonia
         /// <summary>The element item <c>index</c> is, 0 where it is none.</summary>
         internal virtual ulong ElementItemControl(int index) { return default; }
 
-        /// <summary>Builds the item template of an items control for item <c>index</c> (0 for none).</summary>
-        internal virtual ulong ElementBuildItem(int index) { return default; }
+        /// <summary>What a property of the object has, by the number .NET gave the property: the handle of an object of FerroUI, 1 for true, and 0 for anything else.</summary>
+        internal ulong ElementValueOf(int property) => GetValue(AvaloniaProperty.OfNumber(property)) switch { AvaloniaObject known => known.FerroHandle, true => 1, _ => 0 };
 
         /// <summary>An event of the input, for the handlers of the object or for the member it overrides.</summary>
         internal void ElementInput(ref FerroInputEvent input) => Input.InputElement.Route(this, ref input);
 
         /// <summary>Calls the member a class overrides, by its number in <c>members</c>.</summary>
         internal virtual void ElementMember(int member) { }
+
+        /// <summary>Calls such a member that takes more than its number, which lies in the place of the four numbers: one that changes a value both sides have in the same form (<c>changes</c>), an event with some (<c>values</c>), or one with a number of what it takes (<c>parameters</c>).</summary>
+        internal virtual void ElementMemberWith(int member, Span<double> values) { }
 
         /// <summary>Whether the command of the object can run, or runs it.</summary>
         internal virtual bool ElementCommand(bool execute) { return default; }
@@ -130,10 +139,13 @@ namespace Avalonia
         /// <summary>What .NET coerces a value of a property to: whether it replaced the value.</summary>
         internal bool ElementCoerce(int property, nint value) => AvaloniaProperty.OfNumber(property).Coerce(this, value);
 
-        /// <summary>Something happened to the selection of an items control (<c>managed_selection</c>): the first and the last index of each range that joined it, and the same of those that left.</summary>
+        /// <summary>Something happened to a selection (<c>managed_selection</c>): the first and the last index of each range that joined it, and the same of those that left.</summary>
         internal virtual void ElementSelectionChanged(int what, ReadOnlySpan<int> joined, int joinedRanges, ReadOnlySpan<int> left, int leftRanges, int flags) { }
 
-        /// <summary>Asks the model an application gave a control something, or changes it, by the numbers of <c>managed_selection</c>.</summary>
+        /// <summary>Asks a class that overrides a member what to do by an event (<c>by_event</c>) that came to an element.</summary>
+        internal bool ElementByEvent(int what, nint of, ref FerroInputEvent told) => Input.InputElement.Route(this, ref told, (FerroByEvent)what, At(of) as Visual);
+
+        /// <summary>Asks a model of .NET something, or changes it, by the numbers of <c>managed_selection</c>.</summary>
         internal virtual int ElementSelectionCall(int what, int first, int last) { return default; }
 
         /// <summary>The same for a tree: the .NET objects of the controls that have the items, and two numbers for each item, that of its control and its index.</summary>
@@ -150,6 +162,9 @@ namespace Avalonia
 
         /// <summary>Something happened to a page (<c>FerroPageEvent</c> in <c>managed_pages</c>): 1 for a page that stays where it is asked, 2 for one that answers later.</summary>
         internal virtual int ElementPageEvent(nint what) { return default; }
+
+        /// <summary>Asks the member a class overrides that answers yes or no, by its number in <c>members</c> (<c>asks</c>).</summary>
+        internal virtual bool ElementMemberIs(int member) { return default; }
     }
 
     /// <summary>The functions FerroUI calls for an object of .NET: the data is the weak handle it got with the object.</summary>
@@ -171,6 +186,7 @@ namespace Avalonia
             calls->BuildTemplate = &OnBuildTemplate;
             calls->TemplateApplied = &OnTemplateApplied;
             calls->RegisterPresenter = &OnRegisterPresenter;
+            calls->CreatePeer = &OnCreatePeer;
             calls->NeedsContainer = &OnNeedsContainer;
             calls->CreateContainer = &OnCreateContainer;
             calls->PrepareContainer = &OnPrepareContainer;
@@ -183,12 +199,14 @@ namespace Avalonia
             calls->ScrollChanged = &OnScrollChanged;
             calls->Closing = &OnClosing;
             calls->Closed = &OnClosed;
+            calls->Panel = &OnPanel;
             calls->Scroll = &OnScroll;
             calls->ItemText = &OnItemText;
             calls->ItemControl = &OnItemControl;
-            calls->BuildItem = &OnBuildItem;
+            calls->ValueOf = &OnValueOf;
             calls->Input = &OnInput;
             calls->Member = &OnMember;
+            calls->MemberWith = &OnMemberWith;
             calls->Command = &OnCommand;
             calls->PopupEvent = &OnPopupEvent;
             calls->Tree = &OnTree;
@@ -197,12 +215,14 @@ namespace Avalonia
             calls->ValueChanged = &OnValueChanged;
             calls->Coerce = &OnCoerce;
             calls->SelectionChanged = &OnSelectionChanged;
+            calls->ByEvent = &OnByEvent;
             calls->SelectionCall = &OnSelectionCall;
             calls->TreeSelectionChanged = &OnTreeSelectionChanged;
             calls->ClassChanged = &OnClassChanged;
             calls->Search = &OnSearch;
             calls->Made = &OnMade;
             calls->PageEvent = &OnPageEvent;
+            calls->MemberIs = &OnMemberIs;
         }
 
         private static AvaloniaObject? Of(void* data) => Unsafe.As<AvaloniaObject?>(ObjectOf(data));
@@ -275,6 +295,13 @@ namespace Avalonia
         private static byte OnRegisterPresenter(void* data, void* presenter)
         {
             try { return Of(data)?.ElementRegisterPresenter((nint)presenter) == true ? (byte)1 : (byte)0; }
+            catch (Exception e) { Failed(e); return 0; }
+        }
+
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static ulong OnCreatePeer(void* data)
+        {
+            try { return Of(data)?.ElementCreatePeer() ?? 0; }
             catch (Exception e) { Failed(e); return 0; }
         }
 
@@ -367,6 +394,13 @@ namespace Avalonia
         }
 
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static long OnPanel(void* data, int member, double* values, ulong target)
+        {
+            try { return Of(data)?.ElementPanel(member, new Span<double>(values, 4), ElementOf(target) as Visual) ?? 0; }
+            catch (Exception e) { Failed(e); return 0; }
+        }
+
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
         private static long OnScroll(void* data, int member, double* values, ulong target)
         {
             try { return Of(data)?.ElementScroll(member, new Span<double>(values, 4), ElementOf(target) as Visual) ?? 0; }
@@ -388,9 +422,9 @@ namespace Avalonia
         }
 
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-        private static ulong OnBuildItem(void* data, int index)
+        private static ulong OnValueOf(void* data, int property)
         {
-            try { return Of(data)?.ElementBuildItem(index) ?? 0; }
+            try { return Of(data)?.ElementValueOf(property) ?? 0; }
             catch (Exception e) { Failed(e); return 0; }
         }
 
@@ -405,6 +439,13 @@ namespace Avalonia
         private static void OnMember(void* data, int member)
         {
             try { Of(data)?.ElementMember(member); }
+            catch (Exception e) { Failed(e); }
+        }
+
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static void OnMemberWith(void* data, int member, double* values)
+        {
+            try { Of(data)?.ElementMemberWith(member, new Span<double>(values, 4)); }
             catch (Exception e) { Failed(e); }
         }
 
@@ -465,6 +506,13 @@ namespace Avalonia
         }
 
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static byte OnByEvent(void* data, int what, void* of, FerroInputEvent* told)
+        {
+            try { return Of(data)?.ElementByEvent(what, (nint)of, ref *told) == true ? (byte)1 : (byte)0; }
+            catch (Exception e) { Failed(e); return 0; }
+        }
+
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
         private static int OnSelectionCall(void* data, int what, int first, int last)
         {
             try { return Of(data)?.ElementSelectionCall(what, first, last) ?? 0; }
@@ -503,6 +551,13 @@ namespace Avalonia
         private static int OnPageEvent(void* data, void* what)
         {
             try { return Of(data)?.ElementPageEvent((nint)what) ?? 0; }
+            catch (Exception e) { Failed(e); return 0; }
+        }
+
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static byte OnMemberIs(void* data, int member)
+        {
+            try { return Of(data)?.ElementMemberIs(member) == true ? (byte)1 : (byte)0; }
             catch (Exception e) { Failed(e); return 0; }
         }
     }
