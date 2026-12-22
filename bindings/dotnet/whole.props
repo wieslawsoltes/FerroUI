@@ -1,6 +1,7 @@
 <Project>
   <!-- The upstream files that are compiled as they are. Of the others in links.props the generator takes only the members it does not write itself. -->
   <ItemGroup>
+    <Whole Include="Avalonia.Controls/Page/DefaultPageDataTemplate.cs" />
     <Whole Include="Avalonia.Controls/Page/PageNavigationExtensions.cs" />
   </ItemGroup>
 </Project>
