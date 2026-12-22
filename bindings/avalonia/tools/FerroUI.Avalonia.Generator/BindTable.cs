@@ -85,6 +85,8 @@ internal sealed class BindTable
     public Dictionary<string, string> Numbered { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>Lists nobody changes by their interfaces of .NET, with the words of the error.</summary>
     public Dictionary<string, string> Unchanging { get; private init; } = new(StringComparer.Ordinal);
+    /// <summary>Interfaces of plain values the runtime makes objects of, with the name of the record that has them.</summary>
+    public Dictionary<string, string> Valued { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>Structs that are a scope of their owner, with the two members they call of it.</summary>
     public Dictionary<string, string> Scopes { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>The names of the numbers of each enumeration of FerroUI (<c>FerroShared.g.cs</c>).</summary>
@@ -118,6 +120,8 @@ internal sealed class BindTable
     /// <summary>What a property takes: the least and the greatest number, with bars between, and what the refusal of another one says. Without that the
     /// constructor takes the nearest.</summary>
     public Dictionary<string, string> Ranges { get; private init; } = new(StringComparer.Ordinal);
+    /// <summary>What a property says as long as it has nothing but the default of its type.</summary>
+    public Dictionary<string, string> Unset { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>Properties of which an object can have one, with spaces between.</summary>
     public Dictionary<string, string> Either { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>What a text is that a class cannot read, where that is not an error of its format: <c>Argument</c>, or <c>Data</c> of a file.</summary>
@@ -239,6 +243,8 @@ internal sealed class BindTable
             Trees = Read("trees"),
             Twins = Read("twins"),
             Unchanging = Read("unchanging"),
+            Unset = Read("unset"),
+            Valued = Read("valued"),
             Views = Read("views"),
             Walks = Read("walks"),
             Fed = Read("fed"),

@@ -624,6 +624,7 @@ internal sealed partial class ShimEmitter
         }
 
         sb.AppendLine($"{indent}}}");
+        if (Valued(t) is { } valued) sb.AppendLine(indent + valued);
     }
 
     private void EmitField(StringBuilder sb, Type owner, FieldInfo f, string indent, bool isReadOnlyStruct)
@@ -836,6 +837,11 @@ internal sealed partial class ShimEmitter
         {
             // The class above it owns the same object, which this one makes.
             sb.AppendLine($"{indent}{vis} {name}({pars}){(called[0] == '{' && owner.BaseType is { } above && Binder.IsOwned(above) ? " : base(0ul)" : "")} {called}");
+            return;
+        }
+        if (!isStruct && Binder?.Net(owner, c, "new") is { } own)
+        {
+            sb.AppendLine($"{indent}{vis} {name}({pars}){FormatCarryingBaseCall(owner.BaseType!, c)} {own}");
             return;
         }
         if (IsBound(owner) && !isStruct) Missing(owner, Signature(c), "");
@@ -1328,7 +1334,7 @@ internal sealed partial class ShimEmitter
             sb.AppendLine($"{indent}{header} {{ get {ofFerro} }}");
             return;
         }
-        if ((!isIndexer || _table.Views.ContainsKey(owner.FullName ?? "")) && !IsPlain(owner, p) && IsAsked(owner) && Binder is { } peers && (gVis ? peers.Getter(owner, p) : "") is { } peerReads && (sVis ? peers.Setter(owner, p) : "") is { } peerWrites)
+        if ((_table.Views.ContainsKey(owner.FullName ?? "") ? !sVis || !IsPlain(owner, p) : !isIndexer && !IsPlain(owner, p)) && IsAsked(owner) && Binder is { } peers && (gVis ? peers.Getter(owner, p) : "") is { } peerReads && (sVis ? peers.Setter(owner, p) : "") is { } peerWrites)
         {
             sb.AppendLine($"{indent}{header} {{ {(gVis ? $"{AccessorPrefix(getter!, propVis)}get {peerReads} " : "")}{(sVis ? $"{AccessorPrefix(setter!, propVis)}set {peerWrites} " : "")}}}");
             return;

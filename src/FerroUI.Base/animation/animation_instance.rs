@@ -80,7 +80,7 @@ fn check_iteration_count(value: u64) -> Result<(), AnimationError> {
 
 /// What a run does with the values it animates. This is the only part of a run that is compiled
 /// for each value type; the time, the states and the subscriptions of a run are
-/// [`AnimationRun`], which is the same for all (docs/binary-size.md, section 4.39).
+/// [`AnimationRun`], which is the same for all (docs/binary-size.md, section 4.40).
 pub(crate) trait RunValues {
     /// The part that does not know the type.
     fn run(&self) -> &AnimationRun;

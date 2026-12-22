@@ -61074,7 +61074,7 @@
     {
       "id": "avalonia.dispatcher.joined_at_the_same_priority",
       "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroJobs.cs",
-      "pattern": "\\(seen >> 24 & 0x7F\\) == \\(uint\\)\\(priority - places\\.First \\+ 1\\)",
+      "pattern": "\\(seen >> 24 & 0x7F\\) == \\(uint\\)\\(priority - _places\\.First \\+ 1\\)",
       "law": "FerroLean.Bindings.Avalonia.JoinedTurns.the_same_jobs_run"
     },
     {
@@ -61086,7 +61086,7 @@
     {
       "id": "avalonia.dispatcher.next_one_at_once",
       "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroJobs.cs",
-      "pattern": "uint first = 1u << 31 \\| \\(uint\\)\\(priority - places\\.First \\+ 1\\) << 24;\\s*for \\(uint seen = Volatile\\.Read\\(ref last\\); seen >= first \\+ 2",
+      "pattern": "uint first = 1u << 31 \\| \\(uint\\)\\(priority - _places\\.First \\+ 1\\) << 24;\\s*for \\(uint seen = Volatile\\.Read\\(ref last\\); seen >= first \\+ 2",
       "law": "FerroLean.Bindings.Avalonia.JoinedTurns.one_less_is_the_next_turn"
     },
     {
@@ -61452,7 +61452,7 @@
     {
       "id": "avalonia.dispatcher.job_stays_in_net",
       "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroJobs.cs",
-      "pattern": "public static unsafe void Place\\(int priority\\)\\s*\\{[\\s\\S]{0,420}?FerroImports\\.PostJob\\(priority\\);\\s*\\}",
+      "pattern": "public void Place\\(int priority\\)\\s*\\{[\\s\\S]{0,520}?FerroImports\\.JobsPost\\(_places\\.Jobs, priority\\)\\);",
       "law": "FerroLean.Bindings.Avalonia.BoundaryPlaces.every_boundary_has_its_places"
     },
     {

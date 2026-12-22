@@ -354,10 +354,11 @@ internal sealed partial class ShimEmitter
         => SafeCustomAttributes(f).FirstOrDefault(static a => a.AttributeType.Name == "FixedBufferAttribute") is { } row
             ? $"{visibility} unsafe fixed {FormatType((Type)row.ConstructorArguments[0].Value!)} {Esc(f.Name)}[{row.ConstructorArguments[1].Value}];" : null;
 
-    /// <summary>Whether a type is written as a record: the compiler makes its members then. Those that are written by hand decide it for the rest.</summary>
+    /// <summary>Whether a type is written as a record: the compiler makes its members then. Those that are written by hand decide it for the rest. A class is one
+    /// also where the original has fields of its own for its properties: here these have what the class holds.</summary>
     private bool IsRecordHere(Type t)
         => _kernel.Records.Contains(GetTypeKey(t)) || IsRecord(t) && Scope(t) != null || IsRecord(t) && !_kernel.DeclaredTypes.Contains(GetTypeKey(t))
-            && t.GetFields(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly).All(static f => f.IsPublic || f.Name.StartsWith('<'));
+            && (t.IsClass && !IsBound(t) || t.GetFields(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly).All(static f => f.IsPublic || f.Name.StartsWith('<')));
 
     /// <summary>A function of a library.</summary>
     private bool EmitImport(StringBuilder sb, MethodInfo m, string indent)
