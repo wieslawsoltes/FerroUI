@@ -13,7 +13,7 @@ use crate::managed_reports::{is_reported, tell_value};
 use crate::managed_resources::managed_object;
 use crate::managed_trees::is_of_net;
 use crate::records::record_of;
-use crate::slots::{ferro_avalonia_counterpart_kind, give, kind_of, move_direct, open, put, register_direct, Room, ELEMENT};
+use crate::slots::{give, kind_beside, kind_of, move_direct, open, put, register_direct, Room, ELEMENT};
 use ferroui_base::data::core::ValueTypes;
 use ferroui_base::data::{BindingExpressionBase, BindingPriority, BindingValue};
 use ferroui_base::language_binding::{boxed_value, concerns_classes, ends_with_binding, Marks};
@@ -178,14 +178,8 @@ fn know(id: usize, change: impl FnOnce(&mut Known)) {
 
 /// Names the property `own` FerroUI has beside one of .NET with the same meaning and values of another form. A style that has a value for
 /// one of them gives it to both, so .NET does not send it on: `is_one`. Without it FerroUI only knows where .NET has the value of its own
-/// property. UI thread only.
-///
-/// # Safety
-/// Both are addresses of properties.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_store_pair(property: *const FerroProperty, own: *const FerroProperty, is_one: bool) {
-    // SAFETY: the caller's; a property lives as long as the program.
-    let (property, own): (&'static FerroProperty, &'static FerroProperty) = unsafe { (&*property, &*own) };
+/// property.
+pub(crate) fn pair(property: &'static FerroProperty, own: &'static FerroProperty, is_one: bool) {
     if is_one {
         know(property.id() as usize, |known| known.own = Some(own));
     }
@@ -202,8 +196,7 @@ pub unsafe extern "C" fn ferro_avalonia_store_pair(property: *const FerroPropert
 
 /// Whether .NET has to be told what a class of FerroUI gives a property: a text or any object. Others .NET reads there, or asks for.
 fn is_told(own: &FerroProperty) -> bool {
-    // SAFETY: a property of FerroUI.
-    matches!(unsafe { ferro_avalonia_counterpart_kind(own) }, 3 | 8)
+    matches!(kind_beside(own), 3 | 8)
 }
 
 ferroui_base::ferro_thread_local! {
@@ -665,16 +658,10 @@ pub(crate) fn number_of(property: &FerroProperty) -> i32 {
     KNOWN.with(|known| known.borrow().get(property.id() as usize).map_or(0, |known| known.number))
 }
 
-/// Names a property by its number in .NET: from now on .NET is told its changes, for the classes the answers say hear them. UI thread only.
-///
-/// # Safety
-/// The addresses are those of a property and of the answers for it.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_store_name(property: *const FerroProperty, number: i32, answers: *const Answers) {
-    // SAFETY: the caller's; the answers live as long as the program.
-    let (id, answers): (_, &'static Answers) = unsafe { ((*property).id() as usize, &*answers) };
+/// Names a property by its number in .NET: from now on .NET is told its changes, for the classes the answers say hear them.
+pub(crate) fn name(property: &FerroProperty, number: i32, answers: &'static Answers) {
     let mut late = None;
-    know(id, |known| {
+    know(property.id() as usize, |known| {
         (known.number, known.answers) = (number, Some(answers));
         late = known.late.take();
     });
@@ -689,7 +676,7 @@ pub unsafe extern "C" fn ferro_avalonia_store_name(property: *const FerroPropert
 ///
 /// # Safety
 /// It has this many bytes, or is null with none.
-unsafe fn text<'a>(at: *const c_char, length: i32) -> &'a str {
+pub(crate) unsafe fn text<'a>(at: *const c_char, length: i32) -> &'a str {
     // SAFETY: the caller's.
     if at.is_null() { "" } else { std::str::from_utf8(unsafe { std::slice::from_raw_parts(at.cast(), length as usize) }).unwrap_or_default() }
 }

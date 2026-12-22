@@ -306,12 +306,12 @@ namespace Avalonia
             var record = (FerroRecord*)_record;
             // The color of a brush that is one for good, or a text, waits beside it for the property of FerroUI until FerroUI looks at what changed (`Place` in
             // `managed_object.rs`), unless somebody there hears that at once. A record has room for one property.
-            bool waits = (answer & 1L << 37) != 0 && !record->IsWatched(property.OwnId) && (record->Dirty >> 16 is var other && (other == 0 || other == property.OwnId));
+            bool waits = (answer & 1L << 37) != 0 && !record->IsWatched(property.Place.OwnId) && (record->Dirty >> 16 is var other && (other == 0 || other == property.Place.OwnId));
             var text = typeof(T) == typeof(string) && waits ? Unsafe.As<T, string>(ref value) : null;
             if (text != null && !FerroChanges.HasRoom(text.Length) || FerroSlots.PlaceAt(_address, at) is var place && place == null) return false;
             ulong beside = text != null ? FerroChanges.Text(text) : waits && value is ISolidColorBrush brush and not AvaloniaObject ? 1UL << 32 | Media.NativeMedia.Paint(brush).Argb : 0;
             if (!_held.Replace(place, value, WeakHandle, beside)) return false;
-            FerroSlots.Changed(_address, record, (uint)answer & 0xff | (beside != 0 ? property.OwnId << 16 : 0));
+            FerroSlots.Changed(_address, record, (uint)answer & 0xff | (beside != 0 ? property.Place.OwnId << 16 : 0));
             if (property.NeedsSync && beside == 0) SyncPropertyToFerro(property, old, value);
             Tell(property, old, value, answer);
             return true;
@@ -341,8 +341,8 @@ namespace Avalonia
             property.ToForm(this, value, room);
             var record = (FerroRecord*)_record;
             // One call gives both properties their value, unless somebody in FerroUI hears that of the first at once.
-            bool isBoth = StyledProperty<T>.HasObjects && property.OwnKind != 0 && !isCurrent && record != null && TakesSync(property) && !record->IsWatched(slot.Id)
-                && (property.OwnKind < 8 || !EqualityComparer<T>.Default.Equals(GetValue(property), value))
+            bool isBoth = StyledProperty<T>.HasObjects && property.Place.OwnKind != 0 && !isCurrent && record != null && TakesSync(property) && !record->IsWatched(slot.Id)
+                && (property.Place.OwnKind < 8 || !EqualityComparer<T>.Default.Equals(GetValue(property), value))
                 && GivesBeside(property, value, (FerroObjectForm*)room, record->IsHeard(slot.Id) || AvaloniaProperty.IsTold(property.AnswerFor(this, record->Class)) ? told : null);
             if (!isBoth) Answered(property, FerroImports.SlotWrite(There, slot.Address, slot.Kind, room, isCurrent, told), told);
             if (!StyledProperty<T>.HasObjects) return;
@@ -420,7 +420,7 @@ namespace Avalonia
 
         private void Give<T>(AvaloniaProperty property, T old, T value)
         {
-            if (property.OwnKind != 0 && GivesBeside(property, value) || !typeof(T).IsPrimitive && Media.MediaParts.Give(this, property, old, value)) return;
+            if (property.Place.OwnKind != 0 && GivesBeside(property, value) || !typeof(T).IsPrimitive && Media.MediaParts.Give(this, property, old, value)) return;
             switch ((object?)value)
             {
                 case Styling.ThemeVariant variant: FerroCalls.VariantRequest(There, variant.Number); break;
@@ -437,15 +437,15 @@ namespace Avalonia
             var (kind, bits, text) = Beside(property, value);
             if (kind < 0) return false;
             // No template is not the template of a theme.
-            if (kind == 0 && property.OwnKind == 9 && (kept != null || IsSet(property))) kind = 9;
+            if (kind == 0 && property.Place.OwnKind == 9 && (kept != null || IsSet(property))) kind = 9;
             FerroObjectForm form;
             // The default of its class is no value of the object.
             if (kind == 8 && kept == null && !IsSet(property)) { form = KeepValue(value); bits = (ulong)&form; }
             var matrix = kind == 7 ? (Matrix)(object)value! : default;
             fixed (char* chars = text)
             {
-                var own = new Counterpart { Property = property.Own, Id = property.FerroPropertyId, Kind = kind, Value = text != null ? (ulong)chars : kind == 7 ? (ulong)&matrix : bits, Length = text?.Length ?? sizeof(Matrix) / sizeof(double) };
-                Answered(property, FerroImports.SlotWriteBoth(There, kept != null || property.OwnKind == 8 ? property.Slot.Address : null, kept, &own, told), told);
+                var own = new Counterpart { Property = property.Place.Own, Id = property.FerroPropertyId, Kind = kind, Value = text != null ? (ulong)chars : kind == 7 ? (ulong)&matrix : bits, Length = text?.Length ?? sizeof(Matrix) / sizeof(double) };
+                Answered(property, FerroImports.SlotWriteBoth(There, kept != null || property.Place.OwnKind == 8 ? property.Slot.Address : null, kept, &own, told), told);
             }
             GC.KeepAlive(value);
             FerroFreed.Take();
@@ -458,15 +458,15 @@ namespace Avalonia
             if (typeof(T) == typeof(double)) return (4, Unsafe.As<T, ulong>(ref value), null);
             if (typeof(T) == typeof(bool)) return (5, Unsafe.As<T, byte>(ref value), null);
             if (typeof(T) == typeof(int)) return (6, (ulong)Unsafe.As<T, int>(ref value), null);
-            if (property.OwnKind is 3 or 8 && value is string given) return (3, 0, given);
-            if (property.OwnKind is 8 or 9 or 10 && (object?)value is { } own and not UnsetValueType)
-                return property.OwnKind == 9 ? (9, (ulong)FerroElementBridge.TemplateId(own), null) : own is StyledElement { FerroHandle: not 0 and var element } ? (2, element, null)
-                    : property.OwnKind == 10 && OwnAssemblies.Contains(own.GetType()) ? (2, Media.NativeMedia.HandleOf(own), null) : (8, 0, null);
+            if (property.Place.OwnKind is 3 or 8 && value is string given) return (3, 0, given);
+            if (property.Place.OwnKind is 8 or 9 or 10 && (object?)value is { } own and not UnsetValueType)
+                return property.Place.OwnKind == 9 ? (9, (ulong)FerroElementBridge.TemplateId(own), null) : own is StyledElement { FerroHandle: not 0 and var element } ? (2, element, null)
+                    : property.Place.OwnKind == 10 && OwnAssemblies.Contains(own.GetType()) ? (2, Media.NativeMedia.HandleOf(own), null) : (8, 0, null);
             bool isRead = property.FerroKind is FerroPropKind.String or FerroPropKind.Parsed or FerroPropKind.Enum;
             return (object?)value switch
             {
                 // Null is a value where the default is another one, as of a check box with three states or the transition of a content.
-                null when property.OwnKind == 1 || property.OwnKind != 9 && property.GetDefaultValueUntyped(GetType()) is not null => (2, 0, null),
+                null when property.Place.OwnKind == 1 || property.Place.OwnKind != 9 && property.GetDefaultValueUntyped(GetType()) is not null => (2, 0, null),
                 null or UnsetValueType => (typeof(IBrush).IsAssignableFrom(property.PropertyType) ? 2 : 0, 0, null),
                 ISolidColorBrush brush and not AvaloniaObject when property.PropertyType != typeof(object) => (1, Media.NativeMedia.Paint(brush).Argb, null),
                 bool state => (5, state ? 1UL : 0, null),

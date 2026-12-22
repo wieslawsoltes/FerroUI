@@ -709,6 +709,47 @@ public unsafe partial struct FerroSlotProperty
     public Answers* Answers;
 }
 
+/// <summary>What .NET says of a property it has.</summary>
+public unsafe partial struct PropertyForm
+{
+    /// <summary>The class that registers it, null for one that is no object of FerroUI, and where FerroUI
+    /// has a property of the name.</summary>
+    public void* Class;
+    /// <summary>The default, as a value of the type of <c>kind</c>: a direct property has none.</summary>
+    public void* Default;
+    /// <summary>Where the same property of another class has its values, null for a property of its
+    /// own.</summary>
+    public FerroSlotProperty* First;
+    /// <summary>The type of the values (<c>kind_of</c>).</summary>
+    public uint Kind;
+    /// <summary>1: it is inherited; 4: a direct one; 8: FerroUI has a property of the name; 16: its
+    /// enumeration has the same members in FerroUI; 32: a style may give it to the one of FerroUI beside it
+    /// as well.</summary>
+    public uint Flags;
+    /// <summary>The number of it in .NET.</summary>
+    public int Number;
+}
+
+/// <summary>Where a property of .NET has its values, and the one of FerroUI beside it.</summary>
+public unsafe partial struct PropertyPlace
+{
+    public FerroSlotProperty Slot;
+    /// <summary>The property of FerroUI beside this one, whose values have another form: null for none, and
+    /// for one .NET knows the number of only.</summary>
+    public void* Own;
+    /// <summary>Its number, which a slot with a value of it has.</summary>
+    public uint OwnId;
+    /// <summary>What it takes of an object in one write with this one: 1 for brushes, 3 for texts, 8 for any
+    /// object, 9 for templates of data, of controls and of the parts of one, 10 for an object FerroUI has or
+    /// asks, 11 for a list of colors, which .NET gives as numbers, 0 for none of them.</summary>
+    public int OwnKind;
+    /// <summary>1 where FerroUI knows that the two are one: what gives one a value gives it to both, and
+    /// .NET need not be told.</summary>
+    public int Paired;
+    /// <summary>1 where FerroUI has another property of this name, which gets each value too.</summary>
+    public int Beside;
+}
+
 /// <summary>What a value of .NET is to a property of FerroUI whose values have another form.</summary>
 public unsafe partial struct Counterpart
 {
@@ -974,6 +1015,24 @@ public static unsafe partial class FerroImports
         fixed (byte* __name = &MemoryMarshal.GetReference(name)) return GlAddress(__name, name.Length);
     }
 
+    /// <summary>The icon of a window with the picture of a bitmap. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_icon_of")]
+    public static partial ulong IconOf(ulong bitmap);
+
+    /// <summary>Gives a property a list of numbers: lengths of dashes, ticks, colors, or points, which are
+    /// two numbers each; or a matrix its nine. With <c>is_change</c> the list it has gets other numbers, as
+    /// what follows it has to know. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_set_numbers")]
+    public static partial int SetNumbers(ulong @object, long property, double* numbers, long count, [MarshalAs(UnmanagedType.U1)] bool isChange);
+
+    /// <summary>Gives a property a list of numbers: lengths of dashes, ticks, colors, or points, which are
+    /// two numbers each; or a matrix its nine. With <c>is_change</c> the list it has gets other numbers, as
+    /// what follows it has to know. UI thread only.</summary>
+    public static int SetNumbers(ulong @object, long property, ReadOnlySpan<double> numbers, bool isChange)
+    {
+        fixed (double* __numbers = &MemoryMarshal.GetReference(numbers)) return SetNumbers(@object, property, __numbers, numbers.Length, isChange);
+    }
+
     /// <summary>The features of a font a text names, with commas between them. It calls nobody.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_font_features")]
     public static partial int FontFeatures(byte* text, long length, FerroSlice* @out);
@@ -1015,24 +1074,6 @@ public static unsafe partial class FerroImports
         FerroSlice items;
         fixed (byte* __text = text is null ? default : FerroBound.Utf8(text, stackalloc byte[256], out __length)) FerroNative.Check(Points(__text, __length, &items));
         return items.Take<T>();
-    }
-
-    /// <summary>The icon of a window with the picture of a bitmap. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_icon_of")]
-    public static partial ulong IconOf(ulong bitmap);
-
-    /// <summary>Gives a property a list of numbers: lengths of dashes, ticks, colors, or points, which are
-    /// two numbers each; or a matrix its nine. With <c>is_change</c> the list it has gets other numbers, as
-    /// what follows it has to know. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_set_numbers")]
-    public static partial int SetNumbers(ulong @object, long property, double* numbers, long count, [MarshalAs(UnmanagedType.U1)] bool isChange);
-
-    /// <summary>Gives a property a list of numbers: lengths of dashes, ticks, colors, or points, which are
-    /// two numbers each; or a matrix its nine. With <c>is_change</c> the list it has gets other numbers, as
-    /// what follows it has to know. UI thread only.</summary>
-    public static int SetNumbers(ulong @object, long property, ReadOnlySpan<double> numbers, bool isChange)
-    {
-        fixed (double* __numbers = &MemoryMarshal.GetReference(numbers)) return SetNumbers(@object, property, __numbers, numbers.Length, isChange);
     }
 
     /// <summary>The event <c>name</c> of the class <c>owner</c>, asked for once, as what is there stays
@@ -2958,23 +2999,11 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_clipboard_clear")]
     public static partial long ClipboardClear(ulong element);
 
-    /// <summary>Names the property <c>own</c> FerroUI has beside one of .NET with the same meaning and
-    /// values of another form. A style that has a value for one of them gives it to both, so .NET does not
-    /// send it on: <c>is_one</c>. Without it FerroUI only knows where .NET has the value of its own
-    /// property. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_store_pair")]
-    public static partial void StorePair(void* property, void* own, [MarshalAs(UnmanagedType.U1)] bool isOne);
-
     /// <summary>Code of .NET that FerroUI called threw: whether a write of .NET is under way, which returns
     /// that. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_thrown")]
     [return: MarshalAs(UnmanagedType.U1)]
     public static partial bool Thrown();
-
-    /// <summary>Names a property by its number in .NET: from now on .NET is told its changes, for the
-    /// classes the answers say hear them. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_store_name")]
-    public static partial void StoreName(void* property, int number, Answers* answers);
 
     /// <summary>The property of FerroUI beside the direct property <c>name</c> of .NET with this number,
     /// which has its values itself: a number that another value moves
@@ -3085,20 +3114,25 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_changes_take")]
     public static partial int ChangesTake();
 
-    /// <summary>Registers the property <c>name</c> of the class <c>owner</c> of .NET, null for one that is
-    /// no object of FerroUI. <c>flags</c> are 1 for one that is inherited and 2 for the data context, whose
-    /// update FerroUI begins and ends. UI thread only.</summary>
+    /// <summary>Gives the property <c>name</c> of the class <c>owner</c> of .NET its place: the property of
+    /// FerroUI of the name where its values have the form of .NET, else one that is registered here, beside
+    /// that one. From now on .NET is told its changes by its number, for the classes the answers say hear
+    /// them. False for a direct property FerroUI has no values for, and where there are too many. UI thread
+    /// only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_property")]
     [return: MarshalAs(UnmanagedType.U1)]
-    public static partial bool Property(byte* name, int length, void* owner, uint kind, void* @default, uint flags, FerroSlotProperty* @out);
+    public static partial bool Property(byte* owner, int ownerLength, byte* name, int nameLength, PropertyForm* form, PropertyPlace* place);
 
-    /// <summary>Registers the property <c>name</c> of the class <c>owner</c> of .NET, null for one that is
-    /// no object of FerroUI. <c>flags</c> are 1 for one that is inherited and 2 for the data context, whose
-    /// update FerroUI begins and ends. UI thread only.</summary>
-    public static bool Property(string? name, void* owner, uint kind, void* @default, uint flags, FerroSlotProperty* @out)
+    /// <summary>Gives the property <c>name</c> of the class <c>owner</c> of .NET its place: the property of
+    /// FerroUI of the name where its values have the form of .NET, else one that is registered here, beside
+    /// that one. From now on .NET is told its changes by its number, for the classes the answers say hear
+    /// them. False for a direct property FerroUI has no values for, and where there are too many. UI thread
+    /// only.</summary>
+    public static bool Property(string? owner, string? name, PropertyForm* form, PropertyPlace* place)
     {
-        long __length = 0;
-        fixed (byte* __name = name is null ? default : FerroBound.Utf8(name, stackalloc byte[256], out __length)) return Property(__name, (int)__length, owner, kind, @default, flags, @out);
+        long __ownerLength = 0;
+        long __nameLength = 0;
+        fixed (byte* __owner = owner is null ? default : FerroBound.Utf8(owner, stackalloc byte[256], out __ownerLength)) fixed (byte* __name = name is null ? default : FerroBound.Utf8(name, stackalloc byte[256], out __nameLength)) return Property(__owner, (int)__ownerLength, __name, (int)__nameLength, form, place);
     }
 
     /// <summary>Gives the objects of a class another default for a property. UI thread only.</summary>
@@ -3125,23 +3159,6 @@ public static unsafe partial class FerroImports
     /// only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_object_address")]
     public static partial void* ObjectAddress(ulong handle);
-
-    /// <summary>The property <c>name</c> of the class <c>owner</c>, a direct one with <c>is_direct</c> and
-    /// else one with values in a store, with the kind 0 when .NET can not read its values in memory. UI
-    /// thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_slot_property")]
-    [return: MarshalAs(UnmanagedType.U1)]
-    public static partial bool SlotProperty(byte* owner, int ownerLength, byte* name, int nameLength, [MarshalAs(UnmanagedType.U1)] bool isDirect, FerroSlotProperty* @out);
-
-    /// <summary>The property <c>name</c> of the class <c>owner</c>, a direct one with <c>is_direct</c> and
-    /// else one with values in a store, with the kind 0 when .NET can not read its values in memory. UI
-    /// thread only.</summary>
-    public static bool SlotProperty(string? owner, string? name, bool isDirect, FerroSlotProperty* @out)
-    {
-        long __ownerLength = 0;
-        long __nameLength = 0;
-        fixed (byte* __owner = owner is null ? default : FerroBound.Utf8(owner, stackalloc byte[256], out __ownerLength)) fixed (byte* __name = name is null ? default : FerroBound.Utf8(name, stackalloc byte[256], out __nameLength)) return SlotProperty(__owner, (int)__ownerLength, __name, (int)__nameLength, isDirect, @out);
-    }
 
     /// <summary>The number the functions of the C ABI take for a property the model does not have, by its
     /// name with that of its class: one FerroUI keeps to itself, and that .NET declares as well. Any
@@ -3187,13 +3204,6 @@ public static unsafe partial class FerroImports
 
     /// <summary>The same, which has every change told before it returns.</summary>
     public static int SlotWriteBoth(void* @object, void* property, FerroObjectForm* value, Counterpart* own) => SlotWriteBoth(@object, property, value, own, null);
-
-    /// <summary>Whether a property of FerroUI takes what <c>ferro_avalonia_slot_write_both</c> gives it: 1
-    /// for brushes, 3 for texts, 8 for any object and for bindings, 9 for templates of data, of controls, of
-    /// the parts of one and of a panel, 10 for an object FerroUI has or asks, 11 for a list of colors, which
-    /// .NET gives as numbers, 0 for none of them.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_counterpart_kind")]
-    public static partial int CounterpartKind(void* property);
 
     /// <summary>The value a property has, whatever gives it: 1 for the default of an inherited one, which is
     /// that of the class of the object, else 0.</summary>
