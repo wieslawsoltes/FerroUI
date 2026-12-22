@@ -17,7 +17,8 @@ namespace Avalonia.Media
                     var opacity = numbers[at++];
                     var color = Color(numbers, ref at);
                     var turned = numbers[at++] == 0 ? default((ImmutableTransform By, RelativePoint Origin)?) : Turned(numbers, ref at);
-                    return new ImmutableSolidColorBrush(color, opacity, turned?.By);
+                    var within = numbers[at++] == 0 ? default(ImmutableTransform?) : Within(numbers, ref at);
+                    return new ImmutableSolidColorBrush(color, opacity, turned?.By, within);
                 }
                 case 2:
                 {
@@ -28,7 +29,8 @@ namespace Avalonia.Media
                     var stops = new ImmutableGradientStop[(int)numbers[at++]];
                     for (int i = 0; i < stops.Length; i++) stops[i] = Stop(numbers, ref at);
                     var turned = numbers[at++] == 0 ? default((ImmutableTransform By, RelativePoint Origin)?) : Turned(numbers, ref at);
-                    return new ImmutableLinearGradientBrush(stops, opacity, turned?.By, turned?.Origin, spread, start, end);
+                    var within = numbers[at++] == 0 ? default(ImmutableTransform?) : Within(numbers, ref at);
+                    return new ImmutableLinearGradientBrush(stops, opacity, turned?.By, turned?.Origin, spread, start, end, within);
                 }
                 case 3:
                 {
@@ -41,7 +43,8 @@ namespace Avalonia.Media
                     var stops = new ImmutableGradientStop[(int)numbers[at++]];
                     for (int i = 0; i < stops.Length; i++) stops[i] = Stop(numbers, ref at);
                     var turned = numbers[at++] == 0 ? default((ImmutableTransform By, RelativePoint Origin)?) : Turned(numbers, ref at);
-                    return new ImmutableRadialGradientBrush(stops, opacity, turned?.By, turned?.Origin, spread, center, origin, x, y);
+                    var within = numbers[at++] == 0 ? default(ImmutableTransform?) : Within(numbers, ref at);
+                    return new ImmutableRadialGradientBrush(stops, opacity, turned?.By, turned?.Origin, spread, center, origin, x, y, within);
                 }
                 case 4:
                 {
@@ -52,7 +55,8 @@ namespace Avalonia.Media
                     var stops = new ImmutableGradientStop[(int)numbers[at++]];
                     for (int i = 0; i < stops.Length; i++) stops[i] = Stop(numbers, ref at);
                     var turned = numbers[at++] == 0 ? default((ImmutableTransform By, RelativePoint Origin)?) : Turned(numbers, ref at);
-                    return new ImmutableConicGradientBrush(stops, opacity, turned?.By, turned?.Origin, spread, center, angle);
+                    var within = numbers[at++] == 0 ? default(ImmutableTransform?) : Within(numbers, ref at);
+                    return new ImmutableConicGradientBrush(stops, opacity, turned?.By, turned?.Origin, spread, center, angle, within);
                 }
                 case 10:
                 {
@@ -150,5 +154,29 @@ namespace Avalonia.Media
             var origin = Point(numbers, ref at);
             return (new ImmutableTransform(by), origin);
         }
+
+        private static ImmutableTransform Within(ReadOnlySpan<double> numbers, ref int at)
+        {
+            var by = Matrix(numbers, ref at);
+            return new ImmutableTransform(by);
+        }
+
+        /// <summary>The numbers of a brush or a pen that does not change (<c>written</c> of <c>bridge.json</c>), none for one that has more than numbers say.</summary>
+        internal static double[] Write(object value) => value switch
+        {
+            ISolidColorBrush it => [1, it.Opacity, it.Color.ToUInt32(), .. Turned(it)],
+            ILinearGradientBrush it => [2, it.Opacity, (int)it.SpreadMethod, .. Point(it.StartPoint), .. Point(it.EndPoint), .. Stops(it), .. Turned(it)],
+            IRadialGradientBrush it => [3, it.Opacity, (int)it.SpreadMethod, .. Point(it.Center), .. Point(it.GradientOrigin), .. Scalar(it.RadiusX), .. Scalar(it.RadiusY), .. Stops(it), .. Turned(it)],
+            IConicGradientBrush it => [4, it.Opacity, (int)it.SpreadMethod, .. Point(it.Center), it.Angle, .. Stops(it), .. Turned(it)],
+            IImageBrush it => [5, it.Opacity, (int)it.AlignmentX, (int)it.AlignmentY, .. Area(it.DestinationRect), .. Area(it.SourceRect), (int)it.Stretch, (int)it.TileMode, .. Turned(it)],
+            IPen it => [6, it.Thickness, (int)it.LineCap, (int)it.LineJoin, it.MiterLimit, .. it.DashStyle is { Dashes: { Count: > 0 } dashes } style ? [1, dashes.Count, .. dashes, style.Offset] : (double[])[0]],
+            _ => [],
+        };
+        private static double[] Point(RelativePoint it) => [it.Point.X, it.Point.Y, (int)it.Unit];
+        private static double[] Scalar(RelativeScalar it) => [it.Scalar, (int)it.Unit];
+        private static double[] Area(RelativeRect it) => [it.Rect.X, it.Rect.Y, it.Rect.Width, it.Rect.Height, (int)it.Unit];
+        private static double[] Matrix(Matrix it) => [it.M11, it.M12, it.M13, it.M21, it.M22, it.M23, it.M31, it.M32, it.M33];
+        private static double[] Stops(IGradientBrush it) => [it.GradientStops.Count, .. it.GradientStops.SelectMany(static stop => new double[] { stop.Offset, stop.Color.ToUInt32() })];
+        private static double[] Turned(IBrush it) => [.. it.Transform is { } by ? [1, .. Matrix(by.Value), .. Point(it.TransformOrigin)] : (double[])[0], .. it.RelativeTransform is { } within ? [1, .. Matrix(within.Value)] : (double[])[0]];
     }
 }

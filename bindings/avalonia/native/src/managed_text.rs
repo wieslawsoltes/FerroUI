@@ -121,7 +121,7 @@ fn line_of(line: FerroHandle) -> Option<Rc<dyn TextLine>> {
 }
 
 /// Draws what .NET owns the handle of: a line, a layout of lines or a run.
-fn draw_text(text: FerroHandle, context: &mut DrawingContext, origin: Point) -> bool {
+pub(crate) fn draw_text(text: FerroHandle, context: &mut DrawingContext, origin: Point) -> bool {
     match line_of(text) {
         Some(line) => {
             line.draw(context, origin);
@@ -650,6 +650,7 @@ pub extern "C" fn ferro_avalonia_text_justify(text: FerroHandle, width: f64) -> 
 /// `out` can be written.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_text_draw(token: i64, text: FerroHandle, x: f64, y: f64, out: *mut FerroSlice) -> FerroStatus {
+    crate::ring::settle();
     PLACES.with(|places| places.borrow_mut().clear());
     let mut is_known = false;
     match guarded(FERRO_INVALID_VALUE, || with_context(token, |context| is_known = draw_text(text, context, Point::new(x, y)))) {

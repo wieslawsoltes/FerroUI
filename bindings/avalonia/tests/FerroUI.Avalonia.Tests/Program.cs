@@ -124,6 +124,8 @@ internal static partial class Program
         Run("83. A Measure That Holds Is None", TestAMeasureThatHolds);
         Run("84. Text That Is Shaped Has Its Glyphs", TestShapedText);
         Run("85. A Line Is Cut as the Application Says", TestShortenedLines);
+        Run("86. What a Drawing Names Waits with It", TestDrawingsWait);
+        Run("87. What an Operation of an Application Draws", TestOperations);
 
         Console.WriteLine("========================================================================");
         Console.WriteLine($"RESULT: {_passed} passed, {_failed} failed");
