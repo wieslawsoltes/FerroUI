@@ -1272,6 +1272,13 @@
         "RuntimeXamlLoaderConfiguration": "_createSourceInfo CreateSourceInfo"
       }
     },
+    "Markup/Avalonia.Markup.Xaml/XamlIl/Runtime/FunctionPointerPropertyInfo.cs": {
+      "replace": {
+        "public Type PropertyType { get; }\n    public bool CanGet => _getter != null;\n    public bool CanSet => _setter != null;": "public Type PropertyType { get; }\n    public bool CanGet => _getter != null || _get != null;\n    public bool CanSet => _setter != null || _set != null;",
+        "public object? Get(object target)\n    {\n        if (_getter == null)\n            throw": "public object? Get(object target)\n    {\n        if (_getter == null)\n            return _get != null ? _get.Get(target) : throw",
+        "public void Set(object target, object? value)\n    {\n": "public void Set(object target, object? value)\n    {\n        if (_setter == null && _set != null)\n        {\n            _set.Set(target, value);\n            return;\n        }\n"
+      }
+    },
     "Markup/Avalonia.Markup.Xaml/Styling/ResourceInclude.cs": {
       "only": {
         "ResourceInclude": "_serviceProvider _baseUri _loaded _isLoading new(Uri?) new(IServiceProvider) Loaded IThemeVariantProvider.Key IResourceNode.HasResources TryGetResource IResourceProvider.AddOwner IResourceProvider.RemoveOwner OwnerChanged"
