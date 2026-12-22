@@ -2296,6 +2296,7 @@
     }
   },
   "imports": {
+    "bindings/avalonia/native/src/cells.rs": [],
     "bindings/avalonia/native/src/graphics.rs": [],
     "bindings/avalonia/native/src/values.rs": [
       "FontFeatureForm",

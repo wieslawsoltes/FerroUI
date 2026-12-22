@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
@@ -67,6 +68,8 @@ internal sealed class BindTable
     public HashSet<string> There { get; private init; } = [];
     /// <summary>Functions that read what lies in memory and call nobody: .NET need not leave its own code for one.</summary>
     public HashSet<string> Leaves { get; private init; } = [];
+    /// <summary>Functions of the C ABI that only give what is in one cell of the object, with the member of <c>FerroCells</c> that has its address.</summary>
+    public Dictionary<string, string> Cells { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>Members that give one object as long as the element lives, and where it keeps it.</summary>
     public Dictionary<string, string> Kept { get; private init; } = [];
     /// <summary>Classes whose members are the numbers of an enumeration of FerroUI, by the class (<see cref="ShimEmitter.Numbered"/>).</summary>
@@ -163,6 +166,7 @@ internal sealed class BindTable
         JsonElement Table(string name) { unread.Remove(name); return doc.RootElement.GetProperty(name); }
         Dictionary<string, string> Read(string name) => Texts(Table(name));
         string[] Names(string name) => Table(name).EnumerateArray().Select(static f => f.GetString()!).ToArray();
+        var cells = Regex.Matches(File.ReadAllText(Path.Combine(Path.GetDirectoryName(path)!, "src", "FerroUI.Avalonia.Interop", "Generated", "FerroCells.g.cs")), @"<c>(ferro_\w+)</c>[^\n]*\n[^\n]*\n    public static nint (\w+)\(");
         var shared = CSharpSyntaxTree.ParseText(File.ReadAllText(Path.Combine(Path.GetDirectoryName(path)!, "src", "FerroUI.Avalonia.Interop", "Generated", "FerroShared.g.cs")));
         var numbers = shared.GetCompilationUnitRoot().DescendantNodes().OfType<EnumDeclarationSyntax>().ToDictionary(static e => e.Identifier.Text, static e => e.Members.Select(static m => m.Identifier.Text).ToHashSet(StringComparer.Ordinal), StringComparer.Ordinal);
         // One on a line: branches add to it at the same time.
@@ -173,6 +177,7 @@ internal sealed class BindTable
             Asked = [.. Names("asked")],
             Backed = Read("backed"),
             Calls = Table("calls").EnumerateObject().ToDictionary(static p => p.Name, static p => p.Value.EnumerateArray().Select(static f => f.GetString()!).ToArray(), StringComparer.Ordinal),
+            Cells = cells.ToDictionary(static c => c.Groups[1].Value, static c => c.Groups[2].Value, StringComparer.Ordinal),
             Compared = Read("compared"),
             Containers = Read("containers"),
             Converters = Read("converters"),

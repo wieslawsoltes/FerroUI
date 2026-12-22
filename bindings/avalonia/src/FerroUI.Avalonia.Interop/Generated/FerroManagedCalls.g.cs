@@ -919,6 +919,9 @@ public static unsafe class FerroTrees
     private static readonly nint s_object = (nint)s_places.Object;
     private static readonly nint s_child = (nint)s_places.Child;
 
+    /// <summary>The bytes from the counts of an object, which a reference has, to the object.</summary>
+    internal static nint Object => s_object;
+
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static FerroRecord* Record(nint element) { return *(uint*)(element + s_number) is var number && number >> 10 < Blocks.All->Count ? Blocks.All->First[number >> 10] + (number & 1023) : *Blocks.All->First; }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

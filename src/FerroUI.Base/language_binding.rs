@@ -137,6 +137,56 @@ impl TreePlaces {
 /// The two counts before an object that is shared.
 pub(crate) const COUNTS: usize = 2 * std::mem::size_of::<usize>();
 
+/// Where the objects of a class have what a member gives, where that is one cell of the object (`ferro_cells!`): a binding reads it there.
+#[derive(Clone, Copy)]
+pub struct CellPlace {
+    /// The member in Rust.
+    pub member: &'static str,
+    /// The bytes from the start of the object to the cell, or to the box the cell is in.
+    pub place: u32,
+    /// The bytes from the start of what is in the box, 0 where there is none.
+    pub inner: u32,
+}
+
+impl CellPlace {
+    /// The cell of a member of a class. A name the class has no cell for ends the build.
+    pub const fn of(cells: &[Self], member: &str) -> Self {
+        let (mut at, member) = (0, member.as_bytes());
+        while at < cells.len() {
+            let one = cells[at].member.as_bytes();
+            let mut same = 0;
+            while same < one.len() && same < member.len() && one[same] == member[same] {
+                same += 1;
+            }
+            if same == one.len() && same == member.len() {
+                return cells[at];
+            }
+            at += 1;
+        }
+        panic!("the class has no cell for this member")
+    }
+}
+
+/// What a binding reads without a call: a cell with a plain value, and one with an object or none.
+pub trait ReadInPlace {
+    /// What the member gives.
+    type Given;
+}
+
+impl<T: Copy> ReadInPlace for Cell<T> {
+    type Given = T;
+}
+
+impl<T: crate::ObjectType> ReadInPlace for crate::utilities::OptionCell<crate::Ref<T>> {
+    type Given = Option<crate::Ref<T>>;
+}
+
+/// Compiles only where a member gives what is in the cell (`ferro_cells!`).
+pub const fn gives_its_cell<O, C: ReadInPlace>(_member: fn(&O) -> C::Given, _cell: fn(&O) -> &C) {}
+
+/// Compiles only where a field is a box, which is one word with the address of what is in it (`ferro_cells!`).
+pub const fn is_in_a_box<O, T>(_field: fn(&O) -> &Box<T>) {}
+
 /// What a reference is made of, on which the reading in place rests; which of its words is the address, the tests see
 /// (`the_trees_are_read_where_they_are`).
 #[cfg(not(feature = "tagged-weak-references"))]
@@ -146,6 +196,7 @@ const _: () = {
     use std::mem::size_of;
     assert!(size_of::<Ref<Visual>>() == 2 * size_of::<usize>() && size_of::<OptionCell<WeakRef<Visual>>>() == 2 * size_of::<usize>());
     assert!(size_of::<std::cell::OnceCell<crate::collections::FerroList<Ref<Visual>>>>() == size_of::<usize>());
+    assert!(size_of::<OptionCell<Ref<Visual>>>() == 2 * size_of::<usize>());
 };
 
 /// The functions of a binding FerroUI calls.

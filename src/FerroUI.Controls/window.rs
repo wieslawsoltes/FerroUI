@@ -68,6 +68,8 @@ pub struct Window {
     allowed_window_actions_changed: HandlerList<dyn Fn(PlatformAllowedWindowActions)>,
 }
 
+ferroui_base::ferro_cells!(Window { is_extended_into_window_decorations, off_screen_margin, window_decoration_margin });
+
 ferro_class! {
     Window: WindowBase, virtuals WindowImpl: WindowBaseImpl {
         /// Handles a closing notification from the platform implementation.

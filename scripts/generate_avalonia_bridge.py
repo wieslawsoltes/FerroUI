@@ -30,6 +30,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 TABLE = ROOT / "bindings/avalonia/bridge.json"
 RUST = ROOT / "bindings/avalonia/native/src/managed_calls.rs"
+RUST_CELLS = ROOT / "bindings/avalonia/native/src/cells.rs"
 CSHARP = ROOT / "bindings/avalonia/src/FerroUI.Avalonia.Interop/Generated/FerroManagedCalls.g.cs"
 CSHARP_SHARED = ROOT / "bindings/avalonia/src/FerroUI.Avalonia.Interop/Generated/FerroShared.g.cs"
 CSHARP_BACKENDS = ROOT / "bindings/avalonia/src/FerroUI.Avalonia.Backends/Generated/FerroBackendExtensions.g.cs"
@@ -40,6 +41,7 @@ CSHARP_EVENTS = ROOT / "bindings/avalonia/src/Avalonia.Base/Runtime/InputEvents.
 CSHARP_ARGUMENTS = ROOT / "bindings/avalonia/src/Avalonia.Base/Runtime/InputArguments.g.cs"
 CSHARP_CONTROL_ARGUMENTS = ROOT / "bindings/avalonia/src/Avalonia.Controls/Runtime/InputArguments.g.cs"
 CSHARP_IMPORTS = ROOT / "bindings/avalonia/src/FerroUI.Avalonia.Interop/Generated/FerroImports.g.cs"
+CSHARP_CELLS = ROOT / "bindings/avalonia/src/FerroUI.Avalonia.Interop/Generated/FerroCells.g.cs"
 CSHARP_MEMBERS = ROOT / "bindings/avalonia/src/Avalonia.Controls/Runtime/ElementMembers.g.cs"
 CSHARP_SOURCES = ROOT / "bindings/avalonia/src"
 CSHARP_CALLS = ROOT / "bindings/avalonia/src/Avalonia.Base/Runtime/ElementCalls.g.cs"
@@ -1113,7 +1115,7 @@ def csharp_imports(table: dict) -> str:
     functions, structs, calls = [], [], []
     item = r"((?:^ *///[^\n]*\n)+)(?:^ *#\[[^\n]*\n)*"
     for path, names in table["imports"].items():
-        source = (ROOT / path).read_text(encoding="utf-8")
+        source = rust_cells() if ROOT / path == RUST_CELLS else (ROOT / path).read_text(encoding="utf-8")
         for found in re.finditer(item + r"pub (struct|union) (\w+) \{\n(.*?)^\}", source, re.M | re.S):
             if not re.search(r"#\[repr\(C\b", found[0]) or names and found[3] not in names:
                 continue
@@ -1669,6 +1671,8 @@ def csharp_places(entry: dict) -> list:
     kinds = {kind for _, _, kind, *_ in entry["members"]}
     places = dict.fromkeys([place for _, place, *_ in entry["members"]] + ["object"] * ("object" in kinds) + ["child"] * ("list" in kinds))
     out += [f"    private static readonly nint {static(place)} = (nint)s_places.{pascal(place)};" for place in places] + [""]
+    if "object" in kinds:
+        out += ["    /// <summary>The bytes from the counts of an object, which a reference has, to the object.</summary>", f"    internal static nint Object => {static('object')};", ""]
     for name, place, kind, *how in entry["members"]:
         at = f"(element + {static(place)})"
         returned, value = {
@@ -1707,6 +1711,53 @@ def entered(kind: str, pins: str, value: str, body: str) -> list:
     # A text: the call is made again when there was no room for it.
     read, answer = body.split("return ", 1)
     return [enter, f"{pins}{read.strip()}", leave, f"return {answer}"]
+
+
+@functools.cache
+def cells() -> list:
+    """The members of the classes of FerroUI that give what is in one cell of the object (`ferro_cells!`): the function of the C ABI, the path of the class, the
+    member, whether the cell is in a box of the object, and whether it has an object. The function and the member do nothing but give what is there: one that
+    does more ends this."""
+    functions = "".join(path.read_text(encoding="utf-8") for path in sorted((ROOT / "src").glob("FerroUI.CApi*/generated.rs")))
+    found = []
+    for path in sorted(path for folder in ("FerroUI.Base", "FerroUI.Controls") for path in (ROOT / "src" / folder).rglob("*.rs")):
+        source = path.read_text(encoding="utf-8")
+        for of, plain, box, boxed in re.findall(r"^ferroui_base::ferro_cells!\((\w+) \{([^}]*)\}(?: (\w+): \w+ \{([^}]*)\})?\);", source, re.M):
+            for names, field in ((plain, ""), (boxed, f"{box}.")):
+                for member in re.findall(r"\w+", names):
+                    call = re.search(rf"fn (ferro_\w+)\([^\n]*\n(?:    [^\n]*\n)*? +let result = ::(\w+(?:::\w+)*::{of})::{member}\(&receiver\);\n +out\.set\((.*)\);\n +Ok\(\(\)\)", functions)
+                    if call is None or not re.fullmatch(r"result|::ferroui_capi_base::\w+::from_rust\(&result\)|shim::optional_handle\(result\.as_ref\(\)\)\?", call[3]):
+                        raise SystemExit(f"{path.relative_to(ROOT)}: no function of the C ABI gives what {of}::{member} gives, as it is")
+                    if not re.search(rf"fn {member}\(&self\) -> [^{{]+ \{{\s*self\.{re.escape(field)}{member}\.\w+\(\)\s*\}}", source):
+                        raise SystemExit(f"{path.relative_to(ROOT)}: {of}::{member} does more than read its cell, so it is none of `ferro_cells!`")
+                    found.append((call[1], call[2], member, field != "", "optional_handle" in call[3]))
+    return sorted(found)
+
+
+def rust_cells() -> str:
+    """The places of the cells in one table: for one in a box that of the box, and then where it is in there."""
+    lines = [f'    CellPlace::of({of}::CELLS, "{member}").{part},' for _, of, member, is_boxed, _ in cells() for part in (("place", "inner") if is_boxed else ("place",))]
+    return "\n".join(["//! Written by scripts/generate_avalonia_bridge.py from the classes of FerroUI (`ferro_cells!`). Do not edit by hand.", "",
+                      "use ferroui_base::language_binding::CellPlace;", "",
+                      "/// Where the objects have what their members give, for the members that give one cell: `FerroCells` in .NET has the same order.",
+                      "#[rustfmt::skip]", f"static PLACES: [u32; {len(lines)}] = [", *lines, "];", "",
+                      "/// The places of the cells of objects .NET reads. They stay where they are.", "#[no_mangle]",
+                      'pub extern "C" fn ferro_avalonia_cells() -> *const u32 {', "    PLACES.as_ptr()", "}", ""])
+
+
+def csharp_cells() -> str:
+    """Where the cells of an object are, by the function of the C ABI that gives the same: the generator of the packages reads the cell instead of a call."""
+    out = [*GENERATED, "using System.Runtime.CompilerServices;", "", "namespace FerroUI.Avalonia.Interop;", "",
+           "/// <summary>Where an object of FerroUI has what a member gives, where that is one cell of the object: it is read there, without a call.</summary>",
+           "public static unsafe class FerroCells", "{", "    private static readonly uint* s_places = FerroImports.Cells();", "",
+           "    /// <summary>The address of the object in a cell, 0 for none.</summary>", "    [MethodImpl(MethodImplOptions.AggressiveInlining)]",
+           "    public static nint Object(nint cell) => *(nint*)cell is not 0 and var counts ? counts + FerroTrees.Object : 0;"]
+    at = 0
+    for function, _, _, is_boxed, _ in cells():
+        place = f"*(nint*)(element + (nint)s_places[{at}]) + (nint)s_places[{at + 1}]" if is_boxed else f"element + (nint)s_places[{at}]"
+        out += ["", f"    /// <summary>As <c>{function}</c>.</summary>", "    [MethodImpl(MethodImplOptions.AggressiveInlining)]", f"    public static nint {pascal(function[6:])}(nint element) => {place};"]
+        at += 1 + is_boxed
+    return "\n".join([*out, "}", ""])
 
 
 def wrapped(table: list, static: str = "static ") -> list:
@@ -2164,7 +2215,7 @@ def main() -> int:
                        (RUST_EVENTS, rust_events(table)), (CSHARP_EVENTS, csharp_events(table)),
                        (CSHARP_MEMBERS, csharp_members(table)),
                        *((CSHARP_SOURCES / package / "Runtime/ElementMembers.g.cs", csharp_members(table, package)) for package in filter(None, dict.fromkeys(package_of(table, name) for name in table["classes"]))),
-                       (CSHARP_CALLS, csharp_calls(calls)), (CSHARP_IMPORTS, csharp_imports(table)),
+                       (CSHARP_CALLS, csharp_calls(calls)), (RUST_CELLS, rust_cells()), (CSHARP_CELLS, csharp_cells()), (CSHARP_IMPORTS, csharp_imports(table)),
                        *((ROOT / CSHARP_CHANGED.format(package), csharp_changed(classes, table["raised"])) for package, classes in table["changed"].items()),
                        (CSHARP_ARGUMENTS, csharp_arguments(table, "Avalonia.Base")),
                        (CSHARP_CONTROL_ARGUMENTS, csharp_arguments(table, "Avalonia.Controls")), (CSHARP_TABLE, csharp_table(table)), (CSHARP_KINDS, csharp_kinds()),

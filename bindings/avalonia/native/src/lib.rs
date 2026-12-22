@@ -19,6 +19,7 @@ mod pool;
 pub mod api_table;
 pub mod backend;
 mod beside;
+mod cells;
 pub mod bound;
 pub mod by_event;
 pub mod changes;

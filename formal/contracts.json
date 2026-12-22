@@ -61078,9 +61078,21 @@
       "law": "FerroLean.Bindings.Avalonia.BoundaryPlaces.every_boundary_has_its_places"
     },
     {
+      "id": "avalonia.values.member_only_reads_its_cell",
+      "file": "scripts/generate_avalonia_bridge.py",
+      "pattern": "if not re\\.search\\(rf\"fn \\{member\\}[^\\n]*, source\\):\\s*raise SystemExit\\([^\\n]*does more than read its cell",
+      "law": "FerroLean.Bindings.Avalonia.CellsInPlace.a_member_of_two_cells_has_no_place"
+    },
+    {
+      "id": "avalonia.values.box_is_read_each_time",
+      "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/Generated/FerroCells.g.cs",
+      "pattern": "nint TextBoxCanUndo\\(nint element\\) => \\*\\(nint\\*\\)\\(element \\+ \\(nint\\)s_places\\[\\d+\\]\\) \\+ \\(nint\\)s_places\\[\\d+\\];",
+      "law": "FerroLean.Bindings.Avalonia.CellsInPlace.a_remembered_box_is_old"
+    },
+    {
       "id": "avalonia.tree.read_in_place",
       "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/Generated/FerroManagedCalls.g.cs",
-      "pattern": "nint VisualParent\\(nint element\\) \\{ return \\*\\(nint\\*\\)\\(element \\+ \\(nint\\)s_places\\.VisualParent\\) is not 0 and var counts && \\*\\(nint\\*\\)counts != 0 \\? counts",
+      "pattern": "nint VisualParent\\(nint element\\) \\{ return \\*\\(nint\\*\\)\\(element \\+ s_visualParent\\) is not 0 and var counts && \\*\\(nint\\*\\)counts != 0 \\? counts",
       "law": "FerroLean.Bindings.Avalonia.TreesInPlace.an_old_address_finds_no_other"
     },
     {

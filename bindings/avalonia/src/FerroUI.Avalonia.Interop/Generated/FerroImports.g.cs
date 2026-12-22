@@ -984,6 +984,10 @@ public unsafe partial struct DataCalls
 /// <summary>What .NET calls of FerroUI beside the table of functions.</summary>
 public static unsafe partial class FerroImports
 {
+    /// <summary>The places of the cells of objects .NET reads. They stay where they are.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_cells")]
+    public static partial uint* Cells();
+
     /// <summary>The address of the function <c>name</c> of OpenGL in the context FerroUI calls the control
     /// of .NET with; 0 where the context has none, while no such call runs, and in a library without OpenGL.
     /// UI thread only.</summary>

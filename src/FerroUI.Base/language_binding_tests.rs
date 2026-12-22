@@ -764,6 +764,52 @@ fn the_trees_are_read_where_they_are() {
     }
 }
 
+/// A cell with an object starts with the address of the counts of the object, as a weak reference does, and with 0 where there is none: a binding finds
+/// the object of a `ferro_cells!` there.
+#[test]
+fn a_cell_with_an_object_starts_with_its_address() {
+    let (cell, element) = (crate::utilities::OptionCell::<Ref<InputElement>>::new(), InputElement::new());
+    // SAFETY: the cell is alive, and two words long.
+    let first = || unsafe { std::ptr::from_ref(&cell).cast::<usize>().read_volatile() };
+    assert_eq!(first(), 0);
+    cell.set(Some(element.clone()));
+    assert_eq!(first() + TreePlaces::ALL.object as usize, std::ptr::from_ref(&*element) as usize);
+    cell.set(None);
+    assert_eq!(first(), 0);
+}
+
+/// The places of a class are found by the name of the member, one in a box with both of its places.
+#[test]
+fn a_cell_is_found_by_its_member() {
+    struct Boxed {
+        _other: u64,
+        is_on: Cell<bool>,
+    }
+    struct Holder {
+        _other: u64,
+        size: Cell<crate::Size>,
+        state: Box<Boxed>,
+    }
+    impl Holder {
+        fn size(&self) -> crate::Size {
+            self.size.get()
+        }
+        fn is_on(&self) -> bool {
+            self.state.is_on.get()
+        }
+    }
+    crate::ferro_cells!(Holder { size } state: Boxed { is_on });
+    let holder = Holder { _other: 1, size: Cell::new(crate::Size::new(3.0, 4.0)), state: Box::new(Boxed { _other: 2, is_on: Cell::new(true) }) };
+    let (size, is_on) = (CellPlace::of(Holder::CELLS, "size"), CellPlace::of(Holder::CELLS, "is_on"));
+    let at = std::ptr::from_ref(&holder).cast::<u8>();
+    // SAFETY: the object is alive, and has the cells at their places.
+    let read = unsafe {
+        let boxed = at.add(is_on.place as usize).cast::<*const u8>().read();
+        (at.add(size.place as usize).cast::<crate::Size>().read(), boxed.add(is_on.inner as usize).cast::<bool>().read())
+    };
+    assert_eq!((read, size.inner), ((holder.size(), holder.is_on()), 0));
+}
+
 /// Who goes through a list finds every change of it by the version, and no change of where the items are.
 #[test]
 fn a_list_that_changed_has_another_version() {
