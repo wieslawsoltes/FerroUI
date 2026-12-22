@@ -637,6 +637,9 @@ public unsafe partial struct Changes
     public uint TextRoom;
     /// <summary>Changes when the texts are taken: one of another time is none any more.</summary>
     public uint TextTime;
+    /// <summary>1 while a job that takes the list waits for its turn: .NET asks for none then
+    /// (<c>ferro_avalonia_changes_wait</c>).</summary>
+    public uint IsAwaited;
 }
 
 /// <summary>Who in .NET hears the changes of a property, and what a change has an effect on: for each class
@@ -2929,8 +2932,9 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_quiet")]
     public static partial long Quiet(void* @object, void* property, Answers* answers, uint kind, uint about);
 
-    /// <summary>The list is not empty any more: FerroUI takes it with its next job at the latest. UI thread
-    /// only.</summary>
+    /// <summary>The list is not empty any more: FerroUI takes it with its next job at the latest. Once is
+    /// enough for as long as that job waits (<c>is_awaited</c>), however often the list is taken before. UI
+    /// thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_changes_wait")]
     public static partial int ChangesWait();
 
