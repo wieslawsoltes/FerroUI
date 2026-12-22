@@ -561,6 +561,7 @@ impl ScrollViewer {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: ContentControl::construct(),
@@ -586,7 +587,7 @@ impl ScrollViewer {
 
     /// Initializes a new instance of the class.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Gets the horizontal scroll bar from the applied template, if any.

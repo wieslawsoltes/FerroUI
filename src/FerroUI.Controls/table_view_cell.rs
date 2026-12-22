@@ -122,6 +122,7 @@ ferro_properties! {
 
 impl TableViewCell {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: ContentControl::construct(),
@@ -132,7 +133,7 @@ impl TableViewCell {
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Gets the column associated with this cell.

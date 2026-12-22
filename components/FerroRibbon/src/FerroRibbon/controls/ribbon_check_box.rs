@@ -76,6 +76,7 @@ impl RibbonCheckBox {
         super::ribbon_command_enabled::CommandEnablement::register::<Self>();
         Self::register_common_callbacks();
     }
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: ferroui_controls::CheckBox::construct(),
@@ -88,7 +89,7 @@ impl RibbonCheckBox {
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     // The source private partial has no implementation and is erased by C#.
     fn on_ribbon_property_changed(

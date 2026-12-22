@@ -229,6 +229,7 @@ impl TabViewEqualWidthPanel {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Panel::construct(),
@@ -240,7 +241,7 @@ impl TabViewEqualWidthPanel {
 
     /// Creates a panel of tabs of equal width.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// The minimum width of a child (`TabViewItemMinWidth`).

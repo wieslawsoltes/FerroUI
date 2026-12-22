@@ -73,13 +73,14 @@ impl ControlHighlightAdorner {
         panel
     }
 
+    #[ferroui_base::constructor]
     fn construct(pen: Rc<dyn IPen>) -> Self {
         Self { base: Control::construct(), pen }
     }
 
     /// The private constructor of the original.
     fn new(pen: Rc<dyn IPen>) -> Ref<Self> {
-        let this = instantiate(Self::construct(pen));
+        let this = instantiate!(Self::construct(pen));
         this.set_value(Visual::clip_property(), None);
         this
     }

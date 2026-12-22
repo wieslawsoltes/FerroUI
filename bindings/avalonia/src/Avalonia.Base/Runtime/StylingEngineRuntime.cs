@@ -118,8 +118,9 @@ namespace Avalonia.Styling
             fixed (SetterForm* first = forms)
             {
                 int count = 0;
-                foreach (var setter in Setters.OfType<Setter>())
+                foreach (var one in Setters)
                 {
+                    if (one is not Setter setter) continue;
                     setter.WriteTo(this, first + count++);
                     setter.Changed -= AskAgain;
                     setter.Changed += AskAgain;
@@ -139,8 +140,8 @@ namespace Avalonia.Styling
             NativeResources.Change(this, e, Count);
             if (Owner is IStyleHost host)
             {
-                if (e.OldItems is { Count: > 0 } removed) host.StylesRemoved(removed.Cast<IStyle>().ToArray());
-                if (e.NewItems is { Count: > 0 } added) host.StylesAdded(added.Cast<IStyle>().ToArray());
+                if (e.OldItems is { Count: > 0 } removed) host.StylesRemoved(Among.Of<IStyle>(removed));
+                if (e.NewItems is { Count: > 0 } added) host.StylesAdded(Among.Of<IStyle>(added));
             }
             CollectionChanged?.Invoke(this, e);
         }

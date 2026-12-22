@@ -61,6 +61,7 @@ impl VisualImpl for ToolControl {
 }
 impl ToolControl {
     /// Constructs original state for native inheritance.
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TemplatedControl::construct(),
@@ -69,7 +70,7 @@ impl ToolControl {
     }
     /// Creates the original native host.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     /// Gets IconTemplate.
     pub fn icon_template(&self) -> Option<BoxedValue> {

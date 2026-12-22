@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Calls the functions of the binding of FerroUI.Avalonia with what an application can get wrong, and lists what panics.
+"""Calls the functions of the binding of FerroUI.DotNet with what an application can get wrong, and lists what panics.
 
     check_avalonia_boundary.py LIBRARY [--only TEXT] [--all]
     check_avalonia_boundary.py --sandbox

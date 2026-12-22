@@ -160,6 +160,7 @@ ferro_properties! {impl DockTargetBase {
 }}
 impl DockTargetBase {
     /// Constructs the original base fields for a derived native target.
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TemplatedControl::construct(),

@@ -1,4 +1,4 @@
-//! What the glyphs of a run cover (not from upstream; docs/avalonia-shim-architecture.md, "What the renderer is not
+//! What the glyphs of a run cover (not from upstream; docs/dotnet-architecture.md, "What the renderer is not
 //! told").
 //!
 //! The bounds of a glyph run ([`IGlyphRunImpl::bounds`](ferroui_base::platform::IGlyphRunImpl::bounds)) are those of

@@ -143,6 +143,7 @@ impl ControlImpl for CalendarDayButton {
 
 impl CalendarDayButton {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Button::construct(),
@@ -163,7 +164,7 @@ impl CalendarDayButton {
 
     /// Initializes a new instance of the [`CalendarDayButton`] class.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Gets the Calendar associated with this button.

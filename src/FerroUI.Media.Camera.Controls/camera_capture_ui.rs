@@ -140,6 +140,7 @@ impl TemplatedControlImpl for CameraCaptureUI {
     }
 }
 impl CameraCaptureUI {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TemplatedControl::construct(),
@@ -163,7 +164,7 @@ impl CameraCaptureUI {
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     /// Configures resources only. Starting still requires an explicit user action.
     pub fn set_provider_factory(

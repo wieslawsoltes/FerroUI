@@ -214,7 +214,7 @@ impl Panel {
     });
 
     pub fn new() -> Ref<Self> {
-        ferroui_base::ferro_new!(Panel)
+        ferroui_base::instantiate!(Self::construct())
     }
 
     /// Reorders the panel's children in place according to permutation `order`

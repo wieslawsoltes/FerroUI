@@ -1,23 +1,22 @@
 use super::{EmbeddedAssetDescriptor, RegisteredAssembly};
 use crate::platform::AssetAssembly;
 use std::collections::HashMap;
-use std::rc::Rc;
 
 /// A dictionary of asset descriptors that enumerates in insertion order.
 #[derive(Default)]
-pub(crate) struct AssetMap {
+pub struct AssetMap {
     order: Vec<String>,
-    map: HashMap<String, Rc<EmbeddedAssetDescriptor>>,
+    map: HashMap<String, EmbeddedAssetDescriptor>,
 }
 
 impl AssetMap {
-    pub fn insert(&mut self, key: String, value: Rc<EmbeddedAssetDescriptor>) {
+    pub fn insert(&mut self, key: String, value: EmbeddedAssetDescriptor) {
         if self.map.insert(key.clone(), value).is_none() {
             self.order.push(key);
         }
     }
 
-    pub fn get(&self, key: &str) -> Option<Rc<EmbeddedAssetDescriptor>> {
+    pub fn get(&self, key: &str) -> Option<EmbeddedAssetDescriptor> {
         self.map.get(key).cloned()
     }
 
@@ -28,7 +27,7 @@ impl AssetMap {
 }
 
 /// Describes the assets of one assembly.
-pub(crate) trait IAssemblyDescriptor {
+pub trait IAssemblyDescriptor {
     /// The described assembly.
     fn assembly(&self) -> &AssetAssembly;
 
@@ -40,9 +39,16 @@ pub(crate) trait IAssemblyDescriptor {
 
     /// The name of the assembly.
     fn name(&self) -> Option<&str>;
+
+    /// What the binding of another language knows its assembly by, null for one of FerroUI.
+    #[cfg(feature = "language-binding")]
+    fn object(&self) -> *mut std::ffi::c_void {
+        std::ptr::null_mut()
+    }
 }
 
-pub(crate) struct AssemblyDescriptor {
+/// The tables of an assembly, made once of what it has.
+pub struct AssemblyDescriptor {
     assembly: AssetAssembly,
     resources: Option<AssetMap>,
     ferro_resources: Option<AssetMap>,
@@ -55,30 +61,29 @@ impl AssemblyDescriptor {
         let registered = super::registered_assembly(assembly.name())
             .unwrap_or_else(|| RegisteredAssembly { name: assembly.name().to_owned(), ..Default::default() });
 
-        let mut resources = AssetMap::default();
-        for (name, bytes) in &registered.manifest_resources {
-            resources.insert(name.clone(), Rc::new(EmbeddedAssetDescriptor::new(assembly.clone(), bytes)));
-        }
+        Self::of(assembly, registered.manifest_resources, registered.assets)
+    }
 
-        let ferro_resources = registered.assets.as_ref().map(|assets| {
+    /// Describes an assembly that has these resources by name and these assets by path, which has a `/` before it here.
+    pub fn of(assembly: &AssetAssembly, resources: Vec<(String, &'static [u8])>, assets: Option<Vec<(String, &'static [u8])>>) -> Self {
+        let map = |entries: Vec<(String, &'static [u8])>| {
             let mut map = AssetMap::default();
-            for (path, bytes) in assets {
-                map.insert(Self::get_path_rooted(path), Rc::new(EmbeddedAssetDescriptor::new(assembly.clone(), bytes)));
+            for (key, bytes) in entries {
+                map.insert(key, EmbeddedAssetDescriptor::new(assembly.clone(), bytes));
             }
             map
-        });
-
+        };
         Self {
             assembly: assembly.clone(),
-            resources: Some(resources),
-            ferro_resources,
+            resources: Some(map(resources)),
+            ferro_resources: assets.map(|assets| map(assets.into_iter().map(|(path, bytes)| (Self::get_path_rooted(path), bytes)).collect())),
             name: Some(assembly.name().to_owned()),
         }
     }
 
-    fn get_path_rooted(path: &str) -> String {
+    fn get_path_rooted(path: String) -> String {
         if path.starts_with('/') {
-            path.to_owned()
+            path
         } else {
             format!("/{path}")
         }

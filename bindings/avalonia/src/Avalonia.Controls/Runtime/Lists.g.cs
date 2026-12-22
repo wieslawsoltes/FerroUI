@@ -11,6 +11,25 @@ using FerroUI.Avalonia.Interop;
 
 namespace Avalonia.Controls
 {
+    public partial class AutoCompleteBox
+    {
+        private ItemsSourceView? _itemsView;
+
+        private void GiveItemsSource(System.Collections.IEnumerable? items)
+        {
+            if (_itemsView != null) _itemsView.CollectionChanged -= OnItemsChanged;
+            _itemsView = items is null ? null : ItemsSourceView.GetOrCreate(items);
+            if (_itemsView != null) _itemsView.CollectionChanged += OnItemsChanged;
+            FerroElementBridge.ItemsChanged(FerroHandle, null, _itemsView?.Count ?? 0);
+        }
+
+        private void OnItemsChanged(object? sender, NotifyCollectionChangedEventArgs e) => FerroElementBridge.ItemsChanged(FerroHandle, e, _itemsView!.Count);
+
+    }
+}
+
+namespace Avalonia.Controls
+{
     public partial class CommandBar
     {
         private void GivePrimaryCommands(object? sender, NotifyCollectionChangedEventArgs? e) => ChangeBelow(FerroBelow.Primary, 0, null, GetValue(PrimaryCommandsProperty)?.ToArray());
@@ -69,6 +88,58 @@ namespace Avalonia.Controls
         private ChildrenLink<RowDefinition>? _rowDefinitionsLink;
 
         public RowDefinitions RowDefinitions { get => ChildrenLink<RowDefinition>.Of<RowDefinitions>(ref _rowDefinitionsLink, this, FerroBelow.Rows); set => ChildrenLink<RowDefinition>.Put(ref _rowDefinitionsLink, this, FerroBelow.Rows, value); }
+
+    }
+}
+
+namespace Avalonia.Controls
+{
+    public partial class MultiPage
+    {
+        /// <summary>What PagesChanged has: FerroUI raises it while it is given the change.</summary>
+        private NotifyCollectionChangedEventArgs? _pagesChange;
+
+        private void GivePages(object? sender, NotifyCollectionChangedEventArgs? e)
+        {
+            var (all, before) = (GetValue(PagesProperty), _pagesChange);
+            _pagesChange = e;
+            try
+            {
+                // Where the change is, or -1 for all, -2 for another list and -3 for none (managed_lists.rs).
+                if (e is null) ChangeBelow(FerroBelow.Given, all is null ? -3 : -2, null, all?.ToArray());
+                else if (e.Action == NotifyCollectionChangedAction.Reset || System.Math.Max(e.NewStartingIndex, e.OldStartingIndex) < 0) ChangeBelow(FerroBelow.Given, -1, null, all?.ToArray());
+                else if (e.Action == NotifyCollectionChangedAction.Move) MoveBelow(FerroBelow.Given, e.OldStartingIndex, e.OldItems!.Count, e.NewStartingIndex);
+                else ChangeBelow(FerroBelow.Given, e.NewItems is null ? e.OldStartingIndex : e.NewStartingIndex, e.OldItems, e.NewItems);
+            }
+            finally { _pagesChange = before; }
+        }
+
+        private ItemsSourceView? _itemsView;
+        private NotifyCollectionChangedEventArgs? _itemsChange;
+
+        private void GiveItemsSource(System.Collections.IEnumerable? items)
+        {
+            if (_itemsView != null) _itemsView.CollectionChanged -= OnItemsChanged;
+            _itemsView = items is null ? null : ItemsSourceView.GetOrCreate(items);
+            if (_itemsView != null) _itemsView.CollectionChanged += OnItemsChanged;
+            FerroElementBridge.ItemsChanged(FerroHandle, null, _itemsView?.Count ?? -1);
+        }
+
+        private void OnItemsChanged(object? sender, NotifyCollectionChangedEventArgs e) => ItemsControl.Tell(this, ref _itemsChange, e, _itemsView!.Count);
+
+        internal override object? ItemAt(int place) => ItemsControl.ItemOf(_itemsView, _itemsChange, place);
+
+        private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+        {
+            base.OnOwnPropertyChanged(change);
+            if (change.Property == PagesProperty)
+            {
+                if (change.OldValue is INotifyCollectionChanged before) before.CollectionChanged -= GivePages;
+                if (change.NewValue is INotifyCollectionChanged now) now.CollectionChanged += GivePages;
+                GivePages(null, null);
+            }
+            if (change.Property == ItemsSourceProperty) GiveItemsSource(change.NewValue as System.Collections.IEnumerable);
+        }
 
     }
 }

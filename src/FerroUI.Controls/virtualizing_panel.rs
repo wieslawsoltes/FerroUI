@@ -138,6 +138,7 @@ impl INavigableContainer for VirtualizingPanel {
 
 impl VirtualizingPanel {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: Panel::construct(), items_control: RefCell::new(None), items_changed_token: Cell::new(0) }
     }

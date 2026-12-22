@@ -199,6 +199,7 @@ fn format_number(value: f64) -> String {
 }
 
 impl PropertyValueEditorView {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: UserControl::construct(),
@@ -270,7 +271,7 @@ impl PropertyValueEditorView {
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// `Property => (PropertyViewModel?)DataContext`: the property of the data context, which is

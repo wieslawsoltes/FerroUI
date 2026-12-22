@@ -54,13 +54,14 @@ ferroui_base::ferro_overrides! {
 
 impl ScrollGestureEventTrigger {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: InteractiveTriggerBase::construct(), on_scroll_gesture_handler: Cell::new(None) }
     }
 
     /// Creates a trigger.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     fn on_scroll_gesture(&self, e: &dyn IRoutedEventArgs) {

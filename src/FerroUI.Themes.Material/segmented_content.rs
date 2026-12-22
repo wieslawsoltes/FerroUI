@@ -144,6 +144,7 @@ ferro_properties! { impl MaterialSegmentedContent {
     pub fn icon_opacity_property() -> DirectProperty<MaterialSegmentedContent, f64> { FerroProperty::register_direct::<MaterialSegmentedContent, _>("IconOpacity", |owner| owner.icon_opacity(), None, 0.0) }
 }}
 impl MaterialSegmentedContent {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         let scheme = MaterialMotionScheme::Expressive;
         Self {
@@ -162,7 +163,7 @@ impl MaterialSegmentedContent {
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     pub fn is_selected(&self) -> bool {
         self.get_value(Self::is_selected_property())

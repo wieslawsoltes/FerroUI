@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The exports of the library of FerroUI.Avalonia: python3 scripts/test_avalonia_linker.py
+"""The exports of the library of FerroUI.DotNet: python3 scripts/test_avalonia_linker.py
 
 For each system whose standard library is installed, rustc links a small library with `avalonia_linker.py`, so the lists of exports and the
 response files are those rustc writes. A script stands in for the linker of the system and keeps the list it is given.
@@ -80,6 +80,12 @@ class Exports(unittest.TestCase):
         frameworks = (linker.ROOT / "bindings" / "native-platforms.json").read_text(encoding="utf-8")
         self.assertIn(f"-macos{linker.MACOS}", frameworks, "the packages have a framework for this version")
         json.loads(frameworks)
+
+    def test_a_library_of_macos_names_no_framework_it_does_not_call(self):
+        version, library = "-mmacosx-version-min=11.0.0", "/t/libferroui_avalonia.dylib"
+        self.assertEqual(linker.without_idle_frameworks([version, "-o", library]), ["-Wl,-dead_strip_dylibs"])
+        for given in ([version, "-o", "build_script_build"], ["-o", "libferroui_avalonia.so"], ["/OUT:C:\\t\\ferroui_avalonia.dll"]):
+            self.assertEqual(linker.without_idle_frameworks(given), [])
 
     @unittest.skipUnless(sys.platform == "darwin", "the linker of macOS")
     def test_a_library_of_macos(self):

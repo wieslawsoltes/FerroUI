@@ -9,6 +9,9 @@ using Avalonia.Interactivity;
 using Avalonia.Media;
 using FerroUI.Avalonia.Interop;
 
+[assembly: System.Runtime.InteropServices.TypeMap<FerroClassMap>("coerces 18", typeof(Avalonia.Controls.InputArgumentsOfControls.Kind18), typeof(Func<Avalonia.AvaloniaObject, Avalonia.Controls.GridLength, Avalonia.Controls.GridLength>))]
+[assembly: System.Runtime.InteropServices.TypeMap<FerroClassMap>("coerces 36", typeof(Avalonia.Controls.InputArgumentsOfControls.Kind36), typeof(Func<Avalonia.AvaloniaObject, Avalonia.Controls.SelectionMode, Avalonia.Controls.SelectionMode>))]
+
 namespace Avalonia.Controls
 {
     internal static unsafe class InputArgumentsOfControls
@@ -19,6 +22,10 @@ namespace Avalonia.Controls
             ValueKind<GridLength>.Given = ValueKind<GridLength>.Length;
             InputArguments.Others += Of;
         }
+
+        // `FerroCoercers`, for the types of this assembly.
+        [Kind18] internal sealed class Kind18 : FerroClass { public override void Enter() => FerroKinds.ferro_avalonia_coerces_grid_length(); }
+        [Kind36] internal sealed class Kind36 : FerroClass { public override void Enter() => FerroKinds.ferro_avalonia_coerces_selection_mode(); }
 
         /// <summary>What there is to know of a class of arguments: a program compiles the methods of those it uses.</summary>
         private static InputArguments? Of(Type type, string? name = null)

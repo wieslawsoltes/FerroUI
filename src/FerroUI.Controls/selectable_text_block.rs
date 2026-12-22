@@ -635,6 +635,7 @@ impl SelectableTextBlock {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TextBlock::construct(),
@@ -648,7 +649,7 @@ impl SelectableTextBlock {
 
     /// Initializes a new instance of the `SelectableTextBlock` class.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Raised when the selection is about to be copied to the clipboard;

@@ -199,7 +199,9 @@ internal static partial class ElementBinder
             var called = binder.Method(owner, method) ?? (method.GetParameters().Length == 0 ? List(type, method.Name, method.ReturnType, binder, model) : null);
             if (called is null && Environment.GetEnvironmentVariable("ELEMENT_WHY") != null) Console.WriteLine($"why {type.Name}.{method.Name}: {binder.Why}");
             // What does something, or says whether it did, may run handlers.
-            return called is null ? null : $"{start} {(method.ReturnType.FullName is "System.Void" or "System.Boolean" && !method.IsStatic ? Entered(called) : Flushed(called))}";
+            if (called is null) return null;
+            var body = method.ReturnType.FullName is "System.Void" or "System.Boolean" && !method.IsStatic ? Entered(called) : Flushed(called);
+            return $"{start} {(table.Needless.TryGetValue(AbiBinder.KeyOf(type, method.Name, method.GetParameters()), out var when) ? $"{{ if ({string.Join(" && ", when.Split(' ')).Replace("=", " == ")}) return; {body[2..]}" : body)}";
         }
         var property = type.GetProperties(Own).FirstOrDefault(p => head.EndsWith(" " + p.Name, StringComparison.Ordinal));
         // An internal one is there where it is asked for (`internals`).

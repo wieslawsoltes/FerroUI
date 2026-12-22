@@ -53,8 +53,9 @@ pub(crate) const OPENED_POPUPS: i32 = 10;
 pub(crate) const PAGES: i32 = 11;
 pub(crate) const MODAL_PAGES: i32 = 12;
 const TABLE_COLUMNS: i32 = 13;
+pub(crate) const GIVEN_PAGES: i32 = 14;
 // The inlines of a text block that somebody asked for: one nobody did has none yet, and gets no list from who only reads.
-const KNOWN_INLINES: i32 = 14;
+const KNOWN_INLINES: i32 = 15;
 
 // What happens to it (`tree` in `bridge.json`).
 const ATTACHED: i32 = 0;
@@ -400,7 +401,7 @@ pub(crate) unsafe fn give_children<T: ObjectType + Upcast<FerroObject>>(all: Opt
 }
 
 /// Those that come, of the class of the list.
-fn coming<T: ObjectType>(object: &FerroObject, came: &[*const FerroObject]) -> Result<Vec<Ref<T>>, FerroStatus> {
+pub(crate) fn coming<T: ObjectType>(object: &FerroObject, came: &[*const FerroObject]) -> Result<Vec<Ref<T>>, FerroStatus> {
     came.iter()
         .map(|child| {
             // SAFETY: the caller's.
@@ -442,7 +443,7 @@ fn change<T: ObjectType + Upcast<FerroObject>>(list: &FerroList<Ref<T>>, at: i32
     }
 }
 
-fn change_of<T: ObjectType + Upcast<FerroObject>>(object: &FerroObject, list: &FerroList<Ref<T>>, at: i32, gone: &[*const FerroObject], came: &[*const FerroObject]) -> Result<FerroStatus, FerroStatus> {
+pub(crate) fn change_of<T: ObjectType + Upcast<FerroObject>>(object: &FerroObject, list: &FerroList<Ref<T>>, at: i32, gone: &[*const FerroObject], came: &[*const FerroObject]) -> Result<FerroStatus, FerroStatus> {
     let coming = coming(object, came)?;
     Ok(status_of(|| change(list, at, gone, coming, |_| {})))
 }
@@ -531,7 +532,8 @@ fn leave_host(child: &FerroObject) {
 /// Changes a list of the children of an element as .NET changed its own: at `at` the `gone` go, and then the `came` come. Where the list
 /// has others at that place, those that go are looked for. A visual child leaves where it was. One that is no child of such a list, or is
 /// the element itself or above it, is an error before anything changes. At `i32::MAX` a logical child that is one already stays where it is. The commands of a command bar (6, and 7 the secondary ones) are
-/// those that come, whatever was there. UI thread only.
+/// those that come, whatever was there. The pages of a page with several (14) are those that come where `at` is -1; at -2 it has another list with them,
+/// and at -3 none. UI thread only.
 ///
 /// # Safety
 /// `object` is the address of an object, `gone` and `came` have `gone_count` and `came_count` of them.
@@ -541,6 +543,7 @@ pub unsafe extern "C" fn ferro_avalonia_tree_change(object: *const FerroObject, 
         // SAFETY: the caller's.
         if count == 0 { &[] } else { unsafe { std::slice::from_raw_parts(first.cast(), count as usize) } }
     }
+    crate::changes::take_first!();
     // SAFETY: the caller's.
     let object = unsafe { (*object).to_ref() };
     let (gone, came) = (all(gone, gone_count), all(came, came_count));
@@ -560,7 +563,7 @@ pub unsafe extern "C" fn ferro_avalonia_tree_change(object: *const FerroObject, 
                 change(visual.visual_children(), at, gone, coming, |_| {})
             }))
         }),
-        COLUMNS | ROWS | INLINES | TABLE_COLUMNS | PRIMARY_COMMANDS | SECONDARY_COMMANDS => {
+        COLUMNS | ROWS | INLINES | TABLE_COLUMNS | GIVEN_PAGES | PRIMARY_COMMANDS | SECONDARY_COMMANDS => {
             let mut changed = Err(FERRO_TYPE_MISMATCH);
             crate::class_parts::with_list(&object, which, &mut |list| changed = list.change(&object, at, gone, came));
             changed
@@ -597,13 +600,14 @@ fn is_in(object: &FerroObject, above: &FerroObject) -> bool {
 /// `object` is the address of an object.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_tree_move(object: *const FerroObject, which: i32, from: i32, count: i32, to: i32) -> FerroStatus {
+    crate::changes::take_first!();
     // SAFETY: the caller's.
     let object = unsafe { &*object }.to_ref();
     let (from, count, to) = (from as usize, count as usize, to as usize);
     status_of(|| match which {
         LOGICAL_CHILDREN => object.downcast_ref::<StyledElement>().into_iter().for_each(|element| element.logical_children().move_range(from, count, to)),
         VISUAL_CHILDREN => object.downcast_ref::<Visual>().into_iter().for_each(|visual| visual.visual_children().move_range(from, count, to)),
-        COLUMNS | ROWS | INLINES | TABLE_COLUMNS => crate::class_parts::with_list(&object, which, &mut |list| list.move_children(from, count, to)),
+        COLUMNS | ROWS | INLINES | TABLE_COLUMNS | GIVEN_PAGES => crate::class_parts::with_list(&object, which, &mut |list| list.move_children(from, count, to)),
         _ => object.downcast_ref::<Panel>().into_iter().for_each(|panel| panel.children().move_range(from, count, to)),
     })
 }
@@ -614,6 +618,7 @@ pub unsafe extern "C" fn ferro_avalonia_tree_move(object: *const FerroObject, wh
 /// `object` is the address of an object, `parent` too or null.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_tree_parent(object: *const FerroObject, what: i32, parent: *const FerroObject) -> FerroStatus {
+    crate::changes::take_first!();
     // SAFETY: the caller's.
     let (object, parent) = unsafe { ((*object).to_ref(), parent.as_ref().map(FerroObject::to_ref)) };
     let Some(element) = object.downcast_ref::<StyledElement>() else { return FERRO_TYPE_MISMATCH };
@@ -656,6 +661,7 @@ pub extern "C" fn ferro_avalonia_base_type(class: i64) -> i64 {
 /// `object` and `root` are the addresses of objects, `parent` too or null.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_tree_notify(object: *const FerroObject, is_attached: bool, root: *const FerroObject, parent: *const FerroObject) -> FerroStatus {
+    crate::changes::take_first!();
     // SAFETY: the caller's.
     let (object, root, parent) = unsafe { ((*object).to_ref(), (*root).to_ref(), parent.as_ref().map(FerroObject::to_ref)) };
     let (Some(element), Some(root)) = (object.cast::<StyledElement>(), root.cast::<StyledElement>()) else { return FERRO_TYPE_MISMATCH };

@@ -210,7 +210,7 @@ impl Border {
     });
 
     pub fn new() -> Ref<Self> {
-        ferroui_base::ferro_new!(Border)
+        ferroui_base::instantiate!(Self::construct())
     }
 
     #[inline]

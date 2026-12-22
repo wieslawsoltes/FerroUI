@@ -44,7 +44,7 @@ impl SelectionIndicator {
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self {
+        instantiate!(Self {
             base: Rectangle::construct(),
             state: RefCell::new(None),
         })

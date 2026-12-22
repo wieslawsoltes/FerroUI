@@ -54,6 +54,7 @@ ferro_properties! {
 
 impl ExecuteCommandRoutedEventBehaviorBase {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: ExecuteCommandBehaviorBase::construct(), mark_as_handled: Cell::new(true) }
     }

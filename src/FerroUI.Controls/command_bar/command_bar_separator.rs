@@ -77,13 +77,14 @@ ferro_properties! {
 
 impl CommandBarSeparator {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: Separator::construct() }
     }
 
     /// Creates a command bar separator.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// The separator as a command bar element.

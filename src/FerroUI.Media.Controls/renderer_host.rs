@@ -200,6 +200,7 @@ impl Drop for RendererHost {
     }
 }
 impl RendererHost {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Panel::construct(),
@@ -224,7 +225,7 @@ impl RendererHost {
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     pub fn schedule(&self) -> RenderSchedule {
         self.get_value(Self::schedule_property())

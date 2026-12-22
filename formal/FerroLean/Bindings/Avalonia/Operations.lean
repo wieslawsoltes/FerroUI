@@ -64,7 +64,7 @@ private def entry (o : Operation) : String :=
 
 /-- The file of the budgets. -/
 def budgets : String :=
-  "{\n  \"suite\": \"FerroUI.Avalonia\",\n  \"operations\": [\n" ++ String.intercalate ",\n" (operations.map entry) ++ "\n  ]\n}\n"
+  "{\n  \"suite\": \"FerroUI.DotNet\",\n  \"operations\": [\n" ++ String.intercalate ",\n" (operations.map entry) ++ "\n  ]\n}\n"
 
 /-- The operations have names of their own. -/
 theorem operations_are_named_once : (operations.map (·.key)).Nodup := by decide

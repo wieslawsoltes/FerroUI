@@ -63,13 +63,14 @@ ferroui_base::ferro_overrides! {
 
 impl BindPointerOverBehavior {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: DisposingBehavior::construct(<Control as StaticType>::TYPE) }
     }
 
     /// Creates a behavior.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Gets or sets whether the pointer is over the associated control. This is a property of

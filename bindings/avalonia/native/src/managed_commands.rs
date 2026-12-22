@@ -48,6 +48,7 @@ pub unsafe extern "C" fn ferro_avalonia_command_calls(calls: *const CommandCalls
 /// A command of .NET says that whether it can run changed: to the listener with a number, unless that was taken away. UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_command_changed(number: i64) -> FerroStatus {
+    crate::changes::take_first!();
     let listener = LISTENERS.with(|listeners| listeners.borrow().get(&number).cloned());
     status_of(|| {
         if let Some(listener) = listener {

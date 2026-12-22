@@ -94,6 +94,7 @@ ferroui_base::ferro_overrides! {
 
 impl ActiveScreenBehavior {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: AttachedToVisualTreeBehavior::construct(<TopLevel as StaticType>::TYPE),
@@ -103,7 +104,7 @@ impl ActiveScreenBehavior {
 
     /// Creates a behavior.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Gets the active screen of the associated [`TopLevel`]. This is a property of the object

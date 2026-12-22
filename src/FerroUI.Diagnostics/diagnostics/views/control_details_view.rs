@@ -84,6 +84,7 @@ impl ControlDetailsView {
     /// The URI of the document of the class.
     pub const DOCUMENT_URI: &'static str = "ferres://FerroUI.Diagnostics/diagnostics/views/ControlDetailsView.xaml";
 
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: UserControl::construct() }
     }
@@ -92,7 +93,7 @@ impl ControlDetailsView {
     /// When the document fails to load or lacks the grid (an exception of the constructor in the
     /// managed original).
     pub fn new() -> Ref<Self> {
-        let this = instantiate(Self::construct());
+        let this = instantiate!(Self::construct());
         Self::initialize_component(&this);
 
         // `_dataGrid = this.GetControl<DataGrid>("DataGrid")`: the grid is looked up when it is

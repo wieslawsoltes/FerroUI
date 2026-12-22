@@ -245,6 +245,7 @@ impl FerroObjectImpl for KeyView {
     }
 }
 impl KeyView {
+    #[ferroui_base::constructor]
     pub fn construct(key: Rc<ComputedKey>) -> Self {
         Self {
             base: Grid::construct(),
@@ -263,7 +264,7 @@ impl KeyView {
         }
     }
     pub fn new(key: Rc<ComputedKey>) -> Ref<Self> {
-        instantiate(Self::construct(key))
+        instantiate!(Self::construct(key))
     }
     pub fn key(&self) -> Rc<ComputedKey> {
         self.key.clone()

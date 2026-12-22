@@ -228,6 +228,7 @@ impl LayoutableImpl for PrintPageRoot {
 
 impl PrintPageRoot {
     /// Field initialisation, for classes that derive from the page root.
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Decorator::construct(),
@@ -240,7 +241,7 @@ impl PrintPageRoot {
 
     /// An empty root.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// A root with `content`, laid out at `size`.

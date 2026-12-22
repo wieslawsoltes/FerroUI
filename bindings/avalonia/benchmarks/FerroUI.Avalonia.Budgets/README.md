@@ -1,4 +1,4 @@
-# Counts, Lives and Times of FerroUI.Avalonia
+# Counts, Lives and Times of FerroUI.DotNet
 
 One program, and a few questions. `run.sh` builds it and gives it the library of FerroUI to use.
 

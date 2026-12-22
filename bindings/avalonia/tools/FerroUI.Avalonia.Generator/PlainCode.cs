@@ -160,7 +160,7 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
                 case 0x20: stack.Push(Number(code.ReadInt32())); break;
                 case 0x23: stack.Push(new(literal(code.ReadDouble(), typeof(double)), null) { IsFixed = true }); break;
                 case 0x72: stack.Push(new(literal(reader.GetUserString((UserStringHandle)MetadataTokens.Handle(code.ReadInt32())), typeof(string)), null) { IsFixed = true }); break;
-                case 0x26: var unused = stack.Pop(); Settle(); steps.Add(unused.Text); break;
+                case 0x26: var unused = stack.Pop(); Settle(); steps.Add(unused.IsRefused ? $"global::System.ArgumentNullException.ThrowIfNull({unused.Text.Split(" ?? ", 2)[0]})" : unused.Text); break;
                 case 0x2A:
                     if (code.RemainingBytes > 0 || stack.Count > 1) throw new NotPlain();
                     if (stack.Count == 1) result = stack.Pop();

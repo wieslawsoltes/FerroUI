@@ -95,13 +95,14 @@ ferro_properties! {
 
 impl FramePage {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: UserControl::construct(), frame: RefCell::new(None), cache_key: Cell::new(None) }
     }
 
     /// Creates a page.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Gets whether the frame keeps the page to show it again.

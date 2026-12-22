@@ -297,6 +297,7 @@ impl InkToolbar {
             Self::border_thickness_property().as_property(),
         ]);
     }
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: StackPanel::construct(),
@@ -316,7 +317,7 @@ impl InkToolbar {
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     /// Public content, including entries ignored by toolbar registration.
     /// Only supported, nonduplicate registrations enter the visual panel.

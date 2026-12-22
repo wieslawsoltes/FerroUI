@@ -1,7 +1,7 @@
 /-!
   # FerroLean.Bindings.Avalonia.TreesInPlace
 
-  .NET walks the trees where FerroUI has them (`docs/avalonia-shim-architecture.md`, section 3.7). An element has weak references to those above it, and
+  .NET walks the trees where FerroUI has them (`docs/dotnet-architecture.md`, section 3.7). An element has weak references to those above it, and
   a list of those below it, whose place and count FerroUI writes beside the list (`ListView`) with a version. There is no second tree and no name of an
   element but its address.
 
