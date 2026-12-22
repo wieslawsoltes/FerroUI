@@ -15,7 +15,7 @@ open FerroLean.Bindings.DotNet.BoundaryMap FerroLean.Bindings.DotNet.BoundaryPla
 def placesOf : Area → Places
   | .values => {
       code := [⟨"src/FerroUI.Base/property_store/value_store.rs", "StoreLayout"⟩, native "slots" "ferro_avalonia_slot_write", native "slots" "ferro_avalonia_slot_over",
-        native "store" "tell", native "store" "deliver", native "store" "deliver_all", native "store" "second_half", native "store" "settled", native "shown" "own_changed", native "shown" "ferro_avalonia_told_value", interop "FerroSlots" "SlotOf", interop "FerroSlots" "Inherited", interop "FerroSlots" "Add",
+        native "store" "tell", native "store" "deliver", native "store" "deliver_all", native "store" "second_half", native "store" "settled", native "shown" "own_changed", native "shown" "ferro_avalonia_told_value", interop "Generated/FerroSharedCode.g" "SlotOf", interop "Generated/FerroSharedCode.g" "Inherited", interop "Generated/FerroSharedCode.g" "Add",
         ⟨"src/FerroUI.Base/language_binding.rs", "effects_on"⟩, ⟨"src/FerroUI.Base/language_binding.rs", "CellPlace"⟩, native "cells" "ferro_avalonia_cells", base "AvaloniaObject" "ValueChanged"]
       tests := ["TestPropertySystem", "TestQuietWrites", "TestAuthenticDefaultsAndInheritance", "TestInheritedValues", "TestWhoGivesAValue", "TestRefusedValues", "TestThemesAreHeard"]
       laws := [``SlotReading.every_read_agrees, ``SlotReading.exact_flag_is_right_and_calls_less, ``SlotReading.slots_may_be_compared_first,
@@ -179,7 +179,7 @@ def placesOf : Area → Places
       tests := ["TestRound3Regressions", "TestElementsThatLeft"]
       costs := [``OperationLaws.collector_work_for_elements], contracts := ["in_one_pass"] }
   | .peers => {
-      code := [native "records" "Record", native "records" "take_record", native "managed" "forget", interop "FerroElements" "FerroElements", interop "FerroChanges" "FerroRecord", native "managed" "ferro_avalonia_make", interop "FerroClasses" "Make", native "beside" "ferro_avalonia_type_beside",
+      code := [native "records" "Record", native "records" "take_record", native "managed" "forget", interop "FerroElements" "FerroElements", interop "Generated/FerroSharedCode.g" "FerroRecord", native "managed" "ferro_avalonia_make", interop "FerroClasses" "Make", native "beside" "ferro_avalonia_type_beside",
         base "AvaloniaObject" "CreateNativeFerroHandle", native "managed_automation" "PeerCalls", native "managed_automation" "ferro_avalonia_peer_base",
         native "managed_automation" "tell_changes", controls "AutomationPeers" "FerroHandle", native "managed_collected" "ferro_avalonia_elements_looked"]
       tests := ["TestBuiltPartsLive", "TestPeersAndWalks"]
@@ -220,7 +220,7 @@ def placesOf : Area → Places
         ``WindowPlatforms.the_first_platform_stays, ``WindowPlatforms.without_insets_nobody_hears, ``WindowPlatforms.nothing_holds_the_window]
       contracts := ["told_when_it_opens", "who_waits_comes_after_who_is_there", "the_first_platform_stays"] }
   | .changes => {
-      code := [interop "FerroChanges" "FerroChanges", native "changes" "take", native "changes" "take_noted", native "changes" "leave", ⟨"src/FerroUI.Base/language_binding.rs", "look"⟩]
+      code := [interop "Generated/FerroSharedCode.g" "FerroChanges", native "changes" "take", native "changes" "take_noted", native "changes" "leave", ⟨"src/FerroUI.Base/language_binding.rs", "look"⟩]
       tests := ["TestQuietWrites"]
       laws := [``ChangeTakes.empty_lists_owe_nothing, ``ChangeTakes.the_next_take_gives_everything, ``ChangeTakes.nobody_gets_what_is_anothers,
         ``ChangeTakes.making_room_first_keeps_it, ``ChangeTakes.marking_before_there_is_room_loses_the_object,
