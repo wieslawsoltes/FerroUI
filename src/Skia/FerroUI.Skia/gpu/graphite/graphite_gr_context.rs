@@ -296,7 +296,7 @@ impl UploadedImage {
 /// The context behind a lock: the render thread and the threads of the
 /// pipelined frame layers, which insert their own recordings
 /// (`pipelined_layer.rs`), use it one at a time.
-pub(super) struct SharedContext(Mutex<graphite::Context>);
+pub(crate) struct SharedContext(Mutex<graphite::Context>);
 
 // SAFETY: a Graphite context is not bound to the thread that made it; Skia
 // asks only that one thread uses it at a time, which the lock gives. It is
@@ -307,7 +307,7 @@ unsafe impl Send for SharedContext {}
 unsafe impl Sync for SharedContext {}
 
 impl SharedContext {
-    pub(super) fn lock(&self) -> MutexGuard<'_, graphite::Context> {
+    pub(crate) fn lock(&self) -> MutexGuard<'_, graphite::Context> {
         self.0.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
@@ -555,6 +555,13 @@ impl GraphiteGrContext {
             state.bands.forbid_shared_target();
         }
         Some(this)
+    }
+
+    /// Shared handle to the locked Graphite `Context` for offscreen GPU synchronization and
+    /// readback hooks (`wait_for_shared_dawn_device` / `readback_shared_dawn_texture`).
+    #[cfg(feature = "graphite-dawn")]
+    pub(crate) fn shared_context(&self) -> Option<Arc<SharedContext>> {
+        self.state.borrow().as_ref().map(|state| state.context.clone())
     }
 
     /// Whether this Graphite context is backed by Dawn / WebGPU.

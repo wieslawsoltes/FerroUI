@@ -1256,6 +1256,16 @@ fn offscreen_dawn_graphics_and_surface_harness_full_lifecycle() {
             DawnTextureUsage::GRAPHITE_DEFAULT,
         )
         .is_err());
+
+    // Convenience constructor using `OffscreenDawnPresentation`.
+    let simple = OffscreenDawnSurface::with_presentation(
+        PixelSize::new(16, 16),
+        2.0,
+        crate::offscreen::OffscreenDawnPresentation::Drawn,
+    );
+    assert_eq!(simple.frames(), 0);
+    assert_eq!(simple.waited(), std::time::Duration::ZERO);
+    assert!(simple.last_frame().is_none());
 }
 
 #[cfg(feature = "scene3d")]

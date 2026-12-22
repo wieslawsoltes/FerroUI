@@ -186,6 +186,13 @@ bool C_Dawn_NativeCreateDevice(
 // `wgpuDevice` is null).
 bool C_Dawn_NativeDeviceIsLost(void* wgpuDevice);
 
+// Waits until all work previously submitted to `wgpuQueue` has completed on the
+// GPU via `wgpuQueueOnSubmittedWorkDone(WaitAnyOnly)` + `wgpuInstanceWaitAny`.
+// Does NOT touch Skia's `graphite::Context` lock or submit new recordings, so
+// pipelined band threads can continue recording/inserting concurrently.
+// Returns `false` on Emscripten or if handles are null.
+bool C_Dawn_NativeQueueWaitIdle(void* wgpuInstance, void* wgpuQueue);
+
 // Allocates a single-sampled, single-mip 2D `WGPUTexture` on `wgpuDevice` for
 // offscreen rendering or pipelined band layers. Caller releases via
 // `C_Dawn_ReleaseObject(C_DAWN_OBJECT_TEXTURE, ...)`.

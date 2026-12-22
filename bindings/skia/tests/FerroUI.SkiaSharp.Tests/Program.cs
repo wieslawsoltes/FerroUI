@@ -1145,6 +1145,12 @@ internal static class Program
             Assert(SKGraphiteContext.CreateMetal(mtlCtxCfg, gOpts) is null, "CreateMetal null device safely returns null");
             using var dawnCtxCfg = new SKGraphiteDawnBackendContext();
             Assert(SKGraphiteContext.CreateDawn(dawnCtxCfg, gOpts) is null, "CreateDawn null device safely returns null");
+            Assert(SKGraphiteContext.CreateDawn(default(SKGraphiteDawnBackendContextInit), gOpts) is null, "CreateDawn(init) null device safely returns null");
+            var dawnTexInfo = new SKGraphiteDawnTextureInfo { SampleCount = 1, Format = 0x1B, Usage = 0x17 };
+            Assert(dawnTexInfo.SampleCount == 1 && dawnTexInfo.Format == 0x1B, "SKGraphiteDawnTextureInfo");
+            Assert(SKGraphiteBackendTexture.CreateDawn(IntPtr.Zero) is null, "CreateDawn null texture safely returns null");
+            Assert(SKGraphiteBackendTexture.CreateDawn(64, 64, dawnTexInfo, IntPtr.Zero) is null, "CreateDawn(with info) null texture safely returns null");
+            Assert(SKGraphiteBackendTexture.CreateDawnView(64, 64, dawnTexInfo, IntPtr.Zero) is null, "CreateDawnView null view safely returns null");
             using var gCache = new SKGraphiteImageCache();
             Assert(gCache.FindOrCreate(null!, srcImg, false) is null, "SKGraphiteImageCache null-safe");
         });

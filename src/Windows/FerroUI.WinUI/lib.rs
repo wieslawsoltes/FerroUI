@@ -36,11 +36,17 @@ mod core_text_input_options;
 mod core_text_layout;
 mod core_text_synchronization;
 mod windows_app_sdk;
+#[cfg(feature = "dawn")]
+mod winui_dawn_surface;
 mod xaml_application;
 
 #[cfg(windows)]
 pub use ferro_swap_chain_panel::FerroSwapChainPanel;
 pub use windows_app_sdk::{parse_major_minor, WindowsAppSdkOptions};
+#[cfg(feature = "dawn")]
+pub use winui_dawn_surface::{
+    compute_panel_inverse_scale, SwapChainPanelMarshaller, WinUIDawnSurface, WinUIDawnSwapChainAttachment,
+};
 #[cfg(windows)]
 pub use process_end::{end_process, process_threads};
 #[cfg(windows)]

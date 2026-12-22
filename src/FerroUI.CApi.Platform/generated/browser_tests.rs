@@ -22,6 +22,7 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_browser_render_target_kind_software(std::ptr::null_mut()) } < 0, "ferro_browser_render_target_kind_software");
     assert!(unsafe { ferro_browser_render_target_kind_web_gl(std::ptr::null_mut()) } < 0, "ferro_browser_render_target_kind_web_gl");
     assert!(unsafe { ferro_browser_render_target_kind_web_gpu(std::ptr::null_mut()) } < 0, "ferro_browser_render_target_kind_web_gpu");
+    assert!(unsafe { ferro_browser_render_target_kind_dawn_web_gpu(std::ptr::null_mut()) } < 0, "ferro_browser_render_target_kind_dawn_web_gpu");
     assert!(unsafe { ferro_browser_add_render_target_registered(None, std::ptr::null_mut(), None, std::ptr::null_mut()) } < 0, "ferro_browser_add_render_target_registered");
     assert!(unsafe { ferro_browser_remove_render_target_registered(0, std::ptr::null_mut()) } < 0, "ferro_browser_remove_render_target_registered");
     assert!(ferro_browser_on_render_target_registered(0, 0) < 0, "ferro_browser_on_render_target_registered");
@@ -80,11 +81,11 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_browser_host_kind_pending(std::ptr::null_mut()) } < 0, "ferro_browser_host_kind_pending");
     assert!(unsafe { ferro_browser_host_kind_main_page(std::ptr::null_mut()) } < 0, "ferro_browser_host_kind_main_page");
     assert!(unsafe { ferro_browser_host_kind_popup(std::ptr::null_mut()) } < 0, "ferro_browser_host_kind_popup");
-    assert!(unsafe { ferro_browser_host_kind_in_page_overlay(std::ptr::null_mut()) } < 0, "ferro_browser_host_kind_in_page_overlay");
 }
 
 #[test]
 fn generated_functions_1() {
+    assert!(unsafe { ferro_browser_host_kind_in_page_overlay(std::ptr::null_mut()) } < 0, "ferro_browser_host_kind_in_page_overlay");
     assert!(unsafe { ferro_browser_fallback_in_page_overlay(std::ptr::null_mut()) } < 0, "ferro_browser_fallback_in_page_overlay");
     assert!(unsafe { ferro_browser_fallback_cancel(std::ptr::null_mut()) } < 0, "ferro_browser_fallback_cancel");
     assert!(unsafe { ferro_browser_promote_overlay_to_popup(0, std::ptr::null_mut()) } < 0, "ferro_browser_promote_overlay_to_popup");
@@ -125,6 +126,14 @@ fn generated_functions_1() {
     assert!(unsafe { ferro_browser_on_shutdown_requested(std::ptr::null_mut()) } < 0, "ferro_browser_on_shutdown_requested");
     assert!(ferro_browser_on_before_unload() < 0, "ferro_browser_on_before_unload");
     assert!(ferro_browser_on_window_visibility_changed(0, false) < 0, "ferro_browser_on_window_visibility_changed");
+    assert!(unsafe { ferro_skia_web_gpu_runtime_bridge_handles(0, std::ptr::null_mut()) } < 0, "ferro_skia_web_gpu_runtime_bridge_handles");
+    assert!(unsafe { ferro_skia_web_gpu_runtime_bridge_is_device_lost(0, std::ptr::null_mut()) } < 0, "ferro_skia_web_gpu_runtime_bridge_is_device_lost");
+    assert!(unsafe { ferro_skia_web_gpu_runtime_bridge_device_loss_reason(0, std::ptr::null_mut(), -1, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_skia_web_gpu_runtime_bridge_device_loss_reason");
+    assert!(ferro_skia_web_gpu_runtime_bridge_configure_size(0, zeroed()) < 0, "ferro_skia_web_gpu_runtime_bridge_configure_size");
+    assert!(unsafe { ferro_skia_web_gpu_runtime_bridge_acquire_current_texture(0, zeroed(), std::ptr::null_mut()) } < 0, "ferro_skia_web_gpu_runtime_bridge_acquire_current_texture");
+    assert!(ferro_skia_web_gpu_runtime_bridge_release_current_texture(0, 0) < 0, "ferro_skia_web_gpu_runtime_bridge_release_current_texture");
+    assert!(ferro_skia_web_gpu_runtime_bridge_present_frame(0, zeroed(), 0.0) < 0, "ferro_skia_web_gpu_runtime_bridge_present_frame");
+    assert!(unsafe { ferro_skia_web_gpu_runtime_bridge_poll_work(0, std::ptr::null_mut()) } < 0, "ferro_skia_web_gpu_runtime_bridge_poll_work");
     assert!(ferro_browser_schedule_webgl_completion(0, 0) < 0, "ferro_browser_schedule_webgl_completion");
     assert!(ferro_browser_initialize_worker() < 0, "ferro_browser_initialize_worker");
     assert!(unsafe { ferro_browser_pending_render_thread(std::ptr::null_mut()) } < 0, "ferro_browser_pending_render_thread");
@@ -140,6 +149,10 @@ fn generated_functions_1() {
     assert!(unsafe { ferro_browser_default_windows_storage_key(std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_browser_default_windows_storage_key");
     assert!(unsafe { ferro_browser_register_site_asset(std::ptr::null(), 1, std::ptr::null(), 0) } < 0, "ferro_browser_register_site_asset");
     assert!(unsafe { ferro_promise_error_new(std::ptr::null(), 1, std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_promise_error_new");
+}
+
+#[test]
+fn generated_functions_2() {
     assert!(unsafe { ferro_promise_error_name(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_promise_error_name");
     assert!(unsafe { ferro_promise_error_message(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_promise_error_message");
     assert!(unsafe { ferro_browser_render_surface_new(0, std::ptr::null_mut()) } < 0, "ferro_browser_render_surface_new");
@@ -149,10 +162,6 @@ fn generated_functions_1() {
     assert!(unsafe { ferro_browser_shared_render_loop_render_timer(std::ptr::null_mut()) } < 0, "ferro_browser_shared_render_loop_render_timer");
     assert!(unsafe { ferro_browser_shared_render_loop_start_render_thread(std::ptr::null_mut()) } < 0, "ferro_browser_shared_render_loop_start_render_thread");
     assert!(unsafe { ferro_browser_shared_render_loop_renders_on_render_thread(std::ptr::null_mut()) } < 0, "ferro_browser_shared_render_loop_renders_on_render_thread");
-}
-
-#[test]
-fn generated_functions_2() {
     assert!(unsafe { ferro_browser_shared_render_loop_render_loop(std::ptr::null_mut()) } < 0, "ferro_browser_shared_render_loop_render_loop");
     assert!(unsafe { ferro_browser_surface_new_deferred(0, std::ptr::null_mut()) } < 0, "ferro_browser_surface_new_deferred");
     assert!(ferro_browser_surface_detach_js_surface(0) < 0, "ferro_browser_surface_detach_js_surface");
@@ -205,6 +214,23 @@ fn generated_functions_2() {
     let status: FerroStatus = ferro_render_worker_on_render_target_registered(0, 0);
     assert!(status <= 0, "ferro_render_worker_on_render_target_registered");
     assert!(unsafe { ferro_render_worker_page_thread(std::ptr::null_mut()) } < 0, "ferro_render_worker_page_thread");
+    assert!(unsafe { ferro_skia_web_gpu_handles_is_valid(0, std::ptr::null_mut()) } < 0, "ferro_skia_web_gpu_handles_is_valid");
+    assert!(unsafe { ferro_skia_web_gpu_device_new(0, std::ptr::null_mut()) } < 0, "ferro_skia_web_gpu_device_new");
+    assert!(unsafe { ferro_skia_web_gpu_device_mark_lost(0, std::ptr::null(), 1) } < 0, "ferro_skia_web_gpu_device_mark_lost");
+    assert!(unsafe { ferro_skia_web_gpu_device_loss_reason(0, std::ptr::null_mut(), -1, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_skia_web_gpu_device_loss_reason");
+}
+
+#[test]
+fn generated_functions_3() {
+    assert!(ferro_skia_web_gpu_device_recover(0, 0) < 0, "ferro_skia_web_gpu_device_recover");
+    assert!(unsafe { ferro_skia_web_gpu_context_skia_device(0, std::ptr::null_mut()) } < 0, "ferro_skia_web_gpu_context_skia_device");
+    assert!(unsafe { ferro_skia_web_gpu_render_target_with_bridge(0, std::ptr::null_mut()) } < 0, "ferro_skia_web_gpu_render_target_with_bridge");
+    assert!(unsafe { ferro_skia_web_gpu_render_target_dawn_context(0, std::ptr::null_mut()) } < 0, "ferro_skia_web_gpu_render_target_dawn_context");
+    assert!(unsafe { ferro_skia_web_gpu_render_target_configured_size(0, std::ptr::null_mut()) } < 0, "ferro_skia_web_gpu_render_target_configured_size");
+    assert!(unsafe { ferro_skia_web_gpu_render_target_is_lost(0, std::ptr::null_mut()) } < 0, "ferro_skia_web_gpu_render_target_is_lost");
+    assert!(unsafe { ferro_skia_web_gpu_render_target_on_device_lost(0, std::ptr::null(), 1) } < 0, "ferro_skia_web_gpu_render_target_on_device_lost");
+    assert!(ferro_skia_web_gpu_render_target_recover(0, 0) < 0, "ferro_skia_web_gpu_render_target_recover");
+    assert!(ferro_skia_web_gpu_render_target_dispose(0) < 0, "ferro_skia_web_gpu_render_target_dispose");
     assert!(unsafe { ferro_browser_render_target_platform_graphics_context(0, std::ptr::null_mut()) } < 0, "ferro_browser_render_target_platform_graphics_context");
     assert!(unsafe { ferro_browser_render_target_kind(0, std::ptr::null_mut()) } < 0, "ferro_browser_render_target_kind");
     assert!(unsafe { ferro_blob_readable_stream_can_read(0, std::ptr::null_mut()) } < 0, "ferro_blob_readable_stream_can_read");
@@ -218,10 +244,6 @@ fn generated_functions_2() {
     assert!(unsafe { ferro_writeable_stream_can_read(0, std::ptr::null_mut()) } < 0, "ferro_writeable_stream_can_read");
     assert!(unsafe { ferro_writeable_stream_can_seek(0, std::ptr::null_mut()) } < 0, "ferro_writeable_stream_can_seek");
     assert!(unsafe { ferro_writeable_stream_can_write(0, std::ptr::null_mut()) } < 0, "ferro_writeable_stream_can_write");
-}
-
-#[test]
-fn generated_functions_3() {
     assert!(unsafe { ferro_writeable_stream_length(0, std::ptr::null_mut()) } < 0, "ferro_writeable_stream_length");
     assert!(unsafe { ferro_writeable_stream_position(0, std::ptr::null_mut()) } < 0, "ferro_writeable_stream_position");
     assert!(unsafe { ferro_writeable_stream_close_async(0, std::ptr::null_mut()) } < 0, "ferro_writeable_stream_close_async");
@@ -240,10 +262,12 @@ fn generated_functions_3() {
     assert!(unsafe { ferro_browser_activatable_lifetime_is_foreground(0, std::ptr::null_mut()) } < 0, "ferro_browser_activatable_lifetime_is_foreground");
     assert!(unsafe { ferro_browser_rendering_mode_parse(std::ptr::null(), 1, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_browser_rendering_mode_parse");
     assert!(unsafe { ferro_browser_rendering_mode_name(-1, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_browser_rendering_mode_name");
+    assert!(unsafe { ferro_browser_rendering_mode_dawn_webgpu_fallback_chain(std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_browser_rendering_mode_dawn_webgpu_fallback_chain");
     assert!(unsafe { ferro_browser_renderer_parse(std::ptr::null(), 1, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_browser_renderer_parse");
     assert!(unsafe { ferro_browser_renderer_name(-1, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_browser_renderer_name");
     assert!(unsafe { ferro_browser_renderer_is_available(-1, std::ptr::null_mut()) } < 0, "ferro_browser_renderer_is_available");
     assert!(unsafe { ferro_browser_renderer_rendering_modes(-1, std::ptr::null(), 0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_browser_renderer_rendering_modes");
+    assert!(unsafe { ferro_browser_platform_options_with_dawn_webgpu(0, std::ptr::null_mut()) } < 0, "ferro_browser_platform_options_with_dawn_webgpu");
     assert!(unsafe { ferro_browser_app_notification_manager_new(std::ptr::null_mut()) } < 0, "ferro_browser_app_notification_manager_new");
     let status: FerroStatus = ferro_browser_app_notification_manager_register();
     assert!(status <= 0, "ferro_browser_app_notification_manager_register");
@@ -263,6 +287,10 @@ fn generated_functions_3() {
     assert!(unsafe { ferro_browser_app_state_set_windows_storage_key(0, std::ptr::null(), 1) } < 0, "ferro_browser_app_state_set_windows_storage_key");
     assert!(unsafe { ferro_browser_app_state_open_window_snapshots(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_browser_app_state_open_window_snapshots");
     assert!(unsafe { ferro_browser_app_state_open_window_count(0, std::ptr::null_mut()) } < 0, "ferro_browser_app_state_open_window_count");
+}
+
+#[test]
+fn generated_functions_4() {
     assert!(unsafe { ferro_browser_app_state_active_window_id(0, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_browser_app_state_active_window_id");
     assert!(unsafe { ferro_browser_app_state_save_open_windows_snapshot(0, std::ptr::null_mut()) } < 0, "ferro_browser_app_state_save_open_windows_snapshot");
     assert!(unsafe { ferro_browser_app_state_pending_window_snapshots(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_browser_app_state_pending_window_snapshots");
@@ -288,10 +316,6 @@ fn generated_functions_3() {
     assert!(unsafe { ferro_browser_element_set_value(0, std::ptr::null(), 1) } < 0, "ferro_browser_element_set_value");
     assert!(unsafe { ferro_browser_element_set_attribute(0, std::ptr::null(), 1, false, std::ptr::null(), 0) } < 0, "ferro_browser_element_set_attribute");
     assert!(ferro_browser_element_move_to(0, zeroed(), zeroed()) < 0, "ferro_browser_element_move_to");
-}
-
-#[test]
-fn generated_functions_4() {
     assert!(ferro_browser_element_update_placement(0) < 0, "ferro_browser_element_update_placement");
     assert!(ferro_browser_element_cancel(0) < 0, "ferro_browser_element_cancel");
     assert!(unsafe { ferro_browser_input_handler_text_input_method(0, std::ptr::null_mut()) } < 0, "ferro_browser_input_handler_text_input_method");
@@ -333,6 +357,10 @@ fn generated_functions_4() {
     assert!(unsafe { ferro_browser_runtime_platform_services_use_browser_runtime_platform_subsystem(0, std::ptr::null_mut()) } < 0, "ferro_browser_runtime_platform_services_use_browser_runtime_platform_subsystem");
     let status: FerroStatus = ferro_browser_runtime_platform_services_register(0);
     assert!(status <= 0, "ferro_browser_runtime_platform_services_register");
+}
+
+#[test]
+fn generated_functions_5() {
     assert!(ferro_browser_screen_refresh(0) < 0, "ferro_browser_screen_refresh");
     assert!(unsafe { ferro_browser_screens_instance(std::ptr::null_mut()) } < 0, "ferro_browser_screens_instance");
     assert!(unsafe { ferro_browser_single_threaded_dispatcher_impl_new(std::ptr::null_mut()) } < 0, "ferro_browser_single_threaded_dispatcher_impl_new");
@@ -357,10 +385,6 @@ fn generated_functions_4() {
     assert!(unsafe { ferro_browser_window_host_kind_as_i32(-1, std::ptr::null_mut()) } < 0, "ferro_browser_window_host_kind_as_i32");
     assert!(unsafe { ferro_browser_window_host_kind_from_i32(0, std::ptr::null_mut()) } < 0, "ferro_browser_window_host_kind_from_i32");
     assert!(unsafe { ferro_browser_window_impl_new(std::ptr::null_mut()) } < 0, "ferro_browser_window_impl_new");
-}
-
-#[test]
-fn generated_functions_5() {
     assert!(unsafe { ferro_browser_window_impl_try_get_window(0, std::ptr::null_mut()) } < 0, "ferro_browser_window_impl_try_get_window");
     assert!(unsafe { ferro_browser_window_impl_window_id(0, std::ptr::null_mut()) } < 0, "ferro_browser_window_impl_window_id");
     assert!(unsafe { ferro_browser_window_impl_host_kind(0, std::ptr::null_mut()) } < 0, "ferro_browser_window_impl_host_kind");

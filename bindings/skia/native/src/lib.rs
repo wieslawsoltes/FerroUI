@@ -330,6 +330,30 @@ mod tests {
         let _ = (t.ganesh_backends_mask)();
         let _ = (t.graphite_is_backend_available)(0);
         let _ = (t.graphite_is_backend_available)(1);
+        assert_eq!((t.graphite_is_backend_available)(2), cfg!(feature = "graphite-dawn"));
+        unsafe {
+            assert!((t.graphite_context_make_dawn)(std::ptr::null(), std::ptr::null()).is_null());
+            assert!(!(t.graphite_context_has_unfinished_gpu_work)(std::ptr::null_mut()));
+            assert!((t.graphite_backend_texture_make_dawn)(std::ptr::null_mut()).is_null());
+            assert!(
+                (t.graphite_backend_texture_make_dawn_with_info)(
+                    0,
+                    0,
+                    std::ptr::null(),
+                    std::ptr::null_mut(),
+                )
+                .is_null()
+            );
+            assert!(
+                (t.graphite_backend_texture_make_dawn_view)(
+                    0,
+                    0,
+                    std::ptr::null(),
+                    std::ptr::null_mut(),
+                )
+                .is_null()
+            );
+        }
 
         unsafe {
             (t.data_destroy)(pdf_data);
@@ -344,6 +368,176 @@ mod tests {
             (t.color_space_destroy)(cs_cicp);
             (t.shader_destroy)(shader);
             (t.runtime_effect_destroy)(eff);
+        }
+    }
+
+    #[cfg(all(feature = "graphite-dawn", not(target_os = "emscripten")))]
+    #[test]
+    fn graphite_dawn_capi_live_device_draw_and_readback() {
+        // Declared via extern "C" matching `external/rust-skia-bindings/src/graphite_dawn.h` so
+        // `ferroui-skia-capi --features graphite-dawn` stays compatible with published `skia-bindings`.
+        extern "C" {
+            fn C_Dawn_NativeCreateDevice(
+                backend_type: u32,
+                power_preference: u32,
+                enable_validation: bool,
+                allow_unsafe_apis: bool,
+                out_instance: *mut *mut std::ffi::c_void,
+                out_adapter: *mut *mut std::ffi::c_void,
+                out_device: *mut *mut std::ffi::c_void,
+                out_queue: *mut *mut std::ffi::c_void,
+                out_backend_type: *mut u32,
+                out_vendor_id: *mut u32,
+                out_device_id: *mut u32,
+                out_max_texture_dim_2d: *mut u32,
+            ) -> bool;
+            fn C_Dawn_NativeCreateOffscreenTexture(
+                wgpu_device: *mut std::ffi::c_void,
+                width: u32,
+                height: u32,
+                wgpu_format: u32,
+                wgpu_usage: u64,
+            ) -> *mut std::ffi::c_void;
+            fn C_Dawn_ReleaseObject(kind: u32, object: *mut std::ffi::c_void);
+        }
+
+        let t = unsafe { &*ferro_skia_api_table() };
+        assert!((t.graphite_is_backend_available)(2));
+
+        let mut instance: *mut std::ffi::c_void = std::ptr::null_mut();
+        let mut adapter: *mut std::ffi::c_void = std::ptr::null_mut();
+        let mut device: *mut std::ffi::c_void = std::ptr::null_mut();
+        let mut queue: *mut std::ffi::c_void = std::ptr::null_mut();
+        let mut backend: u32 = 0;
+        let created = unsafe {
+            C_Dawn_NativeCreateDevice(
+                0,
+                0,
+                false,
+                true,
+                &mut instance,
+                &mut adapter,
+                &mut device,
+                &mut queue,
+                &mut backend,
+                std::ptr::null_mut(),
+                std::ptr::null_mut(),
+                std::ptr::null_mut(),
+            )
+        };
+        assert!(created && !instance.is_null() && !device.is_null() && !queue.is_null());
+
+        let dawn_ctx = FerroSkiaGraphiteDawnBackendContext {
+            instance,
+            device,
+            queue,
+            non_yielding: 0,
+            ..Default::default()
+        };
+        let opts = FerroSkiaGraphiteContextOptions {
+            require_ordered_recordings: 1,
+            gpu_budget_in_bytes: 64 * 1024 * 1024,
+            ..Default::default()
+        };
+
+        unsafe {
+            let ctx = (t.graphite_context_make_dawn)(&dawn_ctx, &opts);
+            assert!(!ctx.is_null(), "graphite_context_make_dawn returned null");
+            assert!(!(t.graphite_context_is_device_lost)(ctx));
+
+            let rec = (t.graphite_context_make_recorder)(ctx, 0, true);
+            assert!(!rec.is_null());
+            assert_eq!((t.graphite_recorder_backend)(rec), 2); // Dawn
+
+            // Create native offscreen BGRA8Unorm texture (0x1B) with GRAPHITE_DEFAULT usage (0x17)
+            let raw_tex = C_Dawn_NativeCreateOffscreenTexture(device, 32, 32, 0x1B, 0x17);
+            assert!(!raw_tex.is_null());
+
+            let btex = (t.graphite_backend_texture_make_dawn)(raw_tex);
+            assert!(!btex.is_null());
+            assert!((t.graphite_backend_texture_is_valid)(btex));
+            let mut tw = 0;
+            let mut th = 0;
+            (t.graphite_backend_texture_dimensions)(btex, &mut tw, &mut th);
+            assert_eq!((tw, th), (32, 32));
+
+            let btex_info_desc = FerroSkiaGraphiteDawnTextureInfo {
+                sample_count: 1,
+                mipmapped: 0,
+                format: 0x1B,
+                view_format: 0x1B,
+                aspect: 1,
+                usage: 0x17,
+                slice: 0,
+                ..Default::default()
+            };
+            let btex_with_info = (t.graphite_backend_texture_make_dawn_with_info)(32, 32, &btex_info_desc, raw_tex);
+            assert!(!btex_with_info.is_null());
+            assert!((t.graphite_backend_texture_is_valid)(btex_with_info));
+            (t.graphite_backend_texture_destroy)(btex_with_info);
+
+            let surf = (t.graphite_surface_wrap_backend_texture)(rec, btex, 6, std::ptr::null_mut()); // BGRA8888
+            assert!(!surf.is_null());
+            let canvas = (t.surface_canvas)(surf);
+            assert!(!canvas.is_null());
+
+            let paint = (t.paint_new)();
+            let pod = FerroSkiaInlinePaint {
+                color: 0xFF28_B4DC, // ARGB(255, 40, 180, 220)
+                flags: 3 << 6,
+                stroke_width: 0.0,
+                stroke_miter: 4.0,
+            };
+            (t.paint_sync_pod)(paint, &pod);
+            (t.canvas_draw_rect_direct)(canvas, 0.0, 0.0, 32.0, 32.0, paint);
+
+            let recording = (t.graphite_recorder_snap)(rec);
+            assert!(!recording.is_null());
+            let ins = FerroSkiaGraphiteInsertInfo {
+                recording,
+                ..Default::default()
+            };
+            assert_eq!((t.graphite_context_insert_recording)(ctx, &ins), 0); // Success
+            let sub = FerroSkiaGraphiteSubmitInfo {
+                sync: 1,
+                mark_boundary: 1,
+                frame_id: 1,
+                ..Default::default()
+            };
+            assert!((t.graphite_context_submit)(ctx, &sub));
+            assert!(!(t.graphite_context_has_unfinished_gpu_work)(ctx));
+
+            let dst_info = FerroSkiaImageInfo {
+                width: 32,
+                height: 32,
+                color_type: 4, // RGBA8888
+                alpha_type: 2, // Premul
+                color_space: std::ptr::null_mut(),
+            };
+            let mut pixels = vec![0u8; 32 * 32 * 4];
+            assert!((t.graphite_context_read_pixels)(
+                ctx,
+                surf,
+                &dst_info,
+                pixels.as_mut_ptr(),
+                32 * 4,
+                0,
+                0,
+            ));
+            assert_eq!(&pixels[0..4], &[40, 180, 220, 255]);
+
+            (t.paint_destroy)(paint);
+            (t.graphite_recording_destroy)(recording);
+            (t.surface_destroy)(surf);
+            (t.graphite_backend_texture_destroy)(btex);
+            (t.graphite_recorder_destroy)(rec);
+            (t.graphite_context_destroy)(ctx);
+
+            C_Dawn_ReleaseObject(4, raw_tex);
+            C_Dawn_ReleaseObject(3, queue);
+            C_Dawn_ReleaseObject(2, device);
+            C_Dawn_ReleaseObject(1, adapter);
+            C_Dawn_ReleaseObject(0, instance);
         }
     }
 }

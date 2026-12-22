@@ -234,9 +234,9 @@ impl SurfaceViewHandle {
     }
 
     /// A reference to the native window, held by whoever uses the window
-    /// for longer than reading its address (the surface of Vulkan while it
-    /// is created); `None` while there is no surface.
-    #[cfg(feature = "vulkan")]
+    /// for longer than reading its address (the Vulkan or Dawn surface while
+    /// it is created and alive); `None` while there is no surface.
+    #[cfg(any(feature = "vulkan", feature = "dawn"))]
     pub fn native_window(&self) -> Option<NativeWindow> {
         self.shared.native_window()
     }

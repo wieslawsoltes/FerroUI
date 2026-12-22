@@ -64,3 +64,8 @@ pub use linux_framebuffer_platform::{
 #[cfg(all(target_os = "linux", feature = "vulkan"))]
 pub use linux_framebuffer_platform::LinuxFramebufferVulkanExtensions;
 pub use linux_framebuffer_platform_options::LinuxFramebufferPlatformOptions;
+#[cfg(feature = "dawn")]
+pub use output::{
+    prepare_drm_dawn_options, resolve_drm_dawn_backends, DawnDrmOutput, DawnDrmOutputOptions,
+    DawnDrmPresentationMode, DawnDrmScanoutBuffer, DawnDrmScanoutHooks,
+};

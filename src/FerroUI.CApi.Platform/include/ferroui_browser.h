@@ -64,6 +64,7 @@
 #define FERRO_BROWSER_BROWSER_RENDERING_MODE_WEB_GL1 2
 #define FERRO_BROWSER_BROWSER_RENDERING_MODE_WEB_GL2 3
 #define FERRO_BROWSER_BROWSER_RENDERING_MODE_WEB_GPU 4
+#define FERRO_BROWSER_BROWSER_RENDERING_MODE_DAWN_WEB_GPU 5
 
 /* The members of `ferroui_browser::BrowserWindowFallbackPolicy`. */
 #define FERRO_BROWSER_BROWSER_WINDOW_FALLBACK_POLICY_IN_PAGE_OVERLAY 0
@@ -113,6 +114,12 @@ FerroStatus ferro_browser_render_target_kind_web_gl(int32_t* out);
 // Calls `ferroui_browser::interop::canvas_helper::RENDER_TARGET_KIND_WEB_GPU`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_browser_render_target_kind_web_gpu(int32_t* out);
+
+// The kind of a render target reported as rendered with Skia Graphite Dawn WebGPU (`emdawnwebgpu`). Any thread.
+//
+// Calls `ferroui_browser::interop::canvas_helper::RENDER_TARGET_KIND_DAWN_WEB_GPU`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_render_target_kind_dawn_web_gpu(int32_t* out);
 
 // Calls `ferroui_browser::interop::canvas_helper::add_render_target_registered`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -535,6 +542,38 @@ FerroStatus ferro_browser_on_before_unload(void);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_browser_on_window_visibility_changed(int32_t window_id, bool visible);
 
+// Calls `ferroui_browser::rendering::SkiaWebGpuRuntimeBridge::handles`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_skia_web_gpu_runtime_bridge_handles(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_browser::rendering::SkiaWebGpuRuntimeBridge::is_device_lost`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_skia_web_gpu_runtime_bridge_is_device_lost(FerroHandle this, bool* out);
+
+// Calls `ferroui_browser::rendering::SkiaWebGpuRuntimeBridge::device_loss_reason`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_skia_web_gpu_runtime_bridge_device_loss_reason(FerroHandle this, char* buffer, int64_t capacity, int64_t* length, bool* present);
+
+// Calls `ferroui_browser::rendering::SkiaWebGpuRuntimeBridge::configure_size`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_skia_web_gpu_runtime_bridge_configure_size(FerroHandle this, FerroBasePixelSize size);
+
+// Calls `ferroui_browser::rendering::SkiaWebGpuRuntimeBridge::acquire_current_texture`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_skia_web_gpu_runtime_bridge_acquire_current_texture(FerroHandle this, FerroBasePixelSize size, int64_t* out);
+
+// Calls `ferroui_browser::rendering::SkiaWebGpuRuntimeBridge::release_current_texture`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_skia_web_gpu_runtime_bridge_release_current_texture(FerroHandle this, int64_t texture_handle);
+
+// Calls `ferroui_browser::rendering::SkiaWebGpuRuntimeBridge::present_frame`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_skia_web_gpu_runtime_bridge_present_frame(FerroHandle this, FerroBasePixelSize size, double scaling);
+
+// Calls `ferroui_browser::rendering::SkiaWebGpuRuntimeBridge::poll_work`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_skia_web_gpu_runtime_bridge_poll_work(FerroHandle this, bool* out);
+
 // Calls `ferroui_browser::rendering::schedule_webgl_completion`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_browser_schedule_webgl_completion(int32_t context, FerroHandle completion);
@@ -846,6 +885,58 @@ FerroStatus ferro_render_worker_on_render_target_registered(int32_t target_id, i
 // ferro_last_error(). Any thread.
 FerroStatus ferro_render_worker_page_thread(int64_t* out);
 
+// Calls `ferroui_browser::rendering::SkiaWebGpuHandles::is_valid`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_skia_web_gpu_handles_is_valid(FerroHandle this, bool* out);
+
+// Calls `ferroui_browser::rendering::SkiaWebGpuDevice::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_skia_web_gpu_device_new(FerroHandle handles, FerroHandle* out);
+
+// Calls `ferroui_browser::rendering::SkiaWebGpuDevice::mark_lost`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_skia_web_gpu_device_mark_lost(FerroHandle this, const char* reason, int64_t reason_length);
+
+// Calls `ferroui_browser::rendering::SkiaWebGpuDevice::loss_reason`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_skia_web_gpu_device_loss_reason(FerroHandle this, char* buffer, int64_t capacity, int64_t* length, bool* present);
+
+// Calls `ferroui_browser::rendering::SkiaWebGpuDevice::recover`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_skia_web_gpu_device_recover(FerroHandle this, FerroHandle handles);
+
+// Calls `ferroui_browser::rendering::SkiaWebGpuContext::skia_device`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_skia_web_gpu_context_skia_device(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_browser::rendering::SkiaWebGpuRenderTarget::with_bridge`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_skia_web_gpu_render_target_with_bridge(FerroHandle bridge, FerroHandle* out);
+
+// Calls `ferroui_browser::rendering::SkiaWebGpuRenderTarget::dawn_context`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_skia_web_gpu_render_target_dawn_context(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_browser::rendering::SkiaWebGpuRenderTarget::configured_size`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_skia_web_gpu_render_target_configured_size(FerroHandle this, FerroBasePixelSize* out);
+
+// Calls `ferroui_browser::rendering::SkiaWebGpuRenderTarget::is_lost`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_skia_web_gpu_render_target_is_lost(FerroHandle this, bool* out);
+
+// Calls `ferroui_browser::rendering::SkiaWebGpuRenderTarget::on_device_lost`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_skia_web_gpu_render_target_on_device_lost(FerroHandle this, const char* reason, int64_t reason_length);
+
+// Calls `ferroui_browser::rendering::SkiaWebGpuRenderTarget::recover`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_skia_web_gpu_render_target_recover(FerroHandle this, FerroHandle handles);
+
+// Calls `ferroui_browser::rendering::SkiaWebGpuRenderTarget::dispose`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_skia_web_gpu_render_target_dispose(FerroHandle this);
+
 // Calls `ferroui_browser::rendering::BrowserRenderTarget::platform_graphics_context`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_browser_render_target_platform_graphics_context(FerroHandle this, FerroHandle* out);
@@ -970,6 +1061,10 @@ FerroStatus ferro_browser_rendering_mode_parse(const char* name, int64_t name_le
 // ferro_last_error(). Any thread.
 FerroStatus ferro_browser_rendering_mode_name(int32_t this, char* buffer, int64_t capacity, int64_t* length);
 
+// Calls `ferroui_browser::BrowserRenderingMode::dawn_webgpu_fallback_chain`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_rendering_mode_dawn_webgpu_fallback_chain(int32_t* buffer, int64_t capacity, int64_t* count);
+
 // Calls `ferroui_browser::BrowserRenderer::parse`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_browser_renderer_parse(const char* name, int64_t name_length, int32_t* out, bool* present);
@@ -985,6 +1080,10 @@ FerroStatus ferro_browser_renderer_is_available(int32_t this, bool* out);
 // Calls `ferroui_browser::BrowserRenderer::rendering_modes`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_browser_renderer_rendering_modes(int32_t this, const int32_t* modes, int64_t modes_count, int32_t* buffer, int64_t capacity, int64_t* count);
+
+// Calls `ferroui_browser::BrowserPlatformOptions::with_dawn_webgpu`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_platform_options_with_dawn_webgpu(FerroHandle this, FerroHandle* out);
 
 // Calls `ferroui_browser::BrowserAppNotificationManager::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

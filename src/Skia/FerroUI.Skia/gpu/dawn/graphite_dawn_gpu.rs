@@ -30,6 +30,153 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::Arc;
 
+#[cfg(not(target_os = "emscripten"))]
+struct SharedDawnContextEntry {
+    context: std::sync::Weak<crate::gpu::graphite::SharedContext>,
+    device_handle: usize,
+    instance_handle: usize,
+    queue_handle: usize,
+}
+
+#[cfg(not(target_os = "emscripten"))]
+static SHARED_DAWN_CONTEXTS: std::sync::Mutex<Vec<SharedDawnContextEntry>> =
+    std::sync::Mutex::new(Vec::new());
+
+#[cfg(not(target_os = "emscripten"))]
+fn register_shared_dawn_context(
+    context: &Arc<crate::gpu::graphite::SharedContext>,
+    dawn: &dyn IDawnPlatformGraphicsContext,
+) {
+    let mut entries = SHARED_DAWN_CONTEXTS
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
+    entries.retain(|entry| entry.context.strong_count() > 0);
+    entries.push(SharedDawnContextEntry {
+        context: Arc::downgrade(context),
+        device_handle: dawn.device_handle() as usize,
+        instance_handle: dawn.instance_handle() as usize,
+        queue_handle: dawn.queue_handle() as usize,
+    });
+}
+
+/// Waits until every active yielding native Graphite Dawn queue has finished all previously
+/// submitted GPU commands (`wgpuQueueOnSubmittedWorkDone` + `wgpuInstanceWaitAny`).
+///
+/// Mirrors `OffscreenMetalSurface::wait_for_device()` by fencing directly on `WGPUQueue` without
+/// locking Skia's `SharedContext` or submitting newly inserted pipelined band recordings.
+#[cfg(not(target_os = "emscripten"))]
+pub fn wait_for_shared_dawn_device() {
+    let live: Vec<(Arc<crate::gpu::graphite::SharedContext>, usize, usize)> = {
+        let mut entries = SHARED_DAWN_CONTEXTS
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        entries.retain(|entry| entry.context.strong_count() > 0);
+        entries
+            .iter()
+            .filter_map(|entry| {
+                entry
+                    .context
+                    .upgrade()
+                    .map(|ctx| (ctx, entry.instance_handle, entry.queue_handle))
+            })
+            .collect()
+    };
+    for (_keep_alive, instance_handle, queue_handle) in live {
+        // `_keep_alive` retains `SharedContext` (and Skia's `DawnSharedContext` refs to
+        // `WGPUInstance` / `WGPUQueue`) for the duration of the wait without taking the context
+        // mutex, so pipelined band threads can record and insert concurrently.
+        let _ = super::native_queue_wait_idle(
+            instance_handle as *mut std::ffi::c_void,
+            queue_handle as *mut std::ffi::c_void,
+        );
+    }
+}
+
+/// Reads back a Dawn offscreen texture into tightly-packed premultiplied RGBA8888 bytes using the
+/// active yielding Graphite Dawn context (`C_Context_asyncReadPixels`).
+///
+/// Used as the readback hook for `OffscreenDawnSurface` under `OffscreenDawnPresentation::Kept`.
+#[cfg(not(target_os = "emscripten"))]
+pub fn readback_shared_dawn_texture(info: &ferroui_dawn::DawnTextureInfo) -> Option<Vec<u8>> {
+    let width = info.pixel_size.width;
+    let height = info.pixel_size.height;
+    if !info.is_valid() || width <= 0 || height <= 0 {
+        return None;
+    }
+
+    let (shared, device_handle, instance_handle) = {
+        let mut entries = SHARED_DAWN_CONTEXTS
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        entries.retain(|entry| entry.context.strong_count() > 0);
+        entries.iter().rev().find_map(|entry| {
+            entry
+                .context
+                .upgrade()
+                .map(|ctx| (ctx, entry.device_handle, entry.instance_handle))
+        })?
+    };
+
+    let mut context = shared.lock();
+    if context.is_device_lost() {
+        return None;
+    }
+    let mut recorder = context.make_recorder(None)?;
+    let backend_texture = graphite_backend_texture(info);
+    let color_type = color_type_for_dawn_format(info.effective_view_format());
+    let mut surface = graphite::surfaces::wrap_backend_texture(
+        &mut recorder,
+        &backend_texture,
+        color_type,
+        ColorSpace::new_srgb(),
+        None,
+    )?;
+
+    let dst_info = skia_safe::ImageInfo::new(
+        (width, height),
+        skia_safe::ColorType::RGBA8888,
+        skia_safe::AlphaType::Premul,
+        ColorSpace::new_srgb(),
+    );
+    let slot: Arc<std::sync::Mutex<Option<Option<super::AsyncReadPixelsResult>>>> =
+        Arc::new(std::sync::Mutex::new(None));
+    let slot_cb = slot.clone();
+    super::context_async_read_pixels(&mut context, &mut surface, &dst_info, (0, 0), move |result| {
+        *slot_cb.lock().unwrap_or_else(|e| e.into_inner()) = Some(result);
+    });
+    let _ = context.submit(None);
+
+    let readback = (|| {
+        for attempt in 0..4096 {
+            super::device_tick(device_handle as *mut std::ffi::c_void);
+            super::instance_process_events(instance_handle as *mut std::ffi::c_void);
+            // SAFETY: `context` is a live `graphite::Context` owned behind the mutex guard.
+            unsafe {
+                let raw = *(&mut *context as *mut graphite::Context)
+                    .cast::<*mut skia_bindings::skgpu_graphite_Context>();
+                (*raw).checkAsyncWorkCompletion();
+            }
+            if let Some(done) = slot.lock().unwrap_or_else(|e| e.into_inner()).take() {
+                return done;
+            }
+            if attempt >= 64 {
+                std::thread::sleep(std::time::Duration::from_millis(1));
+            }
+        }
+        None
+    })()?;
+
+    let row_bytes = (width as usize) * 4;
+    if readback.row_bytes == row_bytes {
+        return Some(readback.pixels);
+    }
+    let mut packed = Vec::with_capacity(row_bytes * (height as usize));
+    for row in readback.pixels.chunks(readback.row_bytes).take(height as usize) {
+        packed.extend_from_slice(&row[..row_bytes]);
+    }
+    Some(packed)
+}
+
 /// A Skia GPU that renders with a [`IDawnPlatformGraphicsContext`] through Skia Graphite.
 pub struct GraphiteDawnSkiaGpu {
     dawn: Rc<dyn IDawnPlatformGraphicsContext>,
@@ -51,6 +198,12 @@ impl GraphiteDawnSkiaGpu {
             .and_then(|context| GraphiteGrContext::on_dawn_with_budget(context, gpu_budget, is_yielding));
         current.dispose();
         let gr_context = Rc::new(gr_context?);
+        #[cfg(not(target_os = "emscripten"))]
+        if is_yielding {
+            if let Some(shared) = gr_context.shared_context() {
+                register_shared_dawn_context(&shared, &*dawn);
+            }
+        }
 
         let dawn_features: &dyn IOptionalFeatureProvider = &*dawn;
         let external_objects = dawn_features
