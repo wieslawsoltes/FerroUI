@@ -2729,13 +2729,8 @@
   "leaves": [
     "is_ui_thread",
     "api_fingerprint",
-    "property_id",
     "retain",
-    "type_of",
-    "get_f64_or",
-    "get_bool_or",
-    "frame_reuse",
-    "registry_find_registered_direct"
+    "type_of"
   ],
   "receivers": {
     "Avalonia.Animation.NativeAnimations": [

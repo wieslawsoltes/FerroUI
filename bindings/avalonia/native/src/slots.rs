@@ -8,7 +8,7 @@
 //! enumerations by their number, structs with the layout of C, and the places of objects of .NET.
 
 use crate::changes::Answers;
-use crate::managed::{leaf, managed_of};
+use crate::managed::{leaf, managed_of, peer_data};
 use crate::managed_object::{Form, ManagedObject};
 use crate::store::{answered, call, number_of, second_half, waits, Hearing, Source, Takes};
 use ferroui_base::animation::animators::{Animator, AnimatorBase};
@@ -273,7 +273,7 @@ impl Shared for Option<Ref<Control>> {
     fn form(&self) -> ElementForm {
         let Some(control) = self else { return ElementForm { object: std::ptr::null(), peer: std::ptr::null_mut() } };
         let object: &FerroObject = (**control).upcast();
-        ElementForm { object, peer: managed_of(object).map_or(std::ptr::null_mut(), |(data, _)| data) }
+        ElementForm { object, peer: peer_data(object).unwrap_or(std::ptr::null_mut()) }
     }
 }
 

@@ -2,7 +2,7 @@
 //! with an object of .NET: FerroUI gives the input method of the window a client that asks this object, and hears its events for as long as anybody has
 //! that client. A client of FerroUI goes to .NET by its handle.
 
-use crate::managed::status_of;
+use crate::managed::{for_call, status_of};
 use crate::managed_media::slice;
 use crate::managed_object::{Form, ManagedObject};
 use crate::managed_styles::are_equal;
@@ -112,7 +112,7 @@ impl ManagedClient {
 
     /// Has .NET do something with the object; `None` before it gave its functions.
     fn ask<R>(&self, body: impl FnOnce(&TextClientCalls, *const Form) -> R) -> Option<R> {
-        CALLS.get().map(|calls| body(calls, &self.object.form()))
+        for_call(CALLS.get()).map(|calls| body(calls, &self.object.form()))
     }
 
     fn hear(&self, hears: bool) {
