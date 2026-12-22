@@ -1,6 +1,6 @@
 #include "common.h"
 #include "FrnString.h"
-#include "INSWindowHolder.h"
+#include "WindowBaseImpl.h"
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 
 const int kFileTypePopupTag = 10975;
@@ -72,30 +72,26 @@ public:
     FORWARD_IUNKNOWN()
 
     virtual HRESULT SaveBookmarkToBytes (
-         IFrnString* fileUriStr,
+         const ComPtr<IFrnString>& fileUriStr,
          void** err,
-         IFrnString** ppv
+         ComPtr<IFrnString>& ppv
     ) override
     {
         @autoreleasepool
         {
-            if(ppv == nullptr)
-                return E_POINTER;
-
-            *ppv = nullptr;
-
             NSError* error = nil;
             // An empty URI gives no URL here and below, as [NSURL URLWithString:@""] is an empty
             // URL rather than nil. A FerroUI change.
-            auto fileUri = [NSURL URLWithString: GetNonEmptyNSStringWithoutRelease(fileUriStr)];
+            auto fileUri = [NSURL URLWithString: GetNonEmptyNSString(fileUriStr)];
             auto bookmarkData = [fileUri bookmarkDataWithOptions:NSURLBookmarkCreationWithSecurityScope includingResourceValuesForKeys:nil relativeToURL:nil error:&error];
             if (bookmarkData)
             {
-                *ppv = CreateByteArray((void*)bookmarkData.bytes, (int)bookmarkData.length);
+                ppv = CreateByteArray((void*)bookmarkData.bytes, (int)bookmarkData.length);
             }
             else if (error != nil && err != nullptr)
             {
-                *err = CreateFrnString([error localizedDescription]);
+                // Untyped out-param in the IDL: the caller takes ownership
+                *err = CreateFrnString([error localizedDescription]).getRetainedReference();
             }
             return S_OK;
         }
@@ -104,13 +100,10 @@ public:
     virtual HRESULT ReadBookmarkFromBytes (
        void* ptr,
        int len,
-       IFrnString** ppv
+       ComPtr<IFrnString>& ppv
     ) override {
         @autoreleasepool
         {
-            if(ppv == nullptr)
-                return E_POINTER;
-
             auto bookmarkData = [[NSData alloc] initWithBytes:ptr length:len];
             auto fileUri = [NSURL URLByResolvingBookmarkData: bookmarkData
                                                      options:NSURLBookmarkResolutionWithSecurityScope|NSURLBookmarkResolutionWithoutUI
@@ -120,50 +113,46 @@ public:
             
             if (fileUri)
             {
-                *ppv = CreateFrnString([fileUri absoluteString]);
+                ppv = CreateFrnString([fileUri absoluteString]);
             }
             return S_OK;
         }
     }
 
     virtual void ReleaseBookmark (
-        IFrnString* fileUriStr
+        const ComPtr<IFrnString>& fileUriStr
     ) override {
         // no-op
     }
 
     virtual bool OpenSecurityScope (
-        IFrnString* fileUriStr
+        const ComPtr<IFrnString>& fileUriStr
     ) override {
         @autoreleasepool
         {
-            auto fileUri = [NSURL URLWithString: GetNonEmptyNSStringWithoutRelease(fileUriStr)];
+            auto fileUri = [NSURL URLWithString: GetNonEmptyNSString(fileUriStr)];
             auto success = [fileUri startAccessingSecurityScopedResource];
             return success;
         }
     }
 
     virtual void CloseSecurityScope (
-        IFrnString* fileUriStr
+        const ComPtr<IFrnString>& fileUriStr
     ) override {
         @autoreleasepool
         {
-            auto fileUri = [NSURL URLWithString: GetNonEmptyNSStringWithoutRelease(fileUriStr)];
+            auto fileUri = [NSURL URLWithString: GetNonEmptyNSString(fileUriStr)];
             [fileUri stopAccessingSecurityScopedResource];
         }
     }
     
-    static NSWindow* GetEffectiveNSWindow(IFrnTopLevel* topLevel)
+    static NSWindow* GetEffectiveNSWindow(const ComPtr<IFrnTopLevel>& topLevel)
     {
-        auto windowHolder = dynamic_cast<INSWindowHolder*>(topLevel);
-        if (windowHolder != nullptr)
-            return windowHolder->GetNSWindow();
+        if (auto window = topLevel.dynamicCast<WindowBaseImpl>())
+            return window->GetNSWindow();
         
-        auto viewHolder = dynamic_cast<INSViewHolder*>(topLevel);
-        if (viewHolder != nullptr) {
-            auto view = (NSView*)viewHolder->GetNSView();
-            return [view window];
-        }
+        if (auto view = topLevel.dynamicCast<TopLevelImpl>())
+            return [(NSView*)view->GetNSView() window];
         
         return nullptr;
     }
@@ -179,8 +168,8 @@ public:
         return -1;
     }
 
-    virtual void SelectFolderDialog (IFrnTopLevel* parentTopLevel,
-                                     IFrnSystemDialogEvents* events,
+    virtual void SelectFolderDialog (const ComPtr<IFrnTopLevel>& parentTopLevel,
+                                     const ComPtr<IFrnSystemDialogEvents>& events,
                                      bool allowMultiple,
                                      const char* title,
                                      const char* initialDirectory) override
@@ -246,13 +235,13 @@ public:
         }
     }
     
-    virtual void OpenFileDialog (IFrnTopLevel* parentTopLevel,
-                                 IFrnSystemDialogEvents* events,
+    virtual void OpenFileDialog (const ComPtr<IFrnTopLevel>& parentTopLevel,
+                                 const ComPtr<IFrnSystemDialogEvents>& events,
                                  bool allowMultiple,
                                  const char* title,
                                  const char* initialDirectory,
                                  const char* initialFile,
-                                 IFrnFilePickerFileTypes* filters) override
+                                 const ComPtr<IFrnFilePickerFileTypes>& filters) override
     {
         @autoreleasepool
         {
@@ -321,12 +310,12 @@ public:
         }
     }
 
-    virtual void SaveFileDialog (IFrnTopLevel* parentTopLevel,
-                                 IFrnSystemDialogEvents* events,
+    virtual void SaveFileDialog (const ComPtr<IFrnTopLevel>& parentTopLevel,
+                                 const ComPtr<IFrnSystemDialogEvents>& events,
                                  const char* title,
                                  const char* initialDirectory,
                                  const char* initialFile,
-                                 IFrnFilePickerFileTypes* filters) override
+                                 const ComPtr<IFrnFilePickerFileTypes>& filters) override
     {
         @autoreleasepool
         {
@@ -390,31 +379,28 @@ public:
         }
     }
     
-    virtual HRESULT TryResolveFileReferenceUri(IFrnString* fileUriStr, IFrnString** ret) override {
-        if (ret == nullptr)
-            return E_POINTER;
-        
+    virtual HRESULT TryResolveFileReferenceUri(const ComPtr<IFrnString>& fileUriStr, ComPtr<IFrnString>& ret) override {
         if (fileUriStr == nullptr)
         {
-            *ret = nullptr;
+            ret = nullptr;
             return S_OK;
         }
         
-        auto fileUri = [NSURL URLWithString:GetNonEmptyNSStringWithoutRelease(fileUriStr)];
+        auto fileUri = [NSURL URLWithString:GetNonEmptyNSString(fileUriStr)];
         if (fileUri == nil)
         {
-            *ret = nullptr;
+            ret = nullptr;
             return S_OK;
         }
         
         auto filePathUri = [fileUri filePathURL];
         if (filePathUri == nil)
         {
-            *ret = nullptr;
+            ret = nullptr;
             return S_OK;
         }
         
-        *ret = CreateFrnString([filePathUri absoluteString]);
+        ret = CreateFrnString([filePathUri absoluteString]);
         return S_OK;
     }
     
@@ -523,7 +509,7 @@ private:
     }
     
     void SetAccessoryView(NSSavePanel* panel,
-                          IFrnFilePickerFileTypes* filters,
+                          const ComPtr<IFrnFilePickerFileTypes>& filters,
                           bool is_save_panel)
     {
         NSView* accessory_view = CreateAccessoryView();
@@ -536,7 +522,7 @@ private:
         
         for (int i = 0; i < filters->GetCount(); i++)
         {
-            NSString* type_description = GetNSStringAndRelease(filters->GetName(i));
+            NSString* type_description = GetNSString(filters->GetName(i));
             [popup addItemWithTitle:type_description];
 
             // If any type is included, enable allowsOtherFileTypes, and skip this filter on save panel.
@@ -548,7 +534,7 @@ private:
                 default_extension_index = i;
             }
 
-            IFrnStringArray* array;
+            ComPtr<IFrnStringArray> array;
 
             // Prefer types priority of: file ext -> apple type id -> mime.
             // On macOS 10 we only support file extensions.
@@ -561,8 +547,8 @@ private:
                     [file_uttype_array addObject:type];
                     typeCompleted = true;
                 }
-                if (!typeCompleted && filters->GetExtensions(i, &array) == 0) {
-                    for (NSString* ext in GetNSArrayOfStringsAndRelease(array))
+                if (!typeCompleted && filters->GetExtensions(i, array) == 0) {
+                    for (NSString* ext in GetNSArrayOfStrings(array))
                     {
                         UTType* type = [UTType typeWithFilenameExtension:ext];
                         if (type && ![file_uttype_array containsObject:type]) {
@@ -571,8 +557,8 @@ private:
                         }
                     }
                 }
-                if (!typeCompleted && filters->GetAppleUniformTypeIdentifiers(i, &array) == 0) {
-                    for (NSString* ext in GetNSArrayOfStringsAndRelease(array))
+                if (!typeCompleted && filters->GetAppleUniformTypeIdentifiers(i, array) == 0) {
+                    for (NSString* ext in GetNSArrayOfStrings(array))
                     {
                         UTType* type = [UTType typeWithIdentifier:ext];
                         if (type && ![file_uttype_array containsObject:type]) {
@@ -581,8 +567,8 @@ private:
                         }
                     }
                 }
-                if (!typeCompleted && filters->GetMimeTypes(i, &array) == 0) {
-                    for (NSString* ext in GetNSArrayOfStringsAndRelease(array))
+                if (!typeCompleted && filters->GetMimeTypes(i, array) == 0) {
+                    for (NSString* ext in GetNSArrayOfStrings(array))
                     {
                         UTType* type = [UTType typeWithMIMEType:ext];
                         if (type && ![file_uttype_array containsObject:type]) {
@@ -598,8 +584,8 @@ private:
                 if (filters->IsAnyType(i)) {
                     [file_type_array addObject:@"*.*"];
                 }
-                else if (filters->GetExtensions(i, &array) == 0) {
-                    for (NSString* ext in GetNSArrayOfStringsAndRelease(array))
+                else if (filters->GetExtensions(i, array) == 0) {
+                    for (NSString* ext in GetNSArrayOfStrings(array))
                     {
                         // An empty extension names no file type. A FerroUI change.
                         if (ext.length != 0 && ![file_type_array containsObject:ext]) {
@@ -638,7 +624,7 @@ private:
     };
 };
 
-extern IFrnStorageProvider* CreateStorageProvider()
+extern ComPtr<IFrnStorageProvider> CreateStorageProvider()
 {
-    return new StorageProvider();
+    return comnew<StorageProvider>();
 }

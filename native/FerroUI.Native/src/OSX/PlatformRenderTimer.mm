@@ -149,9 +149,8 @@ public:
         _callback = nullptr;
     }
 
-    virtual int RegisterTick(IFrnActionCallback* callback) override
+    virtual int RegisterTick(const ComPtr<IFrnActionCallback>& callback) override
     {
-        START_COM_CALL;
 
         @autoreleasepool
         {
@@ -190,7 +189,6 @@ public:
 
     virtual void Start() override
     {
-        START_COM_CALL;
 
         @autoreleasepool
         {
@@ -221,7 +219,6 @@ public:
 
     virtual void Stop() override
     {
-        START_COM_CALL;
 
         @autoreleasepool
         {
@@ -246,7 +243,6 @@ public:
 
     virtual bool RunsInBackground() override
     {
-        START_COM_CALL;
 
         @autoreleasepool
         {
@@ -263,7 +259,7 @@ public:
     }
 };
 
-extern IFrnPlatformRenderTimer* CreatePlatformRenderTimer()
+extern ComPtr<IFrnPlatformRenderTimer> CreatePlatformRenderTimer()
 {
-    return new PlatformRenderTimer();
+    return comnew<PlatformRenderTimer>();
 }

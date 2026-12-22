@@ -17,10 +17,10 @@
 // the print core.
 static NSString* const DuplexKey = @"com_apple_print_PrintSettings_PMDuplexing";
 
-static NSWindow* PrintWindowOf(IFrnTopLevel* topLevel)
+static NSWindow* PrintWindowOf(const ComPtr<IFrnTopLevel>& topLevel)
 {
-    auto impl = dynamic_cast<TopLevelImpl*>(topLevel);
-    return impl != nullptr ? impl->View.window : nil;
+    auto impl = topLevel.dynamicCast<TopLevelImpl>();
+    return impl ? impl->View.window : nil;
 }
 
 static NSPrintInfo* PrintInfoFor(const FrnPrintSettings& settings, const char* printerName)
@@ -147,7 +147,7 @@ static FrnPrintSettings SettingsOf(NSPrintInfo* info)
 
 // One dialog or operation: its events, kept alive until it ends.
 @interface FrnPrintSession : NSObject
-- (instancetype)initWithEvents:(IFrnPrintEvents*)events;
+- (instancetype)initWithEvents:(const ComPtr<IFrnPrintEvents>&)events;
 @end
 
 static NSMutableSet<FrnPrintSession*>* s_printSessions;
@@ -157,7 +157,7 @@ static NSMutableSet<FrnPrintSession*>* s_printSessions;
     ComPtr<IFrnPrintEvents> _events;
 }
 
-- (instancetype)initWithEvents:(IFrnPrintEvents*)events
+- (instancetype)initWithEvents:(const ComPtr<IFrnPrintEvents>&)events
 {
     self = [super init];
     if (self != nil)
@@ -203,12 +203,10 @@ static NSMutableSet<FrnPrintSession*>* s_printSessions;
 
 @end
 
-HRESULT FrnGetPrinterNames(IFrnStringArray** ppv)
+HRESULT FrnGetPrinterNames(ComPtr<IFrnStringArray>& ppv)
 {
     @autoreleasepool
     {
-        if (ppv == nullptr)
-            return E_INVALIDARG;
         NSMutableArray<NSString*>* names = [[NSPrinter printerNames] mutableCopy];
         NSString* defaultName = [NSPrintInfo defaultPrinter].name;
         if (defaultName != nil && [names containsObject:defaultName])
@@ -216,16 +214,17 @@ HRESULT FrnGetPrinterNames(IFrnStringArray** ppv)
             [names removeObject:defaultName];
             [names insertObject:defaultName atIndex:0];
         }
-        *ppv = CreateFrnStringArray(names);
+        ppv = CreateFrnStringArray(names);
         return S_OK;
     }
 }
 
-HRESULT FrnShowPageLayout(IFrnTopLevel* topLevel, FrnPrintSettings settings, IFrnPrintEvents* events)
+HRESULT FrnShowPageLayout(const ComPtr<IFrnTopLevel>& topLevel, FrnPrintSettings settings,
+                          const ComPtr<IFrnPrintEvents>& events)
 {
     @autoreleasepool
     {
-        if (events == nullptr)
+        if (!events)
             return E_INVALIDARG;
         NSPrintInfo* info = PrintInfoFor(settings, nullptr);
         FrnPrintSession* session = [[FrnPrintSession alloc] initWithEvents:events];
@@ -248,12 +247,13 @@ HRESULT FrnShowPageLayout(IFrnTopLevel* topLevel, FrnPrintSettings settings, IFr
     }
 }
 
-HRESULT FrnShowPrintPanel(IFrnTopLevel* topLevel, FrnPrintSettings settings, const char* printerName,
-                          const char* jobName, int pageCount, IFrnPrintEvents* events)
+HRESULT FrnShowPrintPanel(const ComPtr<IFrnTopLevel>& topLevel, FrnPrintSettings settings,
+                          const char* printerName, const char* jobName, int pageCount,
+                          const ComPtr<IFrnPrintEvents>& events)
 {
     @autoreleasepool
     {
-        if (events == nullptr)
+        if (!events)
             return E_INVALIDARG;
         NSPrintInfo* info = PrintInfoFor(settings, printerName);
         FrnPrintSession* session = [[FrnPrintSession alloc] initWithEvents:events];
@@ -283,12 +283,13 @@ HRESULT FrnShowPrintPanel(IFrnTopLevel* topLevel, FrnPrintSettings settings, con
     }
 }
 
-HRESULT FrnRunPrintOperation(IFrnTopLevel* topLevel, const void* pdf, int length, FrnPrintSettings settings,
-                             const char* printerName, const char* jobName, bool showPanel, IFrnPrintEvents* events)
+HRESULT FrnRunPrintOperation(const ComPtr<IFrnTopLevel>& topLevel, const void* pdf, int length,
+                             FrnPrintSettings settings, const char* printerName, const char* jobName,
+                             bool showPanel, const ComPtr<IFrnPrintEvents>& events)
 {
     @autoreleasepool
     {
-        if (events == nullptr || pdf == nullptr || length <= 0)
+        if (!events || pdf == nullptr || length <= 0)
             return E_INVALIDARG;
         NSData* data = [NSData dataWithBytes:pdf length:length];
         CGDataProviderRef provider = CGDataProviderCreateWithCFData((__bridge CFDataRef)data);

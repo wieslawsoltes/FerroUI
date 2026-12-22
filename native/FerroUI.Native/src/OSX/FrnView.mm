@@ -117,7 +117,7 @@
     [self updateLayer];
 }
 
--(FrnView*)  initWithParent: (TopLevelImpl*) parent
+-(FrnView*)  initWithParent: (const ComPtr<TopLevelImpl>&) parent
 {
     self = [super init];
     [self setWantsLayer:YES];
@@ -494,7 +494,7 @@ static void ConvertTilt(NSPoint tilt, float* xTilt, float* yTilt)
         // The phases of a trackpad gesture (#1842), the `trackpad-scroll` feature.
         ComPtr<IFrnTopLevelScrollPhaseEvents> scrollPhaseEvents;
         if(type == Wheel && parent->TopLevelEvents->QueryInterface(
-            &IID_IFrnTopLevelScrollPhaseEvents, reinterpret_cast<void**>(scrollPhaseEvents.getPPV())) == S_OK)
+            &IID_IFrnTopLevelScrollPhaseEvents, reinterpret_cast<void**>(scrollPhaseEvents._microcom_out())) == S_OK)
         {
             FrnVector platformDelta = { [event scrollingDeltaX], [event scrollingDeltaY] };
             scrollPhaseEvents->RawScrollWheelEvent(timestamp, modifiers, point, delta,
@@ -508,7 +508,7 @@ static void ConvertTilt(NSPoint tilt, float* xTilt, float* yTilt)
         else
 #endif
         if(type == Wheel && parent->TopLevelEvents->QueryInterface(
-            &IID_IFrnTopLevelWheelEvents, reinterpret_cast<void**>(wheelEvents.getPPV())) == S_OK)
+            &IID_IFrnTopLevelWheelEvents, reinterpret_cast<void**>(wheelEvents._microcom_out())) == S_OK)
         {
             FrnVector platformDelta = { [event scrollingDeltaX], [event scrollingDeltaY] };
             wheelEvents->RawMouseWheelEvent(timestamp, modifiers, point, delta,
@@ -1196,7 +1196,7 @@ static bool KeyboardInputSourceComposes(NSString* sourceId)
 
     ComPtr<IFrnTextInputMethodEvents> methodEvents;
     if (fromInputMethod && parent->TopLevelEvents->QueryInterface(
-        &IID_IFrnTextInputMethodEvents, reinterpret_cast<void**>(&methodEvents)) == S_OK)
+        &IID_IFrnTextInputMethodEvents, reinterpret_cast<void**>(methodEvents._microcom_out())) == S_OK)
     {
         methodEvents->RawTextInputMethodCommit(timestamp, inputText);
     }
@@ -1325,7 +1325,7 @@ static bool KeyboardInputSourceComposes(NSString* sourceId)
 
     auto clientPoint = [window convertPointFromScreen:point];
     auto localPoint = [self translateLocalPoint:ToFrnPoint(clientPoint)];
-    ComPtr<IFrnAutomationPeer> hit(peer->RootProvider_GetPeerFromPoint(localPoint), true);
+    ComPtr<IFrnAutomationPeer> hit = peer->RootProvider_GetPeerFromPoint(localPoint);
     return [FrnAccessibilityElement acquire:hit];
 }
 
@@ -1361,7 +1361,7 @@ static bool KeyboardInputSourceComposes(NSString* sourceId)
     {
         return;
     }
-    ComPtr<IFrnAutomationPeerArray> childPeers(peer->GetChildren(), true);
+    ComPtr<IFrnAutomationPeerArray> childPeers = peer->GetChildren();
     auto childCount = childPeers != nullptr ? childPeers->GetCount() : 0;
 
     if (childCount > 0)
@@ -1370,7 +1370,7 @@ static bool KeyboardInputSourceComposes(NSString* sourceId)
         {
             ComPtr<IFrnAutomationPeer> child;
 
-            if (childPeers->Get(i, child.getPPV()) == S_OK)
+            if (childPeers->Get(i, child) == S_OK)
             {
                 id element = [FrnAccessibilityElement acquire:child];
                 if (element != nil)

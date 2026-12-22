@@ -24,9 +24,9 @@
 // only, IFrnPickerPanels with its `system-pickers` feature (FRN_SYSTEM_PICKERS) only, IFrnTextMenu
 // with its `text-menu` feature (FRN_TEXT_MENU) only.
 class TopLevelImpl : public virtual ComObject,
-                     public virtual IFrnTopLevel,
+                     public virtual MicroComImpl<IFrnTopLevel>,
 #if FRN_ALERTS
-                     public virtual IFrnAlerts,
+                     public virtual MicroComImpl<IFrnAlerts>,
 #endif
 #if FRN_HAPTICS
                      public virtual IFrnHapticFeedback,
@@ -41,7 +41,7 @@ class TopLevelImpl : public virtual ComObject,
                      public virtual IFrnTextMenu,
 #endif
 #if FRN_PLATFORM_MENU
-                     public virtual IFrnPlatformMenu,
+                     public virtual MicroComImpl<IFrnPlatformMenu>,
 #endif
                      public INSViewHolder{
     
@@ -71,29 +71,29 @@ public:
     
     virtual ~TopLevelImpl();
     
-    TopLevelImpl(IFrnTopLevelEvents* events);
+    TopLevelImpl(const ComPtr<IFrnTopLevelEvents>& events);
                          
     virtual FrnView *GetNSView() override;
                          
-    virtual HRESULT SetCursor(IFrnCursor* cursor) override;
+    virtual HRESULT SetCursor(const ComPtr<IFrnCursor>& cursor) override;
                          
     virtual HRESULT GetScaling(double*ret) override;
                          
     virtual HRESULT GetClientSize(FrnSize *ret) override;
                            
-    virtual HRESULT GetInputMethod(IFrnTextInputMethod **ppv) override;
+    virtual HRESULT GetInputMethod(ComPtr<IFrnTextInputMethod>& ppv) override;
                            
     virtual HRESULT ObtainNSViewHandle(void** retOut) override;
                                                   
     virtual HRESULT ObtainNSViewHandleRetained(void** retOut) override;
                            
-    virtual HRESULT CreateSoftwareRenderTarget(IFrnSoftwareRenderTarget** ret) override;
+    virtual HRESULT CreateSoftwareRenderTarget(ComPtr<IFrnSoftwareRenderTarget>& ret) override;
                                                   
-    virtual HRESULT CreateMetalRenderTarget(IFrnMetalDevice* device, IFrnMetalRenderTarget** ret) override;
+    virtual HRESULT CreateMetalRenderTarget(const ComPtr<IFrnMetalDevice>& device, ComPtr<IFrnMetalRenderTarget>& ret) override;
                            
-    virtual HRESULT CreateGlRenderTarget(IFrnGlContext* context, IFrnGlSurfaceRenderTarget** ret) override;
+    virtual HRESULT CreateGlRenderTarget(const ComPtr<IFrnGlContext>& context, ComPtr<IFrnGlSurfaceRenderTarget>& ret) override;
 
-    virtual HRESULT CreateNativeControlHost(IFrnNativeControlHost **retOut) override;
+    virtual HRESULT CreateNativeControlHost(ComPtr<IFrnNativeControlHost>& retOut) override;
                          
     virtual HRESULT Invalidate() override;
                          
@@ -108,15 +108,15 @@ public:
     virtual HRESULT BeginDragAndDropOperation(
         FrnDragDropEffects effects,
         FrnPoint point,
-        IFrnClipboardDataSource* source,
-        IFrnDndResultCallback* callback,
+        const ComPtr<IFrnClipboardDataSource>& source,
+        const ComPtr<IFrnDndResultCallback>& callback,
         void* sourceHandle) override;
 
 #if FRN_ALERTS
     // IFrnAlerts: an NSAlert as a sheet on the window (FrnAlerts.mm, #1864).
     virtual HRESULT BeginAlert(const char* title, const char* message) override;
     virtual HRESULT AddAlertButton(const char* text, int flags) override;
-    virtual HRESULT ShowAlert(IFrnAlertEvents* events) override;
+    virtual HRESULT ShowAlert(const ComPtr<IFrnAlertEvents>& events) override;
     virtual void DismissAlert() override;
 #endif
 #if FRN_HAPTICS
@@ -153,7 +153,7 @@ public:
     virtual HRESULT AddPlatformMenuSeparator(int parent) override;
     virtual HRESULT SetPlatformMenuItemImage(int id, int pixelWidth, int pixelHeight, double width, double height,
                                              bool isTemplate, void* pixels, int length) override;
-    virtual HRESULT ShowPlatformMenu(FrnRect anchor, IFrnPlatformMenuEvents* events) override;
+    virtual HRESULT ShowPlatformMenu(FrnRect anchor, const ComPtr<IFrnPlatformMenuEvents>& events) override;
     virtual void HidePlatformMenu() override;
 #endif
 
