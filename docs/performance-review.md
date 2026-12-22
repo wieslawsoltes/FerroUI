@@ -111,17 +111,19 @@ The two rounds differ by 2% in frames and 5% in the first frame. All rows of a g
 (`benchmarks/FerroUI.Avalonia.Budgets/run.sh <library> start`), a process of its own for each turn, the middle of ten turns
 in milliseconds:
 
-| Until | Official | Ours | Factor | Ours, compiled ahead | Factor |
-| --- | --- | --- | --- | --- | --- |
-| the program begins | 19.3 | 23.7 | 0.81x | 23.9 | 0.81x |
-| the application is set up, from there | 50.8 | 49.7 | 1.02x | 28.0 | 1.81x |
-| the first window is shown and closed, from there | 338.8 | 74.1 | 4.57x | 33.9 | 9.99x |
-| a second window is shown and closed, from there | 11.0 | 3.8 | 2.89x | 3.7 | 2.97x |
-| all of it | 419.3 | 153.2 | 2.74x | 89.3 | 4.70x |
+| Until | Official | Ours | Factor | Official, compiled ahead | Ours, compiled ahead | Factor |
+| --- | --- | --- | --- | --- | --- | --- |
+| the program begins | 19.8 | 26.0 | 0.76x | 21.1 | 25.0 | 0.84x |
+| the application is set up, from there | 52.4 | 51.0 | 1.03x | 20.8 | 27.2 | 0.76x |
+| the first window is shown and closed, from there | 344.7 | 75.3 | 4.58x | 119.9 | 35.5 | 3.38x |
+| a second window is shown and closed, from there | 11.7 | 3.8 | 3.08x | 7.5 | 3.6 | 2.08x |
+| all of it | 425.6 | 155.8 | 2.73x | 168.1 | 91.2 | 1.84x |
 
 *Compiled ahead* is what an application gets with `PublishReadyToRun`: the assemblies have machine code beside their own,
-which `ahead.sh` makes for the measurement. Compiling them together gives no more than each for itself. The time before the program begins is the host of .NET, which looks at each assembly beside the program: this one has 36 of ours, as it
-refers to every package, and 19 of the official ones.
+which `ahead.sh` makes for the measurement, of all assemblies of both programs. Compiling them together gives no more than
+each for itself. Two parts are slower than the official ones. The time before the program begins is the host of .NET, which
+looks at each assembly beside the program: this one has 36, as it refers to every package, and the other one 19. What the
+setting up takes is open.
 
 **The start against the same application in Rust**, from the start of the program to the first frame, without the
 tools of the comparison, the median of several second starts:
