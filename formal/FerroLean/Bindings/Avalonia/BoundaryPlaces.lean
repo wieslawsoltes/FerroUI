@@ -9,6 +9,7 @@ import FerroLean.Bindings.Avalonia.Followed
 import FerroLean.Bindings.Avalonia.Islands
 import FerroLean.Bindings.Avalonia.ObjectPlaceResults
 import FerroLean.Bindings.Avalonia.OneTreeLaws
+import FerroLean.Bindings.Avalonia.PathTexts
 import FerroLean.Bindings.Avalonia.RecordNumbers
 import FerroLean.Bindings.Avalonia.RecordOwner
 import FerroLean.Bindings.Avalonia.Givers
@@ -106,8 +107,8 @@ def placesOf : Area → Places
         base "AvaloniaObject" "ValueSource"]
       tests := ["TestDataBinding", "TestInlinesAndMultiBindingInpc"]
       laws := [``SourceTable.an_old_number_finds_no_other_source, ``Followed.told_once_for_each_change, ``Followed.nobody_is_told_after_its_end,
-        ``Followed.event_tells_one_that_ended, ``Followed.first_followed_is_told_first, ``Followed.texts_come_as_they_were_given,
-        ``Followed.nodes_are_read_back]
+        ``Followed.event_tells_one_that_ended, ``Followed.first_followed_is_told_first, ``PathTexts.texts_come_as_they_were_given,
+        ``PathTexts.nodes_are_read_back]
       contracts := ["asked_for_with_a_number", "over_is_asked", "shown_is_followed_first", "separator_is_refused"] }
   | .styles => {
       code := [native "managed_styles" "StyleCalls", native "managed_styles" "connect", native "managed_styles" "ferro_avalonia_style_setters",

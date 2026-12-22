@@ -39,9 +39,6 @@ namespace Avalonia.Animation
         private static readonly Dictionary<long, Action?> s_runs = new();
         private static long s_number;
 
-        /// <summary>FerroUI has the functions of the class from now on.</summary>
-        internal static void Start() { }
-
         /// <summary>Gives FerroUI what the animation is now, for an object it starts on: the handle of the animation.</summary>
         internal static ulong Prepare(Animation animation, AvaloniaObject target)
         {
