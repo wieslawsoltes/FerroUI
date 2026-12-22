@@ -10,7 +10,7 @@ using FerroUI.Avalonia.Interop;
 
 namespace Avalonia.Controls
 {
-    internal static class InputArgumentsOfControls
+    internal static unsafe class InputArgumentsOfControls
     {
         [ModuleInitializer]
         internal static void Register()
@@ -35,6 +35,12 @@ namespace Avalonia.Controls
                 static (args, ref input, ref text, ref root) => args is DrawerClosingEventArgs,
                 static (args, in input) => { var e = (DrawerClosingEventArgs)args; e.Cancel = (input.Handled & 2) != 0; },
                 static (args, ref input) => { var e = (DrawerClosingEventArgs)args; if (e.Cancel) input.Handled |= 2; });
+            InputArguments.Of[typeof(SizeChangedEventArgs)] = new(
+                static (routedEvent, source, in input) => new SizeChangedEventArgs(routedEvent, (source as Interactive)!, new Size(input.X, input.Y), new Size(input.DeltaX, input.DeltaY)),
+                static (args, ref input, ref text, ref root) => { if (args is not SizeChangedEventArgs e) return false; (input.X, input.Y) = (e.PreviousSize.Width, e.PreviousSize.Height); (input.DeltaX, input.DeltaY) = (e.NewSize.Width, e.NewSize.Height); return true; });
+            InputArguments.Of[typeof(TransitionCompletedEventArgs)] = new(
+                static (routedEvent, source, in input) => new TransitionCompletedEventArgs(global::Avalonia.Controls.NativeResources.Read((ValueForm*)input.Contents + 0)!, global::Avalonia.Controls.NativeResources.Read((ValueForm*)input.Contents + 1)!, input.Count != 0),
+                static (args, ref input, ref text, ref root) => { if (args is not TransitionCompletedEventArgs e) return false; input.Count = e.HasRunToCompletion ? 1 : 0; return true; });
         }
     }
 }

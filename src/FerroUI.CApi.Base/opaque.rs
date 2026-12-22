@@ -534,7 +534,7 @@ pub fn with<T: 'static, R>(
     body(stored.as_ref())
 }
 
-/// Borrows the value behind `handle` as `&mut T` (requires an owned handle).
+/// Borrows the value behind `handle` as `&mut T` (requires a value nobody else has a share of).
 #[inline]
 pub fn with_mut<T: 'static, R>(
     handle: FerroHandle,
@@ -547,7 +547,8 @@ pub fn with_mut<T: 'static, R>(
     let mut guard = cell.try_borrow_mut().map_err(|_| borrow_conflict())?;
     match guard.as_mut() {
         Some(Stored::Owned(value)) => body(value),
-        Some(Stored::Rc(_) | Stored::Arc(_) | Stored::Static(_)) => Err(borrow_conflict()),
+        Some(Stored::Rc(value)) => body(Rc::get_mut(value).ok_or_else(borrow_conflict)?),
+        Some(Stored::Arc(_) | Stored::Static(_)) => Err(borrow_conflict()),
         None => Err(bad_handle()),
     }
 }
@@ -578,19 +579,27 @@ pub fn optional_with_mut<T: 'static, R>(
     }
 }
 
-/// Clones the `Rc<T>` behind `handle`.
+/// Clones the `Rc<T>` behind `handle`. A value the handle owns becomes shared the first time a function asks for a
+/// share of it: one function gives a value and another takes an `Rc` of the same type, and the caller has one handle.
 #[inline]
 pub fn get_rc<T: 'static>(handle: FerroHandle) -> Outcome<Rc<T>> {
     let raw = lookup(handle)?;
     let cell = raw
         .downcast_ref::<RefCell<Option<Stored<T>>>>()
         .ok_or_else(type_mismatch)?;
-    let guard = cell.try_borrow().map_err(|_| borrow_conflict())?;
-    match guard.as_ref() {
-        Some(Stored::Rc(rc)) => Ok(rc.clone()),
-        Some(_) => Err(type_mismatch()),
-        None => Err(bad_handle()),
+    match cell.try_borrow().map_err(|_| borrow_conflict())?.as_ref() {
+        Some(Stored::Rc(rc)) => return Ok(rc.clone()),
+        Some(Stored::Owned(_)) => {}
+        Some(Stored::Arc(_) | Stored::Static(_)) => return Err(type_mismatch()),
+        None => return Err(bad_handle()),
     }
+    let mut guard = cell.try_borrow_mut().map_err(|_| borrow_conflict())?;
+    let Some(Stored::Owned(value)) = guard.take() else {
+        return Err(bad_handle());
+    };
+    let shared = Rc::new(value);
+    *guard = Some(Stored::Rc(shared.clone()));
+    Ok(shared)
 }
 
 /// Clones an optional `Rc<T>` behind `handle` (`0` -> `None`).
@@ -669,7 +678,8 @@ pub fn optional_clone_value<T: Clone + 'static>(handle: FerroHandle) -> Outcome<
     }
 }
 
-/// Moves the owned value out of `handle` and retires the handle (requires refcount == 1).
+/// Moves the value out of `handle` and retires the handle (requires refcount == 1, and that nobody else has a share
+/// of the value).
 #[inline]
 pub fn take<T: 'static>(handle: FerroHandle) -> Outcome<T> {
     let raw = lookup(handle)?;
@@ -678,8 +688,10 @@ pub fn take<T: 'static>(handle: FerroHandle) -> Outcome<T> {
         .ok_or_else(type_mismatch)?;
     {
         let guard = cell.try_borrow().map_err(|_| borrow_conflict())?;
-        if !matches!(guard.as_ref(), Some(Stored::Owned(_))) {
-            return Err(borrow_conflict());
+        match guard.as_ref() {
+            Some(Stored::Owned(_)) => {}
+            Some(Stored::Rc(value)) if Rc::strong_count(value) == 1 => {}
+            _ => return Err(borrow_conflict()),
         }
     }
     let retired = retire_slot(handle)?;
@@ -692,6 +704,7 @@ pub fn take<T: 'static>(handle: FerroHandle) -> Outcome<T> {
         .take();
     match taken {
         Some(Stored::Owned(value)) => Ok(value),
+        Some(Stored::Rc(value)) => Rc::into_inner(value).ok_or_else(bad_handle),
         _ => Err(bad_handle()),
     }
 }

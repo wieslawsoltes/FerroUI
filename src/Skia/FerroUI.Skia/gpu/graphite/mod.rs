@@ -13,6 +13,8 @@ mod pipelined_layer;
 
 pub use graphite_gr_context::GraphiteGrContext;
 pub(crate) use graphite_gr_context::default_graphite_gpu_budget;
+#[cfg(feature = "graphite-dawn")]
+pub(crate) use graphite_gr_context::SharedContext;
 #[cfg(feature = "graphite-vulkan")]
 pub(crate) use graphite_gr_context::FrameTarget;
 // The Metal tests use (`gpu/metal/tests.rs`).
@@ -24,7 +26,7 @@ pub(crate) use pipelined_layer::{band_clips, band_count};
 // The Metal tests and the Graphite Vulkan tests choose the insertion with it.
 #[cfg(test)]
 pub(crate) use pipelined_layer::BandInsert;
-#[cfg(feature = "graphite-vulkan")]
+#[cfg(any(feature = "graphite-vulkan", feature = "graphite-dawn"))]
 pub(crate) use pipelined_layer::LayerTexture;
 pub(crate) use pipelined_layer::PipelinedLayerSurface;
 #[cfg(all(target_vendor = "apple", feature = "metal"))]

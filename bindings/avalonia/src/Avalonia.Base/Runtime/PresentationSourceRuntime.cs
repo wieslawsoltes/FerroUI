@@ -36,12 +36,14 @@ namespace Avalonia.Rendering
         public Visual? HitTestFirst(Point p, Visual root, Func<Visual, bool>? filter) => Test(root, p, null, isFirst: true, filter) is [var hit, ..] ? hit.VisualHit : null;
         public GeometryHitTestResult? HitTestFirst(Geometry geometry, Visual root, Func<Visual, bool>? filter) => Test(root, default, geometry, isFirst: true, filter) is [var hit, ..] ? hit : null;
 
-        private static List<GeometryHitTestResult> Test(Visual visual, Point p, Geometry? geometry, bool isFirst, Func<Visual, bool>? filter)
+        /// <summary>What is at a point of an element or meets a geometry, of the elements that count (`ferro_avalonia_hit_test`).</summary>
+        internal static List<GeometryHitTestResult> Test(Visual? visual, Point p, Geometry? geometry, bool isFirst, Func<Visual, bool>? filter, int elements = 0)
         {
+            if (visual is null) return [];
             int count;
             FerroHit* hits;
             var state = filter is null ? default : GCHandle.Alloc(filter);
-            try { hits = FerroCalls.HitTest(visual.FerroHandle, p.X, p.Y, geometry?.FerroHandle ?? 0, isFirst, (void*)GCHandle.ToIntPtr(state), &CountsCalled, &count); }
+            try { hits = FerroCalls.HitTest(visual.FerroHandle, p.X, p.Y, geometry?.FerroHandle ?? 0, isFirst, elements, (void*)GCHandle.ToIntPtr(state), &CountsCalled, &count); }
             finally { if (filter != null) state.Free(); }
             var found = new List<GeometryHitTestResult>(count);
             foreach (ref readonly var hit in new ReadOnlySpan<FerroHit>(hits, count))

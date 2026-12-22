@@ -74,3 +74,8 @@ pub mod xkb_context;
 pub use ferro_wayland_exception::FerroWaylandError;
 pub use ferro_wayland_platform_extensions::FerroWaylandPlatformExtensions;
 pub use wayland_platform_options::{WaylandPlatformOptions, WaylandRenderingMode};
+#[cfg(feature = "dawn")]
+pub use server::transient::rendering::wayland_dawn::{
+    prepare_wayland_dawn_options, resolve_wayland_dawn_backends, WaylandDawnPlatformGraphics,
+    WaylandDawnSurface, WaylandDawnSurfaceBinding, WaylandDawnSurfaceFactory, WaylandDawnSurfaceHooks,
+};

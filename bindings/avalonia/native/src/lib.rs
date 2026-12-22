@@ -29,8 +29,14 @@ pub mod managed_events;
 pub mod managed_animations;
 mod managed_binding;
 pub mod managed_content;
+mod managed_convert;
 mod managed_culture;
+#[cfg(feature = "designer-support")]
+mod managed_designer;
+#[cfg(feature = "dialogs")]
+mod managed_dialogs;
 mod managed_drawn;
+mod managed_elements;
 mod managed_fonts;
 mod managed_gestures;
 mod managed_made;
@@ -39,6 +45,7 @@ pub mod managed_object;
 mod managed_pages;
 #[cfg(feature = "color-picker")]
 mod managed_palette;
+mod managed_paths;
 mod managed_range;
 pub mod managed_hits;
 mod managed_input;
@@ -46,6 +53,7 @@ mod managed_jobs;
 mod managed_lists;
 pub mod managed_media;
 mod managed_platform;
+mod managed_storage;
 mod managed_text;
 pub mod managed_resources;
 pub mod managed_styles;
@@ -59,10 +67,17 @@ mod markup_types;
 pub mod members;
 pub mod managed_popups;
 mod managed_released;
+#[cfg(feature = "remote-protocol")]
+mod managed_remote;
 pub mod managed_reports;
 pub mod managed_search;
 pub mod managed_selection;
 pub mod managed_scroll;
+pub mod members_controls;
+#[cfg(feature = "designer-support")]
+pub mod members_designer;
+#[cfg(feature = "headless")]
+pub mod members_headless;
 mod records;
 mod net_metadata;
 pub mod ring;
@@ -82,7 +97,7 @@ pub use ferroui_skia_capi::ferro_skia_api_table;
 
 use ferroui_capi::{
     ferro_create, ferro_is_ui_thread, ferro_type_id, FerroHandle,
-    FERRO_INVALID_ARGUMENT, FERRO_NULL_POINTER, FERRO_OK, FERRO_WRONG_THREAD,
+    FERRO_INVALID_ARGUMENT, FERRO_NULL_POINTER, FERRO_WRONG_THREAD,
 };
 use std::ffi::c_char;
 
@@ -193,6 +208,8 @@ mod tests {
         records::tests::a_record_goes_with_the_last_handle();
         managed_released::tests::what_another_thread_releases_goes_with_the_next_call();
         managed_content::tests::a_child_takes_one_call();
+        managed_content::tests::texts_come_as_forms();
+        managed_convert::tests::a_conversion_is_one_call();
         records::tests::what_a_value_has_an_effect_on_outlives_the_record();
         {
             use managed_trees::tests::*;

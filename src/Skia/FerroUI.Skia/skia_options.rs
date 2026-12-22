@@ -13,12 +13,17 @@ pub const DEFAULT_FRAME_PIPELINING_BANDS: usize = 2;
 /// The most bands [`SkiaOptions::frame_pipelining_bands`] gives a frame.
 pub const MAX_FRAME_PIPELINING_BANDS: usize = 16;
 
+/// Environment variable overriding [`SkiaOptions::gpu_backend`] (`auto`, `graphite`, `ganesh`,
+/// `dawn`).
+#[cfg(feature = "dawn-interop")]
+pub const ENV_SKIA_BACKEND: &str = "FERROUI_SKIA_BACKEND";
+
 /// Preferred Skia GPU backend when more than one GPU backend (for example
-/// Graphite and Ganesh) is compiled into the binary ([`SkiaOptions::gpu_backend`], #2404).
+/// Graphite, Ganesh, or Dawn) is compiled into the binary ([`SkiaOptions::gpu_backend`], #2404, #2416).
 ///
 /// If the preferred backend is not compiled or cannot initialize on the active
 /// device, FerroUI falls back to another compiled GPU backend (never CPU raster).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum SkiaGpuBackendPreference {
     /// Let FerroUI pick the platform's default GPU backend (Graphite when
     /// compiled for the active graphics API, otherwise Ganesh).
@@ -28,18 +33,25 @@ pub enum SkiaGpuBackendPreference {
     Graphite,
     /// Prefer Skia Ganesh when compiled and supported by the device.
     Ganesh,
+    /// Prefer Skia Graphite over Google Dawn / WebGPU (`graphite-dawn` feature, #2416).
+    Dawn,
 }
 
 impl SkiaGpuBackendPreference {
-    /// Parses an environment-variable backend selector (`auto`, `graphite`, `ganesh`).
+    /// Parses an environment-variable backend selector (`auto`, `graphite`, `ganesh`, `dawn`).
     pub(crate) fn from_env_str(value: &str) -> Option<Self> {
         let trimmed = value.trim();
-        if trimmed.eq_ignore_ascii_case("auto") {
+        if trimmed.eq_ignore_ascii_case("auto") || trimmed.eq_ignore_ascii_case("default") {
             Some(Self::Auto)
         } else if trimmed.eq_ignore_ascii_case("graphite") {
             Some(Self::Graphite)
         } else if trimmed.eq_ignore_ascii_case("ganesh") {
             Some(Self::Ganesh)
+        } else if trimmed.eq_ignore_ascii_case("dawn")
+            || trimmed.eq_ignore_ascii_case("webgpu")
+            || trimmed.eq_ignore_ascii_case("graphite-dawn")
+        {
+            Some(Self::Dawn)
         } else {
             None
         }
@@ -146,11 +158,11 @@ pub struct SkiaOptions {
     /// it back when the frames are light again. A number set here is kept as it is.
     pub frame_pipelining_bands: usize,
 
-    /// Preferred Skia GPU backend when both Graphite and Ganesh are compiled
-    /// into the binary (#2404).
+    /// Preferred Skia GPU backend when multiple GPU backends (Graphite,
+    /// Ganesh, Dawn) are compiled into the binary (#2404, #2416).
     ///
     /// [`Auto`](SkiaGpuBackendPreference::Auto) by default; overridden at
-    /// runtime by `FERROUI_SKIA_BACKEND` (`auto`, `graphite`, `ganesh`) or the
+    /// runtime by `FERROUI_SKIA_BACKEND` (`auto`, `graphite`, `ganesh`, `dawn`) or the
     /// backwards-compatible `FERROUI_SKIA_VULKAN` environment variable.
     pub gpu_backend: SkiaGpuBackendPreference,
 }
@@ -222,6 +234,19 @@ impl SkiaOptions {
     /// anything other than an explicit `true` avoids them.
     pub fn should_avoid_stencil_buffers(use_stencil_buffers: Option<bool>) -> bool {
         use_stencil_buffers != Some(true)
+    }
+
+    /// Resolves the effective GPU backend preference, letting `env_override` (typically
+    /// `FERROUI_SKIA_BACKEND`) take precedence over [`gpu_backend`](Self::gpu_backend).
+    #[cfg(feature = "dawn-interop")]
+    pub fn resolve_gpu_backend(&self, env_override: Option<&str>) -> SkiaGpuBackendPreference {
+        SkiaGpuBackendPreference::resolve(self.gpu_backend, env_override, None)
+    }
+
+    /// Whether the effective options explicitly ask for Skia Graphite on Dawn / WebGPU.
+    #[cfg(feature = "dawn-interop")]
+    pub fn selects_dawn_backend(&self) -> bool {
+        self.effective_gpu_backend() == SkiaGpuBackendPreference::Dawn
     }
 }
 

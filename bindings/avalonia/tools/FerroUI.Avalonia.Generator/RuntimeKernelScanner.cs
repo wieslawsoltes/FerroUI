@@ -16,10 +16,11 @@ namespace FerroUI.Avalonia.Generator;
 internal sealed class RuntimeKernelIndex
 {
     public HashSet<string> DeclaredTypes { get; } = new(StringComparer.Ordinal);
-    /// <summary>The types of linked upstream files: they are whole, and nothing is generated for them.</summary>
+    /// <summary>The types that are whole, in linked upstream files or as they are not partial: nothing is generated for them.</summary>
     public HashSet<string> LinkedTypes { get; } = new(StringComparer.Ordinal);
     public HashSet<string> ExplicitMembers { get; } = new(StringComparer.Ordinal);
     public HashSet<string> TypesWithCtorParamCounts { get; } = new(StringComparer.Ordinal);
+    public HashSet<string> Records { get; } = new(StringComparer.Ordinal);
 
     public static RuntimeKernelIndex ScanDirectory(string runtimeDir, params string[] preprocessorSymbols)
     {
@@ -67,6 +68,14 @@ internal sealed class RuntimeKernelIndex
         var name = arity > 0 ? $"{tds.Identifier.Text}`{arity}" : tds.Identifier.Text;
         var full = string.IsNullOrEmpty(prefix) ? name : (tds.Parent is TypeDeclarationSyntax ? $"{prefix}+{name}" : $"{prefix}.{name}");
         idx.DeclaredTypes.Add(full);
+        if (tds is RecordDeclarationSyntax) idx.Records.Add(full);
+        if (!tds.Modifiers.Any(SyntaxKind.PartialKeyword)) idx.LinkedTypes.Add(full);
+        // The source generator of the functions of a library writes the interface of the class.
+        if (tds.Members.SelectMany(static member => member.AttributeLists).SelectMany(static list => list.Attributes).Any(static one => one.ArgumentList?.Arguments.Any(static a => a.NameEquals?.Name.Identifier.Text == "GenerateInterface") == true))
+        {
+            idx.DeclaredTypes.Add($"{prefix}.I{name}");
+            idx.LinkedTypes.Add($"{prefix}.I{name}");
+        }
 
         foreach (var member in tds.Members)
         {

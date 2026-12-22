@@ -30,7 +30,10 @@ internal sealed partial class AvaloniaPropertyAccessorNode : ExpressionNode, ISe
     {
         if (Source is AvaloniaObject o)
         {
-            o.SetValue(Property, value);
+            if (nodes[0] is ElementNode { IsTemplateBinding: true })
+                o.SetCurrentValue(Property, value);
+            else
+                o.SetValue(Property, value);
             return true;
         }
 

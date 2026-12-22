@@ -19,9 +19,9 @@ use std::ffi::c_void;
 use std::rc::Rc;
 
 // What an element has above it (`FerroTree` in .NET).
-const PARENT: i32 = 0;
-const VISUAL_PARENT: i32 = 1;
-const TEMPLATED_PARENT: i32 = 2;
+pub(crate) const PARENT: i32 = 0;
+pub(crate) const VISUAL_PARENT: i32 = 1;
+pub(crate) const TEMPLATED_PARENT: i32 = 2;
 const INHERITANCE_PARENT: i32 = 3;
 const LOGICAL_ROOT: i32 = 4;
 const VISUAL_ROOT: i32 = 5;
@@ -131,6 +131,13 @@ fn above(object: &FerroObject, what: i32) -> Option<Ref<FerroObject>> {
     }
 }
 
+/// [`above`] as .NET has it: of a root of .NET nothing is above but what .NET put it into.
+pub(crate) fn above_in_net(object: &FerroObject, what: i32) -> Option<Ref<FerroObject>> {
+    let found = above(object, what)?;
+    let is_hidden = matches!(what, PARENT | VISUAL_PARENT | INTERACTIVE_PARENT) && is_top(object) && !is_of_net(&found);
+    (!is_hidden).then_some(found)
+}
+
 /// The .NET object of an object, `UNKNOWN` without one.
 fn data_or_unknown(object: &FerroObject) -> isize {
     record_of(object).map(|record| record.data.get() as isize).filter(|data| *data != 0).unwrap_or(UNKNOWN)
@@ -144,12 +151,7 @@ fn data_or_unknown(object: &FerroObject) -> isize {
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_above(object: *const FerroObject, what: i32) -> isize {
     // SAFETY: the caller's.
-    let object = unsafe { &*object };
-    let Some(found) = above(object, what) else { return 0 };
-    if matches!(what, PARENT | VISUAL_PARENT | INTERACTIVE_PARENT) && is_top(object) && !is_of_net(&found) {
-        return 0;
-    }
-    data_or_unknown(&found)
+    above_in_net(unsafe { &*object }, what).map_or(0, |found| data_or_unknown(&found))
 }
 
 /// The handle of what an element has above it, with one more reference. 0 for none; UI thread only.

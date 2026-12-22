@@ -4,6 +4,7 @@
 
 use crate::managed_object::ManagedObject;
 use crate::managed_resources::ValueForm;
+use ferroui_base::data::BindingError;
 use ferroui_base::{BoxedValue, TypeInfo};
 use ferroui_capi::{ferro_type_id, FerroHandle};
 use std::any::{Any, TypeId};
@@ -92,4 +93,13 @@ pub(crate) fn write(_value: &dyn Any, _form: &mut ValueForm) -> bool {
     return crate::managed_palette::write(_value, _form);
     #[cfg(not(feature = "color-picker"))]
     false
+}
+
+/// Converts a value with a converter of these crates, or back: its number comes after those of the controls
+/// ([`crate::managed_convert::ferro_avalonia_convert`]), and `_setting` gives what is set of it, by its place.
+pub(crate) fn convert(_converter: i32, _is_back: bool, _setting: &dyn Fn(usize) -> f64, _value: Option<&BoxedValue>, _parameter: Option<&BoxedValue>) -> Result<Option<BoxedValue>, BindingError> {
+    #[cfg(feature = "color-picker")]
+    return crate::managed_palette::convert(_converter, _is_back, _setting, _value, _parameter);
+    #[cfg(not(feature = "color-picker"))]
+    Err(BindingError::message("The library was built without this converter."))
 }

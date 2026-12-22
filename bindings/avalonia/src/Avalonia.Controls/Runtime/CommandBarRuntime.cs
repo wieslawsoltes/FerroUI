@@ -15,8 +15,20 @@ namespace Avalonia.Controls
         {
             base.ElementChildrenChanged(which, at, removed, added);
             // Not among them is what FerroUI made itself, the line between the commands and the secondary ones.
-            if (which is (int)FerroBelow.Shown or (int)FerroBelow.Overflow)
-                ApplyCommandCollections([.. Below(FerroBelow.Shown).OfType<ICommandBarElement>()], [.. Below(FerroBelow.Overflow).OfType<ICommandBarElement>()]);
+            if (which is (int)FerroBelow.Shown) Arrange(_visiblePrimaryCommands);
+            else if (which is (int)FerroBelow.Overflow) Arrange(_overflowItems);
+
+            void Arrange(System.Collections.ObjectModel.ObservableCollection<ICommandBarElement> shown)
+            {
+                List<ICommandBarElement> now = [.. Below((FerroBelow)which).OfType<ICommandBarElement>()];
+                foreach (var gone in shown.Except(now).ToList()) shown.Remove(gone);
+                for (int i = 0; i < now.Count; i++)
+                {
+                    int at = shown.IndexOf(now[i]);
+                    if (at < 0) shown.Insert(i, now[i]);
+                    else if (at != i) shown.Move(at, i);
+                }
+            }
         }
     }
 }

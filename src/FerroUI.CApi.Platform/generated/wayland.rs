@@ -16,6 +16,7 @@ pub mod enums {
             1 => Ok(::ferroui_wayland::WaylandRenderingMode::Software),
             2 => Ok(::ferroui_wayland::WaylandRenderingMode::Egl),
             3 => Ok(::ferroui_wayland::WaylandRenderingMode::Vulkan),
+            4 => Ok(::ferroui_wayland::WaylandRenderingMode::Dawn),
             _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
         }
     }
@@ -26,6 +27,7 @@ pub mod enums {
             ::ferroui_wayland::WaylandRenderingMode::Software => 1,
             ::ferroui_wayland::WaylandRenderingMode::Egl => 2,
             ::ferroui_wayland::WaylandRenderingMode::Vulkan => 3,
+            ::ferroui_wayland::WaylandRenderingMode::Dawn => 4,
         }
     }
 
@@ -2405,6 +2407,18 @@ pub unsafe extern "C" fn ferro_ferro_wayland_error_to_string(this: FerroHandle, 
             buffer.set(&result)?;
             Ok(())
         })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_wayland::WaylandRenderingMode::to_string` (generated; see `include/ferroui_wayland.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_wayland_rendering_mode_to_string(this: i32, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = crate::wayland::enums::wayland_rendering_mode_from(this)?;
+        let result = ::ferroui_wayland::WaylandRenderingMode::to_string(&receiver);
+        buffer.set(&result)?;
         Ok(())
     })
 }

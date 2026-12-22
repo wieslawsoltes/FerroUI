@@ -62,6 +62,12 @@ mod ferro_view;
 mod ferro_view_input;
 
 pub use android_platform::{AndroidPlatformOptions, AndroidRenderingMode};
+#[cfg(feature = "dawn")]
+pub use platform::dawn::{
+    prepare_android_dawn_options, resolve_android_dawn_backends, AndroidDawnLifecycleState,
+    AndroidDawnPlatformGraphics, AndroidDawnSupport, AndroidDawnSurface, AndroidDawnSurfaceFactory,
+    AndroidDawnSurfaceHooks, AndroidNativeWindowGuard,
+};
 pub use application_lifetime::ApplicationLifetime;
 pub use cursor_factory::CursorFactory;
 pub use i_activity_result_handler::{

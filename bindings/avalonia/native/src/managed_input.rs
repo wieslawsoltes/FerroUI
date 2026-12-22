@@ -22,10 +22,10 @@ use ferroui_base::input::{
 };
 use ferroui_base::interactivity::{CancelRoutedEventArgs, IRoutedEventArgs, Interactive, RoutedEvent, RoutedEventArgs, RoutingStrategies};
 use ferroui_base::reactive::{Disposable, Subscription};
-use ferroui_base::{BoxedValue, FerroObject, Point, Rect, Ref, StyledElement, Upcast, Vector, Visual, WeakRef};
+use ferroui_base::{BoxedValue, FerroObject, Point, Rect, Ref, Size, StyledElement, Upcast, Vector, Visual, WeakRef};
 use ferroui_capi::{known_handle, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_NOT_SUPPORTED, FERRO_NULL_POINTER, FERRO_OK, FERRO_TYPE_MISMATCH};
 use ferroui_capi_base::{FerroBasePointerPointProperties, FerroBaseRect};
-use ferroui_controls::{Button, DrawerClosingEventArgs, MenuItem, RequestBringIntoViewEventArgs, SpinDirection, SpinEventArgs, SplitButton, TextChangedEventArgs, TextChangingEventArgs};
+use ferroui_controls::{Button, DrawerClosingEventArgs, MenuItem, NativeMenuItem, RequestBringIntoViewEventArgs, SizeChangedEventArgs, SpinDirection, SpinEventArgs, SplitButton, TextChangedEventArgs, TextChangingEventArgs, TransitionCompletedEventArgs, TrayIcon};
 use std::cell::{Cell, RefCell, UnsafeCell};
 use std::ffi::c_void;
 use std::rc::{Rc, Weak};
@@ -50,8 +50,8 @@ impl Active {
 
 /// The first number of a plain event.
 const PLAIN_EVENTS: i32 = 64;
-/// The bit of the interest of an element in plain events, whichever they are.
-const PLAIN_INTEREST: u32 = 1 << 31;
+/// The first number of an event without a bit of its own in the interest of an element: the events from here on, the plain ones too, have the last one.
+const SHARED_INTEREST: i32 = 31;
 
 // What .NET hears of an event (`how` of [`ferro_avalonia_listen`]); 1: the elements that ask for it.
 const HEARS_ELEMENTS: u32 = 1;
@@ -238,6 +238,12 @@ fn read(args: &dyn IRoutedEventArgs, kind: i32, sequence: i64) -> InputEvent {
     } else if let Some(spin) = args.downcast_ref::<SpinEventArgs>() {
         event.count = i32::from(spin.direction() == SpinDirection::Decrease);
         event.button = i32::from(spin.using_mouse_wheel());
+    } else if let Some(sized) = args.downcast_ref::<SizeChangedEventArgs>() {
+        let (before, now) = (sized.previous_size(), sized.new_size());
+        (event.x, event.y, event.delta_x, event.delta_y) = (before.width, before.height, now.width, now.height);
+    } else if let Some(shown) = args.downcast_ref::<TransitionCompletedEventArgs>() {
+        event.count = i32::from(shown.has_run_to_completion());
+        event.contents = crate::managed_content::contents_of([shown.from(), shown.to()]);
     } else if let Some(drag) = args.downcast_ref::<DragEventArgs>() {
         // The position is one in the target, which is the source.
         if let Some(target) = args.as_routed_event_args().source().and_then(|source| source.cast::<Visual>()) {
@@ -544,7 +550,7 @@ fn heard(number: i32) -> u32 {
 
 /// The bit of an event in the interest of an element.
 fn interest_bit(number: i32) -> u32 {
-    if number >= PLAIN_EVENTS { PLAIN_INTEREST } else { 1 << number }
+    1 << number.min(SHARED_INTEREST)
 }
 
 /// Has FerroUI tell .NET an event: with `how` 1 at the elements that say they hear it ([`ferro_avalonia_hears`]), with 2 at every element
@@ -588,8 +594,8 @@ pub extern "C" fn ferro_avalonia_hears(element: FerroHandle, number: i32, on: bo
         return FERRO_BAD_HANDLE;
     };
     let bit = interest_bit(number);
-    // The plain events have one bit, which another of them may need.
-    change_interest(&object, |interest| if on { interest | bit } else if number >= PLAIN_EVENTS { interest } else { interest & !bit });
+    // Another event may need the bit several have.
+    change_interest(&object, |interest| if on { interest | bit } else if number >= SHARED_INTEREST { interest } else { interest & !bit });
     if on {
         ferro_avalonia_listen(number, HEARS_ELEMENTS);
     }
@@ -768,6 +774,12 @@ fn command_of(object: &FerroObject) -> Option<Option<Rc<dyn ICommand>>> {
     if let Some(item) = object.downcast_ref::<MenuItem>() {
         return Some(item.command());
     }
+    if let Some(item) = object.downcast_ref::<NativeMenuItem>() {
+        return Some(item.command());
+    }
+    if let Some(icon) = object.downcast_ref::<TrayIcon>() {
+        return Some(icon.command());
+    }
     object.downcast_ref::<SplitButton>().map(SplitButton::command)
 }
 
@@ -776,6 +788,10 @@ fn set_command(object: &FerroObject, command: Option<Rc<dyn ICommand>>) {
         button.set_command(command);
     } else if let Some(item) = object.downcast_ref::<MenuItem>() {
         item.set_command(command);
+    } else if let Some(item) = object.downcast_ref::<NativeMenuItem>() {
+        item.set_command(command);
+    } else if let Some(icon) = object.downcast_ref::<TrayIcon>() {
+        icon.set_command(command);
     } else if let Some(button) = object.downcast_ref::<SplitButton>() {
         button.set_command(command);
     }
@@ -917,6 +933,12 @@ unsafe fn args_for(event: &InputEvent, element: &Ref<Interactive>, root: Option<
     } else if known.event_args_is::<SpinEventArgs>() {
         let direction = if event.count == 0 { SpinDirection::Increase } else { SpinDirection::Decrease };
         Box::new(SpinEventArgs::with_event_and_mouse_wheel(Some(&known), direction, event.button != 0))
+    } else if known.event_args_is::<SizeChangedEventArgs>() {
+        let (before, now) = (Size::new(event.x, event.y), Size::new(event.delta_x, event.delta_y));
+        Box::new(SizeChangedEventArgs::new(&known, source(), before, now))
+    } else if known.event_args_is::<TransitionCompletedEventArgs>() {
+        // The contents are in the arguments .NET made, which its handlers get; FerroUI has no handler that reads them.
+        Box::new(TransitionCompletedEventArgs::new(None, None, event.count != 0))
     } else if known.event_args_is::<SwipeGestureEventArgs>() {
         Box::new(SwipeGestureEventArgs::new(event.count, delta, place))
     } else if known.event_args_is::<SwipeGestureEndedEventArgs>() {
@@ -1123,12 +1145,18 @@ pub(crate) mod tests {
         let gestures = ["Pinch", "PinchEnded", "PullGesture", "PullGestureEnded", "ScrollGesture", "ScrollGestureEnded", "ScrollGestureInertiaStarting", "SwipeGesture", "SwipeGestureEnded"];
         let named = [("SplitView", "PaneClosing"), ("TextBox", "TextChanged"), ("TextBox", "TextChanging"), ("Expander", "Expanding"), ("Button", "Click")];
         let named = gestures.map(|name| ("InputElement", name)).into_iter().chain(named).map(|(owner, name)| plain_number(owner, name).unwrap_or_else(|| panic!("no {name}")));
-        for kind in (0..=events::UNLOADED).filter(|kind| !others.contains(kind)).chain(named) {
+        for kind in (0..=events::SIZE_CHANGED).filter(|kind| !others.contains(kind)).chain(named) {
             let known = event_of(kind).unwrap();
             // SAFETY: the event has no text.
             let args = unsafe { args_for(&InputEvent { kind, sequence: -1, ..empty_event() }, &button, None) }.unwrap();
             assert!(args.query_args(known.event_args_type()).is_some(), "{} has arguments of another class", known.name());
         }
+    }
+
+    #[test]
+    fn events_without_a_bit_of_their_own_share_the_last_one() {
+        assert!((0..SHARED_INTEREST).all(|number| interest_bit(number) == 1 << number));
+        assert!([events::SIZE_CHANGED, PLAIN_EVENTS, PLAIN_EVENTS + 40].iter().all(|&number| interest_bit(number) == 1 << 31));
     }
 
     #[test]

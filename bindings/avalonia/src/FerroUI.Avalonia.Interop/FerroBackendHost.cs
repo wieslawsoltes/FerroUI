@@ -7,7 +7,8 @@ public static partial class FerroBackendHost
     public static FerroRenderingBackend ConfiguredRenderer { get; set; }
     /// <summary>The theme FerroUI gives an application before the styles of that. One with a theme in its styles needs none.</summary>
     public static FerroThemeKind ConfiguredTheme { get; set; }
-    public static FerroHeadless HeadlessFlags { get; set; }
+    /// <summary>The options of the platform without a screen, which FerroUI reads where the application changes them.</summary>
+    public static FerroOwned? HeadlessOptions { get; set; }
 
     private static volatile bool s_isInitialized;
 
@@ -18,7 +19,7 @@ public static partial class FerroBackendHost
         if (!FerroNative.IsAvailable || s_isInitialized && !FerroNative.IsUiThread) return;
         if (ConfiguredWindowing != FerroWindowingBackend.Headless) FerroStart.Hold();
         FerroCulture.Send();
-        FerroNative.InitBackend((int)ConfiguredWindowing, (int)ConfiguredRenderer, (int)ConfiguredTheme, (ulong)HeadlessFlags);
+        FerroNative.InitBackend((int)ConfiguredWindowing, (int)ConfiguredRenderer, (int)ConfiguredTheme, HeadlessOptions?.Handle ?? 0);
         s_isInitialized = true;
         FerroNative.EnsureUiInitialized();
         FerroNative.Start();

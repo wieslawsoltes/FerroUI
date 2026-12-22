@@ -134,6 +134,8 @@ enum GateSurface {
     #[cfg(target_os = "macos")]
     Metal(Arc<ferroui_metal::offscreen::OffscreenMetalSurface>),
     Vulkan(Arc<ferroui_vulkan::offscreen::OffscreenVulkanSurface>),
+    #[cfg(feature = "graphite-dawn")]
+    Dawn(Arc<ferroui_dawn::offscreen::OffscreenDawnSurface>),
 }
 
 impl GateSurface {
@@ -145,8 +147,13 @@ impl GateSurface {
         std::env::var("GATE_SURFACE").is_ok_and(|value| value.trim() == "vulkan")
     }
 
+    fn dawn() -> bool {
+        cfg!(feature = "graphite-dawn")
+            && std::env::var("GATE_SURFACE").is_ok_and(|value| value.trim() == "dawn")
+    }
+
     fn has_device_wait() -> bool {
-        Self::metal() || Self::vulkan()
+        Self::metal() || Self::vulkan() || Self::dawn()
     }
 
     fn label() -> &'static str {
@@ -154,6 +161,8 @@ impl GateSurface {
             "Metal surface"
         } else if Self::vulkan() {
             "Vulkan surface"
+        } else if Self::dawn() {
+            "Dawn surface"
         } else {
             "raster framebuffer"
         }
@@ -174,6 +183,10 @@ impl GateSurface {
                 |reason| panic!("GATE_SURFACE=vulkan needs a Vulkan device with VK_EXT_headless_surface: {reason}"),
             );
             return Some(graphics);
+        }
+        #[cfg(feature = "graphite-dawn")]
+        if Self::dawn() {
+            return Some(ferroui_skia::gpu::dawn::native_offscreen_dawn_graphics());
         }
         None
     }
@@ -197,6 +210,15 @@ impl GateSurface {
             window_impl.setup_surfaces(vec![surface.clone() as Arc<dyn IPlatformRenderSurface>]);
             return GateSurface::Vulkan(surface);
         }
+        #[cfg(feature = "graphite-dawn")]
+        if Self::dawn() {
+            use ferroui_dawn::offscreen::OffscreenDawnPresentation;
+            let size = PixelSize::new((WIDTH * SCALING) as i32, (HEIGHT * SCALING) as i32);
+            let pres = if keep_last { OffscreenDawnPresentation::Kept } else { OffscreenDawnPresentation::Drawn };
+            let surface = ferroui_skia::gpu::dawn::native_offscreen_dawn_surface(size, SCALING, pres);
+            window_impl.setup_surfaces(vec![surface.clone() as Arc<dyn IPlatformRenderSurface>]);
+            return GateSurface::Dawn(surface);
+        }
         let frames = Arc::new(AtomicU32::new(0));
         let last_rgba = Arc::new(Mutex::new(None));
         window_impl.setup_surfaces(vec![Arc::new(RasterSurface {
@@ -213,6 +235,8 @@ impl GateSurface {
             #[cfg(target_os = "macos")]
             GateSurface::Metal(surface) => surface.frames(),
             GateSurface::Vulkan(surface) => surface.frames(),
+            #[cfg(feature = "graphite-dawn")]
+            GateSurface::Dawn(surface) => surface.frames(),
         }
     }
 
@@ -222,6 +246,8 @@ impl GateSurface {
             #[cfg(target_os = "macos")]
             GateSurface::Metal(surface) => surface.waited(),
             GateSurface::Vulkan(surface) => surface.waited(),
+            #[cfg(feature = "graphite-dawn")]
+            GateSurface::Dawn(surface) => surface.waited(),
         }
     }
 
@@ -237,6 +263,11 @@ impl GateSurface {
                 (sz, px, true)
             }
             GateSurface::Vulkan(surface) => {
+                let Some((sz, px)) = surface.last_frame() else { return };
+                (sz, px, false)
+            }
+            #[cfg(feature = "graphite-dawn")]
+            GateSurface::Dawn(surface) => {
                 let Some((sz, px)) = surface.last_frame() else { return };
                 (sz, px, false)
             }

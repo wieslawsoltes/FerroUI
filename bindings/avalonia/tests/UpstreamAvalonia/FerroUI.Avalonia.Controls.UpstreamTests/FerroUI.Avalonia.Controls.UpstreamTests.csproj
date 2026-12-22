@@ -52,6 +52,8 @@
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/NotificationsTests.cs" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/PanelTests.cs" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/Platform/DefaultMenuInteractionHandlerTests.cs" />
+    <!-- Names and bookmarks of files: internal functions of the original. They are FerroUI's here, with these tests (src/FerroUI.Base/platform/storage/file_io/storage_provider_helper_tests.rs). -->
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/Platform/StorageProviderHelperTests.cs" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/PresentationSourceTests.cs" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/Presenters/ContentPresenterTests_InTemplate.cs" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/Presenters/TableViewColumnWidthLimitTests.cs" />

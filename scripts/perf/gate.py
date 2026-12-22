@@ -301,7 +301,7 @@ BROWSER_SCRIPT = Path("scripts/browser/navigation-cost.mjs")
 #   by several percent, and the shortest operations are within reach of the timer and the loop.
 
 FRAME_FACTORS = {"ui_ms_per_frame": 1.0, "render_ms_per_frame": 1.5, "wall_ms_per_frame": 1.0,
-                 # On GPU surfaces (`--surface metal` or `--surface vulkan`): the part of the render
+                 # On GPU surfaces (`--surface metal`, `--surface vulkan`, or `--surface dawn`): the part of the render
                  # time a frame waited for the device to draw it.
                  "device_wait_ms_per_frame": 1.5}
 FRAME_FLOOR_MS = 0.05
@@ -781,6 +781,23 @@ BACKEND_FEATURES = {
 }
 
 
+SURFACES = ("raster", "metal", "vulkan", "dawn")
+SURFACE_FEATURES = {
+    "dawn": "graphite-dawn",
+}
+
+
+def surface_args(surface: str, args: list[str]) -> list[str]:
+    """`args` with the Cargo feature required by `surface`, for a command of the frame benchmarks
+    or of the gauntlet's frame gate."""
+    package = next((name for name in (FRAMES_PACKAGE, GATE_PACKAGE) if name in args), None)
+    feature = SURFACE_FEATURES.get(surface)
+    if feature is None or package is None:
+        return args
+    at = args.index(package) + 1
+    return [*args[:at], "--features", feature, *args[at:]]
+
+
 def backend_args(side: Side, args: list[str]) -> list[str]:
     """`args` with the feature of the backend of `side`, for a command of the frame benchmarks or
     of the gauntlet's frame gate."""
@@ -989,8 +1006,9 @@ def run_cargo(
     them and runs again; a build is given the time it takes. With `--resume` the output of a
     measuring run is kept, and a run that was kept is not made again. `shared` is the folder of
     the runs of this base that later gates reuse (`base_cache_folder`)."""
-    # The backend of the side is part of the command and of what a kept run is found by.
-    args, env = backend_args(side, args), {**env, **backend_env(side)}
+    # The backend and GPU surface of the side are part of the command and of what a kept run is found by.
+    args = surface_args(env.get("GATE_SURFACE", "raster"), backend_args(side, args))
+    env = {**env, **backend_env(side)}
     if not measuring:
         return run_cargo_once(side, args, env, log, echo, None)
     kept = kept_output(side, args, env, log)
@@ -2370,13 +2388,14 @@ def main() -> int:
     parser.add_argument("--warmup", type=int, help="GATE_WARMUP of the frame gate (its default: 60)")
     parser.add_argument(
         "--surface",
-        choices=("raster", "metal", "vulkan"),
+        choices=SURFACES,
         default="raster",
         help="the surface of the frame gate's window: raster (a framebuffer in memory; a GPU backend reads every frame "
         "back into it), metal (macOS: a Metal texture not on screen, drawn as the window of the platform is, each "
-        "frame waiting until the device has drawn it, without a readback), or vulkan (cross-platform: a "
+        "frame waiting until the device has drawn it, without a readback), vulkan (cross-platform: a "
         "VK_EXT_headless_surface Vulkan swapchain not on screen, each frame waiting until the device has drawn it, "
-        "without a readback)",
+        "without a readback), or dawn (a Dawn / WebGPU texture not on screen with Skia Graphite Dawn, waiting until "
+        "the device has drawn each frame, without a readback)",
     )
     parser.add_argument("--scratch", help="the folder of the base worktree, the target folders and the logs (default: ../ferroui-gate-scratch)")
     parser.add_argument("--copy-gate", action="store_true", help="copy the candidate's frame gate into the base even when the base has one")
@@ -2429,6 +2448,8 @@ def surface_description(surface: str) -> str:
             "a Vulkan headless surface not on screen (`VK_EXT_headless_surface`, each frame waits "
             "until the device has drawn it, no readback). "
         )
+    if surface == "dawn":
+        return "a Dawn (WebGPU) surface not on screen (each frame waits until the device has drawn it, no readback). "
     return "a raster framebuffer (a GPU backend reads each frame back into it). "
 
 
@@ -2501,7 +2522,7 @@ def gate(options: argparse.Namespace) -> int:
     }
     if options.tdg_filter:
         env["tdg"]["FERROUI_BENCH_FILTER"] = options.tdg_filter
-    if options.surface in ("metal", "vulkan"):
+    if options.surface in ("metal", "vulkan", "dawn"):
         env["frames"]["GATE_SURFACE"] = options.surface
         env["gauntlet"]["GATE_SURFACE"] = options.surface
     for suite in ("gauntlet", "frames"):

@@ -101,7 +101,8 @@ internal static partial class Program
         Run("54. Who Gives a Value Is the Same on Both Sides", TestWhoGivesAValue);
         Run("55. What Is Shown Stays Without Holders", TestShownStaysWithoutHolders);
         Run("56. Lengths, Weights, Points and States Are One Value on Both Sides", TestSmallValues);
-        Run("57. The Color Picker: Palettes, Overrides, Events, Converters & XAML", TestColorPicker);
+        Run("57. Keys, Gestures, Their Names & Points", TestKeysAndPoints);
+        Run("58. The Color Picker: Palettes, Overrides, Events, Converters & XAML", TestColorPicker);
 
         Console.WriteLine("========================================================================");
         Console.WriteLine($"RESULT: {_passed} passed, {_failed} failed");

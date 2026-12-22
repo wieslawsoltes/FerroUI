@@ -1,15 +1,21 @@
-//! The palettes of the color picker. One of FerroUI goes to a view as it is, by its handle; one of an application is an object of .NET, which
+//! The palettes and the converters of the color picker. One of FerroUI goes to a view as it is, by its handle; one of an application is an object of .NET, which
 //! FerroUI asks for its colors through the functions .NET gives once. The colors a view shows are a list of FerroUI, which .NET reads where
 //! it lies.
 
 use crate::managed_object::{Form, ManagedObject};
 use crate::managed_resources::ValueForm;
 use ferroui_base::collections::FerroList;
-use ferroui_base::media::Color;
-use ferroui_base::BoxedValue;
+use ferroui_base::data::converters::IValueConverter;
+use ferroui_base::data::core::{ValueType, ValueTypes};
+use ferroui_base::data::BindingError;
+use ferroui_base::media::{Color, IBrush};
+use ferroui_base::utilities::CultureInfo;
+use ferroui_base::{BoxedValue, FerroProperty};
 use ferroui_capi::FerroHandle;
 use ferroui_capi_base::opaque;
-use ferroui_controls_color_picker::IColorPalette;
+use ferroui_controls_color_picker::converters::{ColorToDisplayNameConverter, ColorToHexConverter, DoNothingForNullConverter, ToBrushConverter, ToColorConverter};
+use ferroui_controls_color_picker::primitives::converters::{AccentColorConverter, ContrastBrushConverter};
+use ferroui_controls_color_picker::{AlphaComponentPosition, IColorPalette};
 use std::any::{Any, TypeId};
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -128,6 +134,39 @@ pub(crate) fn write(value: &dyn Any, form: &mut ValueForm) -> bool {
     true
 }
 
+/// Converts a value, or back, with one of the converters: 6 for the name of a color, 7 for its hexadecimal text (whether its alpha comes last,
+/// whether it has one), 8 for nothing to be done without a value, 9 for a brush, 10 for a color, 11 for a shade of an accent color, and 12 for a
+/// brush that is seen on a color (the alpha from which on that counts).
+pub(crate) fn convert(converter: i32, is_back: bool, setting: &dyn Fn(usize) -> f64, value: Option<&BoxedValue>, parameter: Option<&BoxedValue>) -> Result<Option<BoxedValue>, BindingError> {
+    // An object that is a brush is one for the converters.
+    let brush = |value: &BoxedValue| ValueTypes::try_cast(value, ValueType::of::<Rc<dyn IBrush>>()).unwrap_or_else(|| value.clone());
+    let (value, parameter) = (value.map(brush), parameter.map(brush));
+    let culture = CultureInfo::invariant_culture();
+    let run = |converter: &dyn IValueConverter| {
+        let (value, to, parameter) = (value.as_ref(), ValueType::object(), parameter.as_ref());
+        if is_back { converter.convert_back(value, to, parameter, &culture) } else { converter.convert(value, to, parameter, &culture) }
+    };
+    match converter {
+        6 => run(&ColorToDisplayNameConverter::new()),
+        7 => {
+            let hex = ColorToHexConverter::new();
+            hex.set_alpha_position(if setting(0) == 0.0 { AlphaComponentPosition::Leading } else { AlphaComponentPosition::Trailing });
+            hex.set_is_alpha_visible(setting(1) != 0.0);
+            run(&hex)
+        }
+        8 => run(&DoNothingForNullConverter::new()),
+        9 => run(&ToBrushConverter::new()),
+        10 => run(&ToColorConverter::new()),
+        11 => run(&AccentColorConverter::new()),
+        12 => {
+            let contrast = ContrastBrushConverter::new();
+            contrast.set_alpha_threshold(setting(0) as u8);
+            run(&contrast)
+        }
+        _ => Ok(Some(FerroProperty::unset_value())),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -167,5 +206,23 @@ mod tests {
         // SAFETY: the colors lie there until the next call.
         assert_eq!(unsafe { std::slice::from_raw_parts(form.value as *const Color, 2) }, colors);
         assert!(!write(&0i32, &mut form));
+    }
+
+    #[test]
+    fn a_converter_has_the_settings_of_its_object() {
+        let red: BoxedValue = Rc::new(Color::from_rgb(255, 0, 0));
+        let text = |settings: [f64; 2]| {
+            let text = convert(7, false, &|place| settings[place], Some(&red), None).ok().flatten().expect("a text");
+            text.downcast_ref::<String>().cloned()
+        };
+        assert_eq!(text([0.0, 1.0]).as_deref(), Some("FFFF0000"));
+        assert_eq!(text([1.0, 1.0]).as_deref(), Some("FF0000FF"));
+        assert_eq!(text([0.0, 0.0]).as_deref(), Some("FF0000"));
+        let back: BoxedValue = Rc::new("#00FF00".to_string());
+        let color = convert(7, true, &|_| 0.0, Some(&back), None).ok().flatten().expect("a color");
+        assert_eq!(color.downcast_ref::<Color>(), Some(&Color::from_rgb(0, 255, 0)));
+        // One that gives its value back gives the same object.
+        let same = convert(8, false, &|_| 0.0, Some(&red), None).ok().flatten().expect("the value");
+        assert!(Rc::ptr_eq(&same, &red));
     }
 }

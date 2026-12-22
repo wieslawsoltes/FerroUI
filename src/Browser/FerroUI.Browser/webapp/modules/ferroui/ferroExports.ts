@@ -14,6 +14,7 @@
 // loaded into the worker (scripts/browser/threads/ferroui-worker-attach.js).
 export interface FerroRuntime {
     GL?: any;
+    WebGPU?: any;
     // The memory of the module (Emscripten's `wasmMemory`, a WebAssembly.Memory), read through
     // `FerroExports.heapU8()`.
     wasmMemory?: { readonly buffer: ArrayBufferLike };

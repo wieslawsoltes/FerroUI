@@ -4,6 +4,8 @@ import FerroLean.Src.Windows.FerroUIWin32.AutomationFiles
 import FerroLean.Src.Windows.FerroUIWin32.Com
 import FerroLean.Src.Windows.FerroUIWin32.DComposition
 import FerroLean.Src.Windows.FerroUIWin32.DCompositionFiles
+import FerroLean.Src.Windows.FerroUIWin32.Dawn
+import FerroLean.Src.Windows.FerroUIWin32.DawnFiles
 import FerroLean.Src.Windows.FerroUIWin32.DirectX
 import FerroLean.Src.Windows.FerroUIWin32.DirectXFiles
 import FerroLean.Src.Windows.FerroUIWin32.Input

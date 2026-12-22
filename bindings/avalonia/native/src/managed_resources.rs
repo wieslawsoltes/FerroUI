@@ -9,22 +9,20 @@ use crate::managed::managed_of;
 use crate::managed_object::{Form, ManagedObject, ObjectData};
 use crate::managed_styles::are_equal;
 use crate::slots::{kind_of, kind_of_value, take, write_value};
-use crate::store::{number_of as number_of_property, own_beside, priority_of};
+use crate::store::{keep_following, number_of as number_of_property, own_beside, priority_of};
 use ferroui_base::controls::{
     element_answers_changed, element_answers_version, resource_answers_version, IDeferredContent, IResourceHost, IResourceNode, IResourceProvider, IThemeVariantProvider, ResourceDictionary, ResourceHostRef, ResourceKey, ResourceProvider, ResourceProviderImpl,
     ResourceValue, ResourcesChangedEventArgs,
 };
-use ferroui_base::data::converters::IValueConverter;
 use ferroui_base::data::core::{ValueType, ValueTypes};
 use ferroui_base::data::BindingPriority;
 use ferroui_base::media::IBrush;
 use ferroui_base::metadata::{from_markup_value, IServiceProvider};
 use ferroui_base::reactive::{IDisposable, Subscription, Disposable};
 use ferroui_base::styling::{ControlTheme, Setter, SetterValue, StyleBase, StyleHostRef, Styles, ThemeVariant};
-use ferroui_base::utilities::{CultureInfo, HandlerList};
-use ferroui_base::{AnyValue, BoxedValue, DoNothingType, FerroLocator, FerroObject, FerroObjectImpl, FerroProperty, Ref, StyledElement, TypeInfo, UnsetValueType, Upcast, WeakRef};
-use ferroui_capi::{call, handle_of, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_OK, FERRO_TYPE_MISMATCH};
-use ferroui_capi_base::opaque;
+use ferroui_base::utilities::HandlerList;
+use ferroui_base::{AnyValue, BoxedValue, FerroLocator, FerroObject, FerroObjectImpl, FerroProperty, Ref, StyledElement, TypeInfo, Upcast, WeakRef};
+use ferroui_capi::{call, handle_of, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT};
 use ferroui_controls::{Application, IGlobalDataTemplates, TopLevel};
 use ferroui_markup_xaml::converters::ColorToBrushConverter;
 use ferroui_markup_xaml::data::ResourceAdapter;
@@ -474,51 +472,12 @@ pub(crate) unsafe fn value_of(form: &ValueForm) -> ResourceValue {
     }
 }
 
-/// Has a converter of FerroUI convert a value of .NET, or back. What is made lies in `out` until the next call: `what` is 8 for no value at
-/// all, 9 for nothing to be done, and 10 for the value that was given. UI thread only.
-///
-/// # Safety
-/// The forms are readable and `out` is writable.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_convert(converter: FerroHandle, is_back: bool, value: *const ValueForm, parameter: *const ValueForm, out: *mut ValueForm) -> FerroStatus {
-    // SAFETY: the caller's.
-    let (value, parameter) = unsafe { (value_of(&*value), value_of(&*parameter)) };
-    let mut made = ValueForm::none();
-    let mut is_done = true;
-    let status = call(|| {
-        // An object that is a brush is one for the converters.
-        let value = value.map(|value| ValueTypes::try_cast(&value, ValueType::of::<Rc<dyn IBrush>>()).unwrap_or(value));
-        let answer = opaque::with_dyn::<dyn IValueConverter, _>(converter, |converter| {
-            let (to, culture) = (ValueType::of::<Option<BoxedValue>>(), CultureInfo::current_formatting());
-            let answer = if is_back { converter.convert_back(value.as_ref(), to, parameter.as_ref(), &culture) } else { converter.convert(value.as_ref(), to, parameter.as_ref(), &culture) };
-            Ok(answer.unwrap_or_else(|_| Some(FerroProperty::unset_value())))
-        });
-        let Ok(answer) = answer else {
-            is_done = false;
-            return;
-        };
-        made.what = match (&answer, &value) {
-            (Some(answer), _) if answer.is::<UnsetValueType>() => 8,
-            (Some(answer), _) if answer.is::<DoNothingType>() => 9,
-            (Some(answer), Some(value)) if is_same(answer, value) => 10,
-            _ => {
-                LAST.with(|last| {
-                    last.replace(answer);
-                    is_done = write(&last.borrow(), &mut made);
-                });
-                return;
-            }
-        };
-    });
-    // SAFETY: the caller's.
-    unsafe { *out = made };
-    if status == FERRO_OK && !is_done { FERRO_TYPE_MISMATCH } else { status }
-}
-
-/// Whether two values are the same object: the same value, or the same brush in it.
-fn is_same(one: &BoxedValue, other: &BoxedValue) -> bool {
-    let brush = |value: &BoxedValue| value.downcast_ref::<Rc<dyn IBrush>>().cloned();
-    Rc::ptr_eq(one, other) || brush(one).zip(brush(other)).is_some_and(|(one, other)| std::ptr::addr_eq(Rc::as_ptr(&one), Rc::as_ptr(&other)))
+/// [`write()`] for a value nothing else keeps: its text lies there until the next one is written.
+pub(crate) fn write_kept(value: ResourceValue, out: &mut ValueForm) -> bool {
+    let is_written = write(&value, out);
+    let before = LAST.with(|last| last.replace(value));
+    drop(before);
+    is_written
 }
 
 /// Writes a resource for .NET: whether it has a form there.
@@ -1034,8 +993,8 @@ pub unsafe extern "C" fn ferro_avalonia_dictionary_put(dictionary: *const FerroO
     if is_there { FERRO_INVALID_ARGUMENT } else { status }
 }
 
-/// Whether a dictionary has a key of its own (0), takes the resource with it out and says whether it was there (1), takes out all of them
-/// (2), or says how many there are (3); `key` is the number of a key for the first two. UI thread only.
+/// Whether a dictionary has a key of its own (0), takes the resource with it out and says whether it was there (1), or says how many there
+/// are (3); `key` is the number of a key for the first two. UI thread only.
 ///
 /// # Safety
 /// `dictionary` is the address of one.
@@ -1048,10 +1007,6 @@ pub unsafe extern "C" fn ferro_avalonia_dictionary_ask(dictionary: *const FerroO
         answer = match what {
             0 => i32::from(key_at(key).is_some_and(|key| dictionary.contains_key(&key))),
             1 => i32::from(key_at(key).is_some_and(|key| dictionary.remove(&key))),
-            2 => {
-                dictionary.clear();
-                0
-            }
             _ => dictionary.count() as i32,
         }
     });
@@ -1417,12 +1372,16 @@ pub(crate) unsafe fn add_following(style: &StyleBase, property: &'static FerroPr
 }
 
 /// Has a property of an object follow the resource with the number of a key: the number of what does, for `ferro_avalonia_store_end`, 0 for
-/// a failure. UI thread only.
+/// a failure. `expression` is what .NET has for it, which is kept as long. UI thread only.
 ///
 /// # Safety
-/// The addresses are those of an object and a property.
+/// The addresses are those of an object, a property and the form of an object of .NET.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_resource_follow(object: *const FerroObject, property: *const FerroProperty, key: i32, variant: i32, place: FerroHandle, priority: i32) -> i64 {
+pub unsafe extern "C" fn ferro_avalonia_resource_follow(
+    object: *const FerroObject, property: *const FerroProperty, key: i32, variant: i32, place: FerroHandle, priority: i32, expression: *const Form,
+) -> i64 {
+    // SAFETY: the caller's.
+    let expression = ManagedObject::new(unsafe { *expression });
     let Some(priority) = priority_of(priority) else { return 0 };
     // SAFETY: the caller's; a property lives as long as the program.
     let (object, property): (&FerroObject, &'static FerroProperty) = unsafe { (&*object, &*property) };
@@ -1430,13 +1389,7 @@ pub unsafe extern "C" fn ferro_avalonia_resource_follow(object: *const FerroObje
     call(|| {
         let Some(ResourceReference(following, own)) = following(property, key, variant, place, priority) else { return };
         let own = own_beside(property).zip(own).map(|(beside, own)| object.bind_binding(beside, &*own));
-        let following = object.bind_binding(property, &*following);
-        number = crate::store::keep_lease(object, Disposable::create(move || {
-            following.dispose();
-            if let Some(own) = &own {
-                own.dispose();
-            }
-        }));
+        number = keep_following(object, own, object.bind_binding(property, &*following), expression);
     });
     number
 }

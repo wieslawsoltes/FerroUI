@@ -35,6 +35,7 @@ pub mod enums {
             1 => Ok(::ferroui_android::AndroidRenderingMode::Software),
             2 => Ok(::ferroui_android::AndroidRenderingMode::Egl),
             3 => Ok(::ferroui_android::AndroidRenderingMode::Vulkan),
+            4 => Ok(::ferroui_android::AndroidRenderingMode::Dawn),
             _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
         }
     }
@@ -45,6 +46,7 @@ pub mod enums {
             ::ferroui_android::AndroidRenderingMode::Software => 1,
             ::ferroui_android::AndroidRenderingMode::Egl => 2,
             ::ferroui_android::AndroidRenderingMode::Vulkan => 3,
+            ::ferroui_android::AndroidRenderingMode::Dawn => 4,
         }
     }
 
@@ -587,6 +589,18 @@ pub unsafe extern "C" fn ferro_android_keyboard_device_convert_key(key: i32, out
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_android::platform::AndroidKeyboardDevice::convert_key(key);
         out.set(::ferroui_capi_base::enums::key_to(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_android::AndroidRenderingMode::to_string` (generated; see `include/ferroui_android.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_android_rendering_mode_to_string(this: i32, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = crate::android::enums::android_rendering_mode_from(this)?;
+        let result = ::ferroui_android::AndroidRenderingMode::to_string(&receiver);
+        buffer.set(&result)?;
         Ok(())
     })
 }

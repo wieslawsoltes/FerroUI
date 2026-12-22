@@ -11,6 +11,11 @@ namespace Avalonia.Controls
 {
     unsafe partial class ColorView
     {
+        static ColorView()
+        {
+            var calls = new PaletteCalls { ColorCount = &ColorCountCalled, ShadeCount = &ShadeCountCalled, GetColor = &GetColorCalled };
+            FerroImports.PaletteCalls(&calls);
+        }
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
         private static int ColorCountCalled(FerroObjectForm* p0)
         {
@@ -28,13 +33,6 @@ namespace Avalonia.Controls
         {
             try { if (default(FerroHeld).Read(in *p0, 0) is IColorPalette o0) *(Color*)p3 = o0.GetColor(p1, p2); }
             catch (Exception e) { FerroElementBridge.Failed(e); }
-        }
-
-        /// <summary>FerroUI has what it calls before the first object of the class is there.</summary>
-        static ColorView()
-        {
-            PaletteCalls calls = new() { ColorCount = &ColorCountCalled, ShadeCount = &ShadeCountCalled, GetColor = &GetColorCalled };
-            FerroImports.PaletteCalls(&calls);
         }
     }
 }

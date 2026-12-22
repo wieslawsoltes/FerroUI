@@ -1,6 +1,7 @@
 import { BrowserRenderingMode } from "./renderingMode";
 import { WebGlRenderTarget } from "./webGlRenderTarget";
 import { WebGpuRenderTarget } from "./webGpuRenderTarget";
+import { SkiaWebGpuRenderTarget } from "./skiaWebGpuRenderTarget";
 import { WebRenderTarget } from "./webRenderTarget";
 import { SoftwareRenderTarget } from "./softwareRenderTarget";
 import { FerroExports } from "../ferroExports";
@@ -16,6 +17,9 @@ export class WebRenderTargetRegistry {
     }); } = {};
 
     private static nextId = 1;
+    // Target ids currently awaiting asynchronous WebGPU adapter/device acquisition on this thread.
+    // Removing an id from this set cancels registration if `unregister(id)` arrives mid-flight.
+    private static readonly pendingAsyncTargets = new Set<number>();
 
     // Not in the original, which waits for its render worker before it creates a view. Here the
     // start of the application cannot wait for a thread, so a canvas may be created for a render
@@ -48,6 +52,21 @@ export class WebRenderTargetRegistry {
             WebRenderTargetRegistry.registry[id] = {
                 canvas
             };
+            if (preferredModes.includes(BrowserRenderingMode.DawnWebGPU)) {
+                WebRenderTargetRegistry.pendingAsyncTargets.add(id);
+                void WebRenderTargetRegistry.createRenderTargetAsync(
+                    id, canvas, preferredModes, WebRenderTargetRegistry.failIfMajorPerformanceCaveat
+                ).then(target => {
+                    if (!WebRenderTargetRegistry.pendingAsyncTargets.delete(id)) {
+                        target.release();
+                        return;
+                    }
+                    WebRenderTargetRegistry.targets[id] = target;
+                    FerroExports.CanvasHelper?.OnRenderTargetRegistered(
+                        id, WebRenderTargetRegistry.targetKindOf(target));
+                });
+                return id;
+            }
             WebRenderTargetRegistry.targets[id] = WebRenderTargetRegistry.createRenderTarget(
                 id, canvas, preferredModes, WebRenderTargetRegistry.failIfMajorPerformanceCaveat);
             return id;
@@ -147,15 +166,35 @@ export class WebRenderTargetRegistry {
         self.onmessage = ev => {
             const msg = ev;
             if (msg.data.ferrouiCmd === "registerCanvas") {
-                const target = WebRenderTargetRegistry.createRenderTarget(
-                    msg.data.id, msg.data.canvas, msg.data.modes, msg.data.failIfMajorPerformanceCaveat !== false);
-                if (msg.data.port != null) { target.connectPresenter(msg.data.port); }
-                WebRenderTargetRegistry.targets[msg.data.id] = target;
-                // Not in the original, which asks its registry for the target on each frame. Here
-                // the thread that created the canvas has a registry of its own, which never has
-                // the target, so the worker reports it: 3 for WebGPU, 2 for WebGL, 1 for software.
-                const kind = target.renderTargetType === "webgpu" ? 3 : (target.renderTargetType === "webgl" ? 2 : 1);
-                FerroExports.CanvasHelper?.OnRenderTargetRegistered(msg.data.id, kind);
+                const targetId: number = msg.data.id;
+                const modes: BrowserRenderingMode[] = msg.data.modes;
+                const failOnCaveat: boolean = msg.data.failIfMajorPerformanceCaveat !== false;
+                if (modes.includes(BrowserRenderingMode.DawnWebGPU)) {
+                    WebRenderTargetRegistry.pendingAsyncTargets.add(targetId);
+                    void WebRenderTargetRegistry.createRenderTargetAsync(
+                        targetId, msg.data.canvas, modes, failOnCaveat
+                    ).then(target => {
+                        if (!WebRenderTargetRegistry.pendingAsyncTargets.delete(targetId)) {
+                            target.release();
+                            return;
+                        }
+                        if (msg.data.port != null) { target.connectPresenter(msg.data.port); }
+                        WebRenderTargetRegistry.targets[targetId] = target;
+                        FerroExports.CanvasHelper?.OnRenderTargetRegistered(
+                            targetId, WebRenderTargetRegistry.targetKindOf(target));
+                    });
+                } else {
+                    const target = WebRenderTargetRegistry.createRenderTarget(
+                        targetId, msg.data.canvas, modes, failOnCaveat);
+                    if (msg.data.port != null) { target.connectPresenter(msg.data.port); }
+                    WebRenderTargetRegistry.targets[targetId] = target;
+                    // Not in the original, which asks its registry for the target on each frame. Here
+                    // the thread that created the canvas has a registry of its own, which never has
+                    // the target, so the worker reports it: 4 for Skia Dawn WebGPU, 3 for ProGPU WebGPU,
+                    // 2 for WebGL, 1 for software.
+                    FerroExports.CanvasHelper?.OnRenderTargetRegistered(
+                        targetId, WebRenderTargetRegistry.targetKindOf(target));
+                }
             } else if (msg.data.ferrouiCmd === "mediaFrame") {
                 // #601: a media frame of the page, for the compositor of this worker to import.
                 SharedGlFrames.receive(msg.data.id, msg.data.frame, msg.data.receipt);
@@ -200,6 +239,7 @@ export class WebRenderTargetRegistry {
 
     // The render target `id` of this thread leaves the table and lets go of its context.
     private static releaseTarget(id: number) {
+        WebRenderTargetRegistry.pendingAsyncTargets.delete(id);
         const target = WebRenderTargetRegistry.targets[id];
         if (target == null) { return; }
         /* eslint-disable */
@@ -211,6 +251,46 @@ export class WebRenderTargetRegistry {
 
     static getRenderTarget(id: number): WebRenderTarget | undefined {
         return WebRenderTargetRegistry.targets[id];
+    }
+
+    static targetKindOf(target: WebRenderTarget): number {
+        if (target.renderTargetType === "dawn-webgpu") { return 4; }
+        if (target.renderTargetType === "webgpu") { return 3; }
+        if (target.renderTargetType === "webgl") { return 2; }
+        return 1;
+    }
+
+    private static async createRenderTargetAsync(
+        id: number,
+        canvas: HTMLCanvasElement | OffscreenCanvas,
+        modes: BrowserRenderingMode[],
+        failIfMajorPerformanceCaveat: boolean
+    ): Promise<WebRenderTarget> {
+        let triedWebGl2 = false;
+        for (const mode of modes) {
+            try {
+                if (mode === BrowserRenderingMode.DawnWebGPU) {
+                    return await SkiaWebGpuRenderTarget.createAsync(id, canvas);
+                }
+                if (mode === BrowserRenderingMode.Software2D) { return new SoftwareRenderTarget(canvas); }
+                if (mode === BrowserRenderingMode.WebGPU) { return new WebGpuRenderTarget(id, canvas); }
+                if (mode === BrowserRenderingMode.WebGL2) { triedWebGl2 = true; }
+                return new WebGlRenderTarget(canvas, mode, failIfMajorPerformanceCaveat);
+            } catch (e) {
+                let message = "";
+                if (e instanceof Error) { message = ": " + e.message; }
+                console.error(`Failed to create render target for mode ${mode} ${message}`);
+            }
+        }
+        // If DawnWebGPU was requested without an explicit WebGL2 fallback, try WebGL2 before Software2D.
+        if (!triedWebGl2) {
+            try {
+                return new WebGlRenderTarget(canvas, BrowserRenderingMode.WebGL2, failIfMajorPerformanceCaveat);
+            } catch {
+                // Fall through to Software2D below.
+            }
+        }
+        return new SoftwareRenderTarget(canvas);
     }
 
     private static createRenderTarget(id: number, canvas: HTMLCanvasElement | OffscreenCanvas, modes: BrowserRenderingMode[],

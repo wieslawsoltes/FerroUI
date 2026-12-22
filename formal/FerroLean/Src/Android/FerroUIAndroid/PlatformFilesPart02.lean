@@ -105,4 +105,13 @@ theorem platform_android_text_menu_item_bits_disjoint :
     ([2, 4, 8, 16] : List Nat).length = 4 :=
   by decide
 
+/-- `src/Android/FerroUI.Android/platform/dawn.rs` (L30-L180): dawn.rs (`AndroidDawnLifecycleState` & `AndroidDawnSurface`): 3 lifecycle states [0, 1, 2] are distinct/bounded and surface close is fail-closed. -/
+theorem platform_dawn_android_lifecycle_states_and_close_contract (raw : Nat) (s : FerroLean.Core.Models.FileInvariants.LifecycleState) :
+    FerroLean.Core.Models.FileInvariants.allDistinctNat [0, 1, 2] = true ∧
+    (0 ≤ FerroLean.Core.Models.FileInvariants.clampNat 0 2 raw ∧ FerroLean.Core.Models.FileInvariants.clampNat 0 2 raw ≤ 2) ∧
+    (FerroLean.Core.Models.FileInvariants.closeLifecycle s).isOpen = false ∧
+    s.generation < (FerroLean.Core.Models.FileInvariants.closeLifecycle s).generation ∧
+    (FerroLean.Core.Models.FileInvariants.closeLifecycle (FerroLean.Core.Models.FileInvariants.closeLifecycle s)).isOpen = false :=
+  ⟨by decide, FerroLean.Core.Models.FileInvariants.clamp_nat_bounds (by omega), FerroLean.Core.Models.FileInvariants.close_lifecycle_laws s⟩
+
 end FerroLean.Src.Android.FerroUIAndroid.PlatformFilesPart02

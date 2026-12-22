@@ -1,6 +1,7 @@
-use super::{BrowserSoftwareRenderTarget, BrowserWebGlRenderTarget};
+use super::{BrowserSoftwareRenderTarget, BrowserWebGlRenderTarget, SkiaWebGpuRenderTarget};
 use crate::interop::canvas_helper::{
-    RENDER_TARGET_KIND_SOFTWARE, RENDER_TARGET_KIND_WEB_GL, RENDER_TARGET_KIND_WEB_GPU,
+    RENDER_TARGET_KIND_DAWN_WEB_GPU, RENDER_TARGET_KIND_SOFTWARE, RENDER_TARGET_KIND_WEB_GL,
+    RENDER_TARGET_KIND_WEB_GPU,
 };
 use crate::interop::{non_null, JsObject};
 use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
@@ -125,27 +126,31 @@ pub enum BrowserRenderTarget {
     Software(Rc<BrowserSoftwareRenderTarget>),
     /// A canvas that is rendered to with WebGPU (ProGPU).
     WebGpu(Rc<BrowserWebGpuRenderTarget>),
+    /// A canvas that is rendered to with Skia Graphite Dawn WebGPU (`emdawnwebgpu`).
+    DawnWebGpu(Rc<SkiaWebGpuRenderTarget>),
 }
 
 impl BrowserRenderTarget {
     /// The graphics context the target renders with; `None` for targets that
-    /// do not use an OpenGL context (software and WebGPU).
+    /// do not use a graphics context (software and ProGPU's binary WebGPU bridge).
     pub fn platform_graphics_context(&self) -> Option<Rc<dyn IPlatformGraphicsContext>> {
         match self {
             Self::WebGl(target) => Some(target.gl_context()),
+            Self::DawnWebGpu(target) => Some(target.dawn_context()),
             Self::Software(_) | Self::WebGpu(_) => None,
         }
     }
 
     /// The kind of the target as a worker reports it and as
     /// [`BrowserSurfaceShared`](super::BrowserSurfaceShared) publishes it:
-    /// [`RENDER_TARGET_KIND_WEB_GL`], [`RENDER_TARGET_KIND_SOFTWARE`], or
-    /// [`RENDER_TARGET_KIND_WEB_GPU`].
+    /// [`RENDER_TARGET_KIND_WEB_GL`], [`RENDER_TARGET_KIND_SOFTWARE`],
+    /// [`RENDER_TARGET_KIND_WEB_GPU`], or [`RENDER_TARGET_KIND_DAWN_WEB_GPU`].
     pub fn kind(&self) -> i32 {
         match self {
             Self::WebGl(_) => RENDER_TARGET_KIND_WEB_GL,
             Self::Software(_) => RENDER_TARGET_KIND_SOFTWARE,
             Self::WebGpu(_) => RENDER_TARGET_KIND_WEB_GPU,
+            Self::DawnWebGpu(_) => RENDER_TARGET_KIND_DAWN_WEB_GPU,
         }
     }
 }
@@ -194,6 +199,20 @@ fn wrap_script_render_target(id: i32) -> Option<BrowserRenderTarget> {
     }
     if type_ == "webgpu" {
         return Some(BrowserRenderTarget::WebGpu(BrowserWebGpuRenderTarget::new(js)));
+    }
+    if type_ == "dawn-webgpu" {
+        return match SkiaWebGpuRenderTarget::new(js) {
+            Ok(target) => Some(BrowserRenderTarget::DawnWebGpu(target)),
+            Err(error) => {
+                if let Some(logger) = Logger::try_get(LogEventLevel::Error, LogArea::BROWSER_PLATFORM) {
+                    logger.log(
+                        None,
+                        &format!("Unable to use the Skia Dawn WebGPU context of render target {id}: {error}"),
+                    );
+                }
+                None
+            }
+        };
     }
     panic!("{type_}");
 }
@@ -286,6 +305,7 @@ mod tests {
         match (a, b) {
             (BrowserRenderTarget::Software(a), BrowserRenderTarget::Software(b)) => Rc::ptr_eq(a, b),
             (BrowserRenderTarget::WebGl(a), BrowserRenderTarget::WebGl(b)) => Rc::ptr_eq(a, b),
+            (BrowserRenderTarget::DawnWebGpu(a), BrowserRenderTarget::DawnWebGpu(b)) => Rc::ptr_eq(a, b),
             _ => false,
         }
     }

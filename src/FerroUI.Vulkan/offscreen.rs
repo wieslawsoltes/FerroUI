@@ -10,7 +10,7 @@
 //! and kept alive process-wide via a [`OnceLock`] so concurrent or repeated test bring-up
 //! never races `dlopen`/`dlclose` of the loader.
 
-use crate::interop::VulkanMemoryHelper;
+use crate::interop::{VulkanCommandBufferPool, VulkanImage, VulkanMemoryHelper};
 use crate::unmanaged_interop::vulkan_global_api::fixed_name;
 use crate::unmanaged_interop::{VulkanGlobalApi, VulkanInstanceApi};
 use crate::{
@@ -23,6 +23,7 @@ use crate::{
 use ash::vk;
 use ferroui_base::platform::surfaces::{IPlatformRenderSurface, IPlatformRenderSurfaceRenderTarget};
 use ferroui_base::platform::{IPlatformGraphics, IPlatformGraphicsContext, PlatformRenderTargetState};
+use ferroui_base::reactive::IDisposable;
 use ferroui_base::PixelSize;
 use std::any::{Any, TypeId};
 use std::cell::{Cell, RefCell};
@@ -208,8 +209,21 @@ impl OffscreenVulkanGraphics {
     }
 
     /// Like [`try_new`](Self::try_new), returning a diagnostic reason on failure.
+    ///
+    /// Prefers `VK_EXT_headless_surface` swapchains when advertised by the Vulkan driver and
+    /// falls back automatically to direct offscreen device-local `VkImage` rendering on drivers
+    /// that do not advertise `VK_EXT_headless_surface` (such as Mesa Dozen on WSL2 or headless
+    /// desktop ICDs).
     pub fn try_new_with_reason() -> Result<Arc<Self>, String> {
-        Self::try_create(OffscreenVulkanOptions::default())
+        match Self::try_create(OffscreenVulkanOptions::default()) {
+            Ok(graphics) => Ok(graphics),
+            Err(headless_err) => Self::try_create(
+                OffscreenVulkanOptions::default().with_require_headless_surface(false),
+            )
+            .map_err(|fallback_err| {
+                format!("{headless_err}; offscreen image fallback failed: {fallback_err}")
+            }),
+        }
     }
 
     /// Creates offscreen Vulkan graphics using explicit [`OffscreenVulkanOptions`].
@@ -559,11 +573,23 @@ impl IVulkanKhrSurfacePlatformSurface for OffscreenVulkanSurfaceView {
 
 impl IVulkanRenderTargetPlatformSurface for OffscreenVulkanSurfaceView {
     fn create_render_target(&self, context: &Rc<dyn IVulkanPlatformGraphicsContext>) -> Rc<dyn IVulkanRenderTarget> {
-        let khr_view: Rc<dyn IVulkanKhrSurfacePlatformSurface> =
-            Rc::new(OffscreenVulkanSurfaceView { state: self.state.clone() });
-        let inner = match VulkanKhrRenderTarget::new(khr_view, context.clone()) {
-            Ok(target) => Rc::new(target),
-            Err(error) => panic!("{error}"),
+        let has_headless = context
+            .instance()
+            .enabled_extensions()
+            .iter()
+            .any(|ext| ext == VK_EXT_HEADLESS_SURFACE_EXTENSION_NAME);
+        let inner: Rc<dyn IVulkanRenderTarget> = if has_headless {
+            let khr_view: Rc<dyn IVulkanKhrSurfacePlatformSurface> =
+                Rc::new(OffscreenVulkanSurfaceView { state: self.state.clone() });
+            match VulkanKhrRenderTarget::new(khr_view, context.clone()) {
+                Ok(target) => Rc::new(target),
+                Err(error) => panic!("{error}"),
+            }
+        } else {
+            match OffscreenVulkanImageTarget::new(self.state.clone(), context.clone()) {
+                Ok(target) => Rc::new(target),
+                Err(error) => panic!("{error}"),
+            }
         };
         if self.state.presentation == OffscreenFramePresentation::Committed {
             return inner;
@@ -576,6 +602,173 @@ impl IVulkanRenderTargetPlatformSurface for OffscreenVulkanSurfaceView {
             wait_fence: Cell::new(vk::Fence::null()),
             readback: RefCell::new(None),
         })
+    }
+}
+
+/// Direct offscreen `VkImage`-backed [`IVulkanRenderTarget`] used when the active Vulkan driver
+/// does not advertise `VK_EXT_headless_surface` (for example Mesa Dozen on WSL2 or headless GPU
+/// ICDs). Reuses [`VulkanImage`] in `COLOR_ATTACHMENT_OPTIMAL` layout so Graphite and Ganesh
+/// render identically to swapchain-backed offscreen targets without per-frame waits in
+/// [`OffscreenFramePresentation::Committed`].
+struct OffscreenVulkanImageTarget {
+    state: Arc<OffscreenSurfaceState>,
+    context: Rc<dyn IVulkanPlatformGraphicsContext>,
+    pool: RefCell<Option<Rc<VulkanCommandBufferPool>>>,
+    image: RefCell<Option<Rc<VulkanImage>>>,
+    extra_usage: Cell<vk::ImageUsageFlags>,
+    disposed: Cell<bool>,
+}
+
+impl OffscreenVulkanImageTarget {
+    fn new(
+        state: Arc<OffscreenSurfaceState>,
+        context: Rc<dyn IVulkanPlatformGraphicsContext>,
+    ) -> Result<Self, VulkanError> {
+        let lock = context.ensure_current();
+        let pool = VulkanCommandBufferPool::new(context.clone(), false);
+        lock.dispose();
+        let pool = pool?;
+        Ok(Self {
+            state,
+            context,
+            pool: RefCell::new(Some(pool)),
+            image: RefCell::new(None),
+            extra_usage: Cell::new(vk::ImageUsageFlags::empty()),
+            disposed: Cell::new(false),
+        })
+    }
+
+    fn destroy_image(&self, wait_idle: bool) {
+        let Some(image) = self.image.borrow_mut().take() else {
+            return;
+        };
+        // Allowed wait (resize and dispose, never a steady frame): ensure the GPU finished
+        // reading/writing the old offscreen image before destroying it.
+        if wait_idle {
+            let _ = self.context.device_api().device_wait_idle(self.context.device_handle());
+        }
+        image.dispose();
+    }
+}
+
+impl IPlatformRenderSurfaceRenderTarget for OffscreenVulkanImageTarget {
+    fn state(&self) -> PlatformRenderTargetState {
+        if self.disposed.get() || self.state.disposed.load(Ordering::Acquire) {
+            return PlatformRenderTargetState::DISPOSED;
+        }
+        let size = self.state.metrics.lock().unwrap_or_else(PoisonError::into_inner).0;
+        if !self.state.ready.load(Ordering::Acquire) || size.width <= 0 || size.height <= 0 {
+            return PlatformRenderTargetState::NOT_READY_TRY_LATER;
+        }
+        PlatformRenderTargetState::READY
+    }
+}
+
+impl IVulkanRenderTarget for OffscreenVulkanImageTarget {
+    fn begin_draw(&self) -> Rc<dyn IVulkanRenderSession> {
+        assert!(!self.disposed.get(), "OffscreenVulkanImageTarget has been disposed");
+        let lock = self.context.ensure_current();
+        let pool = self
+            .pool
+            .borrow()
+            .clone()
+            .expect("OffscreenVulkanImageTarget command buffer pool missing");
+        pool.free_finished_command_buffers();
+        let (size, scaling) = *self.state.metrics.lock().unwrap_or_else(PoisonError::into_inner);
+        let wanted = self.extra_usage.get();
+        let needs_recreate = self.image.borrow().as_ref().is_none_or(|existing| {
+            existing.size() != size || !existing.usage_flags().contains(wanted)
+        });
+        if needs_recreate {
+            let had_existing = self.image.borrow().is_some();
+            self.destroy_image(had_existing);
+            let created = VulkanImage::with_usage(
+                self.context.clone(),
+                pool,
+                vk::Format::R8G8B8A8_UNORM,
+                size,
+                1,
+                wanted,
+            )
+            .unwrap_or_else(|error| panic!("Failed to allocate offscreen Vulkan image: {error}"));
+            *self.image.borrow_mut() = Some(Rc::new(created));
+        }
+        let image = self.image.borrow().clone().expect("offscreen image allocated above");
+        Rc::new(OffscreenVulkanImageSession {
+            state: self.state.clone(),
+            image,
+            size,
+            scaling,
+            lock: RefCell::new(Some(lock)),
+            disposed: Cell::new(false),
+        })
+    }
+
+    fn request_image_usage(&self, usage: u32) {
+        self.extra_usage.set(self.extra_usage.get() | vk::ImageUsageFlags::from_raw(usage));
+    }
+
+    fn dispose(&self) {
+        if self.disposed.replace(true) {
+            return;
+        }
+        let lock = self.context.ensure_current();
+        // Allowed wait (dispose): ensure no GPU frame still references the offscreen image or pool.
+        let _ = self.context.device_api().device_wait_idle(self.context.device_handle());
+        self.destroy_image(false);
+        if let Some(pool) = self.pool.borrow_mut().take() {
+            pool.dispose();
+        }
+        lock.dispose();
+    }
+}
+
+struct OffscreenVulkanImageSession {
+    state: Arc<OffscreenSurfaceState>,
+    image: Rc<VulkanImage>,
+    size: PixelSize,
+    scaling: f64,
+    lock: RefCell<Option<Rc<dyn IDisposable>>>,
+    disposed: Cell<bool>,
+}
+
+impl IVulkanRenderSession for OffscreenVulkanImageSession {
+    fn scaling(&self) -> f64 {
+        self.scaling
+    }
+
+    fn size(&self) -> PixelSize {
+        self.size
+    }
+
+    fn is_y_flipped(&self) -> bool {
+        false
+    }
+
+    fn image_info(&self) -> VulkanImageInfo {
+        self.image.image_info()
+    }
+
+    fn is_rgba(&self) -> bool {
+        true
+    }
+
+    fn dispose(&self) {
+        if self.disposed.replace(true) {
+            return;
+        }
+        self.state.frames.fetch_add(1, Ordering::AcqRel);
+        if let Some(lock) = self.lock.borrow_mut().take() {
+            lock.dispose();
+        }
+    }
+}
+
+impl Drop for OffscreenVulkanImageSession {
+    fn drop(&mut self) {
+        if let Some(lock) = self.lock.borrow_mut().take() {
+            lock.dispose();
+        }
     }
 }
 
@@ -594,7 +787,7 @@ struct OffscreenVulkanRenderTarget {
     this: Weak<OffscreenVulkanRenderTarget>,
     state: Arc<OffscreenSurfaceState>,
     context: Rc<dyn IVulkanPlatformGraphicsContext>,
-    inner: Rc<VulkanKhrRenderTarget>,
+    inner: Rc<dyn IVulkanRenderTarget>,
     wait_fence: Cell<vk::Fence>,
     readback: RefCell<Option<ReadbackResources>>,
 }
@@ -1189,7 +1382,14 @@ mod tests {
         let target = vulkan.create_render_target(&surfaces);
         target.request_image_usage(vk::ImageUsageFlags::INPUT_ATTACHMENT.as_raw());
         assert!(target.state().is_ready);
-        assert_eq!(surface.surface_creations(), 1);
+        if vulkan
+            .instance()
+            .enabled_extensions()
+            .iter()
+            .any(|ext| ext == VK_EXT_HEADLESS_SURFACE_EXTENSION_NAME)
+        {
+            assert_eq!(surface.surface_creations(), 1);
+        }
 
         for frame in 1..=3u32 {
             let session = target.begin_draw();

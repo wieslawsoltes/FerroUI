@@ -92,7 +92,7 @@ Measured on an Apple M3 Pro with .NET 11: `Rect.Right` takes 0.7 ns in C#, 2.1 n
 | FerroUI tells only what somebody asked for: hooks for overridden methods, reports for observed properties, events with a listener | Every callback | In use |
 | A route is walked once, with the handlers it meets | Routed events | In use |
 | A binding listens only to what its source depends on. Who hears one property is asked for that one alone, not for every change of the object, and gets arguments that are used again (`AvaloniaObject.Rare`) | Bindings | In use |
-| The expression of a binding is in .NET, where its source is, and is the original's own. What it gives lies in the slot of the property in FerroUI. FerroUI asks for a binding, with a number, only where it has the setter or the key frame that names it (`managed_binding.rs`) | Bindings | In use |
+| The expression of a binding is in .NET, where its source is, and is the original's own. What it gives lies in the slot of the property in FerroUI. FerroUI asks for a binding, with a number, only where it has the setter or the key frame that names it (`managed_binding.rs`). It reads the path of a binding, once for each text (`managed_paths.rs`), and finds the element a binding starts at (`managed_elements.rs`). A binding to a resource, or to a property of the templated parent of the same type and without a converter, is one of FerroUI: no value of it reaches .NET (`IFollowedBinding`) | Bindings | In use |
 
 **Memory and the collector**
 
@@ -213,7 +213,7 @@ Following FerroUI's performance doctrine (`docs/bindings-design.md` §2.1 & `#22
 
 5. **Path 5 — The Pixels of a Rendered Frame (`FerroAvaloniaFramebuffer`)**:
    - `ferro_avalonia_window_render_capture` renders a window of the headless platform with the active rendering backend and gives the address of its pixels, with the size, the stride, the format, the count of pixels that are not blank and a checksum. They belong to the library until the next capture. `FerroNative.Capture` reads them there without a copy; `CaptureRenderedFrame` copies them into a bitmap the application may keep.
-   - `ferro_avalonia_window_render_fast` leaves out the count and the checksum (**1.205 ms for a frame of 800×600**), and `ferro_avalonia_save_last_png` writes the last frame to a file.
+   - `ferro_avalonia_window_render_fast` leaves out the count and the checksum (**1.205 ms for a frame of 800×600**).
 
 ### 3.3 One Engine, One Tree, One Queue
 
@@ -451,7 +451,7 @@ So that the whole surface is there, and each member does what it says:
 | `imports` | Native functions .NET calls, by source file; their C# declarations and comments come from the Rust source |
 | `calls` | The functions .NET gives FerroUI |
 | `leaves` | Functions of the table that call nobody and end at once: no transition of the collector |
-| `receivers` | What FerroUI calls in .NET through a function it was given: the method of .NET, by the class. The generated function (`Receivers.g.cs`) takes what crosses as the Rust source says, turns it into what the method takes (the object of a weak handle or of a form, a text, a flag), and gives FerroUI what the method throws. A method that is not called for an object that is gone names an argument to answer with |
+| `receivers` | What FerroUI calls in .NET through a function it was given: the method of .NET, by the class. The generated function (`Receivers.g.cs`) takes what crosses as the Rust source says, turns it into what the method takes (the object of a weak handle or of a form, a text, a flag), and gives FerroUI what the method throws. A method that is not called for an object that is gone names an argument to answer with. A class that has all functions of a table gives it to FerroUI in a static constructor written here too |
 
 The table of functions itself is the struct of `api_table.rs`; its C# form (`FerroApiTable.g.cs`) is written from it.
 
@@ -513,7 +513,7 @@ What exists in .NET only (rule 10) is not generated and not written again: the p
 - The generator (`LinkedSource.cs`) reads the same list. A type that a linked file declares counts as a whole, and nothing is generated for it. `Runtime/` may add members to a linked type that is `partial`, as to `Dispatcher`; the compiler reports anything declared twice.
 - Files that need a source generator of Avalonia (`GetProcAddress`) get it from `tools/FerroUI.Avalonia.SourceGenerators`, which compiles that generator from the submodule too. It is not part of a package.
 
-**A source with members of our own.** `bindings/avalonia/originals.json` names sources that cannot be linked as they are, because FerroUI has a part of the class. The generator (`OriginalSource.cs`) writes such a source as `partial` classes into `Generated/Originals`, without every member that `Runtime/` declares with the same signature. So a member is replaced by writing it, and comes back by deleting it. For a class FerroUI has most of, `only` lists the members that are taken; `without` leaves members out, and `named` gives one another name, so that the member that replaces it can call it. Take a member only when it has no part of the engine in it: it reads and writes the public API, throws for its arguments, or keeps an object of .NET.
+**A source with members of our own.** `bindings/avalonia/originals.json` names sources that cannot be linked as they are, because FerroUI has a part of the class. The generator (`OriginalSource.cs`) writes such a source as `partial` classes into `Generated/Originals`, without every member that `Runtime/` declares with the same signature. So a member is replaced by writing it, and comes back by deleting it. For a class FerroUI has most of, `only` lists the members that are taken, and the declarations in the file are the generator's; `without` leaves members out, and `named` gives one another name, so that the member that replaces it can call it. Take a member only when it has no part of the engine in it: it reads and writes the public API, throws for its arguments, or keeps an object of .NET.
 
 To link a file: add its line to the group of the project, delete the handwritten declarations of its types, run the generator, and build. If the compiler misses an internal helper, link the file of the helper too. If it misses an internal member of a type that FerroUI implements (`Compositor`, `TopLevel`, `SelectionModel`), do not link the file and do not write the member by hand; `internals` in `bind.json` has those the generator can write. The files are never edited, and these are not linked:
 
@@ -537,10 +537,10 @@ A class of linked source counts as one of an application: the generator names it
 The color picker is a crate of its own in FerroUI (`ferroui-controls-color-picker`), a package of its own in .NET, and a feature of the native library (`color-picker`). It is generated as the controls of `Avalonia.Controls` are. What differs is that a library without the feature has none of it:
 
 - **Classes.** The model of the C ABI numbers the classes of the main crates only. `beside.rs` names those of the crate, with the sizes of their tables; .NET asks for the number of one by its name when it meets the class. Without the feature the answer is 0.
-- **Functions.** `features` in `bind.json` says which crate needs which feature. In a library without it the places of its functions in the table answer that the call is not supported, so the numbers of all others stay the same.
+- **Functions.** `features` in `bind.json` says which header of the C ABI needs which feature. In a library without it the places of its functions in the table answer that the call is not supported, so the numbers of all others stay the same.
 - **Members and events.** `crates` in `bridge.json` says the feature and the package of the crate. Its members are in `members` with the others. One that changes a value (`changes`) or an event with values (`values`) gets them in the place of four numbers, in the form both sides have.
 - **Receivers.** A function of .NET that only the crate calls is under `receivers` of the crate, and is given to FerroUI when the first object of its class is made. The palettes an application implements (`IColorPalette`) are asked that way; one of FerroUI crosses by its handle, and no call comes back for it.
-- **Converters.** A converter of FerroUI converts a value of .NET through one function (`ferro_avalonia_convert`): the value, the parameter and the answer have the form of a resource. An answer that is the value itself is the same object of .NET.
+- **Converters.** They have the numbers in `converting` after those of the controls, and convert through the same function (`ferro_avalonia_convert`), which gives those of a crate to `beside.rs`. The object of .NET has only what is set of it, and an answer that is a value given is the same object of .NET. The static functions of its class are calls as those of a static class.
 
 A second crate of this kind needs a line in `features`, one in `crates`, and its classes in `beside.rs`.
 
