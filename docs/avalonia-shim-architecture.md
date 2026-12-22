@@ -231,6 +231,24 @@ FerroUI is the engine: values, styles, trees, layout, input, animation and drawi
 
 Nothing in the binding draws with the CPU where FerroUI draws with the GPU. A custom draw operation gets the canvas of the frame (`Avalonia.Skia` over `FerroUI.SkiaSharp`); bitmaps and pictures of .NET are objects of FerroUI and are drawn by handle.
 
+#### What the Renderer Is Not Told
+
+The render thread walks the visuals and tells Skia what they draw; the threads of the bands play that and make the commands of the GPU. A page of small controls costs most where nothing can be seen: a control clips to its bounds and draws only inside, and a caption is a draw of its own with its own matrix, paint and pipeline state. The drawing context of the Skia backend keeps both back until a draw needs them. That is below the C ABI, so an application of Rust and one of .NET get the same.
+
+| Kept back | Until | Where |
+|---|---|---|
+| A transform | The next draw, clip or layer | `context_canvas.rs` (desktop-performance.md, 9.28) |
+| A clip, with the saved state it stands in | A draw that may touch a pixel the clip does not keep whole. The clips below it go first; those above it stay back. A clip that ends before it was needed never reaches Skia | `held_clips.rs` |
+| A short glyph run of a recorded frame | A draw that may touch one of its pixels, a layer, a lease of the Skia API, or the end of the frame. The clear of a changed rectangle draws only the text that waits in that rectangle. Runs with the same font, size and settings are then one text blob, one draw for each colour | `merged_text.rs` |
+
+**The pixels of a draw.** Every draw names the pixels of the device it can touch, rounded outward, with the reach of its antialiasing or its pen. For text it is the box of the outlines, measured once for each run at 256 pixels per em and scaled (`glyph_ink.rs`), and a margin for what the rasterizer adds. A draw of which that is not known (a custom operation, an effect, a perspective, a colour font without outlines) first gives the canvas everything that is kept back. In a layer nothing is kept back: its pixels are not those of the device.
+
+**What is seen.** The same pixels. A clip that keeps every pixel of a draw changes nothing of it, and draws that share no pixel can be exchanged; both hold for every blend mode and every kind of antialiasing (`HeldDrawing.lean`: `clips_that_keep_the_area_change_nothing`, `waiting_draws_end_as_drawn_in_order`, `disjoint_draws_in_any_order`). Merged glyphs land on the same positions of the mask atlas as single ones: the place of each is worked out in the precision of the renderer, and a run where the sum of two places would round differently is drawn alone. `held_drawing_tests.rs` draws random scenes both ways and compares every pixel, in one picture and in bands; `pipelined_frames.rs` does it on the GPU.
+
+**What is public.** Nothing changes. A custom draw operation gets a canvas with the clips and the matrix it has always had, and what was drawn before it is on the canvas when it begins. The glyph run, the clip and the paint an application gives are read when it gives them, not later.
+
+**Memory.** The text that waits has one coverage bitmap for each band (one bit a pixel, in blocks that are made when text falls on them), the glyphs of the frame and its last blobs. A thread keeps up to eight of them for its next frame and gives back what 120 frames in a row used less than a quarter of. A glyph run has the box of its ink (one for its life), and a thread the boxes of the glyphs of the last 16 typefaces.
+
 ---
 
 ### 3.5 The Thin Object
