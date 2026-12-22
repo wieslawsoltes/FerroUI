@@ -149,6 +149,20 @@ fn check_async_work_completion(context: &mut graphite::Context) {
     }
 }
 
+/// Returns whether the Graphite context still has submitted GPU work that has not yet finished.
+#[cfg(ferro_skia_graphite_shims)]
+#[allow(dead_code)]
+pub(super) fn has_unfinished_gpu_work(context: &graphite::Context) -> bool {
+    unsafe extern "C" {
+        fn C_Context_hasUnfinishedGpuWork(context: *const skia_bindings::skgpu_graphite_Context) -> bool;
+    }
+    // SAFETY: `RefHandle` is `repr(transparent)` over the owned native `Context` pointer.
+    unsafe {
+        let context = *(context as *const graphite::Context).cast::<*const skia_bindings::skgpu_graphite_Context>();
+        C_Context_hasUnfinishedGpuWork(context)
+    }
+}
+
 /// Schedules a debounced background poll (`checkAsyncWorkCompletion` + `performDeferredCleanup(0)`)
 /// so freed Metal/Vulkan textures are reclaimed promptly even when the app goes completely idle
 /// with zero subsequent frames.

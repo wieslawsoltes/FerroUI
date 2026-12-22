@@ -1922,6 +1922,12 @@ impl PipelinedLayerSurface {
         bands: usize,
         make_texture: impl FnOnce(i32, i32, bool) -> Option<LayerTexture>,
     ) -> Option<Self> {
+        let mode = match std::env::var("FERROUI_SKIA_FRAME_PIPELINING").ok().as_deref().map(str::trim) {
+            Some("on" | "ON" | "1" | "true") => SkiaFramePipelining::On,
+            Some("off" | "OFF" | "0" | "false") => SkiaFramePipelining::Off,
+            Some("adaptive" | "ADAPTIVE") => SkiaFramePipelining::Adaptive,
+            _ => mode,
+        };
         if mode == SkiaFramePipelining::Off || context.is_disposed() {
             return None;
         }
