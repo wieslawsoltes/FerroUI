@@ -92,9 +92,9 @@ pub(crate) struct OperationCore {
     status: AtomicU8,
     priority: AtomicI32,
     queue_slot: AtomicUsize,
-    /// What to call for a turn of a language binding, where this item of the queue stands for some.
+    /// Whether this item of the queue stands for turns of the host of the dispatcher.
     #[cfg(feature = "language-binding")]
-    turn: Option<fn(DispatcherPriority)>,
+    is_turns: bool,
     /// How many turns are left, unless the item is the last one of its queue, which has the number itself then.
     #[cfg(feature = "language-binding")]
     turns: std::sync::atomic::AtomicU32,
@@ -105,19 +105,19 @@ pub(crate) struct OperationCore {
 /// The items of the queue that stand for turns of a language binding.
 #[cfg(feature = "language-binding")]
 impl OperationCore {
-    /// An item for turns, for each of which `turn` is called.
-    pub(crate) fn new_turns(dispatcher: &Arc<Dispatcher>, turn: fn(DispatcherPriority)) -> Arc<Self> {
+    /// An item for turns, for each of which the host of the dispatcher is called.
+    pub(crate) fn new_turns(dispatcher: &Arc<Dispatcher>) -> Arc<Self> {
         let mut core = Self::new(dispatcher, DispatcherPriority::INACTIVE, true, None);
         if let Some(core) = Arc::get_mut(&mut core) {
-            core.turn = Some(turn);
+            core.is_turns = true;
             core.local_storage_used = AtomicBool::new(false);
         }
         core
     }
 
     #[inline]
-    pub(crate) fn turn(&self) -> Option<fn(DispatcherPriority)> {
-        self.turn
+    pub(crate) fn is_turns(&self) -> bool {
+        self.is_turns
     }
 
     #[inline]
@@ -149,7 +149,7 @@ impl OperationCore {
             priority: AtomicI32::new(priority.value()),
             queue_slot: AtomicUsize::new(NOT_QUEUED),
             #[cfg(feature = "language-binding")]
-            turn: None,
+            is_turns: false,
             #[cfg(feature = "language-binding")]
             turns: Default::default(),
             inner: Mutex::new(OperationInner { callback, ..OperationInner::default() }),

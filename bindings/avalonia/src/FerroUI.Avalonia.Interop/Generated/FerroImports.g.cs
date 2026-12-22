@@ -55,6 +55,23 @@ public unsafe partial struct FerroTypeface
     public int Stretch;
 }
 
+/// <summary>A frame, or a value of the one before it. For a frame <c>what</c> is its type
+/// (<c>IValueFrameDiagnostic.FrameType</c>) and <c>value</c> the object it is from; its values have the
+/// <c>priority</c>, and count where it <c>is_active</c>. For a value <c>what</c> is -1 and <c>number</c>
+/// that of the property in .NET. A property .NET has not used yet has none: it goes by its <c>class</c> and
+/// its <c>name</c>. What <c>value</c> has the address of is there until the next question.</summary>
+public unsafe partial struct FrameForm
+{
+    public ValueForm Value;
+    public void* Class;
+    public byte* Name;
+    public int Length;
+    public int Number;
+    public int What;
+    public int Priority;
+    public bool IsActive;
+}
+
 /// <summary>What .NET does for a palette of an application.</summary>
 public unsafe partial struct PaletteCalls
 {
@@ -1454,6 +1471,22 @@ public static unsafe partial class FerroImports
         fixed (int* __keys = &MemoryMarshal.GetReference(keys)) fixed (ulong* __typefaces = &MemoryMarshal.GetReference(typefaces)) return FontNearest(__keys, keys.Length, __typefaces, typefaces.Length);
     }
 
+    /// <summary>The frames of values an object has, on or off: the values set on it, then the others, the
+    /// weakest first, each with its values after it. A frame of a style of .NET has none here, as .NET has
+    /// its setters. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_store_frames")]
+    public static partial int StoreFrames(void* @object, FerroSlice* @out);
+
+    /// <summary>The frames of values an object has, on or off: the values set on it, then the others, the
+    /// weakest first, each with its values after it. A frame of a style of .NET has none here, as .NET has
+    /// its setters. UI thread only.</summary>
+    public static T[] StoreFrames<T>(nint @object) where T : unmanaged
+    {
+        FerroSlice items;
+        FerroNative.Check(StoreFrames((void*)@object, &items));
+        return items.Take<T>();
+    }
+
     /// <summary>Sets what .NET does for the palettes of applications. Once, before the first view. Any
     /// thread.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_palette_calls")]
@@ -1686,25 +1719,25 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_canvas_render")]
     public static partial int CanvasRender(void* canvas, ulong visual, double* clip, double dpiX, double dpiY);
 
-    /// <summary>Makes something of a text, by the number <c>what</c>: - 0: a line, whose shaped runs the
-    /// cache <c>of</c> has from before or gets, and 1: a layout of lines. - 2: the line <c>of</c> cut to the
-    /// width of the text with its trimming, and 3: the runs that would have, <c>0</c> where the line fits. -
-    /// 4: the line <c>of</c> with the runs of the text in the place of its own, which a class of .NET cut it
-    /// to. - 5: the runs of the first characters of the line <c>of</c>, as many as the length of the prefix,
-    /// and those of the text after them. - 6: the first run, shaped. The text is its characters, their runs
-    /// and the looks of those, whose cultures and features are in <c>texts</c> and whose decorations in
-    /// <c>decorations</c>. The handle the caller owns, or <c>0</c>. UI thread only.</summary>
+    /// <summary>Makes something of a text, by the number <c>what</c>: - 0: a line, and 1: a layout of lines.
+    /// - 2: the line <c>of</c> cut to the width of the text with its trimming, and 3: the runs that would
+    /// have, <c>0</c> where the line fits. - 4: the line <c>of</c> with the runs of the text in the place of
+    /// its own, which a class of .NET cut it to. - 5: the runs of the first characters of the line
+    /// <c>of</c>, as many as the length of the prefix, and those of the text after them. - 6: the first run,
+    /// shaped. The text is its characters, their runs and the looks of those, whose cultures and features
+    /// are in <c>texts</c> and whose decorations in <c>decorations</c>. The handle the caller owns, or
+    /// <c>0</c>. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_text_create")]
     public static partial ulong TextCreate(FerroText text, int what, ulong of, char* characters, long charactersCount, FerroTextRun* runs, long runsCount, FerroTextStyle* styles, long stylesCount, char* texts, long textsCount, ulong* decorations, long decorationsCount);
 
-    /// <summary>Makes something of a text, by the number <c>what</c>: - 0: a line, whose shaped runs the
-    /// cache <c>of</c> has from before or gets, and 1: a layout of lines. - 2: the line <c>of</c> cut to the
-    /// width of the text with its trimming, and 3: the runs that would have, <c>0</c> where the line fits. -
-    /// 4: the line <c>of</c> with the runs of the text in the place of its own, which a class of .NET cut it
-    /// to. - 5: the runs of the first characters of the line <c>of</c>, as many as the length of the prefix,
-    /// and those of the text after them. - 6: the first run, shaped. The text is its characters, their runs
-    /// and the looks of those, whose cultures and features are in <c>texts</c> and whose decorations in
-    /// <c>decorations</c>. The handle the caller owns, or <c>0</c>. UI thread only.</summary>
+    /// <summary>Makes something of a text, by the number <c>what</c>: - 0: a line, and 1: a layout of lines.
+    /// - 2: the line <c>of</c> cut to the width of the text with its trimming, and 3: the runs that would
+    /// have, <c>0</c> where the line fits. - 4: the line <c>of</c> with the runs of the text in the place of
+    /// its own, which a class of .NET cut it to. - 5: the runs of the first characters of the line
+    /// <c>of</c>, as many as the length of the prefix, and those of the text after them. - 6: the first run,
+    /// shaped. The text is its characters, their runs and the looks of those, whose cultures and features
+    /// are in <c>texts</c> and whose decorations in <c>decorations</c>. The handle the caller owns, or
+    /// <c>0</c>. UI thread only.</summary>
     public static ulong TextCreate(FerroText text, int what, ulong of, ReadOnlySpan<char> characters, ReadOnlySpan<FerroTextRun> runs, ReadOnlySpan<FerroTextStyle> styles, ReadOnlySpan<char> texts, ReadOnlySpan<ulong> decorations)
     {
         fixed (char* __characters = &MemoryMarshal.GetReference(characters)) fixed (FerroTextRun* __runs = &MemoryMarshal.GetReference(runs)) fixed (FerroTextStyle* __styles = &MemoryMarshal.GetReference(styles)) fixed (char* __texts = &MemoryMarshal.GetReference(texts)) fixed (ulong* __decorations = &MemoryMarshal.GetReference(decorations)) return TextCreate(text, what, of, __characters, characters.Length, __runs, runs.Length, __styles, styles.Length, __texts, texts.Length, __decorations, decorations.Length);
@@ -2030,9 +2063,8 @@ public static unsafe partial class FerroImports
     public static partial bool PresenterRegister(void* host, void* presenter);
 
     /// <summary>Reads the value FerroUI gave an element it made itself, as <c>read_own</c>: whether there is
-    /// one. The kind of the form is 7 for a data template of .NET, with its weak handle, 11 for
-    /// <c>length</c> colors, and 12 for a value the object .NET makes for it owns by the handle. UI thread
-    /// only.</summary>
+    /// one. The kind of the form is 7 for a data template of .NET, with its weak handle, and 11 for
+    /// <c>length</c> colors. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_own_object")]
     public static partial int OwnObject(ulong element, long id, ValueForm* form);
 
@@ -2184,12 +2216,6 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_hit_test")]
     public static partial FerroHit* HitTest(ulong visual, double x, double y, ulong geometry, [MarshalAs(UnmanagedType.U1)] bool first, int elements, void* state, delegate* unmanaged[Cdecl]<void*, void*, byte> filter, int* count);
 
-    /// <summary>Has <c>first</c> say with <c>tester</c> what is at a place of a window, in place of what the
-    /// window shows: for tests of the input of a platform. Without <c>first</c> it is what the window shows
-    /// again. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_top_level_hit_tester")]
-    public static partial int TopLevelHitTester(ulong window, delegate* unmanaged[Cdecl]<void*, double, double, void*, ulong> first, void* tester);
-
     /// <summary>A handle an application made, <c>object</c>, with what it is, as <c>NSView</c>, and whether
     /// its control can be destroyed: its number for the call it is given to. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_hosted_handle")]
@@ -2279,11 +2305,11 @@ public static unsafe partial class FerroImports
         fixed (int* __indexes = &MemoryMarshal.GetReference(indexes)) return SelectionEvent(control, what, __indexes, indexes.Length, joined);
     }
 
-    /// <summary>What FerroUI decides, or does, by an event (<c>BY_EVENT_…</c>): <c>base.</c> of the members
-    /// a control has for it, those of the class that has the rules where <c>control</c> is 0, and for a
-    /// container its owner's, with what an application overrides. Whether the event is handled is written
-    /// back. <c>root</c> is an element of the tree the position of an event an application made is one of
-    /// the root of. UI thread only.</summary>
+    /// <summary>What FerroUI decides by an event (<c>BY_EVENT_…</c>): <c>base.</c> of the members a control
+    /// has for it, those of the class that has the rules where <c>control</c> is 0, and for a container its
+    /// owner's, with what an application overrides. Whether the event is handled is written back.
+    /// <c>root</c> is an element of the tree the position of an event an application made is one of the root
+    /// of. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_by_event")]
     [return: MarshalAs(UnmanagedType.U1)]
     public static partial bool ByEvent(ulong control, ulong of, FerroInputEvent* @event, ulong root, int what);
@@ -2399,6 +2425,12 @@ public static unsafe partial class FerroImports
         long __length = 0;
         fixed (byte* __name = name is null ? default : FerroBound.Utf8(name, stackalloc byte[256], out __length)) return Culture(__name, __length);
     }
+
+    /// <summary>How many pages the template of a <c>PipsPager</c> shows, from its settings: they are
+    /// numbered from 1. It reads, and calls nobody; UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_pips")]
+    [SuppressGCTransition]
+    public static partial int Pips(void* settings);
 
     /// <summary>The element named <c>name</c> (UTF-8) in the template of a control, where the template is
     /// one of FerroUI: its handle, or <c>0</c>. UI thread only.</summary>
@@ -3840,11 +3872,11 @@ public static unsafe class FerroCalls
         FerroNative.Check(result);
     }
 
-    /// <summary>What FerroUI decides, or does, by an event (<c>BY_EVENT_…</c>): <c>base.</c> of the members
-    /// a control has for it, those of the class that has the rules where <c>control</c> is 0, and for a
-    /// container its owner's, with what an application overrides. Whether the event is handled is written
-    /// back. <c>root</c> is an element of the tree the position of an event an application made is one of
-    /// the root of. UI thread only.</summary>
+    /// <summary>What FerroUI decides by an event (<c>BY_EVENT_…</c>): <c>base.</c> of the members a control
+    /// has for it, those of the class that has the rules where <c>control</c> is 0, and for a container its
+    /// owner's, with what an application overrides. Whether the event is handled is written back.
+    /// <c>root</c> is an element of the tree the position of an event an application made is one of the root
+    /// of. UI thread only.</summary>
     public static bool ByEvent(ulong control, ulong of, FerroInputEvent* @event, ulong root, int what)
     {
         FerroElementBridge.Enter();
