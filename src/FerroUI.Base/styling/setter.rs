@@ -191,10 +191,7 @@ impl Setter {
     /// The null of the value type of `property` (`None` of an optional
     /// type), if the type has one: what a setter whose value is null sets.
     fn null_value(property: &'static FerroProperty) -> Option<BoxedValue> {
-        crate::data::core::ValueTypes::null_value(crate::data::core::ValueType::new(
-            property.property_type(),
-            property.property_type_name(),
-        ))
+        crate::data::core::ValueTypes::null_value(crate::type_names::value_type_of(property))
     }
 
     fn set_binding(

@@ -43,7 +43,7 @@ impl FerroObjectImpl for TransitionBase {
                     // failing change handler leaves it.
                     crate::refuse!(State, return,
                         "Invalid property type \"{}\" for this transition: {}.",
-                        value_type_name,
+                        crate::type_names::name_of(value_type, value_type_name),
                         this.get_type().name()
                     );
                 }

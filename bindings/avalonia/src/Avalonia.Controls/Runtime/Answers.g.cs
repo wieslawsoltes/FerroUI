@@ -48,7 +48,7 @@ namespace Avalonia.Controls.Templates
 
 namespace Avalonia.Controls.Primitives.PopupPositioning
 {
-    public unsafe partial class CustomPopupPlacement
+    public unsafe partial record CustomPopupPlacement
     {
         /// <summary>The object of what lies there for a call.</summary>
         internal CustomPopupPlacement(PlacementForm* form) => (PopupSize, Deflate, Target, AnchorRectangle, Anchor, Gravity, ConstraintAdjustment, Offset) = (*(Size*)&form->PopupSize, *(Thickness*)&form->Deflate, (AvaloniaObject.At((nint)form->Target) as Visual)!, *(Rect*)&form->AnchorRectangle, *(PopupAnchor*)&form->Anchor, *(PopupGravity*)&form->Gravity, *(PopupPositionerConstraintAdjustment*)&form->ConstraintAdjustment, *(Point*)&form->Offset);

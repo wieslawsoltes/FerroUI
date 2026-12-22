@@ -7,7 +7,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Reflection;
 using System.Text;
-using AvaloniaXamlIlRuntimeCompiler = Avalonia.Markup.Xaml.XamlIl.Runtime.MarkupHost;
+using AvaloniaXamlIlRuntimeCompiler = Avalonia.Markup.Xaml.OwnMarkup;
 using XamlX = Avalonia.Markup.Xaml.XamlIl.Runtime.MarkupHost;
 
 namespace Avalonia.Markup.Xaml

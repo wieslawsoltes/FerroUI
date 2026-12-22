@@ -17,7 +17,7 @@ namespace Avalonia.Dialogs
 
         public AboutAvaloniaDialog()
         {
-            Markup.Xaml.OwnMarkup.Load(this);
+            Markup.Xaml.OwnMarkup.Load(null, this);
             DataContext = this;
         }
     }
