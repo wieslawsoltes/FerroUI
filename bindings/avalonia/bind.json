@@ -913,6 +913,7 @@
     "Avalonia.Controls.CalendarDateChangedEventArgs..ctor",
     "Avalonia.Controls.Button.PerformClick",
     "Avalonia.Controls.Carousel.GetTransitionAxis",
+    "Avalonia.Controls.TabbedPage.FindNextEnabledTab",
     "Avalonia.Controls.SplitButton.InvokePrimary",
     "Avalonia.Controls.ToggleSplitButton.ToggleForAutomation",
     "Avalonia.Input.Cursor.get_PlatformImpl",

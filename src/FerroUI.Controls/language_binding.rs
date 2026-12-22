@@ -20,7 +20,7 @@ use crate::presenters::ScrollContentPresenter;
 use crate::primitives::popup_positioning::IManagedPopupPositionerPopup;
 use crate::primitives::{OverlayPopupHost, SelectingItemsControl};
 use crate::selection::{ISelectionModel, IndexRange, InternalSelectionModel, SelectionModel};
-use crate::{Carousel, ContentControl, Control, DefinitionBase, Design, Grid, ItemsSource, PreviewTarget, ScrollViewer, SelectionMode, TableViewColumn, TableViewColumnHeader, TextBlock, TopLevel, TreeView, VirtualizingCarouselPanel, VirtualizingStackPanel};
+use crate::{Carousel, ContentControl, Control, DefinitionBase, Design, Grid, ItemsSource, PreviewTarget, ScrollViewer, SelectionMode, TabbedPage, TableViewColumn, TableViewColumnHeader, TextBlock, TopLevel, TreeView, VirtualizingCarouselPanel, VirtualizingStackPanel};
 use ferroui_base::animation::SlideAxis;
 use ferroui_base::data::model::INotifyPropertyChanged;
 use ferroui_base::data::BindingBase;
@@ -374,6 +374,11 @@ pub fn placed_popup(host: &OverlayPopupHost) -> Rc<dyn IManagedPopupPositionerPo
 /// The axis the pages of a carousel slide on, none where its transition slides nothing.
 pub fn transition_axis(carousel: &Carousel) -> Option<SlideAxis> {
     carousel.get_transition_axis()
+}
+
+/// The first tab of a page that can be chosen, from the index `start` on in steps of `direction`, -1 for none.
+pub fn next_enabled_tab(page: &TabbedPage, start: i32, direction: i32) -> i32 {
+    page.find_next_enabled_tab(start, direction)
 }
 
 /// The platform a binding has for a window. FerroUI's own shows the window; this one is told what a platform is told and offers features, which come before

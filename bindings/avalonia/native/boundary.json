@@ -208,7 +208,8 @@
         "ferro_avalonia_search_list_event", "ferro_avalonia_search_matches", "ferro_avalonia_search_populated", "ferro_avalonia_search_select",
         "ferro_avalonia_select", "ferro_avalonia_selected_dates_collection_collection_changed", "ferro_avalonia_selection_do",
         "ferro_avalonia_selection_event", "ferro_avalonia_selection_give", "ferro_avalonia_selection_new", "ferro_avalonia_selection_of",
-        "ferro_avalonia_selection_ranges", "ferro_avalonia_selection_take", "ferro_avalonia_table_view_column_header_set_column",
+        "ferro_avalonia_selection_ranges", "ferro_avalonia_selection_take", "ferro_avalonia_tabbed_page_find_next_enabled_tab",
+        "ferro_avalonia_table_view_column_header_set_column",
         "ferro_avalonia_table_view_column_set_actual_width", "ferro_avalonia_template_build", "ferro_avalonia_transitions_set",
         "ferro_avalonia_tree_select", "ferro_avalonia_window_notification_manager_close", "ferro_avalonia_window_notification_manager_install",
         "ferro_avalonia_window_notification_manager_show"
