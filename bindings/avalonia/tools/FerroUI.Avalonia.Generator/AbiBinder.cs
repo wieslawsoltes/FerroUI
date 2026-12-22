@@ -232,7 +232,7 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
         sb.AppendLine("/// The address of a function.").AppendLine("#[repr(transparent)]").AppendLine("pub struct Bound(*const ());").AppendLine();
         sb.AppendLine("// SAFETY: the addresses of functions, which are the same on every thread.").AppendLine("unsafe impl Sync for Bound {}").AppendLine();
         if (table.Select(name => Featured(name)?.Feature).OfType<string>().Distinct().ToArray() is { Length: > 0 } features)
-            sb.AppendLine("/// Stands for a function of a feature this library was built without: .NET is told, whatever it calls it with.").AppendLine($"#[cfg(not(all({string.Join(", ", features.Select(static feature => $"feature = \"{feature}\""))})))]").AppendLine("extern \"C\" fn absent() -> ferroui_capi::FerroStatus {").AppendLine("    ferroui_capi::FERRO_NOT_SUPPORTED").AppendLine("}").AppendLine();
+            sb.AppendLine("/// Stands for a function of a feature this library was built without: .NET is told, whatever it calls it with.").AppendLine($"#[cfg(not({(features.Length > 1 ? $"all({string.Join(", ", features.Select(static feature => $"feature = \"{feature}\""))})" : $"feature = \"{features[0]}\"")}))]").AppendLine("extern \"C\" fn absent() -> ferroui_capi::FerroStatus {").AppendLine("    ferroui_capi::FERRO_NOT_SUPPORTED").AppendLine("}").AppendLine();
         sb.AppendLine($"static TABLE: [Bound; {table.Count}] = [");
         foreach (var name in table)
         {

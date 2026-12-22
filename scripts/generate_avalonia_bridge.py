@@ -713,7 +713,8 @@ def csharp_arguments(table: dict, package: str) -> str:
                 "        internal delegate void Giver(RoutedEventArgs args, ref FerroInputEvent input);", "",
                 "        internal static readonly Dictionary<Type, InputArguments> Of = new()", "        {"]
     else:
-        out += [f"namespace {package}", "{", "    internal static class InputArgumentsOfControls", "    {", "        [ModuleInitializer]", "        internal static void Register()", "        {"]
+        out += [f"namespace {package}", "{", "    internal static class InputArgumentsOfControls", "    {", "        [ModuleInitializer]", "        internal static void Register()", "        {",
+                "            ValueKind<GridLength>.Given = ValueKind<GridLength>.Length;"]
     for name, entry in own.items():
         given = entry.get("new", [])
         make = entry.get("make") or (f"input.HasPosition == 0 ? new {name}() : new {name}({made('last')})" if given == ["last?"] else f"new {name}({', '.join(made(part) for part in given)})")

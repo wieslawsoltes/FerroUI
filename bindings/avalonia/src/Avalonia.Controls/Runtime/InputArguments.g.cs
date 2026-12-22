@@ -15,6 +15,7 @@ namespace Avalonia.Controls
         [ModuleInitializer]
         internal static void Register()
         {
+            ValueKind<GridLength>.Given = ValueKind<GridLength>.Length;
             InputArguments.Of[typeof(SpinEventArgs)] = new(
                 static (routedEvent, source, in input) => new SpinEventArgs((SpinDirection)input.Count, input.Button != 0),
                 static (args, ref input, ref text, ref root) => { if (args is not SpinEventArgs e) return false; input.Count = (int)e.Direction; input.Button = e.UsingMouseWheel ? 1 : 0; return true; });

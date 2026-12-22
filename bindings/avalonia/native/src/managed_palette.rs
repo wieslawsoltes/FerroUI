@@ -127,3 +127,45 @@ pub(crate) fn write(value: &dyn Any, form: &mut ValueForm) -> bool {
     }
     true
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    unsafe extern "C" fn three(_: *const Form) -> i32 {
+        3
+    }
+
+    unsafe extern "C" fn two(_: *const Form) -> i32 {
+        2
+    }
+
+    unsafe extern "C" fn color(_: *const Form, color: i32, shade: i32, out: *mut Color) {
+        // SAFETY: the palette gives a place for one color.
+        unsafe { out.write(Color::from_rgb(color as u8, shade as u8, 7)) }
+    }
+
+    #[test]
+    fn a_palette_of_an_application_is_asked_for_its_colors() {
+        let calls = PaletteCalls { color_count: three, shade_count: two, get_color: color };
+        // SAFETY: the functions live as long as the process.
+        unsafe { ferro_avalonia_palette_calls(&calls) };
+        let palette = of_object(TypeId::of::<Palette>(), ManagedObject::default()).expect("the property takes a palette");
+        let palette = palette.downcast_ref::<Palette>().and_then(Clone::clone).expect("the value is a palette");
+        assert_eq!((palette.color_count(), palette.shade_count()), (3, 2));
+        assert_eq!(palette.get_color(2, 1), Color::from_rgb(2, 1, 7));
+        assert!(of_object(TypeId::of::<Colors>(), ManagedObject::default()).is_none());
+    }
+
+    #[test]
+    fn colors_go_as_numbers_and_come_back_as_they_lie() {
+        let colors = [Color::from_argb(1, 2, 3, 4), Color::from_uint32(u32::MAX)];
+        let value = of_numbers(TypeId::of::<Colors>(), &colors.map(|color| f64::from(color.to_uint32()))).expect("the property takes colors");
+        let mut form = ValueForm::none();
+        assert!(write((*value).as_any(), &mut form));
+        assert_eq!((form.what, form.length), (11, 2));
+        // SAFETY: the colors lie there until the next call.
+        assert_eq!(unsafe { std::slice::from_raw_parts(form.value as *const Color, 2) }, colors);
+        assert!(!write(&0i32, &mut form));
+    }
+}

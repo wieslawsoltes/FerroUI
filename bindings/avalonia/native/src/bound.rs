@@ -9,7 +9,7 @@ pub struct Bound(*const ());
 unsafe impl Sync for Bound {}
 
 /// Stands for a function of a feature this library was built without: .NET is told, whatever it calls it with.
-#[cfg(not(all(feature = "color-picker")))]
+#[cfg(not(feature = "color-picker"))]
 extern "C" fn absent() -> ferroui_capi::FerroStatus {
     ferroui_capi::FERRO_NOT_SUPPORTED
 }
