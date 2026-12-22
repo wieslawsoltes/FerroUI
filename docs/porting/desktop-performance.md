@@ -8998,7 +8998,10 @@ of the patchwork (tier 20, Rust) that was 7.5 % of the render thread's own time 
 A solid draw now sets the values on the kept paint where it is (`KeptPaint`) and draws with a
 reference to it. Only a draw with a shader or dashes has a paint of its own (`DrawPaint::Own`), from
 the cache of paints and back to it, reset. A kept paint never has anything but the values of a solid
-draw, so nothing has to be reset or remembered as unknown between two of them.
+draw, so nothing has to be reset or remembered as unknown between two of them. Text that is drawn
+together with other text needs no paint of its own: the kept one is given the colour of a glyph run
+only when the run is drawn by itself (`TextPaint`), so the rectangles before and after a label find
+the paint as they left it.
 
 No call of Skia is added; the values and their order are the same. Tests: those of section 9.31 and
 `kept_paints_draw_what_fresh_paints_draw_through_solid_gradient_dashed_and_option_changes`.

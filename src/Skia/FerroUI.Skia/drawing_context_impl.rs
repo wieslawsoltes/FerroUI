@@ -1,4 +1,4 @@
-use crate::context_canvas::{ContextCanvas, Reach};
+use crate::context_canvas::{ContextCanvas, Reach, TextPaint};
 pub use crate::context_canvas::CanvasSource;
 use crate::geometry_impl::{try_get_geometry_impl, GeometryImpl};
 use crate::glyph_run_impl::GlyphRunImpl;
@@ -2226,8 +2226,14 @@ impl IDrawingContextImpl for DrawingContextImpl {
             .unwrap_or_else(|| panic!("The glyph run was not created by the Skia backend"));
 
         // A solid fill needs no bounds; the run's bounds are read only for a brush that maps onto them.
-        let bounds = if foreground.as_solid_color_brush().is_some() { Rect::default() } else { glyph_run.bounds() };
-        let fill = self.create_fill(foreground, bounds);
+        let mut own = None;
+        let paint = match foreground.as_solid_color_brush() {
+            Some(solid) => TextPaint::Solid(self.solid_state(foreground, solid.color()), &mut self.solid_fill),
+            None => {
+                let wrapper = self.create_paint(SkPaintCache::get(), foreground, glyph_run.bounds());
+                TextPaint::Paint(own.insert(wrapper).paint())
+            }
+        };
 
         let effective_text_options = effective_text_options(
             self.text_options,
@@ -2247,11 +2253,12 @@ impl IDrawingContextImpl for DrawingContextImpl {
             effective_text_options,
             self.render_options,
             glyph_run.baseline_origin(),
-            fill.solid(&self.solid_fill),
-            fill.paint(&self.solid_fill),
+            paint,
         );
 
-        fill.release();
+        if let Some(own) = own {
+            own.release();
+        }
     }
 
     fn create_layer(&mut self, size: PixelSize) -> Rc<dyn IDrawingContextLayerImpl> {
@@ -2547,8 +2554,7 @@ impl IDrawingContextImpl for DrawingContextImpl {
                                 c.b,
                             );
                             let wanted = SolidFillState { anti_alias, color: sk_color };
-                            self.solid_fill.set(wanted);
-                            let paint = &self.solid_fill.paint;
+                            let paint = self.solid_fill.set(wanted);
                             match (&rrect, item_mask) {
                                 (Some(rr), Some(mask)) => self.canvas.for_each_draw_mask(mask, |canvas| {
                                     canvas.draw_rrect(rr, paint);
@@ -2580,8 +2586,7 @@ impl IDrawingContextImpl for DrawingContextImpl {
                                 join: sk::PaintJoin::Miter,
                                 miter: 10.0,
                             };
-                            self.solid_stroke.set(wanted);
-                            let paint = &self.solid_stroke.paint;
+                            let paint = self.solid_stroke.set(wanted);
                             match (&rrect, item_mask) {
                                 (Some(rr), Some(mask)) => self.canvas.for_each_draw_mask(mask, |canvas| {
                                     canvas.draw_rrect(rr, paint);
@@ -3697,7 +3702,7 @@ pub(crate) struct SolidFillState {
 
 /// The paint of the draws of one kind, kept from draw to draw where it is: a draw neither moves a paint nor gives one
 /// back (desktop-performance.md, sections 9.31 and 9.115).
-struct KeptPaint<S> {
+pub(crate) struct KeptPaint<S> {
     paint: sk::Paint,
     /// The values in which the paint differs from a reset one: a draw sets those that are others.
     state: Option<S>,
@@ -3709,10 +3714,12 @@ impl<S: SolidState> KeptPaint<S> {
         Self { paint, state: None }
     }
 
+    /// Gives the paint the values of a draw.
     #[inline]
-    fn set(&mut self, wanted: S) {
+    pub(crate) fn set(&mut self, wanted: S) -> &sk::Paint {
         wanted.apply(&mut self.paint, self.state);
         self.state = Some(wanted);
+        &self.paint
     }
 }
 
@@ -3736,15 +3743,6 @@ impl DrawPaint {
         match self {
             Self::Kept => &kept.paint,
             Self::Own(paint) => paint.paint(),
-        }
-    }
-
-    /// The values of the paint where it has nothing but a colour.
-    #[inline]
-    fn solid<S: Copy>(&self, kept: &KeptPaint<S>) -> Option<S> {
-        match self {
-            Self::Kept => kept.state,
-            Self::Own(_) => None,
         }
     }
 
