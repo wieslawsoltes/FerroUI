@@ -34,6 +34,7 @@ import FerroLean.Bindings.Avalonia.WaitingTexts
 import FerroLean.Bindings.Avalonia.PeerTables
 import FerroLean.Bindings.Avalonia.OperationLaws
 import FerroLean.Src.FerroUIBase.LanguageBinding
+import FerroLean.Src.FerroUIBase.RefusedCalls
 import FerroLean.Src.FerroUIBase.StyleEdges
 import FerroLean.Src.FerroUIBase.StyleHandlerEquality
 import FerroLean.Src.FerroUIBase.StyleSets
@@ -186,8 +187,9 @@ def placesOf : Area → Places
       code := [native "managed" "measure_slot", native "managed" "arrange_slot", native "managed" "ferro_avalonia_class_hooks",
         interop "FerroClasses" "SetHooks", base "Objects" "OverriddenMembers"]
       tests := ["TestForeignControl", "TestExceptionsBelowCalls"]
-      laws := [``Refusals.a_call_leaves_the_older_ones, ``Refusals.a_call_hears_its_first, ``Refusals.the_newest_is_kept, ``Refusals.a_call_throws_its_own,
-        ``Refusals.a_mark_is_heard_by_the_wrong_call, ``Refusals.one_place_is_thrown_too_late]
+      laws := [``FerroLean.Src.FerroUIBase.RefusedCalls.a_call_leaves_the_older_ones, ``FerroLean.Src.FerroUIBase.RefusedCalls.a_call_hears_its_first,
+        ``FerroLean.Src.FerroUIBase.RefusedCalls.the_newest_is_kept, ``FerroLean.Src.FerroUIBase.RefusedCalls.a_mark_is_heard_by_the_wrong_call,
+        ``Refusals.a_call_throws_its_own, ``Refusals.one_place_is_thrown_too_late]
       costs := [``OperationLaws.layout_crosses_for_overrides_only]
       contracts := ["call_back", "told_for_the_next_object", "refused_in_its_own_call", "thrown_by_its_own_call"] }
   | .layoutResults => {
