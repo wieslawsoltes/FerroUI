@@ -285,8 +285,14 @@ public unsafe partial struct FerroText
     /// <summary>The characters before what is left out, for a prefix.</summary>
     public int PrefixLength;
     public int MaxLines;
+    /// <summary>Whether a line comes before (1), and whether it ends its paragraph (2). For a <c>before</c>
+    /// of <c>0</c>: a line of FerroUI knows it.</summary>
+    public int BeforeEnds;
     public double MaxWidth;
     public double MaxHeight;
+    /// <summary>The line before, <c>0</c> for none or one of an application. One that was wrapped has the
+    /// rest of its characters, which the first line after it takes.</summary>
+    public ulong Before;
 }
 
 /// <summary>A character and where it is.</summary>
@@ -1538,7 +1544,8 @@ public static unsafe partial class FerroImports
     public static partial int FocusOptions(ulong focusedElement, ulong searchRoot, FerroBaseRect exclusion, [MarshalAs(UnmanagedType.U1)] bool hasHint, FerroBaseRect hint, int strategy, [MarshalAs(UnmanagedType.U1)] bool ignoreOcclusivity, ulong* @out);
 
     /// <summary>Sets the function that reads the assets of .NET, which FerroUI asks for the fonts of a
-    /// family. UI thread only.</summary>
+    /// family from now on. Any thread: the first name of a font may be given on another one than that of the
+    /// interface, which calls this when it starts.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_assets")]
     public static partial void Assets(delegate* unmanaged[Cdecl]<byte*, long, byte, void*, void> read);
 
@@ -1920,24 +1927,26 @@ public static unsafe partial class FerroImports
     public static partial int CanvasRender(void* canvas, ulong visual, double* clip, double dpiX, double dpiY);
 
     /// <summary>Makes something of a text, by the number <c>what</c>: - 0: a line, whose shaped runs the
-    /// cache <c>of</c> has from before or gets, and 1: a layout of lines. - 2: the line <c>of</c> cut to the
-    /// width of the text with its trimming, and 3: the runs that would have, <c>0</c> where the line fits. -
-    /// 4: the line <c>of</c> with the runs of the text in the place of its own, which a class of .NET cut it
-    /// to. - 5: the runs of the first characters of the line <c>of</c>, as many as the length of the prefix,
-    /// and those of the text after them. - 6: the first run, shaped. The text is its characters, their runs
-    /// and the looks of those, whose cultures and features are in <c>texts</c> and whose decorations in
-    /// <c>decorations</c>. The handle the caller owns, or <c>0</c>. UI thread only.</summary>
+    /// cache <c>of</c> has from before or gets, or that goes on with the rest of the line <c>before</c>, and
+    /// 1: a layout of lines. - 2: the line <c>of</c> cut to the width of the text with its trimming, and 3:
+    /// the runs that would have, <c>0</c> where the line fits. - 4: the line <c>of</c> with the runs of the
+    /// text in the place of its own, which a class of .NET cut it to. - 5: the runs of the first characters
+    /// of the line <c>of</c>, as many as the length of the prefix, and those of the text after them. - 6:
+    /// the first run, shaped. The text is its characters, their runs and the looks of those, whose cultures
+    /// and features are in <c>texts</c> and whose decorations in <c>decorations</c>. The handle the caller
+    /// owns, or <c>0</c>. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_text_create")]
     public static partial ulong TextCreate(FerroText text, int what, ulong of, char* characters, long charactersCount, FerroTextRun* runs, long runsCount, FerroTextStyle* styles, long stylesCount, char* texts, long textsCount, ulong* decorations, long decorationsCount);
 
     /// <summary>Makes something of a text, by the number <c>what</c>: - 0: a line, whose shaped runs the
-    /// cache <c>of</c> has from before or gets, and 1: a layout of lines. - 2: the line <c>of</c> cut to the
-    /// width of the text with its trimming, and 3: the runs that would have, <c>0</c> where the line fits. -
-    /// 4: the line <c>of</c> with the runs of the text in the place of its own, which a class of .NET cut it
-    /// to. - 5: the runs of the first characters of the line <c>of</c>, as many as the length of the prefix,
-    /// and those of the text after them. - 6: the first run, shaped. The text is its characters, their runs
-    /// and the looks of those, whose cultures and features are in <c>texts</c> and whose decorations in
-    /// <c>decorations</c>. The handle the caller owns, or <c>0</c>. UI thread only.</summary>
+    /// cache <c>of</c> has from before or gets, or that goes on with the rest of the line <c>before</c>, and
+    /// 1: a layout of lines. - 2: the line <c>of</c> cut to the width of the text with its trimming, and 3:
+    /// the runs that would have, <c>0</c> where the line fits. - 4: the line <c>of</c> with the runs of the
+    /// text in the place of its own, which a class of .NET cut it to. - 5: the runs of the first characters
+    /// of the line <c>of</c>, as many as the length of the prefix, and those of the text after them. - 6:
+    /// the first run, shaped. The text is its characters, their runs and the looks of those, whose cultures
+    /// and features are in <c>texts</c> and whose decorations in <c>decorations</c>. The handle the caller
+    /// owns, or <c>0</c>. UI thread only.</summary>
     public static ulong TextCreate(FerroText text, int what, ulong of, ReadOnlySpan<char> characters, ReadOnlySpan<FerroTextRun> runs, ReadOnlySpan<FerroTextStyle> styles, ReadOnlySpan<char> texts, ReadOnlySpan<ulong> decorations)
     {
         fixed (char* __characters = &MemoryMarshal.GetReference(characters)) fixed (FerroTextRun* __runs = &MemoryMarshal.GetReference(runs)) fixed (FerroTextStyle* __styles = &MemoryMarshal.GetReference(styles)) fixed (char* __texts = &MemoryMarshal.GetReference(texts)) fixed (ulong* __decorations = &MemoryMarshal.GetReference(decorations)) return TextCreate(text, what, of, __characters, characters.Length, __runs, runs.Length, __styles, styles.Length, __texts, texts.Length, __decorations, decorations.Length);
@@ -1993,8 +2002,8 @@ public static unsafe partial class FerroImports
         return items.Take<T>();
     }
 
-    /// <summary>How a line ends: <c>-1</c> where the text does, else 1 for one that is split plus 2 for one
-    /// from the right. UI thread only.</summary>
+    /// <summary>How a line ends: <c>-1</c> where the text does, else 1 for one that is split, plus 2 for one
+    /// from the right, plus 4 where a run says the end. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_text_line_end")]
     public static partial int TextLineEnd(ulong text);
 
