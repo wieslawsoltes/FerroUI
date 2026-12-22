@@ -1,17 +1,17 @@
 {
   "total": {
-    "lines": 8241,
+    "lines": 8274,
     "imports": 0,
     "unsafe": 82
   },
   "projects": {
     "Avalonia.Base": {
-      "lines": 4808,
+      "lines": 4837,
       "imports": 0,
       "unsafe": 48
     },
     "Avalonia.Controls": {
-      "lines": 1324,
+      "lines": 1328,
       "imports": 0,
       "unsafe": 10
     },
@@ -147,6 +147,19 @@
         "unsafe": 82
       },
       "because": "The limit of 7,714 lines was that of one branch before the other branches of the same step came in. The state before the step had 9,264 lines, and 43,000 more lines of the original compiled in."
+    },
+    {
+      "was": {
+        "lines": 8241,
+        "imports": 0,
+        "unsafe": 82
+      },
+      "is": {
+        "lines": 8274,
+        "imports": 0,
+        "unsafe": 82
+      },
+      "because": "What an event of the log of FerroUI is for a sink of .NET, and moved items named by their places"
     }
   ]
 }

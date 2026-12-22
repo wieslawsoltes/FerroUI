@@ -1,5 +1,6 @@
 //! What FerroUI logs, given to the sink of an application (`Avalonia.Logging.Logger.Sink`).
 
+use crate::managed::for_call;
 use ferroui_base::logging::{ILogSink, LogEventLevel, Logger};
 use ferroui_base::FerroObject;
 use std::any::Any;
@@ -69,7 +70,7 @@ pub unsafe extern "C" fn ferro_avalonia_log_calls(calls: *const LogCalls) {
 /// Gives the events of the log to .NET from now on, which has a sink that takes none below the level `least`; or no more, with -1. Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_log_follow(least: i32) {
-    let calls = CALLS.get().filter(|_| least >= 0);
+    let calls = for_call(CALLS.get()).filter(|_| least >= 0);
     LEAST.store(least, Ordering::Relaxed);
     Logger::set_sink(calls.map(|calls| -> Arc<dyn ILogSink + Send + Sync> { Arc::new(NetSink(*calls)) }));
 }

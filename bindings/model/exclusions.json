@@ -145,7 +145,7 @@
       "match": {
         "has_cfg": true
       },
-      "max_items": 2207,
+      "max_items": 2209,
       "reason": "Conditionally compiled behind item- or module-level #[cfg(...)] predicates (test helpers, target-specific FFI hooks, or internal feature flags) not unconditionally reachable from the unified C header."
     },
     {

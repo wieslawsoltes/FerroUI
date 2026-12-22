@@ -1,5 +1,5 @@
 {
-  "lines": 21902,
+  "lines": 21910,
   "unexplained": 0,
   "kept": {
     "Avalonia.Controls/taken/FuncDataTemplate": "The two templates an application finds in static fields: functions of .NET that make a text for any object, whose `ToString` says it.",
@@ -15,6 +15,7 @@
     "Avalonia.Base/taken/DefaultPlatformSettings": "The events of a class applications derive from, raised for their delegates on the UI thread.",
     "Avalonia.Base/taken/ContainerQuery": "Calls the function an application makes a query with.",
     "Avalonia.Base/Rendering/*RenderTimer.cs": "A thread or a timer for the delegate of an application that has a render loop of its own. The frames of FerroUI do not use it, so it costs nothing where nobody makes one.",
+    "Avalonia.Base/taken/Logger": "The sink of an application, which .NET code asks for the logger of an area; what FerroUI logs comes to it through one call for each event it takes.",
     "Avalonia.Base/taken/DispatcherOperation*": "The delegate of an application with its Task, its waits and the execution context it was queued in; the queue it waits in is FerroUI's.",
     "Avalonia.Base/taken/Dispatcher.Invoke": "Invoke, InvokeAsync and Post for the delegates of an application, with the synchronization context they run in, their cancellation and their exceptions.",
     "Avalonia.Base/taken/Dispatcher.Queue": "Takes a delegate of an application back or gives it another priority; what runs next is FerroUI's.",
@@ -246,6 +247,10 @@
     {
       "lines": 930,
       "because": "Members of handwritten files that are the original's own, taken from it instead (part of the work that began before the limit)."
+    },
+    {
+      "lines": 8,
+      "because": "The setter of the sink tells FerroUI, whose events go to it"
     }
   ]
 }
