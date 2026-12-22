@@ -1308,6 +1308,9 @@ public unsafe partial struct InputMethodCalls
     public delegate* unmanaged[Cdecl]<void*, FerroObjectForm*, void> TalkTo;
     /// <summary>Where the cursor of the text is, in the root of the window.</summary>
     public delegate* unmanaged[Cdecl]<void*, double*, void> CursorAt;
+    /// <summary>What the text is like (<c>TextInputOptions</c>): <c>show_suggestions</c> is below 0 where
+    /// nobody says it, and <c>locale_hints</c> has a line for each, null for none.</summary>
+    public delegate* unmanaged[Cdecl]<void*, int, int, byte, byte, byte, byte, byte, int, byte*, long, void> Options;
     /// <summary>Begins again.</summary>
     public delegate* unmanaged[Cdecl]<void*, void> Reset;
 }
