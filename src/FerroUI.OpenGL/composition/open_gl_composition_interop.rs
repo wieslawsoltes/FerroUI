@@ -29,8 +29,6 @@ impl OpenGlCompositionInterop {
     /// it.
     ///
     /// `options` are optional parameters for the context creation.
-    // A failure of the context factory or of the sharing feature is a panic of that call
-    // here: the original catches it, logs it and returns null.
     pub fn try_create_compatible_gl_context_async(
         compositor: &Rc<Compositor>,
         options: Option<&CompositionGlContextOptions>,
@@ -91,7 +89,13 @@ impl OpenGlCompositionInterop {
             return None;
         };
 
-        let ctx = context_factory.create_context(gl_profiles);
+        let ctx = match context_factory.try_create_context(gl_profiles) {
+            Ok(ctx) => ctx,
+            Err(error) => {
+                log_error(&format!("Unable to create an OpenGL context: {error}"));
+                return None;
+            }
+        };
         let external_objects = {
             let provider: &dyn IOptionalFeatureProvider = &*ctx;
             provider.try_get::<dyn IGlContextExternalObjectsFeature>()

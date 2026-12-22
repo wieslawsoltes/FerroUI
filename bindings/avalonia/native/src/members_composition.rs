@@ -361,6 +361,12 @@ pub fn compositor_of(handle: FerroHandle) -> Outcome<Rc<Compositor>> {
     Ok(known(handle)?.compositor()?.clone())
 }
 
+/// A handle of a compositor.
+#[cfg(feature = "opengl")]
+pub(crate) fn compositor_handle(compositor: Rc<Compositor>) -> FerroHandle {
+    handle_for(Composed::Compositor(compositor))
+}
+
 /// The surface a handle of .NET is of, which shows pictures of the graphics of .NET.
 pub fn drawing_surface_of(handle: FerroHandle) -> Outcome<CompositionDrawingSurface> {
     if let Composed::Drawn(surface) = &known(handle)?.object { Ok(surface.clone()) } else { Err(other()) }

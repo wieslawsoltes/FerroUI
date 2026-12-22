@@ -72,9 +72,9 @@ impl GlSkiaSharedTextureForComposition {
 
     /// Deletes the texture with `context`, a context of the share group that
     /// belongs to the calling thread (`Dispose(IGlContext)`).
-    // The failure the original ignores (the context is lost while the
-    // texture is deleted) is a panic of the calls into the context here, and
-    // is not caught.
+    ///
+    /// Nothing is deleted with a context that cannot be made current: it is
+    /// lost, and its textures with it.
     pub fn dispose_with(&self, context: &dyn IGlContext) {
         // The identifier is taken by one caller only, as under the lock of
         // the original.
@@ -83,9 +83,10 @@ impl GlSkiaSharedTextureForComposition {
             return;
         }
 
-        let current = context.ensure_current();
-        context.gl_interface().delete_texture(texture_id);
-        current.dispose();
+        if let Ok(current) = context.try_ensure_current() {
+            context.gl_interface().delete_texture(texture_id);
+            current.dispose();
+        }
     }
 }
 

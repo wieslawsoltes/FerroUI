@@ -134,9 +134,11 @@ impl IGlExternalImageTexture for AngleExternalMemoryD3D11Texture2D {
 
     fn dispose(&self) {
         if !IPlatformGraphicsContext::is_lost(&*self.context) && self.texture_id.get() != 0 {
-            let current = IPlatformGraphicsContext::ensure_current(&*self.context);
-            IGlContext::gl_interface(&*self.context).delete_texture(self.texture_id.get());
-            current.dispose();
+            // A context that cannot be made current is lost, and its textures with it.
+            if let Ok(current) = IGlContext::try_ensure_current(&*self.context) {
+                IGlContext::gl_interface(&*self.context).delete_texture(self.texture_id.get());
+                current.dispose();
+            }
         }
         self.texture_id.set(0);
         if let Some(objects) = self.objects.borrow_mut().take() {
