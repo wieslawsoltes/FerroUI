@@ -21,10 +21,8 @@ internal static class ClassMapEmitter
             if (!known.Add(of.Id)) throw new InvalidDataException($"Two classes of .NET are number {of.Id} of FerroUI: {type.FullName} is the second.");
             map.Append($"[assembly: global::System.Runtime.InteropServices.TypeMap<global::FerroUI.Avalonia.Interop.FerroClassMap>(\"{of.Id}\", typeof(global::FerroUI.Avalonia.Generated.{name}.{of.Name}_), typeof({format(type)}))]\n");
             var make = makes(type) is { } body ? $" public override object? Make() => {body};" : "";
-            bodies.Append($"        internal sealed class {of.Name}_ : global::FerroUI.Avalonia.Interop.FerroClass {{ public override void Enter() {{ {(of.Entry != null ? $"{of.Entry}();" : "")} }}{make} }}\n");
-            // The model has no entry for a class the C ABI was not written again for: FerroUI has it where it makes one itself.
-            if (of.Entry == null) Console.WriteLine($"not entered: {type.FullName}: the C ABI has no function for the class");
-            else imports.Append($"        [global::System.Runtime.InteropServices.DllImport(global::FerroUI.Avalonia.Interop.FerroNative.LibraryName, ExactSpelling = true)] private static extern long {of.Entry}();\n");
+            bodies.Append($"        internal sealed class {of.Name}_ : global::FerroUI.Avalonia.Interop.FerroClass {{ public override void Enter() => {of.Entry}();{make} }}\n");
+            imports.Append($"        [global::System.Runtime.InteropServices.DllImport(global::FerroUI.Avalonia.Interop.FerroNative.LibraryName, ExactSpelling = true)] private static extern long {of.Entry}();\n");
         }
         return $$"""
             {{map}}
