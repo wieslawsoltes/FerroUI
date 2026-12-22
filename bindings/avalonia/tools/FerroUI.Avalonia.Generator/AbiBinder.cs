@@ -233,6 +233,7 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
         sb.AppendLine("        internal static void CheckData(int status) { if (status != 0) FerroBound.ThrowData(status); }");
         sb.AppendLine("        internal static void CheckArgument(int status) { if (status != 0) FerroBound.ThrowArgument(status); }");
         sb.AppendLine("        internal static void CheckOperation(int status) { if (status != 0) FerroBound.ThrowOperation(status); }");
+        EmitTurned(sb, used);
         var linked = new StringBuilder();
         // Where code is compiled as it runs, a function the collector is not told about is looked for when a method that names it is compiled, called or
         // not. A method of its own has the name, and only a program the library is linked into calls (and inlines) it.
@@ -283,7 +284,7 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
         var bare = c.Replace("const ", "").TrimEnd('*');
         var type = bare switch { "FerroHandle" => "ulong", "char" or "bool" => "byte", "callback" or "FerroReleaseFn" => "void*", _ => Plain.GetValueOrDefault(bare) };
         if (type != null) return pointer ? type + "*" : type;
-        return pointer ? "void*" : _structs.TryGetValue(bare, out var known) ? LayoutOf(known) : OneNumber(bare) ?? throw new InvalidOperationException($"{c} has no type in C#");
+        return pointer ? "void*" : _structs.TryGetValue(bare, out var known) ? LayoutOf(known) : _turned.ContainsKey(bare) ? "FerroAbi." + bare : OneNumber(bare) ?? throw new InvalidOperationException($"{c} has no type in C#");
     }
 
     /// <summary>The table of the library: the functions the generated code calls, in the same order.</summary>
@@ -354,6 +355,7 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
         var key = KeyOf(owner, m.Name, m.GetParameters());
         if (table.Net.TryGetValue(key, out var net)) return net;
         if (m.IsGenericMethod) return No("generic method");
+        if (Following(owner) is { } item) return Followed(owner, m, item);
         if (m.Name == "GetEnumerator" && m.GetParameters().Length == 0 && ItemsOf(owner) is { } items) return $"=> ((global::System.Collections.Generic.IEnumerable<{format(items)}>)Items).GetEnumerator();";
         var snake = table.Members.GetValueOrDefault(key) ?? AbiModel.Snake(m.Name);
         if (m.Name == "Deconstruct" && m.GetParameters() is { Length: > 1 } parts && parts.All(p => p.IsOut && owner.GetProperties().Any(o => o.Name.Equals(p.Name, StringComparison.OrdinalIgnoreCase))))
@@ -420,6 +422,7 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
         if (HasLayout(owner) && Fields(owner).ToArray() is var fields && ps.Length == fields.Length && ps.Select(p => FieldOf(fields, p)).ToArray() is var set && set.All(static name => name != null) && set.Distinct().Count() == set.Length)
             return "{ " + string.Join(" ", ps.Zip(set, (p, name) => $"{(owner.IsValueType ? "this." : "")}{name} = {Escape(p.Name!)};")) + " }";
         var body = Bind(owner, [table.Members.GetValueOrDefault(key) ?? "new"], true, ps.Select(static p => (p.Name!, Passed(p), p.IsOut)).ToArray(), owner, [""], isConstructor: true);
+        if (Following(owner) != null && body != null) body = body[..^2] + " Follow(); }";
         return Refuses?.Invoke(c) == "ArgumentException" ? body?.Replace("FerroAbi.Check(", "FerroAbi.CheckArgument(", StringComparison.Ordinal) : body;
     }
 
@@ -808,6 +811,13 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
                 w.Before.Add($"var {held} = ({single}){e};"); w.Arguments.Add("&" + held);
                 return true;
             }
+            if (IsTurned(plain, t))
+            {
+                if (p.Type == plain) { w.Arguments.Add($"new FerroAbi.{plain}({e})"); return true; }
+                var turned = w.Name(e);
+                w.Before.Add($"var {turned} = new FerroAbi.{plain}({e});"); w.Arguments.Add("&" + turned);
+                return true;
+            }
             if (FormOf(t) is (Form.Inline, { } inline) && inline.Struct == plain && HasLayout(t))
             {
                 if (p.Type != plain && !p.Type.StartsWith("const ", StringComparison.Ordinal)) return Fail("an inline struct that changes");
@@ -991,6 +1001,7 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
             else return No($"{t.Name} from a handle");
             if (inner != null) value = $"({held} == 0 ? null : {value})";
         }
+        else if (IsTurned(type, want)) { w.Before.Add($"FerroAbi.{type} {held};"); value = held + ".Value"; }
         else if (model.Structs.ContainsKey(type))
         {
             if (FormOf(want) is not (Form.Value or Form.Inline, { } found) || found.Struct != type || found.Struct != null && FormOf(want).Form == Form.Inline && !HasLayout(want)) return No($"{t.Name} from {type}");

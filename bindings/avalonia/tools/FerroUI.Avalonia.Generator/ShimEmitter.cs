@@ -1237,7 +1237,10 @@ internal sealed partial class ShimEmitter
         // What is above an element in a tree is read where FerroUI has it: no handle is made for it.
         if (_table.Trees.GetValueOrDefault($"{owner.FullName}.{p.Name}") is { } above)
         {
-            sb.AppendLine($"{indent}{header} => Above(global::FerroUI.Avalonia.Interop.FerroTree.{above}) as {propType.TrimEnd('?')};");
+            // It may be a property of that: `Calendar.BlackoutDates`.
+            var (place, of) = above.Split('.') is [var first, var part] ? (first, part) : (above, null);
+            string found = $"Above(global::FerroUI.Avalonia.Interop.FerroTree.{place}) as {(of is null ? propType.TrimEnd('?') : FormatType(owner.Assembly.GetType($"{owner.Namespace}.{place}", throwOnError: true)!))}";
+            sb.AppendLine($"{indent}{header} => {(of is null ? found : $"({found})?.{of}")};");
             return;
         }
 

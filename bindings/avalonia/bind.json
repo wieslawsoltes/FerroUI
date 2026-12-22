@@ -26,7 +26,10 @@
     "Avalonia.Media.GlyphRun.GlyphInfos()": "glyph_list",
     "Avalonia.Media.Fonts.Tables.Cmap.CharacterToGlyphMap.Item(Int32)": "get_glyph",
     "Avalonia.Input.GestureRecognizers.GestureRecognizerCollection.GetEnumerator()": "to_vec",
-    "Avalonia.Media.TextFormatting.ShapedBuffer.GetEnumerator()": "glyph_infos"
+    "Avalonia.Media.TextFormatting.ShapedBuffer.GetEnumerator()": "glyph_infos",
+    "Avalonia.Controls.CalendarDateRange.new(DateTime,DateTime)": "new_range",
+    "Avalonia.Controls.Primitives.CalendarBlackoutDatesCollection.Contains(DateTime)": "contains_date",
+    "Avalonia.Controls.Primitives.CalendarBlackoutDatesCollection.Contains(DateTime,DateTime)": "contains_dates"
   },
   "net": {
     "Avalonia.Media.GlyphRun.TryCreateImmutableGlyphRunReference()": "{ var picture = global::FerroUI.Avalonia.Interop.FerroImports.GlyphRunPicture(FerroHandle); global::System.GC.KeepAlive(this); return picture == 0 ? null : new global::Avalonia.Media.ImmutableGlyphRunReference(picture); }",
@@ -204,7 +207,10 @@
     "Avalonia.Input.PenDevice",
     "Avalonia.Input.TouchDevice",
     "Avalonia.Input.GestureRecognizers.GestureRecognizerCollection",
-    "Avalonia.Controls.RefreshCompletionDeferral"
+    "Avalonia.Controls.RefreshCompletionDeferral",
+    "Avalonia.Controls.Primitives.SelectedDatesCollection",
+    "Avalonia.Controls.Primitives.CalendarBlackoutDatesCollection",
+    "Avalonia.Controls.CalendarDateRange"
   ],
   "inline": [
     "Avalonia.Input.KeyGesture",
@@ -478,7 +484,8 @@
   "trees": {
     "Avalonia.Controls.ItemsControl.Presenter": "ItemsPresenter",
     "Avalonia.Controls.ItemsControl.ItemsPanelRoot": "ItemsPanel",
-    "Avalonia.Controls.VirtualizingPanel.ItemsControl": "ItemsControl"
+    "Avalonia.Controls.VirtualizingPanel.ItemsControl": "ItemsControl",
+    "Avalonia.Controls.CalendarDatePicker.BlackoutDates": "Calendar.BlackoutDates"
   },
   "refused": [
     "Avalonia.Input.Raw.RawInputEventArgs.new(IInputDevice,UInt64,IInputRoot)"
@@ -637,7 +644,9 @@
     "Avalonia.Styling.ControlTheme.BasedOn": "field",
     "Avalonia.Styling.ControlTheme.TargetType": "field",
     "Avalonia.Styling.Style.Selector": "field",
-    "Avalonia.Styling.ContainerQuery.Query": "field"
+    "Avalonia.Styling.ContainerQuery.Query": "field",
+    "Avalonia.Controls.Calendar.SelectedDates": "field",
+    "Avalonia.Controls.Calendar.BlackoutDates": "field"
   },
   "there": [
     "Avalonia.Application.Name",

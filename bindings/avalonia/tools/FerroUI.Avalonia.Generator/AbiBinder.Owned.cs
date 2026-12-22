@@ -25,6 +25,11 @@ internal sealed partial class AbiBinder
             yield break;
         }
         if (IsStatic(owner)) yield break;
+        if (Following(owner) is { } of)
+        {
+            foreach (var member in FollowingMembers(owner, name, of)) yield return member;
+            yield break;
+        }
         // The class above it has the handle.
         if (owner.BaseType is { } above && IsOwned(above)) { yield return $"internal {name}(ulong ferro) : base(ferro) {{ }}"; yield break; }
         yield return $"internal {(owner.IsValueType ? "readonly " : "")}global::FerroUI.Avalonia.Interop.FerroOwned _ferro;";

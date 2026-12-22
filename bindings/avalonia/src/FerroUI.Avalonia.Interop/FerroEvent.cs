@@ -26,6 +26,8 @@ public sealed unsafe partial class FerroEvent
     public event EventHandler<EventArgs>? RaisedWith;
     /// <summary>That of an object that says which of its properties changed.</summary>
     public event PropertyChangedEventHandler? Named;
+    /// <summary>That of a collection that says where it changed, how many went there and how many came. At -1 the whole collection is another one.</summary>
+    public event Action<int, int, int>? Placed;
     public bool IsHeard => Raised != null || RaisedWith != null || Named != null;
 
     /// <param name="subscribe">The function of the event: the object, the handler, its data, what frees them, and the subscription.</param>
@@ -39,6 +41,7 @@ public sealed unsafe partial class FerroEvent
 
     public static FerroEvent Of(ref FerroEvent? held, object owner, ulong handle, delegate*<ulong, void*, void*, void*, ulong*, int> subscribe) => held ??= new(owner, handle, subscribe, (delegate* unmanaged[Cdecl]<void*, void>)&OnRaised);
     public static FerroEvent OfNames(ref FerroEvent? held, object owner, ulong handle, delegate*<ulong, void*, void*, void*, ulong*, int> subscribe) => held ??= new(owner, handle, subscribe, (delegate* unmanaged[Cdecl]<void*, byte*, long, void>)&OnNamed);
+    public static FerroEvent OfPlaces(ref FerroEvent? held, object owner, ulong handle, delegate*<ulong, void*, void*, void*, ulong*, int> subscribe) => held ??= new(owner, handle, subscribe, (delegate* unmanaged[Cdecl]<void*, int, int, int, void>)&OnPlaced);
 
     private void Raise()
     {
@@ -48,6 +51,7 @@ public sealed unsafe partial class FerroEvent
 
     private void Raise(ReadOnlySpan<byte> name) => Raise(Encoding.UTF8.GetString(name));
     public void Raise(string name) => Named?.Invoke(_owner, new(name));
+    private void Raise(int at, int removed, int added) => Placed?.Invoke(at, removed, added);
 
     private static void Release(void* data) => GCHandle.FromIntPtr((nint)data).Free();
 }
