@@ -1376,6 +1376,20 @@ public static unsafe partial class FerroImports
         fixed (byte* __name = &MemoryMarshal.GetReference(name)) return GlAddress(__name, name.Length);
     }
 
+    /// <summary>The address of the function <c>name</c> of OpenGL in a context an application made for the
+    /// composition, which has to be current; 0 where the context has none, and in a library without OpenGL.
+    /// UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_gl_context_address")]
+    public static partial nint GlContextAddress(ulong context, byte* name, int length);
+
+    /// <summary>The address of the function <c>name</c> of OpenGL in a context an application made for the
+    /// composition, which has to be current; 0 where the context has none, and in a library without OpenGL.
+    /// UI thread only.</summary>
+    public static nint GlContextAddress(ulong context, ReadOnlySpan<byte> name)
+    {
+        fixed (byte* __name = &MemoryMarshal.GetReference(name)) return GlContextAddress(context, __name, name.Length);
+    }
+
     /// <summary>Gives a property a list of numbers: lengths of dashes, ticks, colors, or points, which are
     /// two numbers each; or a matrix its nine. With <c>is_change</c> the list it has gets other numbers, as
     /// what follows it has to know. UI thread only.</summary>
@@ -2182,9 +2196,9 @@ public static unsafe partial class FerroImports
 
     /// <summary>Has a change of a property make the objects of a class invalid, for all that are made: their
     /// measurement (1), their arrangement (2), what they draw (4), and that also when the value changes
-    /// itself (32), or the measurement (8) or the arrangement (16) of their visual parents of that class. No
-    /// change is told to .NET for it; an object that is drawn with is asked for by the <c>number</c> of the
-    /// property. UI thread only.</summary>
+    /// itself (32), or the measurement (8) or the arrangement (16) of their visual parents of that class,
+    /// which for a row or a column is the grid that has it. No change is told to .NET for it; an object that
+    /// is drawn with is asked for by the <c>number</c> of the property. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_affects")]
     public static partial int Affects(void* @class, void* property, int number, uint what);
 
@@ -2518,6 +2532,22 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_screen_of")]
     public static partial int ScreenOf(ulong window);
 
+    /// <summary>Whether windows are made as those of a designer (<c>PlatformManager.DesignerMode</c>). Never
+    /// fails. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_is_designer_mode")]
+    [return: MarshalAs(UnmanagedType.U1)]
+    public static partial bool IsDesignerMode();
+
+    /// <summary>Has windows made as those of a designer from now on, or not any more. Never fails. UI thread
+    /// only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_set_is_designer_mode")]
+    public static partial void SetIsDesignerMode([MarshalAs(UnmanagedType.U1)] bool value);
+
+    /// <summary>Says that the application runs in a designer (<c>Design.IsDesignMode</c>). Never fails. UI
+    /// thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_set_is_design_mode")]
+    public static partial void SetIsDesignMode([MarshalAs(UnmanagedType.U1)] bool value);
+
     /// <summary>Serves the page of the previewer at an address, and tells <c>hear</c> where once it does.
     /// Any thread.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_html_transport")]
@@ -2546,6 +2576,30 @@ public static unsafe partial class FerroImports
     /// thread.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_html_transport_run")]
     public static partial int HtmlTransportRun(ulong transport, [MarshalAs(UnmanagedType.U1)] bool isOn);
+
+    /// <summary>The connection of a previewer, which its platform is started with
+    /// (<c>FERRO_WINDOWING_PREVIEWER</c>). Any thread.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_previewer")]
+    public static partial int Previewer(delegate* unmanaged[Cdecl]<void*, byte*, byte*, long, void> say, delegate* unmanaged[Cdecl]<void*, long, int, int, int, int, double, double, byte*, long, void> show, void* owner, ulong* @out);
+
+    /// <summary>Tells the window of a message from the designer, by its class (the 16 bytes of the
+    /// <c>Guid</c>) and its BSON. What says how the designer shows the window goes to the next ones as well.
+    /// Any thread.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_previewer_message")]
+    public static partial int PreviewerMessage(ulong previewer, byte* @class, long classLength, byte* document, long documentLength);
+
+    /// <summary>Tells the window of a message from the designer, by its class (the 16 bytes of the
+    /// <c>Guid</c>) and its BSON. What says how the designer shows the window goes to the next ones as well.
+    /// Any thread.</summary>
+    public static int PreviewerMessage(ulong previewer, ReadOnlySpan<byte> @class, ReadOnlySpan<byte> document)
+    {
+        fixed (byte* __class = &MemoryMarshal.GetReference(@class)) fixed (byte* __document = &MemoryMarshal.GetReference(document)) return PreviewerMessage(previewer, __class, @class.Length, __document, document.Length);
+    }
+
+    /// <summary>Gives the window of the document that is previewed its scaling, before the designer says
+    /// one. Nothing happens where there is none. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_previewer_render_scaling")]
+    public static partial int PreviewerRenderScaling(double scaling);
 
     /// <summary>Has FerroUI draw the dialogs for files, in what <c>root</c> makes unless <c>owner</c> is
     /// null. With <c>has_volumes</c> the volumes are those .NET tells
