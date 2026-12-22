@@ -2642,7 +2642,7 @@ namespace Avalonia.Controls
         public static readonly global::Avalonia.StyledProperty<char> PromptCharProperty = (global::Avalonia.StyledProperty<char>)global::Avalonia.AvaloniaProperty.Own(typeof(global::Avalonia.StyledProperty<char>), typeof(global::Avalonia.Controls.MaskedTextBox), "PromptChar", 0x8001200Du, value: (char)('_'));
         public static readonly global::Avalonia.StyledProperty<bool> ResetOnPromptProperty = (global::Avalonia.StyledProperty<bool>)global::Avalonia.AvaloniaProperty.Own(typeof(global::Avalonia.StyledProperty<bool>), typeof(global::Avalonia.Controls.MaskedTextBox), "ResetOnPrompt", 0x80012003u, value: (bool)(true));
         public static readonly global::Avalonia.StyledProperty<bool> ResetOnSpaceProperty = (global::Avalonia.StyledProperty<bool>)global::Avalonia.AvaloniaProperty.Own(typeof(global::Avalonia.StyledProperty<bool>), typeof(global::Avalonia.Controls.MaskedTextBox), "ResetOnSpace", 0x80012003u, value: (bool)(true));
-        public MaskedTextBox() { }
+        public MaskedTextBox() { SetCurrentValue(CultureProperty, global::System.Globalization.CultureInfo.CurrentCulture); }
         public MaskedTextBox(global::System.ComponentModel.MaskedTextProvider maskedTextProvider) { global::System.ArgumentNullException.ThrowIfNull(maskedTextProvider); AsciiOnly = maskedTextProvider.AsciiOnly; Culture = maskedTextProvider.Culture; Mask = maskedTextProvider.Mask; PasswordChar = maskedTextProvider.PasswordChar; PromptChar = maskedTextProvider.PromptChar; }
         public bool AsciiOnly { get => GetValue(AsciiOnlyProperty); set => SetValue(AsciiOnlyProperty, value); }
         public global::System.Globalization.CultureInfo? Culture { get => GetValue(CultureProperty); set => SetValue(CultureProperty, value); }
