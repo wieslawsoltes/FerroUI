@@ -100,7 +100,7 @@ namespace Avalonia.Media
                 DrawEllipseCore(brush, pen, rect);
         }
 
-        public record struct PushedState : IDisposable
+        public partial record struct PushedState : IDisposable
         {
             private readonly DrawingContext _context;
             private readonly int _level;
@@ -120,7 +120,7 @@ namespace Avalonia.Media
             }
         }
 
-        private readonly record struct RestoreState : IDisposable
+        private readonly partial record struct RestoreState : IDisposable
         {
             private readonly DrawingContext _context;
             private readonly PushedStateType _type;

@@ -7,6 +7,7 @@ using System.Text;
 namespace Avalonia.Utilities;
 internal static partial class StringBuilderCache
 {
+    internal const int MaxBuilderSize = 360;
     private const int DefaultCapacity = 16;
     [ThreadStatic]
     private static StringBuilder? t_cachedInstance;

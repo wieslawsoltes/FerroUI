@@ -66,6 +66,7 @@ namespace Avalonia.Collections
             }
         }
 
+        internal IAvaloniaListItemValidator<T>? Validator { get; set; }
         private protected List<T> Inner { get => _inner; set => _inner = value; }
 
         bool IList.IsReadOnly => false;
