@@ -65,9 +65,9 @@ pub struct FerroAvaloniaApiTable {
     pub get_bool_or: extern "C" fn(FerroHandle, i64, bool) -> bool,
     pub get_str: unsafe extern "C" fn(FerroHandle, i64, *mut c_char, i64, *mut i64) -> FerroStatus,
 
-    // Events & single-dispatcher subscription
+    // Events
     pub raise: extern "C" fn(FerroHandle, i64) -> FerroStatus,
-    pub subscribe_dispatch: extern "C" fn(FerroHandle, i64, i64) -> i64,
+    pub subscribe: extern "C" fn(FerroHandle, i64, FerroEventDataFn, *mut c_void, FerroReleaseFn) -> i64,
     pub unsubscribe: extern "C" fn(i64) -> FerroStatus,
 
     // Shared-memory signals
@@ -79,7 +79,6 @@ pub struct FerroAvaloniaApiTable {
     pub signals_apply: extern "C" fn() -> i64,
 
     // Shared-memory frames
-    pub frame_dispatcher: extern "C" fn(FerroEventFn) -> FerroStatus,
     pub frame_commit_bytes: unsafe extern "C" fn(FerroHandle, *const u8, i64) -> FerroStatus,
 
     // Theming & markup
@@ -162,7 +161,7 @@ static API_TABLE: FerroAvaloniaApiTable = FerroAvaloniaApiTable {
     get_bool_or: ferro_get_bool_or,
     get_str: ferro_get_str,
     raise: ferro_raise,
-    subscribe_dispatch: ferro_subscribe_dispatch,
+    subscribe: ferro_subscribe_data,
     unsubscribe: ferro_unsubscribe,
     signal_table: ferro_signal_table,
     signal_new: ferro_signal_new,
@@ -170,7 +169,6 @@ static API_TABLE: FerroAvaloniaApiTable = FerroAvaloniaApiTable {
     signal_bind: ferro_signal_bind,
     signal_unbind: ferro_signal_unbind,
     signals_apply: ferro_signals_apply,
-    frame_dispatcher: ferro_frame_dispatcher,
     frame_commit_bytes: ferro_frame_commit_bytes,
     theme_set_variant: ferro_theme_set_variant,
     markup_load: ferro_markup_load,
