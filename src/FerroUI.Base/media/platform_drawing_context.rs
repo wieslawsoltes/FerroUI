@@ -163,7 +163,7 @@ impl IDrawingContextCore for PlatformDrawingContext<'_> {
 
     fn push_geometry_clip_core(&mut self, clip: &Ref<Geometry>) {
         let Some(platform_impl) = clip.platform_impl() else {
-            panic!("the clip geometry has no platform implementation");
+            crate::refuse!(NotSupported, return, "the clip geometry has no platform implementation");
         };
         self.platform_impl.get().push_geometry_clip(&*platform_impl);
     }
@@ -236,7 +236,7 @@ impl IDrawingContextCore for PlatformDrawingContext<'_> {
 
     fn pop_transform_core(&mut self) {
         let Some(transform) = self.transforms.as_mut().and_then(Vec::pop) else {
-            panic!("the drawing context has been disposed");
+            crate::refuse!(State, return, "the drawing context has been disposed");
         };
         self.platform_impl.get().set_transform(transform);
     }
@@ -265,7 +265,7 @@ impl IDrawingContextCore for PlatformDrawingContext<'_> {
         }
         if let Some(transforms) = self.transforms.take() {
             if !transforms.is_empty() {
-                panic!("Not all states are disposed");
+                crate::refuse!(State, return, "Not all states are disposed");
             }
             TRANSFORM_STACK_POOL.with(|pool| {
                 let mut pool = pool.borrow_mut();

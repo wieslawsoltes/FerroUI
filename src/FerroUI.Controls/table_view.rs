@@ -478,7 +478,9 @@ impl TableView {
     /// The column must belong to the table.
     pub fn sort(&self, column: &Ref<TableViewColumn>, direction: TableViewSortDirection) {
         let columns = self.columns();
-        assert!(columns.index_of(column).is_some(), "The column {} is not a column of this TableView.", column.debug_display());
+        if columns.index_of(column).is_none() {
+            ferroui_base::refuse!(Argument, return, "The column {} is not a column of this TableView.", column.debug_display());
+        }
 
         for other in columns.snapshot().iter() {
             if other != column && other.sort_direction() != TableViewSortDirection::None {
@@ -956,7 +958,7 @@ impl TableView {
         let this = self.to_ref();
 
         if column.table_view().is_some_and(|table_view| table_view != this) {
-            panic!("The column {} is already attached to a TableView.", column.debug_display());
+            ferroui_base::refuse!(State, return, "The column {} is already attached to a TableView.", column.debug_display());
         }
 
         // Resolve styles and bindings before enabling refresh notifications.

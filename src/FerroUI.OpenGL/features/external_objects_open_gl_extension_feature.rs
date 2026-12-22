@@ -343,11 +343,11 @@ impl IGlExternalSemaphore for ExternalSemaphore {
     }
 
     fn wait_timeline_semaphore(&self, _texture: &dyn IGlExternalImageTexture, _value: u64) {
-        panic!("This semaphore type doesn't support value-based wait");
+        ferroui_base::refuse!(NotSupported, return, "This semaphore type doesn't support value-based wait");
     }
 
     fn signal_timeline_semaphore(&self, _texture: &dyn IGlExternalImageTexture, _value: u64) {
-        panic!("This semaphore type doesn't support value-based signaling");
+        ferroui_base::refuse!(NotSupported, return, "This semaphore type doesn't support value-based signaling");
     }
 }
 
@@ -374,11 +374,11 @@ impl IGlExternalImageTexture for ExternalImageTexture {
     }
 
     fn acquire_keyed_mutex(&self, _key: u32) {
-        panic!("Specified method is not supported.");
+        ferroui_base::refuse!(Argument, return, "Specified method is not supported.");
     }
 
     fn release_keyed_mutex(&self, _key: u32) {
-        panic!("Specified method is not supported.");
+        ferroui_base::refuse!(Argument, return, "Specified method is not supported.");
     }
 
     fn texture_id(&self) -> i32 {

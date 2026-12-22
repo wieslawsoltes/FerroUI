@@ -423,14 +423,14 @@ pub(crate) trait PropertyRoutes {
     /// the property's value type: the typed `set_local_value` of the store,
     /// for an untyped local binding. Only supported by styled properties.
     fn route_set_local_value(&'static self, _o: &FerroObject, _value: BoxedValue) {
-        panic!("not supported for direct properties");
+        crate::refuse!(NotSupported, return, "not supported for direct properties");
     }
     /// Sets a direct property from an untyped binding value whose value, if
     /// any, holds exactly the property's value type: the typed
     /// `set_direct_value_unchecked` of an untyped direct binding. Only
     /// supported by direct properties.
     fn route_set_direct_binding_value(&'static self, _o: &FerroObject, _value: BindingValue<BoxedValue>) {
-        panic!("not supported for styled properties");
+        crate::refuse!(NotSupported, return, "not supported for styled properties");
     }
 }
 
@@ -1247,18 +1247,18 @@ impl FerroProperty {
         format!("Invalid value for property '{}': expected {}.", self.name(), self.property_type_name())
     }
 
-    /// Panics for a value that is not of the value type of the property.
+    /// Refuses a value that is not of the value type of the property.
     #[cold]
     #[track_caller]
-    pub(crate) fn invalid_value_type(&self) -> ! {
-        panic!("Invalid value for property '{}': expected {}.", self.name(), self.property_type_name())
+    pub(crate) fn invalid_value_type(&self) {
+        crate::refuse!(Argument, (), "Invalid value for property '{}': expected {}.", self.name(), self.property_type_name())
     }
 
-    /// Panics for a value that the validation of the property rejects.
+    /// Refuses a value that the validation of the property rejects.
     #[cold]
     #[track_caller]
-    pub(crate) fn value_not_valid(&self) -> ! {
-        panic!("the value is not valid for property '{}'", self.name())
+    pub(crate) fn value_not_valid(&self) {
+        crate::refuse!(Argument, (), "the value is not valid for property '{}'", self.name())
     }
 
     /// The class that registered the property.

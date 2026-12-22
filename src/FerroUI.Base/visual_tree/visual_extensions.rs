@@ -502,7 +502,7 @@ impl Visual {
     ///
     /// Panics if the visual does not belong to a visual tree.
     pub fn point_to_client(&self, point: PixelPoint) -> Point {
-        let (source, root) = self.source_and_root();
+        let Some((source, root)) = self.source_and_root() else { return Default::default() };
         let root_point = source.point_to_client(point).unwrap_or_default();
         root.translate_point(root_point, self).expect("the root is an ancestor of the visual")
     }
@@ -511,7 +511,7 @@ impl Visual {
     ///
     /// Panics if the visual does not belong to a visual tree.
     pub fn point_to_screen(&self, point: Point) -> PixelPoint {
-        let (source, root) = self.source_and_root();
+        let Some((source, root)) = self.source_and_root() else { return Default::default() };
         let p = self.translate_point(point, &root).expect("the root is an ancestor of the visual");
         source.point_to_screen(p).unwrap_or_default()
     }
@@ -546,12 +546,12 @@ impl Visual {
         self.transform_to_visual(relative_to).map(|transform| point.transform(transform))
     }
 
-    fn source_and_root(&self) -> (Rc<dyn crate::rendering::IPresentationSource>, Ref<Visual>) {
+    fn source_and_root(&self) -> Option<(Rc<dyn crate::rendering::IPresentationSource>, Ref<Visual>)> {
         let source = self.presentation_source();
         let root = source.as_ref().and_then(|s| s.root_visual());
         match (source, root) {
-            (Some(source), Some(root)) => (source, root),
-            _ => panic!("Visual does not belong to a visual tree."),
+            (Some(source), Some(root)) => Some((source, root)),
+            _ => crate::refuse!(Argument, None, "Visual does not belong to a visual tree."),
         }
     }
 
@@ -579,7 +579,7 @@ impl Visual {
 
             v = match v.visual_parent() {
                 Some(parent) => parent,
-                None => panic!("'visual' is not a descendant of 'ancestor'."),
+                None => crate::refuse!(Argument, return result, "'visual' is not a descendant of 'ancestor'."),
             };
         }
 

@@ -29,8 +29,8 @@ struct Inner {
 /// once for each value type.
 #[cold]
 #[inline(never)]
-fn direct_not_registered(owner: &'static TypeInfo, property: &FerroProperty, o: &FerroObject) -> ! {
-    panic!("Property '{}.{}' not registered on '{}'", owner, property.name(), o.get_type())
+fn direct_not_registered(owner: &'static TypeInfo, property: &FerroProperty, o: &FerroObject) {
+    crate::refuse!(Argument, (), "Property '{}.{}' not registered on '{}'", owner, property.name(), o.get_type())
 }
 
 /// Tracks registered property definitions.
@@ -232,7 +232,10 @@ impl FerroPropertyRegistry {
     ) -> &'static DirectPropertyBase<T> {
         match self.find_registered_direct(o, property) {
             Some(registered) => registered,
-            None => direct_not_registered(property.owner(), property, o),
+            None => {
+                direct_not_registered(property.owner(), property, o);
+                property
+            }
         }
     }
 
@@ -279,7 +282,9 @@ impl FerroPropertyRegistry {
     /// Panics if `name` contains a `.`: attached properties are not looked up
     /// through this method.
     pub fn find_registered(&self, type_: &'static TypeInfo, name: &str) -> Option<&'static FerroProperty> {
-        assert!(!name.contains('.'), "Attached properties not supported.");
+        if name.contains('.') {
+            crate::refuse!(State, return None, "Attached properties not supported.");
+        }
         self.get_registered(type_).iter().copied().find(|p| p.name() == name)
     }
 
@@ -340,7 +345,9 @@ impl FerroPropertyRegistry {
     /// [`register_attached`](Self::register_attached) for a property of
     /// any value type (compiled once, not per property type).
     fn register_attached_core(&self, type_: &'static TypeInfo, base: &'static FerroProperty) {
-        assert!(base.is_attached(), "Cannot register a non-attached property as attached.");
+        if !base.is_attached() {
+            crate::refuse!(State, return, "Cannot register a non-attached property as attached.");
+        }
         let mut inner = self.inner.borrow_mut();
         inner.attached.entry(key(type_)).or_default().entry(base.id()).or_insert(base);
         inner.properties.entry(base.id()).or_insert(base);

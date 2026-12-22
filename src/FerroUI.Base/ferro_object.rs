@@ -915,7 +915,7 @@ impl FerroObject {
         value: T,
         priority: BindingPriority,
     ) -> Option<Rc<dyn IDisposable>> {
-        Self::validate_priority(priority);
+        crate::unless_refused!(Self::validate_priority(priority), return None);
         match value_marker(&value) {
             Some(ValueMarker::Unset) => {
                 if priority == BindingPriority::LocalValue {
@@ -965,7 +965,11 @@ impl FerroObject {
         anchor: Option<&Ref<FerroObject>>,
     ) -> Rc<dyn BindingExpressionBase> {
         crate::perf_count!(BindingsInstanced);
+        let before = crate::refusal::count();
         let expression = binding.create_instance(self, Some(property), anchor);
+        if crate::refusal::since(before) {
+            return expression;
+        }
         self.values.add_binding_expression(self, property, expression)
     }
 
@@ -982,9 +986,13 @@ impl FerroObject {
         priority: BindingPriority,
         anchor: Option<&Ref<FerroObject>>,
     ) -> Rc<dyn BindingExpressionBase> {
+        let before = crate::refusal::count();
         Self::validate_priority(priority);
         crate::perf_count!(BindingsInstanced);
         let expression = binding.create_instance(self, Some(property), anchor);
+        if crate::refusal::since(before) {
+            return expression;
+        }
         self.values.add_binding_expression_with_priority(self, property, expression, priority)
     }
 
@@ -1026,7 +1034,7 @@ impl FerroObject {
         source: Rc<dyn IObservable<T>>,
         priority: BindingPriority,
     ) -> Rc<dyn IDisposable> {
-        Self::validate_priority(priority);
+        crate::unless_refused!(Self::validate_priority(priority), return crate::reactive::Disposable::empty());
         self.values.add_binding(
             self, property, source, priority, LocalValueBindingObserver::start_typed, BindingSource::typed,
         )
@@ -1039,7 +1047,7 @@ impl FerroObject {
         source: Rc<dyn IObservable<BindingValue<T>>>,
         priority: BindingPriority,
     ) -> Rc<dyn IDisposable> {
-        Self::validate_priority(priority);
+        crate::unless_refused!(Self::validate_priority(priority), return crate::reactive::Disposable::empty());
         self.values.add_binding(
             self, property, source, priority, LocalValueBindingObserver::start_value, BindingSource::value,
         )
@@ -1052,7 +1060,7 @@ impl FerroObject {
         source: Rc<dyn IObservable<BoxedValue>>,
         priority: BindingPriority,
     ) -> Rc<dyn IDisposable> {
-        Self::validate_priority(priority);
+        crate::unless_refused!(Self::validate_priority(priority), return crate::reactive::Disposable::empty());
         self.values.add_boxed_binding(self, property, source, priority)
     }
 
@@ -1125,7 +1133,7 @@ impl FerroObject {
         property: &'static DirectPropertyBase<T>,
         source: Rc<dyn IObservable<T>>,
     ) -> Rc<dyn IDisposable> {
-        let property = self.writable_direct(property);
+        let Some(property) = self.writable_direct(property) else { return crate::reactive::Disposable::empty() };
         self.values.add_direct_binding(self, property, source, DirectBindingObserver::start_typed)
     }
 
@@ -1135,7 +1143,7 @@ impl FerroObject {
         property: &'static DirectPropertyBase<T>,
         source: Rc<dyn IObservable<BindingValue<T>>>,
     ) -> Rc<dyn IDisposable> {
-        let property = self.writable_direct(property);
+        let Some(property) = self.writable_direct(property) else { return crate::reactive::Disposable::empty() };
         self.values.add_direct_binding(self, property, source, DirectBindingObserver::start_value)
     }
 
@@ -1145,19 +1153,20 @@ impl FerroObject {
         property: &'static DirectPropertyBase<T>,
         source: Rc<dyn IObservable<BoxedValue>>,
     ) -> Rc<dyn IDisposable> {
-        let property = self.writable_direct(property);
+        let Some(property) = self.writable_direct(property) else { return crate::reactive::Disposable::empty() };
         self.values.add_direct_boxed_binding(self, property.as_property(), source)
     }
 
     fn writable_direct<T: PropertyValue>(
         &self,
         property: &'static DirectPropertyBase<T>,
-    ) -> &'static DirectPropertyBase<T> {
+    ) -> Option<&'static DirectPropertyBase<T>> {
         let property = FerroPropertyRegistry::instance().get_registered_direct_for(self, property);
         if property.is_read_only() {
             crate::direct_property::read_only(property);
+            return None;
         }
-        property
+        Some(property)
     }
 
     /// Sets the backing field of a direct property, raising a change
@@ -1524,7 +1533,7 @@ impl FerroObject {
 
     pub(crate) fn validate_priority(priority: BindingPriority) {
         if priority < BindingPriority::Animation || priority >= BindingPriority::Inherited {
-            panic!("Invalid priority {priority:?}");
+            crate::refuse!(Argument, return, "Invalid priority {priority:?}");
         }
     }
 }

@@ -98,7 +98,7 @@ impl KeySpline {
             self.control_point_x1.set(value);
             self.is_dirty.set(true);
         } else {
-            panic!("Invalid KeySpline X1 value. Must be >= 0.0 and <= 1.0.");
+            crate::refuse!(Argument, return, "Invalid KeySpline X1 value. Must be >= 0.0 and <= 1.0.");
         }
     }
 
@@ -124,7 +124,7 @@ impl KeySpline {
             self.control_point_x2.set(value);
             self.is_dirty.set(true);
         } else {
-            panic!("Invalid KeySpline X2 value. Must be >= 0.0 and <= 1.0.");
+            crate::refuse!(Argument, return, "Invalid KeySpline X2 value. Must be >= 0.0 and <= 1.0.");
         }
     }
 

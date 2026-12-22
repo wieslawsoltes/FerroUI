@@ -30,12 +30,12 @@ impl StyleBaseImpl for Style {
             let parent_has_selector = parent.downcast_ref::<Style>().is_some_and(|s| s.selector.borrow().is_some());
             if parent_has_selector {
                 match &*this.selector.borrow() {
-                    None => panic!("Child styles must have a selector."),
+                    None => crate::refuse!(State, return, "Child styles must have a selector."),
                     Some(selector) => selector.validate_nesting_selector(false),
                 }
             } else if parent.is::<ControlTheme>() {
                 match &*this.selector.borrow() {
-                    None => panic!("Child styles must have a selector."),
+                    None => crate::refuse!(State, return, "Child styles must have a selector."),
                     Some(selector) => selector.validate_nesting_selector(true),
                 }
             }
@@ -234,7 +234,7 @@ impl Style {
 
     fn validate_selector(selector: Option<Selector>) -> Option<Selector> {
         if selector.as_ref().is_some_and(|s| s.node::<TemplateSelector>().is_some()) {
-            panic!("Invalid selector: Template selector must be followed by control selector.");
+            crate::refuse!(State, return None, "Invalid selector: Template selector must be followed by control selector.");
         }
         selector
     }

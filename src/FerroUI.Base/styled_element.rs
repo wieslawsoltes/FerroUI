@@ -211,7 +211,9 @@ impl StyledElementImpl for StyledElement {
 
     fn try_end_init(this: &Self) -> Result<(), InitializationError> {
         let count = this.init_count.get();
-        assert!(count != 0, "BeginInit was not called.");
+        if count == 0 {
+            crate::refuse!(State, return Ok(()), "BeginInit was not called.");
+        }
         this.init_count.set(count - 1);
         if count == 1 && this.logical_root.is_some() {
             this.try_apply_styling()?;
@@ -229,7 +231,7 @@ impl StyledElementImpl for StyledElement {
                 this.set_logical_parent_of(e.new_items);
             }
             NotifyCollectionChangedAction::Reset => {
-                panic!("Reset should not be signaled on LogicalChildren collection")
+                crate::refuse!(NotSupported, return, "Reset should not be signaled on LogicalChildren collection")
             }
             NotifyCollectionChangedAction::Move => {}
         }
@@ -570,7 +572,9 @@ impl StyledElement {
     }
 
     pub fn set_name(&self, value: Option<String>) {
-        assert!(!self.styles_applied.get(), "Cannot set Name : styled element already styled.");
+        if self.styles_applied.get() {
+            crate::refuse!(State, return, "Cannot set Name : styled element already styled.");
+        }
         self.name.set(value.map(Box::new));
     }
 
@@ -864,7 +868,7 @@ impl StyledElement {
     pub fn apply_styling(&self) -> bool {
         match self.try_apply_styling() {
             Ok(applied) => applied,
-            Err(error) => panic!("{error}"),
+            Err(error) => crate::refuse!(State, return false, "{error}"),
         }
     }
 
@@ -910,7 +914,7 @@ impl StyledElement {
     /// cannot be applied panics with the message of the error.
     pub fn end_init(&self) {
         if let Err(error) = self.try_end_init() {
-            panic!("{error}");
+            crate::refuse!(State, return, "{error}");
         }
     }
 
@@ -947,7 +951,9 @@ impl StyledElement {
         if parent == old {
             return;
         }
-        assert!(old.is_none() || parent.is_none(), "The Control already has a parent.");
+        if old.is_some() && parent.is_some() {
+            crate::refuse!(State, return, "The Control already has a parent.");
+        }
 
         // The resources visible to the element change with its styling parent
         // (its inheritance parent), and a resource looked up from here on sees
@@ -1049,7 +1055,7 @@ impl StyledElement {
         ctx: &mut AttachStylingContext,
     ) {
         if self.parent().is_none() && !self.is_logical_root() {
-            panic!(
+            crate::refuse!(State, return,
                 "AttachedToLogicalTreeCore called for '{}' but control has no logical parent.",
                 self.get_type().name()
             );
@@ -1068,7 +1074,7 @@ impl StyledElement {
             self.logical_root.set(Some(e.root().downgrade()));
             self.reevaluate_implicit_theme_with_ctx(ctx, own_resources);
             if let Err(error) = self.try_apply_styling_with_ctx(ctx) {
-                panic!("{error}");
+                crate::refuse!(State, return, "{error}");
             }
             // One notification for the subtree, numbered when it was attached.
             self.notify_resources_changed(e.resources_changed(), false);

@@ -173,7 +173,7 @@ impl Classes {
     /// Adds a style class to the collection. Only standard classes may be
     /// added via this method.
     pub fn add(&self, name: &str) {
-        Self::panic_if_pseudoclass(name, "added");
+        crate::unless_refused!(Self::panic_if_pseudoclass(name, "added"), return);
         if !self.contains(name) {
             self.0.items.add(name.to_string());
             self.notify_of(name, true);
@@ -185,7 +185,7 @@ impl Classes {
         let mut to_add: Vec<String> = Vec::new();
         for name in names {
             let name = name.as_ref();
-            Self::panic_if_pseudoclass(name, "added");
+            crate::unless_refused!(Self::panic_if_pseudoclass(name, "added"), return);
             if !self.contains(name) {
                 to_add.push(name.to_string());
             }
@@ -208,7 +208,7 @@ impl Classes {
 
     /// Inserts a style class into the collection.
     pub fn insert(&self, index: usize, name: &str) {
-        Self::panic_if_pseudoclass(name, "added");
+        crate::unless_refused!(Self::panic_if_pseudoclass(name, "added"), return);
         if !self.contains(name) {
             self.0.items.insert(index, name.to_string());
             self.notify_changed();
@@ -220,7 +220,7 @@ impl Classes {
         let mut to_insert: Vec<String> = Vec::new();
         for name in names {
             let name = name.as_ref();
-            Self::panic_if_pseudoclass(name, "added");
+            crate::unless_refused!(Self::panic_if_pseudoclass(name, "added"), return);
             if !self.contains(name) {
                 to_insert.push(name.to_string());
             }
@@ -233,7 +233,7 @@ impl Classes {
 
     /// Removes a style class from the collection.
     pub fn remove(&self, name: &str) -> bool {
-        Self::panic_if_pseudoclass(name, "removed");
+        crate::unless_refused!(Self::panic_if_pseudoclass(name, "removed"), return false);
         self.take(name)
     }
 
@@ -251,7 +251,7 @@ impl Classes {
     pub fn remove_all<S: AsRef<str>>(&self, names: impl IntoIterator<Item = S>) {
         let mut to_remove: Vec<String> = Vec::new();
         for name in names {
-            Self::panic_if_pseudoclass(name.as_ref(), "removed");
+            crate::unless_refused!(Self::panic_if_pseudoclass(name.as_ref(), "removed"), return);
             to_remove.push(name.as_ref().to_string());
         }
         if !to_remove.is_empty() {
@@ -263,7 +263,7 @@ impl Classes {
     /// Removes the style class at the specified index.
     pub fn remove_at(&self, index: usize) {
         let name = self.0.items.get(index);
-        Self::panic_if_pseudoclass(&name, "removed");
+        crate::unless_refused!(Self::panic_if_pseudoclass(&name, "removed"), return);
         self.0.items.remove_at(index);
         self.notify_changed();
     }
@@ -277,7 +277,7 @@ impl Classes {
     /// Removes all non-pseudoclasses in the collection and adds a new set.
     pub fn replace<S: AsRef<str>>(&self, source: &[S]) {
         for name in source {
-            Self::panic_if_pseudoclass(name.as_ref(), "added");
+            crate::unless_refused!(Self::panic_if_pseudoclass(name.as_ref(), "added"), return);
         }
         let to_remove: Vec<String> = self.0.items.snapshot().iter().filter(|n| !n.starts_with(':')).cloned().collect();
         if !to_remove.is_empty() {
@@ -423,7 +423,7 @@ impl Classes {
 
     fn panic_if_pseudoclass(name: &str, operation: &str) {
         if name.starts_with(':') {
-            panic!("The pseudoclass '{name}' may only be {operation} by the control itself.");
+            crate::refuse!(Argument, return, "The pseudoclass '{name}' may only be {operation} by the control itself.");
         }
     }
 }

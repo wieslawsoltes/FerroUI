@@ -292,7 +292,7 @@ impl<T: Clone> FerroList<T> {
     where
         T: PartialEq,
     {
-        self.validate_item(&value);
+        crate::unless_refused!(self.validate_item(&value), return);
         let old = self.get(index);
         if old != value {
             self.modify(|items| items[index] = value.clone());
@@ -337,7 +337,7 @@ impl<T: Clone> FerroList<T> {
 
     /// Adds an item to the collection.
     pub fn add(&self, item: T) {
-        self.validate_item(&item);
+        crate::unless_refused!(self.validate_item(&item), return);
         let index = self.count();
         self.modify(|items| items.push(item.clone()));
         self.notify_add(std::slice::from_ref(&item), index);
@@ -350,7 +350,7 @@ impl<T: Clone> FerroList<T> {
 
     /// Inserts an item at the specified index.
     pub fn insert(&self, index: usize, item: T) {
-        self.validate_item(&item);
+        crate::unless_refused!(self.validate_item(&item), return);
         self.modify(|items| items.insert(index, item.clone()));
         self.notify_add(std::slice::from_ref(&item), index);
     }
@@ -375,9 +375,11 @@ impl<T: Clone> FerroList<T> {
         if added.is_empty() {
             return;
         }
-        for item in added {
-            self.validate_item(item);
-        }
+        crate::unless_refused!({
+            for item in added {
+                self.validate_item(item);
+            }
+        }, return);
         self.modify(|list| {
             list.splice(index..index, added.iter().cloned());
         });
@@ -502,9 +504,11 @@ impl<T: Clone> FerroList<T> {
         if old.as_slice() == items.as_slice() {
             return false;
         }
-        for item in &items {
-            self.validate_item(item);
-        }
+        crate::unless_refused!({
+            for item in &items {
+                self.validate_item(item);
+            }
+        }, return false);
         let count_changed = old.len() != items.len();
         *self.0.items.borrow_mut() = Rc::new(items);
         self.notify(NotifyCollectionChangedEventArgs {

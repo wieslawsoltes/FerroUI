@@ -54,7 +54,7 @@ impl IValueEntry for PropertySetterTemplateInstance {
         if self.property.routes().route_copy_value(value.as_any(), out) {
             true
         } else {
-            panic!(
+            crate::refuse!(State, return false,
                 "The template of the setter for property '{}' built a value of type {}: expected {}.",
                 self.property.name(),
                 value.type_name(),
