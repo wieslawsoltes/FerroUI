@@ -74,7 +74,6 @@
     "Avalonia.Controls.Primitives.FlyoutBase.ShowAttachedFlyout(Control)": "=> GetAttachedFlyout(flyoutOwner)?.ShowAt(flyoutOwner);",
     "Avalonia.Controls.NavigationPage.GetHeader(Page)": "=> page.GetValue(global::Avalonia.Controls.Page.HeaderProperty);",
     "Avalonia.Controls.NavigationPage.SetHeader(Page,Object)": "=> page.SetValue(global::Avalonia.Controls.Page.HeaderProperty, header);",
-    "Avalonia.Controls.Documents.InlineCollection.Text()": "=> global::Avalonia.Controls.Templates.NativeContent.TextOf(this);",
     "Avalonia.Controls.Documents.InlineCollection.Add(Control)": "=> Add(new global::Avalonia.Controls.Documents.InlineUIContainer(control));",
     "Avalonia.Controls.Primitives.TextSelectorLayer.Add(Control)": "=> Children.Add(control);",
     "Avalonia.Controls.Primitives.TextSelectorLayer.Remove(Control)": "=> Children.Remove(control);",
@@ -104,6 +103,7 @@
     "Avalonia.Controls.Primitives.SelectingItemsControl.UpdateSelectionFromEventSource(Object,Boolean,Boolean,Boolean,Boolean,Boolean)": "{ var container = GetContainerFromEventSource(eventSource); if (container != null) UpdateSelection(container, select, rangeModifier, toggleModifier, rightButton, fromFocus); return container != null; }",
     "Avalonia.Controls.Primitives.SelectingItemsControl.GetContainerFromEventSource(Object)": "=> FerroObjects.Take<global::Avalonia.Controls.Control>(FerroImports.ContainerOf(FerroHandle, (eventSource as global::Avalonia.Visual)?.FerroHandle ?? 0));",
     "Avalonia.Controls.TreeView.TreeItemFromContainer(Control)": "=> ItemsControlFromItemContainer(container) is { } owner && (owner == this || (owner as global::Avalonia.Controls.TreeViewItem)?.TreeViewOwner == this) ? owner.ItemFromContainer(container) : null;",
+    "Avalonia.Application.RegisterServices()": "=> global::Avalonia.AvaloniaLocator.CurrentMutable.Bind<global::Avalonia.Controls.IGlobalDataTemplates>().ToConstant(this).Bind<global::Avalonia.Styling.IGlobalStyles>().ToConstant(this).Bind<global::Avalonia.Styling.IThemeVariantHost>().ToConstant(this);",
     "Avalonia.Visual.OnVisualParentChanged(Visual,Visual)": "=> RaisePropertyChanged(VisualParentProperty, oldParent!, newParent!);",
     "Avalonia.Controls.VirtualizingPanel.ItemContainerGenerator()": "=> ItemsControl?.ItemContainerGenerator;",
     "Avalonia.Controls.VirtualizingPanel.Items()": "=> ItemsControl?.ItemsView ?? (global::System.Collections.Generic.IReadOnlyList<object>)global::System.Array.Empty<object>();",
@@ -164,6 +164,7 @@
     "Avalonia.Media.FormattedText",
     "Avalonia.Media.GlyphRun",
     "Avalonia.Media.GlyphTypeface",
+    "Avalonia.Controls.WindowIcon",
     "Avalonia.Media.Imaging.Bitmap",
     "Avalonia.Media.Imaging.RenderTargetBitmap",
     "Avalonia.Media.Imaging.WriteableBitmap",
@@ -460,7 +461,8 @@
     "Avalonia.Controls.ToggleSplitButton.ToggleForAutomation"
   ],
   "ours": [
-    "Avalonia.Media.Imaging.Bitmap"
+    "Avalonia.Media.Imaging.Bitmap",
+    "Avalonia.Controls.WindowIcon"
   ],
   "sent": {
     "Avalonia.Media.TextFormatting.TextParagraphProperties": "FerroTextParagraph",

@@ -1227,6 +1227,11 @@ internal sealed partial class ShimEmitter
             sb.AppendLine($"{indent}{header} {{ get {net} }}");
             return;
         }
+        if (!isIndexer && !sVis && !IsBound(owner) && Binder?.OfItems(owner, p) is { } ofItems)
+        {
+            sb.AppendLine($"{indent}{header} {{ get {ofItems} }}");
+            return;
+        }
         if (!isIndexer && !IsBound(owner) && KeptProperty(owner, p, Initial()) is { } more)
         {
             if (more.Field.Length > 0) sb.AppendLine(indent + more.Field);

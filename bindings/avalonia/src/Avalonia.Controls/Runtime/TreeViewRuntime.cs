@@ -11,54 +11,43 @@ namespace Avalonia.Controls
         {
             var items = new object?[added + removed];
             for (int i = 0; i < items.Length; i++) items[i] = (FerroElementBridge.ElementOfData(owners[places[i * 2]]) as ItemsControl)?.ItemAt(places[i * 2 + 1]);
-            var (selected, deselected, isFollowing) = (items[..added], items[added..], _isFollowing);
+            Follow(items[..added], items[added..]);
+            RaiseEvent(new SelectionChangedEventArgs(SelectingItemsControl.SelectionChangedEvent, items[added..], items[..added]) { Source = this });
+        }
+
+        /// <summary>The list, and the first item of it, are what FerroUI has selected.</summary>
+        private void Follow(object?[] selected, object?[] deselected)
+        {
+            var isFollowing = _isFollowing;
             _isFollowing = true;
             foreach (var item in deselected) SelectedItems.Remove(item);
             foreach (var item in selected) if (!SelectedItems.Contains(item)) SelectedItems.Add(item);
-            ShowSelectedItem();
+            SetCurrentValue(SelectedItemProperty, SelectedItems.Count > 0 ? SelectedItems[0]! : null!);
             _isFollowing = isFollowing;
-            RaiseEvent(new SelectionChangedEventArgs(SelectingItemsControl.SelectionChangedEvent, deselected, selected) { Source = this });
-        }
-
-        private void ShowSelectedItem() => SetCurrentValue(SelectedItemProperty, SelectedItems.Count > 0 ? SelectedItems[0]! : null!);
-
-        protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
-        {
-            base.OnPropertyChanged(change);
-            if (change.Property == SelectedItemProperty) Select(change.NewValue is { } item ? new[] { item } : [], others: null);
-            else if (change.Property == SelectedItemsProperty)
-            {
-                if (change.OldValue is INotifyCollectionChanged before) before.CollectionChanged -= OnSelectedItemsChanged;
-                if (change.NewValue is INotifyCollectionChanged now) now.CollectionChanged += OnSelectedItemsChanged;
-                if (change.NewValue is IList items) Select(items, others: null);
-            }
         }
 
         private void OnSelectedItemsChanged(object? sender, NotifyCollectionChangedEventArgs e)
         {
-            if (e.Action == NotifyCollectionChangedAction.Reset) Select((IList)sender!, others: null);
+            if (e.Action == NotifyCollectionChangedAction.Reset) Select((IList)sender!, null);
             else if (e.Action != NotifyCollectionChangedAction.Move) Select(e.NewItems ?? Array.Empty<object>(), e.OldItems ?? Array.Empty<object>());
         }
 
         /// <summary>Selects items instead of <paramref name="others"/>, or of all that are selected. An item without a row is selected when it gets one.</summary>
-        private void Select(IList items, IList? others)
+        private void Select(IList? items, IList? others)
         {
-            if (_isFollowing) return;
+            if (_isFollowing || items is null) return;
             _isFollowing = true;
             try
             {
-                var wanted = items.Cast<object?>().ToArray();
-                var left = RowsOf(others ?? Array.Empty<object>());
+                var (wanted, left) = (items.Cast<object?>().ToArray(), RowsOf(others));
                 FerroCalls.TreeSelect(FerroHandle, [.. left, .. RowsOf(wanted)], others is null ? -1 : left.Length);
-                foreach (var item in wanted) if (!SelectedItems.Contains(item)) SelectedItems.Add(item);
-                ShowSelectedItem();
+                Follow(wanted, []);
             }
             finally { _isFollowing = false; }
         }
 
         /// <summary>The rows of items. An item may be its own row, also one FerroUI has not shown yet.</summary>
-        private ulong[] RowsOf(IList items) => items.Cast<object?>().Select(item => item as TreeViewItem ?? (item is null ? null : TreeContainerFromItem(item) as TreeViewItem))
-            .OfType<TreeViewItem>().Select(static row => row.FerroHandle).ToArray();
+        private ulong[] RowsOf(IList? items) => items is null ? [] : items.Cast<object?>().Select(item => item as TreeViewItem ?? (item is null ? null : TreeContainerFromItem(item) as TreeViewItem)).OfType<TreeViewItem>().Select(static row => row.FerroHandle).ToArray();
 
         protected internal override void ContainerForItemPreparedOverride(Control container, object? item, int index)
         {

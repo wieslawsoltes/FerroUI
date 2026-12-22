@@ -1496,6 +1496,24 @@
     }
   },
   "lists": {
+    "Avalonia.Controls.CommandBar": {
+      "PrimaryCommands": {
+        "gives": true,
+        "which": "Primary"
+      },
+      "SecondaryCommands": {
+        "gives": true,
+        "which": "Secondary"
+      },
+      "VisiblePrimaryCommands": {
+        "fills": "_visiblePrimaryCommands",
+        "which": "Shown"
+      },
+      "OverflowItems": {
+        "fills": "_overflowItems",
+        "which": "Overflow"
+      }
+    },
     "Avalonia.Controls.Documents.Span": {
       "Inlines": {
         "list": "InlineCollection",
@@ -1683,6 +1701,13 @@
       },
       "Avalonia.Controls.TimePicker": {
         "SelectedTime": "OnSelectedTimeChanged"
+      },
+      "Avalonia.Controls.TreeView": {
+        "SelectedItem": "Select(now is { } item ? new[] { item } : [], null)",
+        "SelectedItems": [
+          "+= OnSelectedItemsChanged",
+          "Select(now, null)"
+        ]
       },
       "Avalonia.Controls.Window": {
         "Owner": "OnOwnerChanged"
@@ -2234,8 +2259,7 @@
       "FontFeatureForm",
       "ferro_avalonia_font_features",
       "ferro_avalonia_points",
-      "ferro_avalonia_set_numbers",
-      "ferro_avalonia_icon_of"
+      "ferro_avalonia_set_numbers"
     ],
     "bindings/avalonia/native/src/managed_raw.rs": [
       "ferro_avalonia_device_process"
@@ -2435,7 +2459,6 @@
     "clear_container": "numbers",
     "by_event": "",
     "container_step": "numbers",
-    "data_templates": "",
     "dictionary_ask": "",
     "dictionary_put": "",
     "document": "",

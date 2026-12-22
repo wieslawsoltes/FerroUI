@@ -39,16 +39,4 @@ namespace Avalonia.Controls
     {
         public void Open(Control? control) => FerroElementBridge.ShowFlyout(FerroHandle, control?.FerroHandle ?? 0, false);
     }
-
-    public partial class WindowIcon : IFerroOwned
-    {
-        private readonly Media.Imaging.Bitmap _bitmap;
-        private FerroOwned? _made;
-
-        public WindowIcon(Media.Imaging.Bitmap bitmap) => _bitmap = bitmap;
-        ulong IFerroOwned.FerroHandle => (_made ??= new(FerroImports.IconOf(_bitmap.FerroHandle))).Handle;
-        public WindowIcon(string fileName) : this(new Media.Imaging.Bitmap(fileName)) { }
-        public WindowIcon(System.IO.Stream stream) : this(new Media.Imaging.Bitmap(stream)) { }
-        public void Save(System.IO.Stream stream) => _bitmap.Save(stream);
-    }
 }
