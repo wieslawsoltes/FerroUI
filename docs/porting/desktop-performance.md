@@ -9157,7 +9157,8 @@ Without it, each element looks its resources up itself.
 
 The laws are `TemplateShape.lean`, `FollowedRows.one_place_for_many` and
 `InheritedRecord.asked_is_a_walk` in `formal/FerroLean/Src/FerroUIBase`. Tests on random histories:
-`template_shape_tests.rs` (shared lists against a list of each element), `differential_tests.rs` of
+`template_shape_tests.rs` (shared lists against a list of each element),
+`property_changed_listeners_tests.rs` (one place for several subscriptions against one for each), `differential_tests.rs` of
 the styling engine (values of a template as a part and as entries), the walk up the parents in
 `value_store_tests_inheritance.rs`, and the binding of a property to its own object in
 `ferro_object_tests_get_observable.rs`.
