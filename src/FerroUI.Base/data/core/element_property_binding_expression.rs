@@ -3,7 +3,8 @@
 //!
 //! [`BindingExpression`](super::BindingExpression) reads any path with a node for each of its elements, which find their
 //! source, listen to it and tell the next one. The name of an element is given once and for all, so this path has one source
-//! and one property, and one handler at the source is all there is to it. A binding that needs more than that (a converter, a
+//! and one property, and it hears that property itself: one block of memory for all of it. The target has the type of the source
+//! or its nullable form, which a value of the source always converts to. A binding that needs more than that (a converter, a
 //! format, another mode, data validation, a value of another type, a name that is not there yet) has the general expression.
 
 use super::plugins::{get_property_value, property_value_type, set_property_value};
@@ -12,8 +13,9 @@ use super::{
 };
 use crate::controls::INameScope;
 use crate::data::{BindingChainError, BindingError, BindingErrorType, BindingOperations, BindingPriority};
+use crate::ferro_object::PropertyListener;
 use crate::logging::{LogArea, LogEventLevel, Logger};
-use crate::{BoxedValue, FerroObject, FerroProperty, Ref, StyledElement, WeakRef};
+use crate::{BoxedValue, FerroObject, FerroProperty, FerroPropertyChangedEventArgs, Ref, StyledElement, WeakRef};
 use std::any::Any;
 use std::cell::Cell;
 use std::rc::{Rc, Weak};
@@ -25,7 +27,7 @@ pub(crate) struct ElementPropertyBindingExpression {
     name: Box<str>,
     source: WeakRef<FerroObject>,
     property: &'static FerroProperty,
-    /// The handler at the source, while the expression runs.
+    /// The subscription at the source, while the expression runs.
     token: Cell<Option<u64>>,
 }
 
@@ -40,7 +42,8 @@ impl ElementPropertyBindingExpression {
         priority: BindingPriority,
     ) -> Option<Rc<Self>> {
         let target_property = target_property?;
-        if property_value_type(target_property).id() != property_value_type(property).id()
+        let (target_type, type_) = (property_value_type(target_property), property_value_type(property));
+        if target_type.id() != type_.id() && ValueTypes::nullable_inner(target_type).is_none_or(|inner| inner.id() != type_.id())
             || target_property.get_metadata_for(target).enable_data_validation() == Some(true)
         {
             return None;
@@ -62,7 +65,7 @@ impl ElementPropertyBindingExpression {
         if BindingOperations::is_do_nothing(value.as_ref()) {
             return;
         }
-        // In the form of the target property: it has the type of the source property.
+        // In the form of the target property: it has the type of the source property, or the nullable form of it.
         let value = match ValueTypes::try_convert(value.as_ref(), self.base.target_type()) {
             Some(value) => value,
             None => value,
@@ -95,6 +98,15 @@ impl ElementPropertyBindingExpression {
     }
 }
 
+/// The property of the named element changed.
+impl PropertyListener for ElementPropertyBindingExpression {
+    fn told(&self, _: &FerroPropertyChangedEventArgs<'_>) {
+        if let Some(source) = self.source.upgrade() {
+            self.publish(&source);
+        }
+    }
+}
+
 impl UntypedBindingExpression for ElementPropertyBindingExpression {
     fn base(&self) -> &UntypedBindingExpressionBase {
         &self.base
@@ -109,18 +121,7 @@ impl UntypedBindingExpression for ElementPropertyBindingExpression {
             return self.publish_error("NameScope not found.");
         }
         let Some(source) = self.source.upgrade() else { return self.publish_error("Value is null.") };
-        let weak = self.this.clone();
-        let token = source.add_property_changed_handler_for(
-            self.property.id(),
-            Rc::new(move |_| {
-                if let Some(this) = weak.upgrade() {
-                    if let Some(source) = this.source.upgrade() {
-                        this.publish(&source);
-                    }
-                }
-            }),
-        );
-        self.token.set(Some(token));
+        self.token.set(Some(source.add_property_listener(self.property, self.this.clone())));
         self.publish(&source);
     }
 

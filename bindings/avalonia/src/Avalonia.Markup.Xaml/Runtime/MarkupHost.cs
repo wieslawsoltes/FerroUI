@@ -118,7 +118,7 @@ namespace Avalonia.Markup.Xaml.XamlIl.Runtime
         public void Populate(object target, IServiceProvider? services) => MarkupHost.Build(_content, null, services, target);
     }
 
-    /// <summary>A method as the delegates of a compiled path call it, with the values it always gets after or before theirs.</summary>
+    /// <summary>A method as a compiled path calls it, with the values it always gets after or before those of the path.</summary>
     internal sealed class MarkupMember(MethodInfo method, object?[] always)
     {
         private readonly MethodInvoker _method = MethodInvoker.Create(method);
@@ -134,6 +134,15 @@ namespace Avalonia.Markup.Xaml.XamlIl.Runtime
             else if (always.Length == 0) _method.Invoke(target, value);
             else _method.Invoke(target, (Span<object?>)[.. always, value]);
         }
+    }
+
+    /// <summary>The property of a document that is loaded at run time has its methods where that of compiled code has pointers to functions.</summary>
+    internal sealed partial class FunctionPointerPropertyInfo
+    {
+        private readonly MarkupMember? _get, _set;
+
+        public FunctionPointerPropertyInfo(string name, MarkupMember? get, MarkupMember? set, Type type)
+            => (Name, _get, _set, PropertyType, _helperType) = (name, get, set, type, type);
     }
 
     /// <summary>The namespaces of a place in a document, from lines of a prefix, a namespace and an assembly.</summary>

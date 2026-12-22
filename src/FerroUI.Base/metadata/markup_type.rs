@@ -1652,18 +1652,20 @@ impl MarkupType {
         registry().write().unwrap_or_else(|e| e.into_inner()).insert(type_);
     }
 
-    /// [`Self::register_used`] for the metadata of `T`, which is asked of the crate that
+    /// The metadata of `T` for [`Self::register_used`], which is asked of the crate that
     /// declares `T` ([`MarkupTyped::__markup`]). With the tables of types every type is
     /// registered already and nothing is asked.
     #[cfg(any(all(feature = "full-reflection", not(ferroui_bounded_reflection)), ferroui_no_reflection, test))]
     #[inline(always)]
-    pub fn register_used_of<T: MarkupTyped + ?Sized>() {}
+    pub(crate) fn used<T: MarkupTyped + ?Sized>() -> Option<fn() -> &'static MarkupType> {
+        None
+    }
 
     /// Trimmed (without `full-reflection`): see the other definition.
     #[cfg(not(any(all(feature = "full-reflection", not(ferroui_bounded_reflection)), ferroui_no_reflection, test)))]
-    #[inline]
-    pub fn register_used_of<T: MarkupTyped + ?Sized>() {
-        Self::register_used(T::__markup());
+    #[inline(always)]
+    pub(crate) fn used<T: MarkupTyped + ?Sized>() -> Option<fn() -> &'static MarkupType> {
+        Some(T::__markup)
     }
 
     /// Registers the Rust type `H` as one more handle of the registered type `type_`: a

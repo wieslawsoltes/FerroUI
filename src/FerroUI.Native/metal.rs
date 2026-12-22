@@ -171,7 +171,7 @@ pub mod ahead {
         let is_wanted = |options: &FerroNativePlatformOptions| {
             // Another native library makes the devices its windows take.
             options.ferro_native_library_path.is_none()
-                && options.rendering_mode.contains(&FerroNativeRenderingMode::Metal)
+                && options.rendering_mode.first() == Some(&FerroNativeRenderingMode::Metal)
         };
         if !options.as_deref().is_none_or(is_wanted) {
             return;

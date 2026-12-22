@@ -149,6 +149,26 @@ fn main() -> Result<(), io::Error> {
             // build from patched Skia + Dawn sources unless a custom SKIA_BINARIES_URL is set.
             cargo::warning("FerroUI Graphite Dawn: using patched Skia + Dawn source build");
             true
+        } else if features.graphite() && features["vulkan"] {
+            // Upstream rust-skia prebuilt archives for graphite+vulkan lack FerroUI's patched
+            // `C_BackendTextures_MakeVulkan` C shim. Accept a prebuilt archive only when its
+            // generated `bindings.rs` exports `C_BackendTextures_MakeVulkan`; otherwise rebuild
+            // from patched Skia source.
+            if !build_support::binary_cache::try_prepare_download(&binaries_config) {
+                if fs::read_to_string(binaries_config.output_directory.join("bindings.rs"))
+                    .is_ok_and(|bindings| bindings.contains("C_BackendTextures_MakeVulkan"))
+                {
+                    false
+                } else {
+                    cargo::warning(
+                        "FerroUI Graphite Vulkan: downloaded archive lacks C_BackendTextures_MakeVulkan, rebuilding from patched Skia source",
+                    );
+                    true
+                }
+            } else {
+                cargo::warning("FerroUI Graphite Vulkan: using patched Skia source");
+                true
+            }
         } else {
             build_support::binary_cache::try_prepare_download(&binaries_config)
         };
@@ -192,10 +212,15 @@ fn main() -> Result<(), io::Error> {
         }
     };
 
-    // Inform dependent crates (`ferroui-skia`) that these bindings export FerroUI's portable
-    // Graphite C shims (`C_Context_hasUnfinishedGpuWork`, `C_SkExecutor_*`, `C_PrecompileContext_*`,
-    // `C_Graphite_SetPipelineCachingCallback`) compiled directly against Skia's own headers.
-    if features.graphite() {
+    // Inform dependent crates (`ferroui-skia-graphite`, `ferroui-skia-dawn`) that the active
+    // bindings export FerroUI's portable Graphite C shims (`C_Context_hasUnfinishedGpuWork`,
+    // `C_SkExecutor_*`, `C_PrecompileContext_*`, `C_Graphite_SetPipelineCachingCallback`).
+    // Checking `bindings.rs` ensures prebuilt archives created before those shims landed fall back
+    // cleanly to the crate-local Apple C++ shims instead of failing at link time.
+    if features.graphite()
+        && fs::read_to_string(binaries_config.output_directory.join("bindings.rs"))
+            .is_ok_and(|bindings| bindings.contains("C_Context_hasUnfinishedGpuWork"))
+    {
         println!("cargo:graphite_shims=1");
     }
 

@@ -38,6 +38,8 @@ pub use immediate_value_frame::ImmediateValueFrame;
 pub(crate) use immediate_value_frame::FixedValueEntry;
 pub(crate) use local_value_binding_observer::{DirectBindingObserver, DirectBoxedBindingObserver, LocalValueBindingObserver, OwnPropertyBinding};
 pub(crate) use setter_binding_entry::SetterBindingEntry;
+#[cfg(test)]
+pub(crate) use template_shape::ShapeItem;
 pub(crate) use template_shape::TemplateShape;
 pub(crate) use value_entry::entry_ptr_eq;
 pub use value_entry::IValueEntry;

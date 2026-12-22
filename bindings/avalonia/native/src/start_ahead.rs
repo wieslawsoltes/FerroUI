@@ -48,7 +48,7 @@ mod tests {
         crate::offered::all();
         assert!(!ferro_avalonia_start_ahead(FERRO_WINDOWING_HEADLESS, FERRO_RENDERER_AUTO));
         #[cfg(feature = "skia")]
-        assert!(ferroui_skia::start_ahead::metal_context().is_some() == cfg!(target_vendor = "apple"), "the first window makes its own context");
+        assert_eq!(ferroui_skia::start_ahead::metal_context().is_some(), cfg!(target_vendor = "apple"), "nobody asked for a context");
     }
 
     #[test]

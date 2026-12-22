@@ -111,7 +111,7 @@ def main() -> int:
     cs_file = REPO_ROOT / "bindings/csharp/full/FerroUI.cs"
     ts_bridge = REPO_ROOT / "src/Browser/FerroUI.Browser/webapp/modules/ferroui/rendering/progpuWebGpuBridge.ts"
     rs_capture = REPO_ROOT / "src/FerroUI.CApi/capture.rs"
-    rs_band = REPO_ROOT / "src/Skia/FerroUI.Skia/gpu/graphite/band_queue.rs"
+    rs_band = REPO_ROOT / "src/Skia/FerroUI.Skia.Graphite/graphite/band_queue.rs"
 
     c_defs = extract_c_defines(c_hdr)
     ts_consts = extract_ts_consts(ts_bridge)
