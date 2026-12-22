@@ -154,13 +154,19 @@ def render_per_rid_targets(pkg_id: str, plat: dict, lib_stem: str, staged_files:
             if rid.startswith("iossimulator")
             else "!$([System.String]::Copy('$(RuntimeIdentifier)').StartsWith('iossimulator'))"
         )
-        return f"""<Project>
-  <ItemGroup Condition="('$(TargetPlatformIdentifier)' == 'ios' or $([System.String]::Copy('$(TargetFramework)').Contains('-ios'))) and ({rid_cond})">
+        is_system = f"('$(TargetPlatformIdentifier)' == 'ios' or $([System.String]::Copy('$(TargetFramework)').Contains('-ios'))) and ({rid_cond})"
+        # Compiled ahead of time, C# calls the functions themselves, and the linker takes what is called; else they are found by their names.
+        linked = f"""
+  <PropertyGroup Condition="'$(PublishAot)' == 'true' and {is_system}">
+    <FerroUIIsLinked>true</FerroUIIsLinked>
+  </PropertyGroup>""" if lib_stem == "ferroui_avalonia" else ""
+        return f"""<Project>{linked}
+  <ItemGroup Condition="{is_system}">
     <NativeReference Include="$(MSBuildThisFileDirectory)..\\runtimes\\{rid}\\native\\{static_lib}"
                      Condition="Exists('$(MSBuildThisFileDirectory)..\\runtimes\\{rid}\\native\\{static_lib}')">
       <Kind>Static</Kind>
       <SmartLink>true</SmartLink>
-      <ForceLoad>true</ForceLoad>
+      <ForceLoad Condition="'$(FerroUIIsLinked)' != 'true'">true</ForceLoad>
       <Frameworks>{frameworks}</Frameworks>
     </NativeReference>
   </ItemGroup>
