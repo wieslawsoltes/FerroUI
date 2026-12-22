@@ -82,9 +82,10 @@ namespace Avalonia.Controls
         /// <summary>An item that is a control is a logical child whether it is shown or not.</summary>
         private void ParentItems(IEnumerable? removed, IEnumerable? added)
         {
-            var gone = removed?.OfType<Control>().Where(item => item.Parent == this).ToArray();
-            var came = added?.OfType<Control>().Where(static item => item.Parent is null).ToArray();
-            if (gone?.Length > 0 || came?.Length > 0) ChangeBelow(FerroBelow.Logical, gone?.Length > 0 ? -1 : int.MaxValue, gone, came);
+            var (gone, came) = (Among.Of<Control>(removed), Among.Of<Control>(added));
+            gone.RemoveAll(item => item.Parent != this);
+            came.RemoveAll(static item => item.Parent is not null);
+            if (gone.Count + came.Count > 0) ChangeBelow(FerroBelow.Logical, gone.Count > 0 ? -1 : int.MaxValue, gone, came);
         }
 
         /// <summary>The item at an index, or for -1 - n the n-th of those that leave.</summary>
@@ -232,8 +233,10 @@ namespace Avalonia.Controls.Primitives
         internal static ulong Built(long scope, StyledElement? child, INameScope? names)
         {
             if (child is null) return 0;
-            var parts = ((names as NameScope ?? (names as ChildNameScope)?._inner)?._inner ?? []).Where(static part => part.Value is AvaloniaObject { NativeAddress: not 0 }).ToArray();
-            FerroNative.Check(FerroImports.ScopeFill(scope, string.Join('\0', parts.Select(static part => part.Key)), Array.ConvertAll(parts, static part => ((AvaloniaObject)part.Value).FerroHandle)));
+            var (known, parts) = (new List<string>(), new List<object>());
+            foreach (var (name, part) in (names as NameScope ?? (names as ChildNameScope)?._inner)?._inner ?? [])
+                if (part is AvaloniaObject { NativeAddress: not 0 }) { known.Add(name); parts.Add(part); }
+            FerroNative.Check(FerroImports.ScopeFill(scope, string.Join('\0', known), Among.Handles(parts, static part => ((AvaloniaObject)part).FerroHandle)));
             return child.FerroHandle;
         }
 

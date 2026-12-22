@@ -14,7 +14,7 @@ use ferroui_base::layout::Layoutable;
 use ferroui_controls::{AutoCompleteBox, Button, ButtonSpinner, Calendar, CalendarDatePicker, Canvas, Control, Expander, GridSplitter, MenuBase, MenuItem, MultiPage, NativeControlHost, NumericUpDown, Page, SelectingMultiPage, Slider, Spinner, SplitButton, SplitView, StackPanel, TextBlock, TextBox, ToggleSplitButton, TopLevel, TreeViewItem, WindowBase, RequestBringIntoViewEventArgs, SizeChangedEventArgs, SpinEventArgs, TextChangedEventArgs};
 use ferroui_controls::date_time_pickers::{DateTimePickerPanel, PickerPresenterBase};
 use ferroui_controls::presenters::{ContentPresenter, ItemsPresenter, TextPresenter};
-use ferroui_controls::primitives::{FlyoutBase, Popup, ScrollBar, TemplatedControl, Thumb, ToggleButton, Track};
+use ferroui_controls::primitives::{CalendarButton, CalendarDayButton, FlyoutBase, Popup, ScrollBar, TemplatedControl, Thumb, ToggleButton, Track};
 use ferroui_controls::shapes::Shape;
 #[cfg(feature = "color-picker")]
 use ferroui_controls_color_picker::ColorView;
@@ -649,6 +649,12 @@ pub const MEMBER_VISUAL_GEOMETRY_HIT: i32 = 134;
 pub const MEMBER_INPUT_ELEMENT_NEXT_ELEMENT: i32 = 135;
 pub const MEMBER_TOP_LEVEL_PLATFORM_POINT_TO_SCREEN: i32 = 136;
 pub const MEMBER_TOP_LEVEL_PLATFORM_POINT_TO_CLIENT: i32 = 137;
+pub const MEMBER_MULTI_PAGE_PAGES_CHANGED: i32 = 138;
+pub const MEMBER_DATE_TIME_PICKER_PANEL_SCROLL_INVALIDATED: i32 = 139;
+pub const MEMBER_CALENDAR_BUTTON_CALENDAR_LEFT_MOUSE_BUTTON_DOWN: i32 = 140;
+pub const MEMBER_CALENDAR_BUTTON_CALENDAR_LEFT_MOUSE_BUTTON_UP: i32 = 141;
+pub const MEMBER_CALENDAR_DAY_BUTTON_CALENDAR_DAY_BUTTON_MOUSE_DOWN: i32 = 142;
+pub const MEMBER_CALENDAR_DAY_BUTTON_CALENDAR_DAY_BUTTON_MOUSE_UP: i32 = 143;
 
 /// The number of the first member of a handler (`DefaultMenuInteractionHandler` of `handlers`), above those of `members`.
 pub const HANDLER: i32 = 16384;
@@ -2184,6 +2190,12 @@ pub(crate) fn connect_signal(object: &Ref<FerroObject>, member: i32) -> Option<S
         #[cfg(feature = "color-picker")]
         MEMBER_COLOR_SPECTRUM_COLOR_CHANGED => object.downcast_ref::<ColorSpectrum>().map(|this| Subscription::from(this.color_changed({ let tell = crate::managed_input::signal_values(object, MEMBER_COLOR_SPECTRUM_COLOR_CHANGED); move |e| tell([e.old_color(), e.new_color()]) }))),
         MEMBER_NUMERIC_UP_DOWN_SPINNED => object.downcast_ref::<NumericUpDown>().map(|this| this.spinned(crate::by_event::signal::<SpinEventArgs>(object, MEMBER_NUMERIC_UP_DOWN_SPINNED))),
+        MEMBER_MULTI_PAGE_PAGES_CHANGED => object.downcast_ref::<MultiPage>().map(|this| this.pages_changed({ let tell = crate::managed_input::signal_with(object, MEMBER_MULTI_PAGE_PAGES_CHANGED); move |_| tell(0) })),
+        MEMBER_DATE_TIME_PICKER_PANEL_SCROLL_INVALIDATED => object.downcast_ref::<DateTimePickerPanel>().map(|this| Subscription::from(ferroui_controls::primitives::ILogicalScrollable::scroll_invalidated(this, std::rc::Rc::new(crate::managed_input::signal(object, MEMBER_DATE_TIME_PICKER_PANEL_SCROLL_INVALIDATED))))),
+        MEMBER_CALENDAR_BUTTON_CALENDAR_LEFT_MOUSE_BUTTON_DOWN => object.downcast_ref::<CalendarButton>().map(|this| this.calendar_left_mouse_button_down({ let tell = crate::by_event::signal::<PointerPressedEventArgs>(object, MEMBER_CALENDAR_BUTTON_CALENDAR_LEFT_MOUSE_BUTTON_DOWN); move |_, e| tell(e) })),
+        MEMBER_CALENDAR_BUTTON_CALENDAR_LEFT_MOUSE_BUTTON_UP => object.downcast_ref::<CalendarButton>().map(|this| this.calendar_left_mouse_button_up({ let tell = crate::by_event::signal::<PointerReleasedEventArgs>(object, MEMBER_CALENDAR_BUTTON_CALENDAR_LEFT_MOUSE_BUTTON_UP); move |_, e| tell(e) })),
+        MEMBER_CALENDAR_DAY_BUTTON_CALENDAR_DAY_BUTTON_MOUSE_DOWN => object.downcast_ref::<CalendarDayButton>().map(|this| this.calendar_day_button_mouse_down({ let tell = crate::by_event::signal::<PointerPressedEventArgs>(object, MEMBER_CALENDAR_DAY_BUTTON_CALENDAR_DAY_BUTTON_MOUSE_DOWN); move |_, e| tell(e) })),
+        MEMBER_CALENDAR_DAY_BUTTON_CALENDAR_DAY_BUTTON_MOUSE_UP => object.downcast_ref::<CalendarDayButton>().map(|this| this.calendar_day_button_mouse_up({ let tell = crate::by_event::signal::<PointerReleasedEventArgs>(object, MEMBER_CALENDAR_DAY_BUTTON_CALENDAR_DAY_BUTTON_MOUSE_UP); move |_, e| tell(e) })),
         _ => None,
     }
 }

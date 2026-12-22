@@ -386,6 +386,7 @@ impl PipsPager {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TemplatedControl::construct(),
@@ -405,7 +406,7 @@ impl PipsPager {
 
     /// Initializes a new instance of the pips pager.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Occurs when the selected index has changed.

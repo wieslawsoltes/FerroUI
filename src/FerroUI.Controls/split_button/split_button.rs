@@ -407,6 +407,7 @@ impl SplitButton {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: ContentControl::construct(),
@@ -426,7 +427,7 @@ impl SplitButton {
 
     /// Creates a split button.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Raised when the user presses the primary part of the split button.

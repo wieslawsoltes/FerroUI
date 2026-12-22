@@ -387,7 +387,7 @@ def run_conformance_check(formal_dir: Path) -> float:
 
 def run_boundary_map_check(formal_dir: Path) -> float:
     return run_step(
-        "boundary map of FerroUI.Avalonia",
+        "boundary map of FerroUI.DotNet",
         [sys.executable, str(formal_dir / "tools" / "check_boundary_map.py")],
         formal_dir,
     )

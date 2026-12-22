@@ -73,6 +73,7 @@ ferroui_base::ferro_overrides! {
 impl AttachedToVisualTreeTriggerBase {
     /// Creates the class data for triggers attached to visuals of `associated_type` (the `T` of
     /// the reference); see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct(associated_type: &'static TypeInfo) -> Self {
         debug_assert!(
             <Visual as StaticType>::TYPE.is_assignable_from(associated_type),

@@ -303,13 +303,6 @@
         "DashStyle": "new(IEnumerable<double>?,double) s_dash s_dot s_dashDot s_dashDotDot Dash Dot DashDot DashDotDot"
       }
     },
-    "Avalonia.Base/Media/DrawingContext.cs": {
-      "without": [
-        "DrawingContext.DrawBitmap",
-        "DrawingContext.DrawText",
-        "DrawingContext.DrawGeometryCore(IBrush?, IPen?, Geometry)"
-      ]
-    },
     "Avalonia.Base/Media/TextFormatting/TextCharacters.cs": {
       "only": {
         "TextCharacters": "new(ReadOnlyMemory<char>,TextRunProperties) Length"
@@ -775,13 +768,6 @@
         "\n            .Bind<IAssetLoader>().ToConstant(new StandardAssetLoader(assembly));": ".HaveAssets(assembly);"
       }
     },
-    "Avalonia.Base/Platform/Internal/AssetDescriptor.cs": {},
-    "Avalonia.Base/Platform/Internal/AssemblyDescriptor.cs": {
-      "replace": {
-        "        Name = assembly.GetName().Name;": "        AvaloniaResources = Resources.Where(static one => one.Key.StartsWith('/')).ToDictionary();\n        Name = assembly.GetName().Name;",
-        "            AvaloniaResources = index.ToDictionary(GetPathRooted, r => (IAssetDescriptor)\n                new AvaloniaResourceDescriptor(assembly, baseOffset + r.Offset, r.Size));": "            foreach (var r in index) AvaloniaResources[GetPathRooted(r)] = new AvaloniaResourceDescriptor(assembly, baseOffset + r.Offset, r.Size);"
-      }
-    },
     "Avalonia.Base/Utilities/IWeakEventSubscriber.cs": {},
     "Avalonia.Base/Media/TextLeadingPrefixTrimming.cs": {},
     "Avalonia.Base/Media/TextPathSegmentTrimming.cs": {},
@@ -813,6 +799,7 @@
   "Avalonia.Controls": {
     "Avalonia.Controls/AppBuilder.cs": {
       "replace": {
+        "private AppBuilder()\n        {\n        }": "private AppBuilder() => FerroNative.LoadAhead(Platform.AssetUris.Register);",
         "ToConstant(options);": "ToConstant(options);\n                (options as IFerroOptions)?.Give();",
         "ToFunc(options);": "ToFunc(options);\n                if (typeof(T).IsAssignableTo(typeof(IFerroOptions))) (options() as IFerroOptions)?.Give();"
       }
@@ -879,7 +866,11 @@
         "DataValidationErrors": "ClearErrors(Control) static OriginalErrorsProperty OverridingErrorsInternallyProperty OnErrorConverterChanged(AvaloniaPropertyChangedEventArgs) ErrorsChanged(AvaloniaPropertyChangedEventArgs) SetErrors(Control,IEnumerable<object>?) SetError(Control,Exception?) OnErrorsOrConverterChanged(Control) UnpackException(Exception?) UnpackDataValidationException(Exception) OnTemplatedParentChange(AvaloniaPropertyChangedEventArgs)"
       },
       "replace": {
-        "            HasErrorsProperty.Changed.Subscribe(HasErrorsChanged);\n": ""
+        "            HasErrorsProperty.Changed.Subscribe(HasErrorsChanged);\n": "",
+        "UnpackException(error)?.Select(UnpackDataValidationException).Where(e => e is not null).ToArray()!": "Among.Made(UnpackException(error), UnpackDataValidationException)!",
+        "(converter is null ? originalErrors : originalErrors?.Select(converter).Where(e => e is not null))?.ToArray()": "converter is null && originalErrors != null ? new List<object>(originalErrors).ToArray() : Among.Made(originalErrors, converter!)",
+        "newErrors?.Any() == true": "newErrors is { Length: > 0 }",
+        "exceptions.Where(x => !(x is BindingChainException)).ToArray()": "Array.FindAll(new List<Exception>(exceptions).ToArray(), static x => !(x is BindingChainException))"
       }
     },
     "Avalonia.Controls/DateTimePickers/TimePicker.cs": {
@@ -939,16 +930,6 @@
         "add => _childIndexChanged += value;": "add { RequestHooks(FerroHooks.Prepared); _childIndexChanged += value; }",
         "ContainerPrepared?.Invoke": "_containerPrepared?.Invoke",
         "ContainerIndexChanged?.Invoke": "_containerIndexChanged?.Invoke"
-      }
-    },
-    "Avalonia.Controls/Notifications/WindowNotificationManager.cs": {
-      "only": {
-        "WindowNotificationManager": "_items Notifications new(TopLevel?) OnApplyTemplate(TemplateAppliedEventArgs) Show(INotification) Show(object) Show(object,NotificationType,TimeSpan?,Action?,Action?,string[]?) Close(INotification) Close(object) CloseAll() OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs) InstallFromTopLevel(TopLevel) TopLevelOnTemplateApplied(object?,TemplateAppliedEventArgs)"
-      },
-      "replace": {
-        "topLevel.FindDescendantOfType<VisualLayerManager>()?.AdornerLayer": "AdornerLayer.GetAdornerLayer(topLevel)",
-        "cardsToClose?.Do(": "cardsToClose?.ToList().ForEach(",
-        "Notifications.Do(": "Notifications.ToList().ForEach("
       }
     },
     "Avalonia.Controls/Page/NavigationPage.cs": {
@@ -1086,7 +1067,7 @@
     },
     "Avalonia.Controls/Design.cs": {
       "only": {
-        "Design": "s_previewWith s_templateDataContext ApplyDesignModeProperties SetDataContext(IDataTemplate,object?) GetDataContext(IDataTemplate) SetPreviewWith GetPreviewWith CreatePreviewWithControl"
+        "Design": "ApplyDesignModeProperties"
       }
     },
     "Avalonia.Controls/ApplicationLifetimes/ActivatableLifetimeBase.cs": {
@@ -1102,6 +1083,9 @@
     "Avalonia.Controls/ApplicationLifetimes/StartupEventArgs.cs": {
       "only": {
         "ControlledApplicationLifetimeStartupEventArgs": "new(IEnumerable<string>)"
+      },
+      "replace": {
+        "args?.ToArray() ?? Array.Empty<string>()": "args is null ? [] : new List<string>(args).ToArray()"
       }
     },
     "Avalonia.Controls/Platform/IInputPane.cs": {

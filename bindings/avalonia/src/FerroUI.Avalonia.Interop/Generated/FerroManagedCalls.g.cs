@@ -61,7 +61,7 @@ public enum FerroHooks : uint
     Containers = 1 << 23,
     /// <summary>Somebody hears when a container has its item, gets another index or is cleared.</summary>
     Prepared = 1 << 24,
-    /// <summary>The class overrides <c>LogicalChildrenCollectionChanged</c> or <c>ChildrenChanged</c>: it hears its children from the first on.</summary>
+    /// <summary>The class overrides <c>LogicalChildrenCollectionChanged</c>: it hears its children from the first on.</summary>
     Children = 1 << 25,
     /// <summary>The class is one of an application, whose properties may have defaults of its own.</summary>
     Defaults = 1 << 26,
@@ -205,7 +205,7 @@ public struct FerroInputEvent
     public int Threw;
     /// <summary>0: the handlers of an element; 1: its overridden member; 2: the route is finished; 3: the member, for an event without a route; 4: the key bindings, before the event of a key.</summary>
     public int Phase;
-    /// <summary>Where .NET keeps its arguments of the event, from 1 on. Not above 0: it has none yet, and the last event below this one has those at the place without the sign.</summary>
+    /// <summary>Where .NET keeps its arguments of the event, from 1 on; 0: it has none yet.</summary>
     public int Place;
 }
 
@@ -717,7 +717,7 @@ public static unsafe class FerroLayout
 
 /// <summary>Where an element has what is above it, what is below it, and what holds for it and those above
 /// it, in bytes from its start: a binding reads the trees there, with no copy of them and no call for a step
-/// (docs/avalonia-shim-architecture.md, section 3.7). Only the thread of the interface may, as only that one
+/// (docs/dotnet-architecture.md, section 3.7). Only the thread of the interface may, as only that one
 /// changes them. What is above is a weak reference: the first word is 0 for none, else the address of the
 /// counts of the other object, the first of which is 0 where the object is gone; the object is <c>object</c>
 /// bytes after them. The list of what is below is made with the first child: the word is 0 until then, and

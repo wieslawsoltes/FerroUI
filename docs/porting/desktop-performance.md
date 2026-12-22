@@ -9165,7 +9165,18 @@ The laws are `TemplateShape.lean`, `FollowedRows.one_place_for_many` and
 `value_store_tests_inheritance.rs`, and the binding of a property to its own object in
 `ferro_object_tests_get_observable.rs`.
 
-Not measured yet.
+Measured on 22 December 2026 with 400 elements of each kind, after the drawing (bytes kept and blocks of values,
+bindings, styles, resources and handlers together, for one element with the parts of its template):
+
+| Element | Before | After | Factor | With a language binding |
+|---|---:|---:|---|---:|
+| Button | 8,350 in 68 | 4,877 in 53 | 1.7x less | 4,269 in 40 |
+| Text box | 77,167 in 682 | 59,950 in 560 | 1.3x less | 57,173 in 516 |
+| Check box | 23,115 in 179 | 13,898 in 144 | 1.7x less | 14,298 in 134 |
+| Item of a list | 5,889 in 46 | 2,416 in 27 | 2.4x less | 2,512 in 23 |
+| Row of a table | 44,927 in 389 | 16,816 in 183 | 2.7x less | 17,942 in 167 |
+
+The values alone went from 6,258 bytes to 3,041 for the button, and from 22,271 to 8,593 for the row.
 
 ### 9.120 What a first window is drawn with is made while the application starts
 
@@ -9241,3 +9252,25 @@ eight who ask one has it), `start_times.rs` (what goes on inside itself counts o
 application up and ends while the threads are at work).
 
 Not measured yet.
+
+### 9.121 An object is written to where it stays
+
+`construct` of a class gives its data by value: that of the base class is made on the stack and copied into that of the
+next one, and the whole is copied to the block of the object. The data of a border is 816 bytes, so making it wrote about
+three times as much as it has.
+
+The attribute `constructor` on the function writes `construct_in` beside it, which writes the same values, in the same order,
+to where the object stays, the base class first (`src/FerroUI.Ident.Macros/in_place.rs`). `instantiate!(Self::construct())` calls it. The macro and
+the function `instantiate` have one name, so a class of an application, which has neither, is made as before. A class whose
+base class has no `construct_in` does not compile, and `scripts/check_constructors.py` finds a class that forgets the attribute
+or the macro: all 1,015 classes of elements have both.
+
+It is on with the feature `language-binding`, whose applications make their elements one by one. Without it the attribute
+leaves the function as it is.
+
+| Making one, without a parent (`cargo bench -p ferroui-capi --bench making`) | Copied | Where it stays | Factor |
+|---|---:|---:|---|
+| Border | 57.8 ns, 779 instructions | 25.2 ns, 328 | 2.3x faster |
+| Text block | 46.2 ns, 601 | 24.6 ns, 330 | 1.9x faster |
+| Panel with a list of children | 66.0 ns, 1,073 | 39.3 ns, 665 | 1.7x faster |
+| Button | 82.1 ns, 1,536 | 57.2 ns, 1,122 | 1.4x faster |

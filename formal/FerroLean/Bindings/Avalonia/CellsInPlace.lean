@@ -2,7 +2,7 @@
   # FerroLean.Bindings.Avalonia.CellsInPlace
 
   A member of a class of FerroUI that only gives what is in one cell of the object is read there by .NET (`ferro_cells!`,
-  `docs/avalonia-shim-architecture.md`, section 3.7). The cell is in the object, or in a box the object has.
+  `docs/dotnet-architecture.md`, section 3.7). The cell is in the object, or in a box the object has.
 
   The laws: what .NET reads is what the member gives, whatever was written before; the address of a box is read each time, as one that is remembered may be
   of a box the object has no more; and a member that is made of more than one cell has no place it could be read at.

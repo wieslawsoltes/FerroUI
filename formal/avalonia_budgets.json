@@ -1,5 +1,5 @@
 {
-  "suite": "FerroUI.Avalonia",
+  "suite": "FerroUI.DotNet",
   "operations": [
     {"operation": "make_elements", "sizes": {"elements": 1000},
      "today": {"calls": 16, "leafCalls": 0, "callbacks": 0, "inPlace": 2000, "copied": 0, "netShort": 0, "netKept": 144000, "rustKept": 1088000, "gcHandles": 1000, "finalizers": 0},

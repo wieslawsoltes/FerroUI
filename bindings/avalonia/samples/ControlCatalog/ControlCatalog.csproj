@@ -6,17 +6,17 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <IsPackable>false</IsPackable>
   </PropertyGroup>
-  <!-- Consumes the packed ship-ready FerroUI.Avalonia.* bait-and-switch NuGet suite -->
+  <!-- Consumes the packed ship-ready FerroUI.DotNet.* bait-and-switch NuGet suite -->
   <ItemGroup>
-    <PackageReference Include="FerroUI.Avalonia" Version="12.2.1-ferroui.1" />
-    <PackageReference Include="FerroUI.Avalonia.Desktop" Version="12.2.1-ferroui.1" />
-    <PackageReference Include="FerroUI.Avalonia.Headless" Version="12.2.1-ferroui.1" />
-    <PackageReference Include="FerroUI.Avalonia.Themes.Fluent" Version="12.2.1-ferroui.1" />
-    <PackageReference Include="FerroUI.Avalonia.Themes.Simple" Version="12.2.1-ferroui.1" />
-    <PackageReference Include="FerroUI.Avalonia.Themes.Extras" Version="12.2.1-ferroui.1" />
-    <PackageReference Include="FerroUI.Avalonia.Fonts.Inter" Version="12.2.1-ferroui.1" />
-    <PackageReference Include="FerroUI.Avalonia.Controls.ColorPicker" Version="12.2.1-ferroui.1" />
-    <PackageReference Include="FerroUI.Avalonia.Backends" Version="12.2.1-ferroui.1" />
-    <PackageReference Include="FerroUI.Avalonia.Crates" Version="12.2.1-ferroui.1" />
+    <PackageReference Include="FerroUI.DotNet" Version="12.2.1-ferroui.1" />
+    <PackageReference Include="FerroUI.DotNet.Desktop" Version="12.2.1-ferroui.1" />
+    <PackageReference Include="FerroUI.DotNet.Headless" Version="12.2.1-ferroui.1" />
+    <PackageReference Include="FerroUI.DotNet.Themes.Fluent" Version="12.2.1-ferroui.1" />
+    <PackageReference Include="FerroUI.DotNet.Themes.Simple" Version="12.2.1-ferroui.1" />
+    <PackageReference Include="FerroUI.DotNet.Themes.Extras" Version="12.2.1-ferroui.1" />
+    <PackageReference Include="FerroUI.DotNet.Fonts.Inter" Version="12.2.1-ferroui.1" />
+    <PackageReference Include="FerroUI.DotNet.Controls.ColorPicker" Version="12.2.1-ferroui.1" />
+    <PackageReference Include="FerroUI.DotNet.Backends" Version="12.2.1-ferroui.1" />
+    <PackageReference Include="FerroUI.DotNet.Crates" Version="12.2.1-ferroui.1" />
   </ItemGroup>
 </Project>

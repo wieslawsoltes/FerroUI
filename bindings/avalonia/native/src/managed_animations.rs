@@ -181,6 +181,7 @@ pub unsafe extern "C" fn ferro_avalonia_animation_set(
     easing: *const c_char,
     easing_length: i64,
 ) -> FerroStatus {
+    crate::changes::take_first!();
     let Some(animation) = animation_of(animation) else { return FERRO_BAD_HANDLE };
     // SAFETY: the caller's.
     let easing = std::str::from_utf8(unsafe { slice(easing.cast(), easing_length) }).ok().and_then(easing_of);
@@ -219,6 +220,7 @@ pub unsafe extern "C" fn ferro_avalonia_animation_set(
 /// `curve` has as many numbers as said.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_animation_frame(animation: FerroHandle, cue: f64, is_time: bool, ticks: i64, curve: *const f64, curve_count: i64) -> FerroStatus {
+    crate::changes::take_first!();
     let Some(animation) = animation_of(animation) else { return FERRO_BAD_HANDLE };
     // SAFETY: the caller's.
     let curve = unsafe { slice(curve, curve_count) };
@@ -252,6 +254,7 @@ pub unsafe extern "C" fn ferro_avalonia_animation_setter(
     text: *const c_char,
     text_length: i64,
 ) -> FerroStatus {
+    crate::changes::take_first!();
     let (Some(animation), Some(target)) = (animation_of(animation), object_of(target)) else { return FERRO_BAD_HANDLE };
     // SAFETY: the caller's.
     let (given, own, text) = unsafe { (&*setter, *animator, slice(text.cast(), text_length)) };
@@ -294,6 +297,7 @@ fn tell_ended(number: i64) {
 /// Runs an animation on an object. .NET is told the end, which may come before this returns. UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_animation_run(animation: FerroHandle, target: FerroHandle, number: i64) -> FerroStatus {
+    crate::changes::take_first!();
     let (Some(animation), Some(target)) = (animation_of(animation), object_of(target)) else { return FERRO_BAD_HANDLE };
     let Some(target) = target.cast::<Animatable>() else { return FERRO_TYPE_MISMATCH };
     call(|| {

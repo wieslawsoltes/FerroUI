@@ -12,7 +12,7 @@ use ferroui_controls::language_binding;
 use ferroui_controls::presenters::ScrollContentPresenter;
 use ferroui_controls::utils::AncestorFinder;
 use ferroui_controls::{
-    Application, Control, Design, NativeMenu, NativeMenuItem, RefreshCompletionDeferral, ScrollViewer, TableViewColumn, TableViewColumnHeader,
+    Application, Carousel, Control, Design, NativeMenu, NativeMenuItem, RefreshCompletionDeferral, ScrollViewer, TableViewColumn, TableViewColumnHeader,
 };
 use std::ffi::{c_char, c_void};
 use ferroui_controls::documents::Inline;
@@ -37,6 +37,22 @@ unsafe fn hear<T: ObjectType>(
         // SAFETY: the function takes the data it came with.
         let heard = subscribe(&object, Box::new(move || unsafe { handler.function()(handler.user_data()) }));
         out.set(opaque::insert::<Subscription>(heard));
+        Ok(())
+    })
+}
+
+/// The axis the pages of a carousel slide on (`PageSlide.SlideAxis`), where its transition slides them. UI thread only.
+///
+/// # Safety
+/// `out` and `present` can be written.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_carousel_get_transition_axis(this: FerroHandle, out: *mut i32, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        // SAFETY: the caller's.
+        let (out, present) = unsafe { (shim::out(out)?, shim::out(present)?) };
+        let axis = language_binding::transition_axis(&*shim::object::<Carousel>(this)?);
+        present.set(axis.is_some());
+        out.set(axis.unwrap_or_default() as i32);
         Ok(())
     })
 }

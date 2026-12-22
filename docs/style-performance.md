@@ -85,7 +85,7 @@ callgrind_annotate --inclusive=yes new.out | rustfilt
 
 **Through .NET**: `bindings/avalonia/benchmarks/FerroUI.Avalonia.Budgets/run.sh <library> micro --only
 'class:'` times the same operations with the call from .NET, and `budgets` counts the calls and bytes.
-These are the figures of `FerroUI.Avalonia`, and the feature `language-binding` is on there.
+These are the figures of `FerroUI.DotNet`, and the feature `language-binding` is on there.
 
 Run the counts by function with `FERROUI_STYLE_ENGINE=old` and compare function by function: that shows exactly
 where one engine spends more than the other. `rustfilt` (`cargo install rustfilt`) demangles the names.

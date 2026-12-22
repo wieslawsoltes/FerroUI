@@ -223,7 +223,6 @@ internal sealed partial class ShimEmitter
                 if (_table.Recorded.TryGetValue(t.FullName ?? "", out var recorded)) EmitRecorded(sb, t, recorded, indent);
                 if (_table.Services.TryGetValue(t.FullName ?? "", out var service)) EmitService(sb, t, service, indent);
             }
-            EmitTwins(sb, group.Where(t => _table.Twins.ContainsKey(t.FullName ?? "")).ToArray(), indent);
             if (hasNs)
             {
                 sb.AppendLine("}");
@@ -443,6 +442,8 @@ internal sealed partial class ShimEmitter
                 if (FormatType(iface) is var said && !bases.Contains(said) && RuntimeKernelIndex.NormalizeType(said) is var of && answers.Any(answer => answer.StartsWith(of + ".", StringComparison.Ordinal))) bases.Add(said);
         if (Binder!.IsOwned(t) && !AbiBinder.IsStatic(t) && Binder.FormOf(t).Form != Form.Inline) bases.Add("global::FerroUI.Avalonia.Interop.IFerroOwned");
         if (Binder.WordsBase(t) is { } words) bases.Add(words);
+        bool hasTwin = _table.Twins.ContainsKey(t.FullName ?? "");
+        if (hasTwin) bases.Add("global::FerroUI.Avalonia.Interop.IFerroTwin");
         var baseList = bases.Count > 0 ? " : " + string.Join(", ", bases) : "";
         var constraintClause = genConstraints;
 
@@ -459,11 +460,14 @@ internal sealed partial class ShimEmitter
                 sb.AppendLine($"{mIndent}{(AbiBinder.PublicField(t, field.Snake) != null ? "public" : "internal")} {(isReadOnlyStruct ? "readonly " : "")}{field.Type} {field.Name};");
 
         foreach (var member in Binder!.SentMembers(t)) sb.AppendLine(mIndent + member);
+        if (hasTwin) sb.AppendLine($"{mIndent}object global::FerroUI.Avalonia.Interop.IFerroTwin.Twin() => {Twin(t, "this")};");
 
         EmitTable(sb, t, mIndent);
         foreach (var field in FedFields(t)) sb.AppendLine($"{mIndent}private readonly {FormatType(field.FieldType)} {field.Name};");
 
         EmitKept(sb, t, mIndent);
+        foreach (var member in States(t)) sb.AppendLine(mIndent + member);
+        EmitBeside(sb, t, mIndent);
 
         bool derivesAvaloniaObject = DerivesFrom(t, "Avalonia.AvaloniaObject");
         bool derivesInteractive = DerivesFrom(t, "Avalonia.Interactivity.Interactive");
@@ -895,6 +899,11 @@ internal sealed partial class ShimEmitter
             sb.AppendLine($"{indent}{vis} {name}({pars}){FormatCarryingBaseCall(owner.BaseType!, c)} {own}");
             return;
         }
+        if (!isStruct && Binder?.Continued(owner, c) is { } continued)
+        {
+            sb.AppendLine($"{indent}{vis} {name}({pars}) : this() {continued}");
+            return;
+        }
         if (IsBound(owner) && !isStruct) Missing(owner, Signature(c), "");
         if ((LoadingBody(owner, c) ?? Feeding(owner, c)) is { } loading)
         {
@@ -918,6 +927,8 @@ internal sealed partial class ShimEmitter
             sb.AppendLine($"{indent}{vis} {name}({pars}){plain.Value.Chained} {(plain.Value.Chained.StartsWith(" : this", StringComparison.Ordinal) ? plain.Value.Body : WithParts(owner, plain.Value.Body))}");
             return;
         }
+        // What gives a value to a property that is taken from the original is taken with it.
+        if (plain != null && Parts.Contains(GetTypeKey(owner)) && owner.GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly).Any(p => IsByHand(owner, p) && plain.Value.Body.Contains($"this.{Esc(p.Name)} = ", StringComparison.Ordinal))) Guess(owner, Signature(c));
         if (plain is null && !owner.IsAbstract && Absent(owner, c) is { } refused)
         {
             sb.AppendLine($"{indent}{vis} {name}({pars}){FormatCarryingBaseCall(owner.BaseType!, c)} {{ {refused}; }}");
@@ -1576,7 +1587,7 @@ internal sealed partial class ShimEmitter
             return;
         }
 
-        if ((Shaped(owner, m) ?? Turned(owner, m) ?? Drawn(owner, m) ?? Numbered(owner, m) ?? Binder?.Net(owner, m) ?? OfTable(owner, m) ?? AtPlace(m) ?? TableMethod(owner, m) ?? Combines(owner, m) ?? Binder?.Fed(owner, m)) is { } net)
+        if ((Shaped(owner, m) ?? Turned(owner, m) ?? Drawn(owner, m) ?? Numbered(owner, m) ?? Binder?.Net(owner, m) ?? OfTable(owner, m) ?? AtPlace(m) ?? TableMethod(owner, m) ?? Combines(owner, m) ?? Beside(owner, m) ?? Binder?.Fed(owner, m)) is { } net)
         {
             sb.AppendLine($"{indent}{sig} {net}");
             return;

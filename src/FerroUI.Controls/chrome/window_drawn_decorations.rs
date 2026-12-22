@@ -244,6 +244,7 @@ impl WindowDrawnDecorations {
     }
 
     /// Field initialisation only.
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: StyledElement::construct(),
@@ -273,7 +274,7 @@ impl WindowDrawnDecorations {
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Raised when any property affecting the effective geometry changes

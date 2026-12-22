@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Checks what is written from the model of FerroUI.Avalonia (`FerroLean/Bindings/Avalonia`).
+"""Checks what is written from the model of FerroUI.DotNet (`FerroLean/Bindings/Avalonia`).
 
-  1. `docs/avalonia-boundary-map.md`, `docs/performance-map.md`, `formal/avalonia_budgets.json`, `formal/style_vectors.txt` and `formal/style_handler_vectors.txt` are what the model
+  1. `docs/dotnet-boundary-map.md`, `docs/performance-map.md`, `formal/avalonia_budgets.json`, `formal/style_vectors.txt` and `formal/style_handler_vectors.txt` are what the model
      writes now.
   2. Every file the model names exists, and declares the function, type, property or test that is named with it.
   3. The source contracts `avalonia.*` of `contracts.json` are exactly those the model names.
@@ -20,7 +20,7 @@ from pathlib import Path
 
 FORMAL = Path(__file__).resolve().parent.parent
 ROOT = FORMAL.parent
-WRITTEN = ["docs/avalonia-boundary-map.md", "docs/performance-map.md", "formal/avalonia_budgets.json", "formal/style_handler_vectors.txt", "formal/style_vectors.txt"]
+WRITTEN = ["docs/dotnet-boundary-map.md", "docs/performance-map.md", "formal/avalonia_budgets.json", "formal/style_handler_vectors.txt", "formal/style_vectors.txt"]
 WRITE = "cd formal && lake exe export_conformance --avalonia .."
 
 RUST = r"\b(?:fn|struct|enum|trait|static|const|type|union)\s+(?:mut\s+)?{name}\b"

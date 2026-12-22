@@ -13,11 +13,13 @@
 pub mod content;
 pub mod menus;
 
+use crate::notifications::{NotificationCard, WindowNotificationManager};
 use crate::platform::PlatformRequestedDrawnDecoration;
 use crate::presenters::ScrollContentPresenter;
 use crate::primitives::SelectingItemsControl;
 use crate::selection::{ISelectionModel, IndexRange, InternalSelectionModel, SelectionModel};
-use crate::{ContentControl, Control, DefinitionBase, Grid, ItemsSource, ScrollViewer, SelectionMode, TableViewColumn, TableViewColumnHeader, TextBlock, TopLevel, TreeView, VirtualizingCarouselPanel, VirtualizingStackPanel};
+use crate::{Carousel, ContentControl, Control, DefinitionBase, Design, Grid, ItemsSource, PreviewTarget, ScrollViewer, SelectionMode, TableViewColumn, TableViewColumnHeader, TextBlock, TopLevel, TreeView, VirtualizingCarouselPanel, VirtualizingStackPanel};
+use ferroui_base::animation::SlideAxis;
 use ferroui_base::data::model::INotifyPropertyChanged;
 use ferroui_base::data::BindingBase;
 use ferroui_base::input::{Cursor, InputElement};
@@ -205,6 +207,22 @@ pub fn set_header_column(header: &TableViewColumnHeader, column: Option<Ref<Tabl
     header.set_column(column);
 }
 
+/// Installs a manager of notifications in the adorner layer of a window, as one that is made for the window does.
+pub fn install_notifications(manager: &WindowNotificationManager, window: &Ref<TopLevel>) {
+    manager.install_from_top_level(window);
+}
+
+/// The notifications a manager shows.
+pub fn notifications(manager: &WindowNotificationManager) -> Vec<Ref<NotificationCard>> {
+    manager.notifications()
+}
+
+/// The control the previewer shows for `target`, with the control the binding has for it to be previewed with, and the data context it has for a data
+/// template.
+pub fn preview(target: &PreviewTarget, preview_with: Option<Ref<Control>>, data_context: Option<BoxedValue>) -> Option<Ref<Control>> {
+    Design::create_preview(target, || preview_with, || data_context)
+}
+
 /// Begins an update of a control: what is selected waits for its end.
 pub fn begin_update(control: &SelectingItemsControl) {
     control.begin_updating();
@@ -324,6 +342,11 @@ pub fn follow(model: &SelectionModel<BoxedValue>, tell: Rc<dyn Fn(SelectionChang
 /// Has the binding be told every property of a model, and the indexes that are others.
 pub fn watch(model: &InternalSelectionModel, is_watched: bool) {
     model.watch(is_watched);
+}
+
+/// The axis the pages of a carousel slide on, none where its transition slides nothing.
+pub fn transition_axis(carousel: &Carousel) -> Option<SlideAxis> {
+    carousel.get_transition_axis()
 }
 
 /// The platform a binding has for a window. FerroUI's own shows the window; this one is told what a platform is told and offers features, which come before

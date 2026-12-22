@@ -35,7 +35,7 @@ ferroui_base::ferro_properties! { impl BindingEvaluator {
 
 impl BindingEvaluator {
     pub fn new() -> Ref<Self> {
-        instantiate(Self {
+        instantiate!(Self {
             base: StyledElement::construct(),
             expression: RefCell::new(None),
             last_binding: RefCell::new(None),

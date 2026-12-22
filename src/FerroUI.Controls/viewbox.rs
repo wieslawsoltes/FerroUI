@@ -130,12 +130,13 @@ impl Viewbox {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: Control::construct(), container_visual: OnceCell::new() }
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     fn container(&self) -> &Ref<ViewboxContainer> {
@@ -202,7 +203,7 @@ ferro_impl_classes!(
 
 impl ViewboxContainer {
     fn new() -> Ref<Self> {
-        instantiate(Self { base: Control::construct(), child: RefCell::new(None) })
+        instantiate!(Self { base: Control::construct(), child: RefCell::new(None) })
     }
 
     fn set_child(&self, value: Option<Ref<Control>>) {

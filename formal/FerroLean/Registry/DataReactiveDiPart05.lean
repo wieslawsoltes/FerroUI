@@ -83,7 +83,10 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Src.FerroUISystem.ThreadMemory.a_block_has_room" "System/Memory" "src/FerroUI.System/memory.rs" "L69-L79" "A block of a list has room for every size that is asked of the list.",
   LawEntry.mk "FerroLean.Src.FerroUISystem.ThreadMemory.a_freed_block_comes_back" "System/Memory" "src/FerroUI.System/memory.rs" "L96-L126" "What the thread of the owner frees is what it gets next for the same size, and not what another thread gets.",
   LawEntry.mk "FerroLean.Src.FerroUISystem.SharedSort.every_item_is_in_its_place" "System/Collections" "src/FerroUI.System/collections/shared_sort.rs" "L55-L82" "Where the walk over the cycles ends, each place has the item the sorted order gives it, whatever order that is, and none is lost.",
-  LawEntry.mk "FerroLean.Src.FerroUISystem.SharedSort.a_cycle_of_four_ends" "System/Collections" "src/FerroUI.System/collections/shared_sort.rs" "L68-L81" "A cycle of four places is walked in four turns, and a place that stays in one."
+  LawEntry.mk "FerroLean.Src.FerroUISystem.SharedSort.a_cycle_of_four_ends" "System/Collections" "src/FerroUI.System/collections/shared_sort.rs" "L68-L81" "A cycle of four places is walked in four turns, and a place that stays in one.",
+  LawEntry.mk "FerroLean.Src.FerroUISystem.BorrowCells.the_same_borrows_succeed" "dataReactiveDi" "src/FerroUI.System/cell.rs" "L63-L84" "A program runs on with the cell of the framework where it does with that of the standard library, with the value borrowed by the same ones.",
+  LawEntry.mk "FerroLean.Src.FerroUISystem.BorrowCells.one_who_changes_is_alone" "dataReactiveDi" "src/FerroUI.System/cell.rs" "L63-L84" "The value is borrowed to be changed only where nobody has it.",
+  LawEntry.mk "FerroLean.Src.FerroUISystem.BorrowCells.every_place_is_36_bytes_less" "dataReactiveDi" "src/FerroUI.System/cell.rs" "L63-L84" "A place that borrows is smaller by its position and what loads it, and the text of the fault is there once."
 ]
 
 end FerroLean.Registry.DataReactiveDiPart05

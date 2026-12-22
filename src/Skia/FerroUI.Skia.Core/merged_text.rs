@@ -1,4 +1,4 @@
-//! Glyph runs of a frame that are drawn as one (not from upstream; docs/avalonia-shim-architecture.md, "What the
+//! Glyph runs of a frame that are drawn as one (not from upstream; docs/dotnet-architecture.md, "What the
 //! renderer is not told").
 //!
 //! A page of labels is a page of short glyph runs, and Skia works per draw of a text blob, not per glyph: it finds

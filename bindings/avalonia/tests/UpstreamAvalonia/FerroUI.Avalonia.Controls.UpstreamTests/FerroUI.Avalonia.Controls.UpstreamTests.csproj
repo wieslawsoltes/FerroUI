@@ -35,7 +35,6 @@
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/ButtonTests.cs" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/CalendarDatePickerTests.cs" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/CalendarTests.cs" />
-    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/CarouselPageTests.cs" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/ClassesTests.cs" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/ConnectedAnimationTests.cs" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/ContextMenuTests.cs" />
@@ -67,7 +66,6 @@
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/Shapes/ShapeTests.cs" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/SplitButtonTests.cs" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/TabControlTests.cs" />
-    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/TabbedPageTests.cs" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/TextBlockTests.cs" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/TextSelectionCanvasTests.cs" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/ThemeVariantTests.cs" />

@@ -1,6 +1,6 @@
 //! Multi-backend windowing & rendering router, desktop event loop, animation-frame
 //! scheduling, custom font loading, and direct native brush/transform/layout/bitmap/inline
-//! setters for `FerroUI.Avalonia`.
+//! setters for `FerroUI.DotNet`.
 
 use crate::managed::not_supported;
 use crate::offered::{Renderer, Theme, Wanted, Windowing, RENDERERS, THEMES, WINDOWING};

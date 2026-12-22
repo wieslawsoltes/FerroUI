@@ -19,18 +19,15 @@ ferroui_base::ferro_class_info!(PopupWithCustomPosition {
 });
 ferro_impl_classes!(PopupWithCustomPosition: FerroObjectImpl, StyledElementImpl, VisualImpl, LayoutableImpl, InteractiveImpl, InputElementImpl, ControlImpl);
 impl PopupWithCustomPosition {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
-            base: {
-                // Anchored inside the scrolled text area: follow it when layout moves it.
-                let base = Popup::construct();
-                base.set_follows_placement_target_layout(true);
-                base
-            },
+            // Anchored inside the scrolled text area: follow it when layout moves it.
+            base: Popup::construct_following(true),
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     pub fn offset(&self) -> Point {
         Point::new(self.horizontal_offset(), self.vertical_offset())

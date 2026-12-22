@@ -152,6 +152,7 @@ impl TabItem {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: HeaderedContentControl::construct(),
@@ -162,7 +163,7 @@ impl TabItem {
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Gets the placement of this tab relative to the outer `TabControl`,

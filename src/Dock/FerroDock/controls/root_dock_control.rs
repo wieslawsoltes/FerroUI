@@ -66,6 +66,7 @@ impl VisualImpl for RootDockControl {
 }
 impl RootDockControl {
     /// Constructs the native source class state for this or a derived control.
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TemplatedControl::construct(),
@@ -75,7 +76,7 @@ impl RootDockControl {
     }
     /// Creates the source root-dock control.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     fn remove_handler_from_main_content(&self) {
         let old = self.main_content.borrow().clone();

@@ -218,6 +218,7 @@ fn is_selected(control: &Control) -> bool {
 
 impl ManagedContextDragBehavior {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: StyledElementBehaviorOfT::construct(<Control as StaticType>::TYPE),
@@ -237,7 +238,7 @@ impl ManagedContextDragBehavior {
 
     /// Creates the behavior.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Gets or sets the context value used as a drag payload when the drag starts.

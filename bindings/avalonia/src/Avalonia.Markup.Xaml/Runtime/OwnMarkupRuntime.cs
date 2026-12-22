@@ -6,7 +6,7 @@ using System.Text;
 using System.Threading;
 using System.Xml;
 using Avalonia.Markup.Xaml.XamlIl.Runtime;
-using Avalonia.Platform.Internal;
+using Avalonia.Platform;
 using FerroUI.Avalonia.Interop;
 
 namespace Avalonia.Markup.Xaml
@@ -21,7 +21,8 @@ namespace Avalonia.Markup.Xaml
         [FeatureSwitchDefinition(LoadsMarkupSwitch)]
         public static bool LoadsMarkup => !AppContext.TryGetSwitch(LoadsMarkupSwitch, out bool loads) || loads;
 
-        private static readonly ConditionalWeakTable<Assembly, (string Path, IAssetDescriptor Text, Lazy<string?> Class)[]> s_documents = new();
+        private static readonly ConditionalWeakTable<Assembly, (Uri Text, Lazy<string?> Class)[]> s_documents = new();
+        private static readonly StandardAssetLoader s_assets = new();
         private static readonly ConditionalWeakTable<object, StrongBox<int>> s_loads = new();
         [ThreadStatic] private static Dictionary<Type, Lazy<MarkupContent>[]>? s_contents;
         [ThreadStatic] private static (Type? Of, MarkupContent? By) s_next;
@@ -62,25 +63,24 @@ namespace Avalonia.Markup.Xaml
             if ((s_contents ??= []).TryGetValue(type, out var all)) return all;
             var documents = s_documents.GetValue(type.Assembly, Documents);
             // Most are in a file with the name of the class: the others are not opened then.
-            var own = documents.Where(one => Path.GetFileNameWithoutExtension(one.Path) == type.Name).Concat(documents).FirstOrDefault(one => one.Class.Value == type.FullName);
+            var own = documents.Where(one => Path.GetFileNameWithoutExtension(one.Text.AbsolutePath) == type.Name).Concat(documents).FirstOrDefault(one => one.Class.Value == type.FullName);
             all = Contents(type.BaseType);
-            return s_contents[type] = own.Text == null ? all : [.. all, new(() => Read(type, own.Path, own.Text), LazyThreadSafetyMode.PublicationOnly)];
+            return s_contents[type] = own.Text == null ? all : [.. all, new(() => Read(type, own.Text), LazyThreadSafetyMode.PublicationOnly)];
         }
 
-        private static (string, IAssetDescriptor, Lazy<string?>)[] Documents(Assembly assembly) => assembly.IsDynamic ? [] :
-            [.. new AssemblyDescriptor(assembly).AvaloniaResources!.Where(static one => one.Key.EndsWith("xaml", StringComparison.OrdinalIgnoreCase)).Select(static one => (one.Key, one.Value, new Lazy<string?>(() =>
+        private static (Uri, Lazy<string?>)[] Documents(Assembly assembly) => assembly.IsDynamic ? [] :
+            [.. s_assets.GetAssets(new Uri($"avares://{assembly.GetName().Name}"), null).Where(static one => one.AbsolutePath.EndsWith("xaml", StringComparison.OrdinalIgnoreCase)).Select(static one => (one, new Lazy<string?>(() =>
             {
-                using var reader = XmlReader.Create(one.Value.GetStream());
+                using var reader = XmlReader.Create(s_assets.Open(one));
                 reader.MoveToContent();
                 return reader.GetAttribute("Class", "http://schemas.microsoft.com/winfx/2006/xaml");
             })))];
 
         /// <summary>Has FerroUI read a document for objects of a class: a type in the place of the object is that.</summary>
-        private static MarkupContent Read(Type type, string path, IAssetDescriptor text)
+        private static MarkupContent Read(Type type, Uri text)
         {
-            using var stream = text.GetStream();
-            var document = new RuntimeXamlLoaderDocument(new Uri($"avares://{type.Assembly.GetName().Name}{path}"), type, stream);
-            return (MarkupContent)Load(document, new RuntimeXamlLoaderConfiguration { LocalAssembly = type.Assembly });
+            using var stream = s_assets.Open(text);
+            return (MarkupContent)Load(new RuntimeXamlLoaderDocument(text, type, stream), new RuntimeXamlLoaderConfiguration { LocalAssembly = type.Assembly });
         }
 
         internal static object Load(RuntimeXamlLoaderDocument document, RuntimeXamlLoaderConfiguration configuration) => LoadGroup([document], configuration)[0];
@@ -102,6 +102,6 @@ namespace Avalonia.Markup.Xaml
             return (object[])MarkupHost.Build(null, texts.ToString(), [.. given])!;
         }
 
-        private static XamlLoadException NoMetadata() => new("A program that is compiled ahead of time has no metadata to load a document with: compile its documents with it (docs/avalonia-build-configuration.md).");
+        private static XamlLoadException NoMetadata() => new("A program that is compiled ahead of time has no metadata to load a document with: compile its documents with it (docs/dotnet-build-configuration.md).");
     }
 }

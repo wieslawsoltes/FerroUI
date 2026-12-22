@@ -38,6 +38,7 @@ impl DottedLineMargin {
         Visual::affects_render::<Self>(&[Self::stroke_property().as_property()]);
     }
 
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Control::construct(),
@@ -45,7 +46,7 @@ impl DottedLineMargin {
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     pub fn stroke(&self) -> Option<Rc<dyn IBrush>> {

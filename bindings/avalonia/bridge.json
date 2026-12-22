@@ -2,7 +2,7 @@
   "about": "The calls FerroUI makes into the .NET object of an element (scripts/generate_avalonia_bridge.py). A call marked custom has a hand-written receiver in FerroElementBridge.cs.",
   "library": {
     "name": "ferroui_avalonia",
-    "package": "FerroUI.Avalonia.Native",
+    "package": "FerroUI.DotNet.Native",
     "given": [
       "FERROUI_AVALONIA_LIBRARY",
       "FERROUI_LIBRARY"
@@ -218,6 +218,14 @@
     "Calendar": [
       "ferroui_controls",
       "Avalonia.Controls"
+    ],
+    "CalendarButton": [
+      "ferroui_controls::primitives",
+      "Avalonia.Controls.Primitives"
+    ],
+    "CalendarDayButton": [
+      "ferroui_controls::primitives",
+      "Avalonia.Controls.Primitives"
     ],
     "CalendarDatePicker": [
       "ferroui_controls",
@@ -1485,6 +1493,58 @@
       "told": "PlatformImpl?.PointToClient(point) ?? default",
       "given": "point: PixelPoint",
       "answers": "Point"
+    },
+    {
+      "class": "MultiPage",
+      "slot": "pages_changed",
+      "name": "PagesChanged",
+      "signal": true,
+      "handler": "System.EventHandler<NotifyCollectionChangedEventArgs>",
+      "value": "0",
+      "args": "_pagesChange!"
+    },
+    {
+      "class": "DateTimePickerPanel",
+      "slot": "scroll_invalidated",
+      "name": "ScrollInvalidated",
+      "signal": true,
+      "shared": "ferroui_controls::primitives::ILogicalScrollable"
+    },
+    {
+      "class": "CalendarButton",
+      "slot": "calendar_left_mouse_button_down",
+      "name": "CalendarLeftMouseButtonDown",
+      "signal": true,
+      "sender": true,
+      "args": "PointerPressedEventArgs",
+      "routed": "PointerPressedEvent"
+    },
+    {
+      "class": "CalendarButton",
+      "slot": "calendar_left_mouse_button_up",
+      "name": "CalendarLeftMouseButtonUp",
+      "signal": true,
+      "sender": true,
+      "args": "PointerReleasedEventArgs",
+      "routed": "PointerReleasedEvent"
+    },
+    {
+      "class": "CalendarDayButton",
+      "slot": "calendar_day_button_mouse_down",
+      "name": "CalendarDayButtonMouseDown",
+      "signal": true,
+      "sender": true,
+      "args": "PointerPressedEventArgs",
+      "routed": "PointerPressedEvent"
+    },
+    {
+      "class": "CalendarDayButton",
+      "slot": "calendar_day_button_mouse_up",
+      "name": "CalendarDayButtonMouseUp",
+      "signal": true,
+      "sender": true,
+      "args": "PointerReleasedEventArgs",
+      "routed": "PointerReleasedEvent"
     }
   ],
   "kept": {
@@ -2248,6 +2308,11 @@
     }
   },
   "lists": {
+    "Avalonia.Controls.AutoCompleteBox": {
+      "ItemsSource": {
+        "items": "own"
+      }
+    },
     "Avalonia.Controls.CommandBar": {
       "PrimaryCommands": {
         "gives": true,
@@ -2286,6 +2351,16 @@
         "of": "RowDefinition",
         "which": "Rows",
         "set": true
+      }
+    },
+    "Avalonia.Controls.MultiPage": {
+      "Pages": {
+        "changes": "PagesChanged",
+        "which": "Given"
+      },
+      "ItemsSource": {
+        "items": true,
+        "none": -1
       }
     },
     "Avalonia.Controls.NavigationPage": {
@@ -2526,7 +2601,7 @@
         "TemplatedParent": "(now as ItemsControl)?.OnPresenterChanged()"
       },
       "Avalonia.Controls.AutoCompleteBox": {
-        "ItemsSource": "ShowItems(now)",
+        "ItemsSource": "GiveItemsSource(now)",
         "SelectedItem": "Select(now)",
         "FilterMode": "SetCurrentValue(TextFilterProperty, FilterOf(now))",
         "TextFilter": "UseFilter(now)",
@@ -3050,6 +3125,14 @@
         "filter": "Counts(Func<Visual, bool>, Visual?)"
       }
     ],
+    "Avalonia.Platform.NativeAssets": [
+      "managed_assets.rs",
+      {
+        "find": "Find(string, void*, void*) quiet",
+        "found": "Found(Assembly?, void*, string, nint, long)",
+        "release": "GCHandle.Free()"
+      }
+    ],
     "Avalonia.Media.Fonts.FontAssets": [
       "managed_fonts.rs",
       {
@@ -3389,6 +3472,7 @@
       "ferro_avalonia_pointer_of",
       "ferro_avalonia_event_text"
     ],
+    "bindings/avalonia/native/src/managed_assets.rs": [],
     "bindings/avalonia/native/src/managed_fonts.rs": [],
     "bindings/avalonia/native/src/managed_frames.rs": [],
     "bindings/avalonia/native/src/managed_palette.rs": [],
@@ -3805,7 +3889,7 @@
     ],
     "Stops": [
       "IReadOnlyList<IGradientStop>",
-      "it.Count, .. it.SelectMany(static stop => new double[] { stop.Offset, stop.Color.ToUInt32() })"
+      "it.Count, .. global::Avalonia.Among.Into(new List<double>(2 * it.Count), it, static (into, stop) => { into.Add(stop.Offset); into.Add(stop.Color.ToUInt32()); })"
     ],
     "Turned": [
       "IBrush",
@@ -4480,10 +4564,10 @@
       ],
       "from": [
         "LOGICAL_CHILDREN",
-        "TABLE_COLUMNS"
+        "GIVEN_PAGES"
       ],
       "without": "_CHILDREN|_COMMANDS|OPENED_|_PAGES",
-      "doc": "The lists of what an element has: those below it, the children of a panel, which are in both of these, the columns and rows of a grid, and the inlines of a text. Then what FerroUI has of a control beside its children: the commands of a command bar as .NET has them, those it shows and those in its overflow, the popups that are open in a window, the pages of a navigation page and those over all, and the columns of a table."
+      "doc": "The lists of what an element has: those below it, the children of a panel, which are in both of these, the columns and rows of a grid, and the inlines of a text. Then what FerroUI has of a control beside its children: the commands of a command bar as .NET has them, those it shows and those in its overflow, the popups that are open in a window, the pages of a navigation page and those over all, the columns of a table, and the pages .NET gives a page with several."
     },
     {
       "name": "FerroSelect",

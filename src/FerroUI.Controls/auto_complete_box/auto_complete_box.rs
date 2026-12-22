@@ -989,6 +989,7 @@ impl AutoCompleteBox {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         // The view object is always present: this is the first call of the
         // view clearing helper of the reference.
@@ -1034,7 +1035,7 @@ impl AutoCompleteBox {
 
     /// Initializes a new instance of the [`AutoCompleteBox`] class.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     // --- properties ---------------------------------------------------------

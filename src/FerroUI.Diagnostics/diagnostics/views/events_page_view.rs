@@ -127,6 +127,7 @@ impl EventsPageView {
     /// The URI of the document of the class.
     pub const DOCUMENT_URI: &'static str = "ferres://FerroUI.Diagnostics/diagnostics/views/EventsPageView.xaml";
 
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: UserControl::construct(),
@@ -146,7 +147,7 @@ impl EventsPageView {
     /// constructor in the original).
     pub fn new() -> Ref<Self> {
         crate::register_types();
-        let this = instantiate(Self::construct());
+        let this = instantiate!(Self::construct());
         Self::initialize_component(&this);
         *this.events.borrow_mut() = Some(this.get_control::<ListBox>("EventsList"));
         *this.events_tree.borrow_mut() = Some(this.get_control::<TreeDataGrid>("EventsTree"));

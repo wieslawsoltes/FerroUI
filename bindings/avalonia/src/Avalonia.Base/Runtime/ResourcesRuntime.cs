@@ -170,7 +170,7 @@ namespace Avalonia.Controls
 
         /// <summary>Makes a change of a list of .NET in the one FerroUI has, with how many it has now: a theme has styles of its own before those.</summary>
         internal static void Change(AvaloniaObject owner, NotifyCollectionChangedEventArgs e, int count, Func<object, ulong>? handleOf = null)
-            => FerroCalls.ListChange((void*)owner.NativeAddress, count, e.OldStartingIndex, e.OldItems?.Count ?? 0, e.NewStartingIndex, e.NewItems?.Cast<object>().Select(handleOf ?? HandleOf).ToArray());
+            => FerroCalls.ListChange((void*)owner.NativeAddress, count, e.OldStartingIndex, e.OldItems?.Count ?? 0, e.NewStartingIndex, Among.Handles(e.NewItems, handleOf ?? HandleOf));
 
         /// <summary>A dictionary with something for each variant, whose changes are made in FerroUI: with nothing for a variant that has none any more.</summary>
         internal static AvaloniaDictionary<ThemeVariant, T> ByVariant<T>(AvaloniaObject owner) where T : class, IResourceProvider
@@ -299,7 +299,15 @@ namespace Avalonia.Controls
         public bool TryGetValue(object key, out object? value) => NativeResources.Find(this, NativeResources.Itself, key, null, out value);
 
         /// <summary>What the dictionary has itself, as it is now.</summary>
-        private Dictionary<object, object?> _inner => Keys.ToDictionary(static key => key, key => this[key]);
+        private Dictionary<object, object?> _inner
+        {
+            get
+            {
+                Dictionary<object, object?> all = [];
+                foreach (var key in Keys) all.Add(key, this[key]);
+                return all;
+            }
+        }
         bool ICollection<KeyValuePair<object, object>>.Contains(KeyValuePair<object, object> item) => TryGetValue(item.Key, out var value) && Equals(value, item.Value);
         bool ICollection<KeyValuePair<object, object>>.Remove(KeyValuePair<object, object> item) => ((ICollection<KeyValuePair<object, object>>)this).Contains(item) && Remove(item.Key);
     }

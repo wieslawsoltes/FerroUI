@@ -161,6 +161,7 @@ ferroui_base::ferro_properties! {
 }
 
 impl Paragraph {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Block::construct(),
@@ -169,7 +170,7 @@ impl Paragraph {
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     pub fn with_text(text: &str) -> Ref<Self> {
