@@ -255,7 +255,7 @@ mod tests {
         assert_eq!(size_of::<IFrnWindowBaseVtbl>(), (3 + 16 + 17) * PTR);
         assert_eq!(size_of::<IFrnPopupVtbl>(), (3 + 16 + 17 + 1) * PTR);
         assert_eq!(size_of::<IFrnWindowVtbl>(), (3 + 16 + 17 + 14) * PTR);
-        assert_eq!(size_of::<IFrnWindowEventsVtbl>(), (3 + 11 + 3 + 3) * PTR);
+        assert_eq!(size_of::<IFrnWindowEventsVtbl>(), (3 + 10 + 3 + 3) * PTR);
         // The content hints are an interface of their own (R12 of winui-rich-text.md): the
         // vtable of the text input method is upstream's.
         assert_eq!(size_of::<IFrnTextInputMethodVtbl>(), (3 + 5) * PTR);

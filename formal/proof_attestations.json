@@ -689,6 +689,7 @@
         "src/FerroUI.Native/ferro_native_platform.rs",
         "src/FerroUI.Native/frn.idl",
         "src/FerroUI.Native/frn_automation_peer.rs",
+        "src/FerroUI.Native/lib.rs",
         "src/FerroUI.Native/top_level_impl.rs"
       ],
       "laws": [
