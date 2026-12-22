@@ -170,5 +170,5 @@ pub extern "C" fn ferro_avalonia_design_set_is_design_mode(value: bool) -> Ferro
 /// The items of a native menu as handles that are the caller's; `None` for another object.
 pub(crate) fn parts(owner: &Ref<FerroObject>) -> Option<Vec<FerroHandle>> {
     let menu = owner.cast::<NativeMenu>()?;
-    Some(menu.items().snapshot().iter().filter_map(|item| handle_of((**item).upcast())).collect())
+    Some(menu.items().snapshot().iter().filter_map(|item| handle_of(item.clone().upcast())).collect())
 }
