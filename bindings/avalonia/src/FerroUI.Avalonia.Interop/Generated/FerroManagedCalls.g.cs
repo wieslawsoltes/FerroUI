@@ -61,7 +61,7 @@ public enum FerroHooks : uint
     Containers = 1 << 23,
     /// <summary>Somebody hears when a container has its item, gets another index or is cleared.</summary>
     Prepared = 1 << 24,
-    /// <summary>The class overrides <c>LogicalChildrenCollectionChanged</c>: it hears its children from the first on.</summary>
+    /// <summary>The class overrides <c>LogicalChildrenCollectionChanged</c> or <c>ChildrenChanged</c>: it hears its children from the first on.</summary>
     Children = 1 << 25,
     /// <summary>The class is one of an application, whose properties may have defaults of its own.</summary>
     Defaults = 1 << 26,
@@ -205,7 +205,7 @@ public struct FerroInputEvent
     public int Threw;
     /// <summary>0: the handlers of an element; 1: its overridden member; 2: the route is finished; 3: the member, for an event without a route; 4: the key bindings, before the event of a key.</summary>
     public int Phase;
-    /// <summary>Where .NET keeps its arguments of the event, from 1 on; 0: it has none yet.</summary>
+    /// <summary>Where .NET keeps its arguments of the event, from 1 on. Not above 0: it has none yet, and the last event below this one has those at the place without the sign.</summary>
     public int Place;
 }
 
@@ -337,9 +337,9 @@ public static unsafe partial class FerroElementBridge
         FerroNative.Check(status);
     }
 
-    /// <summary>Tells an items control, a box that completes what is typed, or a selection of its own how
-    /// the items of .NET changed (<c>ItemsChange</c>), of which there are <c>count</c> now. UI thread
-    /// only.</summary>
+    /// <summary>Tells an items control, a box that completes what is typed, a page with several, or a
+    /// selection of its own how the items of .NET changed (<c>ItemsChange</c>), of which there are
+    /// <c>count</c> now. UI thread only.</summary>
     public static void ItemsChanged(ulong @object, int action, int newIndex, int newCount, int oldIndex, int oldCount, int count)
     {
         FerroElementBridge.Enter();

@@ -177,7 +177,7 @@ namespace Avalonia.Media
         internal static double[] Scalar(RelativeScalar it) => [it.Scalar, (int)it.Unit];
         internal static double[] Area(RelativeRect it) => [it.Rect.X, it.Rect.Y, it.Rect.Width, it.Rect.Height, (int)it.Unit];
         internal static double[] Matrix(Matrix it) => [it.M11, it.M12, it.M13, it.M21, it.M22, it.M23, it.M31, it.M32, it.M33];
-        internal static double[] Stops(IReadOnlyList<IGradientStop> it) => [it.Count, .. it.SelectMany(static stop => new double[] { stop.Offset, stop.Color.ToUInt32() })];
+        internal static double[] Stops(IReadOnlyList<IGradientStop> it) => [it.Count, .. global::Avalonia.Among.Into(new List<double>(2 * it.Count), it, static (into, stop) => { into.Add(stop.Offset); into.Add(stop.Color.ToUInt32()); })];
         internal static double[] Turned(IBrush it) => [.. it.Transform is { } by ? [1, .. Matrix(by.Value), .. Point(it.TransformOrigin)] : (double[])[0], .. it.RelativeTransform is { } within ? [1, .. Matrix(within.Value)] : (double[])[0]];
     }
 }
