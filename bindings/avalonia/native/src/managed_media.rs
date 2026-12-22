@@ -171,7 +171,8 @@ pub(crate) fn easing_of(name: &str) -> Option<Easing> {
     })
 }
 
-/// The transition between pages of a text: one on each line, several run together, none is no transition.
+/// The transition between pages of a text: one on each line, several run together, none is no transition. A property gets it by the part of its class
+/// ([`crate::class_parts::page_transition`]).
 pub(crate) fn transitions_of(text: &str) -> Option<Rc<dyn IPageTransition>> {
     let mut transitions: Vec<_> = text.lines().filter_map(transition_of).collect();
     if transitions.len() < 2 {

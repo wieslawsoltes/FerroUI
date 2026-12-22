@@ -182,21 +182,45 @@ impl FbdevOutput {
         self.inner.fb.mapping.lock().unwrap_or_else(PoisonError::into_inner).take();
         self.inner.fb.device.lock().unwrap_or_else(PoisonError::into_inner).take();
     }
+
+    /// The size the device has now. An addition: what
+    /// [`pixel_size`](IOutputBackend::pixel_size) panics with is an error
+    /// here (`NotConnected` once the output is disposed).
+    #[doc(hidden)]
+    pub fn current_size(&self) -> io::Result<PixelSize> {
+        let device = self.inner.fb.device.lock().unwrap_or_else(PoisonError::into_inner);
+        let nfo = device.as_ref().ok_or_else(disposed)?.get_var_screen_info()?;
+        Ok(PixelSize::new(nfo.xres as i32, nfo.yres as i32))
+    }
+
+    /// What the frames of the output are drawn with. An addition: the
+    /// render target of the platform is one of these.
+    #[doc(hidden)]
+    pub fn frames(&self) -> FbdevFrames {
+        FbdevFrames { inner: self.inner.clone(), back_buffer: RefCell::new(None) }
+    }
+}
+
+/// What an output that is closed says.
+fn disposed() -> io::Error {
+    io::Error::new(io::ErrorKind::NotConnected, "Cannot access a disposed object: LinuxFramebuffer")
 }
 
 /// What a render target of the output keeps between frames: the back
 /// buffer, which the reference keeps in the output (`_backBuffer`).
-struct TargetState {
+#[doc(hidden)]
+pub struct FbdevFrames {
     inner: Arc<Inner>,
     back_buffer: RefCell<Option<FbDevBackBuffer>>,
 }
 
-impl TargetState {
-    fn lock(&self) -> (Rc<dyn ILockedFramebuffer>, FramebufferLockProperties) {
+impl FbdevFrames {
+    /// Gives out the memory the next frame is drawn into. Fails once the
+    /// output is disposed (`NotConnected`) and while the frame before is
+    /// still drawn (`WouldBlock`).
+    pub fn lock(&self) -> io::Result<(Rc<dyn ILockedFramebuffer>, FramebufferLockProperties)> {
         let inner = &self.inner;
-        let Some(mapping) = inner.fb.mapping() else {
-            panic!("Cannot access a disposed object: LinuxFramebuffer");
-        };
+        let mapping = inner.fb.mapping().ok_or_else(disposed)?;
 
         let dpi = Vector::new(96.0, 96.0) * inner.scaling();
 
@@ -205,7 +229,7 @@ impl TargetState {
                 previous_frame_is_retained: inner.locked_at_least_once.swap(true, Ordering::Relaxed),
             };
             inner.fb.wait_for_vsync();
-            return (lock_mapped(mapping, &inner.var_info, &inner.fixed_info, dpi), properties);
+            return Ok((lock_mapped(mapping, &inner.var_info, &inner.fixed_info, dpi), properties));
         }
 
         let retained = inner.locked_at_least_once.swap(true, Ordering::Relaxed) && self.back_buffer.borrow().is_some();
@@ -219,7 +243,7 @@ impl TargetState {
                 inner.options.use_async_front_buffer_blit == Some(true),
             )
         });
-        (back_buffer.lock(dpi), properties)
+        Ok((back_buffer.lock(dpi)?, properties))
     }
 }
 
@@ -235,21 +259,15 @@ impl IPlatformRenderSurface for FbdevOutput {
 
 impl IFramebufferPlatformSurface for FbdevOutput {
     fn create_framebuffer_render_target(&self) -> Rc<dyn IFramebufferRenderTarget> {
-        let state = TargetState { inner: self.inner.clone(), back_buffer: RefCell::new(None) };
-        Rc::new(FuncFramebufferRenderTarget::with_scene_info(move |_: &RenderTargetSceneInfo| state.lock(), true))
+        let frames = self.frames();
+        let lock = move |_: &RenderTargetSceneInfo| frames.lock().unwrap_or_else(|error| panic!("{error}"));
+        Rc::new(FuncFramebufferRenderTarget::with_scene_info(lock, true))
     }
 }
 
 impl IOutputBackend for FbdevOutput {
     fn pixel_size(&self) -> PixelSize {
-        let device = self.inner.fb.device.lock().unwrap_or_else(PoisonError::into_inner);
-        let Some(device) = device.as_ref() else {
-            panic!("Cannot access a disposed object: LinuxFramebuffer");
-        };
-        match device.get_var_screen_info() {
-            Ok(nfo) => PixelSize::new(nfo.xres as i32, nfo.yres as i32),
-            Err(error) => panic!("{error}"),
-        }
+        self.current_size().unwrap_or_else(|error| panic!("{error}"))
     }
 
     fn scaling(&self) -> f64 {
@@ -430,5 +448,23 @@ mod tests {
         output.dispose();
         let _ = std::fs::remove_file(&path);
         let _ = target.lock(&scene());
+    }
+
+    #[test]
+    fn what_a_target_panics_with_is_an_error_of_the_frames() {
+        let path = temp_file("frames.fb");
+        let device = FileFbDevice::create(&path, var_info(2, 2, PixelFormat::BGRA8888)).unwrap();
+        let output = FbdevOutput::with_device(Box::new(device), FbDevOutputOptions::default()).unwrap();
+        let frames = output.frames();
+        let (first, _) = frames.lock().unwrap();
+        assert_eq!(frames.lock().err().unwrap().kind(), io::ErrorKind::WouldBlock);
+        first.dispose();
+        drop(frames.lock().unwrap());
+        assert_eq!(output.current_size().unwrap(), PixelSize::new(2, 2));
+
+        output.dispose();
+        let _ = std::fs::remove_file(&path);
+        assert_eq!(frames.lock().err().unwrap().kind(), io::ErrorKind::NotConnected);
+        assert_eq!(output.current_size().unwrap_err().kind(), io::ErrorKind::NotConnected);
     }
 }

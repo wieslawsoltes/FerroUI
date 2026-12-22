@@ -12,6 +12,8 @@ use crate::rendering::composition::CompositionStretch;
 use crate::rendering::composition::ICompositionObject;
 use crate::rendering::composition::animations::ICompositionAnimation;
 use crate::rendering::composition::expressions::ExpressionVariant;
+use crate::rendering::composition::i_composition_object_host::start_implicit_animation;
+use crate::rendering::composition::i_composition_object_host::start_property_animation;
 use crate::rendering::composition::server::AsServerRenderResource;
 use crate::rendering::composition::server::CompositionProperty;
 use crate::rendering::composition::server::CompositionPropertyOf;
@@ -273,15 +275,10 @@ impl CompositionSurfaceBrushProps {
             // Check for implicit animations
             if let Some(animation) = host.implicit_animation("HorizontalAlignmentRatio") {
                 // Animation affects only current property
-                if let Some(a) = animation.as_composition_animation() {
+                if animation.as_composition_animation().is_some() {
                     self.changed_fields_of_composition_surface_brush.set(self.changed_fields_of_composition_surface_brush.get() | CompositionSurfaceBrushChangedFields::HORIZONTAL_ALIGNMENT_RATIO_ANIMATED);
-                    host.pending_animations().set(
-                        ServerCompositionSurfaceBrushProps::id_of_horizontal_alignment_ratio_property().base(),
-                        a.create_instance(host.server(), Some(ExpressionVariant::create(value))),
-                    );
                 }
-                // Animation is triggered by the current field, but does not necessary affects it
-                host.start_animation_group(&animation, "HorizontalAlignmentRatio", ExpressionVariant::create(value));
+                start_implicit_animation(host, &animation, ServerCompositionSurfaceBrushProps::id_of_horizontal_alignment_ratio_property().base(), ExpressionVariant::create(value));
                 // The implicit animation starts from the value the server has.
                 if self.changed_fields_of_composition_surface_brush.get().contains(CompositionSurfaceBrushChangedFields::HORIZONTAL_ALIGNMENT_RATIO_ANIMATED) {
                     self.changed_fields_of_composition_surface_brush.set(self.changed_fields_of_composition_surface_brush.get() & !CompositionSurfaceBrushChangedFields::HORIZONTAL_ALIGNMENT_RATIO);
@@ -318,15 +315,10 @@ impl CompositionSurfaceBrushProps {
             // Check for implicit animations
             if let Some(animation) = host.implicit_animation("VerticalAlignmentRatio") {
                 // Animation affects only current property
-                if let Some(a) = animation.as_composition_animation() {
+                if animation.as_composition_animation().is_some() {
                     self.changed_fields_of_composition_surface_brush.set(self.changed_fields_of_composition_surface_brush.get() | CompositionSurfaceBrushChangedFields::VERTICAL_ALIGNMENT_RATIO_ANIMATED);
-                    host.pending_animations().set(
-                        ServerCompositionSurfaceBrushProps::id_of_vertical_alignment_ratio_property().base(),
-                        a.create_instance(host.server(), Some(ExpressionVariant::create(value))),
-                    );
                 }
-                // Animation is triggered by the current field, but does not necessary affects it
-                host.start_animation_group(&animation, "VerticalAlignmentRatio", ExpressionVariant::create(value));
+                start_implicit_animation(host, &animation, ServerCompositionSurfaceBrushProps::id_of_vertical_alignment_ratio_property().base(), ExpressionVariant::create(value));
                 // The implicit animation starts from the value the server has.
                 if self.changed_fields_of_composition_surface_brush.get().contains(CompositionSurfaceBrushChangedFields::VERTICAL_ALIGNMENT_RATIO_ANIMATED) {
                     self.changed_fields_of_composition_surface_brush.set(self.changed_fields_of_composition_surface_brush.get() & !CompositionSurfaceBrushChangedFields::VERTICAL_ALIGNMENT_RATIO);
@@ -388,15 +380,10 @@ impl CompositionSurfaceBrushProps {
             // Check for implicit animations
             if let Some(animation) = host.implicit_animation("AnchorPoint") {
                 // Animation affects only current property
-                if let Some(a) = animation.as_composition_animation() {
+                if animation.as_composition_animation().is_some() {
                     self.changed_fields_of_composition_surface_brush.set(self.changed_fields_of_composition_surface_brush.get() | CompositionSurfaceBrushChangedFields::ANCHOR_POINT_ANIMATED);
-                    host.pending_animations().set(
-                        ServerCompositionSurfaceBrushProps::id_of_anchor_point_property().base(),
-                        a.create_instance(host.server(), Some(ExpressionVariant::create(value))),
-                    );
                 }
-                // Animation is triggered by the current field, but does not necessary affects it
-                host.start_animation_group(&animation, "AnchorPoint", ExpressionVariant::create(value));
+                start_implicit_animation(host, &animation, ServerCompositionSurfaceBrushProps::id_of_anchor_point_property().base(), ExpressionVariant::create(value));
                 // The implicit animation starts from the value the server has.
                 if self.changed_fields_of_composition_surface_brush.get().contains(CompositionSurfaceBrushChangedFields::ANCHOR_POINT_ANIMATED) {
                     self.changed_fields_of_composition_surface_brush.set(self.changed_fields_of_composition_surface_brush.get() & !CompositionSurfaceBrushChangedFields::ANCHOR_POINT);
@@ -433,15 +420,10 @@ impl CompositionSurfaceBrushProps {
             // Check for implicit animations
             if let Some(animation) = host.implicit_animation("CenterPoint") {
                 // Animation affects only current property
-                if let Some(a) = animation.as_composition_animation() {
+                if animation.as_composition_animation().is_some() {
                     self.changed_fields_of_composition_surface_brush.set(self.changed_fields_of_composition_surface_brush.get() | CompositionSurfaceBrushChangedFields::CENTER_POINT_ANIMATED);
-                    host.pending_animations().set(
-                        ServerCompositionSurfaceBrushProps::id_of_center_point_property().base(),
-                        a.create_instance(host.server(), Some(ExpressionVariant::create(value))),
-                    );
                 }
-                // Animation is triggered by the current field, but does not necessary affects it
-                host.start_animation_group(&animation, "CenterPoint", ExpressionVariant::create(value));
+                start_implicit_animation(host, &animation, ServerCompositionSurfaceBrushProps::id_of_center_point_property().base(), ExpressionVariant::create(value));
                 // The implicit animation starts from the value the server has.
                 if self.changed_fields_of_composition_surface_brush.get().contains(CompositionSurfaceBrushChangedFields::CENTER_POINT_ANIMATED) {
                     self.changed_fields_of_composition_surface_brush.set(self.changed_fields_of_composition_surface_brush.get() & !CompositionSurfaceBrushChangedFields::CENTER_POINT);
@@ -478,15 +460,10 @@ impl CompositionSurfaceBrushProps {
             // Check for implicit animations
             if let Some(animation) = host.implicit_animation("Offset") {
                 // Animation affects only current property
-                if let Some(a) = animation.as_composition_animation() {
+                if animation.as_composition_animation().is_some() {
                     self.changed_fields_of_composition_surface_brush.set(self.changed_fields_of_composition_surface_brush.get() | CompositionSurfaceBrushChangedFields::OFFSET_ANIMATED);
-                    host.pending_animations().set(
-                        ServerCompositionSurfaceBrushProps::id_of_offset_property().base(),
-                        a.create_instance(host.server(), Some(ExpressionVariant::create(value))),
-                    );
                 }
-                // Animation is triggered by the current field, but does not necessary affects it
-                host.start_animation_group(&animation, "Offset", ExpressionVariant::create(value));
+                start_implicit_animation(host, &animation, ServerCompositionSurfaceBrushProps::id_of_offset_property().base(), ExpressionVariant::create(value));
                 // The implicit animation starts from the value the server has.
                 if self.changed_fields_of_composition_surface_brush.get().contains(CompositionSurfaceBrushChangedFields::OFFSET_ANIMATED) {
                     self.changed_fields_of_composition_surface_brush.set(self.changed_fields_of_composition_surface_brush.get() & !CompositionSurfaceBrushChangedFields::OFFSET);
@@ -523,15 +500,10 @@ impl CompositionSurfaceBrushProps {
             // Check for implicit animations
             if let Some(animation) = host.implicit_animation("RotationAngle") {
                 // Animation affects only current property
-                if let Some(a) = animation.as_composition_animation() {
+                if animation.as_composition_animation().is_some() {
                     self.changed_fields_of_composition_surface_brush.set(self.changed_fields_of_composition_surface_brush.get() | CompositionSurfaceBrushChangedFields::ROTATION_ANGLE_ANIMATED);
-                    host.pending_animations().set(
-                        ServerCompositionSurfaceBrushProps::id_of_rotation_angle_property().base(),
-                        a.create_instance(host.server(), Some(ExpressionVariant::create(value))),
-                    );
                 }
-                // Animation is triggered by the current field, but does not necessary affects it
-                host.start_animation_group(&animation, "RotationAngle", ExpressionVariant::create(value));
+                start_implicit_animation(host, &animation, ServerCompositionSurfaceBrushProps::id_of_rotation_angle_property().base(), ExpressionVariant::create(value));
                 // The implicit animation starts from the value the server has.
                 if self.changed_fields_of_composition_surface_brush.get().contains(CompositionSurfaceBrushChangedFields::ROTATION_ANGLE_ANIMATED) {
                     self.changed_fields_of_composition_surface_brush.set(self.changed_fields_of_composition_surface_brush.get() & !CompositionSurfaceBrushChangedFields::ROTATION_ANGLE);
@@ -568,15 +540,10 @@ impl CompositionSurfaceBrushProps {
             // Check for implicit animations
             if let Some(animation) = host.implicit_animation("Scale") {
                 // Animation affects only current property
-                if let Some(a) = animation.as_composition_animation() {
+                if animation.as_composition_animation().is_some() {
                     self.changed_fields_of_composition_surface_brush.set(self.changed_fields_of_composition_surface_brush.get() | CompositionSurfaceBrushChangedFields::SCALE_ANIMATED);
-                    host.pending_animations().set(
-                        ServerCompositionSurfaceBrushProps::id_of_scale_property().base(),
-                        a.create_instance(host.server(), Some(ExpressionVariant::create(value))),
-                    );
                 }
-                // Animation is triggered by the current field, but does not necessary affects it
-                host.start_animation_group(&animation, "Scale", ExpressionVariant::create(value));
+                start_implicit_animation(host, &animation, ServerCompositionSurfaceBrushProps::id_of_scale_property().base(), ExpressionVariant::create(value));
                 // The implicit animation starts from the value the server has.
                 if self.changed_fields_of_composition_surface_brush.get().contains(CompositionSurfaceBrushChangedFields::SCALE_ANIMATED) {
                     self.changed_fields_of_composition_surface_brush.set(self.changed_fields_of_composition_surface_brush.get() & !CompositionSurfaceBrushChangedFields::SCALE);
@@ -613,15 +580,10 @@ impl CompositionSurfaceBrushProps {
             // Check for implicit animations
             if let Some(animation) = host.implicit_animation("TransformMatrix") {
                 // Animation affects only current property
-                if let Some(a) = animation.as_composition_animation() {
+                if animation.as_composition_animation().is_some() {
                     self.changed_fields_of_composition_surface_brush.set(self.changed_fields_of_composition_surface_brush.get() | CompositionSurfaceBrushChangedFields::TRANSFORM_MATRIX_ANIMATED);
-                    host.pending_animations().set(
-                        ServerCompositionSurfaceBrushProps::id_of_transform_matrix_property().base(),
-                        a.create_instance(host.server(), Some(ExpressionVariant::create(value))),
-                    );
                 }
-                // Animation is triggered by the current field, but does not necessary affects it
-                host.start_animation_group(&animation, "TransformMatrix", ExpressionVariant::create(value));
+                start_implicit_animation(host, &animation, ServerCompositionSurfaceBrushProps::id_of_transform_matrix_property().base(), ExpressionVariant::create(value));
                 // The implicit animation starts from the value the server has.
                 if self.changed_fields_of_composition_surface_brush.get().contains(CompositionSurfaceBrushChangedFields::TRANSFORM_MATRIX_ANIMATED) {
                     self.changed_fields_of_composition_surface_brush.set(self.changed_fields_of_composition_surface_brush.get() & !CompositionSurfaceBrushChangedFields::TRANSFORM_MATRIX);
@@ -669,59 +631,19 @@ impl CompositionSurfaceBrushProps {
         animation: &dyn ICompositionAnimation,
         final_value: Option<ExpressionVariant>,
     ) -> bool {
-        if property_name == "HorizontalAlignmentRatio" {
-            let server = animation.create_instance(host.server(), final_value);
-            host.pending_animations().set(ServerCompositionSurfaceBrushProps::id_of_horizontal_alignment_ratio_property().base(), server);
-            self.changed_fields_of_composition_surface_brush.set(self.changed_fields_of_composition_surface_brush.get() | CompositionSurfaceBrushChangedFields::HORIZONTAL_ALIGNMENT_RATIO_ANIMATED);
-            host.register_for_serialization();
-            return true;
-        }
-        if property_name == "VerticalAlignmentRatio" {
-            let server = animation.create_instance(host.server(), final_value);
-            host.pending_animations().set(ServerCompositionSurfaceBrushProps::id_of_vertical_alignment_ratio_property().base(), server);
-            self.changed_fields_of_composition_surface_brush.set(self.changed_fields_of_composition_surface_brush.get() | CompositionSurfaceBrushChangedFields::VERTICAL_ALIGNMENT_RATIO_ANIMATED);
-            host.register_for_serialization();
-            return true;
-        }
-        if property_name == "AnchorPoint" {
-            let server = animation.create_instance(host.server(), final_value);
-            host.pending_animations().set(ServerCompositionSurfaceBrushProps::id_of_anchor_point_property().base(), server);
-            self.changed_fields_of_composition_surface_brush.set(self.changed_fields_of_composition_surface_brush.get() | CompositionSurfaceBrushChangedFields::ANCHOR_POINT_ANIMATED);
-            host.register_for_serialization();
-            return true;
-        }
-        if property_name == "CenterPoint" {
-            let server = animation.create_instance(host.server(), final_value);
-            host.pending_animations().set(ServerCompositionSurfaceBrushProps::id_of_center_point_property().base(), server);
-            self.changed_fields_of_composition_surface_brush.set(self.changed_fields_of_composition_surface_brush.get() | CompositionSurfaceBrushChangedFields::CENTER_POINT_ANIMATED);
-            host.register_for_serialization();
-            return true;
-        }
-        if property_name == "Offset" {
-            let server = animation.create_instance(host.server(), final_value);
-            host.pending_animations().set(ServerCompositionSurfaceBrushProps::id_of_offset_property().base(), server);
-            self.changed_fields_of_composition_surface_brush.set(self.changed_fields_of_composition_surface_brush.get() | CompositionSurfaceBrushChangedFields::OFFSET_ANIMATED);
-            host.register_for_serialization();
-            return true;
-        }
-        if property_name == "RotationAngle" {
-            let server = animation.create_instance(host.server(), final_value);
-            host.pending_animations().set(ServerCompositionSurfaceBrushProps::id_of_rotation_angle_property().base(), server);
-            self.changed_fields_of_composition_surface_brush.set(self.changed_fields_of_composition_surface_brush.get() | CompositionSurfaceBrushChangedFields::ROTATION_ANGLE_ANIMATED);
-            host.register_for_serialization();
-            return true;
-        }
-        if property_name == "Scale" {
-            let server = animation.create_instance(host.server(), final_value);
-            host.pending_animations().set(ServerCompositionSurfaceBrushProps::id_of_scale_property().base(), server);
-            self.changed_fields_of_composition_surface_brush.set(self.changed_fields_of_composition_surface_brush.get() | CompositionSurfaceBrushChangedFields::SCALE_ANIMATED);
-            host.register_for_serialization();
-            return true;
-        }
-        if property_name == "TransformMatrix" {
-            let server = animation.create_instance(host.server(), final_value);
-            host.pending_animations().set(ServerCompositionSurfaceBrushProps::id_of_transform_matrix_property().base(), server);
-            self.changed_fields_of_composition_surface_brush.set(self.changed_fields_of_composition_surface_brush.get() | CompositionSurfaceBrushChangedFields::TRANSFORM_MATRIX_ANIMATED);
+        /// The animated properties of this class, each with the flag of its animation.
+        static ANIMATED: [(&CompositionProperty, u64); 8] = [
+            (ServerCompositionSurfaceBrushProps::id_of_horizontal_alignment_ratio_property().base(), CompositionSurfaceBrushChangedFields::HORIZONTAL_ALIGNMENT_RATIO_ANIMATED.bits() as u64),
+            (ServerCompositionSurfaceBrushProps::id_of_vertical_alignment_ratio_property().base(), CompositionSurfaceBrushChangedFields::VERTICAL_ALIGNMENT_RATIO_ANIMATED.bits() as u64),
+            (ServerCompositionSurfaceBrushProps::id_of_anchor_point_property().base(), CompositionSurfaceBrushChangedFields::ANCHOR_POINT_ANIMATED.bits() as u64),
+            (ServerCompositionSurfaceBrushProps::id_of_center_point_property().base(), CompositionSurfaceBrushChangedFields::CENTER_POINT_ANIMATED.bits() as u64),
+            (ServerCompositionSurfaceBrushProps::id_of_offset_property().base(), CompositionSurfaceBrushChangedFields::OFFSET_ANIMATED.bits() as u64),
+            (ServerCompositionSurfaceBrushProps::id_of_rotation_angle_property().base(), CompositionSurfaceBrushChangedFields::ROTATION_ANGLE_ANIMATED.bits() as u64),
+            (ServerCompositionSurfaceBrushProps::id_of_scale_property().base(), CompositionSurfaceBrushChangedFields::SCALE_ANIMATED.bits() as u64),
+            (ServerCompositionSurfaceBrushProps::id_of_transform_matrix_property().base(), CompositionSurfaceBrushChangedFields::TRANSFORM_MATRIX_ANIMATED.bits() as u64),
+        ];
+        if let Some(flag) = start_property_animation(host, &ANIMATED, property_name, animation, final_value) {
+            self.changed_fields_of_composition_surface_brush.set(self.changed_fields_of_composition_surface_brush.get() | CompositionSurfaceBrushChangedFields::from_bits_retain(flag as u32));
             host.register_for_serialization();
             return true;
         }
@@ -744,13 +666,13 @@ impl CompositionSurfaceBrushProps {
             writer.write(self.horizontal_alignment_ratio.get());
         }
         if changed.contains(CompositionSurfaceBrushChangedFields::HORIZONTAL_ALIGNMENT_RATIO_ANIMATED) {
-            writer.write_value(host.pending_animations().get_and_remove(ServerCompositionSurfaceBrushProps::id_of_horizontal_alignment_ratio_property().base()));
+            host.pending_animations().write(ServerCompositionSurfaceBrushProps::id_of_horizontal_alignment_ratio_property().base(), writer);
         }
         if changed.contains(CompositionSurfaceBrushChangedFields::VERTICAL_ALIGNMENT_RATIO) {
             writer.write(self.vertical_alignment_ratio.get());
         }
         if changed.contains(CompositionSurfaceBrushChangedFields::VERTICAL_ALIGNMENT_RATIO_ANIMATED) {
-            writer.write_value(host.pending_animations().get_and_remove(ServerCompositionSurfaceBrushProps::id_of_vertical_alignment_ratio_property().base()));
+            host.pending_animations().write(ServerCompositionSurfaceBrushProps::id_of_vertical_alignment_ratio_property().base(), writer);
         }
         if changed.contains(CompositionSurfaceBrushChangedFields::BITMAP_INTERPOLATION_MODE) {
             writer.write(self.bitmap_interpolation_mode.get());
@@ -759,37 +681,37 @@ impl CompositionSurfaceBrushProps {
             writer.write(self.anchor_point.get());
         }
         if changed.contains(CompositionSurfaceBrushChangedFields::ANCHOR_POINT_ANIMATED) {
-            writer.write_value(host.pending_animations().get_and_remove(ServerCompositionSurfaceBrushProps::id_of_anchor_point_property().base()));
+            host.pending_animations().write(ServerCompositionSurfaceBrushProps::id_of_anchor_point_property().base(), writer);
         }
         if changed.contains(CompositionSurfaceBrushChangedFields::CENTER_POINT) {
             writer.write(self.center_point.get());
         }
         if changed.contains(CompositionSurfaceBrushChangedFields::CENTER_POINT_ANIMATED) {
-            writer.write_value(host.pending_animations().get_and_remove(ServerCompositionSurfaceBrushProps::id_of_center_point_property().base()));
+            host.pending_animations().write(ServerCompositionSurfaceBrushProps::id_of_center_point_property().base(), writer);
         }
         if changed.contains(CompositionSurfaceBrushChangedFields::OFFSET) {
             writer.write(self.offset.get());
         }
         if changed.contains(CompositionSurfaceBrushChangedFields::OFFSET_ANIMATED) {
-            writer.write_value(host.pending_animations().get_and_remove(ServerCompositionSurfaceBrushProps::id_of_offset_property().base()));
+            host.pending_animations().write(ServerCompositionSurfaceBrushProps::id_of_offset_property().base(), writer);
         }
         if changed.contains(CompositionSurfaceBrushChangedFields::ROTATION_ANGLE) {
             writer.write(self.rotation_angle.get());
         }
         if changed.contains(CompositionSurfaceBrushChangedFields::ROTATION_ANGLE_ANIMATED) {
-            writer.write_value(host.pending_animations().get_and_remove(ServerCompositionSurfaceBrushProps::id_of_rotation_angle_property().base()));
+            host.pending_animations().write(ServerCompositionSurfaceBrushProps::id_of_rotation_angle_property().base(), writer);
         }
         if changed.contains(CompositionSurfaceBrushChangedFields::SCALE) {
             writer.write(self.scale.get());
         }
         if changed.contains(CompositionSurfaceBrushChangedFields::SCALE_ANIMATED) {
-            writer.write_value(host.pending_animations().get_and_remove(ServerCompositionSurfaceBrushProps::id_of_scale_property().base()));
+            host.pending_animations().write(ServerCompositionSurfaceBrushProps::id_of_scale_property().base(), writer);
         }
         if changed.contains(CompositionSurfaceBrushChangedFields::TRANSFORM_MATRIX) {
             writer.write(self.transform_matrix.get());
         }
         if changed.contains(CompositionSurfaceBrushChangedFields::TRANSFORM_MATRIX_ANIMATED) {
-            writer.write_value(host.pending_animations().get_and_remove(ServerCompositionSurfaceBrushProps::id_of_transform_matrix_property().base()));
+            host.pending_animations().write(ServerCompositionSurfaceBrushProps::id_of_transform_matrix_property().base(), writer);
         }
         if changed.contains(CompositionSurfaceBrushChangedFields::SNAP_TO_PIXELS) {
             writer.write(self.snap_to_pixels.get());
@@ -876,7 +798,7 @@ impl ServerCompositionSurfaceBrushProps {
     }
 
     /// The composition property of `Surface`.
-    pub fn id_of_surface_property() -> &'static CompositionPropertyOf<Option<Rc<dyn IServerObject>>> {
+    pub const fn id_of_surface_property() -> &'static CompositionPropertyOf<Option<Rc<dyn IServerObject>>> {
         server_property!(ServerCompositionSurfaceBrushProps.surface: OptionCell<Rc<dyn IServerObject>>, "Surface" of "ServerCompositionSurfaceBrush")
     }
 
@@ -907,7 +829,7 @@ impl ServerCompositionSurfaceBrushProps {
     }
 
     /// The composition property of `Stretch`.
-    pub fn id_of_stretch_property() -> &'static CompositionPropertyOf<CompositionStretch> {
+    pub const fn id_of_stretch_property() -> &'static CompositionPropertyOf<CompositionStretch> {
         server_property!(ServerCompositionSurfaceBrushProps.stretch: Cell<CompositionStretch>, "Stretch" of "ServerCompositionSurfaceBrush")
     }
 
@@ -938,7 +860,7 @@ impl ServerCompositionSurfaceBrushProps {
     }
 
     /// The composition property of `HorizontalAlignmentRatio`.
-    pub fn id_of_horizontal_alignment_ratio_property() -> &'static CompositionPropertyOf<f32> {
+    pub const fn id_of_horizontal_alignment_ratio_property() -> &'static CompositionPropertyOf<f32> {
         server_property!(ServerCompositionSurfaceBrushProps.horizontal_alignment_ratio: Cell<f32>, "HorizontalAlignmentRatio" of "ServerCompositionSurfaceBrush", readable, animated)
     }
 
@@ -953,7 +875,7 @@ impl ServerCompositionSurfaceBrushProps {
     }
 
     /// The composition property of `VerticalAlignmentRatio`.
-    pub fn id_of_vertical_alignment_ratio_property() -> &'static CompositionPropertyOf<f32> {
+    pub const fn id_of_vertical_alignment_ratio_property() -> &'static CompositionPropertyOf<f32> {
         server_property!(ServerCompositionSurfaceBrushProps.vertical_alignment_ratio: Cell<f32>, "VerticalAlignmentRatio" of "ServerCompositionSurfaceBrush", readable, animated)
     }
 
@@ -968,7 +890,7 @@ impl ServerCompositionSurfaceBrushProps {
     }
 
     /// The composition property of `BitmapInterpolationMode`.
-    pub fn id_of_bitmap_interpolation_mode_property() -> &'static CompositionPropertyOf<CompositionBitmapInterpolationMode> {
+    pub const fn id_of_bitmap_interpolation_mode_property() -> &'static CompositionPropertyOf<CompositionBitmapInterpolationMode> {
         server_property!(ServerCompositionSurfaceBrushProps.bitmap_interpolation_mode: Cell<CompositionBitmapInterpolationMode>, "BitmapInterpolationMode" of "ServerCompositionSurfaceBrush")
     }
 
@@ -999,7 +921,7 @@ impl ServerCompositionSurfaceBrushProps {
     }
 
     /// The composition property of `AnchorPoint`.
-    pub fn id_of_anchor_point_property() -> &'static CompositionPropertyOf<Vector> {
+    pub const fn id_of_anchor_point_property() -> &'static CompositionPropertyOf<Vector> {
         server_property!(ServerCompositionSurfaceBrushProps.anchor_point: Cell<Vector>, "AnchorPoint" of "ServerCompositionSurfaceBrush", readable, animated)
     }
 
@@ -1014,7 +936,7 @@ impl ServerCompositionSurfaceBrushProps {
     }
 
     /// The composition property of `CenterPoint`.
-    pub fn id_of_center_point_property() -> &'static CompositionPropertyOf<Vector> {
+    pub const fn id_of_center_point_property() -> &'static CompositionPropertyOf<Vector> {
         server_property!(ServerCompositionSurfaceBrushProps.center_point: Cell<Vector>, "CenterPoint" of "ServerCompositionSurfaceBrush", readable, animated)
     }
 
@@ -1029,7 +951,7 @@ impl ServerCompositionSurfaceBrushProps {
     }
 
     /// The composition property of `Offset`.
-    pub fn id_of_offset_property() -> &'static CompositionPropertyOf<Vector> {
+    pub const fn id_of_offset_property() -> &'static CompositionPropertyOf<Vector> {
         server_property!(ServerCompositionSurfaceBrushProps.offset: Cell<Vector>, "Offset" of "ServerCompositionSurfaceBrush", readable, animated)
     }
 
@@ -1044,7 +966,7 @@ impl ServerCompositionSurfaceBrushProps {
     }
 
     /// The composition property of `RotationAngle`.
-    pub fn id_of_rotation_angle_property() -> &'static CompositionPropertyOf<f32> {
+    pub const fn id_of_rotation_angle_property() -> &'static CompositionPropertyOf<f32> {
         server_property!(ServerCompositionSurfaceBrushProps.rotation_angle: Cell<f32>, "RotationAngle" of "ServerCompositionSurfaceBrush", readable, animated)
     }
 
@@ -1059,7 +981,7 @@ impl ServerCompositionSurfaceBrushProps {
     }
 
     /// The composition property of `Scale`.
-    pub fn id_of_scale_property() -> &'static CompositionPropertyOf<Vector> {
+    pub const fn id_of_scale_property() -> &'static CompositionPropertyOf<Vector> {
         server_property!(ServerCompositionSurfaceBrushProps.scale: Cell<Vector>, "Scale" of "ServerCompositionSurfaceBrush", readable, animated)
     }
 
@@ -1074,7 +996,7 @@ impl ServerCompositionSurfaceBrushProps {
     }
 
     /// The composition property of `TransformMatrix`.
-    pub fn id_of_transform_matrix_property() -> &'static CompositionPropertyOf<Matrix> {
+    pub const fn id_of_transform_matrix_property() -> &'static CompositionPropertyOf<Matrix> {
         server_property!(ServerCompositionSurfaceBrushProps.transform_matrix: Cell<Matrix>, "TransformMatrix" of "ServerCompositionSurfaceBrush", readable, animated)
     }
 
@@ -1089,7 +1011,7 @@ impl ServerCompositionSurfaceBrushProps {
     }
 
     /// The composition property of `SnapToPixels`.
-    pub fn id_of_snap_to_pixels_property() -> &'static CompositionPropertyOf<bool> {
+    pub const fn id_of_snap_to_pixels_property() -> &'static CompositionPropertyOf<bool> {
         server_property!(ServerCompositionSurfaceBrushProps.snap_to_pixels: Cell<bool>, "SnapToPixels" of "ServerCompositionSurfaceBrush", readable)
     }
 
@@ -1217,33 +1139,17 @@ impl ServerCompositionSurfaceBrushProps {
     /// The composition property with the given name, among the properties
     /// of this class and of its generated bases that have a variant form.
     pub fn get_composition_property(name: &str) -> Option<&'static CompositionProperty> {
-        if name == "HorizontalAlignmentRatio" {
-            return Some(Self::id_of_horizontal_alignment_ratio_property().base());
-        }
-        if name == "VerticalAlignmentRatio" {
-            return Some(Self::id_of_vertical_alignment_ratio_property().base());
-        }
-        if name == "AnchorPoint" {
-            return Some(Self::id_of_anchor_point_property().base());
-        }
-        if name == "CenterPoint" {
-            return Some(Self::id_of_center_point_property().base());
-        }
-        if name == "Offset" {
-            return Some(Self::id_of_offset_property().base());
-        }
-        if name == "RotationAngle" {
-            return Some(Self::id_of_rotation_angle_property().base());
-        }
-        if name == "Scale" {
-            return Some(Self::id_of_scale_property().base());
-        }
-        if name == "TransformMatrix" {
-            return Some(Self::id_of_transform_matrix_property().base());
-        }
-        if name == "SnapToPixels" {
-            return Some(Self::id_of_snap_to_pixels_property().base());
-        }
-        ServerCompositionBrushProps::get_composition_property(name)
+        static PROPERTIES: [&CompositionProperty; 9] = [
+            ServerCompositionSurfaceBrushProps::id_of_horizontal_alignment_ratio_property().base(),
+            ServerCompositionSurfaceBrushProps::id_of_vertical_alignment_ratio_property().base(),
+            ServerCompositionSurfaceBrushProps::id_of_anchor_point_property().base(),
+            ServerCompositionSurfaceBrushProps::id_of_center_point_property().base(),
+            ServerCompositionSurfaceBrushProps::id_of_offset_property().base(),
+            ServerCompositionSurfaceBrushProps::id_of_rotation_angle_property().base(),
+            ServerCompositionSurfaceBrushProps::id_of_scale_property().base(),
+            ServerCompositionSurfaceBrushProps::id_of_transform_matrix_property().base(),
+            ServerCompositionSurfaceBrushProps::id_of_snap_to_pixels_property().base(),
+        ];
+        CompositionProperty::named(&PROPERTIES, name).or_else(|| ServerCompositionBrushProps::get_composition_property(name))
     }
 }
