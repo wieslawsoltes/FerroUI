@@ -6,7 +6,7 @@ using FerroUI.Avalonia.Interop;
 
 namespace Avalonia
 {
-    public partial class AvaloniaObject : IFerroElement
+    public unsafe partial class AvaloniaObject : IFerroElement
     {
         /// <summary>Measures the element for the size it is offered.</summary>
         internal virtual void ElementMeasure(double width, double height, out double measuredWidth, out double measuredHeight) { measuredWidth = default; measuredHeight = default; }
@@ -136,9 +136,9 @@ namespace Avalonia
         internal virtual void ElementChildrenChanged(int which, int at, int removed, int added) { }
         void IFerroElement.ElementChildrenChanged(int which, int at, int removed, int added) => ElementChildrenChanged(which, at, removed, added);
 
-        /// <summary>FerroUI gave a property another value (<c>reports</c>); the number is the one .NET gave the property.</summary>
-        internal virtual void ElementPropertyChanged(int property, in FerroValue value) => AvaloniaProperty.OfNumber(property).Adopt(this, in value);
-        void IFerroElement.ElementPropertyChanged(int property, in FerroValue value) => ElementPropertyChanged(property, in value);
+        /// <summary>FerroUI gave a property another value (<c>reports</c>), which is a <c>ValueForm</c>; the number is the one .NET gave the property.</summary>
+        internal virtual void ElementPropertyChanged(int property, nint value) => AvaloniaProperty.OfNumber(property).Adopt(this, global::Avalonia.Controls.NativeResources.Read((ValueForm*)value));
+        void IFerroElement.ElementPropertyChanged(int property, nint value) => ElementPropertyChanged(property, value);
 
         /// <summary>A property of an object .NET made has another value (<c>store.rs</c>): the number is the one .NET gave the property, the flags say whether it is the effective value (1) and whether there is the value before (2), which values begins with; the new one is 32 bytes after it.</summary>
         internal virtual void ElementValueChanged(int property, int priority, int flags, nint values) => AvaloniaProperty.OfNumber(property).ValueChanged(this, (BindingPriority)priority, flags, values);

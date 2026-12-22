@@ -42,17 +42,7 @@ namespace Avalonia.Headless
         }
 
         public static void DragDrop(this TopLevel topLevel, Point point, RawDragEventType type, IDataTransfer data, DragDropEffects effects, RawInputModifiers modifiers = RawInputModifiers.None)
-        {
-            var before = Input.DragDrop.Dragged;
-            Input.DragDrop.Dragged = data;
-            long native = FerroData.Make(data);
-            try { FerroNative.Check(FerroImports.HeadlessDrag(topLevel.FerroHandle, (int)type, point.X, point.Y, native, (int)effects, (int)modifiers)); }
-            finally
-            {
-                FerroImports.DataRelease(native);
-                Input.DragDrop.Dragged = before;
-            }
-        }
+            => FerroNative.Check(FerroImports.HeadlessDrag(topLevel.FerroHandle, (int)type, point.X, point.Y, FerroData.Given(data), (int)effects, (int)modifiers));
     }
 
     // The session closes the service of the tool tips, which no application has here: FerroUI shows them itself.

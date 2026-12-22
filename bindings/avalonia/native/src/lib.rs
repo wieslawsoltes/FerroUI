@@ -53,13 +53,12 @@ mod managed_jobs;
 mod managed_lists;
 pub mod managed_media;
 mod managed_platform;
-mod managed_storage;
+mod managed_services;
 mod managed_text;
 pub mod managed_resources;
 pub mod managed_styles;
 #[cfg(feature = "themes-fluent")]
 mod managed_theme;
-mod managed_transfer;
 pub mod managed_trees;
 mod managed_typefaces;
 mod markup_nodes;
@@ -226,6 +225,7 @@ mod tests {
         managed_drawn::tests::a_property_has_its_effect_on_a_class_of_dotnet();
         managed_input::tests::an_event_gets_the_arguments_of_its_class();
         managed_input::tests::a_move_gives_all_its_points();
+        managed_input::tests::what_dotnet_hears_of_an_event_is_there_for_both();
         managed_jobs::tests::a_job_that_fails_ends_who_runs_the_jobs_and_the_others_keep_their_places();
         managed_resources::tests::an_answer_is_given_again_until_a_resource_changes();
         managed_mixins::tests::a_class_of_dotnet_is_selectable();

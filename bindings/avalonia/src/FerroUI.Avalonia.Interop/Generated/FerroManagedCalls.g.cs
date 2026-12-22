@@ -154,8 +154,8 @@ public partial interface IFerroElement
     /// <summary>A list of the children of the element .NET follows is another one: at a place some went and then others came, or it is to be read again (-1).</summary>
     void ElementChildrenChanged(int which, int at, int removed, int added);
 
-    /// <summary>FerroUI gave a property another value (<c>reports</c>); the number is the one .NET gave the property.</summary>
-    void ElementPropertyChanged(int property, in FerroValue value);
+    /// <summary>FerroUI gave a property another value (<c>reports</c>), which is a <c>ValueForm</c>; the number is the one .NET gave the property.</summary>
+    void ElementPropertyChanged(int property, nint value);
 
     /// <summary>A property of an object .NET made has another value (<c>store.rs</c>): the number is the one .NET gave the property, the flags say whether it is the effective value (1) and whether there is the value before (2), which values begins with; the new one is 32 bytes after it.</summary>
     void ElementValueChanged(int property, int priority, int flags, nint values);
@@ -234,10 +234,12 @@ public struct FerroInputEvent
 {
     /// <summary>Which event (<c>FerroInput</c>); from 64 on, 64 and the number of an event without arguments of its own.</summary>
     public int Kind;
-    /// <summary>0: the handlers of an element; 1: its overridden member; 2: the route is finished; 3: the member, for an event without a route.</summary>
+    /// <summary>0: the handlers of an element; 1: its overridden member; 2: the route is finished; 3: the member, for an event without a route; 4: the key bindings, before the event of a key.</summary>
     public int Phase;
     /// <summary>The same for all calls of one event; negative where .NET raised it.</summary>
     public long Sequence;
+    /// <summary>Where .NET keeps its arguments of the event, from 1 on; 0: it has none yet.</summary>
+    public int Place;
     /// <summary>The strategy of this part of the route.</summary>
     public int Route;
     /// <summary>1: handled; 2: what the event announces is stopped; 4: the new focus is a handle .NET wrote. Both sides write it.</summary>
@@ -330,7 +332,7 @@ internal unsafe struct FerroManagedCallbacks
     public delegate* unmanaged[Cdecl]<void*, int, byte> PopupEvent;
     public delegate* unmanaged[Cdecl]<void*, int, void*, void*, void*, void> Tree;
     public delegate* unmanaged[Cdecl]<void*, int, int, int, int, void> ChildrenChanged;
-    public delegate* unmanaged[Cdecl]<void*, int, FerroValue*, void> PropertyChanged;
+    public delegate* unmanaged[Cdecl]<void*, int, void*, void> PropertyChanged;
     public delegate* unmanaged[Cdecl]<void*, int, int, int, void*, void> ValueChanged;
     public delegate* unmanaged[Cdecl]<void*, int, void*, byte> Coerce;
     public delegate* unmanaged[Cdecl]<void*, int, int*, int, int*, int, int, void> SelectionChanged;
@@ -652,9 +654,9 @@ public static unsafe partial class FerroElementBridge
     }
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static void OnPropertyChanged(void* data, int property, FerroValue* value)
+    private static void OnPropertyChanged(void* data, int property, void* value)
     {
-        try { Of(data)?.ElementPropertyChanged(property, in *value); }
+        try { Of(data)?.ElementPropertyChanged(property, (nint)value); }
         catch (Exception e) { Failed(e); }
     }
 
@@ -930,11 +932,13 @@ public static unsafe partial class FerroElementBridge
         finally { FerroElementBridge.Leave(); }
     }
 
-    /// <summary>Captures a pointer to an element; 0: releases it. UI thread only.</summary>
-    public static void CapturePointer(int pointer, int kind, bool isPrimary, ulong element)
+    /// <summary>Captures a pointer to an element; 0: releases it, and forgets one .NET made. Whether another
+    /// element has the pointer after it, itself or through one of its recognizers, which the platform of the
+    /// pointer has to know. UI thread only.</summary>
+    public static bool CapturePointer(int pointer, int kind, bool isPrimary, ulong element)
     {
         FerroElementBridge.Enter();
-        try { FerroNative.Api->PointerCapture(pointer, kind, isPrimary ? (byte)1 : (byte)0, element); }
+        try { return FerroNative.Api->PointerCapture(pointer, kind, isPrimary ? (byte)1 : (byte)0, element) != 0; }
         finally { FerroElementBridge.Leave(); }
     }
 
@@ -945,7 +949,8 @@ public static unsafe partial class FerroElementBridge
     /// but for -1. UI thread only.</summary>
     public static bool SkipGestures(int pointer, int skip) { return FerroNative.Api->PointerSkipGestures(pointer, skip) != 0; }
 
-    /// <summary>Forgets a pointer .NET made. UI thread only.</summary>
+    /// <summary>The pointer is gone: nobody has it any more, and nobody can capture it again. UI thread
+    /// only.</summary>
     public static void ReleasePointer(int pointer) { FerroNative.Api->PointerRelease(pointer); }
 
     /// <summary>Shows a flyout at a control, or a context menu. UI thread only.</summary>
@@ -961,15 +966,6 @@ public static unsafe partial class FerroElementBridge
     {
         FerroElementBridge.Enter();
         try { FerroNative.Api->FlyoutHide(flyout, canCancel ? (byte)1 : (byte)0); }
-        finally { FerroElementBridge.Leave(); }
-    }
-
-    /// <summary>Tells .NET the value of a property it just wrote: FerroUI may keep another one, and where
-    /// that is the one it had, nothing changed. UI thread only.</summary>
-    public static void ReportValue(ulong element, long id, int number)
-    {
-        FerroElementBridge.Enter();
-        try { FerroNative.Api->ReportValue(element, id, number); }
         finally { FerroElementBridge.Leave(); }
     }
 
@@ -1086,25 +1082,18 @@ public static unsafe partial class FerroElementBridge
     /// window). UI thread only.</summary>
     public static void Release(ulong @object) { FerroNative.Api->Release(@object); }
 
-    /// <summary>Has FerroUI tell .NET the changes of the property <c>id</c> of the elements of the class of
-    /// <c>element</c> under the number <c>number</c>. UI thread only.</summary>
-    public static void Report(ulong element, long id, int number) { FerroNative.Api->Report(element, id, number); }
+    /// <summary>Has FerroUI tell .NET the changes of the property <c>id</c> under the number <c>number</c>:
+    /// of the elements of the class of <c>element</c> (<c>is_class</c>), or of this one alone, where a
+    /// control of FerroUI writes to it as a part of its template. UI thread only.</summary>
+    public static void Report(ulong element, long id, int number, bool isClass) { FerroNative.Api->Report(element, id, number, isClass ? (byte)1 : (byte)0); }
 
     /// <summary>Has FerroUI tell .NET an event: with <c>how</c> 1 at the elements that say they hear it
-    /// (<c>ferro_avalonia_hears</c>), with 2 at every element of .NET, with 4 when its route is finished. UI
-    /// thread only.</summary>
+    /// (<c>ferro_avalonia_hears</c>), with 2 at every element of .NET, with 4 when its route is finished,
+    /// and with 16 before the event of a key, for the key bindings. UI thread only.</summary>
     public static void Listen(int number, int how)
     {
         FerroNative.EnsureUiInitialized();
         FerroImports.Listen(number, (uint)how);
-    }
-
-    /// <summary>Reads the value FerroUI gave an element it made itself: a text, which lives until the next
-    /// read, or a number. UI thread only.</summary>
-    public static FerroValue OwnValue(ulong element, long id)
-    {
-        FerroValue value = default;
-        FerroImports.OwnValue(element, id, &value); return value;
     }
 }
 

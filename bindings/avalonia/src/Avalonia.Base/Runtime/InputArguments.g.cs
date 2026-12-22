@@ -74,7 +74,7 @@ namespace Avalonia.Interactivity
                 static (routedEvent, source, in input) => new VectorEventArgs() { Vector = new Vector(input.X, input.Y) },
                 static (args, ref input, ref text, ref root) => { if (args is not VectorEventArgs e) return false; (input.X, input.Y) = (e.Vector.X, e.Vector.Y); return true; }),
             [typeof(DragEventArgs)] = new(
-                static (routedEvent, source, in input) => new DragEventArgs((RoutedEvent<DragEventArgs>)routedEvent, DragDrop.Dragged ?? global::Avalonia.Platform.FerroData.Of(input.Transfer), (Interactive)source!, new Point(input.X, input.Y), (KeyModifiers)input.Modifiers),
+                static (routedEvent, source, in input) => new DragEventArgs((RoutedEvent<DragEventArgs>)routedEvent, global::Avalonia.Input.FerroData.Dragged(input.Transfer), (Interactive)source!, new Point(input.X, input.Y), (KeyModifiers)input.Modifiers),
                 static (args, ref input, ref text, ref root) => args is DragEventArgs,
                 static (args, in input) => { var e = (DragEventArgs)args; e.DragEffects = (DragDropEffects)input.Count; },
                 static (args, ref input) => { var e = (DragEventArgs)args; input.Count = (int)e.DragEffects; }),

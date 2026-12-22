@@ -38,7 +38,7 @@ fn a_handler_of_the_property_is_heard_until_it_is_gone() {
 #[test]
 fn a_listener_of_the_object_is_told() {
     crate::ferro_thread_local! { static TOLD: Cell<Marks> = const { Cell::new(Marks { low: 0, high: 0 }) }; }
-    set_hooks(&Hooks { watch: |_, bits| TOLD.set(bits), look: || {}, is_own: |_| false, hears: |_, _| true, assets: |_, _| None });
+    set_hooks(&Hooks { watch: |_, bits| TOLD.set(bits), look: || {}, is_own: |_| false, hears: |_, _| true, assets: |_, _| None, keys: |_, _| {} });
     let element = element();
     let id = Layoutable::width_property().as_property().id();
     let guard = element.property_changed_for(id, |_| {});
@@ -63,7 +63,7 @@ fn a_change_nobody_hears_has_its_effects_without_being_raised() {
     };
     // Without a binding every change is raised.
     set(1.0);
-    set_hooks(&Hooks { watch: |_, _| {}, look: || {}, is_own: |_| false, hears: |_, _| { ASKED.set(ASKED.get() + 1); false }, assets: |_, _| None });
+    set_hooks(&Hooks { watch: |_, _| {}, look: || {}, is_own: |_| false, hears: |_, _| { ASKED.set(ASKED.get() + 1); false }, assets: |_, _| None, keys: |_, _| {} });
     set(2.0);
     assert_eq!(ASKED.get(), 1);
     // Whoever listens is told, and the binding is not asked for what is raised anyway.
@@ -110,7 +110,7 @@ fn transition_of_the_height() -> Rc<dyn crate::animation::ITransition> {
 #[test]
 fn an_object_with_a_transition_hears_everything() {
     crate::ferro_thread_local! { static TOLD: Cell<Marks> = const { Cell::new(Marks { low: 0, high: 0 }) }; }
-    set_hooks(&Hooks { watch: |_, bits| TOLD.set(bits), look: || {}, is_own: |_| false, hears: |_, _| true, assets: |_, _| None });
+    set_hooks(&Hooks { watch: |_, bits| TOLD.set(bits), look: || {}, is_own: |_| false, hears: |_, _| true, assets: |_, _| None, keys: |_, _| {} });
     let element = element();
     element.set_record_number(5);
     let transitions = with_transitions(&element);
@@ -398,7 +398,7 @@ fn values_cleared_over_styles_are_those_of_an_engine_that_looks() {
 /// Hooks of a binding nobody of which hears anything, that counts what it is asked.
 fn count_questions() -> impl Fn() -> u32 {
     crate::ferro_thread_local! { static ASKED: Cell<u32> = const { Cell::new(0) }; }
-    set_hooks(&Hooks { watch: |_, _| {}, look: || {}, is_own: |_| false, hears: |_, _| { ASKED.with(|asked| asked.set(asked.get() + 1)); false }, assets: |_, _| None });
+    set_hooks(&Hooks { watch: |_, _| {}, look: || {}, is_own: |_| false, hears: |_, _| { ASKED.with(|asked| asked.set(asked.get() + 1)); false }, assets: |_, _| None, keys: |_, _| {} });
     ASKED.with(|asked| asked.set(0));
     || ASKED.with(|asked| asked.replace(0))
 }
@@ -469,6 +469,7 @@ fn a_handler_while_a_change_is_settled_finds_the_value() {
             false
         },
         assets: |_, _| None,
+        keys: |_, _| {},
     });
     let element = element();
     element.set_max_width(7.0);

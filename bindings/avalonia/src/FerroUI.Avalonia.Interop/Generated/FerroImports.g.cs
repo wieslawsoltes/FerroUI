@@ -7,14 +7,17 @@ using System.Runtime.InteropServices;
 
 namespace FerroUI.Avalonia.Interop;
 
-/// <summary>An event FerroUI has, for .NET.</summary>
+/// <summary>An event FerroUI has, for .NET, as long as the thread. Before .NET raises the event it looks
+/// whether anybody listens, on either side.</summary>
 public unsafe partial struct FerroRoutedEvent
 {
-    /// <summary>How many handlers of its own FerroUI has for the event, which .NET reads before it raises
-    /// the event: it calls nobody where nobody listens.</summary>
+    /// <summary>How many handlers of its own FerroUI has for the event.</summary>
     public uint* Listeners;
     /// <summary>The number of the event.</summary>
     public int Number;
+    /// <summary>What .NET hears of the event (<c>how</c> of <c>ferro_avalonia_listen</c>); 0: FerroUI does
+    /// not call .NET for it.</summary>
+    public uint Heard;
 }
 
 /// <summary>A point a pointer was at.</summary>
@@ -194,11 +197,17 @@ public unsafe partial struct FerroScreenRow
     public int IsPrimary;
 }
 
-/// <summary>An item of what an operation ends with, which lives through the call it is given to.</summary>
-public unsafe partial struct TransferItem
+/// <summary>What .NET does with the data an application gave away.</summary>
+public unsafe partial struct DataCalls
 {
-    public byte* Data;
-    public long Length;
+    /// <summary>Reads the value an item has in a format, and answers the question with it
+    /// (<c>ferro_avalonia_data_answer</c>), at once or later: the object, the place of the item, the place
+    /// of the format among its formats, and the question.</summary>
+    public delegate* unmanaged[Cdecl]<void*, int, int, long, void> Read;
+    /// <summary>Disposes the object.</summary>
+    public delegate* unmanaged[Cdecl]<void*, void> Dispose;
+    /// <summary>Frees the handle: nobody has the data any more.</summary>
+    public delegate* unmanaged[Cdecl]<void*, void> Release;
 }
 
 /// <summary>What a template of .NET is asked, and what it answers.</summary>
@@ -774,16 +783,6 @@ public unsafe partial struct FerroBuffer
     public ulong Generation;
 }
 
-/// <summary>UTF-8 text with its length in bytes, borrowed (a negative length means
-/// NUL-terminated).</summary>
-public unsafe partial struct FerroStr
-{
-    /// <summary>The first byte; <c>NULL</c> with a length of <c>0</c> is the empty text.</summary>
-    public byte* Data;
-    /// <summary>The length in bytes, without a NUL.</summary>
-    public long Length;
-}
-
 /// <summary>A point.</summary>
 public unsafe partial struct FerroPoint
 {
@@ -813,71 +812,6 @@ public unsafe partial struct FerroRect
     public double Width;
     /// <summary>The height.</summary>
     public double Height;
-}
-
-/// <summary>The four sides of a thickness (a margin, a padding, a border), or the four radii of a corner
-/// radius clockwise from the top left.</summary>
-public unsafe partial struct FerroThickness
-{
-    /// <summary>The left side (the top-left radius).</summary>
-    public double Left;
-    /// <summary>The top side (the top-right radius).</summary>
-    public double Top;
-    /// <summary>The right side (the bottom-right radius).</summary>
-    public double Right;
-    /// <summary>The bottom side (the bottom-left radius).</summary>
-    public double Bottom;
-}
-
-/// <summary>A view of memory: the shape every shared buffer of the ABI has (the lock, the address and the
-/// length of the <c>FerroBuffer</c> of a lock).</summary>
-public unsafe partial struct FerroBufferView
-{
-    /// <summary>The first byte.</summary>
-    public byte* Data;
-    /// <summary>The length in bytes.</summary>
-    public long Length;
-    /// <summary>The lock that maps the memory, released by the call that took it; <c>0</c> for memory
-    /// borrowed for the duration of a call.</summary>
-    public long Lock;
-}
-
-/// <summary>The value of a <c>FerroValue</c>: the member its <c>kind</c> names.</summary>
-[StructLayout(LayoutKind.Explicit)]
-public unsafe partial struct FerroValueData
-{
-    /// <summary><c>FERRO_VALUE_BOOL</c>, <c>FERRO_VALUE_I64</c>, <c>FERRO_VALUE_ENUM</c>,
-    /// <c>FERRO_VALUE_COLOR</c>.</summary>
-    [FieldOffset(0)] public long Integer;
-    /// <summary><c>FERRO_VALUE_F64</c>.</summary>
-    [FieldOffset(0)] public double Number;
-    /// <summary><c>FERRO_VALUE_HANDLE</c>.</summary>
-    [FieldOffset(0)] public ulong Handle;
-    /// <summary><c>FERRO_VALUE_TEXT</c>.</summary>
-    [FieldOffset(0)] public FerroStr Text;
-    /// <summary><c>FERRO_VALUE_POINT</c>.</summary>
-    [FieldOffset(0)] public FerroPoint Point;
-    /// <summary><c>FERRO_VALUE_SIZE</c>.</summary>
-    [FieldOffset(0)] public FerroSize Size;
-    /// <summary><c>FERRO_VALUE_RECT</c>.</summary>
-    [FieldOffset(0)] public FerroRect Rect;
-    /// <summary><c>FERRO_VALUE_THICKNESS</c>.</summary>
-    [FieldOffset(0)] public FerroThickness Thickness;
-    /// <summary><c>FERRO_VALUE_BUFFER</c>.</summary>
-    [FieldOffset(0)] public FerroBufferView Buffer;
-}
-
-/// <summary>A tagged value: <c>kind</c> (<c>FERRO_VALUE_*</c>) says which member of <c>data</c> holds it. 40
-/// bytes, the value at offset 8; a language without unions writes the fields at their offsets (the API model
-/// lists them, <c>values</c> in <c>bindings/model/ferroui-api.json</c>).</summary>
-public unsafe partial struct FerroValue
-{
-    /// <summary>The kind of the value (<c>FERRO_VALUE_*</c>).</summary>
-    public FerroValueKind Kind;
-    /// <summary>Reserved: <c>0</c>.</summary>
-    public int Reserved;
-    /// <summary>The value.</summary>
-    public FerroValueData Data;
 }
 
 /// <summary>A sequence owned by the ABI until <c>ferro_slice_release</c>.</summary>
@@ -934,21 +868,21 @@ public static unsafe partial class FerroImports
         fixed (double* __numbers = &MemoryMarshal.GetReference(numbers)) return SetNumbers(@object, property, __numbers, numbers.Length, isChange);
     }
 
-    /// <summary>The event <c>name</c> of the class <c>owner</c>, asked for once, as what is there stays
-    /// there; null where FerroUI has no such event. UI thread only.</summary>
+    /// <summary>The event <c>name</c> of the class <c>owner</c>; null where FerroUI has no such event. UI
+    /// thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_event_of")]
     public static partial FerroRoutedEvent* EventOf(byte* owner, long ownerLength, byte* name, long nameLength);
 
-    /// <summary>The event <c>name</c> of the class <c>owner</c>, asked for once, as what is there stays
-    /// there; null where FerroUI has no such event. UI thread only.</summary>
+    /// <summary>The event <c>name</c> of the class <c>owner</c>; null where FerroUI has no such event. UI
+    /// thread only.</summary>
     public static FerroRoutedEvent* EventOf(ReadOnlySpan<byte> owner, ReadOnlySpan<byte> name)
     {
         fixed (byte* __owner = &MemoryMarshal.GetReference(owner)) fixed (byte* __name = &MemoryMarshal.GetReference(name)) return EventOf(__owner, owner.Length, __name, name.Length);
     }
 
     /// <summary>Has FerroUI tell .NET an event: with <c>how</c> 1 at the elements that say they hear it
-    /// (<c>ferro_avalonia_hears</c>), with 2 at every element of .NET, with 4 when its route is finished. UI
-    /// thread only.</summary>
+    /// (<c>ferro_avalonia_hears</c>), with 2 at every element of .NET, with 4 when its route is finished,
+    /// and with 16 before the event of a key, for the key bindings. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_listen")]
     public static partial void Listen(int number, uint how);
 
@@ -1574,112 +1508,74 @@ public static unsafe partial class FerroImports
         return items.Take<T>();
     }
 
-    /// <summary>Does what <c>operation</c> says with the item of a path (<c>FERRO_STORAGE_*</c>) and gives
-    /// its answers, with a zero after each. Any thread.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_storage")]
-    public static partial int Storage(int operation, byte* path, long pathLength, [MarshalAs(UnmanagedType.U1)] bool isFolder, byte* argument, long argumentLength, FerroSlice* @out);
+    /// <summary>Asks what <c>asked</c> says (<c>FERRO_ASKS_*</c>) of the window with the handle <c>of</c>,
+    /// of an item (1 for a folder), or of data by its number. <c>given</c> has what the member takes: texts
+    /// with a zero between them, and one with the character 1 alone for null. The answer goes to
+    /// <c>ended</c> with the token, as <c>Ended</c> says. A window and data are asked on the UI thread, a
+    /// file or a folder on any.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_ask")]
+    public static partial void Ask(int asked, ulong of, byte* given, long givenLength, delegate* unmanaged[Cdecl]<long, int, long, byte*, long, void> ended, long token);
 
-    /// <summary>Does what <c>operation</c> says with the item of a path (<c>FERRO_STORAGE_*</c>) and gives
-    /// its answers, with a zero after each. Any thread.</summary>
-    public static int Storage(int operation, string? path, bool isFolder, string? argument, FerroSlice* @out)
+    /// <summary>Asks what <c>asked</c> says (<c>FERRO_ASKS_*</c>) of the window with the handle <c>of</c>,
+    /// of an item (1 for a folder), or of data by its number. <c>given</c> has what the member takes: texts
+    /// with a zero between them, and one with the character 1 alone for null. The answer goes to
+    /// <c>ended</c> with the token, as <c>Ended</c> says. A window and data are asked on the UI thread, a
+    /// file or a folder on any.</summary>
+    public static void Ask(int asked, ulong of, string? given, delegate* unmanaged[Cdecl]<long, int, long, byte*, long, void> ended, long token)
     {
-        long __pathLength = 0;
-        long __argumentLength = 0;
-        fixed (byte* __path = path is null ? default : FerroBound.Utf8(path, stackalloc byte[256], out __pathLength)) fixed (byte* __argument = argument is null ? default : FerroBound.Utf8(argument, stackalloc byte[256], out __argumentLength)) return Storage(operation, __path, __pathLength, isFolder, __argument, __argumentLength, @out);
+        long __givenLength = 0;
+        fixed (byte* __given = given is null ? default : FerroBound.Utf8(given, stackalloc byte[256], out __givenLength)) Ask(asked, of, __given, __givenLength, ended, token);
     }
 
-    /// <summary>Does what <c>operation</c> says with the item of a path (<c>FERRO_STORAGE_*</c>) and gives
-    /// its answers, with a zero after each. Any thread.</summary>
-    public static T[] Storage<T>(int operation, string? path, bool isFolder, string? argument) where T : unmanaged
+    /// <summary>Gives FerroUI what .NET does with data. Once, before the first data is given.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_data_calls")]
+    public static partial void DataCalls(DataCalls* calls);
+
+    /// <summary>Answers the question for the value of a format: <c>gives</c> says what it is
+    /// (<c>FERRO_GIVES_*</c>), <c>picture</c> is the handle of a bitmap, and <c>bytes</c> is what the others
+    /// are. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_data_answer")]
+    public static partial void DataAnswer(long question, int gives, ulong picture, byte* bytes, long length);
+
+    /// <summary>Answers the question for the value of a format: <c>gives</c> says what it is
+    /// (<c>FERRO_GIVES_*</c>), <c>picture</c> is the handle of a bitmap, and <c>bytes</c> is what the others
+    /// are. UI thread only.</summary>
+    public static void DataAnswer(long question, int gives, ulong picture, ReadOnlySpan<byte> bytes)
     {
-        long __pathLength = 0;
-        long __argumentLength = 0;
-        FerroSlice items;
-        fixed (byte* __path = path is null ? default : FerroBound.Utf8(path, stackalloc byte[256], out __pathLength)) fixed (byte* __argument = argument is null ? default : FerroBound.Utf8(argument, stackalloc byte[256], out __argumentLength)) FerroNative.Check(Storage(operation, __path, __pathLength, isFolder, __argument, __argumentLength, &items));
-        return items.Take<T>();
+        fixed (byte* __bytes = &MemoryMarshal.GetReference(bytes)) DataAnswer(question, gives, picture, __bytes, bytes.Length);
     }
 
-    /// <summary>Gives what the operation <c>operation</c> ends with to <c>ended</c>, once, on the UI thread,
-    /// and releases the operation: <c>token</c>, a status, the number of the result and its items, which
-    /// live through the call. One that is cancelled or that the platform does not have ends with nothing, as
-    /// does a number that is no operation, at once; one that fails with a negative status and the message.
-    /// UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_operation")]
-    public static partial void Operation(long operation, delegate* unmanaged[Cdecl]<long, int, long, TransferItem*, int, void> ended, long token);
-
-    /// <summary>Reads the data object <c>data</c>, or for 0 the clipboard of the window of <c>element</c>,
-    /// in the format <c>kind</c> and <c>name</c>: the bytes, for <c>File</c> a path for each file. With the
-    /// kind -1 its formats: for each the number of its kind and its name. What is read goes to <c>ended</c>
-    /// as for <c>ferro_avalonia_operation</c>, that of a data object before this returns. UI thread
+    /// <summary>Starts a drag of data an application gives (<c>given</c>, as <c>Given</c> reads it) with the
+    /// effects it allows, for the press <c>event</c> of <c>element</c>; <c>root</c> is the element the
+    /// position of the press is in. The number of the answer is what was done with the data
+    /// (<c>DragDropEffects</c>), and it goes to <c>ended</c> as that of <c>ferro_avalonia_ask</c>. UI thread
     /// only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_transfer_read")]
-    public static partial void TransferRead(ulong element, long data, long kind, byte* name, long nameLength, delegate* unmanaged[Cdecl]<long, int, long, TransferItem*, int, void> ended, long token);
-
-    /// <summary>Reads the data object <c>data</c>, or for 0 the clipboard of the window of <c>element</c>,
-    /// in the format <c>kind</c> and <c>name</c>: the bytes, for <c>File</c> a path for each file. With the
-    /// kind -1 its formats: for each the number of its kind and its name. What is read goes to <c>ended</c>
-    /// as for <c>ferro_avalonia_operation</c>, that of a data object before this returns. UI thread
-    /// only.</summary>
-    public static void TransferRead(ulong element, long data, long kind, string? name, delegate* unmanaged[Cdecl]<long, int, long, TransferItem*, int, void> ended, long token)
-    {
-        long __nameLength = 0;
-        fixed (byte* __name = name is null ? default : FerroBound.Utf8(name, stackalloc byte[256], out __nameLength)) TransferRead(element, data, kind, __name, __nameLength, ended, token);
-    }
-
-    /// <summary>Adds the value of a format to the data object <c>data</c>: a text as UTF-8, the path of a
-    /// file, a picture as PNG, and bytes in the formats of the application and of the platform. UI thread
-    /// only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_transfer_add")]
-    public static partial int TransferAdd(long data, long kind, byte* name, long nameLength, byte* bytes, long length);
-
-    /// <summary>Adds the value of a format to the data object <c>data</c>: a text as UTF-8, the path of a
-    /// file, a picture as PNG, and bytes in the formats of the application and of the platform. UI thread
-    /// only.</summary>
-    public static int TransferAdd(long data, long kind, string? name, ReadOnlySpan<byte> bytes)
-    {
-        long __nameLength = 0;
-        fixed (byte* __name = name is null ? default : FerroBound.Utf8(name, stackalloc byte[256], out __nameLength)) fixed (byte* __bytes = &MemoryMarshal.GetReference(bytes)) return TransferAdd(data, kind, __name, __nameLength, __bytes, bytes.Length);
-    }
-
-    /// <summary>Starts a drag of the data object <c>data</c> with the effects it allows, for the press
-    /// <c>event</c> of <c>element</c>: the operation of <c>ferro_drag_start</c>, or a negative status.
-    /// <c>root</c> is the element the position of the press is in. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_drag")]
-    public static partial long Drag(ulong element, FerroInputEvent* @event, ulong root, long data, int effects);
+    public static partial void Drag(ulong element, FerroInputEvent* @event, ulong root, byte* given, long givenLength, int effects, delegate* unmanaged[Cdecl]<long, int, long, byte*, long, void> ended, long token);
 
-    /// <summary>Opens a picker of the window of <c>element</c>: <c>kind</c> 0 opens files, 1 chooses the
-    /// file to write, 2 chooses folders. The texts are UTF-8 and may be empty; <c>types</c> has a line
-    /// <c>name|patterns|types of MIME|types of Apple</c> for each file type, <c>suggested</c> the number of
-    /// the one to begin with or -1. Returns an operation whose result is the paths, or a negative status. UI
-    /// thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_pick")]
-    public static partial long Pick(ulong element, int kind, byte* title, long titleLength, byte* types, long typesLength, int suggested, byte* name, long nameLength, byte* folder, long folderLength, byte* extension, long extensionLength, int flags);
-
-    /// <summary>Opens a picker of the window of <c>element</c>: <c>kind</c> 0 opens files, 1 chooses the
-    /// file to write, 2 chooses folders. The texts are UTF-8 and may be empty; <c>types</c> has a line
-    /// <c>name|patterns|types of MIME|types of Apple</c> for each file type, <c>suggested</c> the number of
-    /// the one to begin with or -1. Returns an operation whose result is the paths, or a negative status. UI
-    /// thread only.</summary>
-    public static long Pick(ulong element, int kind, string? title, string? types, int suggested, string? name, string? folder, string? extension, int flags)
+    /// <summary>Starts a drag of data an application gives (<c>given</c>, as <c>Given</c> reads it) with the
+    /// effects it allows, for the press <c>event</c> of <c>element</c>; <c>root</c> is the element the
+    /// position of the press is in. The number of the answer is what was done with the data
+    /// (<c>DragDropEffects</c>), and it goes to <c>ended</c> as that of <c>ferro_avalonia_ask</c>. UI thread
+    /// only.</summary>
+    public static void Drag(ulong element, FerroInputEvent* @event, ulong root, string? given, int effects, delegate* unmanaged[Cdecl]<long, int, long, byte*, long, void> ended, long token)
     {
-        long __titleLength = 0;
-        long __typesLength = 0;
-        long __nameLength = 0;
-        long __folderLength = 0;
-        long __extensionLength = 0;
-        fixed (byte* __title = title is null ? default : FerroBound.Utf8(title, stackalloc byte[256], out __titleLength)) fixed (byte* __types = types is null ? default : FerroBound.Utf8(types, stackalloc byte[256], out __typesLength)) fixed (byte* __name = name is null ? default : FerroBound.Utf8(name, stackalloc byte[256], out __nameLength)) fixed (byte* __folder = folder is null ? default : FerroBound.Utf8(folder, stackalloc byte[256], out __folderLength)) fixed (byte* __extension = extension is null ? default : FerroBound.Utf8(extension, stackalloc byte[256], out __extensionLength)) return Pick(element, kind, __title, __titleLength, __types, __typesLength, suggested, __name, __nameLength, __folder, __folderLength, __extension, __extensionLength, flags);
+        long __givenLength = 0;
+        fixed (byte* __given = given is null ? default : FerroBound.Utf8(given, stackalloc byte[256], out __givenLength)) Drag(element, @event, root, __given, __givenLength, effects, ended, token);
     }
 
-    /// <summary>Whether the window of <c>element</c> has a picker of <c>kind</c>
-    /// (<c>ferro_avalonia_pick</c>). UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_can_pick")]
-    [return: MarshalAs(UnmanagedType.U1)]
-    public static partial bool CanPick(ulong element, int kind);
-
-    /// <summary>Drags the data object <c>data</c> over a headless window: <c>kind</c> 0 enters, 1 moves, 2
-    /// leaves, 3 drops. The data stays the caller's. UI thread only.</summary>
+    /// <summary>Drags data of an application (<c>given</c>, as <c>Given</c> reads it) over a headless
+    /// window: <c>kind</c> 0 enters, 1 moves, 2 leaves, 3 drops. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_headless_drag")]
-    public static partial int HeadlessDrag(ulong window, int kind, double x, double y, long data, int effects, int modifiers);
+    public static partial int HeadlessDrag(ulong window, int kind, double x, double y, byte* given, long givenLength, int effects, int modifiers);
+
+    /// <summary>Drags data of an application (<c>given</c>, as <c>Given</c> reads it) over a headless
+    /// window: <c>kind</c> 0 enters, 1 moves, 2 leaves, 3 drops. UI thread only.</summary>
+    public static int HeadlessDrag(ulong window, int kind, double x, double y, string? given, int effects, int modifiers)
+    {
+        long __givenLength = 0;
+        fixed (byte* __given = given is null ? default : FerroBound.Utf8(given, stackalloc byte[256], out __givenLength)) return HeadlessDrag(window, kind, x, y, __given, __givenLength, effects, modifiers);
+    }
 
     /// <summary>Sets what .NET does for content. Once, before the first template. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_content_calls")]
@@ -1696,8 +1592,9 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_data_templates")]
     public static partial int DataTemplates(void* owner, long* templates, int count);
 
-    /// <summary>Reads a content or a data template FerroUI gave an element: whether there is one. The kind
-    /// of the form is 7 for a template of .NET, with its weak handle. UI thread only.</summary>
+    /// <summary>Reads the value FerroUI gave an element it made itself, as <c>read_own</c>: whether there is
+    /// one. The kind of the form is 7 for a data template of .NET, with its weak handle. UI thread
+    /// only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_own_object")]
     public static partial int OwnObject(ulong element, long id, ValueForm* form);
 
@@ -1734,17 +1631,6 @@ public static unsafe partial class FerroImports
         long __textLength = 0;
         fixed (double* __settings = &MemoryMarshal.GetReference(settings)) fixed (byte* __text = text is null ? default : FerroBound.Utf8(text, stackalloc byte[256], out __textLength)) return Convert(converter, __settings, settings.Length, values, count, __text, (int)__textLength, result);
     }
-
-    /// <summary>Has FerroUI tell .NET the changes of the property <c>id</c> of one element under the number
-    /// <c>number</c>: one that a control of FerroUI writes to, as a part of its template. UI thread
-    /// only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_report_of")]
-    public static partial int ReportOf(ulong element, long id, int number);
-
-    /// <summary>Reads the value FerroUI gave an element it made itself: a text, which lives until the next
-    /// read, or a number. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_own_value")]
-    public static partial int OwnValue(ulong element, long id, FerroValue* value);
 
     /// <summary>Gives an element the classes .NET has for it, by the numbers of their names: those it has
     /// not come, the others go. UI thread only.</summary>
@@ -2628,71 +2514,6 @@ public static unsafe partial class FerroImports
     /// only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_animation_clock_attach")]
     public static partial int AnimationClockAttach(ulong @object, [MarshalAs(UnmanagedType.U1)] bool attach);
-
-    /// <summary>Opens <c>uri</c> (UTF-8, <c>length</c> bytes, negative for NUL-terminated; an absolute URI:
-    /// <c>https:</c>, <c>mailto:</c>, a scheme of an application) with the application the platform
-    /// associates with it, from the window of <c>element</c>: an asynchronous operation whose integer result
-    /// is <c>1</c> when the platform launched it and <c>0</c> when it did not (no application for it, no
-    /// launcher on the platform). <c>FERRO_INVALID_ARGUMENT</c> at once for a text that is not an absolute
-    /// URI. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_launch_uri")]
-    public static partial long LaunchUri(ulong element, byte* uri, long length);
-
-    /// <summary>Opens <c>uri</c> (UTF-8, <c>length</c> bytes, negative for NUL-terminated; an absolute URI:
-    /// <c>https:</c>, <c>mailto:</c>, a scheme of an application) with the application the platform
-    /// associates with it, from the window of <c>element</c>: an asynchronous operation whose integer result
-    /// is <c>1</c> when the platform launched it and <c>0</c> when it did not (no application for it, no
-    /// launcher on the platform). <c>FERRO_INVALID_ARGUMENT</c> at once for a text that is not an absolute
-    /// URI. UI thread only.</summary>
-    public static long LaunchUri(ulong element, string? uri)
-    {
-        long __length = 0;
-        fixed (byte* __uri = uri is null ? default : FerroBound.Utf8(uri, stackalloc byte[256], out __length)) return LaunchUri(element, __uri, __length);
-    }
-
-    /// <summary>Opens the file or folder at <c>path</c> (UTF-8, <c>length</c> bytes, negative for
-    /// NUL-terminated) with the application the platform associates with it, from the window of
-    /// <c>element</c>: an asynchronous operation whose integer result is <c>1</c> when the platform opened
-    /// it and <c>0</c> when it did not (also when nothing is at the path). <c>FERRO_NOT_SUPPORTED</c> in the
-    /// browser, which has no files of its own. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_launch_file")]
-    public static partial long LaunchFile(ulong element, byte* path, long length);
-
-    /// <summary>Opens the file or folder at <c>path</c> (UTF-8, <c>length</c> bytes, negative for
-    /// NUL-terminated) with the application the platform associates with it, from the window of
-    /// <c>element</c>: an asynchronous operation whose integer result is <c>1</c> when the platform opened
-    /// it and <c>0</c> when it did not (also when nothing is at the path). <c>FERRO_NOT_SUPPORTED</c> in the
-    /// browser, which has no files of its own. UI thread only.</summary>
-    public static long LaunchFile(ulong element, string? path)
-    {
-        long __length = 0;
-        fixed (byte* __path = path is null ? default : FerroBound.Utf8(path, stackalloc byte[256], out __length)) return LaunchFile(element, __path, __length);
-    }
-
-    /// <summary>Makes an empty data object for the clipboard (<c>ferro_clipboard_set</c>) or a drag
-    /// (<c>ferro_drag_start</c>); its text, bytes and files are added with <c>ferro_data_add_text</c>,
-    /// <c>ferro_data_add_bytes</c> and <c>ferro_data_add_file</c>. Returns its positive ID, or a negative
-    /// status; <c>ferro_data_release</c> frees it unless it was handed over. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_data_new")]
-    public static partial long DataNew();
-
-    /// <summary>Releases the data object <c>data</c> and what its readers returned. UI thread
-    /// only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_data_release")]
-    public static partial int DataRelease(long data);
-
-    /// <summary>Places the data object <c>data</c> (<c>ferro_data_new</c>) on the clipboard of the window of
-    /// <c>element</c>: an asynchronous operation that ends once the platform has it. The clipboard takes the
-    /// data over: its ID is no longer valid after the call, whether the call succeeds or not (data received
-    /// from a drop is refused, <c>FERRO_INVALID_ARGUMENT</c>, and stays the caller's). UI thread
-    /// only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_clipboard_set")]
-    public static partial long ClipboardSet(ulong element, long data);
-
-    /// <summary>Clears the clipboard of the window of <c>element</c>: an asynchronous operation, or a
-    /// negative status at once for an element that is not in a window. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_clipboard_clear")]
-    public static partial long ClipboardClear(ulong element);
 
     /// <summary>Names the property <c>own</c> FerroUI has beside one of .NET with the same meaning and
     /// values of another form. A style that has a value for one of them gives it to both, so .NET does not

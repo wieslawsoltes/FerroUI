@@ -2,11 +2,6 @@ using System.Runtime.ExceptionServices;
 
 namespace FerroUI.Avalonia.Interop;
 
-public unsafe partial struct FerroValue
-{
-    public readonly string Text() => Kind == FerroValueKind.Text ? Encoding.UTF8.GetString(Data.Text.Data, (int)Data.Text.Length) : "";
-}
-
 /// <summary>
 /// The one way between an element of FerroUI and the .NET object that owns it. The layout, the templates and
 /// the items are those of FerroUI; a class of .NET overrides members of it, and FerroUI calls them here.

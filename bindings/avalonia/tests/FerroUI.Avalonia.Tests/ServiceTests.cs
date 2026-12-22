@@ -1060,6 +1060,64 @@ internal static partial class Program
         window.Close();
     }
 
+    private sealed class Captured(int id) : Pointer(id, PointerType.Touch, true)
+    {
+        internal readonly List<IInputElement?> Given = [];
+        protected override void PlatformCapture(IInputElement? element) => Given.Add(element);
+    }
+
+    /// <summary>The key bindings around the focus come before the event of the key; a handler that goes is called once more by the event under way; and a
+    /// platform hears of a captured pointer where it changes hands.</summary>
+    private static void TestKeyBindingsAndCaptures()
+    {
+        var log = new List<string>();
+        KeyBinding Bound(Key key, string name) => new() { Gesture = new KeyGesture(key), Command = new InputCommand(() => log.Add(name)) };
+        var (inner, other) = (new Button { Width = 40, Height = 20 }, new Border { Width = 40, Height = 20 });
+        var panel = new StackPanel { Children = { inner, other } };
+        var window = new Window { Width = 100, Height = 100, Content = panel };
+        window.Show();
+        inner.Focus();
+        inner.KeyBindings.Add(Bound(Key.F6, "inner"));
+        panel.KeyBindings.Add(Bound(Key.F6, "outer"));
+        panel.KeyBindings.Add(Bound(Key.F7, "outer"));
+        inner.AddHandler(InputElement.KeyDownEvent, (_, e) => log.Add($"{e.Key} {e.Handled}"), RoutingStrategies.Tunnel, handledEventsToo: true);
+        void Press(Key key, PhysicalKey at, string expected)
+        {
+            log.Clear();
+            window.KeyPress(key, RawInputModifiers.None, at, null);
+            Assert(string.Join(", ", log) == expected, $"{expected} expected of a key, got {string.Join(", ", log)}");
+        }
+        Press(Key.F6, PhysicalKey.F6, "inner, F6 True");
+        Press(Key.F7, PhysicalKey.F7, "outer, F7 True");
+        Press(Key.F8, PhysicalKey.F8, "F8 False");
+        log.Clear();
+        inner.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.F6 });
+        Assert(log is ["F6 False"], $"A key an application raises is no key of the keyboard, got {string.Join(", ", log)}");
+
+        log.Clear();
+        void Second(object? sender, RoutedEventArgs e) => log.Add("second");
+        void First(object? sender, RoutedEventArgs e)
+        {
+            log.Add("first");
+            inner.RemoveHandler(Button.ClickEvent, First);
+            inner.RemoveHandler(Button.ClickEvent, Second);
+        }
+        inner.AddHandler(Button.ClickEvent, First);
+        inner.AddHandler(Button.ClickEvent, Second);
+        inner.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        inner.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Assert(log is ["first", "second"], $"Handlers that go are called by the event under way alone, got {string.Join(", ", log)}");
+
+        using var pointer = new Captured(81);
+        pointer.Capture(inner);
+        pointer.Capture(inner);
+        Assert(pointer.Captured == inner, "The element has the pointer");
+        pointer.Capture(other);
+        pointer.Capture(null);
+        Assert(pointer.Captured is null && pointer.Given.SequenceEqual([inner, other, null]), $"The platform hears each change once, got {pointer.Given.Count}");
+        window.Close();
+    }
+
     private static void Refuses<T>(Action action, string what) where T : Exception
     {
         try { action(); }

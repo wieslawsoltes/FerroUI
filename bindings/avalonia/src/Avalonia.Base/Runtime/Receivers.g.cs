@@ -150,6 +150,36 @@ namespace Avalonia.Media
     }
 }
 
+namespace Avalonia.Input
+{
+    unsafe partial class FerroData
+    {
+        static FerroData()
+        {
+            var calls = new DataCalls { Read = &ReadCalled, Dispose = &DisposeCalled, Release = &ReleaseCalled };
+            FerroImports.DataCalls(&calls);
+        }
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static void ReadCalled(void* p0, int p1, int p2, long p3)
+        {
+            try { if (FerroReceivers.At((nint)p0) is object o0) Read(o0, p1, p2, p3); }
+            catch (Exception e) { FerroElementBridge.Failed(e); }
+        }
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static void DisposeCalled(void* p0)
+        {
+            try { if (FerroReceivers.At((nint)p0) is IDisposable o0) o0.Dispose(); }
+            catch (Exception e) { FerroElementBridge.Failed(e); }
+        }
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static void ReleaseCalled(void* p0)
+        {
+            try { Release((nint)p0); }
+            catch (Exception e) { FerroElementBridge.Failed(e); }
+        }
+    }
+}
+
 namespace Avalonia.Platform
 {
     unsafe partial class DefaultPlatformSettings

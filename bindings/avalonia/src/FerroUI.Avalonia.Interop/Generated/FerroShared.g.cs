@@ -115,48 +115,6 @@ public enum FerroSignalKind
     Text = 5,
 }
 
-/// <summary>The kind of a value (<c>FERRO_VALUE_*</c>).</summary>
-public enum FerroValueKind
-{
-    /// <summary><c>FerroValue</c>: no value. Written, it writes null (an object property, a text property
-    /// that can be null). On input to <c>ferro_get_values</c> it asks for the value in the kind of the
-    /// property.</summary>
-    Null = 0,
-    /// <summary><c>FerroValue</c>: a boolean in <c>data.integer</c> (<c>0</c> false, any other value true;
-    /// the library writes <c>0</c> or <c>1</c>).</summary>
-    Bool = 1,
-    /// <summary><c>FerroValue</c>: an integer in <c>data.integer</c>.</summary>
-    I64 = 2,
-    /// <summary><c>FerroValue</c>: a number in <c>data.number</c>.</summary>
-    F64 = 3,
-    /// <summary><c>FerroValue</c>: UTF-8 text in <c>data.text</c> (a pointer and a length in bytes; a
-    /// negative length means NUL-terminated). Text the library writes is NUL-terminated as well.</summary>
-    Text = 4,
-    /// <summary><c>FerroValue</c>: an object in <c>data.handle</c> (<c>0</c> is null).</summary>
-    Handle = 5,
-    /// <summary><c>FerroValue</c>: a colour in <c>data.integer</c> as <c>0xAARRGGBB</c>.</summary>
-    Color = 6,
-    /// <summary><c>FerroValue</c>: a thickness in <c>data.thickness</c> (also the four radii of a corner
-    /// radius, clockwise from the top left).</summary>
-    Thickness = 7,
-    /// <summary><c>FerroValue</c>: a point in <c>data.point</c>.</summary>
-    Point = 8,
-    /// <summary><c>FerroValue</c>: a size in <c>data.size</c>.</summary>
-    Size = 9,
-    /// <summary><c>FerroValue</c>: a rectangle in <c>data.rect</c>.</summary>
-    Rect = 10,
-    /// <summary><c>FerroValue</c>: the member of an enumeration with the value <c>data.integer</c> (the bits
-    /// of a set of flags).</summary>
-    Enum = 11,
-    /// <summary><c>FerroValue</c>: a view of memory in <c>data.buffer</c>, the shape of the shared buffers
-    /// of the ABI (the address, the length in bytes and the lock that maps it). Calls that pass memory use
-    /// it; no property takes or gives one in this version (<c>FERRO_TYPE_MISMATCH</c>).</summary>
-    Buffer = 12,
-    /// <summary><c>FerroValue</c>: written, clears the local value of the property (as <c>ferro_clear</c>),
-    /// which then has its styled, inherited or default value again.</summary>
-    Unset = 13,
-}
-
 /// <summary>What a box that completes the text asks or tells .NET (<c>managed_search.rs</c>).</summary>
 public enum FerroSearch
 {
@@ -292,53 +250,116 @@ public enum FerroBson
     Int64 = 18,
 }
 
-/// <summary>What is asked of a file or a folder (<c>FERRO_STORAGE_*</c>).</summary>
-public enum FerroStorage
+/// <summary>What is asked of a service, an item or data (<c>FERRO_ASKS_*</c>).</summary>
+public enum FerroAsks
 {
-    /// <summary>The name of an item.</summary>
-    Name = 0,
-    /// <summary>The address of an item.</summary>
-    Address = 1,
-    /// <summary>The bookmark of an item.</summary>
-    Bookmark = 2,
-    /// <summary>The size of an item, and when it was made and changed: ticks of .NET. Nothing for an item
-    /// that is not there.</summary>
-    Properties = 3,
-    /// <summary>Deletes an item, a folder with all that is in it.</summary>
-    Delete = 4,
-    /// <summary>The folder an item is in.</summary>
-    Parent = 5,
-    /// <summary>Moves an item into the folder of the argument.</summary>
-    Move = 6,
-    /// <summary>The items of a folder, its folders first.</summary>
-    Items = 7,
-    /// <summary>The file of a folder with the name of the argument.</summary>
-    File = 8,
-    /// <summary>The folder of a folder with the name of the argument.</summary>
-    Folder = 9,
-    /// <summary>Makes an empty file in a folder.</summary>
-    NewFile = 10,
-    /// <summary>Makes a folder in a folder.</summary>
-    NewFolder = 11,
+    /// <summary><c>ILauncher.LaunchUriAsync</c>: the address, or nothing for one that is not
+    /// absolute.</summary>
+    LaunchUri = 0,
+    /// <summary><c>ILauncher.LaunchFileAsync</c>: the path of the item.</summary>
+    LaunchFile = 1,
+    /// <summary><c>IStorageProvider.CanOpen</c>.</summary>
+    CanOpen = 2,
+    /// <summary><c>IStorageProvider.CanSave</c>.</summary>
+    CanSave = 3,
+    /// <summary><c>IStorageProvider.CanPickFolder</c>.</summary>
+    CanPickFolder = 4,
+    /// <summary><c>IStorageProvider.OpenFilePickerAsync</c>: the options. The number of the answer is that
+    /// of the file type somebody chose, from 1 on.</summary>
+    OpenFilePicker = 5,
+    /// <summary><c>IStorageProvider.SaveFilePickerAsync</c>, as the one that opens.</summary>
+    SaveFilePicker = 6,
+    /// <summary><c>IStorageProvider.OpenFolderPickerAsync</c>: the options.</summary>
+    OpenFolderPicker = 7,
+    /// <summary><c>IClipboard.ClearAsync</c>.</summary>
+    Clear = 8,
+    /// <summary><c>IClipboard.SetDataAsync</c>: the data as <c>Given</c> reads it, or nothing.</summary>
+    SetData = 9,
+    /// <summary><c>IClipboard.FlushAsync</c>.</summary>
+    Flush = 10,
+    /// <summary><c>IClipboard.TryGetDataAsync</c>: a number of the data, 0 for none, and the formats of each
+    /// item, with a line for each. .NET disposes it.</summary>
+    TryGetData = 11,
+    /// <summary><c>IClipboard.TryGetInProcessDataAsync</c>: the object of .NET that is on the clipboard, as
+    /// a negative number.</summary>
+    TryGetInProcessData = 12,
+    /// <summary><c>IStorageProvider.OpenFileBookmarkAsync</c>: the bookmark.</summary>
+    OpenFileBookmark = 20,
+    /// <summary><c>IStorageProvider.OpenFolderBookmarkAsync</c>: the bookmark.</summary>
+    OpenFolderBookmark = 21,
+    /// <summary><c>IStorageProvider.TryGetFileFromPathAsync</c>: the address, or nothing for one that is not
+    /// absolute.</summary>
+    TryGetFileFromPath = 22,
+    /// <summary><c>IStorageProvider.TryGetFolderFromPathAsync</c>, as the one of a file.</summary>
+    TryGetFolderFromPath = 23,
+    /// <summary><c>IStorageProvider.TryGetWellKnownFolderAsync</c>: the number of the folder.</summary>
+    TryGetWellKnownFolder = 24,
     /// <summary>The item a path is of, when it is there.</summary>
-    Find = 12,
-    /// <summary>The item a bookmark is of, when it is there.</summary>
-    OpenBookmark = 13,
-    /// <summary>The folder of the system with the number of the argument (<c>WellKnownFolder</c>).</summary>
-    KnownFolder = 14,
+    Find = 25,
+    /// <summary><c>IStorageItem.Name</c>. Of the items the path comes first, and who is asked is 1 for a
+    /// folder.</summary>
+    Name = 30,
+    /// <summary><c>IStorageItem.Path</c>.</summary>
+    Path = 31,
+    /// <summary><c>IStorageItem.CanBookmark</c>.</summary>
+    CanBookmark = 32,
+    /// <summary><c>IStorageItem.GetBasicPropertiesAsync</c>: the size and when it was made and changed in
+    /// ticks of .NET, or nothing for an item that is not there.</summary>
+    GetBasicProperties = 33,
+    /// <summary><c>IStorageItem.SaveBookmarkAsync</c>.</summary>
+    SaveBookmark = 34,
+    /// <summary><c>IStorageBookmarkItem.ReleaseBookmarkAsync</c>.</summary>
+    ReleaseBookmark = 35,
+    /// <summary><c>IStorageItem.GetParentAsync</c>.</summary>
+    GetParent = 36,
+    /// <summary><c>IStorageItem.DeleteAsync</c>: a folder goes with all that is in it.</summary>
+    Delete = 37,
+    /// <summary><c>IStorageItem.MoveAsync</c>: the path of the folder.</summary>
+    Move = 38,
+    /// <summary><c>IStorageFolder.GetItemsAsync</c>: the folders first.</summary>
+    GetItems = 39,
+    /// <summary><c>IStorageFolder.GetFolderAsync</c>: the name.</summary>
+    GetFolder = 40,
+    /// <summary><c>IStorageFolder.GetFileAsync</c>: the name.</summary>
+    GetFile = 41,
+    /// <summary><c>IStorageFolder.CreateFileAsync</c>: the name.</summary>
+    CreateFile = 42,
+    /// <summary><c>IStorageFolder.CreateFolderAsync</c>: the name.</summary>
+    CreateFolder = 43,
+    /// <summary>Data of a drag by its number, as <c>FERRO_ASKS_TRY_GET_DATA</c> gives that of the
+    /// clipboard.</summary>
+    Dragged = 50,
+    /// <summary><c>IAsyncDataTransferItem.TryGetRawAsync</c> of data by its number: which item, and the
+    /// format. The bytes of the value, and 1 for one that is there.</summary>
+    TryGetRaw = 51,
+    /// <summary><c>IDisposable.Dispose</c> of data by its number.</summary>
+    Dispose = 52,
 }
 
-/// <summary>What an answer about files is: the character before its text (<c>FERRO_FOUND_*</c>).</summary>
+/// <summary>The character before the path of an item (<c>FERRO_FOUND_*</c>).</summary>
 public enum FerroFound
 {
-    /// <summary>The character before the path of a file in an answer.</summary>
+    /// <summary>The character before the path of a file.</summary>
     File = 1,
-    /// <summary>The character before the path of a folder in an answer.</summary>
+    /// <summary>The character before the path of a folder.</summary>
     Folder = 2,
-    /// <summary>The character before the message of an error of files in an answer.</summary>
-    Error = 3,
-    /// <summary>The character before the message of an answer to somebody who may not do it.</summary>
-    Denied = 4,
+}
+
+/// <summary>What the value of a format is (<c>FERRO_GIVES_*</c>).</summary>
+public enum FerroGives
+{
+    /// <summary>The value of a format is not there.</summary>
+    Nothing = 0,
+    /// <summary>The value is these bytes.</summary>
+    Bytes = 1,
+    /// <summary>The value is this text.</summary>
+    Text = 2,
+    /// <summary>The value is the file or the folder with this path.</summary>
+    File = 3,
+    /// <summary>The value is the bitmap of the handle.</summary>
+    Picture = 4,
+    /// <summary>The application failed to make the value, and this is why.</summary>
+    Failure = 5,
 }
 
 /// <summary>What the platform says of itself (<c>FERRO_PLATFORM_*</c>).</summary>

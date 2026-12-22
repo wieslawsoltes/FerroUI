@@ -87,7 +87,7 @@ public unsafe struct FerroAvaloniaApiTableNative
     public delegate* unmanaged[Cdecl]<ulong, double, int> WindowSetScaling;
     public delegate* unmanaged[Cdecl]<ulong, int, long, byte, byte> InputBase;
     public delegate* unmanaged[Cdecl]<ulong, FerroInputEvent*, ulong, int> InputRaise;
-    public delegate* unmanaged[Cdecl]<int, int, byte, ulong, int> PointerCapture;
+    public delegate* unmanaged[Cdecl]<int, int, byte, ulong, byte> PointerCapture;
     public delegate* unmanaged[Cdecl]<int, void*> PointerCaptured;
     public delegate* unmanaged[Cdecl]<int, int, byte> PointerSkipGestures;
     public delegate* unmanaged[Cdecl]<int, void> PointerRelease;
@@ -95,11 +95,10 @@ public unsafe struct FerroAvaloniaApiTableNative
     public delegate* unmanaged[Cdecl]<ulong, void*> PointerOver;
     public delegate* unmanaged[Cdecl]<ulong, int, int> Member;
     public delegate* unmanaged[Cdecl]<ulong, byte, int> Command;
-    public delegate* unmanaged[Cdecl]<ulong, long, int, int> ReportValue;
     public delegate* unmanaged[Cdecl]<ulong, int> WatchClasses;
     public delegate* unmanaged[Cdecl]<ulong, ulong, byte, int> FlyoutShow;
     public delegate* unmanaged[Cdecl]<ulong, byte, int> FlyoutHide;
-    public delegate* unmanaged[Cdecl]<ulong, long, int, int> Report;
+    public delegate* unmanaged[Cdecl]<ulong, long, int, byte, int> Report;
     public delegate* unmanaged[Cdecl]<ulong, double, double, double, double, uint, int> HeadlessWheel;
     public delegate* unmanaged[Cdecl]<ulong, int, int, double, double, uint, int> HeadlessTouch;
     public delegate* unmanaged[Cdecl]<ulong, byte, int, int, uint, byte*, long, int> HeadlessKey;

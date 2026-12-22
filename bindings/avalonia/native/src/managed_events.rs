@@ -25,10 +25,12 @@ use std::ffi::c_void;
 pub struct InputEvent {
     /// Which event (`FerroInput`); from 64 on, 64 and the number of an event without arguments of its own.
     pub kind: i32,
-    /// 0: the handlers of an element; 1: its overridden member; 2: the route is finished; 3: the member, for an event without a route.
+    /// 0: the handlers of an element; 1: its overridden member; 2: the route is finished; 3: the member, for an event without a route; 4: the key bindings, before the event of a key.
     pub phase: i32,
     /// The same for all calls of one event; negative where .NET raised it.
     pub sequence: i64,
+    /// Where .NET keeps its arguments of the event, from 1 on; 0: it has none yet.
+    pub place: i32,
     /// The strategy of this part of the route.
     pub route: i32,
     /// 1: handled; 2: what the event announces is stopped; 4: the new focus is a handle .NET wrote. Both sides write it.

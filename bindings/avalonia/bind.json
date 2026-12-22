@@ -28,6 +28,8 @@
   "net": {
     "Avalonia.Automation.Peers.AutomationPeer.EnsureEnabled()": "{ if (!IsEnabled()) throw new global::Avalonia.Automation.ElementNotEnabledException(); }",
     "Avalonia.Automation.Peers.AutomationPeer.GetProvider()": "=> (T)GetProviderCore(typeof(T));",
+    "Avalonia.Platform.Storage.IStorageFile.OpenReadAsync()": "=> global::System.Threading.Tasks.Task.FromResult<global::System.IO.Stream>(global::System.IO.File.OpenRead(LocalPath!));",
+    "Avalonia.Platform.Storage.IStorageFile.OpenWriteAsync()": "=> global::System.Threading.Tasks.Task.FromResult<global::System.IO.Stream>(new global::System.IO.FileStream(LocalPath!, global::System.IO.FileMode.Create, global::System.IO.FileAccess.Write, global::System.IO.FileShare.Write));",
     "Avalonia.VisualTree.VisualExtensions.CalculateDistanceFromRoot(Visual)": "=> global::System.Linq.Enumerable.Count(GetVisualAncestors(visual));",
     "Avalonia.VisualTree.VisualExtensions.GetVisualChildren(Visual)": "=> visual.TypedVisualChildren;",
     "Avalonia.VisualTree.VisualExtensions.GetPresentationSource(Visual)": "=> visual.PresentationSource;",
@@ -130,6 +132,13 @@
     "Avalonia.Media.TextFormatting.TextLine": "NativeTextLine",
     "Avalonia.Styling.Selector": "KnownSelector",
     "Avalonia.Headless.IHeadlessTouchPointer": "FerroTouchPointer"
+  },
+  "services": {
+    "Avalonia.Input.Platform.IClipboard": "FerroClipboard",
+    "Avalonia.Platform.Storage.ILauncher": "FerroLauncher",
+    "Avalonia.Platform.Storage.IStorageBookmarkFile": "BclStorageFile path",
+    "Avalonia.Platform.Storage.IStorageBookmarkFolder": "BclStorageFolder path",
+    "Avalonia.Platform.Storage.IStorageProvider": "BclStorageProvider"
   },
   "told": {
     "Avalonia.Controls.WaylandProperties": "AppId Avalonia.Controls.Platform.IWaylandOptionsToplevelImplFeature SetAppId",
