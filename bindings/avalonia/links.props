@@ -337,7 +337,6 @@
     <Linked Include="Avalonia.Base/PropertyStore/UntypedValueUtils.cs" />
     <Linked Include="Avalonia.Base/Reactive/AnonymousObserver.cs" />
     <Linked Include="Avalonia.Base/Reactive/AnonymousObserverNonGenericHelper.cs" />
-    <Linked Include="Avalonia.Base/Reactive/CompositeDisposable.cs" />
     <Linked Include="Avalonia.Base/Reactive/Disposable.cs" />
     <Linked Include="Avalonia.Base/Reactive/IAvaloniaSubject.cs" />
     <Linked Include="Avalonia.Base/Reactive/LightweightObservableBase.cs" />

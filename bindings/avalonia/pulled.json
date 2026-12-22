@@ -26,7 +26,11 @@
     "Avalonia.Base/taken/StyleBase": "The lists of a style with setters and animations of applications; FerroUI asks for them once and has its own from then on.",
     "Avalonia.Base/taken/Styles": "The interfaces of a list of .NET over the styles, each change of which is one in the list FerroUI has.",
     "Avalonia.Base/taken/ControlTheme": "Constructors and the text of a theme, which names a type of .NET; the theme is an object of FerroUI.",
-    "Avalonia.Base/taken/ThemeVariant": "A key of any type of .NET with its comparison; FerroUI knows the variant by a number."
+    "Avalonia.Base/taken/ThemeVariant": "A key of any type of .NET with its comparison; FerroUI knows the variant by a number.",
+    "Avalonia.Base/taken/CompositeDisposable": "Several subscriptions of .NET that end together, on any thread; .NET has no class for it.",
+    "Avalonia.Base/Reactive/WeakObserverSubscription.cs": "Observes an observable of the application for a binding without keeping the binding alive.",
+    "Avalonia.Base/Utilities/BooleanBoxes.cs": "The two boxed truth values a binding gives to objects of .NET, so that it makes none.",
+    "Avalonia.Base/Utilities/NonPumpingLockHelper.cs": "Has a lock of .NET wait through the synchronization context without running messages of the platform."
   },
   "more": []
 }
