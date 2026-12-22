@@ -31,14 +31,6 @@ namespace Avalonia.Layout
         public void Measure(Size availableSize) { if (!IsMeasureValid || PreviousMeasure != availableSize) FerroElementBridge.Measure(FerroHandle, availableSize.Width, availableSize.Height); }
         public void Arrange(Rect rect) { if (!IsMeasureValid || !IsArrangeValid || PreviousArrange != rect) FerroElementBridge.Arrange(FerroHandle, rect.X, rect.Y, rect.Width, rect.Height); }
 
-        protected virtual Size MeasureCore(Size availableSize)
-        {
-            Measure(availableSize);
-            return DesiredSize;
-        }
-
-        protected virtual void ArrangeCore(Rect finalRect) => Arrange(finalRect);
-
         protected virtual Size MeasureOverride(Size availableSize) => SizeOf(FerroElementBridge.BaseMeasure(FerroHandle, availableSize.Width, availableSize.Height));
         protected virtual Size ArrangeOverride(Size finalSize) => SizeOf(FerroElementBridge.BaseArrange(FerroHandle, finalSize.Width, finalSize.Height));
 

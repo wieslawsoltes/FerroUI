@@ -1274,6 +1274,15 @@ impl Layoutable {
         source.renderer().add_dirty_for_layout(self);
     }
 
+    /// Lets go of what a measure or an arrangement says of others: that a measure holds at other sizes, and that the inside of an element that only
+    /// moves is where it was. A class of an application that measures or arranges itself (`MeasureCore`, `ArrangeCore`) gives its base sizes and
+    /// rectangles of its own, for which those say nothing.
+    #[cfg(feature = "language-binding")]
+    pub fn forget_what_holds(&self) {
+        self.measure_hold.set(None);
+        self.set_flag(FLAG_ARRANGE_MOVED_ONLY, false);
+    }
+
     /// Applies the styles of an element whose measure has begun. What they change makes that measure invalid, but it has not looked at the element
     /// yet: it takes the values in, and no second measure at the same size is asked for (as the managed original does, for each new element whose
     /// style gives it a size).
