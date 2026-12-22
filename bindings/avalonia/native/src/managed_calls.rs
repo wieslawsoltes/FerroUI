@@ -59,7 +59,7 @@ pub const HOOK_PREPARED: u32 = 1 << 24;
 pub const HOOK_CHILDREN: u32 = 1 << 25;
 /// The class is one of an application, whose properties may have defaults of its own.
 pub const HOOK_DEFAULTS: u32 = 1 << 26;
-/// Somebody may keep a window from closing, or hears that it has closed: its class overrides `OnClosing` or `OnClosed`, or an event has a handler.
+/// Somebody may keep a window from closing: its class overrides `OnClosing`, or an event has a handler.
 pub const HOOK_CLOSING: u32 = 1 << 27;
 /// No member: an update of a selecting control runs, in which what is to be selected waits. FerroUI writes it, .NET reads it.
 pub const HOOK_UPDATING: u32 = 1 << 28;

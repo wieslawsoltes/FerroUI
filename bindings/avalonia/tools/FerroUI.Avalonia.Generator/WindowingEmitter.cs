@@ -2,8 +2,8 @@ using System.Text;
 
 namespace FerroUI.Avalonia.Generator;
 
-/// <summary>Writes the methods that give the builder of an application a part of FerroUI, from the table <c>windowing</c>: what it is (<c>windowing</c>,
-/// <c>text</c> or <c>fonts</c>), which one, and the name the application knows it by, where that is another one than <c>FerroUI.</c> with this; or it is
+/// <summary>Writes the methods that give the builder of an application a part of FerroUI, from the table <c>windowing</c>: what it is (<c>windowing</c>
+/// or <c>text</c>), which one, and the name the application knows it by, where that is another one than <c>FerroUI.</c> with this; or it is
 /// <c>drawn by</c> a renderer. A platform may take options, <c>Type:parameter</c>, and after that comes the option that says which renderer it has, with the
 /// one for it and the one for an application that asks for none. The parts are options of FerroUI, so the methods need nothing of the official package.</summary>
 internal static class WindowingEmitter
@@ -18,14 +18,13 @@ internal static class WindowingEmitter
             var (space, type, name) = method.Split('.') is [.. var spaces, var owner, var last] ? (string.Join('.', spaces), owner, last) : throw new InvalidDataException(method);
             var words = part.Split(' ');
             var known = words.Length > 2 ? words[2] : "FerroUI." + words[1];
-            var (parameters, of) = ("", words[0] == "fonts" ? "appBuilder" : "builder");
+            var parameters = "";
             var body = words switch
             {
                 ["windowing", var one, _, var options, var drawn] => With(one, known, options.Split(':'), drawn.Split(':'), out parameters),
                 ["windowing", var one, ..] => $"global::Avalonia.FerroPlatform.UseFerroWindowing(builder, {Interop}FerroWindowings.{one}, \"{known}\")",
                 ["drawn", "by", var one] => $"global::Avalonia.FerroPlatform.UseFerroRendering(builder, {Interop}FerroRenderers.{one}, \"{known}\")",
                 ["text", _, ..] => $"builder.UseTextShapingSubsystem(static () => {{ }}, \"{known}\")",
-                ["fonts", var one] => $"{{ if ({Interop}FerroNative.IsAvailable) {Interop}FerroImports.OfferFonts{one}(); return appBuilder; }}",
                 _ => throw new InvalidDataException($"windowing: {method} is {part}"),
             };
             code.Append($$"""
@@ -34,8 +33,8 @@ internal static class WindowingEmitter
                 {
                     public static partial class {{type}}
                     {
-                        public static global::Avalonia.AppBuilder {{name}}(this global::Avalonia.AppBuilder {{of}}{{parameters}})
-                            {{(body[0] == '{' ? body : $"=> {body};")}}
+                        public static global::Avalonia.AppBuilder {{name}}(this global::Avalonia.AppBuilder builder{{parameters}})
+                            => {{body}};
                     }
                 }
 

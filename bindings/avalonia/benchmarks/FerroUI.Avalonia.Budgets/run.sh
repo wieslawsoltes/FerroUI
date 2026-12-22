@@ -1,5 +1,5 @@
 #!/bin/sh
-# run.sh <library of FerroUI.Avalonia> <budgets | lives | aot | micro | compare | start> [options]: counts, checks what lives, or times (README.md)
+# run.sh <library of FerroUI.Avalonia> <budgets | lives | aot | micro | compare | start | starts> [options]: counts, checks what lives, or times (README.md)
 set -e
 here=$(cd "$(dirname "$0")" && pwd)
 library=$1; command=$2; shift 2
@@ -39,6 +39,21 @@ if [ "$command" = start ]; then
         done
     done
     exec dotnet "$ours/Ours.dll" report $(for one in $programs; do echo "$out/$one.txt"; done)
+fi
+if [ "$command" = starts ]; then
+    # The first window of one program with this library and with others: folder/<name>/<library>. Drawn, once with the font of the system and once with Inter.
+    out="$here/obj/starts"; rm -rf "$out"; mkdir -p "$out"; reports=
+    dotnet build -c Release -v q -nologo "$here" | grep -E "error" && exit 1
+    for turn in 0 1 2 3 4 5 6 7 8 9 10; do
+        [ $turn = 1 ] && rm -f "$out"/*.txt
+        for one in "$library" "$@"; do
+            name=$(basename "$(dirname "$one")")
+            [ $turn = 0 ] && reports="$reports $out/$name.txt $out/$name-inter.txt"
+            FERROUI_AVALONIA_LIBRARY="$one" dotnet "$here/bin/Release/net11.0/FerroUI.Avalonia.Budgets.dll" start "$out/$name.txt" --drawn
+            FERROUI_AVALONIA_LIBRARY="$one" dotnet "$here/bin/Release/net11.0/FerroUI.Avalonia.Budgets.dll" start "$out/$name-inter.txt" --drawn --inter
+        done
+    done
+    exec dotnet "$here/bin/Release/net11.0/FerroUI.Avalonia.Budgets.dll" report $reports
 fi
 dotnet build -c Release -v q -nologo "$here" | grep -E "error" && exit 1
 export FERROUI_AVALONIA_LIBRARY="$library"

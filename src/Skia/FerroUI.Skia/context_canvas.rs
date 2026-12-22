@@ -1,6 +1,6 @@
 //! The canvas of a drawing context: what it draws to, and what it was told and the canvas was not yet.
 
-use crate::drawing_context_impl::{RecordedLeases, SolidFillState};
+use crate::drawing_context_impl::{KeptPaint, RecordedLeases, SolidFillState};
 use crate::glyph_run_impl::GlyphRunImpl;
 use crate::held_clips::{ClipShape, DeviceRect, DeviceTransform, HeldClips, Popped, MOST_CANVASES};
 use crate::merged_text::{MergedText, TextToMerge};
@@ -140,6 +140,14 @@ impl Reach {
         self.bands = bands;
         self
     }
+}
+
+/// What a glyph run is painted with.
+pub(crate) enum TextPaint<'a> {
+    /// One colour. A run that is drawn together with others does not need the paint, which is given the colour for
+    /// one that is drawn by itself.
+    Solid(SolidFillState, &'a mut KeptPaint<SolidFillState>),
+    Paint(&'a sk::Paint),
 }
 
 /// The canvas of a drawing context, and what the context has for it that the canvas does not have yet.
@@ -412,16 +420,14 @@ impl ContextCanvas {
         if self.stale & (1 << index) != 0 {
             self.stale &= !(1 << index);
             ferroui_base::perf_count!(RenderCanvasTransformsApplied);
-            canvas.set_matrix(&device.matrix);
+            canvas.set_matrix(&device.matrix());
         }
         canvas
     }
 
     /// Draws a glyph run, now or together with others.
     ///
-    /// `options` are resolved for the surface and the transform. `fill` is the colour of `paint` when it has
-    /// nothing else.
-    #[allow(clippy::too_many_arguments)]
+    /// `options` are resolved for the surface and the transform.
     pub(crate) fn draw_text(
         &mut self,
         every: bool,
@@ -429,8 +435,7 @@ impl ContextCanvas {
         options: TextOptions,
         render_options: RenderOptions,
         origin: Point,
-        fill: Option<SolidFillState>,
-        paint: &sk::Paint,
+        mut paint: TextPaint<'_>,
     ) {
         let options = GlyphRunImpl::resolve_text_options(options, render_options);
         let mut reach = Reach::unknown(every);
@@ -440,10 +445,12 @@ impl ContextCanvas {
             let device = self.device();
             let upright = device.scale_and_offset();
             reach.pixels = text_pixels(run, options, origin, device, upright);
-            if let (true, Some(fill), Some(pixels), Some((scale, offset))) = (merges, fill, reach.pixels, upright) {
+            if let (true, TextPaint::Solid(fill, _), Some(pixels), Some((scale, offset))) =
+                (merges, &paint, reach.pixels, upright)
+            {
                 if TextToMerge::is_mergeable(run, scale) && self.clips.needed(Some(&pixels), None) == 0 {
                     let origin = sk::Point::new(origin.x as f32, origin.y as f32);
-                    merged = Some(TextToMerge { run, options, fill, origin, scale, offset, pixels });
+                    merged = Some(TextToMerge { run, options, fill: *fill, origin, scale, offset, pixels });
                 }
             }
         }
@@ -455,6 +462,10 @@ impl ContextCanvas {
                 continue;
             }
             ferroui_base::perf_count!(SkiaCanvasDraws);
+            let paint = match &mut paint {
+                TextPaint::Solid(fill, kept) => kept.set(*fill),
+                TextPaint::Paint(paint) => &**paint,
+            };
             run.draw(self.prepared(index, reach.pixels.as_ref(), None), options, render_options, origin, paint);
         }
     }
@@ -546,7 +557,8 @@ impl ContextCanvas {
             use ferroui_base::diagnostics::perf_counters::{add, PerfCounter};
             add(PerfCounter::SkiaClipsPushed, self.source.canvases() as u64);
         }
-        let device = self.device().clone();
+        self.device();
+        let device = self.device.as_ref().expect("the transform was made");
         self.clips.push_clip(shape, device, transform);
         if !holds {
             self.settle();
@@ -565,7 +577,7 @@ impl ContextCanvas {
         });
         match popped {
             Popped::Clip(transform, device) => {
-                if self.device.as_ref().is_none_or(|now| now.matrix != device.matrix) {
+                if self.device.as_ref().is_none_or(|now| !now.is_same(&device)) {
                     self.stale = u8::MAX;
                 }
                 // A canvas that had the clip has the transform it was pushed with again.

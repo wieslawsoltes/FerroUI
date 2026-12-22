@@ -13,7 +13,7 @@ use crate::managed_reports::given_back;
 use crate::managed_resources::managed_object;
 use crate::managed_trees::is_of_net;
 use crate::records::record_of;
-use crate::slots::{give, kind_beside, kind_of, move_direct, open, put, register_direct, Room, ELEMENT};
+use crate::slots::{give, kind_beside, kind_of, move_direct, open, register_direct, Room, ELEMENT};
 use ferroui_base::animation::SignedDuration;
 use ferroui_base::data::core::ValueTypes;
 use ferroui_base::data::{BindingExpressionBase, BindingOperations, BindingPriority, BindingValue};

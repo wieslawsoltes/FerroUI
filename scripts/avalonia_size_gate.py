@@ -5,9 +5,9 @@
     python3 scripts/avalonia_size_gate.py sizes <stage>     # the libraries of a stage of native_build.py against the recorded sizes
     python3 scripts/avalonia_size_gate.py sizes <stage> --write
 
-- `features`: a library that is loaded at run time has the tables of types, as .NET can ask it for any class; the sets `linked-<system>`,
-  for the static library a program is linked with, have neither those nor whole themes, with which the linker keeps every class. The sets
-  `standard-<system>` have one renderer and the two standard themes.
+- `features`: a library that is loaded at run time has the tables of types, as .NET can ask it for any class, and both loaders of XAML; the
+  sets `linked-<system>`, for the static library a program is linked with, have neither those nor whole themes, with which the linker keeps
+  every class. The sets `standard-<system>` have one renderer and the two standard themes.
 - `sizes`: a library may be 0.5 % larger than recorded in `bindings/avalonia/native/sizes.json`. One that got more than 2 % smaller fails
   too, until its size is recorded: the next change is measured from there. A library without a record is printed, not judged.
 """
@@ -53,6 +53,8 @@ def judge_features(name: str, found: dict) -> list:
     faults = [] if kept == EVERY_CLASS else [f"{name}: without {', '.join(sorted(EVERY_CLASS - kept))} .NET finds no class by its number"]
     if name.startswith("standard-") and (extras := EXTRAS & set(found)):
         faults.append(f"{name}: has {', '.join(sorted(extras))}")
+    if "markup" not in found.get("ferroui-capi", set()):
+        faults.append(f"{name}: without own-markup FerroCrates.LoadNativeMarkup loads nothing")
     return faults
 
 

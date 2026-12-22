@@ -38,8 +38,13 @@ namespace FerroUI.Abi.FerroUI_Avalonia_Interop
             [global::System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_dispatcher_supports_run_loops(ulong @this, byte* @out);
             [global::System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_dispatcher_ui_thread(ulong* @out);
             [global::System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_opaque_release(ulong handle);
-            [global::System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true), global::System.Runtime.InteropServices.SuppressGCTransition] internal static extern int ferro_slice_release(long token);
+            internal static int ferro_slice_release(long token) => Leaf.ferro_slice_release(token);
             [global::System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_uri_ref_to_string(ulong @this, byte* buffer, long capacity, long* length);
+        }
+
+        private static class Leaf
+        {
+            [global::System.Runtime.InteropServices.DllImport(FerroNative.LibraryName, ExactSpelling = true), global::System.Runtime.InteropServices.SuppressGCTransition] internal static extern int ferro_slice_release(long token);
         }
     }
 }

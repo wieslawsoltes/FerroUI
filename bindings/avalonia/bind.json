@@ -639,9 +639,6 @@
     "Avalonia.Desktop": {
       "Avalonia.AppBuilderDesktopExtensions.UsePlatformDetect": "windowing Auto FerroUI.PlatformDetect"
     },
-    "Avalonia.Fonts.Inter": {
-      "Avalonia.AppBuilderExtension.WithInterFont": "fonts Inter"
-    },
     "Avalonia.HarfBuzz": {
       "Avalonia.HarfBuzzApplicationExtensions.UseHarfBuzz": "text HarfBuzz HarfBuzz"
     },
@@ -697,7 +694,7 @@
     "Avalonia.Controls.SplitView": "PaneClosed PaneClosing PaneOpened PaneOpening"
   },
   "heard": {
-    "Avalonia.Controls.TopLevel": "Avalonia.Platform.ITopLevelImpl",
+    "Avalonia.Controls.TopLevel": "Avalonia.Platform.ITopLevelImpl FerroClipboards.Own(this)",
     "Avalonia.Controls.Window": "Avalonia.Platform.IWindowImpl",
     "Avalonia.Controls.WindowBase": "Avalonia.Platform.IWindowBaseImpl"
   },

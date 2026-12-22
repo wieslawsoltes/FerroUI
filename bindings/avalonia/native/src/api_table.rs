@@ -28,7 +28,7 @@ use crate::{
 use ferroui_capi::*;
 use std::ffi::{c_char, c_void};
 
-pub const FERRO_AVALONIA_API_TABLE_VERSION: u32 = 25;
+pub const FERRO_AVALONIA_API_TABLE_VERSION: u32 = 26;
 
 /// Versioned function-pointer table returned by [`ferro_avalonia_api_table`].
 /// Every field is a direct `extern "C"` function pointer with stable layout.
@@ -130,7 +130,6 @@ pub struct FerroAvaloniaApiTable {
     pub layout_events: extern "C" fn(FerroHandle, i32, bool) -> FerroStatus,
     pub items_changed: extern "C" fn(FerroHandle, i32, i32, i32, i32, i32, i32) -> FerroStatus,
     pub scroll_invalidated: extern "C" fn(FerroHandle) -> FerroStatus,
-    pub window_close: extern "C" fn(FerroHandle, i32, bool, bool) -> i64,
     pub window_set_scaling: extern "C" fn(FerroHandle, f64) -> FerroStatus,
     // The input of the elements of .NET (`managed_input.rs`).
     pub input_base: extern "C" fn(FerroHandle, i32, i64, bool) -> bool,
@@ -205,7 +204,6 @@ static API_TABLE: FerroAvaloniaApiTable = FerroAvaloniaApiTable {
     layout_events: ferro_avalonia_layout_events,
     items_changed: ferro_avalonia_items_changed,
     scroll_invalidated: ferro_avalonia_scroll_invalidated,
-    window_close: ferro_avalonia_window_close,
     window_set_scaling: ferro_avalonia_window_set_scaling,
     input_base: ferro_avalonia_input_base,
     input_raise: ferro_avalonia_input_raise,
@@ -215,12 +213,15 @@ static API_TABLE: FerroAvaloniaApiTable = FerroAvaloniaApiTable {
 
 /// Returns the static versioned function-pointer table owned by the library for the
 /// lifetime of the process. Who calls over it has all the library has: every window system, renderer
-/// and theme is offered, and every class is entered. Never fails. Any thread.
+/// and theme is offered, and the classes .NET has are entered. Never fails. Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_api_table() -> *const FerroAvaloniaApiTable {
     crate::offered::all();
     #[cfg(not(feature = "all-types"))]
-    crate::added_types::every_class();
+    {
+        crate::added_types::classes_of_net();
+        crate::offered::ferro_avalonia_classes_entered();
+    }
     &API_TABLE
 }
 
@@ -231,4 +232,19 @@ pub extern "C" fn ferro_avalonia_api_table() -> *const FerroAvaloniaApiTable {
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_linked(version: u32, numbers: i64, functions: u64) -> bool {
     version == FERRO_AVALONIA_API_TABLE_VERSION && numbers == ferro_api_fingerprint() && functions == crate::bound::FINGERPRINT
+}
+
+#[cfg(all(test, not(feature = "all-types"), feature = "themes-fluent"))]
+mod tests {
+    use ferroui_markup_xaml::xaml_il::runtime::compiled::registered_theme_parts;
+    use ferroui_themes_fluent::compiled_xaml::{AMBIENT_THEME_UNITS, THEME_CLASS, THEME_UNITS};
+
+    /// A library .NET loads that has its classes by use: those of .NET are there, one of FerroUI alone is not, and the theme has the units of the first.
+    #[test]
+    fn a_loaded_library_has_the_classes_of_net_and_their_units() {
+        super::ferro_avalonia_api_table();
+        assert!(ferroui_capi::is_entered(ferroui_capi::ferro_type_button()));
+        let units = registered_theme_parts(THEME_CLASS).expect("the units of the theme").len();
+        assert!(units > AMBIENT_THEME_UNITS.len() && units < THEME_UNITS.len(), "{units} units");
+    }
 }

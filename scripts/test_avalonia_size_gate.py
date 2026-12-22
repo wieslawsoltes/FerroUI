@@ -11,7 +11,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import avalonia_size_gate as gate  # noqa: E402
 
-FULL = {"ferroui-base": {"full-reflection", "full-themes", "type-tables", "language-binding"}}
+FULL = {"ferroui-base": {"full-reflection", "full-themes", "type-tables", "language-binding"}, "ferroui-capi": {"markup"}}
 
 
 class SizeGate(unittest.TestCase):
@@ -26,6 +26,9 @@ class SizeGate(unittest.TestCase):
     def test_the_standard_flavor_has_one_renderer_and_two_themes(self):
         self.assertEqual(gate.judge_features("standard-linux", FULL | {"ferroui-themes-simple": set()}), [])
         self.assertIn("ferroui-vello", gate.judge_features("standard-linux", FULL | {"ferroui-vello": set()})[0])
+
+    def test_a_loaded_library_loads_documents_of_ferroui_alone(self):
+        self.assertIn("own-markup", gate.judge_features("standard-linux", {"ferroui-base": FULL["ferroui-base"]})[0])
 
     def test_a_size_may_change_a_little(self):
         self.assertEqual(gate.judge_size("x", 1004, 1000), "")

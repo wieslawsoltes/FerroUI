@@ -525,7 +525,8 @@ pub unsafe extern "C" fn ferro_avalonia_transition_start(start: *mut c_void, dur
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
-    use ferroui_base::{Layoutable, Visual};
+    use ferroui_base::layout::Layoutable;
+    use ferroui_base::Visual;
 
     /// A list follows that of .NET through changes by chance: it has the same transitions in the same order, and one that stays is the same object, so
     /// that what it runs goes on.
@@ -537,7 +538,7 @@ pub(crate) mod tests {
             ferro_avalonia_transitions_set(list, forms.as_ptr(), forms.len() as i64)
         };
         let list = give(0, &[]);
-        let known = opaque::clone_value::<Transitions>(list).unwrap();
+        let known = opaque::clone_value::<Transitions>(list).ok().expect("the list has a handle");
         let (mut chance, mut items) = (7u64, Vec::new());
         for step in 0..500 {
             chance = chance.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1_442_695_040_888_963_407);

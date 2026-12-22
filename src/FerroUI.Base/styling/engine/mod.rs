@@ -184,6 +184,11 @@ impl Asks {
         Some(Self { facts, theme, parent_theme, count: above.len() as u32, hosts })
     }
 
+    /// Whether the list is one of those that are asked.
+    fn has(&self, list: u32) -> bool {
+        self.theme == list || self.parent_theme == list || self.hosts[..self.count as usize].contains(&list)
+    }
+
     /// [`new`](Self::new) with the numbers of the lists of the hosts.
     #[inline]
     fn of_lists(facts: Facts, theme: u32, parent_theme: u32, lists: &[u32]) -> Option<Self> {
@@ -527,16 +532,19 @@ impl Drop for Known {
 #[cold]
 fn touched(number: u32, list: u32) {
     let _ = CHANGES.try_with(|changes| changes.set(changes.get().wrapping_add(1)));
-    forget_last();
-    let _ = ENGINE.try_with(|engine| {
+    let told = ENGINE.try_with(|engine| {
         let mut gone = Vec::new();
+        // The lists whose sets are gone; every one while the engine can not say which.
+        let mut lists: Option<SmallVec<[u32; 4]>> = None;
         if let Ok(mut engine) = engine.try_borrow_mut() {
             if list == SEVERAL {
                 gone.push(std::mem::take(&mut *engine));
             } else {
+                let mut known = SmallVec::new();
                 let mut left: SmallVec<[u32; 4]> = [number, list].into_iter().filter(|number| *number != 0).collect();
                 let mut rest = Engine::default();
                 while let Some(number) = left.pop() {
+                    known.push(number);
                     rest.parts.extend(engine.parts.remove(&number).map(|sets| (number, sets)));
                     for key in engine.joined_of.remove(&number).unwrap_or_default() {
                         rest.joined.extend(engine.joined.remove_entry(&key));
@@ -547,15 +555,38 @@ fn touched(number: u32, list: u32) {
                     rest.linked = std::mem::take(&mut engine.linked);
                 }
                 gone.push(rest);
+                lists = Some(known);
             }
+        }
+        match lists {
+            Some(lists) => forget_last_of(&lists),
+            None => forget_last(),
         }
         gone.iter().for_each(Engine::cut);
     });
+    if told.is_err() {
+        forget_last();
+    }
 }
 
 fn forget_last() {
     let last = LAST.try_with(|last| last.try_borrow_mut().map(|mut last| std::mem::take(&mut last.places)));
     drop(last);
+}
+
+/// As [`forget_last`], for what one of these lists is in.
+fn forget_last_of(lists: &[u32]) {
+    let gone = LAST.try_with(|last| {
+        last.try_borrow_mut().map(|mut last| {
+            let mut gone: SmallVec<[Rc<RuleList>; 4]> = SmallVec::new();
+            for place in &mut last.places {
+                let is_in = place.as_ref().is_some_and(|(asks, _)| lists.iter().any(|list| asks.has(*list)));
+                gone.extend(place.take_if(|_| is_in).map(|(_, list)| list));
+            }
+            gone
+        })
+    });
+    drop(gone);
 }
 
 /// The lists for what an element asks, when they were asked for since the last change.
