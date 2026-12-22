@@ -24,7 +24,7 @@ use ferroui_base::reactive::{Disposable, IDisposable};
 use ferroui_base::{AnyValue, BoxedValue, FerroObject, FerroObjectExtensions, FerroProperty, FerroPropertyChangedEventArgs, Ref, StyledProperty, WeakRef};
 use ferroui_capi::{known_handle, FerroStatus, FERRO_OK};
 use ferroui_controls::templates::IDataTemplate;
-use ferroui_controls::Page;
+use ferroui_controls::{Page, ToolTip};
 use std::any::{Any, TypeId};
 use std::cell::{Cell, RefCell};
 use std::ffi::{c_char, c_void};
@@ -184,9 +184,9 @@ pub(crate) fn pair(property: &'static FerroProperty, own: &'static FerroProperty
 }
 
 /// Whether .NET has to be told what a class of FerroUI gives a property: a text, any object, colors, or what its controls change themselves, as the
-/// page that is shown, and the transform and the clip of a page that comes and goes. Others .NET reads there, or asks for.
+/// page that is shown, the tool tip of a control, and the transform and the clip of a page that comes and goes. Others .NET reads there, or asks for.
 fn is_told(own: &FerroProperty) -> bool {
-    let changing = [TypeId::of::<Option<Ref<Page>>>(), TypeId::of::<Option<Rc<dyn ITransform>>>(), TypeId::of::<Option<Ref<Geometry>>>()];
+    let changing = [TypeId::of::<Option<Ref<Page>>>(), TypeId::of::<Option<Ref<ToolTip>>>(), TypeId::of::<Option<Rc<dyn ITransform>>>(), TypeId::of::<Option<Ref<Geometry>>>()];
     matches!(kind_beside(own), 3 | 8 | 11) || changing.contains(&own.property_type())
 }
 
