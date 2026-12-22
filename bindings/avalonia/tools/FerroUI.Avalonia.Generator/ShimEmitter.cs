@@ -221,9 +221,14 @@ internal sealed partial class ShimEmitter
     {
         string inner = indent + "    ", key = t.Namespace + "." + name;
         sb.AppendLine($"{indent}internal sealed unsafe partial class {name} : {FormatType(t)}").AppendLine($"{indent}{{");
-        sb.AppendLine($"{inner}internal readonly global::FerroUI.Avalonia.Interop.FerroOwned _ferro;");
-        sb.AppendLine($"{inner}internal {name}(ulong ferro) {{ _ferro = new(ferro); }}");
-        sb.AppendLine($"{inner}internal ulong FerroHandle => _ferro.Handle;");
+        // The abstract class may own the object itself.
+        if (Binder!.IsOwned(t)) sb.AppendLine($"{inner}internal {name}(ulong ferro) : base(ferro) {{ }}");
+        else
+        {
+            sb.AppendLine($"{inner}internal readonly global::FerroUI.Avalonia.Interop.FerroOwned _ferro;");
+            sb.AppendLine($"{inner}internal {name}(ulong ferro) {{ _ferro = new(ferro); }}");
+            sb.AppendLine($"{inner}internal ulong FerroHandle => _ferro.Handle;");
+        }
         var measures = _table.Measured.TryGetValue(t.FullName ?? "", out var struct_) ? t.Assembly.GetType(struct_) : null;
         if (measures != null)
         {
@@ -791,7 +796,7 @@ internal sealed partial class ShimEmitter
     }
 
     private static bool IsEqualsOf(Type owner, MethodInfo m)
-        => m.Name == "Equals" && m.GetParameters() is [var other] && (other.ParameterType == owner || other.ParameterType.IsByRef && other.ParameterType.GetElementType() == owner);
+        => m.Name == "Equals" && m.GetParameters() is [var other] && IsItself(owner, other.ParameterType.IsByRef ? other.ParameterType.GetElementType()! : other.ParameterType);
 
     /// <summary>The body of a method that compares by value, or null.</summary>
     private string? FormatComparison(Type owner, MethodInfo m)
@@ -814,9 +819,9 @@ internal sealed partial class ShimEmitter
             var printed = owner.GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly).Where(p => p.GetIndexParameters().Length == 0 && p.GetGetMethod() != null);
             return $"=> $\"{StripArity(owner.Name)} {{{{ {string.Join(", ", printed.Select(p => $"{p.Name} = {{{Esc(p.Name)}}}"))} }}}}\";";
         }
-        if (m.Name == "Deconstruct" && ps.Length > 0 && ps.All(p => p.IsOut && owner.GetProperty(p.Name!) is { } held && held.PropertyType == p.ParameterType.GetElementType()))
-            return $"{{ {string.Join(" ", ps.Select(p => $"{Esc(p.Name!)} = this.{Esc(p.Name!)};"))} }}";
-        if (m.Name is "op_Equality" or "op_Inequality" && ps.Length == 2 && ps.All(p => p.ParameterType == owner) && IsComparable(owner))
+        if (m.Name == "Deconstruct" && ps.Length > 0 && ps.All(p => PartOf(owner, p) != null))
+            return $"{{ {string.Join(" ", ps.Select(p => $"{Esc(p.Name!)} = this.{Esc(PartOf(owner, p)!)};"))} }}";
+        if (m.Name is "op_Equality" or "op_Inequality" && ps.Length == 2 && ps.All(p => IsItself(owner, p.ParameterType)) && IsComparable(owner))
         {
             string same = owner.IsValueType ? $"{Esc(ps[0].Name!)}.Equals({Esc(ps[1].Name!)})" : $"object.Equals({Esc(ps[0].Name!)}, {Esc(ps[1].Name!)})";
             return $"=> {(m.Name == "op_Inequality" ? "!" : "")}{same};";

@@ -1,28 +1,13 @@
 #nullable enable
 using Avalonia.Animation;
 using Avalonia.Metadata;
-using FerroAbi = FerroUI.Abi.Avalonia_Base.FerroAbi;
 
 namespace Avalonia.Styling
 {
     /// <summary>A selector of FerroUI.</summary>
     public abstract partial class Selector
     {
-        internal static Selector Of(ulong handle) => new Known(handle);
         internal unsafe Type? TargetType => FerroClasses.ClassOf((nint)FerroImports.SelectorTarget(FerroHandle));
-
-        private sealed unsafe class Known(ulong handle) : Selector(handle)
-        {
-            public override string ToString(Style? owner)
-            {
-                byte* room = stackalloc byte[256];
-                var text = new FerroBound.Text(room, 256);
-                int status;
-                do status = FerroAbi.ferro_selector_to_string_with_owner(FerroHandle, owner?.FerroHandle ?? 0, text.Room, text.Size, text.Length); while (text.Grow(status));
-                FerroAbi.Check(status);
-                return text.Take();
-            }
-        }
     }
 
     /// <summary>What FerroUI asks .NET for its styles (<c>managed_styles.rs</c>).</summary>
@@ -49,7 +34,7 @@ namespace Avalonia.Styling
             uint kind = property.WriteGiven(Values, value, room);
             int number = property.IsDirect ? property.Id : 0;
             fixed (byte* text = FerroBound.Utf8(value?.ToString(), stackalloc byte[128], out long length))
-                return Selector.Of(FerroImports.SelectorProperty(previous?.FerroHandle ?? 0, (void*)property.Watched, kind, room, text, (int)length, number));
+                return new KnownSelector(FerroImports.SelectorProperty(previous?.FerroHandle ?? 0, (void*)property.Watched, kind, room, text, (int)length, number));
         }
 
         private static bool Setters(object? asked, void* style)

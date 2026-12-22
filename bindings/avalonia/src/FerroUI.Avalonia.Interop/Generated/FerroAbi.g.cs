@@ -7,7 +7,7 @@ namespace FerroUI.Abi.FerroUI_Avalonia_Interop
     using FerroUI.Avalonia.Interop;
     internal static unsafe class FerroAbi
     {
-        private static readonly nint* s_table = FerroBound.Table(12222313747451088585UL);
+        private static readonly nint* s_table = FerroBound.Table(9538965319497901247UL);
         internal static void Check(int status) { if (status != 0) FerroBound.Throw(status); }
         internal static void CheckFormat(int status) { if (status != 0) FerroBound.ThrowFormat(status); }
         internal static void CheckArgument(int status) { if (status != 0) FerroBound.ThrowArgument(status); }
@@ -23,8 +23,8 @@ namespace FerroUI.Abi.FerroUI_Avalonia_Interop
         internal static int ferro_dispatcher_supports_run_loops(ulong @this, byte* @out) => ((delegate* unmanaged[Cdecl]<ulong, byte*, int>)s_table[103])(@this, @out);
         internal static int ferro_dispatcher_ui_thread(ulong* @out) => ((delegate* unmanaged[Cdecl]<ulong*, int>)s_table[104])(@out);
         internal static int ferro_opaque_release(ulong handle) => ((delegate* unmanaged[Cdecl]<ulong, int>)s_table[362])(handle);
-        internal static int ferro_slice_release(long token) => ((delegate* unmanaged[Cdecl, SuppressGCTransition]<long, int>)s_table[474])(token);
-        internal static int ferro_uri_ref_parse(byte* text, long text_length, ulong* @out) => ((delegate* unmanaged[Cdecl]<byte*, long, ulong*, int>)s_table[599])(text, text_length, @out);
-        internal static int ferro_uri_ref_to_string(ulong @this, byte* buffer, long capacity, long* length) => ((delegate* unmanaged[Cdecl]<ulong, byte*, long, long*, int>)s_table[600])(@this, buffer, capacity, length);
+        internal static int ferro_slice_release(long token) => ((delegate* unmanaged[Cdecl, SuppressGCTransition]<long, int>)s_table[476])(token);
+        internal static int ferro_uri_ref_parse(byte* text, long text_length, ulong* @out) => ((delegate* unmanaged[Cdecl]<byte*, long, ulong*, int>)s_table[601])(text, text_length, @out);
+        internal static int ferro_uri_ref_to_string(ulong @this, byte* buffer, long capacity, long* length) => ((delegate* unmanaged[Cdecl]<ulong, byte*, long, long*, int>)s_table[602])(@this, buffer, capacity, length);
     }
 }

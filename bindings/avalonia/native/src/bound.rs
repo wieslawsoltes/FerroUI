@@ -8,7 +8,7 @@ pub struct Bound(*const ());
 // SAFETY: the addresses of functions, which are the same on every thread.
 unsafe impl Sync for Bound {}
 
-static TABLE: [Bound; 646] = [
+static TABLE: [Bound; 648] = [
     Bound(ferroui_capi_controls::ferro_access_text_access_key as *const ()),
     Bound(ferroui_capi_controls::ferro_access_text_remove_access_key_marker as *const ()),
     Bound(ferroui_capi_controls::ferro_acrylic_platform_compensation_levels_new_by_value as *const ()),
@@ -439,6 +439,7 @@ static TABLE: [Bound; 646] = [
     Bound(ferroui_capi_base::ferro_render_options_set_edge_mode as *const ()),
     Bound(ferroui_capi_base::ferro_render_options_set_requires_full_opacity_handling as *const ()),
     Bound(ferroui_capi_base::ferro_render_options_set_text_rendering_mode as *const ()),
+    Bound(ferroui_capi_base::ferro_resources_changed_event_args_create as *const ()),
     Bound(ferroui_capi_controls::ferro_row_definition_actual_height as *const ()),
     Bound(ferroui_capi_controls::ferro_scroll_bar_on_scroll as *const ()),
     Bound(ferroui_capi_controls::ferro_scroll_content_presenter_bring_descendant_into_view as *const ()),
@@ -467,6 +468,7 @@ static TABLE: [Bound; 646] = [
     Bound(ferroui_capi_controls::ferro_selecting_multi_page_resolve_page_at_index as *const ()),
     Bound(ferroui_capi_controls::ferro_selecting_multi_page_selected_page as *const ()),
     Bound(ferroui_capi_controls::ferro_selecting_multi_page_store_selected_index as *const ()),
+    Bound(ferroui_capi_base::ferro_selector_to_string as *const ()),
     Bound(ferroui_capi_base::ferro_selector_to_string_with_owner as *const ()),
     Bound(ferroui_capi_base::ferro_selectors_child as *const ()),
     Bound(ferroui_capi_base::ferro_selectors_class as *const ()),
@@ -660,7 +662,7 @@ static TABLE: [Bound; 646] = [
 /// The table, or NULL for code generated for another one.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_bound(fingerprint: u64) -> *const Bound {
-    if fingerprint == 12222313747451088585 {
+    if fingerprint == 9538965319497901247 {
         TABLE.as_ptr()
     } else {
         std::ptr::null()
