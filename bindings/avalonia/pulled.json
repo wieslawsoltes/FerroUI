@@ -53,6 +53,8 @@
     "Avalonia.Base/taken/ThemeVariant": "A key of any type of .NET with its comparison; FerroUI knows the variant by a number.",
     "Avalonia.Base/taken/CompositeDisposable": "Several subscriptions of .NET that end together, on any thread; .NET has no class for it.",
     "Avalonia.Base/Reactive/WeakObserverSubscription.cs": "Observes an observable of the application for a binding without keeping the binding alive.",
+    "Avalonia.Base/Utilities/ByteSizeHelper.cs": "Writes the size of a file for the models and the converter of the dialogs, which are .NET's.",
+    "Avalonia.Base/Utilities/StringBuilderCache.cs": "One string builder of .NET for each thread, for what puts texts together in .NET.",
     "Avalonia.Base/Utilities/BooleanBoxes.cs": "The two boxed truth values a binding gives to objects of .NET, so that it makes none.",
     "Avalonia.Base/Utilities/NonPumpingLockHelper.cs": "Has a lock of .NET wait through the synchronization context without running messages of the platform.",
     "Avalonia.Base/Input/DataFormat*.cs": "A format has the type of its values as a type parameter, and applications keep formats in static fields, compare them and use them as keys on any thread; a handle of FerroUI belongs to one thread.",
