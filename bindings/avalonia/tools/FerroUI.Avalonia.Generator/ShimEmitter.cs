@@ -1044,7 +1044,7 @@ internal sealed partial class ShimEmitter
     {
         if (_table.Compared.TryGetValue(owner.FullName ?? "", out var names)) return [.. names.Split(' ').Select(name => owner.GetProperty(name) ?? throw new InvalidOperationException($"{owner.FullName} has no {name}"))];
         var all = owner.GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly);
-        var known = all.Where(p => IsCarried(owner, p) || IsRecord(owner) && p.GetGetMethod() != null && IsPlain(owner, p)).ToList();
+        var known = all.Where(p => IsCarried(owner, p) || IsRecord(owner) && p.GetGetMethod() != null && (IsPlain(owner, p) || KeepsFields(owner) && _plain.IsRead(p))).ToList();
         // A value somebody wrote by hand is one as well: without it different objects would be equal.
         return known.Count == 0 ? known : all.Where(p => known.Contains(p) || IsByHand(owner, p) && p.GetGetMethod() != null && p.GetIndexParameters().Length == 0).ToList();
     }

@@ -90,6 +90,12 @@ namespace Avalonia.Automation.Peers
         {
             Owner.PropertyChanged += OwnerPropertyChanged;
             Owner.GetValue(ListBox.SelectionProperty).SelectionChanged += OwnerSelectionChanged;
+            Owner.PropertyChanged += (_, e) =>
+            {
+                if (e.Property != ListBox.SelectionProperty) return;
+                if (e.OldValue is Controls.Selection.ISelectionModel before) before.SelectionChanged -= OwnerSelectionChanged;
+                if (e.NewValue is Controls.Selection.ISelectionModel now) now.SelectionChanged += OwnerSelectionChanged;
+            };
         }
     }
 }

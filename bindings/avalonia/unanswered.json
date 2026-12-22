@@ -1,5 +1,7 @@
 {
   "right": {
+    "Avalonia.Automation.Peers.*.OwnerPropertyChanged(sender, e)": "FerroUI's peer hears the control itself and tells what changed, also for a class of an application, whose member .NET calls beside that. The member below it has nothing left to do.",
+    "Avalonia.Automation.Peers.*.OwnerSelectionChanged(sender, e)": "FerroUI's peer hears the control itself and tells what changed, also for a class of an application, whose member .NET calls beside that. The member below it has nothing left to do.",
     "Avalonia.Controls.Primitives.PopupPositioning.PopupPositionRequest.*": "It has no constructor an application can call: it is what a popup asks the positioner of its platform for, and FerroUI places its popups itself.",
     "Avalonia.Controls.ResourceProvider.OnAddOwner(owner)": "FerroUI tells the owner of its new resources itself, after the call that adds it.",
     "Avalonia.Controls.ResourceProvider.OnRemoveOwner(owner)": "FerroUI tells the owner that the resources are gone itself, after the call that takes it away.",
