@@ -412,7 +412,7 @@ impl ContextCanvas {
         if self.stale & (1 << index) != 0 {
             self.stale &= !(1 << index);
             ferroui_base::perf_count!(RenderCanvasTransformsApplied);
-            canvas.set_matrix(&device.matrix);
+            canvas.set_matrix(&device.matrix());
         }
         canvas
     }
@@ -546,7 +546,8 @@ impl ContextCanvas {
             use ferroui_base::diagnostics::perf_counters::{add, PerfCounter};
             add(PerfCounter::SkiaClipsPushed, self.source.canvases() as u64);
         }
-        let device = self.device().clone();
+        self.device();
+        let device = self.device.as_ref().expect("the transform was made");
         self.clips.push_clip(shape, device, transform);
         if !holds {
             self.settle();
@@ -565,7 +566,7 @@ impl ContextCanvas {
         });
         match popped {
             Popped::Clip(transform, device) => {
-                if self.device.as_ref().is_none_or(|now| now.matrix != device.matrix) {
+                if self.device.as_ref().is_none_or(|now| !now.is_same(&device)) {
                     self.stale = u8::MAX;
                 }
                 // A canvas that had the clip has the transform it was pushed with again.

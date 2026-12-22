@@ -2023,7 +2023,7 @@ impl IDrawingContextImpl for DrawingContextImpl {
                     _ => None,
                 };
                 match &rounded_shadow {
-                    Some(sk_round_rect) => self.push_rounded_clip(sk_round_rect, None, clip_operation),
+                    Some(sk_round_rect) => self.push_rounded_clip(sk_round_rect, clip_operation),
                     None => self.push_clip_shape(ClipShape::Rect { rect: rc, op: clip_operation, anti_alias: false }),
                 }
                 let mut shadow_rrect = rounded_shadow;
@@ -2104,7 +2104,7 @@ impl IDrawingContextImpl for DrawingContextImpl {
                     shadow_rect.inset((spread, spread));
                 }
                 let mut outer_rect = outer_rect;
-                self.push_rounded_clip(sk_round_rect, None, clip_operation);
+                self.push_rounded_clip(sk_round_rect, clip_operation);
                 let has_offset = offset_x != 0.0 || offset_y != 0.0;
                 let old_transform = (has_offset && !transform_is_translation_only).then(|| self.transform());
                 if let Some(old_transform) = old_transform {
@@ -2286,7 +2286,7 @@ impl IDrawingContextImpl for DrawingContextImpl {
             Some((rx, ry)) => sk::RRect::new_rect_xy(rc, rx, ry),
             None => sk_round_rect(&rc, &clip),
         };
-        self.push_rounded_clip(&round_rect, Some(clip), sk::ClipOp::Intersect);
+        self.push_rounded_clip(&round_rect, sk::ClipOp::Intersect);
     }
 
     fn push_clip_region(&mut self, region: &dyn IPlatformRenderInterfaceRegion) {
@@ -3358,7 +3358,6 @@ impl DrawingContextImpl {
     }
 
     /// Clips to `rrect` (anti-aliased) with `op` until the matching [`restore_canvas`](Self::restore_canvas).
-    /// `rounded` is the rounded rectangle `rrect` was made of.
     ///
     /// Ganesh applies a rounded rectangle of its clip stack analytically
     /// only in device space and only for the radii its effects take, at most
@@ -3377,17 +3376,17 @@ impl DrawingContextImpl {
     /// it programs of their own, so the single upright clips, the common
     /// case, stay elements. The raster backend keeps Skia's clip, the
     /// reference.
-    fn push_rounded_clip(&mut self, rrect: &sk::RRect, rounded: Option<RoundedRect>, op: sk::ClipOp) {
+    fn push_rounded_clip(&mut self, rrect: &sk::RRect, op: sk::ClipOp) {
         let is_rounded = !matches!(rrect.get_type(), sk::rrect::Type::Empty | sk::rrect::Type::Rect);
         let gpu = self.gr_context.is_some();
         if is_rounded && (gpu || COVERAGE_CLIPS_ON_RASTER.with(Cell::get)) {
-            let matrix = self.canvas.device().matrix.to_m33();
+            let matrix = self.canvas.device().matrix().to_m33();
             let element = matrix.rect_stays_rect()
                 && rrect.get_type() != sk::rrect::Type::Complex
                 && !self.canvas.has_rounded_clip();
             if !element {
-                if let Some(shader) = crate::composition_effects::rounded_rect_coverage(rrect, &matrix) {
-                    self.push_clip_shape(ClipShape::Shader { shader, op });
+                if crate::composition_effects::has_rounded_rect_coverage(&matrix) {
+                    self.push_clip_shape(ClipShape::Coverage { rrect: *rrect, op });
                     ROUNDED_CLIPS.with(|counts| counts.set((counts.get().0 + 1, counts.get().1)));
                     return;
                 }
@@ -3396,7 +3395,7 @@ impl DrawingContextImpl {
                 }
             }
         }
-        self.push_clip_shape(ClipShape::Rounded { rrect: *rrect, rounded, op });
+        self.push_clip_shape(ClipShape::Rounded { rrect: *rrect, op });
     }
 
     /// How many stages [`prewarm_runtime_effects_stage`](Self::prewarm_runtime_effects_stage) has.
