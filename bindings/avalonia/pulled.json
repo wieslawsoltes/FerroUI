@@ -229,8 +229,6 @@
     "Avalonia.Base/Controls/NameScopeLocator.cs": "An observable over the asynchronous result of a name scope, which an application may implement.",
     "Avalonia.Base/LogicalTree/ControlLocator.cs": "An observable of .NET, which bindings of an application subscribe to.",
     "Avalonia.Base/VisualTree/VisualLocator.cs": "An observable of .NET, which bindings of an application subscribe to.",
-    "Avalonia.Base/LogicalTree/ChildIndexChangedEventArgs.cs": "A declaration whose two shared instances come from a private constructor, a form the generator does not write yet.",
-    "Avalonia.Base/LogicalTree/LogicalTreeAttachmentEventArgs.cs": "A declaration whose constructor refuses null arguments, a form the generator does not write yet.",
     "Avalonia.Base/taken/InpcPropertyAccessorPlugin": "It reads and writes the properties of the objects an application binds to by reflection, and hears their PropertyChanged weakly: only .NET knows them.",
     "Avalonia.Base/taken/ReflectionBinding": "The binding an application makes with a path that is text: its members are found by reflection when it is attached.",
     "Avalonia.Base/taken/ExpressionNodeFactory": "It makes the nodes of a path that name members of the objects of an application.",
