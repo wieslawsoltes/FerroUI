@@ -44,62 +44,30 @@ internal static partial class Observable
 
     public static IObservable<T> Return<T>(T value)
     {
-        return new ReturnImpl<T>(value);
+        return Create<T>(observer =>
+        {
+            observer.OnNext(value);
+            observer.OnCompleted();
+            return Disposable.Empty;
+        });
     }
 
     public static IObservable<T> Empty<T>()
     {
-        return EmptyImpl<T>.Instance;
+        return Create<T>(static observer =>
+        {
+            observer.OnCompleted();
+            return Disposable.Empty;
+        });
     }
 
     public static IObservable<T> SingleValue<T>(T value)
     {
-        return new SingleValueImpl<T>(value);
-    }
-
-    private sealed class SingleValueImpl<T> : IObservable<T>
-    {
-        private readonly T _value;
-        public SingleValueImpl(T value)
+        return Create<T>(observer =>
         {
-            _value = value;
-        }
-
-        public IDisposable Subscribe(IObserver<T> observer)
-        {
-            observer.OnNext(_value);
+            observer.OnNext(value);
             return Disposable.Empty;
-        }
-    }
-
-    private sealed class ReturnImpl<T> : IObservable<T>
-    {
-        private readonly T _value;
-        public ReturnImpl(T value)
-        {
-            _value = value;
-        }
-
-        public IDisposable Subscribe(IObserver<T> observer)
-        {
-            observer.OnNext(_value);
-            observer.OnCompleted();
-            return Disposable.Empty;
-        }
-    }
-
-    internal sealed class EmptyImpl<TResult> : IObservable<TResult>
-    {
-        internal static readonly IObservable<TResult> Instance = new EmptyImpl<TResult>();
-        private EmptyImpl()
-        {
-        }
-
-        public IDisposable Subscribe(IObserver<TResult> observer)
-        {
-            observer.OnCompleted();
-            return Disposable.Empty;
-        }
+        });
     }
 
     private sealed class CreateWithDisposableObservable<TSource> : IObservable<TSource>

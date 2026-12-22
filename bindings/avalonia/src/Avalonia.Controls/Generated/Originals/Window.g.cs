@@ -38,7 +38,7 @@ namespace Avalonia.Controls
 
         public override void Show()
         {
-            ShowCore<object>(null, false);
+            ShowCore(null);
         }
 
         public void Show(Window owner)
@@ -48,7 +48,7 @@ namespace Avalonia.Controls
                 throw new ArgumentNullException(nameof(owner), "Showing a child window requires valid parent.");
             }
 
-            ShowCore<object>(owner, false);
+            ShowCore(owner);
         }
 
         public Task ShowDialog(Window owner)
@@ -56,6 +56,6 @@ namespace Avalonia.Controls
             return ShowDialog<object>(owner);
         }
 
-        public Task<TResult> ShowDialog<TResult>(Window owner) => ShowCore<TResult>(owner, true)!;
+        public Task<TResult> ShowDialog<TResult>(Window owner) => ShowDialogCore<TResult>(owner);
     }
 }

@@ -16,11 +16,25 @@ namespace Avalonia
     {
         public static readonly object UnsetValue = new UnsetValueType();
         private static int s_nextId;
-        private readonly AvaloniaPropertyMetadata _defaultMetadata;
+        private AvaloniaPropertyMetadata? _known;
+        private AvaloniaPropertyMetadata _defaultMetadata { get => _known ?? MakeMetadata(); init => _known = value; }
+
         private Type? _singleHostType;
         private AvaloniaPropertyMetadata? _singleMetadata;
-        private readonly Dictionary<Type, AvaloniaPropertyMetadata> _metadata = new(ReferenceEqualityComparer.Instance);
-        private readonly Dictionary<Type, AvaloniaPropertyMetadata> _metadataCache = new(ReferenceEqualityComparer.Instance);
+        private Dictionary<Type, AvaloniaPropertyMetadata> _metadata
+        {
+            get
+            {
+                if (_says != 0 && _known is null)
+                    MakeMetadata();
+                return field;
+            }
+
+            set;
+        } = new(ReferenceEqualityComparer.Instance);
+
+        private Dictionary<Type, AvaloniaPropertyMetadata> _metadataCache => field ??= new(ReferenceEqualityComparer.Instance);
+
         private protected AvaloniaProperty(string name, Type valueType, Type ownerType, Type hostType, AvaloniaPropertyMetadata metadata, Action<AvaloniaObject, bool>? notifying = null)
         {
             ThrowHelper.ThrowIfNull(name, nameof(name));
@@ -58,11 +72,11 @@ namespace Avalonia
             }
         }
 
-        public string Name { get; }
-        public Type PropertyType { get; }
-        public Type OwnerType { get; }
+        public string Name { get; private set; }
+        public Type PropertyType { get => field ??= ValueType; private set; }
+        public Type OwnerType { get; private set; }
         internal Action<AvaloniaObject, bool>? Notifying { get; }
-        internal int Id { get; }
+        internal int Id { get; private set; }
 
         public static bool operator ==(AvaloniaProperty? a, AvaloniaProperty? b)
         {
@@ -188,7 +202,6 @@ namespace Avalonia
             return TypeUtilities.TryConvertImplicit(PropertyType, value, out _);
         }
 
-        internal virtual void RouteSetDirectValueUnchecked(AvaloniaObject o, IValueEntry entry) => throw new NotSupportedException();
         private protected void OverrideMetadata(Type type, AvaloniaPropertyMetadata metadata)
         {
             _ = type ?? throw new ArgumentNullException(nameof(type));

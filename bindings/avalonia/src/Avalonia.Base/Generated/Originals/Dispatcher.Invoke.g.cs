@@ -9,21 +9,6 @@ using System.Threading.Tasks;
 namespace Avalonia.Threading;
 public partial class Dispatcher
 {
-    public void Invoke(Action callback)
-    {
-        Invoke(callback, DispatcherPriority.Send, CancellationToken.None, TimeSpan.FromMilliseconds(-1));
-    }
-
-    public void Invoke(Action callback, DispatcherPriority priority)
-    {
-        Invoke(callback, priority, CancellationToken.None, TimeSpan.FromMilliseconds(-1));
-    }
-
-    public void Invoke(Action callback, DispatcherPriority priority, CancellationToken cancellationToken)
-    {
-        Invoke(callback, priority, cancellationToken, TimeSpan.FromMilliseconds(-1));
-    }
-
     public void Invoke(Action callback, DispatcherPriority priority, CancellationToken cancellationToken, TimeSpan timeout)
     {
         if (callback == null)
@@ -46,21 +31,6 @@ public partial class Dispatcher
 
         DispatcherOperation operation = new DispatcherOperation(this, priority, callback, false);
         InvokeImpl(operation, cancellationToken, timeout);
-    }
-
-    public TResult Invoke<TResult>(Func<TResult> callback)
-    {
-        return Invoke(callback, DispatcherPriority.Send, CancellationToken.None, TimeSpan.FromMilliseconds(-1));
-    }
-
-    public TResult Invoke<TResult>(Func<TResult> callback, DispatcherPriority priority)
-    {
-        return Invoke(callback, priority, CancellationToken.None, TimeSpan.FromMilliseconds(-1));
-    }
-
-    public TResult Invoke<TResult>(Func<TResult> callback, DispatcherPriority priority, CancellationToken cancellationToken)
-    {
-        return Invoke(callback, priority, cancellationToken, TimeSpan.FromMilliseconds(-1));
     }
 
     public TResult Invoke<TResult>(Func<TResult> callback, DispatcherPriority priority, CancellationToken cancellationToken, TimeSpan timeout)

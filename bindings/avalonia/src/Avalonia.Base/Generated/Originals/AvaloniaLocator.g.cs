@@ -30,7 +30,15 @@ namespace Avalonia
 
         public object? GetService(Type t)
         {
-            return _registry.TryGetValue(t, out var rv) ? rv() : _parentScope?.GetService(t);
+            if (_registry.TryGetValue(t, out var rv))
+                return rv();
+            if (t == typeof(Platform.IAssetLoader))
+            {
+                if (_hasAssets)
+                    return ToLoader();
+            }
+
+            return _parentScope?.GetService(t);
         }
 
         public partial class RegistrationHelper<TService>
@@ -83,36 +91,6 @@ namespace Avalonia
 
             public AvaloniaLocator ToTransient<TImpl>()
                 where TImpl : class, TService, new() => ToFunc(() => new TImpl());
-        }
-
-        partial class ResolverDisposable : IDisposable
-        {
-            private readonly IAvaloniaDependencyResolver _resolver;
-            private readonly AvaloniaLocator _mutable;
-            public ResolverDisposable(IAvaloniaDependencyResolver resolver, AvaloniaLocator mutable)
-            {
-                _resolver = resolver;
-                _mutable = mutable;
-            }
-
-            public void Dispose()
-            {
-                Current = _resolver;
-                CurrentMutable = _mutable;
-            }
-        }
-    }
-
-    public static partial class LocatorExtensions
-    {
-        public static object GetRequiredService(this IAvaloniaDependencyResolver resolver, Type t)
-        {
-            return resolver.GetService(t) ?? throw new InvalidOperationException($"Unable to locate '{t}'.");
-        }
-
-        public static T GetRequiredService<T>(this IAvaloniaDependencyResolver resolver)
-        {
-            return (T? )resolver.GetService(typeof(T)) ?? throw new InvalidOperationException($"Unable to locate '{typeof(T)}'.");
         }
     }
 }

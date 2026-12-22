@@ -26,7 +26,7 @@ internal sealed partial class StreamNode : ExpressionNode, IObserver<object?>
             return;
         if (_plugin.Start(new(source))is { } accessor)
         {
-            _subscription = WeakObserverSubscription<object?>.Subscribe(accessor, this);
+            _subscription = accessor.Follow(this);
         }
         else
         {

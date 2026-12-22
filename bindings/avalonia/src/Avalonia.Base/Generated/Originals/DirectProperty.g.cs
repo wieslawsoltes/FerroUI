@@ -22,8 +22,8 @@ namespace Avalonia
             IsReadOnly = setter is null;
         }
 
-        public Func<TOwner, TValue> Getter { get; }
-        public Action<TOwner, TValue>? Setter { get; }
+        public Func<TOwner, TValue> Getter { get => System.Runtime.CompilerServices.Unsafe.As<Func<TOwner, TValue>>(_first!); private init => _first = value; }
+        public Action<TOwner, TValue>? Setter { get => System.Runtime.CompilerServices.Unsafe.As<Action<TOwner, TValue>?>(_second); private init => _second = value; }
 
         internal override void InvokeSetter(AvaloniaObject instance, BindingValue<TValue> value)
         {

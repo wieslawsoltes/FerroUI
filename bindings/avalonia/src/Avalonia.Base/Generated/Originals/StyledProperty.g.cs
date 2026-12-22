@@ -26,7 +26,7 @@ namespace Avalonia
             _singleDefaultValue = metadata.DefaultValue;
         }
 
-        public Func<TValue, bool>? ValidateValue { get; }
+        public Func<TValue, bool>? ValidateValue { get => Unsafe.As<Func<TValue, bool>?>(_first); private init => _first = value; }
 
         public StyledProperty<TValue> AddOwner<TOwner>(StyledPropertyMetadata<TValue>? metadata = null)
             where TOwner : AvaloniaObject
@@ -54,13 +54,13 @@ namespace Avalonia
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public TValue GetDefaultValue(Type type)
         {
-            return _singleDefaultValue.HasValue ? _singleDefaultValue.GetValueOrDefault()! : GetMetadata(type).DefaultValue;
+            return _singleDefaultValue.HasValue ? _singleDefaultValue.GetValueOrDefault()! : HasOneDefault ? TakeDefault() : GetMetadata(type).DefaultValue;
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public TValue GetDefaultValue(AvaloniaObject owner)
         {
-            return _singleDefaultValue.HasValue ? _singleDefaultValue.GetValueOrDefault()! : GetMetadata(owner).DefaultValue;
+            return _singleDefaultValue.HasValue ? _singleDefaultValue.GetValueOrDefault()! : HasOneDefault ? TakeDefault() : GetMetadata(owner).DefaultValue;
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -129,21 +129,10 @@ namespace Avalonia
         [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = TrimmingMessages.ImplicitTypeConversionSupressWarningMessage)]
         private bool ShouldSetValue(AvaloniaObject target, object? value, [NotNullWhen(true)] out TValue? converted)
         {
-            if (value != BindingOperations.DoNothing)
+            if (ShouldSet(target, value, out var v))
             {
-                if (value == UnsetValue)
-                {
-                    target.ClearValue(this);
-                }
-                else if (TypeUtilities.TryConvertImplicit(PropertyType, value, out var v))
-                {
-                    converted = (TValue)v!;
-                    return true;
-                }
-                else
-                {
-                    ThrowInvalidValue(Name, value, nameof(value));
-                }
+                converted = (TValue)v!;
+                return true;
             }
 
             converted = default;

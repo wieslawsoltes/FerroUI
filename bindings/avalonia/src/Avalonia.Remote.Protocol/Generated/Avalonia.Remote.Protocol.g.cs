@@ -31,6 +31,7 @@ namespace Avalonia.Remote.Protocol
         internal AvaloniaRemoteMessageGuidAttribute() { }
         public global::System.Guid Guid { get; }
     }
+    [global::System.Diagnostics.CodeAnalysis.RequiresUnreferencedCodeAttribute("Bson uses reflection")]
     internal partial class BsonStreamTransportConnection : global::Avalonia.Remote.Protocol.IAvaloniaRemoteTransportConnection, global::System.IDisposable
     {
         public void Start() { }
@@ -661,6 +662,7 @@ namespace Metsys.Bson
 
 namespace Metsys.Bson.Configuration
 {
+    [global::System.Diagnostics.CodeAnalysis.RequiresDynamicCodeAttribute("ExpressionNode requires dynamic code.")]
     public static unsafe partial class ExpressionHelper
     {
         public static string GetName(this global::System.Linq.Expressions.MemberExpression expression) => new global::Metsys.Bson.Configuration.ExpressionHelper.ExpressionNameVisitor().Visit(expression);

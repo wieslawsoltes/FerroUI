@@ -66,8 +66,39 @@ namespace Avalonia.LinuxFramebuffer
         ~FbdevOutput() { }
         public global::Avalonia.Platform.ILockedFramebuffer Lock(global::Avalonia.Platform.IRenderTarget.RenderTargetSceneInfo _, out global::Avalonia.Platform.Surfaces.FramebufferLockProperties properties) { nint __result; global::Avalonia.PixelSize __result2; int __result3; global::Avalonia.Vector __result4; global::Avalonia.Platform.PixelFormat __result5; int __result6; ulong __result7; global::Avalonia.Platform.Surfaces.FramebufferLockProperties __result8; FerroAbi.Check(FerroAbi.ferro_avalonia_fbdev_output_lock(FerroHandle, &__result, &__result2, &__result3, &__result4, &__result5, &__result6, &__result7, &__result8)); global::System.GC.KeepAlive(_ferro); properties = __result8; return new global::Avalonia.Platform.LockedFramebuffer(__result, __result2, __result3, __result4, __result5, (global::Avalonia.Platform.AlphaFormat)__result6, new global::FerroUI.Avalonia.Interop.FerroOwned(__result7).Release); }
     }
-    internal partial class LinuxFramebufferLifetime : global::Avalonia.Controls.ApplicationLifetimes.IControlledApplicationLifetime, global::Avalonia.Controls.ApplicationLifetimes.IApplicationLifetime, global::Avalonia.Controls.ApplicationLifetimes.ISingleViewApplicationLifetime, global::Avalonia.Controls.ApplicationLifetimes.ISingleTopLevelApplicationLifetime
+    internal unsafe partial class LinuxFramebufferLifetime : global::Avalonia.Controls.ApplicationLifetimes.IControlledApplicationLifetime, global::Avalonia.Controls.ApplicationLifetimes.IApplicationLifetime, global::Avalonia.Controls.ApplicationLifetimes.ISingleViewApplicationLifetime, global::Avalonia.Controls.ApplicationLifetimes.ISingleTopLevelApplicationLifetime, global::FerroUI.Avalonia.Interop.IFerroOwned
     {
+        internal global::FerroUI.Avalonia.Interop.FerroOwned _ferro;
+        internal LinuxFramebufferLifetime(ulong ferro) { _ferro = new(ferro); }
+        ulong global::FerroUI.Avalonia.Interop.IFerroOwned.FerroHandle => FerroHandle;
+        internal ulong FerroHandle => _ferro.Handle;
+        public LinuxFramebufferLifetime(global::Avalonia.LinuxFramebuffer.Output.IOutputBackend fb) : this(fb, null) { }
+        public LinuxFramebufferLifetime(global::Avalonia.LinuxFramebuffer.Output.IOutputBackend fb, global::Avalonia.LinuxFramebuffer.Input.IInputBackend? input) { ulong __result; { global::FerroUI.Avalonia.Interop.FerroElementBridge.Enter(); int __status = FerroAbi.ferro_avalonia_linux_framebuffer_lifetime_new(FerroBound.HandleOf(fb), (input is null ? 0 : FerroBound.HandleOf(input)), &__result); global::FerroUI.Avalonia.Interop.FerroElementBridge.Leave(); FerroAbi.Check(__status); } global::System.GC.KeepAlive(input); global::System.GC.KeepAlive(fb); _ferro = new(__result); }
+        public int ExitCode { get { int __result; FerroAbi.Check(FerroAbi.ferro_avalonia_linux_framebuffer_lifetime_exit_code(FerroHandle, &__result)); global::System.GC.KeepAlive(_ferro); return __result; } }
+        public global::Avalonia.Controls.Control? MainView { get { ulong __result; { global::FerroUI.Avalonia.Interop.FerroElementBridge.Enter(); int __status = FerroAbi.ferro_avalonia_linux_framebuffer_lifetime_main_view(FerroHandle, &__result); global::FerroUI.Avalonia.Interop.FerroElementBridge.Leave(); FerroAbi.Check(__status); } global::System.GC.KeepAlive(_ferro); return FerroObjects.Take<global::Avalonia.Controls.Control>(__result)!; } set { ulong __object0 = value?.FerroHandle ?? 0; { global::FerroUI.Avalonia.Interop.FerroElementBridge.Enter(); int __status = FerroAbi.ferro_avalonia_linux_framebuffer_lifetime_set_main_view(FerroHandle, __object0); global::FerroUI.Avalonia.Interop.FerroElementBridge.Leave(); FerroAbi.Check(__status); } global::System.GC.KeepAlive(value); global::System.GC.KeepAlive(_ferro); _ferro.Keep(0, value); } }
+        public global::Avalonia.Controls.TopLevel? TopLevel { get { ulong __result; { global::FerroUI.Avalonia.Interop.FerroElementBridge.Enter(); int __status = FerroAbi.ferro_avalonia_linux_framebuffer_lifetime_top_level(FerroHandle, &__result); global::FerroUI.Avalonia.Interop.FerroElementBridge.Leave(); FerroAbi.Check(__status); } global::System.GC.KeepAlive(_ferro); return FerroObjects.Take<global::Avalonia.Controls.TopLevel>(__result)!; } }
+        private global::System.EventHandler<global::Avalonia.Controls.ApplicationLifetimes.ControlledApplicationLifetimeExitEventArgs>? _exitHandlers;
+        private global::FerroUI.Avalonia.Interop.FerroEvent _exit;
+        public unsafe event global::System.EventHandler<global::Avalonia.Controls.ApplicationLifetimes.ControlledApplicationLifetimeExitEventArgs>? Exit { add { _exitHandlers += value; if (_exit is null) global::FerroUI.Avalonia.Interop.FerroEvent.OfArguments(ref _exit, this, FerroHandle, &FerroAbi.ferro_avalonia_linux_framebuffer_lifetime_exit).Said += SayExit; } remove => _exitHandlers -= value; }
+        private long SayExit(long number, string text)
+        {
+            if (_exitHandlers is not { } handlers) return number;
+            var said0 = new global::Avalonia.Controls.ApplicationLifetimes.ControlledApplicationLifetimeExitEventArgs((int)number);
+            handlers(this, said0);
+            return said0.ApplicationExitCode;
+        }
+        private global::System.EventHandler<global::Avalonia.Controls.ApplicationLifetimes.ControlledApplicationLifetimeStartupEventArgs>? _startupHandlers;
+        private global::FerroUI.Avalonia.Interop.FerroEvent _startup;
+        public unsafe event global::System.EventHandler<global::Avalonia.Controls.ApplicationLifetimes.ControlledApplicationLifetimeStartupEventArgs>? Startup { add { _startupHandlers += value; if (_startup is null) global::FerroUI.Avalonia.Interop.FerroEvent.OfArguments(ref _startup, this, FerroHandle, &FerroAbi.ferro_avalonia_linux_framebuffer_lifetime_startup).Said += SayStartup; } remove => _startupHandlers -= value; }
+        private long SayStartup(long number, string text)
+        {
+            if (_startupHandlers is not { } handlers) return 0;
+            var said0 = new global::Avalonia.Controls.ApplicationLifetimes.ControlledApplicationLifetimeStartupEventArgs(text.Split('\0')[..^1]);
+            handlers(this, said0);
+            return 0;
+        }
+        public void Shutdown(int exitCode) { { global::FerroUI.Avalonia.Interop.FerroElementBridge.Enter(); int __status = FerroAbi.ferro_avalonia_linux_framebuffer_lifetime_shutdown(FerroHandle, exitCode); global::FerroUI.Avalonia.Interop.FerroElementBridge.Leave(); FerroAbi.Check(__status); } global::System.GC.KeepAlive(_ferro); }
+        [global::System.Runtime.CompilerServices.SkipLocalsInit] public void Start(string[] args) { global::System.ArgumentNullException.ThrowIfNull(string.Concat(global::System.Linq.Enumerable.Select(args ?? [], static one => one + '\0'))); fixed (byte* string_0 = FerroBound.Utf8(string.Concat(global::System.Linq.Enumerable.Select(args ?? [], static one => one + '\0')), stackalloc byte[256], out long string_0_length)) { global::FerroUI.Avalonia.Interop.FerroElementBridge.Enter(); int __status = FerroAbi.ferro_avalonia_linux_framebuffer_lifetime_start(FerroHandle, string_0, string_0_length); global::FerroUI.Avalonia.Interop.FerroElementBridge.Leave(); FerroAbi.Check(__status); } global::System.GC.KeepAlive(_ferro); }
     }
     public partial class LinuxFramebufferPlatformOptions
     {

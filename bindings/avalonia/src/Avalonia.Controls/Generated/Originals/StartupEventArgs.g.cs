@@ -11,7 +11,7 @@ namespace Avalonia.Controls.ApplicationLifetimes
     {
         public ControlledApplicationLifetimeStartupEventArgs(IEnumerable<string> args)
         {
-            Args = args?.ToArray() ?? Array.Empty<string>();
+            Args = args is null ? [] : new List<string>(args).ToArray();
         }
     }
 }

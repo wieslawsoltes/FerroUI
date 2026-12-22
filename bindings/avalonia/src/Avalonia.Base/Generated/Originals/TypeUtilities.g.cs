@@ -13,24 +13,7 @@ namespace Avalonia.Utilities
 {
     public static partial class TypeUtilities
     {
-        private static readonly int[] Conversions =
-        {
-            0b101111111111101,
-            0b100001111111110,
-            0b101111111111111,
-            0b101111111111111,
-            0b101111111111111,
-            0b101111111111111,
-            0b101111111111111,
-            0b101111111111111,
-            0b101111111111111,
-            0b101111111111111,
-            0b101111111111101,
-            0b101111111111101,
-            0b101111111111101,
-            0b110000000000000,
-            0b111111111111111,
-        };
+        private static bool CanConvert(int from, int to) => from == to || from == 14 || to == 14 || from != 13 && to != 13 && (from != 1 || to is> 1 and < 10) && (to != 1 || from is> 1 and < 10);
         private static readonly int[] ImplicitConversions =
         {
             0b000000000000001,
@@ -49,37 +32,11 @@ namespace Avalonia.Utilities
             0b010000000000000,
             0b100000000000000,
         };
-        private static readonly Type[] InbuiltTypes =
+        private static int PlaceOf(Type type) => type.IsEnum ? -1 : Type.GetTypeCode(type) switch
         {
-            typeof(Boolean),
-            typeof(Char),
-            typeof(SByte),
-            typeof(Byte),
-            typeof(Int16),
-            typeof(UInt16),
-            typeof(Int32),
-            typeof(UInt32),
-            typeof(Int64),
-            typeof(UInt64),
-            typeof(Single),
-            typeof(Double),
-            typeof(Decimal),
-            typeof(DateTime),
-            typeof(String),
-        };
-        private static readonly Type[] NumericTypes =
-        {
-            typeof(Byte),
-            typeof(Decimal),
-            typeof(Double),
-            typeof(Int16),
-            typeof(Int32),
-            typeof(Int64),
-            typeof(SByte),
-            typeof(Single),
-            typeof(UInt16),
-            typeof(UInt32),
-            typeof(UInt64),
+            TypeCode.String => 14,
+            >= TypeCode.Boolean and <= TypeCode.DateTime and var code => (int)code - 3,
+            _ => -1
         };
         internal static object Number(IConvertible value, TypeCode to) => to switch
         {
@@ -98,22 +55,6 @@ namespace Avalonia.Utilities
             TypeCode.Decimal => value.ToDecimal(CultureInfo.InvariantCulture),
             _ => throw new InvalidCastException(),
         };
-        public static bool AcceptsNull(Type type)
-        {
-            return !type.IsValueType || IsNullableType(type);
-        }
-
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool AcceptsNull<T>()
-        {
-            return default(T)is null;
-        }
-
-        public static bool CanCast<T>(object? value)
-        {
-            return value is T || (value is null && AcceptsNull<T>());
-        }
-
         [RequiresUnreferencedCode(TrimmingMessages.TypeConversionRequiresUnreferencedCodeMessage)]
         public static bool TryConvert(Type to, object? value, CultureInfo? culture, out object? result)
         {
@@ -182,11 +123,10 @@ namespace Avalonia.Utilities
                 }
             }
 
-            var convertableFrom = Array.IndexOf(InbuiltTypes, from);
-            var convertableTo = Array.IndexOf(InbuiltTypes, toUnderl);
+            int convertableFrom = PlaceOf(from), convertableTo = PlaceOf(toUnderl);
             if (convertableFrom != -1 && convertableTo != -1)
             {
-                if ((Conversions[convertableFrom] & 1 << convertableTo) != 0)
+                if (CanConvert(convertableFrom, convertableTo))
                 {
                     try
                     {
@@ -248,8 +188,7 @@ namespace Avalonia.Utilities
                 return true;
             }
 
-            var convertableFrom = Array.IndexOf(InbuiltTypes, from);
-            var convertableTo = Array.IndexOf(InbuiltTypes, to);
+            int convertableFrom = PlaceOf(from), convertableTo = PlaceOf(to);
             if (convertableFrom != -1 && convertableTo != -1)
             {
                 if ((ImplicitConversions[convertableFrom] & 1 << convertableTo) != 0)
@@ -278,29 +217,6 @@ namespace Avalonia.Utilities
             return false;
         }
 
-        [RequiresUnreferencedCode(TrimmingMessages.TypeConversionRequiresUnreferencedCodeMessage)]
-        public static object? ConvertOrDefault(object? value, Type type, CultureInfo culture)
-        {
-            return TryConvert(type, value, culture, out var result) ? result : Default(type);
-        }
-
-        [RequiresUnreferencedCode(TrimmingMessages.ImplicitTypeConversionRequiresUnreferencedCodeMessage)]
-        public static object? ConvertImplicitOrDefault(object? value, Type type)
-        {
-            return TryConvertImplicit(type, value, out var result) ? result : Default(type);
-        }
-
-        [RequiresUnreferencedCode(TrimmingMessages.ImplicitTypeConversionRequiresUnreferencedCodeMessage)]
-        public static T ConvertImplicit<T>(object? value)
-        {
-            if (TryConvertImplicit(typeof(T), value, out var result))
-            {
-                return (T)result!;
-            }
-
-            throw new InvalidCastException($"Unable to convert object '{value ?? "(null)"}' of type '{value?.GetType()}' to type '{typeof(T)}'.");
-        }
-
         [UnconditionalSuppressMessage("Trimming", "IL2067", Justification = "We don't care about public ctors for the value types, and always return null for the ref types.")]
         public static object? Default(Type type)
         {
@@ -314,19 +230,7 @@ namespace Avalonia.Utilities
             }
         }
 
-        public static bool IsNumeric(Type type)
-        {
-            var underlyingType = Nullable.GetUnderlyingType(type);
-            if (underlyingType != null)
-            {
-                return IsNumeric(underlyingType);
-            }
-            else
-            {
-                return NumericTypes.Contains(type);
-            }
-        }
-
+        public static bool IsNumeric(Type type) => PlaceOf(Nullable.GetUnderlyingType(type) ?? type)is> 1 and < 13;
         [Flags]
         internal enum OperatorType
         {
@@ -334,44 +238,7 @@ namespace Avalonia.Utilities
             Explicit = 2
         }
 
-        private static bool IsNullableType(Type type)
-        {
-            return type.IsGenericType && type.GetGenericTypeDefinition() == typeof(Nullable<>);
-        }
-
-        internal static MethodInfo? FindTypeConversionOperatorMethod([DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicMethods)] Type fromType, Type toType, OperatorType operatorType)
-        {
-            const string implicitName = "op_Implicit";
-            const string explicitName = "op_Explicit";
-            bool allowImplicit = operatorType.HasAllFlags(OperatorType.Implicit);
-            bool allowExplicit = operatorType.HasAllFlags(OperatorType.Explicit);
-            foreach (MethodInfo method in fromType.GetMethods())
-            {
-                if (!method.IsSpecialName || method.ReturnType != toType)
-                {
-                    continue;
-                }
-
-                if (allowImplicit && method.Name == implicitName)
-                {
-                    return method;
-                }
-
-                if (allowExplicit && method.Name == explicitName)
-                {
-                    return method;
-                }
-            }
-
-            return null;
-        }
-
-        internal static bool IdentityEquals(object? a, object? b, Type type)
-        {
-            if (type.IsValueType || type == typeof(string))
-                return Equals(a, b);
-            else
-                return ReferenceEquals(a, b);
-        }
+        internal static MethodInfo? FindTypeConversionOperatorMethod([DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicMethods)] Type fromType, Type toType, OperatorType operatorType) => Array.Find(fromType.GetMethods(), method => method.IsSpecialName && method.ReturnType == toType && (operatorType.HasAllFlags(OperatorType.Implicit) && method.Name == "op_Implicit" || operatorType.HasAllFlags(OperatorType.Explicit) && method.Name == "op_Explicit"));
+        internal static bool IdentityEquals(object? a, object? b, Type type) => type.IsValueType || type == typeof(string) ? Equals(a, b) : ReferenceEquals(a, b);
     }
 }

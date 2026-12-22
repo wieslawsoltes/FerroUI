@@ -7,7 +7,7 @@ namespace FerroUI.Abi.Avalonia_Browser
     using FerroUI.Avalonia.Interop;
     internal static unsafe class FerroAbi
     {
-        internal const ulong Fingerprint = 17947423740651930651UL;
+        internal const ulong Fingerprint = 3851650697421773551UL;
         [global::System.Diagnostics.CodeAnalysis.FeatureSwitchDefinition(FerroNative.LinkedSwitch)] internal static bool IsLinked => false;
         private static readonly nint* s_table = FerroBound.Table(Fingerprint);
         internal static void Check(int status) { if (status != 0) FerroBound.Throw(status); }
@@ -15,10 +15,10 @@ namespace FerroUI.Abi.Avalonia_Browser
         internal static void CheckData(int status) { if (status != 0) FerroBound.ThrowData(status); }
         internal static void CheckArgument(int status) { if (status != 0) FerroBound.ThrowArgument(status); }
         internal static void CheckOperation(int status) { if (status != 0) FerroBound.ThrowOperation(status); }
-        internal static int ferro_avalonia_ferro_view_content(ulong @this, ulong* @out) => IsLinked ? Linked.ferro_avalonia_ferro_view_content(@this, @out) : ((delegate* unmanaged[Cdecl]<ulong, ulong*, int>)s_table[266])(@this, @out);
-        internal static int ferro_avalonia_ferro_view_new(byte* div_id, long div_id_length, ulong* @out) => IsLinked ? Linked.ferro_avalonia_ferro_view_new(div_id, div_id_length, @out) : ((delegate* unmanaged[Cdecl]<byte*, long, ulong*, int>)s_table[267])(div_id, div_id_length, @out);
-        internal static int ferro_avalonia_ferro_view_set_content(ulong @this, ulong value) => IsLinked ? Linked.ferro_avalonia_ferro_view_set_content(@this, value) : ((delegate* unmanaged[Cdecl]<ulong, ulong, int>)s_table[268])(@this, value);
-        internal static int ferro_avalonia_ferro_view_top_level(ulong @this, ulong* @out) => IsLinked ? Linked.ferro_avalonia_ferro_view_top_level(@this, @out) : ((delegate* unmanaged[Cdecl]<ulong, ulong*, int>)s_table[269])(@this, @out);
+        internal static int ferro_avalonia_ferro_view_content(ulong @this, ulong* @out) => IsLinked ? Linked.ferro_avalonia_ferro_view_content(@this, @out) : ((delegate* unmanaged[Cdecl]<ulong, ulong*, int>)s_table[290])(@this, @out);
+        internal static int ferro_avalonia_ferro_view_new(byte* div_id, long div_id_length, ulong* @out) => IsLinked ? Linked.ferro_avalonia_ferro_view_new(div_id, div_id_length, @out) : ((delegate* unmanaged[Cdecl]<byte*, long, ulong*, int>)s_table[291])(div_id, div_id_length, @out);
+        internal static int ferro_avalonia_ferro_view_set_content(ulong @this, ulong value) => IsLinked ? Linked.ferro_avalonia_ferro_view_set_content(@this, value) : ((delegate* unmanaged[Cdecl]<ulong, ulong, int>)s_table[292])(@this, value);
+        internal static int ferro_avalonia_ferro_view_top_level(ulong @this, ulong* @out) => IsLinked ? Linked.ferro_avalonia_ferro_view_top_level(@this, @out) : ((delegate* unmanaged[Cdecl]<ulong, ulong*, int>)s_table[293])(@this, @out);
 
         private static class Linked
         {

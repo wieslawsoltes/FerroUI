@@ -3,6 +3,9 @@
 // </auto-generated>
 #nullable enable annotations
 #pragma warning disable
+using FerroAbi = global::FerroUI.Abi.Avalonia_OpenGL.FerroAbi;
+using FerroBound = global::FerroUI.Avalonia.Interop.FerroBound;
+using GC = global::System.GC;
 
 namespace Avalonia.OpenGL
 {
@@ -11,18 +14,23 @@ namespace Avalonia.OpenGL
         public CompositionGlContextOptions() { }
         public global::System.Collections.Generic.IReadOnlyList<global::Avalonia.OpenGL.GlVersion>? GlProfiles { get; set; }
     }
-    public readonly partial record struct CompositionGlTextureInfo : global::System.IEquatable<global::Avalonia.OpenGL.CompositionGlTextureInfo>
+    public readonly unsafe partial record struct CompositionGlTextureInfo : global::System.IEquatable<global::Avalonia.OpenGL.CompositionGlTextureInfo>
     {
-        public CompositionGlTextureInfo(int TextureId, int Target, int InternalFormat, global::Avalonia.PixelSize Size) { this.TextureId = TextureId; this.Target = Target; this.InternalFormat = InternalFormat; this.Size = Size; }
-        public int TextureId { get; init; }
-        public int Target { get; init; }
-        public int InternalFormat { get; init; }
-        public global::Avalonia.PixelSize Size { get; init; }
+        internal readonly int _texture_id;
+        internal readonly int _target;
+        internal readonly int _internal_format;
+        internal readonly global::Avalonia.PixelSize _size;
+        public CompositionGlTextureInfo(int TextureId, int Target, int InternalFormat, global::Avalonia.PixelSize Size) { this._texture_id = TextureId; this._target = Target; this._internal_format = InternalFormat; this._size = Size; }
+        public int TextureId { get => _texture_id; init => _texture_id = value; }
+        public int Target { get => _target; init => _target = value; }
+        public int InternalFormat { get => _internal_format; init => _internal_format = value; }
+        public global::Avalonia.PixelSize Size { get => _size; init => _size = value; }
         public void Deconstruct(out int TextureId, out int Target, out int InternalFormat, out global::Avalonia.PixelSize Size) { TextureId = this.TextureId; Target = this.Target; InternalFormat = this.InternalFormat; Size = this.Size; }
     }
     public unsafe partial class GlBasicInfoInterface
     {
         public GlBasicInfoInterface(global::System.Func<string, nint> getProcAddress) { Initialize(getProcAddress); }
+        protected internal GlBasicInfoInterface() { }
         private delegate* unmanaged[Stdcall]<int, int*, void> _addr_GetIntegerv;
         private delegate* unmanaged[Stdcall]<int, float*, void> _addr_GetFloatv;
         private delegate* unmanaged[Stdcall]<int, nint> _addr_GetStringNative;
@@ -41,6 +49,7 @@ namespace Avalonia.OpenGL
         public nint GetStringNative(int v) => _addr_GetStringNative(v);
         public nint GetStringiNative(int v, int v1) => _addr_GetStringiNative(v, v1);
         public int GetError() => _addr_GetError();
+        public global::System.Collections.Generic.List<string> GetExtensions() => [.. global::System.Text.Encoding.UTF8.GetString(global::FerroUI.Avalonia.Interop.FerroImports.GlExtensions<byte>((nint)_addr_GetIntegerv, (nint)_addr_GetFloatv, (nint)_addr_GetStringNative, (nint)_addr_GetStringiNative, (nint)_addr_GetError)).Split('\0')[..^1]];
         public string? GetString(int v) => global::System.Runtime.InteropServices.Marshal.PtrToStringAnsi(GetStringNative(v));
         public string? GetString(int v, int index) => global::System.Runtime.InteropServices.Marshal.PtrToStringAnsi(GetStringiNative(v, index));
     }
@@ -59,7 +68,6 @@ namespace Avalonia.OpenGL
         public const int GL_CONTEXT_LOST = 1287;
         public const int GL_CONTEXT_PROFILE_MASK = 37158;
         public const int GL_CULL_FACE = 2884;
-        internal const int GL_DEDICATED_MEMORY_OBJECT_EXT = 38273;
         public const int GL_DEPTH24_STENCIL8 = 35056;
         public const int GL_DEPTH_ATTACHMENT = 36096;
         public const int GL_DEPTH_BUFFER_BIT = 256;
@@ -68,7 +76,6 @@ namespace Avalonia.OpenGL
         public const int GL_DEPTH_STENCIL = 34041;
         public const int GL_DEPTH_TEST = 2929;
         public const int GL_DEVICE_LUID_EXT = 38297;
-        internal const int GL_DEVICE_UUID_EXT = 38295;
         public const int GL_DRAW_FRAMEBUFFER = 36009;
         public const int GL_ELEMENT_ARRAY_BUFFER = 34963;
         public const int GL_EXTENSIONS = 7939;
@@ -78,13 +85,11 @@ namespace Avalonia.OpenGL
         public const int GL_FRAMEBUFFER_BINDING = 36006;
         public const int GL_FRAMEBUFFER_COMPLETE = 36053;
         public const int GL_GREATER = 516;
-        internal const int GL_HANDLE_TYPE_OPAQUE_FD_EXT = 38278;
         public const int GL_INFO_LOG_LENGTH = 35716;
         public const int GL_INVALID_ENUM = 1280;
         public const int GL_INVALID_FRAMEBUFFER_OPERATION = 1286;
         public const int GL_INVALID_OPERATION = 1282;
         public const int GL_INVALID_VALUE = 1281;
-        internal const int GL_LAYOUT_TRANSFER_SRC_EXT = 38290;
         public const int GL_LESS = 513;
         public const int GL_LINEAR = 9729;
         public const int GL_LINK_STATUS = 35714;
@@ -92,7 +97,6 @@ namespace Avalonia.OpenGL
         public const int GL_MINOR_VERSION = 33308;
         public const int GL_NEAREST = 9728;
         public const int GL_NO_ERROR = 0;
-        internal const int GL_NUM_DEVICE_UUIDS_EXT = 38294;
         public const int GL_NUM_EXTENSIONS = 33309;
         public const int GL_OUT_OF_MEMORY = 1285;
         public const int GL_READ_FRAMEBUFFER = 36008;
@@ -376,14 +380,18 @@ namespace Avalonia.OpenGL
         OpenGL = unchecked((int)0),
         OpenGLES = unchecked((int)1),
     }
-    public partial record struct GlVersion : global::System.IEquatable<global::Avalonia.OpenGL.GlVersion>
+    public unsafe partial record struct GlVersion : global::System.IEquatable<global::Avalonia.OpenGL.GlVersion>
     {
+        internal global::Avalonia.OpenGL.GlProfileType _type;
+        internal int _major;
+        internal int _minor;
+        internal bool _is_compatibility_profile;
         public GlVersion(global::Avalonia.OpenGL.GlProfileType type, int major, int minor) : this(type, major, minor, false) { }
-        public GlVersion(global::Avalonia.OpenGL.GlProfileType type, int major, int minor, bool isCompatibilityProfile) { this.Type = type; this.Major = major; this.Minor = minor; this.IsCompatibilityProfile = isCompatibilityProfile; }
-        public global::Avalonia.OpenGL.GlProfileType Type { get; }
-        public int Major { get; }
-        public int Minor { get; }
-        public bool IsCompatibilityProfile { get; }
+        public GlVersion(global::Avalonia.OpenGL.GlProfileType type, int major, int minor, bool isCompatibilityProfile) { this._type = type; this._major = major; this._minor = minor; this._is_compatibility_profile = isCompatibilityProfile; }
+        public global::Avalonia.OpenGL.GlProfileType Type { get => _type; }
+        public int Major { get => _major; }
+        public int Minor { get => _minor; }
+        public bool IsCompatibilityProfile { get => _is_compatibility_profile; }
     }
     [global::Avalonia.Metadata.NotClientImplementableAttribute()]
     public partial interface ICompositionGlContext : global::System.IAsyncDisposable
@@ -393,6 +401,18 @@ namespace Avalonia.OpenGL
          bool IsValidForInterop { get; }
          global::Avalonia.OpenGL.ICompositionGlTexture CreateTexture(global::Avalonia.Rendering.Composition.CompositionDrawingSurface surface, global::Avalonia.PixelSize size);
     }
+    internal sealed unsafe partial class FerroCompositionGlContext : global::Avalonia.OpenGL.ICompositionGlContext, global::FerroUI.Avalonia.Interop.IFerroOwned
+    {
+        internal readonly global::FerroUI.Avalonia.Interop.FerroOwned _ferro;
+        internal FerroCompositionGlContext(ulong ferro) { _ferro = new(ferro); }
+        internal ulong FerroHandle => _ferro.Handle;
+        ulong global::FerroUI.Avalonia.Interop.IFerroOwned.FerroHandle => FerroHandle;
+        public global::Avalonia.Rendering.Composition.Compositor Compositor { get { ulong __result; FerroAbi.Check(FerroAbi.ferro_avalonia_i_composition_gl_context_compositor(FerroHandle, &__result)); global::System.GC.KeepAlive(this); return ((global::Avalonia.Rendering.Composition.Compositor?)global::Avalonia.Rendering.Composition.CompositionObject.Of(__result))!; } }
+        public global::Avalonia.OpenGL.IGlContext GlContext { get { if (field is { } __kept) return __kept; ulong __result; FerroAbi.Check(FerroAbi.ferro_avalonia_i_composition_gl_context_gl_context(FerroHandle, &__result)); global::System.GC.KeepAlive(this); return field = (__result == 0 ? default(global::Avalonia.OpenGL.IGlContext) : new global::Avalonia.OpenGL.FerroGlContext(__result)); } }
+        public bool IsValidForInterop { get { byte __result; FerroAbi.Check(FerroAbi.ferro_avalonia_i_composition_gl_context_is_valid_for_interop(FerroHandle, &__result)); global::System.GC.KeepAlive(this); return __result != 0; } }
+        public global::Avalonia.OpenGL.ICompositionGlTexture CreateTexture(global::Avalonia.Rendering.Composition.CompositionDrawingSurface surface, global::Avalonia.PixelSize size) { ulong __result; FerroAbi.Check(FerroAbi.ferro_avalonia_i_composition_gl_context_create_texture(FerroHandle, FerroBound.NotNull(surface).FerroHandle, size, &__result)); global::System.GC.KeepAlive(surface); global::System.GC.KeepAlive(this); return (__result == 0 ? default(global::Avalonia.OpenGL.ICompositionGlTexture) : new global::Avalonia.OpenGL.FerroCompositionGlTexture(__result)); }
+        public global::System.Threading.Tasks.ValueTask DisposeAsync() { var __task = new global::System.Threading.Tasks.TaskCompletionSource<object>(global::System.Threading.Tasks.TaskCreationOptions.RunContinuationsAsynchronously); FerroAbi.Check(FerroAbi.ferro_avalonia_i_composition_gl_context_dispose_async(FerroHandle, global::FerroUI.Avalonia.Interop.FerroEvent.Ended, global::FerroUI.Avalonia.Interop.FerroKnown.Ends(__task, static handle => null), global::FerroUI.Avalonia.Interop.FerroEvent.Released)); global::System.GC.KeepAlive(this); return new(__task.Task); }
+    }
     [global::Avalonia.Metadata.NotClientImplementableAttribute()]
     public partial interface ICompositionGlTexture : global::System.IAsyncDisposable
     {
@@ -400,11 +420,32 @@ namespace Avalonia.OpenGL
          global::Avalonia.PixelSize Size { get; }
          global::Avalonia.OpenGL.ICompositionGlTextureLease BeginDraw();
     }
+    internal sealed unsafe partial class FerroCompositionGlTexture : global::Avalonia.OpenGL.ICompositionGlTexture, global::FerroUI.Avalonia.Interop.IFerroOwned
+    {
+        internal readonly global::FerroUI.Avalonia.Interop.FerroOwned _ferro;
+        internal FerroCompositionGlTexture(ulong ferro) { _ferro = new(ferro); }
+        internal ulong FerroHandle => _ferro.Handle;
+        ulong global::FerroUI.Avalonia.Interop.IFerroOwned.FerroHandle => FerroHandle;
+        public global::Avalonia.PixelSize Size { get { global::Avalonia.PixelSize __result; FerroAbi.Check(FerroAbi.ferro_avalonia_i_composition_gl_texture_size(FerroHandle, &__result)); global::System.GC.KeepAlive(this); return __result; } }
+        public bool IsReadyForDraw { get { byte __result; FerroAbi.Check(FerroAbi.ferro_avalonia_i_composition_gl_texture_is_ready_for_draw(FerroHandle, &__result)); global::System.GC.KeepAlive(this); return __result != 0; } }
+        public global::Avalonia.OpenGL.ICompositionGlTextureLease BeginDraw() { ulong __result; FerroAbi.Check(FerroAbi.ferro_avalonia_i_composition_gl_texture_begin_draw(FerroHandle, &__result)); global::System.GC.KeepAlive(this); return (__result == 0 ? default(global::Avalonia.OpenGL.ICompositionGlTextureLease) : new global::Avalonia.OpenGL.FerroCompositionGlTextureLease(__result)); }
+        public global::System.Threading.Tasks.ValueTask DisposeAsync() { var __task = new global::System.Threading.Tasks.TaskCompletionSource<object>(global::System.Threading.Tasks.TaskCreationOptions.RunContinuationsAsynchronously); FerroAbi.Check(FerroAbi.ferro_avalonia_i_composition_gl_texture_dispose_async(FerroHandle, global::FerroUI.Avalonia.Interop.FerroEvent.Ended, global::FerroUI.Avalonia.Interop.FerroKnown.Ends(__task, static handle => null), global::FerroUI.Avalonia.Interop.FerroEvent.Released)); global::System.GC.KeepAlive(this); return new(__task.Task); }
+    }
     [global::Avalonia.Metadata.NotClientImplementableAttribute()]
     public partial interface ICompositionGlTextureLease : global::System.IDisposable
     {
          global::Avalonia.OpenGL.CompositionGlTextureInfo TextureInfo { get; }
          global::System.Threading.Tasks.Task PresentAsync();
+    }
+    internal sealed unsafe partial class FerroCompositionGlTextureLease : global::Avalonia.OpenGL.ICompositionGlTextureLease, global::FerroUI.Avalonia.Interop.IFerroOwned
+    {
+        internal readonly global::FerroUI.Avalonia.Interop.FerroOwned _ferro;
+        internal FerroCompositionGlTextureLease(ulong ferro) { _ferro = new(ferro); }
+        internal ulong FerroHandle => _ferro.Handle;
+        ulong global::FerroUI.Avalonia.Interop.IFerroOwned.FerroHandle => FerroHandle;
+        public global::Avalonia.OpenGL.CompositionGlTextureInfo TextureInfo { get { global::Avalonia.OpenGL.CompositionGlTextureInfo __result; FerroAbi.Check(FerroAbi.ferro_avalonia_i_composition_gl_texture_lease_texture_info(FerroHandle, &__result)); global::System.GC.KeepAlive(this); return __result; } }
+        public global::System.Threading.Tasks.Task PresentAsync() { var __task = new global::System.Threading.Tasks.TaskCompletionSource<object>(global::System.Threading.Tasks.TaskCreationOptions.RunContinuationsAsynchronously); FerroAbi.Check(FerroAbi.ferro_avalonia_i_composition_gl_texture_lease_present_async(FerroHandle, global::FerroUI.Avalonia.Interop.FerroEvent.Ended, global::FerroUI.Avalonia.Interop.FerroKnown.Ends(__task, static handle => null), global::FerroUI.Avalonia.Interop.FerroEvent.Released)); global::System.GC.KeepAlive(this); return __task.Task; }
+        public void Dispose() { FerroAbi.Check(FerroAbi.ferro_avalonia_i_composition_gl_texture_lease_dispose(FerroHandle)); global::System.GC.KeepAlive(this); }
     }
     public partial interface ICompositionImportableOpenGlSharedTexture : global::Avalonia.Rendering.Composition.ICompositionImportableSharedGpuContextImage, global::System.IDisposable
     {
@@ -422,6 +463,25 @@ namespace Avalonia.OpenGL
          global::Avalonia.OpenGL.IGlContext? CreateSharedContext(global::System.Collections.Generic.IEnumerable<global::Avalonia.OpenGL.GlVersion>? preferredVersions = null);
          bool IsSharedWith(global::Avalonia.OpenGL.IGlContext context);
          global::System.IDisposable MakeCurrent();
+    }
+    internal sealed unsafe partial class FerroGlContext : global::Avalonia.OpenGL.IGlContext, global::FerroUI.Avalonia.Interop.IFerroOwned
+    {
+        internal readonly global::FerroUI.Avalonia.Interop.FerroOwned _ferro;
+        internal FerroGlContext(ulong ferro) { _ferro = new(ferro); }
+        internal ulong FerroHandle => _ferro.Handle;
+        ulong global::FerroUI.Avalonia.Interop.IFerroOwned.FerroHandle => FerroHandle;
+        public global::Avalonia.OpenGL.GlVersion Version { get { global::Avalonia.OpenGL.GlVersion __result; FerroAbi.Check(FerroAbi.ferro_avalonia_i_gl_context_version(FerroHandle, &__result)); global::System.GC.KeepAlive(this); return __result; } }
+        public global::Avalonia.OpenGL.GlInterface GlInterface { get { if (field is { } __kept) return __kept; using (EnsureCurrent()) return field = new global::Avalonia.OpenGL.GlInterface(Version, name => global::FerroUI.Avalonia.Interop.FerroImports.GlContextAddress(FerroHandle, global::System.Text.Encoding.UTF8.GetBytes(name))); } }
+        public int SampleCount { get { int __result; FerroAbi.Check(FerroAbi.ferro_avalonia_i_gl_context_sample_count(FerroHandle, &__result)); global::System.GC.KeepAlive(this); return __result; } }
+        public int StencilSize { get { int __result; FerroAbi.Check(FerroAbi.ferro_avalonia_i_gl_context_stencil_size(FerroHandle, &__result)); global::System.GC.KeepAlive(this); return __result; } }
+        public bool CanCreateSharedContext { get { byte __result; FerroAbi.Check(FerroAbi.ferro_avalonia_i_gl_context_can_create_shared_context(FerroHandle, &__result)); global::System.GC.KeepAlive(this); return __result != 0; } }
+        public bool IsLost { get { byte __result; FerroAbi.Check(FerroAbi.ferro_avalonia_i_gl_context_is_lost(FerroHandle, &__result)); global::System.GC.KeepAlive(this); return __result != 0; } }
+        public global::System.IDisposable MakeCurrent() { ulong __result; FerroAbi.Check(FerroAbi.ferro_avalonia_i_gl_context_make_current(FerroHandle, &__result)); global::System.GC.KeepAlive(this); return new FerroBound.Temporary(__result, null); }
+        public bool IsSharedWith(global::Avalonia.OpenGL.IGlContext context) { byte __result; FerroAbi.Check(FerroAbi.ferro_avalonia_i_gl_context_is_shared_with(FerroHandle, FerroBound.HandleOf(context), &__result)); global::System.GC.KeepAlive(context); global::System.GC.KeepAlive(this); return __result != 0; }
+        public global::Avalonia.OpenGL.IGlContext CreateSharedContext(global::System.Collections.Generic.IEnumerable<global::Avalonia.OpenGL.GlVersion>? preferredVersions) { global::System.ReadOnlySpan<global::Avalonia.OpenGL.GlVersion> _0 = FerroBound.Items((preferredVersions ?? [])); ulong __result; fixed (global::Avalonia.OpenGL.GlVersion* _0_first = _0) FerroAbi.Check(FerroAbi.ferro_avalonia_i_gl_context_create_shared_context(FerroHandle, (byte)(preferredVersions != null ? 1 : 0), _0_first, _0.Length, &__result)); global::System.GC.KeepAlive(this); return (__result == 0 ? this : new global::Avalonia.OpenGL.FerroGlContext(__result)); }
+        public global::System.IDisposable EnsureCurrent() { ulong __result; FerroAbi.Check(FerroAbi.ferro_avalonia_i_gl_context_ensure_current(FerroHandle, &__result)); global::System.GC.KeepAlive(this); return new FerroBound.Temporary(__result, null); }
+        public void Dispose() { FerroAbi.Check(FerroAbi.ferro_avalonia_i_gl_context_dispose(FerroHandle)); global::System.GC.KeepAlive(this); }
+        public object TryGetFeature(global::System.Type featureType) => null;
     }
     [global::Avalonia.Metadata.PrivateApiAttribute()]
     public partial interface IGlContextExternalObjectsFeature
@@ -460,6 +520,20 @@ namespace Avalonia.OpenGL
          void AcquireKeyedMutex(uint key);
          void ReleaseKeyedMutex(uint key);
     }
+    internal sealed unsafe partial class FerroGlExternalImageTexture : global::Avalonia.OpenGL.IGlExternalImageTexture, global::FerroUI.Avalonia.Interop.IFerroOwned
+    {
+        internal readonly global::FerroUI.Avalonia.Interop.FerroOwned _ferro;
+        internal FerroGlExternalImageTexture(ulong ferro) { _ferro = new(ferro); }
+        internal ulong FerroHandle => _ferro.Handle;
+        ulong global::FerroUI.Avalonia.Interop.IFerroOwned.FerroHandle => FerroHandle;
+        public int TextureId { get { int __result; FerroAbi.Check(FerroAbi.ferro_avalonia_i_gl_external_image_texture_texture_id(FerroHandle, &__result)); global::System.GC.KeepAlive(this); return __result; } }
+        public int InternalFormat { get { int __result; FerroAbi.Check(FerroAbi.ferro_avalonia_i_gl_external_image_texture_internal_format(FerroHandle, &__result)); global::System.GC.KeepAlive(this); return __result; } }
+        public int TextureType { get { int __result; FerroAbi.Check(FerroAbi.ferro_avalonia_i_gl_external_image_texture_texture_type(FerroHandle, &__result)); global::System.GC.KeepAlive(this); return __result; } }
+        public global::Avalonia.Platform.PlatformGraphicsExternalImageProperties Properties { get; init; }
+        public void AcquireKeyedMutex(uint key) { FerroAbi.Check(FerroAbi.ferro_avalonia_i_gl_external_image_texture_acquire_keyed_mutex(FerroHandle, key)); global::System.GC.KeepAlive(this); }
+        public void ReleaseKeyedMutex(uint key) { FerroAbi.Check(FerroAbi.ferro_avalonia_i_gl_external_image_texture_release_keyed_mutex(FerroHandle, key)); global::System.GC.KeepAlive(this); }
+        public void Dispose() { FerroAbi.Check(FerroAbi.ferro_avalonia_i_gl_external_image_texture_dispose(FerroHandle)); global::System.GC.KeepAlive(this); }
+    }
     [global::Avalonia.Metadata.PrivateApiAttribute()]
     public partial interface IGlExternalSemaphore : global::System.IDisposable
     {
@@ -467,6 +541,18 @@ namespace Avalonia.OpenGL
          void SignalTimelineSemaphore(global::Avalonia.OpenGL.IGlExternalImageTexture texture, ulong value);
          void WaitSemaphore(global::Avalonia.OpenGL.IGlExternalImageTexture texture);
          void WaitTimelineSemaphore(global::Avalonia.OpenGL.IGlExternalImageTexture texture, ulong value);
+    }
+    internal sealed unsafe partial class FerroGlExternalSemaphore : global::Avalonia.OpenGL.IGlExternalSemaphore, global::FerroUI.Avalonia.Interop.IFerroOwned
+    {
+        internal readonly global::FerroUI.Avalonia.Interop.FerroOwned _ferro;
+        internal FerroGlExternalSemaphore(ulong ferro) { _ferro = new(ferro); }
+        internal ulong FerroHandle => _ferro.Handle;
+        ulong global::FerroUI.Avalonia.Interop.IFerroOwned.FerroHandle => FerroHandle;
+        public void WaitSemaphore(global::Avalonia.OpenGL.IGlExternalImageTexture texture) { FerroAbi.Check(FerroAbi.ferro_avalonia_i_gl_external_semaphore_wait_semaphore(FerroHandle, FerroBound.HandleOf(texture))); global::System.GC.KeepAlive(texture); global::System.GC.KeepAlive(this); }
+        public void SignalSemaphore(global::Avalonia.OpenGL.IGlExternalImageTexture texture) { FerroAbi.Check(FerroAbi.ferro_avalonia_i_gl_external_semaphore_signal_semaphore(FerroHandle, FerroBound.HandleOf(texture))); global::System.GC.KeepAlive(texture); global::System.GC.KeepAlive(this); }
+        public void WaitTimelineSemaphore(global::Avalonia.OpenGL.IGlExternalImageTexture texture, ulong value) { FerroAbi.Check(FerroAbi.ferro_avalonia_i_gl_external_semaphore_wait_timeline_semaphore(FerroHandle, FerroBound.HandleOf(texture), value)); global::System.GC.KeepAlive(texture); global::System.GC.KeepAlive(this); }
+        public void SignalTimelineSemaphore(global::Avalonia.OpenGL.IGlExternalImageTexture texture, ulong value) { FerroAbi.Check(FerroAbi.ferro_avalonia_i_gl_external_semaphore_signal_timeline_semaphore(FerroHandle, FerroBound.HandleOf(texture), value)); global::System.GC.KeepAlive(texture); global::System.GC.KeepAlive(this); }
+        public void Dispose() { FerroAbi.Check(FerroAbi.ferro_avalonia_i_gl_external_semaphore_dispose(FerroHandle)); global::System.GC.KeepAlive(this); }
     }
     public partial interface IGlPlatformSurfaceRenderTargetFactory
     {
@@ -485,12 +571,16 @@ namespace Avalonia.OpenGL
     }
     public static unsafe partial class OpenGlCompositionInterop
     {
-        public static global::System.Threading.Tasks.ValueTask<global::Avalonia.OpenGL.ICompositionGlContext?> TryCreateCompatibleGlContextAsync(this global::Avalonia.Rendering.Composition.Compositor compositor, global::Avalonia.OpenGL.CompositionGlContextOptions? options = null) { return default!; }
+        public static global::System.Threading.Tasks.ValueTask<global::Avalonia.OpenGL.ICompositionGlContext?> TryCreateCompatibleGlContextAsync(this global::Avalonia.Rendering.Composition.Compositor compositor, global::Avalonia.OpenGL.CompositionGlContextOptions? options = null) { global::System.ReadOnlySpan<global::Avalonia.OpenGL.GlVersion> _0 = FerroBound.Items((options?.GlProfiles ?? [])); var __task = new global::System.Threading.Tasks.TaskCompletionSource<global::Avalonia.OpenGL.ICompositionGlContext>(global::System.Threading.Tasks.TaskCreationOptions.RunContinuationsAsynchronously); fixed (global::Avalonia.OpenGL.GlVersion* _0_first = _0) FerroAbi.Check(FerroAbi.ferro_avalonia_compositor_try_create_compatible_gl_context_async(FerroBound.NotNull(compositor).FerroHandle, (byte)(options?.GlProfiles != null ? 1 : 0), _0_first, _0.Length, global::FerroUI.Avalonia.Interop.FerroEvent.Ended, global::FerroUI.Avalonia.Interop.FerroKnown.Ends(__task, static handle => (handle == 0 ? default(global::Avalonia.OpenGL.ICompositionGlContext) : new global::Avalonia.OpenGL.FerroCompositionGlContext(handle))), global::FerroUI.Avalonia.Interop.FerroEvent.Released)); global::System.GC.KeepAlive(compositor); return new(__task.Task); }
     }
     public partial class OpenGlException : global::System.Exception
     {
         public OpenGlException(string? message) : base(message) { }
+        public global::System.Nullable<int> ErrorCode { get; }
+        public static global::Avalonia.OpenGL.OpenGlException GetFormattedEglException(string funcName, int errorCode) => new(global::System.Text.Encoding.UTF8.GetString(global::FerroUI.Avalonia.Interop.FerroImports.GlError<byte>(funcName, errorCode, true)), errorCode);
         public static global::Avalonia.OpenGL.OpenGlException GetFormattedException(string funcName, global::Avalonia.OpenGL.Egl.EglInterface egl) => global::Avalonia.OpenGL.OpenGlException.GetFormattedEglException(funcName, egl.GetError());
+        public static global::Avalonia.OpenGL.OpenGlException GetFormattedException(string funcName, global::Avalonia.OpenGL.GlInterface gl) => GetFormattedException(funcName, gl.GetError());
+        public static global::Avalonia.OpenGL.OpenGlException GetFormattedException(string funcName, int errorCode) => new(global::System.Text.Encoding.UTF8.GetString(global::FerroUI.Avalonia.Interop.FerroImports.GlError<byte>(funcName, errorCode, false)), errorCode);
     }
 }
 
@@ -515,18 +605,6 @@ namespace Avalonia.OpenGL.Controls
 
 namespace Avalonia.OpenGL.Egl
 {
-    internal partial class EglConfigInfo
-    {
-        public EglConfigInfo(nint config, global::Avalonia.OpenGL.GlVersion version, int surfaceType, int[] attributes, int sampleCount, int stencilSize, int api) { this.Config = config; this.Version = version; this.SurfaceType = surfaceType; this.Attributes = attributes; this.SampleCount = sampleCount; this.StencilSize = stencilSize; this.Api = api; }
-        protected internal EglConfigInfo() { }
-        public int Api { get; }
-        public int[] Attributes { get; }
-        public nint Config { get; }
-        public int SampleCount { get; }
-        public int StencilSize { get; }
-        public int SurfaceType { get; }
-        public global::Avalonia.OpenGL.GlVersion Version { get; }
-    }
     public delegate global::System.Nullable<nint> EglConfigProbeCallback(global::Avalonia.OpenGL.Egl.EglInterface egl, nint display, nint[] configs);
     public static unsafe partial class EglConsts
     {
@@ -634,6 +712,7 @@ namespace Avalonia.OpenGL.Egl
     }
     public partial class EglContext : global::Avalonia.OpenGL.IGlContext, global::Avalonia.Platform.IPlatformGraphicsContext, global::System.IDisposable, global::Avalonia.IOptionalFeatureProvider
     {
+        public bool CanCreateSharedContext { get => this.Display.SupportsSharing; }
         public global::System.IDisposable MakeCurrent() => this.MakeCurrent(this.OffscreenSurface);
     }
     public partial class EglContextOptions
@@ -669,9 +748,6 @@ namespace Avalonia.OpenGL.Egl
         public bool SupportsContextSharing { get; set; }
         public bool SupportsMultipleContexts { get; set; }
     }
-    internal static unsafe partial class EglDisplayUtils
-    {
-    }
     public enum EglErrors : int
     {
         EGL_SUCCESS = unchecked((int)12288),
@@ -689,9 +765,6 @@ namespace Avalonia.OpenGL.Egl
         EGL_BAD_NATIVE_PIXMAP = unchecked((int)12298),
         EGL_BAD_NATIVE_WINDOW = unchecked((int)12299),
         EGL_CONTEXT_LOST = unchecked((int)12302),
-    }
-    internal partial class EglExternalObjectsFeature : global::Avalonia.OpenGL.IGlContextExternalObjectsFeature
-    {
     }
     public abstract partial class EglGlPlatformImageSurfaceBase : global::Avalonia.OpenGL.Surfaces.IGlPlatformSurface, global::Avalonia.Platform.Surfaces.IPlatformRenderSurface
     {
@@ -811,6 +884,7 @@ namespace Avalonia.OpenGL.Egl
             { _addr_QueryDmaBufFormatsEXT = (delegate* unmanaged[Stdcall]<nint, int, int*, int*, int>)(getProcAddress("eglQueryDmaBufFormatsEXT") is not 0 and var at ? at : 0); }
             { _addr_QueryDmaBufModifiersEXT = (delegate* unmanaged[Stdcall]<nint, int, int, ulong*, bool*, int*, int>)(getProcAddress("eglQueryDmaBufModifiersEXT") is not 0 and var at ? at : 0); }
         }
+        internal nint AddressOf(string name) => name switch { "eglGetError" => (nint)_addr_GetError, "eglGetDisplay" => (nint)_addr_GetDisplay, "eglGetPlatformDisplayEXT" => (nint)_addr_GetPlatformDisplayExt, "eglInitialize" => (nint)_addr_Initialize, "eglTerminate" => (nint)_addr_Terminate, "eglGetProcAddress" => (nint)_addr_GetProcAddress, "eglBindAPI" => (nint)_addr_BindApi, "eglQueryAPI" => (nint)_addr_QueryApi, "eglChooseConfig" => (nint)_addr_ChooseConfig, "eglCreateContext" => (nint)_addr_CreateContext, "eglDestroyContext" => (nint)_addr_DestroyContext, "eglCreatePbufferSurface" => (nint)_addr_CreatePBufferSurface, "eglMakeCurrent" => (nint)_addr_MakeCurrent, "eglGetCurrentContext" => (nint)_addr_GetCurrentContext, "eglGetCurrentDisplay" => (nint)_addr_GetCurrentDisplay, "eglGetCurrentSurface" => (nint)_addr_GetCurrentSurface, "eglDestroySurface" => (nint)_addr_DestroySurface, "eglSwapBuffers" => (nint)_addr_SwapBuffers, "eglQuerySurface" => (nint)_addr_QuerySurface, "eglSetDamageRegionKHR" => (nint)_addr_SetDamageRegionKhr, "eglSwapBuffersWithDamageKHR" => (nint)_addr_SwapBuffersWithDamageKhr, "eglSwapBuffersWithDamageEXT" => (nint)_addr_SwapBuffersWithDamageExt, "eglSwapInterval" => (nint)_addr_SwapInterval, "eglCreateWindowSurface" => (nint)_addr_CreateWindowSurface, "eglBindTexImage" => (nint)_addr_BindTexImage, "eglGetConfigAttrib" => (nint)_addr_GetConfigAttrib, "eglWaitGL" => (nint)_addr_WaitGL, "eglWaitClient" => (nint)_addr_WaitClient, "eglWaitNative" => (nint)_addr_WaitNative, "eglQueryString" => (nint)_addr_QueryStringNative, "eglCreatePbufferFromClientBuffer" => (nint)_addr_CreatePbufferFromClientBuffer, "eglQueryDisplayAttribEXT" => (nint)_addr_QueryDisplayAttribExt, "eglQueryDeviceAttribEXT" => (nint)_addr_QueryDeviceAttribExt, "eglCreateImageKHR" => (nint)_addr_CreateImageKHR, "eglDestroyImageKHR" => (nint)_addr_DestroyImageKHR, "eglQueryDmaBufFormatsEXT" => (nint)_addr_QueryDmaBufFormatsEXT, "eglQueryDmaBufModifiersEXT" => (nint)_addr_QueryDmaBufModifiersEXT, _ => 0 };
         public int GetError() => _addr_GetError();
         public nint GetDisplay(nint nativeDisplay) => _addr_GetDisplay(nativeDisplay);
         public bool IsGetPlatformDisplayExtAvailable => _addr_GetPlatformDisplayExt != null;
@@ -866,6 +940,7 @@ namespace Avalonia.OpenGL.Egl
     public sealed partial class EglPlatformGraphics : global::Avalonia.Platform.IPlatformGraphics
     {
         public bool UsesSharedContext { get => false; }
+        public global::Avalonia.Platform.IPlatformGraphicsContext GetSharedContext() => throw new global::System.NotSupportedException();
     }
     public abstract partial class EglPlatformImageSurfaceRenderTargetBase : global::Avalonia.OpenGL.Surfaces.IGlPlatformSurfaceRenderTarget, global::System.IDisposable, global::Avalonia.Platform.Surfaces.IPlatformRenderSurfaceRenderTarget
     {
@@ -905,58 +980,32 @@ namespace Avalonia.OpenGL.Egl
 
 namespace Avalonia.OpenGL.Features
 {
-    internal unsafe partial class ExternalObjectsInterface
+    public unsafe partial class ExternalObjectsOpenGlExtensionFeature : global::Avalonia.OpenGL.IGlContextExternalObjectsFeature, global::FerroUI.Avalonia.Interop.IFerroOwned
     {
-        public ExternalObjectsInterface(global::System.Func<string, nint> getProcAddress) { Initialize(getProcAddress); }
-        protected internal ExternalObjectsInterface() { }
-        private delegate* unmanaged[Stdcall]<uint, ulong, int, int, void> _addr_ImportMemoryFdEXT;
-        private delegate* unmanaged[Stdcall]<uint, int, int, void> _addr_ImportSemaphoreFdEXT;
-        private delegate* unmanaged[Stdcall]<int, uint*, void> _addr_CreateMemoryObjectsEXT;
-        private delegate* unmanaged[Stdcall]<int, uint*, void> _addr_DeleteMemoryObjectsEXT;
-        private delegate* unmanaged[Stdcall]<uint, int, int*, void> _addr_MemoryObjectParameterivEXT;
-        private delegate* unmanaged[Stdcall]<int, int, int, int, int, uint, ulong, void> _addr_TexStorageMem2DEXT;
-        private delegate* unmanaged[Stdcall]<int, uint*, void> _addr_GenSemaphoresEXT;
-        private delegate* unmanaged[Stdcall]<int, uint*, void> _addr_DeleteSemaphoresEXT;
-        private delegate* unmanaged[Stdcall]<uint, uint, uint*, uint, int*, int*, void> _addr_WaitSemaphoreEXT;
-        private delegate* unmanaged[Stdcall]<uint, uint, uint*, uint, int*, int*, void> _addr_SignalSemaphoreEXT;
-        private delegate* unmanaged[Stdcall]<int, uint, byte*, void> _addr_GetUnsignedBytei_vEXT;
-        private delegate* unmanaged[Stdcall]<int, byte*, void> _addr_GetUnsignedBytevEXT;
-        private void Initialize(global::System.Func<string, nint> getProcAddress)
-        {
-            { _addr_ImportMemoryFdEXT = (delegate* unmanaged[Stdcall]<uint, ulong, int, int, void>)(getProcAddress("glImportMemoryFdEXT") is not 0 and var at ? at : 0); }
-            { _addr_ImportSemaphoreFdEXT = (delegate* unmanaged[Stdcall]<uint, int, int, void>)(getProcAddress("glImportSemaphoreFdEXT") is not 0 and var at ? at : 0); }
-            { _addr_CreateMemoryObjectsEXT = (delegate* unmanaged[Stdcall]<int, uint*, void>)(getProcAddress("glCreateMemoryObjectsEXT") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_CreateMemoryObjectsEXT")); }
-            { _addr_DeleteMemoryObjectsEXT = (delegate* unmanaged[Stdcall]<int, uint*, void>)(getProcAddress("glDeleteMemoryObjectsEXT") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_DeleteMemoryObjectsEXT")); }
-            { _addr_MemoryObjectParameterivEXT = (delegate* unmanaged[Stdcall]<uint, int, int*, void>)(getProcAddress("glMemoryObjectParameterivEXT") is not 0 and var at ? at : 0); }
-            { _addr_TexStorageMem2DEXT = (delegate* unmanaged[Stdcall]<int, int, int, int, int, uint, ulong, void>)(getProcAddress("glTexStorageMem2DEXT") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_TexStorageMem2DEXT")); }
-            { _addr_GenSemaphoresEXT = (delegate* unmanaged[Stdcall]<int, uint*, void>)(getProcAddress("glGenSemaphoresEXT") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_GenSemaphoresEXT")); }
-            { _addr_DeleteSemaphoresEXT = (delegate* unmanaged[Stdcall]<int, uint*, void>)(getProcAddress("glDeleteSemaphoresEXT") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_DeleteSemaphoresEXT")); }
-            { _addr_WaitSemaphoreEXT = (delegate* unmanaged[Stdcall]<uint, uint, uint*, uint, int*, int*, void>)(getProcAddress("glWaitSemaphoreEXT") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_WaitSemaphoreEXT")); }
-            { _addr_SignalSemaphoreEXT = (delegate* unmanaged[Stdcall]<uint, uint, uint*, uint, int*, int*, void>)(getProcAddress("glSignalSemaphoreEXT") is not 0 and var at ? at : throw new global::System.EntryPointNotFoundException("_addr_SignalSemaphoreEXT")); }
-            { _addr_GetUnsignedBytei_vEXT = (delegate* unmanaged[Stdcall]<int, uint, byte*, void>)(getProcAddress("glGetUnsignedBytei_vEXT") is not 0 and var at ? at : 0); }
-            { _addr_GetUnsignedBytevEXT = (delegate* unmanaged[Stdcall]<int, byte*, void>)(getProcAddress("glGetUnsignedBytevEXT") is not 0 and var at ? at : 0); }
-        }
-        public bool IsImportMemoryFdEXTAvailable => _addr_ImportMemoryFdEXT != null;
-        public void ImportMemoryFdEXT(uint memory, ulong size, int handleType, int fd) { if (_addr_ImportMemoryFdEXT == null) throw new global::System.EntryPointNotFoundException("ImportMemoryFdEXT"); _addr_ImportMemoryFdEXT(memory, size, handleType, fd); }
-        public bool IsImportSemaphoreFdEXTAvailable => _addr_ImportSemaphoreFdEXT != null;
-        public void ImportSemaphoreFdEXT(uint semaphore, int handleType, int fd) { if (_addr_ImportSemaphoreFdEXT == null) throw new global::System.EntryPointNotFoundException("ImportSemaphoreFdEXT"); _addr_ImportSemaphoreFdEXT(semaphore, handleType, fd); }
-        public void CreateMemoryObjectsEXT(int n, out uint memoryObjects) { fixed (uint* at_memoryObjects = &memoryObjects) _addr_CreateMemoryObjectsEXT(n, at_memoryObjects); }
-        public void DeleteMemoryObjectsEXT(int n, ref uint objects) { fixed (uint* at_objects = &objects) _addr_DeleteMemoryObjectsEXT(n, at_objects); }
-        public bool IsMemoryObjectParameterivEXTAvailable => _addr_MemoryObjectParameterivEXT != null;
-        public void MemoryObjectParameterivEXT(uint memoryObject, int pname, int* parameters) { if (_addr_MemoryObjectParameterivEXT == null) throw new global::System.EntryPointNotFoundException("MemoryObjectParameterivEXT"); _addr_MemoryObjectParameterivEXT(memoryObject, pname, parameters); }
-        public void TexStorageMem2DEXT(int target, int levels, int internalFormat, int width, int height, uint memory, ulong offset) => _addr_TexStorageMem2DEXT(target, levels, internalFormat, width, height, memory, offset);
-        public void GenSemaphoresEXT(int n, out uint semaphores) { fixed (uint* at_semaphores = &semaphores) _addr_GenSemaphoresEXT(n, at_semaphores); }
-        public void DeleteSemaphoresEXT(int n, ref uint semaphores) { fixed (uint* at_semaphores = &semaphores) _addr_DeleteSemaphoresEXT(n, at_semaphores); }
-        public void WaitSemaphoreEXT(uint semaphore, uint numBufferBarriers, uint* buffers, uint numTextureBarriers, int* textures, int* srcLayouts) => _addr_WaitSemaphoreEXT(semaphore, numBufferBarriers, buffers, numTextureBarriers, textures, srcLayouts);
-        public void SignalSemaphoreEXT(uint semaphore, uint numBufferBarriers, uint* buffers, uint numTextureBarriers, int* textures, int* dstLayouts) => _addr_SignalSemaphoreEXT(semaphore, numBufferBarriers, buffers, numTextureBarriers, textures, dstLayouts);
-        public bool IsGetUnsignedBytei_vEXTAvailable => _addr_GetUnsignedBytei_vEXT != null;
-        public void GetUnsignedBytei_vEXT(int target, uint index, byte* data) { if (_addr_GetUnsignedBytei_vEXT == null) throw new global::System.EntryPointNotFoundException("GetUnsignedBytei_vEXT"); _addr_GetUnsignedBytei_vEXT(target, index, data); }
-        public bool IsGetUnsignedBytevEXTAvailable => _addr_GetUnsignedBytevEXT != null;
-        public void GetUnsignedBytevEXT(int target, byte* data) { if (_addr_GetUnsignedBytevEXT == null) throw new global::System.EntryPointNotFoundException("GetUnsignedBytevEXT"); _addr_GetUnsignedBytevEXT(target, data); }
-    }
-    public partial class ExternalObjectsOpenGlExtensionFeature : global::Avalonia.OpenGL.IGlContextExternalObjectsFeature
-    {
-        public global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Platform.PlatformGraphicsExternalImageFormat> GetSupportedFormatsForExternalMemoryType(string type) => new global::Avalonia.Platform.PlatformGraphicsExternalImageFormat[1];
+        internal global::FerroUI.Avalonia.Interop.FerroOwned _ferro;
+        internal ExternalObjectsOpenGlExtensionFeature(ulong ferro) { _ferro = new(ferro); }
+        ulong global::FerroUI.Avalonia.Interop.IFerroOwned.FerroHandle => FerroHandle;
+        internal ulong FerroHandle => _ferro.Handle;
+        private byte[] ReadDeviceLuid() { byte* __room = stackalloc byte[16]; var __text = new FerroBound.List<byte>(__room, 16); byte __present = 1; int __status; do __status = FerroAbi.ferro_avalonia_i_gl_context_external_objects_feature_device_luid(FerroHandle, __text.Room, __text.Size, __text.Count, &__present); while (__text.Grow(__status)); FerroAbi.Check(__status); global::System.GC.KeepAlive(this); return __present != 0 ? __text.Take() : default(byte[]); }
+        public byte[]? DeviceLuid { get => _ferro.Kept(0) is byte[] known ? known : _ferro.Keep(0, ReadDeviceLuid()); }
+        private byte[] ReadDeviceUuid() { byte* __room = stackalloc byte[16]; var __text = new FerroBound.List<byte>(__room, 16); byte __present = 1; int __status; do __status = FerroAbi.ferro_avalonia_i_gl_context_external_objects_feature_device_uuid(FerroHandle, __text.Room, __text.Size, __text.Count, &__present); while (__text.Grow(__status)); FerroAbi.Check(__status); global::System.GC.KeepAlive(this); return __present != 0 ? __text.Take() : default(byte[]); }
+        public byte[]? DeviceUuid { get => _ferro.Kept(1) is byte[] known ? known : _ferro.Keep(1, ReadDeviceUuid()); }
+        [global::System.Runtime.CompilerServices.SkipLocalsInit] private global::System.Collections.Generic.IReadOnlyList<string> ReadSupportedExportableExternalImageTypes() { byte* __room = stackalloc byte[256]; var __text = new FerroBound.List<byte>(__room, 256); int __status; do __status = FerroAbi.ferro_avalonia_i_gl_context_external_objects_feature_supported_exportable_external_image_types(FerroHandle, __text.Room, __text.Size, __text.Count); while (__text.Grow(__status)); FerroAbi.Check(__status); global::System.GC.KeepAlive(this); return FerroBound.Split(__text.TakeText()); }
+        public global::System.Collections.Generic.IReadOnlyList<string> SupportedExportableExternalImageTypes { get => _ferro.Kept(2) is global::System.Collections.Generic.IReadOnlyList<string> known ? known : _ferro.Keep(2, ReadSupportedExportableExternalImageTypes()); }
+        [global::System.Runtime.CompilerServices.SkipLocalsInit] private global::System.Collections.Generic.IReadOnlyList<string> ReadSupportedExportableExternalSemaphoreTypes() { byte* __room = stackalloc byte[256]; var __text = new FerroBound.List<byte>(__room, 256); int __status; do __status = FerroAbi.ferro_avalonia_i_gl_context_external_objects_feature_supported_exportable_external_semaphore_types(FerroHandle, __text.Room, __text.Size, __text.Count); while (__text.Grow(__status)); FerroAbi.Check(__status); global::System.GC.KeepAlive(this); return FerroBound.Split(__text.TakeText()); }
+        public global::System.Collections.Generic.IReadOnlyList<string> SupportedExportableExternalSemaphoreTypes { get => _ferro.Kept(3) is global::System.Collections.Generic.IReadOnlyList<string> known ? known : _ferro.Keep(3, ReadSupportedExportableExternalSemaphoreTypes()); }
+        [global::System.Runtime.CompilerServices.SkipLocalsInit] private global::System.Collections.Generic.IReadOnlyList<string> ReadSupportedImportableExternalImageTypes() { byte* __room = stackalloc byte[256]; var __text = new FerroBound.List<byte>(__room, 256); int __status; do __status = FerroAbi.ferro_avalonia_i_gl_context_external_objects_feature_supported_importable_external_image_types(FerroHandle, __text.Room, __text.Size, __text.Count); while (__text.Grow(__status)); FerroAbi.Check(__status); global::System.GC.KeepAlive(this); return FerroBound.Split(__text.TakeText()); }
+        public global::System.Collections.Generic.IReadOnlyList<string> SupportedImportableExternalImageTypes { get => _ferro.Kept(4) is global::System.Collections.Generic.IReadOnlyList<string> known ? known : _ferro.Keep(4, ReadSupportedImportableExternalImageTypes()); }
+        [global::System.Runtime.CompilerServices.SkipLocalsInit] private global::System.Collections.Generic.IReadOnlyList<string> ReadSupportedImportableExternalSemaphoreTypes() { byte* __room = stackalloc byte[256]; var __text = new FerroBound.List<byte>(__room, 256); int __status; do __status = FerroAbi.ferro_avalonia_i_gl_context_external_objects_feature_supported_importable_external_semaphore_types(FerroHandle, __text.Room, __text.Size, __text.Count); while (__text.Grow(__status)); FerroAbi.Check(__status); global::System.GC.KeepAlive(this); return FerroBound.Split(__text.TakeText()); }
+        public global::System.Collections.Generic.IReadOnlyList<string> SupportedImportableExternalSemaphoreTypes { get => _ferro.Kept(5) is global::System.Collections.Generic.IReadOnlyList<string> known ? known : _ferro.Keep(5, ReadSupportedImportableExternalSemaphoreTypes()); }
+        global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Platform.PlatformGraphicsDrmFormat> global::Avalonia.OpenGL.IGlContextExternalObjectsFeature.SupportedDmaBufFormats { get { global::Avalonia.Platform.PlatformGraphicsDrmFormat* __room = stackalloc global::Avalonia.Platform.PlatformGraphicsDrmFormat[16]; var __text = new FerroBound.List<global::Avalonia.Platform.PlatformGraphicsDrmFormat>(__room, 16); byte __present = 1; int __status; do __status = FerroAbi.ferro_avalonia_i_gl_context_external_objects_feature_supported_dma_buf_formats(FerroHandle, __text.Room, __text.Size, __text.Count, &__present); while (__text.Grow(__status)); FerroAbi.Check(__status); global::System.GC.KeepAlive(this); return __present != 0 ? __text.Take() : default(global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Platform.PlatformGraphicsDrmFormat>); } }
+        public global::Avalonia.OpenGL.IGlExportableExternalImageTexture CreateImage(string type, global::Avalonia.PixelSize size, global::Avalonia.Platform.PlatformGraphicsExternalImageFormat format) => throw new global::System.NotSupportedException();
+        public global::Avalonia.OpenGL.IGlExportableExternalImageTexture CreateSemaphore(string type) => throw new global::System.NotSupportedException();
+        [global::System.Runtime.CompilerServices.SkipLocalsInit] public global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Platform.PlatformGraphicsExternalImageFormat> GetSupportedFormatsForExternalMemoryType(string type) { global::System.ArgumentNullException.ThrowIfNull(type); global::Avalonia.Platform.PlatformGraphicsExternalImageFormat* __room = stackalloc global::Avalonia.Platform.PlatformGraphicsExternalImageFormat[16]; var __text = new FerroBound.List<global::Avalonia.Platform.PlatformGraphicsExternalImageFormat>(__room, 16); int __status; fixed (byte* type_0 = FerroBound.Utf8(type, stackalloc byte[256], out long type_0_length)) do __status = FerroAbi.ferro_avalonia_i_gl_context_external_objects_feature_get_supported_formats_for_external_memory_type(FerroHandle, type_0, type_0_length, (int*)__text.Room, __text.Size, __text.Count); while (__text.Grow(__status)); FerroAbi.Check(__status); global::System.GC.KeepAlive(this); return __text.Take(); }
+        [global::System.Runtime.CompilerServices.SkipLocalsInit] public global::Avalonia.Rendering.Composition.CompositionGpuImportedImageSynchronizationCapabilities GetSynchronizationCapabilities(string imageHandleType) { global::System.ArgumentNullException.ThrowIfNull(imageHandleType); int __result; fixed (byte* imageHandleType_0 = FerroBound.Utf8(imageHandleType, stackalloc byte[256], out long imageHandleType_0_length)) FerroAbi.Check(FerroAbi.ferro_avalonia_i_gl_context_external_objects_feature_get_synchronization_capabilities(FerroHandle, imageHandleType_0, imageHandleType_0_length, &__result)); global::System.GC.KeepAlive(this); return (global::Avalonia.Rendering.Composition.CompositionGpuImportedImageSynchronizationCapabilities)__result; }
+        [global::System.Runtime.CompilerServices.SkipLocalsInit] public global::Avalonia.OpenGL.IGlExternalImageTexture ImportImage(global::Avalonia.Platform.IPlatformHandle handle, global::Avalonia.Platform.PlatformGraphicsExternalImageProperties properties) { global::System.ArgumentNullException.ThrowIfNull(handle); global::System.ReadOnlySpan<int> _1 = ((properties.DmaBufProperties?.PlaneFds) ?? []); global::System.ReadOnlySpan<uint> _2 = ((properties.DmaBufProperties?.PlaneStrides) ?? []); global::System.ReadOnlySpan<uint> _3 = ((properties.DmaBufProperties?.PlaneOffsets) ?? []); ulong __result; fixed (byte* handle_0 = FerroBound.Utf8(handle.HandleDescriptor, stackalloc byte[256], out long handle_0_length)) fixed (int* _1_first = _1) fixed (uint* _2_first = _2) fixed (uint* _3_first = _3) FerroAbi.Check(FerroAbi.ferro_avalonia_i_gl_context_external_objects_feature_import_image(FerroHandle, handle.Handle, (byte)(handle.HandleDescriptor != null ? 1 : 0), handle_0, handle_0_length, properties.Width, properties.Height, (int)properties.Format, properties.MemorySize, properties.MemoryOffset, (byte)(properties.TopLeftOrigin ? 1 : 0), (byte)((properties.VulkanProperties?.IsDedicatedAllocation).HasValue ? 1 : 0), (byte)((properties.VulkanProperties?.IsDedicatedAllocation).GetValueOrDefault() ? 1 : 0), (byte)((properties.DmaBufProperties?.DrmFormat).HasValue ? 1 : 0), (properties.DmaBufProperties?.DrmFormat).GetValueOrDefault(), (properties.DmaBufProperties?.DrmModifier ?? default), (properties.DmaBufProperties?.PlaneCount ?? default), (byte)((properties.DmaBufProperties?.PlaneFds) != null ? 1 : 0), _1_first, _1.Length, (byte)((properties.DmaBufProperties?.PlaneStrides) != null ? 1 : 0), _2_first, _2.Length, (byte)((properties.DmaBufProperties?.PlaneOffsets) != null ? 1 : 0), _3_first, _3.Length, &__result)); global::System.GC.KeepAlive(this); return (__result == 0 ? default(global::Avalonia.OpenGL.IGlExternalImageTexture) : new global::Avalonia.OpenGL.FerroGlExternalImageTexture(__result) { Properties = properties }); }
+        [global::System.Runtime.CompilerServices.SkipLocalsInit] public global::Avalonia.OpenGL.IGlExternalSemaphore ImportSemaphore(global::Avalonia.Platform.IPlatformHandle handle) { global::System.ArgumentNullException.ThrowIfNull(handle); ulong __result; fixed (byte* handle_0 = FerroBound.Utf8(handle.HandleDescriptor, stackalloc byte[256], out long handle_0_length)) FerroAbi.Check(FerroAbi.ferro_avalonia_i_gl_context_external_objects_feature_import_semaphore(FerroHandle, handle.Handle, (byte)(handle.HandleDescriptor != null ? 1 : 0), handle_0, handle_0_length, &__result)); global::System.GC.KeepAlive(this); return (__result == 0 ? default(global::Avalonia.OpenGL.IGlExternalSemaphore) : new global::Avalonia.OpenGL.FerroGlExternalSemaphore(__result)); }
+        public static global::Avalonia.OpenGL.Features.ExternalObjectsOpenGlExtensionFeature? TryCreate(global::Avalonia.OpenGL.IGlContext context) { global::System.ArgumentNullException.ThrowIfNull(context); ulong __result; FerroAbi.Check(FerroAbi.ferro_avalonia_i_gl_context_external_objects_feature_try_create(global::FerroUI.Avalonia.Interop.FerroKnown.Keep(context.GlInterface), global::FerroUI.Avalonia.Interop.FerroKnown.Keep((context as global::Avalonia.OpenGL.Egl.EglContext)?.EglInterface), (void*)(nint)global::System.Runtime.InteropServices.GCHandle.Alloc(context, global::System.Runtime.InteropServices.GCHandleType.Weak), &__result)); return (__result == 0 ? default(global::Avalonia.OpenGL.Features.ExternalObjectsOpenGlExtensionFeature) : new global::Avalonia.OpenGL.Features.ExternalObjectsOpenGlExtensionFeature(__result)); }
     }
 }
 

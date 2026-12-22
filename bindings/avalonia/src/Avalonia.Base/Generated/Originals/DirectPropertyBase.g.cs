@@ -23,6 +23,14 @@ namespace Avalonia
             Owner = ownerType;
         }
 
+        public Type Owner
+        {
+            get => OwnerType;
+            private init
+            {
+            }
+        }
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public new DirectPropertyMetadata<TValue> GetMetadata(Type type) => CastMetadata(base.GetMetadata(type));
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
