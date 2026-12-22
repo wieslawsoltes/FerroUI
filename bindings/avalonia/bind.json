@@ -31,7 +31,8 @@
     "Avalonia.Controls.Primitives.CalendarBlackoutDatesCollection.Contains(DateTime)": "contains_date",
     "Avalonia.Controls.Primitives.CalendarBlackoutDatesCollection.Contains(DateTime,DateTime)": "contains_dates",
     "Avalonia.LinuxFramebuffer.FbdevOutput.new(FbDevOutputOptions)": "new_options",
-    "Avalonia.Rendering.Composition.Animations.ImplicitAnimationCollection.Lookup(String)": "try_get_value"
+    "Avalonia.Rendering.Composition.Animations.ImplicitAnimationCollection.Lookup(String)": "try_get_value",
+    "Avalonia.X11.XEmbedPlug.Create(IntPtr)": "create_in"
   },
   "net": {
     "Avalonia.Media.GlyphRun.TryCreateImmutableGlyphRunReference()": "{ var picture = global::FerroUI.Avalonia.Interop.FerroImports.GlyphRunPicture(FerroHandle); global::System.GC.KeepAlive(this); return picture == 0 ? null : new global::Avalonia.Media.ImmutableGlyphRunReference(picture); }",
@@ -172,7 +173,12 @@
     "Avalonia.LinuxFramebuffer.Input.EvDev.EvDevBackend.SetInputRoot(IInputRoot)": "=> throw new global::System.NotSupportedException(\"FerroUI gives the input to the window of the application itself.\");",
     "Avalonia.LinuxFramebuffer.Input.LibInput.LibInputBackend.Initialize(IScreenInfoProvider,Action`1)": "=> throw new global::System.NotSupportedException(\"FerroUI starts the input itself, with the window of the application.\");",
     "Avalonia.LinuxFramebuffer.Input.LibInput.LibInputBackend.SetInputRoot(IInputRoot)": "=> throw new global::System.NotSupportedException(\"FerroUI gives the input to the window of the application itself.\");",
-    "Avalonia.Browser.AvaloniaView.new(JSObject)": "{ global::System.ArgumentNullException.ThrowIfNull(host); ulong made; var (page, name) = (global::System.Runtime.InteropServices.JavaScript.JSHost.GlobalThis, \"ferroui-object-\" + host.GetHashCode()); page.SetProperty(name, host); try { global::FerroUI.Avalonia.Interop.FerroNative.Check(global::FerroUI.Avalonia.Interop.FerroImports.BrowserView(host.GetHashCode(), &made)); } finally { page.SetProperty(name, (string)null); } _ferro = new(made); }"
+    "Avalonia.Browser.AvaloniaView.new(JSObject)": "{ global::System.ArgumentNullException.ThrowIfNull(host); ulong made; var (page, name) = (global::System.Runtime.InteropServices.JavaScript.JSHost.GlobalThis, \"ferroui-object-\" + host.GetHashCode()); page.SetProperty(name, host); try { global::FerroUI.Avalonia.Interop.FerroNative.Check(global::FerroUI.Avalonia.Interop.FerroImports.BrowserView(host.GetHashCode(), &made)); } finally { page.SetProperty(name, (string)null); } _ferro = new(made); }",
+    "Avalonia.X11.XEmbedPlug.Content()": "{ ulong root; FerroAbi.Check(FerroAbi.ferro_avalonia_x_embed_plug_root(FerroHandle, &root)); global::System.GC.KeepAlive(_ferro); return global::Avalonia.FerroObjects.Take<global::Avalonia.Controls.Embedding.EmbeddableControlRoot>(root)!.Content; }",
+    "Avalonia.AvaloniaX11PlatformExtensions.InitializeX11Platform(X11PlatformOptions)": "{ ((global::Avalonia.IFerroOptions)(options ?? new global::Avalonia.X11PlatformOptions())).Give(); global::Avalonia.FerroPlatform.Start(global::FerroUI.Avalonia.Interop.FerroWindowings.X11); }",
+    "Avalonia.X11.XEmbedPlug.set_Content()": "{ ulong root; FerroAbi.Check(FerroAbi.ferro_avalonia_x_embed_plug_root(FerroHandle, &root)); global::System.GC.KeepAlive(_ferro); global::Avalonia.FerroObjects.Take<global::Avalonia.Controls.Embedding.EmbeddableControlRoot>(root)!.Content = value; }",
+    "Avalonia.X11.Interop.GtkInteropHelper.RunOnGlibThread(Func`1)": "{ var task = new global::System.Threading.Tasks.TaskCompletionSource<object>(); var done = task.Task.ContinueWith(there => there.Exception is { InnerException: var none } ? throw new global::System.ComponentModel.Win32Exception(none.Message) : cb(), global::System.Threading.CancellationToken.None, global::System.Threading.Tasks.TaskContinuationOptions.ExecuteSynchronously, global::System.Threading.Tasks.TaskScheduler.Default); FerroAbi.Check(FerroAbi.ferro_avalonia_gtk_interop_helper_run_on_glib_thread(global::FerroUI.Avalonia.Interop.FerroEvent.Ended, global::FerroUI.Avalonia.Interop.FerroKnown.Ends(task, static _ => null), global::FerroUI.Avalonia.Interop.FerroEvent.Released)); return done; }",
+    "Avalonia.LinuxFramebuffer.Output.DrmCard.GetResources(Boolean)": "=> new(Fd, connectorsForceProbe);"
   },
   "owned": [
     "Avalonia.Controls.FlatColorPalette",
@@ -274,7 +280,8 @@
     "Avalonia.Rendering.Composition.Animations.KeyFrameAnimation",
     "Avalonia.Rendering.Composition.Transport.CompositionBatch",
     "Avalonia.Harfbuzz.HarfBuzzTextShaper",
-    "Avalonia.Browser.AvaloniaView"
+    "Avalonia.Browser.AvaloniaView",
+    "Avalonia.X11.XEmbedPlug"
   ],
   "inline": [
     "Avalonia.Input.KeyGesture",
@@ -480,6 +487,10 @@
       "ferro_selecting_items_control_selected_index",
       "ferro_selecting_items_control_set_selected_index",
       "ferro_control_automation_peer_create_peer_for_element"
+    ],
+    "Avalonia.X11": [
+      "ferro_avalonia_x_embed_plug_root",
+      "ferro_avalonia_gtk_interop_helper_run_on_glib_thread"
     ]
   },
   "through": {},
