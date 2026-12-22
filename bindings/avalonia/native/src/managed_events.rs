@@ -647,6 +647,8 @@ pub const MEMBER_VISUAL_IMPLEMENTED: i32 = 132;
 pub const MEMBER_VISUAL_POINT_HIT: i32 = 133;
 pub const MEMBER_VISUAL_GEOMETRY_HIT: i32 = 134;
 pub const MEMBER_INPUT_ELEMENT_NEXT_ELEMENT: i32 = 135;
+pub const MEMBER_TOP_LEVEL_PLATFORM_POINT_TO_SCREEN: i32 = 136;
+pub const MEMBER_TOP_LEVEL_PLATFORM_POINT_TO_CLIENT: i32 = 137;
 
 /// The number of the first member of a handler (`DefaultMenuInteractionHandler` of `handlers`), above those of `members`.
 pub const HANDLER: i32 = 16384;

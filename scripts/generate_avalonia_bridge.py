@@ -602,6 +602,7 @@ LAID = {
     "f64": ("f64", "double", 1),
     "i32": ("i32", "int", 1),
     "Point": ("ferroui_base::Point", "global::Avalonia.Point", 2),
+    "PixelPoint": ("ferroui_base::PixelPoint", "global::Avalonia.PixelPoint", 1),
     "Decimal": ("ferroui_base::utilities::Decimal", "decimal", 2),
     "Option<Decimal>": ("Option<ferroui_base::utilities::Decimal>", "decimal?", 3, "*{0} != 0 ? *(decimal*)({0} + 1) : null", "*{0} = {1} is null ? 0 : 1; *(decimal*)({0} + 1) = {1} ?? 0;"),
     "NavigationType": ("ferroui_controls::NavigationType", "global::Avalonia.Controls.NavigationType", 1),
