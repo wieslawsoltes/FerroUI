@@ -36,6 +36,16 @@ pub(crate) fn told(this: &Visual, member: i32, args: &dyn IRoutedEventArgs) -> b
     asked(this.upcast(), BY_EVENT_MEMBER + member, this, args).is_some()
 }
 
+/// Tells .NET an event of an object that has the arguments of a routed one, by its number in `members`.
+pub(crate) fn signal<E: IRoutedEventArgs>(object: &Ref<FerroObject>, member: i32) -> impl Fn(&E) + 'static {
+    let weak = object.downgrade();
+    move |args| {
+        if let Some(object) = weak.upgrade().and_then(|object| object.cast::<Visual>()) {
+            told(&object, member, args);
+        }
+    }
+}
+
 /// The slots of a class that has the members, and what the class of FerroUI does itself.
 macro_rules! members_of {
     ($module:ident, $class:ty) => {

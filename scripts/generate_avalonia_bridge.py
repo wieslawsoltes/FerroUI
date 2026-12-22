@@ -475,6 +475,8 @@ def called_line(call: "Call", entry: str) -> str:
             given.append(f"ItemAt({one})" if turned == "item" else one)
         elif turned == "string":
             given.append(f"System.Text.Encoding.UTF8.GetString({values[0]})")
+        elif turned.endswith("Exception"):
+            given.append(f"new {turned}({'null, ' if 'OutOfRange' in turned else ''}System.Text.Encoding.UTF8.GetString({values[0]}))")
         elif turned == "this":
             given.append(names)
         elif turned == "out":
@@ -500,6 +502,9 @@ def called_line(call: "Call", entry: str) -> str:
         return f"{before}{said};"
     if is_said:
         return f"{before}{said}; return {answer};"
+    if answer.startswith("throw "):
+        thrown, when = answer.removeprefix("throw ").split(" if ")
+        return f"{before}{said}; if (args.{when}) throw args.{thrown}; return 0;"
     if made:
         return f"{before}{said}; return args.{answer}{' ? 1 : 0' if returned == 'int' else ''};"
     if asked:
@@ -515,10 +520,10 @@ def called_line(call: "Call", entry: str) -> str:
 def csharp_called(classes: dict, calls: list) -> list:
     """The members of a class FerroUI calls with a function for them (`called`), by the name of the call: a member, `X?` for something that is called where it is
     there, and what it takes: arguments of the call by their names, `Type:name` one as another type, `Type:a,b` a value made of several, `string:name` a text,
-    `item:name` the item at an index, `first:name` the first of several numbers, `out:name` an object the member gives, by the number FerroUI has for it, and
+    `XException:name` an error with that text, `item:name` the item at an index, `first:name` the first of several numbers, `out:name` an object the member gives, by the number FerroUI has for it, and
     `this:X` a member of the class. For an element FerroUI names by its place,
     nothing happens when it has no object. A word that ends with `EventArgs` makes those of the others. The answer after `>` is a value, a member of the arguments,
-    `bool` or `text` for a number that says that, or the type of an element. A call for several things has an entry for each, by its number or its name; `null` is a call without what it is for."""
+    `bool` or `text` for a number that says that, or the type of an element; `throw X if Y` throws a member of the arguments where another says so. A call for several things has an entry for each, by its number or its name; `null` is a call without what it is for."""
     known, out = {call.name: call for call in calls}, []
     for full, members in classes.items():
         space, name = full.rsplit(".", 1)
@@ -838,7 +843,7 @@ def rust_members(table: dict) -> list:
     out += ["        _ => false,", "    }", "}", ""]
     out += ["/// Runs a member that takes an event (`routed` in `members`), as [`call_member`].", "pub(crate) fn call_member_by(object: &FerroObject, member: i32, args: &dyn IRoutedEventArgs) -> bool {", "    match member {"]
     for m in table["members"]:
-        if "routed" in m:
+        if "routed" in m and not m.get("signal"):
             args = "Some(args.as_routed_event_args())" if m["args"] == "RoutedEventArgs" else f"args.downcast_ref::<{m['args']}>()"
             out += [*("        " + attribute for attribute in [feature_of(table, m["class"])] if attribute),
                     f"        MEMBER_{upper(m['class'])}_{m['slot'].upper()} => object.downcast_ref::<{m['class']}>().zip({args}).map(|(this, e)| (original(this).{m['slot']})(this, e)).is_some(),"]
@@ -872,8 +877,10 @@ def rust_members(table: dict) -> list:
     for m in signals:
         number = number_of(m)
         # One with a number: that is above the number of the member. One with values of a type gives them where they lie.
-        handler = (f"{{ let tell = crate::managed_input::signal_values(object, {number}); move |e| tell([{', '.join(m['values'][1:])}]) }}" if "values" in m
+        # A list of them is there for the call.
+        handler = (f"{{ let tell = crate::managed_input::signal_{'lists' if m['values'][0].endswith('[]') else 'values'}(object, {number}); move |e| tell([{', '.join(m['values'][1:])}]) }}" if "values" in m
                    else f"{{ let tell = crate::managed_input::signal_with(object, {number}); move |{'e' if 'e.' in m['value'] else '_'}| tell({m['value']}) }}" if "value" in m
+                   else f"crate::by_event::signal::<{m['args']}>(object, {number})" if "routed" in m
                    else f"crate::managed_input::signal(object, {number})")
         # A crate beside the controls gives what ends the subscription when it is disposed of.
         made = f"this.{m['slot']}({handler})"
@@ -1001,6 +1008,11 @@ def csharp_with_values(members: list) -> list:
         if "parameters" in m:
             out.append(f"                case {i}: {m['name']}({m.get('args', '')}); {m['after'] + '; ' if 'after' in m else ''}break;")
             continue
+        if "values" in m and m["values"][0].endswith("[]"):
+            # The values of a list lie in the form FerroUI has them in.
+            taken = [m["first"]] * ("first" in m) + [f"FerroAbi.FerroBase{m['values'][0][:-2]}.List(given[{2 * at}], given[{2 * at + 1}])" for at in range(len(m["values"]) - 1)]
+            out.append(f"                case {i}: {{ var given = System.Runtime.InteropServices.MemoryMarshal.Cast<double, nint>(values); {handlers_of(m)}?.Invoke(this, new {m['args']}({', '.join(taken)})); break; }}")
+            continue
         kind = "global::Avalonia." + KIND_TYPES[m["changes"] if "changes" in m else m["values"][0]]
         given = f"System.Runtime.InteropServices.MemoryMarshal.Cast<double, {kind}>(values)"
         if "changes" in m:
@@ -1018,7 +1030,7 @@ def handlers_of(member: dict) -> str:
 
 def signal_args(member: dict) -> str:
     """The type of what the member takes that raises such an event, nothing for one that takes nothing."""
-    return member["args"] if "values" in member else re.sub(r"^new (\w+)\(.*$", r"\1", member.get("args", "")).removesuffix(".Empty")
+    return member["args"] if "values" in member or "routed" in member else re.sub(r"^new (\w+)\(.*$", r"\1", member.get("args", "")).removesuffix(".Empty")
 
 
 def csharp_signals(signals: list) -> list:
@@ -1075,7 +1087,7 @@ def csharp_member_classes(table: dict, package: str) -> list:
         out += [f"        {access_of(table['members'][i])} void {member}({f'{taken}? e' if taken else ''}){'' if 'abstract' in access_of(table['members'][i]) else f' => FerroElementBridge.CallMember(FerroHandle, {i})'};" for i, member, taken in members]
         out += [csharp_laid(i, m, access_of(m)) for i, m in with_values if is_laid(m)]
         out += [laid_declared(m) for _, m in with_values if back_of(m)]
-        out += [f"        {access_of(m)} void {m['name']}({m['args']} {m.get('taken', 'e')}) => ByEvent(this, this, {m.get('taken', 'e')}, FerroByEvent.Member + {i}, {m['routed']});" for i, m in routed]
+        out += [f"        {access_of(m)} void {m['name']}({m['args']} {m.get('taken', 'e')}) => ByEvent(this, this, {m.get('taken', 'e')}, FerroByEvent.Member + {i}, {m['routed']});" for i, m in routed if not m.get("signal")]
         out += [f"        {access_of(m)} void {m['name']}({m['declared']}) => FerroElementBridge.CallMember(FerroHandle, {i});" for i, m in declared]
         out += [f"        {'' if '.' in m['name'] else 'public '}{m['call'] + ' ' if m['call'] is not True else ''}void {m['name']}({m.get('declared', '')}) => FerroElementBridge.CallMember(FerroHandle, {i});" for i, m in called]
         for i, m in changed:
@@ -1093,9 +1105,9 @@ def csharp_member_classes(table: dict, package: str) -> list:
         out += [""] + csharp_with_values(with_values) if with_values else []
         if routed:
             out += ["", "        internal override bool ByEvent(FerroByEvent what, Visual of, RoutedEventArgs e)", "        {", "            switch (what - FerroByEvent.Member)", "            {",
-                    *(f"                case {i}: {m['name']}({'' if m['args'] == 'RoutedEventArgs' else '(' + m['args'] + ')'}e); return true;" for i, m in routed),
+                    *(f"                case {i}: {handlers_of(m) + '?.Invoke(this, ' if m.get('signal') else m['name'] + '('}{'' if m['args'] == 'RoutedEventArgs' else '(' + m['args'] + ')'}e); return true;" for i, m in routed),
                     "                default: return base.ByEvent(what, of, e);", "            }", "        }"]
-        signals = [(i, m) for i, m in signals if "values" not in m]
+        signals = [(i, m) for i, m in signals if "values" not in m and "routed" not in m]
         declared = [(i, m) for i, m in declared if "parameters" not in m and "changed" not in m]
         if not members and not signals and not declared:
             out += ["    }", "}", ""]

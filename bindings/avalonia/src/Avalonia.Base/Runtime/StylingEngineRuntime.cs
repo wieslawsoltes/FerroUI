@@ -82,6 +82,25 @@ namespace Avalonia.Styling
             return list;
         }
 
+        /// <summary>Gives FerroUI the animations. It is known once somebody asks a style for them: a program without any has nothing that runs them.</summary>
+        private Action<nint>? _giveAnimations;
+
+        private AvaloniaList<IAnimation> WatchedAnimations()
+        {
+            _giveAnimations = GiveAnimations;
+            return Watched<IAnimation>();
+        }
+
+        private unsafe void GiveAnimations(nint there)
+        {
+            NativeAnimations.Start();
+            foreach (var animation in _animations!)
+            {
+                var kept = KeepValue(animation);
+                FerroCalls.StyleAnimation((void*)there, &kept);
+            }
+        }
+
         private unsafe void AskAgain()
         {
             if (!_isGiven) return;
@@ -91,7 +110,7 @@ namespace Avalonia.Styling
 
         internal unsafe bool Give(void* style)
         {
-            var forms = new SetterForm[(_setters?.Count ?? 0) + (_animations?.Count ?? 0)];
+            var forms = new SetterForm[_setters?.Count ?? 0];
             fixed (SetterForm* first = forms)
             {
                 int count = 0;
@@ -101,11 +120,10 @@ namespace Avalonia.Styling
                     setter.Changed -= AskAgain;
                     setter.Changed += AskAgain;
                 }
-                if (_animations?.Count > 0) NativeAnimations.Start();
-                foreach (var animation in Animations) (first[count].What, *(FerroObjectForm*)&first[count++].Value) = (4, KeepValue(animation));
                 FerroCalls.StyleSetters(style, first, count);
             }
-            // Last: one that failed is asked for again.
+            if (_animations is { Count: > 0 }) _giveAnimations!((nint)style);
+            // Last: one that failed is asked again.
             return _isGiven = true;
         }
     }

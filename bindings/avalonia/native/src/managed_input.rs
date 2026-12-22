@@ -25,9 +25,10 @@ use ferroui_base::input::{
     TextInputEventArgs, VectorEventArgs, XYFocusNavigationStrategy,
 };
 use ferroui_base::interactivity::{CancelRoutedEventArgs, IRoutedEventArgs, Interactive, RoutedEvent, RoutedEventArgs, RoutingStrategies};
-use ferroui_base::{FerroObject, FerroPropertyChangedEventArgs, ObjectType, Point, Rect, Ref, Size, StyledElement, Upcast, Vector, Visual};
+use ferroui_base::utilities::DateTime;
+use ferroui_base::{BoxedValue, FerroObject, FerroPropertyChangedEventArgs, ObjectType, Point, Rect, Ref, Size, StyledElement, Upcast, Vector, Visual};
 use ferroui_capi::{known_handle, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_NULL_POINTER, FERRO_OK, FERRO_TYPE_MISMATCH};
-use ferroui_capi_base::{enums, opaque, FerroBasePointerPointProperties, FerroBaseRect, FerroSlice};
+use ferroui_capi_base::{enums, opaque, FerroBaseDateTime, FerroBasePointerPointProperties, FerroBaseRect, FerroSlice};
 use ferroui_controls::{DrawerClosingEventArgs, PastingFromClipboardEventArgs, RefreshCompletionDeferral, RefreshRequestedEventArgs, RequestBringIntoViewEventArgs, SizeChangedEventArgs, SpinDirection, SpinEventArgs, TextChangedEventArgs, TextChangingEventArgs, TransitionCompletedEventArgs};
 use std::cell::{Cell, RefCell, UnsafeCell};
 use std::ffi::{c_char, c_void};
@@ -813,7 +814,6 @@ pub(crate) fn signal(object: &Ref<FerroObject>, member: i32) -> impl Fn() + 'sta
 }
 
 /// As [`overridden_member`], for a member that takes values both sides have in the same form, or changes the first of them in its place.
-#[cfg(any(feature = "color-picker", feature = "opengl"))]
 pub(crate) fn overridden_with<T: Copy, const N: usize>(object: &FerroObject, member: i32, values: &mut [T; N]) -> bool {
     const { assert!(size_of::<[T; N]>() <= 4 * size_of::<f64>()) };
     let (Some(data), Some(calls)) = (peer_data(object), callbacks()) else { return false };
@@ -1075,13 +1075,21 @@ pub(crate) fn again(body: impl FnOnce(&FerroPropertyChangedEventArgs<'_>)) {
 }
 
 /// Tells .NET an event with values of an object, by its number in `members`.
-#[cfg(feature = "color-picker")]
 pub(crate) fn signal_values<T: Copy, const N: usize>(object: &Ref<FerroObject>, member: i32) -> impl Fn([T; N]) + 'static {
     let weak = object.downgrade();
     move |mut values| {
         if let Some(object) = weak.upgrade() {
             overridden_with(&object, member, &mut values);
         }
+    }
+}
+
+/// Tells .NET an event with two lists of dates of an object, by its number in `members`: where each is and how many it has. They are there for the call.
+pub(crate) fn signal_lists(object: &Ref<FerroObject>, member: i32) -> impl Fn([&[Option<BoxedValue>]; 2]) + 'static {
+    let tell = signal_values(object, member);
+    move |lists| {
+        let lists = lists.map(|list| list.iter().flatten().filter_map(|item| item.downcast_ref::<DateTime>()).map(FerroBaseDateTime::from_rust).collect::<Vec<_>>());
+        tell([0, 1].map(|at: usize| [lists[at].as_ptr() as usize, lists[at].len()]));
     }
 }
 
