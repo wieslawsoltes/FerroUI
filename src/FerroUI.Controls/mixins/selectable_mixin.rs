@@ -22,8 +22,8 @@ impl SelectableMixin {
     }
 
     /// Initializes the mixin for a class of controls that has its type only at run time, as one of a language binding.
-    #[doc(hidden)]
     /// `is_selected` says for a change of the property what it has now.
+    #[doc(hidden)]
     pub fn attach_to(
         class: &'static TypeInfo,
         property: &'static FerroProperty,
