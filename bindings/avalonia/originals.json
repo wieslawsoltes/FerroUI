@@ -1024,6 +1024,10 @@
     "Markup/Avalonia.Markup.Xaml/AvaloniaXamlLoader.cs": {
       "only": {
         "AvaloniaXamlLoader": "IRuntimeXamlLoader Load(object) Load(IServiceProvider?,object) Load(IServiceProvider?,Uri,Uri?)"
+      },
+      "replace": {
+        "public static object Load(IServiceProvider? sp, Uri uri, Uri? baseUri = null)": "public static unsafe object Load(IServiceProvider? sp, Uri uri, Uri? baseUri = null)",
+        "            var compiledLoader = assetLocator": "            ulong known;\n            FerroUI.Avalonia.Interop.FerroCalls.Document(absoluteUri.ToString(), &known);\n            if (FerroObjects.Take<object>(known) is { } own)\n                return own;\n            var compiledLoader = assetLocator"
       }
     },
     "Markup/Avalonia.Markup.Xaml/Converters/AvaloniaPropertyTypeConverter.cs": {

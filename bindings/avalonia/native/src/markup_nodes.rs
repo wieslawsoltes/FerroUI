@@ -199,7 +199,7 @@ impl ForeignBackEnd for ManagedBackEnd {
         "avares"
     }
     fn can_load(&self, absolute_uri: &str) -> bool {
-        ask(MEMBERS, "CanLoad", &[""], &[boxed(absolute_uri.to_string())]).is_ok_and(|answer| from_markup_value::<bool>(&answer) == Some(true))
+        crate::beside::document_of(absolute_uri).is_some() || ask(MEMBERS, "CanLoad", &[""], &[boxed(absolute_uri.to_string())]).is_ok_and(|answer| from_markup_value::<bool>(&answer) == Some(true))
     }
 }
 
