@@ -11,7 +11,7 @@ namespace Avalonia.Controls.Templates
     {
         static NativeContent()
         {
-            var calls = new ContentCalls { Show = &CallShow, Text = &CallText };
+            var calls = new ContentCalls { Show = &CallShow, Text = &CallText, Place = &CallPlace };
             FerroImports.ContentCalls(&calls);
         }
 
@@ -35,5 +35,25 @@ namespace Avalonia.Controls.Templates
             try { return Text(default(FerroHeld).Read(in *a0, 0), a1 != 0, a2, a3); }
             catch (Exception e) { FerroElementBridge.Failed(e); return 0; }
         }
+
+        /// <summary>Has a function of an application say where a popup goes.</summary>
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static void CallPlace(FerroObjectForm* a0, PlacementForm* a1)
+        {
+            try { if (default(FerroHeld).Read(in *a0, 0) is Avalonia.Controls.Primitives.PopupPositioning.CustomPopupPlacementCallback known) { var lent = new Avalonia.Controls.Primitives.PopupPositioning.CustomPopupPlacement(a1); known(lent); lent.Into(a1); } }
+            catch (Exception e) { FerroElementBridge.Failed(e); }
+        }
+    }
+}
+
+namespace Avalonia.Controls.Primitives.PopupPositioning
+{
+    public unsafe partial class CustomPopupPlacement
+    {
+        /// <summary>The object of what lies there for a call.</summary>
+        internal CustomPopupPlacement(PlacementForm* form) => (PopupSize, Deflate, Target, AnchorRectangle, Anchor, Gravity, ConstraintAdjustment, Offset) = (*(Size*)&form->PopupSize, *(Thickness*)&form->Deflate, (AvaloniaObject.At((nint)form->Target) as Visual)!, *(Rect*)&form->AnchorRectangle, *(PopupAnchor*)&form->Anchor, *(PopupGravity*)&form->Gravity, *(PopupPositionerConstraintAdjustment*)&form->ConstraintAdjustment, *(Point*)&form->Offset);
+
+        /// <summary>Puts there what was set.</summary>
+        internal void Into(PlacementForm* form) => (*(Rect*)&form->AnchorRectangle, *(PopupAnchor*)&form->Anchor, *(PopupGravity*)&form->Gravity, *(PopupPositionerConstraintAdjustment*)&form->ConstraintAdjustment, *(Point*)&form->Offset) = (AnchorRectangle, Anchor, Gravity, ConstraintAdjustment, Offset);
     }
 }

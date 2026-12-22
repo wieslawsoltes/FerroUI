@@ -618,7 +618,8 @@ unsafe partial class FerroNative
     /// <summary>Initializes FerroUI with explicit windowing backend, rendering backend, and theme without
     /// entering a blocking OS event loop: the dispatcher does that. Idempotent once initialized. UI thread
     /// only. <c>headless_options</c> are those of the platform without a screen, which reads them for as
-    /// long as it is in use (<c>members_headless.rs</c>), or 0.</summary>
+    /// long as it is in use (<c>members_headless.rs</c>), the output an application is shown on without a
+    /// window system (<c>members_framebuffer.rs</c>), or 0.</summary>
     public static void InitBackend(int windowing, int renderer, int theme, ulong headlessOptions) { FerroNative.Check(FerroNative.Api->InitBackend(windowing, renderer, theme, headlessOptions)); }
 
     /// <summary>Configures FerroUI with another of its themes (<c>FERRO_THEME_*</c>), 0 for none. UI thread
