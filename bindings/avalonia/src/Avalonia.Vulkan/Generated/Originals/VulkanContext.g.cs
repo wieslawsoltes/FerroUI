@@ -12,6 +12,7 @@ internal partial class VulkanContext : IVulkanPlatformGraphicsContext
 {
     private readonly IVulkanKhrSurfacePlatformSurfaceFactory? _surfaceFactory;
     public IVulkanDevice Device { get; }
+    public IVulkanInstance Instance => Device.Instance;
 
     public VulkanContext(IVulkanDevice device, Dictionary<Type, object> platformFeatures)
     {
@@ -23,6 +24,10 @@ internal partial class VulkanContext : IVulkanPlatformGraphicsContext
         }
     }
 
+    public void Dispose()
+    {
+    }
+
     public object? TryGetFeature(Type featureType)
     {
         if (featureType == typeof(IVulkanKhrSurfacePlatformSurfaceFactory))
@@ -30,6 +35,9 @@ internal partial class VulkanContext : IVulkanPlatformGraphicsContext
         return null;
     }
 
+    public bool IsLost => Device.IsLost;
+
+    public IDisposable EnsureCurrent() => Device.Lock();
     public IVulkanRenderTarget CreateRenderTarget(IEnumerable<IPlatformRenderSurface> surfaces)
     {
         foreach (var surf in surfaces)

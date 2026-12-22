@@ -743,6 +743,9 @@ namespace Avalonia.PropertyStore
     {
         public AvaloniaObject Owner => owner;
 
+        /// <summary>The frames of values that are applied: FerroUI does not give them to .NET yet.</summary>
+        internal Diagnostics.ValueStoreDiagnostic GetStoreDiagnostic() => throw new NotSupportedException("The frames of values are FerroUI's.");
+
         // ---- Bindings ----------------------------------------------------------------------------------------------------
 
         public IDisposable AddBinding<T>(AvaloniaProperty<T> property, IObservable<T> source, BindingPriority priority = BindingPriority.LocalValue)
