@@ -41,3 +41,31 @@ namespace Avalonia.Controls
         }
     }
 }
+
+namespace Avalonia.Controls
+{
+    unsafe partial class FerroClipboards
+    {
+        static FerroClipboards()
+        {
+            var calls = new ClipboardCalls { Has = &HasCalled, Ask = &AskCalled };
+            FerroImports.ClipboardCalls(&calls);
+            Started();
+        }
+        static partial void Started();
+        /// <summary>FerroUI has the functions of the class from now on.</summary>
+        internal static void Start() { }
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static byte HasCalled(void* p0, int p1)
+        {
+            try { return FerroReceivers.At((nint)p0) is TopLevel o0 ? (Has(o0, p1) ? (byte)1 : (byte)0) : default; }
+            catch (Exception e) { FerroElementBridge.Failed(e); return default; }
+        }
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static void AskCalled(void* p0, int p1, int p2, long p3, byte* p4, long p5, long p6)
+        {
+            try { if (FerroReceivers.At((nint)p0) is TopLevel o0) Ask(o0, p1, p2, p3, p4, p5, p6); }
+            catch (Exception e) { FerroElementBridge.Failed(e); }
+        }
+    }
+}

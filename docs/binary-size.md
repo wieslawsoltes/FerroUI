@@ -378,7 +378,10 @@ What keeps code in this library, and what decides it:
   baseline, not built yet; the time to the first window with Inter is to be measured, as the bytes come through .NET.
 - **Every class.** The feature `all-types` keeps the constructors, properties and markup support of all classes and all units of the
   themes. The libraries .NET loads have it. The sets `linked-<system>` are without it: a class is there when the program calls its entry
-  (section 3.7, "by use"; docs/c-abi.md, section 16).
+  (section 3.7, "by use"; docs/c-abi.md, section 16). A library that .NET loads and that is built without the feature enters the 301 classes
+  .NET has, of 491, when it is loaded, and registers their units of the Fluent theme (`added_types.rs`, written by
+  `scripts/generate_avalonia_ids.py`). No set is built that way: `FerroUI.Avalonia.Crates` makes any class by its name. For the set
+  `standard-macos` it would be 4.49 MB less, computed from the archive of the baseline and not built.
 - **The loader of XAML.** The documents of an application (`ferro_avalonia_markup_build`) and those of FerroUI without classes of .NET
   (`ferro_markup_load`, for `FerroCrates.LoadNativeMarkup` alone) are read by two forms of the loader. The second keeps 1.72 MB, the first
   0.36 MB beside it (computed from the archive of the baseline). The second is a feature of its own, `own-markup`, which every library .NET
@@ -2298,6 +2301,21 @@ The 12 bytes are `bitmap_decoder` of the render interface of Skia, the query of 
 10 (three instructions that give the static decoder); nothing of the loader, the cache, the
 workers, the fetcher or its native session is linked. A `release` build was not measured: its
 thin link-time optimisation works on parts of the program and may keep the hooks.
+
+### 4.39 The colour picker is built for size
+
+`ferroui-controls-color-picker` runs when a picker is shown, and one part of it runs for every pixel: the bitmaps of the spectrum. In a
+crate built for size those would have been slower, so the work for a pixel was reduced first (`spectrum_pixels.rs`, `color_picker_helpers.rs`):
+what is the same in a row or for a third component is computed once, whole rows are copied, and the conversion of the colors is the one of
+`ferroui-base`, which stays at `opt-level = 3`. The pixels are the same, bit for bit.
+
+| Bitmaps of 512 by 512 pixels | Before, `opt-level` 3 | Now, crate at `z` | Speedup |
+|---|---:|---:|---:|
+| Box, hue and value | 11.6 ms | 3.3 ms | 3.5x |
+| Ring, hue as the third component | 24.6 ms | 18.6 ms | 1.3x |
+
+The crate is at `opt-level = "z"` in `dist` and `dist-pgo`. In the library of FerroUI.Avalonia it had 1,336,271 bytes before (section 3.8);
+the bytes after are not measured yet.
 
 ## 5. What an executable is made of
 

@@ -160,6 +160,13 @@ impl Style {
         Some(candidate)
     }
 
+    /// Whether the style, or one below it, may match an element with this style key.
+    pub(super) fn may_match(&self, key: &'static crate::TypeInfo) -> bool {
+        self.has_children()
+            || self.parent().is_some()
+            || self.selector.borrow().as_ref().and_then(Selector::type_candidate).is_none_or(|candidate| candidate.matches(key))
+    }
+
     /// Creates a style with a selector and setters.
     pub fn with_setters(selector: Selector, setters: impl IntoIterator<Item = Rc<Setter>>) -> Ref<Self> {
         let style = Self::with_selector(selector);

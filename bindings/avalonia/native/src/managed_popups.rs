@@ -19,40 +19,42 @@ fn tell(object: &FerroObject, event: i32) -> bool {
     peer_data(object).zip(callbacks()).is_some_and(|(data, calls)| unsafe { (calls.popup_event)(data, event) })
 }
 
-/// Connects the events of an object that opens, when it gets its .NET object.
-pub(crate) fn connect(object: &Ref<FerroObject>) {
-    if !object.is::<FlyoutBase>() && !object.is::<ContextMenu>() {
-        return;
-    }
+/// Tells .NET an event that has no arguments.
+fn plain(object: &Ref<FerroObject>, event: i32) -> impl Fn() + 'static {
     let weak = object.downgrade();
-    let plain = move |event: i32| {
-        let weak = weak.clone();
-        move || {
-            if let Some(object) = weak.upgrade() {
-                tell(&object, event);
-            }
+    move || {
+        if let Some(object) = weak.upgrade() {
+            tell(&object, event);
         }
-    };
-    let weak = object.downgrade();
-    let cancelling = move |event: i32| {
-        let weak = weak.clone();
-        move |args: &CancelEventArgs| {
-            if weak.upgrade().is_some_and(|object| tell(&object, event)) {
-                args.set_cancel(true);
-            }
-        }
-    };
-    if let Some(flyout) = object.downcast_ref::<FlyoutBase>() {
-        flyout.opened(plain(OPENED)).detach();
-        flyout.closed(plain(CLOSED)).detach();
-        if let Some(flyout) = object.downcast_ref::<PopupFlyoutBase>() {
-            flyout.opening(cancelling(OPENING)).detach();
-            flyout.closing(cancelling(CLOSING)).detach();
-        }
-    } else if let Some(menu) = object.downcast_ref::<ContextMenu>() {
-        menu.opening(cancelling(OPENING)).detach();
-        menu.closing(cancelling(CLOSING)).detach();
     }
+}
+
+/// Tells .NET an event it can cancel.
+fn cancelling(object: &Ref<FerroObject>, event: i32) -> impl Fn(&CancelEventArgs) + 'static {
+    let weak = object.downgrade();
+    move |args| {
+        if weak.upgrade().is_some_and(|object| tell(&object, event)) {
+            args.set_cancel(true);
+        }
+    }
+}
+
+/// Connects the events of a flyout, when it gets its .NET object.
+pub(crate) fn connect_flyout(object: &Ref<FerroObject>, flyout: &FlyoutBase) {
+    flyout.opened(plain(object, OPENED)).detach();
+    flyout.closed(plain(object, CLOSED)).detach();
+}
+
+/// Connects the events only a flyout in a popup has.
+pub(crate) fn connect_popup(object: &Ref<FerroObject>, flyout: &PopupFlyoutBase) {
+    flyout.opening(cancelling(object, OPENING)).detach();
+    flyout.closing(cancelling(object, CLOSING)).detach();
+}
+
+/// Connects the events of a context menu.
+pub(crate) fn connect_menu(object: &Ref<FerroObject>, menu: &ContextMenu) {
+    menu.opening(cancelling(object, OPENING)).detach();
+    menu.closing(cancelling(object, CLOSING)).detach();
 }
 
 /// The layer over the content around `element`: `kind` 0 of adorners, 1 of overlays, 2 of text handles. Its handle, or `0`.
