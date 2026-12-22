@@ -247,8 +247,8 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
             var ps = model.Functions[name];
             var types = ps.Select(p => CsType(p.Type)).ToArray();
             var names = ps.Select(static p => Escape(p.Name)).ToArray();
-            // A function of numbers and structs alone calls nobody: the collector need not know.
-            bool isLeaf = _leaves.Contains(name) || ps.All(p => p.Type is not ("FerroHandle" or "FerroHandle*" or "const FerroHandle*" or "const char*" or "char*" or "callback"));
+            // What a function takes does not say whom it calls: a tick of the clock takes a number and runs every handler. Its source does.
+            bool isLeaf = _leaves.Contains(name);
             string declared = string.Join(", ", types.Zip(names, static (t, n) => $"{t} {n}")), given = string.Join(", ", names);
             sb.AppendLine($"        internal static int {name}({declared}) => IsLinked ? Linked.{name}({given}) : ((delegate* unmanaged[{(isLeaf ? "Cdecl, SuppressGCTransition" : "Cdecl")}]<{string.Concat(types.Select(static t => t + ", "))}int>)s_table[{Index(table, name)}])({given});");
             if (isLeaf)
