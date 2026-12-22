@@ -6,8 +6,8 @@ namespace Avalonia.Controls
 {
     public partial class ColorView
     {
-        protected virtual global::Avalonia.Media.Color OnCoerceColor(global::Avalonia.Media.Color value) => CallElementMember(65, value);
-        protected virtual global::Avalonia.Media.HsvColor OnCoerceHsvColor(global::Avalonia.Media.HsvColor value) => CallElementMember(66, value);
+        protected virtual global::Avalonia.Media.Color OnCoerceColor(global::Avalonia.Media.Color value) { unsafe { FerroNative.Check(FerroImports.MemberWith(FerroHandle, 65, &value)); } return value; }
+        protected virtual global::Avalonia.Media.HsvColor OnCoerceHsvColor(global::Avalonia.Media.HsvColor value) { unsafe { FerroNative.Check(FerroImports.MemberWith(FerroHandle, 66, &value)); } return value; }
         protected virtual void OnColorChanged(ColorChangedEventArgs e) => ColorChanged?.Invoke(this, e);
 
         private protected override FerroHooks OverriddenMembers() =>

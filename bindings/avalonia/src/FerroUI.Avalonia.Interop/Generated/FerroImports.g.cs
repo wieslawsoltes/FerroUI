@@ -1773,23 +1773,11 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_resource_key")]
     public static partial void ResourceKey(int place, KeyForm* key);
 
-    /// <summary>Has a converter of FerroUI convert a value of .NET, or back. A value or a parameter whose
-    /// form says 3 is the text beside it. What is made lies in <c>out</c> until the next call: <c>what</c>
-    /// is 8 for no value at all, 9 for nothing to be done, and 10 for the value that was given. UI thread
-    /// only.</summary>
+    /// <summary>Has a converter of FerroUI convert a value of .NET, or back. What is made lies in <c>out</c>
+    /// until the next call: <c>what</c> is 8 for no value at all, 9 for nothing to be done, and 10 for the
+    /// value that was given. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_convert")]
-    public static partial int Convert(ulong converter, [MarshalAs(UnmanagedType.U1)] bool isBack, ValueForm* value, byte* text, long textLength, ValueForm* parameter, byte* parameterText, long parameterTextLength, ValueForm* @out);
-
-    /// <summary>Has a converter of FerroUI convert a value of .NET, or back. A value or a parameter whose
-    /// form says 3 is the text beside it. What is made lies in <c>out</c> until the next call: <c>what</c>
-    /// is 8 for no value at all, 9 for nothing to be done, and 10 for the value that was given. UI thread
-    /// only.</summary>
-    public static int Convert(ulong converter, bool isBack, ValueForm* value, string? text, ValueForm* parameter, string? parameterText, ValueForm* @out)
-    {
-        long __textLength = 0;
-        long __parameterTextLength = 0;
-        fixed (byte* __text = text is null ? default : FerroBound.Utf8(text, stackalloc byte[256], out __textLength)) fixed (byte* __parameterText = parameterText is null ? default : FerroBound.Utf8(parameterText, stackalloc byte[256], out __parameterTextLength)) return Convert(converter, isBack, value, __text, __textLength, parameter, __parameterText, __parameterTextLength, @out);
-    }
+    public static partial int Convert(ulong converter, [MarshalAs(UnmanagedType.U1)] bool isBack, ValueForm* value, ValueForm* parameter, ValueForm* @out);
 
     /// <summary>The number of the variant of the theme with the number of a key, made from the one with the
     /// number <c>inherited</c> (0 for none) when it is new. The default one is 1, the light one 2, and the

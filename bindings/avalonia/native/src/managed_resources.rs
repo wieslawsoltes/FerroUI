@@ -31,7 +31,7 @@ use ferroui_markup_xaml::data::ResourceAdapter;
 use ferroui_markup_xaml::markup_extensions::DynamicResourceExtension;
 use std::any::Any;
 use std::cell::{Cell, OnceCell, RefCell};
-use std::ffi::{c_char, c_void};
+use std::ffi::c_void;
 use std::hash::{Hash, Hasher};
 use std::rc::{Rc, Weak};
 
@@ -378,27 +378,20 @@ pub(crate) unsafe fn value_of(form: &ValueForm) -> ResourceValue {
     }
 }
 
-/// Has a converter of FerroUI convert a value of .NET, or back. A value or a parameter whose form says 3 is the text beside it. What is made
-/// lies in `out` until the next call: `what` is 8 for no value at all, 9 for nothing to be done, and 10 for the value that was given. UI
-/// thread only.
+/// Has a converter of FerroUI convert a value of .NET, or back. What is made lies in `out` until the next call: `what` is 8 for no value at
+/// all, 9 for nothing to be done, and 10 for the value that was given. UI thread only.
 ///
 /// # Safety
-/// The forms are readable and `out` is writable; the texts have their lengths.
+/// The forms are readable and `out` is writable.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_convert(
-    converter: FerroHandle, is_back: bool, value: *const ValueForm, text: *const c_char, text_length: i64, parameter: *const ValueForm, parameter_text: *const c_char,
-    parameter_text_length: i64, out: *mut ValueForm,
-) -> FerroStatus {
+pub unsafe extern "C" fn ferro_avalonia_convert(converter: FerroHandle, is_back: bool, value: *const ValueForm, parameter: *const ValueForm, out: *mut ValueForm) -> FerroStatus {
     // SAFETY: the caller's.
-    let read = |form: *const ValueForm, text: *const c_char, length: i64| unsafe {
-        let value = value_of(&ValueForm { text: text.cast(), length, ..*form })?;
-        // A brush is one for the converters, and no object that may be one.
-        Some(if (*form).what == 4 { ValueTypes::try_cast(&value, ValueType::of::<Rc<dyn IBrush>>()).unwrap_or(value) } else { value })
-    };
-    let (value, parameter) = (read(value, text, text_length), read(parameter, parameter_text, parameter_text_length));
+    let (value, parameter) = unsafe { (value_of(&*value), value_of(&*parameter)) };
     let mut made = ValueForm::none();
     let mut is_done = true;
     let status = call(|| {
+        // An object that is a brush is one for the converters.
+        let value = value.map(|value| ValueTypes::try_cast(&value, ValueType::of::<Rc<dyn IBrush>>()).unwrap_or(value));
         let answer = opaque::with_dyn::<dyn IValueConverter, _>(converter, |converter| {
             let (to, culture) = (ValueType::of::<Option<BoxedValue>>(), CultureInfo::current_formatting());
             let answer = if is_back { converter.convert_back(value.as_ref(), to, parameter.as_ref(), &culture) } else { converter.convert(value.as_ref(), to, parameter.as_ref(), &culture) };

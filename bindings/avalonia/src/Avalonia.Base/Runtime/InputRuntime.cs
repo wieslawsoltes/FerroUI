@@ -458,7 +458,10 @@ namespace Avalonia
             {
                 _ when type == typeof(string) => value.Text(),
                 _ when type == typeof(Color) => Color.FromUInt32((uint)value.Integer),
-                FerroValueKind.Text => type == typeof(object) ? value.Text() : Parse(type, value.Text()),
+                FerroValueKind.Text when type == typeof(object) => value.Text(),
+                FerroValueKind.Text when type == typeof(DateTime) && DateTime.TryParse(value.Text(), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var time) => time,
+                FerroValueKind.Text when type == typeof(DateTimeOffset) && DateTimeOffset.TryParse(value.Text(), CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out var offset) => offset,
+                FerroValueKind.Text when type == typeof(TimeSpan) && TimeSpan.TryParse(value.Text(), CultureInfo.InvariantCulture, out var span) => span,
                 FerroValueKind.Handle when type == typeof(ITransform) => FerroObjects.Take<Transform>(FerroElementBridge.Retain((ulong)value.Integer)),
                 FerroValueKind.Handle when typeof(AvaloniaObject).IsAssignableFrom(type) => FerroObjects.Take<AvaloniaObject>(FerroElementBridge.Retain((ulong)value.Integer)),
                 FerroValueKind.I64 or FerroValueKind.Enum when type.IsEnum => Enum.ToObject(type, value.Integer),
@@ -474,15 +477,6 @@ namespace Avalonia
         {
             result = Unsafe.As<TFrom, T>(ref Unsafe.AsRef(in value));
             return true;
-        }
-
-        private static object? Parse(Type type, string text)
-        {
-            var culture = CultureInfo.InvariantCulture;
-            if (type == typeof(DateTime)) return DateTime.TryParse(text, culture, DateTimeStyles.RoundtripKind, out var time) ? time : null;
-            if (type == typeof(DateTimeOffset)) return DateTimeOffset.TryParse(text, culture, DateTimeStyles.AssumeLocal, out var offset) ? offset : null;
-            if (type == typeof(TimeSpan)) return TimeSpan.TryParse(text, culture, out var span) ? span : null;
-            return null;
         }
     }
 

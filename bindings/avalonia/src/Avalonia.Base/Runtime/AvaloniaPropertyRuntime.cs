@@ -31,14 +31,13 @@ namespace Avalonia
         private static AvaloniaProperty?[] s_byNumber = new AvaloniaProperty?[1024];
 
         /// <summary>The number of the property of FerroUI of this name, 0 for none. That one an application or a library registers has the name of
-        /// one means nothing.</summary>
+        /// one means nothing. The table has no names of a class that is in a crate beside the others: FerroUI is asked.</summary>
         internal long FerroPropertyId => _ferroId >= 0 ? _ferroId : FindFerroId();
         internal FerroPropKind FerroKind { get; private set; }
 
         private long FindFerroId()
         {
             if (!OwnAssemblies.Contains(OwnerType)) return _ferroId = 0;
-            // The table has no names of a class that is in a crate beside the others.
             if (!FerroIds.PropertyByName.TryGetValue($"{OwnerType.Name}.{Name}", out var known) && !FerroIds.PropertyByName.TryGetValue(Name, out known)) return _ferroId = FerroImports.TypeBeside(OwnerType.Name) > 0 ? FerroNative.ResolvePropertyId(Name) : 0;
             FerroKind = known.Kind;
             return _ferroId = known.Id;

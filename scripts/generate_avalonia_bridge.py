@@ -566,7 +566,7 @@ def csharp_element_members(table: dict, package: str) -> list:
         out += [f"        public void {member}() => CallElementMember({i});" for i, member in called]
         for i, m in changed:
             kind = "global::Avalonia." + KIND_TYPES[m["changes"]]
-            out.append(f"        protected virtual {kind} {m['name']}({kind} value) => CallElementMember({i}, value);")
+            out.append(f"        protected virtual {kind} {m['name']}({kind} value) {{ unsafe {{ FerroNative.Check(FerroImports.MemberWith(FerroHandle, {i}, &value)); }} return value; }}")
         for _, m in signals:
             if m["signal"] is not True and "values" in m:
                 out.append(f"        protected virtual void {m['signal']}({m['args']} e) => {m['name']}?.Invoke(this, e);")
