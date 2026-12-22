@@ -441,3 +441,54 @@ a subscribe and dispose pair in the same way.
 A callback reports a failure through its return value. Nothing unwinds across the boundary in
 either direction: a panic of the framework inside a callback's caller is the status of the
 generated function.
+
+## 10. Functions that only compute
+
+A function of a value type such as `Rect::right` takes less time than a call from another language to it. The summary
+`bindings/model/ferroui-api.json` therefore has the bodies of these functions as data, in its field `pure`, and a binding can
+write them in place. FerroUI's Rust code stays the only source: the bodies are read from it with each run of `extract`.
+
+A function is in the table when it belongs to a struct that crosses as a C struct (section 8), the ABI has a generated function
+for it or another function of the table calls it, and its body has nothing but
+
+- its parameters, locals, literals, fields and constants;
+- constructors of such structs, members of enumerations without data;
+- arithmetic, comparisons, the logical operators, casts between numbers, `if`, `return`;
+- `match`, `if let` and `?` on an `Option`;
+- `abs`, `sqrt`, the trigonometric and rounding functions, `is_nan` and its relatives, `min` and `max`;
+- `for` over a fixed array or a constant range of numbers, which is written out;
+- calls of other functions of the table.
+
+Any other body leaves the function out of the table: it is a call, as before. A function is left out too when its body has more
+than 700 parts. `src/tools/FerroUI.CApi.Generator/pure.rs` has the grammar.
+
+```json
+{"path": "ferroui_base::Rect::right", "params": [["self", "struct:ferroui_base::Rect"]], "returns": "f64",
+ "body": [["return", ["+", [".", "self", "x"], [".", "self", "width"]]]]}
+```
+
+A body is a list of statements, an expression is a name, a number of the type `i32`, a truth value or a list that starts with
+what it is:
+
+| Statement | Meaning |
+|---|---|
+| `["let", name, value]`, `["set", name, value]` | a local, another value for it; each name is used once in a function |
+| `["if", test, [...], [...]]` | the second list may be missing |
+| `["match", option, name, [...], [...]]` | the first list with the value of the option as `name`, the second without one |
+| `["return", value]`, `["fail", text]` | the result, a failure with its message (a panic in Rust) |
+
+| Expression | Meaning |
+|---|---|
+| `["f64", "0.5"]` | a number of a type other than `i32`, also `inf`, `-inf`, `nan`, `max` and `min` |
+| `[".", value, field]`, `["new", type, [field, value], ...]`, `["default", type]` | a field, a new struct, one of zeros |
+| `["enum", type, member]`, `["as", number, value]` | a member of an enumeration, a cast |
+| `["call", path, value, ...]` | another function of the table; a constant is one without parameters |
+| `["+", a, b]` and the other operators, `["neg", a]`, `["!", a]`, `["?", test, a, b]` | as in C |
+| `["some", a]`, `["none"]`, `["is_some", a]`, `["tuple", a, ...]` | options and results of several values |
+| `["sqrt", a]`, `["min", a, b]`, ... | functions of numbers by the names of Rust; `min` and `max` give NaN when one of the numbers is NaN |
+
+A binding gives the same results as the call: the operations are those of IEEE 754, in the order of the Rust code, and nothing
+may be fused or reordered. Two things are the language's own: the last digit of a trigonometric function where its library is
+another one, and a cast of a number that the integer cannot hold, which Rust ends at the limit of the type. The .NET binding writes a member as an expression when its body and those of the
+functions it calls are expressions, else as statements or as a method that the members share
+(`bindings/avalonia/tools/FerroUI.Avalonia.Generator/AbiBinder.Pure.cs`).

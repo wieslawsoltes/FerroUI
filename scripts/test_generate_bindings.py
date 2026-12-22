@@ -140,8 +140,15 @@ class ModelTests(unittest.TestCase):
             self.assertEqual(int(constant.group(1)), record["op"], record["name"])
             self.assertIn(f"pub extern \"C\" fn {record['writer']}(", source.replace("unsafe extern", "extern"))
 
+    def test_the_model_has_one_line_for_a_function_that_computes(self):
+        document = {"format": 2, "pure": [{"path": "a::B::c", "body": [["return", 1]]}]}
+        text = MODEL.document_text(document)
+        self.assertEqual(json.loads(text), document)
+        self.assertIn('\n  {"path":"a::B::c","body":[["return",1]]}\n', text)
+        self.assertEqual(json.loads(MODEL.document_text({"format": 2})), {"format": 2, "pure": []})
+
     def test_the_generated_files_are_up_to_date(self):
-        text = json.dumps(self.document, indent=1, ensure_ascii=False) + "\n"
+        text = MODEL.document_text(self.document)
         self.assertEqual(MODEL.meta.read(MODEL.MODEL), text,
                          "bindings/model/ferroui-api.json is stale: python3 scripts/generate_api_model.py")
         self.assertEqual(MODEL.meta.read(MODEL.ID_TABLE), MODEL.id_table(*self.tables),

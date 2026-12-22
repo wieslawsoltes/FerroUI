@@ -384,5 +384,5 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
         public Type GetTypeFromSpecification(MetadataReader reader, object? context, TypeSpecificationHandle handle, byte kind) => throw new NotPlain();
     }
 
-    public static MetadataLoadContext? Context { set => Names.Loaded = value; }
+    public static MetadataLoadContext? Context { get => Names.Loaded; set => Names.Loaded = value; }
 }

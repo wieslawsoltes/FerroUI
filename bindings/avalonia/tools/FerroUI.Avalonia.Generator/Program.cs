@@ -241,6 +241,7 @@ internal static class Program
             totalTypes += emitter.EmittedTypes;
             totalMembers += emitter.EmittedMembers;
             guesses.AddRange(emitter.Guessed);
+            if (emitter.Binder?.InPlaceMembers > 0) Console.WriteLine($"{asmName}: {emitter.Binder.InPlaceMembers} members are written in place");
             if (emitter.PlainMembers > 0) Console.WriteLine($"{asmName}: {emitter.PlainMembers} members are plain");
             Console.WriteLine($"Generated {asmName,-32} types={emitter.EmittedTypes,4} members={emitter.EmittedMembers,5} fwds={fwds.Count,2}");
         }

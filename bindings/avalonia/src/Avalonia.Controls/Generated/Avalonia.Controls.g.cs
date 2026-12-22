@@ -193,15 +193,15 @@ namespace Avalonia.Controls
 {
     public unsafe partial struct AcrylicPlatformCompensationLevels : global::System.IEquatable<global::Avalonia.Controls.AcrylicPlatformCompensationLevels>
     {
-        private double _transparent_level;
-        private double _blur_level;
-        private double _acrylic_blur_level;
+        internal double _transparent_level;
+        internal double _blur_level;
+        internal double _acrylic_blur_level;
         public AcrylicPlatformCompensationLevels(double transparent, double blurred, double acrylic) { global::Avalonia.Controls.AcrylicPlatformCompensationLevels __result; FerroAbi.Check(FerroAbi.ferro_acrylic_platform_compensation_levels_new_by_value(transparent, blurred, acrylic, &__result)); this = __result; }
         public double AcrylicBlurLevel { get => _acrylic_blur_level; }
         public double BlurLevel { get => _blur_level; }
         public double TransparentLevel { get => _transparent_level; }
         public override bool Equals(object obj) => obj is global::Avalonia.Controls.AcrylicPlatformCompensationLevels other && Equals(other);
-        public bool Equals(global::Avalonia.Controls.AcrylicPlatformCompensationLevels other) => _transparent_level == other._transparent_level && _blur_level == other._blur_level && _acrylic_blur_level == other._acrylic_blur_level;
+        public bool Equals(global::Avalonia.Controls.AcrylicPlatformCompensationLevels other) => _transparent_level.Equals(other._transparent_level) && _blur_level.Equals(other._blur_level) && _acrylic_blur_level.Equals(other._acrylic_blur_level);
         public override int GetHashCode() => global::System.HashCode.Combine(_transparent_level, _blur_level, _acrylic_blur_level);
         public override string ToString() => $"AcrylicPlatformCompensationLevels {{ TransparentLevel = {TransparentLevel}, BlurLevel = {BlurLevel}, AcrylicBlurLevel = {AcrylicBlurLevel} }}";
         public static bool operator ==(global::Avalonia.Controls.AcrylicPlatformCompensationLevels left, global::Avalonia.Controls.AcrylicPlatformCompensationLevels right) => left.Equals(right);

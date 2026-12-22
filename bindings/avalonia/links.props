@@ -80,7 +80,6 @@
     <Linked Include="Avalonia.Base/Controls/PseudoClassesExtensions.cs" />
     <Linked Include="Avalonia.Base/Controls/ResourcesChangedEventArgs.cs" />
     <Linked Include="Avalonia.Base/Controls/Templates/TemplateResult.cs" />
-    <Linked Include="Avalonia.Base/CornerRadius.cs" />
     <Linked Include="Avalonia.Base/Data/AssignBindingAttribute.cs" />
     <Linked Include="Avalonia.Base/Data/BindingBase.cs" />
     <Linked Include="Avalonia.Base/Data/BindingChainException.cs" />
@@ -237,7 +236,6 @@
     <Linked Include="Avalonia.Base/LogicalTree/ControlLocator.cs" />
     <Linked Include="Avalonia.Base/LogicalTree/LogicalExtensions.cs" />
     <Linked Include="Avalonia.Base/LogicalTree/LogicalTreeAttachmentEventArgs.cs" />
-    <Linked Include="Avalonia.Base/Matrix.cs" />
     <Linked Include="Avalonia.Base/Media/BrushConverter.cs" />
     <Linked Include="Avalonia.Base/Media/BrushExtensions.cs" />
     <Linked Include="Avalonia.Base/Media/Effects/EffectConverter.cs" />
@@ -291,10 +289,6 @@
     <Linked Include="Avalonia.Base/Media/TransformExtensions.cs" />
     <Linked Include="Avalonia.Base/Media/Typeface.cs" />
     <Linked Include="Avalonia.Base/Metadata/MarkupExtensionOption.cs" />
-    <Linked Include="Avalonia.Base/PixelPoint.cs" />
-    <Linked Include="Avalonia.Base/PixelRect.cs" />
-    <Linked Include="Avalonia.Base/PixelSize.cs" />
-    <Linked Include="Avalonia.Base/PixelVector.cs" />
     <Linked Include="Avalonia.Base/Platform/AssetLoader.cs" />
     <Linked Include="Avalonia.Base/Platform/IExternalObjectsRenderInterfaceContextFeature.cs" />
     <Linked Include="Avalonia.Base/Platform/IPlatformGpu.cs" />
@@ -327,7 +321,6 @@
     <Linked Include="Avalonia.Base/Platform/Storage/StorageProviderExtensions.cs" />
     <Linked Include="Avalonia.Base/Platform/Surfaces/IFramebufferPlatformSurface.cs" />
     <Linked Include="Avalonia.Base/Platform/Surfaces/IPlatformRenderSurface.cs" />
-    <Linked Include="Avalonia.Base/Point.cs" />
     <Linked Include="Avalonia.Base/Points.cs" />
     <Linked Include="Avalonia.Base/PropertyStore/BindingEntryBaseNonGenericHelper.cs" />
     <Linked Include="Avalonia.Base/PropertyStore/DirectBindingObserver.cs" />
@@ -353,9 +346,6 @@
     <Linked Include="Avalonia.Base/Reactive/Operators/Switch.cs" />
     <Linked Include="Avalonia.Base/Reactive/SingleSubscriberObservableBase.cs" />
     <Linked Include="Avalonia.Base/Reactive/WeakObserverSubscription.cs" />
-    <Linked Include="Avalonia.Base/Rect.cs" />
-    <Linked Include="Avalonia.Base/RelativePoint.cs" />
-    <Linked Include="Avalonia.Base/RelativeRect.cs" />
     <Linked Include="Avalonia.Base/RenderTargetCorruptedException.cs" />
     <Linked Include="Avalonia.Base/RenderTargetNotReadyException.cs" />
     <Linked Include="Avalonia.Base/Rendering/Composition/CompositionExternalMemory.cs" />
@@ -371,13 +361,10 @@
     <Linked Include="Avalonia.Base/Rendering/SleepLoopRenderTimer.cs" />
     <Linked Include="Avalonia.Base/Rendering/ThreadProxyRenderTimer.cs" />
     <Linked Include="Avalonia.Base/Rendering/UiThreadRenderTimer.cs" />
-    <Linked Include="Avalonia.Base/RoundedRect.cs" />
-    <Linked Include="Avalonia.Base/Size.cs" />
     <Linked Include="Avalonia.Base/StyledElementExtensions.cs" />
     <Linked Include="Avalonia.Base/StyledPropertyMetadata`1.cs" />
     <Linked Include="Avalonia.Base/StyledPropertyNonGenericHelper.cs" />
     <Linked Include="Avalonia.Base/Styling/ThemeVariantTypeConverter.cs" />
-    <Linked Include="Avalonia.Base/Thickness.cs" />
     <Linked Include="Avalonia.Base/Threading/AvaloniaSynchronizationContext.cs" />
     <Linked Include="Avalonia.Base/Threading/CulturePreservingExecutionContext.cs" />
     <Linked Include="Avalonia.Base/Threading/Dispatcher.Exceptions.cs" />
@@ -423,7 +410,6 @@
     <Linked Include="Avalonia.Base/Utilities/WeakEventHandlerManager.cs" />
     <Linked Include="Avalonia.Base/Utilities/WeakEvents.cs" />
     <Linked Include="Avalonia.Base/Utilities/WeakHashList.cs" />
-    <Linked Include="Avalonia.Base/Vector.cs" />
     <Linked Include="Avalonia.Base/VisualTree/VisualExtensions.cs" />
     <Linked Include="Avalonia.Base/VisualTree/VisualLocator.cs" />
     <Linked Include="Avalonia.Base/VisualTreeAttachmentEventArgs.cs" />

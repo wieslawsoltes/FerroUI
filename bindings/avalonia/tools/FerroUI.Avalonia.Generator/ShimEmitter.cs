@@ -67,7 +67,7 @@ internal sealed partial class ShimEmitter
     /// <summary>Writes members as calls of the C ABI, or null where the API model is not given.</summary>
     public AbiBinder? Binder { get; private set; }
 
-    public void Bind(AbiBinder binder) => (Binder, binder.Refuses) = (binder, _plain.Exception);
+    public void Bind(AbiBinder binder) => (Binder, binder.Refuses, binder.Writes) = (binder, _plain.Exception, t => t.Assembly.GetName().Name == _asmName && IsBound(t));
 
     /// <summary>Whether the members of a type are calls of the C ABI: a struct with the layout of C that nobody wrote by hand.</summary>
     private string Missing(Type owner, string member, string body)
@@ -166,7 +166,7 @@ internal sealed partial class ShimEmitter
     public string EmitAssemblyTypes(Assembly asm)
     {
         var types = EmitTypes(asm);
-        return Binder is { Used.Count: > 0 } ? types.Replace("#pragma warning disable\n", $"#pragma warning disable\nusing FerroAbi = global::{AbiSpace(_asmName)}.FerroAbi;\nusing FerroBound = global::FerroUI.Avalonia.Interop.FerroBound;\nusing GC = global::System.GC;\n") : types;
+        return Binder is { Used.Count: > 0 } ? types.Replace("#pragma warning disable\n", $"#pragma warning disable\nusing FerroAbi = global::{AbiSpace(_asmName)}.FerroAbi;\n{(Binder.HasMaths ? $"using FerroMath = global::{AbiSpace(_asmName)}.FerroMath;\n" : "")}using FerroBound = global::FerroUI.Avalonia.Interop.FerroBound;\nusing GC = global::System.GC;\n") : types;
     }
 
     private string EmitTypes(Assembly asm)
@@ -339,7 +339,7 @@ internal sealed partial class ShimEmitter
             foreach (var member in Binder!.OwnedMembers(t, Esc(StripArity(t.Name)))) sb.AppendLine(mIndent + member);
         else if (bound)
             foreach (var field in Binder!.Fields(t))
-                sb.AppendLine($"{mIndent}{(AbiBinder.PublicField(t, field.Snake) != null ? "public" : "private")} {(isReadOnlyStruct ? "readonly " : "")}{field.Type} {field.Name};");
+                sb.AppendLine($"{mIndent}{(AbiBinder.PublicField(t, field.Snake) != null ? "public" : "internal")} {(isReadOnlyStruct ? "readonly " : "")}{field.Type} {field.Name};");
 
         // FerroUI Type ID wiring for AvaloniaObject & subclasses
         bool derivesAvaloniaObject = DerivesFrom(t, "Avalonia.AvaloniaObject");
@@ -771,7 +771,7 @@ internal sealed partial class ShimEmitter
         => owner.GetField($"<{property.Name}>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly) != null;
 
     /// <summary>Whether a class or a structure is a record, which prints and compares what it holds.</summary>
-    private static bool IsRecord(Type owner)
+    internal static bool IsRecord(Type owner)
         => owner.GetMethod("PrintMembers", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly) != null;
 
     /// <summary>The values two objects of a class are compared by: what its constructors take, or all that a record holds.</summary>
@@ -811,8 +811,9 @@ internal sealed partial class ShimEmitter
                 : $"=> global::System.HashCode.Combine({string.Join(", ", hashed.Take(7).Select(v => Esc(v.Name)))}, global::System.HashCode.Combine({string.Join(", ", hashed.Skip(7).Take(8).Select(v => Esc(v.Name)))}));";
         if (m.Name == "ToString" && ps.Length == 0 && IsRecord(owner))
         {
-            var printed = owner.GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly).Where(p => p.GetIndexParameters().Length == 0 && p.GetGetMethod() != null);
-            return $"=> $\"{StripArity(owner.Name)} {{{{ {string.Join(", ", printed.Select(p => $"{p.Name} = {{{Esc(p.Name)}}}"))} }}}}\";";
+            const BindingFlags own = BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly;
+            var printed = owner.GetFields(own).Select(static f => f.Name).Concat(owner.GetProperties(own).Where(static p => p.GetIndexParameters().Length == 0 && p.GetGetMethod() != null).Select(static p => p.Name));
+            return $"=> $\"{StripArity(owner.Name)} {{{{ {string.Join(", ", printed.Select(static name => $"{name} = {{{Esc(name)}}}"))} }}}}\";";
         }
         if (m.Name == "Deconstruct" && ps.Length > 0 && ps.All(p => p.IsOut && owner.GetProperty(p.Name!) is { } held && held.PropertyType == p.ParameterType.GetElementType()))
             return $"{{ {string.Join(" ", ps.Select(p => $"{Esc(p.Name!)} = this.{Esc(p.Name!)};"))} }}";

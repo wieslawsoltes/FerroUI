@@ -22,6 +22,8 @@ internal sealed record AbiType(string Kind, string Name, string Path, string? St
 {
     /// <summary>The names of the fields of a struct, private ones too.</summary>
     public string[] Fields { get; init; } = [];
+    /// <summary>The shapes of the fields.</summary>
+    public string[] FieldShapes { get; init; } = [];
     /// <summary>The traits a type derives, as they are written.</summary>
     public string Derives { get; init; } = "";
 }
@@ -43,6 +45,7 @@ internal sealed partial class AbiModel
             var path = Path.Combine(fullModelDirectory, crate + ".json");
             if (File.Exists(path)) model.Read(path);
         }
+        model.ReadPure(Path.Combine(repoRoot, "bindings", "model", "ferroui-api.json"));
         foreach (var header in Directory.GetDirectories(Path.Combine(repoRoot, "src"), "FerroUI.CApi*").SelectMany(d => Directory.Exists(Path.Combine(d, "include")) ? Directory.GetFiles(Path.Combine(d, "include"), "*.h") : []))
             model.ReadHeader(File.ReadAllText(header), CrateName(Path.GetFileName(Path.GetDirectoryName(Path.GetDirectoryName(header))!)));
         return model;
@@ -60,7 +63,7 @@ internal sealed partial class AbiModel
                     var variants = item.TryGetProperty("variants", out var list)
                         ? list.EnumerateArray().Select(v => (v.GetProperty("name").GetString()!, v.TryGetProperty("value", out var n) && n.ValueKind == JsonValueKind.Number ? n.GetInt64() : 0)).ToArray() : [];
                     var type = new AbiType(kind, name, full, Text(item, "c_struct"), Text(item, "c_handle"), variants, Text(item, "c_value_struct"))
-                        { Fields = item.TryGetProperty("fields", out var fields) ? fields.EnumerateArray().Select(static f => Text(f, "name") ?? "").ToArray() : [], Derives = Text(item, "derives") ?? "" };
+                        { Fields = item.TryGetProperty("fields", out var fields) ? fields.EnumerateArray().Select(static f => Text(f, "name") ?? "").ToArray() : [], FieldShapes = fields.ValueKind == JsonValueKind.Array ? fields.EnumerateArray().Select(ShapeOf).ToArray() : [], Derives = Text(item, "derives") ?? "" };
                     Types[full] = type;
                     if (!TypesByName.TryGetValue(name, out var same)) TypesByName[name] = same = [];
                     same.Add(type);
