@@ -7,11 +7,11 @@ use crate::managed::{callbacks, Addresses};
 use crate::managed_content::read_own;
 use crate::managed_input::data_of;
 use crate::managed_resources::{change_of_classes, key_at, write, ValueForm};
-use ferroui_base::controls::{IPseudoClasses, ResourceKey};
+use ferroui_base::controls::ResourceKey;
 use ferroui_base::language_binding::ClassesChange;
 use ferroui_base::{BoxedValue, FerroObject, FerroProperty, FerroPropertyChangedEventArgs, StyledElement, TypeInfo};
 use ferroui_capi::{call, known_handle, object_of, property_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_NOT_FOUND, FERRO_OK, FERRO_TYPE_MISMATCH};
-use std::cell::{Cell, RefCell};
+use std::cell::RefCell;
 use std::rc::Rc;
 
 /// A class whose objects report a property.
@@ -75,17 +75,11 @@ pub extern "C" fn ferro_avalonia_watch_classes(element: FerroHandle) -> FerroSta
     }
     let weak = object.downgrade();
     classes.tell_of(Rc::new(move |name, has| {
-        // One that .NET changes itself is there already.
-        if let Some(object) = weak.upgrade().filter(|_| !IS_GIVEN.take()) {
+        if let Some(object) = weak.upgrade() {
             give_class(&object, name, has);
         }
     }));
     FERRO_OK
-}
-
-ferroui_base::ferro_thread_local! {
-    /// The next class that changes is one .NET has changed.
-    static IS_GIVEN: Cell<bool> = const { Cell::new(false) };
 }
 
 /// Gives an element the classes .NET has for it, by the numbers of their names: those it has not come, the others go. UI thread only.
@@ -103,16 +97,11 @@ pub unsafe extern "C" fn ferro_avalonia_classes_set(element: *const FerroObject,
     };
     call(|| {
         let classes = element.classes();
-        // The one that changes, as most of the time, comes or goes by itself: the element, whose class .NET has already, tells it nobody.
-        let give = |has: &dyn Fn()| {
-            IS_GIVEN.set(true);
-            has();
-            IS_GIVEN.set(false);
-        };
+        // The one that changes, as most of the time, comes or goes by itself. .NET has it already, and is not told.
         match change_of_classes(&classes, names) {
             ClassesChange::Nothing => return,
-            ClassesChange::Came(place) => return if let Some(name) = text(&names[place]) { give(&|| classes.add_pseudo(&name)) },
-            ClassesChange::Went(place) => return give(&|| classes.take_at(place)),
+            ClassesChange::Came(place) => return if let Some(name) = text(&names[place]) { classes.add_given(&name) },
+            ClassesChange::Went(place) => return classes.take_given(place),
             ClassesChange::Some => {}
         }
         let (now, wanted) = (classes.snapshot(), names.iter().filter_map(text).collect::<Vec<_>>());
@@ -120,10 +109,16 @@ pub unsafe extern "C" fn ferro_avalonia_classes_set(element: *const FerroObject,
         let gone: Vec<&str> = now.iter().map(String::as_str).filter(|name| !wanted.iter().any(|known| &**known == *name)).collect();
         // Pseudo classes come and go one by one. Of the others several are one change for the styles.
         for name in gone.iter().filter(|name| name.starts_with(':')) {
-            give(&|| { classes.remove_pseudo(name); });
+            // What hears of the one before may have taken it.
+            let place = classes.snapshot().iter().position(|known| known == name);
+            if let Some(place) = place {
+                classes.take_given(place);
+            }
         }
         for name in came.iter().filter(|name| name.starts_with(':')) {
-            give(&|| classes.add_pseudo(name));
+            if !classes.contains(name) {
+                classes.add_given(name);
+            }
         }
         if gone.iter().chain(&came).any(|name| !name.starts_with(':')) {
             classes.replace(&wanted.iter().map(|name| &**name).filter(|name| !name.starts_with(':')).collect::<Vec<_>>());
@@ -204,11 +199,7 @@ pub(crate) mod tests {
         let (large, red, over) = (name(1, "large"), name(2, "red"), name(4, ":over"));
         let told = Rc::new(RefCell::new(Vec::new()));
         let telling = told.clone();
-        border.classes().tell_of(Rc::new(move |name, has| {
-            if !IS_GIVEN.take() {
-                telling.borrow_mut().push((name.to_string(), has));
-            }
-        }));
+        border.classes().tell_of(Rc::new(move |name, has| telling.borrow_mut().push((name.to_string(), has))));
         set(&[large]);
         set(&[large, over]);
         has(&["large", ":over"]);

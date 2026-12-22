@@ -408,7 +408,7 @@ Selectors, the route of an event, hit tests and the layout have always walked th
 
 ### 3.7 What Waits, and What Is Shared
 
-Seven mechanisms save a call, a list or a walk where most changes need none. Each keeps the order of events that a handler of an application sees.
+Eight mechanisms save a call, a list or a walk where most changes need none. Each keeps the order of events that a handler of an application sees.
 
 **Values that wait beside their object.** `Border.Background` and `TextBlock.Text` have two properties: the one of .NET, whose value is an object, and the one of FerroUI beside it, which draws. .NET writes the new object into its place, and beside it the color, or where the text is in a buffer both sides have (`Changes::texts`). FerroUI gives its property the value when it takes the notes, before anything looks at the layout or the drawing. The last of several values is enough, so this is only for properties whose handlers make something invalid or listen to the value itself (`may_wait`). Where anybody in FerroUI listens to the property of the object, or the object is watched, the value crosses at once as before. .NET tells its own handlers at once in both cases, so nothing public changes. A text has the time of the buffer it is in: it is read by its object or by nobody (`WaitingTexts.lean`).
 
@@ -427,7 +427,11 @@ What a handler sees does not change: the values are told in the same order, afte
 
 **Changes nobody hears.** Where an element goes from one state to another, FerroUI knows for each class which of the changes nobody hears but the layout and the drawing (`KnownQuiet`). These are not told one by one: the element has the new values at once, and is made invalid once. The same goes for a property with a field of its own, such as `Parent`: where no class, handler or listener hears it, there is no change to raise. As soon as somebody listens, in .NET or in FerroUI, or the element has a value of its own for one of the properties, the changes are told in their order.
 
+The effects are the measure, the arrangement, the drawing, and what the compositor reads from the element: a change of the opacity is one of the last kind, and leaves the drawing as it is.
+
 **One class at a time.** `Classes` crosses as the numbers of all names. FerroUI compares them with what the element has, and makes no list for the usual change, one class that comes or goes. Several at once are one change for the styles, as before.
+
+**Ways between states.** Most sets of rules ask for classes of the element only. There a state notes where an element went from it, by the classes the rules ask for, with what changes on the way (`StyleState::turn`). The next element that gets or loses the class goes there: its pointer to the state is replaced, its hold on the set stays, and the effects are given together. The way leads to the state a look at the rules gives, because that goes by the set and by those classes alone (`StyleWays.lean`; a debug build compares both). An element goes by a look as before where somebody hears one of the changes, where it has a value of its own, a frame or a running change of state, and where a rule asks for the templated parent, an activator or an animation.
 
 ### 3.8 The Answer of a Write Tells Its Change
 

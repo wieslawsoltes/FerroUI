@@ -130,6 +130,7 @@ import FerroLean.Src.FerroUIBase.StyleTurns
 import FerroLean.Src.FerroUIBase.StyleAsking
 import FerroLean.Src.FerroUIBase.StyleFrames
 import FerroLean.Src.FerroUIBase.StyleSharing
+import FerroLean.Src.FerroUIBase.StyleWays
 import FerroLean.Src.FerroUIBase.StyleWords
 import FerroLean.Src.FerroUIBase.Surroundings
 import FerroLean.Src.FerroUIBase.Styling

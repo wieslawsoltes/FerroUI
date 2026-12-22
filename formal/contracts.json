@@ -61186,6 +61186,18 @@
       "law": "FerroLean.Src.FerroUIBase.HearersBelow.whoever_hears_is_told"
     },
     {
+      "id": "base.styles.ways_go_by_the_classes_alone",
+      "file": "src/FerroUI.Base/styling/engine/set.rs",
+      "pattern": "goes_by_own: own != 0 && parent == 0 && high\\.is_empty\\(\\) && open\\.is_empty\\(\\) && uncertain\\.is_empty\\(\\) && !animated,",
+      "law": "FerroLean.Src.FerroUIBase.StyleWays.a_known_way_leads_where_the_classes_do"
+    },
+    {
+      "id": "base.styles.a_way_is_noted_for_the_classes_asked_for",
+      "file": "src/FerroUI.Base/styling/engine/set.rs",
+      "pattern": "!std::ptr::eq\\(self\\.set, to\\.set\\)[\\s\\S]*?turns\\.push\\(\\(own & self\\.set\\(\\)\\.own, to\\.0, edge\\)\\);",
+      "law": "FerroLean.Src.FerroUIBase.StyleWays.a_known_way_leads_where_the_classes_do"
+    },
+    {
       "id": "base.surroundings.those_below_forget",
       "file": "src/FerroUI.Base/styled_element.rs",
       "pattern": "match child\\.place\\.forget\\(\\) \\{[\\s\\S]*?Asked::Nobody => true,\\s*surroundings::Asked::Below => child\\.forget_below\\(count\\),\\s*surroundings::Asked::Apart => false,",

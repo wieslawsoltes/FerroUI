@@ -37,6 +37,8 @@ pub const MEASURE: u8 = 1;
 pub const ARRANGE: u8 = 2;
 /// It makes the drawing invalid.
 pub const RENDER: u8 = 4;
+/// It makes what the compositor reads from the element invalid (the opacity), and leaves its drawing.
+pub const COMPOSE: u8 = 8;
 /// Beside the others: the handler looks at the value as well, to hear when that changes itself. It has to be told, but not at once: the last of
 /// several values is enough.
 pub(crate) const TOLD_LATER: u8 = 0x80;
@@ -580,9 +582,14 @@ pub fn apply_effects(object: &FerroObject, effects: u8) {
             element.invalidate_arrange();
         }
     }
-    if effects & RENDER != 0 {
+    if effects & (RENDER | COMPOSE) != 0 {
         if let Some(visual) = object.downcast_ref::<Visual>() {
-            visual.invalidate_visual();
+            if effects & RENDER != 0 {
+                visual.invalidate_visual();
+            }
+            if effects & COMPOSE != 0 {
+                visual.invalidate_composition_properties();
+            }
         }
     }
 }

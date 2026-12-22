@@ -508,8 +508,12 @@ fn what_is_settled_together_is_what_is_settled_one_by_one() {
         set_child(&root, &element);
         let seen: Rc<RefCell<Seen>> = Rc::default();
         let mut listeners = Vec::new();
+        let mut class = "a";
         for _ in 0..60 {
-            let class = ["a", "b", "c", "d", "e", "f"][next(6)];
+            // Often the one before: the element goes back and forth, by a way it knows the second time.
+            if next(2) == 0 {
+                class = ["a", "b", "c", "d", "e", "f"][next(6)];
+            }
             match next(12) {
                 0..5 => {
                     if !element.classes().remove(class) {
@@ -551,14 +555,18 @@ fn what_is_settled_together_is_what_is_settled_one_by_one() {
         drop(listeners);
         seen.take()
     };
+    let mut turns = 0;
     for seed in 1..300 {
         let one_by_one = run(seed, |_| None);
         assert_eq!(TOGETHER.replace(0), 0);
+        crate::property_store::take_turns();
         let together = run(seed, |_| Some((1, Marks::default())));
         assert_ne!(TOGETHER.replace(0), 0);
+        turns += crate::property_store::take_turns();
         let differs = one_by_one.iter().zip(&together).position(|(one, other)| one != other).or_else(|| (one_by_one.len() != together.len()).then_some(0));
         assert_eq!(differs, None, "of seed {seed}: {:?}", differs.map(|at| (&one_by_one[at], &together[at])));
     }
+    assert!(turns > 100, "{turns} times the way was known");
 }
 
 #[test]

@@ -37,6 +37,8 @@ mod side_cell;
 mod style_part;
 #[cfg(any(test, feature = "testing"))]
 pub(crate) use style_part::{frames_and_rules, take_going_counts};
+#[cfg(all(feature = "language-binding", test))]
+pub(crate) use style_part::take_turns;
 
 type EffectiveValueRef = Rc<dyn EffectiveValueDyn>;
 
