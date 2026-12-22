@@ -17,7 +17,7 @@ public partial class Dispatcher
     private static readonly object s_globalLock = new();
     private static readonly ConditionalWeakTable<Thread, DispatcherReferenceStorage> s_dispatchers = new();
     private static Dispatcher? s_uiThread;
-    class DispatcherReferenceStorage
+    partial class DispatcherReferenceStorage
     {
         public WeakReference<Dispatcher> Reference = new(null !);
     }
@@ -66,8 +66,6 @@ public partial class Dispatcher
             return s_uiThread;
     }
 
-    [PrivateApi]
-    public static void InitializeUIThreadDispatcher(IPlatformThreadingInterface impl) => InitializeUIThreadDispatcher(new LegacyDispatcherImpl(impl));
     [PrivateApi]
     public static void InitializeUIThreadDispatcher(IDispatcherImpl impl)
     {

@@ -11,8 +11,9 @@
 //! What a clip leaves as it is ([`Kept`]) is decided for whole pixels: a pixel counts as inside when the
 //! clip covers all of it, so its coverage is one with any kind of antialiasing.
 
-use crate::skia_sharp_extensions::{matrix44_to_matrix, to_sk_matrix44};
-use ferroui_base::{Matrix, Rect, RoundedRect};
+use crate::composition_effects::rounded_rect_coverage;
+use crate::skia_sharp_extensions::{matrix44_to_matrix, to_sk_matrix44, to_sk_rect};
+use ferroui_base::{Matrix, Rect, RoundedRect, Vector};
 use skia_safe as sk;
 
 /// The canvases a drawing context can draw to at once: one bit each in a mask of bands.
@@ -76,27 +77,53 @@ impl DeviceRect {
             bottom: self.bottom.min(other.bottom),
         }
     }
+
+    /// The pixels and `margin` more on every side.
+    #[inline]
+    fn outset(&self, margin: i32) -> Self {
+        Self {
+            left: self.left.saturating_sub(margin),
+            top: self.top.saturating_sub(margin),
+            right: self.right.saturating_add(margin),
+            bottom: self.bottom.saturating_add(margin),
+        }
+    }
 }
 
-/// The transform to the pixels of the device, as the canvas has it.
+/// The transform to the pixels of the device. The canvas takes it in single precision ([`matrix`](Self::matrix)),
+/// which is made when a canvas is given it: most transforms never get that far.
 #[derive(Clone, Debug)]
 pub(crate) struct DeviceTransform {
-    pub matrix: sk::M44,
-    /// The transform in double precision, for bounds.
     exact: Matrix,
     /// Whether it only scales and moves.
     upright: bool,
+    /// The matrix a canvas had, where it is more than `exact` says: one of three dimensions.
+    of_canvas: Option<Box<sk::M44>>,
 }
 
 impl DeviceTransform {
+    #[inline]
     pub(crate) fn new(transform: Matrix) -> Self {
-        Self { matrix: to_sk_matrix44(transform), exact: transform, upright: is_upright(&transform) }
+        Self { exact: transform, upright: is_upright(&transform), of_canvas: None }
     }
 
     /// The transform of a canvas.
     pub(crate) fn of_canvas(matrix: sk::M44) -> Self {
         let exact = matrix44_to_matrix(&matrix);
-        Self { matrix, exact, upright: is_upright(&exact) }
+        let of_canvas = (to_sk_matrix44(exact) != matrix).then(|| Box::new(matrix));
+        Self { exact, upright: is_upright(&exact), of_canvas }
+    }
+
+    /// The matrix as the canvas has it.
+    pub(crate) fn matrix(&self) -> sk::M44 {
+        self.of_canvas.as_ref().map_or_else(|| to_sk_matrix44(self.exact), |matrix| (**matrix).clone())
+    }
+
+    /// Whether a canvas has the same matrix for both.
+    #[inline]
+    pub(crate) fn is_same(&self, other: &Self) -> bool {
+        (self.exact == other.exact && self.of_canvas.is_none() && other.of_canvas.is_none())
+            || self.matrix() == other.matrix()
     }
 
     /// The scale and the offset of a transform that only scales, by positive factors, and moves.
@@ -148,16 +175,14 @@ pub(crate) enum ClipShape {
         op: sk::ClipOp,
         anti_alias: bool,
     },
-    /// A rounded rectangle of the clip stack of the canvas, antialiased. `rounded` is the one it was made of,
-    /// by which a fill of the same shape is known.
+    /// A rounded rectangle of the clip stack of the canvas, antialiased.
     Rounded {
         rrect: sk::RRect,
-        rounded: Option<RoundedRect>,
         op: sk::ClipOp,
     },
-    /// The coverage of a rounded rectangle as a shader.
-    Shader {
-        shader: sk::Shader,
+    /// The coverage of a rounded rectangle as a shader, which is made when a canvas is given the clip.
+    Coverage {
+        rrect: sk::RRect,
         op: sk::ClipOp,
     },
     /// A path, antialiased; without one the clip saves the state and changes nothing.
@@ -167,17 +192,23 @@ pub(crate) enum ClipShape {
 }
 
 impl ClipShape {
-    fn apply(&self, canvas: &sk::Canvas) {
+    /// Clips `canvas`, whose matrix is that of `device`.
+    fn apply(&self, canvas: &sk::Canvas, device: &DeviceTransform) {
         match self {
             Self::Rect { rect, op, anti_alias } => {
                 canvas.clip_rect(rect, *op, *anti_alias);
             }
-            Self::Rounded { rrect, op, .. } => {
+            Self::Rounded { rrect, op } => {
                 canvas.clip_rrect(rrect, *op, true);
             }
-            Self::Shader { shader, op } => {
-                canvas.clip_shader(shader.clone(), *op);
-            }
+            Self::Coverage { rrect, op } => match rounded_rect_coverage(rrect, &device.matrix().to_m33()) {
+                Some(shader) => {
+                    canvas.clip_shader(shader, *op);
+                }
+                None => {
+                    canvas.clip_rrect(rrect, *op, true);
+                }
+            },
             Self::Path(Some(path)) => {
                 canvas.clip_path(path, sk::ClipOp::Intersect, true);
             }
@@ -192,7 +223,7 @@ impl ClipShape {
     fn touched(&self, device: &DeviceTransform) -> Option<DeviceRect> {
         let rect = match self {
             Self::Rect { rect, op: sk::ClipOp::Intersect, .. } => rect,
-            Self::Rounded { rrect, op: sk::ClipOp::Intersect, .. } => rrect.rect(),
+            Self::Rounded { rrect, op: sk::ClipOp::Intersect } => rrect.rect(),
             _ => return None,
         };
         let [left, top, right, bottom] = device.map(from_sk_rect(rect));
@@ -206,6 +237,7 @@ impl ClipShape {
             if !matches!(rrect.get_type(), sk::rrect::Type::Empty | sk::rrect::Type::Rect))
     }
 
+    /// The pixels it leaves as they are.
     fn kept(&self, device: &DeviceTransform) -> Kept {
         match self {
             Self::Rect { rect, op: sk::ClipOp::Intersect, anti_alias } if device.upright => {
@@ -222,7 +254,10 @@ impl ClipShape {
                     bottom: (bottom + 0.5 - EDGE_TOLERANCE).floor() as i32,
                 })
             }
-            Self::Rounded { rrect, op: sk::ClipOp::Intersect, .. } if device.upright => {
+            Self::Rounded { rrect, op: sk::ClipOp::Intersect }
+            | Self::Coverage { rrect, op: sk::ClipOp::Intersect }
+                if device.upright =>
+            {
                 let (sx, sy) = (device.exact.m11, device.exact.m22);
                 if sx <= 0.0 || sy <= 0.0 {
                     return Kept::Nothing;
@@ -239,6 +274,9 @@ impl ClipShape {
                         radius(sk::rrect::Corner::LowerRight),
                         radius(sk::rrect::Corner::LowerLeft),
                     ],
+                    // The shader works out a distance in single precision: a pixel at the edge may miss the last
+                    // step of it, one further in is two steps beyond the full coverage.
+                    margin: i32::from(matches!(self, Self::Coverage { .. })),
                 }
             }
             Self::Path(None) => Kept::Rect(DeviceRect::EVERYTHING),
@@ -266,11 +304,12 @@ fn from_sk_rect(rect: &sk::Rect) -> Rect {
 enum Kept {
     Nothing,
     Rect(DeviceRect),
-    /// Those inside a rounded rectangle: its edges (left, top, right, bottom) and the radii of its corners from
-    /// the upper left one clockwise, in pixels.
+    /// Those inside a rounded rectangle, `margin` pixels from its edge: its edges (left, top, right, bottom) and
+    /// the radii of its corners from the upper left one clockwise, in pixels.
     Rounded {
         edges: [f64; 4],
         radii: [[f64; 2]; 4],
+        margin: i32,
     },
 }
 
@@ -282,7 +321,7 @@ impl Kept {
         match self {
             Self::Nothing => DeviceRect::EMPTY,
             Self::Rect(rect) => *rect,
-            Self::Rounded { edges: [left, top, right, bottom], radii } => {
+            Self::Rounded { edges: [left, top, right, bottom], radii, margin } => {
                 let inset = |a: usize, b: usize, axis: usize| radii[a][axis].max(radii[b][axis]) * TO_ARC;
                 DeviceRect::covered(
                     left + inset(0, 3, 0) + EDGE_TOLERANCE,
@@ -290,6 +329,7 @@ impl Kept {
                     right - inset(1, 2, 0) - EDGE_TOLERANCE,
                     bottom - inset(2, 3, 1) - EDGE_TOLERANCE,
                 )
+                .outset(-margin)
             }
         }
     }
@@ -298,8 +338,9 @@ impl Kept {
         match self {
             Self::Nothing => false,
             Self::Rect(rect) => rect.contains(pixels),
-            Self::Rounded { edges: [left, top, right, bottom], radii } => {
-                if !DeviceRect::covered(*left, *top, *right, *bottom).contains(pixels) {
+            Self::Rounded { edges: [left, top, right, bottom], radii, margin } => {
+                let pixels = pixels.outset(*margin);
+                if !DeviceRect::covered(*left, *top, *right, *bottom).contains(&pixels) {
                     return false;
                 }
                 let (l, t) = (f64::from(pixels.left), f64::from(pixels.top));
@@ -321,16 +362,43 @@ impl Kept {
     }
 }
 
-/// A clip of the context.
+/// A clip of the context. A frame of small controls pushes and pops one for each of them, so it is small, and what
+/// only a few are asked for is worked out then.
 struct HeldClip {
     shape: ClipShape,
     /// The transform of the canvas the clip belongs to.
     device: DeviceTransform,
-    /// The transform of the context when the clip was pushed, which it has again when it is popped.
-    transform: Matrix,
-    kept: Kept,
+    /// The transform of the context when the clip was pushed, which it has again when it is popped: where it is not
+    /// that to the device (a context that draws at another resolution).
+    transform: Option<Box<Matrix>>,
+    /// A rectangle of the pixels it leaves as they are.
+    kept: DeviceRect,
     /// A rectangle that this clip and all below it keep.
     all_kept: DeviceRect,
+}
+
+impl HeldClip {
+    /// Whether the clip leaves `pixels` as they are.
+    fn keeps(&self, pixels: &DeviceRect) -> bool {
+        self.kept.contains(pixels)
+            || matches!(self.shape, ClipShape::Rounded { .. } | ClipShape::Coverage { .. })
+                && self.shape.kept(&self.device).contains(pixels)
+    }
+
+    /// Whether it is an element of the clip stack with the shape and the place of `fill` under `device`.
+    fn is_shape_of(&self, fill: &RoundedRect, device: &DeviceTransform) -> bool {
+        let ClipShape::Rounded { rrect, op: sk::ClipOp::Intersect } = &self.shape else { return false };
+        let is_radius = |corner, radius: Vector| {
+            let [x, y] = [radius.x as f32, radius.y as f32];
+            rrect.radii(corner) == sk::Vector::new(x, y)
+        };
+        *rrect.rect() == to_sk_rect(fill.rect)
+            && is_radius(sk::rrect::Corner::UpperLeft, fill.radii_top_left)
+            && is_radius(sk::rrect::Corner::UpperRight, fill.radii_top_right)
+            && is_radius(sk::rrect::Corner::LowerRight, fill.radii_bottom_right)
+            && is_radius(sk::rrect::Corner::LowerLeft, fill.radii_bottom_left)
+            && self.device.is_same(device)
+    }
 }
 
 /// What `push` and its counterpart enclose.
@@ -388,16 +456,18 @@ impl HeldClips {
         self.rounded_elements > 0
     }
 
-    pub(crate) fn push_clip(&mut self, shape: ClipShape, device: DeviceTransform, transform: Matrix) {
+    #[inline]
+    pub(crate) fn push_clip(&mut self, shape: ClipShape, device: &DeviceTransform, transform: Matrix) {
         self.rounded_elements += usize::from(shape.is_rounded_element());
-        let kept = shape.kept(&device);
+        let kept = shape.kept(device).rect();
         let below = match self.levels.last() {
             None => DeviceRect::EVERYTHING,
             Some(Level::Clip(below)) => below.all_kept,
             Some(Level::Saved) => DeviceRect::EMPTY,
         };
-        let all_kept = kept.rect().intersect(&below);
-        self.levels.push(Level::Clip(HeldClip { shape, device, transform, kept, all_kept }));
+        let all_kept = kept.intersect(&below);
+        let transform = (transform != device.exact).then(|| Box::new(transform));
+        self.levels.push(Level::Clip(HeldClip { shape, device: device.clone(), transform, kept, all_kept }));
     }
 
     /// Counts a state the canvases saved; every canvas has every level.
@@ -409,8 +479,8 @@ impl HeldClips {
 
     /// Ends the last level. `restore` is called for each canvas of a clip that has it applied.
     pub(crate) fn pop(&mut self, mut restore: impl FnMut(usize)) -> Popped {
-        let Some(level) = self.levels.pop() else { return Popped::Nothing };
-        let left = self.levels.len() as u32;
+        let Some(level) = self.levels.last() else { return Popped::Nothing };
+        let left = self.levels.len() as u32 - 1;
         let popped = match level {
             Level::Clip(clip) => {
                 self.rounded_elements -= usize::from(clip.shape.is_rounded_element());
@@ -419,13 +489,15 @@ impl HeldClips {
                         restore(index);
                     }
                 }
-                Popped::Clip(clip.transform, clip.device)
+                let transform = clip.transform.as_deref().copied().unwrap_or(clip.device.exact);
+                Popped::Clip(transform, clip.device.clone())
             }
             Level::Saved => {
                 self.saved -= 1;
                 Popped::Saved
             }
         };
+        self.levels.truncate(left as usize);
         for applied in &mut self.applied {
             *applied = (*applied).min(left);
         }
@@ -442,17 +514,7 @@ impl HeldClips {
             if clip.all_kept.contains(pixels) {
                 return 0;
             }
-            if clip.kept.contains(pixels) {
-                continue;
-            }
-            let same = match (&clip.shape, fill) {
-                (
-                    ClipShape::Rounded { rounded: Some(rounded), op: sk::ClipOp::Intersect, .. },
-                    Some((fill, device)),
-                ) => rounded == fill && clip.device.matrix == device.matrix,
-                _ => false,
-            };
-            if !same {
+            if !clip.keeps(pixels) && !fill.is_some_and(|(fill, device)| clip.is_shape_of(fill, device)) {
                 return index + 1;
             }
         }
@@ -478,9 +540,9 @@ impl HeldClips {
             if let Level::Clip(clip) = level {
                 ferroui_base::perf_count!(SkiaClipsApplied);
                 // Before the state is saved: it is the transform of the context again when the clip is popped.
-                canvas.set_matrix(&clip.device.matrix);
+                canvas.set_matrix(&clip.device.matrix());
                 canvas.save();
-                clip.shape.apply(canvas);
+                clip.shape.apply(canvas, &clip.device);
             }
         }
         self.applied[index] = needed as u32;
@@ -495,5 +557,47 @@ impl HeldClips {
             canvas.restore();
         }
         applied > 0
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A frame pushes and pops one for each control that clips.
+    #[test]
+    fn a_held_clip_is_small() {
+        assert!(size_of::<Level>() <= 200, "a clip that waits is {} bytes", size_of::<Level>());
+    }
+
+    #[test]
+    fn a_clip_shader_keeps_the_pixels_that_are_one_further_in() {
+        let device = DeviceTransform::new(Matrix::create_scale(2.0, 2.0));
+        let rrect = sk::RRect::new_rect_xy(sk::Rect::new(10.0, 10.0, 60.0, 40.0), 8.0, 8.0);
+        let mut clips = [
+            ClipShape::Rounded { rrect, op: sk::ClipOp::Intersect },
+            ClipShape::Coverage { rrect, op: sk::ClipOp::Intersect },
+        ]
+        .map(|shape| {
+            let mut clips = HeldClips::new(1);
+            clips.push_clip(shape, &device, Matrix::IDENTITY);
+            clips
+        });
+        let edges = |inset: i32| DeviceRect { left: 40, top: 20 + inset, right: 100, bottom: 80 - inset };
+        let needed = |clips: &[HeldClips; 2], inset| [0, 1].map(|at| clips[at].needed(Some(&edges(inset)), None));
+        assert_eq!([1, 1], needed(&clips, -1));
+        assert_eq!([0, 1], needed(&clips, 0));
+        assert_eq!([0, 0], needed(&clips, 1));
+        // The fill of the same shape is joined with an element of the clip stack, and drawn under a shader.
+        let fill = RoundedRect::from_radius(Rect::new(10.0, 10.0, 50.0, 30.0), 8.0);
+        let all = DeviceRect { left: 20, top: 20, right: 120, bottom: 80 };
+        assert_eq!([0, 1], [0, 1].map(|at| clips[at].needed(Some(&all), Some((&fill, &device)))));
+        for clips in &mut clips {
+            let Popped::Clip(transform, popped) = clips.pop(|_| panic!("no canvas had the clip")) else {
+                panic!("a clip was pushed")
+            };
+            assert_eq!(Matrix::IDENTITY, transform);
+            assert!(popped.is_same(&device));
+        }
     }
 }

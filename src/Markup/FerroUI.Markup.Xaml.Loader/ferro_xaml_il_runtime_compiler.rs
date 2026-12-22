@@ -97,7 +97,7 @@ impl RuntimeBackEnd for FrameworkBackEnd {
 }
 
 /// The environment variable that makes the loader print, for every load, the time it
-/// spent parsing, transforming, group-transforming and interpreting (standard error).
+/// spent preparing the compiler, parsing, transforming, group-transforming and interpreting (standard error).
 const TIMINGS_VARIABLE: &str = "FERROUI_XAML_TIMINGS";
 
 /// Bound edit history without flushing frequently used documents. Source bytes
@@ -336,6 +336,7 @@ impl FerroXamlIlRuntimeCompiler {
         local_assembly: Option<&str>,
     ) -> XamlResult<TransformedGroup> {
         let runtime_type_system = runtime_type_system.clone();
+        let prepare_start = std::time::Instant::now();
 
         let (mut mappings, emit_mappings) = FerroXamlIlLanguage::configure(&type_system)?;
         back_end.adapt_type_mappings(&mut mappings);
@@ -414,6 +415,7 @@ impl FerroXamlIlRuntimeCompiler {
         let mut providers: Vec<Rc<RuntimeDocumentTypeBuilderProvider>> = Vec::with_capacity(sources.len());
         let mut root_types: Vec<Rc<dyn IXamlType>> = Vec::with_capacity(sources.len());
 
+        let prepare_time = prepare_start.elapsed();
         let timings = std::env::var_os(TIMINGS_VARIABLE).is_some();
         let (mut parse_time, mut transform_time) = (std::time::Duration::ZERO, std::time::Duration::ZERO);
         for document in sources {
@@ -490,7 +492,7 @@ impl FerroXamlIlRuntimeCompiler {
 
         if timings {
             eprintln!(
-                "[xaml] {} document(s): parse {parse_time:?}, transform {transform_time:?}, group transform {group_transform_time:?}",
+                "[xaml] {} document(s): prepare {prepare_time:?}, parse {parse_time:?}, transform {transform_time:?}, group transform {group_transform_time:?}",
                 sources.len(),
             );
         }

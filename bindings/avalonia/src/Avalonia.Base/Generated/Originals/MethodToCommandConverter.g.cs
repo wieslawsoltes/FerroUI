@@ -103,7 +103,7 @@ namespace Avalonia.Data.Converters
         }
 
         private static Expression? ConvertTarget(object? target, MethodInfo method) => target is null ? null : Expression.Convert(Expression.Constant(target), method.DeclaringType!);
-        internal partial class WeakPropertyChangedProxy
+        internal class WeakPropertyChangedProxy
         {
             readonly WeakReference<PropertyChangedEventHandler?> _listener = new WeakReference<PropertyChangedEventHandler?>(null);
             readonly PropertyChangedEventHandler _handler;
@@ -112,6 +112,11 @@ namespace Avalonia.Data.Converters
             public WeakPropertyChangedProxy()
             {
                 _handler = new PropertyChangedEventHandler(OnPropertyChanged);
+            }
+
+            public WeakPropertyChangedProxy(INotifyPropertyChanged source, PropertyChangedEventHandler listener) : this()
+            {
+                SubscribeTo(source, listener);
             }
 
             public void SubscribeTo(INotifyPropertyChanged source, PropertyChangedEventHandler listener)

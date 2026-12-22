@@ -651,7 +651,7 @@ impl StyledElement {
     /// styles collection.
     pub fn styles(&self) -> Ref<Styles> {
         let make = || {
-            shared_lookups::changed();
+            shared_lookups::begins(self.address());
             self.styling_parent_changed();
             Styles::with_owner(self.to_ref())
         };
@@ -674,7 +674,7 @@ impl StyledElement {
             return resources;
         }
         let resources = ResourceDictionary::with_owner(self.to_ref());
-        shared_lookups::changed();
+        shared_lookups::begins(self.address());
         self.styling_parent_changed();
         self.rare().resources.set(Some(resources.clone()));
         resources
@@ -811,7 +811,7 @@ impl StyledElement {
         let old = self.templated_parent();
         if old != value {
             self.templated_parent.set(value.as_ref().map(Ref::downgrade));
-            self.values().templated_parent_changed();
+            self.values().templated_parent_changed(self);
             self.raise_direct_property_changed(Self::templated_parent_property(), &old, &value);
         }
     }
@@ -910,10 +910,12 @@ impl StyledElement {
                 || !self.theme_applied.get()
                 || !self.templated_parent_theme_applied.get())
         {
+            #[cfg(feature = "language-binding")]
+            if self.apply_known_styles() {
+                return Ok(true);
+            }
             if self.has_no_rules() {
-                self.theme_applied.set(true);
-                self.templated_parent_theme_applied.set(true);
-                self.styles_applied.set(true);
+                self.set_applied();
                 return Ok(true);
             }
             let values = self.values();
@@ -995,8 +997,6 @@ impl StyledElement {
 
         self.parent.set(parent.as_ref().map(Ref::downgrade));
         // Some look for their styles and resources at the logical parent.
-        #[cfg(feature = "language-binding")]
-        self.place_changed();
         self.styling_parent_changed();
         #[cfg(feature = "language-binding")]
         match (&old, &parent) {
@@ -1251,11 +1251,13 @@ impl StyledElement {
         if self.styles_applied.get() && self.theme_applied.get() && self.templated_parent_theme_applied.get() {
             return Ok(true);
         }
+        #[cfg(feature = "language-binding")]
+        if self.apply_known_styles() {
+            return Ok(true);
+        }
         let has_own_styles = self.is_styles_initialized() && self.styles().has_any_rules();
         if !has_own_styles && self.has_no_rules() {
-            self.theme_applied.set(true);
-            self.templated_parent_theme_applied.set(true);
-            self.styles_applied.set(true);
+            self.set_applied();
             return Ok(true);
         }
         if !has_own_styles
@@ -1265,9 +1267,7 @@ impl StyledElement {
             && self.implicit_theme_known.get()
             && self.implicit_theme.get().is_none()
         {
-            self.theme_applied.set(true);
-            self.templated_parent_theme_applied.set(true);
-            self.styles_applied.set(true);
+            self.set_applied();
             return Ok(true);
         }
 
@@ -1431,6 +1431,42 @@ impl StyledElement {
         above.theme(std::ptr::from_ref(self.style_key()) as usize, || self.find_implicit_theme())
     }
 
+    /// The rules of the element are applied, as far as it has any.
+    fn set_applied(&self) {
+        self.theme_applied.set(true);
+        self.templated_parent_theme_applied.set(true);
+        self.styles_applied.set(true);
+    }
+
+    /// Applies what is not applied yet in one step, where an element like this one was given the same: it has no rules, and those that come are of a set
+    /// whose elements keep nothing but their state. Whether that was so; [`apply_shared_styles`](Self::apply_shared_styles) finds the same for all others,
+    /// one after the other.
+    #[cfg(feature = "language-binding")]
+    fn apply_known_styles(&self) -> bool {
+        if !engine::is_enabled() || self.is_styles_initialized() {
+            return false;
+        }
+        #[cfg(test)]
+        if engine::ONE_BY_ONE.with(Cell::get) {
+            return false;
+        }
+        let theme = if self.theme_applied.get() { None } else { self.get_effective_theme() };
+        let parent_theme = if self.templated_parent_theme_applied.get() || !self.templated_parent.is_some() {
+            None
+        } else {
+            self.templated_parent().and_then(|parent| parent.downcast_ref::<StyledElement>().and_then(StyledElement::get_effective_theme))
+        };
+        let lists = if self.styles_applied.get() { smallvec::SmallVec::new() } else { self.surroundings().lists_for(self.style_key()) };
+        match engine::known_set(self, theme.as_ref(), parent_theme.as_ref(), &lists) {
+            Some(Some(set)) => self.values().begin_with(self, set, || self.set_applied()),
+            Some(None) => {
+                self.set_applied();
+                true
+            }
+            None => false,
+        }
+    }
+
     /// Whether nothing of what is not applied yet has a rule for the element: it has no theme, no templated parent and no
     /// styles of its own, and the hosts above it gave the last element like it nothing. Nothing else is asked then.
     fn has_no_rules(&self) -> bool {
@@ -1441,7 +1477,7 @@ impl StyledElement {
             return false;
         }
         #[cfg(feature = "language-binding")]
-        return engine::has_nothing(self, self.surroundings().lists()) == Some(true);
+        return engine::has_nothing(self, &self.surroundings().lists_for(self.style_key())) == Some(true);
         #[cfg(not(feature = "language-binding"))]
         {
             let Some(above) = self.parent().and_then(|parent| parent.style_scope()) else { return false };
@@ -1464,6 +1500,10 @@ impl StyledElement {
             let mut lists: smallvec::SmallVec<[u32; 6]> = smallvec::SmallVec::new();
             let mut host = self.styling_parent();
             while let Some(current) = host {
+                // A host that is in no tree itself does not say when it begins to have styles.
+                if current.as_element().is_some_and(|element| !element.logical_root.is_some()) {
+                    return None;
+                }
                 host = current.styling_parent();
                 if current.is_styles_initialized() && current.styles().count() > 0 {
                     lists.push(engine::list_number(&current.styles()));
@@ -1505,25 +1545,37 @@ impl StyledElement {
         } else {
             None
         };
+        // A list with nothing for elements of this kind is none of those that say what the element is like: the few styles
+        // that each instance of a template has for one of its parts leave what all other parts share as it is.
+        let key = self.style_key();
+        let speaks = |host: &StyleHostRef| host.styles().speaks_to(key);
         let mut all: smallvec::SmallVec<[StyleHostRef; 4]> = smallvec::SmallVec::new();
-        let (above, has_own) = hosts.unwrap_or_else(|| {
-            #[cfg(feature = "language-binding")]
-            if asked.styles {
-                all = self.surroundings().hosts();
+        let (above, has_own) = match hosts {
+            Some((above, has_own)) if !asked.styles || above.iter().all(speaks) => (above, has_own),
+            Some((above, has_own)) => {
+                all.extend(above.iter().filter(|host| speaks(host)).cloned());
+                (&*all, has_own)
             }
-            #[cfg(not(feature = "language-binding"))]
-            {
-                let mut host = StyleHostRef::Element(self.to_ref()).styling_parent().filter(|_| asked.styles);
-                while let Some(current) = host {
-                    host = current.styling_parent();
-                    if current.is_styles_initialized() && current.styles().count() > 0 {
-                        all.push(current);
-                    }
+            None => {
+                #[cfg(feature = "language-binding")]
+                if asked.styles {
+                    all = self.surroundings().hosts();
+                    all.retain(|host| speaks(host));
                 }
-                all.reverse();
+                #[cfg(not(feature = "language-binding"))]
+                {
+                    let mut host = StyleHostRef::Element(self.to_ref()).styling_parent().filter(|_| asked.styles);
+                    while let Some(current) = host {
+                        host = current.styling_parent();
+                        if current.is_styles_initialized() && current.styles().count() > 0 && speaks(&current) {
+                            all.push(current);
+                        }
+                    }
+                    all.reverse();
+                }
+                (&*all, self.is_styles_initialized() && self.styles().count() > 0)
             }
-            (&all, self.is_styles_initialized() && self.styles().count() > 0)
-        });
+        };
         let give = |asked: engine::Asked| {
             let theme = theme.as_ref().filter(|_| asked.theme);
             let parent_theme = parent_theme.as_ref().filter(|_| asked.parent_theme);

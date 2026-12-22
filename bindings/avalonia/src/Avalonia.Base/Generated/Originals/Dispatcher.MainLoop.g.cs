@@ -11,7 +11,6 @@ public partial class Dispatcher
 {
     internal bool ExitAllFramesRequested { get; private set; }
     internal bool HasShutdownStarted { get; private set; }
-    internal int DisabledProcessingCount { get; set; }
 
     private bool _hasShutdownFinished;
     private bool _startingShutdown;
@@ -111,7 +110,7 @@ public partial class Dispatcher
         ShutdownFinished?.Invoke(this, EventArgs.Empty);
     }
 
-    public record struct DispatcherProcessingDisabled : IDisposable
+    public partial record struct DispatcherProcessingDisabled : IDisposable
     {
         private readonly SynchronizationContext? _oldContext;
         private readonly bool _restoreContext;

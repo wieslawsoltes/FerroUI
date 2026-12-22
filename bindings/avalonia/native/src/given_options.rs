@@ -115,6 +115,37 @@ pub extern "C" fn ferro_avalonia_linux_framebuffer_platform_options(fps: i32, sh
     }
 }
 
+/// Gives FerroUI the `VulkanOptions` of an application, which are read when the part they are for starts; a library without it has no use for them. A
+/// negative number is a truth value that is null, the smallest number and no number are null, too. UI thread only.
+///
+/// # Safety
+/// An address is null, or has as many items as the number after it says.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_vulkan_options(application_name: *const c_char, application_name_length: i64, vulkan_version: *const i32, vulkan_version_count: i32, instance_extensions: *const c_char, instance_extensions_length: i64, enabled_layers: *const c_char, enabled_layers_length: i64, use_debug: bool, require_surface_extension: bool, device_extensions: *const c_char, device_extensions_length: i64, prefer_discrete_gpu: bool, require_compute_bit: bool, require_swapchain_extension: bool) -> FerroStatus {
+    #[cfg(any(all(target_os = "linux", any(feature = "x11", feature = "wayland")), all(windows, feature = "win32"), all(target_os = "android", feature = "android")))]
+    {
+        // SAFETY: the caller's.
+        options::give(|own: &mut ferroui_vulkan::VulkanOptions| {
+            own.vulkan_instance_creation_options.application_name = unsafe { options::text(application_name, application_name_length) }?;
+            if let Some(&[major, minor, patch]) = unsafe { options::all(vulkan_version, vulkan_version_count) } { own.vulkan_instance_creation_options.vulkan_version = ferroui_vulkan::Version::new(major, minor, patch); }
+            if let Some(all) = unsafe { options::texts(instance_extensions, instance_extensions_length) }? { own.vulkan_instance_creation_options.instance_extensions = all; }
+            if let Some(all) = unsafe { options::texts(enabled_layers, enabled_layers_length) }? { own.vulkan_instance_creation_options.enabled_layers = all; }
+            own.vulkan_instance_creation_options.use_debug = use_debug;
+            own.vulkan_instance_creation_options.require_surface_extension = require_surface_extension;
+            if let Some(all) = unsafe { options::texts(device_extensions, device_extensions_length) }? { own.vulkan_device_creation_options.device_extensions = all; }
+            own.vulkan_device_creation_options.prefer_discrete_gpu = prefer_discrete_gpu;
+            own.vulkan_device_creation_options.require_compute_bit = require_compute_bit;
+            own.vulkan_device_creation_options.require_swapchain_extension = require_swapchain_extension;
+            Ok(())
+        })
+    }
+    #[cfg(not(any(all(target_os = "linux", any(feature = "x11", feature = "wayland")), all(windows, feature = "win32"), all(target_os = "android", feature = "android"))))]
+    {
+        let _ = (application_name, application_name_length, vulkan_version, vulkan_version_count, instance_extensions, instance_extensions_length, enabled_layers, enabled_layers_length, use_debug, require_surface_extension, device_extensions, device_extensions_length, prefer_discrete_gpu, require_compute_bit, require_swapchain_extension);
+        ferroui_capi::FERRO_OK
+    }
+}
+
 /// Gives FerroUI the `Win32PlatformOptions` of an application, which are read when the part they are for starts; a library without it has no use for them. A
 /// negative number is a truth value that is null, the smallest number and no number are null, too. UI thread only.
 ///
