@@ -3,15 +3,19 @@
 
 use crate::managed::{original, original_table, InputTable};
 use crate::managed_input::{overridden, overridden_member};
+#[cfg(feature = "opengl")]
+use crate::managed_input::overridden_with;
 use ferroui_base::input::{FocusChangedEventArgs, FocusChangingEventArgs, HoldingRoutedEventArgs, KeyEventArgs, PointerCaptureLostEventArgs, PointerEventArgs, PointerPressedEventArgs, PointerReleasedEventArgs, PointerWheelEventArgs, TappedEventArgs, TextInputEventArgs, InputElement};
 use ferroui_base::interactivity::{IRoutedEventArgs, RoutedEvent, RoutedEventArgs};
 use ferroui_capi_base::FerroBasePointerPointProperties;
 use ferroui_base::{FerroObject, ObjectType, Ref, Upcast};
-use ferroui_base::input::{DragDrop};
+use ferroui_base::input::DragDrop;
 use ferroui_controls::{AutoCompleteBox, Button, CalendarDatePicker, ComboBox, CommandBar, Control, DatePicker, DrawerPage, Expander, MenuItem, MultiPage, NotificationCard, RefreshContainer, RefreshVisualizer, ScrollViewer, SelectableTextBlock, Spinner, SplitView, TextBox, TimePicker, ToolTip, TopLevel, WindowBase};
 use ferroui_controls::date_time_pickers::{DateTimePickerPanel, PickerPresenterBase};
-use ferroui_controls::presenters::{TextPresenter};
+use ferroui_controls::presenters::TextPresenter;
 use ferroui_controls::primitives::{Popup, ScrollBar, Thumb, ToggleButton};
+#[cfg(feature = "opengl")]
+use ferroui_opengl::controls::OpenGlControlBase;
 use std::ffi::c_void;
 
 /// What an event of the input carries.
@@ -531,6 +535,11 @@ pub const MEMBER_WINDOW_BASE_POSITION_CHANGED: i32 = 61;
 pub const MEMBER_WINDOW_BASE_RESIZED: i32 = 62;
 pub const MEMBER_POPUP_OPENED: i32 = 63;
 pub const MEMBER_POPUP_CLOSED: i32 = 64;
+pub const MEMBER_OPEN_GL_CONTROL_BASE_ON_OPEN_GL_INIT: i32 = 65;
+pub const MEMBER_OPEN_GL_CONTROL_BASE_ON_OPEN_GL_DEINIT: i32 = 66;
+pub const MEMBER_OPEN_GL_CONTROL_BASE_ON_OPEN_GL_LOST: i32 = 67;
+pub const MEMBER_OPEN_GL_CONTROL_BASE_ON_OPEN_GL_RENDER: i32 = 68;
+pub const MEMBER_OPEN_GL_CONTROL_BASE_REQUEST_NEXT_FRAME_RENDERING: i32 = 69;
 
 fn on_click_slot(this: &Button) {
     if !overridden_member(this.upcast(), MEMBER_BUTTON_ON_CLICK) {
@@ -568,6 +577,37 @@ fn toggle_slot(this: &ToggleButton) {
     }
 }
 
+#[cfg(feature = "opengl")]
+fn on_open_gl_init_slot(this: &OpenGlControlBase, gl: &ferroui_opengl::GlInterface) {
+    let _within = crate::graphics::Current::of(gl);
+    if !overridden_with(this.upcast(), MEMBER_OPEN_GL_CONTROL_BASE_ON_OPEN_GL_INIT, crate::graphics::version_of(gl)) {
+        (original_table(this).on_open_gl_init)(this, gl);
+    }
+}
+
+#[cfg(feature = "opengl")]
+fn on_open_gl_deinit_slot(this: &OpenGlControlBase, gl: &ferroui_opengl::GlInterface) {
+    let _within = crate::graphics::Current::of(gl);
+    if !overridden_with(this.upcast(), MEMBER_OPEN_GL_CONTROL_BASE_ON_OPEN_GL_DEINIT, 0) {
+        (original_table(this).on_open_gl_deinit)(this, gl);
+    }
+}
+
+#[cfg(feature = "opengl")]
+fn on_open_gl_lost_slot(this: &OpenGlControlBase) {
+    if !overridden_with(this.upcast(), MEMBER_OPEN_GL_CONTROL_BASE_ON_OPEN_GL_LOST, 0) {
+        (original_table(this).on_open_gl_lost)(this);
+    }
+}
+
+#[cfg(feature = "opengl")]
+fn on_open_gl_render_slot(this: &OpenGlControlBase, gl: &ferroui_opengl::GlInterface, framebuffer: i32) {
+    let _within = crate::graphics::Current::of(gl);
+    if !overridden_with(this.upcast(), MEMBER_OPEN_GL_CONTROL_BASE_ON_OPEN_GL_RENDER, i64::from(framebuffer)) {
+        (original_table(this).on_open_gl_render)(this, gl, framebuffer);
+    }
+}
+
 /// Replaces the members of a table a class of .NET overrides.
 ///
 /// # Safety
@@ -587,6 +627,15 @@ pub(crate) unsafe fn patch_members(table: *mut u8, object: &FerroObject) {
         let table = unsafe { &mut *(table as *mut <ToggleButton as ObjectType>::VTable) };
         table.toggle = toggle_slot;
     }
+    #[cfg(feature = "opengl")]
+    if object.is::<OpenGlControlBase>() {
+        // SAFETY: a table starts with the one of its base class.
+        let table = unsafe { &mut *(table as *mut <OpenGlControlBase as ObjectType>::VTable) };
+        table.on_open_gl_init = on_open_gl_init_slot;
+        table.on_open_gl_deinit = on_open_gl_deinit_slot;
+        table.on_open_gl_lost = on_open_gl_lost_slot;
+        table.on_open_gl_render = on_open_gl_render_slot;
+    };
 }
 
 /// Runs a member of the FerroUI class of an element. False: it has no such member.
@@ -641,6 +690,8 @@ pub(crate) fn call_member(object: &FerroObject, member: i32) -> bool {
         MEMBER_SCROLL_BAR_SCROLL_HERE => object.downcast_ref::<ScrollBar>().map(|this| this.scroll_here()).is_some(),
         MEMBER_SCROLL_BAR_SCROLL_TO_END => object.downcast_ref::<ScrollBar>().map(|this| this.scroll_to_end()).is_some(),
         MEMBER_SCROLL_BAR_SCROLL_TO_HOME => object.downcast_ref::<ScrollBar>().map(|this| this.scroll_to_home()).is_some(),
+        #[cfg(feature = "opengl")]
+        MEMBER_OPEN_GL_CONTROL_BASE_REQUEST_NEXT_FRAME_RENDERING => object.downcast_ref::<OpenGlControlBase>().map(|this| this.request_next_frame_rendering()).is_some(),
         _ => false,
     }
 }

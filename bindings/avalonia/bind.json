@@ -25,6 +25,8 @@
     "Avalonia.Media.CacheMode.Parse(String)": "=> s == \"BitmapCache\" ? new global::Avalonia.Media.BitmapCache() : throw new global::System.ArgumentException(\"Unknown CacheMode: \" + s);",
     "Avalonia.Media.BackdropEffectCache.Parse(String)": "=> s switch { \"Default\" => null, \"Retained\" => new global::Avalonia.Media.RetainedBackdropEffectCache(), \"Volatile\" => new global::Avalonia.Media.VolatileBackdropEffectCache(), _ => throw new global::System.ArgumentException(\"Unknown BackdropEffectCache: \" + s) };",
     "Avalonia.Media.Drawing.Draw(DrawingContext)": "{ var bounds = GetBounds(); context.DrawImage(new global::Avalonia.Media.DrawingImage(this), new global::Avalonia.Rect(bounds.Size), bounds); }",
+    "Avalonia.OpenGL.Controls.OpenGlControlBase.GlVersion()": "=> _gl?.ContextInfo.Version ?? default;",
+    "Avalonia.OpenGL.Controls.OpenGlControlBase.InvalidateVisual()": "=> RequestNextFrameRendering();",
     "Avalonia.Media.StreamGeometry.Clone()": "=> CloneInFerro();",
     "Avalonia.Media.GeometryGroup.Clone()": "=> CloneInFerro();",
     "Avalonia.Media.PolylineGeometry.Clone()": "=> CloneInFerro();",
@@ -244,8 +246,19 @@
   "internals": [
     "Avalonia.Media.Color.ToHsv",
     "Avalonia.Controls.Primitives.AccessText.RemoveAccessKeyMarker",
-    "Avalonia.Controls.TreeViewItem.get_TreeViewOwner", "Avalonia.Controls.Window.CloseCore", "Avalonia.Controls.Primitives.VisualLayerManager.get_EnablePopupOverlayLayer", "Avalonia.Controls.Primitives.VisualLayerManager.set_EnablePopupOverlayLayer"
+    "Avalonia.Controls.TreeViewItem.get_TreeViewOwner", "Avalonia.Controls.Window.CloseCore", "Avalonia.Controls.Primitives.VisualLayerManager.get_EnablePopupOverlayLayer", "Avalonia.Controls.Primitives.VisualLayerManager.set_EnablePopupOverlayLayer",
+    "Avalonia.OpenGL.Features.ExternalObjectsInterface",
+    "Avalonia.OpenGL.GlConsts.GL_DEDICATED_MEMORY_OBJECT_EXT", "Avalonia.OpenGL.GlConsts.GL_NUM_DEVICE_UUIDS_EXT", "Avalonia.OpenGL.GlConsts.GL_DEVICE_UUID_EXT",
+    "Avalonia.OpenGL.GlConsts.GL_HANDLE_TYPE_OPAQUE_FD_EXT", "Avalonia.OpenGL.GlConsts.GL_LAYOUT_TRANSFER_SRC_EXT",
+    "Avalonia.Vulkan.UnmanagedInterop.VkResult"
   ],
+  "absent": {
+    "Avalonia.LinuxFramebuffer.Output.DrmCard": "FerroUI finds the card and its connectors itself.",
+    "Avalonia.LinuxFramebuffer.Output.DrmResources": "FerroUI finds the card and its connectors itself.",
+    "Avalonia.OpenGL.Egl.EglGlPlatformSurface": "FerroUI presents its windows itself: no renderer of .NET draws to a surface of EGL.",
+    "Avalonia.OpenGL.Egl.EglPlatformImageSurfaceRenderTargetBase": "FerroUI presents its windows itself: no renderer of .NET draws to an image of EGL.",
+    "Avalonia.OpenGL.Egl.EglPlatformSurfaceRenderTargetBase": "FerroUI presents its windows itself: no renderer of .NET draws to a surface of EGL."
+  },
   "idle": [
     "Avalonia.Controls.TextBox.CopyGesture",
     "Avalonia.Controls.TextBox.CutGesture",

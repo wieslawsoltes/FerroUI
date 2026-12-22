@@ -4507,7 +4507,7 @@ namespace Avalonia.Media.TextFormatting
     }
     public partial class TextEndOfParagraph : global::Avalonia.Media.TextFormatting.TextEndOfLine
     {
-        public TextEndOfParagraph() : base((int)default!) { }
+        public TextEndOfParagraph() : base(1) { }
         public TextEndOfParagraph(int textSourceLength) : base(textSourceLength) { }
     }
     public abstract partial class TextFormatter

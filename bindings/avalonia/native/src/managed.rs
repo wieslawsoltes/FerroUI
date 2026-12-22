@@ -486,7 +486,7 @@ fn table_size(class: &'static TypeInfo) -> Option<usize> {
     } else if std::ptr::eq(class, ManagedRecognizer::TYPE) {
         GestureRecognizer::TYPE
     } else {
-        class
+        crate::graphics::stood_in(class)
     };
     let size_of = |class: &TypeInfo| crate::table_sizes::SIZES.iter().find(|(known, _)| std::ptr::eq(*known, class)).map(|(_, size)| *size);
     // A class these two crates keep to themselves adds none either (`generate_avalonia_ids.py` looks for that).
@@ -670,13 +670,14 @@ ferroui_base::ferro_thread_local! {
     static CLASSES: RefCell<Addresses<&'static ManagedClass>> = RefCell::new(Addresses::default());
 }
 
-/// The type of the class of FerroUI with the type ID `id`, null for none; 0 is the class of all objects. UI thread only.
+/// The type of the class of FerroUI with the type ID `id`, null for none; 0 is the class of all objects, and one below 0 of a crate that is
+/// a feature of the library. UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_type(id: i64) -> *const TypeInfo {
     if id == 0 {
         return FerroObject::TYPE;
     }
-    ferroui_capi::type_of(id).map_or(std::ptr::null(), |type_info| type_info as *const TypeInfo)
+    ferroui_capi::type_of(id).or_else(|| crate::table_sizes::added_type(id)).map_or(std::ptr::null(), |type_info| type_info as *const TypeInfo)
 }
 
 /// The class an object of `class` is made as: for one that can not be made and that applications derive from, the simplest that can.
@@ -693,7 +694,7 @@ fn stand_in(class: &'static TypeInfo) -> &'static TypeInfo {
     } else if is(PopupFlyoutBase::TYPE) {
         Flyout::TYPE
     } else {
-        class
+        crate::graphics::stand_in(class)
     }
 }
 

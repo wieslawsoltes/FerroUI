@@ -30,7 +30,7 @@ public static unsafe class FerroClasses
     private static nint Find(Type type)
     {
         bool isOwn = IsOwn?.Invoke(type) == true;
-        if (isOwn && FerroIds.TypeIdByName.TryGetValue(type.Name, out var id) && id > 0) return (nint)FerroImports.Type(id);
+        if (isOwn && FerroIds.TypeIdByName.TryGetValue(type.Name, out var id) && id != 0) return (nint)FerroImports.Type(id);
         // 0 is the class of all objects.
         if (type.BaseType is not { } parent || parent == typeof(object)) return (nint)FerroImports.Type(0);
         // A class of this package that FerroUI has no counterpart of is its base class there.

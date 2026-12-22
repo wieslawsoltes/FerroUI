@@ -53,7 +53,8 @@
     "TopLevel": ["ferroui_controls", "Avalonia.Controls"],
     "Popup": ["ferroui_controls::primitives", "Avalonia.Controls.Primitives"],
     "WindowBase": ["ferroui_controls", "Avalonia.Controls"],
-    "WindowNotificationManager": ["ferroui_controls", "Avalonia.Controls.Notifications"]
+    "WindowNotificationManager": ["ferroui_controls", "Avalonia.Controls.Notifications"],
+    "OpenGlControlBase": ["ferroui_opengl::controls", "Avalonia.OpenGL.Controls", "opengl", "Avalonia.OpenGL", "ferroui_controls::Control"]
   },
   "members": [
     {"class": "Button", "slot": "on_click", "name": "OnClick"},
@@ -120,8 +121,16 @@
     {"class": "WindowBase", "slot": "position_changed", "name": "PositionChanged", "signal": true, "value": "0", "args": "new PixelPointEventArgs(((Window)this).Position)"},
     {"class": "WindowBase", "slot": "resized", "name": "Resized", "signal": "OnResized", "value": "e.reason() as i32", "args": "new WindowResizedEventArgs(ClientSize, (WindowResizeReason)value)"},
     {"class": "Popup", "slot": "opened", "name": "Opened", "signal": true},
-    {"class": "Popup", "slot": "closed", "name": "Closed", "signal": true}
+    {"class": "Popup", "slot": "closed", "name": "Closed", "signal": true},
+    {"class": "OpenGlControlBase", "slot": "on_open_gl_init", "name": "OnOpenGlInit", "takes": "gl: &ferroui_opengl::GlInterface", "within": "crate::graphics::Current::of(gl)", "value": "crate::graphics::version_of(gl)", "args": "_gl = new GlInterface(new GlVersion((GlProfileType)(value & 255), (int)(value >> 8 & 255), (int)(value >> 16 & 255), value >> 24 != 0), static name => FerroImports.GlAddress(System.Text.Encoding.UTF8.GetBytes(name)))"},
+    {"class": "OpenGlControlBase", "slot": "on_open_gl_deinit", "name": "OnOpenGlDeinit", "takes": "gl: &ferroui_opengl::GlInterface", "within": "crate::graphics::Current::of(gl)", "args": "_gl!", "after": "_gl = null"},
+    {"class": "OpenGlControlBase", "slot": "on_open_gl_lost", "name": "OnOpenGlLost", "takes": "", "after": "_gl = null"},
+    {"class": "OpenGlControlBase", "slot": "on_open_gl_render", "name": "OnOpenGlRender", "takes": "gl: &ferroui_opengl::GlInterface, framebuffer: i32", "within": "crate::graphics::Current::of(gl)", "value": "i64::from(framebuffer)", "args": "_gl!, (int)value"},
+    {"class": "OpenGlControlBase", "slot": "request_next_frame_rendering", "name": "RequestNextFrameRendering", "call": true}
   ],
+  "kept": {
+    "OpenGlControlBase": ["GlInterface? _gl", "The functions of the context FerroUI draws with, while the control has one."]
+  },
   "plain_events": {
     "AutoCompleteBox": ["TextChanged"],
     "CommandBar": ["Closed", "Closing", "Opened", "Opening"],
@@ -326,6 +335,7 @@
     "Avalonia.Media.Fonts.FontCollectionBase": ["managed_fonts.rs", {"find": "Find(FontCollectionBase, int, FontCollectionKey*, string?, string?)"}]
   },
   "imports": {
+    "bindings/avalonia/native/src/graphics.rs": [],
     "bindings/avalonia/native/src/values.rs": ["ferro_avalonia_set_numbers", "ferro_avalonia_cursor_of", "ferro_avalonia_icon_of"],
     "bindings/avalonia/native/src/managed_input.rs": ["ferro_avalonia_input_state", "ferro_avalonia_event_of", "ferro_avalonia_listen", "ferro_avalonia_hears", "FerroRoutedEvent"],
     "bindings/avalonia/native/src/managed_fonts.rs": [],
@@ -459,6 +469,7 @@
     {"name": "class_changed", "args": ["name utf8(length)", "length i32", "has bool"], "doc": "A pseudo class of an element whose classes are watched."},
     {"name": "search", "args": ["what i32", "text utf8(length)", "length i32", "numbers ints(count)", "count i32", "reply out u8(capacity)", "capacity i32"], "returns": "i32", "doc": "What a box that completes the text asks or tells (`managed_search`), with a text (-1 bytes for none) and numbers; a text it asks for is written as `item_text` does."},
     {"name": "made", "args": ["what i32"], "doc": "FerroUI changed the pages of a pager (1), a list it fills of elements that are no children (4) or the screens (6)."},
+    {"name": "member_with", "args": ["member i32", "value i64"], "doc": "Calls the member a class overrides, by its number in `members`, with a number of what it takes."},
     {"name": "turn", "args": ["priority i32"], "returns": "status", "to": "FerroJobs.RunTurn", "failed": "FerroJobs.Failed", "doc": "The turn of a job of .NET has come (`managed_jobs`): the first of its priority."},
     {"name": "timer", "returns": "status", "to": "FerroJobs.RunTimer", "failed": "FerroJobs.Failed", "doc": "The time .NET gave its dispatcher is over (`managed_jobs`)."}
   ],

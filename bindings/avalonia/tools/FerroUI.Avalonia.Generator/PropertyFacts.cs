@@ -190,9 +190,12 @@ internal sealed class PropertyFacts
     private static string? Expression(object? value, Type kind)
     {
         if (value is null || value.GetType() is var type && IsDefault(type, value)) return null;
-        if (value is string text && text.Length != 0 && text == CultureInfo.InstalledUICulture.Name) return null;
+        // What is said of this machine and of this program is no value of the class.
+        if (value is string text && text.Length != 0 && (text == CultureInfo.InstalledUICulture.Name || text == Assembly.GetEntryAssembly()?.GetName().Name)) return null;
         if (Literal(value) is { } literal && !literal.StartsWith(TypeName(type) + ".", StringComparison.Ordinal)) return literal;
         if (value is Array { Length: 0 }) return "[]";
+        if (value is Version version) return $"new {TypeName(type)}({version.ToString().Replace(".", ", ")})";
+        if (value is System.Collections.IList { Count: > 0 } items && (type.IsArray || type.IsGenericType && type.GetGenericTypeDefinition() == typeof(List<>))) return Listed(items, type);
         if (type.IsValueType || !type.IsVisible || value is System.Collections.ICollection { Count: > 0 }) return Literal(value);
         return Made(value, type, kind) ?? Literal(value);
     }
@@ -204,6 +207,13 @@ internal sealed class PropertyFacts
         foreach (var member in type.GetProperties(BindingFlags.Public | BindingFlags.Instance).Where(p => p.GetIndexParameters().Length == 0 && p.GetGetMethod() != null))
             if (Plain(member, value) != Plain(member, other)) return Described(value, type);
         return type == kind ? "new()" : $"new {TypeName(type)}()";
+    }
+
+    /// <summary>A list of values that can all be said, as the versions of OpenGL a platform tries.</summary>
+    private static string? Listed(System.Collections.IList items, Type type)
+    {
+        var said = items.Cast<object?>().Select(static item => item is null ? null : Literal(item) ?? Described(item, item.GetType())).ToArray();
+        return said.Contains(null) ? null : $"new {TypeName(type.IsArray ? type.GetElementType()! : type)}{(type.IsArray ? "[]" : "")} {{ {string.Join(", ", said)} }}";
     }
 
     /// <summary>An object by what its constructor takes and by what can be set of it.</summary>

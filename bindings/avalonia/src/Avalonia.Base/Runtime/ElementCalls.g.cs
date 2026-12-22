@@ -163,5 +163,9 @@ namespace Avalonia
         /// <summary>FerroUI changed the pages of a pager (1), a list it fills of elements that are no children (4) or the screens (6).</summary>
         internal virtual void ElementMade(int what) { }
         void IFerroElement.ElementMade(int what) => ElementMade(what);
+
+        /// <summary>Calls the member a class overrides, by its number in <c>members</c>, with a number of what it takes.</summary>
+        internal virtual void ElementMemberWith(int member, long value) { }
+        void IFerroElement.ElementMemberWith(int member, long value) => ElementMemberWith(member, value);
     }
 }

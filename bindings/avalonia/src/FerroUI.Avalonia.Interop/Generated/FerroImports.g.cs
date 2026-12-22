@@ -733,6 +733,20 @@ public unsafe partial struct FerroBuffer
 /// <summary>What .NET calls of FerroUI beside the table of functions.</summary>
 public static unsafe partial class FerroImports
 {
+    /// <summary>The address of the function <c>name</c> of OpenGL in the context FerroUI calls the control
+    /// of .NET with; 0 where the context has none, while no such call runs, and in a library without OpenGL.
+    /// UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_gl_address")]
+    public static partial nint GlAddress(byte* name, int length);
+
+    /// <summary>The address of the function <c>name</c> of OpenGL in the context FerroUI calls the control
+    /// of .NET with; 0 where the context has none, while no such call runs, and in a library without OpenGL.
+    /// UI thread only.</summary>
+    public static nint GlAddress(ReadOnlySpan<byte> name)
+    {
+        fixed (byte* __name = &MemoryMarshal.GetReference(name)) return GlAddress(__name, name.Length);
+    }
+
     /// <summary>A cursor with the picture of a bitmap, whose point <c>x, y</c> points. UI thread
     /// only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_cursor_of")]
@@ -1307,7 +1321,8 @@ public static unsafe partial class FerroImports
     }
 
     /// <summary>The type of the class of FerroUI with the type ID <c>id</c>, null for none; 0 is the class
-    /// of all objects. UI thread only.</summary>
+    /// of all objects, and one below 0 of a crate that is a feature of the library. UI thread
+    /// only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_type")]
     public static partial void* Type(long id);
 

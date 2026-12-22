@@ -6,5 +6,190 @@
 
 namespace Avalonia.Vulkan
 {
+    public partial interface IVulkanContextExternalObjectsFeature
+    {
+         byte[] DeviceLuid { get; }
+         byte[] DeviceUuid { get; }
+         global::System.Collections.Generic.IReadOnlyList<string> SupportedImageHandleTypes { get; }
+         global::System.Collections.Generic.IReadOnlyList<string> SupportedSemaphoreTypes { get; }
+         global::Avalonia.Rendering.Composition.CompositionGpuImportedImageSynchronizationCapabilities GetSynchronizationCapabilities(string imageHandleType);
+         global::Avalonia.Vulkan.IVulkanExternalImage ImportImage(global::Avalonia.Platform.IPlatformHandle handle, global::Avalonia.Platform.PlatformGraphicsExternalImageProperties properties);
+         global::Avalonia.Vulkan.IVulkanExternalSemaphore ImportSemaphore(global::Avalonia.Platform.IPlatformHandle handle);
+    }
+    public partial interface IVulkanDevice : global::System.IDisposable, global::Avalonia.IOptionalFeatureProvider
+    {
+         global::System.Collections.Generic.IEnumerable<string> EnabledExtensions { get; }
+         uint GraphicsQueueFamilyIndex { get; }
+         nint Handle { get; }
+         global::Avalonia.Vulkan.IVulkanInstance Instance { get; }
+         bool IsLost { get; }
+         nint MainQueueHandle { get; }
+         nint PhysicalDeviceHandle { get; }
+         global::System.IDisposable Lock();
+    }
+    public partial interface IVulkanExternalImage : global::System.IDisposable
+    {
+         global::Avalonia.Vulkan.VulkanImageInfo Info { get; }
+    }
+    public partial interface IVulkanExternalSemaphore : global::System.IDisposable
+    {
+         ulong Handle { get; }
+         void SubmitSignalSemaphore();
+         void SubmitWaitSemaphore();
+    }
+    public partial interface IVulkanInstance
+    {
+         global::System.Collections.Generic.IEnumerable<string> EnabledExtensions { get; }
+         nint Handle { get; }
+         nint GetDeviceProcAddress(nint device, string name);
+         nint GetInstanceProcAddress(nint instance, string name);
+    }
+    public partial interface IVulkanKhrSurfacePlatformSurface : global::System.IDisposable, global::Avalonia.Platform.Surfaces.IPlatformRenderSurface
+    {
+         double Scaling { get; }
+         global::Avalonia.PixelSize Size { get; }
+         ulong CreateSurface(global::Avalonia.Vulkan.IVulkanPlatformGraphicsContext context);
+    }
+    public partial interface IVulkanKhrSurfacePlatformSurfaceFactory
+    {
+         bool CanRenderToSurface(global::Avalonia.Vulkan.IVulkanPlatformGraphicsContext context, global::Avalonia.Platform.Surfaces.IPlatformRenderSurface surface);
+         global::Avalonia.Vulkan.IVulkanKhrSurfacePlatformSurface CreateSurface(global::Avalonia.Vulkan.IVulkanPlatformGraphicsContext context, global::Avalonia.Platform.Surfaces.IPlatformRenderSurface surface);
+    }
+    public partial interface IVulkanPlatformGraphicsContext : global::Avalonia.Platform.IPlatformGraphicsContext, global::System.IDisposable, global::Avalonia.IOptionalFeatureProvider
+    {
+         global::Avalonia.Vulkan.IVulkanDevice Device { get; }
+         global::Avalonia.Vulkan.IVulkanInstance Instance { get; }
+         global::Avalonia.Vulkan.IVulkanRenderTarget CreateRenderTarget(global::System.Collections.Generic.IEnumerable<global::Avalonia.Platform.Surfaces.IPlatformRenderSurface> surfaces);
+    }
+    public partial interface IVulkanRenderSession : global::System.IDisposable
+    {
+         global::Avalonia.Vulkan.VulkanImageInfo ImageInfo { get; }
+         bool IsRgba { get; }
+         bool IsYFlipped { get; }
+         double Scaling { get; }
+         global::Avalonia.PixelSize Size { get; }
+    }
+    public partial interface IVulkanRenderTarget : global::System.IDisposable, global::Avalonia.Platform.Surfaces.IPlatformRenderSurfaceRenderTarget
+    {
+         global::Avalonia.Vulkan.IVulkanRenderSession BeginDraw();
+    }
+    public partial interface IVulkanRenderTargetPlatformSurface : global::Avalonia.Platform.Surfaces.IPlatformRenderSurface
+    {
+         global::Avalonia.Vulkan.IVulkanRenderTarget CreateRenderTarget(global::Avalonia.Vulkan.IVulkanPlatformGraphicsContext context);
+    }
+    public delegate nint VkGetInstanceProcAddressDelegate(nint instance, string name);
+    public partial class VulkanDeviceCreationOptions
+    {
+        public VulkanDeviceCreationOptions() { }
+        public global::System.Collections.Generic.IList<string> DeviceExtensions { get; set; } = new global::System.Collections.Generic.List<global::System.String>();
+        public bool PreferDiscreteGpu { get; set; }
+        public bool RequireComputeBit { get; set; }
+        public bool RequireSwapchainExtension { get; set; } = true;
+    }
+    public partial class VulkanException : global::System.Exception
+    {
+    }
+    public partial struct VulkanImageInfo : global::System.IEquatable<global::Avalonia.Vulkan.VulkanImageInfo>
+    {
+        public uint Format { get; set; }
+        public ulong Handle { get; set; }
+        public bool IsProtected { get; set; }
+        public uint Layout { get; set; }
+        public uint LevelCount { get; set; }
+        public ulong MemoryHandle { get; set; }
+        public ulong MemorySize { get; set; }
+        public global::Avalonia.PixelSize PixelSize { get; set; }
+        public uint SampleCount { get; set; }
+        public uint Tiling { get; set; }
+        public uint UsageFlags { get; set; }
+        public ulong ViewHandle { get; set; }
+        public override bool Equals(object obj) => obj is global::Avalonia.Vulkan.VulkanImageInfo known && Equals(known);
+        public bool Equals(global::Avalonia.Vulkan.VulkanImageInfo other) => global::System.Collections.Generic.EqualityComparer<uint>.Default.Equals(Format, other.Format) && global::System.Collections.Generic.EqualityComparer<global::Avalonia.PixelSize>.Default.Equals(PixelSize, other.PixelSize) && global::System.Collections.Generic.EqualityComparer<ulong>.Default.Equals(Handle, other.Handle) && global::System.Collections.Generic.EqualityComparer<uint>.Default.Equals(Layout, other.Layout) && global::System.Collections.Generic.EqualityComparer<uint>.Default.Equals(Tiling, other.Tiling) && global::System.Collections.Generic.EqualityComparer<uint>.Default.Equals(UsageFlags, other.UsageFlags) && global::System.Collections.Generic.EqualityComparer<uint>.Default.Equals(LevelCount, other.LevelCount) && global::System.Collections.Generic.EqualityComparer<uint>.Default.Equals(SampleCount, other.SampleCount) && global::System.Collections.Generic.EqualityComparer<ulong>.Default.Equals(MemoryHandle, other.MemoryHandle) && global::System.Collections.Generic.EqualityComparer<ulong>.Default.Equals(ViewHandle, other.ViewHandle) && global::System.Collections.Generic.EqualityComparer<ulong>.Default.Equals(MemorySize, other.MemorySize) && global::System.Collections.Generic.EqualityComparer<bool>.Default.Equals(IsProtected, other.IsProtected);
+        public override int GetHashCode() => global::System.HashCode.Combine(Format, PixelSize, Handle, Layout, Tiling, UsageFlags, LevelCount, global::System.HashCode.Combine(SampleCount, MemoryHandle, ViewHandle, MemorySize, IsProtected));
+        public override string ToString() => $"VulkanImageInfo {{ Format = {Format}, PixelSize = {PixelSize}, Handle = {Handle}, Layout = {Layout}, Tiling = {Tiling}, UsageFlags = {UsageFlags}, LevelCount = {LevelCount}, SampleCount = {SampleCount}, MemoryHandle = {MemoryHandle}, ViewHandle = {ViewHandle}, MemorySize = {MemorySize}, IsProtected = {IsProtected} }}";
+        public static bool operator ==(global::Avalonia.Vulkan.VulkanImageInfo left, global::Avalonia.Vulkan.VulkanImageInfo right) => left.Equals(right);
+        public static bool operator !=(global::Avalonia.Vulkan.VulkanImageInfo left, global::Avalonia.Vulkan.VulkanImageInfo right) => !left.Equals(right);
+    }
+    public partial class VulkanInstanceCreationOptions
+    {
+        public VulkanInstanceCreationOptions() { }
+        public string ApplicationName { get; set; }
+        public global::Avalonia.Vulkan.VkGetInstanceProcAddressDelegate CustomGetProcAddressDelegate { get; set; }
+        public global::System.Collections.Generic.IList<string> EnabledLayers { get; set; } = new global::System.Collections.Generic.List<global::System.String>();
+        public global::System.Collections.Generic.IList<string> InstanceExtensions { get; set; } = new global::System.Collections.Generic.List<global::System.String>();
+        public bool RequireSurfaceExtension { get; set; } = true;
+        public bool UseDebug { get; set; }
+        public global::System.Version VulkanVersion { get; set; } = new global::System.Version(1, 1, 0);
+    }
+    public partial class VulkanOptions
+    {
+        public VulkanOptions() { }
+        public global::Avalonia.Vulkan.IVulkanDevice CustomSharedDevice { get; set; }
+        public global::Avalonia.Vulkan.VulkanDeviceCreationOptions VulkanDeviceCreationOptions { get; set; } = new();
+        public global::Avalonia.Vulkan.VulkanInstanceCreationOptions VulkanInstanceCreationOptions { get; set; } = new();
+    }
+    public partial class VulkanPlatformGraphics : global::Avalonia.Platform.IPlatformGraphics
+    {
+    }
+    public partial class VulkanPlatformSpecificOptions
+    {
+        public VulkanPlatformSpecificOptions() { }
+        public global::System.Func<global::Avalonia.Vulkan.IVulkanInstance, ulong> DeviceCheckSurfaceFactory { get; set; }
+        public global::Avalonia.Vulkan.VkGetInstanceProcAddressDelegate GetProcAddressDelegate { get; set; }
+        public global::System.Collections.Generic.Dictionary<global::System.Type, object> PlatformFeatures { get; set; } = new();
+        public global::System.Collections.Generic.IList<string> RequiredInstanceExtensions { get; set; } = new global::System.Collections.Generic.List<global::System.String>();
+    }
+}
+
+namespace Avalonia.Vulkan.UnmanagedInterop
+{
+    internal enum VkResult : int
+    {
+        VK_SUCCESS = unchecked((int)0),
+        VK_NOT_READY = unchecked((int)1),
+        VK_TIMEOUT = unchecked((int)2),
+        VK_EVENT_SET = unchecked((int)3),
+        VK_EVENT_RESET = unchecked((int)4),
+        VK_INCOMPLETE = unchecked((int)5),
+        VK_ERROR_OUT_OF_HOST_MEMORY = unchecked((int)-1),
+        VK_ERROR_OUT_OF_DEVICE_MEMORY = unchecked((int)-2),
+        VK_ERROR_INITIALIZATION_FAILED = unchecked((int)-3),
+        VK_ERROR_DEVICE_LOST = unchecked((int)-4),
+        VK_ERROR_MEMORY_MAP_FAILED = unchecked((int)-5),
+        VK_ERROR_LAYER_NOT_PRESENT = unchecked((int)-6),
+        VK_ERROR_EXTENSION_NOT_PRESENT = unchecked((int)-7),
+        VK_ERROR_FEATURE_NOT_PRESENT = unchecked((int)-8),
+        VK_ERROR_INCOMPATIBLE_DRIVER = unchecked((int)-9),
+        VK_ERROR_TOO_MANY_OBJECTS = unchecked((int)-10),
+        VK_ERROR_FORMAT_NOT_SUPPORTED = unchecked((int)-11),
+        VK_ERROR_FRAGMENTED_POOL = unchecked((int)-12),
+        VK_ERROR_UNKNOWN = unchecked((int)-13),
+        VK_ERROR_OUT_OF_POOL_MEMORY = unchecked((int)-1000069000),
+        VK_ERROR_INVALID_EXTERNAL_HANDLE = unchecked((int)-1000072003),
+        VK_ERROR_FRAGMENTATION = unchecked((int)-1000161000),
+        VK_ERROR_INVALID_OPAQUE_CAPTURE_ADDRESS = unchecked((int)-1000257000),
+        VK_ERROR_SURFACE_LOST_KHR = unchecked((int)-1000000000),
+        VK_ERROR_NATIVE_WINDOW_IN_USE_KHR = unchecked((int)-1000000001),
+        VK_SUBOPTIMAL_KHR = unchecked((int)1000001003),
+        VK_ERROR_OUT_OF_DATE_KHR = unchecked((int)-1000001004),
+        VK_ERROR_INCOMPATIBLE_DISPLAY_KHR = unchecked((int)-1000003001),
+        VK_ERROR_VALIDATION_FAILED_EXT = unchecked((int)-1000011001),
+        VK_ERROR_INVALID_SHADER_NV = unchecked((int)-1000012000),
+        VK_ERROR_INVALID_DRM_FORMAT_MODIFIER_PLANE_LAYOUT_EXT = unchecked((int)-1000158000),
+        VK_ERROR_NOT_PERMITTED_EXT = unchecked((int)-1000174001),
+        VK_ERROR_FULL_SCREEN_EXCLUSIVE_MODE_LOST_EXT = unchecked((int)-1000255000),
+        VK_THREAD_IDLE_KHR = unchecked((int)1000268000),
+        VK_THREAD_DONE_KHR = unchecked((int)1000268001),
+        VK_OPERATION_DEFERRED_KHR = unchecked((int)1000268002),
+        VK_OPERATION_NOT_DEFERRED_KHR = unchecked((int)1000268003),
+        VK_PIPELINE_COMPILE_REQUIRED_EXT = unchecked((int)1000297000),
+        VK_ERROR_OUT_OF_POOL_MEMORY_KHR = unchecked((int)-1000069000),
+        VK_ERROR_INVALID_EXTERNAL_HANDLE_KHR = unchecked((int)-1000072003),
+        VK_ERROR_FRAGMENTATION_EXT = unchecked((int)-1000161000),
+        VK_ERROR_INVALID_DEVICE_ADDRESS_EXT = unchecked((int)-1000257000),
+        VK_ERROR_INVALID_OPAQUE_CAPTURE_ADDRESS_KHR = unchecked((int)-1000257000),
+        VK_ERROR_PIPELINE_COMPILE_REQUIRED_EXT = unchecked((int)1000297000),
+        VK_RESULT_MAX_ENUM = unchecked((int)2147483647),
+    }
 }
 

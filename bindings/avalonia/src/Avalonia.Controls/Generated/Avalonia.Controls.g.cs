@@ -3194,7 +3194,7 @@ namespace Avalonia.Controls
         public bool IsExpanded { get => GetValue(IsExpandedProperty); set => SetValue(IsExpandedProperty, value); }
         public bool IsSelected { get => GetValue(IsSelectedProperty); set => SetValue(IsSelectedProperty, value); }
         public int Level { get => GetValue(LevelProperty); }
-        unsafe internal global::Avalonia.Controls.TreeView TreeViewOwner { get => global::Avalonia.LogicalTree.LogicalExtensions.FindLogicalAncestorOfType<global::Avalonia.Controls.TreeView>(this); }
+        internal global::Avalonia.Controls.TreeView TreeViewOwner { get => global::Avalonia.LogicalTree.LogicalExtensions.FindLogicalAncestorOfType<global::Avalonia.Controls.TreeView>(this); }
         public event global::System.EventHandler<global::Avalonia.Interactivity.RoutedEventArgs> Collapsed { add => AddHandler(CollapsedEvent, value); remove => RemoveHandler(CollapsedEvent, value); }
         public event global::System.EventHandler<global::Avalonia.Interactivity.RoutedEventArgs> Expanded { add => AddHandler(ExpandedEvent, value); remove => RemoveHandler(ExpandedEvent, value); }
         protected internal override void ContainerForItemPreparedOverride(global::Avalonia.Controls.Control container, object item, int index) { base.ContainerForItemPreparedOverride(container, item, index); }
@@ -3804,7 +3804,6 @@ namespace Avalonia.Controls.Embedding.Offscreen
         public void SetInputRoot(global::Avalonia.Input.IInputRoot inputRoot) { }
         public void SetTransparencyLevelHint(global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Controls.WindowTransparencyLevel> transparencyLevel) { }
         public virtual object TryGetFeature(global::System.Type featureType) => null;
-        object global::Avalonia.Platform.ITopLevelImpl.PlatformSpecificSceneInfo { get => default!; }
         global::System.Action<object> global::Avalonia.Platform.ITopLevelImpl.PlatformSpecificSceneInfoChanged { get => default!; set { } }
     }
 }

@@ -1788,6 +1788,7 @@ dependencies = [
  "ferroui-markup-xaml",
  "ferroui-markup-xaml-loader",
  "ferroui-native",
+ "ferroui-opengl",
  "ferroui-progpu",
  "ferroui-progpu-rust",
  "ferroui-quartz",

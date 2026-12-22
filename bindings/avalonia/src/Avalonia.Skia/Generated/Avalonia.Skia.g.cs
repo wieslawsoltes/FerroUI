@@ -9,6 +9,13 @@ namespace Avalonia
     public static unsafe partial class SkiaApplicationExtensions
     {
     }
+    public partial class SkiaOptions
+    {
+        public SkiaOptions() { }
+        public global::System.Nullable<long> MaxGpuResourceSizeBytes { get; set; } = 29491200L;
+        public bool UseOpacitySaveLayer { get; set; }
+        public global::System.Nullable<bool> UseStencilBuffers { get; set; }
+    }
 }
 
 namespace Avalonia.Skia
@@ -27,6 +34,12 @@ namespace Avalonia.Skia
     public partial interface ISkiaGpuRenderSessionWithPartialPresentation : global::Avalonia.Skia.ISkiaGpuRenderSession, global::System.IDisposable
     {
          global::Avalonia.Platform.IPartialPresentationFeature PartialPresentation { get; }
+    }
+    public partial interface ISkiaGpuRenderTarget : global::System.IDisposable
+    {
+         global::Avalonia.Platform.RenderTargetProperties Properties { get => default!; }
+         global::Avalonia.Platform.PlatformRenderTargetState State { get => global::Avalonia.Platform.PlatformRenderTargetState.Ready; }
+         global::Avalonia.Skia.ISkiaGpuRenderSession BeginRenderingSession(global::Avalonia.Platform.IRenderTarget.RenderTargetSceneInfo sceneInfo);
     }
     public partial interface ISkiaSharpApiLease : global::System.IDisposable
     {
@@ -61,6 +74,9 @@ namespace Avalonia.Skia.Helpers
     public static unsafe partial class DrawingContextHelper
     {
         public static global::System.Threading.Tasks.Task RenderAsync(global::SkiaSharp.SKCanvas canvas, global::Avalonia.Visual visual) => global::Avalonia.Skia.Helpers.DrawingContextHelper.RenderAsync(canvas, visual, visual.Bounds, global::Avalonia.Skia.SkiaPlatform.DefaultDpi);
+    }
+    public static unsafe partial class ImageSavingHelper
+    {
     }
 }
 

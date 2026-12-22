@@ -141,6 +141,8 @@ pub struct ManagedCallbacks {
     /// FerroUI changed the pages of a pager (1), a list it fills of elements that are no children (4) or the
     /// screens (6).
     pub made: unsafe extern "C" fn(*mut c_void, what: i32),
+    /// Calls the member a class overrides, by its number in `members`, with a number of what it takes.
+    pub member_with: unsafe extern "C" fn(*mut c_void, member: i32, value: i64),
     /// The turn of a job of .NET has come (`managed_jobs`): the first of its priority.
     pub turn: unsafe extern "C" fn(*mut c_void, priority: i32) -> FerroStatus,
     /// The time .NET gave its dispatcher is over (`managed_jobs`).
@@ -226,6 +228,7 @@ impl ManagedCallbacks {
             0
         }
         unsafe extern "C" fn made(_: *mut c_void, _: i32) {}
+        unsafe extern "C" fn member_with(_: *mut c_void, _: i32, _: i64) {}
         unsafe extern "C" fn turn(_: *mut c_void, _: i32) -> FerroStatus {
             FERRO_OK
         }
@@ -273,6 +276,7 @@ impl ManagedCallbacks {
             class_changed,
             search,
             made,
+            member_with,
             turn,
             timer,
         }

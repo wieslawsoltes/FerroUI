@@ -169,8 +169,25 @@
     "Avalonia.Controls/Panel.cs": {"only": {"Panel": "AffectsParentArrange(AvaloniaProperty[]) AffectsParentMeasure(AvaloniaProperty[]) AffectsParentArrangeInvalidate(AvaloniaPropertyChangedEventArgs) AffectsParentMeasureInvalidate(AvaloniaPropertyChangedEventArgs)"}},
     "Avalonia.Controls/Primitives/HeaderedSelectingItemsControl.cs": {"only": {"HeaderedSelectingItemsControl": "_itemsBinding PrepareItemContainer(ItemsControl) OnAttachedToLogicalTree(LogicalTreeAttachmentEventArgs)"}}
   },
+  "Avalonia.OpenGL": {
+    "Avalonia.OpenGL/Egl/EglInterface.cs": {"only": {"EglInterface": "new(string) new() Load() Load(string)"}},
+    "Avalonia.OpenGL/Features/ExternalObjectsOpenGlExtensionFeature.cs": {"without": ["ExternalObjectsInterface"]},
+    "Avalonia.OpenGL/GlBasicInfoInterface.cs": {"only": {"GlBasicInfoInterface": "GetExtensions"}},
+    "Avalonia.OpenGL/GlInterface.cs": {"only": {"GlInterface": "_getProcAddress Version Vendor Renderer ContextInfo GlContextInfo new GetProcAddress ClearDepth ShaderSourceString CompileShaderAndGetError LinkProgramAndGetError FromNativeUtf8GetProcAddress"}}
+  },
+  "Avalonia.Vulkan": {
+    "Avalonia.Vulkan/VulkanContext.cs": {"without": ["VulkanContext.InstanceApi", "VulkanContext.DeviceApi", "VulkanContext.DeviceHandle", "VulkanContext.PhysicalDeviceHandle", "VulkanContext.InstanceHandle", "VulkanContext.MainQueueHandle", "VulkanContext.GraphicsQueueFamilyIndex", "VulkanContext._externalObjectsFeature"], "replace": {
+      "            InstanceApi = new VulkanInstanceApi(device.Instance);\n            DeviceApi = new VulkanDeviceApi(device);\n": "",
+      "\n\n        if (\n            VulkanExternalObjectsFeature.RequiredInstanceExtensions.All(ext => Instance.EnabledExtensions.Contains(ext))\n            && VulkanExternalObjectsFeature.RequiredDeviceExtensions.All(ext => Device.EnabledExtensions.Contains(ext)))\n        {\n            _externalObjectsFeature = new VulkanExternalObjectsFeature(this);\n        }": "",
+      "        if (featureType == typeof(IVulkanContextExternalObjectsFeature))\n            return _externalObjectsFeature;\n": "",
+      "\n            IVulkanKhrSurfacePlatformSurface khrSurface;\n            if (surf is IVulkanKhrSurfacePlatformSurface khr)\n                khrSurface = khr;\n            else if (_surfaceFactory?.CanRenderToSurface(this, surf) == true)\n                khrSurface = _surfaceFactory.CreateSurface(this, surf);\n            else \n                continue;\n            return new VulkanKhrRenderTarget(khrSurface, this);": ""}},
+    "Avalonia.Vulkan/VulkanException.cs": {},
+    "Avalonia.Vulkan/VulkanPlatformGraphics.cs": {"without": ["DefaultDeviceFactory"], "replace": {
+      "        IVulkanInstance? instance = null;\n        try\n        {\n            instance = VulkanInstance.Create(options.VulkanInstanceCreationOptions ?? new(),\n                platformOptions);\n\n            var devOpts = options.VulkanDeviceCreationOptions ?? new();\n            Interop.VulkanDevice.Create(instance, devOpts, platformOptions)\n                .Dispose();\n\n            return new VulkanPlatformGraphics(new DefaultDeviceFactory(instance, devOpts), platformOptions);\n        }\n        catch (Exception e)\n        {\n            //instance?.Dispose();\n            Logger.TryGet(LogEventLevel.Error, \"Vulkan\")?.Log(null, \"Unable to initialize Vulkan rendering: {0}\", e);\n            return null;\n        }": "        Logger.TryGet(LogEventLevel.Error, \"Vulkan\")?.Log(null, \"Unable to initialize Vulkan rendering: {0}\", \"FerroUI makes the devices it draws with itself, and has none for .NET\");\n        return null;"}}
+  },
   "Avalonia.Skia": {
     "Skia/Avalonia.Skia/Helpers/DrawingContextHelper.cs": {"only": {"DrawingContextHelper": "TryCreateDashEffect(IPen?,SKPathEffect?)"}},
+    "Skia/Avalonia.Skia/Helpers/ImageSavingHelper.cs": {"without": ["ImageSavingHelper.SavePicture"]},
     "Skia/Avalonia.Skia/SkiaPlatform.cs": {"only": {"SkiaPlatform": "DefaultDpi"}}
   },
   "Avalonia.Markup.Xaml": {
@@ -182,6 +199,12 @@
   },
   "Avalonia.Themes.Fluent": {
     "Avalonia.Themes.Fluent/ColorPaletteResources.Properties.cs": {"only": {"ColorPaletteResources": "AltHigh AltLow AltMedium AltMediumHigh AltMediumLow BaseHigh BaseLow BaseMedium BaseMediumHigh BaseMediumLow ChromeAltLow ChromeBlackHigh ChromeBlackLow ChromeBlackMedium ChromeBlackMediumLow ChromeDisabledHigh ChromeDisabledLow ChromeGray ChromeHigh ChromeLow ChromeMedium ChromeMediumLow ChromeWhite ErrorText ListLow ListMedium"}}
+  },
+  "Avalonia.LinuxFramebuffer": {
+    "Linux/Avalonia.LinuxFramebuffer/LinuxFramebufferPlatformOptions.cs": {"only": {"LinuxFramebufferPlatformOptions": "Fps"}}
+  },
+  "Avalonia.Wayland": {
+    "Avalonia.Wayland/WaylandPlatformOptions.cs": {"only": {"WaylandPlatformOptions": "new()"}}
   },
   "Avalonia.Headless": {
     "Headless/Avalonia.Headless/HeadlessWindowExtensions.cs": {"replace": {"AvaloniaLocator.Current.GetService<IPlatformRenderInterface>() is HeadlessPlatformRenderInterface": "FerroUI.Avalonia.Interop.FerroBackendHost.ActiveRenderer == FerroUI.Avalonia.Interop.FerroRenderingBackend.HeadlessStub", "TopLevel.PlatformImpl is IHeadlessWindow": "TopLevel.FerroHandle != 0"}}
