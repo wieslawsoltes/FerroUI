@@ -1267,7 +1267,6 @@ namespace Avalonia.Animation
     }
     public sealed partial class Transitions : global::Avalonia.Collections.AvaloniaList<global::Avalonia.Animation.ITransition>, global::Avalonia.Collections.IAvaloniaListItemValidator<global::Avalonia.Animation.ITransition>
     {
-        public Transitions() : base() { base.ResetBehavior = (global::Avalonia.Collections.ResetBehavior)1; base.Validator = this; }
     }
     public partial class VectorTransition : global::Avalonia.Animation.Transition<global::Avalonia.Vector>
     {
@@ -2588,7 +2587,6 @@ namespace Avalonia.Input
     public sealed partial class DataFormat<T> : global::Avalonia.Input.DataFormat where T : class
     {
         internal DataFormat(global::Avalonia.Input.DataFormatKind kind, string identifier) : base(kind, identifier) { }
-        internal DataFormat() { }
     }
     [global::System.ObsoleteAttribute("Use DataFormat instead", true)]
     public static unsafe partial class DataFormats
@@ -9430,7 +9428,6 @@ namespace Avalonia.Platform
     [global::Avalonia.Metadata.UnstableAttribute("StandardAssetLoader is considered unstable. Please use AssetLoader static class instead.")]
     public partial class StandardAssetLoader : global::Avalonia.Platform.IAssetLoader
     {
-        public static void RegisterResUriParsers() { global::Avalonia.Platform.AssetLoader.RegisterResUriParsers(); }
     }
     [global::Avalonia.Metadata.PrivateApiAttribute()]
     public partial class StandardRuntimePlatform : global::Avalonia.Platform.IRuntimePlatform

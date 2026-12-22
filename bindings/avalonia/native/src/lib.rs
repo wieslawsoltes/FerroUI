@@ -216,6 +216,7 @@ pub extern "C" fn ferro_avalonia_registered_type_count() -> i64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(all(feature = "headless", feature = "skia"))]
     use std::ffi::CString;
 
     /// What needs the UI thread, which is the first one that asks: one test for all of it.

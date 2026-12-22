@@ -836,7 +836,7 @@ def csharp_member_classes(table: dict, package: str) -> list:
 
 def overridden(members: str) -> str:
     """The condition that a class of an application overrides one of `members`, each as `Name(Types)` or `Name(Types):Returned`."""
-    member = r"(\w+)\(([\w,<>]*)\)(?::([\w<>]+))?"
+    member = r"(\w+)\(([\w,<>?]*)\)(?::([\w<>?]+))?"
     if not re.fullmatch(rf"{member}(?: {member})*", members):
         return members
     found = re.findall(member, members)
