@@ -11,10 +11,15 @@ namespace Avalonia
 {
     public abstract partial class AvaloniaProperty<TValue> : AvaloniaProperty
     {
-        private readonly LightweightSubject<AvaloniaPropertyChangedEventArgs<TValue>> _changed;
+        private readonly AvaloniaProperty<TValue>? _source;
+        private LightweightSubject<AvaloniaPropertyChangedEventArgs<TValue>>? _changed;
+        private protected AvaloniaProperty(string name, Type ownerType, Type hostType, AvaloniaPropertyMetadata metadata, Action<AvaloniaObject, bool>? notifying = null) : base(name, typeof(TValue), ownerType, hostType, metadata, notifying)
+        {
+        }
+
         private protected AvaloniaProperty(AvaloniaProperty<TValue> source, Type ownerType, AvaloniaPropertyMetadata? metadata) : base(source, ownerType, metadata)
         {
-            _changed = source._changed;
+            _source = source._source ?? source;
         }
 
         public new IObservable<AvaloniaPropertyChangedEventArgs<TValue>> Changed
@@ -22,13 +27,16 @@ namespace Avalonia
             get
             {
                 Heard();
-                return _changed;
+                ref var changed = ref (_source ?? this)._changed;
+                if (changed is null)
+                    System.Threading.Interlocked.CompareExchange(ref changed, new(), null);
+                return changed!;
             }
         }
 
         internal void NotifyChanged(AvaloniaPropertyChangedEventArgs<TValue> e)
         {
-            _changed.OnNext(e);
+            (_source ?? this)._changed?.OnNext(e);
         }
 
         [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = TrimmingMessages.ImplicitTypeConversionSupressWarningMessage)]

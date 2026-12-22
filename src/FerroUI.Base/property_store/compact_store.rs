@@ -9,7 +9,7 @@
 //! page-chunked [`PropertyPayloadArena`] whose stable direct pointer sits in the payload word
 //! (zero TLS lookup on reads, comparisons, borrows, or in-place updates).
 
-use super::effective_value::{box_stored, cast_effective_value, with_values, EffectiveValueDyn};
+use super::effective_value::{box_stored, cast_effective_value, notify_changed, with_values, EffectiveValueDyn};
 use super::IValueEntry;
 use crate::data::BindingPriority;
 use crate::ferro_property::value_equals;
@@ -410,12 +410,6 @@ impl PropertyPayloadArena {
     }
 
     #[inline]
-    fn alloc<S>(&mut self) -> *mut S {
-        let class_idx = size_class_for::<S>();
-        self.classes[class_idx].alloc(class_idx as u32) as *mut S
-    }
-
-    #[inline]
     fn free(&mut self, handle: PropertySlabHandle) {
         let class_idx = handle.class_idx as usize;
         self.classes[class_idx].free(handle.global_slot);
@@ -455,6 +449,33 @@ crate::ferro_thread_local! {
         const { std::cell::UnsafeCell::new(PropertyPayloadArena::new()) };
 }
 
+/// A free slab of a size class. A function of its own: the writes of all larger values make one, whatever their type.
+#[inline(never)]
+fn new_slab(class_idx: usize) -> *mut u8 {
+    PROPERTY_PAYLOAD_ARENA.with(|arena| {
+        // SAFETY: leaf allocation on current thread; never invokes user code.
+        unsafe { (&mut *arena.get()).classes[class_idx].alloc(class_idx as u32) }
+    })
+}
+
+/// Gives back the slab at `raw`; `false` where the arena of the thread is gone, and the slab with it. What is in the slab stays there until the
+/// next write or the idle job, so the caller takes its value out right after.
+///
+/// # Safety
+/// `raw` is a slab of the arena of this thread that nobody else gives back.
+#[inline(never)]
+unsafe fn free_slab(raw: *mut u8) -> bool {
+    PROPERTY_PAYLOAD_ARENA
+        .try_with(|arena| {
+            // SAFETY: the arena is alive, and its handle is before every slab.
+            unsafe {
+                let handle = ptr::read(raw.sub(SLAB_HEADER_BYTES) as *const PropertySlabHandle);
+                (&mut *arena.get()).free(handle);
+            }
+        })
+        .is_ok()
+}
+
 // --- Direct SoA hot-path operations (zero TLS on read, compare, borrow, or overwrite) ----------
 
 /// Encodes `value` into `(meta, payload_word)` for direct SoA storage in `ValueStore`,
@@ -469,10 +490,7 @@ pub(crate) unsafe fn write_soa_value<S: StyledValue>(property: &'static FerroPro
         unsafe { ptr::write((&mut word) as *mut u64 as *mut S, value) };
         word
     } else {
-        let dst = PROPERTY_PAYLOAD_ARENA.with(|arena| {
-            // SAFETY: leaf allocation on current thread; never invokes user code.
-            unsafe { (&mut *arena.get()).alloc::<S>() }
-        });
+        let dst = new_slab(size_class_for::<S>()) as *mut S;
         // SAFETY: `dst` is 8-byte aligned and owns capacity `>= size_of::<S>()`.
         unsafe { ptr::write(dst, value) };
         ptr_to_payload(dst)
@@ -615,20 +633,11 @@ pub(crate) unsafe fn take_slot_value<S: StyledValue>(slot: &mut InlinePropertySl
         Some(unsafe { ptr::read((&word) as *const u64 as *const S) })
     } else {
         let raw = payload_to_ptr_mut::<u8>(word);
-        // Guard against TLS destructor ordering: only read/free while `PROPERTY_PAYLOAD_ARENA` is
-        // still alive on this thread, and return `value` so any nested `Drop` runs outside `try_with`.
-        let value = PROPERTY_PAYLOAD_ARENA
-            .try_with(|arena| {
-                // SAFETY: `PROPERTY_PAYLOAD_ARENA` is live on this thread; `raw` points to the
-                // initialized `S` owned exclusively by this slot, preceded by `PropertySlabHandle`.
-                let value = unsafe { ptr::read(raw as *const S) };
-                let handle = unsafe { ptr::read(raw.sub(SLAB_HEADER_BYTES) as *const PropertySlabHandle) };
-                // SAFETY: leaf free; `value` is not dropped inside `try_with`.
-                unsafe { (&mut *arena.get()).free(handle) };
-                value
-            })
-            .ok()?;
-        Some(value)
+        // Guard against TLS destructor ordering: only read while `PROPERTY_PAYLOAD_ARENA` is still alive
+        // on this thread. A nested `Drop` of the value runs outside of the arena.
+        // SAFETY: `raw` points to the initialized `S` owned exclusively by this slot, preceded by its
+        // `PropertySlabHandle`; the bytes stay as they are until the arena is used again (`free_slab`).
+        unsafe { free_slab(raw).then(|| ptr::read(raw as *const S)) }
     }
 }
 
@@ -720,13 +729,18 @@ impl<S: StyledValue> SlotOps<S> {
         };
         if !value_equals(&new_value, &old_value) {
             with_values(property, Some(&old_value), &new_value, |old, new| {
-                let old = old.expect("the old value");
-                owner.raise_property_changed_values(property, Some(old), new, priority, true);
-                if property.inherits() {
-                    owner.values().on_inherited_effective_value_changed(owner, property, old, new);
-                }
+                tell_unset(owner, property, old.expect("the old value"), new, priority);
             });
         }
+    }
+}
+
+/// Tells who hears of `property` and who inherits it that the value of a slot is gone.
+#[inline(never)]
+fn tell_unset(owner: &FerroObject, property: &'static FerroProperty, old: &dyn Any, new: &dyn Any, priority: BindingPriority) {
+    owner.raise_property_changed_values(property, Some(old), new, priority, true);
+    if property.inherits() {
+        owner.values().on_inherited_effective_value_changed(owner, property, old, new);
     }
 }
 
@@ -752,13 +766,12 @@ pub(crate) fn vtable_index_for<S: StyledValue>(property: &'static FerroProperty)
     if idx != 0 {
         return idx;
     }
-    register_vtable_slow::<S>(property)
+    register_vtable_slow(property, &SlotOps::<S>::VTABLE)
 }
 
 #[cold]
 #[inline(never)]
-fn register_vtable_slow<S: StyledValue>(property: &'static FerroProperty) -> u16 {
-    let target: &'static PropertyVTable = &SlotOps::<S>::VTABLE;
+fn register_vtable_slow(property: &'static FerroProperty, target: &'static PropertyVTable) -> u16 {
     let target_ptr = target as *const PropertyVTable as *mut PropertyVTable;
     let idx = {
         let mut count = GLOBAL_VTABLE_COUNT.lock().unwrap_or_else(|e| e.into_inner());
@@ -818,9 +831,27 @@ pub(crate) fn inline_property_by_id(id: u16) -> Option<&'static FerroProperty> {
 }
 
 /// Raises local property change notifications for an inline slot update, matching
-/// [`EffectiveValue::notify_value_changed`] order and reentrancy semantics.
-#[inline(never)]
+/// [`EffectiveValue::notify_value_changed`](super::effective_value::EffectiveValue) order and reentrancy semantics.
+#[inline(always)]
 pub(crate) fn notify_inline_value_changed<S: StyledValue>(
+    owner: &FerroObject,
+    property: &'static FerroProperty,
+    old_value: &S,
+    new_value: &S,
+    priority: BindingPriority,
+) {
+    if S::SHARED_STORAGE {
+        return notify_shared_value_changed(owner, property, old_value, new_value, priority);
+    }
+    notify_changed(owner, property, &Cell::new(priority), old_value, new_value, &mut |emit| {
+        // Re-read current value in case a handler mutated it synchronously.
+        emit(&owner.values().read_stored_value_for_notify::<S>(property, new_value));
+    });
+}
+
+/// [`notify_inline_value_changed`] for a storage type that more than one value type has.
+#[inline(never)]
+fn notify_shared_value_changed<S: StyledValue>(
     owner: &FerroObject,
     property: &'static FerroProperty,
     old_value: &S,
@@ -831,33 +862,15 @@ pub(crate) fn notify_inline_value_changed<S: StyledValue>(
     if let Some(notifying) = notifying {
         notifying(owner, true);
     }
-    if S::SHARED_STORAGE {
-        with_values(property, Some(old_value), new_value, |old, new| {
-            owner.raise_property_changed_values(property, old, new, priority, true);
+    with_values(property, Some(old_value), new_value, |old, new| {
+        owner.raise_property_changed_values(property, old, new, priority, true);
+    });
+    if property.inherits() {
+        // Re-read current value in case a handler mutated it synchronously.
+        let current = owner.values().read_stored_value_for_notify::<S>(property, new_value);
+        with_values(property, Some(old_value), &current, |old, new| {
+            owner.values().on_inherited_effective_value_changed(owner, property, old.expect("the old value"), new);
         });
-        if property.inherits() {
-            // Re-read current value in case a handler mutated it synchronously.
-            let current = owner.values().read_stored_value_for_notify::<S>(property, new_value);
-            with_values(property, Some(old_value), &current, |old, new| {
-                owner.values().on_inherited_effective_value_changed(
-                    owner,
-                    property,
-                    old.expect("the old value"),
-                    new,
-                );
-            });
-        }
-    } else {
-        owner.raise_property_changed_values(property, Some(old_value as &dyn Any), new_value as &dyn Any, priority, true);
-        if property.inherits() {
-            let current = owner.values().read_stored_value_for_notify::<S>(property, new_value);
-            owner.values().on_inherited_effective_value_changed(
-                owner,
-                property,
-                old_value as &dyn Any,
-                &current as &dyn Any,
-            );
-        }
     }
     if let Some(notifying) = notifying {
         notifying(owner, false);

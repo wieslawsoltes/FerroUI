@@ -7,6 +7,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Input.GestureRecognizers;
 using Avalonia.Input.Raw;
+using Avalonia.Interactivity;
 using Avalonia.Rendering;
 using Avalonia.VisualTree;
 using FerroUI.Avalonia.Interop;
@@ -63,7 +64,7 @@ namespace Avalonia.Input
                     visual = window;
                 }
                 static bool All(Visual _) => true;
-                var found = tester.Given.HitTestFirst(new(x, y), visual, All) ?? tester.Given.HitTest(new(x, y), visual, All)?.FirstOrDefault();
+                var found = tester.Given.HitTestFirst(new Point(x, y), visual, All) ?? tester.Given.HitTest(new Point(x, y), visual, All)?.FirstOrDefault();
                 return found?.FerroHandle ?? 0;
             }
             catch (Exception e)
@@ -79,6 +80,13 @@ namespace Avalonia.Input
     {
         internal static void PointerMovedInternal(this GestureRecognizer recognizer, PointerEventArgs e) => InputElement.Raise(recognizer.FerroHandle, e);
         internal static void PointerReleasedInternal(this GestureRecognizer recognizer, PointerReleasedEventArgs e) => InputElement.Raise(recognizer.FerroHandle, e);
+    }
+
+    /// <summary>The event of an access key, as the handler of upstream raises it on the elements that have the key.</summary>
+    internal sealed class AccessKeyEventArgs(string key, bool isMultiple) : RoutedEventArgs(InputElement.AccessKey)
+    {
+        public string Key => key;
+        public bool IsMultiple => isMultiple;
     }
 
     internal static class PointerCompat
@@ -111,9 +119,14 @@ namespace Avalonia.Controls.Primitives
         }
     }
 
-    internal static class ToolTipCompat
+    internal static class PopupCompat
     {
         /// <summary>What shows an open tool tip.</summary>
-        extension(ToolTip tip) { internal IPopupHost? PopupHost => tip.FindAncestorOfType<OverlayPopupHost>() ?? TopLevel.GetTopLevel(tip) as IPopupHost; }
+        extension(ToolTip tip) { public Control? PopupHost => HostOf(tip); }
+
+        /// <summary>What shows an open popup.</summary>
+        extension(Popup popup) { public Control? Host => popup is { IsOpen: true, Child: { } child } ? HostOf(child) : null; }
+
+        private static Control? HostOf(Visual shown) => (Control?)shown.FindAncestorOfType<OverlayPopupHost>() ?? TopLevel.GetTopLevel(shown) as PopupRoot;
     }
 }

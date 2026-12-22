@@ -190,7 +190,7 @@ enum CoercionRequest<'a, T> {
         callback: &'a CoerceValueCallback<T>,
         value: &'a T,
         operations: CoercionOperations<T>,
-        result: &'a mut Option<UncommonFields<T>>,
+        result: &'a mut Option<Box<UncommonFields<T>>>,
     },
 }
 
@@ -244,7 +244,8 @@ impl<T> Coercion<T> {
         result.expect("coercion dispatch returns type-safe metadata")
     }
 
-    pub(crate) fn initialize_uncommon(&self, value: &T, operations: CoercionOperations<T>) -> UncommonFields<T> {
+    /// Boxed where they are made: a value type without a coercer has no code that moves them.
+    pub(crate) fn initialize_uncommon(&self, value: &T, operations: CoercionOperations<T>) -> Box<UncommonFields<T>> {
         let mut result = None;
         // Borrow the callback here. Its original Rc clone belongs inside the
         // initializer, before either value clone, including partial unwind.
@@ -278,7 +279,7 @@ impl<T: Clone + 'static> Coercion<T> {
                 *result = Some(StyledPropertyMetadata::generate_type_safe_metadata(metadata));
             }
             CoercionRequest::InitializeUncommon { callback, value, operations, result } => {
-                *result = Some(UncommonFields::new(callback, value, operations));
+                *result = Some(Box::new(UncommonFields::new(callback, value, operations)));
             }
         }
     }

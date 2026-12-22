@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
@@ -16,11 +17,12 @@ internal sealed class App : Application
         base.OnFrameworkInitializationCompleted();
     }
 
-    /// <summary>For a check without anybody at the screen: how many milliseconds the window stays; then it says what it showed and closes.</summary>
+    /// <summary>For a check without anybody at the screen: a file for what the window showed after a second and a half, when it closes. A console would be a part of
+    /// the program that an application with windows does not have.</summary>
     public static void CloseAfter(Window window, Func<string> shown)
     {
-        if (int.TryParse(Environment.GetEnvironmentVariable("SAMPLE_EXIT_MS"), out int stays))
-            window.Opened += (_, _) => DispatcherTimer.RunOnce(() => { Console.WriteLine($"shown {window.Bounds.Width:0}x{window.Bounds.Height:0}, {shown()}"); window.Close(); }, TimeSpan.FromMilliseconds(stays));
+        if (Environment.GetEnvironmentVariable("SAMPLE_SHOWN") is { Length: > 0 } file)
+            window.Opened += (_, _) => DispatcherTimer.RunOnce(() => { File.WriteAllText(file, $"shown {window.Bounds.Width:0}x{window.Bounds.Height:0}, {shown()}"); window.Close(); }, TimeSpan.FromSeconds(1.5));
     }
 }
 

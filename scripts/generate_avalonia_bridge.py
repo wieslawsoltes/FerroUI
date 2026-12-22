@@ -546,8 +546,9 @@ def csharp_called(classes: dict, calls: list) -> list:
 
 
 def is_slot(member: dict) -> bool:
-    """Whether a class of .NET can override the member; others are only called, are events FerroUI raises (`signal`) or answer (`asks`)."""
-    return not member.get("call") and not member.get("signal") and "asks" not in member
+    """Whether a class of .NET can override the member; others are only called, are events FerroUI raises (`signal`) or answer (`asks`), or are what FerroUI
+    tells or asks an object by, which is no member of its class there (`told`)."""
+    return not member.get("call") and not member.get("signal") and "asks" not in member and "told" not in member
 
 
 def hook_of(member: dict) -> str:
@@ -591,6 +592,8 @@ LAID = {
     "PlatformHandle": ("std::rc::Rc<dyn ferroui_base::platform::IPlatformHandle>", "global::Avalonia.Platform.IPlatformHandle", 4, "HandleAt({0})", "PutHandle({0}, {1});"),
     "Size": ("ferroui_base::Size", "global::Avalonia.Size", 2),
     "Rect": ("ferroui_base::Rect", "global::Avalonia.Rect", 4),
+    "Thickness": ("ferroui_base::Thickness", "global::Avalonia.Thickness", 4),
+    "Color": ("ferroui_base::media::Color", "global::Avalonia.Media.Color", 1),
     "ValidSpinDirections": ("ferroui_controls::ValidSpinDirections", "global::Avalonia.Controls.ValidSpinDirections", 1),
     "NavigationDirection": ("ferroui_base::input::NavigationDirection", "global::Avalonia.Input.NavigationDirection", 1),
     "text": ("String", "string?", 2, "global::System.Text.Encoding.UTF8.GetString(*(byte**){0}, (int)*(long*)({0} + 1))",
@@ -615,6 +618,8 @@ LAID |= {f"{name}?": (f"Option<{rust}>", f"{net.rstrip('?')}?", numbers + 1, f"*
 LENT = {f"&{name}{mark}": (name + mark, *ways) for name, whole, part in (("text", "str", "str"), ("Control", LAID["Control"][0], ""), ("IInputElement", LAID["IInputElement"][0], ""))
         for mark, ways in (("", (f"&{whole}", "{0}.to_owned()" if part else "{0}.clone()", "&{0}")),
                            ("?", (f"Option<&{whole}>", "{0}.map(str::to_owned)" if part else "{0}.cloned()", "{0}.as_deref()" if part else "{0}.as_ref()")))}
+# One the member takes as the object itself.
+LENT["&&Control"] = ("Control", "&ferroui_controls::Control", "{0}.to_ref()", "&{0}")
 LENT["&DrawingContext"] = ("DrawingContext", "&mut ferroui_base::media::DrawingContext<'_>", "{0}", "{0}")
 
 
@@ -717,6 +722,13 @@ def csharp_laid(number: int, member: dict, access: str) -> str:
     head = f"        {access} {LAID[answers][1] if answers else 'void'} {member['name']}({laid_parameters(member)})"
     return f"{head};" if "abstract" in access else (f"{head} {{ unsafe {{ double* __room = stackalloc double[{ROOM}]; "
             f"{written}FerroNative.Check(FerroImports.MemberWith(FerroHandle, {number}, __room));{read} }} }}")
+
+
+def csharp_told(number: int, member: dict) -> str:
+    """FerroUI tells an object something, or asks it: `told` is what that does with what is `given`, by the names in .NET, or gives (`answers`)."""
+    given = "".join(f"var {camel(name)} = {laid_read(kind, room_at(at))}; " for name, kind, at in given_of(member))
+    does = f"{net_type(member['answers'])} __answer = {member['told']}; {laid_write(member['answers'], '__room', '__answer')}" if "answers" in member else f"{member['told']};"
+    return f"                case {number}: unsafe {{ double* __room = (double*)System.Runtime.CompilerServices.Unsafe.AsPointer(ref values[0]); {given}{does} }} break;"
 
 
 def csharp_laid_call(number: int, member: dict) -> str:
@@ -875,6 +887,8 @@ def rust_members(table: dict) -> list:
     out += ["/// Runs a member that changes a value in its place, as [`call_member`].", "///", "/// # Safety", "/// `_value` is a value of the type the member takes, or the room of the call ([`crate::managed_input::ROOM`]) what it takes and answers lies in.",
             "pub(crate) unsafe fn call_member_with(_object: &FerroObject, member: i32, _value: *mut c_void) -> bool {", "    match member {"]
     for m in table["members"]:
+        if "told" in m:
+            continue
         if is_laid(m):
             given = given_of(m)
             names = "".join(f"{'mut ' if is_ref(kind) else ''}{name}, " for name, kind, _ in given).strip()
@@ -1076,7 +1090,7 @@ def csharp_with_values(members: list, others: list = []) -> list:
     out += ["            switch (member)", "            {"]
     for i, m in members:
         if is_laid(m):
-            out.append(csharp_laid_call(i, m))
+            out.append(csharp_told(i, m) if "told" in m else csharp_laid_call(i, m))
             continue
         if "parameters" in m:
             out.append(f"                case {i}: {m['name']}({m.get('args', '')}); {m['after'] + '; ' if 'after' in m else ''}break;")
@@ -1130,7 +1144,7 @@ def member_hooks(table: dict, name: str) -> list:
     members = [m for m in table["members"] if m["class"] == name]
     own, of_its_own = [], {}
     for m in members:
-        if m.get("signal") or m.get("call") or "asks" in m or "parameters" in m and "declared" not in m:
+        if m.get("signal") or m.get("call") or "asks" in m or "told" in m or "parameters" in m and "declared" not in m:
             continue
         colors = "global::Avalonia." + KIND_TYPES[m["changes"]] if "changes" in m else ""
         delegate = (laid_delegate(m) if is_laid(m) else declared_delegate(m) if "routed" in m or "declared" in m else f"System.Func<{colors}, {colors}>" if colors
@@ -1158,7 +1172,7 @@ def csharp_member_classes(table: dict, package: str) -> list:
         called = [(i, m) for i, m in enumerate(table["members"]) if m["class"] == name and m.get("call")]
         out += [f"namespace {table['classes'][name][1]}", "{", f"    public partial class {name}", "    {"]
         out += [f"        {access_of(table['members'][i])} void {member}({f'{taken}? e' if taken else ''}){'' if 'abstract' in access_of(table['members'][i]) else f' => FerroElementBridge.CallMember(FerroHandle, {i})'};" for i, member, taken in members]
-        out += [csharp_laid(i, m, access_of(m)) for i, m in with_values if is_laid(m)]
+        out += [csharp_laid(i, m, access_of(m)) for i, m in with_values if is_laid(m) and is_slot(m)]
         out += [laid_declared(m) for _, m in with_values if back_of(m)]
         out += [f"        {access_of(m)} void {m['name']}({m['args']} {m.get('taken', 'e')}) => ByEvent(FerroHandle, this, {m.get('taken', 'e')}, FerroByEvent.Member + {i}, {m['routed']});" for i, m in routed if not m.get("signal")]
         out += [f"        {access_of(m)} void {m['name']}({m['declared']}) => FerroElementBridge.CallMember(FerroHandle, {i});" for i, m in declared]
@@ -1193,7 +1207,7 @@ def csharp_member_classes(table: dict, package: str) -> list:
         out += [*handler.get("calls", []), "                default: base.ElementMember(member); break;", "            }", "        }", "    }", "}", ""]
     for i, m in enumerate(table["members"]):
         for name in m.get("overrides", []) if package_of(table, m["class"]) == package else []:
-            access = m["access"].replace("abstract", "override")
+            access = re.sub("abstract|virtual", "override", m["access"])
             out += [f"namespace {table['classes'][name][1]}", "{", f"    public partial class {name}", "    {",
                     csharp_laid(i, m, access) if is_laid(m) else f"        {access} void {m['name']}() => FerroElementBridge.CallMember(FerroHandle, {i});", "    }", "}", ""]
     return out

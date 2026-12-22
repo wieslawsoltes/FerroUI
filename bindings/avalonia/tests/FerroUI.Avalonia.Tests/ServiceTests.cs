@@ -1174,6 +1174,7 @@ internal static partial class Program
         protected override bool BypassFlowDirectionPolicies => Says ?? base.BypassFlowDirectionPolicies;
         internal void Ask() => UpdateIsEffectivelyEnabled();
         internal new void InvalidateMirrorTransform() => base.InvalidateMirrorTransform();
+        internal void Mirror(bool value) => HasMirrorTransform = value;
     }
 
     /// <summary>FerroUI asks an override that answers, and a move has all its points.</summary>
@@ -1201,6 +1202,14 @@ internal static partial class Program
         Assert(asked.IsEffectivelyEnabled, "The command can run now");
         asked.InvalidateMirrorTransform();
         Assert(asked.HasMirrorTransform == outer.HasMirrorTransform, "The override asks its class again");
+        asked.Mirror(!outer.HasMirrorTransform);
+        Assert(asked.HasMirrorTransform != outer.HasMirrorTransform, "A class says itself whether it is mirrored");
+        Assert(Visual.BoundsProperty.IsReadOnly && Visual.HasMirrorTransformProperty.IsReadOnly && TopLevel.ClientSizeProperty.IsReadOnly && WindowBase.OwnerProperty.IsReadOnly
+            && Refuses<ArgumentException>(() => asked.SetValue(Visual.BoundsProperty, new Rect(1, 2, 3, 4))), "What only a class can set is no value of a binding or a style");
+        var scrolls = new ScrollGestureRecognizer();
+        scrolls.SetValue(ScrollGestureRecognizer.OffsetProperty, new Vector(1, 2));
+        scrolls.SetValue(ScrollGestureRecognizer.ExtentProperty, new Size(3, 4));
+        Assert(scrolls is { Offset: { X: 1, Y: 2 }, Extent: { Width: 3, Height: 4 }, Viewport: null }, "The template of a scroll viewer sets what the class of its recognizer only shows");
 
         PointerEventArgs? last = null;
         (Point Place, PointerPoint Current, IReadOnlyList<PointerPoint> All) moved = default;
@@ -1292,7 +1301,7 @@ internal static partial class Program
 
     private static void TestPointersAndFocus()
     {
-        var target = new Button { Width = 40, Height = 20 };
+        var target = new Button { Width = 40, Height = 20, HorizontalAlignment = HorizontalAlignment.Center };
         var window = new Window { Width = 100, Height = 100, Content = target };
         window.Show();
         var told = new List<IPointer>();

@@ -39,8 +39,8 @@ public static unsafe class FerroClasses
         if (isOwn && FerroIds.TryGetType(type.Name, out long id) && id != 0)
         {
             nint found = (nint)FerroImports.Type(id);
-            // A program that makes no object of the class does not have it: it is one there are none of.
-            return found == 0 && FerroNative.IsLinked && type.BaseType is { } above ? Derive(type, Of(above)) : found;
+            // A library without every type has no object of the class to make: it is one there are none of.
+            return found == 0 && type.BaseType is { } above ? Derive(type, Of(above)) : found;
         }
         // 0 is the class of all objects.
         if (type.BaseType is not { } parent || parent == typeof(object)) return (nint)FerroImports.Type(0);

@@ -492,6 +492,10 @@
     "GridSplitter": [
       "ferroui_controls",
       "Avalonia.Controls"
+    ],
+    "FlyoutBase": [
+      "ferroui_controls::primitives",
+      "Avalonia.Controls.Primitives"
     ]
   },
   "members": [
@@ -1349,6 +1353,76 @@
       "class": "TextPresenter",
       "slot": "invalidate_text_layout",
       "name": "InvalidateTextLayout"
+    },
+    {
+      "class": "WindowBase",
+      "slot": "hide",
+      "name": "Hide",
+      "access": "public virtual",
+      "overrides": [
+        "Window"
+      ]
+    },
+    {
+      "class": "WindowBase",
+      "slot": "show",
+      "name": "Show",
+      "access": "public virtual"
+    },
+    {
+      "class": "FlyoutBase",
+      "slot": "show_at",
+      "name": "ShowAt",
+      "access": "public abstract",
+      "given": "placement_target: &&Control"
+    },
+    {
+      "class": "FlyoutBase",
+      "slot": "hide",
+      "name": "Hide",
+      "access": "public abstract"
+    },
+    {
+      "class": "TopLevel",
+      "slot": "platform_cursor",
+      "name": "PlatformCursor",
+      "told": "PlatformImpl?.SetCursor(cursor is null ? null : (element?.Cursor is { } own && own.ToString() == cursor ? own : global::Avalonia.Input.Cursor.Parse(cursor)).PlatformImpl)",
+      "given": "cursor: text?, element: IInputElement?"
+    },
+    {
+      "class": "TopLevel",
+      "slot": "platform_safe_area",
+      "name": "PlatformSafeArea",
+      "told": "InsetsManager?.SafeAreaPadding ?? default",
+      "answers": "Thickness"
+    },
+    {
+      "class": "TopLevel",
+      "slot": "platform_edge_to_edge",
+      "name": "PlatformEdgeToEdge",
+      "told": "if (InsetsManager is { } insets) insets.DisplayEdgeToEdgePreference = preference",
+      "given": "preference: bool"
+    },
+    {
+      "class": "TopLevel",
+      "slot": "platform_system_bar_color",
+      "name": "PlatformSystemBarColor",
+      "told": "if (InsetsManager is { } insets) insets.SystemBarColor = color",
+      "given": "color: Color"
+    },
+    {
+      "class": "TopLevel",
+      "slot": "platform_input_pane_is_open",
+      "name": "PlatformInputPaneIsOpen",
+      "told": "InputPane?.State == global::Avalonia.Controls.Platform.InputPaneState.Open",
+      "answers": "bool"
+    },
+    {
+      "class": "TopLevel",
+      "slot": "platform_input_pane_rect",
+      "name": "PlatformInputPaneRect",
+      "told": "InputPane?.OccludedRect ?? default",
+      "answers": "Rect"
     }
   ],
   "kept": {
@@ -2425,7 +2499,7 @@
       "MeasureInvalidated": "OnMeasureInvalidated()"
     },
     "Control": {
-      "Peer": "OnCreateAutomationPeer():AutomationPeer",
+      "Peer": "HasPeers && IsOfApplication(OnCreateAutomationPeer)",
       "Scroll": "this is Primitives.ILogicalScrollable && !OwnAssemblies.Contains(GetType())"
     },
     "ContentControl": {
@@ -3213,7 +3287,8 @@
     "src/FerroUI.CApi.Base/generated.rs": [
       "FerroBaseRect",
       "FerroBasePointerPointProperties",
-      "ferro_styled_element_apply_styling"
+      "ferro_styled_element_apply_styling",
+      "FerroBaseThickness"
     ],
     "bindings/avalonia/native/src/errors.rs": [
       "ferro_avalonia_error_is_range"
@@ -3389,7 +3464,12 @@
       "ferro_avalonia_bitmap_save",
       "ferro_avalonia_bitmap_shown"
     ],
-    "bindings/avalonia/native/src/managed_clipboard.rs": []
+    "bindings/avalonia/native/src/managed_clipboard.rs": [],
+    "bindings/avalonia/native/src/members_windows.rs": [
+      "ferro_avalonia_top_level_has_platform",
+      "ferro_avalonia_top_level_safe_area_changed",
+      "ferro_avalonia_top_level_input_pane_changed"
+    ]
   },
   "guarded": {
     "animation_frame": "operation",

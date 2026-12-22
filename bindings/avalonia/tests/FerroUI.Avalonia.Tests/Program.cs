@@ -152,7 +152,9 @@ internal static partial class Program
         Run("111. A Class Makes and Draws the Layout of Its Text", TestLayoutsOfTexts);
         Run("112. Handlers and Gradients of the Composition", TestHandlersOfComposition);
         Run("113. Key Gestures and Settings of an Application", TestSettingsOfAnApplication);
-        Run("114. Handlers of the Input of Menus", TestHandlersOfMenus);
+        Run("114. The Platform of an Application Is Told and Asked", TestPlatformOfAnApplication);
+        Run("115. FerroUI Shows and Hides What an Application Has a Class For", TestShownByFerro);
+        Run("116. Handlers of the Input of Menus", TestHandlersOfMenus);
 
         Console.WriteLine("========================================================================");
         Console.WriteLine($"RESULT: {_passed} passed, {_failed} failed");
@@ -399,6 +401,10 @@ internal static partial class Program
 
     private static void TestPropertySystem()
     {
+        // What a class registers is the object it has, with what that takes over from the property it is made of.
+        Assert(ReferenceEquals(AvaloniaPropertyRegistry.Instance.FindRegistered(typeof(TreeView), "SelectedItem"), TreeView.SelectedItemProperty), "The registry has the property of the class");
+        Assert(TreeView.SelectedItemProperty.GetMetadata(typeof(TreeView)).DefaultBindingMode == BindingMode.TwoWay, "A property of another class keeps its binding mode");
+
         var tb = new TextBlock();
         using var styleLease = tb.SetValue(TextBlock.TextProperty, "FromStyle", BindingPriority.Style);
         Assert(tb.Text == "FromStyle", "Style priority value");
@@ -737,6 +743,8 @@ internal static partial class Program
         Assert(ReferenceEquals(sp.Children[0], b3), "Panel.Children.Insert order");
         sp.Children.Clear();
         Assert(detached == 1, $"Panel.Children.Clear must detach removed child, got {detached}");
+
+        Assert(RoutedEventRegistry.Instance.GetRegistered<Control>().Contains(Control.LoadedEvent), "The registry has the event of the class");
 
         // FerroUI loads the elements from its queue: the member of a class first, then who listens to the element.
         var log = new List<string>();

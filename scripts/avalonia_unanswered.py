@@ -6,8 +6,8 @@ packages does something. Each of them is bound to FerroUI, or has a reason why n
     python3 scripts/avalonia_unanswered.py --members   every one without a reason, with what the official one does
     python3 scripts/avalonia_unanswered.py --check     fails for a member without a reason, and for a reason that has no member any more
 
-`--only <text>` takes the members with the text in their names. Read are the generated files of each assembly (`Generated/<assembly>.g.cs`) and the upstream source
-under `third_party/Avalonia/src`; nothing is built. The members are named by their type, their name and the names of their parameters.
+`--only <text>` takes the members with the text in their names. Read are the generated files of each assembly (`Generated/<assembly>.g.cs`), its handwritten ones (`Runtime`)
+and the upstream source under `third_party/Avalonia/src`; nothing is built. The members are named by their type, their name and the names of their parameters.
 
 What a line says after the name:
 
@@ -18,11 +18,12 @@ What a line says after the name:
     base        an override that only calls the member of the class above it, which answers nothing itself
     uncalled    a member a class of an application can override that nothing of FerroUI.Avalonia calls, where the official packages do: the override is
                 not heard. A name that is called of another type counts as called, so that there can be more of them
+    refused     a member that only throws
 
 A constructor without parameters of a class of the property system is left out: that of its base class makes the object of FerroUI, which sets itself up.
 
-`right` in `bindings/avalonia/unanswered.json` maps a pattern of members to the reason nothing is right there; one that begins with `base ` or `uncalled ` is only for
-what the line of that word says.
+`right` in `bindings/avalonia/unanswered.json` maps a pattern of members to the reason nothing is right there; one that begins with `base `, `uncalled ` or `refused `
+is only for what the line of that word says, and the last two have no other reason.
 """
 
 import argparse
@@ -37,6 +38,8 @@ ROOT = Path(__file__).resolve().parent.parent
 SHIM = ROOT / "bindings" / "avalonia"
 UPSTREAM = ROOT / "third_party" / "Avalonia" / "src"
 RECORD = SHIM / "unanswered.json"
+# The words a pattern of the record can begin with.
+KINDS = ("base ", "uncalled ", "refused ")
 
 # Comments, directives, texts and characters: a brace in them is none.
 ASIDE = re.compile(r'//[^\n]*|/\*.*?\*/|\$*"""+.*?"""+|(?:@\$?|\$@)"(?:[^"]|"")*"|\$?"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])+\'|^[ \t]*#[^\n]*', re.S | re.M)
@@ -49,6 +52,7 @@ SAYS = {"return", "await", "case", "when", "and", "or", "not", "is", "in", "else
 CALLED = re.compile(r"([\w.]+|operator\s*\S+)\s*(?:<[^()]*>)?\s*$")
 WORDS = {"public", "protected", "internal", "private", "static", "virtual", "override", "abstract", "sealed", "new", "unsafe", "async", "extern", "readonly", "partial", "required", "where", "ref"}
 NOTHING = re.compile(r"(?:default|null|false|0(?:\.0)?[dfu]?)!?|default\([^()]*\)!?|new(?:\s*[\w.:]+)?\s*\(\s*(?:[-+]?0(?:\.0)?[dfu]?\s*(?:,\s*0(?:\.0)?[dfu]?\s*)*)?\)")
+REFUSAL = re.compile(r"(?:=>|\{)\s*throw\b[^;]*;\s*\}?")
 PLACE = re.compile(r"(?:=>|\{\s*return)\s*(?:this\.)?(_?\w+)\s*;\s*\}?")
 
 
@@ -218,6 +222,11 @@ def is_nothing(does):
     return not text or bool(re.fullmatch(rf"return\s+(?:{NOTHING.pattern})\s*;", text))
 
 
+def is_refusal(does):
+    """Whether a body only throws."""
+    return bool(REFUSAL.fullmatch(does.strip()))
+
+
 def is_chain(member):
     """Whether a constructor gives another one something."""
     return member.form == "new" and member.start.startswith(":") and not re.search(r":\s*\w+\s*\(\s*\)$", member.start)
@@ -290,6 +299,12 @@ def verdict(member, others, text, above=None):
         """The official members of which one does something; it is not in the source where a tool of the build writes it."""
         return "it is written by a tool of its build" if not others else next((one for one in map(does, others) if one), None)
 
+    def bodies(one):
+        return [does for does in ([one.does] if isinstance(one.does, str) else (one.does or {}).values()) if does and does != ";"]
+
+    if any(map(is_refusal, bodies(member))):
+        found = differs(lambda other: next((does for does in bodies(other) if not is_refusal(does)), None))
+        return found and ("refused", found)
     if member.form == "field":
         if member.start.rstrip("!") != "default":
             return None
@@ -368,11 +383,17 @@ def unanswered():
                 if is_open(one, member) and member.words & {"public", "protected"} and "private" not in member.words and member.name in there and member.name not in here:
                     shown = f"{name}.{member.name}" + (f"({', '.join(member.parameters)})" if member.form == "method" else "")
                     found.setdefault(folder.name, {})[shown] = "uncalled", "the official packages call it"
-        for one in read([folder / "Generated" / f"{folder.name}.g.cs"]).values():
-            if one.form == "interface" or not all("public" in words or "protected" in words and "private" not in words for words in one.words):
+        generated = read([folder / "Generated" / f"{folder.name}.g.cs"])
+        by_hand = read(path for path in sorted((folder / "Runtime").rglob("*.cs")) if not {"bin", "obj"} & set(path.parts))
+        for is_written, one in [*((False, one) for one in generated.values()), *((True, one) for one in by_hand.values())]:
+            # A handwritten part may leave the words of its type out.
+            if one.form == "interface" or not all("public" in words or "protected" in words and "private" not in words for words in generated.get(one.name, one).words):
                 continue
             for member in one.members:
                 if not member.words & {"public", "protected"} or "private" in member.words or member.form == "new" and not member.parameters and is_object(member.name):
+                    continue
+                # What only FerroUI.Avalonia has is no member an application misses.
+                if is_written and not official(types, one.name, member):
                     continue
                 if why := verdict(member, official(types, one.name, member), parts[folder.name][one.name].text, lambda member, of=one.name.rsplit(".", 1)[-1]: above(of, member)):
                     shown = f"{one.name}.{'new' if member.form == 'new' else member.name}" + (f"({', '.join(member.parameters)})" if member.form in ("method", "new") or member.parameters else "")
@@ -395,7 +416,7 @@ def main():
         members = {name: why for name, why in members.items() if options.only.lower() in name.lower()}
         without = {}
         for name, why in members.items():
-            reasons = [pattern for pattern in right if fnmatch.fnmatchcase(f"{why[0]} {name}" if pattern.startswith(("base ", "uncalled ")) else name, pattern) and (why[0] != "uncalled" or pattern.startswith("uncalled "))]
+            reasons = [pattern for pattern in right if fnmatch.fnmatchcase(f"{why[0]} {name}" if pattern.startswith(KINDS) else name, pattern) and (why[0] not in ("uncalled", "refused") or pattern.startswith(KINDS))]
             used.update(reasons)
             if not reasons:
                 without[name] = why
