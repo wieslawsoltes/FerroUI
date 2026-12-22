@@ -30,7 +30,7 @@ internal sealed partial class AbiBinder
     {
         if (m.IsGenericMethod || FormOf(owner) is not (var form, { } type)) return null;
         var parameters = m.GetParameters().Select(static p => (Name: p.Name!, Type: Passed(p), p.IsOut)).ToArray();
-        if (Overridden(owner, m) is { } inherited && Call(owner, form, type, inherited, parameters, m.ReturnType.FullName == "System.Void" ? null : m.ReturnType, false, null) is { } answer)
+        if (Overridden(owner, m) is { } inherited && (Call(owner, form, type, inherited, parameters, m.ReturnType.FullName == "System.Void" ? null : m.ReturnType, false, null) ?? (parameters.Length == 0 ? Elements(inherited.Function!, m.ReturnType) : null)) is { } answer)
         {
             Used.Add(inherited.Function!);
             return answer;
@@ -55,6 +55,32 @@ internal sealed partial class AbiBinder
             || Call(owner, form, type, item, [], asked.PropertyType, false, null) is not { } body) return null;
         Used.Add(item.Function!);
         return body;
+    }
+
+    /// <summary>A method of an interface an element answers with a function named after both: of its class, or of one it derives from.</summary>
+    public string? Explicit(Type owner, MethodInfo asked)
+    {
+        var name = $"{AbiModel.Snake(asked.DeclaringType!.Name)}_{AbiModel.Snake(asked.Name)}";
+        for (var above = owner; above != null; above = above.BaseType)
+        {
+            if (FormOf(above) is not (Form.Element, { } type)) return null;
+            if (model.Members.GetValueOrDefault(type.Path)?.FirstOrDefault(i => IsOwn(i) && i.Name == name) is not { } item) continue;
+            if (Call(owner, Form.Element, type, item, [.. asked.GetParameters().Select(static p => (p.Name!, Passed(p), p.IsOut))], asked.ReturnType.FullName == "System.Void" ? null : asked.ReturnType, false, null) is not { } body) return null;
+            Used.Add(item.Function!);
+            return body;
+        }
+        return null;
+    }
+
+    /// <summary>A list of elements: FerroUI writes their handles.</summary>
+    public string? Elements(string function, Type returns)
+    {
+        if (!returns.IsConstructedGenericType || returns.GetGenericTypeDefinition().FullName is not ("System.Collections.Generic.IEnumerable`1" or "System.Collections.Generic.IReadOnlyList`1")) return null;
+        var of = returns.GetGenericArguments()[0];
+        if (FormOf(of).Form != Form.Element || !model.Functions.TryGetValue(function, out var ps) || ps is not [{ Type: "FerroHandle" }, { Type: "FerroHandle*" }, { Type: "int64_t" }, { Type: "int64_t*" }]) return null;
+        Used.Add(function);
+        return $"{{ long __count = 0; ulong[] __handles = []; while (true) {{ int __status; fixed (ulong* __buffer = __handles) __status = FerroAbi.{function}(FerroHandle, __buffer, __handles.Length, &__count); if (__count <= __handles.Length) {{ FerroAbi.Check(__status); break; }} __handles = new ulong[__count]; }} "
+            + $"return global::System.Array.ConvertAll(__handles[..(int)__count], static __handle => FerroObjects.Take<{format(of)}>(__handle)!); }}";
     }
 
     private static (string Name, Type Type, bool IsOut) HeldBy(Type owner, string name)

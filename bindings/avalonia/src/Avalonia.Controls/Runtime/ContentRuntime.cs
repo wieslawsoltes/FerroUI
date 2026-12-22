@@ -32,8 +32,8 @@ namespace Avalonia.Controls.Templates
             return answer;
         }
 
-        private static int Text(FerroObjectForm* value, byte* room, int capacity)
-            => FerroElementBridge.Write(default(FerroHeld).Read(in *value, 0)?.ToString() ?? "", new Span<byte>(room, capacity));
+        private static int Text(object? value, bool isText, byte* room, int capacity)
+            => isText && value is not string ? -1 : FerroElementBridge.Write(value?.ToString() ?? "", new Span<byte>(room, capacity));
 
         /// <summary>FerroUI has the templates of <paramref name="owner"/>, a control or the application, as they are in the list.</summary>
         internal static DataTemplates Tie(AvaloniaObject owner, DataTemplates templates)

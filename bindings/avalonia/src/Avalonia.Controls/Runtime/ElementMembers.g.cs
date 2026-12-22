@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Collections.Specialized;
 using Avalonia.Automation.Peers;
 using Avalonia.Controls.Presenters;
+using Avalonia.Media;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using FerroUI.Avalonia.Interop;
@@ -162,6 +163,15 @@ namespace Avalonia.Controls.Notifications
     }
 }
 
+namespace Avalonia.Controls.Shapes
+{
+    public partial class Shape
+    {
+        private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers()
+            | (IsOfApplication((System.Func<Geometry>)CreateDefiningGeometry) ? FerroHooks.Template : 0);
+    }
+}
+
 namespace Avalonia.Controls.Presenters
 {
     public partial class ContentPresenter
@@ -211,6 +221,29 @@ namespace Avalonia.Controls
 {
     public partial class VirtualizingPanel
     {
+        internal override void ElementPanelHosted(nint before) { OnItemsControlChanged(At(before) as ItemsControl); }
+    }
+}
+
+namespace Avalonia.Controls.Shapes
+{
+    public partial class Shape
+    {
+        internal override ulong ElementBuildTemplate(object? template, long scope)
+        {
+            switch (template)
+            {
+                case null: { return (CreateDefiningGeometry() as Geometry)?.FerroHandle ?? 0; }
+                default: return base.ElementBuildTemplate(template, scope);
+            }
+        }
+    }
+}
+
+namespace Avalonia.Controls
+{
+    public partial class VirtualizingPanel
+    {
         internal override long ElementPanel(int member, System.Span<double> values, Visual? target)
         {
             if (this is not VirtualizingPanel asked) return 0;
@@ -220,7 +253,7 @@ namespace Avalonia.Controls
                 case 1: return (long)((asked.ContainerFromIndex((int)(int)values[0]) as Visual)?.FerroHandle ?? 0);
                 case 2: return target is Control element ? asked.IndexFromContainer(element) + 1 : 0;
                 case 3: return (long)((asked.GetControl((Avalonia.Input.NavigationDirection)(int)values[0], target as Avalonia.Input.IInputElement, values[1] != 0) as Visual)?.FerroHandle ?? 0);
-                case 4: return Give(asked.GetRealizedContainers());
+                case 4: if (asked.GetRealizedContainers() is not { } all) return 0; FerroImports.PanelGive([.. System.Linq.Enumerable.Select(all, static one => one.FerroHandle)]); return 1;
                 case 5: asked.OnItemsChanged(asked.Items, asked.ItemsControl?.Change ?? Avalonia.Collections.EventArgsCache.ResetCollectionChanged); return 1;
                 default: return 0;
             }
@@ -294,13 +327,16 @@ namespace Avalonia.Controls
 {
     public partial class Page
     {
-        private protected virtual unsafe int Happened(in FerroPageEvent e)
+        internal override unsafe int ElementPageEvent(nint what)
         {
+            ref readonly var e = ref *(FerroPageEvent*)what;
             switch (e.What)
             {
                 case 0: OnNavigatedTo(new NavigatedToEventArgs(PageOf(e.Page), (NavigationType)e.Kind, ParameterOf(in e))); return 0;
+                case 1: { var args = new NavigatingFromEventArgs(PageOf(e.Page), (NavigationType)e.Kind, ParameterOf(in e)); return Later(SendNavigatingAsync(args), e.Question, () => args.Cancel); }
                 case 2: OnNavigatedFrom(new NavigatedFromEventArgs(PageOf(e.Page), (NavigationType)e.Kind, ParameterOf(in e))); return 0;
-                default: return 0;
+                case 3: Navigation = PageOf(e.Page) as INavigation; return 0;
+                default: return base.ElementPageEvent(what);
             }
         }
     }
@@ -310,8 +346,9 @@ namespace Avalonia.Controls
 {
     public partial class NavigationPage
     {
-        private protected override unsafe int Happened(in FerroPageEvent e)
+        internal override unsafe int ElementPageEvent(nint what)
         {
+            ref readonly var e = ref *(FerroPageEvent*)what;
             switch (e.What)
             {
                 case 4: Pushed?.Invoke(this, new NavigationEventArgs(PageOf(e.Page)!, (NavigationType)e.Kind, ParameterOf(in e))); return 0;
@@ -321,7 +358,7 @@ namespace Avalonia.Controls
                 case 8: PageRemoved?.Invoke(this, new PageRemovedEventArgs(PageOf(e.Page)!)); return 0;
                 case 9: ModalPushed?.Invoke(this, new ModalPushedEventArgs(PageOf(e.Page)!)); return 0;
                 case 10: ModalPopped?.Invoke(this, new ModalPoppedEventArgs(PageOf(e.Page)!)); return 0;
-                default: return base.Happened(in e);
+                default: return base.ElementPageEvent(what);
             }
         }
     }
@@ -743,10 +780,18 @@ namespace Avalonia.Controls.Primitives
     }
 }
 
+namespace Avalonia.Controls.Presenters
+{
+    public partial class ItemsPresenter
+    {
+        public sealed override void ApplyTemplate() => FerroElementBridge.CallMember(FerroHandle, 73);
+    }
+}
+
 namespace Avalonia.Controls
 {
     public partial class ContextMenu
     {
-        public override void Close() => FerroElementBridge.CallMember(FerroHandle, 73);
+        public override void Close() => FerroElementBridge.CallMember(FerroHandle, 74);
     }
 }

@@ -18,7 +18,7 @@ use std::ffi::c_void;
 use std::rc::Rc;
 
 /// Tells a pointer of a class of an application the element that has the pointer for the platform now, null for none.
-pub type CapturedFn = unsafe extern "C" fn(data: *mut c_void, element: *const FerroObject);
+pub type CapturedFn = Option<unsafe extern "C" fn(data: *mut c_void, element: *const FerroObject)>;
 
 /// Makes a pointer of an application, which FerroUI finds by its number from then on. `captured` is told each element that gets it, whoever captures it, with
 /// `data`, which `release` frees when the pointer is gone; null for a pointer nobody asks. UI thread only.
@@ -27,7 +27,7 @@ pub type CapturedFn = unsafe extern "C" fn(data: *mut c_void, element: *const Fe
 /// `release` may be called with `data` once, on the UI thread, and `out` can be written; the caller releases the handle.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_pointer_new(
-    id: i32, type_: i32, is_primary: bool, captured: Option<CapturedFn>, data: *mut c_void, release: FerroReleaseFn, out: *mut FerroHandle,
+    id: i32, type_: i32, is_primary: bool, captured: CapturedFn, data: *mut c_void, release: FerroReleaseFn, out: *mut FerroHandle,
 ) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's.

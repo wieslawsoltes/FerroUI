@@ -323,6 +323,10 @@
       "ferroui_controls::presenters",
       "Avalonia.Controls.Presenters"
     ],
+    "Shape": [
+      "ferroui_controls::shapes",
+      "Avalonia.Controls.Shapes"
+    ],
     "VirtualizingPanel": [
       "ferroui_controls",
       "Avalonia.Controls"
@@ -830,6 +834,12 @@
     },
     {
       "class": "TemplatedControl",
+      "slot": "apply_template",
+      "name": "ApplyTemplate",
+      "call": "sealed override"
+    },
+    {
+      "class": "ItemsPresenter",
       "slot": "apply_template",
       "name": "ApplyTemplate",
       "call": "sealed override"
@@ -1611,7 +1621,11 @@
     },
     "TextChangingEventArgs": {
       "in": "Avalonia.Controls",
-      "make": "new TextChangingEventArgs(routedEvent, TextBox.WithText(source))"
+      "reads": "TextBox.Text",
+      "new": [
+        "event",
+        "source"
+      ]
     },
     "RequestBringIntoViewEventArgs": {
       "in": "Avalonia.Controls",
@@ -1705,7 +1719,9 @@
   "happens": {
     "Avalonia.Controls.Page": {
       "0": "OnNavigatedTo NavigatedToEventArgs page? kind parameter",
-      "2": "OnNavigatedFrom NavigatedFromEventArgs page? kind parameter"
+      "1": "waits:SendNavigatingAsync:Cancel NavigatingFromEventArgs page? kind parameter",
+      "2": "OnNavigatedFrom NavigatedFromEventArgs page? kind parameter",
+      "3": "=Navigation INavigation page?"
     },
     "Avalonia.Controls.NavigationPage": {
       "4": "Pushed NavigationEventArgs page kind parameter",
@@ -1853,6 +1869,16 @@
       ]
     }
   },
+  "called": {
+    "Avalonia.Controls.VirtualizingPanel": {
+      "panel_hosted": "OnItemsControlChanged ItemsControl?:before"
+    },
+    "Avalonia.Controls.Shapes.Shape": {
+      "build_template": {
+        "null": "CreateDefiningGeometry > Geometry"
+      }
+    }
+  },
   "changed": {
     "Avalonia.Base": {
       "Avalonia.StyledElement": {
@@ -1907,10 +1933,13 @@
         "IsChecked": "OnIsCheckedChanged RoutedEventArgs:IsCheckedChangedEvent"
       },
       "Avalonia.Controls.Shapes.Polygon": {
-        "Points": "OnPointsChanged"
+        "Points": "+="
       },
       "Avalonia.Controls.Shapes.Polyline": {
-        "Points": "OnPointsChanged"
+        "Points": "+="
+      },
+      "Avalonia.Controls.Presenters.ItemsPresenter": {
+        "TemplatedParent": "(now as ItemsControl)?.OnPresenterChanged()"
       }
     }
   },
@@ -1976,6 +2005,9 @@
     },
     "GestureRecognizer": {
       "Gestures": "PointerPressed(PointerPressedEventArgs) PointerMoved(PointerEventArgs) PointerReleased(PointerReleasedEventArgs) PointerCaptureLost(IPointer)"
+    },
+    "Shape": {
+      "Template": "CreateDefiningGeometry():Geometry"
     }
   },
   "subscribed": {
@@ -2288,6 +2320,14 @@
         "release": "Release(nint)"
       }
     ],
+    "Avalonia.Input.NativeCommands": [
+      "managed_commands.rs",
+      {
+        "can_execute": "System.Windows.Input.ICommand.CanExecute(object?)",
+        "execute": "System.Windows.Input.ICommand.Execute(object?)",
+        "hear": "System.Windows.Input.ICommand.CanExecuteChanged += CommandChanged"
+      }
+    ],
     "Avalonia.Platform.DefaultPlatformSettings": [
       "managed_platform.rs",
       {
@@ -2336,12 +2376,6 @@
     ]
   },
   "control_receivers": {
-    "Avalonia.Controls.NavigationPage": [
-      "managed_pages.rs",
-      {
-        "done": "Done(nint, Page?, int, string)"
-      }
-    ],
     "Avalonia.Automation.Peers.AutomationPeer": [
       "managed_automation.rs",
       {
@@ -2444,6 +2478,7 @@
     "bindings/avalonia/native/src/managed_remote.rs": [],
     "bindings/avalonia/native/src/managed_storage.rs": [],
     "bindings/avalonia/native/src/managed_content.rs": [],
+    "bindings/avalonia/native/src/managed_commands.rs": [],
     "bindings/avalonia/native/src/managed_convert.rs": [],
     "bindings/avalonia/native/src/managed_reports.rs": [
       "ferro_avalonia_classes_set"
@@ -2582,6 +2617,7 @@
     "application_variant": "",
     "canvas_render": "",
     "classes_set": "",
+    "command_changed": "",
     "clear_container": "numbers",
     "by_event": "",
     "container_step": "numbers",
@@ -2973,9 +3009,9 @@
     {
       "name": "panel_hosted",
       "args": [
-        "control memory"
+        "before memory"
       ],
-      "doc": "A panel that virtualizes shows the items of another control, or of none."
+      "doc": "A panel that virtualizes shows the items of another control than `before`, or of none."
     },
     {
       "name": "container_index_changed",
@@ -3099,14 +3135,6 @@
         "values in_out f64"
       ],
       "doc": "Calls such a member that takes more than its number, which lies in the place of the four numbers: one that changes a value both sides have in the same form (`changes`), an event with some (`values`), or one with a number of what it takes (`parameters`)."
-    },
-    {
-      "name": "command",
-      "args": [
-        "execute bool"
-      ],
-      "returns": "bool",
-      "doc": "Whether the command of the object can run, or runs it."
     },
     {
       "name": "popup_event",
@@ -3394,9 +3422,9 @@
       ],
       "from": [
         "PARENT",
-        "ITEMS_PANEL"
+        "ITEMS_CONTROL"
       ],
-      "doc": "What an element has above it, and what an items control shows its items with."
+      "doc": "What an element has above it, what an items control shows its items with, and whose items a panel shows."
     },
     {
       "name": "FerroBelow",
@@ -3621,11 +3649,6 @@
       "reads"
     ],
     [
-      "SetCommand",
-      "command",
-      "ignore"
-    ],
-    [
       "ShowFlyout",
       "flyout_show"
     ],
@@ -3705,15 +3728,6 @@
       "SelectedRanges",
       "selection_ranges",
       "reads"
-    ],
-    [
-      "OwnPanel",
-      "panel_own",
-      "reads"
-    ],
-    [
-      "NextControl",
-      "next_control"
     ]
   ],
   "parts": [

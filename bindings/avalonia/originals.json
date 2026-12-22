@@ -1076,7 +1076,7 @@
         "PointsListTypeConverter": "CanConvertFrom ConvertFrom"
       },
       "replace": {
-        "            var points = new List<Point>();\n\n            using (var tokenizer = new SpanStringTokenizer((string)value, CultureInfo.InvariantCulture, exceptionMessage: \"Invalid PointsList.\"))\n            {\n                while (tokenizer.TryReadDouble(out double x))\n                {\n                    points.Add(new Point(x, tokenizer.ReadDouble()));\n                }\n            }\n\n": "            FerroSlice points;\n            FerroBound.ThrowFormat(FerroImports.Points((string)value, &points));\n",
+        "            var points = new List<Point>();\n\n            using (var tokenizer = new SpanStringTokenizer((string)value, CultureInfo.InvariantCulture, exceptionMessage: \"Invalid PointsList.\"))\n            {\n                while (tokenizer.TryReadDouble(out double x))\n                {\n                    points.Add(new Point(x, tokenizer.ReadDouble()));\n                }\n            }\n\n": "            global::FerroUI.Avalonia.Interop.FerroSlice points;\n            global::FerroUI.Avalonia.Interop.FerroBound.ThrowFormat(global::FerroUI.Avalonia.Interop.FerroImports.Points((string)value, &points));\n",
         "return points;": "return new List<Point>(points.Take<Point>());",
         "public override object ConvertFrom": "public override unsafe object ConvertFrom"
       }
