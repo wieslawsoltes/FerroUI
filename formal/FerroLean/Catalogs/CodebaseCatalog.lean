@@ -248,7 +248,11 @@ private def fcbChunk11 : List CodebaseUnit := [
 
 private def fcbChunk12 : List CodebaseUnit := [
   ⟨"src/Quartz/FerroUI.Quartz", .graphicsAndGpu, 25, "FerroLean.Src.Quartz.FerroUIQuartz.Root.blend_screen_multiply_demorgan"⟩,
-  ⟨"src/Skia/FerroUI.Skia", .graphicsAndGpu, 155, "FerroLean.Src.Skia.FerroUISkia.Root.skia_two_level_cache_bounded"⟩,
+  ⟨"src/Skia/FerroUI.Skia", .graphicsAndGpu, 11, "FerroLean.Src.Skia.FerroUISkia.Root.lib_module_exports_contract"⟩,
+  ⟨"src/Skia/FerroUI.Skia.Core", .graphicsAndGpu, 113, "FerroLean.Src.Skia.FerroUISkiaCore.Root.skia_two_level_cache_bounded"⟩,
+  ⟨"src/Skia/FerroUI.Skia.Dawn", .graphicsAndGpu, 7, "FerroLean.Src.Skia.FerroUISkiaDawn.Root.graphite_dawn_non_yielding_and_lifecycle_contract"⟩,
+  ⟨"src/Skia/FerroUI.Skia.Ganesh", .graphicsAndGpu, 22, "FerroLean.Src.Skia.FerroUISkiaGanesh.Root.ganesh_gr_context_lifecycle_close_fail_closed"⟩,
+  ⟨"src/Skia/FerroUI.Skia.Graphite", .graphicsAndGpu, 32, "FerroLean.Src.Skia.FerroUISkiaGraphite.BandQueueConcurrency.band_queue_recv_preserves_wf"⟩,
   ⟨"src/StaticViewLocator/FerroUI.StaticViewLocator", .markupAndReload, 6, "FerroLean.Src.StaticViewLocator.FerroUIStaticViewLocator.Root.svl_table_first_entry_wins"⟩,
   ⟨"src/StaticViewLocator/FerroUI.StaticViewLocator.Build", .markupAndReload, 19, "FerroLean.Src.StaticViewLocator.FerroUIStaticViewLocatorBuild.Root.svl_immutable_snapshot_order_independent"⟩,
   ⟨"src/StaticViewLocator/FerroUI.StaticViewLocator.Macros", .markupAndReload, 1, "FerroLean.Src.StaticViewLocator.FerroUIStaticViewLocatorMacros.Root.svl_macros_mapping_requires_exact_pair"⟩,
@@ -444,8 +448,8 @@ private theorem fcb_prefix12_sorted : strictlySorted ((fcbChunk0 ++ fcbChunk1 ++
     rw [hhead] at hb; injection hb with h; exact h.symm
   subst ha_eq; subst hb_eq; decide
 
-/-- Exact count of ALL cataloged FerroUI codebase crates (196 crates across 10 domains). -/
-theorem ferroui_codebase_catalog_count : allFerroCodebaseUnits.length = 196 := by
+/-- Exact count of ALL cataloged FerroUI codebase crates (200 crates across 10 domains). -/
+theorem ferroui_codebase_catalog_count : allFerroCodebaseUnits.length = 200 := by
   unfold allFerroCodebaseUnits
   simp only [List.length_append]
   decide

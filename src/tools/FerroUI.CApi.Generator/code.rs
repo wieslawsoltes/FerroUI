@@ -203,6 +203,144 @@ impl CrateCode {
         code
     }
 
+    /// Merges a facade's backing core crate into this crate's module tree so cross-crate
+    /// `pub use <source_ident>::...` re-exports resolve as public items of the facade crate with
+    /// each source file retaining its original `CodeFile` and token spans (#2423).
+    pub fn merge_facade_source(
+        &mut self,
+        source_ident: &str,
+        source_lib: &Path,
+        skip_modules: &[&str],
+    ) {
+        let mut source = CrateCode::load(&self.ident, source_lib);
+        if source.modules.is_empty() {
+            return;
+        }
+        let file_offset = self.files.len();
+        let mod_offset = self.modules.len();
+
+        // Rewrite `use <source_ident>::...` in the facade's own modules so they resolve through
+        // the private `__facade_core` root module attached below.
+        let alias = format!("__facade_{source_ident}");
+        for module in &mut self.modules {
+            for item in &mut module.items {
+                if let Item::Use(use_item) = item {
+                    rewrite_use_root(&mut use_item.tree, source_ident, &alias);
+                }
+            }
+        }
+
+        // Remap file and module indices in `source` and append them to `self`.
+        for module in &mut source.modules {
+            module.file += file_offset;
+            if let Some(parent) = &mut module.parent {
+                *parent += mod_offset;
+            }
+            for (_, child) in &mut module.children {
+                *child += mod_offset;
+            }
+        }
+        self.files.extend(source.files);
+        self.warnings.extend(source.warnings);
+        self.modules.extend(source.modules);
+
+        // Attach the source crate root as a private hidden module under `self` root.
+        let source_root = mod_offset;
+        self.modules[source_root].public = false;
+        self.modules[source_root].declared_pub = false;
+        self.modules[source_root].hidden = true;
+        self.modules[source_root].parent = Some(0);
+        self.modules[0].children.push((alias, source_root));
+
+        // Merge non-skipped child modules onto matching modules in `self` so `crate::...` paths
+        // inside the backing core crate continue to resolve cleanly.
+        let skipped: std::collections::HashSet<&str> = skip_modules.iter().copied().collect();
+        self.merge_facade_children(0, source_root, "", &skipped);
+
+        // Preserve stable module ordering across the split: keep root first, then public top-level
+        // modules (`gpu`, `helpers`, `metal`), then all remaining modules ordered by their module
+        // path so generated C ABI files stay deterministic and diff-free across facade splits.
+        self.reorder_facade_modules(source_root);
+    }
+
+    fn reorder_facade_modules(&mut self, source_root: usize) {
+        let len = self.modules.len();
+        let mut order: Vec<usize> = (0..len).collect();
+        order.sort_by(|&a, &b| {
+            let key = |idx: usize| -> (u8, Vec<String>, usize) {
+                if idx == 0 {
+                    return (0, Vec::new(), idx);
+                }
+                if idx == source_root {
+                    return (5, Vec::new(), idx);
+                }
+                let path = &self.modules[idx].path;
+                let group = match path.first().map(String::as_str) {
+                    Some("gpu") => 1,
+                    Some("helpers") => 2,
+                    Some("metal") => 3,
+                    _ => 4,
+                };
+                if group <= 2 {
+                    // Preserve original declaration order inside `gpu` and `helpers`.
+                    (group, Vec::new(), idx)
+                } else {
+                    (group, path.clone(), idx)
+                }
+            };
+            key(a).cmp(&key(b))
+        });
+        let mut inv = vec![0usize; len];
+        for (new_idx, &old_idx) in order.iter().enumerate() {
+            inv[old_idx] = new_idx;
+        }
+        let old_modules = std::mem::take(&mut self.modules);
+        let mut slots: Vec<Option<Module>> = old_modules.into_iter().map(Some).collect();
+        self.modules = order
+            .into_iter()
+            .map(|old_idx| {
+                let mut module = slots[old_idx].take().expect("bijection");
+                if let Some(parent) = &mut module.parent {
+                    *parent = inv[*parent];
+                }
+                for (_, child) in &mut module.children {
+                    *child = inv[*child];
+                }
+                module
+            })
+            .collect();
+    }
+
+    fn merge_facade_children(
+        &mut self,
+        target_mod: usize,
+        source_mod: usize,
+        prefix: &str,
+        skipped: &std::collections::HashSet<&str>,
+    ) {
+        let source_children = self.modules[source_mod].children.clone();
+        for (name, child_idx) in source_children {
+            let full = if prefix.is_empty() {
+                name.clone()
+            } else {
+                format!("{prefix}::{name}")
+            };
+            if skipped.contains(full.as_str()) {
+                continue;
+            }
+            let existing = self.modules[target_mod]
+                .children
+                .iter()
+                .find(|(existing_name, _)| existing_name == &name)
+                .map(|(_, idx)| *idx);
+            if let Some(existing_idx) = existing {
+                self.merge_facade_children(existing_idx, child_idx, &full, skipped);
+            } else {
+                self.modules[target_mod].children.push((name, child_idx));
+            }
+        }
+    }
+
     fn parse(&mut self, path: &Path) -> Option<(usize, syn::File)> {
         let text = match std::fs::read_to_string(path) {
             Ok(text) => text,
@@ -721,6 +859,27 @@ fn flags_value(value: &syn::Expr, known: &HashMap<String, i64>) -> Option<i64> {
             _ => None,
         },
         other => crate::items::integer_of(&plain_text(&quote::ToTokens::to_token_stream(other))),
+    }
+}
+
+fn rewrite_use_root(tree: &mut syn::UseTree, from: &str, alias: &str) {
+    match tree {
+        syn::UseTree::Path(path) if path.ident == from => {
+            let span = path.ident.span();
+            let inner = syn::UsePath {
+                ident: syn::Ident::new(alias, span),
+                colon2_token: path.colon2_token,
+                tree: path.tree.clone(),
+            };
+            path.ident = syn::Ident::new("crate", span);
+            path.tree = Box::new(syn::UseTree::Path(inner));
+        }
+        syn::UseTree::Group(group) => {
+            for item in &mut group.items {
+                rewrite_use_root(item, from, alias);
+            }
+        }
+        _ => {}
     }
 }
 

@@ -4107,17 +4107,36 @@ dependencies = [
 name = "ferroui-skia"
 version = "0.7.0-preview.1"
 dependencies = [
- "cc",
  "ferroui-base",
  "ferroui-controls",
  "ferroui-dawn",
- "ferroui-fonts-inter",
- "ferroui-harfbuzz",
  "ferroui-metal",
  "ferroui-opengl",
- "ferroui-render3d",
+ "ferroui-skia-core",
+ "ferroui-skia-dawn",
+ "ferroui-skia-ganesh",
+ "ferroui-skia-graphite",
  "ferroui-vulkan",
+]
+
+[[package]]
+name = "ferroui-skia-capi"
+version = "0.7.0-preview.1"
+dependencies = [
  "skia-bindings",
+ "skia-safe",
+]
+
+[[package]]
+name = "ferroui-skia-core"
+version = "0.7.0-preview.1"
+dependencies = [
+ "cc",
+ "ferroui-base",
+ "ferroui-controls",
+ "ferroui-fonts-inter",
+ "ferroui-harfbuzz",
+ "ferroui-render3d",
  "skia-safe",
  "skrifa 0.44.0",
  "smallvec",
@@ -4125,9 +4144,46 @@ dependencies = [
 ]
 
 [[package]]
-name = "ferroui-skia-capi"
+name = "ferroui-skia-dawn"
 version = "0.7.0-preview.1"
 dependencies = [
+ "ferroui-base",
+ "ferroui-controls",
+ "ferroui-dawn",
+ "ferroui-render3d",
+ "ferroui-skia-core",
+ "ferroui-skia-graphite",
+ "skia-bindings",
+ "skia-safe",
+]
+
+[[package]]
+name = "ferroui-skia-ganesh"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-base",
+ "ferroui-controls",
+ "ferroui-metal",
+ "ferroui-opengl",
+ "ferroui-render3d",
+ "ferroui-skia-core",
+ "ferroui-vulkan",
+ "skia-safe",
+]
+
+[[package]]
+name = "ferroui-skia-graphite"
+version = "0.7.0-preview.1"
+dependencies = [
+ "cc",
+ "ferroui-base",
+ "ferroui-controls",
+ "ferroui-fonts-inter",
+ "ferroui-harfbuzz",
+ "ferroui-metal",
+ "ferroui-render3d",
+ "ferroui-skia-core",
+ "ferroui-vulkan",
  "skia-bindings",
  "skia-safe",
 ]

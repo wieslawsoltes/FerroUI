@@ -343,14 +343,13 @@ impl FerroNativePlatform {
                     break;
                 }
                 FerroNativeRenderingMode::Dawn => {
-                    if !ferroui_base::platform::render_interface_supports_dawn() {
-                        continue;
-                    }
                     #[cfg(feature = "dawn")]
                     {
-                        if let Some(dawn) = crate::dawn::MacOSDawnSupport::try_initialize(None, None, None) {
-                            *self.platform_graphics.borrow_mut() = Some(dawn);
-                            break;
+                        if ferroui_base::platform::render_interface_supports_dawn() {
+                            if let Some(dawn) = crate::dawn::MacOSDawnSupport::try_initialize(None, None, None) {
+                                *self.platform_graphics.borrow_mut() = Some(dawn);
+                                break;
+                            }
                         }
                     }
                     continue;

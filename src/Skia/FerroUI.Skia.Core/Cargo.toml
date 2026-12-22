@@ -1,0 +1,50 @@
+[package]
+name = "ferroui-skia-core"
+description = "Core raster, text, geometry, bitmap, and backend-neutral GPU contracts for FerroUI's Skia renderer"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+build = "build.rs"
+# The fonts and images of the tests (about 32 MB; crates.io accepts 10 MB) stay out of the package.
+# Nothing but the tests reads them.
+exclude = ["test_assets/"]
+
+[lib]
+path = "lib.rs"
+
+[dependencies]
+ferroui-base.workspace = true
+# Raster + text only: ZERO GPU features and ZERO direct `skia-bindings` dependency.
+skia-safe.workspace = true
+smallvec.workspace = true
+skrifa = { workspace = true, optional = true }
+ferroui-render3d = { workspace = true, optional = true }
+
+[dev-dependencies]
+ferroui-base = { workspace = true, features = ["memory-diagnostics"] }
+ferroui-controls = { workspace = true, features = ["testing"] }
+url.workspace = true
+ferroui-fonts-inter.workspace = true
+ferroui-harfbuzz.workspace = true
+
+# Compiles emscripten/emscripten_sjlj.cpp for the browser target (see build.rs).
+[build-dependencies]
+cc.workspace = true
+
+[features]
+default = ["async-bitmap-decode"]
+printing = []
+async-bitmap-decode = []
+outline-text = ["dep:skrifa"]
+frame-capture = ["ferroui-base/frame-capture"]
+media3d = ["dep:ferroui-render3d"]
+dawn-interop = []
+
+[package.metadata.release]
+group = "rendering"
