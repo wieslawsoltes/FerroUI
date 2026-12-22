@@ -1138,7 +1138,7 @@ impl ValueStore {
     ) {
         if property.is_direct() {
             if has_value_changed {
-                property.routes().route_set_direct_value_unchecked(owner, &**entry);
+                crate::direct_property::set_from_entry(owner, property, &**entry);
             }
         } else if has_value_changed {
             if priority == BindingPriority::LocalValue {
@@ -1791,7 +1791,11 @@ impl ValueStore {
     pub fn coerce_value(&self, owner: &FerroObject, property: &'static FerroProperty) {
         match self.get_or_promote_effective_value(owner, property) {
             Some(v) => v.coerce_value(owner),
-            None => property.routes().route_coerce_default_value(owner),
+            None => {
+                if let Some(codec) = property.styled_codec_if_any() {
+                    codec.coerce_default_value(owner);
+                }
+            }
         }
     }
 
