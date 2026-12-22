@@ -59,10 +59,8 @@
     <Linked Include="Avalonia.Base/Input/SyncToAsyncDataTransfer.cs" />
     <Linked Include="Avalonia.Base/Input/SyncToAsyncDataTransferItem.cs" />
     <Linked Include="Avalonia.Base/Interactivity/InteractiveExtensions.cs" />
-    <Linked Include="Avalonia.Base/Interactivity/RoutedEventRegistry.cs" />
     <Linked Include="Avalonia.Base/Logging/Logger.cs" />
     <Linked Include="Avalonia.Base/Logging/ParametrizedLogger.cs" />
-    <Linked Include="Avalonia.Base/LogicalTree/ControlLocator.cs" />
     <Linked Include="Avalonia.Base/Media/Fonts/EmbeddedFontCollection.cs" />
     <Linked Include="Avalonia.Base/Media/TextFormatting/Unicode/CodepointEnumerator.cs" />
     <Linked Include="Avalonia.Base/Media/TextNoneTrimming.cs" />
@@ -70,7 +68,6 @@
     <Linked Include="Avalonia.Base/Media/TextTrimming.cs" />
     <Linked Include="Avalonia.Base/Platform/AssetLoader.cs" />
     <Linked Include="Avalonia.Base/Platform/IScopedResource.cs" />
-    <Linked Include="Avalonia.Base/Platform/Interop/Utf8Buffer.cs" />
     <Linked Include="Avalonia.Base/Platform/LockedFramebuffer.cs" />
     <Linked Include="Avalonia.Base/Platform/ManagedDispatcherImpl.cs" />
     <Linked Include="Avalonia.Base/Platform/PlatformColorValues.cs" />
@@ -78,7 +75,6 @@
     <Linked Include="Avalonia.Base/Platform/StandardRuntimePlatform.cs" />
     <Linked Include="Avalonia.Base/Platform/Storage/OpenFilePickerResult.cs" />
     <Linked Include="Avalonia.Base/Reactive/AnonymousObserverNonGenericHelper.cs" />
-    <Linked Include="Avalonia.Base/Reactive/Disposable.cs" />
     <Linked Include="Avalonia.Base/Reactive/WeakObserverSubscription.cs" />
     <Linked Include="Avalonia.Base/Rendering/DefaultRenderTimer.cs" />
     <Linked Include="Avalonia.Base/Rendering/SleepLoopRenderTimer.cs" />
@@ -97,16 +93,13 @@
     <Linked Include="Avalonia.Base/Threading/NonPumpingSyncContext.cs" />
     <Linked Include="Avalonia.Base/Utilities/BooleanBoxes.cs" />
     <Linked Include="Avalonia.Base/Utilities/NonPumpingLockHelper.cs" />
-    <Linked Include="Avalonia.Base/Utilities/StringBuilderCache.cs" />
     <Linked Include="Avalonia.Base/Utilities/SynchronousCompletionAsyncResult.cs" />
     <Linked Include="Avalonia.Base/Utilities/WeakEventHandlerManager.cs" />
     <Linked Include="Avalonia.Base/Utilities/WeakEvents.cs" />
-    <Linked Include="Avalonia.Base/VisualTree/VisualLocator.cs" />
   </ItemGroup>
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Controls.ColorPicker'">
   </ItemGroup>
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Controls'">
-    <Linked Include="Avalonia.Controls/ApplicationLifetimes/ClassicDesktopStyleApplicationLifetime.cs" />
     <Linked Include="Avalonia.Controls/Converters/PlatformKeyGestureConverter.cs" />
     <Linked Include="Avalonia.Controls/Converters/StringFormatConverter.cs" />
     <Linked Include="Avalonia.Controls/DesktopApplicationExtensions.cs" />
@@ -141,7 +134,6 @@
     <Linked Include="Avalonia.Dialogs/Internal/ManagedFileChooserFilterViewModel.cs" />
     <Linked Include="Avalonia.Dialogs/Internal/ManagedFileChooserItemViewModel.cs" />
     <Linked Include="Avalonia.Dialogs/Internal/ManagedFileChooserSources.cs" />
-    <Linked Include="Avalonia.Dialogs/Internal/ManagedFileChooserViewModel.cs" />
     <Linked Include="Avalonia.Dialogs/Internal/ResourceSelectorConverter.cs" />
     <Linked Include="Avalonia.Dialogs/ManagedFileChooser.cs" />
     <Linked Include="Avalonia.Dialogs/ManagedFileChooserOverwritePrompt.cs" />

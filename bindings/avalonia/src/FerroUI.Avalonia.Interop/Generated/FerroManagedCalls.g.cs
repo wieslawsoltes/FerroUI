@@ -203,8 +203,12 @@ public struct FerroInputEvent
     public FerroObjectForm Client;
     /// <summary>Whether a handler of .NET threw, which ends the route for .NET.</summary>
     public int Threw;
-    /// <summary>0: the handlers of an element; 1: its overridden member; 2: the route is finished; 3: the member, for an event without a route; 4: the key bindings, before the event of a key.</summary>
+    /// <summary>0: the handlers of an element; 1: its overridden member; 2: the route is finished; 3: the member, for an event without a route; 4: the key bindings, before the event of a key; 5: the way down is finished; 6: a handler added to a route. Where .NET raises the event, -1: its arguments are of another class than those of the event.</summary>
     public int Phase;
+    /// <summary>The delegate an application added to a route, by the handle that keeps it (phase 6).</summary>
+    public nint Handler;
+    /// <summary>What calls that delegate, by the handle that keeps it, null for none.</summary>
+    public nint Adapter;
     /// <summary>Where .NET keeps its arguments of the event, from 1 on. Not above 0: it has none yet, and the last event below this one has those at the place without the sign.</summary>
     public int Place;
 }

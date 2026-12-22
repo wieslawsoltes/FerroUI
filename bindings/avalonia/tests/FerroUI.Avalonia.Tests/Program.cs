@@ -166,6 +166,7 @@ internal static partial class Program
         Run("125. The Pages an Application Gives a Page", TestPagesOfAPage);
         Run("126. Events of the Parts of a Picker and a Calendar", TestEventsOfParts);
         Run("127. Members a Class Has Through an Interface Only", TestMembersOfInterfaces);
+        Run("128. FerroUI Routes the Events of an Application", TestRoutesOfAnApplication);
 
         Console.WriteLine("========================================================================");
         Console.WriteLine($"RESULT: {_passed} passed, {_failed} failed");

@@ -55,6 +55,13 @@ impl StringLogSink {
     }
 
     fn format(area: &str, template: &str, source: Option<&dyn Any>, values: Option<&[&dyn Display]>) -> String {
+        let mut result = Self::format_message(area, template, values);
+        Self::format_source(source, &mut result);
+        result
+    }
+
+    /// The area and the template with the values in the places it has for them.
+    pub(crate) fn format_message(area: &str, template: &str, values: Option<&[&dyn Display]>) -> String {
         let mut result = String::with_capacity(template.len() + area.len() + 16);
         let mut chars = template.chars().peekable();
         let mut i = 0;
@@ -86,8 +93,6 @@ impl StringLogSink {
                 chars.next();
             }
         }
-
-        Self::format_source(source, &mut result);
         result
     }
 
