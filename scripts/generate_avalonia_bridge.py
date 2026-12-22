@@ -1000,7 +1000,7 @@ def rust_events(table: dict) -> str:
            "//! `bindings/avalonia/bridge.json`: do not edit.", "",
            "use crate::managed::{original, original_table, InputTable};", "use crate::managed_input::{asked_member, overridden, overridden_member};",
            f"use ferroui_base::input::{{{', '.join(args)}, InputElement}};", f"use ferroui_base::interactivity::{{{', '.join(sorted(['IRoutedEventArgs', 'RoutedEvent', *routed]))}}};",
-           "use ferroui_capi_base::FerroBasePointerPointProperties;",
+           "use ferroui_capi::{FerroHandle, FerroStatus};", "use ferroui_capi_base::FerroBasePointerPointProperties;",
            "use ferroui_base::reactive::Subscription;", "use ferroui_base::{FerroObject, ObjectType, Ref, Upcast};",
            *(line for module in modules for named in [[*(name for name in owners if table["classes"][name][0] == module), *(beside if module == "ferroui_controls" else [])]]
              for line in (feature_of(table, named[0]), f"use {module}::{{{', '.join(named)}}};" if len(named) > 1 else f"use {module}::{named[0]};") if line),
