@@ -19,8 +19,9 @@ on:
       # executor Skia draws them with on Graphite (step D5 of #608).
       - 'src/FerroUI.Rendering3D/**'
       - 'src/FerroUI.Metal/**'
-      - 'src/Skia/FerroUI.Skia/scene3d.rs'
-      - 'src/Skia/FerroUI.Skia/gpu/metal/scene3d_tests.rs'
+      - 'src/Skia/FerroUI.Skia.Core/scene3d.rs'
+      - 'src/Skia/FerroUI.Skia.Graphite/metal/scene3d.rs'
+      - 'src/Skia/FerroUI.Skia.Graphite/metal/scene3d_tests.rs'
       - 'src/FerroUI.Themes.Fluent/**'
       - 'src/FerroUI.Themes.Simple/**'
       - 'samples/ControlCatalog/ClassicShell/**'
@@ -97,7 +98,7 @@ jobs:
       - name: Test (the Metal executor of 3D scenes, Skia on Graphite)
         run: |
           cargo test --locked -p ferroui-metal --features scene3d --lib scene3d
-          cargo test --locked -p ferroui-skia --features media3d --lib scene3d
+          cargo test --locked -p ferroui-skia-graphite --features metal,media3d --lib scene3d
       # The tests of the Vello backend and its comparison with the Skia backend, apart from the other tests. They
       # ran up to three times: scenes of a GPU mode now and then came out wholly different, because a wait of the
       # shared device reported it lost while other tests polled and submitted on it (#983,

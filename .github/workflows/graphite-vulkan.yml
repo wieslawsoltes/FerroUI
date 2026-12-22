@@ -24,10 +24,11 @@ on:
     branches: [main]
     types: [opened, synchronize, reopened, ready_for_review]
     paths:
-      - 'src/Skia/FerroUI.Skia/gpu/vulkan/graphite_vulkan*.rs'
-      - 'src/Skia/FerroUI.Skia/gpu/graphite/graphite_gr_context.rs'
-      - 'src/Skia/FerroUI.Skia/gpu/graphite/pipelined_layer.rs'
-      - 'src/Skia/FerroUI.Skia/gpu/graphite/mod.rs'
+      - 'src/Skia/FerroUI.Skia.Graphite/vulkan/graphite_vulkan*.rs'
+      - 'src/Skia/FerroUI.Skia.Graphite/graphite/graphite_gr_context.rs'
+      - 'src/Skia/FerroUI.Skia.Graphite/graphite/pipelined_layer.rs'
+      - 'src/Skia/FerroUI.Skia.Graphite/graphite/mod.rs'
+      - 'src/Skia/FerroUI.Skia.Graphite/build.rs'
       - 'src/Skia/FerroUI.Skia/build.rs'
       - 'src/FerroUI.Vulkan/vulkan_offscreen_image.rs'
       - 'external/rust-skia-bindings/src/graphite.cpp'
@@ -111,10 +112,10 @@ jobs:
           cache-on-failure: true
       - name: What the system offers for Vulkan
         run: vulkaninfo --summary || true
-      - name: Build ferroui-skia with the feature graphite-vulkan
+      - name: Build ferroui-skia-graphite with the feature vulkan
         run: |
           start=$(date +%s)
-          cargo test --locked -p ferroui-skia --features graphite-vulkan --lib --test graphite_vulkan --no-run
+          cargo test --locked -p ferroui-skia-graphite --features vulkan --lib --test graphite_vulkan --no-run
           echo "::notice::the build with the feature graphite-vulkan took $(( $(date +%s) - start )) s"
       # What the build script of the bindings downloaded: the Skia sources of the pinned revision
       # and the third-party repositories `git-sync-deps` fetched (its output is in the output file
@@ -130,10 +131,10 @@ jobs:
       - name: Graphite on Vulkan against lavapipe
         env:
           FERROUI_VULKAN_TEST_REQUIRE: 1
-        run: cargo test --locked -p ferroui-skia --features graphite-vulkan --test graphite_vulkan -- --nocapture
-      # The window target and the pipelined layers of the Graphite GPU (`gpu/vulkan/graphite_vulkan_*`), and the
-      # rule that the band threads draw on no shared target on Vulkan (`gpu/graphite/pipelined_layer.rs`).
+        run: cargo test --locked -p ferroui-skia-graphite --features vulkan --test graphite_vulkan -- --nocapture
+      # The window target and the pipelined layers of the Graphite GPU (`vulkan/graphite_vulkan_*`), and the
+      # rule that the band threads draw on no shared target on Vulkan (`graphite/pipelined_layer.rs`).
       - name: The Graphite GPU on Vulkan against lavapipe
         env:
           FERROUI_VULKAN_TEST_REQUIRE: 1
-        run: cargo test --locked -p ferroui-skia --features graphite-vulkan --lib graphite -- --nocapture
+        run: cargo test --locked -p ferroui-skia-graphite --features vulkan --lib graphite -- --nocapture

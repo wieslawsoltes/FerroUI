@@ -9,7 +9,6 @@ use ferroui_base::platform::{
     SharedBitmapImpl,
 };
 use ferroui_base::{PixelSize, Point, Rect, Vector};
-use ferroui_skia_core::gpu::ISkiaGpuFactory;
 use std::io::{self, Read};
 use std::ops::Deref;
 use std::rc::Rc;
@@ -33,27 +32,6 @@ impl PlatformRenderInterface {
                 use_stencil_buffers,
             ),
         }
-    }
-
-    /// Creates the render interface with an explicit list of GPU factories instead of querying the
-    /// process-wide factory registry.
-    pub fn with_gpu_factories(
-        max_resource_bytes: Option<i64>,
-        use_stencil_buffers: Option<bool>,
-        factories: Vec<Arc<dyn ISkiaGpuFactory>>,
-    ) -> Self {
-        Self {
-            inner: ferroui_skia_core::PlatformRenderInterface::with_gpu_factories(
-                max_resource_bytes,
-                use_stencil_buffers,
-                factories,
-            ),
-        }
-    }
-
-    /// Returns the underlying core render interface.
-    pub fn inner(&self) -> &ferroui_skia_core::PlatformRenderInterface {
-        &self.inner
     }
 
     /// Whether this Skia render interface has Graphite Dawn (WebGPU) support registered (`#2416`).

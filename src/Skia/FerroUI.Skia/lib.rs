@@ -19,6 +19,7 @@ pub mod metal;
 pub use ferroui_skia_core::helpers;
 pub use ferroui_skia_core::skia_sharp_extensions;
 
+mod graphite_metal_ownership;
 mod platform_render_interface;
 mod skia_application_extensions;
 mod skia_platform;
@@ -47,26 +48,26 @@ pub use ferroui_skia_core::{set_text_as_outlines, text_as_outlines};
 pub use ferroui_skia_core::{scene3d_counters, SkiaScene3DCounters};
 
 #[cfg(ferro_skia_has_graphite)]
-pub use ferroui_skia_graphite::{
-    graphite_metal_ownership_fixed, register_metal_libraries, SkiaGraphiteApplicationExtensions,
-};
+pub use ferroui_skia_graphite::SkiaGraphiteApplicationExtensions;
 #[cfg(ferro_skia_has_dawn)]
 pub use ferroui_skia_dawn::SkiaDawnApplicationExtensions;
 #[cfg(ferro_skia_has_ganesh)]
 pub use ferroui_skia_ganesh::SkiaGaneshApplicationExtensions;
 
-/// Whether the Skia build carries FerroUI's Graphite Metal ownership fix (#622).
-///
-/// Returns `None` when this build does not compile the Graphite Metal backend.
-#[cfg(not(ferro_skia_has_graphite))]
-pub fn graphite_metal_ownership_fixed() -> Option<bool> {
-    None
-}
+pub use graphite_metal_ownership::graphite_metal_ownership_fixed;
 
 /// Adds precompiled Metal shader libraries to the process table (no-op when Graphite Metal is not
 /// compiled into this build).
-#[cfg(not(ferro_skia_has_graphite))]
-pub fn register_metal_libraries(_table: &'static [u8]) {}
+pub fn register_metal_libraries(table: &'static [u8]) {
+    #[cfg(ferro_skia_has_graphite)]
+    {
+        ferroui_skia_graphite::register_metal_libraries(table);
+    }
+    #[cfg(not(ferro_skia_has_graphite))]
+    {
+        let _ = table;
+    }
+}
 
 pub use platform_render_interface::PlatformRenderInterface;
 pub use skia_application_extensions::SkiaApplicationExtensions;

@@ -53,6 +53,7 @@ pub trait ISkiaGpu: IPlatformGraphicsContext {
     /// By default, adds [`IExternalObjectsRenderInterfaceContextFeature`] when advertised via
     /// [`IOptionalFeatureProvider::try_get_feature`]. Backends with extra public context features
     /// (such as OpenGL texture sharing) override this method.
+    #[doc(hidden)]
     fn collect_public_features(
         &self,
         out: &mut std::collections::HashMap<std::any::TypeId, Rc<dyn std::any::Any>>,
@@ -69,6 +70,7 @@ pub trait ISkiaGpu: IPlatformGraphicsContext {
     /// Returns [`crate::scene3d::Scene3DGpuResult::OnCpu`] by default so GPUs without a 3D
     /// executor fall back to the CPU reference renderer cleanly.
     #[cfg(feature = "media3d")]
+    #[doc(hidden)]
     fn draw_scene_3d(
         &self,
         _gr_context: &Rc<dyn ISkiaGrContext>,

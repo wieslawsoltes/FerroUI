@@ -41,9 +41,7 @@ pub mod vulkan {
 }
 
 pub use ferroui_skia_core::gpu::{
-    drawable_image, has_gpu_factory, needs_mipmaps, register_gpu_factory,
-    registered_gpu_factories, ISkiaGpu, ISkiaGpuFactory, ISkiaGpuRenderSession,
-    ISkiaGpuRenderTarget, ISkiaGrContext, ISkiaSurface, ScopedGrContext, SkiaGpuBackend,
-    SkiaGpuCreateOptions, SkiaGpuFactoryCapabilities, SkiaGpuRenderTarget, SkiaPrewarm,
-    SkiaSurfaceOrigin,
+    drawable_image, needs_mipmaps, ISkiaGpu, ISkiaGpuRenderSession, ISkiaGpuRenderTarget,
+    ISkiaGrContext, ISkiaSurface, ScopedGrContext, SkiaGpuBackend, SkiaGpuRenderTarget,
+    SkiaPrewarm, SkiaSurfaceOrigin,
 };

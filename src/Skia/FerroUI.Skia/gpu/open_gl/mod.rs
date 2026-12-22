@@ -7,11 +7,14 @@
 //! remain available for backwards compatibility.
 
 #[cfg(ferro_skia_has_ganesh_gl)]
-pub use ferroui_skia_ganesh::open_gl::*;
+pub use ferroui_skia_ganesh::open_gl::{
+    FboSkiaSurface, GlRenderTarget, GlSkiaExternalObjectsFeature, GlSkiaGpu,
+    GlSkiaImportedImage, GlSkiaImportedSemaphore, GlSkiaSharedTextureForComposition,
+};
+
+pub use ferroui_skia_core::gpu::IGlSkiaSpecificOptionsFeature;
 
 #[cfg(not(ferro_skia_has_ganesh_gl))]
 mod gl_skia_shared_texture_for_composition;
-#[cfg(not(ferro_skia_has_ganesh_gl))]
-pub use ferroui_skia_core::gpu::IGlSkiaSpecificOptionsFeature;
 #[cfg(not(ferro_skia_has_ganesh_gl))]
 pub use gl_skia_shared_texture_for_composition::GlSkiaSharedTextureForComposition;

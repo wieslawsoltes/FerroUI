@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Records of GPU pipelines (`src/Skia/FerroUI.Skia/gpu/graphite/pipeline_record.rs`): what a
+"""Records of GPU pipelines (`src/Skia/FerroUI.Skia.Graphite/graphite/pipeline_record.rs`): what a
 record holds, and several of them merged into one.
 
     python3 scripts/perf/pipeline-records.py list <record>...
