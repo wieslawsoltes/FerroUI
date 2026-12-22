@@ -132,11 +132,13 @@ internal static partial class Program
         Run("91. Members That Take Texts, Elements and Changes", TestMembersWithElements);
         Run("92. Sources of Commands Ask Them Again", TestCommandSources);
         Run("93. Dates of Calendars and Their Pickers", TestDatesOfCalendars);
+        Run("94. A Function of the Application Places a Popup", TestPlacementByApplication);
         Run("95. Cursors by Their Names, Numbers and Pictures", TestCursors);
         Run("96. Values Whose Object Is FerroUI's", TestValuesFerroOwns);
         Run("97. What Classes Say as Long as Nothing Is Set, and Classes That Are Bound", TestAnswersOfClasses);
         Run("98. A Cache of Shaped Runs, and Glyphs That Are Released", TestCacheOfRuns);
         Run("99. What Gives an Element Its Values", TestFramesOfValues);
+        Run("110. Members That Did Nothing Before", TestMembersThatAnswer);
         Run("100. The Outline of a Glyph Is a Geometry", TestOutlines);
         Run("101. The Typefaces of the Platform", TestPlatformTypefaces);
         Run("102. Access Keys Come to an Override", TestAccessKeys);

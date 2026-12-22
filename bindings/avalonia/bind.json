@@ -542,6 +542,7 @@
   "extends": {
     "Avalonia.Headless.HeadlessWindowExtensions": "Avalonia.Controls.TopLevel",
     "Avalonia.Controls.ControlExtensions": "Avalonia.Controls.Control",
+    "Avalonia.Controls.PlatformFeedbackExtensions": "Avalonia.Input.InputElement",
     "Avalonia.Controls.Templates.TemplateExtensions": "Avalonia.Controls.Primitives.TemplatedControl",
     "Avalonia.VisualExtensions": "Avalonia.Visual",
     "Avalonia.VisualTree.VisualExtensions": "Avalonia.Visual",
@@ -712,10 +713,7 @@
   ],
   "idle": [
     "Avalonia.Animation.KeySpline.ControlPointY1",
-    "Avalonia.Animation.KeySpline.ControlPointY2",
-    "Avalonia.Controls.TextBox.CopyGesture",
-    "Avalonia.Controls.TextBox.CutGesture",
-    "Avalonia.Controls.TextBox.PasteGesture"
+    "Avalonia.Animation.KeySpline.ControlPointY2"
   ],
   "kept": {
     "Avalonia.Input.InputElement.GestureRecognizers": "Extra.GestureRecognizers",

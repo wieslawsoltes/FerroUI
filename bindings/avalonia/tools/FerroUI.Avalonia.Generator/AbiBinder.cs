@@ -573,7 +573,7 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
     {
         public readonly List<string> Before = [], Fixed = [], Arguments = [], After = [];
         public int Names, Results;
-        public bool Text, IsOwn;
+        public bool Text, IsOwn, OfElement;
         public string Name(string of) => $"{new string(of.TrimStart('@').TakeWhile(static c => char.IsLetterOrDigit(c) || c == '_').ToArray())}_{Names++}";
     }
 
@@ -583,7 +583,7 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
         if (model.AreaOf.TryGetValue(item.Function!, out var area) && !table.Features.ContainsKey(area)) return No("not in the library");
         var c = new Queue<AbiParameter>(declared);
         // The members of an enumeration have the numbers of .NET in an own function.
-        var w = new Writer { IsOwn = IsOwn(item) };
+        var w = new Writer { IsOwn = IsOwn(item), OfElement = form == Form.Element };
         if (item.Receiver != null)
         {
             if (c.Count == 0) return No("no receiver");
@@ -888,6 +888,13 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
         if (t.FullName is "System.IFormatProvider" or "System.Globalization.CultureInfo" && (shape == AbiModel.AnyObject || shape.Contains("CultureInfo", StringComparison.Ordinal)))
         {
             w.Arguments.Add($"FerroBound.Culture({e})");
+            return true;
+        }
+        if (t.FullName == "System.Object" && w.OfElement && shape.Contains("ref:ferroui_base::FerroObject", StringComparison.Ordinal))
+        {
+            // An element takes an object of the property system here. Another one is refused by the cast, as it is by the official packages.
+            w.Arguments.Add(Sent(w, $"((global::Avalonia.AvaloniaObject?){e})?.FerroHandle ?? 0"));
+            w.After.Insert(0, $"global::System.GC.KeepAlive({e});");
             return true;
         }
         if (t.FullName == "System.Object" || shape.Contains("AnyValue", StringComparison.Ordinal))
