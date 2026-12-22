@@ -54,6 +54,7 @@ mod managed_pages;
 mod managed_palette;
 mod managed_paths;
 mod managed_range;
+mod managed_raw;
 pub mod managed_hits;
 mod managed_input;
 mod managed_jobs;

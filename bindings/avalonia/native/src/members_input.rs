@@ -1,11 +1,14 @@
 //! Members of FerroUI's input the C ABI has no function for yet, by the rules of [`crate::members`]: those a pointer has from its interface, the element
-//! that gets the focus, which need not be there, and what the recognizers of FerroUI do by the events of a pointer.
+//! that gets the focus, which need not be there, the devices, whose raw events are in [`crate::managed_raw`], and what the recognizers of FerroUI do by the
+//! events of a pointer.
 
 use crate::managed::original;
 use crate::managed_gestures::GestureTable;
 use crate::managed_input::{name_pointer, with_active};
 use ferroui_base::input::gesture_recognizers::GestureRecognizer;
-use ferroui_base::input::{FocusManager, IPointer, InputElement, KeyModifiers, Pointer, PointerEventArgs, PointerPressedEventArgs, PointerReleasedEventArgs};
+use ferroui_base::input::{
+    FocusManager, IPointer, InputElement, KeyModifiers, KeyboardDevice, MouseDevice, Pointer, PointerEventArgs, PointerPressedEventArgs, PointerReleasedEventArgs,
+};
 use ferroui_base::interactivity::IRoutedEventArgs;
 use ferroui_capi::{shim, FerroHandle, FerroStatus};
 use ferroui_capi_base::{enums, opaque};
@@ -96,6 +99,36 @@ pub unsafe extern "C" fn ferro_avalonia_focus_manager_focus(this: FerroHandle, e
             out.set(manager.focus(element.as_ref(), method, KeyModifiers::from_bits_truncate(key_modifiers)));
             Ok(())
         })
+    })
+}
+
+/// Makes a device for a mouse, with a pointer of an application or, for 0, with one of its own. UI thread only.
+///
+/// # Safety
+/// `out` can be written; the caller releases the handle.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_mouse_device_new(pointer: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        // SAFETY: the caller's.
+        let out = unsafe { shim::out(out)? };
+        let device = match opaque::optional_get_rc::<Pointer>(pointer)? {
+            Some(pointer) => MouseDevice::with_pointer(pointer),
+            None => MouseDevice::new(),
+        };
+        out.set(opaque::insert_rc::<MouseDevice>(device));
+        Ok(())
+    })
+}
+
+/// Moves the focus of a keyboard to an element, 0 for none. The handlers of the change can stop it or lead it elsewhere where
+/// `is_focus_change_cancellable` says so. UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_keyboard_device_set_focused_element(this: FerroHandle, element: FerroHandle, method: i32, key_modifiers: i32, is_focus_change_cancellable: bool) -> FerroStatus {
+    shim::run(|| {
+        let element = shim::optional_object::<InputElement>(element)?;
+        let (method, modifiers) = (enums::navigation_method_from(method)?, KeyModifiers::from_bits_truncate(key_modifiers));
+        opaque::get_rc::<KeyboardDevice>(this)?.set_focused_element_with(element.as_ref(), method, modifiers, is_focus_change_cancellable);
+        Ok(())
     })
 }
 

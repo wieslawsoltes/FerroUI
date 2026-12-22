@@ -45,6 +45,14 @@
     "Avalonia.Input.InputElement.IsKeyboardFocusWithin()": "=> global::FerroUI.Avalonia.Interop.FerroTrees.IsKeyboardFocusWithin(Address);",
     "Avalonia.Input.InputElement.IsPointerOver()": "=> global::FerroUI.Avalonia.Interop.FerroTrees.IsPointerOver(Address);",
     "Avalonia.Controls.TreeViewItem.TreeViewOwner()": "=> global::Avalonia.LogicalTree.LogicalExtensions.FindLogicalAncestorOfType<global::Avalonia.Controls.TreeView>(this);",
+    "Avalonia.Input.KeyboardDevice.ProcessRawEvent(RawInputEventArgs)": "=> InputElement.Process(this, e);",
+    "Avalonia.Input.KeyboardDevice.RaisePropertyChanged(String)": "=> _propertyChanged?.Raise(propertyName);",
+    "Avalonia.Input.MouseDevice.ProcessRawEvent(RawInputEventArgs)": "=> InputElement.Process(this, e);",
+    "Avalonia.Input.MouseDevice.TryGetPointer(RawPointerEventArgs)": "=> InputElement.Process(this, ev, true);",
+    "Avalonia.Input.PenDevice.ProcessRawEvent(RawInputEventArgs)": "=> InputElement.Process(this, e);",
+    "Avalonia.Input.PenDevice.TryGetPointer(RawPointerEventArgs)": "=> InputElement.Process(this, ev, true);",
+    "Avalonia.Input.TouchDevice.ProcessRawEvent(RawInputEventArgs)": "=> InputElement.Process(this, ev);",
+    "Avalonia.Input.TouchDevice.TryGetPointer(RawPointerEventArgs)": "=> InputElement.Process(this, ev, true);",
     "Avalonia.Input.KeyboardNavigation.GetTabIndex(IInputElement)": "=> ((global::Avalonia.AvaloniaObject)element).GetValue(TabIndexProperty);",
     "Avalonia.Input.KeyboardNavigation.SetTabIndex(IInputElement,Int32)": "=> ((global::Avalonia.AvaloniaObject)element).SetValue(TabIndexProperty, value);",
     "Avalonia.Media.CacheMode.Parse(String)": "=> s == \"BitmapCache\" ? new global::Avalonia.Media.BitmapCache() : throw new global::System.ArgumentException(\"Unknown CacheMode: \" + s);",
@@ -165,6 +173,10 @@
     "Avalonia.Media.TextFormatting.TextLayout",
     "Avalonia.Input.FocusManager",
     "Avalonia.Input.Pointer",
+    "Avalonia.Input.KeyboardDevice",
+    "Avalonia.Input.MouseDevice",
+    "Avalonia.Input.PenDevice",
+    "Avalonia.Input.TouchDevice",
     "Avalonia.Input.GestureRecognizers.GestureRecognizerCollection",
     "Avalonia.Controls.RefreshCompletionDeferral"
   ],
@@ -352,6 +364,7 @@
     "Avalonia.Base": [
       "ferro_gesture_recognizer_collection_add",
       "ferro_gesture_recognizer_collection_remove",
+      "ferro_keyboard_navigation_handler_get_next",
       "ferro_styled_element_apply_styling",
       "ferro_font_manager_current",
       "ferro_font_manager_add_font_collection"

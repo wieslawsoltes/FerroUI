@@ -15,7 +15,7 @@ use crate::managed_trees::visual_root;
 use ferroui_base::input::gesture_recognizers::GestureRecognizer;
 use ferroui_base::input::{
     ContextRequestedEventArgs, DragDropEffects, DragEventArgs, FindNextElementOptions, FocusChangedEventArgs, FocusChangingEventArgs, HoldingRoutedEventArgs, ICommand, IPointer,
-    InputElement, Key, KeyDeviceType, KeyEventArgs, KeyModifiers, MouseButton, NavigationMethod, PhysicalKey,
+    InputElement, Key, KeyDeviceType, KeyEventArgs, KeyModifiers, KnownPlatformKeyInfoFormats, MouseButton, NavigationMethod, PhysicalKey, PlatformKeyInfo,
     PinchEndedEventArgs, PinchEventArgs, Pointer, PointerCaptureLostEventArgs, PointerDeltaEventArgs, PointerEventArgs, PointerPoint, PointerPressedEventArgs,
     PointerReleasedEventArgs, PointerType, PointerWheelEventArgs, PullDirection, PullGestureEndedEventArgs, PullGestureEventArgs,
     ScrollGestureEndedEventArgs, ScrollGestureEventArgs, ScrollGestureInertiaStartingEventArgs, SwipeGestureEndedEventArgs, SwipeGestureEventArgs, TappedEventArgs,
@@ -25,7 +25,7 @@ use ferroui_base::interactivity::{CancelRoutedEventArgs, IRoutedEventArgs, Inter
 use ferroui_base::reactive::{Disposable, Subscription};
 use ferroui_base::{BoxedValue, FerroObject, Point, Rect, Ref, Size, StyledElement, Upcast, Vector, Visual, WeakRef};
 use ferroui_capi::{known_handle, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_NULL_POINTER, FERRO_OK, FERRO_TYPE_MISMATCH};
-use ferroui_capi_base::{opaque, FerroBasePointerPointProperties, FerroBaseRect, FerroSlice};
+use ferroui_capi_base::{enums, opaque, FerroBasePointerPointProperties, FerroBaseRect, FerroSlice};
 use ferroui_controls::{Button, DrawerClosingEventArgs, MenuItem, NativeMenuItem, RefreshCompletionDeferral, RefreshRequestedEventArgs, RequestBringIntoViewEventArgs, SizeChangedEventArgs, SpinDirection, SpinEventArgs, SplitButton, TextChangedEventArgs, TextChangingEventArgs, TransitionCompletedEventArgs, TrayIcon};
 use std::cell::{Cell, RefCell, UnsafeCell};
 use std::ffi::c_void;
@@ -114,7 +114,7 @@ pub(crate) fn empty_event() -> InputEvent {
     unsafe { std::mem::zeroed() }
 }
 
-fn remember_pointer(pointer: &Rc<dyn IPointer>) -> i32 {
+pub(crate) fn remember_pointer(pointer: &Rc<dyn IPointer>) -> i32 {
     let id = pointer.id();
     POINTERS.with(|pointers| {
         let mut pointers = pointers.borrow_mut();
@@ -163,10 +163,25 @@ fn read_pointer_args(event: &mut InputEvent, args: &PointerEventArgs, root: Opti
     event.properties = FerroBasePointerPointProperties::from_rust(&args.properties());
 }
 
-fn read_text(event: &mut InputEvent, text: Option<&String>) {
-    if let Some(text) = text {
-        event.text = text.as_ptr();
-        event.text_length = text.len() as i64;
+/// A text where it lies, in arguments that live through the route; null for none.
+fn place_of(text: Option<&str>) -> (*const u8, i64) {
+    text.map_or((std::ptr::null(), 0), |text| (text.as_ptr(), text.len() as i64))
+}
+
+fn read_key(event: &mut InputEvent, key: &KeyEventArgs) {
+    event.key = key.key as i32;
+    event.physical_key = key.physical_key as i32;
+    event.device = key.key_device_type as i32;
+    event.modifiers = key.key_modifiers.bits();
+    event.consumed = key.consumed_modifiers.map_or(-1, |modifiers| modifiers.bits());
+    (event.text, event.text_length) = place_of(key.key_symbol.as_deref());
+    (event.key_text, event.key_text_length) = place_of(key.key_text.as_deref());
+    (event.alternate_text, event.alternate_text_length) = place_of(key.alternate_key_text.as_deref());
+    if let Some(platform) = key.platform_key_info {
+        let (scan_code, virtual_key, modifiers) = (platform.scan_code, platform.virtual_key, platform.modifiers);
+        event.reported = 1 | i32::from(scan_code.is_some()) << 1 | i32::from(virtual_key.is_some()) << 2 | i32::from(modifiers.is_some()) << 3;
+        (event.platform, event.platform_length) = place_of(Some(platform.format));
+        (event.scan_code, event.virtual_key, event.platform_modifiers) = (scan_code.unwrap_or(0), virtual_key.unwrap_or(0), modifiers.unwrap_or(0));
     }
 }
 
@@ -192,13 +207,9 @@ fn read(args: &dyn IRoutedEventArgs, kind: i32, sequence: i64) -> InputEvent {
             (event.delta_x, event.delta_y) = (moved.delta().x, moved.delta().y);
         }
     } else if let Some(key) = args.downcast_ref::<KeyEventArgs>() {
-        event.key = key.key as i32;
-        event.physical_key = key.physical_key as i32;
-        event.device = key.key_device_type as i32;
-        event.modifiers = key.key_modifiers.bits();
-        read_text(&mut event, key.key_symbol.as_ref());
+        read_key(&mut event, key);
     } else if let Some(input) = args.downcast_ref::<TextInputEventArgs>() {
-        read_text(&mut event, input.text.as_ref());
+        (event.text, event.text_length) = place_of(input.text.as_deref());
     } else if let Some(tapped) = args.downcast_ref::<TappedEventArgs>() {
         read_pointer(&mut event, tapped.pointer());
         let position = tapped.get_position(root.map(|root| &**root));
@@ -946,10 +957,46 @@ pub(crate) fn pointer_for(event: &InputEvent) -> Rc<dyn IPointer> {
     pointer_with(event.pointer).unwrap_or_else(|| Pointer::new(event.pointer, PointerType::Mouse, false))
 }
 
-unsafe fn text_for(event: &InputEvent) -> Option<String> {
-    let length = usize::try_from(event.text_length).ok().filter(|_| !event.text.is_null())?;
-    // SAFETY: the caller's: `text` has `text_length` bytes.
-    Some(String::from_utf8_lossy(unsafe { std::slice::from_raw_parts(event.text, length) }).into_owned())
+/// A text of an event of .NET, `None` for none.
+///
+/// # Safety
+/// `at` is null or has `length` bytes.
+pub(crate) unsafe fn text_at(at: *const u8, length: i64) -> Option<String> {
+    let length = usize::try_from(length).ok().filter(|_| !at.is_null())?;
+    // SAFETY: the caller's.
+    Some(String::from_utf8_lossy(unsafe { std::slice::from_raw_parts(at, length) }).into_owned())
+}
+
+/// What the platform says of the key of an event of .NET.
+///
+/// # Safety
+/// The name of the platform has the bytes its length says.
+pub(crate) unsafe fn platform_key_of(event: &InputEvent) -> Option<PlatformKeyInfo> {
+    ferroui_base::ferro_thread_local! {
+        /// The names FerroUI has no constant for, each once: a platform has one.
+        static NAMES: RefCell<Vec<&'static str>> = const { RefCell::new(Vec::new()) };
+    }
+    const KNOWN: [&str; 4] = [KnownPlatformKeyInfoFormats::WIN32, KnownPlatformKeyInfoFormats::X11, KnownPlatformKeyInfoFormats::WAYLAND, KnownPlatformKeyInfoFormats::MACOS];
+    let has = |bit: i32| event.reported & bit != 0;
+    if !has(1) {
+        return None;
+    }
+    // SAFETY: the caller's.
+    let name = unsafe { text_at(event.platform, event.platform_length) }.unwrap_or_default();
+    let format = KNOWN.into_iter().find(|known| *known == name).unwrap_or_else(|| {
+        NAMES.with_borrow_mut(|names| {
+            names.iter().copied().find(|known| *known == name).unwrap_or_else(|| {
+                let kept: &'static str = Box::leak(name.into_boxed_str());
+                names.push(kept);
+                kept
+            })
+        })
+    });
+    let mut platform = PlatformKeyInfo::new(format);
+    platform.scan_code = has(2).then_some(event.scan_code);
+    platform.virtual_key = has(4).then_some(event.virtual_key);
+    platform.modifiers = has(8).then_some(event.platform_modifiers);
+    Some(platform)
 }
 
 fn pull_direction(value: i32) -> PullDirection {
@@ -989,19 +1036,21 @@ unsafe fn args_for(event: &InputEvent, element: &Ref<Interactive>, root: Option<
         args.key = Key::from_value(event.key).unwrap_or_default();
         args.physical_key = PhysicalKey::from_value(event.physical_key).unwrap_or_default();
         args.key_modifiers = modifiers;
-        args.key_device_type = match event.device {
-            1 => KeyDeviceType::Gamepad,
-            2 => KeyDeviceType::Remote,
-            _ => KeyDeviceType::Keyboard,
-        };
-        // SAFETY: the caller's.
-        args.key_symbol = unsafe { text_for(event) };
+        args.key_device_type = enums::key_device_type_from(event.device).unwrap_or(KeyDeviceType::Keyboard);
+        args.consumed_modifiers = (event.consumed >= 0).then(|| KeyModifiers::from_bits_truncate(event.consumed));
+        // SAFETY: the caller's, for all of them.
+        unsafe {
+            args.key_symbol = text_at(event.text, event.text_length);
+            args.key_text = text_at(event.key_text, event.key_text_length);
+            args.alternate_key_text = text_at(event.alternate_text, event.alternate_text_length);
+            args.platform_key_info = platform_key_of(event);
+        }
         Box::new(args)
     } else if known.event_args_is::<TextInputEventArgs>() {
         let mut args = TextInputEventArgs::new();
         args.set_routed_event(Some(&known));
         // SAFETY: the caller's.
-        args.text = unsafe { text_for(event) };
+        args.text = unsafe { text_at(event.text, event.text_length) };
         Box::new(args)
     } else if known.event_args_is::<PointerPressedEventArgs>() {
         let (pointer, observer, position, properties) = pointed();

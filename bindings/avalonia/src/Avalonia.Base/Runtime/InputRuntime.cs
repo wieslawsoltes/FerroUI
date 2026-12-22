@@ -160,14 +160,13 @@ namespace Avalonia.Input
             if (handle == 0 || routedEvent.Number is not (>= 0 and var number)) return false;
             var input = new FerroInputEvent { Kind = number, Handled = e.Handled ? 1 : 0, Place = s_routed.Count + 1 };
             Visual? root = null;
-            string? text = null;
-            if (!routedEvent.Arguments.Read(e, ref input, ref text, ref root)) return false;
+            if (!routedEvent.Arguments.Read(e, ref input, ref root)) return false;
             routedEvent.Arguments.Give?.Invoke(e, ref input);
             var (count, before) = (s_routed.Count, e.Sequence);
             s_routed.Add(e);
             try
             {
-                if (!FerroElementBridge.RaiseInput(handle, ref input, text, root?.FerroHandle ?? 0)) return false;
+                if (!FerroElementBridge.RaiseInput(handle, ref input, root?.FerroHandle ?? 0)) return false;
                 e.Handled = (input.Handled & 1) != 0;
                 routedEvent.Arguments.Take?.Invoke(e, in input);
                 return true;
@@ -188,8 +187,7 @@ namespace Avalonia.Input
             var routedEvent = e.RoutedEvent ?? (e is KeyEventArgs ? KeyDownEvent : e is PointerEventArgs ? PointerPressedEvent : GotFocusEvent);
             var input = new FerroInputEvent { Kind = routedEvent.Number, Sequence = e.Sequence, Handled = e.Handled ? 1 : 0, Source = HandleOf(e.Source) };
             Visual? root = null;
-            string? text = null;
-            if (e.Sequence == 0 && !routedEvent.Arguments.Read(e, ref input, ref text, ref root)) return false;
+            if (e.Sequence == 0 && !routedEvent.Arguments.Read(e, ref input, ref root)) return false;
             bool answer = FerroCalls.ByEvent(control?.FerroHandle ?? 0, of.FerroHandle, &input, root?.FerroHandle ?? 0, (int)what);
             e.Handled = (input.Handled & 1) != 0;
             return answer;
@@ -201,11 +199,39 @@ namespace Avalonia.Input
             if (e.Sequence != 0) e.Handled = FerroElementBridge.CallInputMember(FerroHandle, (int)kind, e.Sequence, e.Handled);
         }
 
+        /// <summary>Has a device of FerroUI process a raw event, or only find the pointer it has for one.</summary>
+        internal static unsafe Pointer? Process(IFerroOwned device, Raw.RawInputEventArgs e, bool asks = false)
+        {
+            var input = new FerroInputEvent();
+            if (!Interactivity.InputArguments.Raw(e, ref input)) return null;
+            FerroElementBridge.Enter();
+            int status = FerroImports.DeviceProcess(device.FerroHandle, &input, (ulong)HandleOf(e.Root.RootElement), (ulong)HandleOf(e.Root.FocusRoot), asks);
+            FerroElementBridge.Leave();
+            GC.KeepAlive(device);
+            FerroNative.Check(status);
+            e.Handled = input.Handled != 0;
+            return asks && input.Pointer >= 0 ? Pointer.Of(in input) : null;
+        }
+
         // ---- what the arguments are made of (`InputArguments.g.cs`) ----
+
+        /// <summary>The memory of the texts of an event .NET raises, by their places: FerroUI copies them when it makes its arguments.</summary>
+        private static readonly (nint At, int Length)[] s_texts = new (nint, int)[4];
+
+        internal static unsafe nint Put(int place, string? text, out long length)
+        {
+            length = 0;
+            if (text is null) return 0;
+            ref var room = ref s_texts[place];
+            int most = Encoding.UTF8.GetMaxByteCount(text.Length);
+            if (room.Length < most) room = ((nint)NativeMemory.Realloc((void*)room.At, (nuint)most), most);
+            length = Encoding.UTF8.GetBytes(text, new Span<byte>((void*)room.At, most));
+            return room.At;
+        }
 
         internal static Visual? ElementOf(nint data) => FerroElementBridge.ElementOfData(data) as Visual;
         internal static nint HandleOf(object? element) => (nint)((element as Visual)?.FerroHandle ?? 0);
-        internal static unsafe string? TextOf(in FerroInputEvent input) => input.Text == 0 ? null : Encoding.UTF8.GetString((byte*)input.Text, (int)input.TextLength);
+        internal static unsafe string? TextOf(nint at, long length) => at == 0 ? null : Encoding.UTF8.GetString((byte*)at, (int)length);
     }
 
     /// <summary>The pointers are those of FerroUI: an object of this class has one.</summary>

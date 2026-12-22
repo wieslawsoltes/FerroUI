@@ -78,7 +78,7 @@ SPANS = {
 }
 # type of a field of the input event: Rust, C#
 FIELDS = {
-    "i32": ("i32", "int"), "i64": ("i64", "long"), "u64": ("u64", "ulong"), "f64": ("f64", "double"),
+    "i32": ("i32", "int"), "u32": ("u32", "uint"), "i64": ("i64", "long"), "u64": ("u64", "ulong"), "f64": ("f64", "double"),
     "f64*4": ("[f64; 4]", "FerroRect"), "data": ("*mut c_void", "nint"), "text": ("*const u8", "nint"),
     "properties": ("FerroBasePointerPointProperties", "FerroBasePointerPointProperties"),
 }
@@ -586,6 +586,8 @@ def rust_events(table: dict) -> str:
         out += [f"    /// {doc}", f"    pub {name}: {FIELDS[kind][0]},"]
     out += ["}", ""]
     out += [f"pub const {event['name'].upper()}: i32 = {i};" for i, event in enumerate(events)]
+    out += ["", "// The classes of the raw events of .NET."]
+    out += [f"pub const {upper(name)}: i32 = {number};" for number, name in enumerate(table["raw"], 1)]
     out += ["", "/// An event of the input by its number.", "pub(crate) fn input_event(kind: i32) -> Option<RoutedEvent> {", "    Some(match kind {"]
     out += [f"        {event['name'].upper()} => {event.get('owner', 'InputElement')}::{event['name']}_event().as_routed_event()," for event in events]
     out += ["        _ => return None,", "    })", "}", "", "/// The number of an event of the input, by the class that has it and its name.",
@@ -857,6 +859,10 @@ PARTS = {"pointer": "if ({0}.Pointer is {{ }} pointer) input.Pointer = Pointer.G
          "timestamp": "input.Timestamp = {0}.Timestamp; ", "properties": "input.Properties = Unsafe.BitCast<PointerPointProperties, FerroBasePointerPointProperties>({0}.Properties); ",
          "modifiers": "input.Modifiers = (int){0}.KeyModifiers; "}
 PAIRS = {"position": ("X", "Y"), "delta": ("DeltaX", "DeltaY")}
+# the texts of an event, each with the place .NET writes it to
+TEXT_PLACES = {"text": 0, "key_text": 1, "alternate_text": 2, "platform": 3}
+# the numbers the platform of a key may say, by their bits in `reported`
+REPORTED = {"ScanCode": ("ScanCode", 2), "VirtualKey": ("VirtualKey", 4), "Modifiers": ("PlatformModifiers", 8)}
 
 
 def made(entry: str) -> str:
@@ -868,8 +874,11 @@ def made(entry: str) -> str:
     _, kind, word = entry.split()
     if word in PAIRS:
         return f"new {kind}({', '.join('input.' + part for part in PAIRS[word])})"
-    if word == "text":
-        return "InputElement.TextOf(in input)!"
+    if kind == "string":
+        return f"InputElement.TextOf(input.{pascal(word)}, input.{pascal(word)}Length)!"
+    if word == "platform":
+        numbers = ", ".join(f"{member} = (input.Reported & {bit}) != 0 ? input.{field} : null" for member, (field, bit) in REPORTED.items())
+        return f"input.Reported == 0 ? null : new {kind[:-1]}(InputElement.TextOf(input.Platform, input.PlatformLength)!) {{ {numbers} }}"
     if word == "contact":
         return "Unsafe.BitCast<FerroRect, Rect>(input.Contact)"
     if word == "transfer":
@@ -880,6 +889,8 @@ def made(entry: str) -> str:
     if word.endswith("_focus"):
         return f"(InputElement.ElementOf(input.{pascal(word)}) as {kind})!"
     field = "input." + ".".join(pascal(part) for part in word.split("."))
+    if kind.endswith("?"):
+        return f"{field} < 0 ? null : ({kind[:-1]}){field}"
     return field if kind in ("int", "double") else f"{field} != 0" if kind == "bool" else f"({kind}){field}"
 
 
@@ -895,16 +906,34 @@ def read(entry: str, of: str = "e.") -> str:
     if word in PAIRS:
         first, second = ("Width", "Height") if kind == "Size" else ("X", "Y")
         return f"({', '.join('input.' + part for part in PAIRS[word])}) = ({value}.{first}, {value}.{second}); "
-    if word == "text":
-        return f"text = {value}; "
+    if kind == "string":
+        return f"input.{pascal(word)} = InputElement.Put({TEXT_PLACES[word]}, {value}, out input.{pascal(word)}Length); "
+    if word == "platform":
+        bits = " | ".join(f"(platform.{member} is null ? 0 : {bit})" for member, (_, bit) in REPORTED.items())
+        numbers = " ".join(f"input.{field} = platform.{member} ?? 0;" for member, (field, _) in REPORTED.items())
+        return f"if ({value} is {{ }} platform) {{ {read('Format string platform', 'platform.')}{numbers} input.Reported = 1 | {bits}; }} "
+    if word == "point":
+        return (f"input.Properties = new() {{ Twist = {value}.Twist, Pressure = {value}.Pressure, XTilt = {value}.XTilt, YTilt = {value}.YTilt, "
+                f"ContactRect = Unsafe.BitCast<Rect, FerroBaseRect>({value}.ContactRect) }}; ")
     if word == "contact":
         return f"input.Contact = Unsafe.BitCast<Rect, FerroRect>({value}); "
     if word == "transfer":
-        return f"input.Transfer = (long)({value}?.FerroHandle ?? 0); "
+        return f"input.Transfer = {value if kind == 'long' else f'(long)({value}?.FerroHandle ?? 0)'}; "
     if word.endswith("_focus"):
         return f"input.{pascal(word)} = InputElement.HandleOf({value}); "
     field = "input." + ".".join(pascal(part) for part in word.split("."))
-    return f"{field} = {value if kind in ('int', 'double') else f'{value} ? 1 : 0' if kind == 'bool' else f'(int){value}'}; "
+    return f"{field} = {value if kind in ('int', 'double') else f'{value} ? 1 : 0' if kind == 'bool' else f'(int?){value} ?? -1' if kind.endswith('?') else f'(int){value}'}; "
+
+
+def csharp_raw(table: dict) -> list:
+    """What FerroUI gets of a raw event .NET made (`raw`), by the class, the derived ones first: one that has a class among its words has the words of that, too."""
+    out = ["", "        /// <summary>Writes a raw event as FerroUI reads it, its class as the kind (`ferro_avalonia_device_process`). False: only .NET has such events.</summary>",
+           "        internal static bool Raw(global::Avalonia.Input.Raw.RawInputEventArgs raw, ref FerroInputEvent input)", "        {",
+           "            (input.Timestamp, input.Handled) = (raw.Timestamp, raw.Handled ? 1 : 0);", "            switch (raw)", "            {"]
+    for number, (name, words) in enumerate(table["raw"].items(), 1):
+        all_words = [word for part in words for word in table["raw"].get(part, [part])]
+        out += [f"                case global::Avalonia.Input.Raw.{name} e: input.Kind = {number}; {''.join(read(word) for word in all_words)}return true;"]
+    return [*out, "                default: return false;", "            }", "        }"]
 
 
 def csharp_arguments(table: dict, package: str) -> str:
@@ -923,7 +952,7 @@ def csharp_arguments(table: dict, package: str) -> str:
                 "    /// raises them, and what a handler may change, from FerroUI and back.</summary>",
                 "    internal sealed record InputArguments(InputArguments.Maker Make, InputArguments.Reader Read, InputArguments.Taker? Take = null, InputArguments.Giver? Give = null)", "    {",
                 "        internal delegate RoutedEventArgs Maker(RoutedEvent routedEvent, Visual? source, in FerroInputEvent input);",
-                "        internal delegate bool Reader(RoutedEventArgs args, ref FerroInputEvent input, ref string? text, ref Visual? root);",
+                "        internal delegate bool Reader(RoutedEventArgs args, ref FerroInputEvent input, ref Visual? root);",
                 "        internal delegate void Taker(RoutedEventArgs args, in FerroInputEvent input);",
                 "        internal delegate void Giver(RoutedEventArgs args, ref FerroInputEvent input);", "",
                 "        /// <summary>Those of the packages above.</summary>", "        internal static event Func<Type, InputArguments?>? Others;", ""]
@@ -943,7 +972,7 @@ def csharp_arguments(table: dict, package: str) -> str:
         # What `gives` names is written after this.
         words = pointer + "".join(read(part) for part in [*given, *entry.get("set", [])] if part != "last?" and part.split()[0] != entry.get("gives", " ").split(" ")[0])
         parts = [f"static (routedEvent, source, in input) => {make}",
-                 "static (args, ref input, ref text, ref root) => " + (f"{{ if (args is not {name} e) return false; {words}return true; }}" if words else f"args is {name}")]
+                 "static (args, ref input, ref root) => " + (f"{{ if (args is not {name} e) return false; {words}return true; }}" if words else f"args is {name}")]
         cancel, change = entry.get("cancel"), entry.get("change", [])
         if cancel or change:
             takes = (f"if ((input.Handled & 2) != 0) e.{entry['stop']}; " if "stop" in entry else f"e.{cancel} = (input.Handled & 2) != 0; " if cancel else "")
@@ -955,7 +984,7 @@ def csharp_arguments(table: dict, package: str) -> str:
                 gives += f"if (InputElement.ElementOf(input.{pascal(word)}) != e.{member}) (input.{pascal(word)}, input.Handled) = (InputElement.HandleOf(e.{member}), input.Handled | 4); "
             parts += [f"static (args, in input) => {{ var e = ({name})args; {takes}}}", f"static (args, ref input) => {{ var e = ({name})args; {gives}}}"]
         out += ["", f"        private static InputArguments Of{name}() => new(", *(f"            {part}," for part in parts[:-1]), f"            {parts[-1]});"]
-    return "\n".join([*out, "    }", "}", ""])
+    return "\n".join([*out, *(csharp_raw(table) if is_base else []), "    }", "}", ""])
 
 
 def code(text: str) -> str:
@@ -1562,7 +1591,7 @@ def csharp_entries(table: dict) -> list:
     `open` the name the address has for generated code."""
     out = []
     for entry in table["entries"]:
-        rust = callbacks()[entry["type"]]
+        rust = callbacks().get(entry["type"], entry["type"])
         arguments, _, returned = rust[rust.index("(") + 1:].partition(")")
         returned = imported(returned.strip()[2:]) if "->" in returned else "void"
         arguments = [(name_of(camel(name)), imported(kind)) for name, kind in re.findall(r"(\w+): ([^,]+)", arguments)]
