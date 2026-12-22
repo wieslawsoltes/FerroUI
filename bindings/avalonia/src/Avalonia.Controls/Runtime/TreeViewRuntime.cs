@@ -4,6 +4,7 @@ namespace Avalonia.Controls
     /// <summary>FerroUI selects and expands. .NET knows what the items are, and has the lists of them.</summary>
     public partial class TreeView
     {
+        /// <summary>What changes here follows FerroUI, or is being told to it.</summary>
         private bool _isFollowing;
 
         static TreeView()
@@ -12,94 +13,88 @@ namespace Avalonia.Controls
             SelectedItemsProperty.KeepManaged();
         }
 
-        private void Follow(Action change)
-        {
-            if (_isFollowing) return;
-            _isFollowing = true;
-            try { change(); }
-            finally { _isFollowing = false; }
-        }
-
         internal override void ElementTreeSelectionChanged(ReadOnlySpan<nint> owners, ReadOnlySpan<int> places, int added, int removed)
         {
-            var (selected, deselected) = (new object?[added], new object?[removed]);
-            for (int i = 0; i < added + removed; i++)
-            {
-                var items = owners.Length > 0 ? (FerroElementBridge.ElementOfData(owners[places[i * 2]]) as ItemsControl)?.ItemsView : null;
-                (i < added ? selected : deselected)[i < added ? i : i - added] = LeavingItems.At(items, places[i * 2 + 1]);
-            }
-            bool isFollowing = _isFollowing;
+            var items = new object?[added + removed];
+            for (int i = 0; i < items.Length; i++) items[i] = (FerroElementBridge.ElementOfData(owners[places[i * 2]]) as ItemsControl)?.ItemAt(places[i * 2 + 1]);
+            var (selected, deselected, isFollowing) = (items[..added], items[added..], _isFollowing);
             _isFollowing = true;
-            try
-            {
-                foreach (var item in deselected) SelectedItems.Remove(item);
-                foreach (var item in selected) if (!SelectedItems.Contains(item)) SelectedItems.Add(item);
-                SetCurrentValue(SelectedItemProperty, SelectedItems.Count > 0 ? SelectedItems[0]! : null!);
-            }
-            finally { _isFollowing = isFollowing; }
+            foreach (var item in deselected) SelectedItems.Remove(item);
+            foreach (var item in selected) if (!SelectedItems.Contains(item)) SelectedItems.Add(item);
+            ShowSelectedItem();
+            _isFollowing = isFollowing;
             RaiseEvent(new SelectionChangedEventArgs(SelectingItemsControl.SelectionChangedEvent, deselected, selected) { Source = this });
         }
+
+        private void ShowSelectedItem() => SetCurrentValue(SelectedItemProperty, SelectedItems.Count > 0 ? SelectedItems[0]! : null!);
 
         protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
             base.OnPropertyChanged(change);
-            if (change.Property == SelectedItemProperty) Follow(() => Select(change.NewValue is { } item ? new[] { item } : [], others: null));
+            if (change.Property == SelectedItemProperty) Select(change.NewValue is { } item ? new[] { item } : [], others: null);
             else if (change.Property == SelectedItemsProperty)
             {
                 if (change.OldValue is INotifyCollectionChanged before) before.CollectionChanged -= OnSelectedItemsChanged;
                 if (change.NewValue is INotifyCollectionChanged now) now.CollectionChanged += OnSelectedItemsChanged;
-                if (change.NewValue is IList items) Follow(() => Select(items, others: null));
+                if (change.NewValue is IList items) Select(items, others: null);
             }
         }
 
-        private void OnSelectedItemsChanged(object? sender, NotifyCollectionChangedEventArgs e) => Follow(() =>
+        private void OnSelectedItemsChanged(object? sender, NotifyCollectionChangedEventArgs e)
         {
             if (e.Action == NotifyCollectionChangedAction.Reset) Select((IList)sender!, others: null);
             else if (e.Action != NotifyCollectionChangedAction.Move) Select(e.NewItems ?? Array.Empty<object>(), e.OldItems ?? Array.Empty<object>());
-        });
+        }
 
         /// <summary>Selects items instead of <paramref name="others"/>, or of all that are selected. An item without a container is selected when it gets one.</summary>
         private void Select(IList items, IList? others)
         {
-            var wanted = new object?[items.Count];
-            items.CopyTo(wanted, 0);
-            if (others is null) UnselectAll();
-            foreach (var item in others ?? Array.Empty<object>()) if (ContainerOf(item) is { } container) container.IsSelected = false;
-            foreach (var item in wanted)
+            if (_isFollowing) return;
+            _isFollowing = true;
+            try
             {
-                if (ContainerOf(item) is { } container) container.IsSelected = true;
-                if (!SelectedItems.Contains(item)) SelectedItems.Add(item);
+                var wanted = items.Cast<object?>().ToArray();
+                if (others is null) UnselectAll();
+                foreach (var item in others ?? Array.Empty<object>()) if (ContainerOf(item) is { } container) container.IsSelected = false;
+                foreach (var item in wanted)
+                {
+                    if (ContainerOf(item) is { } container) container.IsSelected = true;
+                    if (!SelectedItems.Contains(item)) SelectedItems.Add(item);
+                }
+                ShowSelectedItem();
             }
-            SetCurrentValue(SelectedItemProperty, SelectedItems.Count > 0 ? SelectedItems[0]! : null!);
-        }
-
-        internal override void ElementContainerPrepared(Visual? element, int index)
-        {
-            base.ElementContainerPrepared(element, index);
-            ShowSelected(this, element);
-        }
-
-        internal static void ShowSelected(Control parent, Visual? element)
-        {
-            if (element is TreeViewItem container && parent.FindAncestorOfType<TreeView>(includeSelf: true) is { } tree && tree.SelectedItems.Contains(tree.TreeItemFromContainer(container))) container.IsSelected = true;
+            finally { _isFollowing = false; }
         }
 
         /// <summary>An item may be its own container, also one FerroUI has not shown yet.</summary>
         private TreeViewItem? ContainerOf(object? item) => item as TreeViewItem ?? (item is null ? null : TreeContainerFromItem(item) as TreeViewItem);
+
+        internal override void ElementContainerPrepared(nint place, int index)
+        {
+            base.ElementContainerPrepared(place, index);
+            Select(At(place), ItemAt(index));
+        }
+
+        internal void Select(AvaloniaObject? container, object? item)
+        {
+            if (container is TreeViewItem shown && SelectedItems.Contains(item)) shown.IsSelected = true;
+        }
     }
 
     public partial class TreeViewItem
     {
+        private TreeView EnsureTreeView() => this.FindLogicalAncestorOfType<TreeView>() ?? throw new InvalidOperationException("The TreeViewItem is not part of a TreeView.");
+
         private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
             base.OnOwnPropertyChanged(change);
             if (change.Property == IsExpandedProperty) RaiseEvent(new RoutedEventArgs(change.GetNewValue<bool>() ? ExpandedEvent : CollapsedEvent, this));
         }
 
-        internal override void ElementContainerPrepared(Visual? element, int index)
+        internal override void ElementContainerPrepared(nint place, int index)
         {
-            base.ElementContainerPrepared(element, index);
-            TreeView.ShowSelected(this, element);
+            base.ElementContainerPrepared(place, index);
+            this.FindLogicalAncestorOfType<TreeView>()?.Select(At(place), ItemAt(index));
         }
     }
 }

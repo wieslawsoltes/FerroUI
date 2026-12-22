@@ -505,7 +505,7 @@ namespace Avalonia
         internal override void Adopt(AvaloniaObject target, in FerroValue value)
         {
             if (!TryRead<TValue>(in value, out var result)) return;
-            if (result is bool state && target.AdoptState(this, state) || result is int number && target.AdoptNumber(this, number)) return;
+            if (result is bool state && target.AdoptState(this, state)) return;
             var before = target.GetValue(this);
             if (EqualityComparer<TValue>.Default.Equals(before, result)) return;
             if (!IsReadOnly)
@@ -557,7 +557,6 @@ namespace Avalonia
 
         /// <summary>FerroUI has another state or number, which the object reads there itself: whether it is told here.</summary>
         private protected virtual bool AdoptState(AvaloniaProperty property, bool value) => false;
-        internal virtual bool AdoptNumber(AvaloniaProperty property, int value) => false;
         internal bool AdoptState<T>(DirectPropertyBase<T> property, bool value) => AdoptState((AvaloniaProperty)property, value);
 
         /// <summary>Calls the member an event of FerroUI is for, which the class overrides.</summary>

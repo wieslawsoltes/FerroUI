@@ -134,7 +134,7 @@ def placesOf : Area → Places
         controls "Controls" "ElementPrepareContainer"]
       tests := ["TestVirtualizingItemsControl"], contracts := ["containers_are_asked_for"] }
   | .selection => {
-      code := [native "managed_selection" "report", controls "SelectionModel" "SelectionModel"]
+      code := [native "managed_selection" "tell", controls "SelectionModel" "ControlSelection"]
       tests := ["TestNotifications"], contracts := ["told_as_indexes"] }
   | .input => {
       code := [native "managed_input" "ferro_avalonia_input_interest", native "managed_events" "InputEvent",

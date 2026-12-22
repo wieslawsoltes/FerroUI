@@ -170,6 +170,25 @@ impl<T: PropertyValue> SelectionModelSelectionChangedEventArgsOf<T> {
     }
 }
 
+#[cfg(feature = "language-binding")]
+impl SelectionModelSelectionChangedEventArgsOf<BoxedValue> {
+    /// Tells a binding the change by its ranges.
+    pub(crate) fn tell(&self, has_properties: bool, tell: impl FnOnce(crate::language_binding::SelectionChange<'_>)) {
+        fn ranges(side: &ChangedSide<BoxedValue>) -> &[IndexRange] {
+            side.ranges.as_ref().map_or(&[], ChangedRanges::as_slice)
+        }
+        let gone = self.deselected_items.get().map(|items| items.to_vec());
+        tell(crate::language_binding::SelectionChange::Changed {
+            joined: ranges(&self.selected),
+            left: ranges(&self.deselected),
+            gone: gone.as_deref(),
+            is_known: self.deselected.source.is_some(),
+            // Where items left the source, the model raises the properties after this.
+            has_properties: has_properties && gone.is_none(),
+        });
+    }
+}
+
 impl<T: PropertyValue> SelectionModelSelectionChangedEventArgs for SelectionModelSelectionChangedEventArgsOf<T> {
     fn deselected_indexes(&self) -> Rc<dyn IReadOnlySelectionList<i32>> {
         Self::deselected_indexes(self)

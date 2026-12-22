@@ -347,6 +347,11 @@ fn control_of(handle: FerroHandle) -> Option<Ref<Control>> {
     object_of(handle)?.cast::<Control>()
 }
 
+/// Where a container is, for a call: .NET has its object there.
+fn place_of(container: &Ref<Control>) -> *const c_void {
+    std::ptr::from_ref::<FerroObject>((**container).upcast()).cast()
+}
+
 fn needs_container_slot(this: &ItemsControl, item: &Option<BoxedValue>, index: i32) -> (bool, Option<RecycleKey>) {
     if let Some((peer, calls)) = managed(this.upcast()) {
         let mut key = 0_i64;
@@ -380,7 +385,7 @@ fn prepare_container_slot(this: &ItemsControl, container: &Ref<Control>, item: &
     match managed(this.upcast()) {
         // SAFETY: as in `measure_slot`.
         Some((peer, calls)) => {
-            with_element(container, |handle| unsafe { (calls.prepare_container)(peer.data, handle, index) });
+            unsafe { (calls.prepare_container)(peer.data, place_of(container), index) };
             let object: &FerroObject = this.upcast();
             if let Some(tabs) = object.downcast_ref::<TabControl>() {
                 tabs.prepare_tab(container, index);
@@ -398,17 +403,15 @@ fn container_prepared_slot(this: &ItemsControl, container: &Ref<Control>, item: 
     }
     if let Some((peer, calls)) = managed(this.upcast()) {
         // SAFETY: as in `measure_slot`.
-        with_element(container, |handle| unsafe { (calls.container_prepared)(peer.data, handle, index) });
+        unsafe { (calls.container_prepared)(peer.data, place_of(container), index) };
     }
 }
 
 fn container_index_changed_slot(this: &ItemsControl, container: &Ref<Control>, old_index: i32, new_index: i32) {
     (original_table(this).container_index_changed_override)(this, container, old_index, new_index);
     if let Some((peer, calls)) = managed(this.upcast()) {
-        with_element(container, |handle| {
-            // SAFETY: as in `measure_slot`.
-            unsafe { (calls.container_index_changed)(peer.data, handle, old_index, new_index) }
-        });
+        // SAFETY: as in `measure_slot`.
+        unsafe { (calls.container_index_changed)(peer.data, place_of(container), old_index, new_index) };
     }
 }
 
@@ -420,7 +423,7 @@ fn clear_container_slot(this: &ItemsControl, container: &Ref<Control>) {
     }
     if let Some((peer, calls)) = managed(this.upcast()) {
         // SAFETY: as in `measure_slot`.
-        with_element(container, |handle| unsafe { (calls.clear_container)(peer.data, handle) });
+        unsafe { (calls.clear_container)(peer.data, place_of(container)) };
     }
 }
 
@@ -781,7 +784,7 @@ pub unsafe extern "C" fn ferro_avalonia_make(class: *const TypeInfo, count: i32,
                 record.set_hooks(hooks);
                 record.is_known.set(true);
                 if hooks & HOOK_ITEMS != 0 {
-                    crate::managed_selection::listen(object);
+                    crate::managed_selection::listen();
                 }
                 if hooks & HOOK_ROOT != 0 {
                     crate::managed_trees::make_root(object);
@@ -826,6 +829,7 @@ fn forget_held(address: usize) {
     crate::managed_scroll::forget(address);
     crate::managed_resources::forget(address);
     crate::managed_search::forget(address);
+    crate::managed_selection::forget(address);
     // Dropped outside the borrow: ending a subscription calls the element.
     let held = (
         SUBSCRIPTIONS.with(|all| all.borrow_mut().remove(&address)),
@@ -872,7 +876,7 @@ pub extern "C" fn ferro_avalonia_managed_attach(handle: FerroHandle, data: *mut 
         crate::managed_trees::make_root(&object);
     }
     if hooks & HOOK_ITEMS != 0 {
-        crate::managed_selection::listen(&object);
+        crate::managed_selection::listen();
     }
     if before.is_none() && class_of(&object).is_none() {
         // An element FerroUI made: no table of a class of .NET tells its changes.
@@ -1316,6 +1320,21 @@ impl ManagedItem {
         LAST_PLACE.with(|place| place.set(index));
         i32::try_from(index).ok()
     }
+
+    /// The index of the item, or `-1 - n` for the `n`-th of those that leave the items with the change that is being told.
+    pub(crate) fn place_now(&self) -> Option<i32> {
+        let leaving = LEAVING.with(|all| {
+            let all = all.borrow();
+            let leaving = all.get(&self.owner)?;
+            // Those that came together have their numbers in order.
+            let near = usize::try_from(self.id - leaving.first()?.id).ok().filter(|at| leaving.get(*at).is_some_and(|item| item.id == self.id));
+            near.or_else(|| leaving.iter().position(|item| item.id == self.id))
+        });
+        match leaving {
+            Some(place) => i32::try_from(place).ok().map(|place| -1 - place),
+            None => self.index(),
+        }
+    }
 }
 
 /// The text of the item, where FerroUI shows one itself (the box of a combo box, the search by typing).
@@ -1387,12 +1406,13 @@ ferroui_base::ferro_thread_local! {
     /// The items that leave with the change .NET tells now, by their owner.
     static LEAVING: RefCell<Addresses<Vec<ManagedItem>>> = RefCell::new(Addresses::default());
     static NEXT_ITEM: Cell<i64> = const { Cell::new(0) };
-    static KEPT: RefCell<Vec<i32>> = const { RefCell::new(Vec::new()) };
+    /// The places of the items .NET wants to be selected when a control gets its items.
+    static WANTED: RefCell<Vec<i32>> = const { RefCell::new(Vec::new()) };
     /// Where the item was that was looked for last.
     static LAST_PLACE: Cell<usize> = const { Cell::new(0) };
 }
 
-/// The key of the items of a control or of a selection model: its address.
+/// The key of the items of a control: its address.
 pub(crate) fn owner_of(object: &FerroObject) -> usize {
     let address = address_of(object);
     hold(object);
@@ -1400,28 +1420,9 @@ pub(crate) fn owner_of(object: &FerroObject) -> usize {
     address
 }
 
-/// The items of a control or of a selection model, by its address.
+/// The items of a control, by its address.
 pub(crate) fn items_of(owner: usize) -> Option<Rc<FerroList<ManagedItem>>> {
     ITEMS.with(|items| items.borrow().get(&owner).cloned())
-}
-
-pub(crate) fn leaving_items(owner: usize) -> Option<Vec<ManagedItem>> {
-    LEAVING.with(|leaving| leaving.borrow().get(&owner).cloned())
-}
-
-pub(crate) fn forget_items(owner: usize) {
-    ITEMS.with(|items| items.borrow_mut().remove(&owner));
-}
-
-/// Gives an owner other items while `change` tells FerroUI of them. Those from before are the ones that leave.
-pub(crate) fn change_items(owner: usize, items: Option<Rc<FerroList<ManagedItem>>>, before: Option<Rc<FerroList<ManagedItem>>>, change: impl FnOnce()) {
-    while_leaving(owner, before.map(|before| before.snapshot().to_vec()).unwrap_or_default(), || {
-        ITEMS.with(|all| match items {
-            Some(items) => drop(all.borrow_mut().insert(owner, items)),
-            None => drop(all.borrow_mut().remove(&owner)),
-        });
-        change();
-    });
 }
 
 fn while_leaving(owner: usize, leaving: Vec<ManagedItem>, change: impl FnOnce()) {
@@ -1462,67 +1463,53 @@ pub extern "C" fn ferro_avalonia_items_changed(
         return FERRO_TYPE_MISMATCH;
     };
     let key = owner_of(&object);
-    let kept = KEPT.with(RefCell::take);
-    let selected = if change >= 4 && items_of(key).is_some() { selected_items(&object) } else { Vec::new() };
     if change != 5 && items_of(key).is_some() {
-        return change_list(key, (change, index, count, target), object.is::<SelectingItemsControl>().then_some((selected, kept)));
+        return change_list(key, (change, index, count, target));
     }
     status_of(|| {
         // Without a count there are no items to select from yet.
-        let items = usize::try_from(count).ok().map(|count| Rc::new(FerroList::from_items(same_items(new_items(key, count), &selected, &kept))));
-        while_leaving(key, selected, || {
-            ITEMS.with(|all| match &items {
-                Some(items) => drop(all.borrow_mut().insert(key, items.clone())),
-                None => drop(all.borrow_mut().remove(&key)),
-            });
-            let source = items.map(ItemsSource::from);
-            if let Some(control) = object.downcast_ref::<ItemsControl>() {
-                control.set_items_source(source);
-            } else if let Some(control) = object.downcast_ref::<AutoCompleteBox>() {
-                control.set_items_source(source);
-            }
+        let items = usize::try_from(count).ok().map(|count| Rc::new(FerroList::from_items(new_items(key, count))));
+        ITEMS.with(|all| match &items {
+            Some(items) => drop(all.borrow_mut().insert(key, items.clone())),
+            None => drop(all.borrow_mut().remove(&key)),
         });
+        let source = items.map(ItemsSource::from);
+        if let Some(control) = object.downcast_ref::<SelectingItemsControl>() {
+            crate::managed_selection::select_wanted(control);
+        }
+        if let Some(control) = object.downcast_ref::<ItemsControl>() {
+            control.set_items_source(source);
+        } else if let Some(control) = object.downcast_ref::<AutoCompleteBox>() {
+            control.set_items_source(source);
+        }
     })
 }
 
-/// The selected items of a control, by their indexes: those .NET keeps for the time after all items are others.
-fn selected_items(object: &FerroObject) -> Vec<ManagedItem> {
-    let Some(control) = object.downcast_ref::<SelectingItemsControl>() else { return Vec::new() };
-    control.selection().selected_items().iter().filter_map(|item| item?.downcast_ref::<ManagedItem>().cloned()).collect()
-}
-
-/// New items, of which some are the ones that were selected: `places` has for each of those its place now, or -1.
-fn same_items(mut items: Vec<ManagedItem>, selected: &[ManagedItem], places: &[i32]) -> Vec<ManagedItem> {
-    for (item, place) in selected.iter().zip(places) {
-        if let Some(now) = usize::try_from(*place).ok().and_then(|place| items.get_mut(place)) {
-            *now = item.clone();
-        }
-    }
-    items
-}
-
-/// Where the selected items of a control are after the change [`ferro_avalonia_items_changed`] tells next, by which all items are
-/// others: a place for each, -1 for one that is gone. UI thread only.
+/// Which items a control is to select as soon as its selection has the items it gets next: their places, -1 for one that is none of them. UI
+/// thread only.
 ///
 /// # Safety
 /// `places` has `count` numbers.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_items_keep(places: *const i32, count: i32) {
+pub unsafe extern "C" fn ferro_avalonia_selection_wants(places: *const i32, count: i32) {
     let places = match usize::try_from(count) {
         // SAFETY: the caller's.
         Ok(count) if count > 0 && !places.is_null() => unsafe { std::slice::from_raw_parts(places, count) }.to_vec(),
         _ => Vec::new(),
     };
-    KEPT.with(|kept| kept.replace(places));
+    WANTED.with(|wanted| wanted.replace(places));
 }
 
-/// Changes the items of a control or a selection model as [`ferro_avalonia_items_changed`] says it.
-pub(crate) fn apply_change(owner: usize, change: i32, index: i32, count: i32, target: i32) -> FerroStatus {
-    change_list(owner, (change, index, count, target), None)
+/// Those items, once.
+pub(crate) fn wanted_items(owner: usize) -> Option<Vec<ManagedItem>> {
+    let places = WANTED.with(RefCell::take);
+    let items = items_of(owner).filter(|_| !places.is_empty())?;
+    let items = items.snapshot();
+    Some(places.iter().map(|place| usize::try_from(*place).ok().and_then(|place| items.get(place).cloned()).unwrap_or(ManagedItem { id: -1, owner })).collect())
 }
 
-/// `kept` has the items that are selected in a control, and their places after the change.
-fn change_list(owner: usize, (change, index, count, target): (i32, i32, i32, i32), kept: Option<(Vec<ManagedItem>, Vec<i32>)>) -> FerroStatus {
+/// Changes the items of a control as [`ferro_avalonia_items_changed`] says it.
+fn change_list(owner: usize, (change, index, count, target): (i32, i32, i32, i32)) -> FerroStatus {
     let (Ok(at), Ok(count)) = (usize::try_from(index.max(0)), usize::try_from(count)) else {
         return FERRO_INVALID_ARGUMENT;
     };
@@ -1533,8 +1520,6 @@ fn change_list(owner: usize, (change, index, count, target): (i32, i32, i32, i32
         let held = items.count();
         let leaving = match change {
             1 | 2 if at < held => items.snapshot()[at..held.min(at + count)].to_vec(),
-            4 if kept.is_some() => kept.as_ref().map(|kept| kept.0.clone()).unwrap_or_default(),
-            4 => items.snapshot().to_vec(),
             _ => Vec::new(),
         };
         while_leaving(owner, leaving, || match change {
@@ -1548,10 +1533,7 @@ fn change_list(owner: usize, (change, index, count, target): (i32, i32, i32, i32
                 }
             }
             3 if at + count <= held => items.move_range(at, count, usize::try_from(target).unwrap_or(0)),
-            4 => {
-                let (selected, places) = kept.unwrap_or_default();
-                let _ = items.replace_all(same_items(new_items(owner, count), &selected, &places));
-            }
+            4 => drop(items.replace_all(new_items(owner, count))),
             _ => {}
         });
     })

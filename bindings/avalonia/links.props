@@ -583,8 +583,10 @@
     <Linked Include="Avalonia.Controls/Selection/ReadOnlySelectionListBase.cs" />
     <Linked Include="Avalonia.Controls/Selection/SelectedIndexes.cs" />
     <Linked Include="Avalonia.Controls/Selection/SelectedItems.cs" />
+    <Linked Include="Avalonia.Controls/Selection/SelectionModel.cs" />
     <Linked Include="Avalonia.Controls/Selection/SelectionModelIndexesChangedEventArgs.cs" />
     <Linked Include="Avalonia.Controls/Selection/SelectionModelSelectionChangedEventArgs.cs" />
+    <Linked Include="Avalonia.Controls/Selection/SelectionNodeBase.cs" />
     <Linked Include="Avalonia.Controls/SelectionChangedEventArgs.cs" />
     <Linked Include="Avalonia.Controls/SizeChangedEventArgs.cs" />
     <Linked Include="Avalonia.Controls/TableView.cs" />
@@ -611,6 +613,7 @@
     <Linked Include="Avalonia.Controls/Utils/AncestorFinder.cs" />
     <Linked Include="Avalonia.Controls/Utils/BindingEvaluator.cs" />
     <Linked Include="Avalonia.Controls/Utils/CollectionChangedEventManager.cs" />
+    <Linked Include="Avalonia.Controls/Utils/CollectionUtils.cs" />
     <Linked Include="Avalonia.Controls/Utils/ISelectionAdapter.cs" />
     <Linked Include="Avalonia.Controls/Utils/SelectingItemsControlSelectionAdapter.cs" />
     <Linked Include="Avalonia.Controls/WindowClosingEventArgs.cs" />

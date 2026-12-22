@@ -400,7 +400,7 @@ FerroUI has the selection of a control and of a model. .NET asks it, and is told
 - **Form:** the model of FerroUI; what changed is told as indexes.
 - **Planned:** ranges of indexes, read as a span; read in place, call, call of .NET; FerroUI has it.
 - **Laws:** none yet.
-- **Code:** [`report`](../bindings/avalonia/native/src/managed_selection.rs), [`SelectionModel`](../bindings/avalonia/src/Avalonia.Controls/Runtime/SelectionModelRuntime.cs).
+- **Code:** [`tell`](../bindings/avalonia/native/src/managed_selection.rs), [`ControlSelection`](../bindings/avalonia/src/Avalonia.Controls/Runtime/SelectionModelRuntime.cs).
 - **Tests:** [`TestNotifications`](../bindings/avalonia/tests/FerroUI.Avalonia.Tests/ServiceTests.cs).
 - **Source contracts:** `avalonia.selection.told_as_indexes` in [contracts.json](../formal/contracts.json).
 - **Open:** Each change numbers all items of the list anew to find the indexes of those that changed, so selecting one costs as much as the list is long.

@@ -8,6 +8,7 @@ use std::rc::Rc;
 ///
 /// The arithmetic wraps on overflow, as the managed implementation's does:
 /// "select all" without a source selects the range `0..=i32::MAX`.
+#[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct IndexRange {
     begin: i32,

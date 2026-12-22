@@ -337,9 +337,7 @@ impl ItemsControlImpl for SelectingItemsControl {
             return;
         }
 
-        if this.always_selected() && this.selected_index() == -1 && this.item_count() > 0 {
-            this.set_selected_index(this.choose_first_visible_and_enabled_index());
-        }
+        this.select_first_if_always_selected();
     }
 
     fn prepare_container_for_item_override(
@@ -785,7 +783,8 @@ impl SelectingItemsControl {
             }
         }
 
-        let old_selection = current.as_ref().map(|selection| selection.selected_items().to_vec());
+        let is_told = self.is_told();
+        let old_selection = current.as_ref().filter(|_| !is_told).map(|selection| selection.selected_items().to_vec());
         self.deinitialize_selection_model(current.as_ref());
         *self.selection.borrow_mut() = Some(value.clone());
 
@@ -798,6 +797,9 @@ impl SelectingItemsControl {
         }
 
         self.initialize_selection_model(&value);
+        if is_told {
+            return;
+        }
         let selected_items = self.selected_items();
         let old_selected_items = self.state.old_selected_items.borrow().clone();
         if old_selected_items != selected_items {
@@ -853,10 +855,8 @@ impl SelectingItemsControl {
         }
     }
 
-    /// Selects the items that are containers marked as selected, where nothing is selected yet: for a host that has the inline
-    /// items itself.
-    #[doc(hidden)]
-    pub fn select_items_marked_as_selected(&self) {
+    /// Selects the items that are containers marked as selected, where nothing is selected yet.
+    fn select_items_marked_as_selected(&self) {
         if self.selection().count() > 0 {
             return;
         }
@@ -919,6 +919,43 @@ impl SelectingItemsControl {
             let snapshot = self.state.selected_items_snapshot.borrow().clone();
             *self.state.selected_items_before_reset.borrow_mut() = Some(snapshot);
         }
+    }
+
+    /// Whether a binding of another language has an object for the control: it raises the events, and keeps the items.
+    #[cfg(feature = "language-binding")]
+    fn is_told(&self) -> bool {
+        crate::language_binding::hooks_of(ferroui_base::Upcast::upcast(self)).is_some()
+    }
+
+    #[cfg(not(feature = "language-binding"))]
+    #[inline(always)]
+    fn is_told(&self) -> bool {
+        false
+    }
+
+    /// Tells a binding what happens to the selection, where it has an object for the control. Whether it does.
+    #[cfg(feature = "language-binding")]
+    fn tell(&self, tell: impl FnOnce(&crate::selection::InternalSelectionModel, &dyn Fn(crate::language_binding::SelectionChange<'_>))) -> bool {
+        let Some(hooks) = crate::language_binding::hooks_of(ferroui_base::Upcast::upcast(self)) else { return false };
+        let selection = self.selection.borrow().clone();
+        // The binding has the model of an application itself, and hears of it there.
+        if let Some(own) = selection.as_ref().and_then(|selection| selection.as_internal_selection_model()) {
+            own.leave_items();
+            tell(own, &|change| (hooks.selection)(self, change));
+        }
+        true
+    }
+
+    /// The selection model, where there is one.
+    #[cfg(feature = "language-binding")]
+    pub(crate) fn known_selection(&self) -> Option<Rc<dyn ISelectionModel>> {
+        self.selection.borrow().clone()
+    }
+
+    /// Ends all updates, without the selection they waited for.
+    #[cfg(feature = "language-binding")]
+    pub(crate) fn forget_update(&self) {
+        drop(self.state.update_state.take());
     }
 
     pub(crate) fn get_anchor_index(&self) -> i32 {
@@ -1121,6 +1158,17 @@ impl SelectingItemsControl {
 
     /// Called when a property changes on the selection model.
     fn on_selection_model_property_changed(&self, property_name: &str) {
+        #[cfg(feature = "language-binding")]
+        self.tell(|model, tell| {
+            let is_told = match property_name {
+                "SelectedIndex" | "SelectedItem" => !model.is_committing_change(),
+                "Source" => true,
+                _ => false,
+            };
+            if is_told || model.is_watched() {
+                tell(crate::language_binding::SelectionChange::Property(property_name));
+            }
+        });
         match property_name {
             "AnchorIndex" => {
                 self.state.has_scrolled_to_selected_item.set(false);
@@ -1163,7 +1211,7 @@ impl SelectingItemsControl {
                 // same object: the change is raised whenever the selection
                 // is an internal model or there was a list before.
                 let is_internal = self.selection().as_internal_selection_model().is_some();
-                if is_internal || old_selected_items.is_some() {
+                if (is_internal || old_selected_items.is_some()) && !self.is_told() {
                     let selected_items = self.selected_items();
                     self.raise_direct_property_changed(
                         Self::selected_items_property(),
@@ -1173,7 +1221,7 @@ impl SelectingItemsControl {
                     *self.state.old_selected_items.borrow_mut() = selected_items;
                 }
             }
-            "Source" => self.clear_value(Self::selected_value_property()),
+            "Source" if !self.is_told() => self.clear_value(Self::selected_value_property()),
             _ => {}
         }
     }
@@ -1193,6 +1241,10 @@ impl SelectingItemsControl {
 
         visit_indexes(true, &mut |index| mark(index, true));
         visit_indexes(false, &mut |index| mark(index, false));
+
+        if self.is_told() {
+            return;
+        }
 
         if !self.state.is_selection_change_active.get() {
             self.update_selected_value_from_item();
@@ -1217,6 +1269,9 @@ impl SelectingItemsControl {
     /// Called when the lost selection event is raised on the selection
     /// model.
     fn on_selection_model_lost_selection(&self) {
+        #[cfg(feature = "language-binding")]
+        self.tell(|_, tell| tell(crate::language_binding::SelectionChange::Lost));
+
         let before_reset = self.state.selected_items_before_reset.take();
         if let Some(before_reset) = before_reset.filter(|items| !items.is_empty()) {
             // Deviation (DEVIATIONS.md, Selection and pages): the items
@@ -1512,6 +1567,10 @@ impl SelectingItemsControl {
             Some(own) => own.model().selection_changed(move |e| {
                 if let Some(this) = weak.upgrade() {
                     this.on_selection_model_selection_changed(e, &|is_selected, mark| e.visit_indexes(is_selected, mark));
+                    #[cfg(feature = "language-binding")]
+                    if this.tell(|model, tell| e.tell(model.is_committing_change(), tell)) {
+                        this.verify_selected_index();
+                    }
                 }
             }),
             None => Subscription::new(model.selection_changed(Rc::new(move |e: &dyn SelectionModelSelectionChangedEventArgs| {
@@ -1520,6 +1579,9 @@ impl SelectingItemsControl {
                         let indexes = if is_selected { e.selected_indexes() } else { e.deselected_indexes() };
                         (0..indexes.count()).for_each(|place| mark(indexes.get(place)));
                     });
+                    if this.is_told() {
+                        this.verify_selected_index();
+                    }
                 }
             }))),
         };
@@ -1532,6 +1594,27 @@ impl SelectingItemsControl {
             }
         }));
 
+        #[cfg(feature = "language-binding")]
+        if let Some(own) = model.as_internal_selection_model() {
+            let weak = self.to_ref().downgrade();
+            own.source_reset(move || {
+                if let Some(this) = weak.upgrade() {
+                    this.tell(|_, tell| tell(crate::language_binding::SelectionChange::Reset));
+                }
+            }).detach();
+
+            let weak = self.to_ref().downgrade();
+            own.indexes_changed(move |e| {
+                if let Some(this) = weak.upgrade() {
+                    this.tell(|model, tell| {
+                        if model.is_watched() {
+                            tell(crate::language_binding::SelectionChange::Indexes { start: e.start_index(), delta: e.delta() });
+                        }
+                    });
+                }
+            }).detach();
+        }
+
         if model.single_select() {
             self.set_selection_mode(self.selection_mode() & !SelectionMode::MULTIPLE);
         } else {
@@ -1540,7 +1623,7 @@ impl SelectingItemsControl {
 
         self.state.old_selected_index.set(model.selected_index());
         *self.state.old_selected_item.borrow_mut() = model.selected_item();
-        {
+        if !self.is_told() {
             let selected_items = model.selected_items();
             let mut snapshot = self.state.selected_items_snapshot.borrow_mut();
             snapshot.clear();
@@ -1555,7 +1638,7 @@ impl SelectingItemsControl {
 
         // During initialization `selected_index` is the pending index, which the model does not
         // hold yet: it is applied, and its change raised, when the update ends.
-        if model.selected_index() != -1 {
+        if model.selected_index() != -1 && !self.is_told() {
             self.raise_event(&SelectionChangedEventArgs::new(
                 Some(Self::selection_changed_event()),
                 Vec::new(),
@@ -1608,7 +1691,14 @@ impl SelectingItemsControl {
         }
     }
 
-    fn begin_updating(&self) {
+    /// Selects the first item where one is always selected, and none is.
+    pub(crate) fn select_first_if_always_selected(&self) {
+        if self.always_selected() && self.selected_index() == -1 && self.item_count() > 0 {
+            self.set_selected_index(self.choose_first_visible_and_enabled_index());
+        }
+    }
+
+    pub(crate) fn begin_updating(&self) {
         let mut state = self.state.update_state.borrow_mut();
         let state = state.get_or_insert_with(UpdateState::default);
         state.update_count += 1;
@@ -1670,9 +1760,7 @@ impl SelectingItemsControl {
             self.set_selected_item(selected_item);
         }
 
-        if self.always_selected() && self.selected_index() == -1 && self.item_count() > 0 {
-            self.set_selected_index(self.choose_first_visible_and_enabled_index());
-        }
+        self.select_first_if_always_selected();
     }
 
     fn start_text_search_timer(&self) {

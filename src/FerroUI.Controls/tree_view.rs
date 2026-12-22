@@ -664,6 +664,12 @@ impl TreeView {
         if added.as_ref().is_some_and(|added| !added.is_empty())
             || removed.as_ref().is_some_and(|removed| !removed.is_empty())
         {
+            // A binding of another language raises the event itself, with its items.
+            #[cfg(feature = "language-binding")]
+            if let Some(hooks) = crate::language_binding::hooks_of(ferroui_base::Upcast::upcast(self)) {
+                (hooks.tree_selection)(self, &removed.unwrap_or_default(), &added.unwrap_or_default());
+                return;
+            }
             self.raise_event(&SelectionChangedEventArgs::new(
                 Some(SelectingItemsControl::selection_changed_event()),
                 removed.unwrap_or_default(),

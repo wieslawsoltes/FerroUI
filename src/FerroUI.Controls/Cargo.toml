@@ -51,6 +51,9 @@ text-menu = []
 # Opt-in on desktop and browser (forwarded by `ferroui-desktop/autofill` and
 # `ferroui-browser/autofill`) and enabled by default on Android and iOS.
 autofill = []
+# What a binding of another language hears of the selections (`language_binding`), as in the base crate: off by
+# default, so that an application written in Rust has nothing of it.
+language-binding = ["ferroui-base/language-binding"]
 # The performance counters of the base crate, which the counting sites of this crate (container
 # recycling, the child of a content presenter) count into.
 perf-counters = ["ferroui-base/perf-counters"]
