@@ -24,7 +24,7 @@ public enum FerroWindowingBackend
     LinuxFramebuffer = 9,
     HeadlessVnc = 10,
     WinUI = 11,
-    /// <summary>The window of a previewer, whose frames go to the designer over the connection of .NET
+    /// <summary>The window of a previewer, whose frames go to the designer over its connection
     /// (<c>managed_previewer.rs</c>).</summary>
     Previewer = 12,
 }
