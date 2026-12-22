@@ -168,7 +168,7 @@ dawn-interop = ["dep:ferroui-dawn"]
 # Skia Graphite on Google Dawn / WebGPU (`gpu/dawn/`, #2416): opt-in native and browser WebGPU
 # Graphite backend built with FerroUI's patched `skia-bindings` (`FERROUI_SKIA_DAWN=1` or
 # `skia-bindings/dawn`). Off by default.
-graphite-dawn = ["dawn-interop", "skia-safe/graphite", "dep:skia-bindings"]
+graphite-dawn = ["dawn-interop", "ferroui-dawn?/offscreen", "skia-safe/graphite", "dep:skia-bindings"]
 
 # The group of the crate in the table of the README (docs/release.md).
 [package.metadata.release]

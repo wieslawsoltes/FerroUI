@@ -20,12 +20,15 @@ pub use graphite_dawn::{
 };
 #[cfg(all(feature = "graphite-dawn", not(target_os = "emscripten")))]
 pub use graphite_dawn::{
-    create_native_dawn_context, NativeDawnDevice, NativeDawnDeviceFactory, NativeDawnSurface,
+    create_native_dawn_context, native_offscreen_dawn_graphics, native_offscreen_dawn_surface,
+    NativeDawnDevice, NativeDawnDeviceFactory, NativeDawnSurface,
 };
 #[cfg(feature = "graphite-dawn")]
 pub use graphite_dawn_external_objects_feature::GraphiteDawnExternalObjectsFeature;
 #[cfg(feature = "graphite-dawn")]
 pub use graphite_dawn_gpu::{GraphiteDawnRenderTarget, GraphiteDawnSkiaGpu};
+#[cfg(all(feature = "graphite-dawn", not(target_os = "emscripten")))]
+pub use graphite_dawn_gpu::{readback_shared_dawn_texture, wait_for_shared_dawn_device};
 
 /// Whether an explicit backend override string (typically `FERROUI_SKIA_BACKEND`) selects Dawn.
 pub fn selects_dawn(asked: Option<&str>) -> bool {

@@ -49,6 +49,8 @@ macos-theme = ["dep:ferroui-themes-macos"]
 # The independently compiled Android Material 3 Expressive theme, with its bundled Roboto.
 material-theme = ["dep:ferroui-themes-material"]
 hot-reload = ["runtime-markup", "dep:ferroui-hot-reload"]
+# Opt-in Dawn (WebGPU) offscreen benchmark surface (`FERROUI_BENCH_SURFACE=dawn`) for `frame_benchmark.rs`.
+graphite-dawn = ["dep:ferroui-skia", "ferroui-skia?/graphite-dawn", "dep:ferroui-dawn"]
 runtime-markup = [
     "dep:ferroui-markup-xaml-loader",
     "ferroui-controls-color-picker/document-assets",
@@ -146,6 +148,8 @@ ferroui-themes-fluent = { workspace = true, optional = true }
 ferroui-themes-winui = { workspace = true }
 ferroui-themes-macos = { workspace = true, optional = true }
 ferroui-themes-material = { workspace = true, optional = true }
+ferroui-skia = { workspace = true, optional = true }
+ferroui-dawn = { workspace = true, features = ["offscreen"], optional = true }
 mini-mvvm = { path = "../MiniMvvm" }
 # The compatibility decomposition of the search keys of the pages (`PageItem::create_search_key`).
 unicode-normalization = "0.1"

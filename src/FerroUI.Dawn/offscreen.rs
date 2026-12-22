@@ -48,6 +48,9 @@ pub enum OffscreenFramePresentation {
     Kept,
 }
 
+/// Alias matching the Dawn offscreen naming convention.
+pub type OffscreenDawnPresentation = OffscreenFramePresentation;
+
 /// Offscreen Dawn [`IPlatformGraphics`] implementation.
 ///
 /// By default creates lightweight [`OffscreenDawnDevice`] instances so unit tests and headless
@@ -405,6 +408,16 @@ pub struct OffscreenDawnSurface {
 }
 
 impl OffscreenDawnSurface {
+    /// Creates an offscreen Dawn surface of `size` pixels and DPI `scaling` with the requested
+    /// presentation mode and no external renderer wait hook.
+    pub fn with_presentation(
+        size: PixelSize,
+        scaling: f64,
+        presentation: OffscreenDawnPresentation,
+    ) -> Arc<Self> {
+        Self::new(size, scaling, presentation, None)
+    }
+
     /// Creates an offscreen Dawn surface of `size` pixels and DPI `scaling`.
     pub fn new(
         size: PixelSize,
@@ -468,7 +481,8 @@ impl OffscreenDawnSurface {
         Duration::from_nanos(self.state.waited_ns.load(Ordering::SeqCst))
     }
 
-    /// Last retained frame pixels (when presentation is [`OffscreenFramePresentation::Kept`]).
+    /// Last retained frame pixels (premultiplied RGBA8888, four bytes per pixel without row
+    /// padding, when presentation is [`OffscreenFramePresentation::Kept`]).
     pub fn last_frame(&self) -> Option<(PixelSize, Vec<u8>)> {
         self.state
             .last_frame

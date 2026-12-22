@@ -998,6 +998,44 @@ mod native_runtime {
         )
     }
 
+    /// Creates an [`ferroui_dawn::offscreen::OffscreenDawnGraphics`] backed by a real
+    /// [`NativeDawnDeviceFactory`] configured from environment overrides (`FERROUI_DAWN_*`).
+    pub fn native_offscreen_dawn_graphics() -> Arc<ferroui_dawn::offscreen::OffscreenDawnGraphics> {
+        let options = DawnOptions::default().with_env_overrides();
+        let platform_options = DawnPlatformSpecificOptions::default();
+        let factory = Arc::new(NativeDawnDeviceFactory::new(options.clone()));
+        Arc::new(ferroui_dawn::offscreen::OffscreenDawnGraphics::with_device_factory(
+            options,
+            platform_options,
+            factory,
+        ))
+    }
+
+    /// Creates an [`ferroui_dawn::offscreen::OffscreenDawnSurface`] wired with real Graphite Dawn
+    /// GPU queue completion (`wait_for_shared_dawn_device`) and, under
+    /// [`ferroui_dawn::offscreen::OffscreenDawnPresentation::Kept`], real premultiplied RGBA8888
+    /// pixel readback (`readback_shared_dawn_texture`).
+    pub fn native_offscreen_dawn_surface(
+        size: PixelSize,
+        scaling: f64,
+        presentation: ferroui_dawn::offscreen::OffscreenDawnPresentation,
+    ) -> Arc<ferroui_dawn::offscreen::OffscreenDawnSurface> {
+        let readback = if presentation == ferroui_dawn::offscreen::OffscreenDawnPresentation::Kept {
+            Some(Arc::new(super::super::readback_shared_dawn_texture)
+                as Arc<dyn Fn(&DawnTextureInfo) -> Option<Vec<u8>> + Send + Sync>)
+        } else {
+            None
+        };
+        ferroui_dawn::offscreen::OffscreenDawnSurface::with_format_and_readback(
+            size,
+            scaling,
+            DawnTextureFormat::Bgra8Unorm,
+            presentation,
+            Some(Arc::new(super::super::wait_for_shared_dawn_device)),
+            readback,
+        )
+    }
+
     /// Safe RAII wrapper around a native `WGPUSurface` created through the `skia-bindings` bridge.
     ///
     /// Used by desktop/mobile platform crates (`Win32`, `macOS`, `iOS`, `Linux`, `Android`) to
@@ -1164,5 +1202,6 @@ mod native_runtime {
 
 #[cfg(not(target_os = "emscripten"))]
 pub use native_runtime::{
-    create_native_dawn_context, NativeDawnDevice, NativeDawnDeviceFactory, NativeDawnSurface,
+    create_native_dawn_context, native_offscreen_dawn_graphics, native_offscreen_dawn_surface,
+    NativeDawnDevice, NativeDawnDeviceFactory, NativeDawnSurface,
 };

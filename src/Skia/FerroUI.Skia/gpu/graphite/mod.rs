@@ -13,6 +13,8 @@ mod pipelined_layer;
 
 pub use graphite_gr_context::GraphiteGrContext;
 pub(crate) use graphite_gr_context::default_graphite_gpu_budget;
+#[cfg(feature = "graphite-dawn")]
+pub(crate) use graphite_gr_context::SharedContext;
 #[cfg(feature = "graphite-vulkan")]
 pub(crate) use graphite_gr_context::FrameTarget;
 // The Metal tests use (`gpu/metal/tests.rs`).

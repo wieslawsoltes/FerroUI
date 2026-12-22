@@ -577,6 +577,7 @@ dependencies = [
  "ferroui-controls-treedatagrid",
  "ferroui-controls-webview",
  "ferroui-controls-wizard",
+ "ferroui-dawn",
  "ferroui-dialogs",
  "ferroui-edit",
  "ferroui-harfbuzz",
@@ -2946,6 +2947,7 @@ dependencies = [
  "ferroui-base",
  "ferroui-controls",
  "ferroui-controls-pdf",
+ "ferroui-dawn",
  "ferroui-desktop",
  "ferroui-harfbuzz",
  "ferroui-metal",
@@ -3932,6 +3934,7 @@ version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-controls",
+ "ferroui-dawn",
  "ferroui-harfbuzz",
  "ferroui-headless",
  "ferroui-metal",
@@ -4825,6 +4828,7 @@ version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-controls",
+ "ferroui-dawn",
  "ferroui-desktop",
  "ferroui-direct2d",
  "ferroui-harfbuzz",
