@@ -12,7 +12,7 @@
 //! .NET never gives a weak handle back to its runtime, which promises nothing for one that was freed. So a number FerroUI still has stands
 //! for nothing, or for another object, whose serials are other ones (`managed_object`). It saves making a handle for each element, too.
 
-use crate::managed::{callbacks, forget, leaf};
+use crate::managed::{callbacks, forget, leaf, Made};
 use crate::records::Record;
 use ferroui_base::threading::{Dispatcher, DispatcherPriority};
 use ferroui_capi::{call, ferro_is_ui_thread, ferro_post, FerroHandle, FERRO_OK, RELEASED_AT_ONCE};
@@ -210,9 +210,7 @@ fn release_some(some: &[Released]) -> usize {
     }
     let own = &own[..count];
     ferroui_capi::fetch_all(own);
-    for one in some.iter().filter(|one| one.peer != 0 && !is_opaque(one.handle)) {
-        call(|| forget(one.handle, one.peer as *mut c_void));
-    }
+    call(|| forget(some.iter().filter(|one| !is_opaque(one.handle)).map(|one| (one.handle, one.peer))));
     released + ferroui_capi::release_all(own)
 }
 
@@ -243,6 +241,17 @@ pub extern "C" fn ferro_avalonia_unused_weak() -> *mut c_void {
     UNUSED.with(|unused| unused.borrow_mut().pop()).unwrap_or(std::ptr::null_mut())
 }
 
+/// Gives the records of objects that were made now weak handles nobody uses, as far as there are any. UI thread only.
+pub(crate) fn give_unused(made: &[Made]) {
+    UNUSED.with(|unused| {
+        let mut unused = unused.borrow_mut();
+        for one in made {
+            // SAFETY: a record lives as long as the process.
+            unsafe { &*one.record }.data.set(unused.pop().unwrap_or(std::ptr::null_mut()));
+        }
+    });
+}
+
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
@@ -265,5 +274,49 @@ pub(crate) mod tests {
         ferro_avalonia_release_now();
         assert!(!is_waiting() && record_of(&next.object).is_none());
         assert_eq!(ferro_avalonia_unused_weak() as usize, next.data, "another object gets the weak handle");
+    }
+
+    /// Objects that are made and released together have what each would have alone: a handle, a record, a weak handle nobody else has. Called by the
+    /// test of what needs the UI thread.
+    pub(crate) fn objects_made_together_have_what_one_has() {
+        use crate::managed::{ferro_avalonia_make, Made};
+        use std::collections::HashSet;
+        let class = class("Border", 0);
+        // The first one shows how the others are made.
+        let first = make(class);
+        let alive = crate::records::alive();
+        for count in [1, 3, 64, 200] {
+            let (weak, mut made) = ([8_usize, 16, 24], Vec::<Made>::with_capacity(count));
+            weak.iter().for_each(|weak| reuse(*weak as *mut c_void));
+            // SAFETY: there is room for so many, and as many are written as it says.
+            unsafe {
+                let written = ferro_avalonia_make(class, count as i32, made.as_mut_ptr());
+                assert_eq!(written, count.min(64) as i32);
+                made.set_len(written as usize);
+            }
+            assert_eq!(crate::records::alive(), alive + made.len());
+            // SAFETY: the handles keep the objects, and a record lives as long as the process.
+            let data: Vec<usize> = made.iter().map(|one| unsafe { (*one.record).data.get() } as usize).collect();
+            assert!(weak.iter().rev().zip(&data).all(|(weak, data)| weak == data), "the last one first: {data:?}");
+            for (place, one) in made.iter().enumerate() {
+                // SAFETY: as above.
+                let (object, record) = unsafe { (&*one.object, &*one.record) };
+                assert!(std::ptr::eq(record_of(object).unwrap(), record) && record.is_known.get());
+                assert_eq!(ferroui_capi::known_handle(object), Some(one.handle));
+                record.data.set((1000 + place) as *mut c_void);
+            }
+            assert_eq!(made.iter().map(|one| one.handle).collect::<HashSet<_>>().len(), made.len());
+            // Another object of .NET came for the first one meanwhile, whose record stays until its handle goes.
+            let gone: Vec<Released> = made.iter().enumerate().map(|(place, one)| Released { handle: one.handle, peer: 1000 + place as isize, ..Released::NONE }).collect();
+            // SAFETY: as above.
+            unsafe { (*made[0].record).data.set(8 as *mut c_void) };
+            forget(gone.iter().map(|one| (one.handle, one.peer)));
+            // SAFETY: as above.
+            assert!(made.iter().enumerate().all(|(place, one)| record_of(unsafe { &*one.object }).is_some() == (place == 0)));
+            assert_eq!(gone.chunks(RELEASED_AT_ONCE).map(release_some).sum::<usize>(), made.len());
+            assert_eq!(crate::records::alive(), alive);
+            weak.iter().skip(made.len()).for_each(|_| assert!(!ferro_avalonia_unused_weak().is_null()));
+        }
+        drop(first);
     }
 }

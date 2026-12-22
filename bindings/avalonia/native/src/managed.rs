@@ -15,9 +15,10 @@ pub use crate::managed_calls::*;
 use crate::custom_draw::run_managed_render;
 use crate::managed_object::{Form, ManagedObject};
 use crate::managed_media::slice;
+use crate::managed_resources::ValueForm;
 use crate::managed_selection::ManagedSelection;
 use crate::managed_trees::{tell, DATA_CONTEXT_BEGINS, DATA_CONTEXT_ENDS};
-use crate::records::{give_first_record, give_record, hold, numbered, record_of, take_from, Record};
+use crate::records::{give_first_records, give_record, hold, numbered, record_of, take_from, Record};
 use ferroui_base::collections::FerroList;
 use ferroui_base::controls::{NameScope, NameScopeRef};
 use ferroui_base::input::InputElement;
@@ -27,7 +28,7 @@ use ferroui_base::reactive::Subscription;
 use ferroui_base::styling::{ITemplate, SetterValue};
 use ferroui_base::{refusal, BoxedValue, ChangeHandlerLayer, FerroObject, FerroObjectVTable, FerroProperty, InheritedReaction, InheritedReactions, ObjectType, Rect, Ref, Size, StyledElement, TypeIdentity, TypeInfo, Upcast, Visual, WeakRef};
 use ferroui_capi::{
-    handle_of, object_of, shim, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_INVALID_STATE,
+    call, handle_of, object_of, shim, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_INVALID_STATE,
     FERRO_NULL_POINTER, FERRO_OK, FERRO_TYPE_MISMATCH,
 };
 use ferroui_controls::automation::peers::AutomationPeer;
@@ -40,7 +41,7 @@ use ferroui_controls::presenters::ContentPresenter;
 use ferroui_controls::primitives::{Popup, PopupFlyoutBase, SelectingItemsControl, TemplateAppliedEventArgs, TemplatedControl};
 use ferroui_controls::templates::{IControlTemplate, IDataTemplate, ITemplateOf, ITemplateWithParam, TemplateResult};
 use ferroui_controls::{Application, Control, ItemsControl, ItemsSource, Panel, TopLevel, TreeViewItem, VirtualizingPanel, Window};
-use std::any::TypeId;
+use std::any::{Any, TypeId};
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::ffi::{c_char, c_void};
@@ -408,24 +409,22 @@ fn place_of(container: &Ref<Control>) -> *const c_void {
     std::ptr::from_ref::<FerroObject>((**container).upcast()).cast()
 }
 
-/// .NET is asked only for a class of an application that says it itself (`HOOK_CONTAINERS`).
+/// .NET is asked only for a class of an application that says it itself (`HOOK_CONTAINERS`). An item that is its own container needs none, as in the
+/// original: its panel keeps it, and hides it while it is not seen.
 fn needs_container_slot(this: &ItemsControl, item: &Option<BoxedValue>, index: i32) -> (bool, Option<RecycleKey>) {
-    let own = managed(this.upcast()).filter(|(peer, _)| peer.hooks & HOOK_CONTAINERS != 0);
-    let (needs, key) = match own {
-        Some((peer, calls)) => {
-            let mut key = 0_i64;
-            // SAFETY: as in `measure_slot`.
-            let needs = unsafe { (calls.needs_container)(peer.data, index, &mut key) };
-            (needs, (key != 0).then_some(RecycleKey::Id(key as u64)))
-        }
-        None => (original_table(this).needs_container_override)(this, item, index),
+    let Some((peer, calls)) = managed(this.upcast()).filter(|(peer, _)| peer.hooks & HOOK_CONTAINERS != 0) else {
+        return (original_table(this).needs_container_override)(this, item, index);
     };
-    // An item that is its own container comes from `create_container_slot` as well: the list of the items holds tokens, not elements. It has no
-    // key, so it is never given to another item.
-    if let Some(item) = item.as_ref().filter(|_| !needs).and_then(|item| item.downcast_ref::<ManagedItem>()) {
-        OWN_CONTAINER.with(|last| last.set(item.id));
+    let mut key = 0_i64;
+    // SAFETY: as in `measure_slot`.
+    let needs = unsafe { (calls.needs_container)(peer.data, index, &mut key) };
+    if needs {
+        return (true, (key != 0).then_some(RecycleKey::Id(key as u64)));
     }
-    (true, key.filter(|_| needs))
+    if item.as_ref().and_then(Control::from_boxed).is_none() {
+        ferroui_base::refuse!(State, return (true, None), "An item that is its own container must be a control.");
+    }
+    (false, None)
 }
 
 fn create_container_slot(
@@ -434,14 +433,6 @@ fn create_container_slot(
     index: i32,
     recycle_key: Option<RecycleKey>,
 ) -> Ref<Control> {
-    let is_own = |item: &&BoxedValue| item.downcast_ref::<ManagedItem>().is_some_and(|item| OWN_CONTAINER.with(|last| last.replace(-1)) == item.id);
-    if let Some(item) = item.as_ref().filter(is_own) {
-        let Some(own) = Control::from_boxed(item) else {
-            ferroui_base::refuse!(State, return ContentPresenter::new().upcast(), "An item that is its own container must be a control.")
-        };
-        own.set_value(crate::managed_content::own_container_property(), true);
-        return own;
-    }
     if let Some((peer, calls)) = managed(this.upcast()) {
         // SAFETY: as in `measure_slot`.
         if let Some(control) = control_of(unsafe { (calls.create_container)(peer.data, index) }) {
@@ -465,9 +456,6 @@ fn prepare_container_slot(this: &ItemsControl, container: &Ref<Control>, item: &
     let Some((peer, calls)) = managed(this.upcast()) else {
         return (original_table(this).prepare_container_for_item_override)(this, container, item, index);
     };
-    if is_reused(container) {
-        crate::managed_content::show_container(container, true);
-    }
     let (mut form, mut text) = (Form::default(), [0_u8; 256]);
     // SAFETY: as in `measure_slot`; .NET writes no more than the bytes it is told of.
     let answer = unsafe { (calls.prepare_container)(peer.data, place_of(container), index, &mut form, text.as_mut_ptr(), text.len() as i32) };
@@ -508,21 +496,13 @@ fn container_index_changed_slot(this: &ItemsControl, container: &Ref<Control>, o
     }
 }
 
-/// .NET hears of a container that is not used again, which it keeps no longer, and of others where somebody there does something with them. An item
-/// that is its own container has nothing from the control.
+/// .NET hears of a container that is not used again, which it keeps no longer, and of others where somebody there does something with them.
 fn clear_container_slot(this: &ItemsControl, container: &Ref<Control>) {
-    let own = crate::managed_content::own_container_property();
-    if container.is_set(own.as_property()) {
-        return container.clear_value(own);
-    }
     let is_reused = is_reused(container);
     match managed(this.upcast()).filter(|(peer, _)| !is_reused || peer.hooks & (HOOK_CONTAINERS | HOOK_PREPARED) != 0) {
         // SAFETY: as in `measure_slot`.
         Some((peer, calls)) => unsafe { (calls.clear_container)(peer.data, place_of(container), is_reused) },
         None => (original_table(this).clear_container_for_item_override)(this, container),
-    }
-    if is_reused {
-        crate::managed_content::show_container(container, false);
     }
 }
 
@@ -859,8 +839,11 @@ pub struct Made {
     pub handle: FerroHandle,
 }
 
+/// How many objects are made at most with one call.
+const AT_ONCE: usize = 64;
+
 /// Makes `count` objects of FerroUI for objects of .NET whose class is `class`, and writes where they are to `made`: how many there
-/// are, fewer for a failure, and one of what may not wait until .NET asks for it; the status of the failure where there is none. The record of one has a weak `GCHandle` nobody uses, where there is
+/// are, no more than [`AT_ONCE`], fewer for a failure, and one of what may not wait until .NET asks for it; the status of the failure where there is none. The record of one has a weak `GCHandle` nobody uses, where there is
 /// one, else .NET writes one there. The object of a class
 /// that can not be made is one of the nearest class above it that can. UI thread only.
 ///
@@ -877,19 +860,22 @@ pub unsafe extern "C" fn ferro_avalonia_make(class: *const TypeInfo, count: i32,
     let made_as: &'static TypeInfo = managed.map_or_else(|| unsafe { &*class }, |class| class.made_as);
     // What is no part of a tree, a window or a popup does something when it is made.
     let can_wait = made_as.derives_from(Visual::IDENTITY) && !made_as.derives_from(TopLevel::IDENTITY) && !made_as.derives_from(Popup::IDENTITY);
-    let count = if can_wait { count } else { count.min(1) };
-    let mut ready = 0;
+    let count = count.clamp(0, if can_wait { AT_ONCE as i32 } else { 1 }) as usize;
+    let hooks = managed.and_then(|class| class.hooks.get());
     let is_style = made_as.derives_from(ferroui_base::styling::StyleBase::IDENTITY);
     let is_application = made_as.derives_from(Application::IDENTITY);
-    let connects = needs_connection(made_as) || managed.and_then(|class| class.hooks.get()).unwrap_or(0) & HOOK_SIGNALS != 0;
+    let connects = needs_connection(made_as) || hooks.unwrap_or(0) & HOOK_SIGNALS != 0;
     let before = refusal::count();
+    let mut ready = 0;
     let status = status_of(|| {
         if !can_wait && !PlatformManager::can_make(made_as) {
             return;
         }
-        while ready < count {
-            let maker = managed.and_then(|class| class.maker.get());
-            let object = match maker {
+        let maker = || managed.and_then(|class| class.maker.get());
+        let mut objects = [const { None }; AT_ONCE];
+        let mut count_made = 0;
+        for place in objects.iter_mut().take(count) {
+            let object = match maker() {
                 Some(maker) => {
                     let object = (maker.make)();
                     // SAFETY: the table is the one of the class for what this constructor makes, as `give_table` gave it to the first;
@@ -901,17 +887,26 @@ pub unsafe extern "C" fn ferro_avalonia_make(class: *const TypeInfo, count: i32,
             };
             // One without a part it needs goes, and .NET hears what that is.
             if refusal::since(before) {
-                return;
+                break;
             }
-            let address: *const FerroObject = &*object;
-            let Some(handle) = ferroui_capi::handle_of(object) else { return };
-            // SAFETY: the handle keeps the object.
-            let object = unsafe { &*address };
-            let record = give_first_record(object);
+            // SAFETY: the caller's.
+            unsafe { made.add(count_made).write(Made { object: &*object, record: std::ptr::null(), handle: 0 }) };
+            *place = Some(object);
+            count_made += 1;
+        }
+        // SAFETY: as many are written.
+        let made = unsafe { std::slice::from_raw_parts_mut(made, count_made) };
+        // What each object needs a table for is done for all of them, with one look at each table.
+        if !ferroui_capi::handles_of(&mut objects[..count_made], |place, handle| made[place].handle = handle) {
+            return;
+        }
+        // The first one of a class shows how others are made, or that .NET hears of them in another way.
+        let is_of_class = maker().is_some();
+        give_first_records(made, |object, record| {
             if is_style {
                 crate::managed_styles::connect(object);
             }
-            if let Some(hooks) = managed.and_then(|class| class.hooks.get()).filter(|_| maker.is_some() || class_of(object).is_some()) {
+            if let Some(hooks) = hooks.filter(|_| is_of_class || class_of(object).is_some()) {
                 record.set_hooks(hooks);
                 record.is_known.set(true);
                 if hooks & HOOK_ROOT != 0 {
@@ -921,13 +916,12 @@ pub unsafe extern "C" fn ferro_avalonia_make(class: *const TypeInfo, count: i32,
                     connect(&object.to_ref());
                 }
             }
-            record.data.set(crate::managed_released::ferro_avalonia_unused_weak());
-            if is_application {
-                crate::managed_resources::begin(object);
-            }
-            // SAFETY: the caller's.
-            unsafe { made.add(ready as usize).write(Made { object: address, record, handle }) };
             ready += 1;
+        });
+        crate::managed_released::give_unused(made);
+        if is_application {
+            // SAFETY: the handles keep the objects.
+            made.iter().for_each(|one| crate::managed_resources::begin(unsafe { &*one.object }));
         }
     });
     match (ready, status) {
@@ -950,12 +944,15 @@ pub unsafe extern "C" fn ferro_avalonia_initialized(object: *const FerroObject) 
     status_of(|| element.initialize_if_needed())
 }
 
-/// Forgets the .NET object of an element, whose weak `GCHandle` is `data`: called when .NET releases `handle`, which it holds still. An
-/// element that was shown on after its object was gone may have another one by now, which stays.
-pub(crate) fn forget(handle: FerroHandle, data: *mut c_void) {
+/// Forgets the .NET objects of some elements, for each its handle and the weak `GCHandle` of its object: called when .NET releases the handles, which it
+/// holds still. An element that was shown on after its object was gone may have another one by now, which stays.
+pub(crate) fn forget(gone: impl Iterator<Item = (FerroHandle, isize)>) {
+    // Few are in a table, so mostly there is no block for them.
+    let mut held = Vec::new();
     // The lower half of a handle is the number of the record.
-    if let Some(address) = take_from(handle as u32, data) {
-        forget_held(address);
+    take_from(gone.map(|(handle, data)| (handle as u32, data as *mut c_void)), |address| held.push(address));
+    for address in held {
+        call(|| forget_held(address));
     }
 }
 
@@ -1293,6 +1290,62 @@ pub(crate) fn template_numbered(handle: i64) -> Option<Rc<ManagedTemplate>> {
     ferroui_capi_base::opaque::get_rc(handle as FerroHandle).ok()
 }
 
+/// A template of FerroUI that .NET has read: that of a theme.
+struct ReadTemplate(Rc<dyn IControlTemplate>);
+
+/// The template of a control for a handle: one of .NET, or one of FerroUI that .NET has read.
+pub(crate) fn control_template(handle: i64) -> Option<Rc<dyn IControlTemplate>> {
+    let of_net = template_numbered(handle).map(|template| template as Rc<dyn IControlTemplate>);
+    of_net.or_else(|| Some(ferroui_capi_base::opaque::get_rc::<ReadTemplate>(handle as FerroHandle).ok()?.0.clone()))
+}
+
+/// Writes the template of a control as .NET reads it: its own object, or for one of FerroUI a handle .NET owns, with the address of the template.
+pub(crate) fn write_template(template: &Rc<dyn IControlTemplate>, form: &mut ValueForm) {
+    match template.as_any().and_then(|template| template.downcast_ref::<ManagedTemplate>()) {
+        Some(known) => (form.what, form.value) = (7, known.data as u64),
+        None => {
+            let handle = ferroui_capi_base::opaque::insert_rc(Rc::new(ReadTemplate(template.clone())));
+            (form.what, form.kind, form.value, form.second) = (12, 6, handle, Rc::as_ptr(template).cast::<c_void>() as u64);
+        }
+    }
+}
+
+/// Builds a template of FerroUI that .NET has read for a control: the handle of its root, 0 for none, and in `names` that of its names
+/// ([`ferro_avalonia_name_find`]), which .NET owns. UI thread only.
+///
+/// # Safety
+/// `names` is writable.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_template_build(template: FerroHandle, control: FerroHandle, names: *mut FerroHandle) -> FerroHandle {
+    let mut root = 0;
+    status_of(|| {
+        let control = object_of(control).and_then(|control| control.cast::<TemplatedControl>());
+        let Some((template, control)) = control_template(template as i64).zip(control) else { return };
+        let Some((built, scope)) = template.build(&control).map(TemplateResult::deconstruct) else { return };
+        root = handle_of(built.upcast()).unwrap_or_default();
+        // SAFETY: the caller's.
+        unsafe { *names = ferroui_capi_base::opaque::insert_rc(Rc::new(scope)) };
+    });
+    root
+}
+
+/// The handle of the element with a name in what [`ferro_avalonia_template_build`] built, 0 for none. UI thread only.
+///
+/// # Safety
+/// `name` has `length` bytes.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_name_find(names: FerroHandle, name: *const u8, length: i64) -> FerroHandle {
+    // SAFETY: the caller's.
+    let name = unsafe { slice(name, length) };
+    let mut found = 0;
+    status_of(|| {
+        let names = ferroui_capi_base::opaque::get_rc::<NameScopeRef>(names).ok();
+        let named = names.zip(std::str::from_utf8(name).ok()).and_then(|(names, name)| names.0.find(name));
+        found = named.and_then(handle_of).unwrap_or_default();
+    });
+    found
+}
+
 /// [`managed`] for a template: the object of .NET keeps what that builds, and an element FerroUI made, which has the template of a style, gets one now.
 fn managed_to_build(object: &FerroObject) -> Option<(Peer, &'static ManagedCallbacks)> {
     if peer_of(object).is_none() {
@@ -1328,7 +1381,11 @@ impl ITemplateWithParam<Ref<TemplatedControl>, Option<TemplateResult<Ref<Control
     }
 }
 
-impl IControlTemplate for ManagedTemplate {}
+impl IControlTemplate for ManagedTemplate {
+    fn as_any(&self) -> Option<&dyn Any> {
+        Some(self)
+    }
+}
 
 /// A template of .NET for one part of a control, as a focus adorner or the panel of its items: the object of .NET has what it builds.
 pub(crate) struct PartTemplate {
@@ -1366,11 +1423,12 @@ impl IWindowDrawnDecorationsTemplate for PartTemplate {
 /// What a template of .NET, by its handle, is in a setter for a property of FerroUI: one value for all elements, or for a part of a control a template of its own
 /// for each. `None`: the property takes no template, or needs one.
 pub(crate) fn template_in_setter(own: &'static FerroProperty, handle: i64) -> Option<SetterValue> {
-    let template = template_numbered(handle)?;
     let of = own.property_type();
     if of == TypeId::of::<Option<Rc<dyn IControlTemplate>>>() {
-        Some(SetterValue::Value(Rc::new(Some(template as Rc<dyn IControlTemplate>))))
-    } else if of == TypeId::of::<Option<Rc<dyn IDataTemplate>>>() {
+        return Some(SetterValue::Value(Rc::new(Some(control_template(handle)?))));
+    }
+    let template = template_numbered(handle)?;
+    if of == TypeId::of::<Option<Rc<dyn IDataTemplate>>>() {
         Some(SetterValue::Value(Rc::new(Some(template as Rc<dyn IDataTemplate>))))
     } else {
         Some(SetterValue::Template(Rc::new(PartSetter { template, of })))
@@ -1553,8 +1611,6 @@ ferroui_base::ferro_thread_local! {
     /// The items that leave with the change .NET tells now, by their owner.
     static LEAVING: RefCell<Addresses<Vec<ManagedItem>>> = RefCell::new(Addresses::default());
     static NEXT_ITEM: Cell<i64> = const { Cell::new(0) };
-    /// The item that was asked for last and is its own container.
-    static OWN_CONTAINER: Cell<i64> = const { Cell::new(-1) };
     /// The places of the items .NET wants to be selected when a control gets its items.
     static WANTED: RefCell<Vec<i32>> = const { RefCell::new(Vec::new()) };
     /// Where the item was that was looked for last.

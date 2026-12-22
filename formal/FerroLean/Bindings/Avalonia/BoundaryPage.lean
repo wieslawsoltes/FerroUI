@@ -11,6 +11,7 @@ import FerroLean.Bindings.Avalonia.BoundaryRanking
 namespace FerroLean.Bindings.Avalonia.BoundaryPage
 open BoundaryMap BoundaryPlan BoundaryPlaces BoundaryTexts BoundaryRules BoundaryRanking BoundaryDiagrams
 open CostModel OperationCosts LoadsAndWeights Operations
+open BoundaryPlaceForms (CodePlace)
 
 def sideText : Side → String | .rust => "FerroUI" | .net => ".NET"
 def wayText : Way → String
