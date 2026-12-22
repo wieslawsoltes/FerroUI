@@ -82,8 +82,8 @@ pub use ferro_property::{
 };
 #[doc(hidden)]
 pub use ferro_property::{
-    __property_first_use, __NoPropertyValueType, __NoValueMarkup, __RegisterPropertyValueType, __RegisterValueMarkup,
-    __ValueMarkupProbe,
+    __property_first_use, __FirstUse, __NoValueConversions, __NoValueMarkup, __PropertyProbe, __UsedValueType,
+    __ValueConversions, __ValueMarkup,
 };
 pub use ferro_property_changed_event_args::{FerroPropertyChangedEventArgs, OwnedFerroPropertyChangedEventArgs};
 pub use property_change_handler::PropertyChangeHandler;

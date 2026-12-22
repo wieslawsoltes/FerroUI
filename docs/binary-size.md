@@ -2434,6 +2434,12 @@ What changed, in the order of the bytes:
   them. A property of a class and a value type is a view of the one of the value type: 122 of them had the construction written out. A read
   or a write on an object whose class declared the property asks nothing, where it compared the bases before; on a derived class it is one
   search where it was one search and two walks over the bases. Estimated 230 kB.
+- **The first use of a property is a description.** 1,791 accessors had 357 kB in their first call: the initialisation of the class, the
+  second look at the cell, ten options with their defaults, the write of the cell and the registration of the type of the values, about 200
+  bytes each. `__property_first_use` of an accessor now gives the cell it has in a register anyway, the class, the function that registers
+  and what the type of the values has to one function for all. A property with a default value and nothing else, as four in five are, names
+  its class, its name and the value; the options are written once for each storage type. The inlined part of an accessor is what it was:
+  the read of the cell and a call. Estimated 200 kB.
 
 **Exported functions.** 1,754 functions of the C ABI had 1.23 MB of code and their closures 0.24 MB: a function that reads one property had
 1,100 bytes, of which most found the object, gave a handle, or made a text for a failure. These are one function each now (`shim.rs`,
