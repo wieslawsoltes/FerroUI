@@ -143,8 +143,11 @@ impl Cursor {
         if let Some(cursor) = DEFAULT_CURSOR.with(|cursor| cursor.borrow().clone()) {
             return cursor;
         }
+        let before = crate::refusal::count();
         let cursor = Cursor::new(StandardCursorType::Arrow);
-        DEFAULT_CURSOR.with(|slot| *slot.borrow_mut() = Some(cursor.clone()));
+        if !crate::refusal::since(before) {
+            DEFAULT_CURSOR.with(|slot| *slot.borrow_mut() = Some(cursor.clone()));
+        }
         cursor
     }
 
