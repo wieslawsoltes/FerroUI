@@ -11,6 +11,7 @@ import FerroLean.Bindings.Avalonia.FinalizerOwner
 import FerroLean.Bindings.Avalonia.Followed
 import FerroLean.Bindings.Avalonia.Islands
 import FerroLean.Bindings.Avalonia.JoinedTurns
+import FerroLean.Bindings.Avalonia.TurnsWait
 import FerroLean.Bindings.Avalonia.ListsFollowed
 import FerroLean.Bindings.Avalonia.ObjectPlaceResults
 import FerroLean.Bindings.Avalonia.OneTreeLaws
@@ -212,9 +213,11 @@ def placesOf : Area → Places
       code := [interop "FerroJobs" "FerroJobs", interop "FerroJobs" "Place", interop "FerroJobs" "GoesOn", ⟨"src/FerroUI.Base/threading/dispatcher_priority_queue.rs", "close_turns"⟩,
         base "Threading" "FerroJobQueue"]
       tests := ["TestThreading", "TestOneQueue"]
-      laws := [``JoinedTurns.the_same_jobs_run, ``JoinedTurns.one_less_is_the_next_turn, ``JoinedTurns.joined_across_a_job_it_is_too_early]
+      laws := [``JoinedTurns.the_same_jobs_run, ``JoinedTurns.one_less_is_the_next_turn, ``JoinedTurns.joined_across_a_job_it_is_too_early,
+        ``TurnsWait.no_job_is_forgotten, ``TurnsWait.without_another_turn_one_is_forgotten]
       costs := [``JoinedTurns.one_call_for_a_row]
-      contracts := ["job_stays_in_net", "joined_at_the_same_priority", "one_more_is_written", "closed_by_what_comes_after", "next_one_at_once", "first_of_its_priority"] }
+      contracts := ["job_stays_in_net", "joined_at_the_same_priority", "one_more_is_written", "closed_by_what_comes_after", "next_one_at_once", "first_of_its_priority",
+        "a_turn_is_given_again", "turns_wait_and_come_back"] }
   | .release => {
       code := [native "managed_released" "ferro_avalonia_release_later", native "managed_released" "take_back", interop "FerroElements" "Look"]
       tests := ["TestRound3Regressions", "TestElementsThatLeft"]

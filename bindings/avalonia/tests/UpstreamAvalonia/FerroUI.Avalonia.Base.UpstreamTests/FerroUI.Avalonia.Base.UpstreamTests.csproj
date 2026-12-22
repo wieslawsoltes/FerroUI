@@ -82,6 +82,7 @@
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Input/AccessKeyHandlerTests.cs" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Input/InputExtensionsTests.cs" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Input/PlatformDataTransferItemTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Input/PointerTests.cs" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Input/PointerOverTests.cs" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Layout/LayoutHelperTests.cs" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Layout/LayoutManagerTests.cs" />

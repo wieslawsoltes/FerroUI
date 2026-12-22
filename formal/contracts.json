@@ -61084,6 +61084,18 @@
       "law": "FerroLean.Bindings.Avalonia.JoinedTurns.the_same_jobs_run"
     },
     {
+      "id": "avalonia.dispatcher.a_turn_is_given_again",
+      "file": "bindings/avalonia/src/Avalonia.Base/Runtime/ThreadingRuntime.cs",
+      "pattern": "if \\(job\\.Priority\\.Value > least && dispatcher\\.CheckAccess\\(\\)\\) Place\\(least\\);\\s*_jobs\\.Dequeue\\(\\);",
+      "law": "FerroLean.Bindings.Avalonia.TurnsWait.without_another_turn_one_is_forgotten"
+    },
+    {
+      "id": "avalonia.dispatcher.turns_wait_and_come_back",
+      "file": "bindings/avalonia/native/src/managed_jobs.rs",
+      "pattern": "for priority in waiting \\{\\s*self\\.dispatcher\\.post_turn\\(priority\\);",
+      "law": "FerroLean.Bindings.Avalonia.TurnsWait.no_job_is_forgotten"
+    },
+    {
       "id": "avalonia.dispatcher.joined_at_the_same_priority",
       "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroJobs.cs",
       "pattern": "\\(seen >> 24 & 0x7F\\) == \\(uint\\)\\(priority - _places\\.First \\+ 1\\)",
