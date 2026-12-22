@@ -16,6 +16,7 @@ pub(crate) mod skia_gpu_render_target;
 
 pub use i_gl_skia_specific_options_feature::IGlSkiaSpecificOptionsFeature;
 pub use i_skia_gpu::{ISkiaGpu, ISkiaSurface, ScopedGrContext};
+pub(crate) use i_skia_gpu_factory::sort_factories_in_place;
 pub use i_skia_gpu_factory::{
     has_gpu_factory, register_gpu_factory, registered_gpu_factories, ISkiaGpuFactory,
     SkiaGpuCreateOptions, SkiaGpuFactoryCapabilities,

@@ -61,6 +61,26 @@ pub trait ISkiaGpuFactory: Send + Sync + 'static {
 
 static GPU_FACTORIES: RwLock<Vec<Arc<dyn ISkiaGpuFactory>>> = RwLock::new(Vec::new());
 
+/// Insertion-sorts GPU factories in descending `priority()` order, breaking ties by ascending
+/// `id()`. Keeps binary size compact by avoiding `core::slice::sort::stable` for small factory
+/// slices.
+pub(crate) fn sort_factories_in_place(factories: &mut [Arc<dyn ISkiaGpuFactory>]) {
+    for i in 1..factories.len() {
+        let mut j = i;
+        while j > 0 {
+            let prev = &factories[j - 1];
+            let curr = &factories[j];
+            let out_of_order = prev.priority() < curr.priority()
+                || (prev.priority() == curr.priority() && prev.id() > curr.id());
+            if !out_of_order {
+                break;
+            }
+            factories.swap(j - 1, j);
+            j -= 1;
+        }
+    }
+}
+
 /// Registers a process-wide [`ISkiaGpuFactory`].
 ///
 /// Factories are deduplicated by [`ISkiaGpuFactory::id`] and kept sorted in descending
@@ -72,7 +92,7 @@ pub fn register_gpu_factory(factory: Arc<dyn ISkiaGpuFactory>) {
     } else {
         factories.push(factory);
     }
-    factories.sort_by(|a, b| b.priority().cmp(&a.priority()).then_with(|| a.id().cmp(b.id())));
+    sort_factories_in_place(&mut factories);
 }
 
 /// Returns a snapshot of all process-wide registered [`ISkiaGpuFactory`] instances in priority
@@ -88,4 +108,49 @@ pub fn has_gpu_factory(predicate: impl Fn(SkiaGpuFactoryCapabilities) -> bool) -
         .unwrap_or_else(PoisonError::into_inner)
         .iter()
         .any(|factory| predicate(factory.capabilities()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    struct DummyFactory {
+        id: &'static str,
+        priority: i32,
+    }
+
+    impl ISkiaGpuFactory for DummyFactory {
+        fn id(&self) -> &'static str {
+            self.id
+        }
+
+        fn priority(&self) -> i32 {
+            self.priority
+        }
+
+        fn capabilities(&self) -> SkiaGpuFactoryCapabilities {
+            SkiaGpuFactoryCapabilities::default()
+        }
+
+        fn try_create_gpu(
+            &self,
+            _graphics_context: &Rc<dyn IPlatformGraphicsContext>,
+            _options: SkiaGpuCreateOptions,
+        ) -> Option<Rc<dyn ISkiaGpu>> {
+            None
+        }
+    }
+
+    #[test]
+    fn sort_factories_orders_by_descending_priority_then_ascending_id() {
+        let mut factories: Vec<Arc<dyn ISkiaGpuFactory>> = vec![
+            Arc::new(DummyFactory { id: "ganesh-gl", priority: 100 }),
+            Arc::new(DummyFactory { id: "graphite-vulkan", priority: 200 }),
+            Arc::new(DummyFactory { id: "graphite-dawn", priority: 300 }),
+            Arc::new(DummyFactory { id: "graphite-metal", priority: 200 }),
+        ];
+        sort_factories_in_place(&mut factories);
+        let ids: Vec<&str> = factories.iter().map(|f| f.id()).collect();
+        assert_eq!(ids, vec!["graphite-dawn", "graphite-metal", "graphite-vulkan", "ganesh-gl"]);
+    }
 }

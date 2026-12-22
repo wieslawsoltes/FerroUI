@@ -2,9 +2,7 @@
 //! standalone [`GraphiteDawnContext`], and the shared native Dawn device/surface runtime bridge
 //! (`NativeDawnDevice`, `NativeDawnDeviceFactory`, `NativeDawnSurface`).
 
-use ferroui_dawn::{
-    DawnTextureAspect, DawnTextureFormat, DawnTextureInfo, IDawnPlatformGraphicsContext,
-};
+use ferroui_dawn::{DawnTextureFormat, DawnTextureInfo, IDawnPlatformGraphicsContext};
 use ferroui_skia_graphite::AsyncReadPixelsResult;
 use skia_safe::gpu::graphite::{self, InsertRecordingInfo};
 use skia_safe::{ColorSpace, ColorType, ImageInfo, Surface, SurfaceProps};
@@ -30,6 +28,7 @@ mod dawn_ffi {
         ),
     >;
 
+    #[cfg(ferro_skia_graphite_dawn)]
     unsafe extern "C" {
         pub(super) fn C_Dawn_SetNativeProcs() -> bool;
         pub(super) fn C_Dawn_DeviceTick(wgpu_device: *mut c_void);
@@ -180,6 +179,181 @@ mod dawn_ffi {
 
         #[cfg(not(target_os = "emscripten"))]
         pub(super) fn C_Dawn_NativeSurfaceUnconfigure(wgpu_surface: *mut c_void);
+    }
+
+    /// Fail-closed stubs when `skia-bindings` was built without `FERROUI_SKIA_DAWN=1`
+    /// (`DEP_SKIA_GRAPHITE_DAWN != "1"`), so `--workspace` builds and unit tests link cleanly.
+    #[cfg(not(ferro_skia_graphite_dawn))]
+    #[allow(dead_code, non_snake_case, clippy::too_many_arguments)]
+    pub(super) use stubs::*;
+
+    #[cfg(not(ferro_skia_graphite_dawn))]
+    #[allow(dead_code, non_snake_case, clippy::too_many_arguments)]
+    mod stubs {
+        use super::AsyncReadCallback;
+        use std::ffi::{c_int, c_void};
+
+        pub(in super::super) unsafe fn C_Dawn_SetNativeProcs() -> bool {
+            false
+        }
+
+        pub(in super::super) unsafe fn C_Dawn_DeviceTick(_wgpu_device: *mut c_void) {}
+
+        pub(in super::super) unsafe fn C_Dawn_InstanceProcessEvents(_wgpu_instance: *mut c_void) {}
+
+        pub(in super::super) unsafe fn C_Dawn_InstanceWaitAny(
+            _wgpu_instance: *mut c_void,
+            _future_id: u64,
+            _timeout_ns: u64,
+        ) -> u32 {
+            3 // WGPUWaitStatus_Error
+        }
+
+        pub(in super::super) unsafe fn C_Dawn_NativeQueueWaitIdle(
+            _wgpu_instance: *mut c_void,
+            _wgpu_queue: *mut c_void,
+        ) -> bool {
+            false
+        }
+
+        pub(in super::super) unsafe fn C_Dawn_ReleaseObject(_kind: u32, _object: *mut c_void) {}
+
+        pub(in super::super) unsafe fn C_Graphite_MakeDawnContext(
+            _wgpu_instance: *mut c_void,
+            _wgpu_device: *mut c_void,
+            _wgpu_queue: *mut c_void,
+            _yielding: bool,
+            _options: *const skia_bindings::skgpu_graphite_ContextOptions,
+        ) -> *mut skia_bindings::skgpu_graphite_Context {
+            std::ptr::null_mut()
+        }
+
+        pub(in super::super) unsafe fn C_Context_asyncReadPixels(
+            _context: *mut skia_bindings::skgpu_graphite_Context,
+            _surface: *mut skia_bindings::SkSurface,
+            _dst_info: *const skia_bindings::SkImageInfo,
+            _src_x: c_int,
+            _src_y: c_int,
+            callback: AsyncReadCallback,
+            user_context: *mut c_void,
+        ) {
+            if let Some(cb) = callback {
+                // SAFETY: invokes caller's fail-closed callback so boxed `user_context` is freed
+                // and async readback callers never hang when Dawn shims are unavailable.
+                unsafe { cb(user_context, false, std::ptr::null(), 0, 0, 0) };
+            }
+        }
+
+        #[cfg(not(target_os = "emscripten"))]
+        pub(in super::super) unsafe fn C_Dawn_NativeCreateDevice(
+            _backend_type: u32,
+            _power_preference: u32,
+            _enable_validation: bool,
+            _allow_unsafe_apis: bool,
+            _out_instance: *mut *mut c_void,
+            _out_adapter: *mut *mut c_void,
+            _out_device: *mut *mut c_void,
+            _out_queue: *mut *mut c_void,
+            _out_backend_type: *mut u32,
+            _out_vendor_id: *mut u32,
+            _out_device_id: *mut u32,
+            _out_max_texture_dim_2d: *mut u32,
+        ) -> bool {
+            false
+        }
+
+        #[cfg(not(target_os = "emscripten"))]
+        pub(in super::super) unsafe fn C_Dawn_NativeDeviceIsLost(_wgpu_device: *mut c_void) -> bool {
+            true
+        }
+
+        #[cfg(not(target_os = "emscripten"))]
+        pub(in super::super) unsafe fn C_Dawn_NativeCreateOffscreenTexture(
+            _wgpu_device: *mut c_void,
+            _width: u32,
+            _height: u32,
+            _wgpu_format: u32,
+            _wgpu_usage: u64,
+        ) -> *mut c_void {
+            std::ptr::null_mut()
+        }
+
+        #[cfg(not(target_os = "emscripten"))]
+        pub(in super::super) unsafe fn C_Dawn_NativeCreateSurfaceMetalLayer(
+            _wgpu_instance: *mut c_void,
+            _ca_metal_layer: *mut c_void,
+        ) -> *mut c_void {
+            std::ptr::null_mut()
+        }
+
+        #[cfg(not(target_os = "emscripten"))]
+        pub(in super::super) unsafe fn C_Dawn_NativeCreateSurfaceWin32Hwnd(
+            _wgpu_instance: *mut c_void,
+            _hinstance: *mut c_void,
+            _hwnd: *mut c_void,
+        ) -> *mut c_void {
+            std::ptr::null_mut()
+        }
+
+        #[cfg(not(target_os = "emscripten"))]
+        pub(in super::super) unsafe fn C_Dawn_NativeCreateSurfaceXlib(
+            _wgpu_instance: *mut c_void,
+            _display: *mut c_void,
+            _window: u64,
+        ) -> *mut c_void {
+            std::ptr::null_mut()
+        }
+
+        #[cfg(not(target_os = "emscripten"))]
+        pub(in super::super) unsafe fn C_Dawn_NativeCreateSurfaceWayland(
+            _wgpu_instance: *mut c_void,
+            _wl_display: *mut c_void,
+            _wl_surface: *mut c_void,
+        ) -> *mut c_void {
+            std::ptr::null_mut()
+        }
+
+        #[cfg(not(target_os = "emscripten"))]
+        pub(in super::super) unsafe fn C_Dawn_NativeCreateSurfaceAndroid(
+            _wgpu_instance: *mut c_void,
+            _a_native_window: *mut c_void,
+        ) -> *mut c_void {
+            std::ptr::null_mut()
+        }
+
+        #[cfg(not(target_os = "emscripten"))]
+        pub(in super::super) unsafe fn C_Dawn_NativeSurfaceConfigure(
+            _wgpu_surface: *mut c_void,
+            _wgpu_device: *mut c_void,
+            _width: u32,
+            _height: u32,
+            _wgpu_format: u32,
+            _wgpu_usage: u64,
+            _present_mode: u32,
+            _alpha_mode: u32,
+        ) -> bool {
+            false
+        }
+
+        #[cfg(not(target_os = "emscripten"))]
+        pub(in super::super) unsafe fn C_Dawn_NativeSurfaceGetCurrentTexture(
+            _wgpu_surface: *mut c_void,
+            out_status: *mut u32,
+        ) -> *mut c_void {
+            if !out_status.is_null() {
+                // SAFETY: caller provides a writable status out-parameter.
+                unsafe { *out_status = 5 }; // Lost/Error
+            }
+            std::ptr::null_mut()
+        }
+
+        #[cfg(not(target_os = "emscripten"))]
+        pub(in super::super) unsafe fn C_Dawn_NativeSurfacePresent(_wgpu_surface: *mut c_void) -> bool {
+            false
+        }
+
+        #[cfg(not(target_os = "emscripten"))]
+        pub(in super::super) unsafe fn C_Dawn_NativeSurfaceUnconfigure(_wgpu_surface: *mut c_void) {}
     }
 }
 
@@ -338,32 +512,56 @@ pub(crate) fn color_type_for_dawn_format(format: DawnTextureFormat) -> ColorType
 }
 
 /// Wraps a [`DawnTextureInfo`] into a Skia Graphite [`graphite::BackendTexture`] via the opaque
-/// `C_BackendTextures_MakeDawn*` shims.
+/// `C_BackendTextures_MakeDawn*` shims. Returns an invalid default `BackendTexture` when
+/// `skia-bindings` was built without `FERROUI_SKIA_DAWN=1`.
 pub fn graphite_backend_texture(info: &DawnTextureInfo) -> graphite::BackendTexture {
-    let mut texture = graphite::BackendTexture::new();
-    // SAFETY: `texture` is a valid default-constructed `BackendTexture`; we destroy it in place
-    // and placement-new the Dawn backend texture (identical to `graphite_vulkan.rs`). The caller
-    // guarantees the underlying `WGPUTexture` or `WGPUTextureView` outlives any wrapped surface.
-    unsafe {
-        let native = (&mut texture as *mut graphite::BackendTexture)
-            .cast::<skia_bindings::skgpu_graphite_BackendTexture>();
-        skia_bindings::C_BackendTexture_destruct(native);
+    #[cfg(not(ferro_skia_graphite_dawn))]
+    {
+        let _ = info;
+        graphite::BackendTexture::new()
+    }
+    #[cfg(ferro_skia_graphite_dawn)]
+    {
+        use ferroui_dawn::DawnTextureAspect;
+        let mut texture = graphite::BackendTexture::new();
+        // SAFETY: `texture` is a valid default-constructed `BackendTexture`; we destroy it in place
+        // and placement-new the Dawn backend texture (identical to `graphite_vulkan.rs`). The caller
+        // guarantees the underlying `WGPUTexture` or `WGPUTextureView` outlives any wrapped surface.
+        unsafe {
+            let native = (&mut texture as *mut graphite::BackendTexture)
+                .cast::<skia_bindings::skgpu_graphite_BackendTexture>();
+            skia_bindings::C_BackendTexture_destruct(native);
 
-        let sample_count = info.sample_count.clamp(1, u8::MAX as u32) as u8;
-        let mipmapped = info.mip_level_count > 1;
-        let raw_format = info.format.as_raw();
-        let raw_view_format = info.effective_view_format().as_raw();
-        let raw_usage = info.usage.bits();
-        let raw_aspect = info.aspect.as_raw();
+            let sample_count = info.sample_count.clamp(1, u8::MAX as u32) as u8;
+            let mipmapped = info.mip_level_count > 1;
+            let raw_format = info.format.as_raw();
+            let raw_view_format = info.effective_view_format().as_raw();
+            let raw_usage = info.usage.bits();
+            let raw_aspect = info.aspect.as_raw();
 
-        if info.texture_handle != 0 {
-            let is_simple_texture = info.aspect == DawnTextureAspect::All
-                && info.slice == 0
-                && raw_view_format == raw_format;
-            if is_simple_texture {
-                dawn_ffi::C_BackendTextures_MakeDawn(native, info.texture_ptr());
-            } else {
-                dawn_ffi::C_BackendTextures_MakeDawnWithInfo(
+            if info.texture_handle != 0 {
+                let is_simple_texture = info.aspect == DawnTextureAspect::All
+                    && info.slice == 0
+                    && raw_view_format == raw_format;
+                if is_simple_texture {
+                    dawn_ffi::C_BackendTextures_MakeDawn(native, info.texture_ptr());
+                } else {
+                    dawn_ffi::C_BackendTextures_MakeDawnWithInfo(
+                        native,
+                        info.pixel_size.width,
+                        info.pixel_size.height,
+                        sample_count,
+                        mipmapped,
+                        raw_format,
+                        raw_view_format,
+                        raw_usage,
+                        raw_aspect,
+                        info.slice,
+                        info.texture_ptr(),
+                    );
+                }
+            } else if info.texture_view_handle != 0 {
+                dawn_ffi::C_BackendTextures_MakeDawnTextureView(
                     native,
                     info.pixel_size.width,
                     info.pixel_size.height,
@@ -374,29 +572,15 @@ pub fn graphite_backend_texture(info: &DawnTextureInfo) -> graphite::BackendText
                     raw_usage,
                     raw_aspect,
                     info.slice,
-                    info.texture_ptr(),
+                    info.texture_view_ptr(),
                 );
+            } else {
+                // Re-construct an invalid default `BackendTexture` so Drop runs on initialized memory.
+                dawn_ffi::C_BackendTextures_MakeDawn(native, std::ptr::null_mut());
             }
-        } else if info.texture_view_handle != 0 {
-            dawn_ffi::C_BackendTextures_MakeDawnTextureView(
-                native,
-                info.pixel_size.width,
-                info.pixel_size.height,
-                sample_count,
-                mipmapped,
-                raw_format,
-                raw_view_format,
-                raw_usage,
-                raw_aspect,
-                info.slice,
-                info.texture_view_ptr(),
-            );
-        } else {
-            // Re-construct an invalid default `BackendTexture` so Drop runs on initialized memory.
-            dawn_ffi::C_BackendTextures_MakeDawn(native, std::ptr::null_mut());
         }
+        texture
     }
-    texture
 }
 
 struct AsyncReadBox {

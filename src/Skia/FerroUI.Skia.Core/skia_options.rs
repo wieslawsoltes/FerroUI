@@ -40,22 +40,24 @@ pub enum SkiaGpuBackendPreference {
 impl SkiaGpuBackendPreference {
     /// Parses an environment-variable backend selector (`auto`, `graphite`, `ganesh`, `dawn`).
     #[doc(hidden)]
+    #[inline(never)]
     pub fn from_env_str(value: &str) -> Option<Self> {
-        let trimmed = value.trim();
-        if trimmed.eq_ignore_ascii_case("auto") || trimmed.eq_ignore_ascii_case("default") {
-            Some(Self::Auto)
-        } else if trimmed.eq_ignore_ascii_case("graphite") {
-            Some(Self::Graphite)
-        } else if trimmed.eq_ignore_ascii_case("ganesh") {
-            Some(Self::Ganesh)
-        } else if trimmed.eq_ignore_ascii_case("dawn")
-            || trimmed.eq_ignore_ascii_case("webgpu")
-            || trimmed.eq_ignore_ascii_case("graphite-dawn")
-        {
-            Some(Self::Dawn)
-        } else {
-            None
+        const ENTRIES: &[(&str, SkiaGpuBackendPreference)] = &[
+            ("auto", SkiaGpuBackendPreference::Auto),
+            ("default", SkiaGpuBackendPreference::Auto),
+            ("graphite", SkiaGpuBackendPreference::Graphite),
+            ("ganesh", SkiaGpuBackendPreference::Ganesh),
+            ("dawn", SkiaGpuBackendPreference::Dawn),
+            ("webgpu", SkiaGpuBackendPreference::Dawn),
+            ("graphite-dawn", SkiaGpuBackendPreference::Dawn),
+        ];
+        let trimmed = value.trim_ascii();
+        for &(name, preference) in ENTRIES {
+            if trimmed.eq_ignore_ascii_case(name) {
+                return Some(preference);
+            }
         }
+        None
     }
 
     /// Resolves the effective preference given an explicit option value and

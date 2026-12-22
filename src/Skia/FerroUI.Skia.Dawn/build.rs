@@ -13,12 +13,7 @@ fn main() {
     }
 
     println!("cargo:rustc-check-cfg=cfg(ferro_skia_graphite_dawn)");
-    println!("cargo:rustc-cfg=ferro_skia_graphite_dawn");
-
-    if env::var("DEP_SKIA_GRAPHITE_DAWN").as_deref() != Ok("1") {
-        println!(
-            "cargo:warning=ferroui-skia-dawn requires FerroUI's patched skia-bindings built with \
-             `FERROUI_SKIA_DAWN=1` (or `skia-bindings/dawn`) to link Dawn shims"
-        );
+    if env::var("DEP_SKIA_GRAPHITE_DAWN").as_deref() == Ok("1") {
+        println!("cargo:rustc-cfg=ferro_skia_graphite_dawn");
     }
 }

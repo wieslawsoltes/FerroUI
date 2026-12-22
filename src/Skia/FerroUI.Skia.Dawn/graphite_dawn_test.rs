@@ -1,31 +1,16 @@
 //! Integration and live GPU tests for Skia Graphite on Google Dawn (`#2416`).
 
 use ferroui_base::platform::{
-    IOptionalFeatureProvider, IPlatformGraphics, IPlatformGraphicsContext,
-    IPlatformRenderInterface, PlatformRenderTargetState, RenderTargetSceneInfo,
+    IOptionalFeatureProvider, IPlatformRenderInterface,
 };
-use ferroui_base::platform::surfaces::{IPlatformRenderSurface, IPlatformRenderSurfaceRenderTarget};
 use ferroui_base::reactive::IDisposable;
-use ferroui_base::PixelSize;
-use ferroui_dawn::{
-    DawnBackendType, DawnContext, DawnError, DawnOffscreenTexture, DawnOptions,
-    DawnPlatformGraphics, DawnPlatformSpecificOptions, DawnTextureFormat, DawnTextureInfo,
-    DawnTextureUsage, IDawnDevice, IDawnPlatformGraphicsContext, IDawnRenderSession,
-    IDawnRenderTarget, IDawnRenderTargetPlatformSurface,
-};
-use ferroui_skia_core::gpu::ISkiaGrContext;
+use ferroui_dawn::{DawnBackendType, DawnContext, IDawnDevice, IDawnPlatformGraphicsContext};
 use ferroui_skia_core::{PlatformRenderInterface, SkiaGpuBackendPreference, SkiaOptions};
-use ferroui_skia_dawn::{
-    graphite_backend_texture, selects_dawn, AsyncReadPixelsResult, GraphiteDawnContext,
-    GraphiteDawnSkiaGpu,
-};
-use skia_safe::gpu::graphite;
-use skia_safe::{AlphaType, Color, ColorSpace, ColorType, ImageInfo, Paint, Rect, SurfaceProps};
+use ferroui_skia_dawn::{selects_dawn, GraphiteDawnSkiaGpu};
 use std::any::{Any, TypeId};
-use std::cell::Cell;
 use std::ffi::c_void;
 use std::rc::Rc;
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 
 #[test]
 fn selects_dawn_and_options_backend_override() {
@@ -107,12 +92,31 @@ fn try_new_returns_none_for_null_dawn_handles() {
     assert!(GraphiteDawnSkiaGpu::try_new(dawn_ctx, None).is_none());
 }
 
-#[cfg(not(target_os = "emscripten"))]
+#[cfg(all(ferro_skia_graphite_dawn, not(target_os = "emscripten")))]
 mod live_native_gpu_tests {
     use super::*;
-    use ferroui_skia_dawn::{
-        create_native_dawn_context, NativeDawnDevice, NativeDawnDeviceFactory,
+    use ferroui_base::platform::{
+        IPlatformGraphics, IPlatformGraphicsContext, PlatformRenderTargetState,
+        RenderTargetSceneInfo,
     };
+    use ferroui_base::platform::surfaces::{
+        IPlatformRenderSurface, IPlatformRenderSurfaceRenderTarget,
+    };
+    use ferroui_base::PixelSize;
+    use ferroui_dawn::{
+        DawnError, DawnOffscreenTexture, DawnOptions, DawnPlatformGraphics,
+        DawnPlatformSpecificOptions, DawnTextureFormat, DawnTextureInfo, DawnTextureUsage,
+        IDawnRenderSession, IDawnRenderTarget, IDawnRenderTargetPlatformSurface,
+    };
+    use ferroui_skia_core::gpu::ISkiaGrContext;
+    use ferroui_skia_dawn::{
+        create_native_dawn_context, graphite_backend_texture, AsyncReadPixelsResult,
+        GraphiteDawnContext, NativeDawnDevice, NativeDawnDeviceFactory,
+    };
+    use skia_safe::gpu::graphite;
+    use skia_safe::{AlphaType, Color, ColorSpace, ColorType, ImageInfo, Paint, Rect, SurfaceProps};
+    use std::cell::Cell;
+    use std::sync::Mutex;
 
     fn wait_for_async_read(
         gpu: &GraphiteDawnSkiaGpu,

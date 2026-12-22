@@ -202,18 +202,28 @@ pub(super) fn has_unfinished_gpu_work(_context: &graphite::Context) -> bool {
 /// with zero subsequent frames.
 #[cfg(not(target_os = "emscripten"))]
 fn schedule_idle_context_cleanup(context: Weak<SharedContext>) {
-    use std::sync::mpsc::{self, SyncSender};
-    use std::sync::OnceLock;
-    static RECLAIMER: OnceLock<SyncSender<Weak<SharedContext>>> = OnceLock::new();
-    let tx = RECLAIMER.get_or_init(|| {
-        let (tx, rx) = mpsc::sync_channel::<Weak<SharedContext>>(32);
+    use std::sync::{Condvar, Mutex, OnceLock};
+    static RECLAIMER: OnceLock<Arc<(Mutex<Option<Weak<SharedContext>>>, Condvar)>> = OnceLock::new();
+    let state = RECLAIMER.get_or_init(|| {
+        let pair = Arc::new((Mutex::new(None::<Weak<SharedContext>>), Condvar::new()));
+        let worker = Arc::clone(&pair);
         let _ = std::thread::Builder::new()
             .name("ferroui-skia-reclaim".into())
             .spawn(move || {
-                while let Ok(mut pending) = rx.recv() {
+                let (lock, cvar) = &*worker;
+                loop {
+                    let mut pending = {
+                        let mut slot = lock.lock().unwrap_or_else(|e| e.into_inner());
+                        loop {
+                            if let Some(ctx) = slot.take() {
+                                break ctx;
+                            }
+                            slot = cvar.wait(slot).unwrap_or_else(|e| e.into_inner());
+                        }
+                    };
                     // Coalesce bursty flushes before polling once after the GPU finishes.
                     std::thread::sleep(std::time::Duration::from_millis(120));
-                    while let Ok(newer) = rx.try_recv() {
+                    if let Some(newer) = lock.lock().unwrap_or_else(|e| e.into_inner()).take() {
                         pending = newer;
                     }
                     if let Some(shared) = pending.upgrade() {
@@ -226,9 +236,13 @@ fn schedule_idle_context_cleanup(context: Weak<SharedContext>) {
                     }
                 }
             });
-        tx
+        pair
     });
-    let _ = tx.try_send(context);
+    let (lock, cvar) = &**state;
+    {
+        *lock.lock().unwrap_or_else(|e| e.into_inner()) = Some(context);
+    }
+    cvar.notify_one();
 }
 
 #[cfg(target_os = "emscripten")]
@@ -769,7 +783,7 @@ impl GraphiteGrContext {
     }
 
     /// Installs native asynchronous completion on this context's actual queue.
-    #[cfg_attr(not(target_vendor = "apple"), allow(dead_code))]
+    #[cfg_attr(not(all(target_vendor = "apple", feature = "metal")), allow(dead_code))]
     pub(crate) fn set_frame_completion_handler(&self, handler: Box<dyn Fn(GpuCompletion)>) {
         self.with_state(|state| state.completion_handler = Some(handler));
     }

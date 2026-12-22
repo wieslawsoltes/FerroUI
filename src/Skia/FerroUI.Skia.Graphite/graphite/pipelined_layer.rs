@@ -501,7 +501,7 @@ fn performance_cores() -> usize {
 /// `hw.perflevel0.physicalcpu`: the cores of the fastest kind.
 #[cfg(any(target_os = "macos", target_os = "ios"))]
 fn performance_cores_of_the_system() -> Option<usize> {
-    use std::ffi::{c_char, c_int};
+    use std::ffi::{c_char, c_int, c_void};
     unsafe extern "C" {
         fn sysctlbyname(
             name: *const c_char,

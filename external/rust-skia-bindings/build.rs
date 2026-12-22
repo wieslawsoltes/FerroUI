@@ -149,6 +149,26 @@ fn main() -> Result<(), io::Error> {
             // build from patched Skia + Dawn sources unless a custom SKIA_BINARIES_URL is set.
             cargo::warning("FerroUI Graphite Dawn: using patched Skia + Dawn source build");
             true
+        } else if features.graphite() && features["vulkan"] {
+            // Upstream rust-skia prebuilt archives for graphite+vulkan lack FerroUI's patched
+            // `C_BackendTextures_MakeVulkan` C shim. Accept a prebuilt archive only when its
+            // generated `bindings.rs` exports `C_BackendTextures_MakeVulkan`; otherwise rebuild
+            // from patched Skia source.
+            if !build_support::binary_cache::try_prepare_download(&binaries_config) {
+                if fs::read_to_string(binaries_config.output_directory.join("bindings.rs"))
+                    .is_ok_and(|bindings| bindings.contains("C_BackendTextures_MakeVulkan"))
+                {
+                    false
+                } else {
+                    cargo::warning(
+                        "FerroUI Graphite Vulkan: downloaded archive lacks C_BackendTextures_MakeVulkan, rebuilding from patched Skia source",
+                    );
+                    true
+                }
+            } else {
+                cargo::warning("FerroUI Graphite Vulkan: using patched Skia source");
+                true
+            }
         } else {
             build_support::binary_cache::try_prepare_download(&binaries_config)
         };

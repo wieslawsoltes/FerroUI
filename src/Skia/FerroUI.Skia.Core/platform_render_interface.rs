@@ -2,8 +2,8 @@ use crate::combined_geometry_impl::CombinedGeometryImpl;
 use crate::ellipse_geometry_impl::EllipseGeometryImpl;
 use crate::geometry_group_impl::GeometryGroupImpl;
 use crate::gpu::{
-    has_gpu_factory, registered_gpu_factories, ISkiaGpu, ISkiaGpuFactory, SkiaGpuCreateOptions,
-    SkiaGpuFactoryCapabilities,
+    has_gpu_factory, registered_gpu_factories, sort_factories_in_place, ISkiaGpu, ISkiaGpuFactory,
+    SkiaGpuCreateOptions, SkiaGpuFactoryCapabilities,
 };
 use crate::immutable_bitmap::ImmutableBitmap;
 use crate::line_geometry_impl::LineGeometryImpl;
@@ -76,7 +76,7 @@ impl PlatformRenderInterface {
         crate::memory_counters::register();
         #[cfg(feature = "async-bitmap-decode")]
         ferroui_base::platform::set_backend_bitmap_decoder(&BITMAP_DECODER);
-        factories.sort_by(|a, b| b.priority().cmp(&a.priority()).then_with(|| a.id().cmp(b.id())));
+        sort_factories_in_place(&mut factories);
         Self {
             max_resource_bytes,
             use_stencil_buffers,

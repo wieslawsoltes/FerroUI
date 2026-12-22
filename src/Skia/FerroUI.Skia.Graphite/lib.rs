@@ -61,9 +61,9 @@ impl ISkiaGpuFactory for GraphiteMetalGpuFactory {
     ) -> Option<Rc<dyn ISkiaGpu>> {
         let features: &dyn IOptionalFeatureProvider = &**graphics_context;
         let device = features.try_get::<dyn ferroui_metal::IMetalDevice>()?;
-        let preference = ferroui_skia_core::__internal::current_skia_options().effective_gpu_backend();
-        if preference == ferroui_skia_core::SkiaGpuBackendPreference::Ganesh
-            && ferroui_skia_core::gpu::has_gpu_factory(|caps| caps.metal && caps.ganesh)
+        if ferroui_skia_core::gpu::has_gpu_factory(|caps| caps.metal && caps.ganesh)
+            && ferroui_skia_core::__internal::current_skia_options().effective_gpu_backend()
+                == ferroui_skia_core::SkiaGpuBackendPreference::Ganesh
         {
             return None;
         }

@@ -266,15 +266,32 @@ impl BitmapState {
 
 #[cfg(not(target_os = "emscripten"))]
 fn enqueue_skia_qoi_compaction(weak: std::sync::Weak<Mutex<BitmapState>>) {
-    use std::sync::mpsc::{self, SyncSender};
-    use std::sync::OnceLock;
-    static COMPACTOR: OnceLock<SyncSender<std::sync::Weak<Mutex<BitmapState>>>> = OnceLock::new();
-    let tx = COMPACTOR.get_or_init(|| {
-        let (tx, rx) = mpsc::sync_channel::<std::sync::Weak<Mutex<BitmapState>>>(256);
+    use std::collections::VecDeque;
+    use std::sync::{Condvar, OnceLock};
+    const MAX_PENDING_QOI_COMPACTIONS: usize = 256;
+    static COMPACTOR: OnceLock<
+        Arc<(Mutex<VecDeque<std::sync::Weak<Mutex<BitmapState>>>>, Condvar)>,
+    > = OnceLock::new();
+    let state = COMPACTOR.get_or_init(|| {
+        let pair = Arc::new((
+            Mutex::new(VecDeque::<std::sync::Weak<Mutex<BitmapState>>>::new()),
+            Condvar::new(),
+        ));
+        let worker = Arc::clone(&pair);
         let _ = std::thread::Builder::new()
             .name("ferroui-skia-qoi".into())
             .spawn(move || {
-                while let Ok(weak) = rx.recv() {
+                let (lock, cvar) = &*worker;
+                loop {
+                    let weak = {
+                        let mut queue = lock.lock().unwrap_or_else(|e| e.into_inner());
+                        loop {
+                            if let Some(item) = queue.pop_front() {
+                                break item;
+                            }
+                            queue = cvar.wait(queue).unwrap_or_else(|e| e.into_inner());
+                        }
+                    };
                     let Some(state_arc) = weak.upgrade() else {
                         continue;
                     };
@@ -339,9 +356,21 @@ fn enqueue_skia_qoi_compaction(weak: std::sync::Weak<Mutex<BitmapState>>) {
                     }
                 }
             });
-        tx
+        pair
     });
-    let _ = tx.try_send(weak);
+    let (lock, cvar) = &**state;
+    let notify = {
+        let mut queue = lock.lock().unwrap_or_else(|e| e.into_inner());
+        if queue.len() < MAX_PENDING_QOI_COMPACTIONS {
+            queue.push_back(weak);
+            true
+        } else {
+            false
+        }
+    };
+    if notify {
+        cvar.notify_one();
+    }
 }
 
 #[cfg(target_os = "emscripten")]
