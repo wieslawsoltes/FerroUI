@@ -9,7 +9,7 @@
 use crate::managed::{address_of, callbacks, change_interest, interest_of, not_supported, peer_data, status_of};
 use crate::managed_calls::ManagedCallbacks;
 use crate::managed_events::{self as events, InputEvent};
-use crate::managed_media::give;
+use crate::managed_media::{give, slice};
 use crate::managed_released::reuse;
 use crate::managed_services::data_of_drag;
 use crate::managed_text_input as text_input;
@@ -1125,20 +1125,20 @@ pub(crate) fn pointer_for(event: &InputEvent) -> Rc<dyn IPointer> {
 /// `event` can be written, and `text` has the bytes its length says.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_event_text(event: *mut InputEvent, place: i32, text: *const c_char, length: i64) {
+    // SAFETY: the caller's.
+    let Some(event) = (unsafe { event.as_mut() }) else { return };
     let given = if text.is_null() {
         (std::ptr::null(), 0)
     } else {
         // SAFETY: the caller's.
-        let bytes = unsafe { std::slice::from_raw_parts(text.cast::<u8>(), length as usize) };
+        let bytes = unsafe { slice(text.cast::<u8>(), length) };
         TEXTS.with(|texts| {
             let kept = &mut texts.borrow_mut()[place as usize & 3];
             kept.clear();
             kept.extend_from_slice(bytes);
-            (kept.as_ptr(), length)
+            (kept.as_ptr(), bytes.len() as i64)
         })
     };
-    // SAFETY: the caller's.
-    let event = unsafe { &mut *event };
     match place {
         0 => (event.text, event.text_length) = given,
         1 => (event.key_text, event.key_text_length) = given,
