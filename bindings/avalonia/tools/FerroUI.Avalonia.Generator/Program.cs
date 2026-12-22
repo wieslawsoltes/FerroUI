@@ -277,8 +277,9 @@ internal static partial class Program
             var fwds = ReadForwardedTypes(dllPath);
             var attrCode = emitter.EmitAssemblyAttributes(asm, fwds);
             var typesCode = types;
-            if (asmName is "Avalonia.Base" or "Avalonia.Controls" or "Avalonia.Controls.ColorPicker" or "Avalonia.Themes.Fluent" && emitter.Binder is { } elements) typesCode = ElementBinder.Fill(typesCode, asm, elements, abi!, emitter.FormatType, bindTable);
+            if (asmName is "Avalonia.Base" or "Avalonia.Controls" or "Avalonia.Controls.ColorPicker" or "Avalonia.Themes.Fluent" && emitter.Binder is { } elements) typesCode = ElementBinder.Fill(typesCode, asm, elements, abi!, emitter.FormatType, bindTable, facts);
             else typesCode = ElementBinder.WithAccessors(typesCode);
+            typesCode = ElementBinder.WithoutSetters(typesCode, facts);
 
             WriteOrCheck(Path.Combine(genDir, "AssemblyInfo.g.cs"), attrCode, checkOnly, ref staleCount);
             WriteOrCheck(Path.Combine(genDir, $"{asmName}.g.cs"), typesCode, checkOnly, ref staleCount);

@@ -6,6 +6,7 @@ using System.Collections;
 using System.Collections.Specialized;
 using System.Diagnostics.CodeAnalysis;
 using Avalonia.Collections;
+using FerroAbi = FerroUI.Abi.Avalonia_Base.FerroAbi;
 
 namespace Avalonia
 {
@@ -391,7 +392,11 @@ namespace Avalonia
         public bool IsEffectivelyVisible => FerroTrees.IsEffectivelyVisible(Address);
 
         /// <summary>Whether FerroUI draws the element from the right, as its parent does not or the other way round.</summary>
-        public bool HasMirrorTransform { get => FerroTrees.HasMirrorTransform(Address); protected set { } }
+        public bool HasMirrorTransform
+        {
+            get => FerroTrees.HasMirrorTransform(Address);
+            protected set => FerroAbi.Check(FerroAbi.ferro_visual_set_has_mirror_transform(FerroHandle, (byte)(value ? 1 : 0)));
+        }
 
         /// <summary>The direction of the element or of its parent is another one, which FerroUI draws it with.</summary>
         protected internal virtual unsafe void InvalidateMirrorTransform()

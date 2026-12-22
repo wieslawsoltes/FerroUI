@@ -150,6 +150,8 @@ public sealed class FerroOwned(ulong handle)
 {
     /// <summary>A bit that is in no handle: no table has so many places. With it here a record names the handle that is not drawn yet.</summary>
     private const ulong InRecord = 1UL << 31;
+    /// <summary>Another one: nobody has the handle any more but that record, and it is released when that is drawn.</summary>
+    private const ulong IsLast = 1UL << 30;
     private object?[]? _kept;
     private ulong _handle = handle;
 
@@ -158,6 +160,7 @@ public sealed class FerroOwned(ulong handle)
 
     private ulong AfterDrawing()
     {
+        if ((_handle & IsLast) != 0) return 0;
         // No other thread takes part in the drawing.
         if (FerroNative.IsUiThread) FerroSharedRing.FlushIfPending();
         return _handle & ~InRecord;
@@ -166,13 +169,19 @@ public sealed class FerroOwned(ulong handle)
     /// <summary>The handle for a record. <paramref name="kept"/> has this until it is drawn.</summary>
     public ulong ForRecord(List<object?> kept)
     {
+        if ((_handle & IsLast) != 0) return 0;
         kept.Add(this);
         ulong handle = _handle & ~InRecord;
         if (handle != 0) _handle = handle | InRecord;
         return handle;
     }
 
-    internal void IsDrawn() => _handle &= ~InRecord;
+    internal void IsDrawn()
+    {
+        bool isLast = (_handle & IsLast) != 0;
+        _handle &= ~(InRecord | IsLast);
+        if (isLast) Release();
+    }
 
     /// <summary>What was made of a value FerroUI keeps and does not change.</summary>
     public object? Kept(int place) => _kept is { } kept && place < kept.Length ? kept[place] : null;
@@ -187,13 +196,14 @@ public sealed class FerroOwned(ulong handle)
     /// <summary>The value is another one now.</summary>
     public void Forget() => _kept = null;
 
-    /// <summary>Releases the handle now; FerroUI knows none after this.</summary>
+    /// <summary>Releases the handle, now or as soon as what was recorded with it is drawn; there is none after this.</summary>
     public void Release()
     {
+        if ((int)_handle < 0) { _handle |= IsLast; return; }
         GC.SuppressFinalize(this);
-        FerroHandleRegistry.ScheduleRelease(Handle);
+        FerroHandleRegistry.ScheduleRelease(_handle);
         _handle = 0;
     }
 
-    ~FerroOwned() => FerroHandleRegistry.ScheduleRelease(_handle & ~InRecord);
+    ~FerroOwned() => FerroHandleRegistry.ScheduleRelease(_handle & ~(InRecord | IsLast));
 }

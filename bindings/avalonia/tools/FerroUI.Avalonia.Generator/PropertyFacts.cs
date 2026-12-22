@@ -24,7 +24,9 @@ internal sealed class PropertyFacts
         // The values the property does not take: "NaN, Infinite, Negative, Zero, Undefined", and the greatest one it takes.
         [property: JsonPropertyName("refuses")] string? Refuses = null,
         [property: JsonPropertyName("most")] double? Most = null,
-        [property: JsonPropertyName("owner")] string? Owner = null);
+        [property: JsonPropertyName("owner")] string? Owner = null,
+        // Whether a direct property can be set, where the setter of its class says another thing.
+        [property: JsonPropertyName("writes")] bool? Writes = null);
 
     public sealed record Override(
         [property: JsonPropertyName("type")] string Type,
@@ -319,6 +321,12 @@ internal sealed class PropertyFacts
         if (value != null && !IsDefault(type, value) && (literal = Literal(value) ?? Expression(value, typeof(object))) == null) Unknown.Add($"{name}: {value.GetType().FullName}");
         var fact = new Fact(literal, mode is "Default" or "OneWay" ? null : mode, (bool)Get(property, "Inherits")!, null, Validates(property, owner));
         fact = WithLimits(fact, name, property, type);
+        if ((bool)Get(property, "IsDirect")!)
+        {
+            var accessor = owner.GetProperty((string)Get(property, "Name")!, BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly);
+            bool writes = !(bool)Get(property, "IsReadOnly")!;
+            if (accessor != null && accessor.SetMethod is { IsPrivate: false, IsAssembly: false } != writes) fact = fact with { Writes = writes };
+        }
         if ((Type)Get(property, "OwnerType")! is var registered && registered != owner && registered.IsVisible && registered != typeof(object)) fact = fact with { Owner = TypeName(registered) };
         if (fact != new Fact(null, null, false)) Properties[name] = fact;
     }
