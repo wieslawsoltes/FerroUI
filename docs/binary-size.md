@@ -365,7 +365,7 @@ each type: 1,091 forms of `nullable_operation` have 464,300 bytes, 2,376 of `__p
 
 What keeps code in this library, and what decides it:
 
-- **Exports.** The library exports the functions the C# imports, 281 with those of the tests, and none of the C ABI for other languages
+- **Exports.** The library exports the functions the C# imports, some 280 with those of the tests, and none of the C ABI for other languages
   (`scripts/avalonia_linker.py` reads the names from the C#). A function that is not exported and not called is dropped. No library of the
   table is narrowed in this way: the two of 22 December have 3,390 exports. `fast-release` was linked without the script, and for
   `dist-unwind` the script did not find the list of exports, which rustc gives as two arguments on macOS, `-Wl,-exported_symbols_list` and
