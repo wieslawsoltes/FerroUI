@@ -314,7 +314,8 @@ internal sealed partial class ShimEmitter
             sb.AppendLine($"{inner}private void Measure() {Binder!.Measure(t, of)}");
         }
         foreach (var p in all.SelectMany(static of => of.GetProperties(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance)).Where(p => p.GetMethod is { IsAbstract: true } get && (get.IsPublic || _table.Internals.Contains($"{t.FullName}.{get.Name}")) && !_kernel.ExplicitMembers.Contains($"{key}::P:{p.Name}") && !all.SelectMany(Answered).Any(one => one.Of == p)))
-            if (measures?.GetProperties().FirstOrDefault(m => m.PropertyType == p.PropertyType && (m.Name.Equals(p.Name, StringComparison.OrdinalIgnoreCase) || m.Name == "Text" + p.Name)) is { } measured)
+            if (_table.Kept.GetValueOrDefault($"{t.FullName}.{p.Name}") == BindTable.Given) sb.AppendLine($"{inner}{overrides} {FormatType(p.PropertyType)} {Esc(p.Name)} {{ get; init; }}");
+            else if (measures?.GetProperties().FirstOrDefault(m => m.PropertyType == p.PropertyType && (m.Name.Equals(p.Name, StringComparison.OrdinalIgnoreCase) || m.Name == "Text" + p.Name)) is { } measured)
                 sb.AppendLine($"{inner}{overrides} {FormatType(p.PropertyType)} {Esc(p.Name)} => Measures.{measured.Name};");
             else if (Bound(of => Binder.Getter(of, p)) is { } reads)
             {
@@ -591,6 +592,11 @@ internal sealed partial class ShimEmitter
             bool isMissable = !IsInternal(t) && (!gVis || IsMissable(g!)) && (!sVis || IsMissable(s!));
             if (!Certainly(sb, isMissable, () => Own(sb, t, idx.Length == 0 ? p.Name : "this[]", () => Emit(sb, true))) && isMissable) emittedPropNames.Remove(p.Name);
         }
+
+        // What an interface has an answer for of its own, FerroUI answers for the object of a class that says nothing of it.
+        if (_table.Views.ContainsKey(t.FullName ?? ""))
+            foreach (var p in t.GetInterfaces().SelectMany(static of => of.GetProperties(BindingFlags.Public | BindingFlags.Instance)).Where(p => p is { GetMethod.IsAbstract: false, SetMethod: null } && !emittedPropNames.Contains(p.Name)))
+                if (Binder!.Getter(t, p) is { } viewed && viewed.Contains("FerroAbi.", StringComparison.Ordinal)) sb.AppendLine($"{mIndent}{FormatType(p.PropertyType)} {FormatType(p.DeclaringType!)}.{Esc(p.Name)} {{ get {viewed} }}");
 
         // 5. Events
         foreach (var e in t.GetEvents(declaredFlags).OrderBy(e => e.Name, StringComparer.Ordinal))
@@ -1295,6 +1301,12 @@ internal sealed partial class ShimEmitter
             return;
         }
 
+        if (!isIndexer && !avaloniaPropFields.ContainsKey(p.Name) && NowNamed(owner, p) is { } now)
+        {
+            sb.AppendLine($"{indent}{header} {{ {(gVis ? $"{AccessorPrefix(getter!, propVis)}get => {now}; " : "")}{(sVis ? $"{AccessorPrefix(setter!, propVis)}set => {now} = value; " : "")}}}");
+            return;
+        }
+
         if (TableGetter(owner, p) is { } inTable)
         {
             sb.AppendLine($"{indent}{header} {inTable}");
@@ -1491,6 +1503,19 @@ internal sealed partial class ShimEmitter
         if (!adder.IsStatic && derivesInteractive && routedEventFields.TryGetValue(e.Name, out var reField))
         {
             sb.AppendLine($"{indent}{string.Join(" ", mods)} event {eType} {Esc(e.Name)} {{ add => AddHandler({reField.Name}, value); remove => RemoveHandler({reField.Name}, value); }}");
+            return;
+        }
+
+        // The routed event of another class.
+        if (Binder?.Net(owner, adder, e.Name) is { } accessors)
+        {
+            sb.AppendLine($"{indent}{string.Join(" ", mods)} event {eType} {Esc(e.Name)} {accessors}");
+            return;
+        }
+
+        if (!adder.IsStatic && Said(owner, e, eType, string.Join(" ", mods), indent) is { } said)
+        {
+            sb.Append(said);
             return;
         }
 
@@ -2309,10 +2334,22 @@ internal sealed partial class ShimEmitter
         return "internal";
     }
 
+    /// <summary>Whether a method overrides one of an assembly of .NET. A loaded context has no base definitions, so the classes above are looked through.</summary>
+    private static bool OverridesOfNet(MethodBase m)
+    {
+        if (!m.IsVirtual || m.Attributes.HasFlag(MethodAttributes.NewSlot)) return false;
+        for (var of = m.DeclaringType?.BaseType; of != null; of = of.BaseType)
+            if (!of.Assembly.GetName().Name!.StartsWith("Avalonia", StringComparison.Ordinal)
+                && of.GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly).Any(one => one.IsVirtual && one.Name == m.Name
+                    && one.GetParameters().Select(static x => x.ParameterType.FullName).SequenceEqual(m.GetParameters().Select(static x => x.ParameterType.FullName)))) return true;
+        return false;
+    }
+
     private static string GetMethodVisibility(MethodBase m)
     {
         if (m.IsPublic) return "public";
-        if (m.IsFamilyOrAssembly) return "protected internal";
+        // What overrides a member of another assembly that does not know this one as a friend says "protected" alone, though its metadata says both.
+        if (m.IsFamilyOrAssembly) return OverridesOfNet(m) ? "protected" : "protected internal";
         if (m.IsFamily) return "protected";
         return m.IsFamilyAndAssembly ? "private protected" : m.IsPrivate ? "private" : "internal";
     }

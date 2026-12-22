@@ -752,6 +752,12 @@ pub(crate) fn call(write: impl FnOnce()) -> FerroStatus {
     })
 }
 
+/// Whether code of .NET threw below the call that is under way, which goes no further then.
+#[cfg(feature = "opengl")]
+pub(crate) fn has_thrown() -> bool {
+    WRITES.with(|writes| writes.get().1)
+}
+
 /// Code of .NET that FerroUI called threw: whether a write of .NET is under way, which returns that. UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_thrown() -> bool {

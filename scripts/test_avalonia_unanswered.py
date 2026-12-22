@@ -23,6 +23,7 @@ namespace A
         public int Size => _all.Count;
         public int Width { get => _width; set => SetAndRaise(WidthProperty, ref _width, value); }
         public int Plain { get { return _plain; } set { _plain = value; } }
+        public string? Label { get => Name; set => Name = value; }
         public virtual void OnSeen() { }
         public virtual void OnShown(object by) { Raise(by); }
         public T Find<T>(string name, Func<int, T> make = null) where T : class, new() => make(1);
@@ -34,6 +35,10 @@ namespace A
         public static Shape Last => null;
         public Shape(string name) : this(1, 2) { }
         protected override void OnKey(object e) { base.OnKey(e); Focus(); }
+        public event EventHandler<Args<int>>? Opened;
+        public event EventHandler? Never;
+        public event EventHandler? Pressed { add => AddHandler(PressedEvent, value); remove => RemoveHandler(PressedEvent, value); }
+        private void Open() { Opened?.Invoke(this, new Args<int>(1)); }
     }
 
     public record struct Place(int X, double Y = 1);
@@ -62,7 +67,7 @@ class Unanswered(unittest.TestCase):
         self.assertEqual(sorted(found), ["A.Place", "A.Shape", "A.Shape.Part"])
         self.assertEqual(found["A.Shape"].bases, ["Base", "IShape"])
         self.assertEqual([member.name for member in found["A.Shape"].members],
-                         ["_all", "Empty", "Shape", "Name", "Size", "Width", "Plain", "OnSeen", "OnShown", "Find", "TryGet", "this", "operator!=", "operator==", "Last", "Shape", "OnKey"])
+                         ["_all", "Empty", "Shape", "Name", "Size", "Width", "Plain", "Label", "OnSeen", "OnShown", "Find", "TryGet", "this", "operator!=", "operator==", "Last", "Shape", "OnKey", "Opened", "Never", "Pressed", "Open"])
         self.assertEqual(next(member for member in found["A.Shape"].members if member.name == "Find").parameters, ("name", "make"))
         self.assertEqual([(member.name, member.does) for member in found["A.Place"].members], [("X", {"get": ";", "set": ";"}), ("Y", {"get": ";", "set": ";"})])
 
@@ -100,11 +105,21 @@ class Unanswered(unittest.TestCase):
 
     def test_a_property_in_places_only(self):
         self.assertEqual(verdicts("public string? Name { get; set; } public int Width { get; set; } public int Plain { get; set; }"), {"Name": None, "Width": "kept", "Plain": None})
+        self.assertEqual(verdicts("public string? Label { get; set; }"), {"Label": "kept"})
         self.assertEqual(verdicts("public int Width { get; set; } private void Give() => Call(Width);")["Width"], None)
         self.assertEqual(verdicts('public int Width { get; set; } public override string ToString() => $"{Width}";')["Width"], "kept")
         self.assertEqual(verdicts("public int Size { get; } public Shape() { }")["Size"], "unset")
         self.assertEqual(verdicts("public int Size { get; } public Shape(int size) { Size = size; }")["Size"], None)
         self.assertEqual(verdicts("public int Size { get; } public string? Name { get; } public Shape(int size) { (Size, Name) = (size, null); }"), {"Size": None, "Name": None, "Shape": None})
+
+    def test_an_event_is_raised_by_its_class(self):
+        self.assertEqual(verdicts("public event EventHandler<Args<int>>? Opened; public event EventHandler? Never; public event EventHandler? Pressed;"),
+                         {"Opened": "silent", "Never": None, "Pressed": "silent"})
+        self.assertEqual(verdicts("public event EventHandler<Args<int>>? Opened; private void Open(object e) => Opened?.Invoke(this, e);")["Opened"], None)
+        self.assertEqual(verdicts("public event EventHandler<Args<int>>? Opened; private void Open(object e) { var all = Opened; other.Opened += Open; }")["Opened"], None)
+        self.assertEqual(verdicts("public event EventHandler<Args<int>>? Opened; private void Open(object e) { other.Opened += Open; Opened += Open; }")["Opened"], "silent")
+        self.assertEqual(verdicts("public event EventHandler<Args<int>>? Opened { add { } remove { } }"), {"Opened": "silent"})
+        self.assertEqual(verdicts("public event EventHandler<Args<int>>? Opened { add => All.Add(value); remove => All.Remove(value); }"), {"Opened": None})
 
     def test_a_name_is_called_of_an_object_or_alone(self):
         text = """class One { public virtual void OnShown(int by) { } public int Size { get; } protected override void OnGone() { base.OnGone(); }

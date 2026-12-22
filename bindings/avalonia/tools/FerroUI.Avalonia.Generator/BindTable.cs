@@ -89,8 +89,12 @@ internal sealed class BindTable
     public HashSet<string> Leaves { get; private init; } = [];
     /// <summary>Functions of the C ABI that only give what is in one cell of the object, with the member of <c>FerroCells</c> that has its address.</summary>
     public Dictionary<string, string> Cells { get; private init; } = new(StringComparer.Ordinal);
-    /// <summary>Members that give one object as long as the element lives, and where it keeps it.</summary>
+    /// <summary>Members that give one object as long as the element lives, and where it keeps it; or <see cref="Given"/>, for a value of .NET the object
+    /// was made with, which FerroUI does not give back.</summary>
     public Dictionary<string, string> Kept { get; private init; } = [];
+    public const string Given = "given";
+    /// <summary>Tables of functions that find the address of one by its name (<c>AddressOf</c>), as FerroUI calls them too.</summary>
+    public HashSet<string> Found { get; private init; } = [];
     /// <summary>Types of which FerroUI does a part and the original the rest, without a state one of them would not see.</summary>
     public HashSet<string> Mixed { get; private init; } = [];
 
@@ -234,6 +238,7 @@ internal sealed class BindTable
             Features = Read("features"),
             First = Read("first"),
             Formats = [.. Names("formats")],
+            Found = [.. Names("found")],
             Handles = Read("handles"),
             Heard = Read("heard"),
             Idle = [.. Names("idle")],

@@ -341,6 +341,21 @@ namespace SkiaSharp
         public static SKData Create(int size) => size <= 0 ? CreateCopy(ReadOnlySpan<byte>.Empty) : CreateCopy(new byte[size]);
         public static SKData Create(long size) => size <= 0 ? CreateCopy(ReadOnlySpan<byte>.Empty) : CreateCopy(new byte[checked((int)size)]);
         public static SKData Create(nint address, int length) => CreateCopy(address, length);
+        public static SKData Create(nint address, int length, SKDataReleaseDelegate releaseProc) => Create(address, length, releaseProc, null);
+        public static SKData Create(nint address, int length, SKDataReleaseDelegate releaseProc, object? context)
+        {
+            var data = CreateCopy(address, length);
+            releaseProc?.Invoke(address, context);
+            return data;
+        }
+        public static SKData? Create(SKStream stream, long length)
+        {
+            if (stream is null) throw new ArgumentNullException(nameof(stream));
+            var data = Create(length);
+            if (stream.Read(data.Data, checked((int)length)) == length) return data;
+            data.Dispose();
+            return null;
+        }
 
         protected override void DisposeNative()
         {
@@ -408,15 +423,18 @@ namespace SkiaSharp
     public unsafe partial class SKColorSpaceIccProfile
     {
         private byte[]? _bytes;
+        private SKData? _data;
 
         public SKColorSpaceIccProfile() : base(IntPtr.Zero, owns: false) { }
         internal SKColorSpaceIccProfile(byte[] bytes) : base(IntPtr.Zero, owns: false) { _bytes = bytes; }
 
         public long Size => _bytes?.Length ?? 0;
+        public nint Buffer => (_data ??= ToData()).Data;
 
         public byte[] ToByteArray() => _bytes != null ? (byte[])_bytes.Clone() : Array.Empty<byte>();
         public SKData ToData() => _bytes != null ? SKData.CreateCopy(_bytes) : SKData.Empty;
 
+        public static SKColorSpaceIccProfile? Create(nint data, long length) => Create(new ReadOnlySpan<byte>((void*)data, checked((int)length)));
         public static SKColorSpaceIccProfile? Create(ReadOnlySpan<byte> data)
             => data.IsEmpty ? null : new SKColorSpaceIccProfile(data.ToArray());
         public static SKColorSpaceIccProfile? Create(byte[] data)

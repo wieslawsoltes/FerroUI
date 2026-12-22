@@ -19,6 +19,7 @@ What a line says after the name:
     uncalled    a member a class of an application can override that nothing of FerroUI.DotNet calls, where the official packages do: the override is
                 not heard. A name that is called of another type counts as called, so that there can be more of them
     refused     a member that only throws
+    silent      an event no member of its class raises, or that takes no handlers, where the official class raises it
 
 A constructor without parameters of a class of the property system is left out: that of its base class makes the object of FerroUI, which sets itself up.
 
@@ -64,7 +65,7 @@ class Type:
 
 
 class Member:
-    """A member: its form (`method`, `new`, `property` or `field`), its parameters, and the text of what it does, for a property by accessor."""
+    """A member: its form (`method`, `new`, `property`, `field` or `event`), its parameters, and the text of what it does, for a property by accessor."""
 
     def __init__(self, form, name, words, parameters=(), does=None, start=""):
         self.form, self.name, self.words, self.parameters, self.does, self.start = form, name, words, tuple(parameters), does, start
@@ -185,8 +186,11 @@ def types_of(text, source, at=0, end=None, outer="", words=()):
 
 def member_of(head, sign, does, outer):
     words = set(re.findall(r"\w+", re.split(r"[(<\[]", head)[0])) & WORDS
-    if not head or "delegate" in head.split("(")[0].split() or "event" in head.split("(")[0].split():
+    if not head or "delegate" in head.split("(")[0].split():
         return None
+    if "event" in head.split("(")[0].split():
+        name = re.search(r"([\w.]+)\s*$", head)
+        return Member("event", name[1], words, does=does if sign == "{" else "") if name and "." not in name[1] else None
     group = re.search(r"\(", head)
     while group:
         called = CALLED.search(head[:group.start()])
@@ -256,14 +260,22 @@ def called(text):
 
 def is_open(one, member):
     """Whether a class of an application can override a member of a type."""
-    return one.form == "class" and "sealed" not in one.words[-1] and bool(member.words & {"virtual", "abstract"}) and member.name != "this"
+    return one.form == "class" and member.form != "event" and "sealed" not in one.words[-1] and bool(member.words & {"virtual", "abstract"}) and member.name != "this"
+
+
+def is_heard(event, text):
+    """Whether a class raises an event, or gives its handlers to something else."""
+    if event.does:
+        return not re.fullmatch(r"(?:\s*(?:add|remove)\s*\{\s*\}\s*)*", event.does.strip()[1:-1])
+    others = re.sub(rf"\bevent\b[^;{{]*\b{event.name}\b", "", text)
+    return bool(re.search(rf"(?<!\.)\b{event.name}\b(?!\s*(?:[-+]=|<|\w|\{{|=>))|\bthis\.{event.name}\b(?!\s*[-+]=)", others))
 
 
 def is_place(member):
-    """Whether a property only gives and takes the value of one field."""
+    """Whether a property only gives and takes the value of one field: the name of another property has a capital."""
     got = PLACE.fullmatch(member.does.get("get", "").strip())
     put = re.sub(r"\s|this\.", "", member.does.get("set", ";"))
-    return bool(got) and put in (";", f"=>{got[1]}=value;", f"{{{got[1]}=value;}}")
+    return bool(got) and not got[1][0].isupper() and put in (";", f"=>{got[1]}=value;", f"{{{got[1]}=value;}}")
 
 
 def read(paths):
@@ -288,6 +300,8 @@ def official(types, name, member):
         return []
     named = [one for one in types[name].members if one.name == member.name]
     same = [one for one in named if one.form == member.form]
+    for one in same if member.form == "event" else []:
+        one.text = types[name].text
     if not same and member.form == "field":
         return [Member("field", one.name, one.words, start=re.sub(r"^=>|;$", "", one.does["get"]).strip()) for one in named if one.form == "property" and "get" in one.does]
     return [one for one in same if one.parameters == member.parameters] or [one for one in same if len(one.parameters) == len(member.parameters)]
@@ -305,6 +319,10 @@ def verdict(member, others, text, above=None):
     if any(map(is_refusal, bodies(member))):
         found = differs(lambda other: next((does for does in bodies(other) if not is_refusal(does)), None))
         return found and ("refused", found)
+    if member.form == "event":
+        if "abstract" in member.words or is_heard(member, text):
+            return None
+        return next((("silent", "it raises it" if not other.does else other.does) for other in others if is_heard(other, other.text)), None)
     if member.form == "field":
         if member.start.rstrip("!") != "default":
             return None

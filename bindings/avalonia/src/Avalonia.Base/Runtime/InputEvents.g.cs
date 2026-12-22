@@ -61,7 +61,7 @@ namespace Avalonia.Input
 
         protected virtual bool IsEnabledCore { get { FerroChanges.TakeIfPending(); return FerroImports.MemberInputElementIsEnabledCore(FerroHandle); } }
 
-        internal override bool ElementMemberIs(int member) => member switch { 44 => IsEnabledCore, _ => base.ElementMemberIs(member) };
+        internal override bool ElementMemberIs(int member) => member switch { 46 => IsEnabledCore, _ => base.ElementMemberIs(member) };
     }
 }
 
@@ -185,7 +185,7 @@ namespace Avalonia
 
         protected virtual bool BypassFlowDirectionPolicies { get { FerroChanges.TakeIfPending(); return FerroImports.MemberVisualBypassFlowDirectionPolicies(FerroHandle); } }
 
-        internal override bool ElementMemberIs(int member) => member switch { 45 => BypassFlowDirectionPolicies, _ => base.ElementMemberIs(member) };
+        internal override bool ElementMemberIs(int member) => member switch { 47 => BypassFlowDirectionPolicies, _ => base.ElementMemberIs(member) };
 
         public event System.EventHandler<VisualTreeAttachmentEventArgs>? AttachedToVisualTree
         {
@@ -354,14 +354,14 @@ namespace Avalonia
     {
         /// <summary>The classes, each with its properties: a text, which a program need not compile.</summary>
         private const string Known =
-            "|Control=DataContext|ScrollViewer=Offset|ScrollContentPresenter=Offset|TabControl=SelectedContent,SelectedContentTemplate|Page=IsInNavigationPage,CurrentPage" +
-            "|NotificationCard=IsClosed|CalendarDayButton=Content|CalendarButton=Content|ToggleButton=IsChecked|ToggleSplitButton=IsChecked" +
-            "|RangeBase=Value,Minimum,Maximum,SmallChange,LargeChange|TextBox=Text,CaretIndex,SelectionStart,SelectionEnd|SelectableTextBlock=SelectionStart,SelectionEnd|AutoCompleteBox=Text,IsDropDownOpen,FilterMode|NumericUpDown=Value,Text" +
-            "|ListBox=Scroll|ListBoxItem=IsSelected|TabItem=IsSelected|TreeViewItem=IsSelected,IsExpanded|TableViewCell=Column" +
-            "|TableViewColumn=ActualWidth,CanUserEffectivelyResize|TableViewColumnHeader=Column|MenuItem=IsSelected,IsChecked,IsSubMenuOpen|ComboBox=IsDropDownOpen,Text,SelectionBoxItem|Expander=IsExpanded" +
-            "|SplitView=IsPaneOpen,DisplayMode|Popup=IsOpen|ToolTip=IsOpen|Calendar=SelectedDate,DisplayDate,DisplayMode|CalendarDatePicker=SelectedDate,Text,IsDropDownOpen" +
-            "|DatePicker=SelectedDate|TimePicker=SelectedTime|PipsPager=SelectedPageIndex,NumberOfPages|DrawerPage=IsOpen,DisplayMode|CommandBar=IsOpen" +
-            "|CommandBarButton=IsCompact,IsInOverflow,LabelPosition|CommandBarToggleButton=IsCompact,IsInOverflow,LabelPosition|CommandBarSeparator=IsCompact,IsInOverflow|ScrollBar=Visibility,ViewportSize,AllowAutoHide,IsVisible|ColorView=PaletteColors" +
+            "|Control=DataContext|ScrollViewer=Offset|ScrollContentPresenter=Offset|Page=IsInNavigationPage,CurrentPage|NotificationCard=IsClosed" +
+            "|CalendarDayButton=Content|CalendarButton=Content|ToggleButton=IsChecked|ToggleSplitButton=IsChecked|RangeBase=Value,Minimum,Maximum,SmallChange,LargeChange" +
+            "|TextBox=Text,CaretIndex,SelectionStart,SelectionEnd|SelectableTextBlock=SelectionStart,SelectionEnd|AutoCompleteBox=Text,IsDropDownOpen,FilterMode|NumericUpDown=Value,Text|ListBox=Scroll" +
+            "|ListBoxItem=IsSelected|TabItem=IsSelected|TreeViewItem=IsSelected,IsExpanded|TableViewCell=Column|TableViewColumn=ActualWidth,CanUserEffectivelyResize" +
+            "|TableViewColumnHeader=Column|MenuItem=IsSelected,IsChecked,IsSubMenuOpen|ComboBox=IsDropDownOpen,Text,SelectionBoxItem|Expander=IsExpanded|SplitView=IsPaneOpen,DisplayMode" +
+            "|Popup=IsOpen|ToolTip=IsOpen|Calendar=SelectedDate,DisplayDate,DisplayMode|CalendarDatePicker=SelectedDate,Text,IsDropDownOpen|DatePicker=SelectedDate" +
+            "|TimePicker=SelectedTime|PipsPager=SelectedPageIndex,NumberOfPages|DrawerPage=IsOpen,DisplayMode|CommandBar=IsOpen|CommandBarButton=IsCompact,IsInOverflow,LabelPosition" +
+            "|CommandBarToggleButton=IsCompact,IsInOverflow,LabelPosition|CommandBarSeparator=IsCompact,IsInOverflow|ScrollBar=Visibility,ViewportSize,AllowAutoHide,IsVisible|ColorView=PaletteColors" +
             "|";
 
         public static string[] Of(string type)

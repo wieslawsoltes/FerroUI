@@ -167,6 +167,11 @@ internal static partial class Program
         Run("126. Events of the Parts of a Picker and a Calendar", TestEventsOfParts);
         Run("127. Members a Class Has Through an Interface Only", TestMembersOfInterfaces);
         Run("128. FerroUI Routes the Events of an Application", TestRoutesOfAnApplication);
+        Run("129. Direct Properties FerroUI Gives Their Values", TestDirectPropertiesOfFerro);
+        Run("130. A Display and Contexts of EGL", TestEgl);
+        Run("131. The Mask of a Text Box, and the Old Name of a Property", TestMaskOfABox);
+        Run("132. What an Application Observes", TestWhatIsObserved);
+        Run("133. The Events of a Drop-Down, a Menu and a Tree", TestEventsOfControls);
 
         Console.WriteLine("========================================================================");
         Console.WriteLine($"RESULT: {_passed} passed, {_failed} failed");

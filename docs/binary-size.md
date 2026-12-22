@@ -2575,7 +2575,7 @@ Expected for `standard-macos` with `dist`: 36,221,048 bytes less about 921,000 o
 list of pointers. It is **not built yet**, so the recorded size is the one before. `scripts/avalonia_size_gate.py features` fails when one of
 the two comes back.
 
-### 4.42 The library of FerroUI.Avalonia with a recording of what runs
+### 4.42 The library of FerroUI.DotNet with a recording of what runs
 
 The library has all controls, and an application runs a small part of it. rustc makes all of it for speed, as it can not know which part that is.
 The machine outliner over all code (4.35) makes it a fifth to a quarter smaller, but takes pieces out of hot loops too, each a jump there and back.

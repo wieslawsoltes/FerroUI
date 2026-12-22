@@ -1,53 +1,5 @@
 import FerroLean.Bindings.Avalonia.BoundaryMap
-import FerroLean.Bindings.Avalonia.AnswerRecords
-import FerroLean.Bindings.Avalonia.BareHandles
-import FerroLean.Bindings.Avalonia.CellsInPlace
-import FerroLean.Bindings.Avalonia.ChangeTakes
-import FerroLean.Bindings.Avalonia.CommandRing
-import FerroLean.Bindings.Avalonia.DialogEnds
-import FerroLean.Bindings.Avalonia.DirectWrite
-import FerroLean.Bindings.Avalonia.ElementsThatLeft
-import FerroLean.Bindings.Avalonia.FinalizerOwner
-import FerroLean.Bindings.Avalonia.FirstElements
-import FerroLean.Bindings.Avalonia.Followed
-import FerroLean.Bindings.Avalonia.FramesOfTextures
-import FerroLean.Bindings.Avalonia.Islands
-import FerroLean.Bindings.Avalonia.JoinedTurns
-import FerroLean.Bindings.Avalonia.TurnsWait
-import FerroLean.Bindings.Avalonia.TimersAsked
-import FerroLean.Bindings.Avalonia.KnownObjects
-import FerroLean.Bindings.Avalonia.ListsFollowed
-import FerroLean.Bindings.Avalonia.MenuHandlers
-import FerroLean.Bindings.Avalonia.ObjectPlaceResults
-import FerroLean.Bindings.Avalonia.OneTreeLaws
-import FerroLean.Bindings.Avalonia.PathTexts
-import FerroLean.Bindings.Avalonia.PicturesOfCards
-import FerroLean.Bindings.Avalonia.RecordNumbers
-import FerroLean.Bindings.Avalonia.RecordOwner
-import FerroLean.Bindings.Avalonia.Refusals
-import FerroLean.Bindings.Avalonia.Givers
-import FerroLean.Bindings.Avalonia.SecondHalves
-import FerroLean.Bindings.Avalonia.SeenValues
-import FerroLean.Bindings.Avalonia.SharedAnswers
-import FerroLean.Bindings.Avalonia.SlotReading
-import FerroLean.Bindings.Avalonia.SourceTable
-import FerroLean.Src.FerroUIBase.StyleSharing
-import FerroLean.Bindings.Avalonia.TakenObjects
-import FerroLean.Bindings.Avalonia.ToldWhenHeard
-import FerroLean.Bindings.Avalonia.TreesInPlace
-import FerroLean.Bindings.Avalonia.ValuesByPlace
-import FerroLean.Bindings.Avalonia.ValuesGivenBack
-import FerroLean.Bindings.Avalonia.WaitingTexts
-import FerroLean.Bindings.Avalonia.WindowPlatforms
-import FerroLean.Bindings.Avalonia.PeerTables
-import FerroLean.Bindings.Avalonia.OperationLaws
-import FerroLean.Src.FerroUIBase.GivenValues
-import FerroLean.Src.FerroUIBase.LanguageBinding
-import FerroLean.Src.FerroUIBase.RefusedCalls
-import FerroLean.Src.FerroUIBase.StyleEdges
-import FerroLean.Src.FerroUIBase.StyleHandlerEquality
-import FerroLean.Src.FerroUIBase.StyleSets
-import FerroLean.Src.FerroUIBase.StyleSharingDeviation
+import FerroLean.Bindings.Avalonia.BoundaryPlaceForms
 
 /-!
   # FerroLean.Bindings.Avalonia.BoundaryPlaces
@@ -58,29 +10,7 @@ import FerroLean.Src.FerroUIBase.StyleSharingDeviation
 -/
 
 namespace FerroLean.Bindings.Avalonia.BoundaryPlaces
-open FerroLean.Bindings.Avalonia.BoundaryMap
-
-/-- A function or a type in a file, below `bindings/avalonia` if the path does not say `src/FerroUI`. -/
-structure CodePlace where
-  file : String
-  name : String
-  deriving DecidableEq, Repr
-
-structure Places where
-  code : List CodePlace
-  tests : List String
-  /-- Laws about the form or the protocol. -/
-  laws : List Lean.Name := []
-  /-- Laws about the cost. -/
-  costs : List Lean.Name := []
-  /-- The last part of the names `avalonia.<boundary>.<fact>` of the source contracts. -/
-  contracts : List String
-
-private def native (file name : String) : CodePlace := ⟨"bindings/avalonia/native/src/" ++ file ++ ".rs", name⟩
-private def base (file name : String) : CodePlace := ⟨"bindings/avalonia/src/Avalonia.Base/Runtime/" ++ file ++ "Runtime.cs", name⟩
-private def controls (file name : String) : CodePlace :=
-  ⟨"bindings/avalonia/src/Avalonia.Controls/Runtime/" ++ file ++ "Runtime.cs", name⟩
-private def interop (file name : String) : CodePlace := ⟨"bindings/avalonia/src/FerroUI.Avalonia.Interop/" ++ file ++ ".cs", name⟩
+open FerroLean.Bindings.Avalonia.BoundaryMap FerroLean.Bindings.Avalonia.BoundaryPlaceForms
 
 def placesOf : Area → Places
   | .values => {
@@ -232,10 +162,10 @@ def placesOf : Area → Places
       tests := ["TestThreading", "TestOneQueue"]
       laws := [``JoinedTurns.the_same_jobs_run, ``JoinedTurns.one_less_is_the_next_turn, ``JoinedTurns.joined_across_a_job_it_is_too_early,
         ``TurnsWait.no_job_is_forgotten, ``TurnsWait.without_another_turn_one_is_forgotten, ``TimersAsked.what_was_asked_last_is_done,
-        ``TimersAsked.no_tick_from_before, ``TimersAsked.left_there_a_stopped_timer_runs]
+        ``TimersAsked.no_tick_from_before, ``TimersAsked.left_there_a_stopped_timer_runs, ``JobsByPriority.the_first_of_the_highest, ``JobsByPriority.nobody_waits_unseen]
       costs := [``JoinedTurns.one_call_for_a_row, ``TimersAsked.many_are_one_job]
       contracts := ["job_stays_in_net", "joined_at_the_same_priority", "one_more_is_written", "closed_by_what_comes_after", "next_one_at_once", "first_of_its_priority",
-        "a_turn_is_given_again", "turns_wait_and_come_back", "asked_last_is_done", "asked_there_is_first", "taken_back_on_its_thread", "one_job_for_many"] }
+        "a_turn_is_given_again", "an_entry_for_nobody_is_passed", "a_row_is_in_order", "turns_wait_and_come_back", "asked_last_is_done", "asked_there_is_first", "taken_back_on_its_thread", "one_job_for_many"] }
   | .release => {
       code := [native "managed_released" "ferro_avalonia_release_later", native "managed_released" "take_back", interop "FerroElements" "Look"]
       tests := ["TestRound3Regressions", "TestElementsThatLeft"]
@@ -258,8 +188,8 @@ def placesOf : Area → Places
       contracts := ["found_by_number", "goes_with_the_last_handle", "release_asks_for_its_record", "weak_handle", "finalizer", "look", "a_base_is_of_the_class", "a_change_of_net_is_marked", "one_place_for_who_is_told",
         "a_number_for_one_class"] }
   | .startUp => {
-      code := [native "bound" "ferro_avalonia_bound", interop "FerroBound" "FerroBound"]
-      tests := ["TestNativeCapabilities"], contracts := ["fingerprint"] }
+      code := [native "bound" "ferro_avalonia_bound", interop "FerroBound" "FerroBound", native "members_lifetime" "ended", native "members_lifetime" "hear_said"]
+      tests := ["TestNativeCapabilities"], laws := [``EndedTexts.all_texts_come], contracts := ["fingerprint", "a_zero_after_each_argument", "arguments_end_with_a_zero"] }
   | .signals => {
       code := [⟨"src/FerroUI.CApi/signals.rs", "FerroSignalTable"⟩, interop "FerroSharedMemory" "FerroSharedSignals"]
       tests := ["TestSharedSignals"], contracts := ["atomic_words"] }
@@ -292,8 +222,7 @@ def placesOf : Area → Places
         "left_to_the_object", "a_record_leaves_its_effects", "until_both_are_empty", "taken_by_the_call", "one_of_them_takes"] }
 
 /-- Every boundary that is in code names its code, a test and a source contract. -/
-theorem every_boundary_has_its_places :
-    today.all (fun b => !(placesOf b.area).code.isEmpty && !(placesOf b.area).tests.isEmpty && !(placesOf b.area).contracts.isEmpty) = true := by
+theorem every_boundary_has_its_places : today.all (fun b => (placesOf b.area).whole) = true := by
   decide
 
 end FerroLean.Bindings.Avalonia.BoundaryPlaces

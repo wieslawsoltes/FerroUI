@@ -686,6 +686,18 @@
       "args": "System.EventArgs.Empty"
     },
     {
+      "class": "ComboBox",
+      "slot": "drop_down_opened",
+      "name": "DropDownOpened",
+      "signal": true
+    },
+    {
+      "class": "ComboBox",
+      "slot": "drop_down_closed",
+      "name": "DropDownClosed",
+      "signal": true
+    },
+    {
       "class": "Popup",
       "slot": "opened",
       "name": "Opened",
@@ -2564,6 +2576,12 @@
         "2": "CancelClosing"
       }
     },
+    "Avalonia.Controls.ContextMenu": {
+      "popup_event": {
+        "0": "Opening? CancelEventArgs > Cancel",
+        "2": "Closing? CancelEventArgs > Cancel"
+      }
+    },
     "Avalonia.Controls.VirtualizingPanel": {
       "panel_hosted": "OnItemsControlChanged ItemsControl?:before"
     },
@@ -2899,10 +2917,6 @@
     ],
     "ScrollContentPresenter": [
       "Offset"
-    ],
-    "TabControl": [
-      "SelectedContent",
-      "SelectedContentTemplate"
     ],
     "Page": [
       "IsInNavigationPage",
@@ -3308,6 +3322,21 @@
           "release": "GCHandle.Free()"
         }
       ]
+    },
+    "Avalonia.OpenGL": {
+      "Avalonia.OpenGL.Features.ExternalObjectsOpenGlExtensionFeature": [
+        "members_egl.rs",
+        {
+          "find": "Avalonia.OpenGL.GlInterface.GetProcAddress(string)",
+          "find_egl": "Avalonia.OpenGL.Egl.EglInterface.AddressOf(string)",
+          "probe": "Avalonia.OpenGL.Egl.EglConfigProbeCallback.Invoke(Avalonia.OpenGL.Egl.EglInterface, nint, nint[]) or 0",
+          "is_lost": "get Avalonia.OpenGL.IGlContext.IsLost()",
+          "ensure_current": "Avalonia.OpenGL.IGlContext.EnsureCurrent() kept",
+          "end": "System.IDisposable.Dispose() last",
+          "fail": "throw Avalonia.OpenGL.OpenGlException(string, int?)",
+          "release": "GCHandle.Free()"
+        }
+      ]
     }
   },
   "options": {
@@ -3484,6 +3513,15 @@
       "ferro_avalonia_font_features",
       "ferro_avalonia_points",
       "ferro_avalonia_set_numbers"
+    ],
+    "bindings/avalonia/native/src/members_egl.rs": [
+      "GlCalls",
+      "ferro_avalonia_gl_calls",
+      "EglConfigured",
+      "ferro_avalonia_egl_*"
+    ],
+    "src/FerroUI.OpenGL/egl/egl_current.rs": [
+      "EglCurrent"
     ],
     "bindings/avalonia/native/src/members_composition.rs": [
       "ferro_avalonia_known_as",
@@ -4802,6 +4840,21 @@
       "of": "OfPlaces",
       "raises": {
         "Placed": "Action<int, int, int>: at, removed, added"
+      }
+    },
+    {
+      "in": "FerroEvent",
+      "name": "OnSaid",
+      "type": "unsafe extern \"C\" fn(user_data: *mut c_void, number: i64, text: *const u8, length: i64) -> i64",
+      "object": "FerroEvent",
+      "calls": "Raise",
+      "as": {
+        "text": "Encoding.UTF8.GetString"
+      },
+      "takes": "long number, string text",
+      "of": "OfArguments",
+      "raises": {
+        "Said": "Func<long, string, long>: number, text"
       }
     },
     {
