@@ -30,7 +30,7 @@ namespace Avalonia.Markup.Xaml
 
             ResourceDictionary Own(ResourceDictionary made)
             {
-                if (all.Owner is { } owner) made.AddOwner(owner);
+                if (all.Owner is { } owner) ((IResourceProvider)made).AddOwner(owner);
                 return made;
             }
         }
