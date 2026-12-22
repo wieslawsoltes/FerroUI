@@ -8,6 +8,8 @@
 
 `FerroUI.Avalonia` and `FerroUI.SkiaSharp` ship prebuilt native C ABI libraries as **granular NuGet dependency packages** across every platform FerroUI supports (6 Desktop RIDs, 4 Mobile RIDs, and Browser WebAssembly) plus **slim zero-Skia renderer flavors**, so `.NET 11` consumers never need Rust, Cargo, C++, or platform SDK toolchains installed to run or publish apps.
 
+What to choose for an application, and how to build the native library yourself: [avalonia-build-configuration.md](avalonia-build-configuration.md).
+
 ---
 
 ## 1. Supported 11-Platform Matrix & Flavors

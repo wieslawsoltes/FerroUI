@@ -8,6 +8,8 @@ Unlike traditional wrapper bindings (`FerroUI.Bindings`), `FerroUI.Avalonia.*` s
 
 The whole boundary on one page, with diagrams, costs, lifetimes, and links to the code and the proofs, is [the map of the boundary](avalonia-boundary-map.md). It is written from a model that the gate compares with the code: a change of a boundary changes the model, the code and that page in one commit. [The map of performance](performance-map.md) has every benchmark of the repository as a workload over the same model, with what limits it and what would change that.
 
+[The guide to build configurations](avalonia-build-configuration.md) says what to set for an application that is to be small or to start fast, and how to build the native library.
+
 ---
 
 ## 2. Mandatory Requirements Traceability Matrix

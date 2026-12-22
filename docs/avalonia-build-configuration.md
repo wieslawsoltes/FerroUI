@@ -1,0 +1,187 @@
+# Build configuration of FerroUI.Avalonia
+
+How to build an application on the FerroUI.Avalonia packages so that it is small, starts fast, or both, and how to build the
+native library yourself. The first part is for somebody who builds an application, the second for somebody who builds the library.
+
+Every number here is measured and says of what. **Not measured yet** marks a number that is missing, **not built yet** a mechanism
+that does not exist or does not work today: neither is a promise. Sizes are in MB of 1,000,000 bytes, of files as they ship.
+
+## 1. What do you ship, and what to set
+
+| You ship | Set | Native library | Published folder | Start until the first window was shown and closed |
+|---|---|---|---:|---:|
+| [A desktop application](#11-a-desktop-application) | `PublishReadyToRun`, a runtime identifier | full | not measured yet | 91.2 ms (official packages: 168.1 ms) |
+| [A small download](#12-a-small-download) | `PublishTrimmed`, one runtime identifier, one flavor | `Vello` or `Quartz` | not measured yet | not measured yet |
+| [The fastest start](#13-the-fastest-start) | `PublishReadyToRun` | any | not measured yet | 91.2 ms (155.8 ms without) |
+| [A server without a screen](#14-a-server-without-a-screen) | the package `Headless` and its flavor | `Headless` | not measured yet | not measured yet |
+| [iOS, Android, browser](#15-ios-android-and-the-browser) | the package of the platform | full, or the flavor of the platform | not measured yet | not measured yet |
+
+The start is that of a page of common controls without a screen, the middle of ten turns on macOS arm64, all parts of it in
+[performance-review.md](performance-review.md). The same program with the official packages takes 425.6 ms, and 168.1 ms compiled ahead.
+
+A build for debugging (`dotnet run`) needs none of this.
+
+### 1.1 A desktop application
+
+```xml
+<PropertyGroup>
+  <TargetFramework>net11.0</TargetFramework>
+  <OutputType>WinExe</OutputType>
+  <PublishReadyToRun>true</PublishReadyToRun>
+</PropertyGroup>
+<ItemGroup>
+  <PackageReference Include="FerroUI.Avalonia.Desktop" Version="12.2.1-ferroui.1" />
+  <PackageReference Include="FerroUI.Avalonia.Themes.Fluent" Version="12.2.1-ferroui.1" />
+</ItemGroup>
+```
+
+```bash
+dotnet publish -c Release -r osx-arm64    # or osx-x64, linux-x64, linux-arm64, win-x64, win-arm64
+```
+
+With `-r` the folder has the native library of that platform only. A portable publish, without `-r`, has one for each platform that
+was restored; `FerroUINativeRids` keeps those you name:
+
+```xml
+<FerroUINativeRids>linux-x64;win-x64</FerroUINativeRids>
+```
+
+An application that uses SkiaSharp as well gets a second native library with Skia in it, although the full flavor has it already.
+`<FerroUIPruneStandaloneSkiaNative>true</FerroUIPruneStandaloneSkiaNative>` leaves the second one out (3.97 MB on `linux-x64`).
+
+### 1.2 A small download
+
+```xml
+<PropertyGroup>
+  <PublishTrimmed>true</PublishTrimmed>
+  <SelfContained>true</SelfContained>
+</PropertyGroup>
+<ItemGroup>
+  <PackageReference Include="FerroUI.Avalonia" Version="12.2.1-ferroui.1" />
+  <PackageReference Include="FerroUI.Avalonia.Themes.Fluent" Version="12.2.1-ferroui.1" />
+  <PackageReference Include="FerroUI.Avalonia.Native.Vello.linux-x64" Version="12.2.1-ferroui.1" />
+</ItemGroup>
+```
+
+- The flavor decides more than anything else on the native side: [2.3](#23-features-and-flavors) has the bytes of each.
+- `PublishTrimmed` drops managed code. That the native side follows what is left is **not built yet**; see
+  [Trimming the native side](#trimming-the-native-side).
+
+#### Trimming the native side
+
+**Not built yet.** To come: which functions a trimmed or ahead-of-time compiled application calls, and how the native library keeps
+only what these reach.
+
+### 1.3 The fastest start
+
+```xml
+<PublishReadyToRun>true</PublishReadyToRun>
+```
+
+The assemblies have machine code beside their own, and start 1.7 times faster (155.8 to 91.2 ms, above). Compiling them all together
+(`PublishReadyToRunComposite`) gives no more than each for itself in the same measurement. `PublishAot` is **not built yet**: in a
+program compiled ahead of time an override of `OnPropertyChanged` is not found
+([boundary map](avalonia-boundary-map.md)).
+
+### 1.4 A server without a screen
+
+```xml
+<ItemGroup>
+  <PackageReference Include="FerroUI.Avalonia.Headless" Version="12.2.1-ferroui.1" />
+  <PackageReference Include="FerroUI.Avalonia.Native" Version="12.2.1-ferroui.1" ExcludeAssets="all" />
+  <PackageReference Include="FerroUI.Avalonia.Native.Headless.linux-x64" Version="12.2.1-ferroui.1" />
+</ItemGroup>
+```
+
+For tests, pictures of pages and containers: no window system, no Skia, no system library of a desktop. It draws with the processor,
+as there is no GPU to draw with.
+
+### 1.5 iOS, Android and the browser
+
+| Platform | Package | What it links |
+|---|---|---|
+| iOS | `FerroUI.Avalonia.iOS` | a static library: the linker of the application drops what nothing reaches |
+| Android | `FerroUI.Avalonia.Android` | a shared library for each ABI; `RuntimeIdentifiers` decides which |
+| Browser | `FerroUI.Avalonia.Browser` | a static library, linked by Emscripten into the module of the application |
+
+For Android ship one ABI for each package (`android-arm64` for devices); both in one package double its native part.
+
+## 2. Building the native library
+
+A machine needs what [development-environment.md](development-environment.md) lists for macOS, Linux, Windows and WSL. What the
+packages have, which platform gets which flavor, and how they are packed is in
+[avalonia-native-packaging.md](avalonia-native-packaging.md).
+
+```bash
+python3 scripts/native_build.py build --rid host --crate avalonia --flavor full --out stage
+python3 scripts/native_build.py verify --stage stage
+```
+
+The same command builds for every platform: `--rid` names it, and `--profile` takes the place of the profile of the packages. It sets
+three things a plain `cargo build` does not:
+
+- `FERROUI_CAPI_FUNCTIONS`: of the C ABI only the functions this library names are compiled.
+- the linker `scripts/avalonia_linker.py`: of those only the ones the C# calls are exported, so that the linker drops the rest.
+- the flags that strip the library without breaking its layout.
+
+### 2.1 Profiles
+
+| Profile | For | Link-time optimization | Panic | Symbols |
+|---|---|---|---|---|
+| `fast-release` | working on the library | none | unwinds | stripped by the build tool |
+| `release` | programs in Rust with names in a backtrace | thin, 16 units | ends the process | kept |
+| `release-unwind` | `release` for a host that catches panics; what the packages ship today | thin, 16 units | unwinds | kept |
+| `dist` | programs in Rust, shipped | fat, 1 unit | ends the process | stripped |
+| `dist-unwind` | `dist` for a host that catches panics | fat, 1 unit | unwinds | stripped |
+
+The library in each of them, macOS arm64, all features of the packages:
+
+| Profile | Library | State |
+|---|---:|---|
+| `fast-release` | 90.95 MB | 22 December 2026, 2,572 functions exported |
+| `release-unwind` | not measured yet | |
+| `dist-unwind` | not measured yet | |
+
+### 2.2 Abort or unwinding
+
+**Not measured yet.** To come: which faults reach a .NET application as exceptions and which end the process, what standard error and
+the crash report show, the bytes of both, and how native code written against the C ABI returns an error.
+
+### 2.3 Features and flavors
+
+A flavor is a set of features of the crate `ferroui-avalonia-native`; `bindings/native-platforms.json` says which platform has which.
+`linux-x64`, `release-unwind`, before the exports were narrowed (13 December 2026):
+
+| Flavor | Renderers | Library | Package |
+|---|---|---:|---:|
+| `full` | Skia, Vello | 92.66 MB | 31 MB |
+| `vello` | Vello | 64.05 MB | 22 MB |
+| `headless` | Vello on the processor, no window system | 55.56 MB | 19 MB |
+
+`quartz` (macOS, iOS), `direct2d` (Windows) and `progpu` have no measurement yet, nor has any flavor on macOS or Windows.
+
+### 2.4 Symbols for crash reports
+
+What ships has no names. Keep a library with symbols of the same commit, profile and features beside each release, made in the same
+build: a later one has other addresses. On macOS and Linux build with `-C strip=none` and strip a copy; on Windows keep the `.pdb`
+beside the library.
+
+## 3. How to check it
+
+| Question | Command |
+|---|---|
+| What does the application ship? | `du -sh` of the published folder, and `ls -lS` in it for the largest files |
+| What is the library made of? | `size -m <library>` (macOS), `size -A` (Linux), `dumpbin /headers` (Windows) |
+| Which crates and generic functions? | `python3 scripts/symsize.py <library with symbols>` |
+| What does it export? | `nm -gU <library>` (macOS), `nm -D --defined-only` (Linux); the C# calls what `python3 scripts/avalonia_linker.py --list` prints |
+| What keeps something in it? | `scripts/irpaths.py` and `scripts/ircut.py` over the module of a build in one unit ([binary-size.md](binary-size.md), section 2) |
+
+## 4. What not to do
+
+- **Do not measure `fast-release`.** It has no link-time optimization and is there to build fast. Its size says nothing about what ships.
+- **Do not switch off features of the library to make it smaller** where trimming or a flavor does it: an application, or a package it
+  uses, then fails when it first asks for what is missing. Choose a flavor; it is tested as a whole.
+- **Do not strip a library for macOS with `llvm-objcopy`.** It breaks the alignment of the table of names, which the loader refuses;
+  `native_build.py` lets the linker strip.
+- **Do not ship more than one platform by accident.** Publish with `-r`, or set `FerroUINativeRids`.
+- **Do not compress the executable** with a packer: every start then unpacks it, and its pages are no longer shared or dropped.
