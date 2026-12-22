@@ -13,6 +13,8 @@ mod immediate_value_frame;
 mod local_value_binding_observer;
 mod resource_entry;
 mod setter_binding_entry;
+pub(crate) mod shared_boxes;
+mod template_shape;
 #[cfg(all(test, feature = "language-binding"))]
 mod inherited_version_tests;
 mod value_entry;
@@ -25,14 +27,16 @@ pub(crate) use boxed_local_value_binding_observer::BoxedLocalValueBindingObserve
 pub(crate) use effective_value::{cast_effective_value, EffectiveValue, EffectiveValueDyn, ExplicitFns, UncommonFields};
 #[doc(hidden)]
 pub use follow_entry::FollowRow;
+pub(crate) use follow_entry::Followed;
 pub(crate) use frame_priority::{FramePriority, FrameType};
 pub(crate) use hot_value::{advance_metadata_generation, metadata_generation};
 #[doc(hidden)]
 pub use hot_value::{HotStamp, HotValue};
 pub use immediate_value_frame::ImmediateValueFrame;
 pub(crate) use immediate_value_frame::FixedValueEntry;
-pub(crate) use local_value_binding_observer::{DirectBindingObserver, DirectBoxedBindingObserver, LocalValueBindingObserver};
+pub(crate) use local_value_binding_observer::{DirectBindingObserver, DirectBoxedBindingObserver, LocalValueBindingObserver, OwnPropertyBinding};
 pub(crate) use setter_binding_entry::SetterBindingEntry;
+pub(crate) use template_shape::TemplateShape;
 pub(crate) use value_entry::entry_ptr_eq;
 pub use value_entry::IValueEntry;
 pub(crate) use compact_store::bloom_bit;

@@ -14,7 +14,7 @@ pub(crate) fn property_value_type(property: &FerroProperty) -> ValueType {
 /// Reads a registered property as a binding value (nullable values are
 /// normalised to null or their contents).
 pub(crate) fn get_property_value(o: &FerroObject, property: &'static FerroProperty) -> Option<BoxedValue> {
-    ValueTypes::normalize(o.get_value_untyped(property))
+    ValueTypes::normalize(o.values().shared_value(o, property))
 }
 
 /// Writes a binding value to a registered property, converting it to the
