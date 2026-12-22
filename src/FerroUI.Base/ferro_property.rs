@@ -940,6 +940,13 @@ impl PropertyChangedObservable {
     #[cfg(feature = "language-binding")]
     #[inline]
     pub(crate) fn effects_on_class(&self, class: &'static crate::TypeInfo, property: &'static FerroProperty, is_own: fn(&crate::TypeInfo) -> bool) -> Option<u8> {
+        self.all_effects_on_class(class, property, is_own).filter(|effects| effects & crate::language_binding::TOLD_LATER == 0)
+    }
+
+    /// As [`effects_on_class`](Self::effects_on_class), with `language_binding::TOLD_LATER` where a handler looks at the value too.
+    #[cfg(feature = "language-binding")]
+    #[inline]
+    pub(crate) fn all_effects_on_class(&self, class: &'static crate::TypeInfo, property: &'static FerroProperty, is_own: fn(&crate::TypeInfo) -> bool) -> Option<u8> {
         let known = self.settled.borrow().iter().find(|(of, _)| std::ptr::eq(*of, class)).map(|(_, effects)| *effects);
         known.unwrap_or_else(|| self.find_effects_on(class, property, is_own))
     }
@@ -947,7 +954,7 @@ impl PropertyChangedObservable {
     #[cfg(feature = "language-binding")]
     #[cold]
     fn find_effects_on(&self, class: &'static crate::TypeInfo, property: &'static FerroProperty, is_own: fn(&crate::TypeInfo) -> bool) -> Option<u8> {
-        let effects = crate::language_binding::find_effects(class, property, is_own);
+        let effects = crate::language_binding::find_all_effects(class, property, is_own);
         let mut settled = self.settled.borrow_mut();
         if settled.len() >= 32 {
             settled.clear();
