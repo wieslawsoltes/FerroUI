@@ -9,7 +9,7 @@ a file before it runs (on macOS about 0.19 s and 8 ms a megabyte, section 9.85).
 copies the program to a new folder under a new name, so every round is a first start, and then
 starts the same copy once more for the second start beside it.
 
-    python3 scripts/perf/first_start.py target/release/gauntlet-benchmark --env PERF_SCENARIO=patchwork --env PERF_TIER=17
+    python3 scripts/perf/first_start.py target/release/perf-compare-ferroui --env PERF_SCENARIO=patchwork --env PERF_TIER=17
     python3 scripts/perf/first_start.py <program> --rounds 5 --seconds 6 --within 2000
 
 The program prints `PERF first_frame` on its first frame and `PERF fps <n>` once a second with
@@ -30,8 +30,11 @@ part before the program's own code: the first frame of a first start against tha
 start of the same file.
 """
 
+from __future__ import annotations
+
 import argparse
 import os
+import select
 import shutil
 import subprocess
 import sys
@@ -49,23 +52,28 @@ def run_once(program: Path, env: dict[str, str], seconds: float, record: Path | 
         env["FERROUI_PIPELINE_RECORD"] = str(record)
     started = time.monotonic()
     process = subprocess.Popen([str(program)], cwd=program.parent, env=env, stdout=subprocess.PIPE,
-                               stderr=subprocess.DEVNULL, text=True)
+                               stderr=subprocess.DEVNULL)
     first_frame, rates = None, []
     try:
         assert process.stdout is not None
-        os.set_blocking(process.stdout.fileno(), False)
-        buffer = ""
+        fd = process.stdout.fileno()
+        buffer = b""
         while time.monotonic() - started < seconds and process.poll() is None:
-            chunk = process.stdout.read()
-            if chunk:
-                buffer += chunk
-                *lines, buffer = buffer.split("\n")
-                for line in lines:
-                    if first_frame is None and "PERF first_frame" in line:
-                        first_frame = time.monotonic() - started
-                    elif line.startswith("PERF fps "):
-                        rates.append(float(line.split()[2]))
-            time.sleep(0.005)
+            remaining = max(0.005, min(0.05, seconds - (time.monotonic() - started)))
+            ready, _, _ = select.select([fd], [], [], remaining)
+            if not ready:
+                continue
+            chunk = os.read(fd, 65536)
+            if not chunk:
+                break
+            buffer += chunk
+            *raw_lines, buffer = buffer.split(b"\n")
+            for raw in raw_lines:
+                line = raw.decode("utf-8", "replace")
+                if first_frame is None and "PERF first_frame" in line:
+                    first_frame = time.monotonic() - started
+                elif line.startswith("PERF fps "):
+                    rates.append(float(line.split()[2]))
     finally:
         process.terminate()
         try:
