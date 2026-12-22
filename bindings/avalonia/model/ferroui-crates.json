@@ -2,8 +2,8 @@
   "format": 1,
   "generated_by": "scripts/generate_ferroui_crate_catalog.py",
   "crate_count": 189,
-  "total_public_types": 12571,
-  "total_public_functions": 73014,
+  "total_public_types": 12570,
+  "total_public_functions": 73011,
   "categories": {
     "build-and-macros": 5,
     "controls": 1,
@@ -758,9 +758,9 @@
         "ui-profiling"
       ],
       "rs_files": 1779,
-      "source_lines": 489614,
+      "source_lines": 489583,
       "public_type_count": 2494,
-      "public_fn_count": 5333,
+      "public_fn_count": 5332,
       "sample_types": [
         "Absent",
         "AbsentCell",
@@ -9331,7 +9331,7 @@
         "vulkan-interop"
       ],
       "rs_files": 110,
-      "source_lines": 44927,
+      "source_lines": 44922,
       "public_type_count": 93,
       "public_fn_count": 198,
       "sample_types": [
@@ -10227,9 +10227,9 @@
         "wgpu-device"
       ],
       "rs_files": 97,
-      "source_lines": 51352,
-      "public_type_count": 95,
-      "public_fn_count": 182,
+      "source_lines": 51326,
+      "public_type_count": 94,
+      "public_fn_count": 180,
       "sample_types": [
         "CombinedGeometryImpl",
         "CreateInfo",
@@ -10260,7 +10260,6 @@
         "RectangleGeometryImpl",
         "RenderTargetBitmapImpl",
         "Scope",
-        "Shared",
         "SimpleGeometryImpl",
         "StreamGeometryBuilder",
         "Summary",
@@ -10270,7 +10269,8 @@
         "TransformedGeometryImpl",
         "VelloApplicationExtensions",
         "VelloBackdrop",
-        "VelloContext"
+        "VelloContext",
+        "VelloCpuSceneSink"
       ],
       "sample_functions": [
         "adapter_info",
@@ -11632,5 +11632,5 @@
       ]
     }
   ],
-  "catalog_fingerprint": "5456497d87540176"
+  "catalog_fingerprint": "0094feaa1617e20d"
 }
