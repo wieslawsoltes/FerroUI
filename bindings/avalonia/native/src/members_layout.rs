@@ -352,7 +352,7 @@ pub(crate) mod tests {
         assert_eq!(told(), [('m', manager, of(&child)), ('a', manager, of(&border))]);
 
         // A pass .NET tells, and one it tells to nobody.
-        assert_eq!([number, number + 1].map(ferro_avalonia_layout_pass_done), [ferroui_capi::FERRO_OK; 2]);
+        assert_eq!([number, number + 1].map(|number| ferro_avalonia_layout_pass_done(number)), [ferroui_capi::FERRO_OK; 2]);
         assert_eq!(count.get(), 1);
         drop(heard);
         assert_eq!(told(), [('-', manager, number as usize)]);

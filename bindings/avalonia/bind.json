@@ -922,6 +922,7 @@
   },
   "internals": [
     "Avalonia.Controls.Templates.FuncTreeDataTemplate._itemsSelector",
+    "Avalonia.Rendering.IRenderLoop.get_RunsInBackground",
     "Avalonia.Controls.Templates.FuncTemplate`2._func",
     "Avalonia.Controls.Templates.FuncTemplate`1._func",
     "Avalonia.Controls.Templates.FuncDataTemplate._supportsRecycling",
